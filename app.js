@@ -38,7 +38,7 @@ function secCount(cs){return cs.reduce(function(a,c){return a+st.qty[c.s]},0)}
 function deckPrice(){return secPrice(deckOrder())}
 function src(c,lg){var p=st.pr[c.s];if(p)return lg?p.large:p.normal;return 'img/'+c.s+(lg?'-lg':'')+'.webp'}
 function img(c,o){o=o||{};return '<img class="cardimg" src="'+src(c,o.lg)+'" alt="'+esc(c.n)+'" width="488" height="680"'+(o.eager?' fetchpriority="high"':' loading="lazy" decoding="async"')+'>'}
-function printLabel(c){var p=st.pr[c.s];return p?(p.set_name+' · #'+p.cn+(p.finish!=='nonfoil'?' · '+FIN[p.finish]:'')):(c.set+' · #'+c.cn+' · deck printing')}
+function printLabel(c){var p=st.pr[c.s];return p?(p.set_name+' · #'+p.cn+(p.finish!=='nonfoil'?' · '+FIN[p.finish]:'')):((c.setName||c.set)+' · #'+c.cn+(c.fin&&c.fin[0]&&c.fin[0]!=='nonfoil'?' · '+FIN[c.fin[0]]:'')+' · your printing')}
 var FIN={nonfoil:'Non-foil',foil:'Foil',etched:'Etched'};
 
 /* ---------- edits with undo ---------- */
@@ -67,45 +67,57 @@ function closeSheet(){document.querySelectorAll('.sheet,.sheet-bg').forEach(func
 function bar(o){
   var left=o.back?'<a class="ib" href="'+o.back+'" aria-label="'+esc(o.backLabel||'Back')+'">'+I.back+'</a>':'<div class="brand"><img class="i" src="brand/evercraft-icon-small.svg" alt="" width="26" height="26"><img class="w" src="brand/evercraft-wordmark.svg" alt="Evercraft" width="78" height="15"></div>';
   var mid=o.title?'<div class="bar-title"><b>'+esc(o.title)+'</b>'+(o.sub?'<small id="barsub">'+o.sub+'</small>':'')+'</div>':'<span style="flex:1"></span>';
-  return '<header class="bar"><div class="bar-row">'+left+mid+(o.right||'')+'</div></header>'}
+  return '<header class="bar'+(o.over?' over':'')+'"><div class="bar-row">'+left+mid+(o.right||'')+'</div></header>'}
 var CAP=[['deck','Overview',I.over],['list','Decklist',I.grid],['analysis','Analysis',I.chart],['upgrades','Upgrades',I.swap]];
 function cap(on){return '<nav class="cap" aria-label="Deck navigation"><div class="cap-in"><a class="home'+(on==='decks'?' on':'')+'" href="#/decks" aria-label="My decks"'+(on==='decks'?' aria-current="page"':'')+'><img src="img/gandalf-the-white-art.webp" alt="" width="34" height="34"></a><span class="sep"></span>'+
   CAP.map(function(x){return '<a href="#/'+x[0]+'" class="'+(on===x[0]?'on':'')+'"'+(on===x[0]?' aria-current="page"':'')+'>'+x[2]+x[1]+'</a>'}).join('')+'</div></nav>'}
 function act(inner){return '<div class="act"><div class="act-in">'+inner+'</div></div>'}
-var LEGAL='<p class="legal">Concept v2 for review. Edits, printings and swaps are simulated on this phone and never saved. Card images, printings and prices from Scryfall ('+D.fetched+'; printings load live). Evercraft is unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. Not approved or endorsed by Wizards.</p>';
+var LEGAL='<p class="legal">Concept v3 for review. Edits, printings and swaps are simulated on this phone and never saved. Card images, printings and prices from Scryfall ('+D.fetched+'; printings load live). Evercraft is unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. Not approved or endorsed by Wizards.</p>';
 
 var CATS=[['Strategic Cohesion',20,82],['Mana Reliability',15,78],['Resource Sustainability',15,86],['Execution Consistency',15,70],['Interaction Coverage',10,64],['Recovery & Protection',10,80],['Win Conversion',10,66],['Structural Efficiency',5,74]];
 var SCORE=Math.round(CATS.reduce(function(a,c){return a+c[1]*c[2]/100},0));
 
 /* ---------- screens ---------- */
-function hero(o){ // the shared composition: art, real card overlapping it, title beside the card
-  var g=by['gandalf-the-white'];
-  return '<div class="art"><img src="img/gandalf-the-white-art.webp" alt="" width="1000" height="730"'+(o.eager?' fetchpriority="high"':'')+'></div>'+
-  '<div class="top"><div class="cmd"><button data-card="gandalf-the-white" aria-label="Open Gandalf the White">'+img(g,{eager:o.eager})+'</button></div>'+
-  '<div class="ttl"><p class="eyebrow">Commander deck</p>'+(o.h1?'<h1>':'<h2 class="t">')+esc(DECK_NAME)+(o.h1?'</h1>':'</h2>')+'<p class="by">Gandalf the White '+mana('{W}')+'<span class="mut">Mono-white</span></p></div></div>'}
+var DECKS=[
+ {id:'gandalf',name:DECK_NAME,cmd:'Gandalf the White',mc:'{W}',ci:'Mono-white',art:'img/gandalf-the-white-art.webp',artist:'Magali Villeneuve',col:D.colors['gandalf-the-white'],when:'Last opened',live:true},
+ {id:'kaalia',name:'Kaalia, Destroyer of Worlds - Extinction Event',cmd:'Kaalia of the Vast',mc:'{R}{W}{B}',ci:'Mardu',art:'img/kaalia-of-the-vast-art.webp',artist:D.other['Kaalia of the Vast'].artist,col:D.colors['kaalia-of-the-vast'],when:'Edited 20 h ago'},
+ {id:'gisa',name:'Ghoulcaller Gisa | The Endless Horde',cmd:'Ghoulcaller Gisa',mc:'{B}',ci:'Mono-black',art:'img/ghoulcaller-gisa-art.webp',artist:D.other['Ghoulcaller Gisa'].artist,col:D.colors['ghoulcaller-gisa'],when:'Edited 22 h ago'}];
+function rgb(h){return [1,3,5].map(function(i){return parseInt(h.substr(i,2),16)}).join(',')}
+function deckVars(d){return '--deck:'+d.col+';--deck-rgb:'+rgb(d.col)}
+function ring(v,size,stroke,id){var r=(size-stroke)/2,c=2*Math.PI*r;return '<svg class="ring" viewBox="0 0 '+size+' '+size+'" width="'+size+'" height="'+size+'" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A5A6FF"/><stop offset="1" stop-color="var(--deck)"/></linearGradient></defs><circle cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="'+stroke+'"/><circle cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" fill="none" stroke="url(#'+id+')" stroke-width="'+stroke+'" stroke-linecap="round" stroke-dasharray="'+(c*v/100).toFixed(1)+' '+c.toFixed(1)+'" transform="rotate(-90 '+size/2+' '+size/2+')"/></svg>'}
 function vDecks(){
+  var g=DECKS[0];
   return bar({right:'<span class="avatar" aria-label="Jonathan">J</span>'})+
-  '<main class="screen"><section class="hello"><p class="eyebrow">Jonathan’s decks</p><h1>My decks</h1><p>3 decks · Gandalf is the one you opened last</p></section>'+
-  '<a class="tile frame" href="#/deck">'+hero({eager:true})+'<span class="resume"><i></i>Last opened</span>'+
-  '<div class="meta"><span><b>4</b>Bracket</span><span><b>'+SCORE+'</b>Score <span class="sample" style="height:18px;font-size:12px">Sample</span></span><span><b>'+total()+'</b>cards</span><span><b>$'+Math.round(deckPrice())+'</b></span></div></a>'+
-  '<h2 class="vh">Other decks</h2>'+
-  '<button class="row-deck" data-a="other"><img src="img/kaalia-of-the-vast-art.webp" alt="" width="72" height="52" loading="lazy"><div><b>Kaalia, Destroyer of Worlds - Extinction Event</b><span>Kaalia of the Vast '+mana('{W}{B}{R}')+'</span></div><span class="when">20 h ago</span></button>'+
-  '<button class="row-deck" data-a="other"><img src="img/ghoulcaller-gisa-art.webp" alt="" width="72" height="52" loading="lazy"><div><b>Ghoulcaller Gisa | The Endless Horde</b><span>Ghoulcaller Gisa '+mana('{B}')+'</span></div><span class="when">22 h ago</span></button>'+
+  '<main class="screen"><section class="hello"><p class="eyebrow">Jonathan’s decks</p><h1>My decks</h1></section>'+
+  '<p class="resume-l"><i style="background:'+g.col+'"></i>Last opened</p>'+
+  '<a class="dtile live" href="#/deck" style="'+deckVars(g)+'"><img class="bg" src="'+g.art+'" alt="" width="626" height="457" fetchpriority="high"><div class="sh"></div>'+
+   '<div class="dt-card">'+img(by['gandalf-the-white'],{eager:true})+'</div>'+
+   '<div class="dt-txt"><p class="eyebrow dc">'+esc(g.cmd)+' '+mana(g.mc)+'</p><h2>'+esc(g.name)+'</h2>'+
+   '<div class="dt-meta"><span class="chip"><b class="n">4</b> Bracket</span><span class="chip"><b class="n">'+SCORE+'</b> Score <em class="sample">Sample</em></span><span class="chip"><b class="n">'+total()+'</b> cards</span><span class="chip"><b class="n">$'+Math.round(deckPrice())+'</b></span></div></div>'+
+   '<span class="dt-go">Resume '+I.arrow+'</span></a>'+
+  '<h2 class="vh2">All decks <span>3</span></h2>'+
+  DECKS.slice(1).map(function(d){return '<button class="dtile small" data-a="other" style="'+deckVars(d)+'"><img class="bg" src="'+d.art+'" alt="" width="626" height="457" loading="lazy"><div class="sh"></div>'+
+   '<div class="dt-txt"><p class="eyebrow dc">'+esc(d.cmd)+' '+mana(d.mc)+'</p><h2>'+esc(d.name)+'</h2><div class="dt-meta"><span class="chip">'+d.ci+'</span><span class="chip"><b class="n">100</b> cards</span><span class="chip quiet">'+d.when+'</span></div></div>'+
+   '<span class="credit-chip">Art · '+esc(d.artist)+'</span></button>'}).join('')+
   LEGAL+'</main>'+cap('decks')}
 function vDeck(){
-  var r=D.roles;
+  var g=by['gandalf-the-white'],d=DECKS[0],r=D.roles;
   var tl=[['T1–2','Bodies hit the table','<em>35</em> spells cost one or two mana. Soul Warden and Ocelot Pride start the lifegain early.','ocelot-pride'],
    ['T3','The engine comes online','Sol Ring and <em>'+r.ramp+'</em> ramp pieces put a doubler or Skullclamp out around turn three.','anointed-procession'],
    ['T5','Gandalf, at instant speed','<em>'+D.flash+'</em> of your <em>63</em> spells can be cast at instant speed once he’s out, so you pass with mana up.','gandalf-the-white'],
    ['Late','Lock it, then swing wide','<em>'+r.stax+'</em> taxes and locks slow the table while <em>'+r.token+'</em> token makers build the army.','archon-of-emeria']];
-  return bar({back:'#/decks',backLabel:'My decks',title:'Overview',sub:'Gandalf the White'})+
-  '<main class="screen"><section class="frame hero">'+hero({eager:true,h1:true})+'<span class="credit-chip">Art · '+esc(D.gcArtist)+'</span>'+
-  '<div class="metrics"><a class="metric score" href="#/analysis/score"><div class="k">Evercraft Score <span class="sample">Sample</span></div><div class="v"><b class="n">'+SCORE+'</b><span>/ 100</span></div><div class="s">Placeholder until Score v1</div></a>'+
-  '<a class="metric" href="#/analysis/bracket"><div class="k">Commander Bracket</div><div class="v"><b class="n">4</b></div><div class="s">Why Bracket 4? '+I.arrow+'</div></a></div>'+
-  '<div class="strip"><div><div class="v n" id="ov-total">'+total()+'</div><div class="l">Cards, legal</div></div><div><div class="v n">36</div><div class="l">Lands</div></div><div><div class="v n">'+D.avgMv.toFixed(2)+'</div><div class="l">Avg mana</div></div><div><div class="v n">$'+Math.round(deckPrice())+'</div><div class="l">Value</div></div></div>'+
-  '<div class="acts"><a class="btn pri" href="#/list">'+I.grid+'Decklist</a><a class="btn" href="#/analysis">'+I.chart+'Analysis</a></div></section>'+
-  '<section class="sec"><h2 class="h3">What the deck does</h2><p class="prose">Go wide with tokens, gain life as they enter, and tax the table while <b>Gandalf lets you cast legendary spells and artifacts at instant speed</b>.</p><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px"><span class="tag">Tokens</span><span class="tag">Lifegain</span><span class="tag">Light stax</span></div></section>'+
-  '<section class="sec"><h2 class="h3">How a game goes <span>tap a card to read it</span></h2><ol class="tl">'+tl.map(function(x){return '<li><span class="t">'+x[0]+'</span><div><b>'+x[1]+'</b><p>'+x[2]+'</p></div><button data-card="'+x[3]+'" aria-label="Open '+esc(by[x[3]].n)+'">'+img(by[x[3]])+'</button></li>'}).join('')+'</ol>'+
+  return bar({back:'#/decks',backLabel:'My decks',title:'',over:true,right:'<a class="ib" href="#/list" aria-label="Decklist">'+I.grid+'</a>'})+
+  '<main class="screen"><section class="lay" style="'+deckVars(d)+'">'+
+  '<div class="lay-art" aria-hidden="true"><img src="'+d.art+'" alt="" width="626" height="457" fetchpriority="high"></div><div class="lay-glow" aria-hidden="true"></div>'+
+  '<div class="lay-in"><div class="lay-head"><button class="lay-card" data-card="gandalf-the-white" aria-label="Open Gandalf the White">'+img(g,{eager:true})+'</button>'+
+  '<span class="credit-chip">Art · '+esc(D.gcArtist)+'</span></div>'+
+  '<p class="eyebrow dc">Commander · '+d.ci+' '+mana('{W}')+'</p><h1>'+esc(DECK_NAME)+'</h1><p class="by">Gandalf the White · Tokens, lifegain, light stax</p>'+
+  '<div class="duo"><a class="glass sc" href="#/analysis"><div class="k">Evercraft Score</div><div class="row"><span class="rw">'+ring(SCORE,48,5,'rg1')+'<b class="n">'+SCORE+'</b></span><em class="sample">Sample</em></div></a>'+
+  '<a class="glass br" href="#/analysis/bracket"><div class="k">Commander Bracket</div><div class="row"><span class="bn n">4</span><span class="s">Why this bracket?</span></div></a></div>'+
+  '<div class="chips"><span class="chip"><b class="n" id="ov-total">'+total()+'</b>/100 <span class="pos">'+I.check+'legal</span></span><span class="chip"><b class="n">36</b> lands</span><span class="chip"><b class="n">'+D.avgMv.toFixed(2)+'</b> avg MV</span><span class="chip gcchip"><b class="n">4</b> Game Changers</span><span class="chip"><b class="n">0</b> 2-card combos</span><span class="chip"><b class="n">$'+Math.round(deckPrice())+'</b></span></div>'+
+  '<div class="acts"><a class="btn pri" href="#/list">'+I.grid+'Decklist</a><a class="btn glassbtn" href="#/analysis">'+I.chart+'Analysis</a></div></div></section>'+
+  '<section class="sec flow"><h2 class="h3">What the deck does</h2><p class="prose">Go wide with tokens, gain life as they enter, and tax the table while <b>Gandalf lets you cast legendary spells and artifacts at instant speed</b>.</p></section>'+
+  '<section class="sec flow"><h2 class="h3">How a game goes <span>tap a card to read it</span></h2><ol class="tl">'+tl.map(function(x){return '<li><span class="t">'+x[0]+'</span><div><b>'+x[1]+'</b><p>'+x[2]+'</p></div><button data-card="'+x[3]+'" aria-label="Open '+esc(by[x[3]].n)+'">'+img(by[x[3]])+'</button></li>'}).join('')+'</ol>'+
   '<p class="credit">Turns are mana-value estimates, not a simulated game. Ojer Taq and Thousand Moons Smithy flip into lands and count as spells here.</p></section>'+
   teaser()+LEGAL+'</main>'+cap('deck')}
 function teaser(){return '<a class="teaser" href="#/upgrades" style="margin-top:24px"><p class="eyebrow iris">Preview a swap before you save</p><div class="row">'+img(KJ)+I.arrow+img(EL)+'<div><b>Kindred Judgment out, Elspeth in</b><span>Bracket stays 4 · +'+money(EL.usd-KJ.usd)+'</span></div></div><span class="go">See the swap '+I.arrow+'</span></a>'}
@@ -150,16 +162,20 @@ function vAnalysis(){
   var r=D.roles,mx=Math.max.apply(null,D.curve.map(function(c){return c.count})),curve=D.curve.filter(function(c){return c.mv>0&&c.mv<8});
   var roles=[['Token makers',r.token,'Adeline, Ainok, Secure the Wastes'],['Card draw',r.draw,'Skullclamp, The One Ring, Esper Sentinel'],['Lifegain',r.lifegain,'Soul Warden, Ocelot Pride, Daxos'],['Taxes and locks',r.stax,'Archon of Emeria, Drannith Magistrate'],['Protection',r.protection,'Teferi’s Protection, Akroma’s Will'],['Removal',r.removal,'Swords to Plowshares, Path to Exile'],['Ramp',r.ramp,'Sol Ring, Arcane Signet'],['Sweepers',r.wipe,'Austere Command, Kindred Judgment, Ajani'],['Tutors',r.tutor,'Enlightened Tutor, Inventors’ Fair'],['Token doublers',3,'Anointed Procession, Mondrak, Ojer Taq']];
   return bar({back:'#/deck',backLabel:'Overview',title:'Analysis',sub:'Bracket and score, explained'})+
-  '<main class="screen"><section class="why4" id="bracket"><div class="hd"><span class="num n" aria-label="Bracket 4">4</span><div><p class="eyebrow">Commander Bracket</p><h2>Why Bracket 4?</h2><p>Four Game Changers. The official rules set this floor.</p></div></div>'+
+  '<main class="screen"><section class="dial" style="'+deckVars(DECKS[0])+'"><div class="dial-glow" aria-hidden="true"></div><p class="eyebrow">Evercraft Score</p>'+
+  '<div class="dial-ring">'+ring(SCORE,188,13,'rg2')+'<div class="dial-c"><b class="n">'+SCORE+'</b><span>/ 100</span><em class="sample">Sample</em></div></div>'+
+  '<div class="scale" role="img" aria-label="Sample score '+SCORE+' on a 0 to 100 scale"><i style="left:'+SCORE+'%"></i><div class="ticks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div></div>'+
+  '<p class="dial-p">How well the list does what it sets out to do, at its bracket. <b>Not a power rating</b>; it never sets the bracket.</p>'+
+  '</section>'+
+  '<div class="quick"><a href="#/analysis/bracket" class="qk">'+'<span class="qn n">4</span><span><b>Why this bracket?</b><small>4 Game Changers · Bracket 3 allows 3</small></span>'+I.next+'</a>'+
+  '<a href="#/upgrades" class="qk sw"><span class="pair">'+img(KJ)+img(EL)+'</span><span><b>Preview a swap</b><small>Elspeth in, Kindred Judgment out</small></span></a></div>'+
+  '<section class="why4" id="bracket"><div class="hd"><span class="num n" aria-label="Bracket 4">4</span><div><p class="eyebrow">Commander Bracket · separate from the score</p><h2>Why Bracket 4?</h2><p>Four Game Changers. The official rules set this floor.</p></div></div>'+
   '<div class="fan">'+GC.map(function(c){return '<div><button data-card="'+c.s+'" aria-label="Open '+esc(c.n)+', Game Changer (GC)">'+img(c)+'<span class="gcb">GC</span></button><p class="lab">'+esc(c.n)+'</p></div>'}).join('')+'</div>'+
   '<p class="prose">These four are on the official <b>Game Changer</b> list. Bracket 3 allows up to three Game Changers, so four puts the floor at <b>Bracket 4</b>. Nothing else in the list pushes it higher.</p>'+
   '<ul class="checks"><li><div><span>Game Changers</span><small>Bracket 3 allows three</small></div><b class="warn">4</b></li><li><div><span>Mass land denial</span></div><b class="pos">None</b></li><li><div><span>Extra turns</span></div><b class="pos">None</b></li><li><div><span>Two-card combos</span><small>Commander Spellbook, '+D.fetched+'</small></div><b class="pos">None</b></li><li><div><span>Tutors</span><small>Since October 2025 a tutor counts only if it is a Game Changer, like Enlightened Tutor</small></div><b class="n">3</b></li></ul>'+
   '<p class="callout"><b>One card from Bracket 3.</b> Cut any one of the four Game Changers and the list meets Bracket 3’s card rules.</p></section>'+
-  '<section class="sec" id="score"><h2 class="h3">Evercraft Score <span>separate from the bracket</span></h2><div class="score"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sample">Sample</span><span class="mut" style="font-size:13px">Placeholder value. Score v1 isn’t live.</span></div>'+
-  '<div class="big"><b class="n">'+SCORE+'</b><span>/ 100 sample</span></div><div class="meter" role="img" aria-label="Sample score '+SCORE+' of 100"><i style="width:'+SCORE+'%"></i></div>'+
-  '<p>The Evercraft Score will measure <b>how well the list does what it sets out to do, at its bracket</b>. It is not a power rating and never sets the bracket: a tight Bracket 3 deck can outscore a loose Bracket 4 one.</p></div>'+
+  '<section class="sec" id="score"><h2 class="h3">How the score is built <span>sample values</span></h2>'+
   acc('cats','What goes into it','8 parts','<ul class="cat">'+CATS.map(function(c){return '<li><div class="r1"><span>'+esc(c[0])+' <small class="mut">· '+c[1]+'%</small></span><b>'+c[2]+'<small> sample</small></b></div><div class="m"><i style="width:'+c[2]+'%"></i></div></li>'}).join('')+'</ul><p class="note">Weights come from the Evercraft Score v1 spec. The values are placeholders; nothing here is calculated from your list yet.</p>')+'</section>'+
-  teaser()+
   '<section class="sec"><h2 class="h3">Deeper stats <span>open what you need</span></h2>'+
   acc('roles','Card roles','actual counts','<ul class="rows">'+roles.map(function(x){return '<li><span>'+x[0]+'</span><b>'+x[1]+'</b><small>'+esc(x[2])+'</small></li>'}).join('')+'</ul><p class="note">Counts, not quotas. A card can fill more than one role. Evercraft reads them against this deck’s plan and bracket, so a go-wide list with three sweepers is not marked short.</p>')+
   acc('curve','Mana curve','avg <span class="n">'+D.avgMv.toFixed(2)+'</span>','<div class="bars">'+curve.map(function(c){return '<div><em>'+c.count+'</em><i style="height:'+(c.count/mx*90)+'%"></i></div>'}).join('')+'</div><div class="bars-x">'+curve.map(function(c){return '<span>'+c.mv+'</span>'}).join('')+'</div><p class="note">63 nonland spells by mana value, commander excluded.</p>')+
@@ -190,48 +206,71 @@ function vUpgrades(){
   imp+(st.applied?'<p class="applied"><b>Swap applied.</b> Elspeth is in your Planeswalkers and Kindred Judgment is out. Undo any time.</p>':'')+
   '</section>'+LEGAL+'</main>'+act(a)+cap('upgrades')}
 
-/* ---------- card viewer: card comes forward over the dimmed grid ---------- */
-var V={list:[],i:0,fromApp:false,back:false,busy:false};
-function ctxList(base){if(base==='list')return deckOrder();if(base==='analysis')return GC.concat([KJ,EL]);if(base==='upgrades')return [KJ,EL];return ['gandalf-the-white','ocelot-pride','anointed-procession','archon-of-emeria'].map(function(s){return by[s]})}
+/* ---------- card viewer: card comes forward over the dimmed grid ----------
+   Five recycled slots move with translate3d. Each slot shows the tile image (already decoded from the grid)
+   with the large scan faded in on top once decoded. Neighbours +-3 are pre-decoded, so a swipe never
+   creates an img element or waits on the network. */
+var V={list:[],i:0,fromApp:false,back:false,busy:false,slots:[],dx:0};
+var DEC={};
+function decode(u){if(!u)return Promise.resolve();if(DEC[u])return DEC[u].p;var im=new Image();im.decoding='async';im.src=u;var e={ok:false,im:im};
+  e.p=(im.decode?im.decode():new Promise(function(r,j){im.onload=r;im.onerror=j})).then(function(){e.ok=true}).catch(function(){e.ok=im.complete&&im.naturalWidth>0});DEC[u]=e;return e.p}
+function isDec(u){return !!(DEC[u]&&DEC[u].ok)}
+function ctxList(base){if(base==='list')return deckOrder();if(base==='analysis')return GC.concat([KJ,EL]);if(base==='upgrades')return [KJ,EL];if(base==='decks')return [by['gandalf-the-white']];return ['gandalf-the-white','ocelot-pride','anointed-procession','archon-of-emeria'].map(function(s){return by[s]})}
+function sw(){return Math.min(272,Math.round(window.innerWidth*.66))}
+function cardAt(k){var n=V.list.length;return V.list[((V.i+k)%n+n)%n]}
+function hiSrc(c,k){return (V.back&&k===0&&c.back&&!st.pr[c.s])?'img/'+c.s+'-back-lg.webp':src(c,true)}
+function preload(){var n=V.list.length;for(var k=-3;k<=3;k++){if(n<2&&k)continue;var c=cardAt(k);decode(src(c,false));if(Math.abs(k)<=2)decode(src(c,true))}}
 function openViewer(base,s){
   V.list=ctxList(base);V.i=V.list.findIndex(function(c){return c.s===s});if(V.i<0){V.list=[by[s]];V.i=0}V.back=false;
   var v=document.querySelector('.viewer');
-  if(!v){v=document.createElement('div');v.className='viewer';v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');
-    v.innerHTML='<div class="scrim" data-a="close"></div><div class="v-top"><button class="ib" data-a="close" aria-label="Close and return">'+I.x+'</button><span class="v-count n" id="vcount"></span><span style="width:44px" aria-hidden="true"></span></div><div class="v-body"><div class="car" id="car"><div class="track" id="track"></div></div><div id="vinfo"></div></div>';
-    document.body.appendChild(v);document.documentElement.style.overflow='hidden';bindSwipe(document.getElementById('car'))}
-  drawSlides();drawInfo()}
-function sw(){return Math.min(272,Math.round(window.innerWidth*.66))}
-function drawSlides(){var t=document.getElementById('track');if(!t)return;var n=V.list.length,w=sw(),g=12;
-  var idx=n>1?[-1,0,1]:[0];
-  t.style.setProperty('--sw',w+'px');
-  t.innerHTML=idx.map(function(k){var c=V.list[(V.i+k+n)%n],side=V.back&&k===0&&c.back;
-    return '<div class="slide'+(k?' side':'')+'" style="--sw:'+w+'px">'+(k===0?'<img class="cardimg" src="'+(side?'img/'+c.s+'-back-lg.webp':src(c,true))+'" alt="'+esc(c.n)+'" width="672" height="936">':'<img class="cardimg" src="'+src(c)+'" alt="" width="488" height="680" loading="lazy">')+'</div>'}).join('');
-  V.x0=(window.innerWidth-w)/2-(n>1?(w+g):0);t.style.transition='none';t.style.transform='translateX('+V.x0+'px)';
-  document.getElementById('vcount').textContent=(V.i+1)+' / '+n}
+  if(!v){v=document.createElement('div');v.className='viewer';v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');v.setAttribute('aria-label','Card viewer');
+    v.innerHTML='<div class="scrim" data-a="close"></div><div class="v-top"><button class="ib" data-a="close" aria-label="Close and return">'+I.x+'</button><span class="v-count n" id="vcount"></span><span style="width:44px" aria-hidden="true"></span></div>'+
+     '<div class="v-body"><div class="car" id="car"><button class="v-arrow l" data-a="prev" aria-label="Previous card">'+I.back+'</button><div class="track" id="track"></div><button class="v-arrow r" data-a="next" aria-label="Next card">'+I.next+'</button></div><div id="vinfo"></div></div>';
+    document.body.appendChild(v);document.documentElement.style.overflow='hidden';document.body.classList.add('viewing');buildSlots();bindSwipe(document.getElementById('car'))}
+  layoutSlots(true);drawInfo();preload()}
+function buildSlots(){var t=document.getElementById('track');V.slots=[];t.innerHTML='';
+  for(var k=-2;k<=2;k++){var el=document.createElement('div');el.className='slot';el.innerHTML='<div class="slide"><img class="cardimg lo" alt="" width="488" height="680" decoding="async"><img class="cardimg hi" alt="" width="672" height="936" decoding="async"></div>';
+    t.appendChild(el);V.slots.push({el:el,k:k,lo:el.querySelector('.lo'),hi:el.querySelector('.hi'),key:null})}}
+function fillSlot(sl,force){var n=V.list.length,c=cardAt(sl.k),hs=hiSrc(c,sl.k),key=c.s+'|'+hs;
+  sl.el.style.visibility=(n<2&&sl.k!==0)||(n===2&&Math.abs(sl.k)>1)?'hidden':'';
+  sl.el.classList.toggle('side',sl.k!==0);sl.el.setAttribute('aria-hidden',sl.k!==0);sl.hi.alt=sl.k===0?c.n:'';
+  if(sl.key===key&&!force)return;sl.key=key;var ls=src(c,false);
+  if(sl.lo.getAttribute('src')!==ls)sl.lo.src=ls;
+  if(isDec(hs)){if(sl.hi.getAttribute('src')!==hs)sl.hi.src=hs;sl.hi.classList.add('on')}
+  else{sl.hi.classList.remove('on');decode(hs).then(function(){if(sl.key===key){sl.hi.src=hs;sl.hi.classList.add('on')}})}}
+function layoutSlots(force){var w=sw(),g=12,t=document.getElementById('track');if(!t)return;
+  t.style.setProperty('--sw',w+'px');t.style.left=((window.innerWidth-w)/2)+'px';
+  V.slots.forEach(function(sl){sl.el.style.transform='translate3d('+(sl.k*(w+g))+'px,0,0)';fillSlot(sl,force)});
+  document.getElementById('vcount').textContent=(V.i+1)+' / '+V.list.length}
+function drawSlides(){layoutSlots(true)}
+function setDx(x,anim){var t=document.getElementById('track');t.style.transition=anim?'transform .26s cubic-bezier(.2,.8,.2,1)':'none';t.style.transform='translate3d('+x+'px,0,0)'}
+function go(d){if(V.list.length<2||V.busy)return;var w=sw()+12;V.busy=true;setDx(-d*w,true);
+  setTimeout(function(){V.i=(V.i+d+V.list.length)%V.list.length;V.back=false;
+    V.slots.forEach(function(sl){sl.k-=d;if(sl.k<-2)sl.k+=5;if(sl.k>2)sl.k-=5});
+    setDx(0,false);layoutSlots(false);V.busy=false;
+    setTimeout(function(){history.replaceState(null,'','#/'+cur.base+'/c/'+V.list[V.i].s);drawInfo();setTimeout(preload,60)},40)},265)}
+function bindSwipe(el){var x0=null,y0=0,dx=0,lock=null,t0=0,pid=null,raf=0;
+  el.addEventListener('pointerdown',function(e){if(V.busy||V.list.length<2||e.button>0||e.target.closest('.v-arrow'))return;x0=e.clientX;y0=e.clientY;dx=0;lock=null;t0=performance.now();pid=e.pointerId});
+  el.addEventListener('pointermove',function(e){if(x0===null||e.pointerId!==pid)return;dx=e.clientX-x0;var dy=e.clientY-y0;
+    if(lock===null&&(Math.abs(dx)>6||Math.abs(dy)>6)){lock=Math.abs(dx)>Math.abs(dy);if(lock){try{el.setPointerCapture(pid)}catch(_){}}else{x0=null;return}}
+    if(lock&&!raf)raf=requestAnimationFrame(function(){raf=0;if(x0!==null)setDx(dx,false)})});
+  function end(e){if(x0===null||(e&&e.pointerId!==pid))return;x0=null;if(raf){cancelAnimationFrame(raf);raf=0}if(!lock)return;var v=Math.abs(dx)/(performance.now()-t0);
+    if(Math.abs(dx)>64||(v>.4&&Math.abs(dx)>20))go(dx<0?1:-1);else setDx(0,true);V.swiped=performance.now()}
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',function(e){if(lock)end(e);else x0=null});
+  el.addEventListener('click',function(e){if(V.swiped&&performance.now()-V.swiped<350){e.stopPropagation();e.preventDefault()}},true)}
 function drawInfo(){var box=document.getElementById('vinfo');if(!box)return;var c=V.list[V.i],q=st.qty[c.s],inDeck=st.base[c.s]>0||q>0,cmd=c.sec==='Commander';
-  box.innerHTML='<div class="v-info">'+(V.list.length>1?'':'')+'<h2>'+esc(c.n)+'</h2><p class="tl2">'+esc(c.tl)+' '+mana(c.mc)+(c.gc?' <span class="gcword">Game Changer</span>':'')+'</p>'+
+  box.innerHTML='<div class="v-info"><h2>'+esc(c.n)+'</h2><p class="tl2">'+esc(c.tl)+' '+mana(c.mc)+(c.gc?' <span class="gcword">Game Changer</span>':'')+'</p>'+
   '<div class="v-row">'+(inDeck&&!cmd?'<div class="stepper" role="group" aria-label="Copies in deck"><button data-dec="'+c.s+'" aria-label="Remove a copy"'+(q===0?' disabled':'')+'>'+I.minus+'</button><span class="n">'+q+'</span><button data-inc="'+c.s+'" aria-label="Add a copy">'+I.plus+'</button></div>':'<span class="tag">'+(cmd?'Commander':'Not in your deck')+'</span>')+
-  '<div class="v-price"><b class="n" id="vprice">'+money(price(c))+'</b><span>Scryfall · '+(st.pr[c.s]?FIN[st.pr[c.s].finish]:'Non-foil')+'</span></div></div>'+
-  (c.back?'<button class="btn sm" style="margin-top:12px" data-a="flip">'+I.flip+(V.back?'Front face':'Other face')+'</button>':'')+
+  '<div class="v-price"><b class="n" id="vprice">'+money(price(c))+'</b><span>Scryfall · '+FIN[st.pr[c.s]?st.pr[c.s].finish:(c.fin&&c.fin[0])||'nonfoil']+'</span></div></div>'+
   (inDeck?'<button class="printbtn" data-print="'+c.s+'">'+I.layers+'<span><b>Change printing</b><small id="vprint">'+esc(printLabel(c))+'</small></span>'+I.next+'</button>':'')+
+  (c.back?'<button class="btn sm" style="margin-top:10px" data-a="flip">'+I.flip+(V.back?'Front face':'Other face')+'</button>':'')+
   '<div class="why"><h3>In this deck</h3><p>'+esc(c.note||('Fills '+(c.roles.length?c.roles.join(' and ').toLowerCase():'a mana slot')+' for Gandalf’s plan.'))+'</p>'+(c.roles.length||c.gc?'<div class="tags">'+c.roles.map(function(r){return '<span class="tag">'+r+'</span>'}).join('')+(c.gc?'<span class="gcword">Game Changer: counts toward the bracket</span>':'')+'</div>':'')+'</div>'+
   '<div style="display:flex;gap:10px;margin-top:14px">'+(inDeck&&q>0&&!cmd?'<button class="btn sm grow" data-a="remove" data-s="'+c.s+'">'+I.trash+'Remove all</button>':'')+'<a class="btn sm grow" href="'+esc(c.uri)+'" target="_blank" rel="noopener">'+I.ext+'Scryfall</a></div>'+
-  '<p class="credit" style="margin-top:12px">Illustrated by '+esc((st.pr[c.s]&&st.pr[c.s].artist)||c.artist)+'. Swipe the card to browse '+(cur.base==='list'?'the deck':'these cards')+'.</p></div>';
-  var vi=document.querySelector('.slide:not(.side) img');if(vi&&!V.back)vi.src=src(c,true)}
-function go(d){if(V.list.length<2||V.busy)return;var t=document.getElementById('track'),w=sw()+12;V.busy=true;
-  t.style.transition='transform .25s cubic-bezier(.2,.8,.2,1)';t.style.transform='translateX('+(V.x0-d*w)+'px)';
-  setTimeout(function(){V.i=(V.i+d+V.list.length)%V.list.length;V.back=false;history.replaceState(null,'','#/'+cur.base+'/c/'+V.list[V.i].s);drawSlides();drawInfo();V.busy=false},250)}
-function bindSwipe(el){var x0=null,y0=0,dx=0,lock=null,t0=0;
-  el.addEventListener('touchstart',function(e){if(V.busy||V.list.length<2)return;var p=e.touches[0];x0=p.clientX;y0=p.clientY;dx=0;lock=null;t0=Date.now();document.getElementById('track').style.transition='none'},{passive:true});
-  el.addEventListener('touchmove',function(e){if(x0===null)return;var p=e.touches[0];dx=p.clientX-x0;var dy=p.clientY-y0;if(lock===null&&(Math.abs(dx)>8||Math.abs(dy)>8))lock=Math.abs(dx)>Math.abs(dy);
-    if(lock){e.preventDefault();document.getElementById('track').style.transform='translateX('+(V.x0+dx)+'px)'}},{passive:false});
-  el.addEventListener('touchend',function(){if(x0===null)return;x0=null;if(!lock)return;var fast=Math.abs(dx)/(Date.now()-t0)>.45;
-    if(Math.abs(dx)>70||(fast&&Math.abs(dx)>24))go(dx<0?1:-1);else{var t=document.getElementById('track');t.style.transition='transform .2s ease';t.style.transform='translateX('+V.x0+'px)'}},{passive:true})}
-function closeViewer(){var v=document.querySelector('.viewer');if(!v)return;var last=V.list[V.i];v.remove();document.documentElement.style.overflow='';closeSheet();
+  '<p class="credit" style="margin-top:12px">Illustrated by '+esc((st.pr[c.s]&&st.pr[c.s].artist)||c.artist)+'. Swipe the card or use the arrows to browse '+(cur.base==='list'?'the deck':'these cards')+'.</p></div>'}
+function closeViewer(){var v=document.querySelector('.viewer');if(!v)return;var last=V.list[V.i];v.remove();V.slots=[];document.body.classList.remove('viewing');document.documentElement.style.overflow='';closeSheet();
   var tt=document.querySelector('.toast.hi');if(tt)tt.classList.remove('hi');window.scrollTo(0,st.scroll[cur.base]);
   if(cur.base==='list'&&last){var el=document.getElementById('g-'+last.s);if(el&&el.offsetParent){var r=el.getBoundingClientRect();if(r.top<150||r.bottom>window.innerHeight-90)window.scrollBy(0,r.top-window.innerHeight/3);
     el.animate([{boxShadow:'0 0 0 3px #8B8CF8'},{boxShadow:'0 0 0 0 rgba(139,140,248,0)'}],{duration:1100,easing:'ease-out'})}}}
-
 /* ---------- ⋯ menu and printing picker ---------- */
 function moreMenu(s){var c=by[s];sheet('<h3>'+esc(c.n)+'</h3><p class="mut" style="margin-top:2px;font-size:13px">'+esc(printLabel(c))+'</p><div style="display:grid;gap:8px;margin-top:14px">'+
   '<button class="printbtn" data-print="'+s+'" style="margin:0">'+I.layers+'<span><b>Change printing</b><small>Alternate art, promos, Secret Lair, foils</small></span>'+I.next+'</button>'+
@@ -257,7 +296,7 @@ function openPicker(s){var c=by[s];PK={s:s,f:'All',sel:null,fin:null};
   drawPrev(c,null);
   loadPrints(c).then(function(list){if(PK.s!==s)return;PK.list=list;
     var curId=cur0?cur0.id:null;PK.sel=list.filter(function(p){return curId?p.id===curId:(p.set.toUpperCase()===c.set&&p.collector_number===c.cn)})[0]||null;PK.cur=PK.sel?PK.sel.id:null;
-    PK.fin=cur0?cur0.finish:(PK.sel?PK.sel.finishes[0]:null);drawFilters();drawGrid();drawPrev(c,PK.sel)})
+    PK.fin=cur0?cur0.finish:(PK.sel?((c.fin&&PK.sel.finishes.indexOf(c.fin[0])>-1)?c.fin[0]:PK.sel.finishes[0]):null);drawFilters();drawGrid();drawPrev(c,PK.sel)})
   .catch(function(){var g=document.getElementById('pkgrid');if(g)g.outerHTML='<p class="empty">Scryfall didn’t answer. Check your connection and try again.</p>'})}
 function filt(p){var t=printTags(p);if(PK.f==='All')return true;if(PK.f==='Alt art')return t.some(function(x){return /Borderless|Full art|Showcase|Extended|Alt frame/.test(x)});if(PK.f==='Promos')return t.indexOf('Promo')>-1;if(PK.f==='Secret Lair')return t.indexOf('Secret Lair')>-1;if(PK.f==='Foil')return p.finishes.indexOf('foil')>-1||p.finishes.indexOf('etched')>-1;return true}
 function drawFilters(){var f=document.getElementById('pkf');if(!f)return;f.innerHTML=['All','Alt art','Promos','Secret Lair','Foil'].map(function(k){var n=PK.list.filter(function(p){var o=PK.f;PK.f=k;var r=filt(p);PK.f=o;return r}).length;return n?'<button class="'+(PK.f===k?'on':'')+'" data-pf="'+k+'">'+k+' <span class="n">'+n+'</span></button>':''}).join('')}
@@ -270,8 +309,8 @@ function drawPrev(c,p){var box=document.getElementById('pkprev');if(!box)return;
   var fins=p.finishes.filter(function(f){return FIN[f]});if(fins.indexOf(PK.fin)<0)PK.fin=fins[0];
   box.innerHTML='<img class="cardimg" src="'+esc(iu(p).normal)+'" alt="'+esc(c.n)+', '+esc(p.set_name)+'" width="488" height="680"><div class="meta"><b>'+esc(p.set_name)+'</b><span>'+esc(p.set.toUpperCase())+' #'+esc(p.collector_number)+' · '+esc((p.released_at||'').slice(0,4))+(p.artist?' · '+esc(p.artist):'')+'</span>'+(printTags(p).length?'<span class="iris">'+esc(printTags(p).join(' · '))+'</span>':'')+
   '<div class="fin" role="radiogroup" aria-label="Finish">'+fins.map(function(f){var v=pprice(p,f);return '<button role="radio" aria-checked="'+(PK.fin===f)+'" class="'+(PK.fin===f?'on':'')+'" data-fin="'+f+'">'+FIN[f]+'<b>'+(v!=null?'$'+v.toFixed(2):'—')+'</b></button>'}).join('')+'</div></div>';
-  var u=document.getElementById('pkuse');if(u){var same=p.id===PK.cur&&PK.fin===((st.pr[c.s]||{}).finish||p.finishes[0]);u.disabled=same;u.textContent=same?'Current printing':'Use this printing'}}
-function usePrint(){var c=by[PK.s],p=PK.sel;if(!p)return;var isDeckDefault=p.set.toUpperCase()===c.set&&p.collector_number===c.cn&&PK.fin==='nonfoil';
+  var u=document.getElementById('pkuse');if(u){var same=p.id===PK.cur&&PK.fin===(st.pr[c.s]?st.pr[c.s].finish:((c.fin&&c.fin[0])||p.finishes[0]));u.disabled=same;u.textContent=same?'Current printing':'Use this printing'}}
+function usePrint(){var c=by[PK.s],p=PK.sel;if(!p)return;var isDeckDefault=p.set.toUpperCase()===c.set&&p.collector_number===c.cn&&PK.fin===((c.fin&&c.fin[0])||'nonfoil');
   var prev=st.pr[c.s]||null;st.hist.push({t:'pr',s:c.s,prev:prev});
   if(isDeckDefault)delete st.pr[c.s];else st.pr[c.s]={id:p.id,set:p.set,set_name:p.set_name,cn:p.collector_number,finish:PK.fin,usd:pprice(p,PK.fin),normal:iu(p).normal,large:iu(p).large||iu(p).normal,artist:p.artist};
   closeSheet();toast('Printing changed to '+esc(p.set_name)+' · quantity and analysis unchanged',true);changed(c.s);drawSlides();drawInfo()}
@@ -279,11 +318,11 @@ function usePrint(){var c=by[PK.s],p=PK.sel;if(!p)return;var isDeckDefault=p.set
 /* ---------- router ---------- */
 var VIEWS={decks:vDecks,deck:vDeck,list:vList,analysis:vAnalysis,upgrades:vUpgrades},cur={base:null},pendingJump=null;
 function parse(){var p=location.hash.replace(/^#\/?/,'').split('/');return {base:VIEWS[p[0]]?p[0]:'decks',card:p[1]==='c'?p[2]:null,anchor:p[1]&&p[1]!=='c'?p[1]:null}}
-function render(keep){var y=window.scrollY;app.innerHTML=VIEWS[cur.base]();var hasAct=!!app.querySelector('.act');document.body.classList.toggle('has-actbar',hasAct);
+function render(keep){var y=window.scrollY;document.body.classList.toggle('tint',cur.base!=='decks');document.body.style.cssText=deckVars(DECKS[0]);app.innerHTML=VIEWS[cur.base]();var hasAct=!!app.querySelector('.act');document.body.classList.toggle('has-actbar',hasAct);
   if(keep){var m=app.querySelector('.screen');if(m)m.style.animation='none';window.scrollTo(0,y)}onScroll();bindInputs()}
 function route(){var r=parse();
   if(r.base!==cur.base){if(cur.base)st.scroll[cur.base]=window.scrollY;cur.base=r.base;closeSheet();var o=document.querySelector('.toast');if(o)o.remove();
-    var v=document.querySelector('.viewer');if(v){v.remove();document.documentElement.style.overflow=''}
+    var v=document.querySelector('.viewer');if(v){v.remove();document.body.classList.remove('viewing');document.documentElement.style.overflow=''}
     render(false);var y=r.base==='list'?(st.scroll.list||0):0;
     if(r.base==='list'&&pendingJump){var el=document.getElementById('sec-'+pendingJump);pendingJump=null;if(el)y=el.getBoundingClientRect().top+window.scrollY-160}
     window.scrollTo(0,y);if(r.anchor){var a=document.getElementById(r.anchor);if(a)window.scrollTo(0,a.getBoundingClientRect().top+window.scrollY-70)}}
@@ -309,6 +348,7 @@ document.addEventListener('click',function(e){
   if(t.dataset.fin){PK.fin=t.dataset.fin;drawPrev(by[PK.s],PK.sel);return}
   var a=t.dataset.a;
   if(a==='undo')undo();
+  else if(a==='prev')go(-1);else if(a==='next')go(1);
   else if(a==='save'){for(var k in st.qty)st.base[k]=st.qty[k];st.hist=[];var keep=st.pr;st.pr={};for(var s in keep){by[s].usd=keep[s].usd;by[s]._saved=keep[s]}restoreSaved();toast('Saved on this phone only. Nothing is sent anywhere.',false);render(true)}
   else if(a==='acc'){var box=t.parentNode,o=box.classList.toggle('open');t.setAttribute('aria-expanded',o)}
   else if(a==='close'){if(V.fromApp){V.fromApp=false;history.back()}else location.replace('#/'+cur.base)}
@@ -325,7 +365,8 @@ document.addEventListener('click',function(e){
 });
 function restoreSaved(){for(var s in by){var c=by[s];if(c._saved){st.pr[s]=c._saved}}} // saved printings stay as the deck's printing
 document.addEventListener('keydown',function(e){if(!document.querySelector('.viewer'))return;if(e.key==='Escape')document.querySelector('.v-top [data-a=close]').click();if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
-window.addEventListener('resize',function(){if(document.querySelector('.viewer'))drawSlides()});
+window.addEventListener('resize',function(){if(document.querySelector('.viewer'))layoutSlots(false)});
+window.__ec={V:V,DEC:DEC,isDec:isDec,src:src,cardAt:cardAt};
 if(!location.hash)history.replaceState(null,'','#/decks');
 route();
 })();
