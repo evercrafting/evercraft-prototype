@@ -152,6 +152,7 @@ function patchList(s){ // update in place: no re-render, no image reload, no scr
 function changed(s,forceAll){if(cur.base==='list'&&!forceAll)patchList(s);else if(cur.base==='list')patchList(s);else render(true);drawInfo()}
 function toggleSec(id){ // instant, anchored: the header keeps its exact screen position
   var sec=document.getElementById('sec-'+id);if(!sec)return;var h=sec.querySelector('.dsec-h'),y0=h.getBoundingClientRect().top;
+  var m=document.getElementById('listmain');if(m)m.style.minHeight=Math.max(m.offsetHeight,parseFloat(m.style.minHeight)||0)+'px'; // keep the page tall enough that the browser never clamps scroll
   var cl=!sec.classList.contains('closed');sec.classList.toggle('closed',cl);st.closed[id]=cl;h.setAttribute('aria-expanded',!cl);
   var dy=h.getBoundingClientRect().top-y0;if(Math.abs(dy)>.5)window.scrollBy(0,dy);
 }
