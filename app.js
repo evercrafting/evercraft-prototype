@@ -83,7 +83,8 @@ var DECKS=[
  {id:'kaalia',name:'Kaalia, Destroyer of Worlds - Extinction Event',cmd:'Kaalia of the Vast',mc:'{R}{W}{B}',ci:'Mardu',art:'img/kaalia-of-the-vast-art.webp',artist:D.other['Kaalia of the Vast'].artist,col:D.colors['kaalia-of-the-vast'],when:'Edited 20 h ago'},
  {id:'gisa',name:'Ghoulcaller Gisa | The Endless Horde',cmd:'Ghoulcaller Gisa',mc:'{B}',ci:'Mono-black',art:'img/ghoulcaller-gisa-art.webp',artist:D.other['Ghoulcaller Gisa'].artist,col:D.colors['ghoulcaller-gisa'],when:'Edited 22 h ago'}];
 function rgb(h){return [1,3,5].map(function(i){return parseInt(h.substr(i,2),16)}).join(',')}
-function deckVars(d){return '--deck:'+d.col+';--deck-rgb:'+rgb(d.col)}
+function ink(h){return '#'+[1,3,5].map(function(i){var v=parseInt(h.substr(i,2),16);v=Math.round(v+(255-v)*.5);return ('0'+v.toString(16)).slice(-2)}).join('')} // text-safe tint of the art colour
+function deckVars(d){return '--deck:'+d.col+';--deck-rgb:'+rgb(d.col)+';--deck-ink:'+ink(d.col)}
 function ring(v,size,stroke,id){var r=(size-stroke)/2,c=2*Math.PI*r;return '<svg class="ring" viewBox="0 0 '+size+' '+size+'" width="'+size+'" height="'+size+'" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A5A6FF"/><stop offset="1" stop-color="var(--deck)"/></linearGradient></defs><circle cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="'+stroke+'"/><circle cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" fill="none" stroke="url(#'+id+')" stroke-width="'+stroke+'" stroke-linecap="round" stroke-dasharray="'+(c*v/100).toFixed(1)+' '+c.toFixed(1)+'" transform="rotate(-90 '+size/2+' '+size/2+')"/></svg>'}
 function vDecks(){
   var g=DECKS[0];
@@ -124,7 +125,7 @@ function teaser(){return '<a class="teaser" href="#/upgrades" style="margin-top:
 
 /* decklist */
 function tileHTML(c,secId){var qn=st.qty[c.s],ch=qn!==st.base[c.s]||st.pr[c.s],isNew=st.base[c.s]===0&&qn>0;
-  return '<div class="gc'+(ch?' changed':'')+(qn===0?' out':'')+'" id="g-'+c.s+'"><button class="open" data-card="'+c.s+'" aria-label="Open '+esc(c.n)+(c.gc?', Game Changer (GC)':'')+'">'+img(c)+(c.gc?'<span class="gcb">GC</span>':'')+'</button>'+
+  return '<div class="gc'+(ch?' changed':'')+(qn===0?' out':'')+'" id="g-'+c.s+'"><button class="open" data-card="'+c.s+'" aria-label="'+esc(c.n)+(c.gc?' GC: Game Changer':'')+', open card">'+img(c)+(c.gc?'<span class="gcb">GC</span>':'')+'</button>'+
   (qn>1?'<span class="q n">×'+qn+'</span>':isNew?'<span class="newtag">NEW</span>':'')+
   (secId==='Commander'?'<div class="plinth" style="justify-content:center"><span class="credit">Commander</span></div>':'<div class="plinth"><button data-dec="'+c.s+'" aria-label="Remove a copy of '+esc(c.n)+'">'+I.minus+'</button><span class="qn">'+qn+'</span><button data-inc="'+c.s+'" aria-label="Add a copy of '+esc(c.n)+'">'+I.plus+'</button><button class="more" data-more="'+c.s+'" aria-label="More for '+esc(c.n)+'">'+I.more+'</button></div>')+'</div>'}
 function headInner(id){var cs=secCards(id);return '<h2>'+id+'</h2><span class="c">'+secCount(cs)+'</span><span class="p">'+money(secPrice(cs))+'</span>'+I.down}
@@ -168,10 +169,10 @@ function vAnalysis(){
   '<div class="scale" role="img" aria-label="Sample score '+SCORE+' on a 0 to 100 scale"><i style="left:'+SCORE+'%"></i><div class="ticks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div></div>'+
   '<p class="dial-p">How well the list does what it sets out to do, at its bracket. <b>Not a power rating</b>; it never sets the bracket.</p>'+
   '</section>'+
-  '<div class="quick"><a href="#/analysis/bracket" class="qk">'+'<span class="qn n">4</span><span><b>Why this bracket?</b><small>4 Game Changers · Bracket 3 allows 3</small></span>'+I.next+'</a>'+
+  '<div class="quick"><a href="#/analysis/bracket" class="qk"><span class="qn n">4</span><span><b>Why this bracket?</b><small>Commander Bracket 4, set by 4 Game Changers</small></span></a>'+
   '<a href="#/upgrades" class="qk sw"><span class="pair">'+img(KJ)+img(EL)+'</span><span><b>Preview a swap</b><small>Elspeth in, Kindred Judgment out</small></span></a></div>'+
   '<section class="why4" id="bracket"><div class="hd"><span class="num n" aria-label="Bracket 4">4</span><div><p class="eyebrow">Commander Bracket · separate from the score</p><h2>Why Bracket 4?</h2><p>Four Game Changers. The official rules set this floor.</p></div></div>'+
-  '<div class="fan">'+GC.map(function(c){return '<div><button data-card="'+c.s+'" aria-label="Open '+esc(c.n)+', Game Changer (GC)">'+img(c)+'<span class="gcb">GC</span></button><p class="lab">'+esc(c.n)+'</p></div>'}).join('')+'</div>'+
+  '<div class="fan">'+GC.map(function(c){return '<div><button data-card="'+c.s+'" aria-label="'+esc(c.n)+' GC: Game Changer, open card">'+img(c)+'<span class="gcb">GC</span></button><p class="lab">'+esc(c.n)+'</p></div>'}).join('')+'</div>'+
   '<p class="prose">These four are on the official <b>Game Changer</b> list. Bracket 3 allows up to three Game Changers, so four puts the floor at <b>Bracket 4</b>. Nothing else in the list pushes it higher.</p>'+
   '<ul class="checks"><li><div><span>Game Changers</span><small>Bracket 3 allows three</small></div><b class="warn">4</b></li><li><div><span>Mass land denial</span></div><b class="pos">None</b></li><li><div><span>Extra turns</span></div><b class="pos">None</b></li><li><div><span>Two-card combos</span><small>Commander Spellbook, '+D.fetched+'</small></div><b class="pos">None</b></li><li><div><span>Tutors</span><small>Since October 2025 a tutor counts only if it is a Game Changer, like Enlightened Tutor</small></div><b class="n">3</b></li></ul>'+
   '<p class="callout"><b>One card from Bracket 3.</b> Cut any one of the four Game Changers and the list meets Bracket 3’s card rules.</p></section>'+
