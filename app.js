@@ -76,8 +76,8 @@ function deckArt(){var cv=SV.cover;if(cv)return {art:cv.art,artist:cv.artist,col
   return {art:'img/gandalf-the-white-art.webp',artist:D.gcArtist,col:D.colors[CMD],cover:false}}
 var DECKS=[
  {id:'gandalf',name:DECK_NAME,cmd:'Gandalf the White',mc:'{W}',ci:'Mono-white',live:true},
- {id:'kaalia',name:'Kaalia, Destroyer of Worlds - Extinction Event',cmd:'Kaalia of the Vast',mc:'{R}{W}{B}',ci:'Mardu',art:'img/kaalia-of-the-vast-art.webp',artist:D.other['Kaalia of the Vast'].artist,col:D.colors['kaalia-of-the-vast'],when:'Edited 20 h ago',ord:2,price:1184,bracket:4},
- {id:'gisa',name:'Ghoulcaller Gisa | The Endless Horde',cmd:'Ghoulcaller Gisa',mc:'{B}',ci:'Mono-black',art:'img/ghoulcaller-gisa-art.webp',artist:D.other['Ghoulcaller Gisa'].artist,col:D.colors['ghoulcaller-gisa'],when:'Edited 22 h ago',ord:3,price:412,bracket:3}];
+ {id:'kaalia',name:'Kaalia, Destroyer of Worlds: Extinction Event',cmd:'Kaalia of the Vast',mc:'{R}{W}{B}',ci:'Mardu',art:'img/kaalia-of-the-vast-art.webp',artist:D.other['Kaalia of the Vast'].artist,col:D.colors['kaalia-of-the-vast'],when:'Edited 20 h ago',ord:2,price:1184,bracket:4},
+ {id:'gisa',name:'Ghoulcaller Gisa: The Endless Horde',cmd:'Ghoulcaller Gisa',mc:'{B}',ci:'Mono-black',art:'img/ghoulcaller-gisa-art.webp',artist:D.other['Ghoulcaller Gisa'].artist,col:D.colors['ghoulcaller-gisa'],when:'Edited 22 h ago',ord:3,price:412,bracket:3}];
 function gDeck(){var a=deckArt(),g=DECKS[0];g.art=a.art;g.artist=a.artist;g.col=a.col;g.cover=a.cover;g.label=a.label;return g}
 function rgb(h){return [1,3,5].map(function(i){return parseInt(h.substr(i,2),16)}).join(',')}
 function ink(h){return '#'+[1,3,5].map(function(i){var v=parseInt(h.substr(i,2),16);v=Math.round(v+(255-v)*.5);return ('0'+v.toString(16)).slice(-2)}).join('')}
@@ -91,6 +91,10 @@ function artColor(url){return new Promise(function(res){var im=new Image();im.cr
   for(var i=0;i<d.length;i+=4){var k=(d[i]>>5)+'-'+(d[i+1]>>5)+'-'+(d[i+2]>>5),b=B[k]||(B[k]=[0,0,0,0]);b[0]+=d[i];b[1]+=d[i+1];b[2]+=d[i+2];b[3]++}
   var best=null,tot=w*h;for(var kk in B){var b2=B[kk];if(b2[3]/tot<.02)continue;var c=hls(b2[0]/b2[3],b2[1]/b2[3],b2[2]/b2[3]);var sc=Math.sqrt(b2[3]/tot)*c[2]*c[2]*(c[1]>.15&&c[1]<.85?1:.2);if(!best||sc>best[0])best=[sc,c]}
   res(best?fromHls(best[1][0],.62,Math.min(Math.max(best[1][2],.45),.72)):D.colors[CMD])}catch(e){res(D.colors[CMD])}};im.onerror=function(){res(D.colors[CMD])};im.src=url})}
+
+/* fit numerals inside rings at any value width (8.5, 77.5, 100.0) */
+function fitNums(root){[].forEach.call((root||document).querySelectorAll('.fit[data-fit]'),function(el){el.style.fontSize='';var m=+el.dataset.fit,fs=parseFloat(getComputedStyle(el).fontSize),n=0;while(el.getBoundingClientRect().width>m&&fs>9&&n++<40){fs-=.5;el.style.fontSize=fs+'px'}})}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){fitNums()});
 /* ---------- Evercraft Power Rating and Commander Bracket (sample model for the concept) ----------
    The rating depends only on which cards are in the list, never on printings, so a printing change cannot move it. */
 var ORIG={};all.forEach(function(c){ORIG[c.s]=c.extra?0:c.q});ORIG[EL.s]=0;
@@ -153,9 +157,9 @@ function save(){var sigBefore=deckSig(st.base),cmdBefore=JSON.stringify(SV.pr[CM
 /* ---------- toast / sheet ---------- */
 var tT;
 function toast(html,canUndo){var o=document.querySelector('.toast');if(o)o.remove();clearTimeout(tT);
-  var t=document.createElement('div');t.className='toast'+(document.querySelector('.viewer,.adder')?' hi':'');t.setAttribute('role','status');
-  t.innerHTML='<span>'+html+'</span>'+(canUndo?'<button class="btn sm" data-a="undo">Undo</button>':'');document.body.appendChild(t);tT=setTimeout(function(){t.remove()},5200)}
-function sheet(html,cls){closeSheet();var bg=document.createElement('div');bg.className='sheet-bg';bg.dataset.a='closesheet';
+  var t=document.createElement('div');var inv=!!document.querySelector('.viewer,.sheet');t.className='toast'+(inv?' hi inv':document.querySelector('.adder')?' hi':'');t.setAttribute('role','status');
+  t.innerHTML='<span>'+html+'</span>'+(canUndo?'<button class="btn sm" data-a="undo">Undo</button>':'');document.body.appendChild(t);tT=setTimeout(function(){t.remove()},inv?3600:5200)}
+function sheet(html,cls){closeSheet();var ot=document.querySelector('.toast');if(ot)ot.remove();var bg=document.createElement('div');bg.className='sheet-bg';bg.dataset.a='closesheet';
   var s=document.createElement('div');s.className='sheet '+(cls||'');s.setAttribute('role','dialog');s.setAttribute('aria-modal','true');s.innerHTML='<div class="grab"></div>'+html;
   document.body.appendChild(bg);document.body.appendChild(s);return s}
 function closeSheet(){document.querySelectorAll('.sheet,.sheet-bg').forEach(function(e){e.remove()})}
@@ -222,7 +226,7 @@ function libList(){var it=libItems();if(!it.length)return '<p class="empty">No d
   return it.map(function(x){if(x.k==='g')return '<p class="resume-l"><i style="background:'+gDeck().col+'"></i>Last opened</p>'+deckTile();if(x.k==='L')return libTile(x.L);return otherTile(x.d)}).join('')}
 function vDecks(){
   return bar({})+'<main class="screen"><section class="hello row"><div><p class="eyebrow">'+USER.name+'’s library</p><h1>Decks <span class="n cnt">'+(3+SV.lib.length)+'</span></h1></div><button class="btn sm pri" data-a="newdeck">'+I.plus+'New Deck</button></section>'+
-  '<div class="libtools"><label class="search">'+I.search+'<span class="vh">Search decks</span><input id="dq" type="search" placeholder="Search decks or commanders" value="'+esc(LIB.q)+'" autocomplete="off" enterkeyhint="search"></label>'+
+  '<div class="libtools"><label class="search">'+I.search+'<span class="vh">Search decks</span><input id="dq" type="search" placeholder="Search decks" value="'+esc(LIB.q)+'" autocomplete="off" enterkeyhint="search"></label>'+
   '<label class="sortsel">'+I.sort+'<span class="vh">Sort decks</span><select id="dsort">'+[['opened','Last opened'],['name','Name'],['price','Price'],['bracket','Bracket']].map(function(o){return '<option value="'+o[0]+'"'+(LIB.sort===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label></div>'+
   '<div id="dlist">'+libList()+'</div>'+LEGAL+'</main>'+tabs('decks')}
 /* ---------- Scryfall: search, collection lookup, normalised cards ---------- */
@@ -316,7 +320,7 @@ function analyzeItems(items){var cmd=items.filter(function(x){return x.cmd})[0]|
   var est=Math.round((40+Math.min(12,R.draw*1.2)+Math.min(12,R.ramp*1.2)+Math.min(9,R.removal*1.1)+Math.min(4,R.wipe*1.5)+Math.min(6,R.protect*1.5)+Math.min(6,R.tutor*2)+Math.min(6,gc.length*1.5))*(.6+.4*scale)*10)/10;
   return {at:new Date().toISOString(),cmd:cmd?cmd.c.n:null,cmdArt:cmd?cmd.c.remote.art:null,count:n,lands:{lands:lands,faces:faces,eff:lands+faces},avgMv:nl?mvs/nl:0,gc:gc,bracket:br,off:off,dup:dup,roles:R,rating:est}}
 function pasteResultsHTML(r,opts){opts=opts||{};
-  return '<section class="dial mini"><p class="eyebrow">Evercraft Power Rating</p><div class="dial-ring sm">'+ring(r.rating,132,10,'rgp')+'<div class="dial-c"><b class="n">'+r.rating.toFixed(1)+'</b><em class="sample">Sample</em></div></div>'+
+  return '<section class="dial mini"><p class="eyebrow">Evercraft Power Rating</p><div class="dial-ring sm">'+ring(r.rating,132,10,'rgp')+'<div class="dial-c"><b class="n"><i class="fit" data-fit="88" id="pxrating">'+r.rating.toFixed(1)+'</i></b><em class="sample">Sample</em></div></div>'+
    '<p class="dial-p">A prototype estimate from this list’s card roles, read against its plan and its bracket. The full engine replaces it in the app. It never sets the bracket.</p></section>'+
    '<section class="why4"><div class="hd"><span class="num n">'+r.bracket+'</span><div><p class="eyebrow">Commander Bracket · separate</p><h2>'+(r.gc.length?'Set by '+r.gc.length+' Game Changer'+(r.gc.length>1?'s':''):'No Game Changers')+'</h2><p>'+(r.gc.length>3?'More than three puts the floor at Bracket 4.':r.gc.length?'Bracket 3 allows up to three Game Changers.':'Brackets 1 and 2 allow none; intent decides between them.')+'</p></div></div>'+
    (r.gc.length?'<ul class="checks"><li><div><span>Game Changers driving it</span><small>'+esc(r.gc.join(', '))+'</small></div><b class="warn">'+r.gc.length+'</b></li></ul>':'')+
@@ -359,7 +363,7 @@ function vProfile(){var p=SV.prefs;
   return bar({back:'#/home',backLabel:'Home',title:'Profile & Settings'})+'<main class="screen"><section class="sec"><div class="dr-acct box"><span class="avatar lg">J</span><div><b>'+USER.name+'</b><small>Google account · sign-in simulated in this concept</small></div></div>'+
   '<h2 class="h3" style="margin-top:22px">Suggestions</h2><div class="box"><label class="tog"><span><b>No infinite combos</b><small>Upgrades never suggest a card that completes a two-card infinite with this list</small></span><input type="checkbox" data-pref="noInfinite"'+(p.noInfinite?' checked':'')+'><i></i></label>'+
   '<label class="tog"><span><b>Target bracket for Gandalf</b><small>Upgrades stay inside it</small></span><select data-pref="bracket">'+[2,3,4].map(function(n){return '<option'+(p.bracket==n?' selected':'')+'>'+n+'</option>'}).join('')+'</select></label></div>'+
-  '<h2 class="h3" style="margin-top:22px">This phone</h2><div class="box"><button class="tog" data-a="reset"><span><b>Reset the concept</b><small>Clears saved edits, printings, covers and history in this browser</small></span>'+I.next+'</button></div></section>'+LEGAL+'</main>'+tabs('')}
+  '<h2 class="h3" style="margin-top:22px">This phone</h2><div class="box"><button class="tog" data-a="reset"><span><b>Reset sample data</b><small>Restores Gandalf’s original list and clears edits, printings, cover and history in this browser</small></span>'+I.next+'</button></div></section>'+LEGAL+'</main>'+tabs('')}
 function vHelp(){return bar({back:'#/home',backLabel:'Home',title:'Help & Feedback'})+'<main class="screen"><section class="sec"><ul class="faq box">'+
   [['Where are my decks saved?','In this concept, in this browser only. In the app they sync to your Evercraft account, so the same Google account opens the same decks on every device.'],['Why does a printing change not move the rating?','The rating and bracket read which cards are in the list. Art, set and finish do not change how a deck plays.'],['What does Sample mean?','The value is illustrative while the engine is finished. It is never presented as a final number.']].map(function(x){return '<li><b>'+x[0]+'</b><p>'+x[1]+'</p></li>'}).join('')+'</ul>'+
   '<h2 class="h3" style="margin-top:22px">Feedback</h2><textarea class="ptext" rows="4" placeholder="What should change?" id="fb"></textarea><div class="prow"><button class="btn sm pri grow" data-a="fb">Keep note</button></div><p class="credit" style="margin-top:8px">Concept: the note stays on this phone and is not sent anywhere.</p></section>'+LEGAL+'</main>'+tabs('')}
@@ -384,7 +388,7 @@ function vDeck(){
   '<div class="lay-in"><div class="lay-head"><button class="lay-card" data-card="'+CMD+'" aria-label="Open Gandalf the White">'+img(c,{eager:true,saved:true}).replace('<img ','<img id="herocard" ')+'</button>'+
   '<div class="lay-side"><span class="credit-chip" id="herocredit">Art · '+esc(d.artist)+'</span><button class="cover-btn" data-a="cover">'+I.image+(d.cover?'Cover: '+esc(d.label):'Deck cover')+'</button></div></div>'+
   '<p class="eyebrow dc">Commander · '+d.ci+' '+mana('{W}')+'</p><h1>'+esc(DECK_NAME)+'</h1><p class="by">Gandalf the White · Tokens, lifegain, light stax</p>'+
-  '<div class="duo"><a class="glass sc" href="#/analysis"><div class="k">Evercraft Power Rating</div><div class="row"><span class="rw">'+ring(r?r.rating:0,48,5,'rg1')+'<b class="n" id="ovrating">'+(r?r.rating.toFixed(1):'—')+'</b></span><em class="sample">Sample</em></div></a>'+
+  '<div class="duo"><a class="glass sc" href="#/analysis"><div class="k">Evercraft Power Rating</div><div class="row"><span class="rw">'+ring(r?r.rating:0,56,5,'rg1')+'<b class="n"><i class="fit" data-fit="38" id="ovrating">'+(r?r.rating.toFixed(1):'—')+'</i></b></span><em class="sample">Sample</em></div></a>'+
   '<a class="glass br" href="#/analysis/bracket"><div class="k">Commander Bracket</div><div class="row"><span class="bn n" id="ovbracket">'+(r?r.bracket:'—')+'</span><span class="s">Why this bracket?</span></div></a></div>'+
   '<p class="astl '+anState()+(AN.running?' run':'')+'" id="astl">'+ovLine()+'</p>'+
   '<div class="acts"><a class="btn pri" href="#/list">'+I.grid+'Decklist</a>'+ovAct()+'</div>'+
@@ -449,7 +453,7 @@ function vAnalysis(){
   return bar({back:'#/deck',backLabel:'Overview',title:'Analysis',sub:'Power rating and bracket, explained'})+
   '<main class="screen"><div class="sec" style="padding-top:10px">'+(anState()==='current'&&!AN.running?'<p class="astl current" id="ast" style="margin:0">Results current · '+fmtWhen(lastRun().at)+' · engine '+lastRun().engine+'</p>':statusHTML(false))+'</div>'+
   '<section class="dial" style="'+deckVars(gDeck())+'"><div class="dial-glow" aria-hidden="true"></div><p class="eyebrow">Evercraft Power Rating</p>'+
-  '<div class="dial-ring">'+ring(r.rating,188,13,'rg2')+'<div class="dial-c"><b class="n" id="anrating">'+r.rating.toFixed(1)+'</b><span>/ 100</span><em class="sample">Sample</em></div></div>'+
+  '<div class="dial-ring">'+ring(r.rating,188,13,'rg2')+'<div class="dial-c"><b class="n"><i class="fit" data-fit="116" id="anrating">'+r.rating.toFixed(1)+'</i></b><span>/ 100</span><em class="sample">Sample</em></div></div>'+
   '<p class="dial-p">How well this list executes <b>its own plan</b> (tokens, lifegain, light stax) at its chosen <b>Bracket '+SV.prefs.bracket+'</b>. It never sets the bracket. <a class="link" href="#/guide/rating">How it works</a></p></section>'+
   '<div class="quick"><a href="#/analysis/bracket" class="qk"><span class="qn n" id="anbracket">'+r.bracket+'</span><span><b>Why this bracket?</b><small>Commander Bracket '+r.bracket+', set by '+GCs.length+' Game Changers</small></span></a>'+
   '<a href="#/upgrades" class="qk sw"><span class="pair">'+img(KJ)+img(EL)+'</span><span><b>Preview a swap</b><small>Elspeth in, Kindred Judgment out</small></span></a></div>'+
@@ -559,7 +563,7 @@ function drawInfo(){var box=document.getElementById('vinfo');if(!box)return;var 
   '<div style="display:flex;gap:10px;margin-top:14px">'+(inDeck&&q>0&&!cmd?'<button class="btn sm grow" data-a="remove" data-s="'+c.s+'">'+I.trash+'Remove all</button>':'')+'<a class="btn sm grow" href="'+esc(c.uri)+'" target="_blank" rel="noopener">'+I.ext+'Scryfall</a></div>'+
   '<p class="credit" style="margin-top:12px">Illustrated by '+esc((curPr(c)&&curPr(c).artist)||c.artist)+'. Swipe the card or use the arrows to browse '+(cur.base==='list'?'the deck':'these cards')+'.</p></div>'}
 function closeViewer(){var v=document.querySelector('.viewer');if(!v)return;finish();var last=V.list[V.i];v.remove();V.slots=[];document.body.classList.remove('viewing');document.documentElement.style.overflow='';closeSheet();
-  var tt=document.querySelector('.toast.hi');if(tt)tt.classList.remove('hi');window.scrollTo(0,st.scroll[cur.base]);
+  var tt=document.querySelector('.toast.hi');if(tt)tt.classList.remove('hi','inv');window.scrollTo(0,st.scroll[cur.base]);
   if(cur.base==='list'&&last){var el=document.getElementById('g-'+last.s);if(el&&el.offsetParent){var r=el.getBoundingClientRect();if(r.bottom>0&&r.top<window.innerHeight)
     el.animate([{boxShadow:'0 0 0 3px #8B8CF8'},{boxShadow:'0 0 0 0 rgba(139,140,248,0)'}],{duration:1100,easing:'ease-out'})}}}
 
@@ -619,7 +623,7 @@ function parse(){var p=location.hash.replace(/^#\/?/,'').split('/'),b=p[0],id=nu
   if(!signedIn()){b='signin';card=null;anchor=null}return {base:b,id:id,card:card,anchor:anchor}}
 function render(keep){var y=window.scrollY;document.body.classList.toggle('tint',!!DECKV[cur.base]);document.body.classList.toggle('si',cur.base==='signin');document.body.style.cssText=deckVars(gDeck());
   app.innerHTML=VIEWS[cur.base]();var hasAct=!!app.querySelector('.act');document.body.classList.toggle('has-actbar',hasAct);
-  if(keep)window.scrollTo(0,y);onScroll();bindInputs()}
+  if(keep)window.scrollTo(0,y);fitNums(app);onScroll();bindInputs()}
 function route(){var r=parse();
   if(r.base!==cur.base||r.id!==cur.id){if(cur.base)st.scroll[cur.base]=window.scrollY;cur.base=r.base;cur.id=r.id;closeSheet();closeDrawer();closeAdder();var o=document.querySelector('.toast');if(o)o.remove();
     var v=document.querySelector('.viewer');if(v){finish();v.remove();document.body.classList.remove('viewing');document.documentElement.style.overflow=''}
@@ -700,13 +704,14 @@ document.addEventListener('click',function(e){
   else if(a==='panalyze'){if(!PS.items)return;var prev=document.getElementById('pres');PS.res=analyzeItems(PS.items);if(prev)prev.innerHTML=pasteResultsHTML(PS.res);var pv=document.getElementById('pprev');if(pv)pv.innerHTML=previewHTML();if(prev)window.scrollTo({top:prev.getBoundingClientRect().top+window.scrollY-70,behavior:'smooth'})}
   else if(a==='psave'){if(!PS.items||PS.saved)return;var res=PS.res||analyzeItems(PS.items);var L={id:'p'+Date.now().toString(36),kind:'paste',name:(res.cmd||'Pasted list')+' · pasted',cmd:res.cmd,count:res.count,art:res.cmdArt,col:'#8B8CF8',cards:PS.items.map(function(x){return {q:x.q,n:x.c.n,cmd:x.cmd}}),run:res,runs:[res]};
     SV.lib.unshift(L);persist();PS.saved=L.id;var pv4=document.getElementById('pprev');if(pv4)pv4.innerHTML=previewHTML();toast('Saved to Decks. <a class="link" href="#/decks">Open Decks</a>',false);if(res.cmdArt)artColor(res.cmdArt).then(function(col){L.col=col;persist()})}
-  else if(a==='reset'){var ses=SV.session;localStorage.removeItem(LS);SV={session:ses};persist();location.reload()}
+  else if(a==='reset'){sheet('<h3>Reset sample data?</h3><p class="mut" style="margin-top:6px;font-size:14px;line-height:1.5">Gandalf goes back to the original 100-card list: added cards, saved printings, deck cover, analysis history and pasted decks are cleared in this browser. You stay signed in.</p><div style="display:grid;gap:8px;margin-top:16px"><button class="btn pri" data-a="resetgo">Reset sample data</button><button class="btn" data-a="closesheet">Cancel</button></div>')}
+  else if(a==='resetgo'){var ses=SV.session;localStorage.removeItem(LS);SV={session:ses};persist();location.reload()}
   else if(a==='fb'){var f=document.getElementById('fb');if(f&&f.value.trim()){SV.fb=(SV.fb||[]).concat([f.value.trim()]);persist();f.value='';toast('Kept on this phone. Nothing was sent.',false)}}
 });
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(document.querySelector('.drawer'))return closeDrawer();if(document.querySelector('.sheet'))return closeSheet();if(document.querySelector('.adder'))return closeAdder();if(document.querySelector('.viewer'))document.querySelector('.v-top [data-a=close]').click();return}
   if(!document.querySelector('.viewer')||document.querySelector('.sheet'))return;if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
 window.addEventListener('resize',function(){if(document.querySelector('.viewer'))layoutSlots(false)});
-if(TEST)window.__ec={V:V,DEC:DEC,isDec:isDec,src:src,cardAt:cardAt,st:st,SV:SV,calcRating:calcRating,bracketOf:bracketOf,lastRun:lastRun,anState:anState,PC:PC,pk:function(){return PK},deckArt:deckArt,finish:finish,by:by};
+if(TEST)window.__ec={V:V,DEC:DEC,isDec:isDec,src:src,cardAt:cardAt,st:st,SV:SV,calcRating:calcRating,bracketOf:bracketOf,lastRun:lastRun,anState:anState,PC:PC,pk:function(){return PK},deckArt:deckArt,finish:finish,by:by,fitNums:fitNums,gcList:gcList};
 if(!location.hash)history.replaceState(null,'',location.pathname+location.search+(signedIn()?'#/home':'#/signin'));
 route();
 })();
