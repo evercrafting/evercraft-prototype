@@ -615,3 +615,4 @@ body.viewing .cap,body.viewing .act{visibility:hidden}
 .faq b{display:block;font-weight:650;font-size:15px}.faq p{font-size:14px;color:var(--soft);line-height:1.5;margin-top:4px}
 
 .sheet{animation-duration:.18s}
+.pk-grid button[hidden]{display:none}
