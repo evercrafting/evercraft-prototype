@@ -174,8 +174,8 @@ svg{display:block;flex:none}
 .gc>button.open:active{transform:scale(.98)}
 .gc .q{position:absolute;left:6px;top:28%;min-width:30px;height:26px;border-radius:8px;background:var(--bg);color:var(--text);font:600 13px var(--mono);display:grid;place-items:center;padding:0 6px;border:1px solid var(--line2)}
 .gc .gcm{position:absolute;left:6px;bottom:8%;height:20px;padding:0 6px;border-radius:6px;background:var(--bg);color:var(--warn);font:700 9.5px var(--body);letter-spacing:.04em;display:flex;align-items:center;border:1px solid #4a3f28}
-.pill{position:absolute;right:4px;top:16%;width:34px;border-radius:12px;background:rgba(11,13,18,.86);border:1px solid var(--line2);display:flex;flex-direction:column;align-items:center;overflow:visible}
-.pill button{width:34px;height:36px;display:grid;place-items:center;color:var(--text);position:relative}
+.pill{position:absolute;right:4px;top:16%;width:32px;border-radius:12px;background:rgba(11,13,18,.66);border:1px solid var(--line2);display:flex;flex-direction:column;align-items:center;overflow:visible}
+.pill button{width:32px;height:36px;display:grid;place-items:center;color:var(--text);position:relative}
 .pill button::after{content:"";position:absolute;inset:-4px -6px}
 .pill button svg{width:16px;height:16px}
 .pill button:active{color:var(--iris)}
@@ -335,3 +335,6 @@ svg{display:block;flex:none}
 .sheet p{font-size:15px;color:var(--soft);line-height:1.5;margin-top:8px}
 .sheet .acts{display:flex;gap:10px;margin-top:18px}
 .sheet .acts .btn{flex:1}
+
+.dock.auto{transform:translateY(110%);transition:transform .25s ease}
+.dock.auto.show{transform:none}

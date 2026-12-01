@@ -116,7 +116,7 @@ function vDeck(){
   '<section class="sec" style="padding-top:26px"><h2 class="h3">How a game goes <span>tap a card to read it</span></h2><ol class="tl">'+
   tl.map(function(x){return '<li><span class="t">'+x[0]+'</span><div><b>'+x[1]+'</b><p>'+x[2]+'</p></div><button data-card="'+x[3]+'" aria-label="Open '+esc(by[x[3]].n)+'">'+img(by[x[3]])+'</button></li>'}).join('')+
   '</ol><p class="credit" style="margin-top:4px">Turns are mana-value estimates, not a simulated game. Ojer Taq and Thousand Moons Smithy flip into lands and count as spells here. Deck value '+money(deckPrice())+' at Scryfall prices; basic lands unpriced.</p></section>'+
-  LEGAL+'</main>'+dock('<a class="btn sq" href="#/list" aria-label="Decklist">'+I.grid+'</a><a class="btn pri grow split" href="#/analysis">Analysis<span>Why Bracket 4 →</span></a>');
+  LEGAL+'</main>'+dock('<a class="btn sq" href="#/list" aria-label="Decklist">'+I.grid+'</a><a class="btn pri grow split" href="#/analysis">Analysis<span>Why Bracket 4 →</span></a>').replace('class="dock"','class="dock auto"');
 }
 var SECNOTE={Land:'No MDFCs in this list; a modal land face would count here',Commander:''};
 function vList(){
@@ -239,7 +239,8 @@ function bindSwipe(v){var x0=null,y0=0;v.addEventListener('touchstart',function(
 var VIEWS={decks:vDecks,deck:vDeck,list:vList,analysis:vAnalysis,upgrades:vUpgrades};
 var cur={base:null};
 function parse(){var p=location.hash.replace(/^#\/?/,'').split('/');var b=VIEWS[p[0]]?p[0]:'decks';return {base:b,card:p[1]==='c'?p[2]:null,anchor:p[1]&&p[1]!=='c'?p[1]:null}}
-function render(keep){var y=window.scrollY;app.innerHTML=VIEWS[cur.base]();if(keep){var m=app.querySelector('.screen');if(m)m.style.animation='none';window.scrollTo(0,y)}onScroll();bindInputs()}
+var io;function watchDock(){if(io)io.disconnect();var d=document.querySelector('.dock.auto'),t=document.querySelector('.cta2');if(!d||!t||!window.IntersectionObserver)return;io=new IntersectionObserver(function(e){d.classList.toggle('show',!e[0].isIntersecting&&e[0].boundingClientRect.top<0)});io.observe(t)}
+function render(keep){var y=window.scrollY;app.innerHTML=VIEWS[cur.base]();if(keep){var m=app.querySelector('.screen');if(m)m.style.animation='none';window.scrollTo(0,y)}onScroll();bindInputs();watchDock()}
 function refresh(){if(cur.base)render(true);drawViewer()}
 function route(){
   var r=parse();
