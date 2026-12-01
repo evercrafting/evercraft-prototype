@@ -86,7 +86,7 @@ function hero(o){ // the shared composition: art, real card overlapping it, titl
 function vDecks(){
   return bar({right:'<span class="avatar" aria-label="Jonathan">J</span>'})+
   '<main class="screen"><section class="hello"><p class="eyebrow">Jonathan’s decks</p><h1>My decks</h1><p>3 decks · Gandalf is the one you opened last</p></section>'+
-  '<a class="tile frame" href="#/deck" aria-label="Open '+esc(DECK_NAME)+'">'+hero({eager:true})+'<span class="resume"><i></i>Last opened</span>'+
+  '<a class="tile frame" href="#/deck">'+hero({eager:true})+'<span class="resume"><i></i>Last opened</span>'+
   '<div class="meta"><span><b>4</b>Bracket</span><span><b>'+SCORE+'</b>Score <span class="sample" style="height:18px;font-size:12px">Sample</span></span><span><b>'+total()+'</b>cards</span><span><b>$'+Math.round(deckPrice())+'</b></span></div></a>'+
   '<h2 class="vh">Other decks</h2>'+
   '<button class="row-deck" data-a="other"><img src="img/kaalia-of-the-vast-art.webp" alt="" width="72" height="52" loading="lazy"><div><b>Kaalia, Destroyer of Worlds - Extinction Event</b><span>Kaalia of the Vast '+mana('{W}{B}{R}')+'</span></div><span class="when">20 h ago</span></button>'+
@@ -112,7 +112,7 @@ function teaser(){return '<a class="teaser" href="#/upgrades" style="margin-top:
 
 /* decklist */
 function tileHTML(c,secId){var qn=st.qty[c.s],ch=qn!==st.base[c.s]||st.pr[c.s],isNew=st.base[c.s]===0&&qn>0;
-  return '<div class="gc'+(ch?' changed':'')+(qn===0?' out':'')+'" id="g-'+c.s+'"><button class="open" data-card="'+c.s+'" aria-label="Open '+esc(c.n)+(c.gc?', Game Changer':'')+'">'+img(c)+(c.gc?'<span class="gcb">GC</span>':'')+'</button>'+
+  return '<div class="gc'+(ch?' changed':'')+(qn===0?' out':'')+'" id="g-'+c.s+'"><button class="open" data-card="'+c.s+'" aria-label="Open '+esc(c.n)+(c.gc?', Game Changer (GC)':'')+'">'+img(c)+(c.gc?'<span class="gcb">GC</span>':'')+'</button>'+
   (qn>1?'<span class="q n">×'+qn+'</span>':isNew?'<span class="newtag">NEW</span>':'')+
   (secId==='Commander'?'<div class="plinth" style="justify-content:center"><span class="credit">Commander</span></div>':'<div class="plinth"><button data-dec="'+c.s+'" aria-label="Remove a copy of '+esc(c.n)+'">'+I.minus+'</button><span class="qn">'+qn+'</span><button data-inc="'+c.s+'" aria-label="Add a copy of '+esc(c.n)+'">'+I.plus+'</button><button class="more" data-more="'+c.s+'" aria-label="More for '+esc(c.n)+'">'+I.more+'</button></div>')+'</div>'}
 function headInner(id){var cs=secCards(id);return '<h2>'+id+'</h2><span class="c">'+secCount(cs)+'</span><span class="p">'+money(secPrice(cs))+'</span>'+I.down}
@@ -151,7 +151,7 @@ function vAnalysis(){
   var roles=[['Token makers',r.token,'Adeline, Ainok, Secure the Wastes'],['Card draw',r.draw,'Skullclamp, The One Ring, Esper Sentinel'],['Lifegain',r.lifegain,'Soul Warden, Ocelot Pride, Daxos'],['Taxes and locks',r.stax,'Archon of Emeria, Drannith Magistrate'],['Protection',r.protection,'Teferi’s Protection, Akroma’s Will'],['Removal',r.removal,'Swords to Plowshares, Path to Exile'],['Ramp',r.ramp,'Sol Ring, Arcane Signet'],['Sweepers',r.wipe,'Austere Command, Kindred Judgment, Ajani'],['Tutors',r.tutor,'Enlightened Tutor, Inventors’ Fair'],['Token doublers',3,'Anointed Procession, Mondrak, Ojer Taq']];
   return bar({back:'#/deck',backLabel:'Overview',title:'Analysis',sub:'Bracket and score, explained'})+
   '<main class="screen"><section class="why4" id="bracket"><div class="hd"><span class="num n" aria-label="Bracket 4">4</span><div><p class="eyebrow">Commander Bracket</p><h2>Why Bracket 4?</h2><p>Four Game Changers. The official rules set this floor.</p></div></div>'+
-  '<div class="fan">'+GC.map(function(c){return '<div><button data-card="'+c.s+'" aria-label="Open '+esc(c.n)+', a Game Changer">'+img(c)+'<span class="gcb">GC</span></button><p class="lab">'+esc(c.n)+'</p></div>'}).join('')+'</div>'+
+  '<div class="fan">'+GC.map(function(c){return '<div><button data-card="'+c.s+'" aria-label="Open '+esc(c.n)+', Game Changer (GC)">'+img(c)+'<span class="gcb">GC</span></button><p class="lab">'+esc(c.n)+'</p></div>'}).join('')+'</div>'+
   '<p class="prose">These four are on the official <b>Game Changer</b> list. Bracket 3 allows up to three Game Changers, so four puts the floor at <b>Bracket 4</b>. Nothing else in the list pushes it higher.</p>'+
   '<ul class="checks"><li><div><span>Game Changers</span><small>Bracket 3 allows three</small></div><b class="warn">4</b></li><li><div><span>Mass land denial</span></div><b class="pos">None</b></li><li><div><span>Extra turns</span></div><b class="pos">None</b></li><li><div><span>Two-card combos</span><small>Commander Spellbook, '+D.fetched+'</small></div><b class="pos">None</b></li><li><div><span>Tutors</span><small>Since October 2025 a tutor counts only if it is a Game Changer, like Enlightened Tutor</small></div><b class="n">3</b></li></ul>'+
   '<p class="callout"><b>One card from Bracket 3.</b> Cut any one of the four Game Changers and the list meets Bracket 3’s card rules.</p></section>'+
