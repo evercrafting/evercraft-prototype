@@ -34,3 +34,57 @@
 .analysis-upgrades .btn {
   width: 100%;
 }
+
+.stk-h {
+  flex-wrap: wrap;
+}
+.stack-player {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  font-size: 13px;
+  color: var(--muted);
+}
+.stk-h .stack-player select {
+  min-width: 120px;
+  padding-inline: 12px 28px;
+  background-position: right 10px center;
+}
+.stack-history {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+.stack-history .hist {
+  margin: 0;
+}
+.stack-history summary {
+  min-height: 44px;
+  flex-wrap: wrap;
+}
+.stack-history summary small {
+  margin-inline-start: auto;
+}
+.stack-history summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-inline: 3px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: translateY(-2px) rotate(45deg);
+}
+.stack-history details[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.stack-history .stack-clear {
+  min-height: 44px;
+  justify-self: start;
+  color: var(--neg);
+}
+.stk .fu .prow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
