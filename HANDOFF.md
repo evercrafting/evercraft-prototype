@@ -4,7 +4,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Backlog reconciliation
 
-- Reviewed `main` at `64f9110` and open prototype PRs #1, #14, and #27–#35. The integrated draft is #35 at `codex/effective-land-playtest`. GitHub Pages serves 18i. The integrated working draft is 19i. The older #1 and #14 are outside the integrated stack.
+- Reviewed `main` at `64f9110` and open prototype PRs #1, #14, and #27–#35. The integrated draft is #35 at `codex/effective-land-playtest`. GitHub Pages serves 18i. The integrated working draft is 19l. The older #1 and #14 are outside the integrated stack.
 - The repository handoff and the separate application’s `docs/QUEUE.md` were located. No backlog spreadsheet appeared in the repository, file search, or prior project history. Spreadsheet reconciliation requires its link or file. Continue against this checklist meanwhile.
 - The application queue tracks visual rebuild and score calibration (Q1–Q2), printing/analysis/history/synergy/recommendations and parity (Q5–Q12), plus dated and approval-dependent work (Q13–Q15, Q18–Q19). The prototype evidence here does not close those application rows. Application release acceptance needs the authoritative branch and test deployment.
 - Physical acceptance needs access to iPhone Safari, an installed iPhone PWA, and Android Chrome, with real cards and permission-denial scenarios. Account, sync, sharing, notifications, and pod or DM access checks need the test deployment and two independent test identities. Production publication needs a verified candidate and release approval.
@@ -150,6 +150,14 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Suggested cards outside the deck now have Browse printings in Upgrades. It opens the shared picker without a deck-edit action. Chrome at 390 × 844 opened Bennie Bracks, verified default MKC #57 on product 535672, switched to extended-art NCC #94 on product 268977, and confirmed Done restored focus to Browse printings.
 - PR #35 remains draft. Pages remains 18i. No deployment, routing, or database changes. Physical touch and cache acceptance still require iPhone Safari, an installed iPhone PWA, and Android Chrome. Real cross-device backup and sync require a verified test deployment and isolated test identities.
 - Next independent backlog batch is recent Price Check migration with duplicate and conflict handling. Profile migration and broader printing coverage remain open.
+
+### Card viewer milestone checkpoint
+
+- Draft 19l adds previous/next, horizontal pointer swipe and double-faced artwork to standalone card details. The standalone sheet and deck carousel retain source-specific actions. Price Check keeps its exact printing and Upgrades retains its browse-only picker for suggested additions. The deck carousel requests normal art immediately, then promotes the center card to large art. It warms nearby normal and reverse artwork without waiting for every large image.
+- Chrome at 390 × 844 opened Cards, Decklist, Upgrades, New in Magic and Price Check. Cards search swiped from Sejiri Shelter to Sejiri Refuge, returned with Previous, loaded the reverse Scryfall face and restored focus on close. Decklist flipped Thousand Moons Smithy, swiped to Throne of the God-Pharaoh, then returned to the original row at scrollTop 4468 with focus restored. The Smithy opened with 488 px art and upgraded to 672 px. These observations were from managed Chrome and were not cold-cache timings.
+- Upgrades verified Bennie Bracks → Archon → original button on close. New in Magic opened Arcane Signet SLZ #94 on product 713282, then returned to the original feed row at the same viewport position (418.5 px) after layout changed. Price Check reopened Chainer MH2 #419 etched on product 240241 with 488 px artwork.
+- Desktop pointer drag at phone width passed. Physical touch swipe, pull-to-close, zoom, image latency on a cold mobile cache, and cache retention after installed restart remain open on iPhone Safari, installed iPhone PWA, and Android Chrome. Exact-printing and backup full suites were not repeated. Pages remains 18i and PR #35 remains draft.
+- Next independent batch is recent Price Check backup migration. Keep device acceptance open.
 
 ## Current build
 

@@ -754,3 +754,12 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .synergy-candidates .fr-t small{white-space:normal;overflow-wrap:anywhere}
 
 .lb-flip[hidden]{display:none}
+
+/* Card detail artwork and navigation at the same touch targets as the deck viewer. */
+.cd-art{width:44%;flex:none;min-width:0}
+.cd-art .cd-img{width:100%;margin:0;touch-action:pan-y}
+.cd-art #cd-flip{margin-top:8px}
+.cd-art #cd-flip[hidden]{display:none}
+.cd-nav{display:flex;align-items:center;justify-content:space-between;margin:0 44px 8px}
+.cd-nav .ib{min-width:44px;min-height:44px}
+@media(max-width:600px){.cd-art{width:min(220px,70%);margin:0 auto}}
