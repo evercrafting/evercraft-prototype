@@ -140,6 +140,59 @@ function visibleFriendDecks(friendId){
   if (!(h.social.friends||[]).some(function(friend){return friend.id===friendId})) return [];
   return sampleFriendDecks.filter(function(deck){return deck.owner===friendId&&di(deck,{role:"friend"})});
 }
+
+var samplePublicProfiles=[{id:"sample-brewer",name:"Morgan Vale",allowRequests:true},{id:"sample-private-requests",name:"Riley Park",allowRequests:false}];
+function saveSocialPreference(target,key,value){
+  var previous=target[key];
+  target[key]=value;
+  if(P())return true;
+  if(previous===undefined)delete target[key];else target[key]=previous;
+  A("Could not save this change.",false);
+  return false;
+}
+function friendRequestState(id){return (h.social.outgoingRequests||{})[id]===true}
+function renderSampleProfiles(){
+  return '<section class="sec"><h2 class="h3">Sample profiles</h2><div class="box">'+samplePublicProfiles.map(function(profile){
+    return '<button class="tog" data-a="samplefriendprofile" data-id="'+o(profile.id)+'"><span><b>'+o(profile.name)+'</b><small>'+(friendRequestState(profile.id)?"Request sent":"View profile")+'</small></span>'+m.next+'</button>';
+  }).join("")+'</div></section>';
+}
+I.samplefriendprofile=function(input){
+  var profile=samplePublicProfiles.find(function(entry){return entry.id===input.id});
+  if(!profile)return;
+  var pending=friendRequestState(profile.id);
+  le('<h3>'+o(profile.name)+'</h3><p class="credit">Sample profile. Requests stay in this browser.</p>'+
+    ((pending||profile.allowRequests)?'<div class="acts"><button class="btn" data-a="samplefriendrequest" data-id="'+o(profile.id)+'">'+(pending?"Cancel request":"Add Friend")+'</button></div>':'<p class="mut">Friend requests are turned off.</p>'));
+};
+I.samplefriendrequest=function(input){
+  var profile=samplePublicProfiles.find(function(entry){return entry.id===input.id});
+  var pending=friendRequestState(input.id);
+  if(!profile||(!pending&&!profile.allowRequests))return;
+  var requests={...h.social.outgoingRequests};
+  if(pending)delete requests[profile.id];else requests[profile.id]=true;
+  if(saveSocialPreference(h.social,"outgoingRequests",requests)){K();H(true)}
+};
+I.togglefriendrequests=function(){
+  if(saveSocialPreference(h.profile,"allowFriendRequests",h.profile.allowFriendRequests===false))H(true);
+};
+function followedVisibleDecks(){
+  return (h.social.friends||[]).flatMap(function(friend){
+    return visibleFriendDecks(friend.id).filter(function(deck){return (h.social.followedDecks||{})[deck.id]===true});
+  });
+}
+function renderFollowedDecks(){
+  var decks=followedVisibleDecks();
+  return '<section class="sec"><h2 class="h3">Following decks</h2>'+
+    (decks.length?'<div class="box">'+decks.map(function(deck){
+      return '<button class="tog" data-a="frienddecks" data-id="'+o(deck.owner)+'" data-deck="'+o(deck.id)+'"><span><b>'+o(deck.name)+'</b><small>'+o(deck.commander)+'</small></span>'+m.next+'</button>';
+    }).join("")+'</div>':'<p class="mut">Follow a shared deck from a friend’s profile.</p>')+'</section>';
+}
+I.toggledeckfollow=function(input){
+  var deck=visibleFriendDecks(input.id).find(function(entry){return entry.id===input.deck});
+  if(!deck)return;
+  var follows={...h.social.followedDecks};
+  if(follows[deck.id])delete follows[deck.id];else follows[deck.id]=true;
+  if(saveSocialPreference(h.social,"followedDecks",follows)){K();H(true);I.frienddecks(input)}
+};
 function renderFriends(){
   var friends=h.social.friends||[];
   var activity=friends.flatMap(function(friend){
@@ -153,7 +206,7 @@ function renderFriends(){
     '<div class="box"><button class="tog" data-a="friendactivityprivacy"><span><b>Your deck activity</b><small>'+activityVisibilityLabel()+'</small></span>'+m.next+'</button></div></section>'+
     '<section class="sec"><h2 class="h3">Your friends</h2>'+(friends.length?'<div class="box">'+friends.map(function(friend){
       return '<button class="tog" data-a="frienddecks" data-id="'+o(friend.id)+'"><span><b>'+o(friend.name)+(friend.id==="friend-1"?'<span role="img" aria-label="Online (sample)" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pos);margin-inline-start:8px"></span>':'')+'</b><small>Shared decks</small></span>'+m.next+'</button>';
-    }).join("")+'</div>':'<p class="mut">No friends yet.</p>')+'</section>'+se+'</main>';
+    }).join("")+'</div>':'<p class="mut">No friends yet.</p>')+'</section>'+renderFollowedDecks()+renderSampleProfiles()+se+'</main>';
 }
 I.frienddecks=function(input){
   var friend=(h.social.friends||[]).find(function(entry){return entry.id===input.id});
@@ -161,7 +214,7 @@ I.frienddecks=function(input){
   var decks=visibleFriendDecks(friend.id);
   le('<h3>'+o(friend.name)+'’s shared decks</h3>'+
     (decks.length?'<p class="credit">Sample shared decks</p><ul class="box">'+decks.map(function(deck){
-      return '<li'+(deck.id===input.deck?' aria-current="true"':'')+'><b>'+o(deck.name)+'</b><p class="mut">'+o(deck.commander)+'</p></li>';
+      return '<li'+(deck.id===input.deck?' aria-current="true"':'')+'><b>'+o(deck.name)+'</b><p class="mut">'+o(deck.commander)+'</p><button class="btn sm" data-a="toggledeckfollow" data-id="'+o(friend.id)+'" data-deck="'+o(deck.id)+'" aria-pressed="'+((h.social.followedDecks||{})[deck.id]===true)+'">'+((h.social.followedDecks||{})[deck.id]===true?"Unfollow deck":"Follow deck")+'</button></li>';
     }).join("")+'</ul>':'<p class="mut">No decks shared with you yet.</p>')+
     '<div class="acts"><button class="btn" data-a="closesheet">Done</button></div>');
 };
@@ -196,6 +249,7 @@ function profilePrivacyControls(){
     '<button class="tog" data-a="profileprivacy"><span><b>Profile visibility</b><small id="profile-visibility-value">'+mode+'</small></span>'+m.next+'</button>'+
     '<button class="tog" data-a="friendactivityprivacy"><span><b>Deck activity</b><small>'+activityVisibilityLabel()+'</small></span>'+m.next+'</button>'+
     '<button class="tog" data-a="friendpresenceprivacy"><span><b>Online status</b><small id="friend-presence-label">'+(h.profile.shareOnlineStatus===true?"Friends only":"Hidden")+'</small></span>'+m.next+'</button>'+
+    '<button class="tog" data-a="togglefriendrequests" role="switch" aria-checked="'+(h.profile.allowFriendRequests!==false)+'"><span><b>Allow friend requests</b><small>'+(h.profile.allowFriendRequests!==false?"On":"Off")+'</small></span></button>'+ 
     '<button class="tog" data-a="hideallaudiences"><span><b>Hide decks from Friends, Pods, and Discover</b><small>Applies to all your decks. Existing share links stay active.</small></span>'+m.next+'</button></div>'+
     '<p class="credit">Visibility is simulated in this prototype.</p></section>'+
     '<section class="sec"><h2 class="h3">Account data</h2><button class="btn danger" data-a="clearprototypeaccount">Delete data from this browser</button>'+
