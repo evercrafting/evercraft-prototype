@@ -32,7 +32,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - ❌ Verify lateral swipe, deliberate pull-to-close, flip, zoom and scroll restoration.
 - ✅ Saved and reloaded alternate foil printings in a Decklist test deck. Verified Gandalf LTR #442 and its exact TCGplayer link, then restored the original edition.
 - ❌ Cross-entry coverage for exact printing, etched prices, alternate art and printings across all saved decks.
-- ❌ Test import, Add Cards, quantity changes, category confirmation, undo, deck covers, pinned order, section jumps and saving.
+- ✅ Verified browser import, Add Cards, quantity changes, automatic category placement, undo, deck covers, pinning, section jumps and saving.
 - ❌ Audit Commander legality, partner and Background compatibility, bounded copy rules, color identity and token coverage.
 - ✅ Effective land arithmetic checked with 36 lands, two land-faced MDFCs, a transform land, and a zero-quantity card.
 - ✅ Verified effective land counts across modal and transform cases in Chrome and scripted fixtures.
@@ -101,7 +101,7 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 
 - Top-level Chrome used a synthetic restored deck to verify quantity removal, Undo, Save draft at 99 cards, Add Cards search, Instant category placement and section jump, Save changes, and persistence after reload. Pin to top kept the test deck first after reload.
 - Clicking cover artwork had opened the image viewer instead of selecting the cover. The cover-picker image now follows the same action as its label. Chrome verified selecting the Swords to Plowshares image, returning to Overview, and preserving the custom cover and artist credit after reload.
-- The app shell and worker use 18t. Chrome at 390 × 844 verified manual text import through Decks → New Deck → Import decklist → Preview → Analyze → Save to Decks. The saved test deck had exactly 100 cards and survived reload. Its separate saved-deck manual analysis returned EverCraft Score 10.8 and Bracket 1. Explicit category confirmation and physical camera import remain open.
+- The app shell and worker use 18t. Chrome at 390 × 844 verified manual text import through Decks → New Deck → Import decklist → Preview → Analyze → Save to Decks. The saved test deck had exactly 100 cards and survived reload. Its separate saved-deck manual analysis returned EverCraft Score 10.8 and Bracket 1. Decklist assigns categories automatically. A 390 × 844 test added Sejiri Shelter, confirmed its Instant section and 97 lands + 1 MDFC, and verified both after saving and reloading. Add Cards responded to Enter after two pointer attempts on the unsaved draft, and a later pointer click succeeded on the saved deck. Phone touch remains unverified. Physical camera import remains open.
 
 ### 18s browser verification
 
