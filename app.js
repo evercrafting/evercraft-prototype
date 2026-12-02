@@ -614,10 +614,18 @@ async function prepareRestoredDeck(backup){
   }));
   return {records,printings};
 }
+function readBackupPreferences(backup){
+  const input=backup.data.preferences;
+  const prefs={};
+  if(typeof input?.noInfinite==="boolean")prefs.noInfinite=input.noInfinite;
+  if(Object.hasOwn(input||{},"budget")&&[null,5,20,50].includes(input.budget))prefs.budget=input.budget;
+  return prefs;
+}
 I["choose-browser-backup"]=function(){
   document.getElementById("browser-backup-file")?.click();
 };
 let backupDecks=[];
+let backupPreferences={};
 let backupRead=0;
 document.addEventListener("change",async event=>{
   const input=event.target;
@@ -628,11 +636,15 @@ document.addEventListener("change",async event=>{
   const read=++backupRead;
   try{
     if(file.size>8*1024*1024)throw new Error("Choose a backup smaller than 8 MB.");
-    const decks=parseBackupDecks(JSON.parse(await file.text()));
+    const backup=JSON.parse(await file.text());
+    const decks=parseBackupDecks(backup);
+    const preferences=readBackupPreferences(backup);
     if(read!==backupRead||!input.isConnected)return;
     if(!decks.length)throw new Error("This backup contains no saved decks.");
     backupDecks=decks;
+    backupPreferences=preferences;
     le('<div class="pk-head"><div><h3>Restore a deck copy</h3><small>Choose a deck to restore its cards, printings, game notes, and past scores as a private copy.</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
+      (Object.keys(preferences).length?'<label class="tog"><span><b>Restore upgrade preferences</b><small>Apply this backup’s combo and budget settings to this browser.</small></span><input type="checkbox" id="backup-restore-preferences"><i></i></label>':"")+
       '<div class="dmore">'+decks.map((deck,index)=>'<button class="printbtn" data-a="restore-backup-deck" data-index="'+index+'"><span><b>'+o(deck.name)+'</b><small>'+Object.values(deck.cards).reduce((sum,quantity)=>sum+quantity,0)+' cards</small></span>'+m.next+'</button>').join("")+'</div>');
   }catch(error){
     if(read===backupRead&&input.isConnected)A(error instanceof SyntaxError?"This file is not valid JSON.":o(error.message),false);
@@ -642,13 +654,16 @@ I["restore-backup-deck"]=async function(data,button){
   const backup=backupDecks[Number(data.index)];
   const sheet=button?.closest(".sheet");
   if(!backup||!sheet||sheet.dataset.restoring)return;
+  const restorePreferences=sheet.querySelector("#backup-restore-preferences");
+  const preferences=restorePreferences?.checked?backupPreferences:null;
+  if(restorePreferences)restorePreferences.disabled=true;
   sheet.dataset.restoring="1";
   button.disabled=true;
   button.setAttribute("aria-busy","true");
   try{
     const prepared=await prepareRestoredDeck(backup);
     if(!sheet.isConnected)return;
-    const before={decks:h.decks,cardDB:h.cardDB,pins:h.pins};
+    const before={decks:h.decks,cardDB:h.cardDB,pins:h.pins,prefs:h.prefs};
     const now=X();
     let id="i"+now.toString(36);
     while(Object.hasOwn(h.decks,id))id+="x";
@@ -664,12 +679,14 @@ I["restore-backup-deck"]=async function(data,button){
     h.decks={...before.decks,[id]:restored};
     h.cardDB={...before.cardDB};
     if(backup.pinned)h.pins=[...before.pins,id];
+    if(preferences)h.prefs={...before.prefs,...preferences};
     prepared.records.filter(card=>!ee(card.s)).forEach(qt);
     if(!P()){
       Object.assign(h,before);
       throw new Error("Browser storage is full or unavailable. No deck was restored.");
     }
     backupDecks=[];
+    backupPreferences={};
     K();
     location.hash="#/deck/"+id;
     A("Deck copy restored.",false);
@@ -677,6 +694,7 @@ I["restore-backup-deck"]=async function(data,button){
     if(sheet.isConnected)A(o(error.message||"The deck could not be restored."),false);
   }finally{
     delete sheet.dataset.restoring;
+    if(restorePreferences)restorePreferences.disabled=false;
     button.disabled=false;
     button.removeAttribute("aria-busy");
   }
