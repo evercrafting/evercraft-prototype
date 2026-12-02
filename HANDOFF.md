@@ -14,11 +14,14 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 ### At-table tools
 
 - ❌ Card price scanner: camera recognition and ambiguous-match confirmation on physical iPhone and Android.
-- ❌ Scanner fallback: photo upload, camera denied, recognition failure, and lookup without a camera.
+- ✅ Scanner fallback: camera unavailable and return to focused manual lookup in Chrome.
+- ❌ Scanner fallback: real photos, permission denial and recognition-failure tests on phones.
 - ✅ Price Check lookup and recent checks: search by name, confirm edition and finish, and reopen after reload. Verified with Sol Ring FIC #359 in Chrome.
 - ❌ Verify exact retailer links and absent-price handling across regular foil, etched and uncommon printings.
-- ❌ Rules questions: attach cards by photo, scan or name, verify cited answers and handle uncertain rulings.
-- ❌ Build the Stack: test selection, reorder, resolution order and phone touch behavior.
+- ✅ Rules questions: name attachment, cited rule retrieval, stale-reply clearing, and uncertain-result handling in Chrome.
+- ❌ Rules questions: photo and camera attachments on physical phones.
+- ✅ Build the Stack: name selection, button reorder, simultaneous orders, resolution and priority gate in Chrome.
+- ❌ Build the Stack: real-phone touch drag, cancellation and camera selection.
 
 ### Deck tools and analysis
 
@@ -28,6 +31,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - ❌ Verify exact printing art, edition, finish, purchase link and persistence across releases and deck entry points.
 - ❌ Test import, Add Cards, quantity changes, category confirmation, undo, deck covers, pinned order, section jumps and saving.
 - ❌ Audit Commander legality, partner and Background compatibility, bounded copy rules, color identity and token coverage.
+- ✅ Effective land arithmetic checked with 36 lands, two land-faced MDFCs, a transform land, and a zero-quantity card.
 - ❌ Verify effective land counts across modal and transform cases.
 - ❌ Calibrate analysis on owner decks and precons. Verify bracket reasons, classification, score stability and history.
 - ❌ Audit top-five swaps and build the separate ranked synergy list with card-specific evidence.
@@ -68,3 +72,5 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 - Rules now cites the actual quoted source and labels retrieval-only results as a relevant rule or ruling. Changing a question or its attachments clears outdated replies and discards in-flight answers.
 
 - Stack drag handles now bind after each add. Canceling the pointer gesture restores the prior order without recording a change.
+
+- The app shell now revalidates on navigation with its own release cache, while keeping downloaded card artwork across updates. Deck and upgrade views warm their exact enlarged images earlier.

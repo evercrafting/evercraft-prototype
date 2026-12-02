@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5-mobilepolish17s', ART='ec5-tile-art-v1', SHELL=['./','index.html','app.js?v=5.0.mobilepolish17x','data5.js?v=5.0.mobilepolish17x','owner5.js?v=5.0.mobilepolish17x','styles.css?v=5.0.mobilepolish17x','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/deck-library.webp','img/cards-masthead.webp','img/decklist-masthead.webp','icon-192.png','apple-touch-icon.png'];
+var V='ec5-mobilepolish17y', ART='ec5-tile-art-v1', SHELL=['./','index.html','app.js?v=5.0.mobilepolish17y','data5.js?v=5.0.mobilepolish17y','owner5.js?v=5.0.mobilepolish17y','styles.css?v=5.0.mobilepolish17y','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/deck-library.webp','img/cards-masthead.webp','img/decklist-masthead.webp','icon-192.png','apple-touch-icon.png'];
 var CARD_ART='ec5-card-art-v1', cardRequests=new Map(), cardWrites=0;
 async function cardArtwork(request) {
   var cache;
@@ -46,13 +46,12 @@ self.addEventListener('fetch', function (event) {
   }
   if(url.origin!==location.origin||/\/v[234]\//.test(url.pathname))return;
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(() => caches.open(V).then(cache => cache.match('index.html'))));
+    event.respondWith(fetch(request,{cache:'no-cache'}).catch(() => caches.open(V).then(cache => cache.match('index.html'))));
     return;
   }
-  var feedArt=/\/img\/(?:releases\/[^/]+|[^/]+-lg)\.webp$/.test(url.pathname)||/\/feed5\.json$/.test(url.pathname);
-  var tileArt = /\/img\/(?:tiles\/[^/]+|t\/(?:gandalf-the-white|kaalia-of-the-vast|ghoulcaller-gisa)|(?:gandalf-the-white|kaalia-of-the-vast|ghoulcaller-gisa)-art)\.webp$/.test(url.pathname);
+  var localArt = /\/img\/.+\.webp$/.test(url.pathname);
   if (!/\.(js|css|woff2|svg|png|webp|gif|json)$/.test(url.pathname)) return;
-  var result = caches.open(tileArt || feedArt ? ART : V).then(async function (cache) {
+  var result = caches.open(localArt ? ART : V).then(async function (cache) {
     var hit = await cache.match(request);
     if (hit) return {response: hit};
     var response = await fetch(request);
