@@ -492,7 +492,7 @@ I["save-price-check"]=function(){
   if(M.base!=="scan"||!q.p||!q.fin)return;
   var row={slug:q.s,name:q.c.n,id:q.p.id,set:q.p.set,cn:q.p.collector_number,finish:q.fin};
   var previous=h.priceChecks||[];
-  h.priceChecks=[row,...previous.filter(item=>item.id!==row.id||item.finish!==row.finish)].slice(0,12);
+  h.priceChecks=[row,...previous.filter(item=>item.id!==row.id||item.finish!==row.finish)].slice(0,priceCheckLimit);
   qt(q.c);
   if(!P()){h.priceChecks=previous;A("Price check couldn’t be saved.",false);return}
   var history=document.getElementById("price-history");
@@ -696,11 +696,53 @@ function readBackupPreferences(backup){
   if(Object.hasOwn(input||{},"budget")&&[null,5,20,50].includes(input.budget))prefs.budget=input.budget;
   return prefs;
 }
+const priceCheckLimit=12;
+function priceCheckKey(row){
+  return row.id.toLowerCase()+"|"+row.finish;
+}
+function readBackupPriceChecks(backup){
+  const rows=backup.data.priceChecks;
+  if(!Array.isArray(rows))return [];
+  return rows.slice(0,priceCheckLimit).filter(row=>
+    typeof row?.id==="string"&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(row.id)&&
+    typeof row.slug==="string"&&/^[a-z0-9][a-z0-9-]{0,159}$/.test(row.slug)&&
+    typeof row.set==="string"&&/^[a-z0-9]{2,8}$/i.test(row.set)&&
+    typeof row.cn==="string"&&row.cn.length>0&&row.cn.length<=32&&
+    ["nonfoil","foil","etched"].includes(row.finish)
+  ).map(row=>({...row,id:row.id.toLowerCase(),set:row.set.toLowerCase()}));
+}
+async function verifyBackupPriceChecks(rows){
+  if(!rows.length)return [];
+  const identifiers=[...new Set(rows.map(row=>row.id))].map(id=>({id}));
+  const result=await Ee("https://api.scryfall.com/cards/collection",{
+    method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({identifiers})
+  });
+  const printings=new Map((result.data||[]).map(card=>[card.id,card]));
+  return rows.flatMap(row=>{
+    const printing=printings.get(row.id);
+    if(!printing||nt(printing.name)!==row.slug||printing.set!==row.set||
+      String(printing.collector_number)!==row.cn||!printing.finishes?.includes(row.finish))return [];
+    return [{row:{slug:row.slug,name:printing.name,id:row.id,set:row.set,cn:row.cn,finish:row.finish},printing}];
+  });
+}
+function newBackupPriceChecks(local,records){
+  const seen=new Set(local.map(priceCheckKey));
+  const additions=[];
+  for(const record of records){
+    const key=priceCheckKey(record.row);
+    if(seen.has(key))continue;
+    seen.add(key);
+    additions.push(record);
+    if(local.length+additions.length>=priceCheckLimit)break;
+  }
+  return additions.slice(0,Math.max(0,priceCheckLimit-local.length));
+}
 I["choose-browser-backup"]=function(){
   document.getElementById("browser-backup-file")?.click();
 };
 let backupDecks=[];
 let backupPreferences={};
+let backupPriceChecks=[];
 let backupRead=0;
 document.addEventListener("change",async event=>{
   const input=event.target;
@@ -714,17 +756,58 @@ document.addEventListener("change",async event=>{
     const backup=JSON.parse(await file.text());
     const decks=parseBackupDecks(backup);
     const preferences=readBackupPreferences(backup);
+    const priceChecks=readBackupPriceChecks(backup);
     if(read!==backupRead||!input.isConnected)return;
-    if(!decks.length)throw new Error("This backup contains no saved decks.");
+    if(!decks.length&&!priceChecks.length)throw new Error("This backup contains no saved decks or recent price checks.");
     backupDecks=decks;
     backupPreferences=preferences;
+    backupPriceChecks=priceChecks;
     le('<div class="pk-head"><div><h3>Restore a deck copy</h3><small>Choose a deck to restore its cards, printings, game notes, and past scores as a private copy.</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
       (Object.keys(preferences).length?'<label class="tog"><span><b>Restore upgrade preferences</b><small>Apply this backup’s combo and budget settings to this browser.</small></span><input type="checkbox" id="backup-restore-preferences"><i></i></label>':"")+
+      (priceChecks.length?'<button class="printbtn" data-a="restore-backup-prices"><span><b>Restore recent price checks</b><small>Keep this browser’s checks first and add missing printings.</small></span>'+m.next+'</button>':"")+
       '<div class="dmore">'+decks.map((deck,index)=>'<button class="printbtn" data-a="restore-backup-deck" data-index="'+index+'"><span><b>'+o(deck.name)+'</b><small>'+Object.values(deck.cards).reduce((sum,quantity)=>sum+quantity,0)+' cards</small></span>'+m.next+'</button>').join("")+'</div>');
   }catch(error){
     if(read===backupRead&&input.isConnected)A(error instanceof SyntaxError?"This file is not valid JSON.":o(error.message),false);
   }
 });
+I["restore-backup-prices"]=async function(_data,button){
+  const sheet=button.closest(".sheet");
+  if(!sheet||sheet.dataset.restoring)return;
+  sheet.dataset.restoring="1";
+  button.disabled=true;
+  button.setAttribute("aria-busy","true");
+  try{
+    const local=h.priceChecks||[];
+    const pending=newBackupPriceChecks(local,backupPriceChecks.map(row=>({row})));
+    // Verify all candidates when there is space, so bad rows cannot hide valid later rows.
+    const keys=new Set(local.map(priceCheckKey));
+    const verified=pending.length?await verifyBackupPriceChecks(backupPriceChecks.filter(row=>!keys.has(priceCheckKey(row)))):[];
+    if(!sheet.isConnected)return;
+    const before={priceChecks:h.priceChecks,cardDB:h.cardDB};
+    const current=h.priceChecks||[];
+    const additions=newBackupPriceChecks(current,verified);
+    if(additions.length){
+      h.cardDB={...h.cardDB};
+      for(const {row,printing} of additions){
+        if(!ee(row.slug))qt({...Wt(printing),sid:printing.id});
+      }
+      h.priceChecks=[...current,...additions.map(record=>record.row)];
+      if(!P()){
+        Object.assign(h,before);
+        throw new Error("Browser storage is unavailable. No price checks were restored.");
+      }
+    }
+    K();
+    A(additions.length?"Restored "+additions.length+" recent price "+(additions.length===1?"check.":"checks."):
+      "No new price checks were added.",false);
+  }catch(error){
+    if(sheet.isConnected)A(o(error.message||"Price checks could not be restored."),false);
+  }finally{
+    delete sheet.dataset.restoring;
+    button.disabled=false;
+    button.removeAttribute("aria-busy");
+  }
+};
 I["restore-backup-deck"]=async function(data,button){
   const backup=backupDecks[Number(data.index)];
   const sheet=button?.closest(".sheet");

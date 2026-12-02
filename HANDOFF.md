@@ -4,7 +4,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Backlog reconciliation
 
-- Reviewed `main` at `64f9110` and open prototype PRs #1, #14, and #27–#35. The integrated draft is #35 at `codex/effective-land-playtest`. GitHub Pages serves 18i. The integrated working draft is 19l. The older #1 and #14 are outside the integrated stack.
+- Reviewed `main` at `64f9110` and open prototype PRs #1, #14, and #27–#35. The integrated draft is #35 at `codex/effective-land-playtest`. GitHub Pages serves 18i. The integrated working draft is 19m. The older #1 and #14 are outside the integrated stack.
 - The repository handoff and the separate application’s `docs/QUEUE.md` were located. No backlog spreadsheet appeared in the repository, file search, or prior project history. Spreadsheet reconciliation requires its link or file. Continue against this checklist meanwhile.
 - The application queue tracks visual rebuild and score calibration (Q1–Q2), printing/analysis/history/synergy/recommendations and parity (Q5–Q12), plus dated and approval-dependent work (Q13–Q15, Q18–Q19). The prototype evidence here does not close those application rows. Application release acceptance needs the authoritative branch and test deployment.
 - Physical acceptance needs access to iPhone Safari, an installed iPhone PWA, and Android Chrome, with real cards and permission-denial scenarios. Account, sync, sharing, notifications, and pod or DM access checks need the test deployment and two independent test identities. Production publication needs a verified candidate and release approval.
@@ -158,6 +158,13 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Upgrades verified Bennie Bracks → Archon → original button on close. New in Magic opened Arcane Signet SLZ #94 on product 713282, then returned to the original feed row at the same viewport position (418.5 px) after layout changed. Price Check reopened Chainer MH2 #419 etched on product 240241 with 488 px artwork.
 - Desktop pointer drag at phone width passed. Physical touch swipe, pull-to-close, zoom, image latency on a cold mobile cache, and cache retention after installed restart remain open on iPhone Safari, installed iPhone PWA, and Android Chrome. Exact-printing and backup full suites were not repeated. Pages remains 18i and PR #35 remains draft.
 - Next independent batch is recent Price Check backup migration. Keep device acceptance open.
+
+### Price Check backup migration checkpoint
+
+- Draft 19m adds Restore recent price checks to the backup picker. It verifies Scryfall ID, card identity, set, collector number, and finish. It keeps existing local checks first, appends unique verified entries within the 12-check limit, and leaves the deck picker available for version 1 backups without price history.
+- Chrome restored Chainer MH2 #419 foil from a fixture with a duplicate, a conflicting collector number, and an existing local etched check. The etched entry kept its first position. Reimporting the exported file at 390 × 844 added zero duplicates. After reload the foil opened product 240239 with the Foil filter, and the local etched entry opened product 240241. A legacy backup still restored a deck and offered no price-history action. Download capture worked in top-level Chrome. The embedded phone-width preview timed out capturing the file, so the file captured in the top-level tab was used for the phone-width reimport.
+- Scripted regressions passed for invalid identity, set and finish, local precedence, duplicate restore, the history cap, missing-card hydration, and storage rollback. Shell keys match.
+- PR #35 remains draft and Pages remains 18i. Next independent item is browser-local profile migration. Physical iPhone and Android acceptance and cross-device sync remain open.
 
 ## Current build
 
