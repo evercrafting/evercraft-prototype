@@ -4,7 +4,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Backlog reconciliation
 
-- Reviewed `main` at `64f9110` and open prototype PRs #1, #14, and #27–#35. The integrated draft is #35 at `codex/effective-land-playtest`. GitHub Pages serves 18i. The integrated working draft is 19p. The older #1 and #14 are outside the integrated stack.
+- Reviewed `main` at `64f9110` and open prototype PRs #1, #14, and #27–#35. The integrated draft is #35 at `codex/effective-land-playtest`. GitHub Pages serves 18i. The integrated working draft is 19t. The older #1 and #14 are outside the integrated stack.
 - The repository handoff and the separate application’s `docs/QUEUE.md` were located. No backlog spreadsheet appeared in the repository, file search, or prior project history. Spreadsheet reconciliation requires its link or file. Continue against this checklist meanwhile.
 - The application queue tracks visual rebuild and score calibration (Q1–Q2), printing/analysis/history/synergy/recommendations and parity (Q5–Q12), plus dated and approval-dependent work (Q13–Q15, Q18–Q19). The prototype evidence here does not close those application rows. Application release acceptance needs the authoritative branch and test deployment.
 - Physical acceptance needs access to iPhone Safari, an installed iPhone PWA, and Android Chrome, with real cards and permission-denial scenarios. Account, sync, sharing, notifications, and pod or DM access checks need the test deployment and two independent test identities. Production publication needs a verified candidate and release approval.
@@ -364,3 +364,27 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 - 18i keeps the Upgrades budget filter and Settings preference in sync and persists the setting across reloads.
 
 - Live Chrome verified setting a $5 upgrade budget, reload persistence, use by Upgrades, and clearing the filter back to Any in Settings. Prototype validator fixtures passed for Partner, Background, invalid pairing, ineligible commander, and bounded copies.
+
+### Analysis and Upgrades milestone · featured swaps
+
+- Featured cuts now require the replacement to preserve detected team protection, token-entry payoffs and multiplication, specific stax functions, Equipment payoffs, and plan-critical sacrifice/haste support where applicable. Alternative cuts get their own score, floor, and role evidence. Existing legality, protected cuts, and known-infinite checks remain in the flow.
+- Next in this batch: decouple Browse Synergy from the swap shortlist, then rerun the shared fixture audit.
+
+### Analysis and Upgrades milestone · Browse Synergy
+
+- Browse Synergy now ranks legal, Oracle-backed cards by matching plan roles and role gaps independently of whether a safe cut was found. Each entry states why it fits and includes rules evidence. It respects the known-combo default. Next in this batch: calibrate score and floor on the same eleven fixtures and compare draft scoring on a consistent plan.
+
+### Analysis and Upgrades milestone · score calibration
+
+- Captured the same card data for three saved decks and eight MTGJSON precons at the previous engine checkpoint. All eleven retain the same score, detected plan, and rules-based floor with unchanged lists. Repeat analysis and reversed card order pass. A confirmed plan is passed explicitly to the engine; draft comparisons use that plan or hold the baseline detected plan fixed and show score-component movement.
+- Featured swaps now report the same score calculation used by draft preview. The fixture audit checks the tested single swaps for movement within six points. The floor reflects checked Game Changers, land denial and extra turns; it cannot assign play intent. The bundled known-combo subset gates suggestions and application, but the full Commander Spellbook graph and early-combo classification remain unverified.
+- Next in this batch: exercise fresh analysis, explanations, filters, preview, apply, and undo at phone width.
+
+
+### Analysis and Upgrades milestone · final acceptance
+
+- At 390 × 844, Gandalf returned 85.9 / floor 4. Its old Deafening Silence and Archon cuts are gone. The remaining Kindred Judgment → Smothering Tithe swap explicitly trades a wipe for ramp and tokens. The $5 budget hid the swap, Any restored it, and changing Focus filtered it. Browse Synergy showed ten independently justified suggestions after excluding weak and mismatched results.
+- In the fixture audit, Kaalia retained team protection in the Galadriel’s Dismissal → Flawless Maneuver suggestion and Gisa retained sacrifice outlets. Limit Break’s Equipment payoff guard rejects replacements that fail to cover the Equipment role. The prior Cloud’s Limit Break cut is separately identified as a conditional creature sweep, with that tradeoff disclosed.
+- Gandalf and Gisa both completed Preview → Apply to draft → Undo in phone-width Chrome. Undo cleared Save changes. Gisa’s Interaction Focus now includes the engine-verified removal gain. The final Gisa rerun showed 81.3 / floor 3 and scored the preview on Zombie sacrifice, including Plan +1.0 and Interaction +0.9. Fresh Kaalia analysis showed 75.3 / floor 4 and five unfiltered swaps in the browser.
+- Regression command: `node --test tests/*.test.cjs`. The eleven immutable 100-card fixtures use the owner Oracle snapshots and MTGJSON precon lists. Their before/after scores and floors match. No full-combo coverage, production calibration, or physical-device acceptance is claimed.
+- PR #35 stays draft. The paid runner stays idle. Next unblocked milestone: expand and verify the known-combo dataset, with separate coverage for prevention, existing combos, and the limits of bracket-floor evidence.
