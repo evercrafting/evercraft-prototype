@@ -4,7 +4,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Backlog reconciliation
 
-- Reviewed `main` at `64f9110` and open prototype PRs #1, #14, and #27–#35. The integrated draft is #35 at `codex/effective-land-playtest`. GitHub Pages serves 18i. The integrated working draft is 19n. The older #1 and #14 are outside the integrated stack.
+- Reviewed `main` at `64f9110` and open prototype PRs #1, #14, and #27–#35. The integrated draft is #35 at `codex/effective-land-playtest`. GitHub Pages serves 18i. The integrated working draft is 19p. The older #1 and #14 are outside the integrated stack.
 - The repository handoff and the separate application’s `docs/QUEUE.md` were located. No backlog spreadsheet appeared in the repository, file search, or prior project history. Spreadsheet reconciliation requires its link or file. Continue against this checklist meanwhile.
 - The application queue tracks visual rebuild and score calibration (Q1–Q2), printing/analysis/history/synergy/recommendations and parity (Q5–Q12), plus dated and approval-dependent work (Q13–Q15, Q18–Q19). The prototype evidence here does not close those application rows. Application release acceptance needs the authoritative branch and test deployment.
 - Physical acceptance needs access to iPhone Safari, an installed iPhone PWA, and Android Chrome, with real cards and permission-denial scenarios. Account, sync, sharing, notifications, and pod or DM access checks need the test deployment and two independent test identities. Production publication needs a verified candidate and release approval.
@@ -172,6 +172,14 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - In Chrome at 390 × 844, the fixture preview showed conflicts with current name and bio and listed both images and crop. Restoring a deck with profile consent unchecked preserved the current profile. Explicit restore loaded the photo and banner, preserved literal bio text, and displayed the 22% / 74% crop and 1.6× zoom.
 - Downloaded a real export in top-level Chrome (the managed phone frame previously timed out capturing downloads). Changed local name and bio, imported that export at 390 × 844, confirmed both conflicts in the preview, opted in, and reloaded. Name, bio, both images, and crop persisted. A legacy file still offered the deck restore action without a profile option.
 - Scripted regressions passed for export/import allowlists, legacy and unsafe media, GIPHY IDs, clearing images, unchecked consent, and storage rollback. PR #35 remains draft and Pages remains 18i. Cross-device sync and physical-device acceptance remain open. Next independent batch audits additional mechanic-defined tokens against owner and precon fixtures.
+
+### Mechanic-defined token audit
+
+- Reviewed Oracle text in the owner fixtures and eight published MTGJSON precons: Heavenly Inferno, Sworn to Darkness, Limit Break, Explorers of the Deep, Veloci-Ramp-Tor, Virtue and Valor, Divine Convocation, and Eternal Might. The committed regression fixture records the checked Scryfall producers and linked token IDs, art, and rules.
+- 19p recognizes Amass Zombies (Eternal Might) and Amass Orcs as distinct tokens, and Living Weapon on Lashwrithe (Sworn to Darkness) as Phyrexian Germ. The Embalm/Eternalize rows for Angel of Sanctions, Vizier of Many Faces, Timeless Dragon, and Champion of Wits use their named linked records. Nesting Dovehawk (Divine Convocation), Mist Dancer (Explorers), and Scion of Calamity (Veloci-Ramp-Tor) share one variable copy row, with linked copy art when available.
+- 390 × 844 Chrome verified one illustrated Ajani’s Pridemate in Gandalf and one illustrated changeling Shapeshifter in Gisa after fixing Oracle self-reference and keyword normalization. Ordinary and decayed Zombies stayed distinct. Kaalia’s four rows were inspected in the initial pass. The imported Temmet fixture showed nine illustrated rows, including the two distinct Armies, Germ, the four named copies, one generic copy, and one Incubator // Phyrexian row.
+- Five regression tests pass with `node --test tests/mechanic-tokens.test.cjs`, including placeholder-to-catalog handling, Incubate versus transform-only text, and rules distinctions. Shell and worker use 19p. PR #35 is draft and Pages remains 18i.
+- Remaining token work includes untested set-specific mechanics and variant combinations, reverse-face token artwork interaction, and physical-device acceptance. The next independent batch audits featured swap cut quality and role tradeoffs on the owner decks and precon fixtures.
 
 ## Current build
 

@@ -1,0 +1,261 @@
+{
+  "Champion of Wits": {
+    "oracle": "When this creature enters, you may draw cards equal to its power. If you do, discard two cards.\nEternalize {5}{U}{U} ({5}{U}{U}, Exile this card from your graveyard: Create a token that's a copy of it, except it's a 4/4 black Zombie Snake Wizard with no mana cost. Eternalize only as a sorcery.)",
+    "id": "489e339b-3bc6-4221-9734-d796b65910d2",
+    "tokens": [
+      {
+        "id": "d945177b-a94f-4d05-8d4c-d03afb04acf5",
+        "name": "Champion of Wits",
+        "type_line": "Token Creature — Zombie Snake Wizard",
+        "oracle_text": "When this token enters, you may draw cards equal to its power. If you do, discard two cards.",
+        "colors": [
+          "B"
+        ],
+        "power": "4",
+        "toughness": "4",
+        "image_uris": {
+          "small": "https://cards.scryfall.io/small/front/d/9/d945177b-a94f-4d05-8d4c-d03afb04acf5.jpg?1783907676",
+          "normal": "https://cards.scryfall.io/normal/front/d/9/d945177b-a94f-4d05-8d4c-d03afb04acf5.jpg?1783907676"
+        },
+        "scryfall_uri": "https://scryfall.com/card/tdrc/5/champion-of-wits?utm_source=api"
+      }
+    ]
+  },
+  "Angel of Sanctions": {
+    "oracle": "Flying\nWhen this creature enters, you may exile target nonland permanent an opponent controls until this creature leaves the battlefield.\nEmbalm {5}{W} ({5}{W}, Exile this card from your graveyard: Create a token that's a copy of it, except it's a white Zombie Angel with no mana cost. Embalm only as a sorcery.)",
+    "id": "f3f7f258-7ac0-4149-9d8c-712b5ea7f0a8",
+    "tokens": [
+      {
+        "id": "a80e1cab-ff67-459f-ab64-2c340a8e36ac",
+        "name": "Angel of Sanctions",
+        "type_line": "Token Creature — Zombie Angel",
+        "oracle_text": "Flying\nWhen Angel of Sanctions enters the battlefield, you may exile target nonland permanent an opponent controls until Angel of Sanctions leaves the battlefield.",
+        "colors": [
+          "W"
+        ],
+        "power": "3",
+        "toughness": "4",
+        "image_uris": {
+          "small": "https://cards.scryfall.io/small/front/a/8/a80e1cab-ff67-459f-ab64-2c340a8e36ac.jpg?1783932833",
+          "normal": "https://cards.scryfall.io/normal/front/a/8/a80e1cab-ff67-459f-ab64-2c340a8e36ac.jpg?1783932833"
+        },
+        "scryfall_uri": "https://scryfall.com/card/tc19/6/angel-of-sanctions?utm_source=api"
+      }
+    ]
+  },
+  "Timeless Dragon": {
+    "oracle": "Flying\nPlainscycling {2} ({2}, Discard this card: Search your library for a Plains card, reveal it, put it into your hand, then shuffle.)\nEternalize {2}{W}{W} ({2}{W}{W}, Exile this card from your graveyard: Create a token that's a copy of it, except it's a 4/4 black Zombie Dragon with no mana cost. Eternalize only as a sorcery.)",
+    "id": "96fe8889-0ec8-421a-83a4-5d00ab4804db",
+    "tokens": [
+      {
+        "id": "f7ab74f3-897a-4dd9-b460-f31a0f496bb4",
+        "name": "Timeless Dragon",
+        "type_line": "Token Creature — Zombie Dragon",
+        "oracle_text": "Flying",
+        "colors": [
+          "B"
+        ],
+        "power": "4",
+        "toughness": "4",
+        "image_uris": {
+          "small": "https://cards.scryfall.io/small/front/f/7/f7ab74f3-897a-4dd9-b460-f31a0f496bb4.jpg?1783926592",
+          "normal": "https://cards.scryfall.io/normal/front/f/7/f7ab74f3-897a-4dd9-b460-f31a0f496bb4.jpg?1783926592"
+        },
+        "scryfall_uri": "https://scryfall.com/card/tmh2/4/timeless-dragon?utm_source=api"
+      }
+    ]
+  },
+  "Dreadhorde Invasion": {
+    "oracle": "At the beginning of your upkeep, you lose 1 life and amass Zombies 1. (Put a +1/+1 counter on an Army you control. It's also a Zombie. If you don't control an Army, create a 0/0 black Zombie Army creature token first.)\nWhenever a Zombie token you control with power 6 or greater attacks, it gains lifelink until end of turn.",
+    "id": "9bbfad2d-a3b5-4119-aea4-0793b7a9da88",
+    "tokens": [
+      {
+        "id": "14474e29-27a4-475a-9d2c-eb1d6c146421",
+        "name": "Zombie Army",
+        "type_line": "Token Creature — Zombie Army",
+        "oracle_text": "",
+        "colors": [
+          "B"
+        ],
+        "power": "0",
+        "toughness": "0",
+        "image_uris": {
+          "small": "https://cards.scryfall.io/small/front/1/4/14474e29-27a4-475a-9d2c-eb1d6c146421.jpg?1789737477",
+          "normal": "https://cards.scryfall.io/normal/front/1/4/14474e29-27a4-475a-9d2c-eb1d6c146421.jpg?1789737477"
+        },
+        "scryfall_uri": "https://scryfall.com/card/tfrc/8/zombie-army?utm_source=api"
+      }
+    ]
+  },
+  "Commence the Endgame": {
+    "oracle": "This spell can't be countered.\nDraw two cards, then amass Zombies X, where X is the number of cards in your hand. (Put X +1/+1 counters on an Army you control. It's also a Zombie. If you don't control an Army, create a 0/0 black Zombie Army creature token first.)",
+    "id": "209d70a2-c8c1-4072-ab1f-57804b55a09a",
+    "tokens": [
+      {
+        "id": "12742d1f-eb2e-4262-88e2-403c9ae6c431",
+        "name": "Zombie Army",
+        "type_line": "Token Creature — Zombie Army",
+        "oracle_text": "",
+        "colors": [
+          "B"
+        ],
+        "power": "0",
+        "toughness": "0",
+        "image_uris": {
+          "small": "https://cards.scryfall.io/small/front/1/2/12742d1f-eb2e-4262-88e2-403c9ae6c431.jpg?1783933351",
+          "normal": "https://cards.scryfall.io/normal/front/1/2/12742d1f-eb2e-4262-88e2-403c9ae6c431.jpg?1783933351"
+        },
+        "scryfall_uri": "https://scryfall.com/card/twar/10/zombie-army?utm_source=api"
+      }
+    ]
+  },
+  "Vizier of Many Faces": {
+    "oracle": "You may have this creature enter as a copy of any creature on the battlefield, except if this creature was embalmed, the token has no mana cost, it's white, and it's a Zombie in addition to its other types.\nEmbalm {3}{U}{U}",
+    "id": "f4f5deae-3fa7-4c06-abe1-753d94158a0a",
+    "tokens": [
+      {
+        "id": "1df4f7a8-590a-4d90-b163-49ac88a915b6",
+        "name": "Vizier of Many Faces",
+        "type_line": "Token Creature — Zombie Shapeshifter Cleric",
+        "oracle_text": "You may have Vizier of Many Faces enter the battlefield as a copy of any creature on the battlefield, except has no mana cost, it's white, and it's a Zombie in addition to its other types.",
+        "colors": [
+          "W"
+        ],
+        "power": "0",
+        "toughness": "0",
+        "image_uris": {
+          "small": "https://cards.scryfall.io/small/front/1/d/1df4f7a8-590a-4d90-b163-49ac88a915b6.jpg?1783912619",
+          "normal": "https://cards.scryfall.io/normal/front/1/d/1df4f7a8-590a-4d90-b163-49ac88a915b6.jpg?1783912619"
+        },
+        "scryfall_uri": "https://scryfall.com/card/tmkc/5/vizier-of-many-faces?utm_source=api"
+      }
+    ]
+  },
+  "Nesting Dovehawk": {
+    "oracle": "Flying\nAt the beginning of combat on your turn, populate. (Create a token that's a copy of a creature token you control.)\nWhenever a creature token you control enters, put a +1/+1 counter on this creature.",
+    "id": "c58ff93f-7135-40af-92ce-358da48694dc",
+    "tokens": []
+  },
+  "Lashwrithe": {
+    "oracle": "Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this to it.)\nEquipped creature gets +1/+1 for each Swamp you control.\nEquip {B/P}{B/P} ({B/P} can be paid with either {B} or 2 life.)",
+    "id": "de21d433-5c2c-49c0-80d1-bf6e8471f9d4",
+    "tokens": [
+      {
+        "id": "53c05e53-84c7-4796-ae02-d778faa5afa6",
+        "name": "Phyrexian Germ",
+        "type_line": "Token Creature — Phyrexian Germ",
+        "oracle_text": "",
+        "colors": [
+          "B"
+        ],
+        "power": "0",
+        "toughness": "0",
+        "image_uris": {
+          "small": "https://cards.scryfall.io/small/front/5/3/53c05e53-84c7-4796-ae02-d778faa5afa6.jpg?1790977617",
+          "normal": "https://cards.scryfall.io/normal/front/5/3/53c05e53-84c7-4796-ae02-d778faa5afa6.jpg?1790977617"
+        },
+        "scryfall_uri": "https://scryfall.com/card/tfdc/4/phyrexian-germ?utm_source=api"
+      }
+    ]
+  },
+  "Mist Dancer": {
+    "oracle": "Flying\nOther Merfolk you control get +1/+0 and have flying.\nEncore {5}{U}{U} ({5}{U}{U}, Exile this card from your graveyard: For each opponent, create a token copy that attacks that opponent this turn if able. They gain haste. Sacrifice them at the beginning of the next end step. Activate only as a sorcery.)",
+    "id": "97d8fcf4-4606-4560-87da-a3c1a9d8da7e",
+    "tokens": [
+      {
+        "id": "01c3b739-89b3-4ad8-aab9-76e8f87cf123",
+        "name": "Copy",
+        "type_line": "Token",
+        "oracle_text": "(This token can be used to represent a token that's a copy of a permanent.)",
+        "colors": [],
+        "image_uris": {
+          "small": "https://cards.scryfall.io/small/front/0/1/01c3b739-89b3-4ad8-aab9-76e8f87cf123.jpg?1783913610",
+          "normal": "https://cards.scryfall.io/normal/front/0/1/01c3b739-89b3-4ad8-aab9-76e8f87cf123.jpg?1783913610"
+        },
+        "scryfall_uri": "https://scryfall.com/card/tlci/1/copy?utm_source=api"
+      }
+    ]
+  },
+  "Scion of Calamity": {
+    "oracle": "Myriad (Whenever this creature attacks, for each opponent other than defending player, you may create a token copy that's tapped and attacking that player or a planeswalker they control. Exile the tokens at end of combat.)\nWhenever this creature deals combat damage to a player, destroy target artifact or enchantment that player controls.",
+    "id": "75db3c02-7a03-4de5-a70e-220777227dd3",
+    "tokens": [
+      {
+        "id": "01c3b739-89b3-4ad8-aab9-76e8f87cf123",
+        "name": "Copy",
+        "type_line": "Token",
+        "oracle_text": "(This token can be used to represent a token that's a copy of a permanent.)",
+        "colors": [],
+        "image_uris": {
+          "small": "https://cards.scryfall.io/small/front/0/1/01c3b739-89b3-4ad8-aab9-76e8f87cf123.jpg?1783913610",
+          "normal": "https://cards.scryfall.io/normal/front/0/1/01c3b739-89b3-4ad8-aab9-76e8f87cf123.jpg?1783913610"
+        },
+        "scryfall_uri": "https://scryfall.com/card/tlci/1/copy?utm_source=api"
+      }
+    ]
+  },
+  "Orcish Bowmasters": {
+    "oracle": "Flash\nWhen this creature enters and whenever an opponent draws a card except the first one they draw in each of their draw steps, this creature deals 1 damage to any target. Then amass Orcs 1.",
+    "id": "7c024bae-5631-4e20-ac69-df392ac9e109",
+    "tokens": [
+      {
+        "id": "6943f966-fd21-427c-a13f-44727edcaa4b",
+        "name": "Orc Army",
+        "type_line": "Token Creature — Orc Army",
+        "oracle_text": "",
+        "colors": [
+          "B"
+        ],
+        "power": "0",
+        "toughness": "0",
+        "image_uris": {
+          "small": "https://cards.scryfall.io/small/front/6/9/6943f966-fd21-427c-a13f-44727edcaa4b.jpg?1783916045",
+          "normal": "https://cards.scryfall.io/normal/front/6/9/6943f966-fd21-427c-a13f-44727edcaa4b.jpg?1783916045"
+        },
+        "scryfall_uri": "https://scryfall.com/card/tltr/19/orc-army?utm_source=api"
+      }
+    ]
+  },
+  "Ajani, Strength of the Pride": {
+    "oracle": "+1: You gain life equal to the number of creatures you control plus the number of planeswalkers you control.\n−2: Create a 2/2 white Cat Soldier creature token named Ajani's Pridemate with \"Whenever you gain life, put a +1/+1 counter on this token.\"\n0: If you have at least 15 life more than your starting life total, exile Ajani and each artifact and creature your opponents control.",
+    "id": "Ajani, Strength of the Pride",
+    "tokens": [
+      {
+        "id": "b0819e8e-fb7e-43c7-a7cf-d768f43193ac",
+        "name": "Ajani's Pridemate",
+        "type_line": "Token Creature — Cat Soldier",
+        "oracle_text": "Whenever you gain life, put a +1/+1 counter on Ajani's Pridemate.",
+        "colors": [
+          "W"
+        ],
+        "power": "2",
+        "toughness": "2",
+        "scryfall_uri": "https://scryfall.com/card/tm20/1/ajanis-pridemate?utm_source=api",
+        "image_uris": {
+          "normal": "https://cards.scryfall.io/normal/front/b/0/b0819e8e-fb7e-43c7-a7cf-d768f43193ac.jpg?1783932857",
+          "small": "https://cards.scryfall.io/small/front/b/0/b0819e8e-fb7e-43c7-a7cf-d768f43193ac.jpg?1783932857"
+        }
+      }
+    ]
+  },
+  "Black Market Connections": {
+    "oracle": "At the beginning of your first main phase, choose one or more —\n• Sell Contraband — Create a Treasure token. You lose 1 life.\n• Buy Information — Draw a card. You lose 2 life.\n• Hire a Mercenary — Create a 3/2 colorless Shapeshifter creature token with changeling. You lose 3 life. (It is every creature type.)",
+    "id": "Black Market Connections",
+    "tokens": [
+      {
+        "id": "b66aadb2-cbbb-4150-b4b4-bb0dc5327394",
+        "name": "Shapeshifter",
+        "type_line": "Token Creature — Shapeshifter",
+        "oracle_text": "Changeling (This token is every creature type.)",
+        "colors": [],
+        "power": "3",
+        "toughness": "2",
+        "scryfall_uri": "https://scryfall.com/card/tmsc/18/shapeshifter?utm_source=api",
+        "image_uris": {
+          "normal": "https://cards.scryfall.io/normal/front/b/6/b66aadb2-cbbb-4150-b4b4-bb0dc5327394.jpg?1783902809",
+          "small": "https://cards.scryfall.io/small/front/b/6/b66aadb2-cbbb-4150-b4b4-bb0dc5327394.jpg?1783902809"
+        }
+      }
+    ]
+  }
+}
