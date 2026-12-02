@@ -78,6 +78,11 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Top-level Chrome restored a synthetic backup and verified the note, cover, Sol Ring protection, and pinned state after reload. Markup in note text displayed literally. The restore ignores embedded generated suggestion HTML and source-supplied artwork URLs. Older backups without the new fields remain supported.
 - Analysis history, profile, preferences, price history migration, and cross-device verification remain open. GitHub Pages still serves 18i. Next independent batch checks scanner no-camera guidance and fresh application keyboard focus after modal work.
 
+### Scanner fallback regression checkpoint
+
+- Draft 19a at 390 × 844 showed the unavailable-camera guidance and alternative controls. Activating Search by name instead with Enter closed the camera overlay and focused the card search box. No camera access was granted. Physical permission denial, capture, and OCR remain open.
+- Next batch checks Analysis history on a saved test deck after a real card change and confirms stale score and bracket are withheld pending manual analysis.
+
 ## Current build
 
 - Includes the refreshed Overview, Decklist, Cards, Upgrades and Analysis. Navigation uses smoked glass. Decks and Decklist searches expand on demand and reset on scrolling or navigation.
