@@ -99,6 +99,12 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Draft 19a at 390 × 844 showed all seven visible deck thumbnails loaded at 488 px on first screen. Opening Ellivere, advancing to Ajani’s Chosen, and returning showed completed 672 px images. Opening a card after scrolling and closing restored focus to the original row within the visible gallery.
 - Fresh cache latency, touch gestures, re-open behavior on installed devices, and image retention after a mobile restart remain hardware checks. Next independent batch compares Oracle token fallback with published precon token data.
 
+### Role token checkpoint
+
+- Draft 19b recognizes named Role tokens in Oracle text. When the catalog associates a producer with a shared two-Role print, the deck lists the role actually named by that producer. It retains the matching printed rules and artwork where available.
+- Scripted checks used the actual Scryfall Ellivere and Monster // Virtuous records. Ellivere produced only Virtuous from that pair; Gylwain’s three distinct options also passed. Chrome at 390 × 844 showed single rows for Monster, Royal, Sorcerer, and Virtuous in the imported Virtue and Valor deck.
+- Remaining full token coverage includes other mechanic-defined and double-faced variants. Draft 19b is unmerged, Pages is 18i. Next batch checks desktop-width regression baselines without starting deferred desktop polish.
+
 ## Current build
 
 - Includes the refreshed Overview, Decklist, Cards, Upgrades and Analysis. Navigation uses smoked glass. Decks and Decklist searches expand on demand and reset on scrolling or navigation.
