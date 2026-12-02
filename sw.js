@@ -1,5 +1,5 @@
 /* The app shell updates by version. Small deck tile images have their own cache. */
-var V='ec5-mobilepolish13', ART='ec5-tile-art-v1', SHELL=['./','index.html','app.js?v=5.0.mobilepolish13','data5.js?v=5.0.mobilepolish13','owner5.js?v=5.0.mobilepolish13','styles.css?v=5.0.mobilepolish13','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','icon-192.png','apple-touch-icon.png'];
+var V='ec5-mobilepolish14a', ART='ec5-tile-art-v1', SHELL=['./','index.html','app.js?v=5.0.mobilepolish14a','data5.js?v=5.0.mobilepolish14a','owner5.js?v=5.0.mobilepolish14a','styles.css?v=5.0.mobilepolish14a','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','icon-192.png','apple-touch-icon.png'];
 self.addEventListener('install', function (event) {
   event.waitUntil(caches.open(V).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
 });
@@ -16,7 +16,7 @@ self.addEventListener('fetch', function (event) {
     return;
   }
   var tileArt = /\/img\/(?:tiles\/[^/]+|t\/(?:gandalf-the-white|kaalia-of-the-vast|ghoulcaller-gisa)|(?:gandalf-the-white|kaalia-of-the-vast|ghoulcaller-gisa)-art)\.webp$/.test(url.pathname);
-  if (!/\.(js|css|woff2|svg|png|webp|json)$/.test(url.pathname)) return;
+  if (!/\.(js|css|woff2|svg|png|webp|gif|json)$/.test(url.pathname)) return;
   var result = caches.open(tileArt ? ART : V).then(async function (cache) {
     var hit = await cache.match(request);
     if (hit) return {response: hit};
