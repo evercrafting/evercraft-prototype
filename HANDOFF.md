@@ -94,6 +94,11 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - The connected application repository has open PR #6 for analysis badge cleanup and #7 for account-bound pod invite redemption. Both remain on the application queue. The deployed commit is absent from the connected application repository, so editing or deploying it as the production source would risk changing the wrong code line.
 - Draft 19a and all existing prototype PRs remain unmerged. Next independent batch checks fresh-browser first-open gallery images and card viewer behavior in Chrome before device acceptance.
 
+### Gallery acceptance checkpoint
+
+- Draft 19a at 390 × 844 showed all seven visible deck thumbnails loaded at 488 px on first screen. Opening Ellivere, advancing to Ajani’s Chosen, and returning showed completed 672 px images. Opening a card after scrolling and closing restored focus to the original row within the visible gallery.
+- Fresh cache latency, touch gestures, re-open behavior on installed devices, and image retention after a mobile restart remain hardware checks. Next independent batch compares Oracle token fallback with published precon token data.
+
 ## Current build
 
 - Includes the refreshed Overview, Decklist, Cards, Upgrades and Analysis. Navigation uses smoked glass. Decks and Decklist searches expand on demand and reset on scrolling or navigation.
