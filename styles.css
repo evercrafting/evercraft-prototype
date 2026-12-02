@@ -587,3 +587,46 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
   }
   #dock .cap a.on{background:rgba(var(--iris-rgb),.16)}
 }
+
+/* One artwork surface keeps the Decklist title and controls visually connected. */
+.list-chrome{
+  isolation:isolate;
+  overflow:hidden;
+  border-bottom:1px solid var(--line);
+}
+.list-chrome::before,.list-chrome::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+}
+.list-chrome::before{
+  background:url("img/decklist-masthead.webp") 77% 43%/cover no-repeat;
+  filter:blur(4px) saturate(.82);
+  transform:scale(1.04);
+}
+.list-chrome::after{
+  background:linear-gradient(0deg,rgba(var(--bg-rgb),.94),transparent 86%),
+    linear-gradient(90deg,rgba(var(--bg-rgb),.78),rgba(var(--bg-rgb),.25));
+}
+body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
+  background:transparent!important;
+  border-bottom:0;
+}
+.list-chrome .bar-title{text-shadow:0 2px 8px var(--bg)}
+.list-chrome .bar-title small{color:var(--soft)}
+.list-chrome .tools{padding:6px 12px 10px}
+.list-chrome .trow .search,.list-chrome .jump button{
+  background:rgba(var(--bg-rgb),.72);
+  border-color:rgba(255,255,255,.16);
+}
+.list-chrome .trow .search input::placeholder{color:#c5c8d0}
+.list-chrome .addbtn{white-space:nowrap;padding-inline:11px}
+.list-chrome .jump{margin:8px -12px 0;padding-inline:12px;scroll-padding-inline:12px}
+.list-chrome .jump button{height:40px}
+.list-chrome .jump button.on{
+  background:var(--panel);
+  border-color:rgba(var(--iris-rgb),.68);
+  color:var(--text);
+}

@@ -45,6 +45,8 @@ Updated December 2, 2026.
 
 - Build `5.0.mobilepolish16z` uses labeled Focus and Card budget selects, trims Upgrades header copy, and applies the budget to engine-backed cards.
 
+- Build `5.0.mobilepolish17a` adds the moonstone spider artwork and haze to the Decklist header, including its search, Add Cards, and section shortcuts.
+
 ## Next up
 
 1. Verify Home greeting replay on mobile. Scroll fully past the greeting and back twice, then leave Home and return. Check partial scroll and Reduce Motion. Use a phone-sized browser if hardware is unavailable and record the difference. Open a fix only for a reproduced issue.
