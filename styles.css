@@ -603,12 +603,12 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
 }
 .list-chrome::before{
   background:url("img/decklist-masthead.webp") 77% 43%/cover no-repeat;
-  filter:blur(4px) saturate(.82);
+  filter:blur(2.5px) saturate(.88);
   transform:scale(1.04);
 }
 .list-chrome::after{
-  background:linear-gradient(0deg,rgba(var(--bg-rgb),.94),transparent 86%),
-    linear-gradient(90deg,rgba(var(--bg-rgb),.78),rgba(var(--bg-rgb),.25));
+  background:linear-gradient(0deg,rgba(var(--bg-rgb),.89),transparent 79%),
+    linear-gradient(90deg,rgba(var(--bg-rgb),.87) 0%,rgba(var(--bg-rgb),.64) 42%,rgba(var(--bg-rgb),.13) 100%);
 }
 body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   background:transparent!important;
@@ -617,16 +617,27 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .list-chrome .bar-title{text-shadow:0 2px 8px var(--bg)}
 .list-chrome .bar-title small{color:var(--soft)}
 .list-chrome .tools{padding:6px 12px 10px}
-.list-chrome .trow .search,.list-chrome .jump button{
+.list-chrome .trow .search{
   background:rgba(var(--bg-rgb),.72);
   border-color:rgba(255,255,255,.16);
 }
 .list-chrome .trow .search input::placeholder{color:#c5c8d0}
+.list-chrome .trow>.search,.list-chrome .trow>.addbtn{height:44px;border-radius:12px}
 .list-chrome .addbtn{white-space:nowrap;padding-inline:11px}
-.list-chrome .jump{margin:8px -12px 0;padding-inline:12px;scroll-padding-inline:12px}
-.list-chrome .jump button{height:40px}
+.list-chrome .jump{
+  margin:8px -12px 0;
+  padding-inline:12px;
+  scroll-padding-inline:12px 24px;
+  -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 14px),transparent);
+  mask-image:linear-gradient(to right,#000 calc(100% - 14px),transparent);
+}
+.list-chrome .jump button{
+  height:40px;
+  background:rgba(var(--bg-rgb),.55);
+  border-color:rgba(255,255,255,.11);
+}
 .list-chrome .jump button.on{
-  background:var(--panel);
-  border-color:rgba(var(--iris-rgb),.68);
+  background:linear-gradient(rgba(var(--iris-rgb),.17),rgba(var(--iris-rgb),.17)),rgba(var(--bg-rgb),.76);
+  border-color:rgba(var(--iris-rgb),.48);
   color:var(--text);
 }
