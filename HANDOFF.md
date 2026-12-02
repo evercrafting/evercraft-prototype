@@ -24,6 +24,12 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Scripted checks rejected protected-card and commander cuts and a two-swap batch completing a documented infinite combo. A half-combo and explicit opt-out passed. Accurate bracket impact still needs the batch preview and final analysis to use and validate the same scoring path. Broader swap quality remains open.
 - Draft 18u remains unmerged. Next batch checks the card workspace across Cards, Decklist, New in Magic, and Price Check.
 
+### Card workspace acceptance checkpoint
+
+- Chrome at 390 × 844 opened Gandalf from Cards search into the standalone detail sheet with Printings. New in Magic opened exact Arcane Signet SLZ #94 nonfoil in the deck printing picker and linked to TCGplayer product 713282. Closing that picker returned to the deck card viewer. Earlier Price Check and exact foil restore checks cover the same printing logic from scanner and Decklist.
+- Decklist opened Sejiri Shelter, switched to the Scryfall reverse-face image, returned to the front, and restored focus to the originating row on close. The standalone detail sheet and deck viewer are still distinct surfaces. Real touch swipe, pull-to-close, zoom, preload, and cache retention require device acceptance.
+- Draft 18u remains unmerged. Next batch traces how draft upgrade previews compute bracket and score versus saved-deck analysis.
+
 ## Current build
 
 - Includes the refreshed Overview, Decklist, Cards, Upgrades and Analysis. Navigation uses smoked glass. Decks and Decklist searches expand on demand and reset on scrolling or navigation.
