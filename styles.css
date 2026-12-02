@@ -404,3 +404,12 @@
   26%{opacity:.8}
   to{opacity:0;transform:translate3d(14px,-5px,0) scale(1.07)}
 }
+
+.profile-giphy-search{display:flex;gap:8px;align-items:end;margin:8px 0}
+.profile-giphy-search .fld{flex:1;min-width:0;margin:0}
+.profile-giphy-brand{display:block;width:120px;height:auto;margin:12px 0}
+.profile-giphy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.profile-giphy-result{display:block;overflow:hidden;padding:0;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--mut)}
+.profile-giphy-result img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.profile-giphy-result small{display:block;padding:5px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile-giphy-more:not([hidden]){display:block;width:100%;margin-top:12px}
