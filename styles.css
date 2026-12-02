@@ -738,3 +738,8 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .analysis-brackets .glass.br{text-align:center}
 .analysis-brackets .br .row{justify-content:center}
 .overview-snapshot dl small{color:var(--muted);font-size:11px}
+
+.overview-ratings .glass.sc .row{justify-content:center}
+.overview-ratings .glass.br .row{gap:8px}
+.overview-ratings .glass.br .brs{flex:1;text-align:center;align-self:center}
+.overview-ratings .glass.br .why{line-height:1.2}
