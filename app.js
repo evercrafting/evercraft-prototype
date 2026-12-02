@@ -452,7 +452,132 @@ I["download-browser-backup"]=function(){
     A("The backup couldn’t be downloaded. Your saved decks are still in this browser.",false);
   }
 };
-function Kc(){var e=h.prefs;return ae({back:"#/home",backLabel:"Home",title:"Settings"})+'<main class="screen"><section class="sec"><h2 class="h3">Suggestions</h2><div class="box"><label class="tog"><span><b>No infinite combos</b><small>Exclude known infinite combos when the analyzer has verified the interaction</small></span><input type="checkbox" data-pref="noInfinite"'+(e.noInfinite?" checked":"")+'><i></i></label><label class="tog"><span><b>Upgrade budget</b><small>Most a suggested card may cost</small></span><select data-pref="budget">'+[["","Any"],["5","$5"],["20","$20"],["50","$50"]].map(function(t){return'<option value="'+t[0]+'"'+(String(e.budget||"")===t[0]?" selected":"")+">"+t[1]+"</option>"}).join("")+'</select></label></div><h2 class="h3" style="margin-top:22px">This browser</h2><div class="box"><button class="tog" data-a="download-browser-backup"><span><b>Download saved data</b><small>Save a private JSON copy of your saved decks, printings, notes, profile and recent price checks</small></span>'+m.next+'</button><button class="tog" data-a="reset"><span><b>Reset sample data</b><small>Restores the sample decks and clears your decks, edits, notes and history in this browser</small></span>'+m.next+"</button></div></section>"+se+"</main>"}function Jc(){return ae({back:"#/home",backLabel:"Home",title:"Help & Feedback"})+'<main class="screen"><section class="sec"><ul class="faq box">'+[["Where are my decks saved?","In this concept, in this browser only. They don\u2019t sync to your other devices yet; that comes with real accounts."],["Why won\u2019t Analyze run?","Analysis needs a legal Commander deck: exactly 100 cards including the commander, a valid commander, singleton, color identity and every card recognized. The message beside Analyze says exactly what to fix."],["Why does a printing change not move the score?","The score and bracket read which cards are in the list. Art, set and finish don\u2019t change how a deck plays."],["What does Sample mean?","The value comes from a rules-based prototype engine. It is never presented as a final number."]].map(function(e){return"<li><b>"+e[0]+"</b><p>"+e[1]+"</p></li>"}).join("")+'</ul><h2 class="h3" style="margin-top:22px">Feedback</h2><textarea class="ptext" rows="4" placeholder="What should change?" id="fb"></textarea><div class="prow"><button class="btn sm pri grow" data-a="fb">Keep note</button></div><p class="credit" style="margin-top:8px">Concept: the note stays in this browser and is not sent anywhere.</p></section>'+se+"</main>"}function Xc(e){var t=["Commander"];return e.cmd.forEach(function(n){var a=ee(n);a&&t.push("1 "+a.n)}),t.push("","Deck"),Object.keys(e.cards).filter(function(n){return e.cmd.indexOf(n)<0&&e.cards[n]>0}).map(function(n){return ee(n)}).filter(Boolean).sort(function(n,a){return n.n<a.n?-1:1}).forEach(function(n){var a=e.pr[n.s];t.push(e.cards[n.s]+" "+n.n+(a?" ("+a.set.toUpperCase()+") "+a.cn+(a.finish==="foil"?" *F*":a.finish==="etched"?" *E*":""):n.set?" ("+n.set+") "+n.cn:""))}),t.join(`
+function parseBackupDecks(backup){
+  const isRecord=value=>value&&typeof value==="object"&&!Array.isArray(value);
+  const isSlug=value=>typeof value==="string"&&/^[a-z0-9][a-z0-9-]{0,159}$/.test(value)&&!Object.hasOwn(Object.prototype,value);
+  const isId=value=>typeof value==="string"&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+  if(!isRecord(backup)||backup.format!=="evercraft-browser-backup"||backup.version!==1||
+    !isRecord(backup.data?.decks)||!isRecord(backup.data?.cards)){
+    throw new Error("Choose a version 1 EverCraft backup.");
+  }
+  return Object.values(backup.data.decks).map(deck=>{
+    if(!isRecord(deck)||typeof deck.name!=="string"||!deck.name.trim()||!isRecord(deck.cards)||
+      !Array.isArray(deck.cmd)||deck.cmd.length<1||deck.cmd.length>2||!deck.cmd.every(isSlug)||!isRecord(deck.pr)){
+      throw new Error("The backup contains an invalid deck.");
+    }
+    const cards=Object.fromEntries(Object.entries(deck.cards).map(([slug,quantity])=>{
+      if(!isSlug(slug)||!Number.isSafeInteger(quantity)||quantity<0||quantity>999){
+        throw new Error("The backup contains an invalid card quantity.");
+      }
+      return [slug,quantity];
+    }).filter(([,quantity])=>quantity>0));
+    if(Object.keys(cards).length>999||deck.cmd.some(slug=>!Object.hasOwn(cards,slug))){
+      throw new Error("The backup contains an invalid commander or card list.");
+    }
+    const printings=Object.fromEntries(Object.entries(deck.pr).filter(([slug])=>Object.hasOwn(cards,slug)).map(([slug,printing])=>{
+      if(!isId(printing?.id)||!["nonfoil","foil","etched"].includes(printing.finish)){
+        throw new Error("The backup contains an invalid printing.");
+      }
+      return [slug,{id:printing.id,finish:printing.finish}];
+    }));
+    const ids=Object.fromEntries(Object.keys(cards).flatMap(slug=>{
+      const id=Object.hasOwn(backup.data.cards,slug)?backup.data.cards[slug]?.sid:null;
+      return isId(id)?[[slug,id]]:[];
+    }));
+    return {name:deck.name.trim().slice(0,120),cmd:[...deck.cmd],cards,printings,ids};
+  });
+}
+async function prepareRestoredDeck(backup){
+  const byId=new Map();
+  const missing=Object.keys(backup.cards).filter(slug=>!ee(slug)?.n);
+  if(missing.some(slug=>!backup.ids[slug]))throw new Error("A missing card has no printing ID. Try this backup in its original browser.");
+  const ids=[...new Set([...missing.map(slug=>backup.ids[slug]),...Object.values(backup.printings).map(printing=>printing.id)])];
+  for(let offset=0;offset<ids.length;offset+=75){
+    const identifiers=ids.slice(offset,offset+75).map(id=>({id}));
+    const result=await Ee("https://api.scryfall.com/cards/collection",{
+      method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({identifiers})
+    });
+    for(const row of result.data||[])byId.set(row.id,row);
+  }
+  const records=missing.map(slug=>{
+    const row=byId.get(backup.ids[slug]);
+    if(!row||nt(row.name)!==slug)throw new Error("A missing card could not be verified. No deck was restored.");
+    return {...Wt(row),sid:row.id};
+  });
+  const restoredCards=new Map(records.map(card=>[card.s,card]));
+  const printings=Object.fromEntries(Object.entries(backup.printings).map(([slug,printing])=>{
+    const row=byId.get(printing.id);
+    const card=restoredCards.get(slug)||ee(slug);
+    if(!row||nt(row.name)!==slug||(card.oid&&row.oracle_id!==card.oid)||!row.finishes?.includes(printing.finish)){
+      throw new Error("A saved printing or finish could not be verified. No deck was restored.");
+    }
+    return [slug,Wr(row,printing.finish)];
+  }));
+  return {records,printings};
+}
+I["choose-browser-backup"]=function(){
+  document.getElementById("browser-backup-file")?.click();
+};
+let backupDecks=[];
+let backupRead=0;
+document.addEventListener("change",async event=>{
+  const input=event.target;
+  if(input.id!=="browser-backup-file")return;
+  const file=input.files?.[0];
+  input.value="";
+  if(!file)return;
+  const read=++backupRead;
+  try{
+    if(file.size>8*1024*1024)throw new Error("Choose a backup smaller than 8 MB.");
+    const decks=parseBackupDecks(JSON.parse(await file.text()));
+    if(read!==backupRead||!input.isConnected)return;
+    if(!decks.length)throw new Error("This backup contains no saved decks.");
+    backupDecks=decks;
+    le('<div class="pk-head"><div><h3>Restore a deck copy</h3><small>Choose a deck to restore its cards and printings as a private copy.</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
+      '<div class="dmore">'+decks.map((deck,index)=>'<button class="printbtn" data-a="restore-backup-deck" data-index="'+index+'"><span><b>'+o(deck.name)+'</b><small>'+Object.values(deck.cards).reduce((sum,quantity)=>sum+quantity,0)+' cards</small></span>'+m.next+'</button>').join("")+'</div>');
+  }catch(error){
+    if(read===backupRead&&input.isConnected)A(error instanceof SyntaxError?"This file is not valid JSON.":o(error.message),false);
+  }
+});
+I["restore-backup-deck"]=async function(data,button){
+  const backup=backupDecks[Number(data.index)];
+  const sheet=button?.closest(".sheet");
+  if(!backup||!sheet||sheet.dataset.restoring)return;
+  sheet.dataset.restoring="1";
+  button.disabled=true;
+  button.setAttribute("aria-busy","true");
+  try{
+    const prepared=await prepareRestoredDeck(backup);
+    if(!sheet.isConnected)return;
+    const before={decks:h.decks,cardDB:h.cardDB};
+    const now=X();
+    let id="i"+now.toString(36);
+    while(Object.hasOwn(h.decks,id))id+="x";
+    const restored={
+      id,name:backup.name,kind:"import",cmd:backup.cmd,cards:backup.cards,pr:prepared.printings,
+      cover:null,runs:[],plan:null,status:"draft",newAt:{},opened:now,created:now,edited:now,
+      notes:[],tests:[],target:h.prefs.target,visibility:"private",unresolved:[]
+    };
+    h.decks={...before.decks,[id]:restored};
+    h.cardDB={...before.cardDB};
+    prepared.records.filter(card=>!ee(card.s)).forEach(qt);
+    if(!P()){
+      Object.assign(h,before);
+      throw new Error("Browser storage is full or unavailable. No deck was restored.");
+    }
+    backupDecks=[];
+    K();
+    location.hash="#/deck/"+id;
+    A("Deck copy restored.",false);
+  }catch(error){
+    if(sheet.isConnected)A(o(error.message||"The deck could not be restored."),false);
+  }finally{
+    delete sheet.dataset.restoring;
+    button.disabled=false;
+    button.removeAttribute("aria-busy");
+  }
+};
+function Kc(){var e=h.prefs;return ae({back:"#/home",backLabel:"Home",title:"Settings"})+'<main class="screen"><section class="sec"><h2 class="h3">Suggestions</h2><div class="box"><label class="tog"><span><b>No infinite combos</b><small>Exclude known infinite combos when the analyzer has verified the interaction</small></span><input type="checkbox" data-pref="noInfinite"'+(e.noInfinite?" checked":"")+'><i></i></label><label class="tog"><span><b>Upgrade budget</b><small>Most a suggested card may cost</small></span><select data-pref="budget">'+[["","Any"],["5","$5"],["20","$20"],["50","$50"]].map(function(t){return'<option value="'+t[0]+'"'+(String(e.budget||"")===t[0]?" selected":"")+">"+t[1]+"</option>"}).join("")+'</select></label></div><h2 class="h3" style="margin-top:22px">This browser</h2><div class="box"><button class="tog" data-a="download-browser-backup"><span><b>Download saved data</b><small>Save a private JSON copy of your saved decks, printings, notes, profile and recent price checks</small></span>'+m.next+'</button><button class="tog" data-a="choose-browser-backup"><span><b>Restore a deck copy</b><small>Choose an EverCraft backup to recover a deck and its printings</small></span>'+m.next+'</button><input type="file" id="browser-backup-file" accept=".json,application/json" hidden><button class="tog" data-a="reset"><span><b>Reset sample data</b><small>Restores the sample decks and clears your decks, edits, notes and history in this browser</small></span>'+m.next+"</button></div></section>"+se+"</main>"}function Jc(){return ae({back:"#/home",backLabel:"Home",title:"Help & Feedback"})+'<main class="screen"><section class="sec"><ul class="faq box">'+[["Where are my decks saved?","In this concept, in this browser only. They don\u2019t sync to your other devices yet; that comes with real accounts."],["Why won\u2019t Analyze run?","Analysis needs a legal Commander deck: exactly 100 cards including the commander, a valid commander, singleton, color identity and every card recognized. The message beside Analyze says exactly what to fix."],["Why does a printing change not move the score?","The score and bracket read which cards are in the list. Art, set and finish don\u2019t change how a deck plays."],["What does Sample mean?","The value comes from a rules-based prototype engine. It is never presented as a final number."]].map(function(e){return"<li><b>"+e[0]+"</b><p>"+e[1]+"</p></li>"}).join("")+'</ul><h2 class="h3" style="margin-top:22px">Feedback</h2><textarea class="ptext" rows="4" placeholder="What should change?" id="fb"></textarea><div class="prow"><button class="btn sm pri grow" data-a="fb">Keep note</button></div><p class="credit" style="margin-top:8px">Concept: the note stays in this browser and is not sent anywhere.</p></section>'+se+"</main>"}function Xc(e){var t=["Commander"];return e.cmd.forEach(function(n){var a=ee(n);a&&t.push("1 "+a.n)}),t.push("","Deck"),Object.keys(e.cards).filter(function(n){return e.cmd.indexOf(n)<0&&e.cards[n]>0}).map(function(n){return ee(n)}).filter(Boolean).sort(function(n,a){return n.n<a.n?-1:1}).forEach(function(n){var a=e.pr[n.s];t.push(e.cards[n.s]+" "+n.n+(a?" ("+a.set.toUpperCase()+") "+a.cn+(a.finish==="foil"?" *F*":a.finish==="etched"?" *E*":""):n.set?" ("+n.set+") "+n.cn:""))}),t.join(`
 `)}function Zc(e){var t=h.decks[e],n=Xc(t);le('<div class="pk-head"><div><h3>Export decklist</h3><small>'+o(t.name)+" \xB7 "+br(t)+' cards \xB7 saved list</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><textarea class="ptext" id="extext" rows="12" readonly>'+o(n)+'</textarea><div class="pk-foot"><button class="btn" data-a="excopy">Copy</button>'+(navigator.share?'<button class="btn pri" data-a="exshare">Share</button>':"")+'</div><p class="credit">Plain text with set and collector number, which Moxfield and Archidekt import.</p>',"picker")}function Qc(e){var t={W:"white",U:"blue",B:"black",R:"red",G:"green"};return e.length?e.length===1?"Mono-"+t[e[0]]:e.map(function(n){return t[n]}).join("-"):"Colorless"}function ed(e){return un(e.length?e.map(function(t){return"{"+t+"}"}).join(""):"{C}")}function Li(){var e=de(E.cards);return e.ok?$e(E.cards):null}function jr(e,t){return'<div class="lands" id="'+t+'"><b class="n">'+e.eff+"</b> effective lands<small>"+o(na(e))+"</small>"+(e.transform.length?'<small class="mut">Not counted: '+o(e.transform.map(function(n){return n.split(" // ")[0]}).join(", "))+" (transform into lands, so they count as spells)</small>":"")+(e.tapped?'<small class="mut">'+e.tapped+" enter tapped"+(e.cond?", "+e.cond+" only sometimes":"")+"</small>":"")+"</div>"}function Vt(){var e=Ht(),t=de(E.cards),n=ue(),a=Dt(),r=ot.running?'<a class="btn glassbtn" href="#/analysis/'+b.id+'" id="ovan"><span class="dot"></span>Analyzing\u2026</a>':e==="invalid"?'<button class="btn glassbtn" id="ovan" disabled aria-describedby="anfix">'+m.chart+"Analyze deck</button>":e==="none"?'<button class="btn glassbtn" data-a="analyze" id="ovan">'+m.chart+"Analyze deck</button>":e==="stale"?'<button class="btn glassbtn stale" data-a="analyze" id="ovan">'+m.warn+"Deck changed \xB7 Reanalyze</button>":'<button class="btn glassbtn" data-a="analyze" data-go="1" id="ovan">'+m.chart+"Analyze deck</button>",s=e==="invalid"?'<p class="fixmsg" id="anfix" role="status">'+o(t.fix)+(t.issues[0].detail?"<small>"+o(t.issues[0].detail)+"</small>":"")+(n?"<small>Previous analysis from "+Oe(n.at)+" is kept.</small>":"")+"</p>":'<p class="astl '+e+(ot.running?" run":"")+'" id="astl">'+(ot.running?"Analyzing \xB7 previous results stay available":e==="none"?"Exactly 100 and Commander-legal \xB7 ready to analyze":e==="stale"?"Saved edits since "+Oe(n.at):"Analysis current \xB7 "+Oe(n.at))+"</p>";return'<div id="anbox" class="anbox">'+r+s+(a?'<p class="credit">Analysis reads the saved list. Save your '+a+" pending change"+(a>1?"s":"")+" first.</p>":"")+"</div>"}function td(){var e=E,t=F[Kn],n=Ka(),a=ue(),r=Ht(),s=r==="current"?ia():null,i=kn(Ve(b.base)),l=ar(Ve(b.base)),c=e.cmd.map(function(y){return F[y]}).filter(Boolean),u=Ft(c),d=Ai(b.base),f=s?.planLabel,p=a&&r==="current";return ae({back:"#/decks",backLabel:"Decks",title:"",over:!0,right:'<a class="ib" href="#/list/'+e.id+'" aria-label="Decklist">'+m.grid+"</a>"})+'<main class="screen"><section class="lay" style="'+Ja(n)+'">'+(n.art?'<div class="lay-art" aria-hidden="true"><img id="heroart" src="'+o(n.art)+'" alt="" width="626" height="457" fetchpriority="high"></div>':"")+'<div class="lay-glow" aria-hidden="true"></div><div class="lay-in"><div class="lay-head">'+c.map(function(y,v){return'<button class="lay-card'+(v?" second":"")+'" data-card="'+y.s+'" aria-label="Open '+o(y.n)+'">'+be(y,{eager:!0,saved:!0}).replace("<img ",v?"<img ":'<img id="herocard" ')+"</button>"}).join("")+'<div class="lay-side"><span class="credit-chip" id="herocredit">'+(n.artist?"Art by "+o(n.artist):"Art")+'</span><button class="cover-btn" data-a="cover">'+m.image+(n.cover?"Cover: "+o(n.label):"Deck cover")+'</button></div></div><p class="eyebrow dc">Commander \xB7 '+Qc(u)+" "+ed(u)+"</p><h1>"+o(e.name)+'</h1><p class="by">'+o(c.map(function(y){return y.n}).join(" + "))+(f?" \xB7 "+o(f):e.tag?" \xB7 "+o(e.tag):"")+'</p><div class="chips"><span class="chip"><b class="n" id="ov-total">'+d+"</b> / 100 "+(r!=="invalid"?'<span class="pos">'+m.check+"legal</span>":'<span class="neg">not yet</span>')+'</span><span class="chip"><b class="n">'+l.avg.toFixed(2)+'</b> avg MV</span><span class="chip gcchip"><b class="n">'+l.gc.length+'</b> Game Changers</span><span class="chip"><b class="n">'+(En(b.base)?En(b.base).length:"?")+'</b> 2-card combos</span><span class="chip"><b class="n">$'+Math.round(Ls(Ve(b.base).map(function(y){return y.c})))+"</b></span></div>"+(p?'<div class="duo overview-ratings"><a class="glass sc" href="#/analysis/'+e.id+'"><div class="k">EverCraft Score</div><div class="row"><span class="rw">'+Jn(p?a.score:0,56,5,"rg1")+'<b class="n"><i class="fit" data-fit="38" id="ovrating">'+(p?a.score.toFixed(1):"\u2014")+"</i></b></span>"+'</div></a><a class="glass br" href="#/analysis/'+e.id+'?section=bracket"><div class="k">Commander Bracket</div><div class="row"><span class="bn n" id="ovbracket">'+(p?a.bracket:"\u2014")+'</span><span class="brs"><span class="why">Why this bracket?</span></span></div></a></div>':"")+Vt()+overviewQuickView(e,i,l)+"</div></section>"+
     '<div class="overview-details">'+Ii(s)+ad()+(p&&(e.id==="gandalf"||e.id==="mdfc")?nd(l):"")+cd()+id()+"</div>"+se+"</main>";
 }

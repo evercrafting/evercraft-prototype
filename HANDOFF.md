@@ -97,6 +97,12 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 
 ## Resume here
 
+### Browser backup checkpoint · `codex/browser-backup-restore`
+
+- Settings now accepts a version 1 EverCraft backup and restores one selected deck as a new private copy, with its commanders, quantities, and exact saved printings. Existing decks are preserved. Missing card records and saved printings are resolved by Scryfall ID. Restore stages the changes and rolls back the in-memory update if browser storage fails.
+- Scripted checks passed for backup format and quantity validation, unsafe map keys, printing identity and finish, storage failure rollback, and a successful copy. The app shell and service worker both use 18l. Phone-width browser verification is pending. Exercise Settings → Download saved data → Restore a deck copy and compare the restored printing after reload.
+- Full migration remains open for notes, analysis history, covers, pinned order, profile, preferences, and price history. Real Google sign-in and cross-device sync still require the authoritative backend. No cross-device or physical-device checklist items were closed.
+
 ### Featured swap checkpoint · `codex/featured-swap-quality`
 
 - Based on the synergy work in PR #27. The cut shortlist now preserves team protection and token-entry payoffs unless the add fills the same function. This applies before the analyzer evaluates its shortlist, so functional replacements can still compete.
