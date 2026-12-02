@@ -97,6 +97,12 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 
 ## Resume here
 
+### Token coverage checkpoint · `codex/token-variant-coverage`
+
+- Token art matching now checks name, type, power/toughness, colors, and normalized rules text. Ordinary and decayed Zombies remain separate even though they share a name and type. Oracle fallback also handles compound predefined-token instructions and Academy Manufactor’s replacement effect.
+- Checked Scryfall token records for Ghoulcaller Gisa, Jadar, Gisa the Hellraiser, Academy Manufactor, and Ocelot Pride. Validated matching art, decayed and ordinary Zombie separation, the blue-black Zombie Rogue, artifact-token deduplication, and the Ocelot token-copy row. Checked a trigger that mentions Treasure but creates only a Soldier. The shell and worker use 18o.
+- Full-deck and phone-width acceptance remain open. Check token rows across all owner decks and precons, then audit named, double-faced, and mechanic-defined tokens whose text does not literally say create.
+
 ### Camera deck import checkpoint · `codex/camera-deck-import`
 
 - Import Deck now opens a camera mode that pauses on a recognized name. Confirm the match, add it to the deck or command zone, or skip it. A repeated card asks for explicit duplicate confirmation. Unresolved names can be entered in the deck text before preview. The existing import preview and legality checks still gate saving.
