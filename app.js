@@ -161,8 +161,14 @@ function Mn(){var e=Object.keys(h.decks);return e.sort(function(t,n){return(h.de
       away=true;
     }else if(away&&scrolledUp){
       away=false;
+      var effect=greeting.getAnimations?.().find(function(animation){return animation.animationName==="greet-in"});
+      if(effect){
+        effect.currentTime=0;
+        effect.play();
+        return;
+      }
       greeting.classList.remove("greet-in");
-      void getComputedStyle(greeting).animationName;
+      void greeting.offsetWidth;
       greeting.classList.add("greet-in");
     }
   },{passive:true});

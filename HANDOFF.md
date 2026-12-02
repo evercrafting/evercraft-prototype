@@ -25,6 +25,8 @@ Updated December 2, 2026.
 
 - Build `5.0.mobilepolish16m` applies the greeting replay to the personalized library line only. The Decks title and count remain stationary.
 
+- Build `5.0.mobilepolish16n` shares the exact Home greeting CSS with the personalized library line. Scroll replay rewinds the CSS animation through the browser animation API, with a class restart fallback.
+
 ## Next up
 
 1. Verify Home greeting replay on mobile. Scroll fully past the greeting and back twice, then leave Home and return. Check partial scroll and Reduce Motion. Use a phone-sized browser if hardware is unavailable and record the difference. Open a fix only for a reproduced issue.
