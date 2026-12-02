@@ -79,7 +79,9 @@ function deckMatchRow(entry,compact) {
   var reasons = compact ? '' : '<ul class="deck-match-reasons">'+entry.matches.map(function(match){
     return '<li data-fit-deck="'+o(match.deck.id)+'"><b>'+o(match.deck.name)+'</b><span>'+o(match.why)+'</span></li>';
   }).join("")+'</ul>';
-  return '<li class="deck-match-entry"><div class="fitem-row">'+Ta(card)+action+'</div>'+reasons+'</li>';
+  var thumbnail = Ta(card);
+  if(compact) thumbnail = thumbnail.replace('<button type="button"', '<a href="#/new/fits?card='+encodeURIComponent(card.s)+'"').replace('aria-label="Enlarge ', 'aria-label="Open ').replace(/ data-lb data-lbs="[^"]*"/, "").replace('</button>', '</a>');
+  return '<li class="deck-match-entry"><div class="fitem-row">'+thumbnail+action+'</div>'+reasons+'</li>';
 }
 function Xd(){
   if(!G) Aa();
