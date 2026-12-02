@@ -97,6 +97,12 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 
 ## Resume here
 
+### 18t deck editing verification
+
+- Top-level Chrome used a synthetic restored deck to verify quantity removal, Undo, Save draft at 99 cards, Add Cards search, Instant category placement and section jump, Save changes, and persistence after reload. Pin to top kept the test deck first after reload.
+- Clicking cover artwork had opened the image viewer instead of selecting the cover. The cover-picker image now follows the same action as its label. Chrome verified selecting the Swords to Plowshares image, returning to Overview, and preserving the custom cover and artist credit after reload.
+- The app shell and worker use 18t. Phone-width import and the explicit category-confirmation flow remain open.
+
 ### 18s browser verification
 
 - Chrome at 390 × 844 verified the exact product and finish URLs for Chainer MH2 #419 foil and etched and uncommon Sol Ring FIC #359 normal and foil. Sol Ring foil displayed Price unavailable while retaining its exact retailer URL. Retailer destinations were verified from their rendered URLs.
