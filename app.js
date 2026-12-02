@@ -171,7 +171,11 @@ if(a.some(row=>row.q!==1))l.push({code:"cmdcount",msg:"Assign exactly one copy o
     .replace(/\bthis (?:artifact|creature|enchantment|land|permanent)\b/gi,"this token")
     .replace(/\s+/g," ").trim().replace(/\.$/,"").toLowerCase();
 }function Ol(e){var t=[],n={};return String(e||"").replace(/\b(white|blue|black|red|green)\b/gi,function(a){var r=Il[a.toLowerCase()];return r&&!n[r]&&(n[r]=1,t.push(r)),a}),["W","U","B","R","G"].filter(function(a){return t.indexOf(a)>-1})}function Us(e){var t={};return(e||[]).forEach(function(n){t[n]=1}),["W","U","B","R","G"].filter(function(n){return t[n]}).join("")}function kt(e){return[(e.n||"").toLowerCase(),e.pt||"",Us(e.colors),_t(e.tl),Bl(e.ot)].join("|")}function ql(e){return/twice that many|three times that many|those tokens are created instead|that many of those tokens are created instead|it creates twice that many|creates twice that many of those tokens/i.test(e)}function Gs(e){e=String(e||"").replace(/s$/i,"");var t=Object.keys(sa).filter(function(n){return n.toLowerCase()===e.toLowerCase()})[0];return t?Object.assign({},sa[t]):null}function Dl(e){return String(e||"").replace(/\b\w/g,function(t){return t.toUpperCase()}).replace(/\s+/g," ").trim()}function Ws(e){if(!e)return"";var t=e.ot||e.oracle_text||"";return(e.faces||[]).forEach(function(n){var a=n.ot||n.oracle_text||"";a&&t.indexOf(a)<0&&(t=(t?t+`
-`:"")+a)}),t}function ir(e){var t=[],n={};function a(r){if(!(!r||!r.n)){var s=kt(r);n[s]||(n[s]=1,t.push(r))}}return String(e||"").split(/\n+/).forEach(function(r){/\binvestigate\b/i.test(r)&&a(Object.assign({},sa.Clue)),String(r).split(/\.(?:\s+|$)/).forEach(function(s){var i=s.replace(/\s+/g," ").trim();if(!(!i||ql(i))){if(/create[s]?\s+(?:a\s+)?token(?:s)?\s+that(?:'s| is) a copy|create[s]?\s+token copies|create[s]?\s+a token copy/i.test(i)){a({n:"Token copy",pt:"",colors:[],tl:"Token",ot:"A token that\u2019s a copy of another token or permanent.",copy:1});return}const role=i.match(/\bcreates?\s+(?:(?:a|an|one|two)\s+)?(Cursed|Monster|Royal|Sorcerer|Virtuous|Wicked|Young Hero) Role tokens?\b/i);
+`:"")+a)}),t}function ir(e){var t=[],n={};function a(r){if(!(!r||!r.n)){var s=kt(r);n[s]||(n[s]=1,t.push(r))}}return String(e||"").split(/\n+/).forEach(function(r){/\binvestigate\b/i.test(r)&&a(Object.assign({},sa.Clue)),String(r).split(/\.(?:\s+|$)/).forEach(function(s){var i=s.replace(/\s+/g," ").trim();if(!(!i||ql(i))){if(/create[s]?\s+(?:a\s+)?token(?:s)?\s+that(?:'s| is) a copy|create[s]?\s+token copies|create[s]?\s+a token copy/i.test(i)){a({n:"Token copy",pt:"",colors:[],tl:"Token",ot:"A token that\u2019s a copy of another token or permanent.",copy:1});return}if(/\bincubate\s+(?:\d+|x)\b|\bcreates?\s+(?:an?|one|two|\d+)\s+Incubator tokens?\b/i.test(i)){
+  a({n:"Incubator // Phyrexian",tl:"Token Artifact — Incubator // Token Artifact Creature — Phyrexian",
+    pt:"",colors:[],ot:"{2}: Transform this artifact."});
+}
+const role=i.match(/\bcreates?\s+(?:(?:a|an|one|two)\s+)?(Cursed|Monster|Royal|Sorcerer|Virtuous|Wicked|Young Hero) Role tokens?\b/i);
 if(role){
   a({n:Dl(role[1]),tl:"Token Enchantment — Aura Role",pt:"",colors:[],ot:"Enchant creature",role:true});
   return;
@@ -1910,7 +1914,9 @@ function on(){
     const roles=fallback.filter(token=>token.role);
     const resolvedRoles=new Set();
     for(const part of _.byCard[Pa(card)]||[]){
-      const info=_.info[part.id]||{id:part.id,n:part.n,tl:part.tl,pt:"",colors:[],ot:""};
+      const catalogToken=_.info[part.id];
+      if(!catalogToken&&fallback.some(token=>token.n===part.n&&_t(token.tl)===_t(part.tl)))continue;
+      const info=catalogToken||{id:part.id,n:part.n,tl:part.tl,pt:"",colors:[],ot:""};
       if(roles.length&&/Aura Role/.test(info.tl)&&info.n.includes(" // ")){
         for(const face of info.roles||[]){
           if(roles.some(role=>role.n===face.n)){
