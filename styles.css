@@ -705,3 +705,31 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 @media(prefers-reduced-motion:reduce){
   .deck-masthead .libtools>.deck-search,.list-chrome .trow>.deck-search,.deck-search input[type=search]{transition:none}
 }
+
+/* Overview content below Analyze deck. */
+.overview-lower{margin-top:16px}
+.overview-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.overview-actions .btn{min-height:48px;border-radius:13px}
+.overview-snapshot{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg2)}
+.overview-snapshot h2{margin:0 0 10px;font-size:15px;letter-spacing:-.01em}
+.overview-snapshot dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.overview-snapshot dl>div{display:flex;flex-direction:column;gap:3px;padding:9px 10px;border-radius:10px;background:rgba(var(--bg-rgb),.56)}
+.overview-snapshot dt{font-size:12px;color:var(--muted)}
+.overview-snapshot dd{order:-1;margin:0;font-size:24px;line-height:1.1;font-weight:650}
+.overview-snapshot details{margin-top:8px}
+.overview-snapshot summary{padding:8px 0 2px;color:var(--soft);cursor:pointer;font-size:13px}
+.overview-snapshot .lands{margin-top:8px;background:var(--bg);padding:10px}
+.overview-details>.sec{padding-top:19px}
+.overview-details .planrow,.overview-details .notein .ptext{border-radius:14px}
+.overview-details .tl li{grid-template-columns:44px minmax(0,1fr) 52px;gap:9px}
+.overview-details .tl li button{width:52px}
+.overview-details .tl li button img{width:100%;height:auto}
+.overview-details .overview-swap{display:block;margin-top:8px;padding:10px 11px;border-radius:14px}
+.overview-swap-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.overview-swap-pair>span{display:grid;grid-template-columns:31px minmax(0,1fr);align-items:center;gap:7px}
+.overview-swap-pair img{width:31px;height:auto}
+.overview-swap-pair small,.overview-swap-link small{display:block;color:var(--muted);font-size:11px}
+.overview-swap-pair b{display:block;font-size:12.5px;line-height:1.25;overflow-wrap:anywhere}
+.overview-swap-link{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.overview-swap-link>span{display:flex;align-items:center;gap:3px;margin-inline-start:auto;color:var(--iris);font-size:13px;font-weight:650}
+.overview-swap-link svg{width:14px;height:14px}
