@@ -684,3 +684,24 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .bracket-guide .gb b{font-size:18px}
 .bracket-guide .gb p{font-size:15.5px}
 .link.bracket-guide-link{display:block;width:fit-content;margin:14px 0 3px;font-size:15px;font-weight:650}
+
+/* Expand toward the space between search and the fixed right-hand action. */
+.deck-masthead .libtools>.deck-search,.list-chrome .trow>.deck-search{
+  flex:0 1 44px;
+  min-width:44px;
+  height:44px;
+  gap:0;
+  padding:0;
+  overflow:hidden;
+  transition:flex-grow .28s cubic-bezier(.22,.75,.25,1);
+}
+.deck-masthead .libtools>.deck-search.is-open,.list-chrome .trow>.deck-search.is-open{flex-grow:1}
+.deck-masthead .libtools>.sortsel,.list-chrome .trow>.addbtn{margin-inline-start:auto}
+.deck-search-toggle{flex:0 0 42px;height:42px;display:grid;place-items:center;border:0;background:transparent}
+.deck-search-toggle:focus-visible{outline:2px solid var(--iris);outline-offset:-3px;border-radius:10px}
+.deck-search:focus-within{border-color:var(--iris)}
+.deck-search input[type=search]{opacity:0;pointer-events:none;transition:opacity .18s ease}
+.deck-search.is-open input[type=search]{opacity:1;pointer-events:auto;padding-inline-end:8px}
+@media(prefers-reduced-motion:reduce){
+  .deck-masthead .libtools>.deck-search,.list-chrome .trow>.deck-search,.deck-search input[type=search]{transition:none}
+}
