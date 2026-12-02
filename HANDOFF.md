@@ -4,7 +4,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Backlog reconciliation
 
-- Reviewed `main` at `64f9110` and open prototype PRs #1, #14, and #27–#35. The integrated draft is #35 at `codex/effective-land-playtest`. GitHub Pages serves 18i. The integrated working draft is 19g. The older #1 and #14 are outside the integrated stack.
+- Reviewed `main` at `64f9110` and open prototype PRs #1, #14, and #27–#35. The integrated draft is #35 at `codex/effective-land-playtest`. GitHub Pages serves 18i. The integrated working draft is 19i. The older #1 and #14 are outside the integrated stack.
 - The repository handoff and the separate application’s `docs/QUEUE.md` were located. No backlog spreadsheet appeared in the repository, file search, or prior project history. Spreadsheet reconciliation requires its link or file. Continue against this checklist meanwhile.
 - The application queue tracks visual rebuild and score calibration (Q1–Q2), printing/analysis/history/synergy/recommendations and parity (Q5–Q12), plus dated and approval-dependent work (Q13–Q15, Q18–Q19). The prototype evidence here does not close those application rows. Application release acceptance needs the authoritative branch and test deployment.
 - Physical acceptance needs access to iPhone Safari, an installed iPhone PWA, and Android Chrome, with real cards and permission-denial scenarios. Account, sync, sharing, notifications, and pod or DM access checks need the test deployment and two independent test identities. Production publication needs a verified candidate and release approval.
@@ -141,6 +141,15 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Draft 19g offers an unchecked option to restore the upgrade budget and known-infinite setting when restoring a deck copy. Other settings, profile data, and recent price checks are untouched.
 - An integration fixture exercised the file change and actual restore handlers. Default preservation, explicit opt-in, malformed input rejection, existing deck preservation, rollback and retry passed. The same fixture verified that imported historical scores never become active analysis. Browser round-trip acceptance is pending.
 - Pages remains 18i. Next batch exercises the history and settings round trip in Chrome, then checks exact price-history migration against existing local entries.
+
+### Browser backup and exact printing checkpoint
+
+- Chrome downloaded an actual 19g backup from Settings and reopened that same file through Restore a deck copy. With preference restore unchecked, the local $5 budget stayed in place. An Ellivere copy required manual analysis and then showed the fresh 61.1 result plus its restored 61.1 and 60.6 historical scores. With preference restore checked on a second import, $20 persisted after reload.
+- The second restored deck retained Gandalf LTR #442 foil after reload. Decklist and Cards search agreed on retailer product 498445 with the Foil filter. Price Check reopened Chainer MH2 #419 etched on product 240241. New in Magic selected Arcane Signet SLZ #94 non-foil on product 713282.
+- Draft 19i fixes the picker grid using the first finish’s price for the selected printing. Chrome at 390 × 844 verified Gandalf LTR #442 changed from Foil $22.89 to Non-foil $13.77 as the finish changed, with the corresponding retailer filter. Unselected rows label the finish whose price they display.
+- Suggested cards outside the deck now have Browse printings in Upgrades. It opens the shared picker without a deck-edit action. Chrome at 390 × 844 opened Bennie Bracks, verified default MKC #57 on product 535672, switched to extended-art NCC #94 on product 268977, and confirmed Done restored focus to Browse printings.
+- PR #35 remains draft. Pages remains 18i. No deployment, routing, or database changes. Physical touch and cache acceptance still require iPhone Safari, an installed iPhone PWA, and Android Chrome. Real cross-device backup and sync require a verified test deployment and isolated test identities.
+- Next independent backlog batch is recent Price Check migration with duplicate and conflict handling. Profile migration and broader printing coverage remain open.
 
 ## Current build
 
