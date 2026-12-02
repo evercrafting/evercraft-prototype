@@ -5,4 +5,21 @@ self.addEventListener('install',function(e){e.waitUntil(caches.open(V).then(func
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!==V}).map(function(k){return caches.delete(k)}))}).then(function(){return self.clients.claim()}))});
 self.addEventListener('fetch',function(e){var r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin||/\/v[234]\//.test(u.pathname))return;
   if(r.mode==='navigate'){e.respondWith(fetch(r).catch(function(){return caches.match('index.html')}));return}
+  if (/\/feed5\.json$/.test(u.pathname)) {
+    var refresh = fetch(r, {cache:'no-cache'}).then(function(res) {
+      if (!res.ok) throw new Error('Feed unavailable');
+      return res;
+    });
+    var fallback = function() {
+      return caches.match(r).then(function(cached) {
+        return cached || Response.error();
+      });
+    };
+    e.respondWith(refresh.catch(fallback));
+    e.waitUntil(refresh.then(function(res) {
+      var copy = res.clone();
+      return caches.open(V).then(function(cache) { return cache.put(r, copy); });
+    }).catch(function() {}));
+    return;
+  }
   e.respondWith(caches.match(r).then(function(hit){return hit||fetch(r).then(function(res){if(res.ok&&/\.(js|css|woff2|svg|png|webp|json)$/.test(u.pathname.split('?')[0])&&u.pathname.indexOf('/v2/')<0&&u.pathname.indexOf('/v3/')<0&&u.pathname.indexOf('/v4/')<0){var cp=res.clone();caches.open(V).then(function(c){c.put(r,cp)})}return res})}))});
