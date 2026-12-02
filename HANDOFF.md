@@ -37,7 +37,8 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - ✅ Effective land arithmetic checked with 36 lands, two land-faced MDFCs, a transform land, and a zero-quantity card.
 - ❌ Verify effective land counts across modal and transform cases.
 - ❌ Calibrate analysis on owner decks and precons. Verify bracket reasons, classification, score stability and history.
-- ❌ Audit top-five swaps and build the separate ranked synergy list with card-specific evidence.
+- ✅ Separate ranked synergy list is live. Verified 11 Gandalf candidates, their card art, rules text, and preservation of the expanded list through filter updates.
+- ❌ Verify top-five swap quality and expand synergy catalog and interaction coverage across decks.
 - ❌ Verify budget, Focus, infinite-combo exclusion, bracket impact, protected cards, preview, apply and undo.
 
 ### Accounts and social
@@ -56,7 +57,8 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - ❌ Physical iPhone Safari and installed PWA acceptance.
 - ❌ Physical Android Chrome acceptance.
 - ❌ Full card, precon and Secret Lair release art pass across tabs, scrolling and restarts.
-- ❌ Safe areas, keyboard, glass navigation, search resets, greeting replay, score reveal and Reduce Motion.
+- ✅ Chrome verified Decks search opens from the icon and resets on route re-entry, and the analysis notice follows the score reveal on repeated runs.
+- ❌ Physical-device safe areas, keyboard, glass navigation, scroll-reset and greeting replay, plus Reduce Motion acceptance.
 - ❌ Production repo release evidence, deployment SHA, shared card workspace parity, legality and calibrated Score v1.
 - ❌ Desktop and broader browser polish after mobile.
 
@@ -95,7 +97,7 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 
 ## Resume here
 
-- Prototype code release is 5.0.mobilepolish18g. Re-run an existing deck analysis, then expand Synergy candidates in Upgrades. Verify the displayed rules text and that available card rows open Card Detail. Validate catalog coverage across owner decks and public precons before closing recommendations.
+- Prototype code release is 5.0.mobilepolish18g, verified on GitHub Pages. Re-run a saved deck analysis to build Synergy candidates. Validate catalog breadth, exact card detail, and recommendation quality across owner decks and public precons.
 - For physical-device checks, use iPhone Safari, installed iPhone PWA, and Android Chrome. Test camera with a real card, a similar-name card, permission denial, denial recovery, photo selection, network interruption and reopening the app. Then exercise card gestures, release scrolling and cache retention.
 - Server-side work depends on access to the authoritative deployment source and a test backend. Start with Google sign-in and import of existing browser data without overwriting existing decks. Verify with two separate user sessions before marking cross-device sync, Friends, Pods, sharing, DMs or notifications complete. The GitHub Pages prototype currently uses browser-local state.
 
