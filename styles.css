@@ -568,3 +568,17 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
     backdrop-filter:blur(12px) saturate(1.14)!important;
   }
 }
+
+/* Keep the floating navigation legible over moving artwork. */
+#dock .cap-in{
+  background:rgba(var(--bg-rgb),.94);
+  border-color:rgba(255,255,255,.13);
+}
+@supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
+  #dock .cap-in{
+    background:rgba(var(--bg-rgb),.70);
+    -webkit-backdrop-filter:blur(12px) saturate(1.14)!important;
+    backdrop-filter:blur(12px) saturate(1.14)!important;
+  }
+  #dock .cap a.on{background:rgba(var(--iris-rgb),.16)}
+}
