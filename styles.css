@@ -666,14 +666,20 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .analysis-dial-number{position:absolute;inset:0;display:grid;align-content:center;gap:3px}
 .analysis-dial-number b{font-size:clamp(37px,10vw,50px);line-height:1;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .analysis-dial-number small{color:var(--muted);font-size:12px}
-.analysis-brackets{gap:8px;margin-top:21px;text-align:left}
-.analysis-brackets .glass.br{width:100%;min-width:0;padding:12px 9px;text-align:left;border-color:#ffffff20}
+.analysis-brackets{gap:8px;text-align:left}
+.analysis-brackets .glass.br{width:100%;min-width:0;padding:10px 9px;text-align:left;border-color:#ffffff20}
 .analysis-brackets .br .row{justify-content:flex-start;gap:8px}
-.analysis-brackets .br .k{font-size:13px;line-height:1.25}
-.analysis-brackets .br .s{font-size:13px;line-height:1.25;min-width:0}
-.analysis-brackets .br .bn{width:54px;height:54px;font-size:33px}
-.analysis-brackets #target{font-size:17px;min-height:46px}
+.analysis-brackets .br .s{font-size:12px}
 .analysis-summary .analysis-upgrades{display:flex;gap:8px;margin-top:12px}
 .analysis-summary .analysis-upgrades .btn{min-width:0;flex:1;white-space:nowrap;padding-inline:8px}
 .analysis-summary .analysis-upgrades .pri{flex:1.4}
 .analysis-screen #bracket{scroll-margin-top:8px}
+
+/* Give the guide a readable title and more breathing room. */
+.sec.bracket-guide{padding-top:24px}
+.bracket-guide h1{margin:0 0 12px;font-size:clamp(25px,7vw,34px);line-height:1.14;letter-spacing:-.035em}
+.bracket-guide .prose{font-size:16px;line-height:1.55}
+.bracket-guide .gb .num{width:44px;height:44px;font-size:23px}
+.bracket-guide .gb b{font-size:18px}
+.bracket-guide .gb p{font-size:15.5px}
+.link.bracket-guide-link{display:block;width:fit-content;margin:14px 0 3px;font-size:15px;font-weight:650}
