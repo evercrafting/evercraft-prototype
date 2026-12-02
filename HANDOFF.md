@@ -97,6 +97,12 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 
 ## Resume here
 
+### Camera deck import checkpoint · `codex/camera-deck-import`
+
+- Import Deck now opens a camera mode that pauses on a recognized name. Confirm the match, add it to the deck or command zone, or skip it. A repeated card asks for explicit duplicate confirmation. Unresolved names can be entered in the deck text before preview. The existing import preview and legality checks still gate saving.
+- Scripted interaction checks passed for ambiguous and low-confidence matches, duplicate confirmation, choosing a commander, rescanning, skipping, preserving existing sideboard sections, and clearing a stale preview. Shell and service worker versions use 18n.
+- Physical camera recognition, camera permission recovery, phone-width layout, and a full scan-to-saved-deck test remain open. Start with two similar names and a duplicate basic land, then finish and check the usual preview and legality flow.
+
 ### Exact price checkpoint · `codex/exact-printing-prices`
 
 - Price Check and the printing picker now share a finish-specific price parser. Missing or invalid values show Price unavailable. Retailer links require an exact TCGplayer product path. Japanese listings retain their product without an English filter, and etched variants use the dedicated etched product ID.
