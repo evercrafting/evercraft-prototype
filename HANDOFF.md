@@ -95,10 +95,12 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 
 ## Resume here
 
-- Prototype code release is 5.0.mobilepolish18f. Re-run an existing deck analysis, then expand Synergy candidates in Upgrades. Verify the displayed rules text and that available card rows open Card Detail. Validate catalog coverage across owner decks and public precons before closing recommendations.
+- Prototype code release is 5.0.mobilepolish18g. Re-run an existing deck analysis, then expand Synergy candidates in Upgrades. Verify the displayed rules text and that available card rows open Card Detail. Validate catalog coverage across owner decks and public precons before closing recommendations.
 - For physical-device checks, use iPhone Safari, installed iPhone PWA, and Android Chrome. Test camera with a real card, a similar-name card, permission denial, denial recovery, photo selection, network interruption and reopening the app. Then exercise card gestures, release scrolling and cache retention.
 - Server-side work depends on access to the authoritative deployment source and a test backend. Start with Google sign-in and import of existing browser data without overwriting existing decks. Verify with two separate user sessions before marking cross-device sync, Friends, Pods, sharing, DMs or notifications complete. The GitHub Pages prototype currently uses browser-local state.
 
 - Chrome verified 11 ranked Gandalf candidates and the Smothering Tithe card detail. On opening the list, missing catalog entries now fetch art together. Any still-unresolved row can open exact-name detail directly.
 
 - Commander validation rejects multiple copies assigned to a commander slot. Name-based commander inference no longer mutates imported lines. Checked a legal deck, explicit excess copies, and repeat validation of an inferred commander.
+
+- Live check found all 11 Gandalf candidate images after catalog resolution. The list now remembers whether it is expanded when background score updates rerender Upgrades.

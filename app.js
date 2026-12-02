@@ -563,6 +563,8 @@ function matchesUpgradeFocus(swap,focus){
   const incoming=Ce(swap.inC), outgoing=Ce(swap.out);
   return rr[focus]?.secs.some(section=>upgradeFocusRoles[section]?.some(role=>incoming.includes(role)&&!outgoing.includes(role)))??false;
 }
+let expandedSynergyDeck=null;
+const synergyArtRequests=new Map();
 function synergyCandidateRows(candidates){
   return candidates.map(candidate=>{
     const card=Cn(candidate.name);
@@ -575,32 +577,47 @@ function synergyCandidateRows(candidates){
 function synergyCandidatesMarkup(deck){
   const candidates=ue(deck)?.engine?.synergyCandidates;
   if(!Array.isArray(candidates)||!candidates.length)return "";
-  return '<details class="psec box synergy-candidates"><summary>Synergy candidates · '+candidates.length+'</summary>'+
+  return '<details class="psec box synergy-candidates"'+(expandedSynergyDeck===deck.id?" open":"")+'><summary>Synergy candidates · '+candidates.length+'</summary>'+
     '<p class="credit">Ranked by how the analyzer scored their best tested swap. The rules text shows what each card does.</p>'+
     '<ul class="flist">'+synergyCandidateRows(candidates)+'</ul></details>';
 }
 function bindSynergyArt(){
   const section=document.querySelector(".synergy-candidates");
-  const candidates=ue(E)?.engine?.synergyCandidates;
+  const deck=E;
+  const candidates=ue(deck)?.engine?.synergyCandidates;
   if(!section||!Array.isArray(candidates))return;
-  const names=candidates.filter(candidate=>!Cn(candidate.name)?.tl).map(candidate=>candidate.name);
-  if(!names.length)return;
-  section.addEventListener("toggle",function loadWhenOpen(){
+  function loadWhenOpen(){
     if(!section.open)return;
-    section.removeEventListener("toggle",loadWhenOpen);
-    Ee("https://api.scryfall.com/cards/collection",{
-      method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({identifiers:names.map(name=>({name}))})
-    }).then(response=>{
-      for(const item of response.data||[]){
-        const card=Wt(item);
-        card.sid=item.id;
-        te[card.s]=card;
-      }
+    const names=candidates.filter(candidate=>!Cn(candidate.name)?.tl).map(candidate=>candidate.name);
+    if(!names.length)return;
+    const key=JSON.stringify(names);
+    let request=synergyArtRequests.get(key);
+    if(!request){
+      request=Ee("https://api.scryfall.com/cards/collection",{
+        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({identifiers:names.map(name=>({name}))})
+      }).then(response=>{
+        for(const item of response.data||[]){
+          const card=Wt(item);
+          card.sid=item.id;
+          te[card.s]=card;
+        }
+      }).catch(()=>{}).finally(()=>synergyArtRequests.delete(key));
+      synergyArtRequests.set(key,request);
+    }
+    request.then(()=>{
       if(!section.isConnected||section.contains(document.activeElement)&&document.activeElement.closest("li"))return;
       section.querySelector(".flist").innerHTML=synergyCandidateRows(candidates);
       Qa(section);
-    }).catch(()=>{});
+    });
+  }
+  section.addEventListener("toggle",()=>{
+    if(!section.isConnected)return;
+    if(section.open){
+      expandedSynergyDeck=deck.id;
+      loadWhenOpen();
+    }else if(expandedSynergyDeck===deck.id)expandedSynergyDeck=null;
   });
+  loadWhenOpen();
 }
 I["open-synergy-card"]=function(data,button){
   if(!button||button.disabled)return;
