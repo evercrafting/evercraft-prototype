@@ -15,6 +15,8 @@ Updated December 2, 2026.
 
 - Build `5.0.mobilepolish16h` replaces GIF presets and GIF file uploads with GIPHY link import for avatar and banner. Still-image uploads and banner positioning remain available. In-app GIPHY search requires Evercraft GIPHY Web API keys.
 
+- Build `5.0.mobilepolish16i` preloads the large rendition for visible cards (including feed thumbnails) and opens the viewer only when the image is ready. New in Magic warms preview thumbnails and both release artwork lists. The service worker retains supported artwork across reloads. Verify with an iPhone cold start, warm restart, long scroll, and all three tabs.
+
 ## Next up
 
 1. Verify Home greeting replay on mobile. Scroll fully past the greeting and back twice, then leave Home and return. Check partial scroll and Reduce Motion. Use a phone-sized browser if hardware is unavailable and record the difference. Open a fix only for a reproduced issue.

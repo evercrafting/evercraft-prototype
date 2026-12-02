@@ -1,5 +1,29 @@
-/* The app shell updates by version. Small deck tile images have their own cache. */
-var V='ec5-mobilepolish16h', ART='ec5-tile-art-v1', SHELL=['./','index.html','app.js?v=5.0.mobilepolish16h','data5.js?v=5.0.mobilepolish16h','owner5.js?v=5.0.mobilepolish16h','styles.css?v=5.0.mobilepolish16h','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','icon-192.png','apple-touch-icon.png'];
+/* Keep artwork between app-shell releases. */
+var V='ec5-mobilepolish16i', ART='ec5-tile-art-v1', SHELL=['./','index.html','app.js?v=5.0.mobilepolish16i','data5.js?v=5.0.mobilepolish16i','owner5.js?v=5.0.mobilepolish16i','styles.css?v=5.0.mobilepolish16i','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','icon-192.png','apple-touch-icon.png'];
+var CARD_ART='ec5-card-art-v1', cardRequests=new Map(), cardWrites=0;
+async function cardArtwork(request) {
+  var cache;
+  try { cache=await caches.open(CARD_ART); } catch(error) {}
+  var hit=cache&&await cache.match(request);
+  if(hit)return hit;
+
+  var response;
+  try {
+    response=await fetch(request.url,{mode:'cors',credentials:'omit'});
+  } catch(error) {
+    return fetch(request);
+  }
+  if(cache&&response.ok&&response.headers.get('content-type')?.startsWith('image/')){
+    try {
+      await cache.put(request.url,response.clone());
+      if(++cardWrites%32===1){
+        var entries=await cache.keys();
+        await Promise.all(entries.slice(0,Math.max(0,entries.length-900)).map(entry=>cache.delete(entry)));
+      }
+    } catch(error) {}
+  }
+  return response;
+}
 self.addEventListener('install', function (event) {
   event.waitUntil(caches.open(V).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
 });
@@ -10,14 +34,25 @@ self.addEventListener('activate', function (event) {
 });
 self.addEventListener('fetch', function (event) {
   var request = event.request, url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== location.origin || /\/v[234]\//.test(url.pathname)) return;
+  if(request.method!=='GET')return;
+  if(url.origin==='https://cards.scryfall.io'&&request.destination==='image'){
+    var job=cardRequests.get(request.url);
+    if(!job){
+      job=cardArtwork(request).finally(()=>cardRequests.delete(request.url));
+      cardRequests.set(request.url,job);
+    }
+    event.respondWith(job.then(response=>response.clone()));
+    return;
+  }
+  if(url.origin!==location.origin||/\/v[234]\//.test(url.pathname))return;
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).catch(() => caches.open(V).then(cache => cache.match('index.html'))));
     return;
   }
+  var feedArt=/\/img\/(?:releases\/[^/]+|[^/]+-lg)\.webp$/.test(url.pathname)||/\/feed5\.json$/.test(url.pathname);
   var tileArt = /\/img\/(?:tiles\/[^/]+|t\/(?:gandalf-the-white|kaalia-of-the-vast|ghoulcaller-gisa)|(?:gandalf-the-white|kaalia-of-the-vast|ghoulcaller-gisa)-art)\.webp$/.test(url.pathname);
   if (!/\.(js|css|woff2|svg|png|webp|gif|json)$/.test(url.pathname)) return;
-  var result = caches.open(tileArt ? ART : V).then(async function (cache) {
+  var result = caches.open(tileArt || feedArt ? ART : V).then(async function (cache) {
     var hit = await cache.match(request);
     if (hit) return {response: hit};
     var response = await fetch(request);
