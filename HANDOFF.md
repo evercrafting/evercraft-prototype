@@ -11,6 +11,8 @@ Updated December 2, 2026.
 
 - Welcome replay follow-up makes the greeting text itself the scroll boundary and handles returning from a restored scroll position. Scripted regression checks passed. Build `5.0.mobilepolish16e` still needs physical phone verification.
 
+- Build `5.0.mobilepolish16f` preloads large card images around the viewport and uses large artwork for the first lightbox frame, neighboring cards, and the deck viewer carousel. Cold opens wait for decoding. Retest Penance Stare and printings on iPhone Safari and check swipe, flip, and close under slow networking.
+
 ## Next up
 
 1. Verify Home greeting replay on mobile. Scroll fully past the greeting and back twice, then leave Home and return. Check partial scroll and Reduce Motion. Use a phone-sized browser if hardware is unavailable and record the difference. Open a fix only for a reproduced issue.
