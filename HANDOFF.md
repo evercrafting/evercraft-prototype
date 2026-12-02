@@ -1,6 +1,14 @@
 # EverCraft handoff
 
-Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path. The current draft stack starts at PR #27 and ends on `codex/card-workspace-consistency`. Use that branch when continuing a change that depends on the stack.
+Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path. The current draft stack starts at PR #27 and ends on `codex/effective-land-playtest`. Use that branch when continuing a change that depends on the stack.
+
+## Backlog reconciliation
+
+- Reviewed `main` at `64f9110` and open prototype PRs #1, #14, and #27–#35. The integrated draft is #35 at `codex/effective-land-playtest`. GitHub Pages serves 18i. The draft is 18t. The older #1 and #14 are outside the integrated stack.
+- The repository handoff and the separate application’s `docs/QUEUE.md` were located. No backlog spreadsheet appeared in the repository, file search, or prior project history. Spreadsheet reconciliation requires its link or file. Continue against this checklist meanwhile.
+- The application queue tracks visual rebuild and score calibration (Q1–Q2), printing/analysis/history/synergy/recommendations and parity (Q5–Q12), plus dated and approval-dependent work (Q13–Q15, Q18–Q19). The prototype evidence here does not close those application rows. Application release acceptance needs the authoritative branch and test deployment.
+- Physical acceptance needs access to iPhone Safari, an installed iPhone PWA, and Android Chrome, with real cards and permission-denial scenarios. Account, sync, sharing, notifications, and pod or DM access checks need the test deployment and two independent test identities. Production publication needs a verified candidate and release approval.
+- Legality batch passed nine scripted cases in the integrated draft: valid single commander, Partner, Choose a Background, invalid Background pairing, unsupported lone Background, nine permitted copies, tenth-copy rejection, off-color rejection, and banned-card rejection. Existing token variant checks are documented below. Next batch checks bracket and score stability on complete fixtures.
 
 ## Current build
 
