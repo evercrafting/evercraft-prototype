@@ -59,6 +59,12 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Chrome at 390 × 844 opened New in Magic’s exact Arcane Signet SLZ #94 in Gandalf, Kaalia, and Gisa. All three selected nonfoil and exposed product 713282 in the picker. Earlier checks cover default-art isolation, exact foil restore, etched prices, and absent prices.
 - The underlying viewer remained in the accessibility tree while the printing sheet was open. Next independent batch will isolate modal focus and verify that closing the sheet returns control to its viewer. Draft 18x remains unmerged.
 
+### Modal focus checkpoint
+
+- Draft 18z makes the underlying app and card viewer inert and removes them from the accessibility tree while a sheet is open. Closing restores the opener or the underlying viewer’s Close control.
+- At 390 × 844, Chrome opened Gandalf’s viewer and then its printing picker. With the picker open, the underlying viewer was absent from the accessible dialog query, and focus was on the front sheet. Closing restored the opener’s focus and removed inert from the app.
+- GitHub Pages is still 18i. Next batch checks production health read-only and records any distinction between the active Worker and custom-domain delivery. No release actions are authorized for an unverified draft.
+
 ## Current build
 
 - Includes the refreshed Overview, Decklist, Cards, Upgrades and Analysis. Navigation uses smoked glass. Decks and Decklist searches expand on demand and reset on scrolling or navigation.
