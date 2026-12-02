@@ -103,6 +103,8 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 - Scripted checks passed for standalone printing isolation, selected finish, lookup ordering, and the ordered card viewer context. Shell and worker use 18q. Browser acceptance remains open for swipe, scroll restoration, and parity across Cards, Decklist, Upgrades, New in Magic, and scanner.
 - Draft stack: #27 synergy catalog, #28 featured swaps, #29 browser backup restore, #30 exact prices, #31 camera deck import, #32 token variants, #33 known infinite guard, then this branch. No later shell has been released to GitHub Pages. The next acceptance priority is a phone-width branch preview of the combined work, followed by physical iPhone Safari, installed iPhone PWA, and Android Chrome. Account and cross-device checks require the separate backend and test sessions.
 
+- Combined 18q verified in managed Chrome at 390 × 844. Fresh Gandalf analysis returned 85.9, Upgrades expanded to 21 ranked candidates with tested cuts, and the viewer opened Smothering Tithe, advanced to Bennie Bracks, and reopened Eldrazi Monument after closing. Settings exposed the backup controls and selected the $5 budget. The download event timed out and the file chooser run was interrupted, so browser backup round-trip remains open. Physical device and backend checks remain open.
+
 ### Known infinite combo checkpoint · `codex/known-infinite-upgrade-guard`
 
 - The default no-infinite setting blocks newly completed combinations in engine recommendations, existing recommendation displays, and batch previews and application. The check uses the resulting main deck, so a cut can remove a required piece. Previously present combinations remain flagged without preventing unrelated swaps.
