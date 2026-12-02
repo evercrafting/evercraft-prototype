@@ -1,0 +1,29 @@
+name: Refresh Magic feed
+on:
+  schedule:
+    - cron: '23 */4 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - scripts/refresh-magic-feed.mjs
+      - .github/workflows/magic-feed.yml
+permissions:
+  contents: read
+concurrency:
+  group: magic-feed-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/refresh-magic-feed.mjs
+      - run: node scripts/refresh-magic-feed.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: magic-feed
+          path: feed5.json
