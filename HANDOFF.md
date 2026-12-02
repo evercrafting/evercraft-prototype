@@ -19,7 +19,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - ✅ Uploaded a clean Sol Ring image in Chrome. OCR recognized the name and opened Price Check.
 - ❌ Scanner fallback: real photos, permission denial and recognition-failure tests on phones.
 - ✅ Price Check lookup and recent checks: search by name, confirm edition and finish, and reopen after reload. Verified with Sol Ring FIC #359 in Chrome.
-- ❌ Verify exact retailer links and absent-price handling across regular foil, etched and uncommon printings.
+- ✅ Chrome at phone width verified exact retailer URLs and absent-price handling for foil, etched, and uncommon printings.
 - ✅ Rules questions: name attachment, cited rule retrieval, stale-reply clearing, and uncertain-result handling in Chrome.
 - ❌ Rules questions: photo and camera attachments on physical phones.
 - ✅ Build the Stack: name selection, button reorder, simultaneous orders, resolution and priority gate in Chrome.
@@ -96,6 +96,11 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 - Fresh analyses can now surface a separate ranked list from the embedded engine’s tested swap candidates, with rules-text evidence. Catalog breadth and deck-specific interaction coverage are still open.
 
 ## Resume here
+
+### 18s browser verification
+
+- Chrome at 390 × 844 verified the exact product and finish URLs for Chainer MH2 #419 foil and etched and uncommon Sol Ring FIC #359 normal and foil. Sol Ring foil displayed Price unavailable while retaining its exact retailer URL. Retailer destinations were verified from their rendered URLs.
+- Top-level Chrome selected a synthetic backup through Settings, restored its 100-card list as a private copy, and reopened the copy after reload. Browser restore of an alternate printing and full metadata migration remain open. The iframe download flow was previously inconclusive.
 
 ### Effective lands checkpoint · `codex/effective-land-playtest`
 
