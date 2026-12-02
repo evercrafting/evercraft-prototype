@@ -97,6 +97,12 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 
 ## Resume here
 
+### Featured swap checkpoint · `codex/featured-swap-quality`
+
+- Based on the synergy work in PR #27. The cut shortlist now preserves team protection and token-entry payoffs unless the add fills the same function. This applies before the analyzer evaluates its shortlist, so functional replacements can still compete.
+- All six complete engine fixtures passed score, bracket, role-count, and structural checks. Gandalf no longer proposes cutting Galadriel’s Dismissal or Belladonna Took for generic draw. Its replacement suggestions now include cuts to Deafening Silence and Archon of Emeria, which still need review against the owner’s chosen stax package. The other five fixtures retained their featured pairs. Protecting plan-specific roles outside these two patterns and calibrating tradeoffs remain open.
+- Branch cache tags advance together to 18k. Phone-width Chrome and physical device checks remain open. Next test exact detail and fresh analysis, then continue recommendation constraints and local backup recovery.
+
 ### Synergy catalog checkpoint · `codex/synergy-catalog-coverage`
 
 - Based on `main` at `64f9110`. Open PRs #1 and #14 cover earlier mobile polish and the Preview row label. This work targets the first item under Resume here.
