@@ -97,6 +97,13 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 
 ## Resume here
 
+### Known infinite combo checkpoint · `codex/known-infinite-upgrade-guard`
+
+- The default no-infinite setting blocks newly completed combinations in engine recommendations, existing recommendation displays, and batch previews and application. The check uses the resulting main deck, so a cut can remove a required piece. Previously present combinations remain flagged without preventing unrelated swaps.
+- Four Commander Spellbook entries are bundled with source URLs in `data5.js`. Analysis checks them locally. The catalog is limited and keeps the full-combo-check disclosure. Score and bracket calibration remain separate work.
+- Scripted checks cover two and three card combinations, post-cut membership, sideboard exclusion, pre-existing combinations, cross-swap completion, and the opt-out. Prior price, token, camera import, and restore fixtures also passed. Shell and worker use 18p.
+- Next verify the preference on a phone-width branch preview, including opening old recommendations, toggling the setting, running a fresh manual analysis, and previewing a batch. Full combo data coverage remains open.
+
 ### Token coverage checkpoint · `codex/token-variant-coverage`
 
 - Token art matching now checks name, type, power/toughness, colors, and normalized rules text. Ordinary and decayed Zombies remain separate even though they share a name and type. Oracle fallback also handles compound predefined-token instructions and Academy Manufactor’s replacement effect.
