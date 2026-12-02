@@ -696,6 +696,86 @@ function readBackupPreferences(backup){
   if(Object.hasOwn(input||{},"budget")&&[null,5,20,50].includes(input.budget))prefs.budget=input.budget;
   return prefs;
 }
+function readBackupProfile(backup){
+  const input=backup.data.profile;
+  const profile={};
+  if(!input||typeof input!=="object"||Array.isArray(input))return profile;
+  if(typeof input.name==="string"&&input.name.trim())profile.name=input.name.trim().slice(0,40);
+  if(typeof input.bio==="string")profile.bio=input.bio.slice(0,160);
+  for(const key of ["avatar","banner"]){
+    const image=input[key],id=input[key+"GiphyId"];
+    const safeImage=value=>typeof value==="string"&&value.length<=3*1024*1024&&
+      /^data:image\/(?:jpeg|png|webp|gif|avif);base64,[a-z0-9+/]+={0,2}$/i.test(value);
+    if(typeof id==="string"&&/^[a-z0-9]{1,64}$/i.test(id)){
+      profile[key]=null;
+      profile[key+"GiphyId"]=id;
+      profile[key+"Poster"]=null;
+    }else if(image===null&&(!Object.hasOwn(input,key+"GiphyId")||id===null)){
+      profile[key]=profile[key+"GiphyId"]=profile[key+"Poster"]=null;
+    }else if(safeImage(image)){
+      profile[key]=image;
+      profile[key+"GiphyId"]=null;
+      profile[key+"Poster"]=safeImage(input[key+"Poster"])?input[key+"Poster"]:null;
+    }
+  }
+  const crop=input.bannerCrop;
+  if(crop&&[crop.x,crop.y,crop.zoom].every(Number.isFinite)&&
+    (!Object.hasOwn(input,"banner")||profile.banner||profile.bannerGiphyId)){
+    profile.bannerCrop=profileCrop({bannerCrop:crop});
+  }else if(Object.hasOwn(profile,"banner")){
+    profile.bannerCrop=profileCrop({});
+  }
+  return profile;
+}
+function backupProfilePreview(current,profile){
+  const rows=[];
+  for(const [key,label] of [["name","Display name"],["bio","Bio"]]){
+    if(!Object.hasOwn(profile,key)||profile[key]===(current[key]||""))continue;
+    const from=current[key]||(key==="name"?lt():"Empty");
+    rows.push([label,from+" → "+(profile[key]||"Empty")]);
+  }
+  for(const [key,label] of [["avatar","Profile photo"],["banner","Banner"]]){
+    if(!Object.hasOwn(profile,key)||[key,key+"GiphyId",key+"Poster"].every(field=>
+      (current[field]??null)===(profile[field]??null)))continue;
+    rows.push([label,profile[key+"GiphyId"]?"Replace with saved GIPHY selection":
+      profile[key]?"Replace with saved image":"Remove current image"]);
+  }
+  if(profile.bannerCrop){
+    const before=profileCrop(current),after=profile.bannerCrop;
+    if(before.x!==after.x||before.y!==after.y||before.zoom!==after.zoom)
+      rows.push(["Banner position","Horizontal "+after.x+"%, vertical "+after.y+"%, zoom "+after.zoom+"×"]);
+  }
+  return rows;
+}
+function backupProfileControls(profile){
+  const rows=backupProfilePreview(h.profile,profile);
+  if(!rows.length)return "";
+  return '<section class="backup-profile"><h4>Profile changes</h4><ul>'+
+    rows.map(([label,change])=>'<li><strong>'+o(label)+'</strong><span>'+o(change)+'</span></li>').join("")+
+    '</ul><label class="tog"><span><b>Restore browser profile</b><small>Apply these changes to this browser.</small></span>'+
+    '<input type="checkbox" id="backup-restore-profile"><i></i></label>'+
+    '<button class="btn" data-a="restore-backup-profile" disabled>Apply profile changes</button></section>';
+}
+document.addEventListener("change",event=>{
+  if(event.target.id!=="backup-restore-profile")return;
+  const button=event.target.closest(".backup-profile").querySelector('[data-a="restore-backup-profile"]');
+  button.disabled=!event.target.checked;
+});
+I["restore-backup-profile"]=function(_data,button){
+  const sheet=button.closest(".sheet");
+  if(!sheet?.querySelector("#backup-restore-profile")?.checked||sheet.dataset.restoring)return;
+  if(!backupProfilePreview(h.profile,backupProfile).length)return;
+  const before=h.profile;
+  h.profile={...before,...backupProfile};
+  if(!P()){
+    h.profile=before;
+    A("Couldn’t restore your profile. Browser storage is full or unavailable.",false);
+    return;
+  }
+  K();
+  H(true);
+  A("Profile restored in this browser.",false);
+};
 const priceCheckLimit=12;
 function priceCheckKey(row){
   return row.id.toLowerCase()+"|"+row.finish;
@@ -743,6 +823,7 @@ I["choose-browser-backup"]=function(){
 let backupDecks=[];
 let backupPreferences={};
 let backupPriceChecks=[];
+let backupProfile={};
 let backupRead=0;
 document.addEventListener("change",async event=>{
   const input=event.target;
@@ -757,12 +838,15 @@ document.addEventListener("change",async event=>{
     const decks=parseBackupDecks(backup);
     const preferences=readBackupPreferences(backup);
     const priceChecks=readBackupPriceChecks(backup);
+    const profile=readBackupProfile(backup);
     if(read!==backupRead||!input.isConnected)return;
-    if(!decks.length&&!priceChecks.length)throw new Error("This backup contains no saved decks or recent price checks.");
+    if(!decks.length&&!priceChecks.length&&!Object.keys(profile).length)throw new Error("This backup contains no saved decks, profile, or recent price checks.");
     backupDecks=decks;
     backupPreferences=preferences;
     backupPriceChecks=priceChecks;
-    le('<div class="pk-head"><div><h3>Restore a deck copy</h3><small>Choose a deck to restore its cards, printings, game notes, and past scores as a private copy.</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
+    backupProfile=profile;
+    le('<div class="pk-head"><div><h3>Restore from backup</h3><small>Choose what to restore in this browser.</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
+      backupProfileControls(profile)+
       (Object.keys(preferences).length?'<label class="tog"><span><b>Restore upgrade preferences</b><small>Apply this backup’s combo and budget settings to this browser.</small></span><input type="checkbox" id="backup-restore-preferences"><i></i></label>':"")+
       (priceChecks.length?'<button class="printbtn" data-a="restore-backup-prices"><span><b>Restore recent price checks</b><small>Keep this browser’s checks first and add missing printings.</small></span>'+m.next+'</button>':"")+
       '<div class="dmore">'+decks.map((deck,index)=>'<button class="printbtn" data-a="restore-backup-deck" data-index="'+index+'"><span><b>'+o(deck.name)+'</b><small>'+Object.values(deck.cards).reduce((sum,quantity)=>sum+quantity,0)+' cards</small></span>'+m.next+'</button>').join("")+'</div>');
