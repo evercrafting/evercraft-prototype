@@ -56,7 +56,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 - ❌ Physical iPhone Safari and installed PWA acceptance.
 - ❌ Physical Android Chrome acceptance.
-- ❌ Full card, precon and Secret Lair release art pass across tabs, scrolling and restarts.
+- ❌ Physical-device release art and installed restart acceptance. Phone-width Chrome artwork pass is complete.
 - ✅ Chrome verified Decks search opens from the icon and resets on route re-entry, and the analysis notice follows the score reveal on repeated runs.
 - ❌ Physical-device safe areas, keyboard, glass navigation, scroll-reset and greeting replay, plus Reduce Motion acceptance.
 - ❌ Production repo release evidence, deployment SHA, shared card workspace parity, legality and calibrated Score v1.
@@ -101,6 +101,8 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 
 - Chrome at 390 × 844 verified the exact product and finish URLs for Chainer MH2 #419 foil and etched and uncommon Sol Ring FIC #359 normal and foil. Sol Ring foil displayed Price unavailable while retaining its exact retailer URL. Retailer destinations were verified from their rendered URLs.
 - Top-level Chrome selected a synthetic backup through Settings, restored its 100-card list as a private copy, and reopened the copy after reload. A second synthetic backup restored Gandalf LTR #442 foil. After reload, Decklist’s printing picker selected #442 and Foil and linked to TCGplayer product 498445 with the Foil filter. Full metadata migration and cross-device sync remain open. The iframe download flow was previously inconclusive.
+
+- Chrome at 390 × 844 loaded all Card Previews images after scrolling (142 before reload and 146 after), all 9 Commander Precon images, and all 11 Secret Lair images. No broken images were observed among rendered cards. Physical-device and installed restart acceptance remain open.
 
 ### Effective lands checkpoint · `codex/effective-land-playtest`
 
