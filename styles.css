@@ -313,3 +313,44 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* Keep the mobile dock above the scroll surface. Its gutters pass input through. */
+@media (max-width: 700px), (pointer: coarse) and (max-width: 1000px) {
+  body.chrome.has-dock #app {
+    height: var(--installed-height, 100dvh);
+    max-height: var(--installed-height, 100dvh);
+  }
+  body.has-dock.chrome main.screen,
+  body.has-dock #listmain {
+    padding-bottom: calc(var(--dockh, 80px) + 16px);
+    scroll-padding-bottom: calc(var(--dockh, 80px) + 16px);
+  }
+  #dock {
+    background: transparent;
+    padding-bottom: max(10px, var(--sab));
+  }
+  #dock .cap {
+    padding-inline: max(12px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px));
+  }
+  #dock .cap-in {
+    max-width: 100%;
+  }
+  #dock .cap a {
+    flex: 0 1 64px;
+    min-width: 0;
+  }
+  #dock .cap a.home {
+    flex-basis: 48px;
+  }
+  #dock .cap .sep {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 360px) {
+  #dock .cap a {
+    font-size: 11px;
+  }
+  #dock .cap a.home {
+    flex-basis: 34px;
+  }
+}
