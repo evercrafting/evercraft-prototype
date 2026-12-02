@@ -30,7 +30,8 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - ❌ Shared card workspace across Cards, Decklist, Upgrades, New in Magic and scanner results.
 - ❌ Verify sharp first opens, image preload, gallery scrolling and cache retention on real phones.
 - ❌ Verify lateral swipe, deliberate pull-to-close, flip, zoom and scroll restoration.
-- ❌ Verify exact printing art, edition, finish, purchase link and persistence across releases and deck entry points.
+- ✅ Saved and reloaded alternate foil printings in a Decklist test deck. Verified Gandalf LTR #442 and its exact TCGplayer link, then restored the original edition.
+- ❌ Cross-entry coverage for exact printing, etched prices, alternate art and printings across all saved decks.
 - ❌ Test import, Add Cards, quantity changes, category confirmation, undo, deck covers, pinned order, section jumps and saving.
 - ❌ Audit Commander legality, partner and Background compatibility, bounded copy rules, color identity and token coverage.
 - ✅ Effective land arithmetic checked with 36 lands, two land-faced MDFCs, a transform land, and a zero-quantity card.
@@ -91,3 +92,9 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 
 - Two consecutive live Gandalf analyses showed the completion notice only after the score animation. Observed 5.25 seconds and 5.09 seconds from each click.
 - Fresh analyses can now surface a separate ranked list from the embedded engine’s tested swap candidates, with rules-text evidence. Catalog breadth and deck-specific interaction coverage are still open.
+
+## Resume here
+
+- Prototype code release is 5.0.mobilepolish18d. Re-run an existing deck analysis, then expand Synergy candidates in Upgrades. Verify the displayed rules text and that available card rows open Card Detail. Validate catalog coverage across owner decks and public precons before closing recommendations.
+- For physical-device checks, use iPhone Safari, installed iPhone PWA, and Android Chrome. Test camera with a real card, a similar-name card, permission denial, denial recovery, photo selection, network interruption and reopening the app. Then exercise card gestures, release scrolling and cache retention.
+- Server-side work depends on access to the authoritative deployment source and a test backend. Start with Google sign-in and import of existing browser data without overwriting existing decks. Verify with two separate user sessions before marking cross-device sync, Friends, Pods, sharing, DMs or notifications complete. The GitHub Pages prototype currently uses browser-local state.
