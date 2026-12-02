@@ -27,6 +27,8 @@ Updated December 2, 2026.
 
 - Build `5.0.mobilepolish16n` shares the exact Home greeting CSS with the personalized library line. Scroll replay rewinds the CSS animation through the browser animation API, with a class restart fallback.
 
+- Build `5.0.mobilepolish16o` overlays standard app navigation on the scroll pane with translucent glass. On Decks, the masthead artwork extends behind it at the top of the page.
+
 ## Next up
 
 1. Verify Home greeting replay on mobile. Scroll fully past the greeting and back twice, then leave Home and return. Check partial scroll and Reduce Motion. Use a phone-sized browser if hardware is unavailable and record the difference. Open a fix only for a reproduced issue.

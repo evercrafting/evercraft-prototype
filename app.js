@@ -149,7 +149,9 @@ function Mn(){var e=Object.keys(h.decks);return e.sort(function(t,n){return(h.de
   var screen=greeting?.closest(".screen");
   if(!screen||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   function greetingIsAboveViewport(){
-    return greeting.getBoundingClientRect().bottom<=screen.getBoundingClientRect().top;
+    var bar=screen.previousElementSibling;
+    var top=Math.max(screen.getBoundingClientRect().top,bar?.classList.contains("bar")?bar.getBoundingClientRect().bottom:0);
+    return greeting.getBoundingClientRect().bottom<=top;
   }
 
   var last=screen.scrollTop,away=greetingIsAboveViewport();
