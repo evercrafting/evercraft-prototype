@@ -54,6 +54,11 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - This expands prototype fixtures. The Cloudflare-linked application has a separate Score v1 and needs its authoritative source before applying any calibration. GitHub Pages still serves 18i. Draft 18x remains unmerged.
 - Next batch compares printing entry points across the other bundled decks and checks exact printing isolation.
 
+### Multi-deck printing checkpoint
+
+- Chrome at 390 × 844 opened New in Magic’s exact Arcane Signet SLZ #94 in Gandalf, Kaalia, and Gisa. All three selected nonfoil and exposed product 713282 in the picker. Earlier checks cover default-art isolation, exact foil restore, etched prices, and absent prices.
+- The underlying viewer remained in the accessibility tree while the printing sheet was open. Next independent batch will isolate modal focus and verify that closing the sheet returns control to its viewer. Draft 18x remains unmerged.
+
 ## Current build
 
 - Includes the refreshed Overview, Decklist, Cards, Upgrades and Analysis. Navigation uses smoked glass. Decks and Decklist searches expand on demand and reset on scrolling or navigation.
