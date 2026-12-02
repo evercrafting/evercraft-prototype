@@ -97,7 +97,7 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 
 ## Resume here
 
-- Prototype code release is 5.0.mobilepolish18g, verified on GitHub Pages. Re-run a saved deck analysis to build Synergy candidates. Validate catalog breadth, exact card detail, and recommendation quality across owner decks and public precons.
+- Prototype code release is 5.0.mobilepolish18i. Re-run a saved deck analysis to build Synergy candidates. Validate catalog breadth, exact card detail, and recommendation quality across owner decks and public precons.
 - For physical-device checks, use iPhone Safari, installed iPhone PWA, and Android Chrome. Test camera with a real card, a similar-name card, permission denial, denial recovery, photo selection, network interruption and reopening the app. Then exercise card gestures, release scrolling and cache retention.
 - Server-side work depends on access to the authoritative deployment source and a test backend. Start with Google sign-in and import of existing browser data without overwriting existing decks. Verify with two separate user sessions before marking cross-device sync, Friends, Pods, sharing, DMs or notifications complete. The GitHub Pages prototype currently uses browser-local state.
 
@@ -107,4 +107,6 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 
 - Live check found all 11 Gandalf candidate images after catalog resolution. The list now remembers whether it is expanded when background score updates rerender Upgrades.
 
-- 18h closes the camera session on route changes and retains the card’s Scryfall ID in saved scanner records. Browser and phone navigation confirmation pending.
+- 18h closes the camera session on route changes and retains the card’s Scryfall ID in saved scanner records. Verified live in Chrome: Back dismissed the camera overlay and released the page scroll lock. Real camera hardware remains unverified.
+
+- 18i keeps the Upgrades budget filter and Settings preference in sync and persists the setting across reloads.
