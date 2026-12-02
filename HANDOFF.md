@@ -13,7 +13,7 @@ Updated December 2, 2026.
 
 - Build `5.0.mobilepolish16f` preloads large card images around the viewport and uses large artwork for the first lightbox frame, neighboring cards, and the deck viewer carousel. Cold opens wait for decoding. Retest Penance Stare and printings on iPhone Safari and check swipe, flip, and close under slow networking.
 
-- Build `5.0.mobilepolish16g` replaces GIF presets and GIF file uploads with GIPHY link import for avatar and banner. Still-image uploads and banner positioning remain available. In-app GIPHY search requires Evercraft GIPHY Web API keys.
+- Build `5.0.mobilepolish16h` replaces GIF presets and GIF file uploads with GIPHY link import for avatar and banner. Still-image uploads and banner positioning remain available. In-app GIPHY search requires Evercraft GIPHY Web API keys.
 
 ## Next up
 

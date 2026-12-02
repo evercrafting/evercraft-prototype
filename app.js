@@ -1001,7 +1001,7 @@ function openProfileGiphy(key){
     var id=giphyId(input.value);
     if(!id){message("Paste a GIF page or direct GIF link from GIPHY.");return}
     var base="https://media.giphy.com/media/"+id+"/";
-    var gif=base+(banner?"giphy.gif":"200.gif");
+    var gif=base+"giphy.gif";
     var image=new Image();
     submit.disabled=true;
     message("Loading GIF…");
