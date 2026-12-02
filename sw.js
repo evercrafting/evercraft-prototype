@@ -1,6 +1,6 @@
 /* Evercraft prototype service worker. Caches only this site's own static files so the app opens offline-tolerant.
    Never caches Scryfall API responses or anything cross-origin; HTML is network-first so a new build shows up on next open. */
-var V='ec5-mobilepolish4',SHELL=['./','index.html','app.js?v=5.0.mobilepolish4','data5.js?v=5.0.mobilepolish4','owner5.js?v=5.0.mobilepolish4','styles.css?v=5.0.mobilepolish4','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','icon-192.png','apple-touch-icon.png'];
+var V='ec5-mobilepolish5',SHELL=['./','index.html','app.js?v=5.0.mobilepolish5','data5.js?v=5.0.mobilepolish5','owner5.js?v=5.0.mobilepolish5','styles.css?v=5.0.mobilepolish5','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','icon-192.png','apple-touch-icon.png'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(V).then(function(c){return c.addAll(SHELL)}).then(function(){return self.skipWaiting()}))});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!==V}).map(function(k){return caches.delete(k)}))}).then(function(){return self.clients.claim()}))});
 self.addEventListener('fetch',function(e){var r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin||/\/v[234]\//.test(u.pathname))return;
