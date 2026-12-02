@@ -64,3 +64,7 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 
 - Retested the deployed stack priority gate in Chrome. A resolution disables the next one until priority resumes.
 - The scanner now guards camera session changes, drops stale photo work, offers Photo directly from the camera prompt, and falls back to the browser image decoder. Physical-device camera and photo verification remain open.
+
+- Rules now cites the actual quoted source and labels retrieval-only results as a relevant rule or ruling. Changing a question or its attachments clears outdated replies and discards in-flight answers.
+
+- Stack drag handles now bind after each add. Canceling the pointer gesture restores the prior order without recording a change.
