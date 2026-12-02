@@ -15,7 +15,8 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 - ❌ Card price scanner: camera recognition and ambiguous-match confirmation on physical iPhone and Android.
 - ❌ Scanner fallback: photo upload, camera denied, recognition failure, and lookup without a camera.
-- ❌ Price Check: confirm exact printing and finish, show price and exact purchase link, save and restore recent checks.
+- ✅ Price Check lookup and recent checks: search by name, confirm edition and finish, and reopen after reload. Verified with Sol Ring FIC #359 in Chrome.
+- ❌ Verify exact retailer links and absent-price handling across regular foil, etched and uncommon printings.
 - ❌ Rules questions: attach cards by photo, scan or name, verify cited answers and handle uncertain rulings.
 - ❌ Build the Stack: test selection, reorder, resolution order and phone touch behavior.
 
@@ -55,4 +56,4 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 
 ### Working checkpoint
 
-- Price-check history implementation is in this build. Verify name search, edition and finish changes, saving and reopening after reload. Keep camera and photo checks open until verified on devices.
+- Scanner history passed the Chrome reload check. Keep camera and photo checks open until verified on devices. TCGplayer links now prefer the exact product ID and avoid falling back to the default edition when another printing is selected.
