@@ -118,6 +118,12 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Backend verification needs the authoritative production GitHub source or a confirmed replacement, a dedicated test environment tied to its real Supabase project, and two isolated authorized test accounts. This covers Google session and sign-out, sync, friends, shares, pods, DMs, and notifications. Public domain routing requires release approval.
 - Still open independently in the prototype: unify standalone and in-deck workspace behavior, broaden mechanic-specific token coverage and candidate quality, and design conflict handling for browser-global backup metadata. No separate spreadsheet was found. Next safe increment is a unified printing-navigation contract that keeps existing entry points working.
 
+### Shared printing selection checkpoint
+
+- Draft 19d uses one exact selection contract for the deck printing picker and Price Check history. It validates card identity, set, collector number, and finish. Saved records resolve by Scryfall UUID when available, and release links resolve by set and collector number.
+- Scripted checks passed for exact identity, UUID lookup, collector number, and unavailable finish. Phone-width Chrome saved Chainer MH2 #419 etched and reopened it after reload with product 240241 and Etched selected. New in Magic still opened Arcane Signet SLZ #94 nonfoil with product 713282.
+- Draft 19d remains unmerged, Pages remains 18i, and no production settings changed. Remaining workspace work includes further viewer parity and physical gesture acceptance. Next independent batch audits the coverage split and checks available release and device gates again.
+
 ## Current build
 
 - Includes the refreshed Overview, Decklist, Cards, Upgrades and Analysis. Navigation uses smoked glass. Decks and Decklist searches expand on demand and reset on scrolling or navigation.
