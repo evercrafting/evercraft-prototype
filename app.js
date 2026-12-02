@@ -825,28 +825,37 @@ function bindMagicMasthead(){
   var screen=Bt.querySelector(".magic-screen");
   var masthead=Bt.querySelector(".magic-masthead");
   if(!screen||!masthead)return;
-  var last=Math.max(0,screen.scrollTop),travel=0,frame=0;
+  var title=masthead.querySelector("h1"),motion=matchMedia("(prefers-reduced-motion: reduce)");
+  var last=Math.max(0,screen.scrollTop),travel=0;
+  function show(){
+    if(!masthead.classList.contains("magic-hidden"))return;
+    masthead.classList.add("magic-skip-mist");
+    masthead.classList.remove("magic-hidden");
+    if(!motion.matches&&title){
+      // Commit the disabled animation before enabling it again, even on a fast reversal.
+      void getComputedStyle(title).animationName;
+    }
+    masthead.classList.remove("magic-skip-mist");
+  }
   screen.addEventListener("scroll",function(){
-    if(frame)return;
-    frame=requestAnimationFrame(function(){
-      frame=0;
-      var top=Math.max(0,Math.min(screen.scrollTop,screen.scrollHeight-screen.clientHeight));
-      var delta=top-last;
-      last=top;
-      if(top<=2){
-        travel=0;
-        if(masthead.classList.contains("magic-hidden"))masthead.classList.remove("magic-hidden","magic-skip-mist");
-        return;
-      }
-      if(!delta)return;
-      if(travel*delta<0)travel=0;
-      travel+=delta;
-      if(travel>10||travel<-8){
-        if(travel<0&&masthead.classList.contains("magic-hidden"))masthead.classList.remove("magic-skip-mist");
-        masthead.classList.toggle("magic-hidden",travel>0);
-        travel=0;
-      }
-    });
+    var top=Math.max(0,Math.min(screen.scrollTop,screen.scrollHeight-screen.clientHeight));
+    var delta=top-last;
+    last=top;
+    if(top<=2){
+      travel=0;
+      show();
+      return;
+    }
+    if(!delta)return;
+    if(travel*delta<0)travel=0;
+    travel+=delta;
+    if(travel>=8){
+      masthead.classList.add("magic-hidden");
+      travel=0;
+    }else if(travel<=-4){
+      show();
+      travel=0;
+    }
   },{passive:true});
 }
 Me.new=function(){
