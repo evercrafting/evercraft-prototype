@@ -17,7 +17,7 @@ Updated December 2, 2026.
 
 - Build `5.0.mobilepolish16i` preloads the large rendition for visible cards (including feed thumbnails) and opens the viewer only when the image is ready. New in Magic warms preview thumbnails and both release artwork lists. The service worker retains supported artwork across reloads. Verify with an iPhone cold start, warm restart, long scroll, and all three tabs.
 
-- Branch `codex/profile-giphy-picker` replaces GIPHY link import with an in-sheet trending and search grid. It needs Evercraft’s two browser-use Web keys in `giphyWebKeys` in `app.js`. Test both fields with live results and after reload before publishing. Saved selections persist by GIF ID.
+- Branch `codex/profile-giphy-picker` replaces GIPHY link import with an in-sheet trending and search grid. Both section keys returned live GIPHY search results. Verify both fields in the deployed preview, including saving and refreshing. Saved selections persist by GIF ID.
 
 ## Next up
 

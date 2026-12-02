@@ -981,7 +981,7 @@ function openProfileMediaMenu(key){
   sheet.querySelector('[data-a="pfmediachoose"]').focus();
 }
 
-var giphyWebKeys={banner:"",avatar:""};
+var giphyWebKeys={banner:"Ii993Zp05Ty6KSDvxvJ6ib3OQYwJiIQs",avatar:"jjQn6RPzGapVPb2GmQpFRwTv2z8BPGYq"};
 var activeGiphyMedia={banner:new Map(),avatar:new Map()};
 var pendingProfileGiphy={banner:new Map(),avatar:new Map()};
 function giphyRequest(path,key,params,signal){
