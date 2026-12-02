@@ -185,14 +185,28 @@ function interruptEnlargedSlide(view){
   Ze(view,false);
 }
 function stepEnlarged(view,step){
-  var index=(view.requestedIndex??view.i)+step;
+  var index=view.i+step;
+  if(view.requestedIndex===index){
+    // Keep the current request and retain the visible card while it decodes.
+    clearEnlargedDragPreview(view);
+    view.tx=0;
+    view.ty=0;
+    Ze(view,true);
+    return true;
+  }
+  if(view.requestedIndex!=null){
+    $r(view.i);
+    return true;
+  }
   if(!view.list?.[index])return false;
   $r(index);
   return true;
 }
 function $r(index){
-  var view=W, next=view&&enlargedNeighbor(view,index);
-  if(!next)return;
+  var view=W;
+  if(!view)return;
+  var next=index===view.i?null:enlargedNeighbor(view,index);
+  if(index!==view.i&&!next)return;
   var intent={};
   view.intent=intent;
   view.requestedIndex=index===view.i?null:index;
@@ -321,7 +335,7 @@ e.addEventListener("pointerdown",function(d){if(!d.target.closest(".lb-x,.lb-fli
   if(s.axis==="x")try{e.setPointerCapture(d.pointerId)}catch(error){}
 }
 if(s.axis==="x"){t.tx=s.tx+w;t.ty=0}else{t.tx=0;t.ty=Math.max(0,k)}
-draw()}}});function u(d){flush();var f=n[d.pointerId],pan=r;t.dragging=Object.keys(n).length>1;
+draw()}}});function u(d){if(!n[d.pointerId])return;flush();var f=n[d.pointerId],pan=r;t.dragging=Object.keys(n).length>1;
     if(!t.dragging&&t.afterDrag){queueMicrotask(t.afterDrag);t.afterDrag=null}
     if(d.type==="pointercancel"){clearEnlargedDragPreview(t);delete n[d.pointerId];a=null;r=null;s=null;if(t.s===1){t.tx=0;t.ty=0}Ze(t,true);return}
     if(f&&pan&&t.s>1&&Object.keys(n).length===1){
