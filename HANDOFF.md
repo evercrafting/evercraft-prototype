@@ -9,6 +9,8 @@ Updated December 2, 2026.
 - New in Magic mist behavior shipped in PRs #23–24. Exact artwork for Secret Lair previews shipped in PR #21. Check the live behavior before reopening either area.
 - Prototype sign-in is simulated and deck edits are stored in the current browser. Treat real account sync as a separate milestone.
 
+- Welcome replay follow-up makes the greeting text itself the scroll boundary and handles returning from a restored scroll position. Scripted regression checks passed. Build `5.0.mobilepolish16e` still needs physical phone verification.
+
 ## Next up
 
 1. Verify Home greeting replay on mobile. Scroll fully past the greeting and back twice, then leave Home and return. Check partial scroll and Reduce Motion. Use a phone-sized browser if hardware is unavailable and record the difference. Open a fix only for a reproduced issue.
