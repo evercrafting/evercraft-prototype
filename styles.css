@@ -88,3 +88,39 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.price-check, .price-check label, .price-finishes {
+  display: grid;
+  gap: 10px;
+}
+.price-check select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.price-result:not(:empty) {
+  display: grid;
+  grid-template-columns: minmax(0, 96px) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.price-result:not(:has(img)) {
+  grid-template-columns: 1fr;
+}
+.price-result img {
+  width: 100%;
+  height: auto;
+}
+.price-finish {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
