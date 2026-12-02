@@ -13,7 +13,7 @@ function tokenRuntime(names, hydrated = true) {
     ms: () => cards,
     Ws: card => card.ot,
     Pa: card => card.oid,
-    Ke: card => card.image_uris || {},
+    Ke: card => card.image_uris || card.card_faces?.[0]?.image_uris || {},
     We: () => "",
     nt: name => name.toLowerCase().replace(/[^a-z]+/g, "-"),
   });
@@ -89,4 +89,22 @@ test("named self-references and changeling reminders do not duplicate printed to
   }
   const common = {n: "Zombie", pt: "2/2", colors: ["B"], tl: "Token Creature — Zombie"};
   assert.notEqual(runtime.kt({...common, ot: ""}), runtime.kt({...common, ot: "Decayed"}));
+});
+
+test("Incubator keeps exact front and reverse images on one row",()=>{
+  const name="Chrome Host Seedshark";
+  const [row]=tokenRuntime([name]).on();
+  const record=fixtures[name].tokens[0];
+  assert.equal(row.info.normal,record.card_faces[0].image_uris.normal);
+  assert.equal(row.info.reverse.art,record.card_faces[1].image_uris.normal);
+  assert.equal(row.info.reverse.name,"Phyrexian");
+  assert.equal(tokenRuntime([name]).on().length,1);
+});
+
+test("a linked split Role print shows only the role made by its producer",()=>{
+  const rows=tokenRuntime(["Ellivere of the Wild Court"]).on();
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].info.n,"Virtuous");
+  assert.equal(rows[0].info.normal,fixtures["Ellivere of the Wild Court"].tokens[0].image_uris.normal);
+  assert.equal(rows[0].info.reverse,undefined);
 });

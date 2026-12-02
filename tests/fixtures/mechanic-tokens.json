@@ -257,5 +257,89 @@
         }
       }
     ]
+  },
+  "Ellivere of the Wild Court": {
+    "id": "45851394-b8f3-4713-8239-afcb387d47c5",
+    "oracle": "Whenever Ellivere enters or attacks, create a Virtuous Role token attached to another target creature you control. (If you control another Role on it, put that one into the graveyard. Enchanted creature gets +1/+1 for each enchantment you control.)\nWhenever an enchanted creature you control deals combat damage to a player, draw a card.",
+    "tokens": [
+      {
+        "id": "27927100-2587-4e05-9957-eb183d46c1f0",
+        "name": "Monster // Virtuous",
+        "type_line": "Token Enchantment — Aura Role // Token Enchantment — Aura Role",
+        "scryfall_uri": "https://scryfall.com/card/twoc/1/monster-virtuous?utm_source=api",
+        "card_faces": [
+          {
+            "name": "Monster",
+            "type_line": "Token Enchantment — Aura Role",
+            "oracle_text": "Enchant creature\nEnchanted creature gets +1/+1 and has trample."
+          },
+          {
+            "name": "Virtuous",
+            "type_line": "Token Enchantment — Aura Role",
+            "oracle_text": "Enchant creature\nEnchanted creature gets +1/+1 for each enchantment you control."
+          }
+        ],
+        "image_uris": {
+          "small": "https://cards.scryfall.io/small/front/2/7/27927100-2587-4e05-9957-eb183d46c1f0.jpg?1783914994",
+          "normal": "https://cards.scryfall.io/normal/front/2/7/27927100-2587-4e05-9957-eb183d46c1f0.jpg?1783914994"
+        }
+      }
+    ]
+  },
+  "Chrome Host Seedshark": {
+    "id": "04e02176-16ee-4676-8b33-cedebdb18cbc",
+    "oracle": "Flying\nWhenever you cast a noncreature spell, incubate X, where X is that spell's mana value. (Create an Incubator token with X +1/+1 counters on it and \"{2}: Transform this token.\" It transforms into a 0/0 Phyrexian artifact creature.)",
+    "tokens": [
+      {
+        "id": "c5229eb0-9356-43a6-9b1b-6366f3c1e405",
+        "name": "Incubator // Phyrexian",
+        "type_line": "Token Artifact — Incubator // Token Artifact Creature — Phyrexian",
+        "scryfall_uri": "https://scryfall.com/card/teoc/15/incubator-phyrexian?utm_source=api",
+        "card_faces": [
+          {
+            "name": "Incubator",
+            "type_line": "Token Artifact — Incubator",
+            "oracle_text": "{2}: Transform this artifact.",
+            "colors": [],
+            "image_uris": {
+              "small": "https://cards.scryfall.io/small/front/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.jpg?1783905793",
+              "normal": "https://cards.scryfall.io/normal/front/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.jpg?1783905793",
+              "large": "https://cards.scryfall.io/large/front/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.jpg?1783905793",
+              "png": "https://cards.scryfall.io/png/front/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.png?1783905793",
+              "art_crop": "https://cards.scryfall.io/art_crop/front/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.jpg?1783905793",
+              "border_crop": "https://cards.scryfall.io/border_crop/front/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.jpg?1783905793",
+              "thumb": "https://cards.scryfall.io/thumb/front/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.webp?1783905793",
+              "grid": "https://cards.scryfall.io/grid/front/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.webp?1783905793",
+              "display": "https://cards.scryfall.io/display/front/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.webp?1783905793",
+              "art": "https://cards.scryfall.io/art/front/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.webp?1783905793",
+              "crop": "https://cards.scryfall.io/crop/front/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.webp?1783905793",
+              "jpeg": "https://cards.scryfall.io/normal/front/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.jpg?1783905793"
+            }
+          },
+          {
+            "name": "Phyrexian",
+            "type_line": "Token Artifact Creature — Phyrexian",
+            "oracle_text": "",
+            "colors": [],
+            "power": "0",
+            "toughness": "0",
+            "image_uris": {
+              "small": "https://cards.scryfall.io/small/back/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.jpg?1783905793",
+              "normal": "https://cards.scryfall.io/normal/back/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.jpg?1783905793",
+              "large": "https://cards.scryfall.io/large/back/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.jpg?1783905793",
+              "png": "https://cards.scryfall.io/png/back/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.png?1783905793",
+              "art_crop": "https://cards.scryfall.io/art_crop/back/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.jpg?1783905793",
+              "border_crop": "https://cards.scryfall.io/border_crop/back/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.jpg?1783905793",
+              "thumb": "https://cards.scryfall.io/thumb/back/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.webp?1783905793",
+              "grid": "https://cards.scryfall.io/grid/back/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.webp?1783905793",
+              "display": "https://cards.scryfall.io/display/back/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.webp?1783905793",
+              "art": "https://cards.scryfall.io/art/back/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.webp?1783905793",
+              "crop": "https://cards.scryfall.io/crop/back/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.webp?1783905793",
+              "jpeg": "https://cards.scryfall.io/normal/back/c/5/c5229eb0-9356-43a6-9b1b-6366f3c1e405.jpg?1783905793"
+            }
+          }
+        ]
+      }
+    ]
   }
 }
