@@ -97,6 +97,12 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 
 ## Resume here
 
+### Exact price checkpoint · `codex/exact-printing-prices`
+
+- Price Check and the printing picker now share a finish-specific price parser. Missing or invalid values show Price unavailable. Retailer links require an exact TCGplayer product path. Japanese listings retain their product without an English filter, and etched variants use the dedicated etched product ID.
+- Fixture checks used current Scryfall printing records for Gandalf LTR #442 foil, Sol Ring FIC #359 normal and unpriced foil, Lightning Bolt STA #105 etched, Chainer MH2 #419 etched, and Arcane Signet SLZ #94 nonfoil. The correct product IDs, finish filters, language behavior, and absent-price result passed. Exact affiliate redirects resolve to the same product. Non-product and foreign-host links are discarded.
+- The 18m shell and worker versions match. Retailer page and mobile browser acceptance remain open. On a branch preview, exercise Price Check, exact release entry, and the deck printing picker, then confirm the retailer opens the intended product.
+
 ### Browser backup checkpoint · `codex/browser-backup-restore`
 
 - Settings now accepts a version 1 EverCraft backup and restores one selected deck as a new private copy, with its commanders, quantities, and exact saved printings. Existing decks are preserved. Missing card records and saved printings are resolved by Scryfall ID. Restore stages the changes and rolls back the in-memory update if browser storage fails.
