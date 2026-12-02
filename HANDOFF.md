@@ -10,6 +10,14 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Physical acceptance needs access to iPhone Safari, an installed iPhone PWA, and Android Chrome, with real cards and permission-denial scenarios. Account, sync, sharing, notifications, and pod or DM access checks need the test deployment and two independent test identities. Production publication needs a verified candidate and release approval.
 - Legality batch passed nine scripted cases in the integrated draft: valid single commander, Partner, Choose a Background, invalid Background pairing, unsupported lone Background, nine permitted copies, tenth-copy rejection, off-color rejection, and banned-card rejection. Existing token variant checks are documented below. Next batch checks bracket and score stability on complete fixtures.
 
+### Score and deployment checkpoint
+
+- Draft 18u explains the checked construction bracket as a minimum estimate and names the four construction signals in the guide. The score and bracket algorithms are unchanged. Chrome at 390 × 844 confirmed Gandalf’s 85.9, the four-Game-Changer bracket reason, History, and the updated guide after opening Analysis and running it again.
+- Three bundled deck fixtures and three complete public precons passed repeat and reverse-order checks for score, bracket, and detected plan. Resulting floor labels were Gandalf 4, Kaalia 4, Gisa 3, Heavenly Inferno 2, Sworn to Darkness 1, and Limit Break 1. Full play-intent calibration stays open. The floor alone cannot distinguish Exhibition from Core.
+- Signed-in Cloudflare shows the production Worker serving 100% from version `59be020a` and source commit `f5f2d75`. The Cloudflare-linked GitHub repository returns 404 and the connected application repository cannot resolve that commit. Confirm the authoritative repo or restore access to the linked repo before production source edits. The public version endpoint returned 503 during this check.
+- Supabase project access was verified read-only. Decks, versions, profiles, and pod-related tables are visible. Migration history returned no entries through the management connector. Confirm the deployment’s actual database binding and obtain two test identities before cross-user acceptance. No Cloudflare or database settings were changed.
+- GitHub Pages still serves 18i. No candidate has been merged or deployed. Next batch checks upgrade budget, Focus, protected cards, and draft Apply/Undo in the prototype.
+
 ## Current build
 
 - Includes the refreshed Overview, Decklist, Cards, Upgrades and Analysis. Navigation uses smoked glass. Decks and Decklist searches expand on demand and reset on scrolling or navigation.
