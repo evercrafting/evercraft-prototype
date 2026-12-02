@@ -42,6 +42,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 ### Accounts and social
 
 - ❌ Real Google sign-in, session persistence, and sign-out.
+- ✅ Saved-data JSON downloads from Settings in Chrome. Export includes decks, printings, history, profile, and price checks.
 - ❌ Browser-local deck restore and migration, cross-device deck and profile sync.
 - ❌ Release, printing, upgrade and social notifications with preferences and routing.
 - ❌ Friends: lookup, friend codes or QR, requests, accept/decline, removal, opt-out and presence privacy.
@@ -87,3 +88,6 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 - Settings can download a versioned JSON copy of saved local decks, printings, analysis history, card records, profile, and price checks. Account/session and social data are excluded. Restore and migration remain open.
 
 - Live Chrome verified Gandalf’s 85.9 score and bracket evidence naming the Game Changers after a fresh analysis.
+
+- Two consecutive live Gandalf analyses showed the completion notice only after the score animation. Observed 5.25 seconds and 5.09 seconds from each click.
+- Fresh analyses can now surface a separate ranked list from the embedded engine’s tested swap candidates, with rules-text evidence. Catalog breadth and deck-specific interaction coverage are still open.
