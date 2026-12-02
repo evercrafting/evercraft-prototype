@@ -376,13 +376,13 @@
 /* Let the type resolve through a short, low-contrast mist. */
 .magic-masthead .bar-title{position:relative;isolation:isolate}
 @media(prefers-reduced-motion:no-preference){
-  .magic-masthead:not(.magic-hidden):has(time) .bar-title h1{
+  .magic-masthead:not(.magic-hidden):not(.magic-skip-mist):has(time) .bar-title h1{
     animation:magic-type-reveal .56s cubic-bezier(.19,.68,.24,1) both;
   }
-  .magic-masthead:not(.magic-hidden):has(time) .bar-title small{
+  .magic-masthead:not(.magic-hidden):not(.magic-skip-mist):has(time) .bar-title small{
     animation:magic-type-reveal .42s cubic-bezier(.19,.68,.24,1) .07s both;
   }
-  .magic-masthead:not(.magic-hidden):has(time) .bar-title::before{
+  .magic-masthead:not(.magic-hidden):not(.magic-skip-mist):has(time) .bar-title::before{
     content:"";
     position:absolute;
     inset:-12px -4px;
