@@ -4,7 +4,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Backlog reconciliation
 
-- Reviewed `main` at `64f9110` and open prototype PRs #1, #14, and #27–#35. The integrated draft is #35 at `codex/effective-land-playtest`. GitHub Pages serves 18i. The integrated draft is 19e. The older #1 and #14 are outside the integrated stack.
+- Reviewed `main` at `64f9110` and open prototype PRs #1, #14, and #27–#35. The integrated draft is #35 at `codex/effective-land-playtest`. GitHub Pages serves 18i. The integrated draft is 19f. The older #1 and #14 are outside the integrated stack.
 - The repository handoff and the separate application’s `docs/QUEUE.md` were located. No backlog spreadsheet appeared in the repository, file search, or prior project history. Spreadsheet reconciliation requires its link or file. Continue against this checklist meanwhile.
 - The application queue tracks visual rebuild and score calibration (Q1–Q2), printing/analysis/history/synergy/recommendations and parity (Q5–Q12), plus dated and approval-dependent work (Q13–Q15, Q18–Q19). The prototype evidence here does not close those application rows. Application release acceptance needs the authoritative branch and test deployment.
 - Physical acceptance needs access to iPhone Safari, an installed iPhone PWA, and Android Chrome, with real cards and permission-denial scenarios. Account, sync, sharing, notifications, and pod or DM access checks need the test deployment and two independent test identities. Production publication needs a verified candidate and release approval.
@@ -129,6 +129,12 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Draft 19e recognizes Incubate and explicit Incubator token creation. One row represents both faces, and it stays a single row when Scryfall artwork loads. Text that only transforms an Incubator does not add a token source.
 - Scripted checks passed before and after catalog hydration. At 390 × 844, Chrome imported, analyzed, and opened an isolated Talrand and Chrome Host Seedshark deck. It showed one Incubator // Phyrexian row with artwork and one separate Drake row.
 - Draft 19e remains unmerged. Pages remains 18i. Next batch checks whether analysis history can safely survive a local deck backup restore.
+
+### Backup analysis history checkpoint
+
+- Draft 19f restores up to eight previous manual analysis summaries as historical entries. A restored deck still requires a fresh analysis before it receives an active score, bracket or suggestions.
+- Scripted checks passed for legacy backups, malformed values, the eight-entry limit, exclusion of imported analysis internals, and latest-versus-restored history labels. A browser file-restore round trip for this change is pending.
+- GitHub Pages remains 18i. Next batch checks browser-global backup data for conflict and privacy risks while leaving the live app and production settings untouched.
 
 ## Current build
 
