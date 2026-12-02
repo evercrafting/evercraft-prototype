@@ -256,8 +256,8 @@ function $c(){
   var profile=h.profile;
   return ae({back:"#/profile",backLabel:"Profile",title:"Edit Profile"})+
     '<main class="screen"><section class="sec"><div id="profile-media" class="profile-card box profile-edit-preview">'+profileMedia(profile,true)+'</div>'+
-    '<input type="file" id="avup" accept="image/*" aria-label="Choose profile photo" hidden>'+
-    '<input type="file" id="bannerup" accept="image/*" aria-label="Choose profile banner" hidden>'+'<input type="file" id="bannergif" accept="image/gif,.gif" aria-label="Choose GIF file" hidden>'+
+    '<input type="file" id="avup" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" aria-label="Choose profile photo" hidden>'+
+    '<input type="file" id="bannerup" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" aria-label="Choose profile banner" hidden>'+
     '<div class="profile-crop-controls" id="pf-crop-controls" hidden>'+
        '<p id="pf-crop-help">Drag the image to position it. Use arrow keys when the banner is focused.</p>'+
        '<label><span>Zoom</span><input id="pf-crop-zoom" type="range" min="1" max="2.5" step=".01"></label>'+
@@ -963,29 +963,72 @@ function openProfileMediaMenu(key){
 
     '<div class="profile-menu-actions"><button class="btn" data-a="pfmediachoose" data-key="'+key+'">'+m.image+
     (banner?"Upload image":(exists?"Change ":"Choose ")+label)+'</button>'+
-    (!banner?'<p class="credit">Animated GIFs up to 2 MB.</p>':"")+
-    (banner?'<button class="btn" data-a="pfgifs">Choose a GIF</button>':"")+
+    '<button class="btn" data-a="pfgiphy" data-key="'+key+'">Add from GIPHY</button>'+
     (exists&&banner?'<button class="btn" data-a="pfcropstart">Reposition banner</button>':"")+
     (exists?'<button class="btn neg" data-a="pfmediaremove" data-key="'+key+'">Remove '+label+'</button>':"")+'</div>',"profile-menu");
   sheet.setAttribute("aria-labelledby","pf-media-title");
   sheet.querySelector('[data-a="pfmediachoose"]').focus();
 }
 
-var profileGifs={ember:"Ember",tide:"Tide",night:"Night Sky"};
-function openProfileGifMenu(){
-  var choices=Object.entries(profileGifs).map(function([key,name]){
-    var url="img/profile/"+key;
-    return '<button class="profile-gif" data-a="pfgifuse" data-key="'+key+'"><picture>'+
-      '<source media="(prefers-reduced-motion: reduce)" srcset="'+url+'.webp">'+
-      '<img src="'+url+'.gif" alt="" width="360" height="120"></picture><span>'+name+'</span></button>';
-  }).join("");
-  var sheet=le('<div class="profile-menu-head"><h3 id="pf-media-title">Choose a GIF</h3>'+
-    '<button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
-    '<div class="profile-gif-list">'+choices+'</div>'+
-    '<button class="btn profile-gif-upload" data-a="pfmediachoose" data-key="gif">'+m.image+'Upload GIF file</button>'+
-    '<p class="credit">GIF files up to 2 MB.</p>',"profile-menu");
+function giphyId(value){
+  var url;
+  try{url=new URL(value.trim())}catch(error){return null}
+  if(url.protocol!=="https:"||url.username||url.password||url.port)return null;
+  if(/^(www\.)?giphy\.com$/.test(url.hostname)){
+    var page=url.pathname.match(/^\/gifs\/([a-z0-9-]+)\/?$/i);
+    if(page)return page[1].split("-").pop()||null;
+    return url.pathname.match(/^\/embed\/([a-z0-9]+)\/?$/i)?.[1]||null;
+  }
+  if(/^(?:media\d*|i)\.giphy\.com$/.test(url.hostname)){
+    return url.pathname.match(/^\/media\/(?:v1\.[^/]+\/)?([a-z0-9]+)\/(?:[^/]+\.gif)$/i)?.[1]||null;
+  }
+  return null;
+}
+function openProfileGiphy(key){
+  var draft=dn,banner=key==="banner";
+  var sheet=le('<div class="profile-menu-head"><h3 id="pf-media-title">'+(banner?"GIPHY banner":"GIPHY profile photo")+
+    '</h3><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
+    '<form class="profile-menu-actions"><a class="btn" href="https://giphy.com/search/'+(banner?"animated-background":"animated-avatar")+
+    '" target="_blank" rel="noopener noreferrer">Find a GIF on GIPHY</a>'+
+    '<label class="fld"><span>Paste a GIPHY link</span><input type="url" name="gif" required maxlength="2048" placeholder="https://giphy.com/gifs/…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>'+
+    '<p class="credit" role="status" hidden></p><button class="btn pri" type="submit">Use GIF</button></form>',"profile-menu");
   sheet.setAttribute("aria-labelledby","pf-media-title");
-  sheet.querySelector(".profile-gif").focus();
+  var form=sheet.querySelector("form"),input=form.elements.gif,submit=form.querySelector("button"),status=form.querySelector('[role="status"]');
+  function message(text){status.textContent=text;status.hidden=!text}
+  form.addEventListener("submit",function(event){
+    event.preventDefault();
+    if(submit.disabled)return;
+    var id=giphyId(input.value);
+    if(!id){message("Paste a GIF page or direct GIF link from GIPHY.");return}
+    var base="https://media.giphy.com/media/"+id+"/";
+    var gif=base+(banner?"giphy.gif":"200.gif");
+    var image=new Image();
+    submit.disabled=true;
+    message("Loading GIF…");
+    function current(){return sheet.isConnected&&draft===dn&&draft.preview.isConnected}
+    var timer=setTimeout(fail,12000);
+    function fail(){
+      clearTimeout(timer);
+      image.onload=image.onerror=null;
+      if(!current())return;
+      submit.disabled=false;
+      message("That GIF couldn’t be loaded. Try another GIPHY link.");
+    }
+    image.onerror=fail;
+    image.onload=function(){
+      clearTimeout(timer);
+      if(!current())return;
+      draft.pending.delete(key);
+      draft.profile[key]=gif;
+      draft.profile[key+"Poster"]=base+"200_s.gif";
+      if(banner)delete draft.profile.bannerCrop;
+      K();
+      showProfileMedia(draft);
+      if(banner)setProfileCropMode(draft,true);
+      else draft.preview.querySelector(".portrait-mark").focus({preventScroll:true});
+    };
+    image.src=gif;
+  });
 }
 function updateProfileCrop(draft,crop){
   draft.profile.bannerCrop=profileCrop({bannerCrop:crop});
@@ -1067,7 +1110,7 @@ function profileStill(image,banner){
 function bindProfileMedia(preview){
   var draft=dn={preview:preview,profile:{...h.profile},pending:new Map()};
   bindProfileCrop(draft);
-  [["avup","avatar"],["bannerup","banner"],["bannergif","banner"]].forEach(function([id,key]){
+  [["avup","avatar"],["bannerup","banner"]].forEach(function([id,key]){
     var input=document.getElementById(id),banner=key==="banner";
     input.onchange=async function(){
       var file=input.files[0];
@@ -1085,11 +1128,8 @@ function bindProfileMedia(preview){
         var signature=await file.slice(0,6).text();
         if(!current())return;
         var gif=signature==="GIF87a"||signature==="GIF89a";
-        if(id==="bannergif"&&!gif){fail("Choose an animated GIF file.");return}
-        if(file.size>(gif?2000000:12000000)){
-          fail(gif?"Choose a GIF up to 2 MB.":"Choose an image up to 12 MB.");
-          return;
-        }
+        if(gif){fail("Use Add from GIPHY for animated GIFs.");return}
+        if(file.size>12000000){fail("Choose an image up to 12 MB.");return}
         reader.onerror=()=>fail();
         reader.onload=function(){
           if(!current())return;
@@ -1099,11 +1139,11 @@ function bindProfileMedia(preview){
             if(!current())return;
             try{
               var still=profileStill(image,banner);
-              draft.profile[key]=gif?reader.result:still;
+              draft.profile[key]=still;
               if(banner){
-                draft.profile.bannerPoster=gif?still:null;
+                draft.profile.bannerPoster=null;
                 delete draft.profile.bannerCrop;
-              }else draft.profile.avatarPoster=gif?still:null;
+              }else draft.profile.avatarPoster=null;
               draft.pending.delete(key);
               showProfileMedia(draft);
               if(banner)setProfileCropMode(draft,true,false);
@@ -1112,7 +1152,7 @@ function bindProfileMedia(preview){
           };
           image.src=reader.result;
         };
-        reader.readAsDataURL(gif?file.slice(0,file.size,"image/gif"):file);
+        reader.readAsDataURL(file);
       }catch(error){fail()}
     };
   });
@@ -1120,21 +1160,10 @@ function bindProfileMedia(preview){
 function _u(){var e=document.getElementById("q");e&&e.addEventListener("input",function(){b.q=e.value;var d=e.selectionStart;H(!0);var f=document.getElementById("q");f.focus();try{f.setSelectionRange(d,d)}catch(p){}});var t=document.getElementById("dq");t&&t.addEventListener("input",function(){wt.q=t.value,document.getElementById("dlist").innerHTML=kr()});var n=document.getElementById("dsort");n&&n.addEventListener("change",function(){wt.sort=n.value,document.getElementById("dlist").innerHTML=kr()});var a=document.getElementById("cq");a&&(a.addEventListener("input",function(){Et.q=a.value}),Lr(a,document.getElementById("cres"),"cx",null,Br));var r=document.getElementById("ptext");r&&r.addEventListener("input",function(){B.text=r.value});var s=document.getElementById("target");s&&s.addEventListener("change",function(){E.target=parseInt(s.value,10),P(),H(!0)});var i=document.getElementById("upbudget");i&&i.addEventListener("change",function(){Y.budget=i.value?parseFloat(i.value):null,Y.batch=[],H(!0)});var l=document.getElementById("cddeck");l&&l.addEventListener("change",function(){q.deck=l.value});var c=document.getElementById("pfbio");c&&c.addEventListener("input",function(){var d=document.getElementById("biocnt");d&&(d.textContent=c.value.length+"/160")});var media=document.getElementById("profile-media");if(media)bindProfileMedia(media);document.querySelectorAll("[data-pref]").forEach(function(d){d.addEventListener("change",function(){var f=d.dataset.pref;h.prefs[f]=d.type==="checkbox"?d.checked:f==="budget"?d.value?parseFloat(d.value):null:parseInt(d.value,10),P(),jn={},A("Saved in this browser.",!1)})}),document.querySelectorAll("[data-alert]").forEach(function(d){d.addEventListener("change",function(){h.feed.alerts[d.dataset.alert]=d.checked,P(),A(d.checked?"Reminder saved in this browser. Notification delivery is pending.":"Alert off.",!1)})})}function zu(e){B.after=e,Bn();var t=0,n=setInterval(function(){if(t++,!(B.busy&&t<200)&&(clearInterval(n),!!B.items)){var a=Yt();if(!a||!a.ok){A("The list didn\u2019t validate: "+o(a?a.fix:"lookup failed")+". Review it on this screen.",!1);return}if(e==="analyze"||e==="upgrades"){Mi();var r=document.getElementById("pprev");r&&(r.innerHTML=ft()),Xn(r||Bt),A(e==="upgrades"?"Analyze this list, then Save to Decks to look for upgrades.":"Score and bracket are ready. Save to Decks to keep this list, or Discard to leave no trace.",!1);return}var s=document.getElementById("pprev");s&&(s.innerHTML=ft())}},100)}function Hu(e){var t=e.dataset.ctx,n=e.closest("section,.sheet,.pair")||document;if(t==="up"){var a=e.closest(".pair");return a?[].map.call(a.querySelectorAll("[data-card]"),function(r){return r.dataset.card}):[e.dataset.card]}return[].map.call(n.querySelectorAll('[data-card][data-ctx="'+t+'"]'),function(r){return r.dataset.card})}function Uu(){var e=window.SpeechRecognition||window.webkitSpeechRecognition,t=document.getElementById("ntext"),n=document.querySelector("[data-a=dictate]");if(!(!e||!t)){var a=new e;a.lang="en-US",a.interimResults=!0;var r=t.value?t.value.trim()+" ":"";n&&n.classList.add("on"),a.onresult=function(s){for(var i="",l=0;l<s.results.length;l++)i+=s.results[l][0].transcript;t.value=r+i},a.onend=a.onerror=function(){n&&n.classList.remove("on")};try{a.start(),Ct("Listening")}catch(s){}}}document.addEventListener("click",function(e){var t=e.target.closest("[data-card],[data-inc],[data-dec],[data-more],[data-dmore],[data-print],[data-sec],[data-jump],[data-pid],[data-pf],[data-fin],[data-addpick],[data-cxpick],[data-cmdpick],[data-slcard],[data-cov],[data-cdp],[data-cdf],[data-goal],[data-pcmd],[data-precon],[data-precon-f],[data-a]");if(t&&!(t.tagName==="A"&&t.getAttribute("target")==="_blank")){var n=t.dataset;if(n.card){if(e.preventDefault(),K(),document.querySelector(".viewer")){var a=L.list.findIndex(function(U){return U.s===n.card});if(a>-1){Jt(),L.i=a,zr(),Xt(),ka(L.list[a]);return}}if(!et[M.base]){ut(n.card);return}L.ctx=n.ctx?Hu(t):null,n.ctx&&M.base==="deck"&&(L.ctx=null),L.fromApp=!0,location.hash="#/"+M.base+"/"+b.id+"/c/"+n.card;return}if(n.inc){e.preventDefault(),Qs(n.inc,1);return}if(n.dec){e.preventDefault(),Qs(n.dec,-1);return}if(n.more){e.preventDefault(),Nd(n.more);return}if(n.dmore){e.preventDefault(),pc(n.dmore);return}if(t.hasAttribute("data-print")){e.preventDefault();var r=n.cur?L.list[L.i].s:n.print;if(!n.cur&&M.base==="list"){var s=document.getElementById("g-"+r)||t;Ca={s:r,y:re(),top:s.getBoundingClientRect().top}}else Ca=null;Qi(r);return}if(n.sec){e.preventDefault(),Ri(n.sec);return}if(n.jump){e.preventDefault(),pd(n.jump);return}if(n.pid){var i=O.list.filter(function(U){return U.id===n.pid})[0];O.sel=i,O.fin=i.finishes.indexOf(O.fin)>-1?O.fin:i.finishes[0],document.querySelectorAll("#pkgrid button").forEach(function(U){var Re=U.dataset.pid===i.id;U.classList.toggle("on",Re),U.setAttribute("aria-pressed",Re)}),wa($(O.s),i);return}if(n.pf){O.f=n.pf,eo(),to();return}if(n.fin){O.fin=n.fin,wa($(O.s),O.sel);return}if(n.addpick){e.preventDefault(),Oc(n.addpick,t);return}if(n.cxpick){e.preventDefault(),ut(n.cxpick);return}if(n.cmdpick){e.preventDefault(),_c(n.cmdpick);return}if(n.slcard){e.preventDefault();var l=null;G.sl.forEach(function(U){U.cards.forEach(function(Re){Re.s===n.slcard&&!l&&(l=po(Re,U))})}),l&&ut(l.s);return}if(n.cov){sd(n.cov);return}if(n.cdp){var c=(q.list||[]).filter(function(U){return U.id===n.cdp})[0];c&&(q.p=c,qr());return}if(n.cdf){q.fin=n.cdf,qr();return}if(n.goal){Y.goal=n.goal,Y.all=!1,H(!0);return}if(n.pcmd){B.cmd=n.pcmd,B.run=null;var u=document.getElementById("pprev");u&&(u.innerHTML=ft());return}if(n.precon){var d=N.precons[+n.precon];B.text=d.text;var f=document.getElementById("ptext");f&&(f.value=d.text),Bn();return}if(n.preconF!==void 0){var p=G.precons[+n.preconF];B.text=ru(p),B.saved=null;var y=n.go;location.hash="#/import",setTimeout(function(){var U=document.getElementById("ptext");U&&(U.value=B.text),y==="import"?Bn():zu(y)},40);return}var v=n.a;if(v&&I[v]){e.preventDefault(),I[v](n,t,e);return}if(v==="google"){h.session={name:lt(),at:Date.now()},P();if(!/^#\/new(?:[/?]|$)/.test(location.hash))location.hash="#/home";Gn();return}if(v==="signout"){ct(),delete h.session,P(),location.hash="#/signin",Gn();return}if(v==="drawer"){dc();return}if(v==="closedrawer"){ct();return}if(v==="newdeck"){ct(),Nc();return}if(v==="ndscratch"){Fc();return}if(v==="ndcreate"){zc();return}if(v==="ndrm"){Z.cmd.splice(+n.i,1),Z.cmd.length<2&&(Z.pair=null),Si();return}if(v==="import"){ct(),K(),B.saved=null,location.hash="#/import";return}if(v==="install"){Nu();return}if(v==="bip"){Lt&&(Lt.prompt(),Lt.userChoice.then(function(){Lt=null,K()}));return}if(v==="soon"){A("Friends and Pods are coming soon, after the core deck flow.",!1);return}if(v==="other"){A("This showcase tile is here to judge the design with other art. Its list isn\u2019t loaded, so it can\u2019t open.",!1);return}if(v==="analyze"){Kl(M.base==="deck"?"Overview":M.base==="list"?"Decklist":"Analysis")&&(n.go?location.hash="#/analysis/"+b.id:H(!0));return}if(v==="adder"){Bc();return}if(v==="closeadder"){Ir();return}if(v==="undo"){Zl();return}if(v==="save"){Ql();return}if(v==="tfill"){Hi(+n.n);return}if(v==="prev"){Nn(-1);return}if(v==="next"){Nn(1);return}if(v==="close"){L.fromApp?(L.fromApp=!1,history.back()):location.replace("#/"+M.base+"/"+b.id);return}if(v==="flip"){L.back=!L.back,zr(),Xt();return}if(v==="remove"){K();var g=n.s;pr(g,0,o(F[g].n)+" removed from the deck");return}if(v==="useprint"){Fd();return}if(v==="closesheet"){K();return}if(v==="cover"){rd();return}if(v==="covreset"){E.cover?(E.cover=null,P(),K(),H(!0),A("Deck cover follows the commander\u2019s saved printing again.",!1)):K();return}if(v==="planok"){var w=ia();E.plan=w?w.detected.id:E.plan,E.planOk=!0,P(),H(!0),A("Plan confirmed.",!1);return}if(v==="plan"){var k=ia();le('<h3>What does this deck do?</h3><p class="mut" style="margin-top:4px;font-size:14px">Evercraft scores the Game Plan section against the plan you pick. Changing it asks for a recalculation.</p><div style="display:grid;gap:8px;margin-top:12px">'+Object.keys(ce).map(function(U){var Re=(E.plan||k&&k.detected.id)===U;return'<button class="printbtn" data-a="setplan" data-v="'+U+'" style="margin:0"><span><b>'+o(ce[U].label)+"</b><small>"+(k&&k.detected.id===U?"Detected":"")+"</small></span>"+(Re?m.check:"")+"</button>"}).join("")+"</div>");return}if(v==="setplan"){E.plan=n.v,E.planOk=!0,jn={},P(),K(),H(!0),A("Plan set to "+o(ce[n.v].label)+". Reanalyze to score it against this plan.",!1);return}if(v==="nsave"){Bi(!1);return}if(v==="nretry"){Bi(!0);return}if(v==="dictate"){Uu();return}if(v==="ntest"){var C=he.last||E.notes[E.notes.length-1],x=C&&C.sugg&&C.sugg[+n.i];x&&x.swap&&fa(x.swap.out,x.swap.inn,x.swap.why,"note"),H(!0);return}if(v==="trec"){var T=E.tests[+n.i];T&&(T.status=n.v,P(),H(!0));return}if(v==="upall"){Y.all=!Y.all,H(!0);return}if(v==="upbatch"){var z=Y.batch.indexOf(n.p);z>-1?Y.batch.splice(z,1):Y.batch.push(n.p),H(!0);return}if(v==="upclear"){Y.batch=[],H(!0);return}if(v==="uppreview"){K(),Y.batch=[n.p],H(!0);var J=document.getElementById("batch");J&&ve(J.getBoundingClientRect().top+re()-80,{behavior:"smooth"});return}if(v==="updetail"){Id(n.p);return}if(v==="uptest"){var fe=ga(n.p);K(),fe&&fa(fe.out.n,fe.inC.n,Ge(fe).why,"upgrades");return}if(v==="upapply"){var pe=Y.batch.map(ga).filter(Boolean);if(!pe.length||Wi(pe).length||pe.some(function(U){return!_r(U.inC)||U.inC.legal!=="legal"}))return;var Pe=[];pe.forEach(function(U){[U.out.s,U.inC.s].forEach(function(Re){Pe.some(function(Ju){return Ju.s===Re})||Pe.push({s:Re,q:b.qty[Re]||0})})}),pe.forEach(function(U){Ga(U.inC),b.qty[U.out.s]=Math.max(0,(b.qty[U.out.s]||0)-1),b.qty[U.inC.s]=1,b.base[U.inC.s]===void 0&&(b.base[U.inC.s]=0)}),b.hist.push({t:"swap",s:pe[0].inC.s,prev:Pe}),Y.batch=[],H(!0),A("Applied "+pe.length+" swap"+(pe.length>1?"s":"")+" to your draft. Save to keep "+(pe.length>1?"them":"it")+".",!0);return}if(v==="cdadd"){Rc();return}if(v==="cdtest"){var ht=typeof Dr=="function"?Dr():(document.getElementById("cddeck")||{}).value||q.deck;if(!vt(ht))return;var oe=De(q.c).filter(function(U){return U.deck.id===ht})[0];K(),fa(oe&&oe.out?oe.out.n:"",q.c.n,oe?oe.why:"Preview card saved to try once it\u2019s released.","preview");return}if(v==="pin"){var Be=n.id,It=h.pins.indexOf(Be);It>-1?h.pins.splice(It,1):h.pins.unshift(Be),P(),K(),H(!0),A(It>-1?"Unpinned.":"Pinned to the top of Decks.",!1);return}if(v==="deldeck"){var _a=h.decks[n.id];le("<h3>Delete "+o(_a.name)+'?</h3><p class="mut" style="margin-top:6px;font-size:14px">It is removed from this browser, with its notes and analysis history. This can\u2019t be undone.</p><div class="acts"><button class="btn" data-a="closesheet">Cancel</button><button class="btn pri danger" data-a="deldeckgo" data-id="'+o(n.id)+'">Delete</button></div>');return}if(v==="deldeckgo"){delete h.decks[n.id],h.pins=h.pins.filter(function(U){return U!==n.id}),b.id===n.id&&(b.id=null),P(),K(),location.hash="#/decks",H(!0),A("Deck deleted.",!1);return}if(v==="export"){K(),Zc(n.id);return}if(v==="excopy"){var Wn=document.getElementById("extext");Wn&&(navigator.clipboard?navigator.clipboard.writeText(Wn.value):Promise.reject()).then(function(){A("Copied the decklist.",!1)}).catch(function(){Wn.select();try{document.execCommand("copy"),A("Copied the decklist.",!1)}catch(U){A("Select the text and copy it.",!1)}});return}if(v==="exshare"){var tl=document.getElementById("extext");tl&&navigator.share&&navigator.share({title:"Decklist",text:tl.value}).catch(function(){});return}if(v==="psample"){B.text=xi;var nl=document.getElementById("ptext");nl&&(nl.value=xi),Bn();return}if(v==="ppreview"){Bn();return}if(v==="panalyze"){var al=Yt();if(!al||!al.ok)return;var rl=Mi(),u=document.getElementById("pprev");u&&(u.innerHTML=ft()),Xn(u||Bt),(!rl||!rl.valid)&&A("Analysis didn\u2019t finish. Check the list and try again.",!1);return}if(v==="psave"){var ks=Yt();if(!B.items||B.saved||!ks||!ks.ok)return;if(!B.run||!B.run.valid){A("Analyze this list first to see the score and bracket.",!1);return}var sl=Gc();if(!sl)return;if(B.run){var Yn=h.decks[sl];Yn.runs=Yn.runs||[],Yn.runs.push({at:X(),key:it(Yn),from:"import",score:B.run.score,bracket:B.run.bracket,plan:B.run.plan,count:ks.count,list:Object.assign({},Yn.cards),incomplete:B.run.incomplete,swing:null})}var il=document.getElementById("pprev");il&&(il.innerHTML=ft()),A("Saved to Decks. Private by default.",!1);return}if(v==="pdiscard"){var Gu=B.saved;B={text:"",rows:null,items:null,missing:[],busy:!1,saved:null,cmd:null,run:null,draft:null},location.hash="#/decks";return}if(v==="adminadd"){var ol=document.getElementById("adminurl"),ws=ol&&ol.value.trim();if(!ws||!/^https:\/\/(magic\.wizards\.com|secretlair\.wizards\.com|www\.wizards\.com)\//.test(ws)){A("Use an official Wizards of the Coast or Secret Lair link.",!1);return}h.feed.admin=(h.feed.admin||[]).concat([ws]),P(),H(!0),A("Queued for review in this browser (simulated). The backend checks and merges official links.",!1);return}if(v==="pfmedia"){openProfileMediaMenu(n.key);return}
 if(v==="pfmediachoose"){
   K();
-  document.getElementById(n.key==="gif"?"bannergif":n.key==="banner"?"bannerup":"avup")?.click();
+  document.getElementById(n.key==="banner"?"bannerup":"avup")?.click();
   return;
 }
-if(v==="pfgifs"){openProfileGifMenu();return}
-if(v==="pfgifuse"){
-  if(!Object.hasOwn(profileGifs,n.key))return;
-  K();
-  dn.pending.delete("banner");
-  dn.profile.banner="img/profile/"+n.key+".gif";
-  dn.profile.bannerPoster="img/profile/"+n.key+".webp";
-  delete dn.profile.bannerCrop;
-  showProfileMedia(dn);
-  setProfileCropMode(dn,true);
-  return;
-}
+if(v==="pfgiphy"){openProfileGiphy(n.key);return}
 if(v==="pfcropstart"){K();setProfileCropMode(dn,true);return}
 if(v==="pfcropdone"){setProfileCropMode(dn,false);return}
 if(v==="pfcropreset"){updateProfileCrop(dn,{x:50,y:50,zoom:1});return}
