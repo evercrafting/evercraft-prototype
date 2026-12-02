@@ -100,7 +100,7 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 ### 18s browser verification
 
 - Chrome at 390 × 844 verified the exact product and finish URLs for Chainer MH2 #419 foil and etched and uncommon Sol Ring FIC #359 normal and foil. Sol Ring foil displayed Price unavailable while retaining its exact retailer URL. Retailer destinations were verified from their rendered URLs.
-- Top-level Chrome selected a synthetic backup through Settings, restored its 100-card list as a private copy, and reopened the copy after reload. Browser restore of an alternate printing and full metadata migration remain open. The iframe download flow was previously inconclusive.
+- Top-level Chrome selected a synthetic backup through Settings, restored its 100-card list as a private copy, and reopened the copy after reload. A second synthetic backup restored Gandalf LTR #442 foil. After reload, Decklist’s printing picker selected #442 and Foil and linked to TCGplayer product 498445 with the Foil filter. Full metadata migration and cross-device sync remain open. The iframe download flow was previously inconclusive.
 
 ### Effective lands checkpoint · `codex/effective-land-playtest`
 
