@@ -372,3 +372,35 @@
 }
 .fitem-row .preview-at-end{flex:none;margin-inline-start:4px}
 @media(prefers-reduced-motion:reduce){#app>.magic-masthead{transition:none}}
+
+/* Let the type resolve through a short, low-contrast mist. */
+.magic-masthead .bar-title{position:relative;isolation:isolate}
+@media(prefers-reduced-motion:no-preference){
+  .magic-masthead:not(.magic-hidden):has(time) .bar-title h1{
+    animation:magic-type-reveal .56s cubic-bezier(.19,.68,.24,1) both;
+  }
+  .magic-masthead:not(.magic-hidden):has(time) .bar-title small{
+    animation:magic-type-reveal .42s cubic-bezier(.19,.68,.24,1) .07s both;
+  }
+  .magic-masthead:not(.magic-hidden):has(time) .bar-title::before{
+    content:"";
+    position:absolute;
+    inset:-12px -4px;
+    z-index:-1;
+    pointer-events:none;
+    background:radial-gradient(ellipse at 32% 48%,#c2a6bf42,transparent 64%),
+      radial-gradient(ellipse at 61% 69%,#a9829a24,transparent 58%);
+    filter:blur(8px);
+    animation:magic-mist-drift .66s ease-out both;
+  }
+}
+@keyframes magic-type-reveal{
+  from{opacity:.32;transform:translate3d(0,5px,0);filter:blur(5px)}
+  74%{opacity:1}
+  to{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}
+}
+@keyframes magic-mist-drift{
+  from{opacity:0;transform:translate3d(-9px,3px,0) scale(.95)}
+  26%{opacity:.8}
+  to{opacity:0;transform:translate3d(14px,-5px,0) scale(1.07)}
+}
