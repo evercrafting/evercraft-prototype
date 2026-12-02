@@ -1,6 +1,6 @@
 # EverCraft handoff
 
-Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
+Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path. The current draft stack starts at PR #27 and ends on `codex/card-workspace-consistency`. Use that branch when continuing a change that depends on the stack.
 
 ## Current build
 
@@ -96,6 +96,12 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 - Fresh analyses can now surface a separate ranked list from the embedded engine’s tested swap candidates, with rules-text evidence. Catalog breadth and deck-specific interaction coverage are still open.
 
 ## Resume here
+
+### Card workspace checkpoint · `codex/card-workspace-consistency`
+
+- Upgrades opens catalog and exact-name synergy results in the same deck card viewer and uses loaded synergy candidates as its swipe context. Old asynchronous lookups cannot open after a newer request or route change. Standalone Card Details and Price Check now start from their own printing and art even when a previously opened deck has a saved alternate printing.
+- Scripted checks passed for standalone printing isolation, selected finish, lookup ordering, and the ordered card viewer context. Shell and worker use 18q. Browser acceptance remains open for swipe, scroll restoration, and parity across Cards, Decklist, Upgrades, New in Magic, and scanner.
+- Draft stack: #27 synergy catalog, #28 featured swaps, #29 browser backup restore, #30 exact prices, #31 camera deck import, #32 token variants, #33 known infinite guard, then this branch. No later shell has been released to GitHub Pages. The next acceptance priority is a phone-width branch preview of the combined work, followed by physical iPhone Safari, installed iPhone PWA, and Android Chrome. Account and cross-device checks require the separate backend and test sessions.
 
 ### Known infinite combo checkpoint · `codex/known-infinite-upgrade-guard`
 
