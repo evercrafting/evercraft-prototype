@@ -21,7 +21,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 ### Upgrade interaction checkpoint
 
 - Phone-width Chrome verified the $5 filter hid Gandalf’s three proposals, clearing it restored them, and Stronger Interaction refreshed the list. A one-swap batch preview showed score, bracket, and price. Applying touched only the draft. Undo cleared both unsaved changes and removed the Save action.
-- Scripted checks rejected protected-card and commander cuts and a two-swap batch completing a documented infinite combo. A half-combo and explicit opt-out passed. Accurate bracket impact still needs the batch preview and final analysis to use and validate the same scoring path. Broader swap quality remains open.
+- Scripted checks rejected protected-card and commander cuts and a two-swap batch completing a documented infinite combo. A half-combo and explicit opt-out passed. The separate draft score parity checkpoint records the shared scoring path. Broader swap quality remains open.
 - Draft 18u remains unmerged. Next batch checks the card workspace across Cards, Decklist, New in Magic, and Price Check.
 
 ### Card workspace acceptance checkpoint
@@ -29,6 +29,12 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Chrome at 390 × 844 opened Gandalf from Cards search into the standalone detail sheet with Printings. New in Magic opened exact Arcane Signet SLZ #94 nonfoil in the deck printing picker and linked to TCGplayer product 713282. Closing that picker returned to the deck card viewer. Earlier Price Check and exact foil restore checks cover the same printing logic from scanner and Decklist.
 - Decklist opened Sejiri Shelter, switched to the Scryfall reverse-face image, returned to the front, and restored focus to the originating row on close. The standalone detail sheet and deck viewer are still distinct surfaces. Real touch swipe, pull-to-close, zoom, preload, and cache retention require device acceptance.
 - Draft 18u remains unmerged. Next batch traces how draft upgrade previews compute bracket and score versus saved-deck analysis.
+
+### Draft score parity checkpoint
+
+- 18v uses the saved analysis engine to score the current draft and the proposed batch. It skips recommendation generation for that calculation and retains legality and protected-card checks before Apply.
+- Full versus score-only results matched for Gandalf (85.9, floor 4), Kaalia (75.3, floor 4), and Gisa (81.3, floor 3). Chrome at 390 × 844 showed Gandalf’s test swap preview at 89.2 (+3.3), floor 4. Applying and undoing the draft cleared the save action. Saved decks were left intact.
+- The draft stack remains unmerged and GitHub Pages remains on 18i. Next batch reviews upgrade quality where a high-scoring swap drops a deliberate deck function, especially Gandalf’s stax package.
 
 ## Current build
 
