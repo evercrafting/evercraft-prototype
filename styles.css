@@ -250,3 +250,14 @@
 .tabs3:has(a[href="#/new/fits"]) {
   flex-wrap: wrap;
 }
+
+.lair-overview { display:grid; grid-template-columns:88px minmax(0,1fr); gap:12px; align-items:start; }
+.lair-overview > img { width:88px; height:112px; object-fit:contain; }
+.lair-overview h3, .lair-printings figcaption { overflow-wrap:anywhere; }
+.lair-pending { display:grid; place-items:center; min-height:88px; padding:6px; border-radius:8px; background:var(--panel); color:var(--muted); text-align:center; font-size:12px; }
+.lair-details { margin-top:10px; }
+.lair-details summary { min-height:44px; padding-block:10px; cursor:pointer; }
+.lair-printings { display:grid; grid-template-columns:repeat(auto-fit,minmax(80px,1fr)); gap:10px; }
+.lair-printings figure { margin:0; min-width:0; font-size:12px; }
+.lair-art-button { display:block; width:100%; border:0; padding:0; background:transparent; }
+.lair-art-button img { display:block; width:100%; height:auto; border-radius:5px; }
