@@ -106,3 +106,5 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 - Commander validation rejects multiple copies assigned to a commander slot. Name-based commander inference no longer mutates imported lines. Checked a legal deck, explicit excess copies, and repeat validation of an inferred commander.
 
 - Live check found all 11 Gandalf candidate images after catalog resolution. The list now remembers whether it is expanded when background score updates rerender Upgrades.
+
+- 18h closes the camera session on route changes and retains the card’s Scryfall ID in saved scanner records. Browser and phone navigation confirmation pending.
