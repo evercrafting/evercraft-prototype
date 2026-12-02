@@ -15,17 +15,101 @@
 <link rel="icon" href="brand/evercraft-icon-small-red.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<script>try{var s0=JSON.parse(localStorage.getItem("ec5")||"{}");if(s0.session&&!/signin/.test(location.hash)){document.documentElement.className+=" si-skip";["data5.js?v=5.0.mobilepolish10","owner5.js?v=5.0.mobilepolish10","app.js?v=5.0.mobilepolish10"].forEach(function(u){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=u;document.head.appendChild(l)})}else{var l=document.createElement("link");l.rel="preload";l.as="image";l.href="brand/evercraft-logo-red.svg";l.fetchPriority="high";document.head.appendChild(l)}}catch(e){}</script>
+<script>
+(function () {
+  var bundle = {
+    "61741337-1f9d-42f2-8e79-c7bae436ec59": ["img/tiles/gandalf-yanner-cover.webp", "img/tiles/gandalf-yanner-card.webp"],
+    "20094a0c-ea67-4c62-811a-5225f70d41f4": ["img/tiles/kaalia-larson-cover.webp", "img/tiles/kaalia-larson-card.webp"],
+    "e71c8c39-3fbb-4a42-9cf6-b3224f5a56fc": ["img/kaalia-of-the-vast-art.webp", "img/t/kaalia-of-the-vast.webp"],
+    "44d7906e-8a89-4644-acb5-46fbe97ab39f": ["img/ghoulcaller-gisa-art.webp", "img/t/ghoulcaller-gisa.webp"]
+  };
+  var bundledCommanders = {
+    "gandalf-the-white": true,
+    "kaalia-of-the-vast": true,
+    "ghoulcaller-gisa": true
+  };
+
+  function tileAsset(source, cover, commander) {
+    if (!source) return "";
+    var image = /^https:\/\/cards\.scryfall\.io\/(normal|small|large|art_crop)\/front\/[a-f0-9]\/[a-f0-9]\/([a-f0-9-]+)\.jpg(?:\?|$)/i.exec(source);
+    if (image && (image[1] === "art_crop") === cover && bundle[image[2]]) {
+      return bundle[image[2]][cover ? 0 : 1];
+    }
+    if (!cover && bundledCommanders[commander] && source === "img/" + commander + ".webp") {
+      return "img/t/" + commander + ".webp";
+    }
+    return source;
+  }
+  window.EC5TileAsset = tileAsset;
+
+  var preloaded = new Set();
+  function preload(url, type, priority) {
+    if (!url || preloaded.has(url)) return;
+    preloaded.add(url);
+    var link = document.createElement("link");
+    link.rel = "preload";
+    link.as = type;
+    link.href = url;
+    if (priority) link.fetchPriority = priority;
+    document.head.appendChild(link);
+  }
+  function preloadDeckArts(state) {
+    var decks = Object.values(state.decks || {}).sort(function (a, b) {
+      return (b.opened || 0) - (a.opened || 0);
+    });
+    var priorityDecks = decks.slice(0, 4);
+    if (location.hash.startsWith("#/decks")) {
+      priorityDecks = (state.pins || []).map(function (id) { return state.decks[id]; })
+        .filter(Boolean).concat(decks);
+      priorityDecks = Array.from(new Set(priorityDecks)).slice(0, 4);
+    }
+    if (!priorityDecks.length) priorityDecks = [{cmd: ["gandalf-the-white"]}];
+
+    var restricted = navigator.connection && navigator.connection.saveData;
+    priorityDecks.slice(0, restricted ? 1 : 4).forEach(function (deck, index) {
+      var slug = deck.cmd && deck.cmd[0];
+      var printing = deck.pr && deck.pr[slug];
+      var imported = state.cardDB && state.cardDB[slug];
+      var cover = deck.cover ? deck.cover.art : printing ? printing.art : deck.art;
+      if (!cover && !deck.cover && !printing) {
+        cover = imported && imported.remote && imported.remote.art ||
+          (bundledCommanders[slug] ? "img/" + slug + "-art.webp" : "");
+      }
+      var card = printing && printing.normal ||
+        imported && imported.remote && imported.remote.normal ||
+        (bundledCommanders[slug] ? "img/" + slug + ".webp" : "");
+      preload(tileAsset(cover, true, slug), "image", index === 0 ? "high" : "auto");
+      if (index < 2 && (index === 0 || !restricted)) {
+        preload(tileAsset(card, false, slug), "image", index === 0 ? "high" : "auto");
+      }
+    });
+  }
+
+  try {
+    var state = JSON.parse(localStorage.getItem("ec5") || "{}");
+    if (state.session && !/signin/.test(location.hash)) {
+      document.documentElement.classList.add("si-skip");
+      ["data5.js?v=5.0.mobilepolish11", "owner5.js?v=5.0.mobilepolish11", "app.js?v=5.0.mobilepolish11"]
+        .forEach(function (script) { preload(script, "script"); });
+      if (!location.hash || /^#\/(home|decks)(?:[/?]|$)/.test(location.hash)) preloadDeckArts(state);
+    } else {
+      preload("brand/evercraft-logo-red.svg", "image", "high");
+    }
+  } catch (_) {
+    // The regular app startup can still run if browser storage is unavailable.
+  }
+}());
+</script>
 <link rel="preload" href="fonts/InterVariable-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/inter.css">
-<link rel="stylesheet" href="styles.css?v=5.0.mobilepolish10">
+<link rel="stylesheet" href="styles.css?v=5.0.mobilepolish11">
 </head>
 <body class="si">
 <style>.si-skip #si0{display:none}</style>
 <div id="app"><main class="signin" id="si0"><div class="si-col"><img class="si-logo" src="brand/evercraft-logo-red.svg" alt="EverCraft" width="1218" height="884" fetchpriority="high" loading="lazy"><p class="si-w">Sign in to open your Grimoire.</p><button class="gbtn" data-a="google"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>Continue with Google</span></button></div><p class="si-note">Concept build: Google sign-in is simulated in this browser.</p></main></div>
 <noscript>This prototype needs JavaScript.</noscript>
 <script>/* Signed-out visitors see the static sign-in first; the app loads right after first paint. Signed-in visitors load it immediately. A tap on Continue before it loads is remembered. */
-(function(){function L(){["data5.js?v=5.0.mobilepolish10","owner5.js?v=5.0.mobilepolish10","app.js?v=5.0.mobilepolish10"].forEach(function(u){var e=document.createElement("script");e.src=u;e.async=false;document.body.appendChild(e)})}
+(function(){function L(){["data5.js?v=5.0.mobilepolish11","owner5.js?v=5.0.mobilepolish11","app.js?v=5.0.mobilepolish11"].forEach(function(u){var e=document.createElement("script");e.src=u;e.async=false;document.body.appendChild(e)})}
 if(/si-skip/.test(document.documentElement.className))L();else{document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#si0 [data-a=google]"))window.__siq=1});addEventListener("load",function(){setTimeout(L,0)})}})()</script>
 </body>
 </html>
