@@ -88,6 +88,12 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Chrome at 390 × 844 used the isolated imported Virtue and Valor fixture. Before the swap, Score was 60.6. The preview showed 61.1 (+0.5), floor 1. After applying and saving, the older result was withheld and Reanalyze was offered. A fresh manual analysis showed 61.1 and floor 1, with 60.6 retained in History.
 - This closes the prototype upgrade interaction row for the documented combo subset. Full combo dataset and play-intent calibration remain open. Draft 19a remains unmerged. Next independent batch inspects end-to-end production status evidence and reviews any remaining safe work on the connected application branch.
 
+### Production smoke checkpoint
+
+- The active Worker URL returned HTTP 200 on the homepage, version endpoint, and status page. The endpoint agrees with the dashboard on commit `f5f2d75` and reports methodology 1.1.0. The custom domain has no Worker binding or DNS records, as recorded separately.
+- The connected application repository has open PR #6 for analysis badge cleanup and #7 for account-bound pod invite redemption. Both remain on the application queue. The deployed commit is absent from the connected application repository, so editing or deploying it as the production source would risk changing the wrong code line.
+- Draft 19a and all existing prototype PRs remain unmerged. Next independent batch checks fresh-browser first-open gallery images and card viewer behavior in Chrome before device acceptance.
+
 ## Current build
 
 - Includes the refreshed Overview, Decklist, Cards, Upgrades and Analysis. Navigation uses smoked glass. Decks and Decklist searches expand on demand and reset on scrolling or navigation.
