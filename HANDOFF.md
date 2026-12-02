@@ -23,6 +23,8 @@ Updated December 2, 2026.
 
 - Build `5.0.mobilepolish16l` uses Home’s greeting effect for the Decks library title and count on page entry and on scrolling back after the heading leaves view. Reduce Motion is respected.
 
+- Build `5.0.mobilepolish16m` applies the greeting replay to the personalized library line only. The Decks title and count remain stationary.
+
 ## Next up
 
 1. Verify Home greeting replay on mobile. Scroll fully past the greeting and back twice, then leave Home and return. Check partial scroll and Reduce Motion. Use a phone-sized browser if hardware is unavailable and record the difference. Open a fix only for a reproduced issue.

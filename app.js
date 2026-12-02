@@ -168,7 +168,7 @@ function Mn(){var e=Object.keys(h.decks);return e.sort(function(t,n){return(h.de
   },{passive:true});
 }
 Me.home=function(){replayGreetingOnReturn(Bt.querySelector("#greet"))};
-Me.decks=function(){replayGreetingOnReturn(Bt.querySelector(".deck-library-heading"))};
+Me.decks=function(){replayGreetingOnReturn(Bt.querySelector(".deck-library-name"))};
 function renderRecentDeck(deck) {
   var cover = deckTileImage(Rt(deck).art,true,deck.cmd?.[0]);
   var showcase = deck.kind === "showcase";
@@ -188,7 +188,7 @@ function tile(deck,index){
 return(n.length?n.map(tile).join("")+'<h2 class="vh2">All decks</h2>':"")+a.map(function(deck,index){return tile(deck,n.length+index)}).join("")}function bc(){
   var options=[["opened","Last opened"],["name","Name"],["price","Price"],["bracket","Bracket"]];
   return ae({})+'<main class="screen decks-screen"><section class="deck-masthead" aria-labelledby="deck-library-title">'+
-    '<div class="deck-masthead-row"><div class="deck-library-heading'+(Bt.querySelector(".deck-library-heading")?"":" greet-in")+'"><p class="eyebrow">'+o(lt())+'’s library</p>'+
+    '<div class="deck-masthead-row"><div class="deck-library-heading"><p class="eyebrow deck-library-name'+(Bt.querySelector(".deck-library-name")?"":" greet-in")+'">'+o(lt())+'’s library</p>'+
     '<h1 id="deck-library-title">Decks <span class="n cnt">'+Object.keys(h.decks).length+'</span></h1></div>'+
     '<button class="btn deck-create" data-a="newdeck">'+m.plus+'<span>New Deck</span></button></div>'+
     '<div class="libtools"><label class="search">'+m.search+'<span class="vh">Search decks</span>'+
