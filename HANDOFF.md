@@ -74,3 +74,5 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 - Stack drag handles now bind after each add. Canceling the pointer gesture restores the prior order without recording a change.
 
 - The app shell now revalidates on navigation with its own release cache, while keeping downloaded card artwork across updates. Deck and upgrade views warm their exact enlarged images earlier.
+
+- Upgrade Focus now uses the roles a swap adds, rather than treating every engine recommendation as the same category. Batch preview uses the draft quantities and blocks duplicate adds, missing cuts, protected cuts and invalid results.
