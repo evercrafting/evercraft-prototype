@@ -355,3 +355,20 @@
 .magic-masthead .bar-row{height:clamp(122px,32vw,160px)}
 .magic-masthead .ib{background:rgba(var(--bg-rgb),.72);border-radius:12px}
 .magic-masthead .bar-title{text-shadow:0 2px 8px #09060c}
+
+/* Move the artwork and navigation together without resizing the scroll pane. */
+#app>.magic-masthead{
+  --magic-banner-height:clamp(122px,32vw,160px);
+  position:absolute;
+  inset:0 0 auto;
+  transform:translateY(0);
+  transition:transform .24s cubic-bezier(.2,.7,.25,1);
+}
+#app>.magic-masthead.magic-hidden:not(:focus-within){transform:translateY(-101%)}
+#app>.magic-masthead .bar-row{height:var(--magic-banner-height)}
+#app>.magic-screen{
+  padding-top:calc(clamp(122px,32vw,160px) + var(--sat) + 1px);
+  scroll-padding-top:calc(clamp(122px,32vw,160px) + var(--sat) + 1px);
+}
+.fitem-row .preview-at-end{flex:none;margin-inline-start:4px}
+@media(prefers-reduced-motion:reduce){#app>.magic-masthead{transition:none}}
