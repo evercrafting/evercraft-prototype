@@ -132,7 +132,7 @@
 .dtile.lib {
   display: grid;
   align-content: start;
-  grid-template-rows: 112px auto;
+  grid-template-rows: 112px auto 1fr;
   height: auto;
   min-height: 250px;
   max-height: none;
@@ -305,4 +305,11 @@
   }
   .drawer { overscroll-behavior-y: contain; }
   .drawer > * { flex-shrink: 0; }
+}
+
+.dtile > .dt-cr {
+  align-self: end;
+  margin: 4px 14px 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
