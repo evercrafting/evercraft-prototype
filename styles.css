@@ -745,3 +745,5 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .overview-ratings .glass.br .row{gap:8px;align-items:center}
 .overview-ratings .glass.br .brs{flex:1;min-width:0;display:grid;place-items:center;text-align:center}
 .overview-ratings .glass.br .why{margin:0;line-height:1.2}
+
+.scan-price-actions{margin-top:12px}.scan-price-actions>.btn{width:100%}.scan-price-actions .credit:empty{display:none}.price-history{margin-top:18px}.price-history .printbtn{width:100%}
