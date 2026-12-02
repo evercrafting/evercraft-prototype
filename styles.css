@@ -275,3 +275,34 @@
 .profile-upload{position:relative;overflow:hidden}
 .profile-upload input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .profile-upload:focus-within{outline:2px solid var(--iris);outline-offset:2px}
+
+/* Installed windows use the full screen, with safe areas inside each surface. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  :root { --installed-height: 100vh; }
+  @supports (height: 100lvh) {
+    :root { --installed-height: 100lvh; }
+  }
+  body.chrome { height: var(--installed-height); }
+  body.chrome #app {
+    height: var(--installed-height);
+    max-height: var(--installed-height);
+  }
+  body.chrome.has-dock #app {
+    height: calc(var(--installed-height) - var(--dockh, 80px));
+    max-height: calc(var(--installed-height) - var(--dockh, 80px));
+  }
+  #dock {
+    top: var(--installed-height);
+    bottom: auto;
+    transform: translateY(-100%);
+    padding-bottom: max(6px, var(--sab));
+    background: var(--bg);
+  }
+  .drawer, .dr-bg {
+    top: 0;
+    bottom: auto;
+    height: var(--installed-height);
+  }
+  .drawer { overscroll-behavior-y: contain; }
+  .drawer > * { flex-shrink: 0; }
+}
