@@ -112,3 +112,10 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 - 18i keeps the Upgrades budget filter and Settings preference in sync and persists the setting across reloads.
 
 - Live Chrome verified setting a $5 upgrade budget, reload persistence, use by Upgrades, and clearing the filter back to Any in Settings. Prototype validator fixtures passed for Partner, Background, invalid pairing, ineligible commander, and bounded copies.
+
+## Backlog automation setup checkpoint
+
+- The separate setup draft is based on main and leaves PR #35 and Pages 18i untouched. PR #35's token audit is already checkpointed at `bf1aa30`. The pilot uses that checkpoint for a separate work branch.
+- The ordered registry is in [docs/BACKLOG-QUEUE.json](docs/BACKLOG-QUEUE.json). The first approved tasks are a featured-swap evidence audit and additional named/double-faced token regressions. Production application rows are tracked without eligibility for this pilot.
+- A secret-free local dry run skipped the physical-phone control, passed dummy one, automatically started and passed its dependent dummy two, then stopped at the two-item limit. Coordinator tests cover ordering, blocked and failed dependencies, and repo isolation. See [docs/BACKLOG-PILOT.md](docs/BACKLOG-PILOT.md) for activation and the manual stop control.
+- Next activation gate is explicit approval to land the setup workflow on the default branch and configure the API secret and opt-in variable in GitHub. No real Codex run or deployment was started.

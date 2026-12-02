@@ -1,0 +1,482 @@
+[
+  {
+    "id": "P01",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Audit featured swap cuts and role tradeoffs",
+    "status": "ready",
+    "dependsOn": [],
+    "definitionOfDone": "Reproduce and document candidate cut/add evidence for Gandalf stax, Kaalia payoff, Gisa sacrifice and Limit Break Equipment. Add a test that exercises at least those cases against the engine and reports the results.",
+    "files": [
+      "docs/featured-swap-audit.md",
+      "tests/featured-swap-audit.test.cjs"
+    ],
+    "check": "tests/featured-swap-audit.test.cjs"
+  },
+  {
+    "id": "P02",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Broaden mechanic token regressions",
+    "status": "ready",
+    "dependsOn": [],
+    "definitionOfDone": "Add verified fixtures for named Role and two-faced Incubator artwork. Test one row through metadata loading, the expected token art and exclusion of unrelated Role faces.",
+    "files": [
+      "tests/mechanic-tokens.test.cjs",
+      "tests/fixtures/mechanic-tokens.json"
+    ],
+    "check": "tests/mechanic-tokens.test.cjs"
+  },
+  {
+    "id": "P03",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Refine top-five swaps and synergy coverage",
+    "status": "blocked",
+    "dependsOn": [
+      "P01"
+    ],
+    "definitionOfDone": "Use audited cuts and verified card roles. Test legal, duplicate-free swaps, preserved deliberate roles, and tradeoff disclosure across owner decks.",
+    "blocker": "Review P01 evidence and register a trusted acceptance check for the implementation."
+  },
+  {
+    "id": "P04",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Calibrate score and bracket",
+    "status": "blocked",
+    "dependsOn": [],
+    "definitionOfDone": "Repeat score, plan and bracket checks across owner decks and eight verified precons, including changes and history.",
+    "blocker": "Approve independent benchmark expectations and commit reproducible full precon fixtures."
+  },
+  {
+    "id": "P05",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Finish cross-entry workspace and exact printing coverage",
+    "status": "blocked",
+    "dependsOn": [],
+    "definitionOfDone": "Exercise all five entry points across all three owner decks. Compare same UUID/edition/finish, role context and scroll restoration.",
+    "blocker": "Needs managed browser acceptance beyond this command-line pilot."
+  },
+  {
+    "id": "P06",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Expand Commander legality and token variants",
+    "status": "blocked",
+    "dependsOn": [
+      "P02"
+    ],
+    "definitionOfDone": "Check unsupported partner/copy combinations and remaining verified mechanic variants without merging distinct tokens.",
+    "blocker": "Scope the remaining cases from verified Oracle and register acceptance tests."
+  },
+  {
+    "id": "P07",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Recent backup migration",
+    "status": "done",
+    "dependsOn": [],
+    "definitionOfDone": "Verify deck, printed cards, history, preferences, Price Check and opt-in profile round trips in Chrome."
+  },
+  {
+    "id": "P08",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Price scanner",
+    "status": "blocked",
+    "dependsOn": [],
+    "definitionOfDone": "Recognize real cards and distinguish similar names.",
+    "blocker": "Needs physical iPhone Safari and Android Chrome with the candidate build."
+  },
+  {
+    "id": "P09",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Camera deck import",
+    "status": "blocked",
+    "dependsOn": [],
+    "definitionOfDone": "Scan, choose commander and handle repeated or unknown cards through save.",
+    "blocker": "Needs physical iPhone Safari and Android Chrome with the candidate build."
+  },
+  {
+    "id": "P10",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Scanner fallback",
+    "status": "blocked",
+    "dependsOn": [],
+    "definitionOfDone": "Verify permissions, photos, recognition failure and network interruption.",
+    "blocker": "Needs physical iPhone Safari and Android Chrome with the candidate build."
+  },
+  {
+    "id": "P11",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Rules attachments",
+    "status": "blocked",
+    "dependsOn": [],
+    "definitionOfDone": "Attach cards via camera and photo library.",
+    "blocker": "Needs physical iPhone Safari and Android Chrome with the candidate build."
+  },
+  {
+    "id": "P12",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Build the Stack touch",
+    "status": "blocked",
+    "dependsOn": [],
+    "definitionOfDone": "Drag, cancel and select by camera.",
+    "blocker": "Needs physical iPhone Safari and Android Chrome with the candidate build."
+  },
+  {
+    "id": "P13",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Artwork load and cache",
+    "status": "blocked",
+    "dependsOn": [],
+    "definitionOfDone": "Measure first-open and scroll; verify cache after phone restart.",
+    "blocker": "Needs physical iPhone Safari and Android Chrome with the candidate build."
+  },
+  {
+    "id": "P14",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Card gestures",
+    "status": "blocked",
+    "dependsOn": [],
+    "definitionOfDone": "Verify swipe, pull-to-close, flip, zoom and scroll return.",
+    "blocker": "Needs physical iPhone Safari and Android Chrome with the candidate build."
+  },
+  {
+    "id": "P15",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "iPhone acceptance",
+    "status": "blocked",
+    "dependsOn": [],
+    "definitionOfDone": "Run Safari and a separately installed iPhone PWA.",
+    "blocker": "Needs physical iPhone Safari and Android Chrome with the candidate build."
+  },
+  {
+    "id": "P16",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Android acceptance",
+    "status": "blocked",
+    "dependsOn": [],
+    "definitionOfDone": "Run Android Chrome on hardware.",
+    "blocker": "Needs physical iPhone Safari and Android Chrome with the candidate build."
+  },
+  {
+    "id": "P17",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Release artwork",
+    "status": "blocked",
+    "dependsOn": [],
+    "definitionOfDone": "Check Card Previews, precons and Secret Lair after restart.",
+    "blocker": "Needs physical iPhone Safari and Android Chrome with the candidate build."
+  },
+  {
+    "id": "P18",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Mobile layout and motion",
+    "status": "blocked",
+    "dependsOn": [],
+    "definitionOfDone": "Check safe areas, keyboard, navigation, scroll reset, greeting replay and Reduce Motion.",
+    "blocker": "Needs physical iPhone Safari and Android Chrome with the candidate build."
+  },
+  {
+    "id": "P19",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Google session",
+    "status": "blocked",
+    "dependsOn": [],
+    "definitionOfDone": "Verify sign-in, reload and sign-out.",
+    "blocker": "Needs authoritative production source, verified staging Supabase binding and two authorized test identities."
+  },
+  {
+    "id": "P20",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Cross-device deck and profile sync",
+    "status": "blocked",
+    "dependsOn": [
+      "P19"
+    ],
+    "definitionOfDone": "Verify changes and conflict handling between isolated devices.",
+    "blocker": "Needs authoritative production source, verified staging Supabase binding and two authorized test identities."
+  },
+  {
+    "id": "P21",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Notifications",
+    "status": "blocked",
+    "dependsOn": [
+      "P19"
+    ],
+    "definitionOfDone": "Verify preferences and release, printing, upgrade and social destinations.",
+    "blocker": "Needs authoritative production source, verified staging Supabase binding and two authorized test identities."
+  },
+  {
+    "id": "P22",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Friends",
+    "status": "blocked",
+    "dependsOn": [
+      "P19"
+    ],
+    "definitionOfDone": "Verify lookup, codes or QR, requests, accept/decline, removal and presence privacy.",
+    "blocker": "Needs authoritative production source, verified staging Supabase binding and two authorized test identities."
+  },
+  {
+    "id": "P23",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Read-only sharing",
+    "status": "blocked",
+    "dependsOn": [
+      "P19"
+    ],
+    "definitionOfDone": "Verify links, visibility, revoke and watch updates.",
+    "blocker": "Needs authoritative production source, verified staging Supabase binding and two authorized test identities."
+  },
+  {
+    "id": "P24",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Pods",
+    "status": "blocked",
+    "dependsOn": [
+      "P19"
+    ],
+    "definitionOfDone": "Verify invitations, membership, deck visibility and access enforcement.",
+    "blocker": "Needs authoritative production source, verified staging Supabase binding and two authorized test identities."
+  },
+  {
+    "id": "P25",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Direct messages",
+    "status": "blocked",
+    "dependsOn": [
+      "P22"
+    ],
+    "definitionOfDone": "Verify private previews, access and notification destinations.",
+    "blocker": "Needs authoritative production source, verified staging Supabase binding and two authorized test identities."
+  },
+  {
+    "id": "P26",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Production release",
+    "status": "blocked",
+    "dependsOn": [
+      "P16",
+      "P17"
+    ],
+    "definitionOfDone": "Confirm source, staging SHA, legality, card viewer and Score v1. Bind custom domain only after approval.",
+    "blocker": "Needs authoritative production source, verified staging Supabase binding and two authorized test identities. Custom domain needs release approval."
+  },
+  {
+    "id": "P27",
+    "repo": "evercrafting/evercraft-prototype",
+    "title": "Desktop polish",
+    "status": "blocked",
+    "dependsOn": [
+      "P15",
+      "P16"
+    ],
+    "definitionOfDone": "Verify core pages across desktop browsers after mobile acceptance.",
+    "blocker": "Mobile acceptance precedes desktop polish."
+  },
+  {
+    "id": "Q0",
+    "repo": "evercrafting/evercraft",
+    "title": "Deployment identity",
+    "status": "done",
+    "dependsOn": [],
+    "definitionOfDone": "Version endpoint, status and activity UI report the deployed SHA."
+  },
+  {
+    "id": "Q1",
+    "repo": "evercrafting/evercraft",
+    "title": "Visual rebuild",
+    "status": "in-progress",
+    "dependsOn": [],
+    "definitionOfDone": "Audit all public and signed-in pages and curve-based land guidance."
+  },
+  {
+    "id": "Q2",
+    "repo": "evercrafting/evercraft",
+    "title": "Score v1",
+    "status": "in-progress",
+    "dependsOn": [],
+    "definitionOfDone": "Pass all eight public precons against revised land model before applying."
+  },
+  {
+    "id": "Q3",
+    "repo": "evercrafting/evercraft",
+    "title": "Card Explorer",
+    "status": "done",
+    "dependsOn": [],
+    "definitionOfDone": "Verify search, details, quantity undo and printing edits at phone and desktop widths."
+  },
+  {
+    "id": "Q4",
+    "repo": "evercrafting/evercraft",
+    "title": "Exports",
+    "status": "done",
+    "dependsOn": [],
+    "definitionOfDone": "Verify plain, printing, commander-separated and CSV output from saved list."
+  },
+  {
+    "id": "Q5",
+    "repo": "evercrafting/evercraft",
+    "title": "Printing and art",
+    "status": "ready",
+    "dependsOn": [
+      "Q3"
+    ],
+    "definitionOfDone": "Verify filters, cheapest/newest and persistence without score changes."
+  },
+  {
+    "id": "Q6",
+    "repo": "evercrafting/evercraft",
+    "title": "Analysis dashboard",
+    "status": "ready",
+    "dependsOn": [
+      "Q1"
+    ],
+    "definitionOfDone": "Show applied score, withheld categories, bracket and curve together."
+  },
+  {
+    "id": "Q7",
+    "repo": "evercrafting/evercraft",
+    "title": "Bracket profile",
+    "status": "ready",
+    "dependsOn": [],
+    "definitionOfDone": "Display six construction checks independently of score."
+  },
+  {
+    "id": "Q8",
+    "repo": "evercrafting/evercraft",
+    "title": "Scan history",
+    "status": "ready",
+    "dependsOn": [],
+    "definitionOfDone": "Persist version analysis and show stale status after edits."
+  },
+  {
+    "id": "Q9",
+    "repo": "evercrafting/evercraft",
+    "title": "Synergy",
+    "status": "ready",
+    "dependsOn": [],
+    "definitionOfDone": "Group by verified stored roles."
+  },
+  {
+    "id": "Q10",
+    "repo": "evercrafting/evercraft",
+    "title": "Recommendations",
+    "status": "ready",
+    "dependsOn": [],
+    "definitionOfDone": "Offer scored add and cut pairs saved only through a deck edit."
+  },
+  {
+    "id": "Q11",
+    "repo": "evercrafting/evercraft",
+    "title": "Responsive polish",
+    "status": "ready",
+    "dependsOn": [
+      "Q2"
+    ],
+    "definitionOfDone": "Verify Home, Decklist and Analysis at 390 and 1440."
+  },
+  {
+    "id": "Q12",
+    "repo": "evercrafting/evercraft",
+    "title": "Parity",
+    "status": "ready",
+    "dependsOn": [
+      "Q3"
+    ],
+    "definitionOfDone": "Test each equivalent row before completion."
+  },
+  {
+    "id": "Q13",
+    "repo": "evercrafting/evercraft",
+    "title": "Organization",
+    "status": "deferred",
+    "dependsOn": [],
+    "definitionOfDone": "Persist folders, tags, favorites and archive filters."
+  },
+  {
+    "id": "Q14",
+    "repo": "evercrafting/evercraft",
+    "title": "Installable web app",
+    "status": "deferred",
+    "dependsOn": [],
+    "definitionOfDone": "Record browser installation with manifest and icons."
+  },
+  {
+    "id": "Q15",
+    "repo": "evercrafting/evercraft",
+    "title": "Offline editing",
+    "status": "deferred",
+    "dependsOn": [],
+    "definitionOfDone": "Verify offline edits persist and recover."
+  },
+  {
+    "id": "Q16",
+    "repo": "evercrafting/evercraft",
+    "title": "Migration 0006",
+    "status": "done",
+    "dependsOn": [],
+    "definitionOfDone": "Verify private and pod visibility for isolated users."
+  },
+  {
+    "id": "Q18",
+    "repo": "evercrafting/evercraft",
+    "title": "Visual QA",
+    "status": "deferred",
+    "dependsOn": [
+      "Q1"
+    ],
+    "definitionOfDone": "Audit widths, focus, contrast and Lighthouse."
+  },
+  {
+    "id": "Q19",
+    "repo": "evercrafting/evercraft",
+    "title": "Mirror or importer",
+    "status": "deferred",
+    "dependsOn": [],
+    "definitionOfDone": "Verify approved integration and credential scope."
+  },
+  {
+    "id": "Q20",
+    "repo": "evercrafting/evercraft",
+    "title": "Master spec",
+    "status": "done",
+    "dependsOn": [
+      "Q1"
+    ],
+    "definitionOfDone": "Record stable requirements and decisions."
+  },
+  {
+    "id": "Q21",
+    "repo": "evercrafting/evercraft",
+    "title": "QA workflow",
+    "status": "done",
+    "dependsOn": [
+      "Q20"
+    ],
+    "definitionOfDone": "Maintain fixture coverage and QA checklist; live Google/issue intake remain pending."
+  },
+  {
+    "id": "Q22",
+    "repo": "evercrafting/evercraft",
+    "title": "First QA audit",
+    "status": "done",
+    "dependsOn": [
+      "Q21"
+    ],
+    "definitionOfDone": "Record tests, audit, links, production smoke and secret scan."
+  },
+  {
+    "id": "APP-PR6",
+    "repo": "evercrafting/evercraft",
+    "title": "Analysis badge PR",
+    "status": "in-progress",
+    "dependsOn": [],
+    "definitionOfDone": "Verify and review badge cleanup on authoritative application source."
+  },
+  {
+    "id": "APP-PR7",
+    "repo": "evercrafting/evercraft",
+    "title": "Pod invite PR",
+    "status": "in-progress",
+    "dependsOn": [],
+    "definitionOfDone": "Verify account-bound redemption using two staging identities."
+  }
+]

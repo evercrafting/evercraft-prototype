@@ -1,0 +1,172 @@
+name: EverCraft backlog pilot
+
+on:
+  push:
+    branches: [codex/backlog-runner-pilot]
+    paths:
+      - .github/workflows/evercraft-backlog.yml
+      - scripts/backlog/**
+      - docs/BACKLOG-QUEUE.json
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Run dummy acceptance or start at most two approved prototype tasks
+        type: choice
+        options: [dry-run, pilot]
+        default: dry-run
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evercraft-backlog-pilot
+  cancel-in-progress: false
+
+jobs:
+  dry-run:
+    if: github.event_name == 'push' || inputs.mode == 'dry-run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/backlog/pilot.py dry-run
+      - run: python3 -m unittest discover -s scripts/backlog -p 'test_*.py'
+
+  work:
+    if: github.repository == 'evercrafting/evercraft-prototype' && github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && github.ref == 'refs/heads/main' && inputs.mode == 'pilot' && vars.EVERCRAFT_PILOT_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: control
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: bf1aa30b3f928f8284efe4a41d8acb2f2c3e89e7
+          fetch-depth: 0
+          path: work
+          persist-credentials: false
+      - name: Prepare isolated draft and trusted coordinator
+        run: |
+          sudo mkdir -p /opt/evercraft-pilot
+          sudo cp -r control/scripts control/docs /opt/evercraft-pilot/
+          cd work
+          remote=$(git ls-remote origin refs/heads/codex/backlog-pilot-work)
+          if [ -n "$remote" ]; then
+            git fetch origin refs/heads/codex/backlog-pilot-work
+            git merge-base --is-ancestor bf1aa30b3f928f8284efe4a41d8acb2f2c3e89e7 FETCH_HEAD
+            git checkout --detach FETCH_HEAD
+          fi
+          mkdir -p "$RUNNER_TEMP/pilot-report"
+          git rev-parse HEAD > "$RUNNER_TEMP/pilot-report/base"
+      - name: Select task one
+        id: first
+        run: python3 /opt/evercraft-pilot/scripts/backlog/pilot.py prepare --work work --state "$RUNNER_TEMP/pilot-1.json" --slot 1
+      - name: Work on task one
+        id: codex1
+        if: steps.first.outputs.item != ''
+        continue-on-error: true
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          permission-profile: ":workspace"
+          safety-strategy: drop-sudo
+          working-directory: work
+          prompt: ${{ steps.first.outputs.prompt }}
+      - name: Test and checkpoint task one
+        if: steps.first.outputs.item != ''
+        env:
+          OUTCOME: ${{ steps.codex1.outcome }}
+        run: python3 /opt/evercraft-pilot/scripts/backlog/pilot.py finish --work work --state "$RUNNER_TEMP/pilot-1.json" --outcome "$OUTCOME"
+      - name: Select task two
+        id: second
+        if: steps.first.outputs.item != ''
+        run: python3 /opt/evercraft-pilot/scripts/backlog/pilot.py prepare --work work --state "$RUNNER_TEMP/pilot-2.json" --slot 2
+      - name: Work on task two
+        id: codex2
+        if: steps.second.outputs.item != ''
+        continue-on-error: true
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          permission-profile: ":workspace"
+          safety-strategy: drop-sudo
+          working-directory: work
+          prompt: ${{ steps.second.outputs.prompt }}
+      - name: Test and checkpoint task two
+        if: steps.second.outputs.item != ''
+        env:
+          OUTCOME: ${{ steps.codex2.outcome }}
+        run: python3 /opt/evercraft-pilot/scripts/backlog/pilot.py finish --work work --state "$RUNNER_TEMP/pilot-2.json" --outcome "$OUTCOME"
+      - name: Package checked draft commits
+        id: package
+        if: always() && !cancelled() && steps.first.outputs.item != ''
+        run: |
+          report="$RUNNER_TEMP/pilot-report"
+          base=$(cat "$report/base")
+          if [ "$base" = "$(git -C work rev-parse HEAD)" ]; then
+            exit 0
+          fi
+          python3 /opt/evercraft-pilot/scripts/backlog/pilot.py verify-patch --work work --base "$base"
+          git -C work format-patch --stdout --binary "$base..HEAD" > "$report/checkpoints.patch"
+          echo "has_patch=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.package.outputs.has_patch == 'true'
+        with:
+          name: evercraft-draft-checkpoints
+          path: ${{ runner.temp }}/pilot-report
+          retention-days: 7
+
+  save-draft:
+    needs: work
+    if: always() && !cancelled() && (needs.work.result == 'success' || needs.work.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: control
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        id: download
+        continue-on-error: true
+        with:
+          name: evercraft-draft-checkpoints
+          path: ${{ runner.temp }}/pilot-report
+      - uses: actions/checkout@v4
+        if: steps.download.outcome == 'success'
+        with:
+          ref: bf1aa30b3f928f8284efe4a41d8acb2f2c3e89e7
+          fetch-depth: 0
+          path: work
+          persist-credentials: false
+      - name: Verify lineage and approved paths without running draft code
+        id: check
+        if: steps.download.outcome == 'success'
+        run: |
+          report="$RUNNER_TEMP/pilot-report"
+          base=$(cat "$report/base")
+          [[ "$base" =~ ^[0-9a-f]{40}$ ]]
+          cd work
+          remote=$(git ls-remote origin refs/heads/codex/backlog-pilot-work)
+          if [ -n "$remote" ]; then
+            git fetch origin refs/heads/codex/backlog-pilot-work
+            git checkout --detach FETCH_HEAD
+          fi
+          test "$(git rev-parse HEAD)" = "$base"
+          git -c user.name="EverCraft pilot" -c user.email="evercraft-pilot@users.noreply.github.com" -c core.hooksPath=/dev/null am "$report/checkpoints.patch"
+          python3 ../control/scripts/backlog/pilot.py verify-patch --work . --base "$base"
+      - name: Push only the dedicated draft branch
+        if: steps.check.outcome == 'success'
+        working-directory: work
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          header=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$header"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $header" push https://github.com/evercrafting/evercraft-prototype.git HEAD:refs/heads/codex/backlog-pilot-work
