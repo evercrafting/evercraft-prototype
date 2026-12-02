@@ -281,7 +281,7 @@
   isolation:isolate;
   overflow:hidden;
   background-color:#100e19 !important;
-  background-image:linear-gradient(90deg,#0c0e17 0%,#141222 54%,#231832 100%) !important;
+  background-image:linear-gradient(90deg,rgba(13,9,15,.72),rgba(13,9,15,.35) 49%,transparent 78%),url("img/magic-eclipse.webp") !important;
   border-bottom:1px solid #4d3c50;
 }
 .magic-masthead .bar-row{
@@ -305,49 +305,6 @@
 }
 .magic-masthead .bar-title small{margin-top:7px;color:#c8bfce;font-size:12px}
 .magic-masthead .ib{color:#f4eee8;flex:none}
-.magic-illustration{
-  position:absolute;
-  pointer-events:none;
-  width:clamp(166px,49vw,232px);
-  aspect-ratio:1;
-  right:clamp(-36px,-5vw,-14px);
-  top:calc(50% + var(--sat)/2);
-  transform:translateY(-50%) rotate(-17deg);
-  background:radial-gradient(circle,#9668a340 0%,#65448b32 32%,transparent 67%);
-  z-index:-1;
-  mask-image:linear-gradient(90deg,transparent,#000 30%);
-}
-.magic-illustration::before,.magic-illustration::after,.magic-illustration i{
-  content:"";
-  position:absolute;
-  border-radius:50%;
-}
-.magic-illustration::before{
-  inset:13%;
-  border:1px solid #dab98f68;
-  outline:1px solid #dab98f44;
-  outline-offset:7px;
-  background:repeating-conic-gradient(from 3deg,#eed0a266 0deg .6deg,transparent .6deg 10deg);
-  mask-image:radial-gradient(circle,transparent 59%,#000 60%);
-}
-.magic-illustration::after{
-  inset:22%;
-  border:1px solid #d9aecd77;
-  box-shadow:0 0 20px #b37bc62b,inset 0 0 18px #ae73c52e;
-}
-.magic-illustration i{
-  inset:34%;
-  border:1px solid #d7b68a55;
-  display:grid;
-  place-items:center;
-}
-.magic-illustration i::before{
-  content:"";
-  width:60%;
-  height:60%;
-  background:#f5d4a5;
-  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
-}
 .magic-screen>.tabs3{
   display:grid;
   grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,.9fr);
@@ -379,6 +336,10 @@
 }
 .magic-screen>.sec.feed{padding-top:10px}
 @media(forced-colors:active){
-  .magic-illustration{display:none}
   .magic-screen>.tabs3 a.on{border-color:Highlight}
 }
+
+.bar.magic-masthead:not(.over){background-position:center,76% center;background-size:cover;border-bottom-color:#68403e}
+.magic-masthead .bar-row{height:clamp(122px,32vw,160px)}
+.magic-masthead .ib{background:#180d16b8;border-radius:12px}
+.magic-masthead .bar-title{text-shadow:0 2px 8px #09060c}
