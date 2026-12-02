@@ -114,7 +114,7 @@ function renderFriends(){
     '<section class="sec"><h2 class="h3">Activity</h2>'+
     (demo?'<p class="credit">Sample activity for this prototype.</p><div class="box"><p><b>Alex Rivera</b> created <b>Graveyard Shift</b>.</p><p><b>Alex Rivera</b> updated <b>Token Workshop</b>.</p></div>':'<p class="mut">No shared activity yet.</p>')+
     '<div class="box"><button class="tog" data-a="friendactivityprivacy"><span><b>Your deck activity</b><small>'+activityVisibilityLabel()+'</small></span>'+m.next+'</button></div></section>'+
-    '<section class="sec"><h2 class="h3">Your friends</h2>'+(friends.length?'<ul class="box">'+friends.map(function(friend){return '<li>'+o(friend.name)+'</li>'}).join("")+'</ul>':'<p class="mut">No friends yet.</p>')+'</section>'+se+'</main>';
+    '<section class="sec"><h2 class="h3">Your friends</h2>'+(friends.length?'<ul class="box">'+friends.map(function(friend){return '<li>'+o(friend.name)+(friend.id==="friend-1"?'<span role="img" aria-label="Online (sample)" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pos);margin-inline-start:8px"></span>':'')+'</li>'}).join("")+'</ul>':'<p class="mut">No friends yet.</p>')+'</section>'+se+'</main>';
 }
 I.friendactivityprivacy=function(){
   le('<h3>Deck activity</h3><p class="prose">Share when you create or update decks that friends can already view. Browsing and private decks stay private.</p>'+
@@ -128,11 +128,25 @@ I.setfriendactivityprivacy=function(input){
   if(!P()){h.profile.shareDeckActivity=previous;A("Could not save activity privacy.",false);return}
   K();H(true);
 };
+I.friendpresenceprivacy=function(){
+  le('<h3>Online status</h3><p class="prose">Choose whether friends can see when you’re online. This is a prototype preference.</p>'+
+    '<div class="acts"><button class="btn" data-a="setfriendpresenceprivacy" data-mode="hidden">Hidden</button>'+
+    '<button class="btn" data-a="setfriendpresenceprivacy" data-mode="friends">Friends only</button></div>');
+};
+I.setfriendpresenceprivacy=function(input){
+  var previous=h.profile.shareOnlineStatus;
+  h.profile.shareOnlineStatus=input.mode==="friends";
+  if(!P()){h.profile.shareOnlineStatus=previous;A("Could not save online status.",false);return}
+  K();
+  var label=document.getElementById("friend-presence-label");
+  if(label)label.textContent=h.profile.shareOnlineStatus?"Friends only":"Hidden";
+};
 function profilePrivacyControls(){
   var mode=h.profile.visibility==="public"?"Public":"Private";
   return '<section class="sec"><h2 class="h3">Privacy</h2><div class="box">'+
     '<button class="tog" data-a="profileprivacy"><span><b>Profile visibility</b><small id="profile-visibility-value">'+mode+'</small></span>'+m.next+'</button>'+
     '<button class="tog" data-a="friendactivityprivacy"><span><b>Deck activity</b><small>'+activityVisibilityLabel()+'</small></span>'+m.next+'</button>'+
+    '<button class="tog" data-a="friendpresenceprivacy"><span><b>Online status</b><small id="friend-presence-label">'+(h.profile.shareOnlineStatus===true?"Friends only":"Hidden")+'</small></span>'+m.next+'</button>'+
     '<button class="tog" data-a="hideallaudiences"><span><b>Hide decks from Friends, Pods, and Discover</b><small>Applies to all your decks. Existing share links stay active.</small></span>'+m.next+'</button></div>'+
     '<p class="credit">Visibility is simulated in this prototype.</p></section>'+
     '<section class="sec"><h2 class="h3">Account data</h2><button class="btn danger" data-a="clearprototypeaccount">Delete data from this browser</button>'+
