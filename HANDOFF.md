@@ -1,0 +1,20 @@
+# Evercraft handoff
+
+Updated December 2, 2026.
+
+## Current checkpoint
+
+- Repository: `evercrafting/evercraft-prototype`, default branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home.
+- Home greeting replay shipped in [PR #25](https://github.com/evercrafting/evercraft-prototype/pull/25), merge `3cebdde`. Verified on the live preview in Chrome with `app.js?v=5.0.mobilepolish16d`. The greeting restarted after scrolling past the banner and back up. Repeat-return, partial-scroll, and reduced-motion logic also passed a scripted check. Physical iPhone Safari and Android Chrome remain unverified.
+- New in Magic mist behavior shipped in PRs #23–24. Exact artwork for Secret Lair previews shipped in PR #21. Check the live behavior before reopening either area.
+- Prototype sign-in is simulated and deck edits are stored in the current browser. Treat real account sync as a separate milestone.
+
+## Next up
+
+1. Verify Home greeting replay on mobile. Scroll fully past the greeting and back twice, then leave Home and return. Check partial scroll and Reduce Motion. Use a phone-sized browser if hardware is unavailable and record the difference. Open a fix only for a reproduced issue.
+2. Audit the mobile card overlay and printing changes. Check same-page enlargement, swipe and arrow navigation, image preload, text flicker, newly listed printing images, and the exact-printing TCGplayer link.
+3. Audit New in Magic images for Commander precons and Secret Lair. Check the title reveal on banner return and while changing subtabs.
+4. Check deck navigation and analysis. Keep analysis inside the selected deck and Tools for scan and questions. Verify pinned deck order, consistent tile size, commander color identity, and the effective land count breakdown including land-faced MDFCs.
+5. Verify recommendation surfaces. Show the five best swaps overall and a separate ranked synergy list with deck-specific explanations. Honor the selected bracket and default to excluding infinite combos.
+
+Items 2–5 are recovered requests that need comparison against the current build before implementation. This list covers the context available at handoff time. Add any recovered requests from earlier sessions after checking their status against GitHub.
