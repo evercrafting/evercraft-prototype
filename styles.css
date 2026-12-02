@@ -744,4 +744,4 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .overview-ratings .glass.sc .row{justify-content:flex-start}
 .overview-ratings .glass.br .row{gap:8px;align-items:center}
 .overview-ratings .glass.br .brs{flex:1;min-width:0;display:grid;place-items:center;text-align:center}
-.overview-ratings .glass.br .why{line-height:1.2}
+.overview-ratings .glass.br .why{margin:0;line-height:1.2}
