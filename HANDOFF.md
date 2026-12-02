@@ -47,6 +47,13 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Phone-width Chrome previewed a 100-entry list with two Sol Rings and an unresolved name. Both problems were reported and Analyze stayed disabled. Correcting the text and previewing again re-enabled Analyze. The isolated test was left unsaved.
 - This validates import review independently of camera hardware. Camera recognition, duplicate scan confirmation with real cards, and denial recovery still need physical iPhone and Android. Draft 18w remains unmerged. Next batch verifies precon and release coverage, including historical score fixture breadth.
 
+### Eight-precon calibration checkpoint
+
+- Tested complete MTGJSON lists for Heavenly Inferno, Sworn to Darkness, Limit Break, Explorers of the Deep, Veloci-Ramp-Tor, Virtue and Valor, Divine Convocation, and Eternal Might. Full analysis and reverse-order score-only results matched on score and floor for every list.
+- 18x detects Ellivere’s enchanted-creature combat draw as Enchantress. The prior Politics signal was a generic combat-draw match. The other seven precons kept their prior plan, score, and floor. Phone-width Chrome imported the published Virtue and Valor list and manually analyzed the saved copy. It displayed Enchantress, its combat-draw evidence, and 60.6. The standalone MTGJSON fixture returned 60.7, using that source’s card normalization.
+- This expands prototype fixtures. The Cloudflare-linked application has a separate Score v1 and needs its authoritative source before applying any calibration. GitHub Pages still serves 18i. Draft 18x remains unmerged.
+- Next batch compares printing entry points across the other bundled decks and checks exact printing isolation.
+
 ## Current build
 
 - Includes the refreshed Overview, Decklist, Cards, Upgrades and Analysis. Navigation uses smoked glass. Decks and Decklist searches expand on demand and reset on scrolling or navigation.
