@@ -7,3 +7,5 @@
 - Update HANDOFF.md in the same PR or commit when a task changes status. Record the branch or PR, the verification performed, and the next unfinished priority. Commit resumable checkpoints when appropriate and record where they are. Keep account details, credentials, private links, and unsanitized deck data out of this public repository.
 
 - Spell the score label **EverCraft Score**, with a capital C in Craft.
+
+- Always include land-faced MDFCs in effective lands and show the land/MDFC split. Display a saved deck’s assessed bracket, EverCraft Score, card roles and suggested swaps only after a manual analysis of its current saved list. Bracket is assigned by analysis.

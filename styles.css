@@ -733,3 +733,8 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .overview-swap-link{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 .overview-swap-link>span{display:flex;align-items:center;gap:3px;margin-inline-start:auto;color:var(--iris);font-size:13px;font-weight:650}
 .overview-swap-link svg{width:14px;height:14px}
+
+.analysis-brackets{grid-template-columns:minmax(0,240px);justify-content:center;text-align:center}
+.analysis-brackets .glass.br{text-align:center}
+.analysis-brackets .br .row{justify-content:center}
+.overview-snapshot dl small{color:var(--muted);font-size:11px}
