@@ -739,7 +739,9 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .analysis-brackets .br .row{justify-content:center}
 .overview-snapshot dl small{color:var(--muted);font-size:11px}
 
-.overview-ratings .glass.sc .row{justify-content:center}
-.overview-ratings .glass.br .row{gap:8px}
-.overview-ratings .glass.br .brs{flex:1;text-align:center;align-self:center}
+.overview-ratings .glass.sc{padding-left:12px}
+.overview-ratings .glass .row{min-height:56px}
+.overview-ratings .glass.sc .row{justify-content:flex-start}
+.overview-ratings .glass.br .row{gap:8px;align-items:center}
+.overview-ratings .glass.br .brs{flex:1;min-width:0;display:grid;place-items:center;text-align:center}
 .overview-ratings .glass.br .why{line-height:1.2}
