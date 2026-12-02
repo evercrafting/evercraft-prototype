@@ -282,7 +282,7 @@
   overflow:hidden;
   border-bottom-color:var(--line);
 }
-.magic-masthead::before,.magic-masthead::after{
+.magic-masthead::before,.magic-masthead::after,.deck-masthead::before,.deck-masthead::after{
   content:"";
   position:absolute;
   pointer-events:none;
@@ -413,3 +413,37 @@
 .profile-giphy-result img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
 .profile-giphy-result small{display:block;padding:5px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .profile-giphy-more:not([hidden]){display:block;width:100%;margin-top:12px}
+
+/* The library uses the same softened artwork treatment as New in Magic. */
+.deck-masthead{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  padding:clamp(20px,6vw,38px) 12px 15px;
+  border-bottom:1px solid var(--line);
+}
+.deck-masthead::before{
+  inset:-8px;
+  background:url("img/deck-library.webp") 74% center/cover no-repeat;
+  filter:blur(4px) saturate(.82);
+}
+.deck-masthead::after{
+  inset:0;
+  background:linear-gradient(0deg,rgba(var(--bg-rgb),.93),transparent 84%),
+    linear-gradient(90deg,rgba(var(--bg-rgb),.79),rgba(var(--bg-rgb),.2));
+}
+.deck-masthead-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 3px}
+.deck-library-heading{min-width:0;text-shadow:0 2px 8px var(--bg)}
+.deck-library-heading .eyebrow{color:#d4d8df;overflow-wrap:anywhere}
+.deck-library-heading h1{margin:5px 0 0;font-size:clamp(30px,8vw,42px);line-height:1.05;letter-spacing:-.045em}
+.deck-library-heading .cnt{margin-left:3px;font-size:.49em;vertical-align:.18em;color:#d4d8df}
+.deck-create{flex:none;min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;font-size:14px}
+.deck-create svg{width:17px;height:17px;color:var(--iris)}
+.deck-masthead .libtools{padding:15px 0 0}
+.deck-masthead :is(.search,.sortsel,.deck-create){background:rgba(var(--bg-rgb),.72);border-color:#ffffff38}
+.deck-masthead .search input::placeholder{color:#c5c8d0}
+.deck-masthead .sortsel select{min-height:42px}
+@media(max-width:360px){
+  .deck-masthead .libtools .sortsel>svg{display:none}
+  .deck-masthead .libtools .search input{font-size:16px}
+}
