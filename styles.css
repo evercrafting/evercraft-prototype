@@ -752,3 +752,5 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .synergy-candidates .frow{height:auto;min-height:66px;text-align:left}
 .synergy-candidates .frow>img{width:42px;height:auto;flex:none}
 .synergy-candidates .fr-t small{white-space:normal;overflow-wrap:anywhere}
+
+.lb-flip[hidden]{display:none}

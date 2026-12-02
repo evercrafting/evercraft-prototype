@@ -105,6 +105,12 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Scripted checks used the actual Scryfall Ellivere and Monster // Virtuous records. Ellivere produced only Virtuous from that pair; Gylwain’s three distinct options also passed. Chrome at 390 × 844 showed single rows for Monster, Royal, Sorcerer, and Virtuous in the imported Virtue and Valor deck.
 - Remaining full token coverage includes other mechanic-defined and double-faced variants. Draft 19b is unmerged, Pages is 18i. Next batch checks desktop-width regression baselines without starting deferred desktop polish.
 
+### Desktop and enlarged artwork checkpoint
+
+- Chrome at 1363 × 936 opened Home, Overview, Decklist, Analysis, and Upgrades without horizontal overflow. Broader desktop design and browser coverage remain after mobile acceptance.
+- Draft 19c fixes a hidden flip button that CSS had exposed on a single-face card. Desktop Chrome verified Smothering Tithe has no flip action. Phone-width Chrome verified Sejiri Shelter still flips to the reverse artwork and its enlarged view closes normally.
+- Draft 19c remains unmerged. Next batch checks the remaining real-device and source-access gates against the updated checklist and checks the integrated draft for release metadata consistency.
+
 ## Current build
 
 - Includes the refreshed Overview, Decklist, Cards, Upgrades and Analysis. Navigation uses smoked glass. Decks and Decklist searches expand on demand and reset on scrolling or navigation.
