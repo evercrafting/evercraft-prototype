@@ -81,3 +81,5 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 
 - On 17z Chrome verified the upgrade Focus and $5 budget, opening a batch preview, and full-resolution Gandalf-to-Ajani viewer navigation. First-screen art loaded on all three New in Magic tabs, including Secret Lair after reload.
 - New analyses display the embedded engine’s named bracket factors. The prototype discloses incomplete combo coverage until full verification exists. The score and bracket calculations themselves have not changed.
+
+- Cancelled horizontal card swipes now snap back rather than advancing. A focused event test verified cancellation and normal swipe completion. Physical touch acceptance remains open.
