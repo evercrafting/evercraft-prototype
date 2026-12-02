@@ -111,6 +111,13 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Draft 19c fixes a hidden flip button that CSS had exposed on a single-face card. Desktop Chrome verified Smothering Tithe has no flip action. Phone-width Chrome verified Sejiri Shelter still flips to the reverse artwork and its enlarged view closes normally.
 - Draft 19c remains unmerged. Next batch checks the remaining real-device and source-access gates against the updated checklist and checks the integrated draft for release metadata consistency.
 
+### Integrated release gate
+
+- JavaScript syntax and branch whitespace checks passed. The 19c HTML, SW shell, and app, data, owner, and CSS cache keys agree. The integrated result is in draft PR #35. There were no merges, deploys, database changes, or routing changes.
+- Mobile device batches need iPhone Safari, installed iPhone PWA, and Android Chrome. Run scanner/import/Rules/Stack with real cards and camera denial/recovery, then check swipe, pull, zoom, first-open and retained art, installed restart, keyboard, safe areas, dock, and Reduce Motion. Keep desktop polish deferred until that mobile pass.
+- Backend verification needs the authoritative production GitHub source or a confirmed replacement, a dedicated test environment tied to its real Supabase project, and two isolated authorized test accounts. This covers Google session and sign-out, sync, friends, shares, pods, DMs, and notifications. Public domain routing requires release approval.
+- Still open independently in the prototype: unify standalone and in-deck workspace behavior, broaden mechanic-specific token coverage and candidate quality, and design conflict handling for browser-global backup metadata. No separate spreadsheet was found. Next safe increment is a unified printing-navigation contract that keeps existing entry points working.
+
 ## Current build
 
 - Includes the refreshed Overview, Decklist, Cards, Upgrades and Analysis. Navigation uses smoked glass. Decks and Decklist searches expand on demand and reset on scrolling or navigation.
