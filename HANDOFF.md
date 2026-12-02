@@ -33,6 +33,8 @@ Updated December 2, 2026.
 
 - Build `5.0.mobilepolish16s` lets New Printings rows grow with metadata and uses card names as row titles.
 
+- Build `5.0.mobilepolish16t` evenly fills the four-item main navigation capsule. The deck-specific navigation retains its commander thumbnail layout.
+
 ## Next up
 
 1. Verify Home greeting replay on mobile. Scroll fully past the greeting and back twice, then leave Home and return. Check partial scroll and Reduce Motion. Use a phone-sized browser if hardware is unavailable and record the difference. Open a fix only for a reproduced issue.

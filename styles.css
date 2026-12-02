@@ -541,3 +541,11 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
   overflow-wrap:anywhere;
 }
 .printing-row .flags em{margin-top:0}
+
+/* The four main destinations share the full capsule width. */
+#dock .cap.tabs>.cap-in{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  width:min(320px,calc(100% - 20px));
+}
+#dock .cap.tabs>.cap-in>a{width:100%}
