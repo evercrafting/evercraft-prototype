@@ -513,3 +513,11 @@ Deck
 1 Plains
 1 Plains
 1 Plains`}]};
+
+// Verified Commander Spellbook combinations. This local list is intentionally limited.
+window.EC5.infiniteCombos = [
+  {cards:["Heliod, Sun-Crowned","Walking Ballista"], detail:"Repeatable damage and life gain", source:"https://commanderspellbook.com/combo/1274-3693/"},
+  {cards:["Mikaeus, the Unhallowed","Triskelion"], detail:"Repeatable damage and death triggers", source:"https://commanderspellbook.com/combo/628-1495/"},
+  {cards:["Sanguine Bond","Exquisite Blood"], detail:"Repeating life loss and life gain", source:"https://commanderspellbook.com/combo/690-3966/"},
+  {cards:["Warren Soultrader","Gravecrawler","Blood Artist"], detail:"Repeatable sacrifice and drain", source:"https://commanderspellbook.com/combo/2577-2842-5670/"}
+];
