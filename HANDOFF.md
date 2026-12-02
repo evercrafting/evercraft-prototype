@@ -43,7 +43,7 @@ Updated December 2, 2026.
 
 - Build `5.0.mobilepolish16x` starts warming saved swap artwork before opening Upgrades and prioritizes the first five swap rows when the tab renders.
 
-- Build `5.0.mobilepolish16y` uses labeled Focus and Card budget selects, trims Upgrades header copy, and applies the budget to engine-backed cards.
+- Build `5.0.mobilepolish16z` uses labeled Focus and Card budget selects, trims Upgrades header copy, and applies the budget to engine-backed cards.
 
 ## Next up
 

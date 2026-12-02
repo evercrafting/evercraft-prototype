@@ -335,7 +335,7 @@ function yd(){var e=E,t=ue(),n=Ht(),a=t?ia():null,r=de(e.cards),s=ae({back:"#/de
     return Y.budget==null||price!=null&&Number(price)<=Y.budget;
   }
   var r=t.list.filter(function(swap){return (a==="all"||rr[a].secs.includes(swap.sec))&&withinBudget(swap)}),
-    s=r.slice(0,5),i=(t.feed?.length?t.feed:r.filter(swap=>Se[swap.inC.s])).filter(withinBudget),l={};
+    s=a==="all"&&Y.budget==null?t.top.slice(0,5):r.slice(0,5),i=(t.feed?.length?t.feed:r.filter(swap=>Se[swap.inC.s])).filter(withinBudget),l={};
   warmUpgradeArt([...(Y.all?r:s),...i],e,true);
   return r.forEach(function(c){(l[c.out.n]=l[c.out.n]||[]).push(c)}),n+'<main class="screen"><section class="sec" style="padding-top:12px"><div class="upf"><label class="upgrade-filter"><span>Focus</span><span class="sortsel"><select id="upgoal">'+
     [["all","All upgrades"],...Object.entries(rr).map(([key,goal])=>[key,goal.label])].map(function([key,label]){
