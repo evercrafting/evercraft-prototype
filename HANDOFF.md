@@ -97,6 +97,12 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 
 ## Resume here
 
+### Effective lands checkpoint · `codex/effective-land-playtest`
+
+- Playtest draw odds and the deck land breakdown now share the spell-front, modal land-back classification. Transforming back faces stay out of opening land odds. Land-front modal cards count once as lands.
+- Scripted checks passed for 36 lands plus two land-face MDFCs, a land-to-land modal card, a transform back, legacy flagged records, and nonpositive quantities. The app shell and worker use 18r.
+- Next verify the MDFC test deck in Chrome from Overview and Playtest, toggle the odds setting, and confirm that transforming back faces never add a land option. GitHub Pages still serves 18i.
+
 ### Card workspace checkpoint · `codex/card-workspace-consistency`
 
 - Upgrades opens catalog and exact-name synergy results in the same deck card viewer and uses loaded synergy candidates as its swipe context. Old asynchronous lookups cannot open after a newer request or route change. Standalone Card Details and Price Check now start from their own printing and art even when a previously opened deck has a saved alternate printing.
