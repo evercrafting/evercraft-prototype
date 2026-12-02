@@ -42,7 +42,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 ### Accounts and social
 
 - ❌ Real Google sign-in, session persistence, and sign-out.
-- ❌ Browser-local deck migration, backups, cross-device deck and profile sync.
+- ❌ Browser-local deck restore and migration, cross-device deck and profile sync.
 - ❌ Release, printing, upgrade and social notifications with preferences and routing.
 - ❌ Friends: lookup, friend codes or QR, requests, accept/decline, removal, opt-out and presence privacy.
 - ❌ Read-only sharing: external links, friend/pod visibility, revoke access and watch deck updates.
@@ -83,3 +83,7 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 - New analyses display the embedded engine’s named bracket factors. The prototype discloses incomplete combo coverage until full verification exists. The score and bracket calculations themselves have not changed.
 
 - Cancelled horizontal card swipes now snap back rather than advancing. A focused event test verified cancellation and normal swipe completion. Physical touch acceptance remains open.
+
+- Settings can download a versioned JSON copy of saved local decks, printings, analysis history, card records, profile, and price checks. Account/session and social data are excluded. Restore and migration remain open.
+
+- Live Chrome verified Gandalf’s 85.9 score and bracket evidence naming the Game Changers after a fresh analysis.
