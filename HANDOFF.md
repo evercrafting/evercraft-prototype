@@ -101,7 +101,7 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 
 - Top-level Chrome used a synthetic restored deck to verify quantity removal, Undo, Save draft at 99 cards, Add Cards search, Instant category placement and section jump, Save changes, and persistence after reload. Pin to top kept the test deck first after reload.
 - Clicking cover artwork had opened the image viewer instead of selecting the cover. The cover-picker image now follows the same action as its label. Chrome verified selecting the Swords to Plowshares image, returning to Overview, and preserving the custom cover and artist credit after reload.
-- The app shell and worker use 18t. Phone-width import and the explicit category-confirmation flow remain open.
+- The app shell and worker use 18t. Chrome at 390 × 844 verified manual text import through Decks → New Deck → Import decklist → Preview → Analyze → Save to Decks. The saved test deck had exactly 100 cards and survived reload. Its separate saved-deck manual analysis returned EverCraft Score 10.8 and Bracket 1. Explicit category confirmation and physical camera import remain open.
 
 ### 18s browser verification
 
