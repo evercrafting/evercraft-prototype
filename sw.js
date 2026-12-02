@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5-mobilepolish17a', ART='ec5-tile-art-v1', SHELL=['./','index.html','app.js?v=5.0.mobilepolish17a','data5.js?v=5.0.mobilepolish17a','owner5.js?v=5.0.mobilepolish17a','styles.css?v=5.0.mobilepolish17a','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/deck-library.webp','img/cards-masthead.webp','img/decklist-masthead.webp','icon-192.png','apple-touch-icon.png'];
+var V='ec5-mobilepolish17b', ART='ec5-tile-art-v1', SHELL=['./','index.html','app.js?v=5.0.mobilepolish17b','data5.js?v=5.0.mobilepolish17b','owner5.js?v=5.0.mobilepolish17b','styles.css?v=5.0.mobilepolish17b','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/deck-library.webp','img/cards-masthead.webp','img/decklist-masthead.webp','icon-192.png','apple-touch-icon.png'];
 var CARD_ART='ec5-card-art-v1', cardRequests=new Map(), cardWrites=0;
 async function cardArtwork(request) {
   var cache;
