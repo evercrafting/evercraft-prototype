@@ -72,6 +72,12 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Production source still requires access to the Cloudflare-linked GitHub repository or explicit confirmation of its replacement. Dev/testing credentials need two isolated test identities and a confirmed matching database. Prototype draft 18z remains unmerged and Pages remains 18i.
 - Next independent batch checks browser-local backup scope against the remaining metadata migration work.
 
+### Local metadata migration checkpoint
+
+- Draft 19a restores game-note text, saved swap protections, a cover backed by trusted card art, and prior pin status for the selected deck copy. It appends a restored pin after existing pins. Existing decks and browser-global preferences are preserved, and the restored deck is private.
+- Top-level Chrome restored a synthetic backup and verified the note, cover, Sol Ring protection, and pinned state after reload. Markup in note text displayed literally. The restore ignores embedded generated suggestion HTML and source-supplied artwork URLs. Older backups without the new fields remain supported.
+- Analysis history, profile, preferences, price history migration, and cross-device verification remain open. GitHub Pages still serves 18i. Next independent batch checks scanner no-camera guidance and fresh application keyboard focus after modal work.
+
 ## Current build
 
 - Includes the refreshed Overview, Decklist, Cards, Upgrades and Analysis. Navigation uses smoked glass. Decks and Decklist searches expand on demand and reset on scrolling or navigation.
