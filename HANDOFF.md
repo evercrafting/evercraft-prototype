@@ -35,7 +35,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - ❌ Test import, Add Cards, quantity changes, category confirmation, undo, deck covers, pinned order, section jumps and saving.
 - ❌ Audit Commander legality, partner and Background compatibility, bounded copy rules, color identity and token coverage.
 - ✅ Effective land arithmetic checked with 36 lands, two land-faced MDFCs, a transform land, and a zero-quantity card.
-- ❌ Verify effective land counts across modal and transform cases.
+- ✅ Verified effective land counts across modal and transform cases in Chrome and scripted fixtures.
 - ❌ Calibrate analysis on owner decks and precons. Verify bracket reasons, classification, score stability and history.
 - ✅ Separate ranked synergy list is live. Verified 11 Gandalf candidates, their card art, rules text, and preservation of the expanded list through filter updates.
 - ❌ Verify top-five swap quality and expand synergy catalog and interaction coverage across decks.
@@ -100,8 +100,8 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 ### Effective lands checkpoint · `codex/effective-land-playtest`
 
 - Playtest draw odds and the deck land breakdown now share the spell-front, modal land-back classification. Transforming back faces stay out of opening land odds. Land-front modal cards count once as lands.
-- Scripted checks passed for 36 lands plus two land-face MDFCs, a land-to-land modal card, a transform back, legacy flagged records, and nonpositive quantities. The app shell and worker use 18r.
-- Next verify the MDFC test deck in Chrome from Overview and Playtest, toggle the odds setting, and confirm that transforming back faces never add a land option. GitHub Pages still serves 18i.
+- Scripted checks passed for 36 lands plus two land-face MDFCs, a land-to-land modal card, a transform back, legacy flagged records, and nonpositive quantities. The corrected app shell and worker use 18s.
+- Chrome at 390 × 844 verified Overview shows 36 lands + 2 MDFCs = 38 and excludes Ojer Taq and Thousand Moons Smithy. Playtest showed 38, 36, and 38 land options as the MDFC switch was toggled off and back on. The browser check caught and verified the fix for a runtime error entering Playtest. GitHub Pages still serves 18i.
 
 ### Card workspace checkpoint · `codex/card-workspace-consistency`
 
