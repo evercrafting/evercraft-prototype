@@ -97,6 +97,15 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 
 ## Resume here
 
+### Synergy catalog checkpoint · `codex/synergy-catalog-coverage`
+
+- Based on `main` at `64f9110`. Open PRs #1 and #14 cover earlier mobile polish and the Preview row label. This work targets the first item under Resume here.
+- Fresh manual analysis tests eligible cards from the prototype’s bundled Oracle catalog in a second recommendation pass. Synergy rows show the tested cut alongside the card’s rules text. Existing saved analyses can still render their original rows and gain the new candidates on rerun.
+- Fixture comparisons used all 100 cards for each bundled deck and the full MTGJSON lists for three public precons. Candidate counts grew from 11 to 13 for Gandalf, 13 to 20 for Kaalia, 13 to 15 for Gisa, 16 to 23 for Heavenly Inferno, 10 to 18 for Sworn to Darkness, and 17 to 27 for Limit Break. Checks passed for duplicate names, color identity and Commander legality of new additions, and valid tested cuts. Scores, brackets, role counts and featured swaps matched the baseline in all six fixtures.
+- Deployed 18i baseline opened Gandalf’s 11-row synergy list and card detail in Chrome at 1363 × 936. The branch pairs the 18j shell with the 18j worker and a new engine URL. Branch browser verification is pending because the cloud browser could not reach the local server. GitHub Pages still serves 18i. Physical iPhone and Android checks remain open.
+- Next, run a fresh analysis in a phone-width branch preview, reopen the synergy list and check multiple exact-name details, including candidates outside the current art catalog. Then review featured swap quality and commander-specific interactions. In the fixture audit, Gandalf’s featured swaps proposed cutting protection and a token payoff, and Limit Break’s proposed cuts included an Equipment payoff. Full combo coverage and recommendation calibration remain open.
+
+
 - Prototype code release is 5.0.mobilepolish18i, verified on GitHub Pages. Re-run a saved deck analysis to build Synergy candidates. Validate catalog breadth, exact card detail, and recommendation quality across owner decks and public precons.
 - For physical-device checks, use iPhone Safari, installed iPhone PWA, and Android Chrome. Test camera with a real card, a similar-name card, permission denial, denial recovery, photo selection, network interruption and reopening the app. Then exercise card gestures, release scrolling and cache retention.
 - Server-side work depends on access to the authoritative deployment source and a test backend. Start with Google sign-in and import of existing browser data without overwriting existing decks. Verify with two separate user sessions before marking cross-device sync, Friends, Pods, sharing, DMs or notifications complete. The GitHub Pages prototype currently uses browser-local state.
