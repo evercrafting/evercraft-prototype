@@ -65,6 +65,13 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - At 390 × 844, Chrome opened Gandalf’s viewer and then its printing picker. With the picker open, the underlying viewer was absent from the accessible dialog query, and focus was on the front sheet. Closing restored the opener’s focus and removed inert from the app.
 - GitHub Pages is still 18i. Next batch checks production health read-only and records any distinction between the active Worker and custom-domain delivery. No release actions are authorized for an unverified draft.
 
+### Production delivery checkpoint
+
+- Cloudflare sign-in is verified. Worker version `59be020a` is active at 100% traffic, and its version endpoint independently responded 200 with `f5f2d75` and methodology 1.1.0. The custom domain and its version endpoint returned 503 through this environment.
+- Cloudflare shows the zone active, zero DNS records, and no custom domain or route attached to the production Worker. Attach the verified Worker to the intended hostname only after release approval and source ownership are confirmed. No DNS or Worker configuration changed.
+- Production source still requires access to the Cloudflare-linked GitHub repository or explicit confirmation of its replacement. Dev/testing credentials need two isolated test identities and a confirmed matching database. Prototype draft 18z remains unmerged and Pages remains 18i.
+- Next independent batch checks browser-local backup scope against the remaining metadata migration work.
+
 ## Current build
 
 - Includes the refreshed Overview, Decklist, Cards, Upgrades and Analysis. Navigation uses smoked glass. Decks and Decklist searches expand on demand and reset on scrolling or navigation.
