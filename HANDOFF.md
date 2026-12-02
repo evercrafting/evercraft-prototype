@@ -61,3 +61,6 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 - Build the Stack now computes the exact trigger-order count while generating only the twelve previews the interface displays. Unit-checked active-player order and a 22-trigger case. Phone input, drag, and resolution acceptance remain open.
 
 - Chrome verified adding two cards by name, reordering with buttons and resolving in the new order. The next resolution now waits for the priority prompt to be acknowledged.
+
+- Retested the deployed stack priority gate in Chrome. A resolution disables the next one until priority resumes.
+- The scanner now guards camera session changes, drops stale photo work, offers Photo directly from the camera prompt, and falls back to the browser image decoder. Physical-device camera and photo verification remain open.
