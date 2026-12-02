@@ -452,12 +452,14 @@
 body.chrome #app{
   --glass-bar-height:calc(54px + var(--sat) + 1px);
 }
-body.chrome:not(.viewing) #app>.bar:not(.over,.magic-masthead):has(+main.screen){
+body.chrome #app>.bar:not(.over,.magic-masthead):has(+main.screen){
   position:absolute;
   inset:0 0 auto;
   contain:none;
   background:rgba(var(--bg-rgb),.66)!important;
   border-bottom-color:rgba(255,255,255,.09);
+}
+body.chrome:not(.viewing) #app>.bar:not(.over,.magic-masthead):has(+main.screen){
   -webkit-backdrop-filter:blur(10px) saturate(1.16)!important;
   backdrop-filter:blur(10px) saturate(1.16)!important;
 }

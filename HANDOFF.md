@@ -27,7 +27,7 @@ Updated December 2, 2026.
 
 - Build `5.0.mobilepolish16n` shares the exact Home greeting CSS with the personalized library line. Scroll replay rewinds the CSS animation through the browser animation API, with a class restart fallback.
 
-- Build `5.0.mobilepolish16p` overlays standard app navigation on the scroll pane with translucent glass. On Decks, the masthead artwork extends behind it at the top of the page.
+- Build `5.0.mobilepolish16q` overlays standard app navigation on the scroll pane with translucent glass. On Decks, the masthead artwork extends behind it at the top of the page.
 
 ## Next up
 
