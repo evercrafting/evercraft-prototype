@@ -36,6 +36,12 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Full versus score-only results matched for Gandalf (85.9, floor 4), Kaalia (75.3, floor 4), and Gisa (81.3, floor 3). Chrome at 390 × 844 showed Gandalf’s test swap preview at 89.2 (+3.3), floor 4. Applying and undoing the draft cleared the save action. Saved decks were left intact.
 - The draft stack remains unmerged and GitHub Pages remains on 18i. Next batch reviews upgrade quality where a high-scoring swap drops a deliberate deck function, especially Gandalf’s stax package.
 
+### Upgrade card protection checkpoint
+
+- 18w adds a per-deck Protect from swaps control for saved non-commander cards in the card viewer. It excludes cuts from existing suggestions, future analysis, and batch Apply without editing card quantities. Commander cuts remain protected by default.
+- Phone-width Chrome toggled protection on Deafening Silence, observed its existing swap disappear, confirmed the setting persisted after reload, and toggled it back off. The draft is unmerged. GitHub Pages remains 18i.
+- The quality audit still needs more commander-specific benchmarks and intentional tradeoff judgments. Next independent batch checks unresolved and duplicate camera-import review logic and confirms the remaining hardware gates.
+
 ## Current build
 
 - Includes the refreshed Overview, Decklist, Cards, Upgrades and Analysis. Navigation uses smoked glass. Decks and Decklist searches expand on demand and reset on scrolling or navigation.
