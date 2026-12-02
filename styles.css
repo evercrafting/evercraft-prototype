@@ -275,31 +275,110 @@
 
 .avatar picture{display:block;width:100%;height:100%}
 
-/* New in Magic gets its own masthead without changing the app chrome. */
+
+/* The masthead uses an engraved ornament with a quiet reading area. */
 .bar.magic-masthead:not(.over){
   isolation:isolate;
   overflow:hidden;
-  background-color:#14111d !important;
-  background-image:
-    linear-gradient(90deg,#100e19 0%,#181224 44%,transparent 100%),
-    radial-gradient(ellipse at 78% 110%,#623b6a 0%,#2b224a 48%,#10121c 84%) !important;
-  border-bottom-color:#7a638b;
+  background-color:#100e19 !important;
+  background-image:linear-gradient(90deg,#0c0e17 0%,#141222 54%,#231832 100%) !important;
+  border-bottom:1px solid #4d3c50;
 }
-.magic-masthead::before{
+.magic-masthead .bar-row{
+  position:relative;
+  height:clamp(99px,26vw,116px);
+  gap:6px;
+}
+.magic-masthead .bar-title h1{
+  font-size:clamp(25px,7vw,35px);
+  font-weight:650;
+  line-height:1.13;
+  letter-spacing:-.055em;
+  color:#f7f3ed;
+  white-space:nowrap;
+}
+.magic-masthead .bar-title h1 em{
+  font-family:Georgia,serif;
+  font-size:1.13em;
+  font-weight:400;
+  color:#edcd9c;
+}
+.magic-masthead .bar-title small{margin-top:7px;color:#c8bfce;font-size:12px}
+.magic-masthead .ib{color:#f4eee8;flex:none}
+.magic-illustration{
+  position:absolute;
+  pointer-events:none;
+  width:clamp(166px,49vw,232px);
+  aspect-ratio:1;
+  right:clamp(-36px,-5vw,-14px);
+  top:calc(50% + var(--sat)/2);
+  transform:translateY(-50%) rotate(-17deg);
+  background:radial-gradient(circle,#9668a340 0%,#65448b32 32%,transparent 67%);
+  z-index:-1;
+  mask-image:linear-gradient(90deg,transparent,#000 30%);
+}
+.magic-illustration::before,.magic-illustration::after,.magic-illustration i{
   content:"";
   position:absolute;
-  inset:0;
-  z-index:-1;
-  pointer-events:none;
-  background:
-    radial-gradient(circle at 78% 54%,#fff0c6 0 2px,transparent 3px),
-    radial-gradient(circle at 70% 26%,#f4dbc4 0 1px,transparent 2px),
-    radial-gradient(circle at 88% 63%,#e5c4e7 0 1px,transparent 2px),
-    radial-gradient(circle at 64% 73%,#d0a9e9 0 1px,transparent 2px),
-    radial-gradient(circle at 78% 54%,transparent 23px,#b69bcc88 24px,transparent 25px 33px,#b69bcc55 34px,transparent 35px 53px,#b69bcc35 54px,transparent 55px),
-    radial-gradient(ellipse at 78% 54%,#9d6e9955,transparent 47%);
+  border-radius:50%;
 }
-.magic-masthead .bar-row{height:clamp(72px,20vw,100px);gap:5px}
-.magic-masthead .bar-title h1{font:600 clamp(23px,6.6vw,34px)/1.05 Georgia,serif;letter-spacing:-.024em;color:#fff1de}
-.magic-masthead .bar-title small{margin-top:5px;color:#d9c8df}
-.magic-masthead .ib{color:#fff1de}
+.magic-illustration::before{
+  inset:13%;
+  border:1px solid #dab98f68;
+  outline:1px solid #dab98f44;
+  outline-offset:7px;
+  background:repeating-conic-gradient(from 3deg,#eed0a266 0deg .6deg,transparent .6deg 10deg);
+  mask-image:radial-gradient(circle,transparent 59%,#000 60%);
+}
+.magic-illustration::after{
+  inset:22%;
+  border:1px solid #d9aecd77;
+  box-shadow:0 0 20px #b37bc62b,inset 0 0 18px #ae73c52e;
+}
+.magic-illustration i{
+  inset:34%;
+  border:1px solid #d7b68a55;
+  display:grid;
+  place-items:center;
+}
+.magic-illustration i::before{
+  content:"";
+  width:60%;
+  height:60%;
+  background:#f5d4a5;
+  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+}
+.magic-screen>.tabs3{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,.9fr);
+  margin:10px 12px 0;
+  padding:3px;
+  gap:3px;
+  background:#13141c;
+  border:1px solid #2b2836;
+  border-radius:13px;
+}
+.magic-screen>.tabs3 a{
+  min-width:0;
+  text-align:center;
+  justify-content:center;
+  padding-inline:6px;
+  min-height:44px;
+  font-size:clamp(10px,3.4vw,13.5px);
+  line-height:1.16;
+  white-space:normal;
+  border:1px solid transparent;
+  border-radius:9px;
+  color:#ccc5d3;
+}
+.magic-screen>.tabs3 a.on{
+  background:#302639;
+  color:#ffe0b5;
+  border-color:#785d6e;
+  box-shadow:none;
+}
+.magic-screen>.sec.feed{padding-top:10px}
+@media(forced-colors:active){
+  .magic-illustration{display:none}
+  .magic-screen>.tabs3 a.on{border-color:Highlight}
+}

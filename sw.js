@@ -1,5 +1,5 @@
 /* The app shell updates by version. Small deck tile images have their own cache. */
-var V='ec5-mobilepolish14c', ART='ec5-tile-art-v1', SHELL=['./','index.html','app.js?v=5.0.mobilepolish14c','data5.js?v=5.0.mobilepolish14c','owner5.js?v=5.0.mobilepolish14c','styles.css?v=5.0.mobilepolish14c','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','icon-192.png','apple-touch-icon.png'];
+var V='ec5-mobilepolish14e', ART='ec5-tile-art-v1', SHELL=['./','index.html','app.js?v=5.0.mobilepolish14e','data5.js?v=5.0.mobilepolish14e','owner5.js?v=5.0.mobilepolish14e','styles.css?v=5.0.mobilepolish14e','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','icon-192.png','apple-touch-icon.png'];
 self.addEventListener('install', function (event) {
   event.waitUntil(caches.open(V).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
 });
