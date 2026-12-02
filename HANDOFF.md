@@ -14,7 +14,9 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 ### At-table tools
 
 - ❌ Card price scanner: camera recognition and ambiguous-match confirmation on physical iPhone and Android.
+- ❌ Camera-assisted deck import and review of unresolved or duplicate scans.
 - ✅ Scanner fallback: camera unavailable and return to focused manual lookup in Chrome.
+- ✅ Uploaded a clean Sol Ring image in Chrome. OCR recognized the name and opened Price Check.
 - ❌ Scanner fallback: real photos, permission denial and recognition-failure tests on phones.
 - ✅ Price Check lookup and recent checks: search by name, confirm edition and finish, and reopen after reload. Verified with Sol Ring FIC #359 in Chrome.
 - ❌ Verify exact retailer links and absent-price handling across regular foil, etched and uncommon printings.
@@ -42,7 +44,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - ❌ Real Google sign-in, session persistence, and sign-out.
 - ❌ Browser-local deck migration, backups, cross-device deck and profile sync.
 - ❌ Release, printing, upgrade and social notifications with preferences and routing.
-- ❌ Friends: lookup, requests, accept/decline, removal, opt-out and presence privacy.
+- ❌ Friends: lookup, friend codes or QR, requests, accept/decline, removal, opt-out and presence privacy.
 - ❌ Read-only sharing: external links, friend/pod visibility, revoke access and watch deck updates.
 - ❌ Pods: create, invite, accept/decline, manage membership, leave, show member decks and assessed brackets, enforce access.
 - ❌ Direct messages: private chat, deck previews and notification routing.
@@ -76,3 +78,6 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 - The app shell now revalidates on navigation with its own release cache, while keeping downloaded card artwork across updates. Deck and upgrade views warm their exact enlarged images earlier.
 
 - Upgrade Focus now uses the roles a swap adds, rather than treating every engine recommendation as the same category. Batch preview uses the draft quantities and blocks duplicate adds, missing cuts, protected cuts and invalid results.
+
+- On 17z Chrome verified the upgrade Focus and $5 budget, opening a batch preview, and full-resolution Gandalf-to-Ajani viewer navigation. First-screen art loaded on all three New in Magic tabs, including Secret Lair after reload.
+- New analyses display the embedded engine’s named bracket factors. The prototype discloses incomplete combo coverage until full verification exists. The score and bracket calculations themselves have not changed.
