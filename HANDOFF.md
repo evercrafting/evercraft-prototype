@@ -42,6 +42,11 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Phone-width Chrome toggled protection on Deafening Silence, observed its existing swap disappear, confirmed the setting persisted after reload, and toggled it back off. The draft is unmerged. GitHub Pages remains 18i.
 - The quality audit still needs more commander-specific benchmarks and intentional tradeoff judgments. Next independent batch checks unresolved and duplicate camera-import review logic and confirms the remaining hardware gates.
 
+### Import recovery checkpoint
+
+- Phone-width Chrome previewed a 100-entry list with two Sol Rings and an unresolved name. Both problems were reported and Analyze stayed disabled. Correcting the text and previewing again re-enabled Analyze. The isolated test was left unsaved.
+- This validates import review independently of camera hardware. Camera recognition, duplicate scan confirmation with real cards, and denial recovery still need physical iPhone and Android. Draft 18w remains unmerged. Next batch verifies precon and release coverage, including historical score fixture breadth.
+
 ## Current build
 
 - Includes the refreshed Overview, Decklist, Cards, Upgrades and Analysis. Navigation uses smoked glass. Decks and Decklist searches expand on demand and reset on scrolling or navigation.
