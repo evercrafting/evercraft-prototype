@@ -83,6 +83,11 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Draft 19a at 390 × 844 showed the unavailable-camera guidance and alternative controls. Activating Search by name instead with Enter closed the camera overlay and focused the card search box. No camera access was granted. Physical permission denial, capture, and OCR remain open.
 - Next batch checks Analysis history on a saved test deck after a real card change and confirms stale score and bracket are withheld pending manual analysis.
 
+### Saved analysis history checkpoint
+
+- Chrome at 390 × 844 used the isolated imported Virtue and Valor fixture. Before the swap, Score was 60.6. The preview showed 61.1 (+0.5), floor 1. After applying and saving, the older result was withheld and Reanalyze was offered. A fresh manual analysis showed 61.1 and floor 1, with 60.6 retained in History.
+- This closes the prototype upgrade interaction row for the documented combo subset. Full combo dataset and play-intent calibration remain open. Draft 19a remains unmerged. Next independent batch inspects end-to-end production status evidence and reviews any remaining safe work on the connected application branch.
+
 ## Current build
 
 - Includes the refreshed Overview, Decklist, Cards, Upgrades and Analysis. Navigation uses smoked glass. Decks and Decklist searches expand on demand and reset on scrolling or navigation.
@@ -120,7 +125,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - ❌ Calibrate analysis on owner decks and precons. Verify bracket reasons, classification, score stability and history.
 - ✅ Separate ranked synergy list is live. Verified 11 Gandalf candidates, their card art, rules text, and preservation of the expanded list through filter updates.
 - ❌ Verify top-five swap quality and expand synergy catalog and interaction coverage across decks.
-- ❌ Verify budget, Focus, infinite-combo exclusion, bracket impact, protected cards, preview, apply and undo.
+- ✅ Verified budget, Focus, documented infinite-combo exclusions, protected cards, score/bracket preview parity, draft Apply and Undo.
 
 ### Accounts and social
 
