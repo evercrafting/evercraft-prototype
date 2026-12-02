@@ -222,7 +222,8 @@ function bindDeckSearch(id,label){
   var input=document.getElementById(id),wrap=input?.closest(".deck-search");
   if(!wrap)return;
   var toggle=wrap.querySelector("button");
-  function close(){
+  var screen=Bt.querySelector("main.screen"),scrollStart=Math.max(0,screen?.scrollTop||0);
+  function close(restoreFocus){
     deckSearchOpen[id]=false;
     wrap.classList.remove("is-open");
     toggle.setAttribute("aria-expanded","false");
@@ -232,10 +233,11 @@ function bindDeckSearch(id,label){
       input.value="";
       input.dispatchEvent(new Event("input"));
     }
-    document.querySelector('[aria-controls="'+id+'"].deck-search-toggle')?.focus({preventScroll:true});
+    if(restoreFocus)document.querySelector('[aria-controls="'+id+'"].deck-search-toggle')?.focus({preventScroll:true});
   }
   toggle.addEventListener("click",function(){
-    if(deckSearchOpen[id]){close();return}
+    if(deckSearchOpen[id]){close(true);return}
+    scrollStart=Math.max(0,screen?.scrollTop||0);
     deckSearchOpen[id]=true;
     wrap.classList.add("is-open");
     toggle.setAttribute("aria-expanded","true");
@@ -243,10 +245,16 @@ function bindDeckSearch(id,label){
     input.disabled=false;
     input.focus({preventScroll:true});
   });
+  screen?.addEventListener("scroll",function(){
+    if(!deckSearchOpen[id]||!wrap.isConnected)return;
+    var top=Math.max(0,screen.scrollTop);
+    scrollStart=Math.min(scrollStart,top);
+    if(top-scrollStart>=44)close(false);
+  },{passive:true});
   input.addEventListener("keydown",function(event){
     if(event.key==="Escape"&&!document.querySelector(".viewer,.sheet,.drawer")){
       event.preventDefault();
-      close();
+      close(true);
     }
   });
 }
