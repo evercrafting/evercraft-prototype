@@ -18,6 +18,12 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Supabase project access was verified read-only. Decks, versions, profiles, and pod-related tables are visible. Migration history returned no entries through the management connector. Confirm the deployment’s actual database binding and obtain two test identities before cross-user acceptance. No Cloudflare or database settings were changed.
 - GitHub Pages still serves 18i. No candidate has been merged or deployed. Next batch checks upgrade budget, Focus, protected cards, and draft Apply/Undo in the prototype.
 
+### Upgrade interaction checkpoint
+
+- Phone-width Chrome verified the $5 filter hid Gandalf’s three proposals, clearing it restored them, and Stronger Interaction refreshed the list. A one-swap batch preview showed score, bracket, and price. Applying touched only the draft. Undo cleared both unsaved changes and removed the Save action.
+- Scripted checks rejected protected-card and commander cuts and a two-swap batch completing a documented infinite combo. A half-combo and explicit opt-out passed. Accurate bracket impact still needs the batch preview and final analysis to use and validate the same scoring path. Broader swap quality remains open.
+- Draft 18u remains unmerged. Next batch checks the card workspace across Cards, Decklist, New in Magic, and Price Check.
+
 ## Current build
 
 - Includes the refreshed Overview, Decklist, Cards, Upgrades and Analysis. Navigation uses smoked glass. Decks and Decklist searches expand on demand and reset on scrolling or navigation.
