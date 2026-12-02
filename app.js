@@ -208,6 +208,35 @@ function renderFriends(){
       return '<button class="tog" data-a="frienddecks" data-id="'+o(friend.id)+'"><span><b>'+o(friend.name)+(friend.id==="friend-1"?'<span role="img" aria-label="Online (sample)" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pos);margin-inline-start:8px"></span>':'')+'</b><small>Shared decks</small></span>'+m.next+'</button>';
     }).join("")+'</div>':'<p class="mut">No friends yet.</p>')+'</section>'+renderFollowedDecks()+renderSampleProfiles()+se+'</main>';
 }
+I.invitefriendtopod=function(input){
+  var friend=(h.social.friends||[]).find(entry=>entry.id===input.id);
+  if(!friend)return;
+  var invites=h.social.podInvites||[];
+  var pods=(h.social.pods||[]).filter(pod=>!(pod.members||[]).some(member=>member.id===friend.id));
+  le('<h3>Invite '+o(friend.name)+' to a pod</h3><p class="credit">Sample invitations stay in this browser.</p>'+
+    (pods.length?'<div class="box">'+pods.map(function(pod){
+      var pending=invites.some(invite=>invite.friend===friend.id&&invite.pod===pod.id);
+      return '<div class="tog"><span><b>'+o(pod.name)+'</b></span><button class="btn sm" data-a="'+(pending?"acceptsamplepodinvite":"sendsamplepodinvite")+'" data-id="'+o(friend.id)+'" data-pod="'+o(pod.id)+'">'+(pending?"Preview acceptance":"Send invite")+'</button></div>';
+    }).join("")+'</div>':'<p class="mut">This friend already belongs to all your pods, or you have no pods yet.</p>'));
+};
+I.sendsamplepodinvite=function(input){
+  var friend=(h.social.friends||[]).find(entry=>entry.id===input.id), pod=oi(input.pod);
+  var invites=h.social.podInvites||[];
+  if(!friend||!pod||(pod.members||[]).some(member=>member.id===friend.id)||invites.some(invite=>invite.friend===friend.id&&invite.pod===pod.id))return;
+  if(saveSocialPreference(h.social,"podInvites",[...invites,{friend:friend.id,pod:pod.id}])){
+    K();I.invitefriendtopod(input);A("Sample invite pending.",false);
+  }
+};
+I.acceptsamplepodinvite=function(input){
+  var friend=(h.social.friends||[]).find(entry=>entry.id===input.id), pod=oi(input.pod);
+  var invites=h.social.podInvites||[];
+  var remaining=invites.filter(invite=>invite.friend!==input.id||invite.pod!==input.pod);
+  if(!friend||!pod||remaining.length===invites.length||(pod.members||[]).some(member=>member.id===friend.id))return;
+  var pods=h.social.pods.map(entry=>entry===pod?{...pod,members:[...(pod.members||[]),friend]}:entry);
+  if(saveSocialPreference(h,"social",{...h.social,pods:pods,podInvites:remaining})){
+    K();A(o(friend.name)+" joined "+o(pod.name)+" in this preview.",false);
+  }
+};
 I.frienddecks=function(input){
   var friend=(h.social.friends||[]).find(function(entry){return entry.id===input.id});
   if(!friend)return;
@@ -216,7 +245,7 @@ I.frienddecks=function(input){
     (decks.length?'<p class="credit">Sample shared decks</p><ul class="box">'+decks.map(function(deck){
       return '<li'+(deck.id===input.deck?' aria-current="true"':'')+'><b>'+o(deck.name)+'</b><p class="mut">'+o(deck.commander)+'</p><button class="btn sm" data-a="toggledeckfollow" data-id="'+o(friend.id)+'" data-deck="'+o(deck.id)+'" aria-pressed="'+((h.social.followedDecks||{})[deck.id]===true)+'">'+((h.social.followedDecks||{})[deck.id]===true?"Unfollow deck":"Follow deck")+'</button></li>';
     }).join("")+'</ul>':'<p class="mut">No decks shared with you yet.</p>')+
-    '<div class="acts"><button class="btn" data-a="closesheet">Done</button></div>');
+    '<div class="acts"><button class="btn" data-a="invitefriendtopod" data-id="'+o(friend.id)+'">Invite to pod</button><button class="btn" data-a="closesheet">Done</button></div>');
 };
 I.friendactivityprivacy=function(){
   le('<h3>Deck activity</h3><p class="prose">Share when you create or update decks that friends can already view. Browsing and private decks stay private.</p>'+
