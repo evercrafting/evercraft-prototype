@@ -34,3 +34,87 @@
 .analysis-upgrades .btn {
   width: 100%;
 }
+
+/* Full cover tiles share their layout across Home and Decks. */
+.dtile,
+.dtile.live,
+.dtile.lib {
+  display: grid;
+  align-content: start;
+  grid-template-rows: 112px auto 1fr;
+  height: auto;
+  min-height: 250px;
+  max-height: none;
+}
+.dtile .dt-card {
+  position: relative;
+  inset: auto;
+  width: 68px;
+  margin: 12px 0 0 15px;
+  align-self: start;
+}
+.dtile .dt-txt,
+.dtile.live .dt-txt,
+.dtile.lib .dt-txt {
+  padding: 7px 14px 14px;
+}
+.dtile .dt-txt h2,
+.dtile.live .dt-txt h2,
+.dtile.lib .dt-txt h2 {
+  padding-right: 0;
+  height: auto;
+  min-height: 2.4em;
+}
+.dtile .dt-meta {
+  padding-right: 0;
+}
+.dtile .dt-flags {
+  inset: 12px 52px auto auto;
+  max-width: calc(100% - 140px);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.dtile .sh {
+  background: linear-gradient(180deg, rgba(var(--bg-rgb), .04), rgba(var(--bg-rgb), .24) 32%, rgba(var(--bg-rgb), .76) 68%, rgba(var(--bg-rgb), .94)), linear-gradient(90deg, rgba(var(--bg-rgb), .28), transparent 70%);
+}
+.recent-deck {
+  color: var(--text);
+  text-decoration: none;
+  flex-wrap: nowrap;
+}
+.recent-deck-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.recent-deck-name > span {
+  flex-wrap: wrap;
+}
+.recent-deck .recent-deck-placeholder {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 52px;
+  flex: none;
+  border-radius: 9px;
+  background: var(--panel);
+}
+@media (max-width: 360px) {
+  .recent-deck > img,
+  .recent-deck .recent-deck-placeholder {
+    width: 54px;
+    height: 44px;
+  }
+  .recent-deck {
+    gap: 8px;
+  }
+}
+
+
+
+.dtile > .dt-cr {
+  align-self: end;
+  margin: 4px 14px 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
