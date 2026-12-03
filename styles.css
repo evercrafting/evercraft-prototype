@@ -896,14 +896,9 @@ body.tint .list-chrome>.tools{
 :is(.deck-create,.pin-tag,.printbtn,.chip,.frow)>svg:not(:last-child),
 .deck-create svg,.pin-tag svg{color:var(--action-icon)}
 :is(.pin-tag,.chip)[aria-pressed="true"] svg{color:var(--nav-icon-selected)}
-.cap a.on[href^="#/analysis/"]{
-  background:linear-gradient(155deg,#e5ecff24,#a6b4ce14);
-  box-shadow:inset 0 1px #eff4ff26,inset 0 0 0 1px #d4def023;
-}
-.cap a.on[href^="#/analysis/"] svg{color:var(--text)}
 @media(forced-colors:active){
   .cap a.on{outline:1px solid Highlight;outline-offset:-1px}
-  .cap a.on svg,.cap a.on[href^="#/analysis/"] svg{color:Highlight}
+  .cap a.on svg{color:Highlight}
 }
 
 details.synergy-candidates{
