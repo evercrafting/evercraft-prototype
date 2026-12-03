@@ -2,6 +2,10 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Smooth fire ring join · December 3, 2026
+
+- Ease the two flame ends together as the 15-second score reveal closes. The leading-edge glow fades gradually and overall brightness settles continuously into the idle burn. The shader regression samples the final fraction before closure and the fully closed ring at the same time.
+
 ## Flame-only score ends · December 3, 2026
 
 - Hide the vector progress fill once the live renderer draws. Both ends use the same procedural fire, with the vector fill retained for Reduce Motion and WebGL failure or context loss. Mobile Chromium verifies both layers and context-loss recovery.
