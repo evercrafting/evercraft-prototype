@@ -772,9 +772,6 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
     --masthead-lead:clamp(96px,33vw,134px);
   }
 
-  /* Keep the artwork attached to the fixed bar during an iOS edge pull. */
-  body.chrome #app > main.decks-screen{overscroll-behavior-y:none}
-
   body.chrome:not(.viewing) #app>.bar:not(.over,.scrolled):has(+ .decks-screen){
     background:linear-gradient(to bottom,rgba(var(--bg-rgb),.27),transparent)!important;
     border-bottom-color:transparent;
@@ -805,26 +802,21 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   }
 
   body.chrome .deck-masthead{
-    --deck-art-drop:clamp(22px,7vw,29px);
     --deck-art-height:calc(var(--masthead-depth) + 24px);
-    --deck-art:url("img/deck-sky-aqueduct.webp");
     min-height:calc(var(--glass-bar-height) + var(--masthead-depth));
-    background:
-      linear-gradient(to bottom,transparent var(--deck-art-drop),var(--bg) calc(var(--deck-art-drop) + 34px)),
-      var(--deck-art) 80% top / auto var(--deck-art-height) no-repeat;
   }
 
-  /* Blend the lower composition into matching artwork behind the status area. */
+  /* One continuous image runs behind the bar and down into the masthead. */
   body.chrome .deck-masthead::before{
-    inset:var(--deck-art-drop) -4px auto;
-    height:var(--deck-art-height);
+    inset:-5px -5px auto;
+    height:calc(var(--deck-art-height) + 5px);
     background-position:80% top;
+    background-size:auto 100%;
     filter:blur(2.5px) saturate(.82);
-    mask-image:linear-gradient(transparent,#000 28px);
   }
 
   body.chrome .deck-masthead::after{
-    height:calc(var(--deck-art-height) + var(--deck-art-drop) + 4px);
+    height:var(--deck-art-height);
     background:linear-gradient(to bottom,rgba(var(--bg-rgb),.34),transparent 37%,var(--bg)),
       linear-gradient(90deg,rgba(var(--bg-rgb),.62),rgba(var(--bg-rgb),.14));
   }
