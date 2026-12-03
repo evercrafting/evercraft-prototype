@@ -36,8 +36,8 @@ test("test notification focuses Evercraft or opens its scoped route", async () =
   await click("unrecognized");
   assert.deepEqual(calls, []);
   await click("evercraft-device-test");
-  assert.deepEqual(calls.splice(0), [["close"], ["navigate",scope+"#/new"], ["focus"]]);
+  assert.deepEqual(calls.splice(0), [["close"], ["navigate",scope+"#/new?notification-test=opened"], ["focus"]]);
   windows = [];
   await click("evercraft-device-test");
-  assert.deepEqual(calls, [["close"], ["open",scope+"#/new"]]);
+  assert.deepEqual(calls, [["close"], ["open",scope+"#/new?notification-test=opened"]]);
 });
