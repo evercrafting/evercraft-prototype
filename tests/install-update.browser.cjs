@@ -44,8 +44,17 @@ async function main() {
     return page;
   }
   async function shell(page, version) {
-    await page.waitForFunction(async version => navigator.serviceWorker.controller &&
-      (await caches.keys()).filter(key => key.startsWith("ec5.0.mobilepolish")).join() === "ec" + version, version);
+    await page.waitForFunction(async version => {
+      const shellKey = "ec" + version;
+      if (!navigator.serviceWorker.controller ||
+          (await caches.keys()).filter(key => key.startsWith("ec5.0.mobilepolish")).join() !== shellKey) return false;
+      const cache = await caches.open(shellKey);
+      const response = await cache.match("index.html");
+      if (!response) return false;
+      const html = await response.text();
+      return html.includes("app.js?v=" + version) && html.includes("styles.css?v=" + version) &&
+        Boolean(await cache.match("app.js?v=" + version)) && Boolean(await cache.match("styles.css?v=" + version));
+    }, version);
     assert(await page.evaluate(version => performance.getEntriesByType("resource").some(entry =>
       entry.name.includes("app.js?v=" + version)), version));
   }
