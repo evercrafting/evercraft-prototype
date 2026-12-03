@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.mobilepolish55-install-recovery', ART='ec5-tile-art-v1', SHELL=['./','index.html','combo-snapshot.js?v=2','app.js?v=5.0.mobilepolish55-install-recovery','data5.js?v=5.0.mobilepolish18i-headers62-synergy-art','owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art','styles.css?v=5.0.mobilepolish55-install-recovery','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/deck-sky-aqueduct.webp','img/deck-library.webp','img/cards-masthead.webp','img/magic-eclipse.webp','feed5.json?v=55753a33','printing-thumbnails.js?v=1','upgrade-thumbnails.js?v=1','icon-192.png','apple-touch-icon.png'];
+var V='ec5.0.mobilepolish56-catalog-install', ART='ec5-tile-art-v1', SHELL=['./','index.html','combo-snapshot.js?v=2','app.js?v=5.0.mobilepolish56-catalog-install','data5.js?v=5.0.mobilepolish18i-headers62-synergy-art','owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art','styles.css?v=5.0.mobilepolish56-catalog-install','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/deck-sky-aqueduct.webp','img/deck-library.webp','img/cards-masthead.webp','img/magic-eclipse.webp','feed5.json?v=55753a33','printing-thumbnails.js?v=1','upgrade-thumbnails.js?v=1','icon-192.png','apple-touch-icon.png'];
 var OCR='ec5-ocr-v1';
 var CARD_ART='ec5-card-art-v1', cardRequests=new Map(), cardWrites=0;
 async function cardArtwork(request) {
@@ -32,6 +32,9 @@ self.addEventListener('activate', function (event) {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key =>
     /^ec5(?:-|\.0\.)mobilepolish/.test(key) && key !== V
   ).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+});
+self.addEventListener("message",event=>{
+  if(event.data?.type==="shell-version")event.ports[0]?.postMessage(V);
 });
 async function cachedLaunch(networkResponse) {
   const cache=await caches.open(V);
@@ -86,7 +89,8 @@ self.addEventListener('fetch', function (event) {
   }
   var localArt = /\/img\/.+\.webp$/.test(url.pathname);
   var ocrAsset=/\/vendor\/tesseract\/(?:[a-z.-]+\.js|eng\.traineddata\.gz)$/.test(url.pathname);
-  if (!ocrAsset && !/\.(js|css|woff2|svg|png|webp|gif|json)$/.test(url.pathname)) return;
+  const recommendationAsset=/\/upgrade-catalog-[0-5]\.bin$/.test(url.pathname);
+  if (!ocrAsset && !recommendationAsset && !/\.(js|css|woff2|svg|png|webp|gif|json)$/.test(url.pathname)) return;
   var result = caches.open(ocrAsset ? OCR : localArt && !SHELL.includes(url.pathname.slice(new URL(self.registration.scope).pathname.length)) ? ART : V).then(async function (cache) {
     var hit = await cache.match(request);
     if (hit) return {response: hit};

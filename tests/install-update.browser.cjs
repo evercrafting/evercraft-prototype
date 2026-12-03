@@ -46,8 +46,9 @@ async function main() {
   async function shell(page, version) {
     await page.waitForFunction(async version => {
       const shellKey = "ec" + version;
-      if (!navigator.serviceWorker.controller ||
-          (await caches.keys()).filter(key => key.startsWith("ec5.0.mobilepolish")).join() !== shellKey) return false;
+      const registration=await navigator.serviceWorker.getRegistration();
+      if (!navigator.serviceWorker.controller || registration?.active?.state!=="activated" ||
+          navigator.serviceWorker.controller!==registration.active || (await caches.keys()).filter(key => key.startsWith("ec5.0.mobilepolish")).join() !== shellKey) return false;
       const cache = await caches.open(shellKey);
       const response = await cache.match("index.html");
       if (!response) return false;
@@ -140,6 +141,17 @@ async function main() {
     if (!process.env.EVERCRAFT_FIXED_BUILD) return;
 
     await update(process.env.EVERCRAFT_FIXED_BUILD);
+    await page.waitForFunction(async version=>{
+      const worker=navigator.serviceWorker.controller;
+      if(!worker)return false;
+      const reply=new MessageChannel();
+      return new Promise(resolve=>{
+        const finish=result=>{reply.port1.close();resolve(result)};
+        const timeout=setTimeout(()=>finish(false),500);
+        reply.port1.onmessage=event=>{clearTimeout(timeout);finish(event.data==="ec"+version)};
+        worker.postMessage({type:"shell-version"},[reply.port2]);
+      });
+    },await version(process.env.EVERCRAFT_FIXED_BUILD));
     await offlineLaunch(true);
     await page.getByRole("button", { name: "Try again" }).click();
     await page.locator("#offline-shell-notice").waitFor({ state: "detached" });

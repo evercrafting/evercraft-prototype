@@ -2,6 +2,12 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Full paper Commander catalog for recommendations · December 3, 2026
+
+- Branch `codex/broader-deck-recommendations` evaluates the December 3 Scryfall Oracle Cards snapshot, with 31,606 legal paper identities. Rebuild the six compressed catalog shards using `scripts/build-upgrade-catalog.py` and the Oracle Cards JSONL gzip.
+- Manual analysis ranks the eligible pool, scores a shortlist of 96 additions against up to six candidate cuts each, and keeps role, protection, budget, bracket and known-combo checks. Upgrades shows up to five independently applicable choices, preferring distinct cuts, with same-cut alternatives labeled. Best Synergies loads 24 at a time without capping the ranked list at 24 cards. Older analyses can be refreshed by running Analyze again.
+- Phone-sized Chromium passed the saved snapshot, rerun, focus and budget, pagination and failed-load regressions. The Sephiroth fixture showed five swaps and 1,972 ranked synergies with the Masamune retained. Local browser timings for Gandalf, Gisa and Kaalia ranged from about 0.5 to 2.6 s. Score and bracket formulas are unchanged. A later catalog download failure falls back to bundled recommendations.
+
 ## Smooth fire ring join · December 3, 2026
 
 - Ease the two flame ends together as the 15-second score reveal closes. The leading-edge glow fades gradually and overall brightness settles continuously into the idle burn. The shader regression samples the final fraction before closure and the fully closed ring at the same time.

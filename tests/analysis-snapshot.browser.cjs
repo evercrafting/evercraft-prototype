@@ -78,9 +78,17 @@ async function main() {
       assert.match(await page.locator("main").innerText(), /Suggested swaps|Top [1-5] swaps|No swaps match/i);
       const featuredCuts = await page.locator('main .pair .swap-remove figcaption b').allTextContents();
       assert(featuredCuts.length<=5);
-      assert.equal(featuredCuts.length, new Set(featuredCuts).size);
+      const featuredAdds=await page.locator('main .pair .swap-add figcaption b').allTextContents();
+      assert.equal(featuredAdds.length,new Set(featuredAdds).size);
+      assert(first.engine.recommendationCatalogCount>30000);
+      assert(first.engine.synergyFits.length>24);
+      if(new Set(featuredCuts).size<featuredCuts.length)await page.getByText(/Pick one per cut/).waitFor();
       if (id === "gandalf") {
         await page.locator(".synergy-candidates summary").click();
+        const rows=page.locator(".synergy-candidates li");
+        assert.equal(await rows.count(),24);
+        await page.getByRole("button",{name:/Show more/}).click();
+        assert.equal(await rows.count(),48);
         const absence = page.locator(".synergy-candidates li").filter({hasText:"Fateful Absence"});
         assert.doesNotMatch(await absence.allTextContents().then(items=>items.join(" ")), /doubles the tokens/i);
         assert(!(await page.locator('main .pair .swap-remove figcaption b').allTextContents()).includes("Galadriel's Dismissal"));
