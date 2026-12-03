@@ -2,6 +2,12 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Recommendation benchmark · December 3, 2026
+
+- Draft #41 extends the verified Analysis checkpoint. [The eleven-deck benchmark](docs/RECOMMENDATION-BENCHMARK.md) records predeclared expectations, before/after rankings, nine mismatched cuts removed, exact fixture fingerprint, and reproducible combo provenance. The Score and Bracket engine is unchanged. Independent judgments and physical iPhone timing remain open.
+- Eight reviewed Commander Spellbook setups now use the same partial guard in Top Five, Best Synergies, Preview and Apply. The checks distinguish existing setups from ones introduced by a single swap or a batch. Analysis discloses partial coverage and links prerequisites.
+- Public Pages and separate app staging are unsuitable for private prototype review. The existing Header Review project has no private preview URL or verified association to this branch. Use the local phone-width evidence.
+
 ## Analysis review draft · December 3, 2026
 
 - Branch `codex/analysis-main-review` starts from `94e7682`, after the header clarity and independent-synergy updates landed on main. It supersedes the integration attempt on draft #40 while leaving #40 and main available as separate review points. The existing header, stylesheet, imagery, viewer handlers and navigation were carried forward unchanged.

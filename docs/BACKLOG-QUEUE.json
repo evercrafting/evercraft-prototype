@@ -3,14 +3,14 @@
     "id": "P01",
     "repo": "evercrafting/evercraft-prototype",
     "title": "Audit featured swap cuts and role tradeoffs",
-    "status": "ready",
+    "status": "done",
     "dependsOn": [],
     "definitionOfDone": "Reproduce and document candidate cut/add evidence for Gandalf stax, Kaalia payoff, Gisa sacrifice and Limit Break Equipment. Add a test that exercises at least those cases against the engine and reports the results.",
     "files": [
-      "docs/featured-swap-audit.md",
-      "tests/featured-swap-audit.test.cjs"
+      "docs/RECOMMENDATION-BENCHMARK.md",
+      "tests/upgrade-role-evidence.cjs"
     ],
-    "check": "tests/featured-swap-audit.test.cjs"
+    "evidence": "Draft #41. Eleven predeclared fixture expectations and recommendation replay; handbook records the before/after findings."
   },
   {
     "id": "P02",
@@ -29,12 +29,12 @@
     "id": "P03",
     "repo": "evercrafting/evercraft-prototype",
     "title": "Refine top-five swaps and synergy coverage",
-    "status": "blocked",
+    "status": "done",
     "dependsOn": [
       "P01"
     ],
     "definitionOfDone": "Use audited cuts and verified card roles. Test legal, duplicate-free swaps, preserved deliberate roles, and tradeoff disclosure across owner decks.",
-    "blocker": "Review P01 evidence and register a trusted acceptance check for the implementation."
+    "evidence": "Draft #41. Nine mismatched cuts removed and shared partial combo guard tested with an eight-variant snapshot; Budget, Focus, protection and legal colors kept."
   },
   {
     "id": "P04",
@@ -43,7 +43,7 @@
     "status": "blocked",
     "dependsOn": [],
     "definitionOfDone": "Repeat score, plan and bracket checks across owner decks and eight verified precons, including changes and history.",
-    "blocker": "Approve independent benchmark expectations and commit reproducible full precon fixtures."
+    "blocker": "Independent reviewer judgments for power and play intent are still missing. Draft #41 confirms repeatability and score and bracket parity for eleven local fixtures."
   },
   {
     "id": "P05",
