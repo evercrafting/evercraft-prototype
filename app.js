@@ -3776,14 +3776,21 @@ function gu(video,session){
   var box=video.getBoundingClientRect(),frame=guide.getBoundingClientRect();
   var scale=Math.max(box.width/video.videoWidth,box.height/video.videoHeight);
   if(!scale||!frame.width||!frame.height)return null;
-  var width=frame.width/scale,height=frame.height/scale,region=Ao[session.cropIndex++%Ao.length];
+  var width=frame.width/scale,height=frame.height/scale;
+  const regions=session.mode==="deck"||session.mode==="commander"?deckScanRegions:Ao;
+  const region=regions[session.cropIndex++%regions.length];
   var left=(frame.left-box.left-(box.width-video.videoWidth*scale)/2)/scale+width*region[0];
   var top=(frame.top-box.top-(box.height-video.videoHeight*scale)/2)/scale+height*region[1];
   var x=Math.max(0,left),y=Math.max(0,top);
   var w=Math.min(video.videoWidth,left+width*region[2])-x;
   var h=Math.min(video.videoHeight,top+height*region[3])-y;
   return w>=40&&h>=8?{x:x,y:y,w:w,h:h}:null;
-}var Ao=[[.05,.035,.74,.085],[.05,.06,.74,.085],[.04,.03,.76,.12],[.075,.052,.45,.043]];function Oa(){
+}
+var Ao=[[.05,.035,.74,.085],[.05,.06,.74,.085],[.04,.03,.76,.12],[.075,.052,.45,.043]];
+// Retry the title strip at likely offsets before asking the player to reposition.
+const deckScanRegions=[...Ao,[.18,.052,.55,.045],[.075,.115,.55,.052],
+  [.075,.006,.55,.047],[.15,.14,.55,.052],[.12,.005,.56,.07]];
+function Oa(){
   const session=j;
   if(!session?.live||session.scanReady)return;
   const video=document.getElementById("scvid");
@@ -3813,7 +3820,7 @@ function gu(video,session){
   }).catch(()=>{}).finally(()=>{
     if(j!==session)return;
     session.busy=false;
-    if(session.live&&!session.scanReady)session.tm=setTimeout(Oa,60);
+    if(session.live&&!session.scanReady)session.tm=setTimeout(Oa,session.mode==="deck"?30:60);
   });
 }
 function showScanMatches(session,text,matches,confidence){
@@ -3821,7 +3828,8 @@ function showScanMatches(session,text,matches,confidence){
   if(!best||best.s<.72){
     const readable=confidence>=65&&text.length>=4&&text.length<=75&&/\p{L}/u.test(text);
     if(readable&&session.lastUnreadName===text){
-      session.scanReady=true;
+      // Keep looking in deck mode so replacing a bad frame can recover in place.
+      session.scanReady=session.mode!=="deck"&&session.mode!=="commander";
       status.textContent="Search the name we read";
       result.innerHTML='<div class="scan-confirm-list"><button class="btn scan-confirm" data-a="scan-name-search" data-n="'+o(text)+'"><b>'+o(text)+'</b>'+m.search+'</button></div><button class="link scan-resume" data-a="scanresume">Scan again</button>';
     }
@@ -3865,8 +3873,20 @@ I.scanresume=function(){
   document.getElementById("scst").textContent="Looking for a card name…";
   document.getElementById("sccand").replaceChildren();
   if(j.busy)return;
-  if(j.mode==="deck")j.tm=setTimeout(Oa,160);
-  else Oa();
+  if(j.mode!=="deck"){Oa();return}
+  const session=j,video=session.el.querySelector("video");
+  let started=false;
+  const read=()=>{
+    if(started||j!==session||!session.live)return;
+    started=true;
+    clearTimeout(session.tm);
+    Oa();
+  };
+  // Let the camera present the replacement card instead of reading the previous frame.
+  session.tm=setTimeout(read,160);
+  if(video.requestVideoFrameCallback)video.requestVideoFrameCallback(()=>{
+    if(!started&&j===session&&session.live)video.requestVideoFrameCallback(read);
+  });
 };
 I["scan-name-search"]=function(data){leaveScannerForSearch(data.n)};
 I.scanpick=function(data){
