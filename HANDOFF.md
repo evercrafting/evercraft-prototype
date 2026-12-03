@@ -4,8 +4,8 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## New in Magic header and search · December 2, 2026
 
-- New in Magic uses the Cards artwork, top bar, search field, and tab styling. Its three release categories and direct links are retained. The artwork and search scroll naturally with the feed.
-- Chromium at 390 × 844 verified Cards alignment, all three tabs, search and clear with a disposable Scryfall response, scrolling, and the printings deep link. Checked for horizontal overflow at 320 px.
+- New in Magic uses its eclipse artwork in the Cards-sized header. Search is scoped to the release feed across previews, Commander precons, and Secret Lair drops. Results open and focus the corresponding feed entry. The artwork and search scroll naturally with the feed.
+- Chromium at 390 × 844 verified artwork geometry, preview and released cards, product titles, cards inside precon and Secret Lair lists, deep links, no-results and clear behavior, and scrolling. Search issued zero catalog requests. Checked for horizontal overflow at 320 px.
 
 ## Full-width photo headers · December 2, 2026
 

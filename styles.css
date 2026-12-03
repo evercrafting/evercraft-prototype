@@ -375,6 +375,10 @@ body.chrome #app>.bar:not(.over)+.decks-screen .deck-masthead{
   background:url("img/cards-masthead.webp") 72% 42%/cover no-repeat;
   filter:blur(4px) saturate(.82);
 }
+.magic-screen .cards-surface::before{
+  background-image:url("img/magic-eclipse.webp");
+  background-position:84% top;
+}
 .cards-surface::after{
   background:linear-gradient(0deg,var(--bg),transparent 76%),
     linear-gradient(90deg,rgba(var(--bg-rgb),.78),rgba(var(--bg-rgb),.22));
@@ -683,6 +687,9 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 
   body.chrome .cards-surface::before{
     background-position:72% top;
+  }
+  body.chrome .magic-screen .cards-surface::before{
+    background-position:84% top;
   }
 
   body.chrome .deck-masthead{
