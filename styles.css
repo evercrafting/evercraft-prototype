@@ -1261,3 +1261,18 @@ details.synergy-candidates{
 .deck-overview > .lay {
   padding-top: clamp(88px, 28vw, 122px);
 }
+
+.import-source{padding:16px}
+.import-source .credit{margin:6px 0 12px}
+#ptext{font-size:16px;line-height:1.5;min-height:175px}
+.import-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.import-actions>.btn{min-height:44px}
+.import-actions>.pri{flex:1}
+#import-check{white-space:nowrap}
+#pprev{scroll-margin-top:calc(var(--glass-bar-height) + 12px)}
+.import-status{margin-top:14px;color:var(--soft)}
+.import-review{margin-top:14px}
+.import-review .chips,.import-review details{margin-top:12px}
+.import-extras{margin-top:18px}
+.import-extras summary,.import-matches summary{cursor:pointer}
+.import-extras .chips{margin-top:10px}
