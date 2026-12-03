@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Camera on every editable Decklist · December 3, 2026
+
+- The camera shortcut is available regardless of how a deck was created. Scan-a-deck still opens the camera automatically on creation. A full deck gives a removal prompt before additional scanning.
+- Mobile Chromium opened the camera on scanner-built, scratch-built, imported and older decks. The fixture confirmed and saved a card in a scratch-built deck and checked that a full existing deck stayed intact. Verify physical hardware separately.
+
 ## Double-faced card turns · December 3, 2026
 
 - The card viewer warms the centered and neighboring reverse faces. Regular and enlarged viewers hold the current face until the target artwork is ready, then turn the card over. Selected printing art stays in use, and Reduce Motion swaps faces immediately once ready.

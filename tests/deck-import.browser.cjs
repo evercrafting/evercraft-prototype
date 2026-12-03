@@ -87,6 +87,11 @@ async function main() {
       assert.equal(stored.pr["arcane-signet"].finish, "foil");
       assert.equal(stored.pr["arcane-signet"].cn, "331");
       assert.deepEqual(stored.runs, []);
+      await page.getByRole("button",{name:"Scan cards",exact:true}).tap();
+      const scanner=page.getByRole("dialog",{name:"Scan a card"});
+      await scanner.getByText("100 / 100 cards saved",{exact:true}).waitFor();
+      await scanner.getByRole("button",{name:"Review deck"}).tap();
+      await scanner.waitFor({state:"detached"});
 
       await page.goto(base + "#/import");
       await input.fill("1 Giada, Font of Hope\n249 Plains");
