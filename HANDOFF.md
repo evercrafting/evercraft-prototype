@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Best Synergies card swipes · December 3, 2026
+
+- The card viewer uses the visible Best Synergies rows in display order. Featured swaps retain their own card pairs.
+- Local Chromium with iPhone 13 emulation and artwork fixtures verified horizontal touch swipes in both directions and the viewer position counter on Gisa’s 13-card list. Physical iPhone and live verification remain open.
+
 ## Bottom navigation · December 3, 2026
 
 - Restored the original Evercraft violet (`#8B8CF8`) and violet-tinted background on selected bottom tabs. Home and Decks titles use the shared 740 ms slide-in on entry and respect reduced motion.
