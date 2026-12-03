@@ -4,8 +4,9 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Analysis layout · December 2, 2026
 
-- The prototype Analysis screen uses a glossy rose score dial, a compact bracket link, and clearer role disclosures. Score and bracket calculations are unchanged.
-- Chromium phone emulation verified Gisa’s 81.3 result, synchronized arc animation, reduced motion, bracket jump, role disclosure, and Find Upgrades at 390px and 320px. Physical iPhone verification remains open.
+- Neutral score panel and actions, violet explainer links, and a clear glass bezel around the animated pink score arc. Analysis uses a neutral active dock icon.
+- Card roles share a panel with counts and expandable card lists. Bracket evidence, combo flags, the engine breakdown, and recent runs have distinct sections. Results and scoring rules are unchanged.
+- Chromium phone emulation checked Gisa at 390px and 320px, including the 81.3 score, arc animation, reduced motion, individual role rows, engine evidence, bracket jump, and Find Upgrades. Physical iPhone verification remains open.
 
 ## Upgrades layout and artwork · December 2, 2026
 

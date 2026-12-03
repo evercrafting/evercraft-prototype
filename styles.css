@@ -598,25 +598,26 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 /* Analysis leads with the score, then bracket and actions. */
 .analysis-summary{
   padding:12px 14px 14px;
-  border-color:#d6bdcf29;
-  background:radial-gradient(ellipse at 49% 28%,#70335245,transparent 66%),linear-gradient(155deg,#20212b,var(--bg2) 66%);
+  border-color:#c6d4f128;
+  background:radial-gradient(ellipse at 49% 28%,#7784a01c,transparent 67%),linear-gradient(155deg,#1c202a,var(--bg2) 68%);
   box-shadow:inset 0 1px #ffffff0d;
 }
 .analysis-summary-head{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}
 .analysis-summary-head h1{margin:0;font-size:clamp(16px,4.5vw,21px);letter-spacing:-.025em}
-.analysis-summary-head .analysis-method{min-height:44px;font-size:12px;white-space:nowrap;color:#e5bece}
+.analysis-summary-head .analysis-method{min-height:44px;font-size:12px;white-space:nowrap;color:var(--iris-h)}
 .analysis-dial{
   position:relative;
   width:clamp(148px,44vw,188px);
   aspect-ratio:1;
-  margin:4px auto 9px;
+  margin:8px auto 14px;
   border-radius:50%;
-  background:radial-gradient(ellipse at 34% 14%,#ffd5ed25,transparent 53%),linear-gradient(145deg,#28202e,#14141d 68%);
-  box-shadow:inset 0 1px 1px #ffffff28,0 8px 22px #08060c61;
+  background:radial-gradient(ellipse at 30% 0%,#c7d5f836,transparent 58%),linear-gradient(145deg,#242b38,#10131a 70%);
+  box-shadow:0 0 0 4px #a5b4d015,0 0 0 5px #a5b4d025,inset 0 3px 12px #d6e3ff24,0 12px 24px #0008;
 }
 .analysis-dial svg{position:absolute;inset:0;width:100%;height:100%;fill:none}
 .analysis-glass-track{stroke:#ffffff14;stroke-width:12}
-.analysis-glass-edge{stroke:#fff0f02e;stroke-width:.7}
+.analysis-glass-edge{stroke-width:1.4}
+.analysis-glass-inner{stroke-width:.8;opacity:.65}
 #analysis-score-arc{stroke-width:12;stroke-linecap:round}
 .analysis-dial-number{position:absolute;inset:0;display:grid;align-content:center;gap:4px}
 .analysis-dial-number b{font-size:clamp(38px,11vw,53px);line-height:1;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
@@ -624,15 +625,15 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .analysis-summary .evald{margin-bottom:14px}
 .analysis-bracket{
   width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:8px 12px;
-  color:var(--text);border:1px solid #fff1f21e;border-radius:14px;background:#0b0d124d;
+  color:var(--text);border:1px solid #d3def51e;border-radius:14px;background:#0b0d124d;
 }
 .analysis-bracket-number{
   width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:10px;
-  background:#dea4bd14;border:1px solid #dea4bd36;color:#f6cede;font-size:21px;font-weight:650;
+  background:#c4d3f014;border:1px solid #c4d3f036;color:var(--text);font-size:21px;font-weight:650;
 }
 .analysis-bracket-copy{display:grid;flex:1;gap:2px}
 .analysis-bracket-copy b{font-size:13px}
-.analysis-bracket-copy small{font-size:12px;color:var(--muted)}
+.analysis-bracket-copy small{font-size:12px;color:var(--iris-h)}
 .analysis-chevron{
   width:7px;height:7px;flex:none;border-right:1.5px solid var(--muted);
   border-top:1.5px solid var(--muted);transform:rotate(45deg);margin-right:3px;
@@ -640,7 +641,7 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .analysis-bracket:active{background:#ffffff0c}
 .analysis-summary .analysis-upgrades{display:flex;gap:8px;margin-top:10px}
 .analysis-summary .analysis-upgrades .btn{min-width:0;flex:1;white-space:nowrap;padding-inline:8px;font-size:13px}
-.analysis-summary .analysis-upgrades .pri{flex:1.4;background:#ebc4d7;border-color:#ebc4d7;color:#21131d}
+.analysis-summary .analysis-upgrades .pri{flex:1.4;background:#eef0f6;border-color:#eef0f6;color:#151821}
 .analysis-screen #bracket{scroll-margin-top:8px}
 .analysis-screen .planrow,.analysis-screen details.psec{border-radius:14px}
 .analysis-screen details.psec{padding:0 12px}
@@ -656,6 +657,36 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .analysis-screen details.psec[open]{padding-bottom:12px}
 .analysis-screen details.psec[open] > summary::after{transform:rotate(225deg)}
 
+
+.analysis-screen > .sec:not(.analysis-summary) > .h3{
+  color:var(--text);font-size:15px;letter-spacing:-.01em;text-transform:none;margin-bottom:9px;
+}
+.analysis-screen .planrow{background:linear-gradient(135deg,#1e2430,var(--bg2) 75%)}
+.analysis-group{border:1px solid var(--line);border-radius:16px;background:var(--bg2)}
+.analysis-disclosure + .analysis-disclosure{border-top:1px solid var(--line)}
+.analysis-disclosure > summary{
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;
+  min-height:48px;padding:9px 14px;color:var(--text);font-size:14px;font-weight:600;
+  list-style:none;cursor:pointer;border-radius:14px;
+}
+.analysis-disclosure > summary::-webkit-details-marker{display:none}
+.analysis-disclosure > summary::after{
+  content:"";grid-column:3;width:7px;height:7px;margin-right:3px;
+  border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);
+}
+.analysis-disclosure[open] > summary::after{transform:rotate(225deg)}
+.analysis-disclosure[open]{padding-bottom:12px}
+.analysis-count{font-size:12px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.analysis-disclosure > :not(summary){margin-inline:14px}
+.analysis-disclosure > p{color:var(--muted);font-size:13px;line-height:1.45}
+.analysis-evidence{padding:12px 14px}
+.analysis-engine + .analysis-engine{margin-top:14px}
+.analysis-engine h3{font-size:13px;margin-bottom:6px}
+.analysis-screen .hist{margin-top:0}
+.analysis-screen .hist li{background:transparent}
+.analysis-screen .hist li + li{border-top:1px solid var(--line)}
+.analysis-screen .hist li.on{border:none}
+.analysis-screen .hist li b{min-width:3ch}
 
 /* Give the guide a readable title and more breathing room. */
 .sec.bracket-guide{padding-top:24px}
@@ -864,9 +895,14 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 :is(.deck-create,.pin-tag,.printbtn,.chip,.frow)>svg:not(:last-child),
 .deck-create svg,.pin-tag svg{color:var(--action-icon)}
 :is(.pin-tag,.chip)[aria-pressed="true"] svg{color:var(--nav-icon-selected)}
+.cap a.on[href^="#/analysis/"]{
+  background:linear-gradient(155deg,#e5ecff24,#a6b4ce14);
+  box-shadow:inset 0 1px #eff4ff26,inset 0 0 0 1px #d4def023;
+}
+.cap a.on[href^="#/analysis/"] svg{color:var(--text)}
 @media(forced-colors:active){
   .cap a.on{outline:1px solid Highlight;outline-offset:-1px}
-  .cap a.on svg{color:Highlight}
+  .cap a.on svg,.cap a.on[href^="#/analysis/"] svg{color:Highlight}
 }
 
 details.synergy-candidates{
