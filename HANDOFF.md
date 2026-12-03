@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Card Directory printing rows · December 3, 2026
+
+- Branch `codex/match-new-printing-rows` uses the shared 96px row height for New Printings. Long card names and metadata are truncated in the list, and the rows still link to the exact printing picker.
+- Local mobile Chromium at 390px and 320px verified matching heights across all three tabs, repeat navigation, and the exact printing route. Check the live preview and physical iPhone after release.
+
 ## Bottom navigation · December 3, 2026
 
 - Restored the original Evercraft violet (`#8B8CF8`) and violet-tinted background on selected bottom tabs. Home and Decks titles use the shared 740 ms slide-in on entry and respect reduced motion.
