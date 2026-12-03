@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Device alert test diagnostics · December 3, 2026
+
+- The on-device test distinguishes iPhone browser tabs from the installed web app, checks the active worker, and matches each attempt by ID so a previous alert cannot count. A tap from the system alert reopens New in Magic with confirmation.
+- Chromium emulation and the worker unit test covered denied, dismissed, rejected, and unconfirmed requests, stale alerts, and the tap destination. This independently checks native display from the local worker. Provider delivery still needs an authenticated backend subscription and sender, plus physical iPhone and Android verification.
+
 ## Avatar first frame, Recent Decks pips, and phone notification test · December 3, 2026
 
 - Branch `codex/avatar-first-frame` saves one browser-local still of the selected GIPHY avatar as soon as its pixels are available. A relaunch shows that still while the GIF decodes and keeps it if GIPHY fails. Chromium verified the persisted image with GIPHY blocked, both with and without Reduce Motion. Existing GIFs need one successful online load to create the still.

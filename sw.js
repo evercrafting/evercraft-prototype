@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.mobilepolish68-avatar-and-recent-labels', ART='ec5-tile-art-v1', SHELL=['./','index.html','combo-snapshot.js?v=2','app.js?v=5.0.mobilepolish68-avatar-and-recent-labels','data5.js?v=5.0.mobilepolish18i-headers62-synergy-art','owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art','styles.css?v=5.0.mobilepolish68-avatar-and-recent-labels','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/deck-sky-aqueduct.webp','img/deck-library.webp','img/cards-masthead.webp','img/magic-eclipse.webp','feed5.json?v=55753a33','printing-thumbnails.js?v=1','upgrade-thumbnails.js?v=1','icon-192.png','apple-touch-icon.png'];
+var V='ec5.0.mobilepolish69-alert-diagnostics', ART='ec5-tile-art-v1', SHELL=['./','index.html','combo-snapshot.js?v=2','app.js?v=5.0.mobilepolish69-alert-diagnostics','data5.js?v=5.0.mobilepolish18i-headers62-synergy-art','owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art','styles.css?v=5.0.mobilepolish68-avatar-and-recent-labels','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/deck-sky-aqueduct.webp','img/deck-library.webp','img/cards-masthead.webp','img/magic-eclipse.webp','feed5.json?v=55753a33','printing-thumbnails.js?v=1','upgrade-thumbnails.js?v=1','icon-192.png','apple-touch-icon.png'];
 var OCR='ec5-ocr-v1';
 var CARD_ART='ec5-card-art-v1', cardRequests=new Map(), cardWrites=0;
 async function cardArtwork(request) {
@@ -105,7 +105,7 @@ self.addEventListener('fetch', function (event) {
 self.addEventListener("notificationclick",event=>{
   if(event.notification.data?.kind!=="evercraft-device-test")return;
   event.notification.close();
-  const route=new URL("./#/new",self.registration.scope);
+  const route=new URL("./#/new?notification-test=opened",self.registration.scope);
   event.waitUntil((async()=>{
     const open=await self.clients.matchAll({type:"window",includeUncontrolled:true});
     const client=open.find(client=>{

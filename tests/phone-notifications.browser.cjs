@@ -28,25 +28,34 @@ const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playw
         return "granted";
       };
       ServiceWorkerRegistration.prototype.showNotification=async function(title,options){
-        window.testNotifications.push([title,options.tag,options.data.kind,options.renotify]);
+        window.testNotifications.push({title,...options});
       };
       ServiceWorkerRegistration.prototype.getNotifications=async ({tag}) =>
-        window.testNotifications.filter(item=>item[1]===tag);
+        window.testNotifications.filter(item=>item.tag===tag);
     });
     assert.equal(await page.evaluate(()=>window.permissionPrompts),0);
     await page.getByText("Phone notifications",{exact:true}).click();
     const button=page.getByRole("button",{name:"Send test notification"});
     await button.click();
-    await page.getByText(/Test posted\. Check Notification Center/).waitFor().catch(async error=>{ throw Error(await page.locator("#phone-notification-status").innerText()+" "+await page.evaluate(()=>Notification.permission),{cause:error}) });
-    assert.deepEqual(await page.evaluate(()=>window.testNotifications),
-      [["Evercraft test","evercraft-device-test","evercraft-device-test",true]]);
+    await page.getByText(/Home Screen icon to test alerts/).waitFor();
+    assert.equal(await page.evaluate(()=>window.permissionPrompts),0);
+    await page.evaluate(()=>Object.defineProperty(navigator,"standalone",{value:true}));
+    await button.click();
+    await page.getByText(/The browser lists this test alert/).waitFor();
+    const first=await page.evaluate(()=>window.testNotifications[0]);
+    assert.equal(first.title,"Evercraft test");
+    assert.equal(first.tag,"evercraft-device-test");
+    assert.equal(first.renotify,true);
+    assert.ok(first.data.attempt);
     assert.equal(await page.evaluate(()=>window.permissionPrompts),1);
     await page.evaluate(()=>{
       Object.defineProperty(Notification,"permission",{configurable:true,value:"granted"});
-      ServiceWorkerRegistration.prototype.getNotifications=async()=>[];
+      ServiceWorkerRegistration.prototype.getNotifications=async()=>[window.testNotifications[0]];
     });
     await button.click();
-    await page.getByText(/couldn’t verify delivery/).waitFor();
+    await page.getByText(/did not confirm a new alert/).waitFor();
+    const second=await page.evaluate(()=>window.testNotifications[1]);
+    assert.notEqual(second.data.attempt,first.data.attempt);
     await page.evaluate(()=>Object.defineProperty(Notification,"permission",{configurable:true,value:"denied"}));
     await button.click();
     await page.getByText(/Notifications are blocked/).waitFor();
@@ -56,6 +65,14 @@ const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playw
     });
     await button.click();
     await page.getByText("Choose Allow to run the test.",{exact:true}).waitFor();
+    await page.evaluate(()=>{
+      Object.defineProperty(Notification,"permission",{configurable:true,value:"granted"});
+      ServiceWorkerRegistration.prototype.showNotification=async()=>{throw new DOMException("Mock OS refusal","NotAllowedError")};
+    });
+    await button.click();
+    await page.getByText(/rejected the alert test \(NotAllowedError\)/).waitFor();
+    await page.goto(base+"#/new?notification-test=opened");
+    await page.getByText("You opened Evercraft from the test alert.",{exact:true}).waitFor();
     console.log("390px: reminder persistence, active service worker and mocked browser notification delivery, denial and dismissal passed.");
   }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

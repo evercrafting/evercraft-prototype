@@ -4115,19 +4115,28 @@ function magicFeed(tab,detail){
   return feed;
 }
 function phoneNotificationTest(){
-  return '<details class="admin"><summary>Phone notifications</summary>'+
-    '<p class="credit">On iPhone, add Evercraft to your Home Screen and open it from there.</p>'+
-    '<button class="btn sm" data-a="test-phone-notification">Send test notification</button>'+
-    '<p class="credit" id="phone-notification-status" role="status">Release reminders are saved in this browser. Automatic delivery is pending.</p></details>';
+  const opened=M.q["notification-test"]==="opened";
+  return '<details class="admin"'+(opened?" open":"")+'><summary>Phone notifications</summary>'+
+    '<p class="credit">On iPhone, open Evercraft from its Home Screen icon.</p>'+
+    '<button class="btn sm" type="button" data-a="test-phone-notification">Send test notification</button>'+
+    '<p class="credit" id="phone-notification-status" role="status">'+
+    (opened?"You opened Evercraft from the test alert.":"This checks alerts on this device. Automatic push delivery is pending.")+'</p></details>';
 }
 I["test-phone-notification"]=async function(action,button){
   const status=document.getElementById("phone-notification-status");
   const report=message=>{if(status?.isConnected)status.textContent=message};
+  const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent)||
+    (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  if(appleMobile&&!navigator.standalone&&!matchMedia("(display-mode: standalone)").matches){
+    report("Open Evercraft from its Home Screen icon to test alerts on this iPhone or iPad.");
+    return;
+  }
   if(!window.isSecureContext||!("Notification" in window)||!navigator.serviceWorker){
-    report("Phone notifications are unavailable here. On iPhone, open Evercraft from its Home Screen icon.");
+    report("This browser does not support Evercraft’s device alert test.");
     return;
   }
   button.disabled=true;
+  report("Checking notification permission…");
   try{
     const permission=Notification.permission==="default"?await Notification.requestPermission():Notification.permission;
     if(permission!=="granted"){
@@ -4136,25 +4145,25 @@ I["test-phone-notification"]=async function(action,button){
     }
     const registration=await navigator.serviceWorker.getRegistration();
     if(!registration?.active){
-      report("Evercraft is still getting ready. Try again in a moment.");
+      report("The notification worker is not active. Open Evercraft once while online, then retry.");
       return;
     }
     const tag="evercraft-device-test";
+    const attempt=crypto.randomUUID();
+    report("Requesting a device alert…");
     await registration.showNotification("Evercraft test",{
-      body:"Phone notifications are enabled on this device.",
+      body:"Tap to confirm that this device received the test alert.",
       icon:new URL("icon-192.png",registration.scope).href,
       tag,
       renotify:true,
-      data:{kind:tag}
+      data:{kind:tag,attempt}
     });
-    const queued=typeof registration.getNotifications==="function"
-      ? await registration.getNotifications({tag}).catch(()=>null)
-      : null;
-    report(queued?.length
-      ? "Test posted. Check Notification Center. If no banner appeared, check Focus and Evercraft’s banner settings."
-      : "The phone accepted the request, but Evercraft couldn’t verify delivery. Check Notification Center, Focus, and Evercraft’s notification settings.");
+    const listed=await registration.getNotifications?.({tag}).catch(()=>null);
+    report(listed?.some(notification=>notification.data?.attempt===attempt)
+      ? "The browser lists this test alert. Open Notification Center and tap it to confirm. If there’s no banner, check Focus and Evercraft’s banner settings."
+      : "The browser accepted the request but did not confirm a new alert. Check Notification Center. If there’s no alert, this test was unconfirmed.");
   }catch(error){
-    report("Couldn’t show the test notification. Check this device’s settings and try again.");
+    report("The browser rejected the alert test ("+(error?.name||"unknown error")+"). Check Evercraft’s notification settings and try again.");
   }finally{
     button.disabled=false;
   }
