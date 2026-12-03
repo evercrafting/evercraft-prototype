@@ -8,6 +8,13 @@ const image=path.resolve(__dirname,"../img/ghoulcaller-gisa-lg.webp");
 const artworkIds=new Set(["9008e94a-cfec-473f-ae75-57586e45098d","b334e4c6-d316-4141-8889-f95afcc04701","3c0f7157-a375-499c-92c7-d47d2e95dbad",...cards.map(card=>card.id)]);
 const artworkId=url=>url.pathname.split("/").at(-1).replace(/\.jpg$/,"");
 const srcId=cards[0].id;
+const sphereId="3eec33e2-7a9a-4cb9-bd50-ccccccc00205";
+const sphere={...cards[0],id:sphereId,name:"Commander's Sphere",type_line:"Artifact",
+  mana_cost:"{3}",cmc:3,color_identity:[],oracle_text:"{T}: Add one mana of any color in your commander's color identity.\nSacrifice this artifact: Draw a card.",
+  image_uris:Object.fromEntries(["small","normal","large"].map(size=>[size,`https://cards.scryfall.io/${size}/front/3/e/${sphereId}.jpg`]))};
+artworkIds.add(sphereId);
+let releaseSphere;
+const sphereMetadata=new Promise(resolve=>{releaseSphere=resolve});
 ;(async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']})
  try {
@@ -19,6 +26,10 @@ const srcId=cards[0].id;
    if(url.hostname==="api.scryfall.com"){
      if(url.pathname==="/cards/"+srcId)return route.fulfill({json:cards[0]});
      if(url.pathname.endsWith("/cards/named")){
+       if(url.searchParams.get("exact")===sphere.name){
+         await sphereMetadata;
+         return route.fulfill({json:sphere});
+       }
        const card=cards.find(card=>card.name===url.searchParams.get("exact"));
        return card?route.fulfill({json:card}):route.abort();
      }
@@ -103,5 +114,22 @@ const srcId=cards[0].id;
   assert.equal(await page.locator('.synergy-candidates').getAttribute('open'),''); console.log('return', scroll, await page.evaluate(()=>document.querySelector('#app > main.screen').scrollTop)); assert(Math.abs(await page.evaluate(()=>document.querySelector('#app > main.screen').scrollTop)-scroll)<5)
  }
  assert(injected>0,'fixture must inject an image failure');
+ const cut=await page.locator(".swap-remove figcaption b").first().innerText();
+ await page.evaluate(({sphere,cut})=>{
+   const state=JSON.parse(localStorage.ec5);
+   const run=state.decks.gisa.runs.at(-1);
+   run.engine.synergyCandidates=[{name:sphere.name,cut,delta:1,afterScore:run.score+1,afterBracket:run.bracket,
+     oracle:sphere.oracle_text,card:{tl:sphere.type_line,mc:sphere.mana_cost,mv:sphere.cmc,ot:sphere.oracle_text,ci:[]}}];
+   localStorage.ec5=JSON.stringify(state);
+ },{sphere,cut});
+ await page.reload();
+ await page.locator(".swap-add").getByRole("button",{name:"Open "+sphere.name,exact:true}).tap();
+ await page.getByRole("dialog",{name:"Card viewer"}).waitFor();
+ releaseSphere();
+ await page.waitForFunction(id=>{
+   const photo=document.querySelector(".viewer .slot:not(.side) .hi");
+   return photo?.naturalWidth===672&&photo.src.includes(id)&&photo.classList.contains("on");
+ },sphereId,{timeout:10000});
+ console.log("An already-open swap viewer recovers exact art after delayed metadata.");
  } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

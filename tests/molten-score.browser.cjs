@@ -117,9 +117,20 @@ async function main() {
         await overviewScore.scrollIntoViewIfNeeded();
         const frames = await page.evaluate(() => window.fireFrames);
         await page.waitForFunction(previous => window.fireFrames >= previous + 3, frames);
+        await overviewCanvas.evaluate(canvas=>{window.savedRingCanvas=canvas});
         await page.evaluate(() => { location.hash = "#/list/gisa"; });
         await overviewCanvas.waitFor({ state: "detached" });
-        await page.evaluate(() => { location.hash = "#/deck/gisa"; });
+        const firstFrame = await page.evaluate(async () => {
+          const previous=window.fireFrames;
+          await new Promise(resolve=>{
+            window.addEventListener("hashchange",resolve,{once:true});
+            location.hash="#/deck/gisa";
+          });
+          const ring=document.querySelector(".overview-fire-ring");
+          return ring.classList.contains("forge-live-render")&&window.fireFrames>previous;
+        });
+        assert(firstFrame,"returning to the deck draws fire during the route change");
+        assert(await overviewCanvas.evaluate(canvas=>canvas===window.savedRingCanvas),"returning reuses the compiled renderer");
         await overviewScore.scrollIntoViewIfNeeded();
         const reopened = await page.evaluate(() => window.fireFrames);
         await page.waitForFunction(previous => window.fireFrames >= previous + 3, reopened);
