@@ -2,6 +2,10 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Upgrades swap cards · December 2, 2026
+
+- Featured and browse swaps use compact Remove/Add comparisons, a short rationale, bracket transition and estimated value impact. One full-width Preview swap action leads; Details and Add to batch remain available.
+
 ## Bundled New Printings thumbnails · December 2, 2026
 
 - The default New Printings feed’s 62 unique exact editions are bundled as small WebP thumbnails keyed by set and collector number. This covers all 79 rows across the bundled sample decks. Exact high-resolution artwork remains available on enlargement. Other editions retain the remote fallback.
