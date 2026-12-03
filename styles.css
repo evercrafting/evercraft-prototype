@@ -757,6 +757,7 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   body.chrome #app{
     --masthead-depth:clamp(276px,83vw,340px);
     --masthead-lead:clamp(96px,33vw,134px);
+    --masthead-crop:clamp(24px,9vw,38px);
   }
 
   body.chrome:not(.viewing) #app>.bar:not(.over,.scrolled):has(+ :is(.cards-page,.decks-screen)){
@@ -777,6 +778,29 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 
   body.chrome .deck-masthead{
     min-height:calc(var(--glass-bar-height) + var(--masthead-depth));
+  }
+
+  /* Scale the artwork against a shorter area, under the existing bottom fade. */
+  body.chrome .cards-surface::before{
+    height:calc(var(--glass-bar-height) + var(--masthead-depth) - var(--masthead-crop));
+  }
+
+  body.chrome .deck-masthead::before,
+  #app>.magic-masthead::before{
+    bottom:var(--masthead-crop);
+  }
+
+  body.chrome .list-chrome::before{
+    bottom:var(--masthead-crop);
+    transform:none;
+  }
+
+  body.chrome .cards-surface::after,
+  body.chrome .deck-masthead::after,
+  #app>.magic-masthead::after,
+  body.chrome .list-chrome::after{
+    background:linear-gradient(to top,var(--bg) var(--masthead-crop),transparent 83%),
+      linear-gradient(90deg,rgba(var(--bg-rgb),.78),rgba(var(--bg-rgb),.22));
   }
 
   #app>.magic-masthead{
