@@ -343,8 +343,7 @@ body.chrome #app>.bar:not(.over):has(+main.screen){
   contain:none;
 }
 /* Frost the artwork and scrolling content on a layer below the header controls. */
-body.chrome #app>.bar:has(+main.screen),
-body.chrome #app .list-chrome>.bar{
+body.chrome #app>.bar:has(+main.screen){
   background:rgba(var(--bg-rgb),.46)!important;
   border-bottom-color:rgba(255,255,255,.09);
   transition:none;
@@ -352,8 +351,8 @@ body.chrome #app .list-chrome>.bar{
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
-body.chrome:not(.viewing) #app:has(>.bar+main.screen)::before,
-body.chrome .list-chrome::before{
+body.chrome:not(.viewing) #app:has(>.bar+main.screen)::before{
+  z-index:19;
   content:"";
   position:absolute;
   inset:0 0 auto;
@@ -362,8 +361,6 @@ body.chrome .list-chrome::before{
   -webkit-backdrop-filter:blur(10px) saturate(1.16);
   backdrop-filter:blur(10px) saturate(1.16);
 }
-body.chrome:not(.viewing) #app:has(>.bar+main.screen)::before{z-index:19}
-body.chrome .list-chrome::before{z-index:0}
 .bar .bar-row{position:relative;z-index:1}
 .bar .avbtn .nav-avatar{overflow:hidden;opacity:1}
 .bar :is(.brand,.avbtn) img{display:block;opacity:1;filter:none}
@@ -550,10 +547,11 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
   background:linear-gradient(0deg,rgba(var(--bg-rgb),.89),transparent 79%),
     linear-gradient(90deg,rgba(var(--bg-rgb),.87) 0%,rgba(var(--bg-rgb),.64) 42%,rgba(var(--bg-rgb),.13) 100%);
 }
-body.tint .list-chrome>.tools{
+body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   background:transparent!important;
   border-bottom:0;
 }
+.list-chrome .bar-title{text-shadow:0 2px 8px var(--bg)}
 .list-chrome .bar-title small{color:var(--soft)}
 .list-chrome .tools{padding:6px 12px 10px}
 .decklist-summary{margin:0 0 12px}
