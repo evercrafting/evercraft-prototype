@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Bundled New Printings thumbnails · December 2, 2026
+
+- The default New Printings feed’s 62 unique exact editions are bundled as small WebP thumbnails keyed by set and collector number. This covers all 79 rows across the bundled sample decks. Exact high-resolution artwork remains available on enlargement. Other editions retain the remote fallback.
+- Verified at 390 px with external image requests blocked. The first 12 rows used bundled artwork and the first eight decoded. Switching away and back reused the same artwork sources.
+
 ## Card Directory title · December 2, 2026
 
 - The Cards page heading is Card Directory. The bottom navigation still reads Cards. The heading uses the same entry-only reveal as New in Magic and respects Reduce Motion. The release feed preloads the exact New Printings thumbnails that the tab renders.

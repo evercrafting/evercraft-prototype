@@ -942,7 +942,7 @@ function warmVisibleCardArt(root){
 }
 function enlargedArtwork(image){
   if(image.closest(".slot")&&L.list.length)return Od(L.list[L.i],0);
-  return no(image.getAttribute("data-src")||image.currentSrc||image.getAttribute("src"));
+  return no(image.getAttribute("data-print-art")||image.getAttribute("data-src")||image.currentSrc||image.getAttribute("src"));
 }
 var pendingCardOpen;
 function zd(e){var t=e.closest("[data-s],[data-card],[data-lbs]");return t?t.getAttribute("data-lbs")||t.getAttribute("data-card")||t.getAttribute("data-s"):null}function ao(e,t){if(!e||e.tagName!=="IMG"||document.querySelector(".lb")||e.closest(".lb,.brand,.dthumb,.home,.si-col,.row-deck,.dtile,.lay-art,.covuse,.mana,.pk-list,#pkgrid,.cd-prints"))return!1;if(e.closest(".slot")){var n=e.closest(".slot");return!n.classList.contains("side")&&!(L.swiped&&performance.now()-L.swiped<400)}return e.closest("#cdimg,#pkprev,[data-lb]")?!0:!(!e.classList.contains("cardimg")||e.closest("[data-card],[data-cxpick],[data-addpick],[data-a],[data-pid],[data-print],a[href]"))}function Vr(e){var t=getComputedStyle(document.documentElement),n=parseFloat(t.getPropertyValue("--sat"))||0,a=parseFloat(t.getPropertyValue("--sab"))||0,r=window.innerWidth,s=window.innerHeight,i=r<700?10:24,l=Math.max(n+8+44+8,n+i),c=a+i,u=Math.max(1,r-2*i),d=Math.max(1,s-l-c);(!e||!isFinite(e))&&(e=63/88);var f,p;return u/d>e?(p=d,f=p*e):(f=u,p=f/e),{x:(r-f)/2,y:l+(d-p)/2,w:f,h:p}}function Hd(e,t){if(e.closest(".slot")&&L.list.length)return{list:L.list.map(card=>card.s),i:L.i,fromCD:false};var n=[],a={};function r(s){s&&!a[s]&&$(s)&&(a[s]=1,n.push(s))}if(e.closest(".disc .fr-th")&&Et.viewerResults)Et.viewerResults.forEach(r);else [document.querySelector("main.screen"),document.querySelector(".sheet")].forEach(function(s){s&&[].forEach.call(s.querySelectorAll("[data-cxpick],[data-slcard],[data-card],[data-lbs]"),function(i){r(i.getAttribute("data-cxpick")||i.getAttribute("data-slcard")||i.getAttribute("data-card")||i.getAttribute("data-lbs"))})});t&&n.indexOf(t)<0&&n.unshift(t);return{list:n,i:t?Math.max(0,n.indexOf(t)):0,fromCD:!!(e&&(e.closest("#cdimg")||document.querySelector(".cdsheet")))}}function enlargedNeighbor(view,index){
@@ -1284,16 +1284,18 @@ function warmMagicThumbnails(){
   // Keep the rest of the searchable thumbnails behind the visible rows.
   Zn(index[0][1].map(entry=>entry.artwork));
 }
-function Ta(card){
-  var url=feedThumbnail(card);
+function Ta(card,exactThumbnail){
+  var url=exactThumbnail||feedThumbnail(card);
   if(!url){
     var key=revealPrintKey(card);
     resolveRevealImage(card,key);
     return '<span class="fr-th" data-reveal-print="'+o(key)+'"><span class="ph-card">Art pending</span></span>';
   }
   return '<button type="button" class="fr-th" aria-label="Enlarge '+o(card.n)+'">'+
-    '<img data-lb data-lbs="'+o(card.s)+'" src="'+o(url)+'" alt="" width="146" height="204" loading="'+
-    (feedEagerRemaining-->0||Ps(url)?"eager":"lazy")+'" decoding="async"></button>';
+    '<img data-lb data-lbs="'+o(card.s)+'" src="'+o(url)+'"'+
+    (exactThumbnail&&url.startsWith("data:")?' data-print-art="'+o(card.remote.small)+'"':"")+
+    ' alt="" width="146" height="204" loading="'+
+    (feedEagerRemaining-->0||Ps(url)?"eager":"lazy")+'" decoding="'+(exactThumbnail&&url.startsWith("data:")?"sync":"async")+'"></button>';
 }
 function es(card,options){
   options=options||{};
@@ -1309,18 +1311,22 @@ function es(card,options){
 function Ma(){return xa().filter(function(e){return e.status==="preview"}).sort(function(e,t){return(t.pv&&t.pv.previewed_at||"")<(e.pv&&e.pv.previewed_at||"")?-1:1})}function oo(){return xa().filter(function(e){return e.status==="released"}).map(function(e){return[e,De(e)]}).filter(function(e){return e[1].length}).sort(function(e,t){var n=e[1][0],a=t[1][0];return(a.strength==="strong")-(n.strength==="strong")||a.score-n.score}).map(function(e){return e[0]})}var La={released:"Just Released",upcoming:"Upcoming",printings:"New Printings"};function lo(){return xa().filter(function(e){return e.status==="released"}).map(function(e){return[e,De(e)]}).sort(function(e,t){var n=e[1][0],a=t[1][0];return!!a-!!n||(a&&a.strength==="strong")-(n&&n.strength==="strong")||(a?a.score:0)-(n?n.score:0)||((t[0].released||"")<(e[0].released||"")?-1:1)}).map(function(e){return e[0]})}function Jd(){if(!G)return Xr(),'<div class="disc disc-wait"><p class="pstat">Loading what\u2019s new in Magic\u2026</p></div>';if(G.error)return'<p class="empty">What\u2019s new didn\u2019t load. Search still works.</p>';feedEagerRemaining=8;var e=h.prefs.cxView||"released",t=!!h.prefs.cxFits,n=Et.lim||12,a,r,s,i;e==="printings"?(a=Qr(),r=a.slice(0,n).map(uo),s=a.length,i="#/new/printings"):(a=e==="upcoming"?Ma():lo(),t&&(a=a.filter(function(c){return De(c).length})),s=a.length,r=a.slice(0,n).map(function(c){return es(c,{showFits:t})}),i=e==="upcoming"?"#/new/previews":"#/new/releases");Et.viewerResults=e==="printings"?null:a.map(function(card){return card.s});var l=e==="printings"?0:(e==="upcoming"?Ma():lo()).filter(function(c){return De(c).length}).length;return'<div class="disc"><div class="cxbar"><div class="seg" role="tablist" aria-label="Discover">'+Object.keys(La).map(function(c){return'<button role="tab" aria-selected="'+(c===e)+'" class="'+(c===e?"on":"")+'" data-a="cxv" data-v="'+c+'">'+La[c]+"</button>"}).join("")+"</div>"+(e==="printings"?'<p class="cxnote">Printings of cards you already run: alternate art and finishes. Tap one to open the printing picker.</p>':'<button class="chip cxfit'+(t?" on":"")+'" data-a="cxfits" aria-pressed="'+t+'">'+(t?m.check:"")+'Fits my decks <span class="n">'+l+"</span></button>")+'</div><section aria-live="polite"><h2 class="vh2">'+La[e]+' <span class="n">'+s+'</span> <a class="link" href="'+i+'">See all '+m.next+"</a></h2>"+(r.length?'<ul class="flist">'+r.join("")+"</ul>"+(s>n?'<button class="btn sm wide" data-a="cxmore">Show more ('+(s-n)+")</button>":""):'<p class="empty">'+(t?"No "+La[e].toLowerCase()+" card has a strong match in your decks yet. Turn off Fits my decks to see them all.":"Nothing here yet.")+"</p>")+"</section></div>"}function co(e){var t=(e.promo||[]).map(function(a){return String(a).toLowerCase()}),n=[];return t.some(function(a){return/borderless|showcase|extended|fullart|full art|secret lair|textless|retro|oldframe|poster|inverted|serialized/.test(a)})&&n.push("Alternate art"),(e.finishes||[]).forEach(function(a){a==="foil"&&n.push("Foil"),a==="etched"&&n.push("Etched foil")}),n}function printingApi(set,number){
   return "https://api.scryfall.com/cards/"+encodeURIComponent(set.toLowerCase())+"/"+encodeURIComponent(number);
 }
-function newPrintingThumbnail(row){
+function newPrintingRemoteThumbnail(row){
   var key=String(row.set).toLowerCase()+"/"+row.cn;
   var known=revealImages.get(key);
   return known?.small||known?.normal||printingApi(row.set,row.cn)+"?format=image&version=small";
+}
+function newPrintingThumbnail(row){
+  var packed=window.EC_PRINTING_THUMBNAILS?.[String(row.set).toLowerCase()+"/"+row.cn];
+  return packed?"data:image/webp;base64,"+packed:newPrintingRemoteThumbnail(row);
 }
 function uo(row){
   var card=row.card, deck=row.deck.name.split(":")[0];
   var flags=co(row);
   var detail=[row.sl?.title,row.released?Ot(row.released):"", (row.finishes||[]).join(" / ")].filter(Boolean);
-  var exact={...card,set:row.set,cn:row.cn,remote:{small:newPrintingThumbnail(row)}};
+  var exact={...card,set:row.set,cn:row.cn,remote:{small:newPrintingRemoteThumbnail(row)}};
   var params=new URLSearchParams({print:"1",set:row.set,cn:row.cn,finish:row.finishes?.[0]||""});
-  return '<li class="fitem-row printing-row">'+Ta(exact)+'<a class="frow" href="#/list/'+o(row.deck.id)+"/c/"+o(card.s)+'?'+o(params.toString())+'">'+
+  return '<li class="fitem-row printing-row">'+Ta(exact,newPrintingThumbnail(row))+'<a class="frow" href="#/list/'+o(row.deck.id)+"/c/"+o(card.s)+'?'+o(params.toString())+'">'+
     '<span class="fr-t"><b>'+o(card.n)+'</b><small>'+o(row.set.toUpperCase()+" #"+row.cn+" · In "+deck)+'</small>'+
     (detail.length?'<small>'+o(detail.join(" · "))+'</small>':"")+
     (flags.length?'<span class="flags">'+flags.map(function(flag){return '<em class="iris">'+o(flag)+'</em>'}).join("")+'</span>':"")+
