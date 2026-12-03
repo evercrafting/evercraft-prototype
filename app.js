@@ -1832,16 +1832,8 @@ function forgeVein(radius,phase){
   }
   return points.join(" ")+" Z";
 }
-function paintForgeReveal(flame,embers,value,score,elapsed){
-  if(!flame)return;
+function paintForgeSparks(embers,score,elapsed){
   const envelope=Math.min(1,elapsed/250,Math.max(0,(analysisRevealDuration-elapsed)/510));
-  const angle=value*3.6;
-  const strikeAge=(elapsed+250)%forgeStrikeInterval;
-  const heat=1+.45*Math.exp(-strikeAge/75);
-  flame.setAttribute("transform","rotate("+angle+" 90 90)");
-  flame.style.opacity=String(envelope);
-  const flicker=(.93+.1*Math.sin(elapsed/53))*heat;
-  flame.firstElementChild.setAttribute("transform","translate(90 11) scale(1 "+flicker+") translate(-90 -11)");
   for(let index=0;index<embers.length;index++){
     const bank=Math.floor(index/12);
     const shard=index%12;
@@ -1959,46 +1951,67 @@ function createAnalysisFire(canvas){
     gl.drawArrays(gl.TRIANGLES,0,3);
   };
 }
+const animatedAnalysisDials=new WeakSet();
 function animateAnalysisScore(){
-  const reveal=analysisReveal,number=document.getElementById("anrating"),arc=document.getElementById("analysis-score-arc");
-  if(!reveal||reveal.id!==E?.id||!number||!arc)return;
+  const number=document.getElementById("anrating"),arc=document.getElementById("analysis-score-arc");
+  if(!number||!arc||animatedAnalysisDials.has(number))return;
+  animatedAnalysisDials.add(number);
+  const reveal=analysisReveal?.id===E?.id?analysisReveal:null;
   const score=Number(number.dataset.score);
-  const art=arc.closest("svg");
-  const flame=art.querySelector(".forge-flame");
+  const art=arc.closest("svg"),dial=art.parentElement;
   const embers=art.querySelectorAll(".forge-ember");
   const motion=matchMedia("(prefers-reduced-motion: reduce)");
-  const canvas=art.parentElement.querySelector(".analysis-fire");
+  const canvas=dial.querySelector(".analysis-fire");
   const fire=motion.matches?null:createAnalysisFire(canvas);
-  let lastFire=-Infinity;
-  function finish(){
-    number.textContent=score.toFixed(1);
-    arc.setAttribute("stroke-dasharray",score+" 100");
-    arc.style.opacity=score>0?"1":"0";
-    if(fire&&!motion.matches)fire(score,analysisRevealDuration,.82);
-    else if(canvas)canvas.hidden=true;
-    if(flame)flame.style.opacity="0";
-    for(const ember of embers)ember.style.opacity="0";
-    analysisReveal=null;
-    A(reveal.message,false);
-  }
-  if(motion.matches){finish();return}
-  if(reveal.started===null)reveal.started=performance.now();
-  function frame(now){
-    if(!number.isConnected||analysisReveal!==reveal)return;
-    const elapsed=now-reveal.started;
-    if(elapsed>=analysisRevealDuration||motion.matches){finish();return}
-    const value=analysisScoreValue(score,elapsed);
+  const started=performance.now();
+  let visible=true,lastFire=-Infinity;
+  if(reveal&&reveal.started===null)reveal.started=started;
+  function setScore(value){
     number.textContent=value.toFixed(1);
     arc.setAttribute("stroke-dasharray",value+" 100");
     arc.style.opacity=value>0?"1":"0";
-    if(fire&&now-lastFire>=30){
-      fire(value,elapsed,Math.min(1,elapsed/340));
+  }
+  function finish(){
+    setScore(score);
+    for(const ember of embers)ember.style.opacity="0";
+    if(reveal&&analysisReveal===reveal){
+      analysisReveal=null;
+      A(reveal.message,false);
+    }
+  }
+  if(motion.matches){finish();return}
+  if(!fire&&canvas)canvas.hidden=true;
+  if(!fire&&score>0)dial.classList.add("forge-vector-burn");
+  const observer=window.IntersectionObserver&&new IntersectionObserver(([entry])=>{visible=entry.isIntersecting},{rootMargin:"24px"});
+  if(observer)observer.observe(dial);
+  function frame(now){
+    if(!number.isConnected){observer?.disconnect();return}
+    if(motion.matches){
+      finish();
+      if(canvas)canvas.hidden=true;
+      dial.classList.remove("forge-vector-burn");
+      observer?.disconnect();
+      return;
+    }
+    const elapsed=reveal?now-reveal.started:0;
+    const revealing=reveal&&analysisReveal===reveal;
+    let value=score;
+    if(revealing){
+      if(elapsed>=analysisRevealDuration)finish();
+      else{
+        value=analysisScoreValue(score,elapsed);
+        setScore(value);
+        if(visible&&score>0)paintForgeSparks(embers,score,elapsed);
+      }
+    }
+    if(fire&&score>0&&visible&&!document.hidden&&now-lastFire>=30){
+      fire(value,now-started,revealing?Math.min(1,elapsed/340):.88);
       lastFire=now;
     }
-    if(score>0)paintForgeReveal(flame,embers,value,score,elapsed);
-    requestAnimationFrame(frame);
+    if((fire&&score>0)||(reveal&&analysisReveal===reveal))requestAnimationFrame(frame);
+    else observer?.disconnect();
   }
-  frame(performance.now());
+  frame(started);
 }
 function charredDialTrack(){
   const count=31,colors=["#111318","#1b1e23","#0c0e12","#23262b","#17191f"];
@@ -2028,8 +2041,6 @@ function scoreDialArtwork(id,score,effects=false){
       <linearGradient id="${id}-depth" x1="28%" y1="10%" x2="78%" y2="92%"><stop stop-color="#ff834f"/><stop offset=".32" stop-color="#8d211d"/><stop offset=".58" stop-color="#f54a22"/><stop offset="1" stop-color="#6e171d"/></linearGradient>
       <filter id="${id}-bloom" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2.6"/></filter>
       <mask id="${id}-progress"><circle class="score-dial-arc" id="${id}-score-arc" cx="90" cy="90" r="79" pathLength="100" transform="rotate(-90 90 90)" stroke="white" stroke-dasharray="${shown} 100"${shown>0?"":' style="opacity:0"'}/></mask>
-      ${effects?`<radialGradient id="${id}-heat"><stop stop-color="#ffd17a" stop-opacity=".74"/><stop offset=".5" stop-color="#ff6131" stop-opacity=".26"/><stop offset="1" stop-color="#ec362c" stop-opacity="0"/></radialGradient>
-      <linearGradient id="${id}-flame" x1="0%" y1="85%" x2="95%" y2="5%"><stop stop-color="#ed4934" stop-opacity="0"/><stop offset=".55" stop-color="#ff7c3f"/><stop offset="1" stop-color="#ffe3a7"/></linearGradient>`:""}
     </defs>
     ${id==="analysis"?charredDialTrack():`<circle class="score-dial-track" cx="90" cy="90" r="79"/>
     <circle class="score-dial-edge" cx="90" cy="90" r="85.5" stroke="url(#${id}-bezel)"/>
@@ -2045,11 +2056,7 @@ function scoreDialArtwork(id,score,effects=false){
       <path d="${forgeVein(78.7,2.5)}" stroke="#fff0a9" stroke-width=".75" stroke-opacity=".9" stroke-dasharray="3 2 1 4 5 2"/>
       <path d="${forgeVein(81,5)}" stroke="#ffb055" stroke-width=".8" stroke-opacity=".78" stroke-dasharray="2 6 5 7"/>
     </g>
-    ${effects?`<g class="forge-flame" opacity="0"><g>
-      <ellipse cx="89" cy="11" rx="19" ry="15" fill="url(#${id}-heat)"/>
-      <path d="M70 15c9 0 10-6 16-8 4-2 5-6 4-9 4 2 5 5 4 8 2-1 4-2 5-5 2 8-2 12-9 14-9 1-14-1-20 2z" fill="url(#${id}-flame)"/>
-      <path d="M84 13c3-1 5-3 7-4 1-1 2-1 3-1-1 3-5 5-10 5z" fill="#fff0c5"/>
-    </g></g><g class="forge-embers">${Array.from({length:24},(_,index)=>{
+    ${effects?`<g class="forge-embers">${Array.from({length:24},(_,index)=>{
       const length=2.4+(index*7)%5;
       return '<g class="forge-ember" opacity="0"><path d="M-'+length+' 0 L0 0" stroke="'+
         (index%3?"#ff6d35":"#ffb058")+'" stroke-width="'+(index%3?".65":".92")+'"/><circle r="'+
@@ -2058,10 +2065,11 @@ function scoreDialArtwork(id,score,effects=false){
   </svg>`;
 }
 function analysisDial(score,deck){
-  var motion=analysisReveal?.id===deck.id&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var shown=motion?analysisScoreValue(score,analysisReveal.started===null?0:performance.now()-analysisReveal.started):score;
+  var motion=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var revealing=motion&&analysisReveal?.id===deck.id;
+  var shown=revealing?analysisScoreValue(score,analysisReveal.started===null?0:performance.now()-analysisReveal.started):score;
   return '<div class="analysis-dial score-dial-face" role="img" aria-label="EverCraft Score '+score.toFixed(1)+' out of 100">'+
-    scoreDialArtwork("analysis",shown,motion)+(motion?'<canvas class="analysis-fire" aria-hidden="true"></canvas>':"")+
+    scoreDialArtwork("analysis",shown,revealing)+(motion&&score>0?'<canvas class="analysis-fire" aria-hidden="true"></canvas>':"")+
     '<div class="analysis-dial-number" aria-hidden="true"><b id="anrating" class="n" data-score="'+score+'">'+shown.toFixed(1)+'</b><small>out of 100</small></div></div>';
 }
 I.analysisbracket=function(){
