@@ -10,6 +10,7 @@ async function main() {
       const context = await browser.newContext({ ...devices["iPhone 13"], reducedMotion, serviceWorkers: "block" });
       const requested = new Set();
       const ids = new Map();
+      let stallAvatar = false;
       await context.addInitScript(() => {
         if (!localStorage.getItem("ec5")) {
           localStorage.setItem("ec5", JSON.stringify({
@@ -20,6 +21,7 @@ async function main() {
       await context.route("https://api.giphy.com/v1/gifs/**", route => {
         const id = new URL(route.request().url()).pathname.split("/").pop();
         ids.set(id, (ids.get(id) || 0) + 1);
+        if (stallAvatar && id === "qa-avatar") return route.abort();
         const source = "https://media.giphy.com/qa/" + id;
         return route.fulfill({ json: { data: { images: {
           original: { url: source + "-original.gif" },
@@ -30,7 +32,8 @@ async function main() {
       await context.route("https://media.giphy.com/qa/**", async route => {
         const url = route.request().url();
         requested.add(url.split("/").pop());
-        await route.fulfill({ path: path.join(__dirname, url.endsWith(".png") ? "../icon-192.png" : "../img/profile/ember.gif") });
+        await route.fulfill({ path: path.join(__dirname, url.endsWith(".png") ? "../icon-192.png" : "../img/profile/ember.gif"),
+          headers: { "Access-Control-Allow-Origin": "*" } });
       });
       const page = await context.newPage();
       await page.goto(base + "#/home");
@@ -41,7 +44,7 @@ async function main() {
         return api && app && api.startTime < app.responseEnd;
       });
       const suffixes = reducedMotion === "reduce" ? ["qa-avatar-still.png", "qa-banner-still.png"] :
-        ["qa-avatar-small.gif", "qa-banner-original.gif"];
+        ["qa-avatar-small.gif", "qa-avatar-still.png", "qa-banner-original.gif"];
       await page.waitForFunction(files => files.every(file =>
         performance.getEntriesByName("https://media.giphy.com/qa/" + file).length), suffixes);
       assert.deepEqual([...requested].sort(), suffixes.sort());
@@ -68,7 +71,19 @@ async function main() {
         });
         assert.equal(ids.get("qa-avatar"),2);
       }
-      console.log(reducedMotion + ": early avatar request, signed-in header and repeated profile visits");
+      const poster = await page.waitForFunction(() => {
+        const cached=JSON.parse(localStorage.getItem("evercraft.avatar-first-frame.v1")||"null");
+        return cached?.id==="qa-avatar" && cached.data;
+      }).then(handle=>handle.jsonValue());
+      stallAvatar=true;
+      await page.goto(base + "?qa=offline-avatar#/home");
+      const avatar=page.locator(".nav-avatar img");
+      await avatar.waitFor();
+      assert.equal(await avatar.getAttribute("src"),poster);
+      assert(await avatar.evaluate(img=>img.complete&&img.naturalWidth>0));
+      await page.getByRole("link",{name:"Decks",exact:true}).tap();
+      assert.equal(await avatar.getAttribute("src"),poster);
+      console.log(reducedMotion + ": saved first frame survived a reload with GIPHY blocked");
       await context.close();
     }
   } finally { await browser.close(); }

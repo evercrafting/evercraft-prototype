@@ -2,6 +2,14 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+
+## Avatar first frame, Recent Decks pips, and phone notification test · December 3, 2026
+
+- Branch `codex/avatar-first-frame` saves one browser-local still of the selected GIPHY avatar as soon as its pixels are available. A relaunch shows that still while the GIF decodes and keeps it if GIPHY fails. Chromium verified the persisted image with GIPHY blocked, both with and without Reduce Motion. Existing GIFs need one successful online load to create the still.
+- Recent Decks shares the compact commander label used by the large tiles. Phone-width Chromium verified that Sephiroth's black pip stays beside his front name and that five pips still fit beside a shortened name at 320, 390 and 430px.
+- Extended the installed iPhone top clearance to the Deck Overview header. Its Decklist, menu and back icons use the same unfiltered foreground as the primary header. Native iPhone appearance still needs a device check.
+- The phone test asks the service worker to alert on a repeat test and checks whether a notification is listed before reporting it as posted. Chromium mocked posted, unconfirmed and permission cases. The headless browser denied native notification permission. Physical iPhone and Android banner delivery remain open. Shell tag: `5.0.mobilepolish68-avatar-and-recent-labels`.
+
 ## Phone notification groundwork
 
 - New in Magic includes a user-initiated device notification test. Release reminders continue to use the local inbox. The test notification opens New in Magic in the same installation.

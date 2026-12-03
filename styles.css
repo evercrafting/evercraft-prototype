@@ -269,7 +269,12 @@
 .fitem-row .fr-t .fits1,.fitem-row .fr-t>em{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;margin-top:2px}
 .fitem-row .tag{white-space:nowrap}
 .row-deck.recent-deck{margin:0 var(--list-gutter) var(--list-row-gap);width:calc(100% - 2 * var(--list-gutter))}
-.recent-deck-name>span{flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+.recent-deck-name>.dt-commander{flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+.recent-deck-name .dt-commander-name{display:block;margin:0}
+.recent-deck-name .dt-commander-name>span{display:inline;margin:0}
+.recent-deck-name .dt-commander-pips,.recent-deck-name .dt-commander-pips .mana{margin:0;gap:2px}
+.avatar>[data-profile-giphy]{width:100%;height:100%;min-width:0;min-height:0}
+.avatar picture{background-size:cover;background-position:center}
 .recent-deck .when{align-self:center}
 .flist>li>.frow{height:var(--list-row-size);min-height:var(--list-row-size)}
 .flist>li>.frow .fr-t{overflow:hidden}
@@ -347,9 +352,9 @@
 }
 
 /* The native status-bar color sampler reads a solid, fixed top-edge strip.
-   Only use the strip where the branded controls have room below it. */
+   Only use the strip where the fixed controls have room below it. */
 .system-status-fill{display:none}
-.ios-home-screen body:has(#app>.bar .brand) .system-status-fill{
+.ios-home-screen body:has(#app>.bar:not(.over)+main.screen) .system-status-fill{
   display:block;
   position:fixed;
   inset:0 0 auto;
@@ -365,7 +370,7 @@ body.chrome #app{
   --glass-bar-height:calc(54px + var(--glass-bar-top) + 1px);
 }
 /* Native blur can extend past the status area even with a zero CSS inset. */
-.ios-home-screen body.chrome #app:has(>.bar .brand){
+.ios-home-screen body.chrome #app:has(>.bar:not(.over)+main.screen){
   --glass-bar-top:calc(var(--sat) + 48px);
 }
 body.chrome #app>.bar:not(.over):has(+main.screen){

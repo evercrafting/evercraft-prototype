@@ -969,12 +969,13 @@ function fc(deck,priority){
   return url?'<img class="cardimg" src="'+o(url)+'" alt="'+o(card.n)+'" width="488" height="680"'+
     (priority?' loading="eager" fetchpriority="'+priority+'"':' loading="lazy"')+'>':"";
 }
-function deckCommanderLabel(names,colors){
+function deckCommanderLabel(names,colors,recent=false){
   const full=names.join(" + ");
   const compact=names.map(name=>name.split(/\s*\/\/\s*/,1)[0].trim()).join(" + ");
   const name=compact===full?o(full):'<span class="vh">'+o(full)+'</span><span aria-hidden="true">'+o(compact)+'</span>';
-  return '<p class="eyebrow dc dt-commander"><span class="dt-commander-name" title="'+o(full)+'">'+name+
-    '</span><span class="dt-commander-pips">'+ed(Array.isArray(colors)?colors:[])+'</span></p>';
+  const shell=recent?'<span class="dt-commander">':'<p class="eyebrow dc dt-commander">';
+  return shell+'<span class="dt-commander-name" title="'+o(full)+'">'+name+
+    '</span><span class="dt-commander-pips">'+ed(Array.isArray(colors)?colors:[])+'</span>'+(recent?'</span>':'</p>');
 }
 function Mn(){var e=Object.keys(h.decks);return e.sort(function(t,n){return(h.decks[n].opened||0)-(h.decks[t].opened||0)})[0]}function ca(e,t){t=t||{};var n=Rt(e),cover=deckTileImage(n.art,true,e.cmd?.[0]),priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=Ht(e),i=br(e),l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&e.status==="draft",u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,p=r&&s!=="invalid"?r.bracket:"\u2014",y=r&&s!=="invalid"?r.score.toFixed(1):"\u2014",v=r&&r.from==="sample"||!r&&e.kind!=="showcase",g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":(s==="current"&&r?'<span class="chip"><b class="n">'+p+'</b> Bracket</span><span class="chip"><b class="n">'+y+'</b> EverCraft Score</span>':"")+'<span class="chip"><b class="n">'+i+"</b> cards</span>";return'<div class="dtile'+(t.lead?" live":"")+'" style="'+Ja({col:a})+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+(cover?'<img class="bg" src="'+o(cover)+'" alt="" width="626" height="457"'+(priority?' loading="eager" fetchpriority="'+priority+'"':' loading="lazy"')+">":"")+'<div class="sh"></div><div class="dt-card">'+(fc(e,priority)||(cover?'<img class="cardimg" src="'+o(cover)+'" alt="'+o(u.join(" + "))+'" width="488" height="680" loading="lazy">':""))+'</div><div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(n.artist||n.cover?'<p class="dt-cr">'+(n.artist?"Art by "+o(n.artist):"")+(n.cover?(n.artist?" \xB7 deck cover":"Deck cover"):"")+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}function pc(e){var t=h.decks[e],n=h.pins.indexOf(e)>-1,a=t.kind!=="showcase";le("<h3>"+o(t.name)+'</h3><div class="dmore" style="display:grid;gap:8px;margin-top:14px"><button class="printbtn" data-a="pin" data-id="'+o(e)+'" style="margin:0">'+m.pin+"<span><b>"+(n?"Unpin":"Pin to top")+"</b><small>"+(n?"Returns to its sorted place":"Keeps it at the top of Decks")+"</small></span></button>"+(a?'<a class="printbtn" href="#/deck/'+o(e)+'" style="margin:0">'+m.over+"<span><b>Open deck</b><small>Overview</small></span>"+m.next+'</a><button class="printbtn" data-a="export" data-id="'+o(e)+'" style="margin:0">'+m.share+'<span><b>Export decklist</b><small>Plain text for Moxfield, Archidekt or a friend</small></span></button><button class="printbtn" data-a="rename" data-id="'+o(e)+'" style="margin:0">'+m.pencil+'<span><b>Rename deck</b><small>Updates the name everywhere this deck appears</small></span></button><button class="printbtn" data-a="sharedeck" data-id="'+o(e)+'" style="margin:0">'+m.link+'<span><b>Share deck</b><small>Create a read-only link</small></span></button><button class="printbtn" data-a="vis" data-id="'+o(e)+'" style="margin:0">'+m.eye+"<span><b>Visibility</b><small>"+o(kc(t))+'</small></span></button><div class="menu-div" role="separator"></div><button class="printbtn danger" data-a="deldeck" data-id="'+o(e)+'" style="margin:0">'+m.trash+"<span><b>Delete deck</b><small>Removes it everywhere and revokes its links</small></span></button>":"")+"</div>")}function mc(){var e=new Date().getHours();return e>=5&&e<12?"Good morning":e>=12&&e<17?"Good afternoon":"Good evening"}function yr(){var e=mc(),t=ni();return t?e+", "+t:e}function hc(){return document.getElementById("greet") ? "" : " greet-in"}function Ln(){if(M.base==="home"){clearTimeout(Ln.t);var e=new Date,t=e.getHours(),n=e.getMinutes(),a=e.getSeconds(),r=(t<5?5-t:t<12?12-t:t<17?17-t:29-t)*60-n,s=Math.max(1e3,(r*60-a)*1e3);Ln.t=setTimeout(function(){if(M.base==="home"){var i=document.getElementById("greet");i&&(i.textContent=yr()),Ln()}},s)}}document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&M.base==="home"){var e=document.getElementById("greet");e&&(e.textContent=yr()),Ln()}});function replayGreetingOnReturn(greeting){
   var screen=greeting?.closest(".screen");
@@ -1011,14 +1012,14 @@ Me.decks=function(){replayGreetingOnReturn(Bt.querySelector(".deck-library-name"
 function renderRecentDeck(deck) {
   var cover = deckTileImage(Rt(deck).art,true,deck.cmd?.[0]);
   var showcase = deck.kind === "showcase";
-  var commander = showcase ? deck.cmdName : Ae(deck).join(" + ");
+  var commander = showcase ? [deck.cmdName||""] : Ae(deck);
   var colors = showcase ? deck.ci : Ft((deck.cmd || []).map(ee).filter(Boolean));
   var tag = showcase ? 'button type="button" data-a="other"' : 'a href="#/deck/'+o(deck.id)+'"';
   var elapsed = deck.opened ? Math.max(0, (Date.now()-deck.opened)/60000) : null;
   var when = elapsed === null ? "" : elapsed < 1 ? "Just now" : elapsed < 60 ? Math.floor(elapsed)+" m ago" : elapsed < 1440 ? Math.floor(elapsed/60)+" h ago" : Math.floor(elapsed/1440)+" d ago";
   return '<'+tag+' class="row-deck recent-deck" id="recent-'+o(deck.id)+'">'+
     (cover ? '<img src="'+o(cover)+'" alt="" width="72" height="52">' : '<span class="recent-deck-placeholder" aria-hidden="true">'+m.grid+'</span>')+
-    '<div class="recent-deck-name"><b>'+o(deck.name)+'</b><span>'+o(commander)+" "+ed(Array.isArray(colors)?colors:[])+'</span></div>'+
+    '<div class="recent-deck-name"><b>'+o(deck.name)+'</b>'+deckCommanderLabel(commander,colors,true)+'</div>'+
     (when ? '<span class="when">'+o(when)+'</span>' : '')+(showcase ? '</button>' : '</a>');
 }function vc(){var e=h.decks[Mn()],t=Object.keys(h.decks).map(function(n){return h.decks[n]}).filter(function(n){return n!==e}).sort(function(n,a){return(a.opened||0)-(n.opened||0)}).slice(0,4);return setTimeout(Ln,0),ae({})+'<main class="screen"><section class="hello"><p class="eyebrow'+hc()+'" id="greet">'+o(yr())+'</p><h1>Home</h1></section><p class="resume-l"><i style="background:'+qs(e)+'"></i>Last opened</p>'+ca(e,{lead:!0,resume:!0})+(t.length?'<h2 class="vh2">Recent decks <a class="link" href="#/decks">All decks '+m.next+"</a></h2>"+t.map(renderRecentDeck).join(""):"")+'<div id="home-new-cards">'+Xd()+'</div>'+(Qo()?"":'<p class="instlink"><button class="link" data-a="install">'+m.install+"Install Evercraft on this phone</button></p>")+se+"</main>"}function ef(e){var t=Math.round((X()-(e||0))/6e4);if(t<1)return"now";if(t<60)return t+" min";var n=Math.round(t/60);return n<24?n+" h":Math.round(n/24)+" d"}var wt={q:"",sort:"opened"};function gc(){var e=wt.q.trim().toLowerCase(),t=Object.keys(h.decks).map(function(a){return h.decks[a]});e&&(t=t.filter(function(a){return(a.name+" "+(a.kind==="showcase"?a.cmdName:Ae(a).join(" "))).toLowerCase().indexOf(e)>-1}));var n={opened:function(a,r){return(r.opened||0)-(a.opened||0)},name:function(a,r){return a.name.localeCompare(r.name)},price:function(a,r){return si(r)-si(a)},bracket:function(a,r){var s=ue(a),i=ue(r);return(i?i.bracket:0)-(s?s.bracket:0)}}[wt.sort];return t.sort(function(a,r){return n(a,r)||(a.created||0)-(r.created||0)})}function kr(){var e=gc(),t=Mn();if(!e.length)return'<p class="empty">No deck matches \u201C'+o(wt.q)+"\u201D.</p>";var n=h.pins.map(function(r){return e.filter(function(s){return s.id===r})[0]}).filter(Boolean),a=e.filter(function(r){return n.indexOf(r)<0});
 function tile(deck,index){
@@ -4138,13 +4139,20 @@ I["test-phone-notification"]=async function(action,button){
       report("Evercraft is still getting ready. Try again in a moment.");
       return;
     }
+    const tag="evercraft-device-test";
     await registration.showNotification("Evercraft test",{
       body:"Phone notifications are enabled on this device.",
       icon:new URL("icon-192.png",registration.scope).href,
-      tag:"evercraft-device-test",
-      data:{kind:"evercraft-device-test"}
+      tag,
+      renotify:true,
+      data:{kind:tag}
     });
-    report("Test sent. Check Notification Center or tap the notification to return here.");
+    const queued=typeof registration.getNotifications==="function"
+      ? await registration.getNotifications({tag}).catch(()=>null)
+      : null;
+    report(queued?.length
+      ? "Test posted. Check Notification Center. If no banner appeared, check Focus and Evercraft’s banner settings."
+      : "The phone accepted the request, but Evercraft couldn’t verify delivery. Check Notification Center, Focus, and Evercraft’s notification settings.");
   }catch(error){
     report("Couldn’t show the test notification. Check this device’s settings and try again.");
   }finally{
@@ -5083,6 +5091,42 @@ function openProfileMediaMenu(key){
 var giphyWebKeys={banner:"Ii993Zp05Ty6KSDvxvJ6ib3OQYwJiIQs",avatar:window.EC5ProfileStartup?.key||""};
 var activeGiphyMedia={banner:new Map(),avatar:new Map()};
 var pendingProfileGiphy={banner:new Map(),avatar:new Map()};
+const giphyAvatarPosterKey="evercraft.avatar-first-frame.v1";
+let savedGiphyAvatarPoster;
+try { savedGiphyAvatarPoster=JSON.parse(localStorage.getItem(giphyAvatarPosterKey)||"null"); } catch {}
+let pendingGiphyAvatarPoster;
+function giphyAvatarPoster(id){
+  const poster=savedGiphyAvatarPoster;
+  return poster?.id===id&&/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(poster.data)?poster.data:"";
+}
+function avatarPosterMarkup(data){
+  return '<img src="'+o(data)+'" alt="" width="40" height="40" decoding="sync">';
+}
+function cacheGiphyAvatarPoster(id,media){
+  if(h.profile.avatarGiphyId!==id||giphyAvatarPoster(id)||pendingGiphyAvatarPoster===id)return;
+  pendingGiphyAvatarPoster=id;
+  const image=new Image();
+  image.crossOrigin="anonymous";
+  image.fetchPriority="high";
+  function done(){
+    if(pendingGiphyAvatarPoster===id)pendingGiphyAvatarPoster=null;
+  }
+  image.onerror=done;
+  image.onload=()=>{
+    if(h.profile.avatarGiphyId===id){
+      try{
+        const data=profileStill(image,false);
+        savedGiphyAvatarPoster={id,data};
+        for(const slot of document.querySelectorAll('[data-profile-giphy]')){
+          if(slot.dataset.profileGiphy==="avatar:"+id)slot.innerHTML=avatarPosterMarkup(data);
+        }
+        localStorage.setItem(giphyAvatarPosterKey,JSON.stringify(savedGiphyAvatarPoster));
+      }catch{}
+    }
+    done();
+  };
+  image.src=media.still||media.url;
+}
 function giphyRequest(path,key,params,signal){
   if(!giphyWebKeys[key])return Promise.reject(new Error("Missing GIPHY configuration"));
   var query=new URLSearchParams({...params,api_key:giphyWebKeys[key]});
@@ -5108,8 +5152,9 @@ function rememberProfileGiphy(key,id,media){
   active.set(id,media);
   if(active.size>2)active.delete(active.keys().next().value);
 }
-function giphyPicture(media){
-  return '<picture>'+(media.still?'<source media="(prefers-reduced-motion: reduce)" srcset="'+o(media.still)+'">':"")+
+function giphyPicture(media,poster=""){
+  const backdrop=poster?' style="background-image:url('+poster+')"':"";
+  return '<picture'+backdrop+'>'+(media.still?'<source media="(prefers-reduced-motion: reduce)" srcset="'+o(poster||media.still)+'">':"")+
     '<img src="'+o(media.url)+'" alt="" fetchpriority="high"></picture>';
 }
 var profileImageWarmups=new Map();
@@ -5121,8 +5166,8 @@ function warmProfileImage(url){
   const image=startupImage?.src===url?startupImage:new Image();
   image.fetchPriority="high";
   const ready=new Promise(resolve=>{
-    image.onload=()=>{image.decode?.().catch(()=>{}).finally(resolve)??resolve()};
-    image.onerror=()=>{profileImageWarmups.delete(url);resolve()};
+    image.onload=()=>{if(image.decode)image.decode().then(()=>resolve(true),()=>resolve(false));else resolve(true)};
+    image.onerror=()=>{profileImageWarmups.delete(url);resolve(false)};
     if(image===startupImage){
       if(image.complete)queueMicrotask(()=>image.naturalWidth?image.onload():image.onerror());
     }else image.src=url;
@@ -5149,10 +5194,11 @@ function hydrateProfileGiphy(key,id){
   const request=responsePromise.then(async response=>{
     const media=giphyRendition(response?.data,key);
     if(!media)return;
-    await warmProfileRendition(key,media);
+    if(key==="avatar")cacheGiphyAvatarPoster(id,media);
+    if(!await warmProfileRendition(key,media))return;
     rememberProfileGiphy(key,id,media);
     for(const slot of document.querySelectorAll("[data-profile-giphy]")){
-      if(slot.dataset.profileGiphy===key+":"+id)slot.outerHTML=giphyPicture(media);
+      if(slot.dataset.profileGiphy===key+":"+id)slot.outerHTML=giphyPicture(media,key==="avatar"?giphyAvatarPoster(id):"");
     }
   }).catch(()=>{}).finally(()=>pending.delete(id));
   pending.set(id,request);
@@ -5170,9 +5216,11 @@ profileMotionPreference.addEventListener("change",warmSavedProfileMedia);
 function profileGiphyPicture(key,id){
   if(!id)return "";
   var media=activeGiphyMedia[key].get(id);
-  if(media)return giphyPicture(media);
+  if(media)return giphyPicture(media,key==="avatar"?giphyAvatarPoster(id):"");
   hydrateProfileGiphy(key,id);
-  return '<span data-profile-giphy="'+o(key+":"+id)+'">'+(key==="avatar"&&window.EC5ProfileStartup?.id!==id?o(lt().charAt(0).toUpperCase()):"")+'</span>';
+  const poster=key==="avatar"?giphyAvatarPoster(id):"";
+  return '<span data-profile-giphy="'+o(key+":"+id)+'">'+
+    (poster?avatarPosterMarkup(poster):key==="avatar"?o(lt().charAt(0).toUpperCase()):"")+'</span>';
 }
 function openProfileGiphy(key){
   var draft=dn,banner=key==="banner";
@@ -5460,6 +5508,13 @@ if(v==="pfsave"){
     h.profile=previous;
     A("Couldn’t save your profile. Try a smaller image.",!1);
     return;
+  }
+  const avatarId=h.profile.avatarGiphyId;
+  const avatarMedia=activeGiphyMedia.avatar.get(avatarId);
+  if(avatarMedia)cacheGiphyAvatarPoster(avatarId,avatarMedia);
+  if(!avatarId||savedGiphyAvatarPoster?.id!==avatarId){
+    savedGiphyAvatarPoster=null;
+    try{localStorage.removeItem(giphyAvatarPosterKey)}catch{}
   }
   location.hash="#/profile";
   A("Profile saved in this browser.",!1);
