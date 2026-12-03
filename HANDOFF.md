@@ -29,6 +29,10 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - The mobile dock and scrolled header use tinted surfaces without live backdrop blur. Section tracking runs only on Decklist, and the small overview score ring uses fewer SVG paths.
 - Chromium iPhone 13 emulation at 390px passed native touch scroll both ways, swipe reversals and touch arrows, enlarged pinch/pan and adjacent swipes, pull-to-close in both viewers, and reduced-motion carousel behavior. External artwork used local fixtures. Physical iPhone testing remains open.
 
+## Analysis evidence · December 3, 2026
+
+- Prototype draft `5.0.mobilepolish18i-headers57` saves card and candidate evidence with each manual analysis. The panel explains Ancient Gold Dragon in Kaalia, and the featured swaps use distinct cuts and adds. Kaalia, Gisa, and Gandalf were checked in phone-width Chromium. Independent synergy retrieval, alternative-cut coverage, and a representative phone performance benchmark remain open. See [Analyze Deck requirements](docs/ANALYSIS-REQUIREMENTS.md).
+
 ## Analysis responsiveness · December 3, 2026
 
 - Prototype release `5.0.mobilepolish18i-headers56` bounds scoring-engine loads at ten seconds, restores Run again after a load failure, and keeps the last saved score visible. The score reveal runs for 900 ms after the result and leaves the button available. Mobile Chromium at 390px and 320px verified fresh analysis, offline and stalled requests, a successful retry, switching views, and Reduce Motion. Physical iPhone verification remains open.
