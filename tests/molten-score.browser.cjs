@@ -28,10 +28,12 @@ async function main() {
           return Number(value.textContent) > 10 && Number(value.textContent) < Number(value.dataset.score);
         });
         assert.equal(await embers.count(), 24);
+        assert.ok(await page.locator(".analysis-fire").evaluate(canvas => canvas.width > 300), "live flame renderer initialized");
         assert.ok(Number(await glow.evaluate(node => getComputedStyle(node).opacity)) > 0);
         await page.waitForFunction(() => Array.from(document.querySelectorAll(".forge-ember")).filter(node => Number(getComputedStyle(node).opacity) > .25).length >= 8);
         if (process.env.EVERCRAFT_FORGE_SCREENSHOT) await page.screenshot({ path: process.env.EVERCRAFT_FORGE_SCREENSHOT });
       } else {
+        assert.equal(await page.locator(".analysis-fire").count(),0);
         assert.equal(await glow.count(), 0);
         assert.equal(await embers.count(), 0);
         assert.equal(await score.innerText(), final.toFixed(1));
