@@ -1181,3 +1181,8 @@ details.synergy-candidates{
 
 .synergy-candidates .synergy-row-art{aspect-ratio:42/59;object-fit:contain;border-radius:4px}
 .synergy-candidates .synergy-row-art[hidden]{display:block;visibility:hidden}
+
+/* The pull gesture animates this flex wrapper; keep the detail body independently scrollable. */
+.viewer .v-content{position:relative;display:flex;flex:1;flex-direction:column;min-height:0;pointer-events:none}
+.viewer .v-content .v-top,.viewer .v-content .v-body{pointer-events:auto}
+.viewer .v-content .v-body{min-height:0}
