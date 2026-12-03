@@ -2,6 +2,10 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Decks header · December 2, 2026
+
+- Decks uses original sky aqueduct artwork at 1536 × 512, with the existing CSS blur, fade, and bleed behind the top bar. Mobile framing favors the observatory. The 390px preview preserves the previous masthead dimensions.
+
 ## Mobile interactions · December 2, 2026
 
 - Carousel slides use interruptible transform animations, and touch arrows respond immediately after swipes. Pinch, pan, and pull-down visual updates are coalesced per animation frame. The carousel respects reduced motion.

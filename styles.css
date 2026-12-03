@@ -309,7 +309,7 @@
 }
 .deck-masthead::before{
   inset:-8px;
-  background:url("img/deck-library.webp") 74% center/cover no-repeat;
+  background:url("img/deck-sky-aqueduct.webp") 74% center/cover no-repeat;
   filter:blur(4px) saturate(.82);
 }
 .deck-masthead::after{
@@ -804,18 +804,18 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   body.chrome .deck-masthead{
     --deck-art-drop:clamp(22px,7vw,29px);
     --deck-art-height:calc(var(--masthead-depth) + 24px);
-    --deck-art:url("img/deck-library.webp");
+    --deck-art:url("img/deck-sky-aqueduct.webp");
     min-height:calc(var(--glass-bar-height) + var(--masthead-depth));
     background:
       linear-gradient(to bottom,transparent var(--deck-art-drop),var(--bg) calc(var(--deck-art-drop) + 34px)),
-      var(--deck-art) 83% top / auto var(--deck-art-height) no-repeat;
+      var(--deck-art) 80% top / auto var(--deck-art-height) no-repeat;
   }
 
   /* Blend the lower composition into matching artwork behind the status area. */
   body.chrome .deck-masthead::before{
     inset:var(--deck-art-drop) -4px auto;
     height:var(--deck-art-height);
-    background-position:83% top;
+    background-position:80% top;
     filter:blur(2.5px) saturate(.82);
     mask-image:linear-gradient(transparent,#000 28px);
   }
