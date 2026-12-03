@@ -839,3 +839,17 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   .cap a.on{outline:1px solid Highlight;outline-offset:-1px}
   .cap a.on svg{color:Highlight}
 }
+
+details.synergy-candidates{margin-top:18px;padding:0;overflow:hidden}
+.synergy-candidates>summary{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:70px;padding:14px 16px;
+  font-size:17px;font-weight:690;cursor:pointer;list-style:none;
+  background:linear-gradient(140deg,#f2d6df19,transparent 72%),var(--panel);
+}
+.synergy-candidates>summary::-webkit-details-marker{display:none}
+.synergy-candidates>summary::after{content:none}
+.synergy-candidates>summary small{display:block;color:var(--mut);font-size:12px;font-weight:500;margin-top:3px}
+.synergy-candidates>summary>svg{flex:none;width:20px;height:20px;color:var(--nav-icon-selected)}
+.synergy-candidates[open]>summary>svg{transform:rotate(180deg)}
+.synergy-candidates>p,.synergy-candidates>.flist{margin:12px 12px 14px}
