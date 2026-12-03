@@ -17,8 +17,8 @@ async function main() {
         WebGLRenderingContext.prototype.drawArrays = function (...args) {
           draw.apply(this,args);
           if(this.canvas.classList.contains("analysis-fire"))window.fireFrames=(window.fireFrames||0)+1;
-          const value = Number(document.getElementById("anrating")?.textContent);
-          if (sampled || !this.canvas.classList.contains("analysis-fire") || value < 30 || value > 42) return;
+          const progress = parseFloat(document.querySelector("#analysis-score-arc")?.getAttribute("stroke-dasharray"));
+          if (sampled || !this.canvas.classList.contains("analysis-fire") || !Number.isFinite(progress) || progress < 30 || progress > 42) return;
           sampled = true;
           const w = this.drawingBufferWidth;
           const pixel = new Uint8Array(4);
@@ -32,6 +32,7 @@ async function main() {
       const page = await context.newPage();
       page.setDefaultTimeout(15000);
       await page.goto(base + "#/analysis/gisa");
+      const revealStarted = Date.now();
       await page.getByRole("button", { name: "Analyze deck", exact: true }).click();
       const score = page.locator("#anrating");
       await score.waitFor();
@@ -62,9 +63,10 @@ async function main() {
         assert.equal(await embers.count(), 0);
         assert.equal(await score.innerText(), final.toFixed(1));
       }
-      await page.getByRole("status").filter({ hasText: "Analysis ready" }).first().waitFor();
+      await page.getByRole("status").filter({ hasText: "Analysis ready" }).first().waitFor({ timeout: 20000 });
+      if (reducedMotion === "no-preference") assert.ok(Date.now() - revealStarted >= 15000, "full reveal takes at least 15 seconds");
       assert.equal(await score.innerText(), final.toFixed(1));
-      assert.equal(await page.locator("#analysis-score-arc").getAttribute("stroke-dasharray"), final + " 100");
+      assert.equal(await page.locator("#analysis-score-arc").getAttribute("stroke-dasharray"), "100 100");
       assert.equal(await page.locator("#anbracket").innerText(), "3");
       if (reducedMotion === "no-preference") {
         assert.equal(await glow.count(),0);
