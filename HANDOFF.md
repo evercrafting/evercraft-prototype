@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Deck library heading · December 3, 2026
+
+- Branch `codex/feature-library-heading` places the personalized library title directly below the top bar at the upper left. The deck count and controls sit below it.
+- Mobile Chromium verified Jonathan’s title on one line at 320, 390, and 430px, a long name wrapping at 320px, and entry and scroll-up animation at 390px. Physical iPhone and live preview remain unverified.
+
 ## Best Synergies viewer · December 3, 2026
 
 - PR #47 opens the complete filtered Best Synergies list in its displayed order, including candidates whose artwork and card details are still loading. Rows and viewer recover through the available image sizes, matching bundled artwork, and exact-name lookup when needed.
