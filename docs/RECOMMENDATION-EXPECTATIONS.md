@@ -1,0 +1,19 @@
+# Recommendation regression expectations
+
+Predeclared from the eleven saved fixture lists and their Oracle text before comparing rankings. These are engineering expectations, not independent ratings. A listed card can be a reasonable cut if the incoming card replaces the context-specific contribution or the recommendation explains the loss. Generic mana value, a generic type match, or a high recommendation rank cannot establish that replacement.
+
+| Fixture | Expected role evidence | Bad-cut example if the function is lost |
+| --- | --- | --- |
+| Gandalf | Galadriel's Dismissal protects a creature or a whole board when kicked and can remove blockers temporarily. Belladonna Took converts creature tokens into life, and its attack trigger draws at the life threshold. Deafening Silence and Archon of Emeria are deliberate restrictions with different scopes. | Replace flexible phasing or an intentional restriction with a token payoff that does neither. |
+| Kaalia | Windcrag Siege in Mardu mode repeats Kaalia's attack trigger. Galadriel's Dismissal and the spell face of Malakir Rebirth cover different forms of commander protection. | Lose attack-trigger doubling to a generic attacker or cut a land-faced protection spell without replacing its land slot or protection. |
+| Gisa | Sting untaps Gisa at the start of each combat, allowing more sacrifice activations when mana and fodder are available. Pact of the Serpent is tribal draw with a life cost. Undead Augur draws when Zombies die. | Treat Sting as ordinary combat Equipment or cut a repeatable death-draw engine for a non-engine. |
+| Heavenly Inferno | Mother of Runes can protect Kaalia or enable combat. Angel of Despair can enter via Kaalia and remove a permanent on entry. | Replace an Angel removal payoff with an expensive creature that neither enters through Kaalia nor answers a permanent. |
+| Sworn to Darkness | Disciple of Bolas trades a body for life and cards. Butcher of Malakir converts deaths into opponent sacrifices. | Cut the sacrifice payoff for an unrelated large body with no death interaction. |
+| Limit Break | Cloud's Limit Break turns Equipment and Vehicles into scalable removal and leaves the permanents available afterward. Cloud's attack rewards equipped attackers. | Treat ordinary combat Equipment, temporary power, or generic removal as a full replacement for an Equipment payoff. |
+| Explorers of the Deep | Master of the Pearl Trident provides a Merfolk lord and islandwalk. Herald of Secret Streams gives creatures with +1/+1 counters evasion. | Replace counter-based evasion or a Merfolk lord with a generic large attacker. |
+| Veloci-Ramp-Tor | Regisaur Alpha supplies a second Dinosaur and gives other Dinosaurs haste. Sunfrill Imitator copies another Dinosaur when attacking. | Lose Dinosaur density and haste to a non-Dinosaur with no comparable support. |
+| Virtue and Valor | Setessan Champion turns enchantment entries into cards and grows. Ellivere makes Aura Roles, so the role follows the actual enchantment plan. | Replace a repeatable enchantment engine with one-shot generic draw without disclosing the loss. |
+| Divine Convocation | Meeting of Minds provides draw and triggers Kasla because it has convoke. Venerated Loxodon uses convoke to turn creature bodies into team growth. | Treat non-convoke draw as a full replacement for Meeting of Minds. |
+| Eternal Might | Undead Augur combines tribal death-triggered draw with Temmet's draw payoff. Cemetery Reaper is a lord and converts creature cards in graveyards into Zombie bodies. | Cut the lord or repeatable tribal draw for a generic card with no analogous role. |
+
+Context check: Skullclamp uses disposable bodies in Gandalf and Gisa. In Limit Break it also contributes Equipment density for Cloud. A type label alone cannot establish either advantage. The same Kaalia enabler may be valid in both Kaalia lists, but their different protection and payoff counts matter for cuts.
