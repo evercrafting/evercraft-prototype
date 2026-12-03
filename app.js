@@ -1869,7 +1869,7 @@ function paintForgeReveal(flame,embers,value,score,elapsed){
 }
 function createAnalysisFire(canvas){
   if(!canvas)return null;
-  const gl=canvas.getContext("webgl",{alpha:true,antialias:false,premultipliedAlpha:false});
+  const gl=canvas.getContext("webgl",{alpha:true,antialias:false,premultipliedAlpha:true});
   if(!gl)return null;
   const program=gl.createProgram();
   function attach(type,source){
@@ -1883,10 +1883,18 @@ function createAnalysisFire(canvas){
   }
   const vertex="attribute vec2 p; void main(){gl_Position=vec4(p,0.,1.);}";
   const fragment=`
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
     precision mediump float;
+    #endif
     uniform vec2 size;
     uniform float time, fill, power;
-    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*4375.5453);}
+    float hash(vec2 p){
+      vec3 v=fract(vec3(p.xyx)*.1031);
+      v+=dot(v,v.yzx+19.19);
+      return fract((v.x+v.y)*v.z);
+    }
     float noise(vec2 p){
       vec2 a=floor(p),b=fract(p); b=b*b*(3.-2.*b);
       return mix(mix(hash(a),hash(a+vec2(1,0)),b.x),
@@ -1899,8 +1907,11 @@ function createAnalysisFire(canvas){
       vec2 p=(gl_FragCoord.xy/size-.5)*3.06;
       float r=length(p), d=r-.79;
       float angle=fract(atan(p.x,p.y)/6.2831853+1.);
-      float edge=1.-smoothstep(fill-.012,fill+.012,angle);
-      edge=max(edge,smoothstep(.985,1.,angle)*smoothstep(0.,.025,fill)*.8);
+      if(fill<=0. || r<.66 || r>1.30 || angle>fill){
+        gl_FragColor=vec4(0.);
+        return;
+      }
+      float edge=smoothstep(0.,.009,angle)*(1.-smoothstep(max(0.,fill-.012),fill,angle));
       vec2 flow=p*8.0-vec2(0.,time*3.4);
       vec2 warp=vec2(fbm(flow+time*.6),fbm(flow+vec2(7.,time*.4)))-.5;
       float n=fbm(flow+warp*3.8);
@@ -1918,11 +1929,9 @@ function createAnalysisFire(canvas){
       vec3 color=mix(red,orange,smoothstep(.1,.48,light));
       color=mix(color,gold,smoothstep(.49,.92,light));
       color=mix(color,vec3(1.,.96,.79),smoothstep(.85,1.25,light));
-      float inner=smoothstep(.57,.72,r);
-      float surge=smoothstep(7.0,9.25,time)*(.28+.46*exp(-pow((time-9.8)*4.,2.)));
-      float outer=exp(-abs(r-.96+(detail-.5)*.13)*11.)*smoothstep(.28,.72,n)*surge;
-      float alpha=clamp(((light+glow)*edge+outer)*power*inner,0.,1.);
-      gl_FragColor=vec4(mix(color,vec3(1.,.22,.045),outer*(1.-edge)),alpha);
+      float boundary=smoothstep(.66,.75,r)*(1.-smoothstep(1.17,1.30,r));
+      float alpha=clamp((light+glow)*edge*power*boundary,0.,1.);
+      gl_FragColor=vec4(color*alpha,alpha);
     }`;
   if(!attach(gl.VERTEX_SHADER,vertex)||!attach(gl.FRAGMENT_SHADER,fragment)){
     gl.deleteProgram(program);return null;
@@ -1991,6 +2000,24 @@ function animateAnalysisScore(){
   }
   frame(performance.now());
 }
+function charredDialTrack(){
+  const count=31,colors=["#111318","#1b1e23","#0c0e12","#23262b","#17191f"];
+  function point(step,radius){
+    const angle=step*Math.PI*2/count;
+    return (90+Math.sin(angle)*radius).toFixed(1)+","+(90-Math.cos(angle)*radius).toFixed(1);
+  }
+  return '<g class="charred-score-track"><circle cx="90" cy="90" r="79" stroke="#08090b" stroke-width="16"/>'+
+    Array.from({length:count},(_,step)=>{
+      const variation=(step*17%9)*.25;
+      const outer=86+variation,inner=72+(step*7%5)*.35;
+      const a=point(step+.02,outer),b=point(step+.56,outer+1.6),c=point(step+.96,outer-.7);
+      const d=point(step+.89,inner),e=point(step+.31,inner-1.3),f=point(step-.06,inner+1);
+      const mid=point(step+.48,79+variation*.4);
+      return '<path d="M'+[a,b,c,d,e,f].join("L")+'Z" fill="'+colors[step%colors.length]+'" stroke="#060708" stroke-width="1.25"/>'+
+        '<path d="M'+a+'L'+b+'L'+mid+'L'+f+'Z" fill="#9096a2" opacity="'+(.045+(step%4)*.024)+'"/>'+
+        '<path d="M'+mid+'L'+c+'M'+mid+'L'+e+'" stroke="'+(step%5===0?"#5b2a20":"#35343a")+'" stroke-width=".62"/>';
+    }).join("")+'</g>';
+}
 function scoreDialArtwork(id,score,effects=false){
   const shown=Math.max(0,Math.min(100,score));
   return `<svg class="score-dial-art forge-art" viewBox="0 0 180 180" aria-hidden="true">
@@ -2004,9 +2031,9 @@ function scoreDialArtwork(id,score,effects=false){
       ${effects?`<radialGradient id="${id}-heat"><stop stop-color="#ffd17a" stop-opacity=".74"/><stop offset=".5" stop-color="#ff6131" stop-opacity=".26"/><stop offset="1" stop-color="#ec362c" stop-opacity="0"/></radialGradient>
       <linearGradient id="${id}-flame" x1="0%" y1="85%" x2="95%" y2="5%"><stop stop-color="#ed4934" stop-opacity="0"/><stop offset=".55" stop-color="#ff7c3f"/><stop offset="1" stop-color="#ffe3a7"/></linearGradient>`:""}
     </defs>
-    <circle class="score-dial-track" cx="90" cy="90" r="79"/>
+    ${id==="analysis"?charredDialTrack():`<circle class="score-dial-track" cx="90" cy="90" r="79"/>
     <circle class="score-dial-edge" cx="90" cy="90" r="85.5" stroke="url(#${id}-bezel)"/>
-    <circle class="score-dial-inner" cx="90" cy="90" r="73" stroke="url(#${id}-bezel)"/>
+    <circle class="score-dial-inner" cx="90" cy="90" r="73" stroke="url(#${id}-bezel)"/>`}
     <g class="forge-bloom" filter="url(#${id}-bloom)"><g mask="url(#${id}-progress)">
       <circle cx="90" cy="90" r="79" stroke="#ff4521" stroke-width="11" opacity=".8"/>
     </g></g>

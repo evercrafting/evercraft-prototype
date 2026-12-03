@@ -12,6 +12,21 @@ async function main() {
       await context.route("**/*", route => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort());
       await context.addInitScript(() => {
         if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
+        const draw = WebGLRenderingContext.prototype.drawArrays;
+        let sampled = false;
+        WebGLRenderingContext.prototype.drawArrays = function (...args) {
+          draw.apply(this,args);
+          const value = Number(document.getElementById("anrating")?.textContent);
+          if (sampled || !this.canvas.classList.contains("analysis-fire") || value < 30 || value > 42) return;
+          sampled = true;
+          const w = this.drawingBufferWidth;
+          const pixel = new Uint8Array(4);
+          const alpha = (x,y) => {
+            this.readPixels(Math.floor(x*w),Math.floor(y*w),1,1,this.RGBA,this.UNSIGNED_BYTE,pixel);
+            return pixel[3];
+          };
+          window.charredFirePixels = [alpha(.5,.5),alpha(.03,.04),alpha(.24,.5),alpha(.76,.5)];
+        };
       });
       const page = await context.newPage();
       page.setDefaultTimeout(15000);
@@ -20,6 +35,7 @@ async function main() {
       const score = page.locator("#anrating");
       await score.waitFor();
       const final = Number(await score.getAttribute("data-score"));
+      assert.equal(await page.locator(".charred-score-track path").count(),93);
       const glow = page.locator(".forge-flame");
       const embers = page.locator(".forge-ember");
       if (reducedMotion === "no-preference") {
@@ -29,6 +45,10 @@ async function main() {
         });
         assert.equal(await embers.count(), 24);
         assert.ok(await page.locator(".analysis-fire").evaluate(canvas => canvas.width > 300), "live flame renderer initialized");
+        await page.waitForFunction(() => !!window.charredFirePixels);
+        const pixels = await page.evaluate(() => window.charredFirePixels);
+        assert.deepEqual(pixels.slice(0,3), [0,0,0], "center, background and unfilled track are transparent");
+        assert.ok(pixels[3] > 0,"filled arc emits fire");
         assert.ok(Number(await glow.evaluate(node => getComputedStyle(node).opacity)) > 0);
         await page.waitForFunction(() => Array.from(document.querySelectorAll(".forge-ember")).filter(node => Number(getComputedStyle(node).opacity) > .25).length >= 8);
         if (process.env.EVERCRAFT_FORGE_SCREENSHOT) await page.screenshot({ path: process.env.EVERCRAFT_FORGE_SCREENSHOT });
