@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Continuous deck scanning · December 3, 2026
+
+- After a confirmed add, the camera reads the next card on the existing stream. The just-scanned name is held until a different card is recognized or the frame clears through a full crop cycle. Consecutive copies of a basic land can be scanned by briefly clearing the frame between them.
+- Undo sits beside the saved count and stays available during scanning. Each add still requires confirmation and the deck stops at 100 cards. Browser fixture coverage includes an unchanged frame, repeated basics, singleton rejection, undo, manual entry, a full deck, and reopening the saved list. Physical camera verification remains open.
+
 ## Device alert test diagnostics · December 3, 2026
 
 - The on-device test distinguishes iPhone browser tabs from the installed web app, checks the active worker, and matches each attempt by ID so a previous alert cannot count. A tap from the system alert reopens New in Magic with confirmation.

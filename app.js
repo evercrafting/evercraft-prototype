@@ -4411,7 +4411,7 @@ function ds(mode){
   dialog.setAttribute("role","dialog");
   dialog.setAttribute("aria-modal","true");
   dialog.setAttribute("aria-label","Scan a card");
-  dialog.innerHTML='<div class="sc-top"><button class="ib" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":mode==="deck"?"Scan cards":mode==="commander"?"Scan commander":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">'+(mode==="deck"?"Review deck":"Done")+'</button></div><div class="sc-cam"><video id="scvid" playsinline muted autoplay></video><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel">'+(mode==="deck"?'<p class="deck-scan-count" id="scan-deck-count">'+ke()+' / 100 cards saved</p>':"")+'<p class="sc-st" id="scst" aria-live="polite">Starting the camera\u2026</p><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+(document.getElementById("rup")?'<button class="btn sm" data-a="scanphoto">Upload Photo</button>':"")+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
+  dialog.innerHTML='<div class="sc-top"><button class="ib" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":mode==="deck"?"Scan cards":mode==="commander"?"Scan commander":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">'+(mode==="deck"?"Review deck":"Done")+'</button></div><div class="sc-cam"><video id="scvid" playsinline muted autoplay></video><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel">'+(mode==="deck"?'<div class="deck-scan-progress"><p class="deck-scan-count" id="scan-deck-count">'+ke()+' / 100 cards saved</p><button class="btn sm" type="button" data-a="scan-undo" hidden>Undo last add</button></div>':"")+'<p class="sc-st" id="scst" aria-live="polite">Starting the camera\u2026</p><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+(document.getElementById("rup")?'<button class="btn sm" data-a="scanphoto">Upload Photo</button>':"")+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
   const session={mode,el:dialog,deck:mode==="deck"?E:null,route:location.hash,overflow:document.documentElement.style.overflow,cropIndex:0};
   document.body.appendChild(dialog);
   document.documentElement.style.overflow="hidden";
@@ -4566,18 +4566,18 @@ function persistScannedCard(session,card,delta){
   session.changed=true;
   session.el.querySelector("#scan-deck-count").textContent=ke()+" / 100 cards saved";
 }
-function showDeckScanNext(session,status){
-  session.el.querySelector("#scst").textContent=status;
-  session.el.querySelector("#sccand").innerHTML=
-    (ke()<100?'<button class="btn pri sm" data-a="scanresume">Scan next card</button>':"")+
-    (session.lastAdded?'<button class="link scan-resume" data-a="scan-undo">Undo last add</button>':"");
-}
 I["scan-undo"]=function(){
   const session=j,card=session?.lastAdded;
   if(!card||session.lookup)return;
+  const wasFull=ke()>=100;
   const error=persistScannedCard(session,card,-1);
-  if(!error)session.lastAdded=null;
-  showDeckScanNext(session,error||"Removed "+card.n+".");
+  if(!error){
+    session.lastAdded=null;
+    session.el.querySelector('[data-a="scan-undo"]').hidden=true;
+  }
+  const message=error||"Removed "+card.n+".";
+  if(wasFull&&!error)resumeScan(session,message+" Show the next card.");
+  else session.el.querySelector("#scst").textContent=message;
 };
 function gu(video,session){
   var guide=document.getElementById("scguide");
@@ -4602,6 +4602,10 @@ const deckScanRegions=[...Ao,[.18,.052,.55,.045],[.075,.115,.55,.052],
 function Oa(){
   const session=j;
   if(!session?.live||session.scanReady)return;
+  if(session.mode==="deck"&&ke()>=100){
+    session.el.querySelector("#scst").textContent="100 cards saved. Review your deck.";
+    return;
+  }
   const video=document.getElementById("scvid");
   if(!Mt||!mt||session.busy||session.lookup||!video||video.readyState<2){
     session.tm=setTimeout(Oa,90);
@@ -4634,6 +4638,18 @@ function Oa(){
 }
 function showScanMatches(session,text,matches,confidence){
   const best=matches[0],status=document.getElementById("scst"),result=document.getElementById("sccand");
+  if(session.heldScanName){
+    if(best&&Ie(best.n)===session.heldScanName){
+      session.clearScanReads=0;
+      return;
+    }
+    if(!best||best.s<.72){
+      // Wait through a complete title-crop cycle before accepting the same name again.
+      if(++session.clearScanReads<deckScanRegions.length)return;
+      session.heldScanName=null;
+      return;
+    }
+  }
   if(!best||best.s<.72){
     const readable=confidence>=65&&text.length>=4&&text.length<=75&&/\p{L}/u.test(text);
     if(readable&&session.lastUnreadName===text){
@@ -4654,6 +4670,7 @@ function showScanMatches(session,text,matches,confidence){
   const key=choices.map(card=>card.n).join("|");
   if(!strong&&session.lastScanChoices!==key){session.lastScanChoices=key;return}
   session.scanReady=true;
+  session.heldScanName=null;
   session.lastScanChoices=key;
   status.textContent=strong?"Confirm the card":"Check these matches";
   result.innerHTML='<div class="scan-confirm-list">'+choices.map(card=>
@@ -4671,19 +4688,19 @@ function showScanMatches(session,text,matches,confidence){
     image.src=source;
   }).catch(()=>{});
 }
-I.scanresume=function(){
-  if(!j?.live||j.lookup)return;
-  j.readStarted=performance.now();
-  j.showedGuide=false;
-  j.cropIndex=0;
-  j.scanReady=false;
-  j.lastScanChoices=null;
-  j.lastUnreadName=null;
-  document.getElementById("scst").textContent="Looking for a card name…";
+function resumeScan(session,message="Looking for a card name…"){
+  if(j!==session||!session?.live||session.lookup)return;
+  session.readStarted=performance.now();
+  session.showedGuide=false;
+  session.cropIndex=0;
+  session.scanReady=false;
+  session.lastScanChoices=null;
+  session.lastUnreadName=null;
+  document.getElementById("scst").textContent=message;
   document.getElementById("sccand").replaceChildren();
-  if(j.busy)return;
-  if(j.mode!=="deck"){Oa();return}
-  const session=j,video=session.el.querySelector("video");
+  if(session.busy)return;
+  if(session.mode!=="deck"){Oa();return}
+  const video=session.el.querySelector("video");
   let started=false;
   const read=()=>{
     if(started||j!==session||!session.live)return;
@@ -4692,11 +4709,13 @@ I.scanresume=function(){
     Oa();
   };
   // Let the camera present the replacement card instead of reading the previous frame.
+  clearTimeout(session.tm);
   session.tm=setTimeout(read,160);
   if(video.requestVideoFrameCallback)video.requestVideoFrameCallback(()=>{
     if(!started&&j===session&&session.live)video.requestVideoFrameCallback(read);
   });
-};
+}
+I.scanresume=function(){resumeScan(j)};
 I["scan-name-search"]=function(data){leaveScannerForSearch(data.n)};
 I.scanpick=function(data){
   if(!j?.scanReady||j.lookup)return;
@@ -4706,6 +4725,7 @@ I.scanpick=function(data){
 var sn={};function Io(e){return sn[e]||(sn[e]=Ee("https://api.scryfall.com/cards/named?exact="+encodeURIComponent(e)).then(function(t){if(!t||!t.name)throw new Error("not found");var n=Wt(t);return n.sid=t.id,te[n.s]=n,n}),sn[e].catch(function(){delete sn[e]})),sn[e]}function Bo(name){
   const session=j;
   if(!session?.live||session.lookup)return;
+  let nextDeckStatus;
   session.lookup=true;
   scanCardLookup(name,session).then(card=>{
     if(j!==session||!session.live)return;
@@ -4722,8 +4742,20 @@ var sn={};function Io(e){return sn[e]||(sn[e]=Ee("https://api.scryfall.com/cards
     }
     if(session.mode==="deck"){
       const error=persistScannedCard(session,card,1);
-      if(!error)session.lastAdded=card;
-      showDeckScanNext(session,error||card.n+" saved"+(ke()===100?" · Review your deck.":"."));
+      if(!error){
+        session.lastAdded=card;
+        session.el.querySelector('[data-a="scan-undo"]').hidden=false;
+      }
+      session.heldScanName=Ie(card.n);
+      session.clearScanReads=0;
+      const full=ke()>=100;
+      const message=error||card.n+" saved.";
+      if(full){
+        session.el.querySelector("#scst").textContent=message+" Review your deck.";
+        session.el.querySelector("#sccand").replaceChildren();
+      }else{
+        nextDeckStatus=message+" Show the next card.";
+      }
       return;
     }
     session.lastS=card.s;
@@ -4741,7 +4773,10 @@ var sn={};function Io(e){return sn[e]||(sn[e]=Ee("https://api.scryfall.com/cards
     if(j!==session||!session.live)return;
     document.getElementById("scst").textContent="Couldn’t load "+name+". You can retry or search by name.";
     document.getElementById("sccand").innerHTML='<button class="btn sm" data-a="scanpick" data-n="'+o(name)+'">Retry '+o(name)+'</button>'+(session.scanReady?'<button class="link scan-resume" data-a="scanresume">Scan again</button>':"");
-  }).finally(()=>{session.lookup=false});
+  }).finally(()=>{
+    session.lookup=false;
+    if(nextDeckStatus)resumeScan(session,nextDeckStatus);
+  });
 }
 let photoSequence=0;
 let pendingScanRead=Promise.resolve();

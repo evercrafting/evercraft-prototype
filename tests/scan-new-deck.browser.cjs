@@ -10,7 +10,10 @@ const cards=require("./fixtures/viewer-printings.json");
       if(!localStorage.getItem("ec5"))localStorage.setItem("ec5",JSON.stringify({session:{name:"QA"}}));
       window.Tesseract={createWorker:async()=>({
         setParameters:async()=>{},
-        recognize:async()=>({data:{text:window.visibleCard||"",confidence:98}})
+        recognize:async()=>{
+          if(!window.visibleCard)window.blankReads=(window.blankReads||0)+1;
+          return {data:{text:window.visibleCard||"",confidence:98}};
+        }
       })};
       navigator.mediaDevices.getUserMedia=async()=>{
         const canvas=document.createElement("canvas");
@@ -43,9 +46,13 @@ const cards=require("./fixtures/viewer-printings.json");
     async function confirm(name){
       await dialog.getByRole("button",{name,exact:true}).tap();
     }
+    async function clearFrame(){
+      const earlier=await page.evaluate(()=>window.blankReads||0);
+      await present("");
+      await page.waitForFunction(previous=>window.blankReads>=previous+10,earlier);
+    }
     async function next(name){
       await present(name);
-      await dialog.getByRole("button",{name:"Scan next card"}).tap();
       await confirm(name);
     }
     await page.goto(base+"#/decks");
@@ -63,10 +70,15 @@ const cards=require("./fixtures/viewer-printings.json");
     assert.equal((await saved()).cards["sol-ring"],undefined);
     await confirm("Sol Ring");
     await dialog.getByText("2 / 100 cards saved").waitFor();
+    await page.waitForTimeout(650);
+    assert.equal(await dialog.getByRole("button",{name:"Sol Ring",exact:true}).count(),0);
+    assert.equal(await dialog.getByRole("button",{name:"Scan next card"}).count(),0);
+    await clearFrame();
     await next("Sol Ring");
-    await dialog.getByText("Sol Ring is already in this deck.").waitFor();
+    await dialog.getByText(/Sol Ring is already in this deck/).waitFor();
     await next("Plains");
     await dialog.getByText("3 / 100 cards saved").waitFor();
+    await clearFrame();
     await next("Plains");
     await dialog.getByText("4 / 100 cards saved").waitFor();
     await dialog.getByRole("button",{name:"Undo last add"}).tap();
@@ -88,7 +100,10 @@ const cards=require("./fixtures/viewer-printings.json");
       await page.getByRole("button",{name:"Scan cards",exact:true}).tap();
       await present("Plains");
       await confirm("Plains");
-      for(let count=5;count<=100;count++)await next("Plains");
+      for(let count=5;count<=100;count++){
+        await clearFrame();
+        await next("Plains");
+      }
       await dialog.getByText("100 / 100 cards saved").waitFor();
       assert.equal(await dialog.getByRole("button",{name:"Scan next card"}).count(),0);
       assert.equal((await saved()).cards.plains,98);
