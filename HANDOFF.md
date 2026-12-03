@@ -4,7 +4,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Decklist commander artwork · December 2, 2026
 
-- The Decklist backdrop uses the primary commander’s current printing, independent of custom deck covers. The shipped commander illustrations use individual crops. Alternate printings use a centered, upper-weighted crop.
+- The Decklist backdrop uses the primary commander’s current printing, independent of custom deck covers. The shipped commander illustrations use individual crops. Alternate printings use lightweight local image analysis to center the area with the most visual detail. If pixel access is unavailable, the upper-centered crop remains available.
 - The spider remains available at `img/decklist-masthead.webp`.
 
 ## Decklist summary · December 2, 2026
