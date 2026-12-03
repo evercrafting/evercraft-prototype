@@ -1186,3 +1186,14 @@ details.synergy-candidates{
 .viewer .v-content{position:relative;display:flex;flex:1;flex-direction:column;min-height:0;pointer-events:none}
 .viewer .v-content .v-top,.viewer .v-content .v-body{pointer-events:auto}
 .viewer .v-content .v-body{min-height:0}
+
+/* The commander cover shows the artwork crop in its original proportions. */
+.lay-art-commander img{
+  display:block;
+  height:auto;
+  max-height:480px;
+  object-fit:contain;
+  object-position:center top;
+  transform:none;
+  mask-image:linear-gradient(#000 72%,transparent);
+}
