@@ -341,23 +341,14 @@ body.chrome #app>.bar:not(.over):has(+main.screen){
   position:absolute;
   inset:0 0 auto;
   contain:none;
-  background:rgba(var(--bg-rgb),.66)!important;
+  background:linear-gradient(180deg,rgba(var(--bg2-rgb),.92),rgba(var(--bg-rgb),.88))!important;
   border-bottom-color:rgba(255,255,255,.09);
 }
-body.chrome:not(.viewing) #app>.bar:not(.over):has(+main.screen){
+/* Use a static tint on the header so Safari does not rasterize its foreground with the frost. */
+body.chrome #app>.bar:has(+main.screen){
+  filter:none!important;
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
-}
-/* The frosted surface is a sibling of the foreground header. */
-body.chrome:not(.viewing) #app:has(>.bar:not(.over)+main.screen)::before{
-  content:"";
-  position:absolute;
-  inset:0 0 auto;
-  height:var(--glass-bar-height);
-  z-index:19;
-  pointer-events:none;
-  -webkit-backdrop-filter:blur(10px) saturate(1.16);
-  backdrop-filter:blur(10px) saturate(1.16);
 }
 .bar .bar-row{position:relative;z-index:1}
 .bar .avbtn .nav-avatar{overflow:hidden;opacity:1}
@@ -969,7 +960,6 @@ details.synergy-candidates{
     -webkit-backdrop-filter:none!important;
     backdrop-filter:none!important;
   }
-  body.chrome:not(.viewing) #app:has(>.bar.scrolled:not(.over)+main.screen)::before{content:none}
   body.chrome:not(.viewing) #app>.bar.scrolled:not(.over):has(+main.screen){
     background:rgba(var(--bg-rgb),.97)!important;
     -webkit-backdrop-filter:none!important;
@@ -1084,7 +1074,6 @@ details.synergy-candidates{
 @media(max-width:700px){
   body.chrome #app>.bar:not(.over)+.tools-hub{padding-top:0}
   body.chrome .tools-hub .tools-hero{min-height:calc(var(--glass-bar-height) + 142px)}
-  body.chrome:not(.viewing) #app:has(>.bar:not(.over,.scrolled)+.tools-hub)::before{content:none}
   body.chrome:not(.viewing) #app>.bar:not(.over,.scrolled):has(+.tools-hub){
     background:linear-gradient(to bottom,rgba(var(--bg-rgb),.52),rgba(var(--bg-rgb),.13))!important;
     -webkit-backdrop-filter:none!important;
