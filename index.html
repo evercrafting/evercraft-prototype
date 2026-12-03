@@ -10,7 +10,6 @@
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EverCraft">
 <meta name="robots" content="noindex">
 <link rel="icon" href="brand/evercraft-icon-small-red.svg" type="image/svg+xml">
@@ -123,7 +122,7 @@
     var state = JSON.parse(localStorage.getItem("ec5") || "{}");
     if (state.session && !/signin/.test(location.hash)) {
       document.documentElement.classList.add("si-skip");
-      ["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1", "combo-snapshot.js?v=2","app.js?v=5.0.mobilepolish64-full-inbox"]
+      ["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1", "combo-snapshot.js?v=2","app.js?v=5.0.mobilepolish65-clear-header"]
         .forEach(function (script) { preload(script, "script"); });
       if (!location.hash || /^#\/(home|decks)(?:[/?]|$)/.test(location.hash)) preloadDeckArts(state);
       if (/^#\/(new|cards)(?:[/?]|$)/.test(location.hash)) {
@@ -145,9 +144,11 @@
 </script>
 <link rel="preload" href="fonts/InterVariable-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/inter.css">
-<link rel="stylesheet" href="styles.css?v=5.0.mobilepolish64-full-inbox">
+<link rel="stylesheet" href="styles.css?v=5.0.mobilepolish65-clear-header">
 </head>
 <body class="si">
+<script>if (navigator.standalone === true) document.documentElement.classList.add("ios-home-screen");</script>
+<div class="system-status-fill" aria-hidden="true"></div>
 <!-- mana-symbols:start -->
 <svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
 <symbol viewBox="0 0 100 100" id="mana-pip-0"><g fill="none"><circle fill="#CAC5C0" cx="50" cy="50" r="50" /><path d="M23 52.428c0-9.787 2.061-18.813 6.191-27.072 5.117-10.236 12.123-15.355 21.012-15.355 8.797 0 15.666 4.359 20.605 13.064 4.127 7.186 6.191 15.537 6.191 25.051 0 9.881-2.064 18.814-6.191 26.803-5.031 10.058-12.035 15.081-21.011 15.081-8.531 0-15.305-4.307-20.336-12.926-4.308-7.361-6.461-15.576-6.461-24.646zm11.309-4.444c0 12.926 1.93 22.984 5.795 30.168 2.691 5.025 6.146 7.541 10.367 7.541 10.146 0 15.221-10.506 15.221-31.518 0-9.244-.809-17.059-2.422-23.434-2.785-10.504-7.498-15.76-14.145-15.76-9.879 0-14.816 10.15-14.816 30.443v2.56z" fill="#0D0F0F" /></g></symbol>
@@ -240,7 +241,7 @@
 <div id="app"><main class="signin" id="si0"><div class="si-col"><img class="si-logo" src="brand/evercraft-logo-red.svg" alt="EverCraft" width="1218" height="884" fetchpriority="high" loading="lazy"><p class="si-w">Sign in to open your Grimoire.</p><button class="gbtn" data-a="google"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>Continue with Google</span></button></div><p class="si-note">Concept build: Google sign-in is simulated in this browser.</p></main></div>
 <noscript>This prototype needs JavaScript.</noscript>
 <script>/* Signed-out visitors see the static sign-in first; the app loads right after first paint. Signed-in visitors load it immediately. A tap on Continue before it loads is remembered. */
-(function(){function L(){["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art","owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art","printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1","combo-snapshot.js?v=2","app.js?v=5.0.mobilepolish64-full-inbox"].forEach(function(u){var e=document.createElement("script");e.src=u;e.async=false;document.body.appendChild(e)})}
+(function(){function L(){["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art","owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art","printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1","combo-snapshot.js?v=2","app.js?v=5.0.mobilepolish65-clear-header"].forEach(function(u){var e=document.createElement("script");e.src=u;e.async=false;document.body.appendChild(e)})}
 if(/si-skip/.test(document.documentElement.className))L();else{document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#si0 [data-a=google]"))window.__siq=1});addEventListener("load",function(){setTimeout(L,0)})}})()</script>
 </body>
 </html>
