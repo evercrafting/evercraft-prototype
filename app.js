@@ -1024,7 +1024,100 @@ function Or(){return q.p?Wr(q.p,q.fin):null}function yi(){var e=q.p?Ke(q.p).norm
       '<button class="printbtn create-deck-option" data-a="ndscratch"><span class="create-deck-icon" aria-hidden="true">'+m.newd+'</span><span><b>Build from scratch</b><small>Choose a commander and start with an empty list</small></span>'+m.next+'</button>'+
       '<button class="printbtn create-deck-option create-deck-import" data-a="import"><span class="create-deck-icon" aria-hidden="true">'+m.imp+'</span><span><b>Import decklist</b><small>Paste a list and open it in the deck editor</small></span>'+m.next+'</button>'+
     '</div>',"newdeck");
-}function Fc(){Z={name:"",cmd:[],stage:"cmd"},le('<div class="pk-head"><div><h3>Build from scratch</h3><small>Step 1 of 2 \xB7 name and commander</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><label class="fld"><span>Deck name</span><input id="ndname" type="text" placeholder="e.g. Atraxa Counters" maxlength="60" autocomplete="off"></label><div id="ndsel"></div><label class="search" style="margin-top:12px">'+m.search+'<span class="vh">Search commanders</span><input id="ndq" type="search" placeholder="Search legendary creatures and other commanders" autocomplete="off" autocapitalize="off" spellcheck="false"></label><p class="credit" id="ndhint" style="margin-top:6px">Only cards that can be your commander show up: legendary creatures, legendary Vehicles and cards that say they can be your commander (CR 903.3).</p><div id="ndres" class="ad-res inline"></div><div class="pk-foot"><button class="btn" data-a="closesheet">Cancel</button><button class="btn pri" data-a="ndcreate" id="ndgo" disabled>Create deck</button></div>',"picker newdeck");var e=document.getElementById("ndname");e.focus(),e.addEventListener("input",function(){Z.name=e.value}),Ei("is:commander f:commander")}function Ei(e){var t=document.getElementById("ndq"),n=document.getElementById("ndres");if(t){var a=t.cloneNode(!0);t.replaceWith(a),a.value="",n.innerHTML="",Lr(a,n,"cmd",e)}}function _c(e){var t=te[e];if(t){if(Z.cmd.length===1){var n=Z.cmd[0],a=nr(n,t);if(!a.ok){A(o(a.msg),!1);return}Z.cmd.push(t),Z.pair=a}else{if(!yt(t)){A(o(t.n)+" can\u2019t be your commander.",!1);return}Z.cmd=[t]}Si()}}function Si(){var e=document.getElementById("ndsel");if(e){var t=Z.cmd.length===1?Fs(Z.cmd[0]):null;e.innerHTML='<div class="ndsel">'+Z.cmd.map(function(r,s){return'<div class="ndc"><img data-lb src="'+o(r.remote.normal||r.remote.small)+'" alt="'+o(r.n)+'" width="73" height="102"><div><b>'+o(r.n)+"</b><small>"+(s===0?"Commander":"Second commander \xB7 "+o(Z.pair.label)+" ("+Z.pair.rule+")")+'</small></div><button class="ib" data-a="ndrm" data-i="'+s+'" aria-label="Remove '+o(r.n)+'">'+m.x+"</button></div>"}).join("")+"</div>"+(t?'<p class="credit" style="margin-top:6px">'+o(Z.cmd[0].n)+" allows a second commander. Search below to "+o(t.label.toLowerCase())+", or create the deck with one.</p>":"");var n=document.getElementById("ndhint");n&&(n.style.display=Z.cmd.length?"none":"");var a=document.getElementById("ndq");Z.cmd.length===2||Z.cmd.length===1&&!t?(a&&(a.closest(".search").style.display="none"),document.getElementById("ndres").innerHTML=""):(a&&(a.closest(".search").style.display=""),a&&(a.placeholder=t?t.label:"Search legendary creatures and other commanders"),Ei(t?t.q+" f:commander":"is:commander f:commander")),document.getElementById("ndgo").disabled=!Z.cmd.length}}function zc(){if(Z.cmd.length){var e="d"+X().toString(36),t={};Z.cmd.forEach(function(a){qt(a),t[a.s]=1});var n=(Z.name||"").trim()||Z.cmd.map(function(a){return a.n.split(",")[0]}).join(" & ")+" Deck";h.decks[e]={id:e,name:n,kind:"built",cmd:Z.cmd.map(function(a){return a.s}),cards:t,pr:{},cover:null,runs:[],plan:null,status:"draft",newAt:{},opened:X(),created:X(),edited:X(),notes:[],tests:[],target:h.prefs.target,visibility:"private"},P(),K(),location.hash="#/list/"+e,setTimeout(function(){A("Created "+o(n)+" \xB7 1 / 100. Tap + Add Cards to keep building.",!1)},60)}}var B={text:"",rows:null,items:null,missing:[],busy:!1,saved:null,cmd:null,run:null,draft:null},xi=`Commander
+}function Fc(){
+  Z={name:"",cmd:[]};
+  const sheet=le('<div class="pk-head scratch-head"><span class="create-deck-icon" aria-hidden="true">'+m.newd+'</span>'+
+    '<h3 id="scratch-title">Build from scratch</h3><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
+    '<div class="scratch-form"><label class="fld"><span>Deck name <small>Optional</small></span>'+
+    '<input id="ndname" type="text" placeholder="Name your deck" maxlength="60" autocomplete="off"></label>'+
+    '<div id="ndsel"></div><div id="nd-search"><label class="search">'+m.search+
+    '<span class="vh">Search commanders</span><input id="ndq" type="search" placeholder="Search commanders" autocomplete="off" autocapitalize="off" spellcheck="false"></label>'+
+    '<div id="ndres" class="ad-res inline" aria-live="polite"></div></div></div>'+
+    '<div class="pk-foot scratch-actions"><button class="btn pri" data-a="ndcreate" id="ndgo" disabled>Create deck</button></div>',"picker newdeck scratch-builder");
+  sheet.setAttribute("aria-labelledby","scratch-title");
+  sheet.querySelector("#ndname").addEventListener("input",event=>{Z.name=event.target.value});
+  Si();
+}
+function Ei(pair){
+  const previous=document.getElementById("ndq");
+  const results=document.getElementById("ndres");
+  const input=previous.cloneNode(true);
+  previous.replaceWith(input);
+  input.value="";
+  input.placeholder=pair?pair.label:"Search commanders";
+  const first=Z.cmd[0];
+  const eligible=card=>card.legal!=="banned"&&(first?card.s!==first.s&&nr(first,card).ok:yt(card));
+  function show(cards){
+    cards=cards.slice(0,12);
+    cards.forEach(card=>{te[card.s]=card});
+    results.innerHTML='<ul class="srl">'+cards.map(card=>'<li><button class="sr" data-cmdpick="'+o(card.s)+'">'+
+      '<img src="'+o(card.remote?.small||Is(Te(card,false,null)))+'" alt="" width="146" height="204" loading="lazy">'+
+      '<span class="sr-t"><b>'+o(card.n)+'</b><small>'+o(card.tl)+'</small></span>'+m.next+'</button></li>').join("")+"</ul>";
+  }
+  const starters=["gandalf-the-white","ghoulcaller-gisa","kaalia-of-the-vast"]
+    .map(ee).filter(card=>card&&eligible(card));
+  if(!pair&&starters.length)show(starters);
+  else results.innerHTML="";
+  let timer;
+  input.addEventListener("input",()=>{
+    clearTimeout(timer);
+    const query=input.value.trim();
+    if(query.length<2){
+      if(!pair&&starters.length)show(starters);
+      else results.innerHTML="";
+      return;
+    }
+    const local=Object.values(N.cards).filter(card=>card.n.toLowerCase().includes(query.toLowerCase())&&eligible(card));
+    if(local.length)show(local);
+    else results.innerHTML='<p class="empty">Searching commanders…</p>';
+    timer=setTimeout(async()=>{
+      try{
+        const remote=await vi(query,(pair?pair.q:"is:commander")+" f:commander");
+        if(!input.isConnected||input.value.trim()!==query)return;
+        const cards=[...new Map([...local,...remote.filter(eligible)].map(card=>[card.s,card])).values()];
+        if(cards.length)show(cards);
+        else results.innerHTML='<p class="empty">No eligible commanders match this search.</p>';
+      }catch{
+        if(input.isConnected&&input.value.trim()===query&&!local.length)
+          results.innerHTML='<p class="empty">Couldn’t search the full catalog. Try again when you’re connected.</p>';
+      }
+    },120);
+  });
+}
+function _c(e){var t=te[e];if(t){if(Z.cmd.length===1){var n=Z.cmd[0],a=nr(n,t);if(!a.ok){A(o(a.msg),!1);return}Z.cmd.push(t),Z.pair=a}else{if(!yt(t)){A(o(t.n)+" can\u2019t be your commander.",!1);return}Z.cmd=[t]}Si()}}function Si(){
+  const selection=document.getElementById("ndsel");
+  if(!selection)return;
+  const partner=Z.cmd.length===1?Fs(Z.cmd[0]):null;
+  selection.innerHTML='<p class="scratch-label">'+(Z.cmd.length?"Commander":"Choose a commander")+'</p>'+
+    Z.cmd.map((card,index)=>'<div class="ndc"><img src="'+o(Te(card,false,null))+'" alt="" width="73" height="102"><div><b>'+
+      o(card.n)+'</b><small>'+o(index?"Second commander · "+Z.pair.rule:card.tl)+'</small></div>'+
+      '<button class="ib" data-a="ndrm" data-i="'+index+'" aria-label="Remove '+o(card.n)+'">'+m.x+'</button></div>').join("")+
+    (partner?'<p class="credit">You can add a second commander or create the deck now.</p>':"");
+  const search=document.getElementById("nd-search");
+  search.hidden=Z.cmd.length>0&&!partner;
+  if(!search.hidden)Ei(partner);
+  document.getElementById("ndgo").disabled=!Z.cmd.length;
+}
+function zc(){
+  if(!Z.cmd.length)return;
+  const now=X(),id="d"+now.toString(36),cards={};
+  const name=Z.name.trim()||Z.cmd.map(card=>card.n.split(",")[0]).join(" & ")+" Deck";
+  Z.cmd.forEach(card=>{qt(card);cards[card.s]=1});
+  const deck={id,name,kind:"built",cmd:Z.cmd.map(card=>card.s),cards,pr:{},cover:null,runs:[],
+    plan:null,status:"draft",newAt:{},opened:now,created:now,edited:now,notes:[],tests:[],
+    target:h.prefs.target,visibility:"private"};
+  h.decks[id]=deck;
+  if(!P()){
+    delete h.decks[id];
+    A("Couldn’t save the deck. Your setup is still here.",false);
+    return;
+  }
+  warmDeckArt(deck,deck.cmd.length);
+  Z={};
+  K();
+  location.hash="#/list/"+id;
+}
+var B={text:"",rows:null,items:null,missing:[],busy:!1,saved:null,cmd:null,run:null,draft:null},xi=`Commander
 1 Adeline, Resplendent Cathar
 
 Deck
