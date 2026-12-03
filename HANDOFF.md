@@ -2,6 +2,36 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Best Synergies viewer · December 3, 2026
+
+- PR #47 opens the complete filtered Best Synergies list in its displayed order, including candidates whose artwork and card details are still loading. Rows and viewer recover through the available image sizes, matching bundled artwork, and exact-name lookup when needed.
+- Mobile Chromium at 390px verified opening recommendations, touch swipes in both directions, arrows, repeated close/reopen, full-size images and fallback after injected artwork and lookup faults. The app-shell and service-worker versions match. Physical iPhone testing and live release remain open.
+
+## Best Synergies artwork · December 3, 2026
+
+- Branch `codex/best-synergies-card-art` moves named-lookup results into the same viewer as catalog cards. Upgrades opens with full-size art and falls back to the normal rendition or the matching bundled thumbnail if the image request fails.
+- At 390px in Chromium iPhone emulation, tapped all five named Gisa recommendations from the report using exact Scryfall image fixtures. Verified 672px artwork, repeated open and close, and the thumbnail fallback with the Warren Soultrader image requests blocked. Also verified both a background collection result and a card resolved on tap. Physical iPhone and live release checks are pending.
+
+## Card Directory printing rows · December 3, 2026
+
+- Branch `codex/match-new-printing-rows` uses the shared 96px row height for New Printings. Long card names and metadata are truncated in the list, and the rows still link to the exact printing picker.
+- Local mobile Chromium at 390px and 320px verified matching heights across all three tabs, repeat navigation, and the exact printing route. Check the live preview and physical iPhone after release.
+
+## Deck overview rating labels · December 3, 2026
+
+- Branch `codex/deck-overview-rating-labels` enlarges both rating labels to 13–15px in title case and gives Commander Bracket more room. The stylesheet URL and service worker shell cache were updated together.
+- Chromium mobile emulation verified one-line labels at 320, 390, and 430px and both links from the analyzed Gisa deck overview. Physical iPhone and live deployment were outside this check. Continue the existing Analysis review in draft #41.
+
+## Rename from Decklist · December 3, 2026
+
+- Branch `codex/decklist-inline-rename` makes the existing Decklist title editable in place. Tap the title, then Save or press Enter. Cancel or Escape restores the title. The library menu keeps its existing rename action.
+- Local Chromium at 320 and 390 px verified keyboard focus, save, cancel, whitespace validation, storage failure and retry, long titles, reload, and the deck library. The service worker cached the matching app and stylesheet. Physical iPhone and live deployment remain open.
+
+## Analyze Deck score reveal · December 3, 2026
+
+- Branch `codex/ten-second-analysis-reveal` sets the score and ring reveal to ten seconds after scoring completes. The ready message follows the reveal. Reduced motion displays the result immediately. The app script URL and service worker shell cache were updated together.
+- Chromium iPhone 13 emulation verified the 10.0-second reveal on Gisa and the immediate reduced-motion rerun. Live deployment and physical iPhone testing remain pending. Continue the existing Analysis review in draft #41.
+
 ## Card viewer dismissal · December 3, 2026
 
 - On `codex/card-viewer-dismiss-motion`, the card viewer follows a downward pull, scales subtly, and fades the backdrop. Short or canceled pulls ease back. A deliberate pull continues downward into the decklist at the prior scroll position. Reduce Motion keeps the direct close.
@@ -40,7 +70,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Game Changer catalog refresh · December 3, 2026
 
-- Prototype release `5.0.mobilepolish18i-headers60-gc-refresh` checks Scryfall’s complete `is:gamechanger` results on each manual Analyze. The refreshed catalog controls badges, bracket evidence, and upgrade evaluation by Oracle identity or canonical card name. New scans use the last successful list or the bundled list if the live request fails, with the source disclosed in Analysis. Older results with a different catalog version are marked for reanalysis.
+- Prototype release `5.0.mobilepolish18i-headers61-gc-refresh` checks Scryfall’s complete `is:gamechanger` results on each manual Analyze. The refreshed catalog controls badges, bracket evidence, and upgrade evaluation by Oracle identity or canonical card name. New scans use the last successful list or the bundled list if the live request fails, with the source disclosed in Analysis. The refresh runs in parallel with engine loading and has a 9.5-second deadline. Older results with a different catalog version are marked for reanalysis.
 - Phone-width Chromium verified additions, removals, paginated results, a resulting bracket change, stale analyses, rejection of incomplete results, and cache persistence across an offline lookup and reload.
 
 ## Game Changer badges · December 3, 2026

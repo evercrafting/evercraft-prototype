@@ -460,20 +460,19 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
 .cards-surface .disc .vh2{justify-content:flex-start;gap:8px}
 .cards-surface .disc .vh2 .link{margin-left:auto}
 
-/* Printing metadata can wrap without clipping the card name. */
-.fitem-row.printing-row{
-  height:auto;
-  grid-template-rows:auto;
-  padding-block:8px;
-}
-.flist>li.printing-row>.frow{
-  height:auto;
-  min-height:44px;
-  align-self:stretch;
-}
+/* Keep printing metadata inside the shared card-directory row. */
+.flist>li.printing-row>.frow{height:100%;min-height:0}
 .printing-row .fr-t b,.printing-row .fr-t small{
   display:block;
-  overflow-wrap:anywhere;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.printing-row .flags{
+  display:flex;
+  flex-wrap:nowrap;
+  overflow:hidden;
+  white-space:nowrap;
+  margin-top:2px;
 }
 .printing-row .flags em{margin-top:0}
 
@@ -570,6 +569,39 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   overflow-wrap:anywhere;
   text-shadow:0 2px 12px var(--bg);
 }
+.decklist-rename{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  max-width:100%;
+  min-height:44px;
+  text-align:left;
+  letter-spacing:inherit;
+  text-shadow:inherit;
+}
+.decklist-rename>span:first-child{min-width:0}
+.decklist-rename-icon{display:flex;flex:none;color:var(--soft)}
+.decklist-rename-icon svg{width:16px;height:16px}
+.decklist-rename:focus-visible{outline:2px solid var(--iris);outline-offset:3px;border-radius:4px}
+.decklist-name-form{margin:0 0 10px}
+.decklist-name-row{display:flex;align-items:center;gap:6px}
+.decklist-name-row input{
+  min-width:0;
+  flex:1;
+  min-height:44px;
+  padding:8px 10px;
+  color:inherit;
+  background:var(--bg);
+  border:1px solid var(--iris);
+  border-radius:10px;
+  font:inherit;
+  font-size:16px;
+  font-weight:680;
+}
+.decklist-name-row input:focus-visible{outline:2px solid var(--iris);outline-offset:1px}
+.decklist-name-row .btn{min-width:44px;min-height:44px;flex:none}
+.decklist-name-row .btn svg{width:16px;height:16px}
+#decklist-name-error{margin:6px 0 0;font-size:13px;color:var(--text)}
 .decklist-stats{
   display:grid;
   grid-template-columns:minmax(0,.82fr) minmax(0,1fr) minmax(0,1.16fr);
@@ -776,7 +808,17 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .analysis-brackets .br .row{justify-content:center}
 .overview-snapshot dl small{color:var(--muted);font-size:11px}
 
+.duo.overview-ratings{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
 .overview-ratings .glass.sc{padding-left:12px}
+.overview-ratings .glass .k{
+  font-size:clamp(13px,3.85vw,15px);
+  letter-spacing:0;
+  text-transform:none;
+  white-space:normal;
+}
+@media(max-width:360px){
+  .overview-ratings .glass.br{padding-inline:6px}
+}
 .overview-ratings .glass .row{min-height:56px}
 .overview-ratings .glass.sc .row{justify-content:flex-start}
 .overview-ratings .glass.br .row{gap:8px;align-items:center}
@@ -1125,11 +1167,5 @@ details.synergy-candidates{
 .lay-card{position:relative}
 .lay-card>.gcb2{position:absolute;top:4px;right:4px;pointer-events:none}
 
-.v-content{
-  position:relative;
-  display:flex;
-  flex:1;
-  flex-direction:column;
-  min-height:0;
-  transform-origin:50% 24%;
-}
+.synergy-candidates .synergy-row-art{aspect-ratio:42/59;object-fit:contain;border-radius:4px}
+.synergy-candidates .synergy-row-art[hidden]{display:block;visibility:hidden}
