@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## New in Magic search previews · December 2, 2026
+
+- Search activates the best matching category, brings that group's results to the top, and keeps other matching categories reachable. Full-width result rows include available artwork and stay clickable if a remote image fails.
+- Verified at 390 × 844 with `garga`, `merfolk`, and `paul atreides`, including mixed-category matches, manual tab switching, direct links and zero catalog search requests. Checked 320 px overflow.
+
 ## New in Magic header and search · December 2, 2026
 
 - New in Magic uses its eclipse artwork in the Cards-sized header. Search is scoped to the release feed across previews, Commander precons, and Secret Lair drops. Results open and focus the corresponding feed entry. The artwork and search scroll naturally with the feed.

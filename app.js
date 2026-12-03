@@ -1208,47 +1208,77 @@ var lastMagicRoute;
 function magicSearchText(text){
   return String(text||"").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().replace(/['’]/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim();
 }
-function magicSearchResults(query){
-  var words=magicSearchText(query).split(" ").filter(Boolean);
-  if(!words.length)return '<p class="empty">Enter a card, deck, or drop name.</p>';
-  var phrase=words.join(" ");
+var magicSearchIndex;
+var magicSearchTab;
+function getMagicSearchIndex(){
+  if(magicSearchIndex)return magicSearchIndex;
   var groups=[
     ["previews",G.previews.map(function(item){
-      return {id:item.id,title:item.card.n,subtitle:item.set.name,terms:[item.set.code]};
+      return {id:item.id,title:item.card.n,subtitle:item.set.name,terms:[item.set.code],
+        artwork:feedThumbnail(Se[item.card.s]||item.card)};
     })],
     ["precons",G.precons.map(function(item){
       return {id:item.id,title:item.deck||item.title,subtitle:item.set.name,
-        terms:[item.title].concat(item.commanders||[],(item.list||[]).map(row=>row[1]))};
+        terms:[item.title].concat(item.commanders||[],(item.list||[]).map(row=>row[1])),
+        artwork:releaseArtwork[item.id]?.[0]};
     })],
     ["sl",G.sl.map(function(item){
-      return {id:item.id,title:item.title,subtitle:item.superdrop,terms:(item.cards||[]).map(card=>card.n)};
+      return {id:item.id,title:item.title,subtitle:item.superdrop,terms:(item.cards||[]).map(card=>card.n),
+        artwork:releaseArtwork[item.id]?.[0]};
     })]
   ];
-  var sections=groups.map(function([category,entries]){
+  magicSearchIndex=groups.map(function([category,entries]){
+    return [category,entries.map(function(entry){
+      entry.normalTitle=magicSearchText(entry.title);
+      entry.normalHeading=magicSearchText(entry.title+" "+(entry.subtitle||""));
+      entry.normalTerms=entry.terms.map(magicSearchText);
+      return entry;
+    })];
+  });
+  return magicSearchIndex;
+}
+function magicSearchResults(query,routeTab){
+  var words=magicSearchText(query).split(" ").filter(Boolean);
+  if(!words.length)return {tab:routeTab,categories:[],html:'<p class="empty">Enter a card, deck, or drop name.</p>'};
+  var phrase=words.join(" ");
+  function matchesField(text){return words.every(word=>text.includes(word))}
+  var groups=getMagicSearchIndex().map(function([category,entries]){
     var matches=entries.map(function(entry){
-      var title=magicSearchText(entry.title);
-      function matchesField(value){
-        var text=magicSearchText(value);
-        return words.every(word=>text.includes(word));
-      }
-      var related=entry.terms.find(matchesField);
-      if(!matchesField(entry.title+" "+(entry.subtitle||""))&&!related)return null;
-      return {entry:entry,related:related,rank:title===phrase?0:title.startsWith(phrase)?1:title.includes(phrase)?2:3};
+      var relatedIndex=entry.normalTerms.findIndex(matchesField);
+      if(!matchesField(entry.normalHeading)&&relatedIndex<0)return null;
+      var title=entry.normalTitle;
+      return {entry:entry,related:entry.terms[relatedIndex],rank:title===phrase?0:title.startsWith(phrase)?1:title.includes(phrase)?2:3};
     }).filter(Boolean).sort((a,b)=>a.rank-b.rank||a.entry.title.localeCompare(b.entry.title));
-    if(!matches.length)return "";
-    return '<h2 class="vh2">'+fo[category]+' · '+matches.length+'</h2><ul class="flist">'+matches.map(function(match){
+    return {category:category,matches:matches};
+  }).filter(group=>group.matches.length);
+  if(!groups.length)return {tab:routeTab,categories:[],html:'<p class="empty">No recent releases match “'+o(query)+'”.</p>'};
+  groups.sort((a,b)=>a.matches[0].rank-b.matches[0].rank||Number(b.category===routeTab)-Number(a.category===routeTab));
+  var category=groups.some(group=>group.category===magicSearchTab)?magicSearchTab:groups[0].category;
+  groups.sort((a,b)=>Number(b.category===category)-Number(a.category===category));
+  var html=groups.map(function(group){
+    return '<h2 class="vh2">'+fo[group.category]+' · '+group.matches.length+'</h2><ul class="flist">'+group.matches.map(function(match,index){
       var entry=match.entry;
       var subtitle=[entry.subtitle,match.rank===3&&match.related].filter(Boolean).join(" · ");
-      return '<li class="fitem-row"><a class="frow" href="#/new/'+category+'?release='+encodeURIComponent(entry.id)+'">'+
-        '<span class="fr-t"><b>'+o(entry.title)+'</b><small>'+o(subtitle)+'</small></span>'+m.next+'</a></li>';
+      var art=entry.artwork?'<span class="magic-result-art"><img src="'+o(entry.artwork)+'" alt="" width="48" height="66" loading="'+(index<3?"eager":"lazy")+'" decoding="async"></span>':"";
+      return '<li class="fitem-row magic-result"><a class="frow" href="#/new/'+group.category+'?release='+encodeURIComponent(entry.id)+'">'+
+        art+'<span class="fr-t"><b>'+o(entry.title)+'</b><small>'+o(subtitle)+'</small></span>'+m.next+'</a></li>';
     }).join("")+'</ul>';
   }).join("");
-  return sections||'<p class="empty">No recent releases match “'+o(query)+'”.</p>';
+  return {tab:category,categories:groups.map(group=>group.category),html:html};
+}
+function renderMagicSearch(results,category,detail){
+  var match=G&&!G.error&&magicSearch.trim()?magicSearchResults(magicSearch.trim(),category):null;
+  var selected=match?match.tab:category;
+  document.querySelectorAll(".magic-tabs a").forEach(function(link){
+    var active=link.dataset.magicTab===selected;
+    link.classList.toggle("on",active);
+    link.setAttribute("aria-selected",String(active));
+  });
+  results.innerHTML=match?match.html:magicFeed(category,detail);
 }
 function magicFeed(tab,detail){
   if(!G){Xr();return '<p class="pstat">Loading…</p>'}
   if(G.error)return '<p class="empty">The release feed didn’t load.</p>';
-  if(magicSearch.trim())return magicSearchResults(magicSearch.trim());
   if(tab==="precons")return nu();
   if(tab==="sl")return au();
   var feed=eu(detail);
@@ -1260,7 +1290,7 @@ function magicFeed(tab,detail){
   return feed;
 }
 function Qd(route){
-  if(location.hash!==lastMagicRoute)magicSearch="";
+  if(location.hash!==lastMagicRoute){magicSearch="";magicSearchTab=null}
   lastMagicRoute=location.hash;
   var tab=Object.hasOwn(fo,route)?route:"previews";
   var detail=route==="releases"||route==="printings"?route:null;
@@ -1268,7 +1298,7 @@ function Qd(route){
     cardSearchHeader("New in Magic",magicSearch,"Search new releases","Search previews, precons, and Secret Lair drops.")+
     '<div class="cxbar"><div class="seg magic-tabs" role="tablist" aria-label="New in Magic">'+
       Object.keys(fo).map(function(key){
-        return '<a role="tab" href="#/new/'+key+'" class="'+(tab===key?"on":"")+'" aria-selected="'+(tab===key)+'">'+fo[key]+'</a>';
+        return '<a role="tab" data-magic-tab="'+key+'" href="#/new/'+key+'" class="'+(tab===key?"on":"")+'" aria-selected="'+(tab===key)+'">'+fo[key]+'</a>';
       }).join("")+
     '</div></div><section class="feed cres" id="cres" aria-live="polite">'+magicFeed(tab,detail)+'</section></div>'+
     '<section class="sec"><details class="admin"><summary>Admin \xB7 add an official source link</summary><p class="credit">If automation misses a reveal, paste the official Wizards or Secret Lair link. In this prototype it is kept in this browser for review; the backend will verify and merge it.</p><label class="fld"><span>Official link</span><input id="adminurl" type="url" placeholder="https://magic.wizards.com/\u2026"></label><button class="btn sm" data-a="adminadd">Queue for review</button>'+(h.feed.admin&&h.feed.admin.length?'<ul class="mut">'+h.feed.admin.map(function(a){return"<li>"+o(a)+" \xB7 pending review</li>"}).join("")+"</ul>":"")+'</details><p class="legal">'+o(G&&G.notice||"")+" Card facts from Scryfall. Text-only: no official images, promo art, banners or logos appear in this feed.</p></section></main>";
@@ -1430,7 +1460,9 @@ function au(){
 }
 Me.new=function(){
   warmMagicThumbnails();
-  if(!M.q.release||!G||G.error)return;
+  if(!G||G.error)return;
+  getMagicSearchIndex();
+  if(!M.q.release)return;
   var active=Array.from(document.querySelectorAll("[data-release-id]")).find(tile=>tile.dataset.releaseId===M.q.release);
   if(active)requestAnimationFrame(function(){
     if(!active.isConnected)return;
@@ -1876,10 +1908,24 @@ function _u(){bindDeckSearch("dq","Search decks");bindDeckSearch("q","Find a car
     var route=M.id;
     var category=Object.hasOwn(fo,route)?route:"previews";
     var detail=route==="releases"||route==="printings"?route:null;
+    results.addEventListener("error",function(event){
+      if(event.target.matches(".magic-result-art img"))event.target.closest(".magic-result-art").remove();
+    },true);
     a.addEventListener("input",function(){
       magicSearch=a.value;
-      results.innerHTML=magicFeed(category,detail);
+      magicSearchTab=null;
+      renderMagicSearch(results,category,detail);
     });
+    document.querySelector(".magic-tabs").addEventListener("click",function(event){
+      var tab=event.target.closest("[data-magic-tab]");
+      if(!tab||!magicSearch.trim()||!G||G.error||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      var selected=magicSearchResults(magicSearch.trim(),tab.dataset.magicTab);
+      if(!selected.categories.includes(tab.dataset.magicTab))return;
+      event.preventDefault();
+      magicSearchTab=tab.dataset.magicTab;
+      renderMagicSearch(results,category,detail);
+    });
+    if(magicSearch.trim())renderMagicSearch(results,category,detail);
   }else{
     a.addEventListener("input",function(){Et.q=a.value});
     Lr(a,results,"cx",null,Br);

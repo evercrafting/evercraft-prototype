@@ -428,6 +428,11 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
   .cards-surface .magic-tabs a.on{outline:1px solid Highlight;outline-offset:-1px}
 }
 .magic-screen .feed{padding-top:12px}
+.magic-screen .magic-result{grid-template-columns:minmax(0,1fr);min-height:var(--list-row-size)}
+.magic-screen .magic-result>.frow{gap:10px}
+.magic-result-art{flex:none;width:45px;height:62px;display:grid;place-items:center}
+.magic-result-art img{width:100%;height:100%;object-fit:contain;border-radius:4px}
+.magic-result .fr-t{flex:1;min-width:0}
 .cards-surface .cxfit{min-height:44px;background:rgba(var(--bg-rgb),.72);border-color:#ffffff38;gap:6px}
 .cards-surface .cxfit.on{border-color:var(--iris)}
 .cards-surface .disc .vh2{justify-content:flex-start;gap:8px}
