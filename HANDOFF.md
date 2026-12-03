@@ -2,6 +2,10 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## New in Magic title reveal · December 2, 2026
+
+- The title fades and slides in on entry and after scrolling it out of view and back. The rest of the header remains stationary during the reveal. Reduced motion disables it.
+
 ## New in Magic artwork warming · December 2, 2026
 
 - Direct entry preloads the feed and header art. The service worker caches the feed and banner. The in-memory index warms first-screen thumbnails and local product artwork before queueing the remaining search thumbnails.
