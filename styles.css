@@ -1366,7 +1366,7 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
 .analysis-fire{position:absolute;left:-35%;top:-35%;width:170%;height:170%;pointer-events:none}
 .analysis-dial-number{text-shadow:0 2px 12px #000}
 
-.analysis-dial.score-dial-face {
+.analysis-dial.score-dial-face, .overview-fire-ring.score-dial-face {
   background:radial-gradient(ellipse at 42% 24%,#202126 0%,#121317 65%,#0b0c0e 100%);
   box-shadow:0 0 0 1px #0005,0 14px 24px #0008;
 }
@@ -1376,4 +1376,4 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
   @keyframes score-glow{from{opacity:.55}to{opacity:1}}
 }
 
-.analysis-dial.forge-live-render .forge-vector-fill{display:none}
+.forge-live-render .forge-vector-fill{display:none}
