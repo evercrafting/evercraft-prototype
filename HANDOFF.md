@@ -2,6 +2,26 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path. The current draft stack starts at PR #27 and ends on `codex/effective-land-playtest`. Use that branch when continuing a change that depends on the stack.
 
+## P05 exact printing and app source checkpoint · December 2, 2026
+
+- Prototype 19z follows 19y on draft PR #35. The focused browser matrix used Chrome at 390 × 844, a separate storage key, disposable copies for Decklist and New in Magic, and captured Scryfall printing responses. The test release feed included existing real editions as fixture rows. The owner's saved decks were untouched.
+- All fifteen openings selected the same UUID, set, collector number, nonfoil finish, and exact TCGplayer product link per deck. The matrix measured focus and the originating row's viewport position on close. Upgrades showed analyzed role evidence for each incoming card, including Morbid Opportunist's draw role.
+- In 19y, a deep New in Magic return could restore the Decklist scroll offset onto the feed. In 19z, the card viewer closes before feed scroll is restored and the release history entry uses manual restoration. Focus returns to the originating feed link.
+- The five targeted browser regression tests passed. A clean Chrome shell check observed an active 19z service worker and matching 19z cached JS, CSS and owner data. Public Pages still serves 18i. The physical device pass and independent score/bracket acceptance remain open.
+
+| List | Eligible upgrade | Exact printing UUID | Edition | Product |
+| --- | --- | --- | --- | --- |
+| Gandalf | Smothering Tithe | `861b5889-0183-4bee-afeb-a4b2aa700a8e` | CMM #57 nonfoil | 504559 |
+| Kaalia | Morbid Opportunist | `08838865-a9b6-4323-96a2-0d3a7aba9d3d` | SOC #219 nonfoil | 687440 |
+| Gisa | Cemetery Reaper | `9008e94a-cfec-473f-ae75-57586e45098d` | MIC #108 nonfoil | 248744 |
+
+### Separate app fallback
+
+- Cloudflare Builds identifies Cursor codebase `jonathan-adam/evercraft`, production branch `main`. Build history and the public version endpoint agree on `f5f2d75eecfe2360de6a7e12a021c301fd3eeb4f`, served at 100% by Worker version `59be020a`. The corresponding GitHub commit lookup is 404. Opening the Cursor commit redirected to its authenticator, where automated approval review required separate authorization for the sign-in flow. The connected app repo returns 422 for this SHA. Its main at `55a9b4b` matches an earlier successful build, so it can support local trials. The live code needs readable Cursor source or an authorized export of the deployed commit.
+- The local app trial `cbbb9d5`, based on connected main `55a9b4b`, shares an effective-land display helper across Overview and Decklist. All 75 tests passed against a disposable local catalog, including three owner lists and eight public precons for applied score and bracket stability across card order and printing-only edits. Local Chrome at 390 × 844 verified unmatched import gating, a 100-card import, the land split, Undo/Redo, save and reopen, exact printing confirmation and persistence, and manual analysis. Cold import was 10.7 seconds with first Next.js dev compilation. The hydrated analysis route took 1.3 seconds including its dev request. These are dev observations and no performance fix was applied.
+- The trial patch, file-by-file port plan, grouped three-surface device pass, and two-account staging checklist were delivered separately. No application row is closed on the older source. Review the authoritative printing, fixture, score preview and bracket commits before porting. Fold open app PR #6 into Analysis and app PR #7 into Pods.
+- Next batch after source access is restored is the authoritative mobile deck and exact-printing flow, then Q2 and Q6–Q10 together. Confirm one scoring path for preview and saved analysis, stale history handling, role evidence, and legal protected budget/focus-aware swaps. Then run one candidate SHA on physical iPhone Safari, the installed iPhone PWA and Android Chrome. Account acceptance requires an independently verified staging binding and two authorized identities.
+
 ## Integrated draft QA and remaining work · December 2, 2026
 
 PR #35, `codex/effective-land-playtest`, resumed at `3dcdf9b` (19y). Queue baseline is main at `48ef3de`. This checkpoint changes the handoff only.
@@ -10,7 +30,7 @@ PR #35, `codex/effective-land-playtest`, resumed at `3dcdf9b` (19y). Queue basel
 - Managed Chrome, 390 × 844, used a fresh `localhost` origin with default local state. The preview's shell, worker, engine and primary assets matched the checked-out files byte for byte. Home and deck overview loaded, the MDFC fixture reported 36 lands + 2 MDFCs, Playtest toggled 38 → 36 → 38 land options and drew seven cards, and a fresh manual Gandalf analysis returned 85.9, bracket floor 4 and no matches in the checked combo variants. The console showed managed-browser extension errors only.
 - Chrome showed `sw.js` activated and controlling the preview. The only shell cache was `ec5-mobilepolish19y`, with matching JS and CSS entries. The separate `ec5-card-art-v1` and `ec5-tile-art-v1` caches were present. Offline recovery and artwork retention across a phone restart belong to the device pass.
 
-### Prototype queue · 5 draft-verified, 1 still runnable, 21 blocked
+### Prototype queue · 6 draft-verified, 21 blocked
 
 | Row | Status | Evidence or remaining gate |
 | --- | --- | --- |
@@ -18,7 +38,7 @@ PR #35, `codex/effective-land-playtest`, resumed at `3dcdf9b` (19y). Queue basel
 | P02 Mechanic token regressions | Draft-verified | Named Role and exact two-faced Incubator fixtures passed. The 19w Chrome checkpoint toggled front and reverse on the same row. |
 | P03 Top five and Browse Synergy | Draft-verified | Eleven fixture runs and prior phone-width acceptance cover role preservation, legal unique candidates, tradeoffs, Budget, Focus, Apply and Undo. The reviewed eight-variant combo snapshot is finite in scope. |
 | P04 Score and bracket calibration | Blocked | Reproducible tests already cover three owner decks and eight complete precons, repeat and reverse-order stability and bounded swap movement. Full acceptance needs independent expected score and play-intent bracket judgments for those lists before evaluating against them. |
-| P05 Workspace and exact printings | Still runnable | The 19y matrix covers all five entry types with exact product and finish checks, plus focus restoration. Arcane Signet is already in all three lists so it cannot appear as an upgrade. Finish with an eligible exact printing per deck and record UUID, edition, finish, role context and scroll return across the five paths. |
+| P05 Workspace and exact printings | Draft-verified | 19z Chrome checks all five paths for the same exact printing in three deck contexts, plus retailer link, focus and row scroll return. |
 | P06 Commander legality and token variants | Draft-verified | 19w and the full suite cover the tested named pairings, incompatible pairs, bounded and named unlimited copies, and distinct mechanic/token-art variants. |
 | P07 Recent backup migration | Draft-verified | Prior Chrome checkpoints verified deck, exact printings, history, preferences, Price Check and opt-in profile restore. Full regression also exercised malformed and unsafe inputs. |
 | P08 Price scanner | Blocked | Device pass. Scan real and similar-name cards to exact printing. |
@@ -58,7 +78,7 @@ The current app `docs/QUEUE.md` lists 22 rows, 7 Done and 15 open or deferred. T
 | Device QA | Q11 responsive, Q14 installation, Q18 full visual QA | One shared physical pass for P08–P18 and Q14 on the applicable candidate build. Q11/Q18 share mobile layout and later desktop QA with P18/P27. Record results per build and SHA where prototype and app differ. Q14/Q18 have the queue's Dec 5 deferral. |
 | Accounts and release | P19–P26 as linked acceptance scope, app PR #7, Q19 mirror/importer | Verify Google session and sync first. Then verify friend requests, Pods, sharing/revocation, notifications and DMs together with two identities. Review app PR #7 under P24. Use Q16's existing migration/access tests as evidence and rerun isolation on the verified staging binding. Use Q0's version reporting for P26 release attestation. Q19 is deferred until after Dec 5 and requires approval. |
 
-Next implementation priority is the app's core mobile/deck batch once the authoritative source is confirmed. Start with Q1/Q2 and Q5–Q10, fold in the analysis badge and parity checks, then take the mobile candidate through the grouped device pass. P05 remains independently runnable on the draft. The app repository was read only.
+Next implementation priority is the app's core mobile/deck batch once the authoritative source is confirmed. Start with Q1/Q2 and Q5–Q10, fold in the analysis badge and parity checks, then take the mobile candidate through the grouped device pass. P05 was completed in 19z above. The app repository was read only.
 
 ## Backlog reconciliation
 

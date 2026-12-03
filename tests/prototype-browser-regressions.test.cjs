@@ -49,3 +49,32 @@ test("backup rejects wrong schema, unsafe card keys, invalid finish and malforme
   deck.pr.commander={id:"00000000-0000-4000-8000-000000000123",finish:"invalid"};
   assert.throws(()=>ctx.parseBackupDecks(pristine),/invalid printing/);
 });
+test("release printing closes the deck viewer before restoring the feed row and focus",()=>{
+  const actions=[];
+  let scroll=5500;
+  const opener={
+    getAttribute:()=>"#/list/gisa/c/cemetery-reaper",
+    focus:options=>actions.push(options.preventScroll?"focus without scroll":"focus"),
+    getBoundingClientRect:()=>({top:610})
+  };
+  const ctx=extract("restoreReleasePrintingReturn","closeDeckViewer",{
+    Rd:()=>{actions.push("close viewer");scroll=0;},
+    ve:target=>{actions.push("feed scroll");scroll=target;},
+    re:()=>scroll,
+    document:{querySelectorAll:()=>[opener]}
+  });
+  const position=ctx.restoreReleasePrintingReturn({scroll:11000,rowTop:450,href:opener.getAttribute()});
+  assert.equal(position,11160);
+  assert.deepEqual(actions,["close viewer","feed scroll","focus without scroll"]);
+});
+test("an upgrade viewer uses current engine role evidence without unlocking stale analysis",()=>{
+  const card={n:"Morbid Opportunist"};
+  const globals={M:{base:"upgrades"},E:{cmd:[]},ue:()=>({upgrades:[{add:card.n,roles:{addRoles:["draw"]}}]}),
+    Ht:()=>"current",Ce:()=>[],_e:{}};
+  const ctx=extract("Pd","upgradeProtectionButton",globals);
+  assert.equal(ctx.Pd(card),"Adds draw in the analyzed swap.");
+  ctx.M.base="list";
+  assert.match(ctx.Pd(card),/No specific role detected/);
+  ctx.Ht=()=>"stale";
+  assert.match(ctx.Pd(card),/Analyze this deck/);
+});
