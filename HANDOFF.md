@@ -4,7 +4,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## New in Magic title reveal · December 2, 2026
 
-- The title fades and slides in on entry and after scrolling it out of view and back. The rest of the header remains stationary during the reveal. Reduced motion disables it.
+- The title fades and slides in on entry and when returning from another page. Scrolling and switching release categories leave it static. The rest of the header remains stationary during the reveal. Reduced motion disables it.
 
 ## New in Magic artwork warming · December 2, 2026
 
