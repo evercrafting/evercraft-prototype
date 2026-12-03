@@ -2,6 +2,11 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## New in Magic preview text
+
+- Branch `codex/release-reminder-layout` gives the release reminder its own row below the art, card name, release details and Preview badge. Longer names and details wrap within the card row. Precon and Secret Lair reminder controls stay inside the release card padding.
+- Reproduced overlapping sections on Gargantos, the Endbringer. Chromium verified the layout for all 17 preview rows at 320, 390 and 430px, opening card details and persisting reminder toggles. Notification inbox and release-window browser regressions passed. The HTML and worker reference the same stylesheet. Next: verify the live build after integration and check the rows on a physical iPhone.
+
 ## Printing picker and sheet gestures
 
 - Branch `codex/reliable-printing-gestures` recognizes a deliberate downward pull from printing tiles, finish controls and the header. The header can dismiss even when the list is scrolled. The grid uses the sheet’s vertical scroll container, and the filter strip retains horizontal scrolling. Short pulls and cancelled gestures leave the picker open.
