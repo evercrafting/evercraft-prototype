@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Best Synergies artwork warmup · December 3, 2026
+
+- Analysis queues the first five filtered recommendations at idle after the saved run is current. Rows reuse decoded artwork, and the viewer prioritizes the current card and both neighbors. When a larger source stalls, the viewer can show an available fallback and upgrade to the larger image without changing cards.
+- Physical iPhone timing remains open.
+
 ## Commander cover framing · December 3, 2026
 
 - Deck Overview centers commander art and shows the supplied illustration in its original proportions. Switching to Use commander art applies the framing again. The custom-cover treatment is preserved.
