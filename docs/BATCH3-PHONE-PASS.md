@@ -1,6 +1,6 @@
 # Batch 3 phone pass
 
-Use [the prototype release](https://evercrafting.github.io/evercraft-prototype/?qa=mobilepolish31-scan-confirm#/scan) after confirming that Pages serves `5.0.mobilepolish31-scan-confirm`. The query marks the test link. It does not pin future deployments. Record the device, OS, browser or installed app, network, and whether the test was a first open or a repeat. Run each column separately. A pass on one surface does not count for the others.
+Use [the prototype release](https://evercrafting.github.io/evercraft-prototype/?qa=mobilepolish32-scan-confirm#/scan) after confirming that Pages serves `5.0.mobilepolish32-scan-confirm`. The query marks the test link. It does not pin future deployments. Record the device, OS, browser or installed app, network, and whether the test was a first open or a repeat. Run each column separately. A pass on one surface does not count for the others.
 
 | Flow | Quick check | iPhone Safari | Installed iPhone web app | Android Chrome |
 | --- | --- | --- | --- | --- |

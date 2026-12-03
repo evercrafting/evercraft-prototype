@@ -9,6 +9,12 @@ Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - On the release candidate, pasted import opened the editor and decoded the exact Virtuous Role image from mocked Scryfall data. Real OCR recognized the bundled Gandalf image through Upload Photo. Rules ascend, two-item Stack resolution, and separate iPhone- and Android-shaped Chromium offline relaunch checks passed. Physical glare, real camera/photo permission recovery, Stack touch reorder, and installed relaunch remain open.
 - Batch 3 iPhone Safari user report passed first-visible Decks and Upcoming artwork, enlarged Best Synergies swipes, profile typing, and basic camera recognition. Continue physical scanner accuracy, photo import and permission recovery, Rules and Stack, and separate installed iPhone and Android passes.
 
+## Import artwork · December 3, 2026
+
+- Import overlaps up to three lookup batches at the existing Scryfall request pace and warms the first matched cards during lookup. The saved deck warms its chosen printings before opening the editor.
+- Import reuses token links from card lookup responses. The editor requests missing token records automatically and warms front and reverse artwork before the Tokens section is opened.
+- Mobile Chromium verified direct editor entry with token artwork requested in the background, exact foil import, large drafts, lookup recovery, and Role and Incubator rendering. Physical iPhone timing remains open.
+
 ## Direct deck import · December 3, 2026
 
 - The refreshed New Deck sheet and Import Deck screen use one action to check pasted text, save the deck and open the Decklist editor. A 100-card mismatch stays editable as a draft. Missing commander choices and unresolved card or printing decisions still appear for review.
