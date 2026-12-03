@@ -2,6 +2,11 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Scanner camera recovery · December 3, 2026
+
+- PR #75 incorporates main’s deck search and profile media changes. The shared scanner releases camera tracks on navigation, supports in-place retry after disconnect and permission failure, resets the crop sequence on rescan, and offers a torch toggle when the active camera exposes it. Hard-to-read frames keep scanning with alignment and glare guidance.
+- Regression checks exercise permission recovery, a simulated torch and disconnect, route cleanup, Rules and Stack confirmation, exact printing and finish, and touch ordering. Physical camera, lighting and hardware torch verification remain open.
+
 ## Tools cold start and Stack touch · December 3, 2026
 
 - PR #75 now defers unrelated release artwork warming while Tools is open, starts the same-origin OCR worker directly and requests text-only camera output. The Tools hub can warm its reader ahead of a scan on a normal connection. Photo OCR retains its layout output.
@@ -21,6 +26,17 @@ Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Mobile Chromium checks covered permission denial and return, exact and fuzzy results, rescan, confirmation, camera release, and exact-printing Price Check behavior. The real bundled OCR read three aligned card-image streams. First suggestion took 3.7 seconds cold and 0.34–0.43 seconds warm in this run. This does not measure real camera speed, glare tolerance, or edition and finish recognition.
 - On the release candidate, pasted import opened the editor and decoded the exact Virtuous Role image from mocked Scryfall data. Real OCR recognized the bundled Gandalf image through Upload Photo. Rules ascend, two-item Stack resolution, and separate iPhone- and Android-shaped Chromium offline relaunch checks passed. Physical glare, real camera/photo permission recovery, Stack touch reorder, and installed relaunch remain open.
 - Batch 3 iPhone Safari user report passed first-visible Decks and Upcoming artwork, enlarged Best Synergies swipes, profile typing, and basic camera recognition. Continue physical scanner accuracy, photo import and permission recovery, Rules and Stack, and separate installed iPhone and Android passes.
+
+## Profile media preload · December 3, 2026
+
+- The signed-in shell resolves saved GIPHY IDs and preloads the avatar and banner before Profile opens. Uploads use the same warmup, and Reduce Motion requests available stills. Existing browser-local profile data stays compatible.
+- Cold and repeat phone-width Chromium checks passed with animated fixtures and reduced-motion stills. Physical iPhone and live GIPHY timing remain open.
+
+## Stable deck search · December 3, 2026
+
+- Build from scratch and Add cards keep their controls fixed while search results scroll independently. Both adapt to the visible viewport and use 16px search fields.
+- Add cards shows bundled matches immediately and fills in the full catalog in the background. It keeps the deck count and Done button visible while adding cards.
+- Mobile Chromium verified layout stability while changing queries and after adding a card at 320 and 390px, including a reduced-height viewport. Installed iPhone keyboard behavior remains open.
 
 ## Build from scratch · December 3, 2026
 
