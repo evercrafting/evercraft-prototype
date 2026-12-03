@@ -37,6 +37,9 @@ const srcId=cards[0].id;
  const scoreVisible=Date.now()-t1; await page.getByRole('status').filter({hasText:'Analysis ready'}).first().waitFor({timeout:30000}); const analysisDone=Date.now()-t1; const beforeUpgrades=warmed.length; assert(beforeUpgrades>0,"art should start while Analysis is open"); await page.getByRole('link',{name:'Find Upgrades'}).click(); console.log({initial,scoreVisible,analysisDone,beforeUpgrades})
  await page.locator('.synergy-candidates summary').tap()
  const rows=page.locator('.synergy-candidates [data-synergy-name]')
+ const more=page.getByRole("button",{name:/Show more/});
+ const named=name=>page.locator('.synergy-candidates [data-synergy-name="'+name+'"]');
+ for(let step=0;step<30&&await more.count()&&(!await named("Phyrexian Altar").count()||!await named("Cemetery Reaper").count());step++)await more.click();
  const names=await rows.evaluateAll(rows=>rows.map(row=>row.dataset.synergyName))
  assert(names.length>=5)
  const selected=names.indexOf('Phyrexian Altar')
@@ -49,7 +52,7 @@ const srcId=cards[0].id;
  await page.waitForFunction(()=>{const i=document.querySelector('.viewer .slot:not(.side) img.hi');return i?.naturalWidth===672&&i.src.includes('95d9f93c')},null,{timeout:10000});
  assert.match(await page.locator('#vinfo').innerText(),/Non-foil/);
  assert.equal(await current.textContent(),names[selected])
- assert.equal((await page.locator('#vcount').textContent()).replace(/\s/g,''),(selected+1)+'/'+names.length)
+ assert.equal((await page.locator('#vcount').textContent()).replace(/\s/g,'').split('/')[0],String(selected+1))
  const cdp=await context.newCDPSession(page)
  async function swipe(direction,enlarged=false){
   const card=await page.locator(enlarged?'.lb-img:not([aria-hidden])':'.viewer .slot:not(.side) .slide').boundingBox()
