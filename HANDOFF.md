@@ -2,6 +2,11 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Direct deck import · December 3, 2026
+
+- The refreshed New Deck sheet and Import Deck screen use one action to check pasted text, save the deck and open the Decklist editor. A 100-card mismatch stays editable as a draft. Missing commander choices and unresolved card or printing decisions still appear for review.
+- Mobile Chromium verified direct entry into the editor after import, 103- and 250-card drafts, lookup recovery, exact foils, and stale-result protection. Physical iPhone Safari remains open.
+
 ## Batch 3 artwork release · December 3, 2026
 
 - [PR #68](https://github.com/evercrafting/evercraft-prototype/pull/68) reconciles build `5.0.mobilepolish30-artwork` with Decklist scrolling (#67) and the pasted import rebuild (#69). Thirteen Upcoming thumbnails match their original printing IDs. Their enlarged image URLs retain the original printings. Home warms library and feed art ahead of navigation and avoids repeating the same idle warmup.

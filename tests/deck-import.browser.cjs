@@ -40,10 +40,12 @@ async function main() {
       });
       const page = await context.newPage();
       page.setDefaultTimeout(8000);
-      await page.goto(base + "#/import");
+      await page.goto(base + "#/decks");
+      await page.getByRole("button", { name: "New Deck", exact: true }).tap();
+      await page.getByRole("button", { name: /Import decklist/ }).tap();
       const input = page.getByLabel("Paste your decklist", { exact: true });
       assert.equal(await input.evaluate(element => getComputedStyle(element).fontSize), "16px");
-      const check = page.getByRole("button", { name: "Check decklist" });
+      const check = page.getByRole("button", { name: "Import Deck", exact: true });
       const list = "1 Giada, Font of Hope (Commander)\n101x Plains\n1 Arcane Signet (ELD) 331 *F*\nSideboard (1)\n1 Invented Sideboard Card";
       await input.fill(list);
       await check.tap();
@@ -52,17 +54,13 @@ async function main() {
 
       offline = false;
       await page.getByRole("button", { name: "Retry lookup" }).tap();
-      await page.getByRole("button", { name: "Import as draft" }).waitFor();
-      assert.match(await page.locator("#pprev").innerText(), /103[\s\S]*Giada, Font of Hope[\s\S]*1 card outside the main deck excluded/);
-
-      await page.getByRole("button", { name: "Import as draft" }).tap();
       await page.waitForURL(/#\/list\/i/);
+      await page.getByRole("button", { name: "Add Cards", exact: true }).waitFor();
       const draftId = await page.evaluate(() => location.hash.split("/")[2]);
       await page.goto(base + "#/import");
       await input.fill(list.replace("101x", "98x"));
       assert.equal(await page.getByRole("button", { name: "Import as draft" }).count(), 0);
       await check.tap();
-      await page.getByRole("button", { name: "Import deck", exact: true }).tap();
       await page.waitForURL(/#\/list\/i/);
       const stored = await page.evaluate(() => {
         const state = JSON.parse(localStorage.getItem("ec5"));
@@ -77,6 +75,16 @@ async function main() {
       assert.equal(stored.pr["arcane-signet"].finish, "foil");
       assert.equal(stored.pr["arcane-signet"].cn, "331");
       assert.deepEqual(stored.runs, []);
+
+      await page.goto(base + "#/import");
+      await input.fill("1 Giada, Font of Hope\n249 Plains");
+      await check.tap();
+      await page.getByRole("button", { name: "Giada, Font of Hope", exact: true }).tap();
+      await page.waitForURL(/#\/list\/i/);
+      await page.getByRole("button", { name: "Add Cards", exact: true }).waitFor();
+      const large = await page.evaluate(() => JSON.parse(localStorage.getItem("ec5")).decks[location.hash.split("/")[2]]);
+      assert.equal(large.status, "draft");
+      assert.equal(Object.values(large.cards).reduce((total, count) => total + count), 250);
 
       await page.goto(base + "#/import");
       await input.fill("1 Giada, Font of Hope [Commander] (SNC) 14\n99 Plains");
@@ -95,7 +103,7 @@ async function main() {
       await release();
       assert.equal(await page.locator("#pprev").innerText(), "");
       assert.equal(await input.inputValue(), "1 Sol Ring");
-      console.log(width + "px: commander annotations, lookup retry, draft count, exact foil, save, and stale-result protection verified");
+      console.log(width + "px: New Deck entry, direct editor import, 103 and 250 card drafts, exact foil, lookup retry, and stale-result protection verified");
       await context.close();
     }
   } finally { await browser.close(); }

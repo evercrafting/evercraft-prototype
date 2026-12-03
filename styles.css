@@ -1276,3 +1276,26 @@ details.synergy-candidates{
 .import-extras{margin-top:18px}
 .import-extras summary,.import-matches summary{cursor:pointer}
 .import-extras .chips{margin-top:10px}
+
+/* Deck creation and import */
+.create-deck-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+.create-deck-heading h3{font-size:23px;letter-spacing:-.035em}
+.create-deck-heading .ib{flex:none}
+.create-deck-options{display:grid;gap:10px}
+.create-deck-option.printbtn{margin:0;min-height:72px;background:var(--bg);text-align:left}
+.create-deck-option.create-deck-import{border-color:color-mix(in srgb,var(--iris) 50%,var(--line2));background:color-mix(in srgb,var(--iris) 10%,var(--bg))}
+.create-deck-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:11px;background:color-mix(in srgb,var(--iris) 14%,var(--panel));color:var(--iris)}
+.create-deck-icon svg{width:21px;height:21px}
+.import-deck{max-width:640px;margin-inline:auto}
+.import-source{padding:clamp(14px,4vw,24px);border-color:var(--line2);background:linear-gradient(155deg,color-mix(in srgb,var(--iris) 8%,var(--bg2)),var(--bg2) 56%);box-shadow:0 10px 24px #0003}
+.import-heading{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px}
+.import-heading label{font-size:clamp(20px,6vw,27px);font-weight:700;line-height:1.13;letter-spacing:-.035em}
+.import-heading p{margin-top:5px;font-size:13px;line-height:1.35;color:var(--soft)}
+#import-check{display:flex;justify-content:center;align-items:center;gap:8px;min-height:48px}
+#import-check>svg{width:17px;height:17px}
+#import-check:disabled>svg{display:none}
+#import-check:not(:disabled){box-shadow:0 5px 16px color-mix(in srgb,var(--iris) 22%,transparent)}
+.import-review{padding:16px}
+.import-extras{font-size:14px;color:var(--soft)}
+.create-deck-option .create-deck-icon{flex:none}
+.create-deck-option small{white-space:normal;line-height:1.3}
