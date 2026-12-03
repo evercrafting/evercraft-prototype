@@ -2,6 +2,12 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Scan a deck · December 3, 2026
+
+- PR #80 adds New Deck → Scan a deck. Pick or scan the commander, then confirm each card’s name to save it directly to a private draft. The camera stays open between cards and the Decklist exposes a resume action.
+- The scanner shows the saved count, supports undo for the last add, rejects extra singleton copies and stops at 100 cards. Basic lands and other allowed duplicates can be scanned separately. Users can review the draft or switch to Add Cards for manual entry. Scan confirmation identifies the card by name. Physical set, collector number and finish can be edited later.
+- Phone-sized Chromium regression covers commander scan, explicit confirmation, keeping one stream open across cards, repeat basics, singleton rejection, undo, reload, and manual fallback. Real OCR on aligned card-image streams recognized Gandalf, Sol Ring and two Plains copies in the normal deck flow. Added a narrower retry crop for short titles and a short frame-settling delay between deck scans. Hardware camera throughput and a complete physical deck scan remain open.
+
 ## Grouped New Printings · December 3, 2026
 
 - Branch `codex/group-new-printings` shows a single row for each set and collector number in both Cards and New in Magic. If several decks match, the row shows their count and opens a deck chooser. The selected deck still opens the exact printing.

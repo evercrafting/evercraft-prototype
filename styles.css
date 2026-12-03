@@ -1352,3 +1352,9 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
 .ad-actions .btn{width:100%;min-height:48px}
 
 .scanv [data-a="scan-torch"][hidden]{display:none}
+
+.scratch-scan{width:100%;margin-bottom:10px}
+.scratch-scan[hidden]{display:none}
+.deck-scan-trigger{margin-inline-start:auto;white-space:nowrap}
+.deck-scan-trigger+.addbtn{margin-inline-start:0}
+.deck-scan-count{margin:0 0 6px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--iris)}

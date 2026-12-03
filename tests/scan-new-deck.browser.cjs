@@ -1,0 +1,88 @@
+const assert=require("node:assert/strict");
+const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const cards=require("./fixtures/viewer-printings.json");
+
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
+  try{
+    const context=await browser.newContext({...devices["iPhone 13"],serviceWorkers:"block",reducedMotion:"reduce"});
+    await context.addInitScript(()=>{
+      if(!localStorage.getItem("ec5"))localStorage.setItem("ec5",JSON.stringify({session:{name:"QA"}}));
+      window.Tesseract={createWorker:async()=>({
+        setParameters:async()=>{},
+        recognize:async()=>({data:{text:window.visibleCard||"",confidence:98}})
+      })};
+      navigator.mediaDevices.getUserMedia=async()=>{
+        const canvas=document.createElement("canvas");
+        canvas.width=640;
+        canvas.height=480;
+        const context=canvas.getContext("2d");
+        context.fillRect(0,0,640,480);
+        const stream=canvas.captureStream(12);
+        window.lastScanTrack=stream.getVideoTracks()[0];
+        const track=window.lastScanTrack;
+        window.cameraStarts=(window.cameraStarts||0)+1;
+        const timer=setInterval(()=>{
+          if(track.readyState==="ended")clearInterval(timer);
+          else context.fillText(String(Date.now()),12,20);
+        },80);
+        return stream;
+      };
+    });
+    await context.route(u=>u.hostname!=="127.0.0.1",route=>{
+      const name=new URL(route.request().url()).searchParams.get("exact");
+      const card=cards.find(entry=>entry.name===name);
+      return card?route.fulfill({json:card}):route.abort();
+    });
+    const page=await context.newPage();
+    const errors=[];
+    page.on("pageerror",error=>errors.push(error.message));
+    const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/";
+    const dialog=page.getByRole("dialog",{name:"Scan a card"});
+    const present=name=>page.evaluate(name=>window.visibleCard=name,name);
+    async function confirm(name){
+      await dialog.getByRole("button",{name,exact:true}).tap();
+    }
+    async function next(name){
+      await present(name);
+      await dialog.getByRole("button",{name:"Scan next card"}).tap();
+      await confirm(name);
+    }
+    await page.goto(base+"#/decks");
+    await page.getByRole("button",{name:"New Deck",exact:true}).tap();
+    await page.getByRole("button",{name:/Scan a deck/}).tap();
+    await page.getByPlaceholder("Name your deck").fill("Camera draft");
+    await present("Gandalf the White");
+    await page.getByRole("button",{name:"Scan commander"}).tap();
+    await confirm("Gandalf the White");
+    await dialog.waitFor({state:"detached"});
+    await present("Sol Ring");
+    await page.getByRole("button",{name:"Start scanning"}).tap();
+    await dialog.getByText("1 / 100 cards saved").waitFor();
+    const saved=()=>page.evaluate(()=>Object.values(JSON.parse(localStorage.getItem("ec5")).decks).find(deck=>deck.name==="Camera draft"));
+    assert.equal((await saved()).cards["sol-ring"],undefined);
+    await confirm("Sol Ring");
+    await dialog.getByText("2 / 100 cards saved").waitFor();
+    await next("Sol Ring");
+    await dialog.getByText("Sol Ring is already in this deck.").waitFor();
+    await next("Plains");
+    await dialog.getByText("3 / 100 cards saved").waitFor();
+    await next("Plains");
+    await dialog.getByText("4 / 100 cards saved").waitFor();
+    await dialog.getByRole("button",{name:"Undo last add"}).tap();
+    await dialog.getByText("3 / 100 cards saved").waitFor();
+    assert.equal(await page.evaluate(()=>window.cameraStarts),2);
+    assert.equal((await saved()).cards.plains,1);
+    await dialog.getByRole("button",{name:"Review deck"}).tap();
+    await dialog.waitFor({state:"detached"});
+    assert.equal(await page.evaluate(()=>window.lastScanTrack.readyState),"ended");
+    await page.reload();
+    await page.getByRole("button",{name:"Scan cards",exact:true}).tap();
+    await dialog.getByText("3 / 100 cards saved").waitFor();
+    await dialog.getByRole("button",{name:"Search by name instead"}).tap();
+    await page.getByRole("searchbox",{name:/search/i}).last().waitFor();
+    assert.deepEqual((await saved()).cards,{"gandalf-the-white":1,"sol-ring":1,plains:1});
+    assert.deepEqual(errors,[]);
+    console.log("New Deck camera entry, commander, continuous camera, duplicates, undo, reload and manual fallback passed.");
+  }finally{await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});
