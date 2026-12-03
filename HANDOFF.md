@@ -2,6 +2,12 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Card-list and printing lookahead · December 3, 2026
+
+- `codex/ready-card-and-printing-art` warms deck-grid artwork on entry, eagerly requests images up to a screen and a half before they enter view, and starts the first expanded page of Best Synergies as a group.
+- Opening a card warms printing thumbnails and the first few full previews. Change Printing can show cached editions immediately and replaces stale lists from Scryfall without resetting the selected edition or finish. Exact edition links can show the selected card while the rest of the picker loads. Pagination follows the source through the complete paper-printing result.
+- Printing metadata is cached by Oracle ID with six-hour freshness and an offline fallback for the last 48 card identities. This is live at point of use across the card library. The bulk recommendation catalog has its separate snapshot workflow. Phone-width Chromium checks cover cached launch, new edition arrival, exact printing and artwork recovery while swiping.
+
 ## First-paint mana symbols, recommendation artwork and fire ring · December 3, 2026
 
 - Branch `codex/instant-mana-pips` embeds the existing mana SVGs in the shell so color identities and card costs draw without image requests. Refresh the sprite with `python3 scripts/embed-mana-symbols.py`.

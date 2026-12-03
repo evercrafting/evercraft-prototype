@@ -2401,7 +2401,7 @@ function bindSynergyArt(){
   }
   let observer;
   function warmNearby(){
-    prepareRows(rows.slice(0,5));
+    prepareRows(rows.slice(0,24));
     if(!globalThis.IntersectionObserver){prepareRows(rows);return}
     observer?.disconnect();
     observer=new IntersectionObserver(entries=>{
@@ -2827,7 +2827,73 @@ function Pd(card){
   }
   oa();
 }
-function Nd(e){var t=F[e];ka(t),le("<h3>"+o(t.n)+'</h3><p class="mut" style="margin-top:2px;font-size:13px">'+o(Va(t))+'</p><div style="display:grid;gap:8px;margin-top:14px"><button class="printbtn" data-print="'+e+'" style="margin:0">'+m.layers+"<span><b>Change printing</b><small>Alternate art, promos, Secret Lair, foils</small></span>"+m.next+'</button><button class="printbtn" data-card="'+e+'" style="margin:0">'+m.eye+"<span><b>Open card</b><small>Card detail, full size</small></span>"+m.next+"</button>"+(b.qty[e]>0&&E.cmd.indexOf(e)<0?'<button class="printbtn" data-a="remove" data-s="'+e+'" style="margin:0">'+m.trash+'<span><b class="neg">Remove all copies</b><small>Undo stays available</small></span></button>':"")+'<a class="printbtn" href="'+o(t.uri)+'" target="_blank" rel="noopener" style="margin:0">'+m.ext+"<span><b>Scryfall</b><small>Rules text, rulings and legality</small></span></a></div>")}var Zt={},Qt={},O={};function St(e){var t=[];return(e.set==="sld"||/secret lair/i.test(e.set_name))&&t.push("Secret Lair"),(e.promo||e.set_type==="promo")&&t.push("Promo"),e.border_color==="borderless"&&t.push("Borderless"),e.full_art&&t.push("Full art"),(e.frame_effects||[]).forEach(function(n){n==="showcase"&&t.push("Showcase"),n==="extendedart"&&t.push("Extended art"),n==="inverted"&&t.indexOf("Borderless")<0&&t.push("Alt frame")}),t}function ya(e){return Ke(e)}function Hr(e,t){var n=t==="foil"?"usd_foil":t==="etched"?"usd_etched":"usd",a=e.prices&&e.prices[n];return a?parseFloat(a):null}function Ur(e){if(Zt[e.s])return Promise.resolve(Zt[e.s]);if(Qt[e.s])return Qt[e.s];var t="https://api.scryfall.com/cards/search?order=released&dir=desc&unique=prints&q="+encodeURIComponent("oracleid:"+e.oid+" game:paper"),n=[],a=0,r=!1;function s(i){return Ee(i).then(function(l){if(n=n.concat(l.data||[]),a++,l.has_more&&a<4)return s(l.next_page);r=!!l.has_more})}return Qt[e.s]=s(t).then(function(){return n.more=r,Zt[e.s]=n,delete Qt[e.s],n}).catch(function(){if(delete Qt[e.s],e.s==="path-to-exile")return Ee("prints-path-to-exile.json").then(function(i){return Zt[e.s]=i,i});throw new Error("offline")}),Qt[e.s]}function Xi(e,t){var n=ge(e);if(n)return n.id;var a=t.filter(function(r){return r.set.toUpperCase()===e.set&&r.collector_number===e.cn})[0];return a?a.id:null}function Zi(e,t){var n=Xi(e,t);if(!n)return t;var a=t.filter(function(r){return r.id===n});return a.concat(t.filter(function(r){return r.id!==n}))}
+function Nd(e){var t=F[e];ka(t),le("<h3>"+o(t.n)+'</h3><p class="mut" style="margin-top:2px;font-size:13px">'+o(Va(t))+'</p><div style="display:grid;gap:8px;margin-top:14px"><button class="printbtn" data-print="'+e+'" style="margin:0">'+m.layers+"<span><b>Change printing</b><small>Alternate art, promos, Secret Lair, foils</small></span>"+m.next+'</button><button class="printbtn" data-card="'+e+'" style="margin:0">'+m.eye+"<span><b>Open card</b><small>Card detail, full size</small></span>"+m.next+"</button>"+(b.qty[e]>0&&E.cmd.indexOf(e)<0?'<button class="printbtn" data-a="remove" data-s="'+e+'" style="margin:0">'+m.trash+'<span><b class="neg">Remove all copies</b><small>Undo stays available</small></span></button>':"")+'<a class="printbtn" href="'+o(t.uri)+'" target="_blank" rel="noopener" style="margin:0">'+m.ext+"<span><b>Scryfall</b><small>Rules text, rulings and legality</small></span></a></div>")}var O={};function St(e){var t=[];return(e.set==="sld"||/secret lair/i.test(e.set_name))&&t.push("Secret Lair"),(e.promo||e.set_type==="promo")&&t.push("Promo"),e.border_color==="borderless"&&t.push("Borderless"),e.full_art&&t.push("Full art"),(e.frame_effects||[]).forEach(function(n){n==="showcase"&&t.push("Showcase"),n==="extendedart"&&t.push("Extended art"),n==="inverted"&&t.indexOf("Borderless")<0&&t.push("Alt frame")}),t}function ya(e){return Ke(e)}function Hr(e,t){var n=t==="foil"?"usd_foil":t==="etched"?"usd_etched":"usd",a=e.prices&&e.prices[n];return a?parseFloat(a):null}const printingMetadataCache="ec5-printing-metadata-v1";
+const printingFreshness=6*60*60*1000;
+const printingRecords=new Map(),printingRequests=new Map();
+function printingCacheKey(oracle){
+  return new URL("printing-cache/"+encodeURIComponent(oracle),location.href).href;
+}
+async function cachedPrintings(oracle){
+  if(printingRecords.has(oracle))return printingRecords.get(oracle);
+  try{
+    const cache=await caches.open(printingMetadataCache);
+    const response=await cache.match(printingCacheKey(oracle));
+    if(response){
+      const record=await response.json();
+      if(Array.isArray(record.rows)&&record.rows.length&&Number.isFinite(record.checkedAt)){
+        printingRecords.set(oracle,record);
+        return record;
+      }
+    }
+  }catch(error){}
+  return null;
+}
+async function storePrintings(oracle,record){
+  printingRecords.set(oracle,record);
+  try{
+    const cache=await caches.open(printingMetadataCache);
+    const key=printingCacheKey(oracle);
+    await cache.delete(key);
+    await cache.put(key,new Response(JSON.stringify(record)));
+    const entries=await cache.keys();
+    await Promise.all(entries.slice(0,Math.max(0,entries.length-48)).map(entry=>cache.delete(entry)));
+  }catch(error){}
+}
+function Ur(card,onCached){
+  if(!card.oid)return Io(card.n).then(resolved=>{
+    if(!resolved.oid)throw new Error("Missing Oracle ID");
+    return Ur(resolved,onCached);
+  });
+  const oracle=card.oid;
+  const memory=printingRecords.get(oracle);
+  if(memory)onCached?.(memory.rows);
+  else if(onCached)cachedPrintings(oracle).then(record=>record&&onCached(record.rows));
+  if(memory&&Date.now()-memory.checkedAt<printingFreshness)return Promise.resolve(memory.rows);
+  if(printingRequests.has(oracle))return printingRequests.get(oracle);
+  const request=(async()=>{
+    const cached=memory||await cachedPrintings(oracle);
+    if(cached&&Date.now()-cached.checkedAt<printingFreshness)return cached.rows;
+    const rows=new Map(),pages=new Set();
+    let url="https://api.scryfall.com/cards/search?order=released&dir=desc&unique=prints&q="+encodeURIComponent("oracleid:"+oracle+" game:paper");
+    try{
+      while(url&&!pages.has(url)){
+        pages.add(url);
+        const page=await Ee(url);
+        for(const item of page.data||[])if(item.id)rows.set(item.id,item);
+        url=page.has_more?page.next_page:null;
+      }
+      if(!rows.size)throw new Error("No paper printings returned");
+      const record={rows:[...rows.values()],checkedAt:Date.now()};
+      await storePrintings(oracle,record);
+      return record.rows;
+    }catch(error){
+      if(cached)return cached.rows;
+      throw error;
+    }
+  })().finally(()=>printingRequests.delete(oracle));
+  printingRequests.set(oracle,request);
+  return request;
+}function Xi(e,t){var n=ge(e);if(n)return n.id;var a=t.filter(function(r){return r.set.toUpperCase()===e.set&&r.collector_number===e.cn})[0];return a?a.id:null}function Zi(e,t){var n=Xi(e,t);if(!n)return t;var a=t.filter(function(r){return r.id===n});return a.concat(t.filter(function(r){return r.id!==n}))}
 function printingThumbnail(printing){
   var images=ya(printing);
   return images.small||images.normal||"";
@@ -2835,7 +2901,9 @@ function printingThumbnail(printing){
 function ka(card){
   if(!card?.oid||navigator.connection?.saveData)return;
   Ur(card).then(function(printings){
-    Zn(Zi(card,printings).slice(0,9).map(printingThumbnail));
+    const likely=Zi(card,printings).slice(0,18);
+    Zn(likely.map(printingThumbnail));
+    Zn(likely.slice(0,4).map(print=>ya(print).normal));
   }).catch(function(){});
 }
 function warmPrintingFromControl(event){
@@ -2846,32 +2914,53 @@ document.addEventListener("pointerdown",warmPrintingFromControl,{passive:true});
 document.addEventListener("focusin",warmPrintingFromControl);
 function Qi(e,requested){var t=$(e);if(!t)return;var n=!!F[e]&&((b.base[e]||0)>0||(b.qty[e]||0)>0);var picker=O={s:e,f:"All",sel:null,fin:null,mine:n,t0:performance.now()};le('<div class="pk-head"><div><h3>Choose a printing</h3><small>'+o(t.n)+' \xB7 paper printings from Scryfall</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="pk-prev" id="pkprev"></div><div class="pk-filter" id="pkf"></div><div class="pk-list"><div class="pk-grid" id="pkgrid">'+Array(7).join('<div class="ph"><span class="pim"></span><b></b><span></span></div>')+'</div></div><div class="pk-foot"><button class="btn" data-a="closesheet">Cancel</button><button class="btn pri" id="pkuse" data-a="useprint" disabled>'+(n?"Use this printing":"Add this printing to "+o(E.name))+"</button></div>","picker"),wa(t,null);function show(printings,exact){
   if(O!==picker||!document.getElementById("pkgrid"))return;
+  picker.rendered=true;
   O.list=Zi(t,printings);
   O.cur=Xi(t,printings);
   if(exact&&!O.list.some(row=>row.id===exact.id))O.list=[exact,...O.list];
-  O.sel=exact||O.list.find(row=>row.id===O.cur)||O.list[0]||null;
-  O.fin=O.sel?.finishes.includes(requested?.finish)?requested.finish:O.sel?.finishes.includes(hn(t))?hn(t):O.sel?.finishes[0];
+  const selection=O.sel&&O.list.find(row=>row.id===O.sel.id);
+  const finish=selection?O.fin:requested?.finish;
+  O.sel=selection||exact||O.list.find(row=>row.id===O.cur)||O.list[0]||null;
+  O.fin=O.sel?.finishes.includes(finish)?finish:O.sel?.finishes.includes(hn(t))?hn(t):O.sel?.finishes[0];
   eo();to();wa(t,O.sel);
   O.ready=performance.now();
   if(requested&&!exact)A("That printing is unavailable. Choose from the available printings.",false);
 }
-var list=Ur(t);
+const requestedRow=rows=>requested&&rows.find(row=>row.set===requested.set.toLowerCase()&&String(row.collector_number)===requested.cn);
+var list=Ur(t,rows=>{
+  if(picker.rendered)return;
+  const exact=requestedRow(rows);
+  if(!requested||exact)show(rows,exact);
+});
 if(requested){
   var exact=Ee(printingApi(requested.set,requested.cn)).then(function(row){
     return row.id&&row.oracle_id===t.oid&&row.set===requested.set.toLowerCase()&&String(row.collector_number)===requested.cn?row:null;
   }).catch(()=>null);
+  exact.then(row=>{if(row&&!picker.rendered)show([row],row)});
   Promise.all([list.catch(()=>[]),exact]).then(function([rows,selected]){
-    show(rows,selected||rows.find(row=>row.set===requested.set.toLowerCase()&&String(row.collector_number)===requested.cn));
+    show(rows,selected||requestedRow(rows));
   });
 }else list.then(rows=>show(rows,null)).catch(function(){
   var grid=O===picker&&document.getElementById("pkgrid");
   if(grid)grid.outerHTML='<p class="empty">Printings couldn’t load. Check your connection and try again.</p>';
 });
-}function Gr(e,t){t=t||O.f;var n=St(e);return t==="All"?!0:t==="Alt art"?n.some(function(a){return/Borderless|Full art|Showcase|Extended|Alt frame/.test(a)}):t==="Promos"?n.indexOf("Promo")>-1:t==="Secret Lair"?n.indexOf("Secret Lair")>-1:t==="Foil"?e.finishes.indexOf("foil")>-1||e.finishes.indexOf("etched")>-1:!0}function eo(){var e=document.getElementById("pkf");e&&(e.innerHTML=["All","Alt art","Promos","Secret Lair","Foil"].map(function(t){var n=O.list.filter(function(a){return Gr(a,t)}).length;return n?'<button class="'+(O.f===t?"on":"")+'" data-pf="'+t+'" aria-pressed="'+(O.f===t)+'">'+t+' <span class="n">'+n+"</span></button>":""}).join(""))}function to(){var e=document.getElementById("pkgrid");if(e){var t=O.s+"|"+O.list.length;if(e.dataset.k===t){[].forEach.call(e.querySelectorAll("button[data-pid]"),function(a){var r=O.byId[a.dataset.pid],s=!!(O.sel&&O.sel.id===r.id);a.hidden=!Gr(r),a.classList.contains("on")!==s&&(a.classList.toggle("on",s),a.setAttribute("aria-pressed",s))});return}e.dataset.k=t,O.byId={};var n=O.list;e.innerHTML=n.map(function(a,r){O.byId[a.id]=a;var s=Hr(a,a.finishes[0]),i=O.sel&&O.sel.id===a.id,l=printingThumbnail(a),c=Yi(l);return'<button data-pid="'+a.id+'" class="'+(i?"on":"")+'" aria-pressed="'+i+'"'+(Gr(a)?"":" hidden")+'><span class="pim"><span class="pt"><b>'+o(a.set.toUpperCase())+"</b> #"+o(a.collector_number)+"<br>"+(s!=null?"$"+s.toFixed(2):"")+'</span><img class="'+(c?"on":"")+'" src="'+o(l)+'" alt="'+o(a.set_name)+" #"+o(a.collector_number)+'" width="488" height="680" decoding="async"'+(r>8?' loading="lazy"':' loading="eager"')+"></span><b>"+o(a.set_name)+"</b><span>#"+o(a.collector_number)+" \xB7 "+xe(s)+"</span>"+(a.id===O.cur?"<em>"+(O.mine?"In your deck":"Default")+"</em>":St(a).length?"<em>"+o(St(a)[0])+"</em>":"<em>&nbsp;</em>")+"</button>"}).join("")+(O.list.more?'<p class="credit" style="grid-column:1/-1">Showing the newest '+O.list.length+" printings.</p>":"");
+}function Gr(e,t){t=t||O.f;var n=St(e);return t==="All"?!0:t==="Alt art"?n.some(function(a){return/Borderless|Full art|Showcase|Extended|Alt frame/.test(a)}):t==="Promos"?n.indexOf("Promo")>-1:t==="Secret Lair"?n.indexOf("Secret Lair")>-1:t==="Foil"?e.finishes.indexOf("foil")>-1||e.finishes.indexOf("etched")>-1:!0}function eo(){var e=document.getElementById("pkf");e&&(e.innerHTML=["All","Alt art","Promos","Secret Lair","Foil"].map(function(t){var n=O.list.filter(function(a){return Gr(a,t)}).length;return n?'<button class="'+(O.f===t?"on":"")+'" data-pf="'+t+'" aria-pressed="'+(O.f===t)+'">'+t+' <span class="n">'+n+"</span></button>":""}).join(""))}function to(){var e=document.getElementById("pkgrid");if(e){var t=O.s+"|"+O.list.map(row=>row.id).join(",");if(e.dataset.k===t){[].forEach.call(e.querySelectorAll("button[data-pid]"),function(a){var r=O.byId[a.dataset.pid],s=!!(O.sel&&O.sel.id===r.id);a.hidden=!Gr(r),a.classList.contains("on")!==s&&(a.classList.toggle("on",s),a.setAttribute("aria-pressed",s))});warmPrintingGrid(e);return}e.dataset.k=t,O.byId={};var n=O.list;e.innerHTML=n.map(function(a,r){O.byId[a.id]=a;var s=Hr(a,a.finishes[0]),i=O.sel&&O.sel.id===a.id,l=printingThumbnail(a),c=Yi(l);return'<button data-pid="'+a.id+'" class="'+(i?"on":"")+'" aria-pressed="'+i+'"'+(Gr(a)?"":" hidden")+'><span class="pim"><span class="pt"><b>'+o(a.set.toUpperCase())+"</b> #"+o(a.collector_number)+"<br>"+(s!=null?"$"+s.toFixed(2):"")+'</span><img class="'+(c?"on":"")+'" src="'+o(l)+'" alt="'+o(a.set_name)+" #"+o(a.collector_number)+'" width="488" height="680" decoding="async"'+(r>8?' loading="lazy"':' loading="eager"')+"></span><b>"+o(a.set_name)+"</b><span>#"+o(a.collector_number)+" \xB7 "+xe(s)+"</span>"+(a.id===O.cur?"<em>"+(O.mine?"In your deck":"Default")+"</em>":St(a).length?"<em>"+o(St(a)[0])+"</em>":"<em>&nbsp;</em>")+"</button>"}).join("")+(O.list.more?'<p class="credit" style="grid-column:1/-1">Showing the newest '+O.list.length+" printings.</p>":"");
   e.querySelectorAll(".pim img").forEach(function(image){
     if(image.complete&&image.naturalWidth)image.classList.add("on");
+    if(cardArtObserver)cardArtObserver.observe(image);
   });
-}}function wa(e,t){var n=document.getElementById("pkprev");if(n){var a,r=e.n,s;if(!t)a=Te(e),s='<div class="meta"><b>'+o(Va(e))+'</b><span>Current printing</span><div class="fin"><button class="on" disabled>'+Ne[hn(e)]+"<b>"+xe(pn(e))+"</b></button></div></div>";else{var i=t.finishes.filter(function(d){return Ne[d]});i.indexOf(O.fin)<0&&(O.fin=i[0]),a=ya(t).normal,r=e.n+", "+t.set_name,s='<div class="meta"><b>'+o(t.set_name)+"</b><span>"+o(t.set.toUpperCase())+" #"+o(t.collector_number)+" \xB7 "+o((t.released_at||"").slice(0,4))+(t.artist?" \xB7 "+o(t.artist):"")+"</span>"+(St(t).length?'<span class="iris">'+o(St(t).join(" \xB7 "))+"</span>":"")+'<div class="fin" role="radiogroup" aria-label="Finish">'+i.map(function(d){var f=Hr(t,d);return'<button role="radio" aria-checked="'+(O.fin===d)+'" class="'+(O.fin===d?"on":"")+'" data-fin="'+d+'">'+Ne[d]+"<b>"+(f!=null?"$"+f.toFixed(2):"Price unavailable")+"</b></button>"}).join("")+"</div>"+(O.fin?$a(e,Wr(t,O.fin)):"")+"</div>"}n.querySelector("img, .img-fallback")||(n.innerHTML='<img class="cardimg" alt="'+o(r)+'" width="488" height="680" decoding="async"><div class="meta"></div>');var l=n.querySelector(".meta");l?l.outerHTML=s:n.insertAdjacentHTML("beforeend",s),Za(n,a,r);var c=document.getElementById("pkuse");if(c){var u=O.mine&&t&&t.id===O.cur&&O.fin===hn(e);c.disabled=!t||u,c.textContent=u?"Current printing":O.mine?"Use this printing":"Add this printing to "+E.name}}}function Wr(e,t){var n=ya(e),back=e.card_faces?.[1]?.image_uris;return{id:e.id,reverse:back?{normal:back.normal||back.large,large:back.large||back.normal}:null,set:e.set,set_name:e.set_name,cn:e.collector_number,finish:t,usd:Hr(e,t),normal:n.normal,large:n.large||n.normal,small:n.small,art:n.art_crop,artist:e.artist,tcg:e.tcgplayer_id||null,tcgE:e.tcgplayer_etched_id||null,purchase:e.purchase_uris&&e.purchase_uris.tcgplayer||null}}function refreshDeckPrinting(card){
+  warmPrintingGrid(e);
+}}function warmPrintingGrid(grid){
+  const images=[...grid.querySelectorAll("button:not([hidden]) img")].slice(0,18);
+  for(const image of images)image.loading="eager";
+  Zn(images.map(image=>image.getAttribute("src")));
+}
+function wa(e,t){var n=document.getElementById("pkprev");if(n){var a,r=e.n,s;if(!t)a=Te(e),s='<div class="meta"><b>'+o(Va(e))+'</b><span>Current printing</span><div class="fin"><button class="on" disabled>'+Ne[hn(e)]+"<b>"+xe(pn(e))+"</b></button></div></div>";else{var i=t.finishes.filter(function(d){return Ne[d]});i.indexOf(O.fin)<0&&(O.fin=i[0]),a=ya(t).normal,r=e.n+", "+t.set_name,s='<div class="meta"><b>'+o(t.set_name)+"</b><span>"+o(t.set.toUpperCase())+" #"+o(t.collector_number)+" \xB7 "+o((t.released_at||"").slice(0,4))+(t.artist?" \xB7 "+o(t.artist):"")+"</span>"+(St(t).length?'<span class="iris">'+o(St(t).join(" \xB7 "))+"</span>":"")+'<div class="fin" role="radiogroup" aria-label="Finish">'+i.map(function(d){var f=Hr(t,d);return'<button role="radio" aria-checked="'+(O.fin===d)+'" class="'+(O.fin===d?"on":"")+'" data-fin="'+d+'">'+Ne[d]+"<b>"+(f!=null?"$"+f.toFixed(2):"Price unavailable")+"</b></button>"}).join("")+"</div>"+(O.fin?$a(e,Wr(t,O.fin)):"")+"</div>"}n.querySelector("img, .img-fallback")||(n.innerHTML='<img class="cardimg" alt="'+o(r)+'" width="488" height="680" decoding="async"><div class="meta"></div>');var l=n.querySelector(".meta");l?l.outerHTML=s:n.insertAdjacentHTML("beforeend",s);
+  const preview=n.querySelector("img");
+  const thumbnail=t&&printingThumbnail(t);
+  if(preview&&thumbnail&&!Ps(a)&&Ps(thumbnail)){preview.src=thumbnail;preview.alt=r}
+  Za(n,a,r);
+  var c=document.getElementById("pkuse");if(c){var u=O.mine&&t&&t.id===O.cur&&O.fin===hn(e);c.disabled=!t||u,c.textContent=u?"Current printing":O.mine?"Use this printing":"Add this printing to "+E.name}}}function Wr(e,t){var n=ya(e),back=e.card_faces?.[1]?.image_uris;return{id:e.id,reverse:back?{normal:back.normal||back.large,large:back.large||back.normal}:null,set:e.set,set_name:e.set_name,cn:e.collector_number,finish:t,usd:Hr(e,t),normal:n.normal,large:n.large||n.normal,small:n.small,art:n.art_crop,artist:e.artist,tcg:e.tcgplayer_id||null,tcgE:e.tcgplayer_etched_id||null,purchase:e.purchase_uris&&e.purchase_uris.tcgplayer||null}}function refreshDeckPrinting(card){
   var button=document.getElementById("g-"+card.s)?.querySelector("button.open");
   var url=Te(card);
   if(button&&url){
@@ -2897,9 +2986,15 @@ function Fd(){var e=$(O.s),t=O.sel;if(t){if(!O.mine){var n=te[e.s]||Wt(t);K(),mr
   entries.forEach(function(entry){
     if(!entry.isIntersecting)return;
     cardArtObserver.unobserve(entry.target);
-    if(entry.target.isConnected)Zn([enlargedArtwork(entry.target)],true);
+    if(entry.target.isConnected){
+      const image=entry.target;
+      image.loading="eager";
+      const nearby=image.currentSrc||image.getAttribute("src");
+      Zn([nearby],true);
+      if(!image.closest("#pkgrid"))Zn([enlargedArtwork(image)]);
+    }
   });
-},{rootMargin:"65% 0px"}):null;
+},{rootMargin:"150% 0px"}):null;
 function warmVisibleCardArt(root){
   if(!cardArtObserver||navigator.connection?.saveData)return;
   root.querySelectorAll("img.cardimg, img[data-lb], [data-lb] img, .fr-th img, #cdimg img, #pkprev img").forEach(function(image){
@@ -4643,7 +4738,7 @@ function Ho(){if(!E)return"";var e=on(),t=_.st==="loading"&&!e.length?'<p class=
   if(et[e.base]){
     warmUpgradeArt(Hl(E)?.top,E,e.base==="upgrades");
     if(e.base!=="upgrades"&&Ht(E)==="current")warmSynergyArt(E);
-    warmDeckArt(E,e.base==="list"?36:24);
+    warmDeckArt(E,e.base==="list"?100:24);
   }
   else if(e.base==="home"||e.base==="decks")warmLibraryArtwork(e.base);
   var s=e.base==="list"&&b.scroll["list"+e.id]||0;if(ve(s),e.anchor){var i=document.getElementById(e.anchor);i&&ve(i.getBoundingClientRect().top+re()-70)}e.base==="upgrades"&&Y.focus&&Pu(Y.focus)}e.card&&($(e.card)||e.base==="upgrades"&&L.ctx?.synergy?.some(name=>synergyCard(name).s===e.card))&&et[e.base]?(document.querySelector(".viewer")||(b.scroll[M.base]=re()),Ji(M.base,e.card),e.q.print&&!document.querySelector(".sheet")&&setTimeout(function(){if(M.base===e.base&&b.id===e.id&&L.list[L.i]?.s===e.card)Qi(e.card,e.q.set&&e.q.cn?{set:e.q.set,cn:e.q.cn,finish:e.q.finish}:null)},60)):document.querySelector(".viewer")&&Rd()}window.addEventListener("hashchange",function(){pendingCardOpen=null;Gn()});function Pu(e){var t=pt();if(!(!t||!t.valid)){var n=(t.feed||[]).concat(t.list).filter(function(r){return r.inC.s===e})[0];if(!n){A("That swap isn\u2019t in this deck\u2019s current upgrades.",!1);return}Y.batch=[n.out.s+">"+n.inC.s],H(!0);var a=document.getElementById("batch");a&&setTimeout(function(){ve(a.getBoundingClientRect().top+re()-80)},30)}}var Lt=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault(),Lt=e}),window.addEventListener("appinstalled",function(){Lt=null,A("Evercraft is installed.",!1)});function Qo(){return window.matchMedia&&matchMedia("(display-mode: standalone)").matches||navigator.standalone===!0}function Ru(){var e=navigator.userAgent;return/iPhone|iPad|iPod/.test(e)||/Macintosh/.test(e)&&navigator.maxTouchPoints>1?"ios":/Android/.test(e)?"android":"desktop"}function Nu(){ct();var e=Ru(),t=e==="ios"&&!/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent),n=e==="ios"?t?["Tap the <b>\u22EF</b> button in Safari\u2019s toolbar, then <b>Share</b>. (On iOS 18 and earlier, tap <b>Share</b> directly.)","Scroll down and tap <b>Add to Home Screen</b>.","Make sure <b>Open as Web App</b> is on.","Tap <b>Add</b>. Evercraft opens full screen from your Home Screen."]:["Open this page in <b>Safari</b>: other iPhone browsers can\u2019t always add a full-screen web app.","In Safari tap <b>\u22EF</b>, then <b>Share</b> \u2192 <b>Add to Home Screen</b>.","Turn on <b>Open as Web App</b>, then tap <b>Add</b>."]:e==="android"?["Tap <b>Install Evercraft</b> below if it appears.","Otherwise open Chrome\u2019s <b>\u22EE</b> menu and tap <b>Add to Home screen</b>, then <b>Install</b>. (Recent Chrome labels it <b>Install and create shortcut</b>.)","Evercraft opens from its own icon, without the browser bar."]:["In Chrome or Edge, use <b>Install Evercraft</b> below or the install icon in the address bar.","In Safari on a Mac, choose <b>File \u2192 Add to Dock</b>.","Firefox on desktop doesn\u2019t install web apps."];le('<div class="pk-head"><div><h3>Install Evercraft</h3><small>'+(e==="ios"?"iPhone":e==="android"?"Android":"Desktop")+' \xB7 free, no app store needed</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><ol class="isteps">'+n.map(function(a){return"<li>"+a+"</li>"}).join("")+"</ol>"+(Lt?'<button class="btn pri" data-a="bip" style="width:100%;margin-top:12px">'+m.install+"Install Evercraft</button>":"")+'<p class="credit" style="margin-top:10px">This staging build installs from evercrafting.github.io. Your decks stay in this browser\u2019s storage, so the installed app on iPhone starts with its own copy until real accounts sync.</p>',"picker")}if("serviceWorker" in navigator&&location.protocol!=="file:"){
