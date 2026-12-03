@@ -81,13 +81,17 @@ async function main() {
     await page.goto(base + "#/list/gandalf");
     await page.evaluate(() => navigator.serviceWorker.register("sw.js"));
     await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 10000 });
-    const cached = await page.evaluate(async () => {
-      const cache = await caches.open("ec5.0.mobilepolish18i-inline-rename1");
-      return (await cache.keys()).map(key => new URL(key.url).pathname + new URL(key.url).search);
+    const cachedTogether = await page.evaluate(async () => {
+      const app = document.querySelector('script[src^="app.js?v="]')?.src;
+      const styles = document.querySelector('link[href^="styles.css?v="]')?.href;
+      if (!app || !styles) return false;
+      for (const name of await caches.keys()) {
+        const cache = await caches.open(name);
+        if (await cache.match(app) && await cache.match(styles)) return true;
+      }
+      return false;
     });
-    for (const asset of ["app.js", "styles.css"]) {
-      assert(cached.includes("/" + asset + "?v=5.0.mobilepolish18i-inline-rename1"), asset);
-    }
+    assert(cachedTogether, "The shell cache contains the app script and stylesheet used by the page.");
     console.log("Service worker caches the matching app and stylesheet.");
   } finally {
     await browser.close();
