@@ -685,7 +685,7 @@ function Yl(){var e=ue()||{},t=e.engineCommit||V.ready&&Evercraft&&Evercraft.eng
   var image=avatar?'<img src="'+o(avatar)+'" alt="" width="40" height="40" fetchpriority="high">':"";
   if(image&&poster)image='<picture><source media="(prefers-reduced-motion: reduce)" srcset="'+o(poster)+'">'+image+'</picture>';
   return '<span class="avatar'+(variant?" "+variant:"")+'" aria-hidden="true">'+
-    (profileGiphyPicture("avatar",giphyId,variant==="nav-avatar")||image||o(lt().charAt(0).toUpperCase()))+'</span>';
+    (profileGiphyPicture("avatar",giphyId)||image||o(lt().charAt(0).toUpperCase()))+'</span>';
 }
 function tc(){return'<a class="brand" href="#/home" aria-label="Evercraft home"><img class="i" src="brand/evercraft-icon-small-red.svg" alt="" width="28" height="28"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="Evercraft" width="88" height="17"></a>'}function ai(){return'<button class="ib" data-a="drawer" aria-label="Open menu" aria-haspopup="dialog">'+m.menu+"</button>"}function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib" href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():nc();return'<header class="bar'+(e.over?" over":"")+'">'+'<div class="bar-row">'+t+n+a+"</div></header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["tools","Tools",m.tools],["cards","Cards",m.cards]],rc={tools:1,ask:1,stack:1,scan:1},sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.chart],["upgrades","Upgrades",m.swap]],ic="Evercraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>. Evercraft isn\u2019t produced by or endorsed by Scryfall.',se='<p class="legal">Concept v5 for review. Google sign-in is simulated; decks, edits, printings, notes and covers are kept in this browser only and don\u2019t sync to other devices. Prices from Scryfall ('+N.fetched+"; search and printings load live). "+oc+" "+ic+"</p>",gr=null;function lc(){if(gr)return gr;var e=document.createElement("div");return e.id="dock",e.innerHTML='<div class="ub" id="ub" hidden><div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn sm" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn sm pri" id="ubsave" data-a="save" type="button">Save</button></div></div><nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),e}var ri="";function Tn(e){var t=lc(),n=M.base,a=!!et[n],r=!!qu[n],s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+n:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();i.innerHTML='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap"}else if(r){var c=rc[n]?"tools":n;i.innerHTML=ac.map(function(v){var g=c===v[0];return'<a href="#/'+v[0]+'" class="'+(g?"on":"")+'"'+(g?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap tabs"}document.getElementById("capnav").hidden=!(a||r)}var u=a&&E?Dt():0,d=document.getElementById("ub");if(u){var f=ke(),p=de(b.qty);document.getElementById("ubn").textContent=u+" unsaved change"+(u>1?"s":"");var y=document.getElementById("ubc");y.textContent=Ut(f)+(p.ok,""),y.className=f===100?"":"neg",document.getElementById("ubsave").textContent=p.ok?"Save":"Save draft",document.getElementById("ubsave").setAttribute("aria-label",p.ok?"Save changes":"Save draft (not yet a valid 100-card deck)")}d.hidden===!!u&&(d.hidden=!u),document.body.classList.toggle("has-ub",!!u),document.body.classList.toggle("has-dock",a||r)}var menuPods=D+'<circle cx="12" cy="6" r="2.3"/><circle cx="5.5" cy="16" r="2.3"/><circle cx="18.5" cy="16" r="2.3"/><path d="m8 12 2-3m6 3-2-3m-5 9h6"/></svg>';
 var menuBrackets=D+'<path d="M8 4H5v16h3m8-16h3v16h-3M9 8h6m-6 4h6m-6 4h6"/></svg>';
@@ -4014,7 +4014,7 @@ function openProfileMediaMenu(key){
   sheet.querySelector('[data-a="pfmediachoose"]').focus();
 }
 
-var giphyWebKeys={banner:"Ii993Zp05Ty6KSDvxvJ6ib3OQYwJiIQs",avatar:"jjQn6RPzGapVPb2GmQpFRwTv2z8BPGYq"};
+var giphyWebKeys={banner:"Ii993Zp05Ty6KSDvxvJ6ib3OQYwJiIQs",avatar:window.EC5ProfileStartup?.key||""};
 var activeGiphyMedia={banner:new Map(),avatar:new Map()};
 var pendingProfileGiphy={banner:new Map(),avatar:new Map()};
 function giphyRequest(path,key,params,signal){
@@ -4033,7 +4033,7 @@ function giphyRendition(item,key){
   var original=images.original;
   return {
     url:full.webp||full.url,
-    still:images.original_still?.url||images.fixed_width_still?.url||"",
+    still:(key==="avatar"&&images.fixed_width_still?.url)||images.original_still?.url||images.fixed_width_still?.url||"",
     original:original?.url||original?.webp||""
   };
 }
@@ -4042,21 +4042,24 @@ function rememberProfileGiphy(key,id,media){
   active.set(id,media);
   if(active.size>2)active.delete(active.keys().next().value);
 }
-function giphyPicture(media,headerAvatar){
+function giphyPicture(media){
   return '<picture>'+(media.still?'<source media="(prefers-reduced-motion: reduce)" srcset="'+o(media.still)+'">':"")+
-    '<img src="'+o((headerAvatar&&media.original)||media.url)+'" alt="" fetchpriority="high"></picture>';
+    '<img src="'+o(media.url)+'" alt="" fetchpriority="high"></picture>';
 }
 var profileImageWarmups=new Map();
 var profileMotionPreference=matchMedia("(prefers-reduced-motion: reduce)");
 function warmProfileImage(url){
   if(!url)return Promise.resolve();
   if(profileImageWarmups.has(url))return profileImageWarmups.get(url).ready;
-  const image=new Image();
+  const startupImage=window.EC5ProfileStartup?.image;
+  const image=startupImage?.src===url?startupImage:new Image();
   image.fetchPriority="high";
   const ready=new Promise(resolve=>{
     image.onload=()=>{image.decode?.().catch(()=>{}).finally(resolve)??resolve()};
     image.onerror=()=>{profileImageWarmups.delete(url);resolve()};
-    image.src=url;
+    if(image===startupImage){
+      if(image.complete)queueMicrotask(()=>image.naturalWidth?image.onload():image.onerror());
+    }else image.src=url;
   });
   profileImageWarmups.set(url,{image,ready});
   if(profileImageWarmups.size>8)profileImageWarmups.delete(profileImageWarmups.keys().next().value);
@@ -4064,22 +4067,26 @@ function warmProfileImage(url){
 }
 function warmProfileRendition(key,media){
   if(profileMotionPreference.matches&&media.still)return warmProfileImage(media.still);
-  const displayed=warmProfileImage(media.url);
-  if(key==="avatar"&&media.original&&media.original!==media.url)warmProfileImage(media.original);
-  return displayed;
+  return warmProfileImage(media.url);
 }
 function hydrateProfileGiphy(key,id){
   const active=activeGiphyMedia[key].get(id);
   if(active)return warmProfileRendition(key,active);
   const pending=pendingProfileGiphy[key];
   if(!giphyWebKeys[key]||pending.has(id))return pending.get(id);
-  const request=giphyRequest("/"+encodeURIComponent(id),key).then(async response=>{
-    const media=giphyRendition(response.data,key);
+  const startup=window.EC5ProfileStartup;
+  let responsePromise;
+  if(key==="avatar"&&startup?.id===id&&startup.response){
+    responsePromise=startup.response;
+    startup.response=null;
+  }else responsePromise=giphyRequest("/"+encodeURIComponent(id),key);
+  const request=responsePromise.then(async response=>{
+    const media=giphyRendition(response?.data,key);
     if(!media)return;
     await warmProfileRendition(key,media);
     rememberProfileGiphy(key,id,media);
     for(const slot of document.querySelectorAll("[data-profile-giphy]")){
-      if(slot.dataset.profileGiphy===key+":"+id)slot.outerHTML=giphyPicture(media,slot.closest(".nav-avatar")!==null);
+      if(slot.dataset.profileGiphy===key+":"+id)slot.outerHTML=giphyPicture(media);
     }
   }).catch(()=>{}).finally(()=>pending.delete(id));
   pending.set(id,request);
@@ -4094,12 +4101,12 @@ function warmSavedProfileMedia(){
   }
 }
 profileMotionPreference.addEventListener("change",warmSavedProfileMedia);
-function profileGiphyPicture(key,id,headerAvatar){
+function profileGiphyPicture(key,id){
   if(!id)return "";
   var media=activeGiphyMedia[key].get(id);
-  if(media)return giphyPicture(media,headerAvatar);
+  if(media)return giphyPicture(media);
   hydrateProfileGiphy(key,id);
-  return '<span data-profile-giphy="'+o(key+":"+id)+'">'+(key==="avatar"?o(lt().charAt(0).toUpperCase()):"")+'</span>';
+  return '<span data-profile-giphy="'+o(key+":"+id)+'">'+(key==="avatar"&&window.EC5ProfileStartup?.id!==id?o(lt().charAt(0).toUpperCase()):"")+'</span>';
 }
 function openProfileGiphy(key){
   var draft=dn,banner=key==="banner";

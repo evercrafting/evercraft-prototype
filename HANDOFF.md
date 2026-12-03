@@ -27,6 +27,11 @@ Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - On the release candidate, pasted import opened the editor and decoded the exact Virtuous Role image from mocked Scryfall data. Real OCR recognized the bundled Gandalf image through Upload Photo. Rules ascend, two-item Stack resolution, and separate iPhone- and Android-shaped Chromium offline relaunch checks passed. Physical glare, real camera/photo permission recovery, Stack touch reorder, and installed relaunch remain open.
 - Batch 3 iPhone Safari user report passed first-visible Decks and Upcoming artwork, enlarged Best Synergies swipes, profile typing, and basic camera recognition. Continue physical scanner accuracy, photo import and permission recovery, Rules and Stack, and separate installed iPhone and Android passes.
 
+## Header avatar startup · December 3, 2026
+
+- The page head resolves the saved GIPHY avatar ID and starts the high-density header rendition before the application script finishes loading, including while the sign-in screen is open. The shell shares that request with Profile and respects Reduce Motion.
+- Mobile Chromium verified the startup request order, simulated sign-in, repeat navigation, and reduced-motion stills. Physical iPhone and live GIPHY startup timing remain open.
+
 ## Profile media preload · December 3, 2026
 
 - The signed-in shell resolves saved GIPHY IDs and preloads the avatar and banner before Profile opens. Uploads use the same warmup, and Reduce Motion requests available stills. Existing browser-local profile data stays compatible.

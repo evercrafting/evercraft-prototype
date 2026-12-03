@@ -34,8 +34,14 @@ async function main() {
       });
       const page = await context.newPage();
       await page.goto(base + "#/home");
+      await page.waitForFunction(() => {
+        const entries = performance.getEntriesByType("resource");
+        const api = entries.find(entry => entry.name.includes("/v1/gifs/qa-avatar"));
+        const app = entries.find(entry => new URL(entry.name).pathname.endsWith("/app.js"));
+        return api && app && api.startTime < app.responseEnd;
+      });
       const suffixes = reducedMotion === "reduce" ? ["qa-avatar-still.png", "qa-banner-still.png"] :
-        ["qa-avatar-small.gif", "qa-avatar-original.gif", "qa-banner-original.gif"];
+        ["qa-avatar-small.gif", "qa-banner-original.gif"];
       await page.waitForFunction(files => files.every(file =>
         performance.getEntriesByName("https://media.giphy.com/qa/" + file).length), suffixes);
       assert.deepEqual([...requested].sort(), suffixes.sort());
@@ -47,7 +53,22 @@ async function main() {
         assert.equal(ids.get("qa-banner"), 1);
         await page.getByRole("link", { name: "Home", exact: true }).first().tap();
       }
-      console.log(reducedMotion + ": avatar and banner started on Home, ready on both Profile visits");
+      if(reducedMotion==="no-preference"){
+        await page.evaluate(()=>{
+          const state=JSON.parse(localStorage.getItem("ec5"));
+          delete state.session;
+          localStorage.setItem("ec5",JSON.stringify(state));
+        });
+        await page.goto(base + "?qa=signin#/signin");
+        await page.waitForFunction(()=>performance.getEntriesByType("resource").some(entry=>entry.name.includes("/qa-avatar-small.gif")));
+        await page.getByRole("button",{name:"Continue with Google"}).tap();
+        await page.waitForFunction(()=>{
+          const img=document.querySelector(".nav-avatar img");
+          return img?.complete&&img.naturalWidth;
+        });
+        assert.equal(ids.get("qa-avatar"),2);
+      }
+      console.log(reducedMotion + ": early avatar request, signed-in header and repeated profile visits");
       await context.close();
     }
   } finally { await browser.close(); }
