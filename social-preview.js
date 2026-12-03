@@ -43,7 +43,10 @@ function button(parent, label, action, primary = false) {
 
 function renderFriends(peer) {
   friendsPanel.replaceChildren();
-  add(friendsPanel, "h2", "Friends").id = "friends-title";
+  const title = demo.friendship === "friends" ? "Friends list"
+    : demo.friendship === peer ? "Incoming requests"
+    : demo.friendship === demo.active ? "Sent requests" : "Find friends";
+  add(friendsPanel, "h2", title).id = "friends-title";
   add(friendsPanel, "h3", names[peer]);
 
   const change = (friendship, message) => save({ ...demo, friendship }, message);
@@ -65,7 +68,7 @@ function renderFriends(peer) {
 
 function renderPods(peer) {
   podsPanel.replaceChildren();
-  add(podsPanel, "h2", "Pods").id = "pods-title";
+  add(podsPanel, "h2", "Your Pods").id = "pods-title";
   const { pod, active } = demo;
   if (!pod) {
     const form = add(podsPanel, "form", "");
@@ -99,6 +102,9 @@ function renderPods(peer) {
     button(podsPanel, "Invite " + names[peer], () => change("invited", "Pod invite sent."), true);
   } else if (owner && pod.guest === "invited") {
     add(podsPanel, "p", "Invitation pending for " + names[peer]);
+    button(podsPanel, "Cancel Pod invitation", () => change("none", "Pod invitation canceled."));
+  } else if (owner) {
+    button(podsPanel, "Remove Pod member", () => change("none", "Pod member removed."));
   } else if (!owner && pod.guest === "invited") {
     button(podsPanel, "Join Pod", () => change("joined", "Joined the Pod."), true);
   } else if (!owner) {
@@ -107,12 +113,19 @@ function renderPods(peer) {
 }
 
 function render() {
-  const pods = location.hash === "#pods";
+  const view = new URLSearchParams(location.search).get("view");
+  const pods = view === "pods" || (!view && location.hash === "#pods");
+  const title = pods ? "Pods" : "Friends";
+  document.title = title + " · Evercraft";
+  document.querySelector("#social-title").textContent = title;
+  document.querySelector("#social-description").textContent = pods
+    ? "Manage your playgroup, invite players, and see who’s in your Pod."
+    : "Find a demo profile and manage your friends and requests.";
   const peer = demo.active === "a" ? "b" : "a";
   friendsPanel.hidden = pods;
   podsPanel.hidden = !pods;
   for (const link of document.querySelectorAll("nav a")) {
-    if (link.hash === (pods ? "#pods" : "#friends")) link.setAttribute("aria-current", "page");
+    if (new URL(link.href).searchParams.get("view") === (pods ? "pods" : "friends")) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
   for (const profile of document.querySelectorAll("[data-profile]")) {
