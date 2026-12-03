@@ -1199,3 +1199,9 @@ details.synergy-candidates{
   transform:none;
   mask-image:linear-gradient(#000 72%,transparent);
 }
+
+
+/* Begin the cover below the top bar and leave room to read the illustration. */
+.deck-overview > .lay {
+  padding-top: clamp(88px, 28vw, 122px);
+}
