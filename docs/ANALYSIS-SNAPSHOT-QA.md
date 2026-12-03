@@ -39,3 +39,7 @@ node tests/analysis-snapshot.bench.cjs BASELINE_DIR FIXTURES_JSON_GZ
 ```
 
 Serve the draft locally and run `tests/analysis-snapshot.browser.cjs` with Playwright available. Optional variables are `EVERCRAFT_TEST_URL`, `EVERCRAFT_PLAYWRIGHT` and `EVERCRAFT_QA_CHROMIUM`. Independent reviewer judgments, physical analysis timings and full combo coverage remain open.
+
+## Card artwork follow-up
+
+On the untouched live baseline `9a9dbd9`, Chromium at 390 px started from a fresh browser context with its service worker disabled. A held Ainok art response kept Adeline visible, then the new image appeared in the same viewer after the request was released. A second run aborted Archon's artwork. The viewer showed its retry message and the same-session swipe after network recovery loaded Archon. Startup produced a working viewer with assembled bundled art. This did not reproduce the reported restart-only stall or measure Safari or PWA cache behavior. The existing iPhone swipe pass stands. Keep P13 open until the physical cold-start/cache pass and any recurrence can be observed. Artwork, swipe code and layout were unchanged by this follow-up.
