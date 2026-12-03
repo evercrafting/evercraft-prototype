@@ -632,8 +632,8 @@ function bindDeckSearch(id,label){
 function bc(){
   var options=[["opened","Last opened"],["name","Name"],["price","Price"],["bracket","Bracket"]];
   return ae({})+'<main class="screen decks-screen"><section class="deck-masthead" aria-labelledby="deck-library-title">'+
-    '<div class="deck-masthead-row"><div class="deck-library-heading"><p class="eyebrow deck-library-name'+(Bt.querySelector(".deck-library-name")?"":" greet-in")+'">'+o(lt())+'’s library</p>'+
-    '<h1 id="deck-library-title">Decks <span class="n cnt">'+Object.keys(h.decks).length+'</span></h1></div>'+
+    '<h1 id="deck-library-title" class="deck-library-name">'+o(lt())+'’s Library</h1>'+
+    '<div class="deck-masthead-row"><div class="deck-library-count">Decks <span class="n cnt">'+Object.keys(h.decks).length+'</span></div>'+
     '<button class="btn deck-create" data-a="newdeck">'+m.plus+'<span>New Deck</span></button></div>'+
     '<div class="libtools">'+deckSearch("dq","Search decks","Search decks",wt.q)+
     '<label class="sortsel">'+m.sort+'<span class="vh">Sort decks</span><select id="dsort">'+options.map(function(option){
