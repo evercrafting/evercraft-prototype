@@ -4,7 +4,8 @@ import json
 import sys
 from pathlib import Path
 
-output = Path(__file__).resolve().parents[1]
+output = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).resolve().parents[1]
+output.mkdir(parents=True, exist_ok=True)
 cards = []
 with gzip.open(sys.argv[1], "rt", encoding="utf-8") as source:
     for line in source:
@@ -28,6 +29,8 @@ with gzip.open(sys.argv[1], "rt", encoding="utf-8") as source:
             row["faces"] = [{key: face[key] for key in ("name", "type_line", "oracle_text", "mana_cost")
                              if key in face} for face in card["card_faces"]]
         cards.append(row)
+if len(cards) < 20000:
+    raise ValueError("The Oracle snapshot is unexpectedly incomplete")
 cards.sort(key=lambda card: card["name"])
 for shard in range(6):
     payload = json.dumps(cards[shard::6], ensure_ascii=False, separators=(",", ":")).encode()

@@ -249,20 +249,39 @@ var l=i.match(/create[s]?\s+(?:(?:a number of|one or more|that many|one|two|thre
   for(const match of i.matchAll(chained))a(Gs(match[1]));
   return;
 }if(!(!/create[s]?\b/i.test(i)||!/\btokens?\b/i.test(i))){var c=(i.match(/\bnamed\s+([A-Z][^.,;]+?)(?=\s+with\b|\s*\.|$)/)||[])[1];c&&(c=c.replace(/\s+/g," ").trim());var u=i.match(/create[s]?\s+([\s\S]+?)\s+tokens?\b/i);if(u){var d=u[1].replace(/^(?:a number of|one or more|that many|one|two|three|four|five|six|seven|eight|nine|ten|an|a|X|\d+)\s+/i,"").replace(/^tapped(?: and attacking)?\s+/i,""),f=d.match(/^(\d+\/\d+|X\/X|\*\/\*)\s+/),p=f?f[1]:"";f&&(d=d.slice(f[0].length));var y=d.match(/^((?:white|blue|black|red|green|colorless)(?:(?:,|, and| and) (?:white|blue|black|red|green))*)\s+/i),v=y?y[1]:"";y&&(d=d.slice(y[0].length));var g=d.match(/\s*((?:artifact|creature|enchantment|planeswalker|land|battle|kindred)(?:\s+(?:artifact|creature|enchantment|planeswalker|land|battle|kindred))*)$/i);if(g){var w=Dl(g[1]),k=d.slice(0,g.index).replace(/^legendary\s+/i,"").trim(),C=/\bcolorless\b/i.test(v)?[]:Ol(v),x=w.split(/\s+/),T=x.indexOf("Artifact")>-1,z=x.indexOf("Creature")>-1,J=("Token"+(T?" Artifact":"")+(z?" Creature":"")+x.filter(function(Be){return Be!=="Artifact"&&Be!=="Creature"}).map(function(Be){return" "+Be}).join("")+(k?" \u2014 "+k:"")).replace(/\s+/g," ").trim(),fe=(i.match(/\bwith\s+"([^"]+)"/)||[])[1],pe=i.match(new RegExp("\\btokens?\\s+(?:named\\s+[^.]{1,80}\\s+)?with\\s+((?:(?:"+Hs+")(?:\\s+and\\s+(?:"+Hs+"))*))","i")),Pe=(fe||pe&&pe[1]||"").replace(/\s+/g," ").trim();if(/power and toughness are each equal/i.test(i+Pe)&&!p&&(p="*/*"),!(!c&&!k&&!p)&&!(!c&&!k)){var ht=c||k||"Token",oe=!c&&Gs(ht);if(oe){a(oe);return}a({n:ht,pt:p,colors:C,tl:J,ot:Pe})}}}}}})}),t}typeof module!="undefined"&&(module.exports={parseOracleTokens:ir,cardOracle:Ws,tkSig:kt,tkNormTypes:_t,tkColorSig:Us,TKPRESET:sa});var jl="land-mdfc-v2",zt="8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",Ys={gandalf:{score:85.9,bracket:4,gcCount:4,plan:{label:"Flash tokens",features:[{id:"flash-grant",label:"Casts legendary and artifact spells as though they had flash",weight:10}]},upgrades:[{add:"Smothering Tithe",cut:"Kindred Judgment",reason:`Smothering Tithe: "Whenever an opponent draws a card, that player may pay {2}. If the player doesn't, you create a Treasure token." Cut Kindred Judgment: "Choose a creature type. Destroy all creatures that aren't of the chosen type."`},{add:"Bennie Bracks, Zoologist",cut:"Galadriel's Dismissal",reason:`Bennie Bracks, Zoologist: "At the beginning of each end step, if you created a token this turn, draw a card." Cut Galadriel's Dismissal: "Kicker {2}{W}"`},{add:"Archivist of Oghma",cut:"Belladonna Took",reason:`Archivist of Oghma: "Whenever an opponent searches their library, you gain 1 life and draw a card." Cut Belladonna Took: "Whenever a token you control enters, you gain 1 life if this is the first time this ability has resolved this turn. If it's the second time, draw a card. If it's the third time, put a +1/+1 counter on each creature you control."`}],comboFlags:[],engineCommit:"8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",count:100},kaalia:{score:75.3,bracket:4,gcCount:3,plan:{label:"Cheat attack",features:[{id:"cheat-attack",label:"Puts an Angel, Demon, or Dragon into the attack",weight:7},{id:"attack",label:"Triggers on an attack",weight:4.5}]},upgrades:[{add:"Morbid Opportunist",cut:"Armageddon",reason:'Morbid Opportunist: "Whenever one or more other creatures die, draw a card. This ability triggers only once each turn." Cut Armageddon: "Destroy all lands."'},{add:"Skullclamp",cut:"Rogue's Gloves",reason:`Skullclamp: "Whenever equipped creature dies, draw two cards." Cut Rogue's Gloves: "Whenever equipped creature deals combat damage to a player, you may draw a card."`},{add:"Loran of the Third Path",cut:"Unholy Annex // Ritual Chamber",reason:'Loran of the Third Path: "When Loran enters, destroy up to one target artifact or enchantment." Cut Unholy Annex // Ritual Chamber: "At the beginning of your end step, draw a card. If you control a Demon, each opponent loses 2 life and you gain 2 life. Otherwise, you lose 2 life."'},{add:"Selfless Spirit",cut:"Galadriel's Dismissal",reason:`Selfless Spirit: "Sacrifice this creature: Creatures you control gain indestructible until end of turn." Cut Galadriel's Dismissal: "Kicker {2}{W}"`}],comboFlags:[{cards:["Dragon Tempest","Ancient Gold Dragon"],detail:"Each Faerie Dragon token entering makes Dragon Tempest deal damage equal to your Dragon count \u2014 up to 20 tokens from one hit."},{cards:["Kaalia of the Vast","Master of Cruelties"],detail:"Sets that opponent to 1 life; Kaalia\u2019s combat damage finishes them if she isn\u2019t blocked."}],engineCommit:"8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",count:100},gisa:{score:81.3,bracket:3,gcCount:2,plan:{label:"Zombie sacrifice",features:[{id:"zombie-sacrifice",label:"Sacrifices a creature for Zombie tokens",weight:7},{id:"token",label:"Creates tokens",weight:4.2}]},upgrades:[{add:"Cemetery Reaper",cut:"Pact of the Serpent",reason:'Cemetery Reaper: "{2}{B}, {T}: Exile target creature card from a graveyard. Create a 2/2 black Zombie creature token." Cut Pact of the Serpent: "Choose a creature type. Target player draws X cards and loses X life, where X is the number of creatures they control of the chosen type."'},{add:"Warren Soultrader",cut:"Sting, the Glinting Dagger",reason:'Warren Soultrader: "Pay 1 life, Sacrifice another creature: Create a Treasure token." Cut Sting, the Glinting Dagger: "At the beginning of each combat, untap equipped creature."'},{add:"Ashnod's Altar",cut:"Throne of the God-Pharaoh",reason:`Ashnod's Altar: "Sacrifice a creature: Add {C}{C}." Cut Throne of the God-Pharaoh: "At the beginning of your end step, each opponent loses life equal to the number of tapped creatures you control."`},{add:"Gray Merchant of Asphodel",cut:"Crypt Ghast",reason:'Gray Merchant of Asphodel: "When this creature enters, each opponent loses X life, where X is your devotion to black. You gain life equal to the life lost this way." Cut Crypt Ghast: "Whenever you tap a Swamp for mana, add an additional {B}."'}],comboFlags:[],engineCommit:"8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",count:100}},V={ready:!1,loading:null,live:null,ms:null,err:null};function or(e){var t=location.pathname.replace(/[^\/]*$/,"");return t+e+"?v="+(e==="evercraft-engine.js"?"analysis-current-main1":jl)}let recommendationCatalogRequest,recommendationCardMap;
+const sharedCardData="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/";
+async function loadCatalogShards(url, timeout, manifest=false){
+  const controller=new AbortController();
+  const deadline=setTimeout(()=>controller.abort(),timeout);
+  try {
+    if(manifest){
+      const response=await fetch(sharedCardData+"catalog.json",{signal:controller.signal,cache:"no-cache"});
+      if(!response.ok)throw new Error("Catalog manifest unavailable");
+      const {schema,revision}=await response.json();
+      if(schema!==1||!/^\d{14}$/.test(revision))throw new Error("Invalid catalog manifest");
+      url=name=>sharedCardData+"catalog/"+revision+"/"+name;
+    }
+    const shards=await Promise.all(Array.from({length:6},async (_,shard)=>{
+      const response=await fetch(url("upgrade-catalog-"+shard+".bin"),{signal:controller.signal});
+      if(!response.ok||!response.body)throw new Error("Recommendation catalog unavailable");
+      return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).json();
+    }));
+    const cards=shards.flat();
+    if(cards.length<20000)throw new Error("Incomplete recommendation catalog");
+    return cards;
+  } finally {
+    clearTimeout(deadline);
+    controller.abort();
+  }
+}
 function loadRecommendationCatalog(){
   if(globalThis.EvercraftRecommendationCatalog||!globalThis.DecompressionStream)return Promise.resolve();
   if(recommendationCatalogRequest)return recommendationCatalogRequest;
-  const controller=new AbortController();
-  const deadline=setTimeout(()=>controller.abort(),6500);
-  recommendationCatalogRequest=Promise.all(Array.from({length:6},async (_,shard)=>{
-    const response=await fetch(or("upgrade-catalog-"+shard+".bin"),{signal:controller.signal});
-    if(!response.ok||!response.body)throw new Error("Recommendation catalog unavailable");
-    return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).json();
-  })).then(shards=>{globalThis.EvercraftRecommendationCatalog=shards.flat();
-    recommendationCardMap=new Map(globalThis.EvercraftRecommendationCatalog.map(card=>[card.name,card]))}).catch(()=>{}).finally(()=>{
-    clearTimeout(deadline);
-    recommendationCatalogRequest=null;
-  });
+  recommendationCatalogRequest=loadCatalogShards(null,3000,true).catch(()=>loadCatalogShards(or,3500))
+    .then(cards=>{
+      globalThis.EvercraftRecommendationCatalog=cards;
+      recommendationCardMap=new Map(cards.map(card=>[card.name,card]));
+    }).catch(()=>{}).finally(()=>{recommendationCatalogRequest=null});
   return recommendationCatalogRequest;
 }
 function lr(){
@@ -3268,8 +3287,50 @@ function Gd(){
     if(W===view&&view.intent===intent)enlargedStatus(view,"Couldn’t load the other face. Tap flip again to retry.");
   });
 }
-function en(e){var t=W;if(!t)return;W=null;var n=t.d,a=t.img,r=t.srcImg,s=r&&r.isConnected?r.getBoundingClientRect():null,i=s&&s.width>0&&s.bottom>0&&s.top<window.innerHeight;n.classList.remove("in"),n.classList.add("out");function l(){n.remove();var u=t.fromCD&&t.c&&typeof ut=="function"&&(q?.s!==t.c.s||!document.querySelector(".cdsheet"));u?ut(t.c.s,{sheetY:t.sheetY}):typeof vr=="function"&&t.sheetY!=null&&vr(t.sheetY),Math.abs(re()-t.y)>1&&ve(t.y);if(t.c&&t.srcImg&&t.srcImg.closest(".slot")&&document.querySelector(".viewer")){var index=L.list.findIndex(function(card){return card.s===t.c.s});if(index>=0&&(index!==L.i||L.back!==t.back)){Jt();L.i=index;L.back=t.back;zr();Xt();ka(L.list[index])}}var d=t.src&&t.src.isConnected?t.src:null;if(d&&d.focus)try{d.focus({preventScroll:!0})}catch(f){}}if(!t.red&&i&&t.s===1){var c=t.f;a.style.transformOrigin="0 0",a.style.transition="transform .2s cubic-bezier(.4,0,.2,1)",a.style.transform="translate("+(s.left-c.x)+"px,"+(s.top-c.y)+"px) scale("+s.width/c.w+")",setTimeout(l,210)}else setTimeout(l,t.red?0:160);if(!e)try{history.state&&history.state.lb&&history.back()}catch(u){}}addEventListener("popstate",function(){W&&en(!0)}),addEventListener("keydown",function(e){e.key==="Escape"&&(pendingCardOpen=null,W&&(e.preventDefault(),e.stopImmediatePropagation(),en()))},!0),addEventListener("resize",function(){if(W){W.f=Vr(W.ar,!!enlargedReverse(W,W.c)),W.s=1,W.tx=0,W.ty=0;var e=W.f;W.img.style.cssText="left:"+e.x+"px;top:"+e.y+"px;width:"+e.w+"px;height:"+e.h+"px"}}),document.addEventListener("pointerdown",function(e){Xe={x:e.clientX,y:e.clientY,t:performance.now(),touch:e.pointerType==="touch"};var image=Wd(e.target);if(image&&ao(image,e))Zn([enlargedArtwork(image)],true)},!0);var xt=0;function Wd(e){if(!e||!e.closest)return null;var t=e.closest("img")||e.closest(".fr-th")?.querySelector("img");if(!t){var n=e.closest(".slot .slide");n&&(t=n.querySelector("img.hi.on")||n.querySelector("img.lo"))}return t}document.addEventListener("pointerup",function(e){if(!(e.pointerType!=="touch"||!Xe||!Xe.touch||W)&&!(performance.now()-Xe.t>500||Math.hypot(e.clientX-Xe.x,e.clientY-Xe.y)>10)){var t=Wd(e.target);!t||!ao(t,e)||(Ea=e.timeStamp||0,xt=performance.now(),Sa(t))}},!0),document.addEventListener("touchend",function(e){xt&&performance.now()-xt<400&&e.cancelable&&(e.preventDefault(),xt=0)},{capture:!0,passive:!1}),document.addEventListener("click",function(e){if(xt&&performance.now()-xt<700){xt=0,e.preventDefault(),e.stopImmediatePropagation(),W&&W.d.querySelector(".lb-x").focus({preventScroll:!0});return}var t=e.target&&e.target.closest?e.target:null;if(t){var n=Wd(t);n&&(e.detail&&Xe&&Math.hypot(e.clientX-Xe.x,e.clientY-Xe.y)>10||ao(n,e)&&(Ea=e.timeStamp||0,e.preventDefault(),e.stopImmediatePropagation(),Sa(n)))}},!0),I.enlarge=function(e){var t=document.querySelector(e.t||""),n=t&&(t.tagName==="IMG"?t:t.querySelector("img"));n&&Sa(n)},document.addEventListener("keydown",function(e){if(!(W||e.key!=="Enter"&&e.key!==" ")){var t=e.target;if(!(!t||!t.matches||!t.matches("[data-lb][tabindex]"))){var n=t.querySelector("img");n&&(e.preventDefault(),Sa(n))}}});var G=null,Se={},Fn=null;function Xr(){return Fn||(Fn=fetch("feed5.json?v=55753a33",{cache:"no-cache"}).then(function(e){return e.json()}).then(function(e){if(G=e,e.previews.forEach(function(a){var r=a.card,s=a.rel_state==="confirmed"&&releaseDay(a.released)<=todayReleaseDay(),i={s:r.s,n:r.n,tl:r.tl,mc:r.mc,mv:r.mv,ot:r.ot,ci:r.ci,kw:r.kw,gc:r.gc,uri:r.uri,oid:r.oid,sid:r.sid,set:(a.set.code||"").toUpperCase(),setName:a.set.name,cn:r.cn,legal:s?r.legal||"legal":r.legal||"pending_release",faces:[{n:r.n,tl:r.tl,mc:r.mc,ot:r.ot}],layout:"normal",produced:[],usd:null,fin:["nonfoil"],remote:r.sid?{small:mn(r.sid,"small"),normal:mn(r.sid,"normal"),large:mn(r.sid,"large"),art:mn(r.sid,"art_crop")}:null,preview:!s,status:s?"released":"preview",statusLabel:s?"New release":"Preview",released:a.released,relState:a.rel_state,source:a.source?{url:a.source,label:"Official source"}:null,pv:a.pv,feedId:a.id,reprint:r.reprint};Se[r.s]=i,te[r.s]||(te[r.s]=i)}),e.fitsG.forEach(function(a){var r=Se[nt(a.n)];r&&a.usd!=null&&r.usd==null&&(r.usd=a.usd)}),warmCardFeedArt(),M.base==="cards"){var t=document.getElementById("cres"),n=document.getElementById("cq");t&&n&&n.value.trim().length<2&&(t.innerHTML=Br())}else if(M.base==="new")refreshMagicFeed();
-else if(M.base==="home"){updateHomeCardFeed();refreshHomeReleases()}else if(M.base==="upgrades")H(!0);return e}).catch(function(){G={error:1,previews:[],precons:[],sl:[],prints:[],fitsG:[],printsG:[]};if(M.base==="new")refreshMagicFeed()}),Fn)}function xa(){
+function en(e){var t=W;if(!t)return;W=null;var n=t.d,a=t.img,r=t.srcImg,s=r&&r.isConnected?r.getBoundingClientRect():null,i=s&&s.width>0&&s.bottom>0&&s.top<window.innerHeight;n.classList.remove("in"),n.classList.add("out");function l(){n.remove();var u=t.fromCD&&t.c&&typeof ut=="function"&&(q?.s!==t.c.s||!document.querySelector(".cdsheet"));u?ut(t.c.s,{sheetY:t.sheetY}):typeof vr=="function"&&t.sheetY!=null&&vr(t.sheetY),Math.abs(re()-t.y)>1&&ve(t.y);if(t.c&&t.srcImg&&t.srcImg.closest(".slot")&&document.querySelector(".viewer")){var index=L.list.findIndex(function(card){return card.s===t.c.s});if(index>=0&&(index!==L.i||L.back!==t.back)){Jt();L.i=index;L.back=t.back;zr();Xt();ka(L.list[index])}}var d=t.src&&t.src.isConnected?t.src:null;if(d&&d.focus)try{d.focus({preventScroll:!0})}catch(f){}}if(!t.red&&i&&t.s===1){var c=t.f;a.style.transformOrigin="0 0",a.style.transition="transform .2s cubic-bezier(.4,0,.2,1)",a.style.transform="translate("+(s.left-c.x)+"px,"+(s.top-c.y)+"px) scale("+s.width/c.w+")",setTimeout(l,210)}else setTimeout(l,t.red?0:160);if(!e)try{history.state&&history.state.lb&&history.back()}catch(u){}}addEventListener("popstate",function(){W&&en(!0)}),addEventListener("keydown",function(e){e.key==="Escape"&&(pendingCardOpen=null,W&&(e.preventDefault(),e.stopImmediatePropagation(),en()))},!0),addEventListener("resize",function(){if(W){W.f=Vr(W.ar,!!enlargedReverse(W,W.c)),W.s=1,W.tx=0,W.ty=0;var e=W.f;W.img.style.cssText="left:"+e.x+"px;top:"+e.y+"px;width:"+e.w+"px;height:"+e.h+"px"}}),document.addEventListener("pointerdown",function(e){Xe={x:e.clientX,y:e.clientY,t:performance.now(),touch:e.pointerType==="touch"};var image=Wd(e.target);if(image&&ao(image,e))Zn([enlargedArtwork(image)],true)},!0);var xt=0;function Wd(e){if(!e||!e.closest)return null;var t=e.closest("img")||e.closest(".fr-th")?.querySelector("img");if(!t){var n=e.closest(".slot .slide");n&&(t=n.querySelector("img.hi.on")||n.querySelector("img.lo"))}return t}document.addEventListener("pointerup",function(e){if(!(e.pointerType!=="touch"||!Xe||!Xe.touch||W)&&!(performance.now()-Xe.t>500||Math.hypot(e.clientX-Xe.x,e.clientY-Xe.y)>10)){var t=Wd(e.target);!t||!ao(t,e)||(Ea=e.timeStamp||0,xt=performance.now(),Sa(t))}},!0),document.addEventListener("touchend",function(e){xt&&performance.now()-xt<400&&e.cancelable&&(e.preventDefault(),xt=0)},{capture:!0,passive:!1}),document.addEventListener("click",function(e){if(xt&&performance.now()-xt<700){xt=0,e.preventDefault(),e.stopImmediatePropagation(),W&&W.d.querySelector(".lb-x").focus({preventScroll:!0});return}var t=e.target&&e.target.closest?e.target:null;if(t){var n=Wd(t);n&&(e.detail&&Xe&&Math.hypot(e.clientX-Xe.x,e.clientY-Xe.y)>10||ao(n,e)&&(Ea=e.timeStamp||0,e.preventDefault(),e.stopImmediatePropagation(),Sa(n)))}},!0),I.enlarge=function(e){var t=document.querySelector(e.t||""),n=t&&(t.tagName==="IMG"?t:t.querySelector("img"));n&&Sa(n)},document.addEventListener("keydown",function(e){if(!(W||e.key!=="Enter"&&e.key!==" ")){var t=e.target;if(!(!t||!t.matches||!t.matches("[data-lb][tabindex]"))){var n=t.querySelector("img");n&&(e.preventDefault(),Sa(n))}}});var G=null,Se={},Fn=null;
+function applyReleaseFeed(e,background=false){
+  magicSearchIndex=undefined;
+if(G=e,Se={},e.previews.forEach(function(a){var r=a.card,s=a.rel_state==="confirmed"&&releaseDay(a.released)<=todayReleaseDay(),i={s:r.s,n:r.n,tl:r.tl,mc:r.mc,mv:r.mv,ot:r.ot,ci:r.ci,kw:r.kw,gc:r.gc,uri:r.uri,oid:r.oid,sid:r.sid,set:(a.set.code||"").toUpperCase(),setName:a.set.name,cn:r.cn,legal:s?r.legal||"legal":r.legal||"pending_release",faces:r.faces?.length?r.faces:[{n:r.n,tl:r.tl,mc:r.mc,ot:r.ot}],layout:r.layout||"normal",produced:[],usd:null,fin:["nonfoil"],remote:r.sid?{small:mn(r.sid,"small"),normal:mn(r.sid,"normal"),large:mn(r.sid,"large"),art:mn(r.sid,"art_crop")}:null,preview:!s,status:s?"released":"preview",statusLabel:s?"New release":"Preview",released:a.released,relState:a.rel_state,source:a.source?{url:a.source,label:"Official source"}:null,pv:a.pv,feedId:a.id,reprint:r.reprint};Se[r.s]=i,te[r.s]||(te[r.s]=i)}),e.fitsG.forEach(function(a){var r=Se[nt(a.n)];r&&a.usd!=null&&r.usd==null&&(r.usd=a.usd)}),warmCardFeedArt(),M.base==="cards"){var t=document.getElementById("cres"),n=document.getElementById("cq");t&&n&&n.value.trim().length<2&&(t.innerHTML=Br())}else if(M.base==="new")refreshMagicFeed();
+else if(M.base==="home"){updateHomeCardFeed();refreshHomeReleases()}else if(!background&&M.base==="upgrades")H(!0);return e
+}
+let lastReleaseCheck=0, bundledReleaseFeed, sharedReleaseSignature;
+async function refreshSharedReleases(){
+  if(!bundledReleaseFeed||document.hidden||Date.now()-lastReleaseCheck<1800000)return;
+  lastReleaseCheck=Date.now();
+  const controller=new AbortController();
+  const deadline=setTimeout(()=>controller.abort(),6500);
+  try {
+    const response=await fetch(sharedCardData+"releases.json",{cache:"no-cache",signal:controller.signal});
+    if(!response.ok)return;
+    const live=await response.json();
+    if(live.schema!==1||!Array.isArray(live.previews)||!Array.isArray(live.prints))return;
+    const signature=JSON.stringify([live.previews,live.prints]);
+    if(signature===sharedReleaseSignature)return;
+    const previews=new Map(bundledReleaseFeed.previews.map(row=>[row.card.oid,row]));
+    for(const row of live.previews){
+      const curated=previews.get(row.card.oid);
+      const card={...row.card,s:nt(row.card.n)};
+      previews.set(card.oid,curated?{...row,...curated,card:{...card,s:curated.card.s,sid:curated.card.sid,cn:curated.card.cn,uri:curated.card.uri}}:{...row,card});
+    }
+    const prints=new Map();
+    for(const row of [...bundledReleaseFeed.prints,...live.prints])prints.set(row[2].toLowerCase()+"/"+row[3],row);
+    applyReleaseFeed({...bundledReleaseFeed,error:0,previews:[...previews.values()],prints:[...prints.values()]},true);
+    sharedReleaseSignature=signature;
+  } catch {} finally {clearTimeout(deadline)}
+}
+document.addEventListener("visibilitychange",refreshSharedReleases);
+setInterval(refreshSharedReleases,1800000);
+function Xr(){
+  if(!Fn)Fn=fetch("feed5.json?v=55753a33",{cache:"no-cache"}).then(response=>response.json())
+    .catch(()=>({error:1,previews:[],precons:[],sl:[],prints:[],fitsG:[],printsG:[]}))
+    .then(feed=>{
+      bundledReleaseFeed=feed;
+      applyReleaseFeed(feed);
+      refreshSharedReleases();
+      return feed;
+    });
+  return Fn;
+}function xa(){
   return Object.values(Se).filter(card=>!card.reprint&&card.relState==="confirmed"&&
     (releaseDay(card.released)>todayReleaseDay()||recentlyReleased(card.released,releaseWindows.cards)))
     .map(card=>{
@@ -3351,7 +3412,7 @@ function Qr(){
       const card=ee(slug);
       if(card?.oid&&!pl(card))cards.set(card.oid,card);
     }
-    function add(oid,set,cn,released,finishes,promo,uri,sl){
+    function add(oid,set,cn,released,finishes,promo,uri,sl,sid){
       const card=cards.get(oid);
       if(!card||!set||!cn||!recentlyReleased(released,releaseWindows.printings))return;
       const current=deck.pr?.[card.s]||card;
@@ -3360,16 +3421,16 @@ function Qr(){
       if(String(current.set).toLowerCase()+"/"+currentNumber===key)return;
       let row=rows.get(key);
       if(!row){
-        row={deck,card,set,cn,released,finishes:finishes||[],promo:promo||[],uri,sl,targets:new Map()};
+        row={deck,card,set,cn,released,finishes:finishes||[],promo:promo||[],uri,sl,sid,targets:new Map()};
         rows.set(key,row);
       }
       row.targets.set(deck.id,{deck,card});
     }
-    for(const [,oid,set,cn,released,finishes,promo,uri] of G.prints){
+    for(const [,oid,set,cn,released,finishes,promo,uri,sid] of G.prints){
       if(!set||!cn)continue;
       const linked=drops.get(set.toLowerCase()+"/"+cn);
       if(linked?.print.new)continue;
-      add(oid,set,cn,linked?.drop.start||released,finishes,promo,uri,linked?.drop);
+      add(oid,set,cn,linked?.drop.start||released,finishes,promo,uri,linked?.drop,sid);
     }
     for(const {drop,print} of drops.values()){
       if(!print.new)add(print.oid,print.set,print.cn,drop.start,print.finishes,["secret lair"],print.uri,drop);
@@ -3602,7 +3663,7 @@ function co(e){var t=(e.promo||[]).map(function(a){return String(a).toLowerCase(
 function newPrintingRemoteThumbnail(row){
   var key=String(row.set).toLowerCase()+"/"+row.cn;
   var known=revealImages.get(key);
-  return known?.small||known?.normal||printingApi(row.set,row.cn)+"?format=image&version=small";
+  return known?.small||known?.normal||(row.sid?mn(row.sid,"small"):null)||printingApi(row.set,row.cn)+"?format=image&version=small";
 }
 function newPrintingThumbnail(row){
   var packed=window.EC_PRINTING_THUMBNAILS?.[String(row.set).toLowerCase()+"/"+row.cn];

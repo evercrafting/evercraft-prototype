@@ -2,6 +2,12 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Automated Scryfall data refresh · December 3, 2026
+
+- Branch `codex/automated-card-feed` adds the scheduled card-data publisher. It checks paper releases, previews and reprints twice hourly, builds the Commander recommendation catalog daily, and writes validated snapshots to the `card-data` branch. Existing clients can keep using their last bundled data if the update is unreachable. GitHub's schedule can queue late. The first run is triggered when the workflow is merged on main.
+- The website and installed prototype PWA use the same feed. The product entries for Commander precons and Secret Lair remain sourced from the curated feed. The separate account-enabled app has its own release path. Change Printing retains the existing live Scryfall refresh and preserves exact stored editions.
+- Reproduce with `python3 scripts/sync-card-data.py /tmp/evercraft-card-data --daily`, then use `EVERCRAFT_CARD_DATA_SNAPSHOT=/tmp/evercraft-card-data` with `node tests/card-data-sync.browser.cjs` and the usual Chromium and URL overrides.
+
 ## Card-list and printing lookahead · December 3, 2026
 
 - `codex/ready-card-and-printing-art` warms deck-grid artwork on entry, eagerly requests images up to a screen and a half before they enter view, and starts the first expanded page of Best Synergies as a group.
