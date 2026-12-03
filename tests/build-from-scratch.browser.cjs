@@ -37,6 +37,11 @@ async function main() {
         const deck = await page.evaluate(() => JSON.parse(localStorage.getItem("ec5")).decks[location.hash.split("/")[2]]);
         assert.equal(deck.name, name || "Ghoulcaller Gisa Deck");
         assert.deepEqual(deck.cards, { "ghoulcaller-gisa": 1 });
+        await page.getByRole("button", { name: "Scan cards", exact: true }).tap();
+        const scanner=page.getByRole("dialog",{name:"Scan a card"});
+        await scanner.getByText("1 / 100 cards saved",{exact:true}).waitFor();
+        await scanner.getByRole("button",{name:"Close scanner"}).tap();
+        await scanner.waitFor({state:"detached"});
         await page.getByRole("button", { name:"Add Cards", exact:true }).tap();
         const adder=page.getByRole("dialog",{name:"Add cards"});
         const addSearch=adder.getByRole("searchbox");
