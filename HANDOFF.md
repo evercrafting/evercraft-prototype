@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Decklist commander artwork · December 2, 2026
+
+- The Decklist backdrop uses the primary commander’s current printing, independent of custom deck covers. The shipped commander illustrations use individual crops. Alternate printings use a centered, upper-weighted crop.
+- The spider remains available at `img/decklist-masthead.webp`.
+
 ## Decklist summary · December 2, 2026
 
 - Decklist shows the deck name, card count, effective lands with land-face MDFCs, and estimated value in USD based on the selected printings. The value excludes unpriced copies and shows their count.

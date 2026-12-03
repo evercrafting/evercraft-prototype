@@ -502,18 +502,31 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
   overflow:hidden;
   border-bottom:1px solid var(--line);
 }
-.list-chrome::before,.list-chrome::after{
+.list-chrome::after{
   content:"";
   position:absolute;
   inset:0;
   z-index:-1;
   pointer-events:none;
 }
-.list-chrome::before{
-  background:url("img/decklist-masthead.webp") 77% 43%/cover no-repeat;
-  filter:blur(2.5px) saturate(.88);
-  transform:scale(1.04);
+.decklist-commander-art{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  overflow:hidden;
+  z-index:-2;
 }
+.decklist-commander-art img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:50% 30%;
+}
+.decklist-commander-art img[src$="/kaalia-of-the-vast-art.webp"]{object-position:53% 31%}
+.decklist-commander-art img[src$="/gandalf-the-white-art.webp"]{object-position:52% 22%}
+.decklist-commander-art img[src$="/ghoulcaller-gisa-art.webp"]{object-position:62% 20%}
+.decklist-commander-art img[src$="/elspeth-storm-slayer-art.webp"]{object-position:50% 23%}
 .list-chrome::after{
   background:linear-gradient(0deg,rgba(var(--bg-rgb),.89),transparent 79%),
     linear-gradient(90deg,rgba(var(--bg-rgb),.87) 0%,rgba(var(--bg-rgb),.64) 42%,rgba(var(--bg-rgb),.13) 100%);
@@ -746,16 +759,13 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
       linear-gradient(90deg,rgba(var(--bg-rgb),.62),rgba(var(--bg-rgb),.14));
   }
 
-  body.chrome .list-chrome::before{
-    inset:-4px -4px auto;
+  body.chrome .list-chrome .decklist-commander-art{
     height:calc(var(--masthead-depth) + 24px);
-    transform:none;
-    background-position:89% top;
   }
 
   body.chrome .list-chrome::after{
     height:calc(var(--masthead-depth) + 28px);
-    background:linear-gradient(to bottom,rgba(var(--bg-rgb),.46),transparent 38%,var(--bg)),
+    background:linear-gradient(to bottom,rgba(var(--bg-rgb),.43),transparent 41%,var(--bg)),
       linear-gradient(90deg,rgba(var(--bg-rgb),.57),rgba(var(--bg-rgb),.12));
   }
 
