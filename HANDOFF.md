@@ -2,6 +2,13 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## First-paint mana symbols, recommendation artwork and fire ring · December 3, 2026
+
+- Branch `codex/instant-mana-pips` embeds the existing mana SVGs in the shell so color identities and card costs draw without image requests. Refresh the sprite with `python3 scripts/embed-mana-symbols.py`.
+- Upgrades and Best Synergies fetch missing printing metadata for cards near view, warm full-size artwork, and refresh the open viewer if an artwork lookup finishes after a tap. The viewer can show an already-ready image while the larger one loads. Exact saved printings retain their artwork path.
+- Overview and Analysis reuse the flame renderer across tab changes, keeping the saved-score fire live from route entry. The fresh-analysis reveal and reduced-motion behavior were checked separately.
+- Phone-width Chromium verified Home, deck identity and repeat card views with mana requests blocked, the card viewer’s delayed Commander’s Sphere artwork, swipe and artwork recovery, and animation on the return route. Physical-device rendering remains open.
+
 ## Full paper Commander catalog for recommendations · December 3, 2026
 
 - Branch `codex/broader-deck-recommendations` evaluates the December 3 Scryfall Oracle Cards snapshot, with 31,606 legal paper identities. Rebuild the six compressed catalog shards using `scripts/build-upgrade-catalog.py` and the Oracle Cards JSONL gzip.
