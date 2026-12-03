@@ -2,6 +2,11 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Live Analysis fire · December 3, 2026
+
+- The Analysis dial ignites progressively with a live procedural flame around its score arc, a late full-ring flare, and outward sparks that can travel beyond the panel. The numeric gauge still tracks the exact score. Devices without WebGL retain the vector fire effect, and Reduce Motion shows the final score immediately.
+- Mobile Chromium verified the live renderer, spark reveal, reduced-motion path and unchanged score and bracket.
+
 ## Molten EverCraft Score reveal · December 3, 2026
 
 - Score dials use layered molten veins and a warm glow. Analysis adds a brighter leading flame and short, outward forge-spark bursts during the existing ten-second reveal. Sparks arc downward and fade by completion. Reduce Motion shows the final score immediately.
