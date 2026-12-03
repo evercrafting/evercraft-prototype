@@ -4,7 +4,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Bottom navigation · December 3, 2026
 
-- Restored the original Evercraft violet (`#8B8CF8`) and violet-tinted background on selected bottom tabs.
+- Restored the original Evercraft violet (`#8B8CF8`) and violet-tinted background on selected bottom tabs. Home and Decks titles use the shared 740 ms slide-in on entry and respect reduced motion.
 
 ## Header profile photo · December 2, 2026
 
