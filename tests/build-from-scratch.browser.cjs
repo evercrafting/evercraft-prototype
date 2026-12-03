@@ -22,7 +22,11 @@ async function main() {
         const search = sheet.getByRole("searchbox");
         assert.equal(await search.evaluate(el => getComputedStyle(el).fontSize), "16px");
         if (name) await sheet.locator("#ndname").fill(name);
+        const area=await search.boundingBox();
+        await search.fill("doom");
         await search.fill("Ghoulcaller");
+        assert.deepEqual(await search.boundingBox(),area);
+        assert.equal(await search.evaluate(el=>document.activeElement===el),true);
         await sheet.getByRole("button", { name: /Ghoulcaller Gisa/ }).tap();
         await sheet.getByRole("button", { name: /Remove Ghoulcaller Gisa/ }).tap();
         assert.equal(await create.isEnabled(), false);
@@ -33,6 +37,23 @@ async function main() {
         const deck = await page.evaluate(() => JSON.parse(localStorage.getItem("ec5")).decks[location.hash.split("/")[2]]);
         assert.equal(deck.name, name || "Ghoulcaller Gisa Deck");
         assert.deepEqual(deck.cards, { "ghoulcaller-gisa": 1 });
+        await page.getByRole("button", { name:"Add Cards", exact:true }).tap();
+        const adder=page.getByRole("dialog",{name:"Add cards"});
+        const addSearch=adder.getByRole("searchbox");
+        const done=adder.getByRole("button",{name:"Done"});
+        await page.setViewportSize({width,height:460});
+        await addSearch.focus();
+        assert.equal(await addSearch.evaluate(el=>getComputedStyle(el).fontSize),"16px");
+        const [searchTop,doneTop]=await Promise.all([addSearch.boundingBox(),done.boundingBox()]);
+        assert.ok(doneTop.y+doneTop.height<=460);
+        await addSearch.fill("Sol Ring");
+        await adder.locator('[data-addpick="sol-ring"] .sr-t').tap();
+        await adder.getByText("2 / 100").waitFor();
+        assert.deepEqual(await addSearch.boundingBox(),searchTop);
+        assert.deepEqual(await done.boundingBox(),doneTop);
+        await done.tap();
+        assert.equal(await adder.count(),0);
+        await page.setViewportSize({width,height:844});
         await page.goto(base + "#/decks");
       }
       await context.close();
