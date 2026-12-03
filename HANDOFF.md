@@ -38,6 +38,11 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - The mobile dock and scrolled header use tinted surfaces without live backdrop blur. Section tracking runs only on Decklist, and the small overview score ring uses fewer SVG paths.
 - Chromium iPhone 13 emulation at 390px passed native touch scroll both ways, swipe reversals and touch arrows, enlarged pinch/pan and adjacent swipes, pull-to-close in both viewers, and reduced-motion carousel behavior. External artwork used local fixtures. Physical iPhone testing remains open.
 
+## Game Changer catalog refresh · December 3, 2026
+
+- Prototype release `5.0.mobilepolish18i-headers61-gc-refresh` checks Scryfall’s complete `is:gamechanger` results on each manual Analyze. The refreshed catalog controls badges, bracket evidence, and upgrade evaluation by Oracle identity or canonical card name. New scans use the last successful list or the bundled list if the live request fails, with the source disclosed in Analysis. The refresh runs in parallel with engine loading and has a 9.5-second deadline. Older results with a different catalog version are marked for reanalysis.
+- Phone-width Chromium verified additions, removals, paginated results, a resulting bracket change, stale analyses, rejection of incomplete results, and cache persistence across an offline lookup and reload.
+
 ## Game Changer badges · December 3, 2026
 
 - Prototype release `5.0.mobilepolish18i-headers59-game-changers` exposes the analyzer’s exact Game Changer names to Overview, Decklist, the commander preview, and the card viewer. The view also reads Game Changer evidence from older saved analyses.
