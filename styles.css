@@ -583,6 +583,25 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .decklist-rename-icon{display:flex;flex:none;color:var(--soft)}
 .decklist-rename-icon svg{width:16px;height:16px}
 .decklist-rename:focus-visible{outline:2px solid var(--iris);outline-offset:3px;border-radius:4px}
+.decklist-name-form{margin:0 0 10px}
+.decklist-name-row{display:flex;align-items:center;gap:6px}
+.decklist-name-row input{
+  min-width:0;
+  flex:1;
+  min-height:44px;
+  padding:8px 10px;
+  color:inherit;
+  background:var(--bg);
+  border:1px solid var(--iris);
+  border-radius:10px;
+  font:inherit;
+  font-size:16px;
+  font-weight:680;
+}
+.decklist-name-row input:focus-visible{outline:2px solid var(--iris);outline-offset:1px}
+.decklist-name-row .btn{min-width:44px;min-height:44px;flex:none}
+.decklist-name-row .btn svg{width:16px;height:16px}
+#decklist-name-error{margin:6px 0 0;font-size:13px;color:var(--text)}
 .decklist-stats{
   display:grid;
   grid-template-columns:minmax(0,.82fr) minmax(0,1fr) minmax(0,1.16fr);
