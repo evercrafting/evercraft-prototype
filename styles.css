@@ -785,14 +785,6 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
     --masthead-lead:clamp(96px,33vw,134px);
   }
 
-  body.chrome:not(.viewing) #app>.bar:not(.over,.scrolled):has(+ .decks-screen){
-    --bar-backdrop:none;
-    background:linear-gradient(to bottom,rgba(var(--bg-rgb),.27),transparent)!important;
-    border-bottom-color:transparent;
-    -webkit-backdrop-filter:none!important;
-    backdrop-filter:none!important;
-  }
-
   body.chrome #app>.bar:not(.over)+.cards-page>.cards-surface,
   body.chrome #app>.bar:not(.over)+.decks-screen .deck-masthead{
     padding-top:calc(var(--glass-bar-height) + var(--masthead-lead));
