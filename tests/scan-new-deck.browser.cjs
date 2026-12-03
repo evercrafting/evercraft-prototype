@@ -82,6 +82,22 @@ const cards=require("./fixtures/viewer-printings.json");
     await dialog.getByRole("button",{name:"Search by name instead"}).tap();
     await page.getByRole("searchbox",{name:/search/i}).last().waitFor();
     assert.deepEqual((await saved()).cards,{"gandalf-the-white":1,"sol-ring":1,plains:1});
+    if(process.env.EVERCRAFT_FULL_DECK_SCAN==="1"){
+      await dialog.waitFor({state:"detached"});
+      await page.reload();
+      await page.getByRole("button",{name:"Scan cards",exact:true}).tap();
+      await present("Plains");
+      await confirm("Plains");
+      for(let count=5;count<=100;count++)await next("Plains");
+      await dialog.getByText("100 / 100 cards saved").waitFor();
+      assert.equal(await dialog.getByRole("button",{name:"Scan next card"}).count(),0);
+      assert.equal((await saved()).cards.plains,98);
+      assert.equal((await saved()).status,"complete");
+      await dialog.getByRole("button",{name:"Review deck"}).tap();
+      await page.reload();
+      assert.deepEqual((await saved()).cards,{"gandalf-the-white":1,"sol-ring":1,plains:98});
+      console.log("100 confirmed cards saved and reloaded as a complete Commander deck.");
+    }
     assert.deepEqual(errors,[]);
     console.log("New Deck camera entry, commander, continuous camera, duplicates, undo, reload and manual fallback passed.");
   }finally{await browser.close()}

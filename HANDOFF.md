@@ -2,6 +2,12 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Scan a Deck camera stress pass · December 3, 2026
+
+- `codex/deck-scan-stress` tries additional title crops for cards shifted up, down or right and for smaller images. Deck scans read after two fresh video frames when supported, with a bounded timer fallback. Uncertain name search can remain available while the camera continues reading.
+- A real-OCR, phone-sized Chromium matrix compared eleven simulated frame conditions against the previous build. Up, down and right offsets and the smaller card went from misses to correct Plains suggestions in about 0.82–0.83 s. Dim, low-contrast and brighter frames also passed. A 9° tilted card, moderate blur, a covered name and a blank frame still needed repositioning. Those conditions never changed the deck without confirmation.
+- Run the entire fixture deck with `EVERCRAFT_FULL_DECK_SCAN=1 node tests/scan-new-deck.browser.cjs`. Physical iPhone and Android optics, exposure and focus remain unverified.
+
 ## Scan a deck · December 3, 2026
 
 - PR #80 adds New Deck → Scan a deck. Pick or scan the commander, then confirm each card’s name to save it directly to a private draft. The camera stays open between cards and the Decklist exposes a resume action.
