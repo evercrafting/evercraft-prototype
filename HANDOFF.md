@@ -35,6 +35,10 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Card roles share a panel with counts and expandable card lists. Bracket evidence, combo flags, the engine breakdown, and recent runs have distinct sections. Results and scoring rules are unchanged.
 - Chromium phone emulation checked Gisa at 390px and 320px, including the 81.3 score, arc animation, reduced motion, individual role rows, engine evidence, bracket jump, and Find Upgrades. Physical iPhone verification remains open.
 
+## Upgrade artwork · December 3, 2026
+
+- Upgrade recommendations render and warm the full-size card art directly. Selected printings keep their own art and are never replaced by a bundled thumbnail.
+
 ## Upgrades layout and artwork · December 2, 2026
 
 - Upgrades shows one featured list with up to five swaps followed by a full-width Best synergies control with a neutral icon and count. Touch feedback uses a dark background and keyboard focus has a visible silver outline. The previous release spotlight and browse-all swap list are removed from this page.

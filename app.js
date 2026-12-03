@@ -9,16 +9,16 @@ function bundledUpgradeArtwork(card,deck){
   }
   return art;
 }
-function upgradeImage(card,large,deck){
-  var art=bundledUpgradeArtwork(card,deck);
-  if(art)return large?art.large:"data:image/webp;base64,"+art.thumb;
-  return Te(card,large,deck);
+function upgradeImage(card,deck){
+  var printing=deck&&deck!==E?deck.pr?.[card.s]:ge(card);
+  if(printing?.large||printing?.normal)return printing.large||printing.normal;
+  return bundledUpgradeArtwork(card,deck)?.large||Te(card,true,deck);
 }
 function be(card,options){
   options=options||{};
   var art=options.upgrade?bundledUpgradeArtwork(card):null;
-  var url=options.upgrade?upgradeImage(card,options.lg):options.saved?As(card,options.lg):Te(card,options.lg);
-  var responsive=options.thumb&&!options.lg&&url==="img/"+card.s+".webp";
+  var url=options.upgrade?upgradeImage(card):options.saved?As(card,options.lg):Te(card,options.lg);
+  var responsive=!options.upgrade&&options.thumb&&!options.lg&&url==="img/"+card.s+".webp";
   var firstDeckRow=options.deckTile&&Ya++<9;
   var eager=options.eager||options.pri||firstDeckRow||Ps(url)||responsive&&Ps(Is(url));
   return '<img class="cardimg" src="'+o(url)+'"'+
@@ -158,16 +158,14 @@ function Qa(e){e=e||document,warmVisibleCardArt(e),[].forEach.call(e.querySelect
   if(!swaps?.length||navigator.connection?.saveData)return;
   var cards=swaps.flatMap(swap=>[swap.out,swap.inC]);
   var first=cards.slice(0,10);
-  Zn([...new Set(first.map(card=>upgradeImage(card,false,deck)))],urgent);
-  Zn([...new Set(first.map(card=>upgradeImage(card,true,deck)))]);
-  Zn([...new Set(cards.slice(10).map(card=>upgradeImage(card,false,deck)))]);
+  Zn([...new Set(first.map(card=>upgradeImage(card,deck)))],urgent);
   var needed=new Map(cards.filter(card=>!bundledUpgradeArtwork(card,deck)&&!card.remote?.normal&&!card.sid&&!N.cards[card.s]).map(card=>[card.s,card.n]));
   needed.forEach(function(name,slug){
     Io(name).then(function(card){
-      return bn(upgradeImage(card,false,deck),urgent).then(function(){
+      return bn(upgradeImage(card,deck),urgent).then(function(){
         if(E!==deck||M.base!=="upgrades")return;
         document.querySelectorAll("img[data-upgrade-card]").forEach(function(image){
-          if(image.dataset.upgradeCard===slug)image.src=upgradeImage(card,false,deck);
+          if(image.dataset.upgradeCard===slug)image.src=upgradeImage(card,deck);
         });
         document.querySelectorAll("[data-missing-upgrade-art]").forEach(function(slot){
           if(slot.dataset.missingUpgradeArt!==slug)return;
