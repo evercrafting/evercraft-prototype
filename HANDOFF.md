@@ -2,6 +2,10 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Card Directory title · December 2, 2026
+
+- The Cards page heading is Card Directory. The bottom navigation still reads Cards. The heading uses the same entry-only reveal as New in Magic and respects Reduce Motion.
+
 ## Decklist commander artwork · December 2, 2026
 
 - The Decklist backdrop uses the primary commander’s current printing, independent of custom deck covers. The shipped commander illustrations use individual crops. Alternate printings use lightweight local image analysis to center the area with the most visual detail. If pixel access is unavailable, the upper-centered crop remains available.
