@@ -4,7 +4,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Upgrades layout and artwork · December 2, 2026
 
-- Upgrades shows one featured list with up to five swaps followed by a full-width Best synergies control. The previous release spotlight and browse-all swap list are removed from this page.
+- Upgrades shows one featured list with up to five swaps followed by a full-width Best synergies control with a neutral icon and count. Touch feedback uses a dark background and keyboard focus has a visible silver outline. The previous release spotlight and browse-all swap list are removed from this page.
 - The bundled recommendations include compact card thumbnails, including Phyrexian Altar. Missing art for other candidates is resolved in the background. A selected printing keeps its own artwork.
 
 ## Upgrades evidence · December 2, 2026

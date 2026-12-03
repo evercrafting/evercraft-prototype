@@ -840,16 +840,56 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   .cap a.on svg{color:Highlight}
 }
 
-details.synergy-candidates{margin-top:18px;padding:0;overflow:hidden}
+details.synergy-candidates{
+  margin-top:20px;
+  padding:0;
+  overflow:hidden;
+  border:1px solid rgba(224,227,239,.16);
+  border-radius:18px;
+  background:var(--bg2);
+}
 .synergy-candidates>summary{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  min-height:70px;padding:14px 16px;
-  font-size:17px;font-weight:690;cursor:pointer;list-style:none;
-  background:linear-gradient(140deg,#f2d6df19,transparent 72%),var(--panel);
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto auto;
+  align-items:center;
+  gap:11px;
+  min-height:72px;
+  padding:13px 15px;
+  color:var(--text);
+  background:linear-gradient(165deg,rgba(228,230,242,.075),transparent 72%),var(--bg2);
+  list-style:none;
+  cursor:pointer;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;
 }
 .synergy-candidates>summary::-webkit-details-marker{display:none}
 .synergy-candidates>summary::after{content:none}
-.synergy-candidates>summary small{display:block;color:var(--mut);font-size:12px;font-weight:500;margin-top:3px}
-.synergy-candidates>summary>svg{flex:none;width:20px;height:20px;color:var(--nav-icon-selected)}
+.synergy-candidates>summary:focus{outline:none}
+.synergy-candidates>summary:focus-visible{outline:2px solid #cbd0dd;outline-offset:-3px;border-radius:16px}
+.synergy-candidates>summary:active{background:var(--panel)}
+.synergy-summary-title{font-size:16px;line-height:1.2;font-weight:660;letter-spacing:-.018em}
+.synergy-summary-icon{
+  display:grid;place-items:center;width:39px;height:39px;
+  border:1px solid rgba(224,227,239,.12);
+  border-radius:12px;background:rgba(224,227,239,.055);color:#d7d9e2;
+}
+.synergy-summary-icon svg{width:18px;height:18px;stroke-width:1.65}
+.synergy-summary-count{
+  min-width:28px;padding:3px 7px;border-radius:20px;
+  background:rgba(224,227,239,.08);color:#d7d9e2;text-align:center;
+  font-size:12px;font-variant-numeric:tabular-nums;
+}
+.synergy-candidates>summary>svg{grid-column:4;justify-self:end;width:16px;height:16px;color:#b7bdcb}
 .synergy-candidates[open]>summary>svg{transform:rotate(180deg)}
-.synergy-candidates>p,.synergy-candidates>.flist{margin:12px 12px 14px}
+.synergy-candidates[open]>summary{border-bottom:1px solid var(--line2)}
+.synergy-candidates>.flist{gap:0;margin:0;padding:0 12px}
+.synergy-candidates>.flist>li+li{border-top:1px solid var(--line)}
+.synergy-candidates .frow{
+  min-height:76px;padding:10px 4px;border:0;border-radius:0;
+  background:transparent;-webkit-tap-highlight-color:transparent;
+}
+.synergy-candidates .frow:active{background:var(--panel)}
+.synergy-candidates .frow:focus-visible{outline:2px solid #cbd0dd;outline-offset:-2px;border-radius:8px}
+.synergy-candidates .frow>svg{color:#b7bdcb}
+.synergy-candidates>p{margin:12px 15px 16px}

@@ -798,16 +798,20 @@ function synergyCandidateRows(candidates){
     return '<li><button class="frow" '+action+'>'+(card?.tl?be(card,{thumb:true,upgrade:true}):"")+text+m.next+'</button></li>';
   }).join("");
 }
+function synergySummary(count){
+  var symbol=D+'<path d="m12 3 8 5-8 5-8-5 8-5Zm-8 10 8 5 8-5m-16 5 8 5 8-5"/></svg>';
+  return '<summary><span class="synergy-summary-icon">'+symbol+'</span><span class="synergy-summary-title">Best synergies</span>'+
+    (count?'<span class="synergy-summary-count" aria-label="'+count+' deck-specific matches">'+count+'</span>':"")+m.down+'</summary>';
+}
 function synergyCandidatesMarkup(deck){
   const run=ue(deck);
   const candidates=run?.engine?.synergyEvidenceVersion===2?upgradeEvidenceRows(deck,run).filter(row=>{
     const add=upgradeEvidenceCard(row.candidate);
     return matchesUpgradeFocus({engine:true,inC:add,out:Cn(row.cut)},Y.goal)&&(Y.budget==null||add.usd!=null&&Number(add.usd)<=Y.budget);
   }).map(row=>({...row.candidate,oracle:row.evidence})):run?.engine?.synergyCandidates;
-  if(!Array.isArray(candidates)||!candidates.length)return '<details class="psec box synergy-candidates"><summary><span>Best synergies</span>'+m.down+'</summary><p class="credit">No checked synergy matches these filters yet.</p></details>';
-  return '<details class="psec box synergy-candidates"'+(expandedSynergyDeck===deck.id?" open":"")+'><summary><span>Best synergies<small>'+candidates.length+' deck-specific matches</small></span>'+m.down+'</summary>'+
-    '<p class="credit">Each card has a deck-specific interaction and a scored swap.</p>'+
-    '<ul class="flist">'+synergyCandidateRows(candidates)+'</ul></details>';
+  const count=Array.isArray(candidates)?candidates.length:0;
+  return '<details class="psec box synergy-candidates"'+(expandedSynergyDeck===deck.id?" open":"")+'>'+synergySummary(count)+
+    (count?'<ul class="flist">'+synergyCandidateRows(candidates)+'</ul>':'<p class="credit">No checked synergies match these filters yet.</p>')+'</details>';
 }
 function bindSynergyArt(){
   const section=document.querySelector(".synergy-candidates");
