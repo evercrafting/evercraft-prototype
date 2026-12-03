@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Best Synergies artwork · December 3, 2026
+
+- Branch `codex/best-synergies-card-art` moves named-lookup results into the same viewer as catalog cards. Upgrades opens with full-size art and falls back to the normal rendition or the matching bundled thumbnail if the image request fails.
+- At 390px in Chromium iPhone emulation, tapped all five named Gisa recommendations from the report using exact Scryfall image fixtures. Verified 672px artwork, repeated open and close, and the thumbnail fallback with the Warren Soultrader image requests blocked. Also verified both a background collection result and a card resolved on tap. Physical iPhone and live release checks are pending.
+
 ## Bottom navigation · December 3, 2026
 
 - Restored the original Evercraft violet (`#8B8CF8`) and violet-tinted background on selected bottom tabs. Home and Decks titles use the shared 740 ms slide-in on entry and respect reduced motion.
