@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5-mobilepolish18i-headers7', ART='ec5-tile-art-v1', SHELL=['./','index.html','app.js?v=5.0.mobilepolish18i-headers7','data5.js?v=5.0.mobilepolish18i-headers7','owner5.js?v=5.0.mobilepolish18i-headers7','styles.css?v=5.0.mobilepolish18i-headers7','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/deck-library.webp','img/cards-masthead.webp','img/decklist-masthead.webp','icon-192.png','apple-touch-icon.png'];
+var V='ec5-mobilepolish18i-headers8', ART='ec5-tile-art-v1', SHELL=['./','index.html','app.js?v=5.0.mobilepolish18i-headers8','data5.js?v=5.0.mobilepolish18i-headers8','owner5.js?v=5.0.mobilepolish18i-headers8','styles.css?v=5.0.mobilepolish18i-headers8','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/deck-library.webp','img/cards-masthead.webp','img/magic-eclipse.webp','feed5.json?v=55753a33','img/decklist-masthead.webp','icon-192.png','apple-touch-icon.png'];
 var CARD_ART='ec5-card-art-v1', cardRequests=new Map(), cardWrites=0;
 async function cardArtwork(request) {
   var cache;
@@ -51,7 +51,7 @@ self.addEventListener('fetch', function (event) {
   }
   var localArt = /\/img\/.+\.webp$/.test(url.pathname);
   if (!/\.(js|css|woff2|svg|png|webp|gif|json)$/.test(url.pathname)) return;
-  var result = caches.open(localArt ? ART : V).then(async function (cache) {
+  var result = caches.open(localArt && !SHELL.includes(url.pathname.slice(new URL(self.registration.scope).pathname.length)) ? ART : V).then(async function (cache) {
     var hit = await cache.match(request);
     if (hit) return {response: hit};
     var response = await fetch(request);

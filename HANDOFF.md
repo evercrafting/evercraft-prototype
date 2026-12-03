@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## New in Magic artwork warming · December 2, 2026
+
+- Direct entry preloads the feed and header art. The service worker caches the feed and banner. The in-memory index warms first-screen thumbnails and local product artwork before queueing the remaining search thumbnails.
+- Search promotes the top matching art and first card enlargement. Switching categories and searching reuse the loaded feed. Remote images still depend on provider availability on a cold visit.
+
 ## New in Magic search previews · December 2, 2026
 
 - Search activates the best matching category, brings that group's results to the top, and keeps other matching categories reachable. Full-width result rows include available artwork and stay clickable if a remote image fails.
