@@ -346,10 +346,10 @@
   .deck-masthead .libtools .search input{font-size:16px}
 }
 
-/* Give the installed iPhone web app a solid status-bar color to sample.
-   The empty text clip keeps this separate from the visible frosted header. */
+/* The native status-bar color sampler reads a solid, fixed top-edge strip.
+   Only use the strip where the branded controls have room below it. */
 .system-status-fill{display:none}
-.ios-home-screen .system-status-fill{
+.ios-home-screen body:has(#app>.bar .brand) .system-status-fill{
   display:block;
   position:fixed;
   inset:0 0 auto;
@@ -357,8 +357,6 @@
   z-index:19;
   pointer-events:none;
   background-color:var(--bg);
-  -webkit-background-clip:text;
-  background-clip:text;
 }
 
 /* Let the scroll pane pass behind standard app chrome. */
@@ -366,10 +364,9 @@ body.chrome #app{
   --glass-bar-top:var(--sat);
   --glass-bar-height:calc(54px + var(--glass-bar-top) + 1px);
 }
-/* Existing installations can retain the translucent system setting.
-   When it leaves a top inset, keep branded controls below the native blur. */
+/* Native blur can extend past the status area even with a zero CSS inset. */
 .ios-home-screen body.chrome #app:has(>.bar .brand){
-  --glass-bar-top:calc(var(--sat) + min(48px, calc(var(--sat) * 4)));
+  --glass-bar-top:calc(var(--sat) + 48px);
 }
 body.chrome #app>.bar:not(.over):has(+main.screen){
   position:absolute;
