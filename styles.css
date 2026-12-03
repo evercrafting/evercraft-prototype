@@ -1386,7 +1386,22 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
 
 .scratch-scan{width:100%;margin-bottom:10px}
 .scratch-scan[hidden]{display:none}
-.deck-scan-trigger{margin-inline-start:auto;white-space:nowrap}
+.deck-scan-trigger{
+  flex:0 0 44px;
+  width:44px;
+  min-height:44px;
+  height:44px;
+  margin-inline-start:auto;
+  padding:0;
+  display:grid;
+  place-items:center;
+  border-radius:12px;
+  border-color:rgba(255,255,255,.16);
+  background:rgba(var(--bg-rgb),.72);
+  color:var(--text);
+}
+.deck-scan-trigger svg{width:20px;height:20px}
+.deck-scan-trigger:focus-visible{outline:2px solid var(--iris);outline-offset:2px}
 .deck-scan-trigger+.addbtn{margin-inline-start:0}
 .deck-scan-count{margin:0 0 6px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--iris)}
 

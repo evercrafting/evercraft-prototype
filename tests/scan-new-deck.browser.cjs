@@ -89,7 +89,21 @@ const cards=require("./fixtures/viewer-printings.json");
     await dialog.waitFor({state:"detached"});
     assert.equal(await page.evaluate(()=>window.lastScanTrack.readyState),"ended");
     await page.reload();
-    await page.getByRole("button",{name:"Scan cards",exact:true}).tap();
+    const camera=page.getByRole("button",{name:"Scan cards",exact:true});
+    const add=page.getByRole("button",{name:"Add Cards",exact:true});
+    await camera.waitFor();
+    assert.equal(await camera.innerText(),"");
+    for(const width of [320,390,430]){
+      await page.setViewportSize({width,height:844});
+      const cameraBounds=await camera.boundingBox(), addBounds=await add.boundingBox();
+      assert.equal(cameraBounds.width,44);
+      assert.equal(cameraBounds.height,44);
+      assert.equal(cameraBounds.y,addBounds.y);
+      assert.ok(addBounds.x-cameraBounds.x-cameraBounds.width>=8);
+      assert.ok(addBounds.x+addBounds.width<=width);
+    }
+    await page.setViewportSize({width:390,height:844});
+    await camera.tap();
     await dialog.getByText("3 / 100 cards saved").waitFor();
     await dialog.getByRole("button",{name:"Search by name instead"}).tap();
     await page.getByRole("searchbox",{name:/search/i}).last().waitFor();
