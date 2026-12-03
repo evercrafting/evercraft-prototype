@@ -1305,3 +1305,5 @@ details.synergy-candidates{
 .scan-confirm svg{flex:none}
 .scan-resume{min-height:44px;margin-top:4px}
 .scan-confirm-art{flex:none;border-radius:3px;object-fit:contain}.scan-confirm b{flex:1}
+
+#scan-confirmed-price[hidden],#scan-confirm-printing[hidden],#scan-price-save[hidden]{display:none}
