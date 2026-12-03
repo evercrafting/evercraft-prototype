@@ -2,6 +2,10 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Home recommendation evidence · December 2, 2026
+
+- Home requires a concrete interaction with the saved commander or named cards already in that deck, plus a strong result and an available, unprotected cut. Generic score improvements are excluded. Unknown or unsupported interactions can leave the section empty.
+
 ## New for your decks · December 2, 2026
 
 - Home shows up to three distinct strong matches, favors different commander groups, ranks by recency and strength, and excludes cards already in the matching deck. Releases expire after 45 days and previews after 30 days or release.
