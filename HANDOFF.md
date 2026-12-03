@@ -4,7 +4,7 @@ Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Molten EverCraft Score reveal · December 3, 2026
 
-- Score dials use a molten copper and ember arc. Analysis adds a trailing flame and six small embers during the existing ten-second reveal, settling to a still ring when complete. Reduce Motion shows the final score immediately.
+- Score dials use layered molten veins and a warm glow. Analysis adds a brighter leading flame and short, outward forge-spark bursts during the existing ten-second reveal. Sparks arc downward and fade by completion. Reduce Motion shows the final score immediately.
 - Mobile Chromium verifies reveal progress, matching final score and bracket, and reduced-motion behavior.
 
 ## Scan a Deck camera stress pass · December 3, 2026
