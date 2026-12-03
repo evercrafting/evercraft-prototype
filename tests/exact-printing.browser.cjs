@@ -53,7 +53,11 @@ async function main() {
     for (const route of ["#/cards", "#/new/printings"]) {
       await page.goto(base + route);
       if (route === "#/cards") await page.getByText("New Printings", { exact: true }).first().click();
-      await page.getByText(/Arcane Signet.*SLZ #94/).first().click();
+      const printing=page.locator(".printing-row").filter({hasText:"SLZ #94"}).filter({hasText:"Arcane Signet"});
+      const action=printing.locator(".frow");
+      const grouped=await action.getAttribute("data-a")==="printing-decks";
+      await action.click();
+      if(grouped)await page.locator(".sheet").filter({hasText:"Choose a deck"}).getByRole("link").first().click();
       const picker = page.locator("#pkprev");
       await picker.getByText(/SLZ #94/).waitFor();
       assert.match(await picker.innerText(), /Non-foil/i);
