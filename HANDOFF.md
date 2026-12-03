@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Tools hub · December 2, 2026
+
+- Tools reuses the former green Decks artwork, gives the price scanner a full-width entry, and groups rules and stack tools side by side. Preview details and credits expand on demand.
+- Chromium mobile emulation verified all three entry routes and return links, the credits disclosure, and fit at 390px and 320px.
+
 ## Decks header · December 2, 2026
 
 - Decks uses original sky aqueduct artwork at 1536 × 512, with the existing CSS blur, fade, and bleed behind the top bar. Mobile framing favors the observatory. The 390px preview preserves the previous masthead dimensions.
