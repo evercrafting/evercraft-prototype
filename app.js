@@ -800,7 +800,7 @@ function synergyCandidateRows(candidates){
 }
 function synergySummary(count){
   var symbol=D+'<path d="m12 3 8 5-8 5-8-5 8-5Zm-8 10 8 5 8-5m-16 5 8 5 8-5"/></svg>';
-  return '<summary><span class="synergy-summary-icon">'+symbol+'</span><span class="synergy-summary-title">Best synergies</span>'+
+  return '<summary><span class="synergy-summary-icon">'+symbol+'</span><span class="synergy-summary-title">Best Synergies</span>'+
     (count?'<span class="synergy-summary-count" aria-label="'+count+' deck-specific matches">'+count+'</span>':"")+m.down+'</summary>';
 }
 function synergyCandidatesMarkup(deck){

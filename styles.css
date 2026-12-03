@@ -854,6 +854,7 @@ details.synergy-candidates{
   align-items:center;
   gap:11px;
   min-height:72px;
+  margin:0;
   padding:13px 15px;
   color:var(--text);
   background:linear-gradient(165deg,rgba(228,230,242,.075),transparent 72%),var(--bg2);
