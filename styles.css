@@ -1256,3 +1256,8 @@ details.synergy-candidates{
   transform:translateX(-50%);
 }
 .lb:has(.lb-flip:not([hidden])) .lb-status{bottom:calc(66px + var(--sab))}
+
+/* Begin the cover below the top bar and leave room to read the illustration. */
+.deck-overview > .lay {
+  padding-top: clamp(88px, 28vw, 122px);
+}

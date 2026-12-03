@@ -12,6 +12,11 @@ Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - The regular viewer puts a labeled Flip card control directly below the artwork. The enlarged viewer places it at the bottom above the safe area. A physical reverse image determines visibility, and flipping preserves the selected face when closing the enlarged view.
 - Mobile Chromium at 320, 390, and 430px verified both faces of Thousand Moons Smithy and that Adeline has no control in either view. Physical iPhone testing remains open.
 
+## Deck Overview cover alignment · December 3, 2026
+
+- Branch `codex/overview-art-entry` starts the cover directly below the standard safe-area header. The card thumbnail and cover controls sit lower to leave the illustration visible on entry.
+- Verified entry from Decks and return from Decklist after scrolling on Gandalf, Kaalia, and Gisa in Chromium at 320, 390, and 430px. No page errors. App and worker shell versions match. The physical iPhone Safari and installed-PWA passes and live verification remain open.
+
 ## Batch 2 release and Batch 3 handoff · December 3, 2026
 
 - [PR #61](https://github.com/evercrafting/evercraft-prototype/pull/61) merged as `552c4ff`. Pages served the versioned HTML and byte-matched the released app, service worker, combo snapshot and profile stylesheet. It carries build `5.0.mobilepolish26-batch2-rules` forward from `405fd71` on main `cc109f4`. The release checkpoint changes the service-worker shell cache ID and verifies that it caches the matching app and combo snapshot. Upcoming preloading (#60) and the profile input sizing (#62) are included.
