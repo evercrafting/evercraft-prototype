@@ -19,7 +19,7 @@ One click evaluates the exact saved list and publishes one result. Overview, Ana
 
 ## Acceptance
 
-- Measure click to all five outputs usable. Target under five seconds at the 95th percentile on supported phones, with separate cold and warm results. Include repeated runs, larger candidate lists, slow connections, and browser reopen. Compare before and after any worker or caching change.
+- Measure click to all five outputs usable. Benchmark five- and ten-second budgets and target a 95th percentile of ten seconds or less on supported phones. Report cold and warm results separately. Include repeated runs, larger candidate lists, slow connections, and browser reopen.
 - Aim for zero factual errors on matched card identities, legality, and rules interactions in labeled fixtures. Review score and recommendation quality across decks with different plans and brackets. Ranking quality and bracket judgment need calibration across decks and pods.
 - Keep matching and evidence tests separate from ranking tests. Include Kaalia and Ancient Gold Dragon, Gandalf trigger timing, Gisa sacrifice, spell/land MDFCs, face and printing variants, protected cuts, and both single-swap and batch-introduced combos. Record coverage gaps and reject fabricated role or combo evidence.
 - Check that an unchanged deck yields stable results across repeat analyses, and that a real deck edit invalidates all five outputs together.
@@ -27,3 +27,15 @@ One click evaluates the exact saved list and publishes one result. Overview, Ana
 ## Prototype checkpoint
 
 The prototype already stores the score, bracket findings, and engine candidates together. The next snapshot adds display evidence for card roles and ranked candidates. It still uses a bounded candidate pool and shares evaluated swap candidates with Best Synergies. Independent synergy retrieval, complete catalog coverage, bracket and combo calibration, and physical-phone latency are open.
+
+## Score audit and calibration
+
+In the current GitHub Pages engine, score maxima are plan fit 30, card flow 18, mana 16, interaction 14, timing 12, and redundancy 10. The engine subtracts up to six points for tensions. Timing is a heuristic and redundancy is based on plan-piece count. The result does not model a full game. The prototype assigns its displayed bracket from a rules floor and marks combo coverage incomplete.
+
+An audit of the bundled lists reproduced 75.3 for Kaalia, 81.3 for Gisa, and 85.9 for Gandalf. All three got the full 10 redundancy points. In the bundled Kaalia list, replacing Armageddon with a Swamp moved the score to 75.5 and the bracket from 4 to 3. The score and bracket also matched when each input list was reversed. These checks verify the current calculation. They do not validate strategic strength or a bracket rating for any personalized list.
+
+1. Keep EverCraft Score focused on reliable execution of the selected plan. Report threat timing and the Commander Bracket assessment separately. Record both the construction floor and the evidence for the expected play experience. Keep incomplete combo coverage visible.
+2. Replace the current redundancy proxy with measured recovery and useful alternative lines. Evaluate normal draws and disruptions separately, including commander removal, a board wipe, and interruption of a key engine. Count independent routes and weigh enablers and payoffs together. Keep simulation milestones bounded to what the model can verify, such as castable mana, plan online, a supported threat, and turns to rebuild.
+3. Use deterministic, seeded samples on the same draws for deck variants. Use the extra time for deeper candidate and alternative-cut checks, verified combo conditions, and more samples where ranking or milestone uncertainty remains material. Stop when the result is stable. Show uncertainty when the evidence or simulation model is incomplete.
+4. Freeze a blind evaluation set across archetypes, including fair high-bracket decks, tuned combos, precons, MDFCs, and commander-dependent decks. Include known improvements, neutral printing changes, regressions, and deliberate changes in bracket constraints. Compare the current engine, revised budgets, and DeckCheck on identical saved decklists with fixed settings and dates. Keep held-out decks and real pod play logs separate from the data used to tune weights.
+5. Judge the budgets by identical-input repeatability, accuracy on rules fixtures, agreement with independent reviewers on meaningful swaps, and calibration against observed milestones and recovery. Track the quality of the explanation alongside the recommendation. Adopt ten seconds only when the extra work measurably improves outcomes over five seconds on held-out decks. Show actual observed performance variation alongside the score where there is enough evidence.
