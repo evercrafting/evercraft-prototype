@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Analysis layout · December 2, 2026
+
+- The prototype Analysis screen uses a glossy rose score dial, a compact bracket link, and clearer role disclosures. Score and bracket calculations are unchanged.
+- Chromium phone emulation verified Gisa’s 81.3 result, synchronized arc animation, reduced motion, bracket jump, role disclosure, and Find Upgrades at 390px and 320px. Physical iPhone verification remains open.
+
 ## Upgrades layout and artwork · December 2, 2026
 
 - Upgrades shows one featured list with up to five swaps followed by a full-width Best synergies control with a neutral icon and count. Touch feedback uses a dark background and keyboard focus has a visible silver outline. The previous release spotlight and browse-all swap list are removed from this page.
