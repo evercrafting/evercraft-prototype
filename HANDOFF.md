@@ -4,7 +4,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Header profile photo · December 2, 2026
 
-- The standard header applies backdrop blur on a separate layer behind its controls. The profile photo stays on its own foreground layer. The top-right avatar requests the original GIPHY rendition when available, and reduced motion uses the still image.
+- The standard header backdrop is a sibling layer below the header, so the logo, wordmark and avatar are outside its blur surface. The profile photo stays on its own foreground layer. The top-right avatar requests the original GIPHY rendition when available, and reduced motion uses the still image.
 
 ## Tools hub · December 2, 2026
 
