@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Analyze Deck score reveal · December 3, 2026
+
+- Branch `codex/ten-second-analysis-reveal` sets the score and ring reveal to ten seconds after scoring completes. The ready message follows the reveal. Reduced motion displays the result immediately. The app script URL and service worker shell cache were updated together.
+- Chromium iPhone 13 emulation verified the 10.0-second reveal on Gisa and the immediate reduced-motion rerun. Live deployment and physical iPhone testing remain pending. Continue the existing Analysis review in draft #41.
+
 ## Bottom navigation · December 3, 2026
 
 - Restored the original Evercraft violet (`#8B8CF8`) and violet-tinted background on selected bottom tabs. Home and Decks titles use the shared 740 ms slide-in on entry and respect reduced motion.
