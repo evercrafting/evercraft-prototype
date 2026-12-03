@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Home deck art on relaunch · December 3, 2026
+
+- Home preloads the featured art and recent covers. The first group of deck images reveals together after decoding, with a bounded wait so slow or missing art cannot hold back the UI. Unchanged Home recommendations keep their existing DOM on resume.
+- Chromium iPhone emulation created a deck, closed its page, opened Home with a delayed cover, and verified the copy remained usable and decoded artwork appeared together. Physical installed iPhone compositor behavior remains open.
+
 ## Decklist camera shortcut · December 3, 2026
 
 - The Scan cards shortcut uses a 44px camera icon beside Add Cards on scanner-built decks, with an accessible label.
