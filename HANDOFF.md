@@ -2,6 +2,15 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Analysis snapshot and recommendation evidence · December 3, 2026
+
+Draft branch `codex/analysis-snapshot-qa` starts from live Pages `9a9dbd994d253e01de6bbdc643caa06fb7ecdd88`. The deployed index, app, CSS and worker were verified against that commit. This branch is for review. It uses the existing prototype design and does not contain the separate app beta.
+
+- One manual run checks saved input identity before scoring and persists Score, Bracket, per-card roles, recommendation candidates and swap deltas together. Changed inputs discard the in-flight run. Failed rank requests preserve the prior result. Missing Oracle export evidence shows Incomplete. Unidentified roles are labeled as such. Combo coverage is partial.
+- A confirmed supported plan reaches the engine and protected names stay protected. Featured swaps use distinct additions and cuts. The same Budget and Focus filters apply to swaps and Best Synergies. The Gandalf evidence check removes the misleading Fateful Absence token-doubling claim. The engine no longer rescans featured swaps in an idle task to fill their deltas.
+- At 390 px, local browser checks passed on Gandalf, Kaalia and Gisa. They included repeat runs, a duplicate click, a saved card removal while ranks were held, a network failure, a confirmed Stax plan, a partial Oracle response, filter changes, and separate Score and Bracket readings.
+- The eleven-fixture baseline comparison keeps numerical results and candidate membership steady for automatic plans. Independent score and play-intent judgments remain open. See [the run report](docs/ANALYSIS-SNAPSHOT-QA.md) for times and the exact boundary of the comparisons.
+
 ## Bottom navigation · December 3, 2026
 
 - Restored the original Evercraft violet (`#8B8CF8`) and violet-tinted background on selected bottom tabs. Home and Decks titles use the shared 740 ms slide-in on entry and respect reduced motion.
