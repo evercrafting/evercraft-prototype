@@ -2,6 +2,11 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Commander labels on deck tiles · December 3, 2026
+
+- Branch `codex/commander-tile-layout`. The shared Home and Decks tile uses one commander-name line with a fixed-width group of color-identity pips. Double-faced cards show their front names, retain the full label for assistive technology and tooltips, and keep full card names in deck data. Extra-long labels truncate inside the tile.
+- Phone-width Chromium covered a short one-color commander, Sephiroth's two-face label and an overlong five-color label at 320, 390 and 430px. Matched shell tag: `5.0.mobilepolish63-commander-labels`. Physical iPhone and live release verification remain open.
+
 ## New in Magic preview text
 
 - Branch `codex/release-reminder-layout` gives the release reminder its own row below the art, card name, release details and Preview badge. Longer names and details wrap within the card row. Precon and Secret Lair reminder controls stay inside the release card padding.
