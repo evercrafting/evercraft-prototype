@@ -6,6 +6,13 @@ Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 - Ease the two flame ends together as the 15-second score reveal closes. The leading-edge glow fades gradually and overall brightness settles continuously into the idle burn. The shader regression samples the final fraction before closure and the fully closed ring at the same time.
 
+## Home Screen install and update rehearsal · December 3, 2026
+
+- PR #95 integrates the current flame-ring join from `e870ace`. A disposable phone-width Chromium profile moved from `45268ce` (53-charcoal-ash) to `e870ace` (54-smooth-flame-join), then to 55-install-recovery. It closed and relaunched the browser, installed real service workers from the test server, and checked cache activation after each update. The test used a fixture's exact Sol Ring FIC #359 foil record, ran Analysis through the UI and saved the $20 preference through Settings. Deck, foil details, score, analysis history and preferences reopened without clearing the profile.
+- Live-baseline rehearsal reproduced a cached offline launch with no notice and an HTTP 503 launch that displayed the origin error despite having a cached shell. Candidate 55 identifies the cached app at launch, serves it on connection failure or an origin 5xx, and retries the current route on demand. Offline transport was cut at the fixture server as well as in Chromium. Network recovery, 503 recovery and saved state all passed. The app and shell cache IDs advance together.
+- Physical iPhone Home Screen and Android Chrome install/update passes remain open. After candidate deployment, open the installed iPhone icon with a test deck already saved, force-quit, relaunch in Airplane Mode, restore connectivity and tap **Try again**. Reopen the deck and verify its exact foil, analysis history and Settings preference. Keep the existing installation and data. Run Android separately. No offline editing was added.
+- Repeat with `tests/install-update.browser.cjs`, giving it `EVERCRAFT_PREVIOUS_BUILD`, `EVERCRAFT_BASELINE_BUILD` and `EVERCRAFT_FIXED_BUILD` checkout paths, along with the usual Playwright and Chromium overrides.
+
 ## Flame-only score ends · December 3, 2026
 
 - Hide the vector progress fill once the live renderer draws. Both ends use the same procedural fire, with the vector fill retained for Reduce Motion and WebGL failure or context loss. Mobile Chromium verifies both layers and context-loss recovery.
