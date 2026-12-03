@@ -1,11 +1,12 @@
 # EverCraft handoff
 
-Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
+Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 ## Batch 2 release and Batch 3 handoff · December 3, 2026
 
-- [PR #61](https://github.com/evercrafting/evercraft-prototype/pull/61) carries build `5.0.mobilepolish26-batch2-rules` forward from `405fd71` on main `cc109f4`. The release checkpoint changes the service-worker shell cache ID and verifies that it caches the matching app and combo snapshot. Upcoming preloading (#60) and the profile input sizing (#62) are included.
+- [PR #61](https://github.com/evercrafting/evercraft-prototype/pull/61) merged as `552c4ff`. Pages served the versioned HTML and byte-matched the released app, service worker, combo snapshot and profile stylesheet. It carries build `5.0.mobilepolish26-batch2-rules` forward from `405fd71` on main `cc109f4`. The release checkpoint changes the service-worker shell cache ID and verifies that it caches the matching app and combo snapshot. Upcoming preloading (#60) and the profile input sizing (#62) are included.
 - Rechecked 14 rules, lands and token assertions, eight covered combo variants, scoped saved recommendation safeguards, and eleven frozen deck replays with score and bracket parity. At 390px in Chromium, verified Game Changer badges, the saved-analysis lifecycle, enlarged synergy swipes, exact printing, and token/browser-cache behavior. Profile typing and save passed at 320, 390 and 430px in Chromium. The engine and rank data match the previous main.
+- Batch 3 browser smoke passed simulated camera permission denial and return, a Rules question about ascend, and two-item Stack resolution with mocked card search. Real camera and photo recognition, touch Stack reorder, and installed behavior remain open.
 - Begin [the short physical-phone pass](docs/BATCH3-PHONE-PASS.md) with Upcoming art on iPhone Safari. Then check enlarged Best Synergies swipes and profile typing before camera/import, Rules and Stack, and install/relaunch. Record iPhone Safari, installed iPhone, and Android Chrome separately. No physical device pass has been recorded. Independent scoring judgments remain open under P04.
 
 ## Profile text entry · December 3, 2026
