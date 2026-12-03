@@ -177,7 +177,7 @@ function Qa(e){e=e||document,warmVisibleCardArt(e),[].forEach.call(e.querySelect
     }).catch(function(){});
   });
 }
-function Cl(){var e=[].slice.call(document.querySelectorAll(".pair .duel figure img, .duel.sm figure img"));e.forEach(function(t,n){n<4?(t.loading="eager",t.setAttribute("fetchpriority","high"),bn(t.currentSrc||t.src,!0).catch(function(){})):n<12&&Zn([t.currentSrc||t.src])}),Qa(),"IntersectionObserver"in window&&(gn&&gn.disconnect(),gn=new IntersectionObserver(function(t){t.forEach(function(n){if(n.isIntersecting){var a=n.target,r=a.getAttribute("data-src")||a.currentSrc||a.src;a.getAttribute("data-src")&&(a.src=a.getAttribute("data-src"),a.removeAttribute("data-src")),r&&Zn([r]),gn.unobserve(a)}})},{root:document.querySelector("#app > main.screen")||null,rootMargin:"200% 0px",threshold:.01}),e.slice(4).forEach(function(t){gn.observe(t)}))}function Qu(e){if(!(!e||!e.length)){var t=e.slice(0,8).map(function(a){var r=Ke(a);return r.small||r.normal}).filter(Boolean),n=function(){Zn(t)};window.requestIdleCallback?requestIdleCallback(n,{timeout:800}):setTimeout(n,0)}}var gt="0.5.0";function we(e){return String(e.faces&&e.faces[0]&&e.faces[0].tl||e.tl||"").split(" // ")[0]}function er(e){return e.faces&&e.faces[1]?String(e.faces[1].tl||""):String(e.tl||"").split(" // ")[1]||""}function bt(e){return/\bLand\b/.test(we(e))}function tr(e){return/\bBasic\b/.test(we(e))&&bt(e)}function Fe(e){var t=e.ot||"";if(tr(e)||/A deck can have any number of cards named/.test(t))return 999;var n=t.match(/A deck can have up to (\w+) cards named/);return n&&({two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9}[n[1]]||parseInt(n[1],10))||1}function Nt(e){return/Legendary/.test(we(e))&&/Enchantment/.test(we(e))&&/Background/.test(we(e))}function yt(e){if(!e)return!1;var t=we(e);return/can be your commander/i.test(e.ot||"")?!0:/Legendary/.test(t)?!!(/Creature/.test(t)||/Vehicle/.test(t)||/Spacecraft/.test(t)&&e.pt||/Planeswalker/.test(t)&&/isn['’]t on the battlefield, it['’]s a[^.]*creature/i.test(e.ot||"")):!1}function ea(e){var t=[];return String(e.ot||"").split(`
+function Cl(){var e=[].slice.call(document.querySelectorAll(".pair .duel figure img, .duel.sm figure img"));e.forEach(function(t,n){n<4?(t.loading="eager",t.setAttribute("fetchpriority","high"),bn(t.currentSrc||t.src,!0).catch(function(){})):n<12&&Zn([t.currentSrc||t.src])}),Qa(),"IntersectionObserver"in window&&(gn&&gn.disconnect(),gn=new IntersectionObserver(function(t){t.forEach(function(n){if(n.isIntersecting){var a=n.target,r=a.getAttribute("data-src")||a.currentSrc||a.src;a.getAttribute("data-src")&&(a.src=a.getAttribute("data-src"),a.removeAttribute("data-src")),r&&Zn([r]),gn.unobserve(a)}})},{root:document.querySelector("#app > main.screen")||null,rootMargin:"200% 0px",threshold:.01}),e.slice(4).forEach(function(t){gn.observe(t)}))}function Qu(e){if(!(!e||!e.length)){var t=e.slice(0,8).map(function(a){var r=Ke(a);return r.small||r.normal}).filter(Boolean),n=function(){Zn(t)};window.requestIdleCallback?requestIdleCallback(n,{timeout:800}):setTimeout(n,0)}}var gt="0.5.0";function we(e){return String(e.faces&&e.faces[0]&&e.faces[0].tl||e.tl||"").split(" // ")[0]}function er(e){return e.faces&&e.faces[1]?String(e.faces[1].tl||""):String(e.tl||"").split(" // ")[1]||""}function bt(e){return/\bLand\b/.test(we(e))}function tr(e){return/\bBasic\b/.test(we(e))&&bt(e)}function Fe(e){var t=e.ot||"";if(tr(e)||/A deck can have any number of cards named/.test(t))return 999;var n=t.match(/A deck can have up to (\w+) cards named/);return n&&({two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9}[n[1]]||parseInt(n[1],10))||1}function Nt(e){return/Legendary/.test(we(e))&&/Enchantment/.test(we(e))&&/Background/.test(we(e))}function yt(e){if(!e)return!1;var t=we(e);return/can be your commander/i.test(e.ot||"")?!0:/Legendary/.test(t)?!!(/Creature/.test(t)||(/Vehicle|Spacecraft/.test(t)&&e.pt)||/Planeswalker/.test(t)&&/isn['’]t on the battlefield, it['’]s a[^.]*creature/i.test(e.ot||"")):!1}function ea(e){var t=[];return String(e.ot||"").split(`
 `).forEach(function(n){var a;n=n.trim(),/^Partner(\s*\(|$)/.test(n)?t.push({k:"partner"}):(a=n.match(/^Partner with ([^(]+?)\s*(\(|$)/))?t.push({k:"with",name:a[1].trim()}):(a=n.match(/^Partner\s*[—-]\s*([^(]+?)\s*(\(|$)/))?t.push({k:"text",t:a[1].trim().toLowerCase()}):/^Friends forever(\s*\(|$)/i.test(n)?t.push({k:"text",t:"friends forever"}):/^Choose a Background(\s*\(|$)/i.test(n)?t.push({k:"bg"}):/^Doctor['’]s companion(\s*\(|$)/i.test(n)&&t.push({k:"doc"})}),t}function Ns(e){var t=we(e);return/Legendary/.test(t)&&/Creature/.test(t)&&/—\s*Time Lord Doctor\s*$/.test(t)}function nr(e,t){var n=ea(e),a=ea(t),r=function(f,p){return f.some(function(y){return y.k===p})};if(r(n,"bg")&&Nt(t))return{ok:!0,rule:"702.124k",label:"Choose a Background"};if(r(a,"bg")&&Nt(e))return{ok:!0,rule:"702.124k",label:"Choose a Background"};if(r(n,"doc")&&Ns(t)&&/Creature/.test(we(e)))return{ok:!0,rule:"702.124m",label:"Doctor\u2019s companion"};if(r(a,"doc")&&Ns(e)&&/Creature/.test(we(t)))return{ok:!0,rule:"702.124m",label:"Doctor\u2019s companion"};if(r(n,"partner")&&r(a,"partner"))return{ok:!0,rule:"702.124h",label:"Partner"};for(var s=n.filter(function(f){return f.k==="text"}),i=a.filter(function(f){return f.k==="text"}),l=0;l<s.length;l++)for(var c=0;c<i.length;c++)if(s[l].t===i[c].t)return{ok:!0,rule:"702.124i",label:"Partner\u2014"+s[l].t.replace(/\b\w/g,function(f){return f.toUpperCase()})};var u=n.filter(function(f){return f.k==="with"}),d=a.filter(function(f){return f.k==="with"});return u.some(function(f){return f.name===t.n})&&d.some(function(f){return f.name===e.n})?{ok:!0,rule:"702.124j",label:"Partner with"}:{ok:!1,rule:"702.124f",msg:e.n+" and "+t.n+" can\u2019t be commanders together. Both need the same partner ability, or one needs Choose a Background and the other must be a Background."}}function Fs(e){var t=ea(e);if(!t.length)return null;var n=t[0];return n.k==="bg"?{label:"Add a Background",q:"t:background t:legendary"}:n.k==="doc"?{label:"Add a Time Lord Doctor",q:'t:"time lord" t:doctor t:legendary'}:n.k==="with"?{label:"Add "+n.name,q:'!"'+n.name+'"'}:n.k==="text"?{label:"Add a partner",q:'o:"partner\u2014'+n.t+'"'}:{label:"Add a partner",q:'keyword:partner -o:"partner with" -o:"partner\u2014" is:commander'}}function Ft(e){var t={};return e.forEach(function(n){(n.ci||[]).forEach(function(a){t[a]=1})}),"WUBRG".split("").filter(function(n){return t[n]})}function El(e){return e===1?"1 card":e+" cards"}function ta(e,t){t=t||{};var n=[],a=[],r=0,s=0,i=[],l=[];e.forEach(function(T){if(T.zone==="side"){r+=T.q;return}if(T.zone==="maybe"){s+=T.q;return}T.c||i.push(T),(T.zone==="cmd"?a:n).push(T)}),!a.length&&t.cmd&&t.cmd.length&&t.cmd.forEach(function(T){var z=n.findIndex(function(fe){return fe.c&&fe.c.n===T});if(z>-1){var J=n[z];if(J.q>1){
   n[z]={...J,q:J.q-1};
   a.push({...J,q:1,zone:"cmd"});
@@ -298,6 +298,8 @@ function analysisInputsKey(deck){
   if(!candidate.card?.tl)return card;
   return {...card,...candidate.card,usd:candidate.price,legal:candidate.preview?"pending_release":"legal",preview:!!candidate.preview};
 }
+// Wizards’ October 21, 2025 list with the February 9, 2026 additions.
+const bundledGameChangerNames=new Set(["ad nauseam", "ancient tomb", "aura shards", "biorhythm", "bolas's citadel", "braids, cabal minion", "chrome mox", "coalition victory", "consecrated sphinx", "crop rotation", "cyclonic rift", "demonic tutor", "drannith magistrate", "enlightened tutor", "farewell", "field of the dead", "fierce guardianship", "force of will", "gaea's cradle", "gamble", "gifts ungiven", "glacial chasm", "grand arbiter augustin iv", "grim monolith", "humility", "imperial seal", "intuition", "jeska's will", "lion's eye diamond", "mana vault", "mishra's workshop", "mox diamond", "mystical tutor", "narset, parter of veils", "natural order", "necropotence", "notion thief", "opposition agent", "orcish bowmasters", "panoptic mirror", "rhystic study", "seedborn muse", "serra's sanctum", "smothering tithe", "survival of the fittest", "teferi's protection", "tergrid, god of fright", "thassa's oracle", "the one ring", "the tabernacle at pendrell vale", "underworld breach", "vampiric tutor", "worldly tutor"]);
 var gameChangerStorageKey="ec5-game-changers-v1";
 var gameChangerCatalogCache;
 function parseGameChangerCatalog(cards,checkedAt){
@@ -355,7 +357,7 @@ function gameChangerCatalogChanged(run){
 function gameChangerSourceNote(run){
   var check=run?.gameChangerCheck;
   if(!check)return "";
-  if(check.status==="bundled")return "Used the built-in Game Changers list. Scryfall was unavailable.";
+  if(check.status==="bundled")return "Used the bundled Game Changers list (Feb 9, 2026). Scryfall was unavailable.";
   if(check.status==="cached")return "Used the last Game Changers list checked with Scryfall · "+Oe(check.checkedAt)+".";
   return "Game Changers checked with Scryfall · "+Oe(check.checkedAt)+".";
 }
@@ -366,11 +368,9 @@ function analyzedGameChangers(deck){
 function isDeckGameChanger(card,deck){
   if(!card)return false;
   var catalog=gameChangerCatalog();
-  if(catalog){
-    var canonical=String(card.n||"").split(" // ")[0].trim().toLowerCase().replace(/’/g,"'");
-    return catalog.ids.has(card.oid)||catalog.names.has(canonical);
-  }
-  if(card.gc||card.game_changer||globalThis.Evercraft?.isGameChanger?.(card.n))return true;
+  var canonical=String(card.n||"").split(" // ")[0].trim().toLowerCase().replace(/’/g,"'");
+  if(catalog)return catalog.ids.has(card.oid)||catalog.names.has(canonical);
+  if(bundledGameChangerNames.has(canonical)||card.gc||card.game_changer||globalThis.Evercraft?.isGameChanger?.(card.n))return true;
   var name=nt(card.n);
   return analyzedGameChangers(deck).some(match=>nt(match)===name);
 }
@@ -534,15 +534,21 @@ function allowedUpgradeCandidate(candidate,add,deck,colors){
     !(h.prefs.noInfinite!==false&&candidate.flags?.includes("incidental-combo"));
 }
 function upgradeEvidenceRows(deck,run){
+  var protectedCards=new Set(deck.protect||[]);
+  var colors=Ft(deck.cmd.map(ee).filter(Boolean));
   if(run.engine?.synergyEvidenceVersion!==2)return (run.upgrades||run.engine?.upgrades||[]).filter(option=>{
     const cut=Cn(option.cut),add=Cn(option.add);
-    if(!cut||!add||!(deck.cards[cut.s]>0))return false;
+    if(!cut?.tl||!(deck.cards[cut.s]>0)||deck.cmd.includes(cut.s)||
+      protectedCards.has(cut.s)||protectedCards.has(cut.n)||
+      !allowedUpgradeCandidate(option,add,deck,colors)||
+      Number.isFinite(option.afterBracket)&&option.afterBracket>run.bracket)return false;
+    const cutRoles=upgradePlanRoles(cut,deck,upgradeRoleEvidence(cut,run.evidence?.cards?.[cut.s]?.roles));
+    const addRoles=upgradePlanRoles(add,deck,upgradeRoleEvidence(add));
+    if(cutRoles.some(role=>!addRoles.includes(role)))return false;
     const after={...deck.cards,[cut.s]:deck.cards[cut.s]-1,[add.s]:1};
     return !upgradeComboIssues(deck,deck.cards,after,add).length;
   });
   var cards=Ve(deck.cards,deck).map(row=>row.c);
-  var protectedCards=new Set(deck.protect||[]);
-  var colors=Ft(deck.cmd.map(ee).filter(Boolean));
   return (run.engine.synergyCandidates||[]).flatMap(function(candidate){
     var add=upgradeEvidenceCard(candidate);
     if(!allowedUpgradeCandidate(candidate,add,deck,colors))return [];

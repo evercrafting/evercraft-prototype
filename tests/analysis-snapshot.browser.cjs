@@ -54,6 +54,19 @@ async function main() {
         await page.screenshot({ path: process.env.EVERCRAFT_QA_SCREENSHOT });
       }
       assert.deepEqual(Object.keys(first.evidence.cards).sort(), Object.keys(first.list).sort());
+      if (id === "gandalf") {
+        await page.evaluate(() => {
+          const state = JSON.parse(localStorage.ec5);
+          state.decks.gandalf.pr["gandalf-the-white"] = {
+            id: "audit-printing", set: "ltr", set_name: "The Lord of the Rings",
+            cn: "442", finish: "foil",
+          };
+          localStorage.ec5 = JSON.stringify(state);
+        });
+        await page.reload();
+        assert.equal(await score.getAttribute("data-score"), String(first.score));
+        assert.equal((await run(id)).inputsKey, first.inputsKey);
+      }
       const repeat = performance.now();
       await rerun.evaluate(button => button.click());
       await status("Analysis ready");

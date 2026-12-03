@@ -47,3 +47,22 @@ test("bounded copies, basic lands and multiple command-zone copies are distinct"
   assert(check([leader]).ok);
   assert(hasIssue(ta([row(leader, 2, "cmd"), row(plains, 98)]), "cmdcount"));
 });
+
+test("legendary Vehicles and Spacecraft require printed power and toughness", () => {
+  for (const subtype of ["Vehicle", "Spacecraft"]) {
+    const ship = creature(subtype, "", "Legendary Artifact — " + subtype);
+    assert(hasIssue(check([ship]), "cmdbad"));
+    assert(check([{ ...ship, pt: true }]).ok);
+    assert(hasIssue(check([{ ...ship, pt: true, tl: "Artifact — " + subtype }]), "cmdbad"));
+  }
+});
+
+test("named partner groups are isolated and printings share a copy limit", () => {
+  assert(check([creature("Leader A", "Partner — Example"), creature("Leader B", "Partner — Example")]).ok);
+  assert(hasIssue(check([creature("Leader A", "Partner — Example"), creature("Leader B", "Partner — Another")]), "pair"));
+  const leader = creature("Leader");
+  const card = creature("One Card");
+  assert(hasIssue(check([leader], [row(card), row({ ...card, s: "alternate-edition" })]), "singleton"));
+  const rats = creature("Relentless Rats", "A deck can have any number of cards named Relentless Rats.");
+  assert(check([leader], [row(rats, 12)]).ok);
+});

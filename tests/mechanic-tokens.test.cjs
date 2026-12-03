@@ -108,3 +108,12 @@ test("a linked split Role print shows only the role made by its producer",()=>{
   assert.equal(rows[0].info.normal,fixtures["Ellivere of the Wild Court"].tokens[0].image_uris.normal);
   assert.equal(rows[0].info.reverse,undefined);
 });
+
+test("Ghoulcaller Gisa creates one kind of Zombie and token references create none", () => {
+  const runtime = tokenRuntime([]);
+  const zombies = runtime.ir("Create X 2/2 black Zombie creature tokens, where X is the sacrificed creature’s power.");
+  assert.equal(zombies.length, 1);
+  assert.equal(zombies[0].n, "Zombie");
+  assert.equal(zombies[0].pt, "2/2");
+  assert.equal(runtime.ir("Whenever a Zombie token you control dies, draw a card.").length, 0);
+});

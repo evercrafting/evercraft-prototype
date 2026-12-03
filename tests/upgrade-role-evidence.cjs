@@ -150,3 +150,18 @@ for (const [fixture, cuts] of Object.entries({
 }
 assert.equal(upgradePlanRoles(owned(current, "Fallowsage"), {...current,cmd:[]}).length, 0);
 console.log("Verified scoped tradeoffs and evidence for Gandalf, Kaalia, Gisa, and Limit Break.");
+
+current = gandalf;
+const resolveCard = context.Cn;
+context.Cn = name => name === "Legacy Upgrade" ? {
+  s: "legacy-upgrade", n: name, tl: "Artifact", ci: ["W"], legal: "legal",
+} : resolveCard(name);
+const oldSwap = { cut: "Kindred Judgment", add: "Legacy Upgrade", afterBracket: 4 };
+const oldRun = { bracket: 4, upgrades: [oldSwap] };
+assert.equal(upgradeEvidenceRows(gandalf, oldRun).length, 1);
+assert.equal(upgradeEvidenceRows({ ...gandalf, protect: [slug(oldSwap.cut)] }, oldRun).length, 0);
+assert.equal(upgradeEvidenceRows(gandalf, { ...oldRun, bracket: 3 }).length, 0);
+context.Cn = name => name === "Legacy Upgrade" ? {
+  s: "legacy-upgrade", n: name, tl: "Artifact", ci: ["B"], legal: "legal",
+} : resolveCard(name);
+assert.equal(upgradeEvidenceRows(gandalf, oldRun).length, 0);
