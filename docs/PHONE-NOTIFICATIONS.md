@@ -2,7 +2,7 @@
 
 The public prototype can check the device permission and display a test notification from its service worker. The release checkboxes currently store browser-local preferences. Account-backed delivery belongs to the account-enabled app.
 
-On iPhone, install Evercraft from the Home Screen and open it from its icon. Ask for permission after the user taps Enable phone notifications. Android Chrome and iPhone Home Screen are separate release checks. Keep saving releases and using the app available if permission is unavailable or declined.
+On iPhone, install Evercraft from the Home Screen and open it from its icon. Ask for permission after the user taps Send test notification. Android Chrome and iPhone Home Screen are separate release checks. Keep saving releases and using the app available if permission is unavailable or declined.
 
 ## What triggers a notification
 

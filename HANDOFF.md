@@ -4,8 +4,50 @@ Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Phone notification groundwork
 
-- New in Magic includes a user-initiated device notification test. The existing release preferences remain browser-local while background delivery is pending. The test notification opens New in Magic inside this same installation.
-- See [Phone notification design and release checks](docs/PHONE-NOTIFICATIONS.md) for account-backed subscriptions, server events, privacy controls and remaining device checks.
+- New in Magic includes a user-initiated device notification test. Release reminders continue to use the local inbox. The test notification opens New in Magic in the same installation.
+- The combined build keeps the full-screen inbox, current header, and preview reminder layout. See [Phone notification design and release checks](docs/PHONE-NOTIFICATIONS.md) for account-backed delivery and physical-device checks.
+
+## Header clarity on iPhone Home Screen · December 3, 2026
+
+- Branch `codex/header-frost-layer` removes the deprecated translucent status-bar tag and gives the installed iPhone shell a separate dark status-bar fill. Older installations that still report a top inset position the branded controls below the system's blur band. The app's frost is on a lower layer; the menu, logo, bell and avatar are above it. See [WebKit's status-bar guidance](https://bugs.webkit.org/show_bug.cgi?id=317153).
+- Phone-width Chromium covered ordinary layout and simulated standalone insets of 0 and 62px. The frost and foreground layers, scroll, navigation and controls passed. A physical iPhone is required to verify the native blur itself. Existing installs should be checked by opening once online and relaunching without removing them.
+- Commander tiles handle double-face separators with inconsistent spacing, including imported labels. Chromium checked that Sephiroth's black pip sits beside the front name at 320, 390 and 430px. HTML and worker use `5.0.mobilepolish65-clear-header`.
+
+## Commander labels on deck tiles · December 3, 2026
+
+- Branch `codex/commander-tile-layout`. The shared Home and Decks tile uses one commander-name line with a fixed-width group of color-identity pips. Double-faced cards show their front names, retain the full label for assistive technology and tooltips, and keep full card names in deck data. Extra-long labels truncate inside the tile.
+- Phone-width Chromium covered a short one-color commander, Sephiroth's two-face label and an overlong five-color label at 320, 390 and 430px. Matched shell tag: `5.0.mobilepolish63-commander-labels`. Physical iPhone and live release verification remain open.
+
+## Full-screen Notifications · December 3, 2026
+
+- Branch `codex/fullscreen-notifications` gives Notifications a full-height inbox with a safe-area glass header, a separate pull handle, and a scrollable list. Release, news, and social entries show their type, date, and details. Read actions update the open inbox in place.
+- Chromium mobile emulation at 320, 390, and 430px verified the header, full-screen bounds, handle-only dismissal, close control, release links, and saved read state. Printing-sheet and preview-reminder regressions passed. Verify the live build and a physical iPhone after integration.
+
+## New in Magic preview text
+
+- Branch `codex/release-reminder-layout` gives the release reminder its own row below the art, card name, release details and Preview badge. Longer names and details wrap within the card row. Precon and Secret Lair reminder controls stay inside the release card padding.
+- Reproduced overlapping sections on Gargantos, the Endbringer. Chromium verified the layout for all 17 preview rows at 320, 390 and 430px, opening card details and persisting reminder toggles. Notification inbox and release-window browser regressions passed. The HTML and worker reference the same stylesheet. Next: verify the live build after integration and check the rows on a physical iPhone.
+
+## Printing picker and sheet gestures
+
+- Branch `codex/reliable-printing-gestures` recognizes a deliberate downward pull from printing tiles, finish controls and the header. The header can dismiss even when the list is scrolled. The grid uses the sheet’s vertical scroll container, and the filter strip retains horizontal scrolling. Short pulls and cancelled gestures leave the picker open.
+- Chromium at 390 × 844 verified repeated picker dismissal, vertical list scrolling, horizontal filters, exact printing and return to the card and deck scroll position. It also exercised the notification sheet, both directions and downward dismissal in regular and enlarged Best Synergies, Price Check pinch zoom and Stack touch reorder and cancellation.
+- Next: repeat the picker and enlarged-viewer gestures in iPhone Safari, the installed iPhone web app and Android Chrome. Physical-device and live verification remain open.
+
+## Automated Scryfall data refresh · December 3, 2026
+
+- Branch `codex/automated-card-feed` adds the scheduled card-data publisher. It checks paper releases, previews and reprints twice hourly, builds the Commander recommendation catalog daily, and writes validated snapshots to the `card-data` branch. Existing clients can keep using their last bundled data if the update is unreachable. GitHub's schedule can queue late. The first run is triggered when the workflow is merged on main.
+- The website and installed prototype PWA use the same feed. The product entries for Commander precons and Secret Lair remain sourced from the curated feed. The separate account-enabled app has its own release path. Change Printing retains the existing live Scryfall refresh and preserves exact stored editions.
+- Reproduce with `python3 scripts/sync-card-data.py /tmp/evercraft-card-data --daily`, then use `EVERCRAFT_CARD_DATA_SNAPSHOT=/tmp/evercraft-card-data` with `node tests/card-data-sync.browser.cjs` and the usual Chromium and URL overrides.
+## Notification inbox
+
+- The primary header bell opens a browser-local inbox for release reminders, Evercraft news and the active demo profile’s friend request. Read state persists. Real account messages and phone delivery remain backend work.
+
+## Card-list and printing lookahead · December 3, 2026
+
+- `codex/ready-card-and-printing-art` warms deck-grid artwork on entry, eagerly requests images up to a screen and a half before they enter view, and starts the first expanded page of Best Synergies as a group.
+- Opening a card warms printing thumbnails and the first few full previews. Change Printing can show cached editions immediately and replaces stale lists from Scryfall without resetting the selected edition or finish. Exact edition links can show the selected card while the rest of the picker loads. Pagination follows the source through the complete paper-printing result.
+- Printing metadata is cached by Oracle ID with six-hour freshness and an offline fallback for the last 48 card identities. This is live at point of use across the card library. The bulk recommendation catalog has its separate snapshot workflow. Phone-width Chromium checks cover cached launch, new edition arrival, exact printing and artwork recovery while swiping.
 
 ## First-paint mana symbols, recommendation artwork and fire ring · December 3, 2026
 

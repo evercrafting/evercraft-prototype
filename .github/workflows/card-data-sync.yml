@@ -1,0 +1,58 @@
+name: Refresh Evercraft card data
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+    - cron: '51 12 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/card-data-sync.yml"
+      - "scripts/sync-card-data.py"
+      - "scripts/build-upgrade-catalog.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: evercraft-card-data
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refresh and publish the public data branch
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          publish="$(mktemp -d)"
+          trap 'rm -rf "$publish"' EXIT
+          ref=refs/heads/card-data
+          previous="$(git ls-remote origin "$ref" | cut -f1)"
+          if [ -n "$previous" ]; then
+            git fetch --depth=1 origin "$previous"
+            git archive "$previous" | tar -x -C "$publish"
+          fi
+          args=()
+          if [ "$EVENT" = workflow_dispatch ] || [ "$SCHEDULE" = '51 12 * * *' ] || [ ! -f "$publish/catalog.json" ]; then
+            args+=(--daily)
+          fi
+          python3 scripts/sync-card-data.py "$publish" "${args[@]}"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/evercraft-card-data-index"
+          git -C "$publish" --git-dir="$GITHUB_WORKSPACE/.git" --work-tree="$publish" add -A -- releases.json catalog.json catalog
+          tree="$(git write-tree)"
+          if [ -n "$previous" ] && [ "$tree" = "$(git rev-parse "$previous^{tree}")" ]; then
+            exit 0
+          fi
+          git config user.name 'evercraft-card-sync[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          parents=()
+          if [ -n "$previous" ]; then parents=(-p "$previous"); fi
+          commit="$(git commit-tree "$tree" "${parents[@]}" -m 'Refresh Scryfall card data')"
+          git push origin "$commit:$ref"
