@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Full-width photo headers · December 2, 2026
+
+- `codex/full-bleed-header-art` updates Cards, Decks, Decklist, and New in Magic. The backdrops fill the mobile width, extend through the top safe area, and use the Cards reference for their depth.
+- Verified locally in Chromium at 390 × 844 with a simulated 47 px top safe area. Physical iOS Safari verification remains open. GitHub Pages remains on its existing build.
+
 ## Current build
 
 - Includes the refreshed Overview, Decklist, Cards, Upgrades and Analysis. Navigation uses smoked glass. Decks and Decklist searches expand on demand and reset on scrolling or navigation.

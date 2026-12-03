@@ -752,3 +752,52 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .synergy-candidates .frow{height:auto;min-height:66px;text-align:left}
 .synergy-candidates .frow>img{width:42px;height:auto;flex:none}
 .synergy-candidates .fr-t small{white-space:normal;overflow-wrap:anywhere}
+
+@media (max-width:700px){
+  body.chrome #app{
+    --masthead-depth:clamp(276px,83vw,340px);
+    --masthead-lead:clamp(96px,33vw,134px);
+  }
+
+  body.chrome:not(.viewing) #app>.bar:not(.over,.scrolled):has(+ :is(.cards-page,.decks-screen)){
+    background:rgba(var(--bg-rgb),.26)!important;
+    border-bottom-color:transparent;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+
+  body.chrome #app>.bar:not(.over,.magic-masthead)+.cards-page>.cards-surface,
+  body.chrome #app>.bar:not(.over,.magic-masthead)+.decks-screen .deck-masthead{
+    padding-top:calc(var(--glass-bar-height) + var(--masthead-lead));
+  }
+
+  body.chrome .cards-surface::before,body.chrome .cards-surface::after{
+    height:calc(var(--glass-bar-height) + var(--masthead-depth));
+  }
+
+  body.chrome .deck-masthead{
+    min-height:calc(var(--glass-bar-height) + var(--masthead-depth));
+  }
+
+  #app>.magic-masthead{
+    --magic-banner-height:calc(54px + var(--masthead-depth));
+    border-bottom-color:transparent;
+  }
+
+  #app>.magic-masthead .bar-row{
+    box-sizing:border-box;
+    padding-top:var(--masthead-lead);
+  }
+
+  #app>.magic-screen{
+    padding-top:calc(55px + var(--masthead-depth) + var(--sat));
+    scroll-padding-top:calc(55px + var(--masthead-depth) + var(--sat));
+  }
+
+  body.chrome .list-chrome{
+    min-height:calc(var(--glass-bar-height) + var(--masthead-depth));
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+  }
+}
