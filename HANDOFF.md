@@ -9,6 +9,11 @@ Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - On the release candidate, pasted import opened the editor and decoded the exact Virtuous Role image from mocked Scryfall data. Real OCR recognized the bundled Gandalf image through Upload Photo. Rules ascend, two-item Stack resolution, and separate iPhone- and Android-shaped Chromium offline relaunch checks passed. Physical glare, real camera/photo permission recovery, Stack touch reorder, and installed relaunch remain open.
 - Batch 3 iPhone Safari user report passed first-visible Decks and Upcoming artwork, enlarged Best Synergies swipes, profile typing, and basic camera recognition. Continue physical scanner accuracy, photo import and permission recovery, Rules and Stack, and separate installed iPhone and Android passes.
 
+## Build from scratch · December 3, 2026
+
+- New Deck opens a single builder with an optional title, immediate bundled commander matches, and a fixed Create deck action. It saves a private draft and opens Decklist.
+- Mobile Chromium checked repeat creation, optional and custom titles, offline bundled search, paste import, and the scanner confidence flow. Physical iPhone verification remains open.
+
 ## Import artwork · December 3, 2026
 
 - Import overlaps up to three lookup batches at the existing Scryfall request pace and warms the first matched cards during lookup. The saved deck warms its chosen printings before opening the editor.
