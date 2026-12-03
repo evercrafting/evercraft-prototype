@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5-mobilepolish18i-headers16', ART='ec5-tile-art-v1', SHELL=['./','index.html','app.js?v=5.0.mobilepolish18i-headers16','data5.js?v=5.0.mobilepolish18i-headers16','owner5.js?v=5.0.mobilepolish18i-headers16','styles.css?v=5.0.mobilepolish18i-headers16','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/deck-library.webp','img/cards-masthead.webp','img/magic-eclipse.webp','feed5.json?v=55753a33','icon-192.png','apple-touch-icon.png'];
+var V='ec5-mobilepolish18i-headers17', ART='ec5-tile-art-v1', SHELL=['./','index.html','app.js?v=5.0.mobilepolish18i-headers17','data5.js?v=5.0.mobilepolish18i-headers17','owner5.js?v=5.0.mobilepolish18i-headers17','styles.css?v=5.0.mobilepolish18i-headers17','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/deck-library.webp','img/cards-masthead.webp','img/magic-eclipse.webp','feed5.json?v=55753a33','icon-192.png','apple-touch-icon.png'];
 var CARD_ART='ec5-card-art-v1', cardRequests=new Map(), cardWrites=0;
 async function cardArtwork(request) {
   var cache;
@@ -35,7 +35,9 @@ self.addEventListener('activate', function (event) {
 self.addEventListener('fetch', function (event) {
   var request = event.request, url = new URL(request.url);
   if(request.method!=='GET')return;
-  if(url.origin==='https://cards.scryfall.io'&&request.destination==='image'){
+  var exactPrintingImage=url.origin==='https://api.scryfall.com'&&
+    /^\/cards\/[^/]+\/[^/]+$/.test(url.pathname)&&url.searchParams.get('format')==='image';
+  if(request.destination==='image'&&(url.origin==='https://cards.scryfall.io'||exactPrintingImage)){
     var job=cardRequests.get(request.url);
     if(!job){
       job=cardArtwork(request).finally(()=>cardRequests.delete(request.url));

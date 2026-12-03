@@ -4,7 +4,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Card Directory title · December 2, 2026
 
-- The Cards page heading is Card Directory. The bottom navigation still reads Cards. The heading uses the same entry-only reveal as New in Magic and respects Reduce Motion.
+- The Cards page heading is Card Directory. The bottom navigation still reads Cards. The heading uses the same entry-only reveal as New in Magic and respects Reduce Motion. The release feed preloads the exact New Printings thumbnails that the tab renders.
 
 ## Decklist commander artwork · December 2, 2026
 

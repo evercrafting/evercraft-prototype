@@ -1265,6 +1265,9 @@ function updateHomeCardFeed(){
 }
 function warmCardFeedArt(){
   if(navigator.connection?.saveData)return;
+  var printingArt=[...new Set(Qr().map(newPrintingThumbnail))];
+  Zn(printingArt.slice(0,8),M.base==="cards");
+  Zn(printingArt.slice(8));
   var cards=lo().slice(0,8).concat(Ma().slice(0,6));
   Zn(cards.map(feedThumbnail));
   Zn(cards.map(card=>no(feedThumbnail(card))));
@@ -1278,7 +1281,6 @@ function warmMagicThumbnails(){
   var firstCards=Ma().slice(0,12).concat(oo().slice(0,8));
   Zn(firstCards.map(feedThumbnail),M.base==="new");
   Zn(Object.values(releaseArtwork).map(art=>art[0]));
-  Zn(Qr().map(row=>feedThumbnail(row.card)));
   // Keep the rest of the searchable thumbnails behind the visible rows.
   Zn(index[0][1].map(entry=>entry.artwork));
 }
@@ -1307,11 +1309,16 @@ function es(card,options){
 function Ma(){return xa().filter(function(e){return e.status==="preview"}).sort(function(e,t){return(t.pv&&t.pv.previewed_at||"")<(e.pv&&e.pv.previewed_at||"")?-1:1})}function oo(){return xa().filter(function(e){return e.status==="released"}).map(function(e){return[e,De(e)]}).filter(function(e){return e[1].length}).sort(function(e,t){var n=e[1][0],a=t[1][0];return(a.strength==="strong")-(n.strength==="strong")||a.score-n.score}).map(function(e){return e[0]})}var La={released:"Just Released",upcoming:"Upcoming",printings:"New Printings"};function lo(){return xa().filter(function(e){return e.status==="released"}).map(function(e){return[e,De(e)]}).sort(function(e,t){var n=e[1][0],a=t[1][0];return!!a-!!n||(a&&a.strength==="strong")-(n&&n.strength==="strong")||(a?a.score:0)-(n?n.score:0)||((t[0].released||"")<(e[0].released||"")?-1:1)}).map(function(e){return e[0]})}function Jd(){if(!G)return Xr(),'<div class="disc disc-wait"><p class="pstat">Loading what\u2019s new in Magic\u2026</p></div>';if(G.error)return'<p class="empty">What\u2019s new didn\u2019t load. Search still works.</p>';feedEagerRemaining=8;var e=h.prefs.cxView||"released",t=!!h.prefs.cxFits,n=Et.lim||12,a,r,s,i;e==="printings"?(a=Qr(),r=a.slice(0,n).map(uo),s=a.length,i="#/new/printings"):(a=e==="upcoming"?Ma():lo(),t&&(a=a.filter(function(c){return De(c).length})),s=a.length,r=a.slice(0,n).map(function(c){return es(c,{showFits:t})}),i=e==="upcoming"?"#/new/previews":"#/new/releases");Et.viewerResults=e==="printings"?null:a.map(function(card){return card.s});var l=e==="printings"?0:(e==="upcoming"?Ma():lo()).filter(function(c){return De(c).length}).length;return'<div class="disc"><div class="cxbar"><div class="seg" role="tablist" aria-label="Discover">'+Object.keys(La).map(function(c){return'<button role="tab" aria-selected="'+(c===e)+'" class="'+(c===e?"on":"")+'" data-a="cxv" data-v="'+c+'">'+La[c]+"</button>"}).join("")+"</div>"+(e==="printings"?'<p class="cxnote">Printings of cards you already run: alternate art and finishes. Tap one to open the printing picker.</p>':'<button class="chip cxfit'+(t?" on":"")+'" data-a="cxfits" aria-pressed="'+t+'">'+(t?m.check:"")+'Fits my decks <span class="n">'+l+"</span></button>")+'</div><section aria-live="polite"><h2 class="vh2">'+La[e]+' <span class="n">'+s+'</span> <a class="link" href="'+i+'">See all '+m.next+"</a></h2>"+(r.length?'<ul class="flist">'+r.join("")+"</ul>"+(s>n?'<button class="btn sm wide" data-a="cxmore">Show more ('+(s-n)+")</button>":""):'<p class="empty">'+(t?"No "+La[e].toLowerCase()+" card has a strong match in your decks yet. Turn off Fits my decks to see them all.":"Nothing here yet.")+"</p>")+"</section></div>"}function co(e){var t=(e.promo||[]).map(function(a){return String(a).toLowerCase()}),n=[];return t.some(function(a){return/borderless|showcase|extended|fullart|full art|secret lair|textless|retro|oldframe|poster|inverted|serialized/.test(a)})&&n.push("Alternate art"),(e.finishes||[]).forEach(function(a){a==="foil"&&n.push("Foil"),a==="etched"&&n.push("Etched foil")}),n}function printingApi(set,number){
   return "https://api.scryfall.com/cards/"+encodeURIComponent(set.toLowerCase())+"/"+encodeURIComponent(number);
 }
+function newPrintingThumbnail(row){
+  var key=String(row.set).toLowerCase()+"/"+row.cn;
+  var known=revealImages.get(key);
+  return known?.small||known?.normal||printingApi(row.set,row.cn)+"?format=image&version=small";
+}
 function uo(row){
   var card=row.card, deck=row.deck.name.split(":")[0];
   var flags=co(row);
   var detail=[row.sl?.title,row.released?Ot(row.released):"", (row.finishes||[]).join(" / ")].filter(Boolean);
-  var exact={...card,set:row.set,cn:row.cn,remote:{small:printingApi(row.set,row.cn)+"?format=image&version=small"}};
+  var exact={...card,set:row.set,cn:row.cn,remote:{small:newPrintingThumbnail(row)}};
   var params=new URLSearchParams({print:"1",set:row.set,cn:row.cn,finish:row.finishes?.[0]||""});
   return '<li class="fitem-row printing-row">'+Ta(exact)+'<a class="frow" href="#/list/'+o(row.deck.id)+"/c/"+o(card.s)+'?'+o(params.toString())+'">'+
     '<span class="fr-t"><b>'+o(card.n)+'</b><small>'+o(row.set.toUpperCase()+" #"+row.cn+" · In "+deck)+'</small>'+
