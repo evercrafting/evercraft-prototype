@@ -682,7 +682,7 @@ function Yl(){var e=ue()||{},t=e.engineCommit||V.ready&&Evercraft&&Evercraft.eng
     poster=h.profile.avatarPoster;
     giphyId=h.profile.avatarGiphyId;
   }
-  var image=avatar?'<img src="'+o(avatar)+'" alt="" width="40" height="40">':"";
+  var image=avatar?'<img src="'+o(avatar)+'" alt="" width="40" height="40" fetchpriority="high">':"";
   if(image&&poster)image='<picture><source media="(prefers-reduced-motion: reduce)" srcset="'+o(poster)+'">'+image+'</picture>';
   return '<span class="avatar'+(variant?" "+variant:"")+'" aria-hidden="true">'+
     (profileGiphyPicture("avatar",giphyId,variant==="nav-avatar")||image||o(lt().charAt(0).toUpperCase()))+'</span>';
@@ -1525,7 +1525,7 @@ function profileMedia(profile,editable){
   return '<div class="profile-header"><div class="profile-banner" style="'+profileCropStyle(crop)+'">'+
     (profileGiphyPicture("banner",profile.bannerGiphyId)||(profile.banner?'<picture>'+
       (profile.bannerPoster?'<source media="(prefers-reduced-motion: reduce)" srcset="'+o(profile.bannerPoster)+'">':"")+
-      '<img src="'+o(profile.banner)+'" alt=""></picture>':""))+
+      '<img src="'+o(profile.banner)+'" alt="" fetchpriority="high"></picture>':""))+
     (editable?'<button class="profile-edit-mark banner-mark" data-a="pfmedia" data-key="banner" aria-label="Edit banner" aria-haspopup="dialog">'+profileEditIcon+'</button>':"")+
     '</div><div class="profile-portrait">'+Gt("xl",profile.avatar||null,profile.avatarPoster,profile.avatarGiphyId)+
     (editable?'<button class="profile-edit-mark portrait-mark" data-a="pfmedia" data-key="avatar" aria-label="Edit profile photo" aria-haspopup="dialog">'+profileEditIcon+'</button>':"")+
@@ -3781,7 +3781,7 @@ function Ho(){if(!E)return"";var e=on(),t=_.st==="loading"&&!e.length?'<p class=
   (M.base==="tools"&&!Bt.querySelector(".tools-hub"))||
   (M.base==="home"&&!Bt.querySelector(".hello h1"))||
   (M.base==="decks"&&!Bt.querySelector("#deck-library-title"))||
-  (["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base));Ya=0,document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(Bt.innerHTML=gs[M.base]()),e&&ve(t),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),M.base==="list"&&positionDecklistCommanderArt(Bt.querySelector(".decklist-commander-art img")),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,ha())}function Gn(){var e=ju(),t=!1;if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id&&(vt(e.id),t=!0),et[e.base]&&e.id){var n=h.decks[e.id];n&&!M.opened&&(n.opened=X(),P())}var releaseChanged=e.base==="new"&&e.q.release!==M.q?.release;if(M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";b.q=""}M.base&&(b.scroll[M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(),ct(),Ir();var a=document.querySelector(".toast");a&&a.remove();var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null),H(!1);
+  (["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base));Ya=0,document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(Bt.innerHTML=gs[M.base]()),e&&ve(t),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),M.base==="list"&&positionDecklistCommanderArt(Bt.querySelector(".decklist-commander-art img")),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id&&(vt(e.id),t=!0),et[e.base]&&e.id){var n=h.decks[e.id];n&&!M.opened&&(n.opened=X(),P())}var releaseChanged=e.base==="new"&&e.q.release!==M.q?.release;if(M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";b.q=""}M.base&&(b.scroll[M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(),ct(),Ir();var a=document.querySelector(".toast");a&&a.remove();var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null),H(!1);
   if(et[e.base]){
     warmUpgradeArt(Hl(E)?.list,E,e.base==="upgrades");
     if(e.base!=="upgrades"&&Ht(E)==="current")warmSynergyArt(E);
@@ -3863,24 +3863,61 @@ function rememberProfileGiphy(key,id,media){
 }
 function giphyPicture(media,headerAvatar){
   return '<picture>'+(media.still?'<source media="(prefers-reduced-motion: reduce)" srcset="'+o(media.still)+'">':"")+
-    '<img src="'+o((headerAvatar&&media.original)||media.url)+'" alt=""></picture>';
+    '<img src="'+o((headerAvatar&&media.original)||media.url)+'" alt="" fetchpriority="high"></picture>';
 }
+var profileImageWarmups=new Map();
+var profileMotionPreference=matchMedia("(prefers-reduced-motion: reduce)");
+function warmProfileImage(url){
+  if(!url)return Promise.resolve();
+  if(profileImageWarmups.has(url))return profileImageWarmups.get(url).ready;
+  const image=new Image();
+  image.fetchPriority="high";
+  const ready=new Promise(resolve=>{
+    image.onload=()=>{image.decode?.().catch(()=>{}).finally(resolve)??resolve()};
+    image.onerror=()=>{profileImageWarmups.delete(url);resolve()};
+    image.src=url;
+  });
+  profileImageWarmups.set(url,{image,ready});
+  if(profileImageWarmups.size>8)profileImageWarmups.delete(profileImageWarmups.keys().next().value);
+  return ready;
+}
+function warmProfileRendition(key,media){
+  if(profileMotionPreference.matches&&media.still)return warmProfileImage(media.still);
+  const displayed=warmProfileImage(media.url);
+  if(key==="avatar"&&media.original&&media.original!==media.url)warmProfileImage(media.original);
+  return displayed;
+}
+function hydrateProfileGiphy(key,id){
+  const active=activeGiphyMedia[key].get(id);
+  if(active)return warmProfileRendition(key,active);
+  const pending=pendingProfileGiphy[key];
+  if(!giphyWebKeys[key]||pending.has(id))return pending.get(id);
+  const request=giphyRequest("/"+encodeURIComponent(id),key).then(async response=>{
+    const media=giphyRendition(response.data,key);
+    if(!media)return;
+    await warmProfileRendition(key,media);
+    rememberProfileGiphy(key,id,media);
+    for(const slot of document.querySelectorAll("[data-profile-giphy]")){
+      if(slot.dataset.profileGiphy===key+":"+id)slot.outerHTML=giphyPicture(media,slot.closest(".nav-avatar")!==null);
+    }
+  }).catch(()=>{}).finally(()=>pending.delete(id));
+  pending.set(id,request);
+  return request;
+}
+function warmSavedProfileMedia(){
+  if(!la())return;
+  for(const key of ["avatar","banner"]){
+    const id=h.profile[key+"GiphyId"];
+    if(id)hydrateProfileGiphy(key,id);
+    else warmProfileImage(profileMotionPreference.matches&&h.profile[key+"Poster"]||h.profile[key]);
+  }
+}
+profileMotionPreference.addEventListener("change",warmSavedProfileMedia);
 function profileGiphyPicture(key,id,headerAvatar){
   if(!id)return "";
   var media=activeGiphyMedia[key].get(id);
   if(media)return giphyPicture(media,headerAvatar);
-  var pending=pendingProfileGiphy[key];
-  if(giphyWebKeys[key]&&!pending.has(id)){
-    var request=giphyRequest("/"+encodeURIComponent(id),key).then(function(response){
-      var resolved=giphyRendition(response.data,key);
-      if(!resolved)return;
-      rememberProfileGiphy(key,id,resolved);
-      document.querySelectorAll("[data-profile-giphy]").forEach(function(slot){
-        if(slot.dataset.profileGiphy===key+":"+id)slot.outerHTML=giphyPicture(resolved,slot.closest(".nav-avatar")!==null);
-      });
-    }).catch(function(){}).finally(()=>pending.delete(id));
-    pending.set(id,request);
-  }
+  hydrateProfileGiphy(key,id);
   return '<span data-profile-giphy="'+o(key+":"+id)+'">'+(key==="avatar"?o(lt().charAt(0).toUpperCase()):"")+'</span>';
 }
 function openProfileGiphy(key){
