@@ -2,6 +2,11 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Phone notification groundwork
+
+- New in Magic includes a user-initiated device notification test. The existing release preferences remain browser-local while background delivery is pending. The test notification opens New in Magic inside this same installation.
+- See [Phone notification design and release checks](docs/PHONE-NOTIFICATIONS.md) for account-backed subscriptions, server events, privacy controls and remaining device checks.
+
 ## First-paint mana symbols, recommendation artwork and fire ring · December 3, 2026
 
 - Branch `codex/instant-mana-pips` embeds the existing mana SVGs in the shell so color identities and card costs draw without image requests. Refresh the sprite with `python3 scripts/embed-mana-symbols.py`.
