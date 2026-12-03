@@ -1544,3 +1544,22 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
 .scan-upload-label{position:relative;cursor:pointer}
 .scan-upload-label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .scan-upload-label:focus-within{outline:2px solid var(--iris);outline-offset:2px}
+
+
+.analysis-completion:not(:empty){
+  display:flex;
+  align-items:center;
+  gap:7px;
+  margin:-3px auto 12px;
+  padding:5px 9px;
+  width:fit-content;
+  border:1px solid var(--line2);
+  border-radius:999px;
+  background:var(--wash2);
+  color:var(--iris-h);
+  font-size:12px;
+  font-weight:650;
+}
+.analysis-completion span{display:flex}
+.analysis-completion svg{width:15px;height:15px}
+.analysis-plan-evidence{margin-top:5px;line-height:1.35;color:var(--soft)}
