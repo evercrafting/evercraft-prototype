@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.mobilepolish53-charcoal-ash', ART='ec5-tile-art-v1', SHELL=['./','index.html','combo-snapshot.js?v=2','app.js?v=5.0.mobilepolish53-charcoal-ash','data5.js?v=5.0.mobilepolish18i-headers62-synergy-art','owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art','styles.css?v=5.0.mobilepolish53-charcoal-ash','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/deck-sky-aqueduct.webp','img/deck-library.webp','img/cards-masthead.webp','img/magic-eclipse.webp','feed5.json?v=55753a33','printing-thumbnails.js?v=1','upgrade-thumbnails.js?v=1','icon-192.png','apple-touch-icon.png'];
+var V='ec5.0.mobilepolish54-install-recovery', ART='ec5-tile-art-v1', SHELL=['./','index.html','combo-snapshot.js?v=2','app.js?v=5.0.mobilepolish54-install-recovery','data5.js?v=5.0.mobilepolish18i-headers62-synergy-art','owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art','styles.css?v=5.0.mobilepolish54-install-recovery','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/deck-sky-aqueduct.webp','img/deck-library.webp','img/cards-masthead.webp','img/magic-eclipse.webp','feed5.json?v=55753a33','printing-thumbnails.js?v=1','upgrade-thumbnails.js?v=1','icon-192.png','apple-touch-icon.png'];
 var OCR='ec5-ocr-v1';
 var CARD_ART='ec5-card-art-v1', cardRequests=new Map(), cardWrites=0;
 async function cardArtwork(request) {
@@ -26,13 +26,25 @@ async function cardArtwork(request) {
   return response;
 }
 self.addEventListener('install', function (event) {
-  event.waitUntil(caches.open(V).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(V).then(cache => cache.addAll(SHELL.map(asset => new Request(asset,{cache:"reload"})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', function (event) {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key =>
     /^ec5(?:-|\.0\.)mobilepolish/.test(key) && key !== V
   ).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
+async function cachedLaunch(networkResponse) {
+  const cache=await caches.open(V);
+  const shell=await cache.match('index.html');
+  if(!shell) return networkResponse || Response.error();
+  const notice=`<aside id="offline-shell-notice" aria-label="Connection status"
+    style="position:fixed;z-index:500;right:12px;bottom:calc(env(safe-area-inset-bottom) + 96px);left:12px;max-width:30rem;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #45495a;border-radius:12px;background:#171a24;color:#f5f5f7;font:14px system-ui">
+    <span role="status">Live site unavailable. Showing the saved version.</span>
+    <button type="button" onclick="location.reload()" style="flex:none;min-height:44px;padding:0 10px;border:1px solid #777bd1;border-radius:8px;background:#28294b;color:#fff;font:inherit">Try again</button>
+  </aside>`;
+  const html=(await shell.text()).replace('</body>',notice+'</body>');
+  return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+}
 self.addEventListener('fetch', function (event) {
   var request = event.request, url = new URL(request.url);
   if(request.method!=='GET')return;
@@ -49,7 +61,12 @@ self.addEventListener('fetch', function (event) {
   }
   if(url.origin!==location.origin||/\/v[234]\//.test(url.pathname))return;
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request,{cache:'no-cache'}).catch(() => caches.open(V).then(cache => cache.match('index.html'))));
+    const scope=new URL(self.registration.scope);
+    const isLaunch=url.pathname===scope.pathname||url.pathname===scope.pathname+'index.html';
+    const network=fetch(request,{cache:'no-cache'});
+    event.respondWith(isLaunch
+      ? network.then(response => response.status>=500 ? cachedLaunch(response) : response, () => cachedLaunch())
+      : network.catch(() => caches.open(V).then(cache => cache.match('index.html'))));
     return;
   }
   if(url.pathname.endsWith("/feed5.json")){
