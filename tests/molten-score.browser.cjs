@@ -47,6 +47,9 @@ async function main() {
         assert.equal(await embers.count(), 24);
         assert.ok(await page.locator(".analysis-fire").evaluate(canvas => canvas.width > 300), "live flame renderer initialized");
         await page.waitForFunction(() => !!window.charredFirePixels);
+        const vector = page.locator(".analysis-dial .forge-vector-fill");
+        assert.equal(await vector.count(),2);
+        assert.ok(await vector.evaluateAll(nodes=>nodes.every(node=>getComputedStyle(node).display==="none")));
         const pixels = await page.evaluate(() => window.charredFirePixels);
         assert.deepEqual(pixels.slice(0,3), [0,0,0], "center, background and unfilled track are transparent");
         assert.ok(pixels[3] > 0,"filled arc emits fire");
@@ -75,6 +78,8 @@ async function main() {
         await score.waitFor();
         await page.waitForFunction(()=>window.fireFrames>=3);
         assert.equal(await embers.count(),0);
+        await page.locator(".analysis-fire").dispatchEvent("webglcontextlost");
+        assert.ok(await page.locator(".analysis-dial .forge-vector-fill").evaluateAll(nodes=>nodes.every(node=>getComputedStyle(node).display!=="none")));
       }
       console.log(width + "px: " + reducedMotion + ", final " + final.toFixed(1) + ", bracket 3");
       await context.close();
