@@ -27,9 +27,9 @@ async function main() {
           const value = document.getElementById("anrating");
           return Number(value.textContent) > 10 && Number(value.textContent) < Number(value.dataset.score);
         });
-        assert.equal(await embers.count(), 6);
+        assert.equal(await embers.count(), 24);
         assert.ok(Number(await glow.evaluate(node => getComputedStyle(node).opacity)) > 0);
-        assert.ok(await embers.evaluateAll(nodes => nodes.some(node => Number(getComputedStyle(node).opacity) > 0)));
+        await page.waitForFunction(() => Array.from(document.querySelectorAll(".forge-ember")).filter(node => Number(getComputedStyle(node).opacity) > .25).length >= 8);
         if (process.env.EVERCRAFT_FORGE_SCREENSHOT) await page.screenshot({ path: process.env.EVERCRAFT_FORGE_SCREENSHOT });
       } else {
         assert.equal(await glow.count(), 0);
