@@ -2,6 +2,11 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Automated Scryfall data refresh · December 3, 2026
+
+- Branch `codex/automated-card-feed` adds the scheduled card-data publisher. It checks paper releases, previews and reprints twice hourly, builds the Commander recommendation catalog daily, and writes validated snapshots to the `card-data` branch. Existing clients can keep using their last bundled data if the update is unreachable. GitHub's schedule can queue late. The first run is triggered when the workflow is merged on main.
+- The website and installed prototype PWA use the same feed. The product entries for Commander precons and Secret Lair remain sourced from the curated feed. The separate account-enabled app has its own release path. Change Printing retains the existing live Scryfall refresh and preserves exact stored editions.
+- Reproduce with `python3 scripts/sync-card-data.py /tmp/evercraft-card-data --daily`, then use `EVERCRAFT_CARD_DATA_SNAPSHOT=/tmp/evercraft-card-data` with `node tests/card-data-sync.browser.cjs` and the usual Chromium and URL overrides.
 ## Notification inbox
 
 - The primary header bell opens a browser-local inbox for release reminders, Evercraft news and the active demo profile’s friend request. Read state persists. Real account messages and phone delivery remain backend work.
