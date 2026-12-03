@@ -34,7 +34,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Decks header artwork · December 2, 2026
 
-- Decks shares the Cards and New in Magic header depth. A single aspect-ratio-preserving crop shows the green spire and dome and continues behind the top navigation.
+- Decks shares the Cards and New in Magic header depth. The green spire and dome sit lower in an aspect-ratio-preserving crop, with a matching layer blended behind the top navigation.
 
 ## New in Magic title reveal · December 2, 2026
 

@@ -742,19 +742,26 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   }
 
   body.chrome .deck-masthead{
+    --deck-art-drop:clamp(22px,7vw,29px);
+    --deck-art-height:calc(var(--masthead-depth) + 24px);
+    --deck-art:url("img/deck-library.webp");
     min-height:calc(var(--glass-bar-height) + var(--masthead-depth));
+    background:
+      linear-gradient(to bottom,transparent var(--deck-art-drop),var(--bg) calc(var(--deck-art-drop) + 34px)),
+      var(--deck-art) 83% top / auto var(--deck-art-height) no-repeat;
   }
 
-  /* Use one continuous crop behind the top bar and the Decks controls. */
+  /* Blend the lower composition into matching artwork behind the status area. */
   body.chrome .deck-masthead::before{
-    inset:-4px -4px auto;
-    height:calc(var(--masthead-depth) + 24px);
+    inset:var(--deck-art-drop) -4px auto;
+    height:var(--deck-art-height);
     background-position:83% top;
     filter:blur(2.5px) saturate(.82);
+    mask-image:linear-gradient(transparent,#000 28px);
   }
 
   body.chrome .deck-masthead::after{
-    height:calc(var(--masthead-depth) + 28px);
+    height:calc(var(--deck-art-height) + var(--deck-art-drop) + 4px);
     background:linear-gradient(to bottom,rgba(var(--bg-rgb),.34),transparent 37%,var(--bg)),
       linear-gradient(90deg,rgba(var(--bg-rgb),.62),rgba(var(--bg-rgb),.14));
   }
