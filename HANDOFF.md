@@ -19,8 +19,8 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Rename from Decklist · December 3, 2026
 
-- Branch `codex/rename-from-decklist` opens the existing Rename Deck sheet from the title of an editable Decklist.
-- Local mobile Chromium at 390px and 320px verified tapping the title, saving through the button and Enter, canceling, rejecting blank names, wrapping a long title, and seeing the saved name in Decklist and the library after reload. Check the live preview and physical iPhone after release.
+- Branch `codex/decklist-inline-rename` makes the existing Decklist title editable in place. Tap the title, then Save or press Enter. Cancel or Escape restores the title. The library menu keeps its existing rename action.
+- Local Chromium at 320 and 390 px verified keyboard focus, save, cancel, whitespace validation, storage failure and retry, long titles, reload, and the deck library. The service worker cached the matching app and stylesheet. Physical iPhone and live deployment remain open.
 
 ## Analyze Deck score reveal · December 3, 2026
 
