@@ -1821,52 +1821,95 @@ function analysisScoreValue(score,elapsed){
   var ratio=Math.min(1,Math.max(0,elapsed)/analysisRevealDuration);
   return score*(ratio*ratio*(3-2*ratio));
 }
+function paintForgeReveal(flame,embers,value,score,elapsed){
+  if(!flame)return;
+  const envelope=Math.min(1,elapsed/300,Math.max(0,(analysisRevealDuration-elapsed)/480));
+  const angle=value*3.6;
+  flame.setAttribute("transform","rotate("+angle+" 90 90)");
+  flame.style.opacity=String(envelope);
+  const flicker=.84+.13*Math.sin(elapsed/79)+.06*Math.sin(elapsed/37);
+  flame.firstElementChild.setAttribute("transform","translate(90 11) scale(1 "+flicker+") translate(-90 -11)");
+  for(let index=0;index<embers.length;index++){
+    const interval=560+47*index;
+    const offset=index*139;
+    const age=((elapsed+offset)%interval)/interval;
+    const ready=elapsed>=index*95;
+    const origin=analysisScoreValue(score,elapsed-age*interval)*3.6;
+    const direction=(origin-90)*Math.PI/180;
+    const radius=79+age*(8+index%3*3);
+    const drift=age*(index%2?5:-7);
+    const x=90+Math.cos(direction)*radius-Math.sin(direction)*drift;
+    const y=90+Math.sin(direction)*radius+Math.cos(direction)*drift-age*6;
+    const ember=embers[index];
+    ember.setAttribute("transform","translate("+x+" "+y+") rotate("+(origin+index*17)+")");
+    ember.style.opacity=ready?String(envelope*Math.sin(age*Math.PI)*(index%2?.54:.78)):"0";
+  }
+}
 function animateAnalysisScore(){
-  var reveal=analysisReveal,number=document.getElementById("anrating"),arc=document.getElementById("analysis-score-arc");
+  const reveal=analysisReveal,number=document.getElementById("anrating"),arc=document.getElementById("analysis-score-arc");
   if(!reveal||reveal.id!==E?.id||!number||!arc)return;
-  var score=Number(number.dataset.score);
+  const score=Number(number.dataset.score);
+  const art=arc.closest("svg");
+  const flame=art.querySelector(".forge-flame");
+  const embers=art.querySelectorAll(".forge-ember");
+  const motion=matchMedia("(prefers-reduced-motion: reduce)");
   function finish(){
+    number.textContent=score.toFixed(1);
+    arc.setAttribute("stroke-dasharray",score+" 100");
+    arc.style.opacity=score>0?"1":"0";
+    if(flame)flame.style.opacity="0";
+    for(const ember of embers)ember.style.opacity="0";
     analysisReveal=null;
     A(reveal.message,false);
   }
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches){finish();return}
+  if(motion.matches){finish();return}
   if(reveal.started===null)reveal.started=performance.now();
   function frame(now){
     if(!number.isConnected||analysisReveal!==reveal)return;
-    var elapsed=now-reveal.started,value=analysisScoreValue(score,elapsed);
+    const elapsed=now-reveal.started;
+    if(elapsed>=analysisRevealDuration||motion.matches){finish();return}
+    const value=analysisScoreValue(score,elapsed);
     number.textContent=value.toFixed(1);
     arc.setAttribute("stroke-dasharray",value+" 100");
     arc.style.opacity=value>0?"1":"0";
-    if(elapsed<analysisRevealDuration)requestAnimationFrame(frame);
-    else finish();
+    if(score>0)paintForgeReveal(flame,embers,value,score,elapsed);
+    requestAnimationFrame(frame);
   }
   frame(performance.now());
 }
-function scoreDialArtwork(id,score){
-  var shown=Math.max(0,Math.min(100,score));
+function scoreDialArtwork(id,score,effects=false){
+  const shown=Math.max(0,Math.min(100,score));
   return `<svg class="score-dial-art" viewBox="0 0 180 180" aria-hidden="true">
     <defs>
       <linearGradient id="${id}-bezel" x1="16%" y1="0%" x2="78%" y2="100%"><stop stop-color="#e9efff" stop-opacity=".72"/><stop offset=".28" stop-color="#8c98b0" stop-opacity=".25"/><stop offset=".62" stop-color="#43506a" stop-opacity=".12"/><stop offset="1" stop-color="#b6c4dd" stop-opacity=".55"/></linearGradient>
-      <linearGradient id="${id}-pink" x1="5%" y1="0%" x2="85%" y2="100%"><stop stop-color="#ffb4d9"/><stop offset=".32" stop-color="#ee66aa"/><stop offset=".7" stop-color="#c82a79"/><stop offset="1" stop-color="#ff86ba"/></linearGradient>
-      <linearGradient id="${id}-reflection" x2="35%" y2="100%"><stop stop-color="#f5f6ff" stop-opacity=".94"/><stop offset=".48" stop-color="#d8dcf6" stop-opacity=".23"/><stop offset=".74" stop-color="#d8dcf6" stop-opacity=".08"/><stop offset="1" stop-color="#e6eafa" stop-opacity=".68"/></linearGradient>
+      <linearGradient id="${id}-molten" x1="8%" y1="10%" x2="93%" y2="88%"><stop stop-color="#ffb172"/><stop offset=".23" stop-color="#ff733e"/><stop offset=".48" stop-color="#c62934"/><stop offset=".72" stop-color="#ff5031"/><stop offset="1" stop-color="#ffc16d"/></linearGradient>
+      <linearGradient id="${id}-vein" x1="92%" y1="16%" x2="16%" y2="88%"><stop stop-color="#fff0be"/><stop offset=".35" stop-color="#ffbe69"/><stop offset=".68" stop-color="#ff7138"/><stop offset="1" stop-color="#ffc681"/></linearGradient>
       <mask id="${id}-progress"><circle class="score-dial-arc" id="${id}-score-arc" cx="90" cy="90" r="79" pathLength="100" transform="rotate(-90 90 90)" stroke="white" stroke-dasharray="${shown} 100"${shown>0?"":' style="opacity:0"'}/></mask>
+      ${effects?`<radialGradient id="${id}-heat"><stop stop-color="#ffd17a" stop-opacity=".74"/><stop offset=".5" stop-color="#ff6131" stop-opacity=".26"/><stop offset="1" stop-color="#ec362c" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${id}-flame" x1="0%" y1="85%" x2="95%" y2="5%"><stop stop-color="#ed4934" stop-opacity="0"/><stop offset=".55" stop-color="#ff7c3f"/><stop offset="1" stop-color="#ffe3a7"/></linearGradient>`:""}
     </defs>
     <circle class="score-dial-track" cx="90" cy="90" r="79"/>
     <circle class="score-dial-edge" cx="90" cy="90" r="85.5" stroke="url(#${id}-bezel)"/>
     <circle class="score-dial-inner" cx="90" cy="90" r="73" stroke="url(#${id}-bezel)"/>
     <g mask="url(#${id}-progress)">
-      <circle cx="90" cy="90" r="79" stroke="url(#${id}-pink)" stroke-width="7.5"/>
-      <circle cx="90" cy="90" r="80.5" stroke="url(#${id}-reflection)" stroke-width="1.6"/>
-      <circle cx="90" cy="90" r="82" stroke="url(#${id}-reflection)" stroke-width=".7"/>
-      <circle cx="90" cy="90" r="76" stroke="#681641" stroke-opacity=".6" stroke-width="1"/>
+      <circle cx="90" cy="90" r="79" stroke="#69202b" stroke-width="8"/>
+      <circle cx="90" cy="90" r="79" stroke="url(#${id}-molten)" stroke-width="6.4"/>
+      <circle cx="90" cy="90" r="79.5" pathLength="100" transform="rotate(-90 90 90)" stroke="url(#${id}-vein)" stroke-width="1.7" stroke-opacity=".9" stroke-dasharray="6 1.5 2.4 .6 1.2 1.8"/>
+      <circle cx="90" cy="90" r="80.8" pathLength="100" transform="rotate(-86 90 90)" stroke="#fff0bc" stroke-width=".6" stroke-opacity=".52" stroke-dasharray="1.3 4.7 2.8 3.4"/>
     </g>
+    ${effects?`<g class="forge-flame" opacity="0"><g>
+      <ellipse cx="89" cy="11" rx="15" ry="12" fill="url(#${id}-heat)"/>
+      <path d="M73 14c7-1 8-4 13-6 2-1 4-3 4-6 3 3 2 4 3 5 2 1 3-1 4-2 0 7-3 9-9 9-5 0-10 0-15 2z" fill="url(#${id}-flame)"/>
+      <path d="M84 13c3-1 5-3 7-4 1-1 2-1 3-1-1 3-5 5-10 5z" fill="#fff0c5"/>
+    </g></g><g class="forge-embers">${Array.from({length:6},(_,index)=>
+      '<ellipse class="forge-ember" opacity="0" rx="'+(index%2?.55:.78)+'" ry="'+(index%2?.88:1.24)+'" fill="'+(index%2?"#ff7843":"#ffd48b")+'"/>').join("")}</g>`:""}
   </svg>`;
 }
 function analysisDial(score,deck){
   var motion=analysisReveal?.id===deck.id&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
   var shown=motion?analysisScoreValue(score,analysisReveal.started===null?0:performance.now()-analysisReveal.started):score;
   return '<div class="analysis-dial score-dial-face" role="img" aria-label="EverCraft Score '+score.toFixed(1)+' out of 100">'+
-    scoreDialArtwork("analysis",shown)+
+    scoreDialArtwork("analysis",shown,motion)+
     '<div class="analysis-dial-number" aria-hidden="true"><b id="anrating" class="n" data-score="'+score+'">'+shown.toFixed(1)+'</b><small>out of 100</small></div></div>';
 }
 I.analysisbracket=function(){

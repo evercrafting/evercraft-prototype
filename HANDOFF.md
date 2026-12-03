@@ -2,6 +2,11 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Molten EverCraft Score reveal · December 3, 2026
+
+- Score dials use a molten copper and ember arc. Analysis adds a trailing flame and six small embers during the existing ten-second reveal, settling to a still ring when complete. Reduce Motion shows the final score immediately.
+- Mobile Chromium verifies reveal progress, matching final score and bracket, and reduced-motion behavior.
+
 ## Scan a Deck camera stress pass · December 3, 2026
 
 - `codex/deck-scan-stress` tries additional title crops for cards shifted up, down or right and for smaller images. Deck scans read after two fresh video frames when supported, with a bounded timer fallback. Uncertain name search can remain available while the camera continues reading.
