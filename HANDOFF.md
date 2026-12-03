@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Decklist camera shortcut · December 3, 2026
+
+- The Scan cards shortcut uses a 44px camera icon beside Add Cards on scanner-built decks, with an accessible label.
+- Chromium at 320, 390, and 430px verified toolbar spacing. The phone-width scanner fixture reopened the camera from Decklist and verified the saved count and manual entry fallback. Verify the physical camera and Pages release separately.
+
 ## Continuous deck scanning · December 3, 2026
 
 - After a confirmed add, the camera reads the next card on the existing stream. The just-scanned name is held until a different card is recognized or the frame clears through a full crop cycle. Consecutive copies of a basic land can be scanned by briefly clearing the frame between them.
