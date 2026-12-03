@@ -3,6 +3,12 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Analysis completion and archetypes · December 3, 2026
+
+- The completion status appears under the score in the Analysis panel when the reveal settles. It uses the same layout with Reduce Motion.
+- Recognized deck plans use Commander archetype names. Aristocrats requires both sacrifice outlets and death payoffs in the saved analysis list. Life-loss triggers alone use Life-Loss Payoffs. This presentation uses the existing analysis results without recalculating the score or Bracket.
+- Chromium verified the inline result, the molten dial and Reduce Motion, Gisa’s archetype, and the saved Analysis regressions.
+
 ## Card scanner capture paths · December 3, 2026
 
 - Live camera modes share the title recovery crops and reuse their OCR canvas. Single-card photos try an exact, high-confidence title-strip read on card-shaped images before falling back to the full photo. Rules and Stack retain multi-card reads. Price Check still requires exact printing and finish confirmation.

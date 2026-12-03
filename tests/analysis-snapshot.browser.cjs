@@ -42,6 +42,9 @@ async function main() {
       const start = performance.now();
       await page.getByRole("button", { name: "Analyze deck", exact: true }).click();
       await status("Analysis ready");
+      assert.equal(await page.locator(".toast").filter({hasText:"Analysis ready"}).count(),0);
+      assert.equal(await page.locator(".analysis-summary #analysis-completion").innerText(),"Analysis ready");
+      if(id==="gisa")assert.match(await page.locator(".analysis-screen .planrow b").innerText(),/Aristocrats/);
       const cold = Math.round(performance.now() - start);
       const first = await run(id);
       assert.equal(await score.getAttribute("data-score"), String(first.score));
