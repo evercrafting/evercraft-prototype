@@ -2,6 +2,12 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Batch 1 viewer and printing validation · December 3, 2026
+
+- The first five Best Synergies recommendations start loading on Analysis. The viewer uses ready art, prioritizes nearby prints, and retries the primary full-size art after a transient failure. Exact printing metadata supplies the matching set, number, and retailer link.
+- Standalone card details keep their own art and update the Scryfall link with the selected printing. Closing the enlarged image keeps the selected edition and finish on the underlying detail.
+- Browser regressions in `tests/synergy-viewer.browser.cjs` and `tests/exact-printing.browser.cjs` exercise 390px Chromium, a failed art request, both viewer swipe directions, zoom, return, Decklist across three owner decks, Card Directory, New in Magic, and Price Check with deterministic metadata and art requests. Physical iPhone timings and broader printing coverage remain open.
+
 ## Enlarged Best Synergies swipes · December 3, 2026
 
 - The enlarged viewer keeps the ranked Synergies list, resolves neighbors by name, and uses the same printing and fallback artwork as the regular viewer. Horizontal swipes tolerate diagonal starts and can continue through both ends of the list.
