@@ -2,6 +2,11 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Build from scratch · December 3, 2026
+
+- New Deck opens a single builder with an optional title, instant bundled commander matches, and a fixed Create deck action. It saves a private draft and goes directly to Decklist. Existing partner eligibility and pasted imports are preserved.
+- Chromium at 320 and 390px verified offline bundled search, remove and reselect, optional and custom titles, repeat creation, direct editor entry, and pasted import regressions. Physical iPhone timing remains open.
+
 ## Import artwork · December 3, 2026
 
 - Import overlaps up to three lookup batches at the existing Scryfall request pace and warms the first matched cards during lookup. The saved deck warms its chosen printings before opening the editor.
