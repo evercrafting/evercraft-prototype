@@ -2,6 +2,11 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Prototype artwork preloading · December 3, 2026
+
+- Branch `codex/artwork-first-paint` bundles 13 matching Scryfall preview thumbnails by printing ID. The thumbnails keep the original full-size viewer source. Home and Decks warm library covers, the next mastheads, and feed art ahead of navigation. Saved deck art and Data Saver behavior are respected.
+- At 390px in Chromium with the external image CDN blocked, verified local first-screen Upcoming art, repeat tab entry, deck covers and early masthead requests. Exact printing and Synergies browser regressions passed. Physical iPhone timing and release verification remain open.
+
 ## Double-faced card controls · December 3, 2026
 
 - The regular viewer puts a labeled Flip card control directly below the artwork. The enlarged viewer places it at the bottom above the safe area. A physical reverse image determines visibility, and flipping preserves the selected face when closing the enlarged view.
