@@ -1380,3 +1380,16 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
 
 .viewer .slot:not(.side) .slide[data-art-name]:not([data-art-name=""]):not(:has(.hi.on))::after{content:attr(data-art-name);position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;color:var(--muted);font-size:14px;pointer-events:none}
 .viewer .slot[data-art-unavailable="true"]:not(.side) .slide[data-art-name]:not(:has(.hi.on))::after{content:"Artwork unavailable"}
+
+.notify-bell{position:relative;flex:0 0 40px;width:40px;height:40px;color:var(--text)}
+.notify-dot{position:absolute;right:7px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--iris);box-shadow:0 0 0 2px var(--bg)}
+.notification-sheet{border-color:var(--line2);max-height:78dvh}
+.notify-actions{display:flex;justify-content:flex-end;padding:0 4px 10px}
+.notify-actions button{min-height:44px}
+.notify-list{display:grid;gap:8px;list-style:none;padding:0;margin:0}
+.notify-row>a,.notify-row>button{display:grid;gap:4px;width:100%;padding:12px 14px;border:1px solid var(--line2);border-radius:13px;background:var(--bg);color:var(--text);text-align:left}
+.notify-row.unread>a,.notify-row.unread>button{border-inline-start:3px solid var(--iris)}
+.notify-row-type{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--iris-h)}
+.notify-row small{color:var(--muted)}
+
+.fitem-row:has(.release-reminder){flex-wrap:wrap}.fitem-row>.release-reminder{flex-basis:100%;grid-column:1/-1;padding:4px 12px 8px}
