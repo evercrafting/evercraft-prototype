@@ -1,0 +1,111 @@
+const assert = require("node:assert/strict");
+const { chromium, webkit, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
+const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8350/";
+const smithy = "thousand-moons-smithy-barracks-of-the-thousand";
+
+async function main() {
+  const useWebKit = process.env.EVERCRAFT_QA_ENGINE === "webkit";
+  const browser = await (useWebKit ? webkit.launch() :
+    chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] }));
+  const profiles = useWebKit ? ["iPhone 13"] : ["iPhone 13", "Pixel 7"];
+  try {
+    for (const profile of profiles) {
+      const context = await browser.newContext({ ...devices[profile], serviceWorkers: "block" });
+      await context.route(url => url.origin !== new URL(base).origin, route => route.abort());
+      await context.addInitScript(() => {
+        if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
+      });
+      const page = await context.newPage();
+      page.setDefaultTimeout(8000);
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      const tap = name => page.getByRole("button", { name, exact: true }).tap();
+      await page.goto(base + "#/home");
+      const bell = page.getByRole("button", { name: /^Notifications/ });
+      await bell.waitFor();
+      for (const target of [bell, page.getByRole("button", { name: "Open menu" }), page.getByRole("link", { name: /^Profile:/ })]) {
+        const box = await target.boundingBox();
+        assert.ok(box.width >= 44 && box.height >= 44);
+      }
+      await bell.tap();
+      await tap("Close notifications");
+      await page.locator(".notification-sheet").waitFor({ state: "detached" });
+      assert.equal(await bell.evaluate(el => el === document.activeElement), true);
+      await tap("Open menu");
+      await page.locator(".drawer").getByRole("link", { name: "Friends", exact: true }).tap();
+      await tap("Send friend request");
+      await tap("Demo B · Sage");
+      await tap("Accept request");
+      await page.getByText("You’re friends.").waitFor();
+      await page.getByRole("link", { name: "Pods", exact: true }).tap();
+      await page.getByLabel("Pod name").fill("QA pod");
+      await tap("Create Pod");
+      await tap("Invite Demo A · Rowan");
+      await tap("Demo A · Rowan");
+      await tap("Join Pod");
+      await page.getByText("Demo A · Rowan · Member").waitFor();
+      await page.getByRole("link", { name: "Back to Evercraft" }).tap();
+      await page.getByRole("heading", { name: "Home", exact: true }).waitFor();
+      await page.locator("#dock").getByRole("link", { name: "Cards", exact: true }).tap();
+      await page.getByRole("heading", { name: "Card Directory" }).waitFor();
+      for (const name of ["Upcoming", "New Printings", "Just Released"]) {
+        const tab = page.getByRole("tab", { name, exact: true });
+        await tab.tap();
+        assert.equal(await tab.getAttribute("aria-selected"), "true");
+      }
+
+      await page.goto(base + "#/list/gandalf");
+      await tap("Add Cards");
+      const adder = page.getByRole("dialog", { name: "Add cards" });
+      const addSearch = adder.getByRole("searchbox");
+      await addSearch.fill("Sol Ring");
+      await adder.getByText("Sol Ring", { exact: true }).first().waitFor();
+      await adder.getByRole("button", { name: "Done" }).tap();
+      await adder.waitFor({ state: "detached" });
+
+      await page.goto(base + "#/list/gandalf/c/" + smithy);
+      const viewer = page.getByRole("dialog", { name: "Card viewer" });
+      await viewer.waitFor();
+      const counter = viewer.locator("#vcount");
+      const starting = await counter.innerText();
+      await tap("Next card");
+      assert.notEqual(await counter.innerText(), starting);
+      await tap("Previous card");
+      assert.equal(await counter.innerText(), starting);
+      await page.waitForFunction(() => document.querySelector(".viewer .slot:not(.side) .hi.on")?.naturalWidth > 0);
+      await tap("Flip card to back face");
+      await page.getByRole("button", { name: "Flip card to front face" }).waitFor();
+      await page.waitForFunction(() => !document.querySelector(".v-face[aria-busy]"));
+      await viewer.locator(".slot:not(.side) .slide").tap();
+      const lightbox = page.locator(".lb");
+      await lightbox.waitFor();
+
+      if (!useWebKit) {
+        const cdp = await context.newCDPSession(page);
+        async function drag(dx, dy, steps) {
+          const box=await lightbox.locator(".lb-img:not([aria-hidden])").boundingBox();
+          const x=Math.round(box.x+box.width/2),y=Math.round(box.y+box.height/2);
+          await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
+          for(let i=1;i<=steps;i++) await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x+dx*i/steps,y:y+dy*i/steps}]});
+          await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+        }
+        await drag(0,20,1);
+        await lightbox.waitFor();
+        assert.match(await lightbox.getAttribute("aria-label"),/Thousand Moons/);
+        await drag(74,76,5);
+        await lightbox.waitFor();
+        assert.match(await lightbox.getAttribute("aria-label"),/Thousand Moons/);
+        await drag(0,120,6);
+      } else {
+        await tap("Close enlarged card");
+      }
+      await lightbox.waitFor({ state: "detached" });
+      await tap("Close and return");
+      await page.locator(".viewer").waitFor({ state: "detached" });
+      assert.deepEqual(errors, []);
+      console.log(profile + " / " + (useWebKit ? "WebKit" : "Chromium") + ": toolbar, inbox, Friends and Pods demo, directory tabs, viewer navigation, flip, and return passed.");
+      await context.close();
+    }
+  } finally { await browser.close(); }
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });

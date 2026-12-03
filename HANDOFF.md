@@ -3,6 +3,12 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Mobile interaction pass · December 3, 2026
+
+- App taps use the mobile manipulation path. Gesture-specific controls retain their drag behavior. The inbox bell meets the 44px target. Sheets track the finger once per frame and dismiss with a short panel and scrim transition, with direct dismissal under Reduce Motion.
+- Card viewers ignore ambiguous diagonal releases and very short down-flicks. A canceled drag or lost pointer capture settles in place. Deliberate full swipes, carousel arrows, flips, printing choices and return scroll still work.
+- iPhone-sized WebKit and iPhone- and Pixel-sized Chromium passed the navigation, inbox, Friends and Pods demo, Add Cards, and viewer smoke test. Chromium touch regressions covered sheets, card flips, exact printings, camera paths, Stack, and the header. The saved-profile service-worker rehearsal passed offline reopen and HTTP 503 recovery. Physical device acceptance is tracked in [the phone pass](docs/BATCH3-PHONE-PASS.md).
+
 ## Camera on every editable Decklist · December 3, 2026
 
 - The camera shortcut is available regardless of how a deck was created. Scan-a-deck still opens the camera automatically on creation. A full deck gives a removal prompt before additional scanning.
