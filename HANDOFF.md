@@ -2,6 +2,10 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Flame-only score ends · December 3, 2026
+
+- Hide the vector progress fill once the live renderer draws. Both ends use the same procedural fire, with the vector fill retained for Reduce Motion and WebGL failure or context loss. Mobile Chromium verifies both layers and context-loss recovery.
+
 ## Continuous Analysis fire · December 3, 2026
 
 - Analysis uses the procedural fire without an illustrated flame tip. The scored arc keeps burning after the number settles and resumes when scrolled back into view. Offscreen and hidden tabs skip rendering and Reduce Motion shows a static arc.
