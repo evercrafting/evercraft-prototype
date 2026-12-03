@@ -4,9 +4,25 @@ Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Scan a deck · December 3, 2026
 
-- Branch `codex/scan-new-deck` adds New Deck → Scan a deck. Pick or scan the commander, then confirm each card’s name to save it directly to a private draft. The camera stays open between cards and the Decklist exposes a resume action.
+- PR #80 adds New Deck → Scan a deck. Pick or scan the commander, then confirm each card’s name to save it directly to a private draft. The camera stays open between cards and the Decklist exposes a resume action.
 - The scanner shows the saved count, supports undo for the last add, rejects extra singleton copies and stops at 100 cards. Basic lands and other allowed duplicates can be scanned separately. Users can review the draft or switch to Add Cards for manual entry. Scan confirmation identifies the card by name. Physical set, collector number and finish can be edited later.
 - Phone-sized Chromium regression covers commander scan, explicit confirmation, keeping one stream open across cards, repeat basics, singleton rejection, undo, reload, and manual fallback. Real OCR on aligned card-image streams recognized Gandalf, Sol Ring and two Plains copies in the normal deck flow. Added a narrower retry crop for short titles and a short frame-settling delay between deck scans. Hardware camera throughput and a complete physical deck scan remain open.
+
+## Grouped New Printings · December 3, 2026
+
+- Branch `codex/group-new-printings` shows a single row for each set and collector number in both Cards and New in Magic. If several decks match, the row shows their count and opens a deck chooser. The selected deck still opens the exact printing.
+- The mobile browser regression covers Arcane Signet #485 across multiple decks, both Austere Command editions, an edition already selected in one deck, and existing release windows.
+
+## Analysis-backed card discovery · December 3, 2026
+
+- New for your decks displays up to three deck-specific matches for legal debut cards released in the last 30 days. Fits my decks applies the same evidence checks to the Just Released and Upcoming tabs, with previews labeled pending release.
+- Matches require a current saved EverCraft analysis and concrete interaction with the deck. They check deck color identity, cards already present, Game Changer room and available combo data. Discovery is a fit suggestion; scored swap proposals remain in Upgrades.
+- Mobile Chromium verified a manual Gandalf analysis unlocks Spot with a concrete explanation, aging out after 30 days, and stale analysis suppressing matches. Release rotation regression passed.
+
+## Release feed rotation · December 3, 2026
+
+- Upcoming and Card Previews keep confirmed future debut cards through release. Just Released keeps 30 days, New Printings keeps 45 days and excludes the active exact printing, Commander Precons keeps 30 days after release, and Secret Lair keeps 14 days after the posted close or start if no end is posted. Entries without reliable dates stay out of these feeds.
+- The feed checks for an updated source file on each online load and can fall back to the last copy offline. The published feed still depends on its source data being refreshed.
 
 ## Scanner camera recovery · December 3, 2026
 

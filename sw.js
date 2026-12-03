@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.mobilepolish38-scan-deck', ART='ec5-tile-art-v1', SHELL=['./','index.html','combo-snapshot.js?v=2','app.js?v=5.0.mobilepolish38-scan-deck','data5.js?v=5.0.mobilepolish18i-headers62-synergy-art','owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art','styles.css?v=5.0.mobilepolish38-scan-deck','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/deck-sky-aqueduct.webp','img/deck-library.webp','img/cards-masthead.webp','img/magic-eclipse.webp','feed5.json?v=55753a33','printing-thumbnails.js?v=1','upgrade-thumbnails.js?v=1','icon-192.png','apple-touch-icon.png'];
+var V='ec5.0.mobilepolish41-deck-scanning', ART='ec5-tile-art-v1', SHELL=['./','index.html','combo-snapshot.js?v=2','app.js?v=5.0.mobilepolish41-deck-scanning','data5.js?v=5.0.mobilepolish18i-headers62-synergy-art','owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art','styles.css?v=5.0.mobilepolish41-deck-scanning','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/deck-sky-aqueduct.webp','img/deck-library.webp','img/cards-masthead.webp','img/magic-eclipse.webp','feed5.json?v=55753a33','printing-thumbnails.js?v=1','upgrade-thumbnails.js?v=1','icon-192.png','apple-touch-icon.png'];
 var OCR='ec5-ocr-v1';
 var CARD_ART='ec5-card-art-v1', cardRequests=new Map(), cardWrites=0;
 async function cardArtwork(request) {
@@ -50,6 +50,21 @@ self.addEventListener('fetch', function (event) {
   if(url.origin!==location.origin||/\/v[234]\//.test(url.pathname))return;
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request,{cache:'no-cache'}).catch(() => caches.open(V).then(cache => cache.match('index.html'))));
+    return;
+  }
+  if(url.pathname.endsWith("/feed5.json")){
+    const cache=caches.open(V);
+    const live=fetch(request,{cache:"no-cache"}).then(response=>{
+      if(!response.ok)throw new Error("Feed unavailable");
+      const copy=response.clone();
+      return {response,persist:cache.then(store=>store.put(request,copy))};
+    }).catch(async error=>{
+      const response=await (await cache).match(request);
+      if(!response)throw error;
+      return {response};
+    });
+    event.respondWith(live.then(result=>result.response));
+    event.waitUntil(live.then(result=>result.persist).catch(()=>{}));
     return;
   }
   var localArt = /\/img\/.+\.webp$/.test(url.pathname);

@@ -49,6 +49,7 @@ async function main() {
       assert.equal(await scroll(), before);
     }
 
+    await page.clock.setFixedTime(new Date("2026-12-10T12:00:00Z"));
     for (const route of ["#/cards", "#/new/printings"]) {
       await page.goto(base + route);
       if (route === "#/cards") await page.getByText("New Printings", { exact: true }).first().click();
