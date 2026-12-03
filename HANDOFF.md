@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Profile text entry · December 3, 2026
+
+- Profile Bio now uses 16px text, matching the Display name field and avoiding the small-field focus zoom on iOS. Page zoom remains available.
+- Mobile Chromium verified input sizing, stable form positioning while typing, and saved profile values. Physical iPhone Safari remains to be checked.
+
 ## Card Directory artwork · December 3, 2026
 
 - Start Upcoming thumbnails as soon as feed data arrives, prioritize the next tab on hover, focus or selection, and warm Just Released and New Printings without piling unrelated artwork ahead of them. Preview thumbnails retry an alternate image for the same printing.
