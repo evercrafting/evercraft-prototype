@@ -2,6 +2,10 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Decks header artwork · December 2, 2026
+
+- Decks shares the Cards and New in Magic header depth. A single aspect-ratio-preserving crop shows the green spire and dome and continues behind the top navigation.
+
 ## New in Magic title reveal · December 2, 2026
 
 - The title fades and slides in on entry and when returning from another page. Scrolling and switching release categories leave it static. The rest of the header remains stationary during the reveal. Reduced motion disables it.

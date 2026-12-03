@@ -663,7 +663,7 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 
 @media (max-width:700px){
   body.chrome #app{
-    --masthead-depth:clamp(276px,83vw,340px);
+    --masthead-depth:clamp(276px,83.2vw,340px);
     --masthead-lead:clamp(96px,33vw,134px);
     --masthead-crop:clamp(24px,9vw,38px);
   }
@@ -687,7 +687,7 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   body.chrome .cards-surface::before,
   body.chrome .cards-surface::after{
     top:calc(var(--glass-bar-height) - 2px);
-    height:clamp(276px,83.2vw,340px);
+    height:var(--masthead-depth);
   }
 
   body.chrome .cards-surface::before{
@@ -701,27 +701,18 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
     min-height:calc(var(--glass-bar-height) + var(--masthead-depth));
   }
 
-  /* Keep the top covered while allowing the focal point to sit lower. */
-  body.chrome .deck-masthead{
-    --art-drop:clamp(18px,6vw,26px);
-    background:
-      linear-gradient(to bottom,transparent 24px,var(--bg) 49px),
-      var(--masthead-art) var(--masthead-x) top /
-        auto calc(var(--glass-bar-height) + var(--masthead-depth) - var(--masthead-crop)) no-repeat;
-  }
-
-  body.chrome .deck-masthead{
-    --masthead-art:url("img/deck-library.webp");
-    --masthead-x:77%;
-    --masthead-crop:clamp(43px,14vw,61px);
-  }
-
+  /* Use one continuous crop behind the top bar and the Decks controls. */
   body.chrome .deck-masthead::before{
-    inset:var(--art-drop) 0 auto;
-    height:calc(var(--glass-bar-height) + var(--masthead-depth) - var(--masthead-crop) - var(--art-drop));
-    background:var(--bg) var(--masthead-art) var(--masthead-x) center / cover no-repeat;
-    filter:blur(2px) saturate(.82);
-    mask-image:linear-gradient(transparent,#000 24px);
+    inset:-4px -4px auto;
+    height:calc(var(--masthead-depth) + 24px);
+    background-position:83% top;
+    filter:blur(2.5px) saturate(.82);
+  }
+
+  body.chrome .deck-masthead::after{
+    height:calc(var(--masthead-depth) + 28px);
+    background:linear-gradient(to bottom,rgba(var(--bg-rgb),.34),transparent 37%,var(--bg)),
+      linear-gradient(90deg,rgba(var(--bg-rgb),.62),rgba(var(--bg-rgb),.14));
   }
 
   body.chrome .list-chrome{
@@ -734,7 +725,6 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
     background-position:83% center;
   }
 
-  body.chrome .deck-masthead::after,
   body.chrome .list-chrome::after{
     background:linear-gradient(to top,var(--bg) var(--masthead-crop),transparent 83%),
       linear-gradient(90deg,rgba(var(--bg-rgb),.78),rgba(var(--bg-rgb),.22));
