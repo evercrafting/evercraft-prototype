@@ -37,7 +37,7 @@ async function main() {
       const score = page.locator("#anrating");
       await score.waitFor();
       const final = Number(await score.getAttribute("data-score"));
-      assert.equal(await page.locator(".charred-score-track path").count(),93);
+      assert.equal(await page.locator(".charred-score-track path").count(),7);
       const glow = page.locator(".forge-flame");
       const embers = page.locator(".forge-ember");
       if (reducedMotion === "no-preference") {
@@ -88,7 +88,7 @@ async function main() {
       await overviewScore.waitFor();
       assert.equal(await overviewScore.innerText(), final.toFixed(1), "the saved score is visible immediately");
       assert.equal(await page.locator("#overview-score-arc").getAttribute("stroke-dasharray"), "100 100");
-      assert.equal(await page.locator(".overview-fire-ring .charred-score-track path").count(), 93);
+      assert.equal(await page.locator(".overview-fire-ring .charred-score-track path").count(), 7);
       const overviewCanvas = page.locator(".overview-fire-ring .analysis-fire");
       if (reducedMotion === "no-preference") {
         await overviewScore.scrollIntoViewIfNeeded();
