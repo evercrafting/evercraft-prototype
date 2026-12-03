@@ -10,7 +10,10 @@ function card(name, overrides = {}) {
 }
 
 const giada = card("Giada, Font of Hope", { type_line: "Legendary Creature — Angel", color_identity: ["W"] });
-const signet = card("Arcane Signet", { set: "eld", collector_number: "331", finishes: ["nonfoil", "foil"] });
+const tokenArt = "https://cards.scryfall.io/normal/import-token.png";
+const token = card("Imported Test Token", { id: "import-token", type_line: "Token Artifact", image_uris: { normal: tokenArt } });
+const signet = card("Arcane Signet", { set: "eld", collector_number: "331", finishes: ["nonfoil", "foil"],
+  all_parts: [{ id: token.id, name: token.name, type_line: token.type_line, component: "token" }] });
 
 async function main() {
   const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8174/";
@@ -23,17 +26,23 @@ async function main() {
       });
       let offline = true;
       let hold;
+      let tokenArtRequests = 0;
       await context.route("**/*", route => {
         const url = new URL(route.request().url());
         if (url.origin === new URL(base).origin) return route.continue();
         if (url.pathname === "/cards/collection") {
-          if (hold) return hold(route);
-          if (offline) return route.abort();
           const ids = route.request().postDataJSON().identifiers;
+          if (hold && ids.some(id => id.set === "snc")) return hold(route);
+          if (offline) return route.abort();
           const data = [];
+          if (ids.some(entry => entry.id === token.id)) data.push(token);
           if (ids.some(entry => entry.name === giada.name)) data.push(giada);
           if (ids.some(entry => entry.set === "eld" && entry.collector_number === "331")) data.push(signet);
           return route.fulfill({ json: { data } });
+        }
+        if (url.href === tokenArt) {
+          tokenArtRequests++;
+          return route.fulfill({ path: require("node:path").join(__dirname, "../icon-192.png") });
         }
         if (url.pathname === "/cards/named") return route.fulfill({ status: 404, json: { object: "error" } });
         return route.abort();
@@ -56,6 +65,9 @@ async function main() {
       await page.getByRole("button", { name: "Retry lookup" }).tap();
       await page.waitForURL(/#\/list\/i/);
       await page.getByRole("button", { name: "Add Cards", exact: true }).waitFor();
+      await page.locator('[data-token-name="Imported Test Token"] img').waitFor({ state: "attached" });
+      await page.waitForFunction(() => performance.getEntriesByName("https://cards.scryfall.io/normal/import-token.png").length);
+      assert.ok(tokenArtRequests > 0, "start token art loading without opening or scrolling to Tokens");
       const draftId = await page.evaluate(() => location.hash.split("/")[2]);
       await page.goto(base + "#/import");
       await input.fill(list.replace("101x", "98x"));
