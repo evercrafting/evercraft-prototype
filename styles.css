@@ -974,14 +974,31 @@ details.synergy-candidates{
   --tools-art-depth:clamp(194px,59vw,268px);
 }
 .tools-hub .tools-hero{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
   min-height:var(--tools-art-depth);
   display:flex;
   align-items:flex-end;
   padding:0 max(var(--tools-gutter),calc((100% - 760px) / 2 + var(--tools-gutter))) 24px;
+}
+.tools-hub .tools-hero::before,.tools-hub .tools-hero::after{
+  content:"";
+  position:absolute;
+  pointer-events:none;
+}
+.tools-hub .tools-hero::before{
+  inset:-6px;
+  z-index:-2;
+  background:url("img/deck-library.webp") 76% center / cover no-repeat;
+  filter:blur(3.5px) saturate(.82);
+}
+.tools-hub .tools-hero::after{
+  inset:0;
+  z-index:-1;
   background:
-    linear-gradient(180deg,rgba(var(--bg-rgb),.14) 0%,transparent 34%,var(--bg) 100%),
-    linear-gradient(90deg,rgba(var(--bg-rgb),.66),transparent 80%),
-    url("img/deck-library.webp") 76% center / cover no-repeat;
+    linear-gradient(180deg,rgba(var(--bg-rgb),.26),transparent 36%,var(--bg) 100%),
+    linear-gradient(90deg,rgba(var(--bg-rgb),.66),rgba(var(--bg-rgb),.08) 80%);
 }
 .tools-hub .tools-hero h1{
   margin:0;

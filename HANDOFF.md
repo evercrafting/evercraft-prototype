@@ -4,7 +4,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Tools hub · December 2, 2026
 
-- Tools reuses the former green Decks artwork, gives the price scanner a full-width entry, and groups rules and stack tools side by side. Preview details and credits expand on demand.
+- Tools reuses the former green Decks artwork, gives the price scanner a full-width entry, and groups rules and stack tools side by side. Preview details and credits expand on demand. The title shares the Cards entry animation, and the art uses a static blur and fade.
 - Chromium mobile emulation verified all three entry routes and return links, the credits disclosure, and fit at 390px and 320px.
 
 ## Decks header · December 2, 2026
