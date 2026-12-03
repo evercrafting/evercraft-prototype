@@ -2,6 +2,11 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Deck import · December 3, 2026
+
+- The paste-first review recognizes inline commander annotations, shows the detected commander and count, and saves matched legal lists directly. Oversized or incomplete lists with a valid commander can be kept as new drafts. Failed lookups retain the source text and can be retried. Verified printings and finishes are kept when supplied.
+- Chromium at 320 and 390px verified Giada with a pasted commander annotation, lookup failure and retry, a 103-card draft, an exact foil, a 100-card import, and invalidation when the paste changes during lookup. Physical iPhone Safari remains open.
+
 ## Decklist mobile scrolling · December 3, 2026
 
 - Branch `codex/decklist-browse-header` makes the mobile Decklist header scroll in the same pane as the cards. A small return button restores access to the deck controls once the full header has scrolled away. Desktop keeps its sticky header.
