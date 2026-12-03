@@ -16,6 +16,7 @@ async function main() {
         let sampled = false;
         WebGLRenderingContext.prototype.drawArrays = function (...args) {
           draw.apply(this,args);
+          if(this.canvas.classList.contains("analysis-fire"))window.fireFrames=(window.fireFrames||0)+1;
           const value = Number(document.getElementById("anrating")?.textContent);
           if (sampled || !this.canvas.classList.contains("analysis-fire") || value < 30 || value > 42) return;
           sampled = true;
@@ -49,7 +50,7 @@ async function main() {
         const pixels = await page.evaluate(() => window.charredFirePixels);
         assert.deepEqual(pixels.slice(0,3), [0,0,0], "center, background and unfilled track are transparent");
         assert.ok(pixels[3] > 0,"filled arc emits fire");
-        assert.ok(Number(await glow.evaluate(node => getComputedStyle(node).opacity)) > 0);
+        assert.equal(await glow.count(),0,"only the procedural flame is visible");
         await page.waitForFunction(() => Array.from(document.querySelectorAll(".forge-ember")).filter(node => Number(getComputedStyle(node).opacity) > .25).length >= 8);
         if (process.env.EVERCRAFT_FORGE_SCREENSHOT) await page.screenshot({ path: process.env.EVERCRAFT_FORGE_SCREENSHOT });
       } else {
@@ -63,8 +64,17 @@ async function main() {
       assert.equal(await page.locator("#analysis-score-arc").getAttribute("stroke-dasharray"), final + " 100");
       assert.equal(await page.locator("#anbracket").innerText(), "3");
       if (reducedMotion === "no-preference") {
-        assert.equal(await glow.evaluate(node => getComputedStyle(node).opacity), "0");
-        assert.ok(await embers.evaluateAll(nodes => nodes.every(node => Number(getComputedStyle(node).opacity) === 0)));
+        assert.equal(await glow.count(),0);
+        const settled=await page.evaluate(()=>window.fireFrames);
+        await page.waitForFunction(frames=>window.fireFrames>=frames+3,settled);
+        await page.getByRole("heading",{name:"History",exact:true}).scrollIntoViewIfNeeded();
+        await score.scrollIntoViewIfNeeded();
+        const returned=await page.evaluate(()=>window.fireFrames);
+        await page.waitForFunction(frames=>window.fireFrames>=frames+3,returned);
+        await page.reload();
+        await score.waitFor();
+        await page.waitForFunction(()=>window.fireFrames>=3);
+        assert.equal(await embers.count(),0);
       }
       console.log(width + "px: " + reducedMotion + ", final " + final.toFixed(1) + ", bracket 3");
       await context.close();
