@@ -28,17 +28,25 @@ const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playw
         return "granted";
       };
       ServiceWorkerRegistration.prototype.showNotification=async function(title,options){
-        window.testNotifications.push([title,options.tag,options.data.kind]);
+        window.testNotifications.push([title,options.tag,options.data.kind,options.renotify]);
       };
+      ServiceWorkerRegistration.prototype.getNotifications=async ({tag}) =>
+        window.testNotifications.filter(item=>item[1]===tag);
     });
     assert.equal(await page.evaluate(()=>window.permissionPrompts),0);
     await page.getByText("Phone notifications",{exact:true}).click();
     const button=page.getByRole("button",{name:"Send test notification"});
     await button.click();
-    await page.getByText(/Test sent\. Check Notification Center/).waitFor().catch(async error=>{ throw Error(await page.locator("#phone-notification-status").innerText()+" "+await page.evaluate(()=>Notification.permission),{cause:error}) });
+    await page.getByText(/Test posted\. Check Notification Center/).waitFor().catch(async error=>{ throw Error(await page.locator("#phone-notification-status").innerText()+" "+await page.evaluate(()=>Notification.permission),{cause:error}) });
     assert.deepEqual(await page.evaluate(()=>window.testNotifications),
-      [["Evercraft test","evercraft-device-test","evercraft-device-test"]]);
+      [["Evercraft test","evercraft-device-test","evercraft-device-test",true]]);
     assert.equal(await page.evaluate(()=>window.permissionPrompts),1);
+    await page.evaluate(()=>{
+      Object.defineProperty(Notification,"permission",{configurable:true,value:"granted"});
+      ServiceWorkerRegistration.prototype.getNotifications=async()=>[];
+    });
+    await button.click();
+    await page.getByText(/couldn’t verify delivery/).waitFor();
     await page.evaluate(()=>Object.defineProperty(Notification,"permission",{configurable:true,value:"denied"}));
     await button.click();
     await page.getByText(/Notifications are blocked/).waitFor();

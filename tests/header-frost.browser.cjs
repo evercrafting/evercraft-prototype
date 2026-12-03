@@ -70,6 +70,17 @@ async function main() {
         await page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: "Close menu" }).click();
         await bar.getByRole("button", { name: /^Notifications/ }).click();
         await page.getByRole("dialog", { name: "Notifications" }).waitFor();
+        await page.goto(base + "#/deck/gisa");
+        await bar.getByRole("link", { name: "Decklist" }).waitFor();
+        const buttons = await bar.locator(".ib").evaluateAll(nodes => nodes.map(node => ({
+          top: node.querySelector("svg").getBoundingClientRect().top,
+          filter: getComputedStyle(node).filter,
+        })));
+        assert.equal(buttons.length, 3);
+        for (const button of buttons) {
+          assert.equal(button.filter, "none");
+          if (standalone) assert(button.top >= inset + 48, "deck header controls clear the native blur");
+        }
         console.log(device + " " + width + "px: sharp foreground, frosted backdrop, scroll, menu and bell passed.");
       } finally { await context.close(); }
     }
