@@ -83,6 +83,27 @@ async function main() {
         await page.locator(".analysis-fire").dispatchEvent("webglcontextlost");
         assert.ok(await page.locator(".analysis-dial .forge-vector-fill").evaluateAll(nodes=>nodes.every(node=>getComputedStyle(node).display!=="none")));
       }
+      await page.evaluate(() => { location.hash = "#/deck/gisa"; });
+      const overviewScore = page.locator("#ovrating");
+      await overviewScore.waitFor();
+      assert.equal(await overviewScore.innerText(), final.toFixed(1), "the saved score is visible immediately");
+      assert.equal(await page.locator("#overview-score-arc").getAttribute("stroke-dasharray"), "100 100");
+      assert.equal(await page.locator(".overview-fire-ring .charred-score-track path").count(), 93);
+      const overviewCanvas = page.locator(".overview-fire-ring .analysis-fire");
+      if (reducedMotion === "no-preference") {
+        await overviewScore.scrollIntoViewIfNeeded();
+        const frames = await page.evaluate(() => window.fireFrames);
+        await page.waitForFunction(previous => window.fireFrames >= previous + 3, frames);
+        await page.evaluate(() => { location.hash = "#/list/gisa"; });
+        await overviewCanvas.waitFor({ state: "detached" });
+        await page.evaluate(() => { location.hash = "#/deck/gisa"; });
+        await overviewScore.scrollIntoViewIfNeeded();
+        const reopened = await page.evaluate(() => window.fireFrames);
+        await page.waitForFunction(previous => window.fireFrames >= previous + 3, reopened);
+        assert.equal(await overviewScore.innerText(), final.toFixed(1));
+      } else {
+        assert.equal(await overviewCanvas.count(), 0);
+      }
       console.log(width + "px: " + reducedMotion + ", final " + final.toFixed(1) + ", bracket 3");
       await context.close();
     }
