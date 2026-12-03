@@ -2189,7 +2189,6 @@ function Gd(){
   if(!reverse)return;
   var back=!view.back,url=back?reverse:view.front;
   if(!url)return;
-  url=no(url);
   var intent={};
   view.intent=intent;
   view.requestedIndex=null;
