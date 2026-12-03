@@ -260,7 +260,7 @@ async function refreshGameChangerCatalog(){
   var endpoint="https://api.scryfall.com/cards/search";
   var next=endpoint+"?q=is%3Agamechanger&unique=cards";
   var cards=[],total=null;
-  var controller=new AbortController(),deadline=setTimeout(()=>controller.abort(),2500);
+  var controller=new AbortController(),deadline=setTimeout(()=>controller.abort(),9500);
   try{
     while(next){
       var response=await fetch(next,{headers:{Accept:"application/json"},signal:controller.signal,cache:"no-cache"});

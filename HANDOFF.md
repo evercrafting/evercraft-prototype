@@ -35,7 +35,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Game Changer catalog refresh · December 3, 2026
 
-- Prototype release `5.0.mobilepolish18i-headers60-gc-refresh` checks Scryfall’s complete `is:gamechanger` results on each manual Analyze. The refreshed catalog controls badges, bracket evidence, and upgrade evaluation by Oracle identity or canonical card name. New scans use the last successful list or the bundled list if the live request fails, with the source disclosed in Analysis. Older results with a different catalog version are marked for reanalysis.
+- Prototype release `5.0.mobilepolish18i-headers61-gc-refresh` checks Scryfall’s complete `is:gamechanger` results on each manual Analyze. The refreshed catalog controls badges, bracket evidence, and upgrade evaluation by Oracle identity or canonical card name. New scans use the last successful list or the bundled list if the live request fails, with the source disclosed in Analysis. The refresh runs in parallel with engine loading and has a 9.5-second deadline. Older results with a different catalog version are marked for reanalysis.
 - Phone-width Chromium verified additions, removals, paginated results, a resulting bracket change, stale analyses, rejection of incomplete results, and cache persistence across an offline lookup and reload.
 
 ## Game Changer badges · December 3, 2026
