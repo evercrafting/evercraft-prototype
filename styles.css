@@ -570,6 +570,20 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   overflow-wrap:anywhere;
   text-shadow:0 2px 12px var(--bg);
 }
+.decklist-rename{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  max-width:100%;
+  min-height:44px;
+  text-align:left;
+  letter-spacing:inherit;
+  text-shadow:inherit;
+}
+.decklist-rename>span:first-child{min-width:0}
+.decklist-rename-icon{display:flex;flex:none;color:var(--soft)}
+.decklist-rename-icon svg{width:16px;height:16px}
+.decklist-rename:focus-visible{outline:2px solid var(--iris);outline-offset:3px;border-radius:4px}
 .decklist-stats{
   display:grid;
   grid-template-columns:minmax(0,.82fr) minmax(0,1fr) minmax(0,1.16fr);
