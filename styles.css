@@ -137,6 +137,8 @@
 .profile-copy{min-width:0;padding:8px 16px 16px}
 .profile-copy .bio{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 10px}
 .profile-edit-preview{margin-bottom:16px}
+/* Keep profile text entry at the iOS focus-zoom threshold. */
+#pfbio{font-size:16px}
 .profile-edit-preview .profile-portrait{margin-bottom:10px}
 .profile-edit-mark{position:absolute;display:grid;place-items:center;z-index:1;width:44px;height:44px;padding:0;border:1px solid #ffffff38;border-radius:50%;background:#11131be6;color:#fff;cursor:pointer}
 .profile-edit-mark svg{width:19px;height:19px}
