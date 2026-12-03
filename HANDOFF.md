@@ -2,6 +2,64 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path. The current draft stack starts at PR #27 and ends on `codex/effective-land-playtest`. Use that branch when continuing a change that depends on the stack.
 
+## Integrated draft QA and remaining work · December 2, 2026
+
+PR #35, `codex/effective-land-playtest`, resumed at `3dcdf9b` (19y). Queue baseline is main at `48ef3de`. This checkpoint changes the handoff only.
+
+- `node --test tests/*.test.cjs` passed all 30 tests, including the eleven complete deck fixtures, exact-identity combo matching and opt-out, supported Commander pairings and copy limits, token faces, backup validation and analysis timeouts.
+- Managed Chrome, 390 × 844, used a fresh `localhost` origin with default local state. The preview's shell, worker, engine and primary assets matched the checked-out files byte for byte. Home and deck overview loaded, the MDFC fixture reported 36 lands + 2 MDFCs, Playtest toggled 38 → 36 → 38 land options and drew seven cards, and a fresh manual Gandalf analysis returned 85.9, bracket floor 4 and no matches in the checked combo variants. The console showed managed-browser extension errors only.
+- Chrome showed `sw.js` activated and controlling the preview. The only shell cache was `ec5-mobilepolish19y`, with matching JS and CSS entries. The separate `ec5-card-art-v1` and `ec5-tile-art-v1` caches were present. Offline recovery and artwork retention across a phone restart belong to the device pass.
+
+### Prototype queue · 5 draft-verified, 1 still runnable, 21 blocked
+
+| Row | Status | Evidence or remaining gate |
+| --- | --- | --- |
+| P01 Featured swap audit | Draft-verified | Analysis and Upgrades milestone and `analysis-upgrades.test.cjs` exercise Gandalf stax, Kaalia protection, Gisa sacrifice, and Limit Break Equipment cases. |
+| P02 Mechanic token regressions | Draft-verified | Named Role and exact two-faced Incubator fixtures passed. The 19w Chrome checkpoint toggled front and reverse on the same row. |
+| P03 Top five and Browse Synergy | Draft-verified | Eleven fixture runs and prior phone-width acceptance cover role preservation, legal unique candidates, tradeoffs, Budget, Focus, Apply and Undo. The reviewed eight-variant combo snapshot is finite in scope. |
+| P04 Score and bracket calibration | Blocked | Reproducible tests already cover three owner decks and eight complete precons, repeat and reverse-order stability and bounded swap movement. Full acceptance needs independent expected score and play-intent bracket judgments for those lists before evaluating against them. |
+| P05 Workspace and exact printings | Still runnable | The 19y matrix covers all five entry types with exact product and finish checks, plus focus restoration. Arcane Signet is already in all three lists so it cannot appear as an upgrade. Finish with an eligible exact printing per deck and record UUID, edition, finish, role context and scroll return across the five paths. |
+| P06 Commander legality and token variants | Draft-verified | 19w and the full suite cover the tested named pairings, incompatible pairs, bounded and named unlimited copies, and distinct mechanic/token-art variants. |
+| P07 Recent backup migration | Draft-verified | Prior Chrome checkpoints verified deck, exact printings, history, preferences, Price Check and opt-in profile restore. Full regression also exercised malformed and unsafe inputs. |
+| P08 Price scanner | Blocked | Device pass. Scan real and similar-name cards to exact printing. |
+| P09 Camera deck import | Blocked | Device pass. Assign commander and confirm duplicate, unknown and saved-list behavior from physical scans. |
+| P10 Scanner fallback | Blocked | Device pass. Exercise permission denial, denial recovery, actual photos, recognition failure and network interruption. Name fallback passed in Chrome. |
+| P11 Rules attachments | Blocked | Device pass. Attach via camera and phone photo library. Name fallback passed in Chrome. |
+| P12 Build the Stack touch | Blocked | Device pass. Drag, cancel and select via camera. Name search and priority controls passed in Chrome. |
+| P13 Artwork and cache | Blocked | Device pass. Measure first opens and scroll, then cold relaunch and restart to verify retained art. |
+| P14 Card gestures | Blocked | Device pass. Swipe, pull-to-close, flip, zoom and restore scroll on touch hardware. |
+| P15 iPhone acceptance | Blocked | Device pass. Run Safari and a separately installed iPhone PWA on physical iPhone hardware. |
+| P16 Android acceptance | Blocked | Device pass. Run Android Chrome on physical Android hardware. |
+| P17 Release artwork | Blocked | Device pass. Verify Card Previews, Commander Precons and Secret Lair after phone restart. Sampled Chrome rendering passed. |
+| P18 Mobile layout and motion | Blocked | Device pass. Check safe areas, software keyboard, scroll reset, navigation, greeting replay and Reduce Motion. |
+| P19 Google session | Blocked | Accounts gate. Google sign-in, reload and sign-out need the verified staging binding and two authorized identities. |
+| P20 Deck and profile sync | Blocked | Accounts gate plus P19. Verify cross-device writes, conflict handling and persistence across sessions. |
+| P21 Notifications | Blocked | Accounts gate plus P19. Verify persisted preferences and release, printing, upgrade and social destinations. |
+| P22 Friends | Blocked | Accounts gate plus P19. Verify lookup, codes or QR, send, accept, decline, removal and presence privacy. |
+| P23 Read-only sharing | Blocked | Accounts gate plus P19. Verify public/private links, access, revocation and watched updates. |
+| P24 Pods | Blocked | Accounts gate plus P19. Verify bound invites, membership, deck visibility and access enforcement. Shares acceptance with app PR #7. |
+| P25 Direct messages | Blocked | Accounts gate plus P22. Verify access, private previews and notification destinations. |
+| P26 Production release | Blocked | Requires authoritative repo and branch, verified staging SHA, actual database binding, release acceptance, and explicit approval for custom-domain routing. |
+| P27 Desktop polish | Blocked | Physical iPhone and Android acceptance precedes the desktop pass. Pair with Q11 and Q18. |
+
+**One device pass for P08–P18.** Run the same candidate SHA in iPhone Safari, the separately installed iPhone PWA and Android Chrome. Record OS/browser version, permission state, true cold launch and phone restart, exercised cards and photos, and pass/fail evidence for each row. Test a real card, similar names and a duplicate basic. Use a reachable secure candidate origin. Physical devices and a candidate URL reachable from them were unavailable in this run.
+
+**Accounts gate.** Identify the authoritative build source, confirm a staging deployment is bound to the intended test Supabase project, and obtain two isolated authorized Google test identities. Use those identities to verify both allowed and denied actions. The prototype uses browser-local state.
+
+### Separate app queue and next batch
+
+The current app `docs/QUEUE.md` lists 22 rows, 7 Done and 15 open or deferred. The prototype queue additionally tracks app PRs #6 and #7. Both are open against the connected app's `main`, so the combined app worklist is 7 done and 17 remaining across 24 tracked entries. PR #6 overlaps analysis work and PR #7 overlaps Pods. Count those as tracked entries and schedule each with its parent work.
+
+**Production evidence.** The prior read-only Cloudflare inspection recorded version `59be020a` serving 100% and the Worker version endpoint returned `f5f2d75`. The Cloudflare-linked GitHub repository returned 404. A fresh GitHub check confirms `evercrafting/evercraft` cannot resolve `f5f2d75`. Its README describes a main-branch setup and its Wrangler config names the Worker, but these are repository files rather than active build metadata. The authoritative repository and branch remain unconfirmed. The missing evidence is read access to the Worker build's actual linked repository and production branch, or a deployment record tying the live version to that exact repo/ref/SHA.
+
+| Batch | Open app scope | Shared work or gating |
+| --- | --- | --- |
+| Core mobile and decks | Q1 visual rebuild, Q2 Score v1, Q5 printing/art, Q6 Analysis, Q7 Bracket Profile, Q8 scan history, Q9 synergy, Q10 swaps, Q12 parity, Q13 deck organization, Q15 offline edits, and app PR #6 analysis badge | Keep one app analysis surface and implement Q6–Q10 together. Reuse P01–P04 calibration, swap and role fixtures and prior analysis-history evidence on the authoritative app. Share exact-printing acceptance between Q5/Q12 and P05. Share local persistence and conflict fixtures from P07/P20 with Q13/Q15. Q13/Q15 have the queue's Dec 5 deferral. |
+| Device QA | Q11 responsive, Q14 installation, Q18 full visual QA | One shared physical pass for P08–P18 and Q14 on the applicable candidate build. Q11/Q18 share mobile layout and later desktop QA with P18/P27. Record results per build and SHA where prototype and app differ. Q14/Q18 have the queue's Dec 5 deferral. |
+| Accounts and release | P19–P26 as linked acceptance scope, app PR #7, Q19 mirror/importer | Verify Google session and sync first. Then verify friend requests, Pods, sharing/revocation, notifications and DMs together with two identities. Review app PR #7 under P24. Use Q16's existing migration/access tests as evidence and rerun isolation on the verified staging binding. Use Q0's version reporting for P26 release attestation. Q19 is deferred until after Dec 5 and requires approval. |
+
+Next implementation priority is the app's core mobile/deck batch once the authoritative source is confirmed. Start with Q1/Q2 and Q5–Q10, fold in the analysis badge and parity checks, then take the mobile candidate through the grouped device pass. P05 remains independently runnable on the draft. The app repository was read only.
+
 ## Backlog reconciliation
 
 - Reviewed `main` at `64f9110` and open prototype PRs #1, #14, and #27–#35. The integrated draft is #35 at `codex/effective-land-playtest`. GitHub Pages serves 18i. The integrated working draft is 19t. The older #1 and #14 are outside the integrated stack.
