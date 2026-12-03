@@ -19,7 +19,7 @@ const card = oracle => ({ s: slug(oracle.name), n: oracle.name, tl: oracle.type_
 const context = vm.createContext({
   EvercraftRankBytes: new Uint8Array(readFileSync("evercraft-ranks.bin")),
   EvercraftAnalyzePrefs: { expandSynergy: true }, _e: { draw: "Card draw", ramp: "Ramp", protection: "Protection" },
-  Ce: value => value.testRoles || [], ne: entries => entries.join(", "),
+  nt: slug, ue: deck => ({engine: deck.engine}), Ce: value => value.testRoles || [], ne: entries => entries.join(", "),
   Ve: (_, deck) => deck.testCards.map(c => ({ c })), V: {}, Ft: commanders => commanders.flatMap(item => item.ci || []),
   ee: id => current.testCards.find(c => c.s === id) || context.te[id], Cn: name => current.testCards.find(c => c.n === name) || { s: slug(name), n: name },
   h: { prefs: { noInfinite: true } }, te: {},

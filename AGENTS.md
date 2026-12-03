@@ -9,3 +9,9 @@
 - Spell the score label **EverCraft Score**, with a capital C in Craft.
 
 - Always include land-faced MDFCs in effective lands and show the land/MDFC split. Display a saved deck’s assessed bracket, EverCraft Score, card roles and suggested swaps only after a manual analysis of its current saved list. Bracket is assigned by analysis.
+
+## Working with multiple coding agents
+
+- If assigned a prototype task, use the repository access already granted to make the requested changes, run the relevant checks, and push an owned branch. Mark a tested pull request ready for review rather than leaving it as a draft, unless a specific blocker prevents review. In that case, record the blocker and continue any independent work.
+- One designated integration agent coordinates overlapping changes and merges only the pull requests the owner has authorized for release, after required checks and reviews pass. Other agents should not merge, push directly to main, or force-push shared branches. Confirm whether merging will publish the prototype before releasing anything.
+- These instructions do not grant GitHub permissions. If a required action is blocked, report the exact repository and permission needed. Never request credentials or broad admin access as a workaround, and do not bypass branch protection.
