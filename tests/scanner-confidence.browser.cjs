@@ -1,6 +1,9 @@
 const assert=require("node:assert/strict");
 const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const cards=require("./fixtures/viewer-printings.json");
+const witness={...cards.find(card=>card.name==="Sol Ring"),name:"Eternal Witness",id:"fixture-witness",type_line:"Creature — Human Shaman",
+  mana_cost:"{1}{G}{G}",oracle_text:"When this creature enters, you may return target card from your graveyard to your hand."};
+cards.push(witness);
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
  try {
@@ -15,6 +18,8 @@ const cards=require("./fixtures/viewer-printings.json");
     const ctx=canvas.getContext("2d");
     const update=()=>{ctx.fillStyle="#333";ctx.fillRect(0,0,1280,720);ctx.fillStyle="#fff";ctx.fillText(String(Date.now()),20,30)};
     update(); const stream=canvas.captureStream(15);window.testTrack=stream.getVideoTracks()[0];
+    window.testTrack.getCapabilities=()=>({torch:true});
+    window.testTrack.applyConstraints=async constraints=>{window.testTorch=constraints.advanced[0].torch};
     const timer=setInterval(()=>{if(window.testTrack?.readyState==="ended")clearInterval(timer);else update()},50);
     return stream;
    };
@@ -33,6 +38,15 @@ const cards=require("./fixtures/viewer-printings.json");
   await p.evaluate(()=>window.denyCamera=true);
   await start.tap();
   await p.getByText(/Camera access was blocked/).waitFor();
+  await p.evaluate(()=>{window.denyCamera=false;window.scanReads=[{text:"Sol Ring",confidence:98}]});
+  await p.getByRole("button",{name:"Retry camera"}).tap();
+  await p.getByRole("button",{name:"Turn light on"}).tap();
+  assert.equal(await p.evaluate(()=>window.testTorch),true);
+  await p.getByRole("button",{name:"Turn light off"}).tap();
+  assert.equal(await p.evaluate(()=>window.testTorch),false);
+  await p.evaluate(()=>window.testTrack.dispatchEvent(new Event("ended")));
+  await p.getByText(/camera disconnected/).waitFor();
+  assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended");
   await p.getByRole("button",{name:"Close scanner"}).tap();
   await p.evaluate(()=>{window.denyCamera=false;window.scanReads=[{text:"Sol Ring",confidence:98}]});
   await start.tap();
@@ -60,6 +74,83 @@ const cards=require("./fixtures/viewer-printings.json");
   await price.waitFor();
   assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended");
   assert.deepEqual(errors,[]);
+  await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/tools/ask");
+  await p.evaluate(()=>window.scanReads=[{text:"Sol Ring",confidence:98}]);
+  await p.getByRole("button",{name:"Scan Card",exact:true}).tap();
+  await p.getByText("Confirm the card").waitFor();
+  assert.equal(await p.locator(".rchip").count(),0);
+  await p.getByRole("button",{name:"Sol Ring",exact:true}).tap();
+  await p.getByText("Sol Ring attached to the question.").waitFor();
+  assert.equal(await p.locator(".rchip").count(),1);
+  await p.getByRole("button",{name:"Close scanner"}).tap();
+  await p.locator("#rqq").fill("How does ascend work?");
+  await p.locator('[data-a="rask"]').tap();
+  await p.getByText(/702\.131/).first().waitFor();
+  await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/tools/stack");
+  await p.evaluate(()=>window.scanReads=[{text:"Eternal Witness",confidence:98}]);
+  await p.getByRole("button",{name:"Scan to the stack"}).tap();
+  await p.getByText("Confirm the card").waitFor();
+  assert.equal(await p.locator("ol.stkl>li").count(),0);
+  await p.getByRole("button",{name:"Eternal Witness",exact:true}).tap();
+  await p.getByText("Eternal Witness added to the stack.").waitFor();
+  assert.match(await p.locator(".next").innerText(),/Eternal Witness resolves next: spell/);
+  for(const name of ["Sol Ring","Arcane Signet"]){
+    await p.evaluate(text=>window.scanReads=[{text,confidence:98}],name);
+    await p.getByRole("button",{name:"Scan another card"}).tap();
+    await p.getByRole("dialog",{name:"Scan a card"}).getByRole("button",{name,exact:true}).tap();
+    await p.getByText(name+" added to the stack.").waitFor();
+  }
+  await p.getByRole("button",{name:"Close scanner"}).tap();
+  assert.equal(await p.locator("ol.stkl>li").count(),3);
+  assert.match(await p.locator(".next").innerText(),/Arcane Signet resolves next/);
+  await p.locator('[data-a="stkres"]').tap();
+  assert.ok(await p.locator('[data-a="stkres"]').isDisabled());
+  await p.getByRole("button",{name:"Continue to priority"}).tap();
+  assert.match(await p.locator(".next").innerText(),/Sol Ring resolves next/);
+  await p.locator('[data-a="stkres"]').tap();
+  await p.getByRole("button",{name:"Continue to priority"}).tap();
+  assert.match(await p.locator(".next").innerText(),/Eternal Witness resolves next/);
+  await p.getByRole("button",{name:"Scan to the stack"}).tap();
+  for(let i=0;i<2;i++){
+    await p.evaluate(()=>window.scanReads=[{text:"Eternal Witness",confidence:98}]);
+    if(i)await p.getByRole("button",{name:"Scan another card"}).tap();
+    await p.getByRole("dialog",{name:"Scan a card"}).getByRole("button",{name:"Eternal Witness",exact:true}).tap();
+    await p.getByText("Eternal Witness added to the stack.").waitFor();
+  }
+  await p.getByRole("button",{name:"Close scanner"}).tap();
+  await p.locator("#stkap").selectOption("Opponent 2");
+  for(const [index,controller] of ["You","Opponent 1","Opponent 2"].entries()){
+    const row=p.locator("ol.stkl>li").nth(index);
+    assert.ok(await row.locator("[data-stktg]").isDisabled());
+    await row.locator("[data-stkab]").selectOption("0");
+    await row.locator("[data-stkctrl]").selectOption(controller);
+    await row.locator("[data-stktg]").check();
+  }
+  const top=p.locator("ol.stkl>li").first();
+  await top.locator("[data-stkab]").selectOption("spell");
+  assert.equal(await p.locator("[data-stktg]:checked").count(),2);
+  await top.locator("[data-stkab]").selectOption("0");
+  await top.locator("[data-stktg]").check();
+  assert.match(await p.locator(".ords").innerText(),/Opponent 2 puts 1 on the stack, then You puts 1 on the stack, then Opponent 1 puts 1 on the stack/);
+  await p.getByRole("button",{name:"Use",exact:true}).tap();
+  assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem("ec5")).stack.items.map(item=>item.ctrl)),["Opponent 2","You","Opponent 1"]);
+  await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/scan");
+  await p.evaluate(()=>window.scanReads=[{text:"Sol Ring",confidence:98,lines:[{text:"Sol Ring",bbox:{x0:10,y0:10,x1:120,y1:30}},{text:"Artifact",bbox:{x0:10,y0:90,x1:95,y1:107}}]}]);
+  await p.locator("#rup").setInputFiles("img/sol-ring.webp");
+  await p.locator('[data-a="upick"]').filter({hasText:"Sol Ring"}).tap();
+  await p.getByText(/Match the set, collector number, and finish/).waitFor();
+  assert.equal(await p.locator("#scan-confirmed-price").isVisible(),false);
+  await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/tools/ask");
+  await p.getByRole("button",{name:"Scan Card",exact:true}).tap();
+  await p.locator("#scvid").evaluate(video=>new Promise(resolve=>{
+    if(video.srcObject)return resolve();
+    video.addEventListener("loadedmetadata",resolve,{once:true});
+  }));
+  await p.evaluate(()=>location.hash="#/tools/stack");
+  await p.getByRole("dialog",{name:"Scan a card"}).waitFor({state:"detached"});
+  assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended");
+  assert.deepEqual(errors,[]);
+  console.log("Rules and three-item Stack camera confirmation, spell default, priority, and photo price confirmation passed.");
   console.log("Camera denial and retry, exact first-read confirmation, repeated fuzzy result review, rescan, printing guidance, and camera release passed.");
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

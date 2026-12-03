@@ -1350,3 +1350,5 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
 .adder .sr{min-height:64px;text-align:left}
 .ad-actions{flex:none;padding:10px 16px max(10px,var(--sab,0px));background:var(--bg2);border-top:1px solid var(--line)}
 .ad-actions .btn{width:100%;min-height:48px}
+
+.scanv [data-a="scan-torch"][hidden]{display:none}

@@ -2871,12 +2871,15 @@ function warmDirectoryThumbnails(view,urgent){
     else resolveRevealImage(card,revealPrintKey(card));
   });
 }
+function isToolsRoute(){return ["tools","scan","rules","ask","stack"].includes(M.base)}
 function warmCardFeedArt(){
+  if(isToolsRoute()||navigator.connection?.saveData)return;
   const active=h.prefs.cxView||"released";
   // Preview rows can start without waiting for deck-fit sorting or the rest of the feed.
   warmDirectoryThumbnails("upcoming",true);
   if(M.base==="cards"&&active!=="upcoming")warmDirectoryThumbnails(active,true);
   const rest=()=>{
+    if(isToolsRoute())return;
     warmDirectoryThumbnails("released",false);
     warmDirectoryThumbnails("printings",false);
     if(M.base==="new")warmMagicThumbnails();
@@ -3417,20 +3420,128 @@ I.rmode=function(e){R.mode=e.v,H(!0)},I.rdel=function(e){R.cards=R.cards.filter(
     R.ans={err:"The rules didn’t load ("+error.message+"). Your question is kept."};
     output.innerHTML=ss(R.ans);
   });
-},I.rfu=function(){var e=document.getElementById("fuin");if(!(!e||!e.value.trim())){R.q=R.q+" \u2014 "+e.value.trim();var t=document.getElementById("rqq");t&&(t.value=R.q),I.rask()}},I.askcard=function(e){K(),R.cards=[e.s],R.ans=null,R.mode="ask",location.hash="#/tools/ask?card="+encodeURIComponent(e.s)};function is(e){te[e.s]=te[e.s]||e,R.cards.indexOf(e.s)<0&&(R.cards.push(e.s),clearRulesAnswer());var t=document.getElementById("rcards");t&&(t.innerHTML=_n())}I.rpick=function(e){var t=te[e.s];if(t){if(M.base==="scan"||j&&(j.mode==="detail"||j.mode==="card")){ut(t.s);return}R.mode==="stack"||M.base==="stack"?fs(t):is(t);var n=document.getElementById("rq");if(n){n.value="";var a=document.getElementById("rres");a&&(a.innerHTML="")}}};function xo(){if(!(navigator.connection&&navigator.connection.saveData)){var e=function(){os(),cs()};(window.requestIdleCallback||function(l){setTimeout(l,1200)})(e,{timeout:2500})}var t=document.getElementById("rq"),n=document.getElementById("rres");if(t){var a=0,r=0;t.addEventListener("input",function(){photoSequence++;clearTimeout(a);const c=++r;a=setTimeout(function(){var l=t.value.trim();if(l.length<2){n.innerHTML="";return}n.innerHTML='<p class="pstat">Searching Scryfall\u2026</p>',vi(l).then(function(u){c===r&&(u.forEach(function(d){te[d.s]=d}),n.innerHTML=u.length?'<ul class="flist compact">'+u.slice(0,6).map(function(d){return'<li><button class="frow" data-a="rpick" data-s="'+o(d.s)+'"><span class="fr-t"><b>'+o(d.n)+"</b><small>"+o(d.tl)+"</small></span>"+m.plus+"</button></li>"}).join("")+"</ul>":'<p class="empty">No card matches \u201C'+o(l)+"\u201D.</p>")}).catch(function(u){c===r&&(n.innerHTML='<p class="fixmsg">'+o(u.message)+" Keep typing to retry.</p>")})},140)});var s=document.getElementById("rup");s&&s.addEventListener("change",function(){if(s.files&&s.files[0]){clearTimeout(a);r++;ku(s.files[0])}s.value=""}),R.cards.forEach(function(l){R.open[l]&&So(l)});var i=document.getElementById("rqq");i&&(i.addEventListener("input",clearRulesAnswer),i.addEventListener("keydown",function(l){l.key==="Enter"&&(l.metaKey||l.ctrlKey)&&I.rask()}))}}var mt=null,an=null;function Ie(e){return String(e).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’']/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim()}function os(){return an||(an=fetch("names5.json?v=1").then(function(e){return e.json()}).then(function(e){var t=[],n=[],a={},exact=new Map();return e.names.forEach(function(r){r.split(" // ").forEach(function(s){var i=Ie(s);if(!(i.length<2)){var l=t.length;t.push(i),n.push(r);if(!exact.has(i))exact.set(i,new Set());exact.get(i).add(r.split(" // ").every(face=>Ie(face)===i)?s:r);for(var c="  "+i+" ",u=0;u<c.length-2;u++){var d=c.substr(u,3);(a[d]||(a[d]=[])).push(l)}}})}),mt={keys:t,full:n,tri:a,exact:exact},mt}),an.catch(function(){an=null}),an)}function ls(e,t){if(e===t)return 0;var n=e.length,a=t.length,r=new Array(a+1),s,i;for(i=0;i<=a;i++)r[i]=i;for(s=1;s<=n;s++){var l=r[0];for(r[0]=s,i=1;i<=a;i++){var c=r[i];r[i]=Math.min(r[i]+1,r[i-1]+1,l+(e[s-1]===t[i-1]?0:1)),l=c}}return r[a]}function To(e,t){var n=Ie(e),a=n.replace(/ /g,"");if(!mt||n.length<3)return[];var exact=mt.exact.get(n);if(exact)return [...exact].slice(0,4).map(name=>({n:name,s:1,k:n}));for(var r={},s="  "+n+" ",i=0;i<s.length-2;i++){var l=mt.tri[s.substr(i,3)];if(l)for(var c=0;c<l.length;c++)r[l[c]]=(r[l[c]]||0)+1}var u=Object.keys(r).sort(function(y,v){return r[v]-r[y]}).slice(0,60),d={},f=[];u.forEach(function(y){var v=mt.keys[y],g=ls(n,v),w=1-g/Math.max(n.length,v.length);if(!t&&n.length>=6&&v.length>n.length&&n.length>=v.length*.6){var k=ls(n,v.slice(0,n.length));w=Math.max(w,(1-k/n.length)*(.8+.15*n.length/v.length))}if(t){var C=v.replace(/ /g,"");w=Math.max(w,1-ls(a,C)/Math.max(a.length,C.length))}/_/.test(mt.full[y])&&(w-=.2);var x=mt.full[y];(!d[x]||d[x].s<w)&&(d[x]={n:x,s:w,k:v})}),Object.keys(d).forEach(function(y){f.push(d[y])}),f.sort(function(y,v){return v.s-y.s||y.n.length-v.n.length});var p={};return f=f.filter(function(y){return p[y.k]?!1:(p[y.k]=1,!0)}),f.slice(0,4)}var Mt=null,rn=null;function cs(){return rn||(rn=new Promise(function(e,t){if(window.Tesseract)return e();var n=document.createElement("script");n.src="vendor/tesseract/tesseract.min.js",n.onload=e,n.onerror=function(){t(new Error("OCR engine didn\u2019t load"))},document.head.appendChild(n)}).then(function(){return Tesseract.createWorker("eng",1,{workerPath:"vendor/tesseract/worker.min.js",corePath:"vendor/tesseract/",langPath:"vendor/tesseract/",gzip:!0})}).then(function(e){return Mt=e,e.setParameters({tessedit_pageseg_mode:"7",preserve_interword_spaces:"1"}).then(function(){return e})}),rn.catch(function(){rn=null}),rn)}function Mo(e,t,n,a,r,s){var i=document.createElement("canvas"),l=s/r;i.width=Math.round(a*l),i.height=s;var c=i.getContext("2d",{willReadFrequently:!0});c.drawImage(e,t,n,a,r,0,0,i.width,i.height);var u=c.getImageData(0,0,i.width,i.height),d=u.data,f=255,p=0,y=0,v=d.length/4,g,w;for(g=0;g<d.length;g+=4)w=d[g]*.299+d[g+1]*.587+d[g+2]*.114,d[g]=w,w<f&&(f=w),w>p&&(p=w),y+=w;var k=y/v<(f+p)/2,C=Math.max(1,p-f);for(g=0;g<d.length;g+=4)w=(d[g]-f)*255/C,k&&(w=255-w),d[g]=d[g+1]=d[g+2]=w;return c.putImageData(u,0,0),i}function Lo(e){return String(e||"").replace(/[|_~=<>{}\[\]]/g," ").replace(/[^\p{L}\p{M}\p{N} ,'’\-:!?&.]/gu," ").replace(/\s+/g," ").trim()}var j=null;I.scan=function(e){ds(e.m||"attach")};function ds(e){Ba();var t=document.createElement("div");t.className="scanv",t.setAttribute("role","dialog"),t.setAttribute("aria-modal","true"),t.setAttribute("aria-label","Scan a card"),t.innerHTML='<div class="sc-top"><button class="ib" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(e==="stack"?"Scan to the stack":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">Done</button></div><div class="sc-cam"><video id="scvid" playsinline muted autoplay></video><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel"><p class="sc-st" id="scst" aria-live="polite">Starting the camera\u2026</p><div id="sccand"></div><p class="sc-hint">'+(e==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts">'+(document.getElementById("rup")?'<button class="btn sm" data-a="scanphoto">Upload Photo</button>':"")+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>',document.body.appendChild(t),document.documentElement.style.overflow="hidden",j={mode:e,el:t,busy:0,last:"",lastAt:0,hold:"",holdT:0,added:0,t0:0,times:[]};const session=j;var n=document.getElementById("scst");if(Promise.all([os(),cs()]).then(function(){j===session&&session.live&&(n.textContent="Looking for a card name\u2026")}).catch(function(a){n&&(n.textContent=a.message+". Use Upload Photo or search by name.")}),!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){n.textContent="This browser can\u2019t open the camera here. Use Upload Photo or search by name.";return}navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:!1}).then(function(a){if(j!==session){a.getTracks().forEach(function(s){s.stop()});return}j.stream=a;var r=document.getElementById("scvid");r.srcObject=a,r.play().catch(function(){}),j.live=1,n.textContent=Mt?"Looking for a card name\u2026":"Loading the on-device reader\u2026",Oa()}).catch(function(a){n&&(n.textContent=a&&a.name==="NotAllowedError"?"Camera access was blocked. Allow it in the browser settings, or use Upload Photo.":"The camera didn\u2019t start. Use Upload Photo or search by name.")})}function Ba(){if(j&&(j.stream&&j.stream.getTracks().forEach(function(n){n.stop()}),clearTimeout(j.tm),j.el&&j.el.remove(),document.documentElement.style.overflow="",j=null,M.base==="rules"||M.base==="ask"||M.base==="stack")){var e=document.getElementById("rcards");e&&(e.innerHTML=_n());var t=document.getElementById("rbody");t&&(R.mode==="stack"||M.base==="stack")&&(t.innerHTML=Da(),ps())}}I.scanclose=Ba,I.scanphoto=function(){const input=document.getElementById("rup");Ba();input?.click()},I.scansearch=function(){Ba();var e=document.getElementById("rq")||document.getElementById("cq");e&&e.focus()};function gu(video){
+},I.rfu=function(){var e=document.getElementById("fuin");if(!(!e||!e.value.trim())){R.q=R.q+" \u2014 "+e.value.trim();var t=document.getElementById("rqq");t&&(t.value=R.q),I.rask()}},I.askcard=function(e){K(),R.cards=[e.s],R.ans=null,R.mode="ask",location.hash="#/tools/ask?card="+encodeURIComponent(e.s)};function is(e){te[e.s]=te[e.s]||e,R.cards.indexOf(e.s)<0&&(R.cards.push(e.s),clearRulesAnswer());var t=document.getElementById("rcards");t&&(t.innerHTML=_n())}I.rpick=function(e){var t=te[e.s];if(t){if(M.base==="scan"||j&&(j.mode==="detail"||j.mode==="card")){ut(t.s);return}R.mode==="stack"||M.base==="stack"?fs(t):is(t);var n=document.getElementById("rq");if(n){n.value="";var a=document.getElementById("rres");a&&(a.innerHTML="")}}};function warmToolsScanner(){
+  const connection=navigator.connection;
+  if(document.hidden||connection?.saveData||/^(slow-)?2g$/.test(connection?.effectiveType||""))return;
+  Promise.all([os(),cs()]).catch(()=>{});
+}
+function xo(){var t=document.getElementById("rq"),n=document.getElementById("rres");if(t){var a=0,r=0;t.addEventListener("input",function(){photoSequence++;clearTimeout(a);const c=++r;a=setTimeout(function(){var l=t.value.trim();if(l.length<2){n.innerHTML="";return}n.innerHTML='<p class="pstat">Searching Scryfall\u2026</p>',vi(l).then(function(u){c===r&&(u.forEach(function(d){te[d.s]=d}),n.innerHTML=u.length?'<ul class="flist compact">'+u.slice(0,6).map(function(d){return'<li><button class="frow" data-a="rpick" data-s="'+o(d.s)+'"><span class="fr-t"><b>'+o(d.n)+"</b><small>"+o(d.tl)+"</small></span>"+m.plus+"</button></li>"}).join("")+"</ul>":'<p class="empty">No card matches \u201C'+o(l)+"\u201D.</p>")}).catch(function(u){c===r&&(n.innerHTML='<p class="fixmsg">'+o(u.message)+" Keep typing to retry.</p>")})},140)});var s=document.getElementById("rup");s&&s.addEventListener("change",function(){if(s.files&&s.files[0]){clearTimeout(a);r++;ku(s.files[0])}s.value=""}),R.cards.forEach(function(l){R.open[l]&&So(l)});var i=document.getElementById("rqq");i&&(i.addEventListener("input",clearRulesAnswer),i.addEventListener("keydown",function(l){l.key==="Enter"&&(l.metaKey||l.ctrlKey)&&I.rask()}))}}var mt=null,an=null;function Ie(e){return String(e).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’']/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim()}function os(){return an||(an=fetch("names5.json?v=1").then(function(e){return e.json()}).then(function(e){var t=[],n=[],a={},exact=new Map();return e.names.forEach(function(r){r.split(" // ").forEach(function(s){var i=Ie(s);if(!(i.length<2)){var l=t.length;t.push(i),n.push(r);if(!exact.has(i))exact.set(i,new Set());exact.get(i).add(r.split(" // ").every(face=>Ie(face)===i)?s:r);for(var c="  "+i+" ",u=0;u<c.length-2;u++){var d=c.substr(u,3);(a[d]||(a[d]=[])).push(l)}}})}),mt={keys:t,full:n,tri:a,exact:exact},mt}),an.catch(function(){an=null}),an)}function ls(e,t){if(e===t)return 0;var n=e.length,a=t.length,r=new Array(a+1),s,i;for(i=0;i<=a;i++)r[i]=i;for(s=1;s<=n;s++){var l=r[0];for(r[0]=s,i=1;i<=a;i++){var c=r[i];r[i]=Math.min(r[i]+1,r[i-1]+1,l+(e[s-1]===t[i-1]?0:1)),l=c}}return r[a]}function To(e,t){var n=Ie(e),a=n.replace(/ /g,"");if(!mt||n.length<3)return[];var exact=mt.exact.get(n);if(exact)return [...exact].slice(0,4).map(name=>({n:name,s:1,k:n}));for(var r={},s="  "+n+" ",i=0;i<s.length-2;i++){var l=mt.tri[s.substr(i,3)];if(l)for(var c=0;c<l.length;c++)r[l[c]]=(r[l[c]]||0)+1}var u=Object.keys(r).sort(function(y,v){return r[v]-r[y]}).slice(0,60),d={},f=[];u.forEach(function(y){var v=mt.keys[y],g=ls(n,v),w=1-g/Math.max(n.length,v.length);if(!t&&n.length>=6&&v.length>n.length&&n.length>=v.length*.6){var k=ls(n,v.slice(0,n.length));w=Math.max(w,(1-k/n.length)*(.8+.15*n.length/v.length))}if(t){var C=v.replace(/ /g,"");w=Math.max(w,1-ls(a,C)/Math.max(a.length,C.length))}/_/.test(mt.full[y])&&(w-=.2);var x=mt.full[y];(!d[x]||d[x].s<w)&&(d[x]={n:x,s:w,k:v})}),Object.keys(d).forEach(function(y){f.push(d[y])}),f.sort(function(y,v){return v.s-y.s||y.n.length-v.n.length});var p={};return f=f.filter(function(y){return p[y.k]?!1:(p[y.k]=1,!0)}),f.slice(0,4)}var Mt=null,rn=null;function cs(){return rn||(rn=new Promise(function(e,t){if(window.Tesseract)return e();var n=document.createElement("script");n.src="vendor/tesseract/tesseract.min.js",n.onload=e,n.onerror=function(){t(new Error("OCR engine didn\u2019t load"))},document.head.appendChild(n)}).then(function(){return Tesseract.createWorker("eng",1,{workerPath:"vendor/tesseract/worker.min.js",workerBlobURL:false,corePath:"vendor/tesseract/",langPath:"vendor/tesseract/",gzip:!0})}).then(function(e){return Mt=e,e.setParameters({tessedit_pageseg_mode:"7",preserve_interword_spaces:"1"}).then(function(){return e})}),rn.catch(function(){rn=null}),rn)}function Mo(e,t,n,a,r,s){var i=document.createElement("canvas"),l=s/r;i.width=Math.round(a*l),i.height=s;var c=i.getContext("2d",{willReadFrequently:!0});c.drawImage(e,t,n,a,r,0,0,i.width,i.height);var u=c.getImageData(0,0,i.width,i.height),d=u.data,f=255,p=0,y=0,v=d.length/4,g,w;for(g=0;g<d.length;g+=4)w=d[g]*.299+d[g+1]*.587+d[g+2]*.114,d[g]=w,w<f&&(f=w),w>p&&(p=w),y+=w;var k=y/v<(f+p)/2,C=Math.max(1,p-f);for(g=0;g<d.length;g+=4)w=(d[g]-f)*255/C,k&&(w=255-w),d[g]=d[g+1]=d[g+2]=w;return c.putImageData(u,0,0),i}function Lo(e){return String(e||"").replace(/[|_~=<>{}\[\]]/g," ").replace(/[^\p{L}\p{M}\p{N} ,'’\-:!?&.]/gu," ").replace(/\s+/g," ").trim()}var j=null;I.scan=function(e){ds(e.m||"attach")};function ds(mode){
+  Ba();
+  const dialog=document.createElement("div");
+  dialog.className="scanv";
+  dialog.setAttribute("role","dialog");
+  dialog.setAttribute("aria-modal","true");
+  dialog.setAttribute("aria-label","Scan a card");
+  dialog.innerHTML='<div class="sc-top"><button class="ib" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">Done</button></div><div class="sc-cam"><video id="scvid" playsinline muted autoplay></video><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel"><p class="sc-st" id="scst" aria-live="polite">Starting the camera\u2026</p><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+(document.getElementById("rup")?'<button class="btn sm" data-a="scanphoto">Upload Photo</button>':"")+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
+  const session={mode,el:dialog,route:location.hash,overflow:document.documentElement.style.overflow,cropIndex:0};
+  document.body.appendChild(dialog);
+  document.documentElement.style.overflow="hidden";
+  j=session;
+  const status=dialog.querySelector("#scst"), video=dialog.querySelector("video");
+  const camera=navigator.mediaDevices;
+  if(!camera?.getUserMedia){
+    status.textContent="Camera access is unavailable. Upload a photo or search by name.";
+    return;
+  }
+  const reader=Promise.all([os(),cs()]).catch(()=>{
+    if(j===session){
+      session.readerFailed=true;
+      status.textContent="The card reader couldn’t load. Retry the camera or search by name.";
+      showCameraRetry(session);
+    }
+  });
+  camera.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false}).then(stream=>{
+    if(j!==session||session.readerFailed){stream.getTracks().forEach(track=>track.stop());return}
+    session.stream=stream;
+    const track=stream.getVideoTracks()[0];
+    if(!track||track.readyState==="ended"){showCameraRetry(session);return}
+    track.addEventListener("ended",()=>{
+      if(j!==session)return;
+      status.textContent="The camera disconnected. Retry or upload a photo.";
+      showCameraRetry(session);
+    },{once:true});
+    dialog.querySelector('[data-a="scan-torch"]').hidden=!track.getCapabilities?.().torch;
+    video.srcObject=stream;
+    video.play().catch(()=>{
+      if(j!==session||!session.live)return;
+      status.textContent="The camera couldn’t play. Retry or upload a photo.";
+      showCameraRetry(session);
+    });
+    session.live=true;
+    status.textContent=Mt?"Looking for a card name…":"Loading the on-device reader…";
+    session.startup=setTimeout(()=>{
+      if(j!==session||session.readyToRead)return;
+      status.textContent="The scanner is taking too long. Retry or upload a photo.";
+      showCameraRetry(session);
+    },8000);
+    reader.then(()=>{
+      if(j!==session||!session.live)return;
+      status.textContent="Looking for a card name…";
+      Oa();
+    });
+  }).catch(error=>{
+    if(j!==session)return;
+    status.textContent=error?.name==="NotAllowedError"
+      ?"Camera access was blocked. You can upload a photo or allow camera access and retry."
+      :"The camera didn’t start. Retry or upload a photo.";
+    showCameraRetry(session);
+  });
+}
+function stopScanStream(session){
+  session.live=false;
+  clearTimeout(session.tm);
+  clearTimeout(session.startup);
+  session.stream?.getTracks().forEach(track=>track.stop());
+}
+function showCameraRetry(session){
+  stopScanStream(session);
+  session.scanReady=false;
+  session.el.querySelector('[data-a="scan-torch"]').hidden=true;
+  session.el.querySelector("#sccand").innerHTML='<button class="btn sm" data-a="scan-retry">Retry camera</button>';
+}
+I["scan-retry"]=function(){if(j)ds(j.mode)};
+I["scan-torch"]=async function(_,button){
+  const session=j, track=session?.stream?.getVideoTracks()[0];
+  if(!session?.live||!track||button.disabled)return;
+  const on=button.getAttribute("aria-pressed")!=="true";
+  button.disabled=true;
+  try{
+    await track.applyConstraints({advanced:[{torch:on}]});
+    if(j!==session||!session.live)return;
+    button.setAttribute("aria-pressed",String(on));
+    button.textContent=on?"Turn light off":"Turn light on";
+  }catch{
+    button.hidden=true;
+  }finally{button.disabled=false}
+};
+function Ba(refresh=true){
+  if(!j)return;
+  const session=j;
+  j=null;
+  stopScanStream(session);
+  session.el.remove();
+  document.documentElement.style.overflow=session.overflow;
+  if(!refresh||!["rules","ask","stack"].includes(M.base))return;
+  const cards=document.getElementById("rcards");
+  if(cards)cards.innerHTML=_n();
+  if(R.mode==="stack"||M.base==="stack")Qe();
+}
+window.addEventListener("hashchange",()=>{if(j&&j.route!==location.hash)Ba(false)});
+window.addEventListener("pagehide",()=>Ba(false));
+I.scanclose=function(){Ba()},I.scanphoto=function(){const input=document.getElementById("rup");Ba();input?.click()},I.scansearch=function(){Ba();var e=document.getElementById("rq")||document.getElementById("cq");e&&e.focus()};function gu(video,session){
   var guide=document.getElementById("scguide");
   if(!guide||!video.videoWidth||!video.videoHeight)return null;
   var box=video.getBoundingClientRect(),frame=guide.getBoundingClientRect();
   var scale=Math.max(box.width/video.videoWidth,box.height/video.videoHeight);
   if(!scale||!frame.width||!frame.height)return null;
-  var width=frame.width/scale,height=frame.height/scale,region=Ao[bu++%Ao.length];
+  var width=frame.width/scale,height=frame.height/scale,region=Ao[session.cropIndex++%Ao.length];
   var left=(frame.left-box.left-(box.width-video.videoWidth*scale)/2)/scale+width*region[0];
   var top=(frame.top-box.top-(box.height-video.videoHeight*scale)/2)/scale+height*region[1];
   var x=Math.max(0,left),y=Math.max(0,top);
   var w=Math.min(video.videoWidth,left+width*region[2])-x;
   var h=Math.min(video.videoHeight,top+height*region[3])-y;
   return w>=40&&h>=8?{x:x,y:y,w:w,h:h}:null;
-}var Ao=[[.05,.035,.74,.085],[.05,.06,.74,.085],[.04,.03,.76,.12]],bu=0;function Oa(){
+}var Ao=[[.05,.035,.74,.085],[.05,.06,.74,.085],[.04,.03,.76,.12]];function Oa(){
   const session=j;
   if(!session?.live||session.scanReady)return;
   const video=document.getElementById("scvid");
@@ -3438,26 +3549,32 @@ I.rmode=function(e){R.mode=e.v,H(!0)},I.rdel=function(e){R.cards=R.cards.filter(
     session.tm=setTimeout(Oa,90);
     return;
   }
-  const crop=gu(video);
+  const crop=gu(video,session);
   if(!crop){session.tm=setTimeout(Oa,120);return}
+  session.readyToRead=true;
+  clearTimeout(session.startup);
+  session.readStarted??=performance.now();
   session.busy=true;
-  const started=performance.now();
-  Promise.resolve().then(()=>{
+  queueScanRead(()=>{
+    if(j!==session||!session.live)return null;
     const canvas=Mo(video,crop.x,crop.y,crop.w,crop.h,64);
     if(tt)window.__crop=canvas.toDataURL();
-    return Mt.recognize(canvas);
+    return Mt.recognize(canvas,{}, {text:true,blocks:false,hocr:false,tsv:false});
   }).then(result=>{
-    if(j!==session)return;
+    if(j!==session||!session.live||!result)return;
     const text=Lo(result.data.text),matches=To(text);
-    if(session.mode==="detail"||session.mode==="card")showPriceScanMatches(session,text,matches,result.data.confidence);
-    else yu(text,matches,started);
+    showScanMatches(session,text,matches,result.data.confidence);
+    if(!session.scanReady&&!session.showedGuide&&performance.now()-session.readStarted>=3200){
+      session.showedGuide=true;
+      session.el.querySelector("#scst").textContent="Keep the name inside the bar. Move closer or tilt to reduce glare.";
+    }
   }).catch(()=>{}).finally(()=>{
     if(j!==session)return;
     session.busy=false;
-    if(!session.scanReady)session.tm=setTimeout(Oa,60);
+    if(session.live&&!session.scanReady)session.tm=setTimeout(Oa,60);
   });
 }
-function showPriceScanMatches(session,text,matches,confidence){
+function showScanMatches(session,text,matches,confidence){
   const best=matches[0],status=document.getElementById("scst"),result=document.getElementById("sccand");
   if(!best||best.s<.72){
     const readable=confidence>=65&&text.length>=4&&text.length<=75&&/\p{L}/u.test(text);
@@ -3473,7 +3590,7 @@ function showPriceScanMatches(session,text,matches,confidence){
   session.lastUnreadName=null;
   const exact=best.s===1&&mt.exact.get(Ie(text))?.size===1;
   const strong=exact&&confidence>=65;
-  // A likely name never selects a price-bearing printing.
+  // OCR suggestions require a tap before changing the current tool.
   const choices=strong?[best]:matches.filter(card=>card.s>=.72).slice(0,3);
   const key=choices.map(card=>card.n).join("|");
   if(!strong&&session.lastScanChoices!==key){session.lastScanChoices=key;return}
@@ -3496,7 +3613,10 @@ function showPriceScanMatches(session,text,matches,confidence){
   }).catch(()=>{});
 }
 I.scanresume=function(){
-  if(!j||j.lookup)return;
+  if(!j?.live||j.lookup)return;
+  j.readStarted=performance.now();
+  j.showedGuide=false;
+  j.cropIndex=0;
   j.scanReady=false;
   j.lastScanChoices=null;
   j.lastUnreadName=null;
@@ -3512,19 +3632,17 @@ I["scan-name-search"]=function(data){
   input.focus();
   input.dispatchEvent(new Event("input",{bubbles:true}));
 };
-function yu(e,t,n){tt&&console.log("ocr",e,JSON.stringify(t.slice(0,2)));var a=document.getElementById("scst"),r=document.getElementById("sccand");if(a){var s=t[0];if(!e||e.length<4||!s||s.s<.68){Date.now()-j.lastAt>2500&&!j.unsure&&(a.textContent="Looking for a card name\u2026");return}if(s.s>=.86&&(!t[1]||s.s-t[1].s>.06)){var i=Date.now();if(s.n===j.last&&i-j.lastAt<4e3){j.lastAt=i;return}j.last=s.n,j.lastAt=i,j.unsure=0;var l=Math.round(performance.now()-n);if(j.times.push(l),navigator.vibrate)try{navigator.vibrate(30)}catch(c){}a.innerHTML="<b>"+o(s.n)+'</b> \xB7 matched in <span class="n">'+l+"</span> ms",r.innerHTML='<div class="prow"><button class="btn sm" data-a="scanundo">Undo</button></div>',Bo(s.n);return}j.unsure=1,a.textContent="Not sure. Is it one of these?",r.innerHTML='<div class="chips wrap">'+t.slice(0,3).map(function(c){return'<button class="chip" data-a="scanpick" data-n="'+o(c.n)+'">'+o(c.n)+"</button>"}).join("")+"</div>"}}I.scanpick=function(e){
-  if(j?.scanReady){
-    if(j.lookup)return;
-    document.getElementById("scst").textContent="Opening "+e.n+"…";
-    Bo(e.n);
-    return;
-  }
-  if(Bo(e.n),j){j.unsure=0,j.last=e.n,j.lastAt=Date.now();var t=document.getElementById("scst");t&&(t.innerHTML="<b>"+o(e.n)+"</b> \xB7 picked"),document.getElementById("sccand").innerHTML=""}},I.scanundo=function(){if(!(!j||!j.lastS)){if(j.mode==="stack"){var e=je(),t=e.items.map(function(a){return a.s}).lastIndexOf(j.lastS);t>-1&&(e.items.splice(t,1),e.log.push({at:Date.now(),t:"Removed "+j.lastN+" (scan undone)"}),P())}else R.cards=R.cards.filter(function(a){return a!==j.lastS});var n=document.getElementById("scst");n&&(n.textContent="Undone. Looking for a card name\u2026"),document.getElementById("sccand").innerHTML="",j.lastS=null}};var sn={};function Io(e){return sn[e]||(sn[e]=Ee("https://api.scryfall.com/cards/named?exact="+encodeURIComponent(e)).then(function(t){if(!t||!t.name)throw new Error("not found");var n=Wt(t);return n.sid=t.id,te[n.s]=n,n}),sn[e].catch(function(){delete sn[e]})),sn[e]}function Bo(name){
+I.scanpick=function(data){
+  if(!j?.scanReady||j.lookup)return;
+  document.getElementById("scst").textContent="Opening "+data.n+"…";
+  Bo(data.n);
+};
+var sn={};function Io(e){return sn[e]||(sn[e]=Ee("https://api.scryfall.com/cards/named?exact="+encodeURIComponent(e)).then(function(t){if(!t||!t.name)throw new Error("not found");var n=Wt(t);return n.sid=t.id,te[n.s]=n,n}),sn[e].catch(function(){delete sn[e]})),sn[e]}function Bo(name){
   const session=j;
-  if(!session||session.lookup)return;
+  if(!session?.live||session.lookup)return;
   session.lookup=true;
   Io(name).then(card=>{
-    if(j!==session)return;
+    if(j!==session||!session.live)return;
     session.lastS=card.s;
     session.lastN=card.n;
     if(session.mode==="detail"||session.mode==="card"){
@@ -3534,14 +3652,21 @@ function yu(e,t,n){tt&&console.log("ocr",e,JSON.stringify(t.slice(0,2)));var a=d
     }
     if(session.mode==="stack")fs(card,{quiet:1});
     else is(card);
+    document.getElementById("scst").textContent=card.n+(session.mode==="stack"?" added to the stack.":" attached to the question.");
+    document.getElementById("sccand").innerHTML='<button class="btn sm scan-resume" data-a="scanresume">Scan another card</button>';
   }).catch(()=>{
-    if(j!==session)return;
+    if(j!==session||!session.live)return;
     document.getElementById("scst").textContent="Couldn’t load "+name+". You can retry or search by name.";
     document.getElementById("sccand").innerHTML='<button class="btn sm" data-a="scanpick" data-n="'+o(name)+'">Retry '+o(name)+'</button>'+(session.scanReady?'<button class="link scan-resume" data-a="scanresume">Scan again</button>':"");
   }).finally(()=>{session.lookup=false});
 }
 let photoSequence=0;
-let pendingPhoto=Promise.resolve();
+let pendingScanRead=Promise.resolve();
+function queueScanRead(read){
+  const result=pendingScanRead.then(read);
+  pendingScanRead=result.catch(()=>{});
+  return result;
+}
 async function decodeScanPhoto(file){
   if(typeof createImageBitmap==="function"){
     try{return await createImageBitmap(file)}catch{}
@@ -3556,8 +3681,22 @@ async function decodeScanPhoto(file){
     });
   }finally{URL.revokeObjectURL(url)}
 }
-function ku(e){var t=document.getElementById("rres");t&&(t.innerHTML='<p class="pstat">Reading the photo on this device\u2026</p>');var n=performance.now();const request=++photoSequence;const current=()=>request===photoSequence&&t?.isConnected;pendingPhoto=pendingPhoto.catch(()=>{}).then(async()=>{if(!current())return[];await Promise.all([os(),cs()]);if(!current())return[];const source=await decodeScanPhoto(e);try{return current()?await wu(source):[]}finally{source.close?.()}}).then(function(a){if(!current())return;var r=Math.round(performance.now()-n);if(R.lastUpload={ms:r,found:a},!!t){if(!a.length){t.innerHTML='<p class="fixmsg">No card name was readable in that photo. Try a closer, straighter shot with the name bar in focus, or search by name above.</p>';return}t.innerHTML='<p class="pstat">Found '+a.length+" card"+(a.length>1?"s":"")+' in <span class="n">'+r+"</span> ms. Tap to "+(M.base==="scan"?"check the price":M.base==="stack"?"add to the stack (oldest first)":"attach")+':</p><ul class="flist compact">'+a.map(function(s){return'<li><button class="frow" data-a="upick" data-n="'+o(s.n)+'"><span class="fr-t"><b>'+o(s.n)+"</b><small>"+(s.s>=.86?"Strong match":"Likely match")+" \xB7 read \u201C"+o(s.raw)+"\u201D</small></span>"+m.plus+"</button></li>"}).join("")+"</ul>"}}).catch(function(a){current()&&(t.innerHTML='<p class="fixmsg">The photo couldn\u2019t be read ('+o(a.message)+"). Your cards and stack are kept. Try again or search by name.</p>")})}I.upick=function(e,t){Io(e.n).then(function(n){if(M.base==="scan"){ut(n.s);return}R.mode==="stack"||M.base==="stack"?fs(n):is(n);var a=t&&t.closest&&t.closest("li");a&&a.remove()}).catch(function(n){A("Scryfall didn\u2019t answer ("+o(n.message)+"). Tap again to retry.",!1)})};var Oo=null;function qo(e,t){var n=Math.min(t,Math.max(t*.7,e.width*1.5)),a=n/e.width,r=Math.round(e.height*a),s=Mo(e,0,0,e.width,e.height,r);return Mt.setParameters({tessedit_pageseg_mode:"11"}).then(function(){return Mt.recognize(s)}).then(function(i){return Mt.setParameters({tessedit_pageseg_mode:"7"}).then(function(){return i})}).then(function(i){var l=(i.data.lines||[]).map(function(g){return{t:Lo(g.text),b:g.bbox}}).filter(function(g){return g.t.length>=2&&!/wizards of the coast|illus|\btm\b/i.test(g.t)}),c={},u=l.filter(function(g){return g.t.length<48&&/(creature|artifact|enchantment|instant|sorcery|\bland\b|planeswalker|battle|ature\b)/i.test(g.t)});function d(g){return u.length?u.some(function(w){var k=Math.max(160,w.b.x1-w.b.x0),C=Math.max(k,s.width*.22);return w.b.y0>g.b.y0+4&&g.b.x1>w.b.x0-C*.7&&g.b.x0<w.b.x1+C*.2&&w.b.y0-g.b.y0<C*2}):!0}var f=l.filter(function(g){return u.indexOf(g)<0&&d(g)}),p=f.filter(function(g){return g.t.length>=4}).map(function(g){return g.t});f.forEach(function(g){f.forEach(function(w){if(g!==w){var k=Math.abs(g.b.y0-w.b.y0),C=w.b.x0-g.b.x1;k<=26&&C>=-90&&C<=160&&p.push(g.t+" "+w.t)}})});function y(g,w){var k=To(g,1)[0];k&&k.s>=w&&(!c[k.n]||c[k.n].s<k.s)&&(c[k.n]={n:k.n,s:k.s,raw:g})}p.forEach(function(g){y(g,u.length?.8:.86);var w=g.split(" ");if(w.length>2&&w.length<=10)for(var k=2;k<=Math.min(5,w.length-1);k++)for(var C=0;C+k<=w.length;C++){var x=w.slice(C,C+k).join(" ");x.length>=6&&y(x,.9)}}),Oo=p;var v=Object.keys(c).map(function(g){return c[g]});return v=v.filter(function(g){var w=Ie(g.raw);return!v.some(function(k){var C=Ie(k.raw);return k!==g&&(k.s>=g.s-.02&&Ie(k.n).length>w.length&&Ie(k.n).indexOf(w)>-1||C.length>w.length&&C.indexOf(w)>-1&&Ie(k.n).indexOf(w)>-1)})}),{types:u.length,found:v}})}function wu(e){return qo(e,1400).then(function(t){return t.found.length>=Math.max(1,t.types)?t.found:qo(e,2200).then(function(n){var a={};t.found.concat(n.found).forEach(function(s){(!a[s.n]||a[s.n].s<s.s)&&(a[s.n]=s)});var r=Object.keys(a).map(function(s){return a[s]});return r.filter(function(s){var i=Ie(s.raw);return!r.some(function(l){var c=Ie(l.raw);return l!==s&&(l.s>=s.s-.02&&Ie(l.n).length>i.length&&Ie(l.n).indexOf(i)>-1||c.length>i.length&&c.indexOf(i)>-1&&Ie(l.n).indexOf(i)>-1)})})})}).then(function(t){return t.sort(function(n,a){return a.s-n.s}).slice(0,8)})}function je(){return h.stack||(h.stack={items:[],log:[],ap:"You",players:["You","Opponent 1","Opponent 2","Opponent 3"],pend:null}),h.stack}function us(e){var t=[];return String(e.ot||"").split(`
-`).forEach(function(n){var a=n.replace(/\([^)]*\)/g,"").trim();!a||a==="//"||(/^(When|Whenever|At)\b/.test(a)?t.push({k:"trig",t:a}):/^([+−\-]?\d+|[+−\-]X|0)\s*:|^[^".]{1,80}:\s/.test(a)&&/\{|Sacrifice|Tap|Pay|Discard|Exile|Remove|Return|^[+−\-]?\d|^[+−\-]X|^0/.test(a.split(":")[0])&&t.push({k:"act",t:a}))}),t}var qa={spell:"Spell",trig:"Triggered ability",act:"Activated ability",other:"Other"};function fs(e,t){t=t||{},te[e.s]=te[e.s]||e;var n=je(),a=us(e),r=!/Instant|Sorcery/.test((e.tl||"").split("//")[0]),s={id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),s:e.s,n:e.n,kind:"spell",txt:"Cast "+e.n,ctrl:n.ap,det:"",tg:null,at:Date.now()};r&&a.length===1&&a[0].k==="trig"&&(s.kind="trig",s.txt=a[0].t),n.items.push(s),n.log.push({at:Date.now(),t:"Put on the stack: "+s.n+" ("+qa[s.kind].toLowerCase()+", "+s.ctrl+")"}),P();Qe(),t.quiet||A("Added "+o(e.n)+" to the top of the stack. Change it to a specific ability below if needed.",!1)}function Cu(e){var t=[],n=(e.txt||"").toLowerCase();return/target/.test(n)&&!e.det&&t.push("It has targets: enter them. On resolution each target is checked again, and an illegal target is unaffected (CR 608.2b)."),/\byou may\b|\bchoose\b|any number|\bx\b|\{x\}/.test(n)&&t.push("A player makes a choice on resolution (CR 608.2d)"+(e.det?"":": note it in the details")+"."),/^(when|whenever|at)\b/.test(n)&&/\bif\b/.test(n.split(",")[0])&&t.push("Intervening \u201Cif\u201D: the condition is checked again as it resolves (CR 603.4, 608.2a)."),t}function Da(){var e=je(),t=e.items.slice().reverse(),n=t[0],a=e.items.filter(function(r){return r.tg});return'<div class="stk"><div class="stk-h"><h2 class="vh2">The stack <span class="n">'+e.items.length+'</span></h2><label class="sortsel"><span>Active player</span><select id="stkap">'+e.players.map(function(r){return"<option"+(r===e.ap?" selected":"")+">"+o(r)+"</option>"}).join("")+'</select></label></div><div class="racts"><button class="btn" data-a="scan" data-m="stack">'+m.cam+'Scan to the stack</button><button class="btn" data-a="stkfocus">'+m.search+"Add by name</button></div>"+(e.pend?'<div class="fu"><p><b>Paused:</b> '+o(e.pend)+'</p><div class="prow"><button class="btn sm" data-a="stkfocus">Add a trigger or response</button><button class="btn sm pri" data-a="stkgo">Continue to priority</button></div></div>':"")+(n?'<div class="next"><p class="ans-k">If everyone passes priority</p><p><b>'+o(n.n)+"</b> resolves next: "+o(qa[n.kind].toLowerCase())+" controlled by "+o(n.ctrl)+" (CR 405.5, 608.1).</p>"+Cu(n).map(function(r){return'<p class="warn sm2">Pause: '+o(r)+"</p>"}).join("")+'<p class="credit">After anything resolves, the active player gets priority again (CR 117.3b); first, abilities that triggered are put on the stack (CR 117.5, 603.3).</p><div class="prow"><button class="btn pri grow" data-a="stkres"'+(e.pend?" disabled":"")+'>Everyone passed: resolve '+o(n.n)+"</button></div></div>":'<p class="hint">The stack is empty. Scan or add the oldest spell or ability first; each new entry goes on top (CR 405.2).</p>')+'<ol class="stkl">'+t.map(function(r,s){var i=nn(r.s),l=i?us(i):[];return'<li class="'+(s===0?"top":"")+'" data-sid="'+r.id+'"><div class="stk-r"><button type="button" class="stk-grip ib sm" data-stkdrag="'+r.id+'" aria-label="Drag to reorder '+o(r.n)+'">'+m.grip+'</button><span class="pos n">'+(t.length-s)+'</span><span class="fr-t"><b>'+o(r.n)+"</b><small>"+o(qa[r.kind])+" \xB7 "+o(r.ctrl)+(s===0?" \xB7 top":"")+'</small></span><button class="ib sm" data-a="stkmv" data-id="'+r.id+'" data-d="1" aria-label="Move up"'+(s===0?" disabled":"")+">"+m.down.replace("<svg",'<svg style="transform:rotate(180deg)"')+'</button><button class="ib sm" data-a="stkmv" data-id="'+r.id+'" data-d="-1" aria-label="Move down"'+(s===t.length-1?" disabled":"")+">"+m.down+'</button><button class="ib sm" data-a="stkdel" data-id="'+r.id+'" aria-label="Remove">'+m.x+'</button></div><label class="sortsel"><span class="vh">What is on the stack</span><select data-stkab="'+r.id+'"><option value="spell"'+(r.kind==="spell"?" selected":"")+">Cast "+o(r.n)+" (spell)</option>"+l.map(function(c,u){return'<option value="'+u+'"'+(r.txt===c.t?" selected":"")+">"+o(qa[c.k])+": "+o(c.t.length>80?c.t.slice(0,77)+"\u2026":c.t)+"</option>"}).join("")+'<option value="other"'+(r.kind==="other"?" selected":"")+'>Other ability or copy (describe below)</option></select></label><p class="stk-t">'+o(r.txt)+'</p><div class="prow"><label class="sortsel"><span class="vh">Controller</span><select data-stkctrl="'+r.id+'">'+e.players.map(function(c){return"<option"+(c===r.ctrl?" selected":"")+">"+o(c)+"</option>"}).join("")+'</select></label><input class="fin1" data-stkdet="'+r.id+'" value="'+o(r.det)+'" placeholder="Targets, X, modes, choices"></div><label class="tgl"><input type="checkbox" data-stktg="'+r.id+'"'+(r.tg?" checked":"")+"> Triggered at the same time as others</label></li>"}).join("")+"</ol>"+(a.length>1?Eu(a):"")+'<details class="hist"><summary><b>Reconstruct what happened</b> <small>'+e.log.length+" steps</small></summary><ol>"+e.log.map(function(r){return"<li><small>"+o(new Date(r.at).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",second:"2-digit",timeZone:"America/Chicago"}))+" CT</small> "+o(r.t)+"</li>"}).join("")+"</ol>"+(e.items.length?'<p class="credit">Read the stack from the bottom up for the order things were put on it: '+e.items.map(function(r,s){return s+1+". "+r.n}).join(", ")+".</p>":"")+"</details>"+(e.items.length||e.log.length?'<button class="btn sm" data-a="stkclear">Clear the stack and history</button>':"")+"</div>"}const stackOrderLimit=12;
+function ku(e){var t=document.getElementById("rres");t&&(t.innerHTML='<p class="pstat">Reading the photo on this device\u2026</p>');var n=performance.now();const request=++photoSequence;const current=()=>request===photoSequence&&t?.isConnected;queueScanRead(async()=>{if(!current())return[];await Promise.all([os(),cs()]);if(!current())return[];const source=await decodeScanPhoto(e);try{return current()?await wu(source):[]}finally{source.close?.()}}).then(function(a){if(!current())return;var r=Math.round(performance.now()-n);if(R.lastUpload={ms:r,found:a},!!t){if(!a.length){t.innerHTML='<p class="fixmsg">No card name was readable in that photo. Try a closer, straighter shot with the name bar in focus, or search by name above.</p>';return}t.innerHTML='<p class="pstat">Found '+a.length+" card"+(a.length>1?"s":"")+' in <span class="n">'+r+"</span> ms. Tap to "+(M.base==="scan"?"check the price":M.base==="stack"?"add to the stack (oldest first)":"attach")+':</p><ul class="flist compact">'+a.map(function(s){return'<li><button class="frow" data-a="upick" data-n="'+o(s.n)+'"><span class="fr-t"><b>'+o(s.n)+"</b><small>"+(s.s>=.86?"Strong match":"Likely match")+" \xB7 read \u201C"+o(s.raw)+"\u201D</small></span>"+m.plus+"</button></li>"}).join("")+"</ul>"}}).catch(function(a){current()&&(t.innerHTML='<p class="fixmsg">The photo couldn\u2019t be read ('+o(a.message)+"). Your cards and stack are kept. Try again or search by name.</p>")})}I.upick=function(data,button){
+  if(!button||button.disabled)return;
+  var base=M.base;
+  button.disabled=true;
+  Io(data.n).then(function(card){
+    if(M.base!==base||!button.isConnected)return;
+    if(base==="scan"){ut(card.s,{cameraMatch:true});return}
+    if(base==="stack")fs(card);
+    else is(card);
+    button.closest("li")?.remove();
+  }).catch(function(error){
+    if(button.isConnected)A("Couldn’t load the card ("+o(error.message)+"). Tap again to retry.",false);
+  }).finally(function(){button.disabled=false});
+};
+var Oo=null;function qo(e,t){var n=Math.min(t,Math.max(t*.7,e.width*1.5)),a=n/e.width,r=Math.round(e.height*a),s=Mo(e,0,0,e.width,e.height,r);return Mt.setParameters({tessedit_pageseg_mode:"11"}).then(function(){return Mt.recognize(s)}).finally(function(){return Mt.setParameters({tessedit_pageseg_mode:"7"})}).then(function(i){var l=(i.data.lines||[]).map(function(g){return{t:Lo(g.text),b:g.bbox}}).filter(function(g){return g.t.length>=2&&!/wizards of the coast|illus|\btm\b/i.test(g.t)}),c={},u=l.filter(function(g){return g.t.length<48&&/(creature|artifact|enchantment|instant|sorcery|\bland\b|planeswalker|battle|ature\b)/i.test(g.t)});function d(g){return u.length?u.some(function(w){var k=Math.max(160,w.b.x1-w.b.x0),C=Math.max(k,s.width*.22);return w.b.y0>g.b.y0+4&&g.b.x1>w.b.x0-C*.7&&g.b.x0<w.b.x1+C*.2&&w.b.y0-g.b.y0<C*2}):!0}var f=l.filter(function(g){return u.indexOf(g)<0&&d(g)}),p=f.filter(function(g){return g.t.length>=4}).map(function(g){return g.t});f.forEach(function(g){f.forEach(function(w){if(g!==w){var k=Math.abs(g.b.y0-w.b.y0),C=w.b.x0-g.b.x1;k<=26&&C>=-90&&C<=160&&p.push(g.t+" "+w.t)}})});function y(g,w){var k=To(g,1)[0];k&&k.s>=w&&(!c[k.n]||c[k.n].s<k.s)&&(c[k.n]={n:k.n,s:k.s,raw:g})}p.forEach(function(g){y(g,u.length?.8:.86);var w=g.split(" ");if(w.length>2&&w.length<=10)for(var k=2;k<=Math.min(5,w.length-1);k++)for(var C=0;C+k<=w.length;C++){var x=w.slice(C,C+k).join(" ");x.length>=6&&y(x,.9)}}),Oo=p;var v=Object.keys(c).map(function(g){return c[g]});return v=v.filter(function(g){var w=Ie(g.raw);return!v.some(function(k){var C=Ie(k.raw);return k!==g&&(k.s>=g.s-.02&&Ie(k.n).length>w.length&&Ie(k.n).indexOf(w)>-1||C.length>w.length&&C.indexOf(w)>-1&&Ie(k.n).indexOf(w)>-1)})}),{types:u.length,found:v}})}function wu(e){return qo(e,1400).then(function(t){return t.found.length>=Math.max(1,t.types)?t.found:qo(e,2200).then(function(n){var a={};t.found.concat(n.found).forEach(function(s){(!a[s.n]||a[s.n].s<s.s)&&(a[s.n]=s)});var r=Object.keys(a).map(function(s){return a[s]});return r.filter(function(s){var i=Ie(s.raw);return!r.some(function(l){var c=Ie(l.raw);return l!==s&&(l.s>=s.s-.02&&Ie(l.n).length>i.length&&Ie(l.n).indexOf(i)>-1||c.length>i.length&&c.indexOf(i)>-1&&Ie(l.n).indexOf(i)>-1)})})})}).then(function(t){return t.sort(function(n,a){return a.s-n.s}).slice(0,8)})}function je(){return h.stack||(h.stack={items:[],log:[],ap:"You",players:["You","Opponent 1","Opponent 2","Opponent 3"],pend:null}),h.stack}function us(e){var t=[];return String(e.ot||"").split(`
+`).forEach(function(n){var a=n.replace(/\([^)]*\)/g,"").trim();!a||a==="//"||(/^(When|Whenever|At)\b/.test(a)?t.push({k:"trig",t:a}):/^([+−\-]?\d+|[+−\-]X|0)\s*:|^[^".]{1,80}:\s/.test(a)&&/\{|Sacrifice|Tap|Pay|Discard|Exile|Remove|Return|^[+−\-]?\d|^[+−\-]X|^0/.test(a.split(":")[0])&&t.push({k:"act",t:a}))}),t}var qa={spell:"Spell",trig:"Triggered ability",act:"Activated ability",other:"Other"};function fs(e,t){t=t||{},te[e.s]=te[e.s]||e;var n=je(),s={id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),s:e.s,n:e.n,kind:"spell",txt:"Cast "+e.n,ctrl:n.ap,det:"",tg:null,at:Date.now()};n.items.push(s),n.log.push({at:Date.now(),t:"Put on the stack: "+s.n+" ("+qa[s.kind].toLowerCase()+", "+s.ctrl+")"}),P();Qe(),t.quiet||A("Added "+o(e.n)+" to the top of the stack. Change it to a specific ability below if needed.",!1)}function Cu(e){var t=[],n=(e.txt||"").toLowerCase();return/target/.test(n)&&!e.det&&t.push("It has targets: enter them. On resolution each target is checked again, and an illegal target is unaffected (CR 608.2b)."),/\byou may\b|\bchoose\b|any number|\bx\b|\{x\}/.test(n)&&t.push("A player makes a choice on resolution (CR 608.2d)"+(e.det?"":": note it in the details")+"."),/^(when|whenever|at)\b/.test(n)&&/\bif\b/.test(n.split(",")[0])&&t.push("Intervening \u201Cif\u201D: the condition is checked again as it resolves (CR 603.4, 608.2a)."),t}function Da(){var e=je(),t=e.items.slice().reverse(),n=t[0],a=e.items.filter(function(r){return r.kind==="trig"&&r.tg});return'<div class="stk"><div class="stk-h"><h2 class="vh2">The stack <span class="n">'+e.items.length+'</span></h2><label class="sortsel"><span>Active player</span><select id="stkap">'+e.players.map(function(r){return"<option"+(r===e.ap?" selected":"")+">"+o(r)+"</option>"}).join("")+'</select></label></div><div class="racts"><button class="btn" data-a="scan" data-m="stack">'+m.cam+'Scan to the stack</button><button class="btn" data-a="stkfocus">'+m.search+"Add by name</button></div>"+(e.pend?'<div class="fu"><p><b>Paused:</b> '+o(e.pend)+'</p><div class="prow"><button class="btn sm" data-a="stkfocus">Add a trigger or response</button><button class="btn sm pri" data-a="stkgo">Continue to priority</button></div></div>':"")+(n?'<div class="next"><p class="ans-k">If everyone passes priority</p><p><b>'+o(n.n)+"</b> resolves next: "+o(qa[n.kind].toLowerCase())+" controlled by "+o(n.ctrl)+" (CR 405.5, 608.1).</p>"+Cu(n).map(function(r){return'<p class="warn sm2">Pause: '+o(r)+"</p>"}).join("")+'<p class="credit">After anything resolves, the active player gets priority again (CR 117.3b); first, abilities that triggered are put on the stack (CR 117.5, 603.3).</p><div class="prow"><button class="btn pri grow" data-a="stkres"'+(e.pend?" disabled":"")+'>Everyone passed: resolve '+o(n.n)+"</button></div></div>":'<p class="hint">The stack is empty. Scan or add the oldest spell or ability first; each new entry goes on top (CR 405.2).</p>')+'<ol class="stkl">'+t.map(function(r,s){var i=nn(r.s),l=i?us(i):[];return'<li class="'+(s===0?"top":"")+'" data-sid="'+r.id+'"><div class="stk-r"><button type="button" class="stk-grip ib sm" data-stkdrag="'+r.id+'" aria-label="Drag to reorder '+o(r.n)+'">'+m.grip+'</button><span class="pos n">'+(t.length-s)+'</span><span class="fr-t"><b>'+o(r.n)+"</b><small>"+o(qa[r.kind])+" \xB7 "+o(r.ctrl)+(s===0?" \xB7 top":"")+'</small></span><button class="ib sm" data-a="stkmv" data-id="'+r.id+'" data-d="1" aria-label="Move up"'+(s===0?" disabled":"")+">"+m.down.replace("<svg",'<svg style="transform:rotate(180deg)"')+'</button><button class="ib sm" data-a="stkmv" data-id="'+r.id+'" data-d="-1" aria-label="Move down"'+(s===t.length-1?" disabled":"")+">"+m.down+'</button><button class="ib sm" data-a="stkdel" data-id="'+r.id+'" aria-label="Remove">'+m.x+'</button></div><label class="sortsel"><span class="vh">What is on the stack</span><select data-stkab="'+r.id+'"><option value="spell"'+(r.kind==="spell"?" selected":"")+">Cast "+o(r.n)+" (spell)</option>"+l.map(function(c,u){return'<option value="'+u+'"'+(r.txt===c.t?" selected":"")+">"+o(qa[c.k])+": "+o(c.t.length>80?c.t.slice(0,77)+"\u2026":c.t)+"</option>"}).join("")+'<option value="other"'+(r.kind==="other"?" selected":"")+'>Other ability or copy (describe below)</option></select></label><p class="stk-t">'+o(r.txt)+'</p><div class="prow"><label class="sortsel"><span class="vh">Controller</span><select data-stkctrl="'+r.id+'">'+e.players.map(function(c){return"<option"+(c===r.ctrl?" selected":"")+">"+o(c)+"</option>"}).join("")+'</select></label><input class="fin1" data-stkdet="'+r.id+'" value="'+o(r.det)+'" placeholder="Targets, X, modes, choices"></div><label class="tgl"><input type="checkbox" data-stktg="'+r.id+'"'+(r.kind==="trig"?(r.tg?" checked":""):" disabled")+"> Triggered at the same time as others</label></li>"}).join("")+"</ol>"+(a.length>1?Eu(a):"")+'<details class="hist"><summary><b>Reconstruct what happened</b> <small>'+e.log.length+" steps</small></summary><ol>"+e.log.map(function(r){return"<li><small>"+o(new Date(r.at).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",second:"2-digit",timeZone:"America/Chicago"}))+" CT</small> "+o(r.t)+"</li>"}).join("")+"</ol>"+(e.items.length?'<p class="credit">Read the stack from the bottom up for the order things were put on it: '+e.items.map(function(r,s){return s+1+". "+r.n}).join(", ")+".</p>":"")+"</details>"+(e.items.length||e.log.length?'<button class="btn sm" data-a="stkclear">Clear the stack and history</button>':"")+"</div>"}const stackOrderLimit=12;
 function stackOrderPreview(items){
   const orders=[];
   const remaining=items.slice();
@@ -3596,7 +3735,49 @@ function jo(items,stack){
   }
   return{groups,seq,orders,count};
 }
-function Eu(e){var t=je(),n=jo(e,t),a=n.count;return'<div class="ords"><h3 class="h3">Legal orders for the '+e.length+" simultaneous triggers</h3><p>"+o(n.groups.map(function(r){return r[0].ctrl+" puts "+r.length+" on the stack"}).join(", then "))+'. The active player\u2019s go on first, so they resolve last (CR 603.3b, 101.4). <b class="n">'+a+"</b> legal order"+(a===1n?"":"s")+'.</p><ol class="ordl">'+n.orders.map(function(r,s){return'<li><button class="btn sm" data-a="stkord" data-i="'+s+'">Use</button> Top first: '+o(r.slice().reverse().map(function(i){return i.n}).join(" \u2192 "))+"</li>"}).join("")+"</ol>"+(a>BigInt(stackOrderLimit)?'<p class="credit">Showing '+stackOrderLimit+' of '+a+".</p>":"")+"</div>"}function Qe(){var e=document.getElementById("rbody");e&&(R.mode==="stack"||M.base==="stack")&&(e.innerHTML=Da(),ps())}I.stkfocus=function(){var e=document.getElementById("rq");e&&(e.focus(),e.scrollIntoView({block:"center"}))},I.stkres=function(){var e=je();if(e.pend)return;var t=e.items.pop();t&&(e.log.push({at:Date.now(),t:"All players passed; resolved "+t.n+(t.det?" ("+t.det+")":"")}),e.pend="Did resolving "+t.n+" trigger anything, or does anyone respond? Triggered abilities are put on the stack before a player gets priority (CR 117.5, 603.3).",P(),Qe())},I.stkgo=function(){var e=je();e.pend=null,P(),Qe()},I.stkdel=function(e){var t=je(),n=t.items.findIndex(function(r){return r.id===e.id});if(!(n<0)){var a=t.items.splice(n,1)[0];t.log.push({at:Date.now(),t:"Removed "+a.n}),P(),Qe()}},I.stkmv=function(e){var t=je(),n=t.items.findIndex(function(s){return s.id===e.id}),a=n+ +e.d;if(!(n<0||a<0||a>=t.items.length)){var r=t.items[n];t.items[n]=t.items[a],t.items[a]=r,t.log.push({at:Date.now(),t:"Moved "+r.n+(e.d>0?" up":" down")}),P(),Qe()}},I.stkclear=function(){h.stack=null,je(),P(),Qe()},I.stkord=function(e){var t=je(),n=t.items.filter(function(i){return i.tg}),a=jo(n,t),r=a.orders[+e.i];if(r){var s=t.items.filter(function(i){return!i.tg});t.items=s.concat(r),t.items.forEach(function(i){i.tg=null}),t.log.push({at:Date.now(),t:"Ordered simultaneous triggers (bottom to top): "+r.map(function(i){return i.n}).join(", ")}),P(),Qe()}},document.addEventListener("change",function(e){var t=e.target;if(t.dataset){var n=h.stack;if(n){if(t.id==="stkap"){n.ap=t.value,P(),Qe();return}var a=t.dataset.stkab||t.dataset.stkctrl||t.dataset.stktg;if(!(!a&&!t.dataset.stkdet)){var r=n.items.filter(function(l){return l.id===(a||t.dataset.stkdet)})[0];if(r){if(t.dataset.stkab){var s=nn(r.s);if(t.value==="spell")r.kind="spell",r.txt="Cast "+r.n;else if(t.value==="other")r.kind="other",r.txt="Other ability or copy of "+r.n;else{var i=us(s)[+t.value];r.kind=i.k,r.txt=i.t}n.log.push({at:Date.now(),t:r.n+" is now: "+r.txt.slice(0,80)})}t.dataset.stkctrl&&(r.ctrl=t.value),t.dataset.stktg&&(r.tg=t.checked?1:null),t.dataset.stkdet!=null&&t.dataset.stkdet&&(r.det=t.value,n.log.push({at:Date.now(),t:"Details for "+r.n+": "+r.det})),P(),Qe()}}}}});function ps(){var e=document.querySelector("ol.stkl");!e||e.dataset.boundDrag||(e.dataset.boundDrag="1",e.addEventListener("pointerdown",function(t){var n=t.target.closest("[data-stkdrag]");if(!n||t.button)return;var a=n.closest("li");if(!a)return;t.preventDefault(),n.setPointerCapture(t.pointerId),a.classList.add("dragging");function r(i){var l=document.elementFromPoint(i.clientX,i.clientY),c=l&&l.closest("ol.stkl > li");if(!(!c||c===a)){var u=c.getBoundingClientRect();i.clientY<u.top+u.height/2?c.parentNode.insertBefore(a,c):c.parentNode.insertBefore(a,c.nextSibling)}}function s(event){a.classList.remove("dragging"),n.removeEventListener("pointermove",r),n.removeEventListener("pointerup",s),n.removeEventListener("pointercancel",s);if(event.type==="pointercancel"){Qe();return}var i=je(),l={};i.items.forEach(function(u){l[u.id]=u});var c=[].map.call(e.querySelectorAll("li[data-sid]"),function(u){return u.getAttribute("data-sid")}).reverse();if(c.some((id,index)=>id!==i.items[index]?.id)){i.items=c.map(function(u){return l[u]}).filter(Boolean);i.log.push({at:Date.now(),t:"Reordered the stack (drag)"});P()}Qe()}n.addEventListener("pointermove",r),n.addEventListener("pointerup",s),n.addEventListener("pointercancel",s)}))}function ja(){if(M.base==="scan")R.mode="scan";xo();if(M.base==="stack")ps()}Me.rules=ja,Me.ask=ja,Me.stack=ja,Me.scan=ja,Me.tools=function(){},I.dupopen=function(e){var t=e.s;F[t]&&(b.scroll.list=re(),Ji("list",t))},I.keepone=function(e){var t=e.s,n=F[t];if(n){var a=Fe(n),r=b.qty[t]||0;r<=a||pr(t,a,"Kept "+(a===1?"one copy":a+" copies")+" of "+o(n.n)+" \xB7 "+Ut(ke()-(r-a)))}};var _={st:"idle",err:"",byCard:{},info:{},seq:0};(function(){try{var e=JSON.parse(localStorage.getItem("ec5tok")||"{}");_.byCard=e.b||{},_.info=e.i||{}}catch(t){}})();function Po(){try{localStorage.setItem("ec5tok",JSON.stringify({b:_.byCard,i:_.info}))}catch(e){}}function Pa(e){return e.oid||"n:"+e.n}function ms(){return Pt().filter(function(e){return(b.qty[e.s]||0)>0})}function cacheTokenParts(card,raw){
+function Eu(e){var t=je(),n=jo(e,t),a=n.count;return'<div class="ords"><h3 class="h3">Legal orders for the '+e.length+" simultaneous triggers</h3><p>"+o(n.groups.map(function(r){return r[0].ctrl+" puts "+r.length+" on the stack"}).join(", then "))+'. The active player\u2019s go on first, so they resolve last (CR 603.3b, 101.4). <b class="n">'+a+"</b> legal order"+(a===1n?"":"s")+'.</p><ol class="ordl">'+n.orders.map(function(r,s){return'<li><button class="btn sm" data-a="stkord" data-i="'+s+'">Use</button> Top first: '+o(r.slice().reverse().map(function(i){return i.n}).join(" \u2192 "))+"</li>"}).join("")+"</ol>"+(a>BigInt(stackOrderLimit)?'<p class="credit">Showing '+stackOrderLimit+' of '+a+".</p>":"")+"</div>"}function Qe(){var e=document.getElementById("rbody");e&&(R.mode==="stack"||M.base==="stack")&&(e.innerHTML=Da(),ps())}I.stkfocus=function(){var e=document.getElementById("rq");e&&(e.focus(),e.scrollIntoView({block:"center"}))},I.stkres=function(){var e=je();if(e.pend)return;var t=e.items.pop();t&&(e.log.push({at:Date.now(),t:"All players passed; resolved "+t.n+(t.det?" ("+t.det+")":"")}),e.pend="Did resolving "+t.n+" trigger anything, or does anyone respond? Triggered abilities are put on the stack before a player gets priority (CR 117.5, 603.3).",P(),Qe())},I.stkgo=function(){var e=je();e.pend=null,P(),Qe()},I.stkdel=function(e){var t=je(),n=t.items.findIndex(function(r){return r.id===e.id});if(!(n<0)){var a=t.items.splice(n,1)[0];t.log.push({at:Date.now(),t:"Removed "+a.n}),P(),Qe()}},I.stkmv=function(e){var t=je(),n=t.items.findIndex(function(s){return s.id===e.id}),a=n+ +e.d;if(!(n<0||a<0||a>=t.items.length)){var r=t.items[n];t.items[n]=t.items[a],t.items[a]=r,t.log.push({at:Date.now(),t:"Moved "+r.n+(e.d>0?" up":" down")}),P(),Qe()}},I.stkclear=function(){h.stack=null,je(),P(),Qe()},I.stkord=function(e){var t=je(),n=t.items.filter(function(i){return i.kind==="trig"&&i.tg}),a=jo(n,t),r=a.orders[+e.i];if(r){var s=t.items.filter(function(i){return!i.tg});t.items=s.concat(r),t.items.forEach(function(i){i.tg=null}),t.log.push({at:Date.now(),t:"Ordered simultaneous triggers (bottom to top): "+r.map(function(i){return i.n}).join(", ")}),P(),Qe()}},document.addEventListener("change",function(e){var t=e.target;if(t.dataset){var n=h.stack;if(n){if(t.id==="stkap"){n.ap=t.value,P(),Qe();return}var a=t.dataset.stkab||t.dataset.stkctrl||t.dataset.stktg;if(!(!a&&!t.dataset.stkdet)){var r=n.items.filter(function(l){return l.id===(a||t.dataset.stkdet)})[0];if(r){if(t.dataset.stkab){var s=nn(r.s);if(t.value==="spell")r.kind="spell",r.txt="Cast "+r.n;else if(t.value==="other")r.kind="other",r.txt="Other ability or copy of "+r.n;else{var i=us(s)[+t.value];r.kind=i.k,r.txt=i.t}if(r.kind!=="trig")r.tg=null;n.log.push({at:Date.now(),t:r.n+" is now: "+r.txt.slice(0,80)})}t.dataset.stkctrl&&(r.ctrl=t.value),t.dataset.stktg&&(r.tg=t.checked&&r.kind==="trig"?1:null),t.dataset.stkdet!=null&&t.dataset.stkdet&&(r.det=t.value,n.log.push({at:Date.now(),t:"Details for "+r.n+": "+r.det})),P(),Qe()}}}}});function ps(){
+  const list=document.querySelector("ol.stkl");
+  if(!list||list.dataset.boundDrag)return;
+  list.dataset.boundDrag="1";
+  list.addEventListener("pointerdown",event=>{
+    const handle=event.target.closest("[data-stkdrag]");
+    const row=handle?.closest("li");
+    if(!row||event.button||list.querySelector(".dragging"))return;
+    event.preventDefault();
+    const pointerId=event.pointerId;
+    // Capture on the list because moving the grip’s row can drop its capture.
+    list.setPointerCapture(pointerId);
+    row.classList.add("dragging");
+    function move(event){
+      if(event.pointerId!==pointerId)return;
+      const target=document.elementFromPoint(event.clientX,event.clientY)?.closest("ol.stkl > li");
+      if(!target||target===row||target.parentNode!==list)return;
+      const bounds=target.getBoundingClientRect();
+      list.insertBefore(row,event.clientY<bounds.top+bounds.height/2?target:target.nextSibling);
+    }
+    function finish(event){
+      if(event.pointerId!==pointerId)return;
+      row.classList.remove("dragging");
+      list.removeEventListener("pointermove",move);
+      list.removeEventListener("pointerup",finish);
+      list.removeEventListener("lostpointercapture",finish);
+      if(event.type==="pointerup"){
+        const stack=je();
+        const items=new Map(stack.items.map(item=>[item.id,item]));
+        const order=Array.from(list.children).map(item=>item.dataset.sid).reverse();
+        if(order.some((id,index)=>id!==stack.items[index]?.id)){
+          stack.items=order.map(id=>items.get(id)).filter(Boolean);
+          stack.log.push({at:Date.now(),t:"Reordered the stack (drag)"});
+          P();
+        }
+      }
+      Qe();
+    }
+    list.addEventListener("pointermove",move);
+    list.addEventListener("pointerup",finish);
+    list.addEventListener("lostpointercapture",finish);
+  });
+}function ja(){if(M.base==="scan")R.mode="scan";xo();if(M.base==="stack")ps()}Me.rules=ja,Me.ask=ja,Me.stack=ja,Me.scan=ja,Me.tools=warmToolsScanner,I.dupopen=function(e){var t=e.s;F[t]&&(b.scroll.list=re(),Ji("list",t))},I.keepone=function(e){var t=e.s,n=F[t];if(n){var a=Fe(n),r=b.qty[t]||0;r<=a||pr(t,a,"Kept "+(a===1?"one copy":a+" copies")+" of "+o(n.n)+" \xB7 "+Ut(ke()-(r-a)))}};var _={st:"idle",err:"",byCard:{},info:{},seq:0};(function(){try{var e=JSON.parse(localStorage.getItem("ec5tok")||"{}");_.byCard=e.b||{},_.info=e.i||{}}catch(t){}})();function Po(){try{localStorage.setItem("ec5tok",JSON.stringify({b:_.byCard,i:_.info}))}catch(e){}}function Pa(e){return e.oid||"n:"+e.n}function ms(){return Pt().filter(function(e){return(b.qty[e.s]||0)>0})}function cacheTokenParts(card,raw){
   _.byCard[Pa(card)]=(raw.all_parts||[])
     .filter(part=>part.component==="token"&&part.id!==raw.id)
     .map(part=>({id:part.id,n:part.name,tl:part.type_line}));
