@@ -5,8 +5,11 @@ async function main() {
   const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8176/";
   const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] });
   try {
-    for (const [width, standalone, inset] of [[320, false, 0], [390, true, 0], [430, true, 62]]) {
-      const context = await browser.newContext({ ...devices["iPhone 13"], viewport: { width, height: 844 },
+    for (const [device, width, standalone, inset] of [
+      ["iPhone 13", 320, false, 0], ["iPhone 13", 390, true, 0],
+      ["iPhone 13", 430, true, 62], ["Pixel 7", 412, false, 0],
+    ]) {
+      const context = await browser.newContext({ ...devices[device], viewport: { width, height: 844 },
         serviceWorkers: "block", reducedMotion: "reduce" });
       try {
         await context.route(url => url.origin !== new URL(base).origin, route => route.abort());
@@ -47,7 +50,11 @@ async function main() {
           assert.match(layout.backdrop, /blur\(10px\)/);
           assert(layout.clickable && layout.foregroundAboveFrost);
           assert.equal(layout.frostHeight, layout.headerHeight);
-          if (inset) assert(layout.first >= 110, "legacy controls clear the reported 105px blur band");
+          if (standalone) {
+            assert(layout.first >= inset + 48, "controls clear the native blur at either safe-area inset");
+          } else {
+            assert(layout.first < 48, "browser tabs retain the usual header height");
+          }
           const oldRect = await bar.boundingBox();
           await page.locator("#app > main.screen").evaluate(screen => { screen.scrollTop = 240; });
           assert.deepEqual(await bar.boundingBox(), oldRect);
@@ -63,7 +70,7 @@ async function main() {
         await page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: "Close menu" }).click();
         await bar.getByRole("button", { name: /^Notifications/ }).click();
         await page.getByRole("dialog", { name: "Notifications" }).waitFor();
-        console.log(width + "px: sharp foreground, frosted backdrop, scroll, menu and bell passed.");
+        console.log(device + " " + width + "px: sharp foreground, frosted backdrop, scroll, menu and bell passed.");
       } finally { await context.close(); }
     }
   } finally { await browser.close(); }
