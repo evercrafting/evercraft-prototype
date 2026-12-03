@@ -1325,6 +1325,15 @@ details.synergy-candidates{
 .scan-confirm-list{display:grid;gap:8px}
 .scan-confirm{width:100%;min-height:48px;justify-content:space-between;gap:12px;text-align:left;white-space:normal}
 .scan-confirm svg{flex:none}
+.deck-scan-progress{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:4px 14px;
+}
+.deck-scan-progress .btn{min-height:44px}
+.deck-scan-progress .btn[hidden]{display:none}
 .scan-resume{min-height:44px;margin-top:4px}
 .scan-confirm-art{flex:none;border-radius:3px;object-fit:contain}.scan-confirm b{flex:1}
 
