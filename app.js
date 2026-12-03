@@ -1816,10 +1816,10 @@ function bd(e,complete){const coverage=complete?"":"<p class=\"credit\">Full com
       return '<details name="analysis-synergies" class="analysis-disclosure"><summary><span>'+o(title)+'</span></summary><p>'+o(description)+'</p>'+examples(left)+examples(right)+'</details>';
     }).join("")+'</div></section>':"");
 }
-var analysisRevealDuration=10000;
-function analysisScoreValue(score,elapsed){
+const analysisRevealDuration=15000;
+function analysisRevealProgress(elapsed){
   var ratio=Math.min(1,Math.max(0,elapsed)/analysisRevealDuration);
-  return score*(ratio*ratio*(3-2*ratio));
+  return ratio*ratio*(3-2*ratio);
 }
 const forgeStrikeInterval=690;
 function forgeVein(radius,phase){
@@ -1832,7 +1832,7 @@ function forgeVein(radius,phase){
   }
   return points.join(" ")+" Z";
 }
-function paintForgeSparks(embers,score,elapsed){
+function paintForgeSparks(embers,elapsed){
   const envelope=Math.min(1,elapsed/250,Math.max(0,(analysisRevealDuration-elapsed)/510));
   for(let index=0;index<embers.length;index++){
     const bank=Math.floor(index/12);
@@ -1846,7 +1846,7 @@ function paintForgeSparks(embers,score,elapsed){
       spark.style.opacity="0";
       continue;
     }
-    const launch=(analysisScoreValue(score,start)*3.6-90)*Math.PI/180;
+    const launch=(analysisRevealProgress(start)*360-90)*Math.PI/180;
     const spread=(-1.13+shard*.205)+Math.sin(strike*2+shard)*.17;
     const speed=50+(shard*43)%169;
     const t=age/1000,heading=launch+spread;
@@ -1903,7 +1903,7 @@ function createAnalysisFire(canvas){
         gl_FragColor=vec4(0.);
         return;
       }
-      float edge=smoothstep(0.,.009,angle)*(1.-smoothstep(max(0.,fill-.012),fill,angle));
+      float edge=fill>=1. ? 1. : smoothstep(0.,.009,angle)*(1.-smoothstep(max(0.,fill-.012),fill,angle));
       vec2 flow=p*8.0-vec2(0.,time*3.4);
       vec2 warp=vec2(fbm(flow+time*.6),fbm(flow+vec2(7.,time*.4)))-.5;
       float n=fbm(flow+warp*3.8);
@@ -1915,7 +1915,7 @@ function createAnalysisFire(canvas){
       float core=exp(-abs(skin)*26.)*(.50+detail*.65);
       float strands=pow(smoothstep(.37,.78,detail),1.8)*exp(-abs(skin)*15.5);
       float glow=exp(-abs(d)*6.6)*.29;
-      float tip=exp(-abs(angle-fill)*55.)*exp(-abs(d)*7.)*.2;
+      float tip=fill>=1. ? 0. : exp(-abs(angle-fill)*55.)*exp(-abs(d)*7.)*.2;
       float light=core*.78+tongues*.76+strands*.63+tip;
       vec3 red=vec3(1.,.114,.012), orange=vec3(1.,.405,.04), gold=vec3(1.,.80,.29);
       vec3 color=mix(red,orange,smoothstep(.1,.48,light));
@@ -1944,9 +1944,9 @@ function createAnalysisFire(canvas){
   const size=gl.getUniformLocation(program,"size"),time=gl.getUniformLocation(program,"time");
   const fill=gl.getUniformLocation(program,"fill"),power=gl.getUniformLocation(program,"power");
   gl.uniform2f(size,width,width);
-  return (value,elapsed,intensity)=>{
+  return (progress,elapsed,intensity)=>{
     gl.uniform1f(time,elapsed/1000);
-    gl.uniform1f(fill,value/100);
+    gl.uniform1f(fill,progress);
     gl.uniform1f(power,intensity);
     gl.drawArrays(gl.TRIANGLES,0,3);
   };
@@ -1966,13 +1966,13 @@ function animateAnalysisScore(){
   const started=performance.now();
   let visible=true,lastFire=-Infinity;
   if(reveal&&reveal.started===null)reveal.started=started;
-  function setScore(value){
-    number.textContent=value.toFixed(1);
-    arc.setAttribute("stroke-dasharray",value+" 100");
-    arc.style.opacity=value>0?"1":"0";
+  function setProgress(progress){
+    number.textContent=(score*progress).toFixed(1);
+    arc.setAttribute("stroke-dasharray",(progress*100)+" 100");
+    arc.style.opacity=progress>0?"1":"0";
   }
   function finish(){
-    setScore(score);
+    setProgress(1);
     for(const ember of embers)ember.style.opacity="0";
     if(reveal&&analysisReveal===reveal){
       analysisReveal=null;
@@ -1983,7 +1983,7 @@ function animateAnalysisScore(){
   function showVectorFire(){
     if(canvas)canvas.hidden=true;
     dial.classList.remove("forge-live-render");
-    if(score>0)dial.classList.add("forge-vector-burn");
+    dial.classList.add("forge-vector-burn");
   }
   if(!fire)showVectorFire();
   else canvas.addEventListener("webglcontextlost",()=>{
@@ -2003,21 +2003,21 @@ function animateAnalysisScore(){
     }
     const elapsed=reveal?now-reveal.started:0;
     const revealing=reveal&&analysisReveal===reveal;
-    let value=score;
+    let progress=1;
     if(revealing){
       if(elapsed>=analysisRevealDuration)finish();
       else{
-        value=analysisScoreValue(score,elapsed);
-        setScore(value);
-        if(visible&&score>0)paintForgeSparks(embers,score,elapsed);
+        progress=analysisRevealProgress(elapsed);
+        setProgress(progress);
+        if(visible)paintForgeSparks(embers,elapsed);
       }
     }
-    if(fire&&score>0&&visible&&!document.hidden&&now-lastFire>=30){
-      fire(value,now-started,revealing?Math.min(1,elapsed/340):.88);
-      if(value>0)dial.classList.add("forge-live-render");
+    if(fire&&visible&&!document.hidden&&now-lastFire>=30){
+      fire(progress,now-started,revealing?Math.min(1,elapsed/340):.88);
+      if(progress>0)dial.classList.add("forge-live-render");
       lastFire=now;
     }
-    if((fire&&score>0)||(reveal&&analysisReveal===reveal))requestAnimationFrame(frame);
+    if(fire||(reveal&&analysisReveal===reveal))requestAnimationFrame(frame);
     else observer?.disconnect();
   }
   frame(started);
@@ -2076,10 +2076,10 @@ function scoreDialArtwork(id,score,effects=false){
 function analysisDial(score,deck){
   var motion=!matchMedia("(prefers-reduced-motion: reduce)").matches;
   var revealing=motion&&analysisReveal?.id===deck.id;
-  var shown=revealing?analysisScoreValue(score,analysisReveal.started===null?0:performance.now()-analysisReveal.started):score;
+  var progress=revealing?analysisRevealProgress(analysisReveal.started===null?0:performance.now()-analysisReveal.started):1;
   return '<div class="analysis-dial score-dial-face" role="img" aria-label="EverCraft Score '+score.toFixed(1)+' out of 100">'+
-    scoreDialArtwork("analysis",shown,revealing)+(motion&&score>0?'<canvas class="analysis-fire" aria-hidden="true"></canvas>':"")+
-    '<div class="analysis-dial-number" aria-hidden="true"><b id="anrating" class="n" data-score="'+score+'">'+shown.toFixed(1)+'</b><small>out of 100</small></div></div>';
+    scoreDialArtwork("analysis",progress*100,revealing)+(motion?'<canvas class="analysis-fire" aria-hidden="true"></canvas>':"")+
+    '<div class="analysis-dial-number" aria-hidden="true"><b id="anrating" class="n" data-score="'+score+'">'+(score*progress).toFixed(1)+'</b><small>out of 100</small></div></div>';
 }
 I.analysisbracket=function(){
   document.getElementById("bracket")?.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
