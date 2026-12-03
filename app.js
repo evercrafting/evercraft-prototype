@@ -669,6 +669,8 @@ function Yl(){var e=ue()||{},t=e.engineCommit||V.ready&&Evercraft&&Evercraft.eng
     if(showReveal)analysisReveal={id:deck.id,started:null,message:message};
     if(samePage&&openResults)location.hash="#/analysis/"+deck.id;
     else if(["analysis","deck","list","upgrades"].includes(M.base))H(true);
+    else if(M.base==="home")updateHomeCardFeed();
+    else if(M.base==="cards"&&document.getElementById("cq")?.value.trim().length<2)ts();
     if(!showReveal&&samePage)A(message,false);
     warmUpgradeArt(Hl(deck)?.list,deck,false);
     warmSynergyArt(deck);
@@ -2769,7 +2771,38 @@ else if(M.base==="home"){updateHomeCardFeed();refreshHomeReleases()}else if(M.ba
       return {...card,preview,status:preview?"preview":"released",
         statusLabel:preview?"Preview":"New release",legal:preview?"pending_release":card.legal==="pending_release"?"legal":card.legal};
     });
-}var Zr={},Yd={"spot-felis-catus":function(e){return String(e).replace("24 other legends","25 other legends")},"peace-in-our-time":function(e,t){return t&&t.deck&&t.deck.id==="kaalia"?"At the start of each combat a player may draw a card and skip attacking that turn, and you win if twelve peace counters accumulate. Drawing with it on your turn would stop Kaalia from attacking.":e}};function so(e,t){var n=t&&t.why||"",a=e&&e.s,r=a&&Yd[a];return r&&(n=r(n,t)),n=String(n).replace(/^[^:]{0,80}:\s*/,""),n&&(n=n.charAt(0).toUpperCase()+n.slice(1)),n}function De(e,homeFit){if(!e)return[];var cacheKey=homeFit?"home:"+e.s:e.s;if(Zr[cacheKey])return Zr[cacheKey];var t=[];return Object.keys(h.decks).forEach(function(n){var a=h.decks[n],r=null;if(a.kind!=="test"){if(a.kind==="showcase")r=$d(a,e);else{var s=a.cmd.map(function(p){return ee(p)}).filter(Boolean),i=Ft(s);if((e.ci||[]).some(function(p){return i.indexOf(p)<0})||a.cards[e.s])return;var l=n==="gandalf"&&G&&G.fitsG.filter(function(p){return p.oid===e.oid&&p.verified&&(!homeFit||p.apply&&!p.blocked)})[0];if(l)r={deck:a,why:l.why,out:l.cut?{n:l.cut.name,s:nt(l.cut.name)}:null,trade:l.cut?l.cut.why:"",strength:l.strength,score:l.score,src:"feed",checked:G.verified_at};else if(homeFit||n!=="gandalf"){var c=de(a.cards,a);if(c.ok){var u=sr(Ve(a.cards,a),Ae(a),[e],{noInfinite:h.prefs.noInfinite,target:a.target||4,protect:homeFit?a.protect||[]:[]},{plan:a.plan||null,combos:En(a.cards)});if(u.valid&&u.list[0]&&u.list[0].d>=1){var d=u.list[0],f=Vd(a,d);r={deck:a,why:f.why,out:d.out,trade:f.trade,strength:d.d>=1?"strong":"good",score:d.d,src:"engine"}}}}}r&&(r.why=so(e,r),e.s==="peace-in-our-time"&&r.deck&&r.deck.id==="kaalia"&&r.src==="engine"&&(r.strength="mixed"),t.push(r))}}),t.sort(function(n,a){return(a.strength==="strong")-(n.strength==="strong")||a.score-n.score}),Zr[cacheKey]=t,t}function Vd(e,t){var n=E;try{return e!==E&&vt(e.id),Ge(t)}finally{n&&n!==E&&vt(n.id)}}function $d(e,t){var n=String(t.tl).split(" // ")[0],a=e.ci;if((t.ci||[]).some(function(s){return a.indexOf(s)<0}))return null;var r=" (Based on "+e.cmdName+"\u2019s rules text; this showcase list isn\u2019t loaded, so no cut is suggested.)";return e.id==="kaalia"&&/Creature/.test(n)&&/\b(Angel|Demon|Dragon)\b/.test(n)?{deck:e,why:"Kaalia can put it onto the battlefield tapped and attacking when she attacks, skipping its mana cost."+r,strength:t.mv>=5?"strong":"good",score:t.mv>=5?2:1,src:"commander"}:e.id==="gisa"&&/Creature/.test(n)&&/\bZombie\b/.test(n)?{deck:e,why:"A Zombie for Gisa\u2019s horde, and fodder she can sacrifice for more Zombies."+r,strength:"good",score:1,src:"commander"}:e.id==="gisa"&&/Whenever (a|another|one or more) (nontoken )?creatures? (you control )?dies?/i.test(t.ot||"")?{deck:e,why:"It pays off the creatures Gisa sacrifices to make Zombies."+r,strength:"good",score:1,src:"commander"}:null}function io(e){var t=e.map(function(n){return n.deck.name.split(":")[0].split(",")[0]});return t=t.filter(function(n,a){return t.indexOf(n)===a}),t.length>2?t.slice(0,2).join(", ")+" and "+(t.length-2)+" more":t.join(" and ")}const releaseDayMs=86400000;
+}function discoveryDecks(){
+  return Object.values(h.decks).flatMap(deck=>{
+    if(deck.kind==="showcase"||deck.kind==="test"||Ht(deck)!=="current")return [];
+    const run=ue(deck);
+    const cards=Ve(deck.cards,deck).map(row=>row.c);
+    return [{deck,run,cards,colors:Ft(deck.cmd.map(ee).filter(Boolean)),
+      owned:new Set(cards.map(card=>card.oid||card.s)),matches:new WeakMap()}];
+  });
+}
+function De(card,decks=discoveryDecks()){
+  if(!decks.length||!card?.ot||!Array.isArray(card.ci)||
+    (card.legal!=="legal"&&!(card.preview&&card.legal==="pending_release"))||
+    Ce(card).some(role=>role==="mld"||role==="extra"))return [];
+  return decks.flatMap(context=>{
+    const {deck,run,cards,colors,owned,matches}=context;
+    if(!matches.has(card)){
+      let match=null;
+      if(!owned.has(card.oid||card.s)&&!deck.cards[card.s]&&card.ci.every(color=>colors.includes(color))&&
+        !(isDeckGameChanger(card,deck)&&(run.bracket<3||run.bracket===3&&(run.engine?.gcCount??3)>=3))){
+        const evidence=upgradeDeckEvidence(card,deck,cards);
+        if(evidence&&!upgradeComboIssues(deck,deck.cards,{...deck.cards,[card.s]:1},card).length){
+          const saved=(run.engine?.synergyFits||[]).some(candidate=>candidate.name===card.n);
+          match={deck,why:evidence,strength:"strong",score:saved?2:1,src:"analysis"};
+        }
+      }
+      matches.set(card,match);
+    }
+    const match=matches.get(card);
+    return match?[match]:[];
+  }).sort((a,b)=>b.score-a.score||a.deck.name.localeCompare(b.deck.name));
+}
+function io(e){var t=e.map(function(n){return n.deck.name.split(":")[0].split(",")[0]});return t=t.filter(function(n,a){return t.indexOf(n)===a}),t.length>2?t.slice(0,2).join(", ")+" and "+(t.length-2)+" more":t.join(" and ")}const releaseDayMs=86400000;
 const releaseWindows={cards:30,printings:45,precons:30,secretLair:14};
 function releaseDay(value){
   const date=String(value||"").split("T")[0];
@@ -3005,7 +3038,7 @@ function Ta(card,exactThumbnail){
 }
 function es(card,options){
   options=options||{};
-  var matches=options.showFits?De(card):[];
+  var matches=options.showFits?options.matches||De(card):[];
   var date=card.released?Ot(card.released):"";
   var preview=card.status==="preview";
   return '<li class="fitem-row"'+(M.base==="new"&&card.feedId?' data-release-id="'+o(card.feedId)+'" tabindex="-1"':"")+'>'+Ta(card)+'<button class="frow" data-cxpick="'+o(card.s)+'">'+
@@ -3014,7 +3047,47 @@ function es(card,options){
     '</small>'+(matches.length?'<em class="fits1">Could fit '+o(io(matches))+'</em>':"")+
     '</span>'+(preview?'<span class="tag iris preview-at-end">Preview</span>':m.next)+'</button></li>';
 }
-function Ma(){return xa().filter(function(e){return e.status==="preview"}).sort(function(e,t){return(t.pv&&t.pv.previewed_at||"")<(e.pv&&e.pv.previewed_at||"")?-1:1})}function oo(){return xa().filter(function(e){return e.status==="released"}).map(function(e){return[e,De(e)]}).filter(function(e){return e[1].length}).sort(function(e,t){var n=e[1][0],a=t[1][0];return(a.strength==="strong")-(n.strength==="strong")||a.score-n.score}).map(function(e){return e[0]})}var La={released:"Just Released",upcoming:"Upcoming",printings:"New Printings"};function lo(){return xa().filter(function(e){return e.status==="released"}).map(function(e){return[e,De(e)]}).sort(function(e,t){var n=e[1][0],a=t[1][0];return!!a-!!n||(a&&a.strength==="strong")-(n&&n.strength==="strong")||(a?a.score:0)-(n?n.score:0)||((t[0].released||"")<(e[0].released||"")?-1:1)}).map(function(e){return e[0]})}function Jd(){if(!G)return Xr(),'<div class="disc disc-wait"><p class="pstat">Loading what\u2019s new in Magic\u2026</p></div>';if(G.error)return'<p class="empty">What\u2019s new didn\u2019t load. Search still works.</p>';feedEagerRemaining=8;var e=h.prefs.cxView||"released",t=!!h.prefs.cxFits,n=Et.lim||12,a,r,s,i;e==="printings"?(a=Qr(),r=a.slice(0,n).map(uo),s=a.length,i="#/new/printings"):(a=e==="upcoming"?Ma():lo(),t&&(a=a.filter(function(c){return De(c).length})),s=a.length,r=a.slice(0,n).map(function(c){return es(c,{showFits:t})}),i=e==="upcoming"?"#/new/previews":"#/new/releases");Et.viewerResults=e==="printings"?null:a.map(function(card){return card.s});var l=e==="printings"?0:(e==="upcoming"?Ma():lo()).filter(function(c){return De(c).length}).length;return'<div class="disc"><div class="cxbar"><div class="seg" role="tablist" aria-label="Discover">'+Object.keys(La).map(function(c){return'<button role="tab" aria-selected="'+(c===e)+'" class="'+(c===e?"on":"")+'" data-a="cxv" data-v="'+c+'">'+La[c]+"</button>"}).join("")+"</div>"+(e==="printings"?'<p class="cxnote">Alternate printings released in the last 45 days for cards you run. Tap one to open the printing picker.</p>':'<button class="chip cxfit'+(t?" on":"")+'" data-a="cxfits" aria-pressed="'+t+'">'+(t?m.check:"")+'Fits my decks <span class="n">'+l+"</span></button>")+'</div><section aria-live="polite"><h2 class="vh2">'+La[e]+' <span class="n">'+s+'</span> <a class="link" href="'+i+'">See all '+m.next+"</a></h2>"+(r.length?'<ul class="flist">'+r.join("")+"</ul>"+(s>n?'<button class="btn sm wide" data-a="cxmore">Show more ('+(s-n)+")</button>":""):'<p class="empty">'+(t?"No "+La[e].toLowerCase()+" card has a strong match in your decks yet. Turn off Fits my decks to see them all.":"Nothing here yet.")+"</p>")+"</section></div>"}function co(e){var t=(e.promo||[]).map(function(a){return String(a).toLowerCase()}),n=[];return t.some(function(a){return/borderless|showcase|extended|fullart|full art|secret lair|textless|retro|oldframe|poster|inverted|serialized/.test(a)})&&n.push("Alternate art"),(e.finishes||[]).forEach(function(a){a==="foil"&&n.push("Foil"),a==="etched"&&n.push("Etched foil")}),n}function printingApi(set,number){
+function Ma(){return xa().filter(function(e){return e.status==="preview"}).sort(function(e,t){return(t.pv&&t.pv.previewed_at||"")<(e.pv&&e.pv.previewed_at||"")?-1:1})}function oo(){const decks=discoveryDecks();return xa().filter(function(e){return e.status==="released"}).map(function(e){return[e,De(e,decks)]}).filter(function(e){return e[1].length}).sort(function(e,t){var n=e[1][0],a=t[1][0];return(a.strength==="strong")-(n.strength==="strong")||a.score-n.score}).map(function(e){return e[0]})}var La={released:"Just Released",upcoming:"Upcoming",printings:"New Printings"};function lo(){
+  return xa().filter(card=>card.status==="released").sort((a,b)=>releaseDay(b.released)-releaseDay(a.released)||a.n.localeCompare(b.n));
+}
+function Jd(){
+  if(!G){Xr();return '<div class="disc disc-wait"><p class="pstat">Loading what’s new in Magic…</p></div>'}
+  if(G.error)return '<p class="empty">What’s new didn’t load. Search still works.</p>';
+  feedEagerRemaining=8;
+  const view=h.prefs.cxView||"released",fits=!!h.prefs.cxFits,limit=Et.lim||12;
+  const decks=view==="printings"?[]:discoveryDecks();
+  let rows,count=0,size,link,help="";
+  if(view==="printings"){
+    const cards=Qr();
+    rows=cards.slice(0,limit).map(uo);
+    size=cards.length;
+    link="#/new/printings";
+    help='<p class="cxnote">Alternate printings released in the last 45 days for cards you run. Tap one to open the printing picker.</p>';
+    Et.viewerResults=null;
+  }else{
+    const cards=(view==="upcoming"?Ma():lo()).map(card=>({card,matches:De(card,decks)}));
+    count=cards.filter(row=>row.matches.length).length;
+    const visible=fits?cards.filter(row=>row.matches.length):cards;
+    rows=visible.slice(0,limit).map(({card,matches})=>es(card,{showFits:true,matches}));
+    size=visible.length;
+    link=view==="upcoming"?"#/new/previews":"#/new/releases";
+    Et.viewerResults=visible.map(({card})=>card.s);
+    help='<button class="chip cxfit'+(fits?" on":"")+'" data-a="cxfits" aria-pressed="'+fits+'">'+(fits?m.check:"")+
+      'Fits my decks <span class="n">'+count+'</span></button>'+
+      (!decks.length?'<p class="cxnote">Analyze a saved deck to see matches for its current list.</p>':"");
+  }
+  const empty=fits&&view!=="printings"?
+    (decks.length?"No cards in this tab have a checked deck fit yet.":"Analyze a saved deck first, or turn off Fits my decks to see all cards."):"Nothing here yet.";
+  return '<div class="disc"><div class="cxbar"><div class="seg" role="tablist" aria-label="Discover">'+
+    Object.keys(La).map(key=>'<button role="tab" aria-selected="'+(key===view)+'" class="'+(key===view?"on":"")+
+      '" data-a="cxv" data-v="'+key+'">'+La[key]+'</button>').join("")+"</div>"+help+
+    '</div><section aria-live="polite"><h2 class="vh2">'+La[view]+' <span class="n">'+size+
+    '</span> <a class="link" href="'+link+'">See all '+m.next+'</a></h2>'+
+    (rows.length?'<ul class="flist">'+rows.join("")+'</ul>'+
+      (size>limit?'<button class="btn sm wide" data-a="cxmore">Show more ('+(size-limit)+')</button>':""):
+      '<p class="empty">'+empty+'</p>')+'</section></div>';
+}
+function co(e){var t=(e.promo||[]).map(function(a){return String(a).toLowerCase()}),n=[];return t.some(function(a){return/borderless|showcase|extended|fullart|full art|secret lair|textless|retro|oldframe|poster|inverted|serialized/.test(a)})&&n.push("Alternate art"),(e.finishes||[]).forEach(function(a){a==="foil"&&n.push("Foil"),a==="etched"&&n.push("Etched foil")}),n}function printingApi(set,number){
   return "https://api.scryfall.com/cards/"+encodeURIComponent(set.toLowerCase())+"/"+encodeURIComponent(number);
 }
 function newPrintingRemoteThumbnail(row){
@@ -3039,7 +3112,7 @@ function uo(row){
     '</span>'+m.next+'</a></li>';
 }function Aa(){if(Fn||Aa.q)return;Aa.q=1;if(window.requestIdleCallback)window.requestIdleCallback(Xr,{timeout:400});else setTimeout(Xr,120)}var homeReleaseDay=86400000;
 var homeReleaseKey="ec5-home-releases-v1";
-var homeReleaseCache=null,homeReleaseRequest=null,homeReleaseAttempt=0,homeDeckSignature="",homeReleaseRenderDay;
+var homeReleaseCache=null,homeReleaseRequest=null,homeReleaseAttempt=0,homeReleaseRenderDay;
 function getHomeReleaseCache(){
   if(homeReleaseCache)return homeReleaseCache;
   try{homeReleaseCache=JSON.parse(localStorage.getItem(homeReleaseKey))}catch(error){}
@@ -3053,7 +3126,7 @@ function refreshHomeReleases(){
   if(now-cache.checkedAt<6*3600000||now-homeReleaseAttempt<15*60000)return;
   if(!Object.values(h.decks).some(deck=>deck.kind!=="showcase"&&deck.kind!=="test"))return;
   homeReleaseAttempt=now;
-  var first=new Date(now-45*homeReleaseDay).toISOString().slice(0,10);
+  var first=new Date(now-30*homeReleaseDay).toISOString().slice(0,10);
   var last=new Date(now).toISOString().slice(0,10);
   var params=new URLSearchParams({q:"game:paper f:commander is:firstprint date>="+first+" date<="+last,order:"released",dir:"desc",unique:"cards"});
   homeReleaseRequest=Ee("https://api.scryfall.com/cards/search?"+params).then(function(result){
@@ -3072,17 +3145,10 @@ document.addEventListener("visibilitychange",function(){
 });
 setInterval(function(){
   if(M.base==="home"&&!document.hidden&&G){
-    if(Math.floor(Date.now()/homeReleaseDay)!==homeReleaseRenderDay)updateHomeCardFeed();
+    if(todayReleaseDay()!==homeReleaseRenderDay)updateHomeCardFeed();
     refreshHomeReleases();
   }
 },15*60000);
-function homeReleaseDate(card,today){
-  var date=Date.parse(card.status==="preview"?card.pv?.previewed_at:card.released);
-  var age=card.status==="preview"?30:45;
-  if(!Number.isFinite(date)||date>=today+homeReleaseDay||today-date>age*homeReleaseDay)return null;
-  if(card.status==="preview"&&card.released&&Date.parse(card.released)<=today)return null;
-  return date;
-}
 function homeDeckEvidence(card,deck,cards){
   var text=card.ot||"";
   var type=String(card.tl||"").split("//")[0];
@@ -3121,37 +3187,23 @@ function homeDeckEvidence(card,deck,cards){
 function Xd(){
   if(!G){Aa();return ""}
   if(G.error)return "";
-  var decks=Object.values(h.decks).filter(deck=>deck.kind!=="showcase"&&deck.kind!=="test");
-  var signature=JSON.stringify([h.prefs.noInfinite,decks.map(deck=>[deck.id,deck.cards,deck.cmd,deck.target,deck.plan,deck.protect])]);
-  if(signature!==homeDeckSignature){homeDeckSignature=signature;Zr={}}
-  homeReleaseRenderDay=Math.floor(Date.now()/homeReleaseDay);
-  var recent=new Map(),today=homeReleaseRenderDay*homeReleaseDay;
-  var newest=[...xa(),...getHomeReleaseCache().cards].map(function(card){
-    return {card:card,date:homeReleaseDate(card,today)};
-  }).filter(row=>row.date!==null).sort((a,b)=>b.date-a.date);
-  newest.forEach(function(row){
-    var key=row.card.oid||row.card.s;
-    if(!recent.has(key))recent.set(key,row);
-  });
-  var groups=new Map(),rows=[];
-  decks.forEach(function(deck){
-    if(!de(deck.cards,deck).ok)return;
-    var colors=Ft(deck.cmd.map(ee).filter(Boolean));
-    var currentCards=Object.keys(deck.cards).filter(key=>deck.cards[key]>0).map(ee).filter(Boolean);
-    var candidates=[...recent.values()].filter(({card})=>!deck.cards[card.s]&&Array.isArray(card.ci)&&
-      card.ci.every(color=>colors.includes(color))&&card.legal==="legal"&&
-      !card.gc&&!Ce(card).some(role=>role==="mld"||role==="extra"));
-    candidates.map(row=>({...row,evidence:homeDeckEvidence(row.card,deck,currentCards)}))
-      .filter(row=>row.evidence).slice(0,24).forEach(function(row){
-        var card=row.card;
-        if(!te[card.s])te[card.s]=card;
-        var fit=De(card,true).find(match=>match.deck.id===deck.id&&match.strength==="strong");
-        if(!fit?.out||!deck.cards[fit.out.s]||(deck.protect||[]).includes(fit.out.n))return;
-        rows.push({...row,fit:{...fit,why:row.evidence},group:deck.cmd.slice().sort().join("|")});
-      });
-  });
-  rows.sort((a,b)=>b.date-a.date||b.fit.score-a.fit.score||a.card.n.localeCompare(b.card.n));
-  rows.forEach(function(row){if(!groups.has(row.group))groups.set(row.group,row)});
+  const decks=discoveryDecks();
+  homeReleaseRenderDay=todayReleaseDay();
+  const recent=new Map();
+  for(const card of [...lo(),...getHomeReleaseCache().cards]){
+    if(card.preview||card.reprint||card.legal!=="legal"||!recentlyReleased(card.released,releaseWindows.cards))continue;
+    const key=card.oid||card.s;
+    if(!recent.has(key))recent.set(key,card);
+  }
+  const groups=new Map(),rows=[];
+  for(const card of recent.values()){
+    for(const fit of De(card,decks)){
+      if(!te[card.s])te[card.s]=card;
+      rows.push({card,fit,date:releaseDay(card.released),group:fit.deck.cmd.slice().sort().join("|")});
+    }
+  }
+  rows.sort((a,b)=>b.fit.score-a.fit.score||b.date-a.date||a.card.n.localeCompare(b.card.n));
+  for(const row of rows)if(!groups.has(row.group))groups.set(row.group,row);
   var picked=[],seen=new Set();
   [...groups.values(),...rows].some(function(row){
     if(!seen.has(row.card.oid||row.card.s)){
@@ -3161,7 +3213,7 @@ function Xd(){
     return picked.length===3;
   });
   var heading='<h2 class="vh2">New for your decks <a class="link" href="#/new">New in Magic '+m.next+'</a></h2>';
-  if(!picked.length)return heading+'<p class="credit">No recent cards with a strong deck-specific fit yet.</p>';
+  if(!picked.length)return heading+'<p class="credit">'+(decks.length?"No releases from the last 30 days have a checked fit yet.":"Analyze a saved deck to get new card matches.")+'</p>';
   feedEagerRemaining=3;
   return heading+'<ul class="flist compact">'+picked.map(function({card,fit}){
     return '<li class="fitem-row">'+Ta(card)+'<button class="frow" data-cxpick="'+o(card.s)+'"><span class="fr-t"><b>'+o(card.n)+' <span class="mut">· '+(card.status==="preview"?"Preview":"New")+'</span></b><small>For '+o(fit.deck.name.split(":")[0])+': '+o(Zd(fit.why))+'</small></span>'+m.next+'</button></li>';
