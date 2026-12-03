@@ -2832,7 +2832,7 @@ function visibleSecretDrops(){
 }
 function Qr(){
   if(!G?.prints)return [];
-  const rows=[],seen=new Set();
+  const rows=new Map();
   const drops=new Map();
   for(const drop of G.sl){
     for(const print of drop.cards||[])drops.set(print.set.toLowerCase()+"/"+print.cn,{drop,print});
@@ -2851,10 +2851,12 @@ function Qr(){
       const currentNumber=current.cn??current.collector_number;
       const key=set.toLowerCase()+"/"+cn;
       if(String(current.set).toLowerCase()+"/"+currentNumber===key)return;
-      const rowKey=deck.id+"/"+key;
-      if(seen.has(rowKey))return;
-      seen.add(rowKey);
-      rows.push({deck,card,set,cn,released,finishes:finishes||[],promo:promo||[],uri,sl});
+      let row=rows.get(key);
+      if(!row){
+        row={deck,card,set,cn,released,finishes:finishes||[],promo:promo||[],uri,sl,targets:new Map()};
+        rows.set(key,row);
+      }
+      row.targets.set(deck.id,{deck,card});
     }
     for(const [,oid,set,cn,released,finishes,promo,uri] of G.prints){
       if(!set||!cn)continue;
@@ -2866,7 +2868,7 @@ function Qr(){
       if(!print.new)add(print.oid,print.set,print.cn,drop.start,print.finishes,["secret lair"],print.uri,drop);
     }
   }
-  return rows.sort((a,b)=>releaseDay(b.released)-releaseDay(a.released)||a.card.n.localeCompare(b.card.n));
+  return [...rows.values()].sort((a,b)=>releaseDay(b.released)-releaseDay(a.released)||a.card.n.localeCompare(b.card.n));
 }
 function Kd(){
   return G?visibleSecretDrops().flatMap(drop=>(drop.cards||[]).filter(card=>card.new).map(k=>({drop,k}))):[];
@@ -3099,18 +3101,37 @@ function newPrintingThumbnail(row){
   var packed=window.EC_PRINTING_THUMBNAILS?.[String(row.set).toLowerCase()+"/"+row.cn];
   return packed?"data:image/webp;base64,"+packed:newPrintingRemoteThumbnail(row);
 }
+function newPrintingDeckLink(row,{deck,card}){
+  const params=new URLSearchParams({print:"1",set:row.set,cn:row.cn,finish:row.finishes[0]||""});
+  return "#/list/"+encodeURIComponent(deck.id)+"/c/"+encodeURIComponent(card.s)+"?"+params.toString();
+}
 function uo(row){
-  var card=row.card, deck=row.deck.name.split(":")[0];
-  var flags=co(row);
-  var detail=[row.sl?.title,row.released?Ot(row.released):"", (row.finishes||[]).join(" / ")].filter(Boolean);
-  var exact={...card,set:row.set,cn:row.cn,remote:{small:newPrintingRemoteThumbnail(row)}};
-  var params=new URLSearchParams({print:"1",set:row.set,cn:row.cn,finish:row.finishes?.[0]||""});
-  return '<li class="fitem-row printing-row">'+Ta(exact,newPrintingThumbnail(row))+'<a class="frow" href="#/list/'+o(row.deck.id)+"/c/"+o(card.s)+'?'+o(params.toString())+'">'+
-    '<span class="fr-t"><b>'+o(card.n)+'</b><small>'+o(row.set.toUpperCase()+" #"+row.cn+" · In "+deck)+'</small>'+
+  const {card,deck,targets}=row;
+  const flags=co(row);
+  const detail=[row.sl?.title,row.released?Ot(row.released):"",row.finishes.join(" / ")].filter(Boolean);
+  const exact={...card,set:row.set,cn:row.cn,remote:{small:newPrintingRemoteThumbnail(row)}};
+  const edition=row.set.toUpperCase()+" #"+row.cn;
+  const decks=targets.size===1?"In "+deck.name.split(":")[0]:"In "+targets.size+" decks";
+  const body='<span class="fr-t"><b>'+o(card.n)+'</b><small>'+o(edition+" · "+decks)+'</small>'+
     (detail.length?'<small>'+o(detail.join(" · "))+'</small>':"")+
-    (flags.length?'<span class="flags">'+flags.map(function(flag){return '<em class="iris">'+o(flag)+'</em>'}).join("")+'</span>':"")+
-    '</span>'+m.next+'</a></li>';
-}function Aa(){if(Fn||Aa.q)return;Aa.q=1;if(window.requestIdleCallback)window.requestIdleCallback(Xr,{timeout:400});else setTimeout(Xr,120)}var homeReleaseDay=86400000;
+    (flags.length?'<span class="flags">'+flags.map(flag=>'<em class="iris">'+o(flag)+'</em>').join("")+'</span>':"")+
+    '</span>'+m.next;
+  const action=targets.size===1
+    ?'<a class="frow" href="'+o(newPrintingDeckLink(row,row))+'">'+body+'</a>'
+    :'<button type="button" class="frow" data-a="printing-decks" data-set="'+o(row.set)+'" data-cn="'+o(row.cn)+'">'+body+'</button>';
+  return '<li class="fitem-row printing-row">'+Ta(exact,newPrintingThumbnail(row))+action+'</li>';
+}
+I["printing-decks"]=function(data){
+  const row=Qr().find(print=>print.set===data.set&&String(print.cn)===data.cn);
+  if(!row)return;
+  le('<div class="pk-head"><div><h3>Choose a deck</h3><small>'+
+    o(row.card.n+" · "+row.set.toUpperCase()+" #"+row.cn)+'</small></div>'+
+    '<button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
+    '<div class="create-deck-options">'+[...row.targets.values()].map(target=>
+    '<a class="printbtn create-deck-option" href="'+o(newPrintingDeckLink(row,target))+'"><b>'+
+    o(target.deck.name)+'</b>'+m.next+'</a>').join("")+'</div>',"picker");
+};
+function Aa(){if(Fn||Aa.q)return;Aa.q=1;if(window.requestIdleCallback)window.requestIdleCallback(Xr,{timeout:400});else setTimeout(Xr,120)}var homeReleaseDay=86400000;
 var homeReleaseKey="ec5-home-releases-v1";
 var homeReleaseCache=null,homeReleaseRequest=null,homeReleaseAttempt=0,homeReleaseRenderDay;
 function getHomeReleaseCache(){

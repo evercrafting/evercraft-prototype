@@ -2,6 +2,11 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Grouped New Printings · December 3, 2026
+
+- Branch `codex/group-new-printings` shows a single row for each set and collector number in both Cards and New in Magic. If several decks match, the row shows their count and opens a deck chooser. The selected deck still opens the exact printing.
+- The mobile browser regression covers Arcane Signet #485 across multiple decks, both Austere Command editions, an edition already selected in one deck, and existing release windows.
+
 ## Analysis-backed card discovery · December 3, 2026
 
 - New for your decks displays up to three deck-specific matches for legal debut cards released in the last 30 days. Fits my decks applies the same evidence checks to the Just Released and Upcoming tabs, with previews labeled pending release.
