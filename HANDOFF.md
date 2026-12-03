@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## New for your decks · December 2, 2026
+
+- Home shows up to three distinct strong matches, favors different commander groups, ranks by recency and strength, and excludes cards already in the matching deck. Releases expire after 45 days and previews after 30 days or release.
+- Home checks up to one page of Scryfall first printings every six hours per browser, on entry, return to the foreground, or its foreground timer. The last successful check is retained when offline. Editorial preview, precon, and Secret Lair details still come from the bundled feed.
+
 ## Navigation icon refresh · December 2, 2026
 
 - The dock and drawer use a consistent fine stroke, warm silver utility icons and a muted rose active state. Pods and the bracket guide have distinct symbols.
