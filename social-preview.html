@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1015">
+<title>Friends &amp; Pods · Evercraft</title>
+<style>
+:root{color-scheme:dark;background:#0d1015;color:#f5f5fa;font:16px system-ui,sans-serif}
+*{box-sizing:border-box}
+main{max-width:39rem;margin:auto;padding:max(1rem,env(safe-area-inset-top)) 1rem max(2rem,env(safe-area-inset-bottom))}
+h1,h2,h3{margin:.35rem 0 .65rem} h1{font-size:1.75rem} h2{font-size:1.25rem}
+p{margin:.5rem 0;color:#c0c1ce} li{margin-block:.35rem}
+nav,.profiles,.actions{display:flex;gap:.55rem;flex-wrap:wrap;margin:1rem 0}
+a,button,input{font:inherit}
+a,button{min-height:44px;display:inline-flex;align-items:center;padding:.55rem .8rem;border:1px solid #353847;border-radius:.7rem;background:#1b1e2a;color:inherit;text-decoration:none;cursor:pointer}
+a[aria-current],button[aria-pressed=true],button.primary{background:#2b2850;border-color:#8980e3}
+section{padding:1rem;border:1px solid #303342;border-radius:1rem;background:#151821;overflow-wrap:anywhere}
+form{display:grid;justify-items:start;gap:.6rem}
+input{width:min(100%,22rem);min-height:44px;padding:.5rem;border:1px solid #505369;border-radius:.6rem;background:#0d1015;color:inherit}
+[hidden]{display:none!important}
+</style>
+<script defer src="./social-preview.js?v=1"></script>
+</head>
+<body>
+<main>
+<a href="./">Back to Evercraft</a>
+<h1>Friends &amp; Pods</h1>
+<p>Demo preview. Both profiles and their activity stay in this browser.</p>
+<div class="profiles" role="group" aria-label="Demo profile">
+<button type="button" data-profile="a">Demo A · Rowan</button>
+<button type="button" data-profile="b">Demo B · Sage</button>
+</div>
+<nav aria-label="Social"><a href="#friends">Friends</a><a href="#pods">Pods</a></nav>
+<section id="friends" aria-labelledby="friends-title"></section>
+<section id="pods" aria-labelledby="pods-title" hidden></section>
+<p id="social-status" role="status"></p>
+</main>
+</body>
+</html>
