@@ -2,6 +2,11 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## New in Magic preview text
+
+- Branch `codex/release-reminder-layout` gives the release reminder its own row below the art, card name, release details and Preview badge. Longer names and details wrap within the card row. Precon and Secret Lair reminder controls stay inside the release card padding.
+- Reproduced overlapping sections on Gargantos, the Endbringer. Chromium verified the layout for all 17 preview rows at 320, 390 and 430px, opening card details and persisting reminder toggles. Notification inbox and release-window browser regressions passed. The HTML and worker reference the same stylesheet. Next: verify the live build after integration and check the rows on a physical iPhone.
+
 ## Automated Scryfall data refresh · December 3, 2026
 
 - Branch `codex/automated-card-feed` adds the scheduled card-data publisher. It checks paper releases, previews and reprints twice hourly, builds the Commander recommendation catalog daily, and writes validated snapshots to the `card-data` branch. Existing clients can keep using their last bundled data if the update is unreachable. GitHub's schedule can queue late. The first run is triggered when the workflow is merged on main.
