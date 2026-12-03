@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## New in Magic header and search · December 2, 2026
+
+- New in Magic uses the Cards artwork, top bar, search field, and tab styling. Its three release categories and direct links are retained. The artwork and search scroll naturally with the feed.
+- Chromium at 390 × 844 verified Cards alignment, all three tabs, search and clear with a disposable Scryfall response, scrolling, and the printings deep link. Checked for horizontal overflow at 320 px.
+
 ## Full-width photo headers · December 2, 2026
 
 - `codex/full-bleed-header-art` updates Cards, Decks, Decklist, and New in Magic. The backdrops fill the mobile width, extend through the top safe area, and use the Cards reference for their depth.
