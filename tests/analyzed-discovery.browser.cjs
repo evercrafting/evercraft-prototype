@@ -1,0 +1,61 @@
+const assert = require("node:assert/strict");
+const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
+
+async function main() {
+  const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8174/";
+  const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] });
+  try {
+    const context = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "block", reducedMotion: "reduce" });
+    await context.route("**/*", route => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort());
+    await context.route("**/feed5.json?*", async route=>{
+      const response=await route.fetch();
+      const feed=await response.json();
+      feed.previews=feed.previews.filter(item=>["spot-felis-catus","peace-in-our-time"].includes(item.card.s));
+      await route.fulfill({json:feed});
+    });
+    await context.addInitScript(() => {
+      if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: {name:"QA"} });
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(12000);
+    const errors=[];
+    page.on("pageerror",error=>errors.push(error.message));
+    await page.clock.setFixedTime(new Date("2026-12-03T18:00:00Z"));
+    await page.goto(base+"#/home");
+    await page.getByText("Analyze a saved deck to get new card matches.",{exact:true}).waitFor();
+    await page.goto(base+"#/cards");
+    const fits=page.locator('[data-a="cxfits"]');
+    await fits.waitFor();
+    assert.match(await fits.innerText(),/0/);
+    await fits.click();
+    await page.getByText(/Analyze a saved deck first/).waitFor();
+    await page.goto(base+"#/analysis/gandalf");
+    await page.getByRole("button",{name:"Analyze deck",exact:true}).click();
+    await page.getByRole("status").filter({hasText:"Analysis ready"}).first().waitFor();
+    await page.goto(base+"#/cards");
+    const spot=page.locator(".fitem-row").filter({hasText:"Spot, Felis catus"});
+    await spot.getByText(/Could fit Gandalf/).first().waitFor();
+    assert.equal(await page.locator(".fitem-row").filter({hasText:"Peace in Our Time"}).count(),0);
+    await spot.locator(".frow").first().click();
+    await page.getByText(/Gandalf the White doubles this trigger/).first().waitFor();
+    await page.goto(base+"#/home");
+    await page.getByRole("heading",{name:/New for your decks/}).waitFor();
+    await page.locator("#home-new-cards").getByText(/Spot, Felis catus/).waitFor();
+    await page.clock.setFixedTime(new Date("2026-12-14T18:00:00Z"));
+    await page.goto(base+"#/cards");
+    await fits.waitFor();
+    assert.equal(await spot.count(),0);
+    await page.clock.setFixedTime(new Date("2026-12-03T18:00:00Z"));
+    await page.evaluate(()=>{
+      const state=JSON.parse(localStorage.ec5);
+      state.decks.gandalf.runs.at(-1).inputsKey="stale";
+      localStorage.ec5=JSON.stringify(state);
+    });
+    await page.reload();
+    await page.getByText(/Analyze a saved deck first/).waitFor();
+    assert.equal(await spot.count(),0);
+    assert.deepEqual(errors,[]);
+    console.log("Actual analysis unlocks evidence-based fits, release age expires matches, and stale analysis clears the filter.");
+  } finally { await browser.close(); }
+}
+main().catch(error=>{console.error(error);process.exitCode=1});
