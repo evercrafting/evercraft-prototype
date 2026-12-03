@@ -1124,3 +1124,12 @@ details.synergy-candidates{
 
 .lay-card{position:relative}
 .lay-card>.gcb2{position:absolute;top:4px;right:4px;pointer-events:none}
+
+.v-content{
+  position:relative;
+  display:flex;
+  flex:1;
+  flex-direction:column;
+  min-height:0;
+  transform-origin:50% 24%;
+}

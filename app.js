@@ -1213,7 +1213,7 @@ function ga(e){var t=pt(),n=e.split(">"),a=(t.feed||[]).concat(t.list).filter(fu
 }
 function Ad(e){var t=Y.batch.map(ga).filter(Boolean),n=upgradeDraftIssues(t),a=Ld(t),r=n.length?null:$e(a),s=e.base,i=t.reduce(function(c,u){return c+(Fr(u)||0)},0);
 if(!t.length)n.push("No current swaps are selected.");
-else if(r&&!r.valid)n.push(r.fix||"This batch would leave an invalid deck.");return Y.batchScore=r&&r.valid?r.score:null,'<div class="batch box" id="batch"><b>Batch preview \xB7 '+t.length+" swap"+(t.length===1?"":"s")+"</b>"+(n.length?'<p class="fixmsg">'+n.map(o).join(" ")+"</p>":'<div class="tri"><div><div class="v n">'+r.score.toFixed(1)+'<em class="'+(r.score>=s.score?"pos":"neg")+'">'+(r.score>=s.score?"+":"\u2212")+Math.abs(r.score-s.score).toFixed(1)+'</em></div><div class="l">EverCraft Score \xB7 sample</div></div><div><div class="v n">'+r.bracket+'<em class="mut">'+(r.bracket===s.bracket?"=":r.bracket<s.bracket?"\u2193":"\u2191")+'</em></div><div class="l">Bracket</div></div><div><div class="v n">'+(i>=0?"+":"\u2212")+xe(Math.abs(i))+'</div><div class="l">Price</div></div></div><ul class="chg">'+t.map(function(c){return"<li><span>"+o(c.out.n)+" \u2192 "+o(c.inC.n)+"</span><em>"+o(Ge(c).trade)+"</em></li>"}).join("")+"</ul>")+'<div class="prow"><button class="btn sm" data-a="upclear">Clear</button><button class="btn sm pri grow" data-a="upapply"'+(n.length?" disabled":"")+">Apply "+t.length+" swap"+(t.length===1?"":"s")+' to draft</button></div><p class="credit">Applying changes your draft. Save the deck, then analyze it for its updated score and bracket.</p></div>'}function Id(e){var t=ga(e);if(t){var n=Ge(t),a=Fr(t),r=pt(),s=r.list.filter(function(l){return l.sec===t.sec&&l.inC.s!==t.inC.s&&l.inC.usd!=null&&t.inC.usd!=null&&l.inC.usd<t.inC.usd*.6&&t.d!=null&&l.d!=null&&l.d>=t.d*.5})[0],i=_r(t.inC)&&t.inC.legal==="legal";le('<div class="pk-head"><div><h3>'+o(t.out.n)+" \u2192 "+o(t.inC.n)+"</h3><small>"+$t[t.sec]+(t.d==null||!isFinite(Number(t.d))?"":" "+(Number(t.d)>=0?"+":"")+Number(t.d).toFixed(1))+" \xB7 Bracket "+r.base.bracket+" \u2192 "+(t.after&&t.after.bracket!=null?t.after.bracket:"\u2014")+'</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="duel"><figure><span class="lab o">OUT</span>'+be(t.out,{eager:!0})+'</figure><figure><span class="lab i">IN</span>'+be(t.inC,{eager:!0})+'</figure></div><h4 class="h3">Why it fits</h4><p class="prose">'+o(n.why)+"</p>"+(n.inter.length>1?'<ul class="why2">'+n.inter.slice(1).map(function(l){return"<li>"+o(l.charAt(0).toUpperCase()+l.slice(1))+".</li>"}).join("")+"</ul>":"")+'<h4 class="h3" style="margin-top:10px">Oracle text</h4>'+xd(t)+'<h4 class="h3" style="margin-top:10px">Trade-off</h4><p class="prose">'+o(n.trade)+'</p>'+(t.feed&&t.d<0?'<p class="credit">EverCraft Score does not yet model commander trigger doubling. Review the full swap preview before applying.</p>':"")+'<p class="pmeta"><span>Price '+(a==null?"\u2014":(a>=0?"+":"\u2212")+xe(Math.abs(a)))+" (Scryfall)</span><span>Score "+r.base.score.toFixed(1)+" \u2192 "+t.after.score.toFixed(1)+"</span></p>"+(s?'<p class="callout">Cheaper alternative: <b>'+o(s.inC.n)+"</b> ("+xe(s.inC.usd)+"), "+$t[s.sec]+(s.d==null||!isFinite(Number(s.d))?"":" "+(Number(s.d)>=0?"+":"")+Number(s.d).toFixed(1))+".</p>":"")+(i?"":'<p class="fixmsg">'+o(t.inC.n)+" is a preview card. You can preview the swap now; Apply unlocks once it\u2019s released and legal in Commander.</p>")+'<div class="pk-foot"><button class="btn" data-a="uptest" data-p="'+o(e)+'">'+m.flask+'Test Next</button><button class="btn pri" data-a="uppreview" data-p="'+o(e)+'">'+m.eye+"Preview swap</button></div>","picker")}}Me.analysis=function(){animateAnalysisScore();Js();if(M.q.section==="bracket"){delete M.q.section;requestAnimationFrame(function(){if(M.base==="analysis")I.analysisbracket()})}},Me.upgrades=function(){Js(),Cl(),bindSynergyArt();if(Ht(E)==="current"&&!ue(E).evidence)refreshUpgradeEvidence(E)};var L={list:[],i:0,fromApp:!1,back:!1,slots:[],pend:0,slide:null};function Pn(e){return e?bn(e).then(function(){return!0},function(){return!1}):Promise.resolve()}function Yi(e){return Ps(e)}function Bd(e){return e==="list"?Pt():e==="analysis"||e==="upgrades"?(L.ctx||[]).map(function(t){return $(t)}).filter(Boolean):Pt()}function Vi(){return Math.min(272,Math.round(window.innerWidth*.66))}function $i(e){var t=L.list.length;return L.list[((L.i+e)%t+t)%t]}function Od(e,t){if(L.back&&t===0&&!ge(e)){if(e.back)return"img/"+e.s+"-back-lg.webp";if(e.remoteBack)return e.remoteBack.large}return Te(e,!0)}function Ki(){for(var e=L.list.length,t=-3;t<=3;t++)if(!(e<2&&t)){var n=$i(t);Pn(Te(n,!1)),Math.abs(t)<=2&&Pn(Te(n,!0))}}function Ji(e,t){var n=document.querySelector(".toast");if(n&&n.remove(),L.list=Bd(e),L.i=L.list.findIndex(function(s){return s.s===t}),L.i<0){var a=$(t);if(!a)return;L.list=[a],L.i=0}xn(),L.back=!1,L.pend=0,Jt();var r=document.querySelector(".viewer");r||(r=document.createElement("div"),r.className="viewer",r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-label","Card viewer"),r.innerHTML='<div class="scrim" data-a="close"></div><div class="v-top"><button class="ib" data-a="close" aria-label="Close and return">'+m.x+'</button><span class="v-count n" id="vcount"></span><span style="width:44px" aria-hidden="true"></span></div><div class="v-body"><div class="car" id="car"><button class="v-arrow l" data-a="prev" aria-label="Previous card">'+m.back+'</button><div class="track" id="track"></div><button class="v-arrow r" data-a="next" aria-label="Next card">'+m.next+'</button></div><div id="vinfo"></div></div>',document.body.appendChild(r),document.documentElement.style.overflow="hidden",document.body.classList.add("viewing"),qd(),jd(document.getElementById("car"))),ba(!0),Xt(),Ki(),ka(L.list[L.i])}function qd(){var e=document.getElementById("track");L.slots=[],e.innerHTML="";for(var t=-2;t<=2;t++){var n=document.createElement("div");n.className="slot",n.innerHTML='<div class="slide"><img class="cardimg lo" alt="" width="488" height="680" decoding="async"><img class="cardimg hi" alt="" width="672" height="936" decoding="async"></div>',e.appendChild(n),L.slots.push({el:n,k:t,lo:n.querySelector(".lo"),hi:n.querySelector(".hi"),key:null})}}function Dd(e,t){var n=L.list.length,a=$i(e.k),r=Od(a,e.k),s=a.s+"|"+r;if(e.el.style.visibility=n<2&&e.k!==0||n===2&&Math.abs(e.k)>1?"hidden":"",e.el.classList.toggle("side",e.k!==0),e.el.setAttribute("aria-hidden",e.k!==0),e.el.dataset.s=a.s,e.hi.alt=e.k===0?a.n:"",e.key===s&&!t)return;if(e.key!==s)e.hi.classList.remove("on");
+else if(r&&!r.valid)n.push(r.fix||"This batch would leave an invalid deck.");return Y.batchScore=r&&r.valid?r.score:null,'<div class="batch box" id="batch"><b>Batch preview \xB7 '+t.length+" swap"+(t.length===1?"":"s")+"</b>"+(n.length?'<p class="fixmsg">'+n.map(o).join(" ")+"</p>":'<div class="tri"><div><div class="v n">'+r.score.toFixed(1)+'<em class="'+(r.score>=s.score?"pos":"neg")+'">'+(r.score>=s.score?"+":"\u2212")+Math.abs(r.score-s.score).toFixed(1)+'</em></div><div class="l">EverCraft Score \xB7 sample</div></div><div><div class="v n">'+r.bracket+'<em class="mut">'+(r.bracket===s.bracket?"=":r.bracket<s.bracket?"\u2193":"\u2191")+'</em></div><div class="l">Bracket</div></div><div><div class="v n">'+(i>=0?"+":"\u2212")+xe(Math.abs(i))+'</div><div class="l">Price</div></div></div><ul class="chg">'+t.map(function(c){return"<li><span>"+o(c.out.n)+" \u2192 "+o(c.inC.n)+"</span><em>"+o(Ge(c).trade)+"</em></li>"}).join("")+"</ul>")+'<div class="prow"><button class="btn sm" data-a="upclear">Clear</button><button class="btn sm pri grow" data-a="upapply"'+(n.length?" disabled":"")+">Apply "+t.length+" swap"+(t.length===1?"":"s")+' to draft</button></div><p class="credit">Applying changes your draft. Save the deck, then analyze it for its updated score and bracket.</p></div>'}function Id(e){var t=ga(e);if(t){var n=Ge(t),a=Fr(t),r=pt(),s=r.list.filter(function(l){return l.sec===t.sec&&l.inC.s!==t.inC.s&&l.inC.usd!=null&&t.inC.usd!=null&&l.inC.usd<t.inC.usd*.6&&t.d!=null&&l.d!=null&&l.d>=t.d*.5})[0],i=_r(t.inC)&&t.inC.legal==="legal";le('<div class="pk-head"><div><h3>'+o(t.out.n)+" \u2192 "+o(t.inC.n)+"</h3><small>"+$t[t.sec]+(t.d==null||!isFinite(Number(t.d))?"":" "+(Number(t.d)>=0?"+":"")+Number(t.d).toFixed(1))+" \xB7 Bracket "+r.base.bracket+" \u2192 "+(t.after&&t.after.bracket!=null?t.after.bracket:"\u2014")+'</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="duel"><figure><span class="lab o">OUT</span>'+be(t.out,{eager:!0})+'</figure><figure><span class="lab i">IN</span>'+be(t.inC,{eager:!0})+'</figure></div><h4 class="h3">Why it fits</h4><p class="prose">'+o(n.why)+"</p>"+(n.inter.length>1?'<ul class="why2">'+n.inter.slice(1).map(function(l){return"<li>"+o(l.charAt(0).toUpperCase()+l.slice(1))+".</li>"}).join("")+"</ul>":"")+'<h4 class="h3" style="margin-top:10px">Oracle text</h4>'+xd(t)+'<h4 class="h3" style="margin-top:10px">Trade-off</h4><p class="prose">'+o(n.trade)+'</p>'+(t.feed&&t.d<0?'<p class="credit">EverCraft Score does not yet model commander trigger doubling. Review the full swap preview before applying.</p>':"")+'<p class="pmeta"><span>Price '+(a==null?"\u2014":(a>=0?"+":"\u2212")+xe(Math.abs(a)))+" (Scryfall)</span><span>Score "+r.base.score.toFixed(1)+" \u2192 "+t.after.score.toFixed(1)+"</span></p>"+(s?'<p class="callout">Cheaper alternative: <b>'+o(s.inC.n)+"</b> ("+xe(s.inC.usd)+"), "+$t[s.sec]+(s.d==null||!isFinite(Number(s.d))?"":" "+(Number(s.d)>=0?"+":"")+Number(s.d).toFixed(1))+".</p>":"")+(i?"":'<p class="fixmsg">'+o(t.inC.n)+" is a preview card. You can preview the swap now; Apply unlocks once it\u2019s released and legal in Commander.</p>")+'<div class="pk-foot"><button class="btn" data-a="uptest" data-p="'+o(e)+'">'+m.flask+'Test Next</button><button class="btn pri" data-a="uppreview" data-p="'+o(e)+'">'+m.eye+"Preview swap</button></div>","picker")}}Me.analysis=function(){animateAnalysisScore();Js();if(M.q.section==="bracket"){delete M.q.section;requestAnimationFrame(function(){if(M.base==="analysis")I.analysisbracket()})}},Me.upgrades=function(){Js(),Cl(),bindSynergyArt();if(Ht(E)==="current"&&!ue(E).evidence)refreshUpgradeEvidence(E)};var L={list:[],i:0,fromApp:!1,back:!1,slots:[],pend:0,slide:null};function Pn(e){return e?bn(e).then(function(){return!0},function(){return!1}):Promise.resolve()}function Yi(e){return Ps(e)}function Bd(e){return e==="list"?Pt():e==="analysis"||e==="upgrades"?(L.ctx||[]).map(function(t){return $(t)}).filter(Boolean):Pt()}function Vi(){return Math.min(272,Math.round(window.innerWidth*.66))}function $i(e){var t=L.list.length;return L.list[((L.i+e)%t+t)%t]}function Od(e,t){if(L.back&&t===0&&!ge(e)){if(e.back)return"img/"+e.s+"-back-lg.webp";if(e.remoteBack)return e.remoteBack.large}return Te(e,!0)}function Ki(){for(var e=L.list.length,t=-3;t<=3;t++)if(!(e<2&&t)){var n=$i(t);Pn(Te(n,!1)),Math.abs(t)<=2&&Pn(Te(n,!0))}}function Ji(e,t){var n=document.querySelector(".toast");if(n&&n.remove(),L.list=Bd(e),L.i=L.list.findIndex(function(s){return s.s===t}),L.i<0){var a=$(t);if(!a)return;L.list=[a],L.i=0}xn(),L.back=!1,L.pend=0,Jt();var r=document.querySelector(".viewer");r||(r=document.createElement("div"),r.className="viewer",r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-label","Card viewer"),r.innerHTML='<div class="scrim" data-a="close"></div><div class="v-content"><div class="v-top"><button class="ib" data-a="close" aria-label="Close and return">'+m.x+'</button><span class="v-count n" id="vcount"></span><span style="width:44px" aria-hidden="true"></span></div><div class="v-body"><div class="car" id="car"><button class="v-arrow l" data-a="prev" aria-label="Previous card">'+m.back+'</button><div class="track" id="track"></div><button class="v-arrow r" data-a="next" aria-label="Next card">'+m.next+'</button></div><div id="vinfo"></div></div></div>',document.body.appendChild(r),document.documentElement.style.overflow="hidden",document.body.classList.add("viewing"),qd(),jd(document.getElementById("car"))),ba(!0),Xt(),Ki(),ka(L.list[L.i])}function qd(){var e=document.getElementById("track");L.slots=[],e.innerHTML="";for(var t=-2;t<=2;t++){var n=document.createElement("div");n.className="slot",n.innerHTML='<div class="slide"><img class="cardimg lo" alt="" width="488" height="680" decoding="async"><img class="cardimg hi" alt="" width="672" height="936" decoding="async"></div>',e.appendChild(n),L.slots.push({el:n,k:t,lo:n.querySelector(".lo"),hi:n.querySelector(".hi"),key:null})}}function Dd(e,t){var n=L.list.length,a=$i(e.k),r=Od(a,e.k),s=a.s+"|"+r;if(e.el.style.visibility=n<2&&e.k!==0||n===2&&Math.abs(e.k)>1?"hidden":"",e.el.classList.toggle("side",e.k!==0),e.el.setAttribute("aria-hidden",e.k!==0),e.el.dataset.s=a.s,e.hi.alt=e.k===0?a.n:"",e.key===s&&!t)return;if(e.key!==s)e.hi.classList.remove("on");
   e.key=s;
   function show(url){if(e.key===s){if(e.hi.getAttribute("src")!==url)e.hi.src=url;e.hi.classList.add("on")}}
   const selectedBack=L.back&&e.k===0&&!ge(a);
@@ -1265,9 +1265,25 @@ function Nn(step,dragOffset){
   motion.onfinish=function(){if(L.slide===motion){L.slide=null;settle()}};
 }
 function bindViewerPullToClose(carousel){
-  var viewer=carousel.closest(".viewer"),body=carousel.closest(".v-body"),gesture,paint=0;
-  var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function reset(event){
+  var viewer=carousel.closest(".viewer"),body=carousel.closest(".v-body");
+  var content=viewer.querySelector(".v-content"),scrim=viewer.querySelector(".scrim");
+  var reduce=matchMedia("(prefers-reduced-motion: reduce)");
+  var gesture,paint=0,rebound=[],closing=false;
+
+  function transform(offset,scale){
+    return "translate3d(0,"+offset+"px,0) scale("+scale+")";
+  }
+  function draw(pull){
+    var distance=Math.max(0,pull.down-8);
+    var offset=pull.startOffset+distance/(1+distance/650);
+    var progress=Math.min(1,offset/pull.fadeDistance);
+    content.style.transform=transform(offset,1-progress*.055);
+    scrim.style.opacity=1-progress*.74;
+  }
+  function close(){
+    if(viewer.isConnected)viewer.querySelector(".v-top [data-a=close]").click();
+  }
+  function finish(event){
     if(!gesture)return;
     var pull=gesture;
     gesture=null;
@@ -1275,42 +1291,76 @@ function bindViewerPullToClose(carousel){
     paint=0;
     if(!pull.dragging)return;
     L.swiped=performance.now();
-    body.style.transition=reduce?"none":"transform .18s ease-out";
-    body.style.transform="";
+
     var touch=event.changedTouches[0];
     var down=touch?touch.clientY-pull.y:0;
     var across=touch?Math.abs(touch.clientX-pull.x):Infinity;
-    if(event.type==="touchend"&&down>=124&&down>=across*1.65){
-      viewer.querySelector(".v-top [data-a=close]")?.click();
+    var dismiss=event.type==="touchend"&&down>=124&&down>=across*1.65;
+    if(reduce.matches||!content.animate){
+      content.style.transform="";
+      scrim.style.opacity="";
+      if(dismiss)close();
+      return;
+    }
+
+    var duration=dismiss?240:290;
+    var options={duration:duration,easing:dismiss?"cubic-bezier(.22,.65,.32,1)":"cubic-bezier(.2,.8,.25,1)",fill:"both"};
+    var motion=content.animate(
+      [{transform:content.style.transform||transform(0,1)},{transform:dismiss?transform(viewer.clientHeight*.52,.93):transform(0,1)}],
+      options
+    );
+    var shade=scrim.animate([{opacity:Number(scrim.style.opacity||1)},{opacity:dismiss?0:1}],options);
+    content.style.transform="";
+    scrim.style.opacity="";
+    if(dismiss){
+      closing=true;
+      viewer.classList.add("v-dismissing");
+      content.inert=true;
+      scrim.inert=true;
+      content.animate([{opacity:1,offset:0},{opacity:1,offset:.2},{opacity:0,offset:1}],options);
+      motion.onfinish=close;
+    }else{
+      rebound=[motion,shade];
+      motion.onfinish=function(){
+        rebound.forEach(function(animation){animation.cancel()});
+        rebound=[];
+      };
     }
   }
+
   carousel.addEventListener("touchstart",function(event){
-    if(event.touches.length!==1){reset(event);return}
+    if(closing)return;
+    if(event.touches.length!==1){finish(event);return}
     if(body.scrollTop>2||!event.target.closest(".slot:not(.side)")||event.target.closest(".v-arrow"))return;
     var touch=event.touches[0];
-    gesture={x:touch.clientX,y:touch.clientY,dragging:false};
-    body.style.transition="";
+    gesture={x:touch.clientX,y:touch.clientY,down:0,startOffset:0,fadeDistance:Math.max(160,viewer.clientHeight*.42),dragging:false};
   },{passive:true});
   carousel.addEventListener("touchmove",function(event){
     if(!gesture)return;
-    if(event.touches.length!==1){reset(event);return}
+    if(event.touches.length!==1){finish(event);return}
     var touch=event.touches[0],down=touch.clientY-gesture.y,across=Math.abs(touch.clientX-gesture.x);
     if(!gesture.dragging){
       if(Math.max(Math.abs(down),across)<8)return;
       if(down<8||down<across*1.65||!event.cancelable){gesture=null;return}
       gesture.dragging=true;
+      if(rebound.length){
+        var current=getComputedStyle(content).transform;
+        gesture.startOffset=current==="none"?0:new DOMMatrixReadOnly(current).m42;
+        rebound.forEach(function(animation){animation.cancel()});
+        rebound=[];
+      }
     }
     if(event.cancelable)event.preventDefault();
-    if(!reduce){
-      gesture.offset=Math.max(0,Math.min(68,down*.36));
+    if(!reduce.matches&&content.animate){
+      gesture.down=down;
       if(!paint)paint=requestAnimationFrame(function(){
         paint=0;
-        if(gesture?.dragging)body.style.transform="translate3d(0,"+gesture.offset+"px,0)";
+        if(gesture?.dragging)draw(gesture);
       });
     }
   },{passive:false});
-  carousel.addEventListener("touchend",reset,{passive:true});
-  carousel.addEventListener("touchcancel",reset,{passive:true});
+  carousel.addEventListener("touchend",finish,{passive:true});
+  carousel.addEventListener("touchcancel",finish,{passive:true});
 }
 function jd(carousel){
   bindViewerPullToClose(carousel);

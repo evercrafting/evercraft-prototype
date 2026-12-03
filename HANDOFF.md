@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Card viewer dismissal · December 3, 2026
+
+- On `codex/card-viewer-dismiss-motion`, the card viewer follows a downward pull, scales subtly, and fades the backdrop. Short or canceled pulls ease back. A deliberate pull continues downward into the decklist at the prior scroll position. Reduce Motion keeps the direct close.
+- Touch input in Chromium with iPhone emulation at 390px and 320px verified repeated dismissals, canceled and short pulls, decklist scroll restoration, viewer scrolling, sideways swipes, and enlarged-artwork pinch. App shell and service-worker asset versions match. This branch has no live deployment. Physical iPhone Safari acceptance remains open.
+
 ## Bottom navigation · December 3, 2026
 
 - Restored the original Evercraft violet (`#8B8CF8`) and violet-tinted background on selected bottom tabs. Home and Decks titles use the shared 740 ms slide-in on entry and respect reduced motion.
