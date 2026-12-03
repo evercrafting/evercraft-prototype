@@ -2,6 +2,13 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Tools cold start and Stack touch · December 3, 2026
+
+- PR #75 now defers unrelated release artwork warming while Tools is open, starts the same-origin OCR worker directly and requests text-only camera output. The Tools hub can warm its reader ahead of a scan on a normal connection. Photo OCR retains its layout output.
+- Two iPhone-sized Chromium runs per tool used fresh contexts, local HTTP and real OCR on aligned card-image streams. Tap-to-suggestion ranges were 1.00–1.35 s Price, 1.06–1.28 s Rules and 1.58–1.60 s Stack. Navigation-to-suggestion was 1.12–1.74 s. Opening a camera also depends on device startup and permission prompts.
+- Stack captures the reorder gesture on the stable list. Touch cancellation restored order and a completed drag survived reload. The camera and photo fixture suite passed exact printing confirmation, permission recovery, Rules ascend, three-item priority and APNAP. Real OCR also found Gandalf from an uploaded photo.
+- These results cover the review branch. Confirm Safari and Android physical cameras, deployment network latency and wider Rules and Stack interactions before treating this as device-wide coverage.
+
 ## Tools scan confirmation and Stack order · December 3, 2026
 
 - Branch `codex/tools-scan-review` makes the same camera confirmation available in Price Scanner, Rules, and Stack. Photo-based prices use the printing confirmation gate too. Camera and photo reads share one OCR queue and a failed photo restores camera mode.
