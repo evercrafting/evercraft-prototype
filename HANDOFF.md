@@ -2,6 +2,12 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Analysis-backed card discovery · December 3, 2026
+
+- New for your decks displays up to three deck-specific matches for legal debut cards released in the last 30 days. Fits my decks applies the same evidence checks to the Just Released and Upcoming tabs, with previews labeled pending release.
+- Matches require a current saved EverCraft analysis and concrete interaction with the deck. They check deck color identity, cards already present, Game Changer room and available combo data. Discovery is a fit suggestion; scored swap proposals remain in Upgrades.
+- Mobile Chromium verified a manual Gandalf analysis unlocks Spot with a concrete explanation, aging out after 30 days, and stale analysis suppressing matches. Release rotation regression passed.
+
 ## Release feed rotation · December 3, 2026
 
 - Upcoming and Card Previews keep confirmed future debut cards through release. Just Released keeps 30 days, New Printings keeps 45 days and excludes the active exact printing, Commander Precons keeps 30 days after release, and Secret Lair keeps 14 days after the posted close or start if no end is posted. Entries without reliable dates stay out of these feeds.
