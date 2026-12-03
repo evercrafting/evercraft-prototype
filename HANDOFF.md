@@ -33,6 +33,11 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - The mobile dock and scrolled header use tinted surfaces without live backdrop blur. Section tracking runs only on Decklist, and the small overview score ring uses fewer SVG paths.
 - Chromium iPhone 13 emulation at 390px passed native touch scroll both ways, swipe reversals and touch arrows, enlarged pinch/pan and adjacent swipes, pull-to-close in both viewers, and reduced-motion carousel behavior. External artwork used local fixtures. Physical iPhone testing remains open.
 
+## Upgrades refresh · December 3, 2026
+
+- Prototype release `5.0.mobilepolish18i-headers58-upgrades` records recommendations with the manual analysis. Top swaps can display a positive evaluated swap with a score-based explanation when a deck-specific rule is unavailable, use evaluated alternative cuts, and reserve one featured slot per distinct cut and add. Best Synergies ranks its own plan-fit pool, including cards without a supported cut, with verified interactions ahead of estimates.
+- Tested Kaalia, Gisa, and Gandalf in phone-width Chromium. Verified reruns, stale saved lists, budget and protected cuts, and synergies with every cut protected. Combo knowledge remains incomplete. The prototype keeps known flags and Gravecrawler pair checks active when exclusion is enabled.
+
 ## Analysis responsiveness · December 3, 2026
 
 - Prototype release `5.0.mobilepolish18i-headers56` bounds scoring-engine loads at ten seconds, restores Run again after a load failure, and keeps the last saved score visible. The score reveal runs for 900 ms after the result and leaves the button available. Mobile Chromium at 390px and 320px verified fresh analysis, offline and stalled requests, a successful retry, switching views, and Reduce Motion. Physical iPhone verification remains open.
