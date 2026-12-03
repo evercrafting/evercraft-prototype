@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Double-faced card controls · December 3, 2026
+
+- The regular viewer puts a labeled Flip card control directly below the artwork. The enlarged viewer places it at the bottom above the safe area. A physical reverse image determines visibility, and flipping preserves the selected face when closing the enlarged view.
+- Mobile Chromium at 320, 390, and 430px verified both faces of Thousand Moons Smithy and that Adeline has no control in either view. Physical iPhone testing remains open.
+
 ## Batch 2 release and Batch 3 handoff · December 3, 2026
 
 - [PR #61](https://github.com/evercrafting/evercraft-prototype/pull/61) carries build `5.0.mobilepolish26-batch2-rules` forward from `405fd71` on main `cc109f4`. The release checkpoint changes the service-worker shell cache ID and verifies that it caches the matching app and combo snapshot. Upcoming preloading (#60) and the profile input sizing (#62) are included.
