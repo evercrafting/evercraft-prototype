@@ -1299,3 +1299,11 @@ details.synergy-candidates{
 .import-extras{font-size:14px;color:var(--soft)}
 .create-deck-option .create-deck-icon{flex:none}
 .create-deck-option small{white-space:normal;line-height:1.3}
+
+.scan-confirm-list{display:grid;gap:8px}
+.scan-confirm{width:100%;min-height:48px;justify-content:space-between;gap:12px;text-align:left;white-space:normal}
+.scan-confirm svg{flex:none}
+.scan-resume{min-height:44px;margin-top:4px}
+.scan-confirm-art{flex:none;border-radius:3px;object-fit:contain}.scan-confirm b{flex:1}
+
+#scan-confirmed-price[hidden],#scan-confirm-printing[hidden],#scan-price-save[hidden]{display:none}
