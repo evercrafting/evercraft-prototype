@@ -781,14 +781,14 @@ function analysisDial(score,deck){
   return '<div class="analysis-dial" role="img" aria-label="EverCraft Score '+score.toFixed(1)+' out of 100">'+
     '<svg viewBox="0 0 180 180" aria-hidden="true"><defs>'+
     '<linearGradient id="analysis-bezel" x1="16%" y1="0%" x2="78%" y2="100%"><stop stop-color="#e9efff" stop-opacity=".72"/><stop offset=".28" stop-color="#8c98b0" stop-opacity=".25"/><stop offset=".62" stop-color="#43506a" stop-opacity=".12"/><stop offset="1" stop-color="#b6c4dd" stop-opacity=".55"/></linearGradient>'+
-    '<linearGradient id="analysis-violet" x1="5%" y1="0%" x2="85%" y2="100%"><stop stop-color="#c5c5ff"/><stop offset=".32" stop-color="#8b8cf8"/><stop offset=".7" stop-color="#6264c1"/><stop offset="1" stop-color="#a5a6ff"/></linearGradient>'+
+    '<linearGradient id="analysis-pink" x1="5%" y1="0%" x2="85%" y2="100%"><stop stop-color="#ffb4d9"/><stop offset=".32" stop-color="#ee66aa"/><stop offset=".7" stop-color="#c82a79"/><stop offset="1" stop-color="#ff86ba"/></linearGradient>'+
     '<linearGradient id="analysis-reflection" x2="35%" y2="100%"><stop stop-color="#f5f6ff" stop-opacity=".94"/><stop offset=".48" stop-color="#d8dcf6" stop-opacity=".23"/><stop offset=".74" stop-color="#d8dcf6" stop-opacity=".08"/><stop offset="1" stop-color="#e6eafa" stop-opacity=".68"/></linearGradient>'+
     '<mask id="analysis-progress"><circle id="analysis-score-arc" cx="90" cy="90" r="79" pathLength="100" transform="rotate(-90 90 90)" stroke="white" stroke-dasharray="'+shown+' 100"'+(shown>0?"":' style="opacity:0"')+'/></mask></defs>'+
     '<circle class="analysis-glass-track" cx="90" cy="90" r="79"/><circle class="analysis-glass-edge" cx="90" cy="90" r="85.5" stroke="url(#analysis-bezel)"/><circle class="analysis-glass-inner" cx="90" cy="90" r="73" stroke="url(#analysis-bezel)"/>'+
-    '<g mask="url(#analysis-progress)"><circle cx="90" cy="90" r="79" stroke="url(#analysis-violet)" stroke-width="7.5"/>'+
+    '<g mask="url(#analysis-progress)"><circle cx="90" cy="90" r="79" stroke="url(#analysis-pink)" stroke-width="7.5"/>'+
     '<circle cx="90" cy="90" r="80.5" stroke="url(#analysis-reflection)" stroke-width="1.6"/>'+
     '<circle cx="90" cy="90" r="82" stroke="url(#analysis-reflection)" stroke-width=".7"/>'+
-    '<circle cx="90" cy="90" r="76" stroke="#333365" stroke-opacity=".6" stroke-width="1"/></g></svg>'+
+    '<circle cx="90" cy="90" r="76" stroke="#681641" stroke-opacity=".6" stroke-width="1"/></g></svg>'+
     '<div class="analysis-dial-number" aria-hidden="true"><b id="anrating" class="n" data-score="'+score+'">'+shown.toFixed(1)+'</b><small>out of 100</small></div></div>';
 }
 I.analysisbracket=function(){
