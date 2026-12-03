@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Synergies failure recovery and printing acceptance · December 3, 2026
+
+- Against pre-#52 main at 390px with a failed Phyrexian Altar image request, the first visible image took 497 ms and full resolution did not recover within ten seconds in the same viewer. With priority warmup and retry, the first image took 100 ms, the exact full-size nonfoil printing recovered, and repeat opens took 89–102 ms. Both directions of swipe and pull-to-close preserved the ranked list and restored the main scroll position at 1,441 px. This was a controlled Chromium run. Physical iPhone timing is pending.
+- Decklist edition and viewer return exercised on Gandalf, Kaalia, and Gisa. Cards and New in Magic selected Arcane Signet SLZ #94 nonfoil in their printing picker. Full cross-entry printing/finish/role coverage and scanner acceptance remain open.
+
 ## Best Synergies artwork warmup · December 3, 2026
 
 - Analysis queues the first five filtered recommendations at idle after the saved run is current. Rows reuse decoded artwork, and the viewer prioritizes the current card and both neighbors. When a larger source stalls, the viewer can show an available fallback and upgrade to the larger image without changing cards.
