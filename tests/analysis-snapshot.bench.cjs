@@ -28,7 +28,8 @@ for(const [name,fixture] of Object.entries(fixtures)) {
  const rows=samples.map(runs=>({cold:median(runs.map(run=>run.cold)),warm:median(runs.map(run=>run.warm)),result:runs[0].result}))
  const [base,change]=rows
  for(const key of ['score','bracket','synergyCandidates','synergyFits','roleCounts']) assert.equal(JSON.stringify(base.result[key]),JSON.stringify(change.result[key]),name+' '+key)
- assert.equal(JSON.stringify(change.result.upgrades.map(({add,cut,reason})=>({add,cut,reason}))),JSON.stringify(base.result.upgrades))
+ const pairs=result=>result.upgrades.map(({add,cut,reason})=>({add,cut,reason}));
+ assert.deepEqual(JSON.parse(JSON.stringify(pairs(change.result))),JSON.parse(JSON.stringify(pairs(base.result))))
  assert(change.result.upgrades.every(swap=>Number.isFinite(swap.delta)&&Number.isFinite(swap.afterScore)&&Number.isFinite(swap.afterBracket)))
  console.log(JSON.stringify({name,baseline:[base.cold,base.warm],draft:[change.cold,change.warm],score:change.result.score,bracket:change.result.bracket,candidates:change.result.synergyCandidates.length,plan:change.result.plan.label}))
 }

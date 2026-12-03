@@ -334,10 +334,12 @@ const snapshot = {
 function matchComboVariants(entries) {
   const normalize = name => String(name || "").trim().replaceAll("’", "'").toLowerCase();
   return snapshot.variants.filter(variant => variant.parts.every(part => {
-    const count = entries.reduce((total, { card, qty, commander, board, zone, face }) => {
+    const count = entries.reduce((total, { card, qty, commander, board, zone, face, states }) => {
       if (board !== "main" || qty <= 0 || (part.commander && !commander)) return total;
       if (zone && !part.zones.includes(zone)) return total;
       if (face && part.face && face !== part.face) return total;
+      if (states && Object.entries(part.states || {}).some(([key, value]) =>
+        Object.hasOwn(states, key) && states[key] !== value)) return total;
       const oracleId = card.oracle_id || card.oid;
       const matches = oracleId ? oracleId === part.oracleId : normalize(card.name || card.n) === normalize(part.name);
       return total + (matches ? qty : 0);

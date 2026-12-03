@@ -79,3 +79,10 @@ vm.h.prefs.noInfinite = true;
 const existing = { [first.s]: 1, [second.s]: 1, [third.s]: 1, backstop: 1 };
 assert.equal(vm.upgradeComboIssues(deck, existing, { ...existing, filler: 1, backstop: 0 }).length, 0);
 console.log("8 reviewed variants, exact identity, zones, commander, existing vs introduced, two-swap guard, and protected-card opt-out regression passed.");
+
+const scepter = snapshot.variants.find(combo => combo.id === zone);
+const actualExile = scepter.parts[0].states;
+assert(match([{ ...zoneCards[0], zone: "E", states: actualExile }, zoneCards[1]], zone));
+assert(!match([{ ...zoneCards[0], zone: "E", states: { exileCardState: "exiled by another effect" } }, zoneCards[1]], zone));
+assert(match([{ ...zoneCards[0], zone: "E", states: {} }, zoneCards[1]], zone),
+  "Unknown conditions must leave the potential setup visible");

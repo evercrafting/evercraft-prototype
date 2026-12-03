@@ -2,6 +2,12 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Batch 2 release and Batch 3 handoff · December 3, 2026
+
+- [PR #61](https://github.com/evercrafting/evercraft-prototype/pull/61) carries build `5.0.mobilepolish26-batch2-rules` forward from `405fd71` on main `cc109f4`. The release checkpoint changes the service-worker shell cache ID and verifies that it caches the matching app and combo snapshot. Upcoming preloading (#60) and the profile input sizing (#62) are included.
+- Rechecked 14 rules, lands and token assertions, eight covered combo variants, scoped saved recommendation safeguards, and eleven frozen deck replays with score and bracket parity. At 390px in Chromium, verified Game Changer badges, the saved-analysis lifecycle, enlarged synergy swipes, exact printing, and token/browser-cache behavior. Profile typing and save passed at 320, 390 and 430px in Chromium. The engine and rank data match the previous main.
+- Begin [the short physical-phone pass](docs/BATCH3-PHONE-PASS.md) with Upcoming art on iPhone Safari. Then check enlarged Best Synergies swipes and profile typing before camera/import, Rules and Stack, and install/relaunch. Record iPhone Safari, installed iPhone, and Android Chrome separately. No physical device pass has been recorded. Independent scoring judgments remain open under P04.
+
 ## Profile text entry · December 3, 2026
 
 - Profile Bio now uses 16px text, matching the Display name field and avoiding the small-field focus zoom on iOS. Page zoom remains available.
@@ -11,6 +17,11 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 - Start Upcoming thumbnails as soon as feed data arrives, prioritize the next tab on hover, focus or selection, and warm Just Released and New Printings without piling unrelated artwork ahead of them. Preview thumbnails retry an alternate image for the same printing.
 - Mobile Chromium under an injected image delay verified eight Upcoming thumbnails ready before opening, the other directory tabs, and same-printing fallback after a failed request. Cold connections and real iPhone timing remain open.
+
+## Batch 2 Analysis audit · December 3, 2026
+
+- The [audit](docs/BATCH2-ANALYSIS-AUDIT.md) records parity on eleven frozen decks, held-out one-card changes, offline Game Changer fallback, Vehicle legality, conditional combo state matching and saved recommendation safeguards.
+- Score and Bracket calculations are unchanged. The blind reviewer packet matches the frozen snapshots. Independent judgments and physical iPhone timing remain open.
 
 ## Batch 1 viewer and printing validation · December 3, 2026
 
