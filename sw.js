@@ -33,6 +33,9 @@ self.addEventListener('activate', function (event) {
     /^ec5(?:-|\.0\.)mobilepolish/.test(key) && key !== V
   ).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
+self.addEventListener("message",event=>{
+  if(event.data?.type==="shell-version")event.ports[0]?.postMessage(V);
+});
 async function cachedLaunch(networkResponse) {
   const cache=await caches.open(V);
   const shell=await cache.match('index.html');
