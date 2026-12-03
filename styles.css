@@ -772,6 +772,9 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
     --masthead-lead:clamp(96px,33vw,134px);
   }
 
+  /* Keep the artwork attached to the fixed bar during an iOS edge pull. */
+  body.chrome #app > main.decks-screen{overscroll-behavior-y:none}
+
   body.chrome:not(.viewing) #app>.bar:not(.over,.scrolled):has(+ .decks-screen){
     background:linear-gradient(to bottom,rgba(var(--bg-rgb),.27),transparent)!important;
     border-bottom-color:transparent;

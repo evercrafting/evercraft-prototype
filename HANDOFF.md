@@ -6,6 +6,8 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 - Decks uses original sky aqueduct artwork at 1536 × 512, with the existing CSS blur, fade, and bleed behind the top bar. Mobile framing favors the observatory. The 390px preview preserves the previous masthead dimensions.
 
+- Mobile Decks suppresses vertical rubber-banding at the scroll boundary so a downward pull cannot separate the artwork from the fixed top bar. Normal scrolling still uses the native scroll container.
+
 ## Mobile interactions · December 2, 2026
 
 - Carousel slides use interruptible transform animations, and touch arrows respond immediately after swipes. Pinch, pan, and pull-down visual updates are coalesced per animation frame. The carousel respects reduced motion.
