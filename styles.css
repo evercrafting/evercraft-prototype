@@ -1370,3 +1370,8 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
   background:radial-gradient(ellipse at 42% 24%,#202126 0%,#121317 65%,#0b0c0e 100%);
   box-shadow:0 0 0 1px #0005,0 14px 24px #0008;
 }
+
+@media (prefers-reduced-motion: no-preference){
+  .forge-vector-burn .forge-bloom{animation:score-glow 1.7s ease-in-out infinite alternate}
+  @keyframes score-glow{from{opacity:.55}to{opacity:1}}
+}

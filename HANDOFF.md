@@ -2,6 +2,10 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Continuous Analysis fire · December 3, 2026
+
+- Analysis uses the procedural fire without an illustrated flame tip. The scored arc keeps burning after the number settles and resumes when scrolled back into view. Offscreen and hidden tabs skip rendering and Reduce Motion shows a static arc.
+
 ## Live Analysis fire · December 3, 2026
 
 - The Analysis dial uses a charred stone track. Premultiplied flame pixels are confined to the filled score arc, with separate sparks at the leading edge. The late full-ring flare is removed. Mobile Chromium samples transparent pixels in the dial center, background, and unfilled track and checks for fire in the filled arc. Reduce Motion shows the final score immediately.
