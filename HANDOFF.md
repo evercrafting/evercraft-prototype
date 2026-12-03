@@ -2,6 +2,11 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Decklist mobile scrolling · December 3, 2026
+
+- Branch `codex/decklist-browse-header` makes the mobile Decklist header scroll in the same pane as the cards. A small return button restores access to the deck controls once the full header has scrolled away. Desktop keeps its sticky header.
+- Chromium at 320, 390, 430, and 1024px checked scroll reversals, controls, section jumps, card viewer return, and Add Cards. The existing inline rename and shell-cache checks passed. Physical phones and the live build remain to be verified after integration.
+
 ## Double-faced card controls · December 3, 2026
 
 - The regular viewer puts a labeled Flip card control directly below the artwork. The enlarged viewer places it at the bottom above the safe area. A physical reverse image determines visibility, and flipping preserves the selected face when closing the enlarged view.
