@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Double-faced card turns · December 3, 2026
+
+- The card viewer warms the centered and neighboring reverse faces. Regular and enlarged viewers hold the current face until the target artwork is ready, then turn the card over. Selected printing art stays in use, and Reduce Motion swaps faces immediately once ready.
+- Mobile Chromium covered a delayed reverse on Thousand Moons Smithy, repeat flips in both viewers, and Reduce Motion. Token flip, printing gesture, and card-viewer close regressions passed. Physical iPhone animation timing remains open.
+
 ## Analysis completion and archetypes · December 3, 2026
 
 - The completion status appears under the score in the Analysis panel when the reveal settles. It uses the same layout with Reduce Motion.
