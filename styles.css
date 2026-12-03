@@ -752,3 +752,19 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .synergy-candidates .frow{height:auto;min-height:66px;text-align:left}
 .synergy-candidates .frow>img{width:42px;height:auto;flex:none}
 .synergy-candidates .fr-t small{white-space:normal;overflow-wrap:anywhere}
+
+.lb-flip[hidden]{display:none}
+
+/* Card detail artwork and navigation at the same touch targets as the deck viewer. */
+.cd-art{width:44%;flex:none;min-width:0}
+.cd-art .cd-img{width:100%;margin:0;touch-action:pan-y}
+.cd-art #cd-flip{margin-top:8px}
+.cd-art #cd-flip[hidden]{display:none}
+.cd-nav{display:flex;align-items:center;justify-content:space-between;margin:0 44px 8px}
+.cd-nav .ib{min-width:44px;min-height:44px}
+@media(max-width:600px){.cd-art{width:min(220px,70%);margin:0 auto}}
+
+.backup-profile{display:grid;gap:8px;margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.backup-profile ul{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.backup-profile li{display:grid;gap:2px;overflow-wrap:anywhere}
+.backup-profile li span{white-space:pre-wrap}
