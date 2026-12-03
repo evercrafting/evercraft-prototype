@@ -351,7 +351,11 @@ body.chrome #app>.bar:has(+main.screen){
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
-body.chrome:not(.viewing) #app:has(>.bar+main.screen)::before{
+/* Keep the branded header off the live backdrop compositor. Its artwork is already softened below it. */
+body.chrome #app>.bar:has(.brand):has(+main.screen){
+  background:linear-gradient(180deg,rgba(var(--bg-rgb),.84),rgba(var(--bg-rgb),.64))!important;
+}
+body.chrome:not(.viewing) #app:has(>.bar:not(:has(.brand))+main.screen)::before{
   z-index:19;
   content:"";
   position:absolute;
@@ -362,7 +366,9 @@ body.chrome:not(.viewing) #app:has(>.bar+main.screen)::before{
   backdrop-filter:blur(10px) saturate(1.16);
 }
 .bar .bar-row{position:relative;z-index:1}
-.bar .avbtn .nav-avatar{overflow:hidden;opacity:1}
+.bar .brand .w{width:88px;height:auto;aspect-ratio:1203 / 231}
+.bar .avbtn .nav-avatar{width:36px;height:36px;overflow:hidden}
+.bar .nav-avatar picture{min-width:0;min-height:0}
 .bar :is(.brand,.avbtn) img{display:block;opacity:1;filter:none}
 body.chrome #app>.bar:not(.over)+main.screen{
   padding-top:var(--glass-bar-height);

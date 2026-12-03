@@ -6,6 +6,10 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 - Restored the original Evercraft violet (`#8B8CF8`) and violet-tinted background on selected bottom tabs. Home and Decks titles use the shared 740 ms slide-in on entry and respect reduced motion.
 
+## Header clarity · December 3, 2026
+
+- Prototype release `5.0.mobilepolish18i-headers57-clear` uses softened artwork and a tint behind the branded header without live backdrop filtering. The vector wordmark and logo render above the tint. The profile thumbnail uses the original GIPHY rendition and retains a still under Reduce Motion. Mobile Chromium at 3× verified Decks, Home, and Cards, including scrolling, menu and profile navigation, and 320px fit. Physical iPhone verification remains open.
+
 ## Header profile photo · December 2, 2026
 
 - Header controls sit above a separate backdrop blur surface. Page artwork retains its existing treatment. The top-right avatar still requests the original GIPHY rendition when available.
