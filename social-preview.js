@@ -49,7 +49,7 @@ function renderFriends(peer) {
   add(friendsPanel, "h2", title).id = "friends-title";
   add(friendsPanel, "h3", names[peer]);
 
-  const change = (friendship, message) => save({ ...demo, friendship }, message);
+  const change = (friendship, message) => save({ ...demo, friendship, requestAt: friendship === "a" || friendship === "b" ? Date.now() : null }, message);
   if (demo.friendship === "none") {
     button(friendsPanel, "Send friend request", () => change(demo.active, "Friend request sent."), true);
   } else if (demo.friendship === demo.active) {
