@@ -9,6 +9,11 @@ Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - On the release candidate, pasted import opened the editor and decoded the exact Virtuous Role image from mocked Scryfall data. Real OCR recognized the bundled Gandalf image through Upload Photo. Rules ascend, two-item Stack resolution, and separate iPhone- and Android-shaped Chromium offline relaunch checks passed. Physical glare, real camera/photo permission recovery, Stack touch reorder, and installed relaunch remain open.
 - Batch 3 iPhone Safari user report passed first-visible Decks and Upcoming artwork, enlarged Best Synergies swipes, profile typing, and basic camera recognition. Continue physical scanner accuracy, photo import and permission recovery, Rules and Stack, and separate installed iPhone and Android passes.
 
+## Profile media preload · December 3, 2026
+
+- The signed-in shell resolves saved GIPHY IDs and preloads the avatar and banner before Profile opens. Uploads use the same warmup, and Reduce Motion requests available stills. Existing browser-local profile data stays compatible.
+- Cold and repeat phone-width Chromium checks passed with animated fixtures and reduced-motion stills. Physical iPhone and live GIPHY timing remain open.
+
 ## Stable deck search · December 3, 2026
 
 - Build from scratch and Add cards keep their controls fixed while search results scroll independently. Both adapt to the visible viewport and use 16px search fields.
