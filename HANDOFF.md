@@ -2,6 +2,12 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Price Scanner confirmation · December 3, 2026
+
+- `codex/scanner-confidence` uses exact title lookup before fuzzy matching, collapses identical front/back title aliases, and keeps the camera result open until the user confirms the name. Repeated uncertain reads show alternatives or offer name search. The price view asks the user to match set, collector number, and finish. Fixed-size OCR assets use a separate on-demand service-worker cache.
+- Mobile Chromium checks covered permission denial and return, exact and fuzzy results, rescan, confirmation, camera release, and exact-printing Price Check behavior. The real bundled OCR read three aligned card-image streams. First suggestion took 3.7 seconds cold and 0.34–0.43 seconds warm in this run. This does not measure real camera speed, glare tolerance, or edition and finish recognition.
+- Batch 3 iPhone Safari user report passed first-visible Decks and Upcoming artwork, enlarged Best Synergies swipes, profile typing, and basic camera recognition. Continue physical scanner accuracy, photo import and permission recovery, Rules and Stack, and separate installed iPhone and Android passes.
+
 ## Direct deck import · December 3, 2026
 
 - The refreshed New Deck sheet and Import Deck screen use one action to check pasted text, save the deck and open the Decklist editor. A 100-card mismatch stays editable as a draft. Missing commander choices and unresolved card or printing decisions still appear for review.
