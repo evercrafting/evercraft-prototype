@@ -804,3 +804,31 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 @media(min-width:900px){
   .swap-card .swap-actions{grid-column:2}
 }
+
+/* Warm icon accents on the smoked navigation and neutral action controls. */
+:root{
+  --nav-icon:#aeb1bd;
+  --nav-icon-selected:#f4cbd7;
+  --action-icon:#ded5da;
+}
+.cap a svg,.dr-nav :is(a,button)>svg:first-child,
+:is(.bar,.drawer) .ib svg,.deck-create svg,.pin-tag svg,.printbtn svg,.chip svg{
+  stroke-width:1.65;
+}
+.cap a svg{width:21px;height:21px;color:var(--nav-icon)}
+.cap a.on{
+  background:linear-gradient(155deg,#f2d6df24,#b68c9a14);
+  box-shadow:inset 0 1px 0 #f7e8ee27,inset 0 0 0 1px #e9c9d423;
+}
+.cap a.on svg{color:var(--nav-icon-selected)}
+.cap a.home.on img{border-color:var(--nav-icon-selected)}
+.dr-nav :is(a,button)>svg:first-child{color:var(--action-icon)}
+.dr-nav .soon>svg:first-child{color:var(--nav-icon)}
+.dr-nav .out>svg:first-child{color:var(--neg)}
+:is(.deck-create,.pin-tag,.printbtn,.chip,.frow)>svg:not(:last-child),
+.deck-create svg,.pin-tag svg{color:var(--action-icon)}
+:is(.pin-tag,.chip)[aria-pressed="true"] svg{color:var(--nav-icon-selected)}
+@media(forced-colors:active){
+  .cap a.on{outline:1px solid Highlight;outline-offset:-1px}
+  .cap a.on svg{color:Highlight}
+}

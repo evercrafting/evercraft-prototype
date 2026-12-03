@@ -2,6 +2,10 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Navigation icon refresh · December 2, 2026
+
+- The dock and drawer use a consistent fine stroke, warm silver utility icons and a muted rose active state. Pods and the bracket guide have distinct symbols.
+
 ## Upgrades swap cards · December 2, 2026
 
 - Featured and browse swaps use compact Remove/Add comparisons, a short rationale, bracket transition and estimated value impact. One full-width Preview swap action leads; Details and Add to batch remain available.
