@@ -5,7 +5,18 @@ Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 ## Commander labels on deck tiles · December 3, 2026
 
 - Branch `codex/commander-tile-layout`. The shared Home and Decks tile uses one commander-name line with a fixed-width group of color-identity pips. Double-faced cards show their front names, retain the full label for assistive technology and tooltips, and keep full card names in deck data. Extra-long labels truncate inside the tile.
-- Phone-width Chromium covered a short one-color commander, Sephiroth's two-face label and an overlong five-color label at 320, 390 and 430px. Matched shell tag: `5.0.mobilepolish61-commander-labels`. Physical iPhone and live release verification remain open.
+- Phone-width Chromium covered a short one-color commander, Sephiroth's two-face label and an overlong five-color label at 320, 390 and 430px. Matched shell tag: `5.0.mobilepolish63-commander-labels`. Physical iPhone and live release verification remain open.
+
+## New in Magic preview text
+
+- Branch `codex/release-reminder-layout` gives the release reminder its own row below the art, card name, release details and Preview badge. Longer names and details wrap within the card row. Precon and Secret Lair reminder controls stay inside the release card padding.
+- Reproduced overlapping sections on Gargantos, the Endbringer. Chromium verified the layout for all 17 preview rows at 320, 390 and 430px, opening card details and persisting reminder toggles. Notification inbox and release-window browser regressions passed. The HTML and worker reference the same stylesheet. Next: verify the live build after integration and check the rows on a physical iPhone.
+
+## Printing picker and sheet gestures
+
+- Branch `codex/reliable-printing-gestures` recognizes a deliberate downward pull from printing tiles, finish controls and the header. The header can dismiss even when the list is scrolled. The grid uses the sheet’s vertical scroll container, and the filter strip retains horizontal scrolling. Short pulls and cancelled gestures leave the picker open.
+- Chromium at 390 × 844 verified repeated picker dismissal, vertical list scrolling, horizontal filters, exact printing and return to the card and deck scroll position. It also exercised the notification sheet, both directions and downward dismissal in regular and enlarged Best Synergies, Price Check pinch zoom and Stack touch reorder and cancellation.
+- Next: repeat the picker and enlarged-viewer gestures in iPhone Safari, the installed iPhone web app and Android Chrome. Physical-device and live verification remain open.
 
 ## Automated Scryfall data refresh · December 3, 2026
 

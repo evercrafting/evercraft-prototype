@@ -82,7 +82,11 @@ const sphereMetadata=new Promise(resolve=>{releaseSphere=resolve});
  await page.waitForFunction(name=>document.querySelector('.lb')?.getAttribute('aria-label')==='Enlarged card: '+name,names[selected+1]);
  await swipe(-1,true);
  await page.waitForFunction(name=>document.querySelector('.lb')?.getAttribute('aria-label')==='Enlarged card: '+name,names[selected]);
- await enlarged.locator('.lb-x').tap();
+ const enlargedCard=await enlarged.locator('.lb-img:not([aria-hidden])').boundingBox();
+ const start={x:enlargedCard.x+enlargedCard.width/2,y:enlargedCard.y+enlargedCard.height/2};
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[start]});
+ for(let i=1;i<=8;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:start.x,y:start.y+i*15}]});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  await enlarged.waitFor({state:'detached'});
  await swipe(1)
  assert.equal(await current.textContent(),names[selected+1])
