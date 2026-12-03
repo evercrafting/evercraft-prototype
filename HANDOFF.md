@@ -5,7 +5,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 ## Full-width photo headers · December 2, 2026
 
 - `codex/full-bleed-header-art` updates Cards, Decks, Decklist, and New in Magic. The backdrops fill the mobile width, extend through the top safe area, and use the Cards reference for their depth.
-- Verified locally in Chromium at 390 × 844 with a simulated 47 px top safe area. Physical iOS Safari verification remains open. The follow-up loosens the artwork crop while preserving header layout.
+- Verified locally in Chromium at 390 × 844 with a simulated 47 px top safe area. Physical iOS Safari verification remains open. The follow-up frames each image around its subject and lowers the Cards and Decks focal points.
 
 ## Current build
 
