@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Enlarged Best Synergies swipes · December 3, 2026
+
+- The enlarged viewer keeps the ranked Synergies list, resolves neighbors by name, and uses the same printing and fallback artwork as the regular viewer. Horizontal swipes tolerate diagonal starts and can continue through both ends of the list.
+- Chromium iPhone 13 emulation verified repeated and reversing touch swipes in the enlarged Gisa viewer, with and without a failed large image, followed by dismissal back to Best Synergies. Physical iPhone testing remains open.
+
 ## Best Synergies artwork warmup · December 3, 2026
 
 - Analysis queues the first five filtered recommendations at idle after the saved run is current. Rows reuse decoded artwork, and the viewer prioritizes the current card and both neighbors. When a larger source stalls, the viewer can show an available fallback and upgrade to the larger image without changing cards.
