@@ -78,13 +78,15 @@ async function main() {
     await shell.waitForFunction(() => navigator.serviceWorker.controller);
     const cache = await shell.evaluate(async () => {
       const versions = await caches.keys();
-      const version = versions.find(name => name === "ec5.0.mobilepolish26-batch2-rules");
+      const app = performance.getEntriesByType("resource")
+        .map(entry => new URL(entry.name)).find(url => url.pathname.endsWith("/app.js"));
+      const version = app && versions.find(name => name === "ec" + app.searchParams.get("v"));
       const urls = version ? (await (await caches.open(version)).keys()).map(request => request.url) : [];
-      return { version, urls };
+      return { version, urls, app: app?.href };
     });
     assert(cache.version);
     assert(cache.urls.some(url => url.endsWith("/combo-snapshot.js?v=2")));
-    assert(cache.urls.some(url => /\/app\.js\?v=5\.0\.mobilepolish26-batch2-rules$/.test(url)));
+    assert(cache.urls.includes(cache.app));
     console.log("Service worker took control and cached matching application and combo snapshot assets.");
   } finally { await browser.close(); }
 }
