@@ -1540,3 +1540,7 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
 
 /* Home keeps its card geometry while the first group of deck images decodes. */
 .home-art-pending :is(.dtile img,.recent-deck > img),img[data-home-art-pending]{visibility:hidden}
+
+.scan-upload-label{position:relative;cursor:pointer}
+.scan-upload-label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.scan-upload-label:focus-within{outline:2px solid var(--iris);outline-offset:2px}
