@@ -1360,3 +1360,8 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
 .deck-scan-count{margin:0 0 6px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--iris)}
 
 .analysis-dial .score-dial-art{overflow:visible;pointer-events:none}
+
+/* Effects can extend past the dial and panel while controls stay in place. */
+.dial.analysis-summary{overflow:visible}
+.analysis-fire{position:absolute;left:-35%;top:-35%;width:170%;height:170%;pointer-events:none}
+.analysis-dial-number{text-shadow:0 2px 12px #000}
