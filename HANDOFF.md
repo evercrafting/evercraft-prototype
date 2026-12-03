@@ -2,6 +2,12 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Tools scan confirmation and Stack order · December 3, 2026
+
+- Branch `codex/tools-scan-review` makes the same camera confirmation available in Price Scanner, Rules, and Stack. Photo-based prices use the printing confirmation gate too. Camera and photo reads share one OCR queue and a failed photo restores camera mode.
+- Stack starts scanned cards as spells. Only entries explicitly changed to triggered abilities can go into the simultaneous trigger group. Phone-width Chromium verified three-item resolution with priority pauses, three-controller APNAP ordering, and the existing ascend lookup. The bundled Comprehensive Rules checksum matched the November 6, 2026 TXT linked on Wizards’ rules page.
+- Local Chromium using actual OCR on aligned card-image streams measured 3.94 seconds cold, then 0.26 and 0.83 seconds warm to the name candidate. Permission, lookup, and photo UI tests used controlled fixtures. Physical camera glare, real photo recovery, installed iPhone, and Android checks remain open.
+
 ## Price Scanner confirmation · December 3, 2026
 
 - `codex/scanner-confidence` uses exact title lookup before fuzzy matching, collapses identical front/back title aliases, and keeps the camera result open until the user confirms the name. Repeated uncertain reads show alternatives or offer name search. The camera price screen keeps the price and retailer link hidden until the user confirms the set, collector number, and finish. Changing the printing or finish requires confirmation again. Fixed-size OCR assets use a separate on-demand service-worker cache.
