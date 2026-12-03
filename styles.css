@@ -1375,3 +1375,5 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
   .forge-vector-burn .forge-bloom{animation:score-glow 1.7s ease-in-out infinite alternate}
   @keyframes score-glow{from{opacity:.55}to{opacity:1}}
 }
+
+.analysis-dial.forge-live-render .forge-vector-fill{display:none}

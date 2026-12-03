@@ -1962,7 +1962,7 @@ function animateAnalysisScore(){
   const embers=art.querySelectorAll(".forge-ember");
   const motion=matchMedia("(prefers-reduced-motion: reduce)");
   const canvas=dial.querySelector(".analysis-fire");
-  const fire=motion.matches?null:createAnalysisFire(canvas);
+  let fire=motion.matches?null:createAnalysisFire(canvas);
   const started=performance.now();
   let visible=true,lastFire=-Infinity;
   if(reveal&&reveal.started===null)reveal.started=started;
@@ -1980,8 +1980,16 @@ function animateAnalysisScore(){
     }
   }
   if(motion.matches){finish();return}
-  if(!fire&&canvas)canvas.hidden=true;
-  if(!fire&&score>0)dial.classList.add("forge-vector-burn");
+  function showVectorFire(){
+    if(canvas)canvas.hidden=true;
+    dial.classList.remove("forge-live-render");
+    if(score>0)dial.classList.add("forge-vector-burn");
+  }
+  if(!fire)showVectorFire();
+  else canvas.addEventListener("webglcontextlost",()=>{
+    fire=null;
+    showVectorFire();
+  },{once:true});
   const observer=window.IntersectionObserver&&new IntersectionObserver(([entry])=>{visible=entry.isIntersecting},{rootMargin:"24px"});
   if(observer)observer.observe(dial);
   function frame(now){
@@ -1989,7 +1997,7 @@ function animateAnalysisScore(){
     if(motion.matches){
       finish();
       if(canvas)canvas.hidden=true;
-      dial.classList.remove("forge-vector-burn");
+      dial.classList.remove("forge-vector-burn","forge-live-render");
       observer?.disconnect();
       return;
     }
@@ -2006,6 +2014,7 @@ function animateAnalysisScore(){
     }
     if(fire&&score>0&&visible&&!document.hidden&&now-lastFire>=30){
       fire(value,now-started,revealing?Math.min(1,elapsed/340):.88);
+      if(value>0)dial.classList.add("forge-live-render");
       lastFire=now;
     }
     if((fire&&score>0)||(reveal&&analysisReveal===reveal))requestAnimationFrame(frame);
@@ -2045,10 +2054,10 @@ function scoreDialArtwork(id,score,effects=false){
     ${id==="analysis"?charredDialTrack():`<circle class="score-dial-track" cx="90" cy="90" r="79"/>
     <circle class="score-dial-edge" cx="90" cy="90" r="85.5" stroke="url(#${id}-bezel)"/>
     <circle class="score-dial-inner" cx="90" cy="90" r="73" stroke="url(#${id}-bezel)"/>`}
-    <g class="forge-bloom" filter="url(#${id}-bloom)"><g mask="url(#${id}-progress)">
+    <g class="forge-bloom forge-vector-fill" filter="url(#${id}-bloom)"><g mask="url(#${id}-progress)">
       <circle cx="90" cy="90" r="79" stroke="#ff4521" stroke-width="11" opacity=".8"/>
     </g></g>
-    <g mask="url(#${id}-progress)">
+    <g class="forge-vector-fill" mask="url(#${id}-progress)">
       <circle cx="90" cy="90" r="79" stroke="url(#${id}-depth)" stroke-width="9.5"/>
       <path d="${forgeVein(79,.8)}" stroke="url(#${id}-molten)" stroke-width="5.1"/>
       <path d="${forgeVein(79,1.9)}" stroke="#592023" stroke-width=".8" stroke-dasharray="10 2 4 5 3 2"/>
