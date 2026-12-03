@@ -2,6 +2,12 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Printing picker and sheet gestures
+
+- Branch `codex/reliable-printing-gestures` recognizes a deliberate downward pull from printing tiles, finish controls and the header. The header can dismiss even when the list is scrolled. The grid uses the sheet’s vertical scroll container, and the filter strip retains horizontal scrolling. Short pulls and cancelled gestures leave the picker open.
+- Chromium at 390 × 844 verified repeated picker dismissal, vertical list scrolling, horizontal filters, exact printing and return to the card and deck scroll position. It also exercised the notification sheet, both directions and downward dismissal in regular and enlarged Best Synergies, Price Check pinch zoom and Stack touch reorder and cancellation.
+- Next: repeat the picker and enlarged-viewer gestures in iPhone Safari, the installed iPhone web app and Android Chrome. Physical-device and live verification remain open.
+
 ## Automated Scryfall data refresh · December 3, 2026
 
 - Branch `codex/automated-card-feed` adds the scheduled card-data publisher. It checks paper releases, previews and reprints twice hourly, builds the Commander recommendation catalog daily, and writes validated snapshots to the `card-data` branch. Existing clients can keep using their last bundled data if the update is unreachable. GitHub's schedule can queue late. The first run is triggered when the workflow is merged on main.
