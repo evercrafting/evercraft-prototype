@@ -1307,3 +1307,17 @@ details.synergy-candidates{
 .scan-confirm-art{flex:none;border-radius:3px;object-fit:contain}.scan-confirm b{flex:1}
 
 #scan-confirmed-price[hidden],#scan-confirm-printing[hidden],#scan-price-save[hidden]{display:none}
+
+.scratch-builder .scratch-head{display:flex;align-items:center;gap:12px;padding-bottom:14px}
+.scratch-head h3{flex:1;font-size:clamp(20px,5.8vw,26px);letter-spacing:-.035em}
+.scratch-head .ib{flex:none}
+.scratch-form{display:grid;gap:14px;padding:16px;border:1px solid var(--line2);border-radius:16px;background:linear-gradient(155deg,color-mix(in srgb,var(--iris) 8%,var(--bg2)),var(--bg2) 55%)}
+.scratch-form .fld{margin:0}
+.scratch-form .fld span,.scratch-label{font-size:14px;font-weight:700}
+.scratch-form .fld small{margin-left:6px;color:var(--muted);font-weight:400}
+.scratch-form input{font-size:16px}
+.scratch-form .search{margin:0}
+.scratch-form .ndc{margin-top:8px;padding:8px;background:var(--bg);border:1px solid var(--line2);border-radius:12px}
+.scratch-form .credit{margin-top:8px}
+.scratch-form #ndres{margin-top:6px}
+.scratch-actions .btn{width:100%;min-height:48px}
