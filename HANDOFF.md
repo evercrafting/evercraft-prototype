@@ -2,6 +2,10 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Bottom navigation · December 3, 2026
+
+- Restored the original Evercraft violet (`#8B8CF8`) and violet-tinted background on selected bottom tabs.
+
 ## Header profile photo · December 2, 2026
 
 - Header controls sit above a separate backdrop blur surface. Page artwork retains its existing treatment. The top-right avatar still requests the original GIPHY rendition when available.

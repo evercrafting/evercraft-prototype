@@ -874,7 +874,7 @@ body.tint .list-chrome>.tools{
   .swap-card .swap-actions{grid-column:2}
 }
 
-/* Warm icon accents on the smoked navigation and neutral action controls. */
+/* Violet selected navigation and neutral action controls. */
 :root{
   --nav-icon:#aeb1bd;
   --nav-icon-selected:#f4cbd7;
@@ -886,11 +886,10 @@ body.tint .list-chrome>.tools{
 }
 .cap a svg{width:21px;height:21px;color:var(--nav-icon)}
 .cap a.on{
-  background:linear-gradient(155deg,#f2d6df24,#b68c9a14);
-  box-shadow:inset 0 1px 0 #f7e8ee27,inset 0 0 0 1px #e9c9d423;
+  background:rgba(var(--iris-rgb),.16);
 }
-.cap a.on svg{color:var(--nav-icon-selected)}
-.cap a.home.on img{border-color:var(--nav-icon-selected)}
+.cap a.on svg{color:var(--iris)}
+.cap a.home.on img{border-color:var(--iris)}
 .dr-nav :is(a,button)>svg:first-child{color:var(--action-icon)}
 .dr-nav .soon>svg:first-child{color:var(--nav-icon)}
 .dr-nav .out>svg:first-child{color:var(--neg)}
