@@ -2,6 +2,12 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Analysis review draft · December 3, 2026
+
+- Branch `codex/analysis-main-review` starts from `94e7682`, after the header clarity and independent-synergy updates landed on main. It supersedes the integration attempt on draft #40 while leaving #40 and main available as separate review points. The existing header, stylesheet, imagery, viewer handlers and navigation were carried forward unchanged.
+- This draft retains main’s independent synergy fits and alternate cuts. The Analysis intake checks saved deck identity and recommendation preferences before committing a run. Partial Oracle data is labeled. Confirmed supported plans and stored protection reach scoring. Swap explanations distinguish shared role tags from roles the addition does not replace. Intentional Gandalf spell restrictions are retained when the addition does not replace the rule.
+- At 390 × 844 in local Chromium, the three owner journeys passed saved edits during a held analysis, failed request and repeat, with separate Score and Bracket plus Upgrades, Best Synergies and card roles. The eleven-deck benchmark preserved automatic Score and Bracket. The main and draft header/viewer comparisons both passed. [Analysis review evidence](docs/ANALYSIS-MAIN-REVIEW.md) lists exact timings, tradeoffs and open gates.
+
 ## Bottom navigation · December 3, 2026
 
 - Restored the original Evercraft violet (`#8B8CF8`) and violet-tinted background on selected bottom tabs. Home and Decks titles use the shared 740 ms slide-in on entry and respect reduced motion.
