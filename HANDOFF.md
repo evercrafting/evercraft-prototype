@@ -2,6 +2,10 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Card preview reminder layout
+
+- Card preview tiles with reminders grow with the title and release date. The reminder occupies a dedicated full-width row below the thumbnail and metadata. Phone-width tests check separate bounds for the card and reminder controls.
+
 ## Automated Scryfall data refresh · December 3, 2026
 
 - Branch `codex/automated-card-feed` adds the scheduled card-data publisher. It checks paper releases, previews and reprints twice hourly, builds the Commander recommendation catalog daily, and writes validated snapshots to the `card-data` branch. Existing clients can keep using their last bundled data if the update is unreachable. GitHub's schedule can queue late. The first run is triggered when the workflow is merged on main.
