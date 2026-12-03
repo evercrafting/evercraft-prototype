@@ -29,6 +29,10 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - The mobile dock and scrolled header use tinted surfaces without live backdrop blur. Section tracking runs only on Decklist, and the small overview score ring uses fewer SVG paths.
 - Chromium iPhone 13 emulation at 390px passed native touch scroll both ways, swipe reversals and touch arrows, enlarged pinch/pan and adjacent swipes, pull-to-close in both viewers, and reduced-motion carousel behavior. External artwork used local fixtures. Physical iPhone testing remains open.
 
+## Score ring · December 3, 2026
+
+- Prototype release `5.0.mobilepolish18i-headers55` shares the pink gradient and silver rim between the compact Deck Overview ring and Analysis. Chromium at 320px and 390px verified the saved score, compact layout, navigation, and Analysis animation with Reduce Motion. Physical iPhone verification remains open.
+
 ## Analysis layout · December 2, 2026
 
 - Neutral score panel and actions, violet explainer links, and a thin silver rim around the animated pink score arc. Analysis uses a neutral active dock icon.
