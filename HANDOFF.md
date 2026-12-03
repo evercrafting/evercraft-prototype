@@ -2,6 +2,10 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Decklist summary · December 2, 2026
+
+- Decklist shows the deck name, card count, effective lands with land-face MDFCs, and estimated value in USD based on the selected printings. The value excludes unpriced copies and shows their count.
+
 ## Decklist header artwork · December 2, 2026
 
 - Decklist matches the Decks header artwork depth and uses a wider crop of the spider. The single artwork layer covers the status area and fades behind the controls.

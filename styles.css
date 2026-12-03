@@ -525,6 +525,38 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .list-chrome .bar-title{text-shadow:0 2px 8px var(--bg)}
 .list-chrome .bar-title small{color:var(--soft)}
 .list-chrome .tools{padding:6px 12px 10px}
+.decklist-summary{margin:0 0 12px}
+.decklist-summary h1{
+  margin:0 0 10px;
+  font-size:clamp(20px,5.9vw,31px);
+  font-weight:680;
+  line-height:1.12;
+  letter-spacing:-.035em;
+  overflow-wrap:anywhere;
+  text-shadow:0 2px 12px var(--bg);
+}
+.decklist-stats{
+  display:grid;
+  grid-template-columns:minmax(0,.82fr) minmax(0,1fr) minmax(0,1.16fr);
+  margin:0;
+  padding:9px 0;
+  border:1px solid var(--line2);
+  border-radius:14px;
+  background:rgba(var(--bg-rgb),.8);
+}
+.decklist-stats>div{min-width:0;padding:0 clamp(7px,2.5vw,13px)}
+.decklist-stats>div+div{border-inline-start:1px solid var(--line2)}
+.decklist-stats dt{margin:0 0 3px;color:var(--mut);font-size:12px;line-height:1.2}
+.decklist-stats dd{
+  margin:0;
+  font-size:clamp(15px,4.65vw,21px);
+  line-height:1.15;
+  font-weight:650;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+.decklist-stats dd small{color:var(--mut);font-size:.69em;font-weight:550}
+.decklist-stats dd.decklist-stat-note{margin-top:4px;color:var(--mut);font-size:11px;font-weight:500}
 .list-chrome .trow .search{
   background:rgba(var(--bg-rgb),.72);
   border-color:rgba(255,255,255,.16);
