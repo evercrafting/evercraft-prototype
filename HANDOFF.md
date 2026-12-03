@@ -33,6 +33,11 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - The mobile dock and scrolled header use tinted surfaces without live backdrop blur. Section tracking runs only on Decklist, and the small overview score ring uses fewer SVG paths.
 - Chromium iPhone 13 emulation at 390px passed native touch scroll both ways, swipe reversals and touch arrows, enlarged pinch/pan and adjacent swipes, pull-to-close in both viewers, and reduced-motion carousel behavior. External artwork used local fixtures. Physical iPhone testing remains open.
 
+## Game Changer badges · December 3, 2026
+
+- Prototype release `5.0.mobilepolish18i-headers59-game-changers` exposes the analyzer’s exact Game Changer names to Overview, Decklist, the commander preview, and the card viewer. The view also reads Game Changer evidence from older saved analyses.
+- Phone-width Chromium verified two imported mono-black fixtures, including Ancient Tomb with a missing printing flag, a flagged double-faced commander, an unflagged double-faced commander, and reload behavior with a legacy saved analysis.
+
 ## Upgrades refresh · December 3, 2026
 
 - Prototype release `5.0.mobilepolish18i-headers58-upgrades` records recommendations with the manual analysis. Top swaps can display a positive evaluated swap with a score-based explanation when a deck-specific rule is unavailable, use evaluated alternative cuts, and reserve one featured slot per distinct cut and add. Best Synergies ranks its own plan-fit pool, including cards without a supported cut, with verified interactions ahead of estimates.
