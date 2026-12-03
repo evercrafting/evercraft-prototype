@@ -2,6 +2,11 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Phone notification groundwork
+
+- New in Magic includes a user-initiated device notification test. Release reminders continue to use the local inbox. The test notification opens New in Magic in the same installation.
+- The combined build keeps the full-screen inbox, current header, and preview reminder layout. See [Phone notification design and release checks](docs/PHONE-NOTIFICATIONS.md) for account-backed delivery and physical-device checks.
+
 ## Header clarity on iPhone Home Screen · December 3, 2026
 
 - Branch `codex/header-frost-layer` removes the deprecated translucent status-bar tag and gives the installed iPhone shell a separate dark status-bar fill. Older installations that still report a top inset position the branded controls below the system's blur band. The app's frost is on a lower layer; the menu, logo, bell and avatar are above it. See [WebKit's status-bar guidance](https://bugs.webkit.org/show_bug.cgi?id=317153).

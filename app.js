@@ -4113,6 +4113,44 @@ function magicFeed(tab,detail){
   }
   return feed;
 }
+function phoneNotificationTest(){
+  return '<details class="admin"><summary>Phone notifications</summary>'+
+    '<p class="credit">On iPhone, add Evercraft to your Home Screen and open it from there.</p>'+
+    '<button class="btn sm" data-a="test-phone-notification">Send test notification</button>'+
+    '<p class="credit" id="phone-notification-status" role="status">Release reminders are saved in this browser. Automatic delivery is pending.</p></details>';
+}
+I["test-phone-notification"]=async function(action,button){
+  const status=document.getElementById("phone-notification-status");
+  const report=message=>{if(status?.isConnected)status.textContent=message};
+  if(!window.isSecureContext||!("Notification" in window)||!navigator.serviceWorker){
+    report("Phone notifications are unavailable here. On iPhone, open Evercraft from its Home Screen icon.");
+    return;
+  }
+  button.disabled=true;
+  try{
+    const permission=Notification.permission==="default"?await Notification.requestPermission():Notification.permission;
+    if(permission!=="granted"){
+      report(permission==="denied"?"Notifications are blocked. Allow Evercraft in your device’s notification settings, then try again.":"Choose Allow to run the test.");
+      return;
+    }
+    const registration=await navigator.serviceWorker.getRegistration();
+    if(!registration?.active){
+      report("Evercraft is still getting ready. Try again in a moment.");
+      return;
+    }
+    await registration.showNotification("Evercraft test",{
+      body:"Phone notifications are enabled on this device.",
+      icon:new URL("icon-192.png",registration.scope).href,
+      tag:"evercraft-device-test",
+      data:{kind:"evercraft-device-test"}
+    });
+    report("Test sent. Check Notification Center or tap the notification to return here.");
+  }catch(error){
+    report("Couldn’t show the test notification. Check this device’s settings and try again.");
+  }finally{
+    button.disabled=false;
+  }
+};
 function Qd(route){
   if(location.hash!==lastMagicRoute){magicSearch="";magicSearchTab=null}
   lastMagicRoute=location.hash;
@@ -4124,7 +4162,7 @@ function Qd(route){
       Object.keys(fo).map(function(key){
         return '<a role="tab" data-magic-tab="'+key+'" href="#/new/'+key+'" class="'+(tab===key?"on":"")+'" aria-selected="'+(tab===key)+'">'+fo[key]+'</a>';
       }).join("")+
-    '</div></div><section class="feed cres" id="cres" aria-live="polite">'+magicFeed(tab,detail)+'</section></div>'+
+    '</div></div>'+phoneNotificationTest()+'<section class="feed cres" id="cres" aria-live="polite">'+magicFeed(tab,detail)+'</section></div>'+
     '<section class="sec"><details class="admin"><summary>Admin \xB7 add an official source link</summary><p class="credit">If automation misses a reveal, paste the official Wizards or Secret Lair link. In this prototype it is kept in this browser for review; the backend will verify and merge it.</p><label class="fld"><span>Official link</span><input id="adminurl" type="url" placeholder="https://magic.wizards.com/\u2026"></label><button class="btn sm" data-a="adminadd">Queue for review</button>'+(h.feed.admin&&h.feed.admin.length?'<ul class="mut">'+h.feed.admin.map(function(a){return"<li>"+o(a)+" \xB7 pending review</li>"}).join("")+"</ul>":"")+'</details><p class="legal">'+o(G&&G.notice||"")+" Card facts from Scryfall. Text-only: no official images, promo art, banners or logos appear in this feed.</p></section></main>";
 }
 function eu(e){var t=Ma(),n=oo(),a=Qr(),r=Kd();return(e!=="printings"&&e!=="releases"?'<h2 class="vh2">Recently Revealed \xB7 '+t.length+'</h2><ul class="flist">'+t.map(function(card){return es(card)}).join("")+"</ul>":"")+(e!=="printings"?'<h2 class="vh2">New Releases that fit your decks \xB7 '+n.length+'</h2><ul class="flist">'+n.slice(0,30).map(function(s){return es(s,{showFits:true})}).join("")+"</ul>":"")+(e!=="releases"?'<h2 class="vh2">New Printings of cards you run \xB7 '+a.length+'</h2><ul class="flist">'+a.map(uo).join("")+"</ul>":"")+(e!=="releases"&&r.length?'<h2 class="vh2">Mechanically new in Secret Lair</h2><ul class="flist">'+r.slice(0,8).map(function(s){var i=po(s.k,s.drop),l=De(i);return'<li class="fitem-row">'+Ta(i)+'<button class="frow" data-slcard="'+o(s.k.s)+'"><span class="fr-t"><b>'+o(s.k.n)+"</b><small>"+o(s.drop.title)+" \xB7 Commander: "+o(String(s.k.legal||"unknown").replace(/_/g," "))+"</small>"+(l.length?'<em class="fits1">Could fit '+o(io(l))+"</em>":"")+"</span>"+m.next+"</button></li>"}).join("")+"</ul>":"")}function po(e,t){var n=Se[e.s];return n||(n={s:e.s,n:e.n,tl:e.tl||"",mc:"",mv:0,ot:e.ot||"",ci:e.ci||[],kw:[],gc:!1,uri:e.uri,oid:e.oid,set:(e.set||"").toUpperCase(),setName:t.title,cn:e.cn,legal:e.legal==="legal"?"legal":"not_legal",faces:[{n:e.n,tl:e.tl||"",mc:"",ot:e.ot||""}],layout:"normal",produced:[],usd:null,fin:(e.finishes||["nonfoil"]).slice(0,1),preview:e.legal!=="legal",status:e.legal==="legal"?"released":"preview",statusLabel:"Secret Lair",source:{url:t.url,label:"Official drop"}},Se[e.s]=n,te[e.s]=n,n),n.remote=revealImage(n),n}var releaseArtwork={
