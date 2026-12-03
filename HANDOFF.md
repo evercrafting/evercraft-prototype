@@ -2,6 +2,11 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Release feed rotation · December 3, 2026
+
+- Upcoming and Card Previews keep confirmed future debut cards through release. Just Released keeps 30 days, New Printings keeps 45 days and excludes the active exact printing, Commander Precons keeps 30 days after release, and Secret Lair keeps 14 days after the posted close or start if no end is posted. Entries without reliable dates stay out of these feeds.
+- The feed checks for an updated source file on each online load and can fall back to the last copy offline. The published feed still depends on its source data being refreshed.
+
 ## Scanner camera recovery · December 3, 2026
 
 - PR #75 incorporates main’s deck search and profile media changes. The shared scanner releases camera tracks on navigation, supports in-place retry after disconnect and permission failure, resets the crop sequence on rescan, and offers a torch toggle when the active camera exposes it. Hard-to-read frames keep scanning with alignment and glare guidance.
