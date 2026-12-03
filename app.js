@@ -1951,7 +1951,10 @@ function createAnalysisFire(canvas){
         gl_FragColor=vec4(0.);
         return;
       }
-      float edge=fill>=1. ? 1. : smoothstep(0.,.009,angle)*(1.-smoothstep(max(0.,fill-.012),fill,angle));
+      // Ease the two feathered ends into the same continuous flame as the gap closes.
+      float join=smoothstep(.97,1.,fill);
+      float feather=smoothstep(0.,.009,angle)*(1.-smoothstep(max(0.,fill-.012),fill,angle));
+      float edge=mix(feather,1.,join);
       vec2 flow=p*8.0-vec2(0.,time*3.4);
       vec2 warp=vec2(fbm(flow+time*.6),fbm(flow+vec2(7.,time*.4)))-.5;
       float n=fbm(flow+warp*3.8);
@@ -1963,7 +1966,7 @@ function createAnalysisFire(canvas){
       float core=exp(-abs(skin)*26.)*(.50+detail*.65);
       float strands=pow(smoothstep(.37,.78,detail),1.8)*exp(-abs(skin)*15.5);
       float glow=exp(-abs(d)*6.6)*.29;
-      float tip=fill>=1. ? 0. : exp(-abs(angle-fill)*55.)*exp(-abs(d)*7.)*.2;
+      float tip=(1.-join)*exp(-abs(angle-fill)*55.)*exp(-abs(d)*7.)*.2;
       float light=core*.78+tongues*.76+strands*.63+tip;
       vec3 red=vec3(1.,.114,.012), orange=vec3(1.,.405,.04), gold=vec3(1.,.80,.29);
       vec3 color=mix(red,orange,smoothstep(.1,.48,light));
@@ -2061,7 +2064,9 @@ function animateScoreDial(id,numberId){
       }
     }
     if(fire&&visible&&!document.hidden&&now-lastFire>=30){
-      fire(progress,now-started,revealing?Math.min(1,elapsed/340):.88);
+      const settle=revealing?Math.max(0,Math.min(1,(analysisRevealDuration-elapsed)/900)):0;
+      const intensity=revealing?Math.min(1,elapsed/340)*(.88+.12*settle*settle*(3-2*settle)):.88;
+      fire(progress,now-started,intensity);
       if(progress>0)dial.classList.add("forge-live-render");
       lastFire=now;
     }

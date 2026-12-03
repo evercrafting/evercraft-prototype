@@ -17,6 +17,25 @@ async function main() {
         WebGLRenderingContext.prototype.drawArrays = function (...args) {
           draw.apply(this,args);
           if(this.canvas.classList.contains("analysis-fire"))window.fireFrames=(window.fireFrames||0)+1;
+          if(!window.fireSeam&&this.canvas.classList.contains("analysis-fire")){
+            const program=this.getParameter(this.CURRENT_PROGRAM);
+            const fill=this.getUniformLocation(program,"fill");
+            const power=this.getUniformLocation(program,"power");
+            const previous=this.getUniform(program,fill);
+            const previousPower=this.getUniform(program,power);
+            const width=this.drawingBufferWidth;
+            const pixel=new Uint8Array(4);
+            this.uniform1f(power,.88);
+            window.fireSeam=[.99,.9998,1].map(value=>{
+              this.uniform1f(fill,value);
+              draw.apply(this,args);
+              this.readPixels(Math.floor(width/2),Math.floor(width*.757),1,1,this.RGBA,this.UNSIGNED_BYTE,pixel);
+              return pixel[3];
+            });
+            this.uniform1f(fill,previous);
+            this.uniform1f(power,previousPower);
+            draw.apply(this,args);
+          }
           const progress = parseFloat(document.querySelector("#analysis-score-arc")?.getAttribute("stroke-dasharray"));
           if (sampled || !this.canvas.classList.contains("analysis-fire") || !Number.isFinite(progress) || progress < 30 || progress > 42) return;
           sampled = true;
@@ -47,6 +66,10 @@ async function main() {
         });
         assert.equal(await embers.count(), 24);
         assert.ok(await page.locator(".analysis-fire").evaluate(canvas => canvas.width > 300), "live flame renderer initialized");
+        await page.waitForFunction(() => !!window.fireSeam);
+        const seam=await page.evaluate(()=>window.fireSeam);
+        assert.ok(seam[2]>20,"closed seam is lit");
+        assert.ok(Math.abs(seam[2]-seam[1])<=5,"closing the last fraction does not change seam brightness abruptly");
         await page.waitForFunction(() => !!window.charredFirePixels);
         const vector = page.locator(".analysis-dial .forge-vector-fill");
         assert.equal(await vector.count(),2);
