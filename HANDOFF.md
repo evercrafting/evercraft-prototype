@@ -12,6 +12,11 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 - Branch `codex/match-new-printing-rows` uses the shared 96px row height for New Printings. Long card names and metadata are truncated in the list, and the rows still link to the exact printing picker.
 - Local mobile Chromium at 390px and 320px verified matching heights across all three tabs, repeat navigation, and the exact printing route. Check the live preview and physical iPhone after release.
 
+## Deck overview rating labels · December 3, 2026
+
+- Branch `codex/deck-overview-rating-labels` enlarges both rating labels to 13–15px in title case and gives Commander Bracket more room. The stylesheet URL and service worker shell cache were updated together.
+- Chromium mobile emulation verified one-line labels at 320, 390, and 430px and both links from the analyzed Gisa deck overview. Physical iPhone and live deployment were outside this check. Continue the existing Analysis review in draft #41.
+
 ## Bottom navigation · December 3, 2026
 
 - Restored the original Evercraft violet (`#8B8CF8`) and violet-tinted background on selected bottom tabs. Home and Decks titles use the shared 740 ms slide-in on entry and respect reduced motion.
