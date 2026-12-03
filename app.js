@@ -2071,22 +2071,51 @@ function animateScoreDial(id,numberId){
   frame(started);
 }
 function charredDialTrack(){
-  const count=31,colors=["#111318","#1b1e23","#0c0e12","#23262b","#17191f"];
-  function point(step,radius){
-    const angle=step*Math.PI*2/count;
-    return (90+Math.sin(angle)*radius).toFixed(1)+","+(90-Math.cos(angle)*radius).toFixed(1);
+  const steps=180;
+  let seed=481;
+  function grain(){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    return seed/4294967296;
   }
-  return '<g class="charred-score-track"><circle cx="90" cy="90" r="79" stroke="#08090b" stroke-width="16"/>'+
-    Array.from({length:count},(_,step)=>{
-      const variation=(step*17%9)*.25;
-      const outer=86+variation,inner=72+(step*7%5)*.35;
-      const a=point(step+.02,outer),b=point(step+.56,outer+1.6),c=point(step+.96,outer-.7);
-      const d=point(step+.89,inner),e=point(step+.31,inner-1.3),f=point(step-.06,inner+1);
-      const mid=point(step+.48,79+variation*.4);
-      return '<path d="M'+[a,b,c,d,e,f].join("L")+'Z" fill="'+colors[step%colors.length]+'" stroke="#060708" stroke-width="1.25"/>'+
-        '<path d="M'+a+'L'+b+'L'+mid+'L'+f+'Z" fill="#9096a2" opacity="'+(.045+(step%4)*.024)+'"/>'+
-        '<path d="M'+mid+'L'+c+'M'+mid+'L'+e+'" stroke="'+(step%5===0?"#5b2a20":"#35343a")+'" stroke-width=".62"/>';
-    }).join("")+'</g>';
+  function point(angle,radius){
+    return [90+Math.sin(angle)*radius,90-Math.cos(angle)*radius];
+  }
+  function polygon(points){
+    return "M"+points.map(pair=>pair.map(value=>value.toFixed(2)).join(",")).join("L")+"Z";
+  }
+  function rim(radius){
+    return polygon(Array.from({length:steps},(_,index)=>{
+      const angle=index*Math.PI*2/steps;
+      return point(angle,radius+Math.sin(angle*13)*.62+Math.sin(angle*29)*.32+(grain()-.5)*1.5);
+    }));
+  }
+  function fragment(x,y,size){
+    return polygon(Array.from({length:6},(_,index)=>{
+      const angle=index*Math.PI/3,reach=size*(.54+grain()*.66);
+      return [x+Math.cos(angle)*reach,y+Math.sin(angle)*reach*.72];
+    }));
+  }
+  const silhouette=rim(87)+rim(71);
+  const bed=rim(85.8)+rim(72.1);
+  const ashLayers=["#383737","#555250","#817b73","#9b9489"];
+  const ash=ashLayers.map((shade,layer)=>{
+    const fragments=Array.from({length:94},()=>{
+      const angle=grain()*Math.PI*2;
+      const deposit=(Math.sin(angle*9+.9)+Math.sin(angle*19)*.52)*1.65;
+      const radius=81.6+deposit+(grain()-.55)*(layer===0?11:5);
+      const [x,y]=point(angle,radius);
+      return fragment(x,y,(2.5-layer*.53)*(.25+grain()));
+    }).join("");
+    return '<path d="'+fragments+'" fill="'+shade+'" opacity="'+(.61-layer*.09)+'"/>';
+  }).join("");
+  const pores=Array.from({length:210},()=>{
+    const [x,y]=point(grain()*Math.PI*2,72.8+grain()*12.5);
+    return fragment(x,y,.27+grain()**2*1.45);
+  }).join("");
+  return '<g class="charred-score-track">'+
+    '<path d="'+silhouette+'" fill="#090909" fill-rule="evenodd"/>'+
+    '<path d="'+bed+'" fill="#242322" fill-rule="evenodd"/>'+
+    ash+'<path d="'+pores+'" fill="#0e0d0d" opacity=".92"/></g>';
 }
 function scoreDialArtwork(id,score,effects=false){
   const shown=Math.max(0,Math.min(100,score));
