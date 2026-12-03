@@ -1848,7 +1848,7 @@ function paintForgeReveal(flame,embers,value,score,elapsed){
     const strike=Math.floor((elapsed+250)/forgeStrikeInterval)-bank;
     const start=strike*forgeStrikeInterval-250+shard%4*16;
     const age=elapsed-start;
-    const lifespan=350+(shard*97)%520;
+    const lifespan=440+(shard*97)%620;
     const spark=embers[index];
     if(start<0||age<0||age>=lifespan){
       spark.style.opacity="0";
@@ -1856,7 +1856,7 @@ function paintForgeReveal(flame,embers,value,score,elapsed){
     }
     const launch=(analysisScoreValue(score,start)*3.6-90)*Math.PI/180;
     const spread=(-1.13+shard*.205)+Math.sin(strike*2+shard)*.17;
-    const speed=30+(shard*43)%75;
+    const speed=50+(shard*43)%169;
     const t=age/1000,heading=launch+spread;
     const vx=Math.cos(heading)*speed,vy=Math.sin(heading)*speed;
     const x=90+Math.cos(launch)*79+vx*t;
@@ -1867,6 +1867,89 @@ function paintForgeReveal(flame,embers,value,score,elapsed){
     spark.style.opacity=String(envelope*(1-fraction)**1.65*(shard%3===0?1:.72));
   }
 }
+function createAnalysisFire(canvas){
+  if(!canvas)return null;
+  const gl=canvas.getContext("webgl",{alpha:true,antialias:false,premultipliedAlpha:false});
+  if(!gl)return null;
+  const program=gl.createProgram();
+  function attach(type,source){
+    const shader=gl.createShader(type);
+    gl.shaderSource(shader,source);
+    gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){gl.deleteShader(shader);return false}
+    gl.attachShader(program,shader);
+    gl.deleteShader(shader);
+    return true;
+  }
+  const vertex="attribute vec2 p; void main(){gl_Position=vec4(p,0.,1.);}";
+  const fragment=`
+    precision mediump float;
+    uniform vec2 size;
+    uniform float time, fill, power;
+    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*4375.5453);}
+    float noise(vec2 p){
+      vec2 a=floor(p),b=fract(p); b=b*b*(3.-2.*b);
+      return mix(mix(hash(a),hash(a+vec2(1,0)),b.x),
+         mix(hash(a+vec2(0,1)),hash(a+vec2(1,1)),b.x),b.y);
+    }
+    float fbm(vec2 p){
+      return .52*noise(p)+.27*noise(p*2.04)+.14*noise(p*4.19)+.07*noise(p*8.4);
+    }
+    void main(){
+      vec2 p=(gl_FragCoord.xy/size-.5)*3.06;
+      float r=length(p), d=r-.79;
+      float angle=fract(atan(p.x,p.y)/6.2831853+1.);
+      float edge=1.-smoothstep(fill-.012,fill+.012,angle);
+      edge=max(edge,smoothstep(.985,1.,angle)*smoothstep(0.,.025,fill)*.8);
+      vec2 flow=p*8.0-vec2(0.,time*3.4);
+      vec2 warp=vec2(fbm(flow+time*.6),fbm(flow+vec2(7.,time*.4)))-.5;
+      float n=fbm(flow+warp*3.8);
+      float detail=fbm(p*39.+warp*4.-vec2(0.,time*6.3));
+      float lick=pow(clamp(n*1.35,0.,1.),3.)*(.37+.25*smoothstep(-.8,.75,p.y));
+      float skin=d+(detail-.5)*.039;
+      float tongues=(1.-smoothstep(-.02,lick+.052,skin))*smoothstep(-.086,.006,skin);
+      tongues*=smoothstep(.28,.67,n*.69+detail*.47);
+      float core=exp(-abs(skin)*26.)*(.50+detail*.65);
+      float strands=pow(smoothstep(.37,.78,detail),1.8)*exp(-abs(skin)*15.5);
+      float glow=exp(-abs(d)*6.6)*.29;
+      float tip=exp(-abs(angle-fill)*55.)*exp(-abs(d)*7.)*.2;
+      float light=core*.78+tongues*.76+strands*.63+tip;
+      vec3 red=vec3(1.,.114,.012), orange=vec3(1.,.405,.04), gold=vec3(1.,.80,.29);
+      vec3 color=mix(red,orange,smoothstep(.1,.48,light));
+      color=mix(color,gold,smoothstep(.49,.92,light));
+      color=mix(color,vec3(1.,.96,.79),smoothstep(.85,1.25,light));
+      float inner=smoothstep(.57,.72,r);
+      float surge=smoothstep(7.0,9.25,time)*(.28+.46*exp(-pow((time-9.8)*4.,2.)));
+      float outer=exp(-abs(r-.96+(detail-.5)*.13)*11.)*smoothstep(.28,.72,n)*surge;
+      float alpha=clamp(((light+glow)*edge+outer)*power*inner,0.,1.);
+      gl_FragColor=vec4(mix(color,vec3(1.,.22,.045),outer*(1.-edge)),alpha);
+    }`;
+  if(!attach(gl.VERTEX_SHADER,vertex)||!attach(gl.FRAGMENT_SHADER,fragment)){
+    gl.deleteProgram(program);return null;
+  }
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){gl.deleteProgram(program);return null}
+  const width=Math.round(canvas.getBoundingClientRect().width*Math.min(devicePixelRatio||1,1.35));
+  if(width<1){gl.deleteProgram(program);return null}
+  canvas.width=canvas.height=width;
+  gl.viewport(0,0,width,width);
+  gl.useProgram(program);
+  const buffer=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const position=gl.getAttribLocation(program,"p");
+  gl.enableVertexAttribArray(position);
+  gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
+  const size=gl.getUniformLocation(program,"size"),time=gl.getUniformLocation(program,"time");
+  const fill=gl.getUniformLocation(program,"fill"),power=gl.getUniformLocation(program,"power");
+  gl.uniform2f(size,width,width);
+  return (value,elapsed,intensity)=>{
+    gl.uniform1f(time,elapsed/1000);
+    gl.uniform1f(fill,value/100);
+    gl.uniform1f(power,intensity);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  };
+}
 function animateAnalysisScore(){
   const reveal=analysisReveal,number=document.getElementById("anrating"),arc=document.getElementById("analysis-score-arc");
   if(!reveal||reveal.id!==E?.id||!number||!arc)return;
@@ -1875,10 +1958,15 @@ function animateAnalysisScore(){
   const flame=art.querySelector(".forge-flame");
   const embers=art.querySelectorAll(".forge-ember");
   const motion=matchMedia("(prefers-reduced-motion: reduce)");
+  const canvas=art.parentElement.querySelector(".analysis-fire");
+  const fire=motion.matches?null:createAnalysisFire(canvas);
+  let lastFire=-Infinity;
   function finish(){
     number.textContent=score.toFixed(1);
     arc.setAttribute("stroke-dasharray",score+" 100");
     arc.style.opacity=score>0?"1":"0";
+    if(fire&&!motion.matches)fire(score,analysisRevealDuration,.82);
+    else if(canvas)canvas.hidden=true;
     if(flame)flame.style.opacity="0";
     for(const ember of embers)ember.style.opacity="0";
     analysisReveal=null;
@@ -1894,6 +1982,10 @@ function animateAnalysisScore(){
     number.textContent=value.toFixed(1);
     arc.setAttribute("stroke-dasharray",value+" 100");
     arc.style.opacity=value>0?"1":"0";
+    if(fire&&now-lastFire>=30){
+      fire(value,elapsed,Math.min(1,elapsed/340));
+      lastFire=now;
+    }
     if(score>0)paintForgeReveal(flame,embers,value,score,elapsed);
     requestAnimationFrame(frame);
   }
@@ -1942,7 +2034,7 @@ function analysisDial(score,deck){
   var motion=analysisReveal?.id===deck.id&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
   var shown=motion?analysisScoreValue(score,analysisReveal.started===null?0:performance.now()-analysisReveal.started):score;
   return '<div class="analysis-dial score-dial-face" role="img" aria-label="EverCraft Score '+score.toFixed(1)+' out of 100">'+
-    scoreDialArtwork("analysis",shown,motion)+
+    scoreDialArtwork("analysis",shown,motion)+(motion?'<canvas class="analysis-fire" aria-hidden="true"></canvas>':"")+
     '<div class="analysis-dial-number" aria-hidden="true"><b id="anrating" class="n" data-score="'+score+'">'+shown.toFixed(1)+'</b><small>out of 100</small></div></div>';
 }
 I.analysisbracket=function(){
