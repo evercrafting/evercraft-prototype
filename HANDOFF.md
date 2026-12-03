@@ -2,6 +2,10 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Header profile photo · December 2, 2026
+
+- The standard header applies backdrop blur on a separate layer behind its controls. The profile photo stays in the foreground, with its layout and link preserved.
+
 ## Tools hub · December 2, 2026
 
 - Tools reuses the former green Decks artwork, gives the price scanner a full-width entry, and groups rules and stack tools side by side. Preview details and credits expand on demand. The title shares the Cards entry animation, and the art uses a static blur and fade. Scanner, Rules, and Stack use the same entry motion, a compact softened header, cleaner control panels, and expandable credits.
