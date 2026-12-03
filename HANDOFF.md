@@ -4,7 +4,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Header profile photo · December 2, 2026
 
-- Standard headers use a static tint with live backdrop filtering disabled after reports of blurry foreground graphics on iPhone. Page artwork retains its existing treatment. The top-right avatar still requests the original GIPHY rendition when available.
+- Header controls sit above a separate backdrop blur surface. Page artwork retains its existing treatment. The top-right avatar still requests the original GIPHY rendition when available.
 
 ## Tools hub · December 2, 2026
 
@@ -17,7 +17,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 - Mobile Decks uses one softened artwork layer through the top bar, removing the seam from overlapping copies. Native edge bounce is restored.
 
-- All app top bars use one opaque teal-and-warm gradient sampled from the Decks reference. The gradient stays fixed while scrolling and uses no live blur.
+- Top bars use a lighter translucent tint over a live frosted backdrop. Underlying content shows through while scrolling without a separate scrolled tint.
 
 ## Mobile interactions · December 2, 2026
 

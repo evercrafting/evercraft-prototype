@@ -342,20 +342,28 @@ body.chrome #app>.bar:not(.over):has(+main.screen){
   inset:0 0 auto;
   contain:none;
 }
-/* The shared opaque gradient keeps the Decks reference tint fixed during scrolling. */
+/* Frost the artwork and scrolling content on a layer below the header controls. */
 body.chrome #app>.bar:has(+main.screen),
 body.chrome #app .list-chrome>.bar{
-  background:
-    radial-gradient(ellipse 48% 100% at 106% 114%,#c6b28b 10%,transparent 100%),
-    radial-gradient(ellipse 34% 75% at 59% 110%,#936e47 4%,transparent 100%),
-    radial-gradient(ellipse 55% 88% at 12% 110%,#435459 12%,transparent 100%),
-    linear-gradient(108deg,#151c22,#293438)!important;
-  border-bottom-color:#10141970;
+  background:rgba(var(--bg-rgb),.46)!important;
+  border-bottom-color:rgba(255,255,255,.09);
   transition:none;
   filter:none!important;
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
+body.chrome:not(.viewing) #app:has(>.bar+main.screen)::before,
+body.chrome .list-chrome::before{
+  content:"";
+  position:absolute;
+  inset:0 0 auto;
+  height:var(--glass-bar-height);
+  pointer-events:none;
+  -webkit-backdrop-filter:blur(10px) saturate(1.16);
+  backdrop-filter:blur(10px) saturate(1.16);
+}
+body.chrome:not(.viewing) #app:has(>.bar+main.screen)::before{z-index:19}
+body.chrome .list-chrome::before{z-index:0}
 .bar .bar-row{position:relative;z-index:1}
 .bar .avbtn .nav-avatar{overflow:hidden;opacity:1}
 .bar :is(.brand,.avbtn) img{display:block;opacity:1;filter:none}
