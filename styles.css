@@ -959,3 +959,17 @@ details.synergy-candidates{
 .synergy-candidates .frow:focus-visible{outline:2px solid #cbd0dd;outline-offset:-2px;border-radius:8px}
 .synergy-candidates .frow>svg{color:#b7bdcb}
 .synergy-candidates>p{margin:12px 15px 16px}
+
+@media (pointer:coarse){
+  /* Keep the fixed surfaces legible without filtering moving content under the dock. */
+  #dock .cap-in{
+    background:linear-gradient(155deg,rgba(var(--panel-rgb),.97),rgba(var(--bg-rgb),.97));
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+  body.chrome:not(.viewing) #app>.bar.scrolled:not(.over):has(+main.screen){
+    background:rgba(var(--bg-rgb),.97)!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+}

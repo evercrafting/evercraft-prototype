@@ -2,6 +2,12 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Mobile interactions · December 2, 2026
+
+- Carousel slides use interruptible transform animations, and touch arrows respond immediately after swipes. Pinch, pan, and pull-down visual updates are coalesced per animation frame. The carousel respects reduced motion.
+- The mobile dock and scrolled header use tinted surfaces without live backdrop blur. Section tracking runs only on Decklist, and the small overview score ring uses fewer SVG paths.
+- Chromium iPhone 13 emulation at 390px passed native touch scroll both ways, swipe reversals and touch arrows, enlarged pinch/pan and adjacent swipes, pull-to-close in both viewers, and reduced-motion carousel behavior. External artwork used local fixtures. Physical iPhone testing remains open.
+
 ## Analysis layout · December 2, 2026
 
 - Neutral score panel and actions, violet explainer links, and a clear glass bezel around the animated pink score arc. Analysis uses a neutral active dock icon.
