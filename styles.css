@@ -359,7 +359,7 @@ body.chrome:not(.viewing) #app>.bar:not(.over):has(+main.screen)::after{
   backdrop-filter:var(--bar-backdrop);
 }
 .bar .avbtn{position:relative;z-index:1}
-.bar .avbtn .avatar{overflow:hidden;opacity:1}
+.bar .avbtn .nav-avatar{overflow:hidden;opacity:1;transform:translateZ(0)}
 .bar .avbtn .avatar img{display:block;filter:none}
 body.chrome #app>.bar:not(.over)+main.screen{
   padding-top:var(--glass-bar-height);
