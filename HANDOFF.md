@@ -2,6 +2,10 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Notification inbox
+
+- The primary header bell opens a browser-local inbox for release reminders, Evercraft news and the active demo profile’s friend request. Read state persists. Real account messages and phone delivery remain backend work.
+
 ## Card-list and printing lookahead · December 3, 2026
 
 - `codex/ready-card-and-printing-art` warms deck-grid artwork on entry, eagerly requests images up to a screen and a half before they enter view, and starts the first expanded page of Best Synergies as a group.
