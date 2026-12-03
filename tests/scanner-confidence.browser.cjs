@@ -150,6 +150,29 @@ cards.push(witness);
   await p.getByRole("dialog",{name:"Scan a card"}).waitFor({state:"detached"});
   assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended");
   assert.deepEqual(errors,[]);
+  await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/decks");
+  await p.getByRole("button",{name:"New Deck",exact:true}).tap();
+  await p.getByRole("button",{name:/Build from scratch/}).tap();
+  const builder=p.getByRole("dialog",{name:"Build from scratch"});
+  await builder.getByRole("searchbox").fill("Gandalf");
+  await builder.getByRole("button",{name:/Gandalf the White/}).tap();
+  await builder.getByRole("button",{name:"Create deck"}).tap();
+  await p.getByRole("button",{name:"Add Cards",exact:true}).tap();
+  const adder=p.getByRole("dialog",{name:"Add cards"});
+  const initialCount=await adder.locator("#adcount").innerText();
+  await p.evaluate(()=>{window.denyCamera=true;window.scanReads=[{text:"Eternal Witness",confidence:98,lines:[
+    {text:"Eternal Witness",bbox:{x0:10,y0:10,x1:140,y1:30}},
+    {text:"Creature — Human Shaman",bbox:{x0:10,y0:90,x1:180,y1:107}}
+  ]}]});
+  await adder.getByRole("button",{name:"Scan into this deck"}).tap();
+  await p.getByText(/Camera access was blocked/).waitFor();
+  const overlay=p.getByRole("dialog",{name:"Scan a card"});
+  await overlay.getByLabel("Upload a card photo").setInputFiles("img/sol-ring.webp");
+  await overlay.getByRole("button",{name:"Eternal Witness",exact:true}).waitFor();
+  assert.equal(await adder.locator("#adcount").innerText(),initialCount);
+  await overlay.getByRole("button",{name:"Eternal Witness",exact:true}).tap();
+  await overlay.waitFor({state:"detached"});
+  assert.equal(await adder.locator("#adcount").innerText(),"2 / 100");
   console.log("Rules and three-item Stack camera confirmation, spell default, priority, and photo price confirmation passed.");
   console.log("Camera denial and retry, exact first-read confirmation, repeated fuzzy result review, rescan, printing guidance, and camera release passed.");
  }finally{await browser.close()}

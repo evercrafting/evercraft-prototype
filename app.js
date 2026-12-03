@@ -1288,7 +1288,7 @@ function Bc(){
   dialog.setAttribute("aria-labelledby","add-title");
   dialog.innerHTML='<header class="ad-chrome"><div class="ad-top"><span class="create-deck-icon" aria-hidden="true">'+m.plus+'</span>'+
     '<div class="ad-t"><h2 id="add-title">Add cards</h2><small class="dk">'+o(E.name)+'</small></div>'+
-    '<span id="adcount" class="ad-count"></span></div><label class="search ad-s">'+m.search+
+    '<span id="adcount" class="ad-count"></span><button class="ib" type="button" data-a="scan" data-m="adder" aria-label="Scan into this deck">'+m.cam+'</button></div><label class="search ad-s">'+m.search+
     '<span class="vh">Search every card</span><input id="aq" type="search" placeholder="Search cards" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label></header>'+
     '<div class="ad-res" id="ares"></div><footer class="ad-actions"><button class="btn pri" data-a="closeadder">Done</button></footer>';
   document.body.appendChild(dialog);
@@ -4424,7 +4424,7 @@ I.rmode=function(e){R.mode=e.v,H(!0)},I.rdel=function(e){R.cards=R.cards.filter(
   if(document.hidden||connection?.saveData||/^(slow-)?2g$/.test(connection?.effectiveType||""))return;
   Promise.all([os(),cs()]).catch(()=>{});
 }
-function xo(){var t=document.getElementById("rq"),n=document.getElementById("rres");if(t){var a=0,r=0;t.addEventListener("input",function(){photoSequence++;clearTimeout(a);const c=++r;a=setTimeout(function(){var l=t.value.trim();if(l.length<2){n.innerHTML="";return}n.innerHTML='<p class="pstat">Searching Scryfall\u2026</p>',vi(l).then(function(u){c===r&&(u.forEach(function(d){te[d.s]=d}),n.innerHTML=u.length?'<ul class="flist compact">'+u.slice(0,6).map(function(d){return'<li><button class="frow" data-a="rpick" data-s="'+o(d.s)+'"><span class="fr-t"><b>'+o(d.n)+"</b><small>"+o(d.tl)+"</small></span>"+m.plus+"</button></li>"}).join("")+"</ul>":'<p class="empty">No card matches \u201C'+o(l)+"\u201D.</p>")}).catch(function(u){c===r&&(n.innerHTML='<p class="fixmsg">'+o(u.message)+" Keep typing to retry.</p>")})},140)});var s=document.getElementById("rup");s&&s.addEventListener("change",function(){if(s.files&&s.files[0]){clearTimeout(a);r++;ku(s.files[0])}s.value=""}),R.cards.forEach(function(l){R.open[l]&&So(l)});var i=document.getElementById("rqq");i&&(i.addEventListener("input",clearRulesAnswer),i.addEventListener("keydown",function(l){l.key==="Enter"&&(l.metaKey||l.ctrlKey)&&I.rask()}))}}var mt=null,an=null;function Ie(e){return String(e).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’']/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim()}function os(){return an||(an=fetch("names5.json?v=1").then(function(e){return e.json()}).then(function(e){var t=[],n=[],a={},exact=new Map();return e.names.forEach(function(r){r.split(" // ").forEach(function(s){var i=Ie(s);if(!(i.length<2)){var l=t.length;t.push(i),n.push(r);if(!exact.has(i))exact.set(i,new Set());exact.get(i).add(r.split(" // ").every(face=>Ie(face)===i)?s:r);for(var c="  "+i+" ",u=0;u<c.length-2;u++){var d=c.substr(u,3);(a[d]||(a[d]=[])).push(l)}}})}),mt={keys:t,full:n,tri:a,exact:exact},mt}),an.catch(function(){an=null}),an)}function ls(e,t){if(e===t)return 0;var n=e.length,a=t.length,r=new Array(a+1),s,i;for(i=0;i<=a;i++)r[i]=i;for(s=1;s<=n;s++){var l=r[0];for(r[0]=s,i=1;i<=a;i++){var c=r[i];r[i]=Math.min(r[i]+1,r[i-1]+1,l+(e[s-1]===t[i-1]?0:1)),l=c}}return r[a]}function To(e,t){var n=Ie(e),a=n.replace(/ /g,"");if(!mt||n.length<3)return[];var exact=mt.exact.get(n);if(exact)return [...exact].slice(0,4).map(name=>({n:name,s:1,k:n}));for(var r={},s="  "+n+" ",i=0;i<s.length-2;i++){var l=mt.tri[s.substr(i,3)];if(l)for(var c=0;c<l.length;c++)r[l[c]]=(r[l[c]]||0)+1}var u=Object.keys(r).sort(function(y,v){return r[v]-r[y]}).slice(0,60),d={},f=[];u.forEach(function(y){var v=mt.keys[y],g=ls(n,v),w=1-g/Math.max(n.length,v.length);if(!t&&n.length>=6&&v.length>n.length&&n.length>=v.length*.6){var k=ls(n,v.slice(0,n.length));w=Math.max(w,(1-k/n.length)*(.8+.15*n.length/v.length))}if(t){var C=v.replace(/ /g,"");w=Math.max(w,1-ls(a,C)/Math.max(a.length,C.length))}/_/.test(mt.full[y])&&(w-=.2);var x=mt.full[y];(!d[x]||d[x].s<w)&&(d[x]={n:x,s:w,k:v})}),Object.keys(d).forEach(function(y){f.push(d[y])}),f.sort(function(y,v){return v.s-y.s||y.n.length-v.n.length});var p={};return f=f.filter(function(y){return p[y.k]?!1:(p[y.k]=1,!0)}),f.slice(0,4)}var Mt=null,rn=null;function cs(){return rn||(rn=new Promise(function(e,t){if(window.Tesseract)return e();var n=document.createElement("script");n.src="vendor/tesseract/tesseract.min.js",n.onload=e,n.onerror=function(){t(new Error("OCR engine didn\u2019t load"))},document.head.appendChild(n)}).then(function(){return Tesseract.createWorker("eng",1,{workerPath:"vendor/tesseract/worker.min.js",workerBlobURL:false,corePath:"vendor/tesseract/",langPath:"vendor/tesseract/",gzip:!0})}).then(function(e){return Mt=e,e.setParameters({tessedit_pageseg_mode:"7",preserve_interword_spaces:"1"}).then(function(){return e})}),rn.catch(function(){rn=null}),rn)}function Mo(e,t,n,a,r,s){var i=document.createElement("canvas"),l=s/r;i.width=Math.round(a*l),i.height=s;var c=i.getContext("2d",{willReadFrequently:!0});c.drawImage(e,t,n,a,r,0,0,i.width,i.height);var u=c.getImageData(0,0,i.width,i.height),d=u.data,f=255,p=0,y=0,v=d.length/4,g,w;for(g=0;g<d.length;g+=4)w=d[g]*.299+d[g+1]*.587+d[g+2]*.114,d[g]=w,w<f&&(f=w),w>p&&(p=w),y+=w;var k=y/v<(f+p)/2,C=Math.max(1,p-f);for(g=0;g<d.length;g+=4)w=(d[g]-f)*255/C,k&&(w=255-w),d[g]=d[g+1]=d[g+2]=w;return c.putImageData(u,0,0),i}function Lo(e){return String(e||"").replace(/[|_~=<>{}\[\]]/g," ").replace(/[^\p{L}\p{M}\p{N} ,'’\-:!?&.]/gu," ").replace(/\s+/g," ").trim()}var j=null;I.scan=function(e){ds(e.m||"attach")};I["scan-commander"]=function(){if(document.getElementById("nd-scan-commander"))ds("commander")};
+function xo(){var t=document.getElementById("rq"),n=document.getElementById("rres");if(t){var a=0,r=0;t.addEventListener("input",function(){photoSequence++;clearTimeout(a);const c=++r;a=setTimeout(function(){var l=t.value.trim();if(l.length<2){n.innerHTML="";return}n.innerHTML='<p class="pstat">Searching Scryfall\u2026</p>',vi(l).then(function(u){c===r&&(u.forEach(function(d){te[d.s]=d}),n.innerHTML=u.length?'<ul class="flist compact">'+u.slice(0,6).map(function(d){return'<li><button class="frow" data-a="rpick" data-s="'+o(d.s)+'"><span class="fr-t"><b>'+o(d.n)+"</b><small>"+o(d.tl)+"</small></span>"+m.plus+"</button></li>"}).join("")+"</ul>":'<p class="empty">No card matches \u201C'+o(l)+"\u201D.</p>")}).catch(function(u){c===r&&(n.innerHTML='<p class="fixmsg">'+o(u.message)+" Keep typing to retry.</p>")})},140)});var s=document.getElementById("rup");s&&s.addEventListener("change",function(){if(s.files&&s.files[0]){clearTimeout(a);r++;ku(s.files[0])}s.value=""}),R.cards.forEach(function(l){R.open[l]&&So(l)});var i=document.getElementById("rqq");i&&(i.addEventListener("input",clearRulesAnswer),i.addEventListener("keydown",function(l){l.key==="Enter"&&(l.metaKey||l.ctrlKey)&&I.rask()}))}}var mt=null,an=null;function Ie(e){return String(e).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’']/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim()}function os(){return an||(an=fetch("names5.json?v=1").then(function(e){return e.json()}).then(function(e){var t=[],n=[],a={},exact=new Map();return e.names.forEach(function(r){r.split(" // ").forEach(function(s){var i=Ie(s);if(!(i.length<2)){var l=t.length;t.push(i),n.push(r);if(!exact.has(i))exact.set(i,new Set());exact.get(i).add(r.split(" // ").every(face=>Ie(face)===i)?s:r);for(var c="  "+i+" ",u=0;u<c.length-2;u++){var d=c.substr(u,3);(a[d]||(a[d]=[])).push(l)}}})}),mt={keys:t,full:n,tri:a,exact:exact},mt}),an.catch(function(){an=null}),an)}function ls(e,t){if(e===t)return 0;var n=e.length,a=t.length,r=new Array(a+1),s,i;for(i=0;i<=a;i++)r[i]=i;for(s=1;s<=n;s++){var l=r[0];for(r[0]=s,i=1;i<=a;i++){var c=r[i];r[i]=Math.min(r[i]+1,r[i-1]+1,l+(e[s-1]===t[i-1]?0:1)),l=c}}return r[a]}function To(e,t){var n=Ie(e),a=n.replace(/ /g,"");if(!mt||n.length<3)return[];var exact=mt.exact.get(n);if(exact)return [...exact].slice(0,4).map(name=>({n:name,s:1,k:n}));for(var r={},s="  "+n+" ",i=0;i<s.length-2;i++){var l=mt.tri[s.substr(i,3)];if(l)for(var c=0;c<l.length;c++)r[l[c]]=(r[l[c]]||0)+1}var u=Object.keys(r).sort(function(y,v){return r[v]-r[y]}).slice(0,60),d={},f=[];u.forEach(function(y){var v=mt.keys[y],g=ls(n,v),w=1-g/Math.max(n.length,v.length);if(!t&&n.length>=6&&v.length>n.length&&n.length>=v.length*.6){var k=ls(n,v.slice(0,n.length));w=Math.max(w,(1-k/n.length)*(.8+.15*n.length/v.length))}if(t){var C=v.replace(/ /g,"");w=Math.max(w,1-ls(a,C)/Math.max(a.length,C.length))}/_/.test(mt.full[y])&&(w-=.2);var x=mt.full[y];(!d[x]||d[x].s<w)&&(d[x]={n:x,s:w,k:v})}),Object.keys(d).forEach(function(y){f.push(d[y])}),f.sort(function(y,v){return v.s-y.s||y.n.length-v.n.length});var p={};return f=f.filter(function(y){return p[y.k]?!1:(p[y.k]=1,!0)}),f.slice(0,4)}var Mt=null,rn=null;function cs(){return rn||(rn=new Promise(function(e,t){if(window.Tesseract)return e();var n=document.createElement("script");n.src="vendor/tesseract/tesseract.min.js",n.onload=e,n.onerror=function(){t(new Error("OCR engine didn\u2019t load"))},document.head.appendChild(n)}).then(function(){return Tesseract.createWorker("eng",1,{workerPath:"vendor/tesseract/worker.min.js",workerBlobURL:false,corePath:"vendor/tesseract/",langPath:"vendor/tesseract/",gzip:!0})}).then(function(e){return Mt=e,e.setParameters({tessedit_pageseg_mode:"7",preserve_interword_spaces:"1"}).then(function(){return e})}),rn.catch(function(){rn=null}),rn)}function Mo(e,t,n,a,r,s,i=document.createElement("canvas")){var l=s/r,width=Math.round(a*l);if(i.width!==width)i.width=width;if(i.height!==s)i.height=s;var c=i.getContext("2d",{willReadFrequently:!0});c.drawImage(e,t,n,a,r,0,0,i.width,i.height);var u=c.getImageData(0,0,i.width,i.height),d=u.data,f=255,p=0,y=0,v=d.length/4,g,w;for(g=0;g<d.length;g+=4)w=d[g]*.299+d[g+1]*.587+d[g+2]*.114,d[g]=w,w<f&&(f=w),w>p&&(p=w),y+=w;var k=y/v<(f+p)/2,C=Math.max(1,p-f);for(g=0;g<d.length;g+=4)w=(d[g]-f)*255/C,k&&(w=255-w),d[g]=d[g+1]=d[g+2]=w;return c.putImageData(u,0,0),i}function Lo(e){return String(e||"").replace(/[|_~=<>{}\[\]]/g," ").replace(/[^\p{L}\p{M}\p{N} ,'’\-:!?&.]/gu," ").replace(/\s+/g," ").trim()}var j=null;I.scan=function(e){ds(e.m||"attach")};I["scan-commander"]=function(){if(document.getElementById("nd-scan-commander"))ds("commander")};
 I["scan-deck"]=function(){
   if(M.base!=="list"||!E?.scanBuild)return;
   if(Dt()){A("Save your deck edits before scanning more cards.",false);return}
@@ -4437,11 +4437,16 @@ function ds(mode){
   dialog.setAttribute("role","dialog");
   dialog.setAttribute("aria-modal","true");
   dialog.setAttribute("aria-label","Scan a card");
-  dialog.innerHTML='<div class="sc-top"><button class="ib" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":mode==="deck"?"Scan cards":mode==="commander"?"Scan commander":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">'+(mode==="deck"?"Review deck":"Done")+'</button></div><div class="sc-cam"><video id="scvid" playsinline muted autoplay></video><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel">'+(mode==="deck"?'<div class="deck-scan-progress"><p class="deck-scan-count" id="scan-deck-count">'+ke()+' / 100 cards saved</p><button class="btn sm" type="button" data-a="scan-undo" hidden>Undo last add</button></div>':"")+'<p class="sc-st" id="scst" aria-live="polite">Starting the camera\u2026</p><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+(document.getElementById("rup")?'<button class="btn sm" data-a="scanphoto">Upload Photo</button>':"")+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
-  const session={mode,el:dialog,deck:mode==="deck"?E:null,route:location.hash,overflow:document.documentElement.style.overflow,cropIndex:0};
+  dialog.innerHTML='<div class="sc-top"><button class="ib" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":mode==="deck"||mode==="adder"?"Scan cards":mode==="commander"?"Scan commander":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">'+(mode==="deck"?"Review deck":"Done")+'</button></div><div class="sc-cam"><video id="scvid" playsinline muted autoplay></video><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel">'+(mode==="deck"?'<div class="deck-scan-progress"><p class="deck-scan-count" id="scan-deck-count">'+ke()+' / 100 cards saved</p><button class="btn sm" type="button" data-a="scan-undo" hidden>Undo last add</button></div>':"")+'<p class="sc-st" id="scst" aria-live="polite">Starting the camera\u2026</p><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+(document.getElementById("rup")?'<button class="btn sm" data-a="scanphoto">Upload Photo</button>':'<label class="btn sm scan-upload-label">Upload Photo<input type="file" accept="image/*" data-scan-upload aria-label="Upload a card photo"></label>')+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
+  const session={mode,el:dialog,deck:mode==="deck"||mode==="adder"?E:null,route:location.hash,overflow:document.documentElement.style.overflow,cropIndex:0};
   document.body.appendChild(dialog);
   document.documentElement.style.overflow="hidden";
   j=session;
+  dialog.querySelector("[data-scan-upload]")?.addEventListener("change",event=>{
+    const file=event.target.files[0];
+    event.target.value="";
+    if(file&&!session.lookup&&!session.photoBusy)scanDeckPhoto(session,file);
+  });
   const status=dialog.querySelector("#scst"), video=dialog.querySelector("video");
   const camera=navigator.mediaDevices;
   if(!camera?.getUserMedia){
@@ -4456,7 +4461,7 @@ function ds(mode){
     }
   });
   camera.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false}).then(stream=>{
-    if(j!==session||session.readerFailed){stream.getTracks().forEach(track=>track.stop());return}
+    if(j!==session||session.readerFailed||session.photoMode){stream.getTracks().forEach(track=>track.stop());return}
     session.stream=stream;
     const track=stream.getVideoTracks()[0];
     if(!track||track.readyState==="ended"){showCameraRetry(session);return}
@@ -4485,7 +4490,7 @@ function ds(mode){
       Oa();
     });
   }).catch(error=>{
-    if(j!==session)return;
+    if(j!==session||session.photoMode)return;
     status.textContent=error?.name==="NotAllowedError"
       ?"Camera access was blocked. You can upload a photo or allow camera access and retry."
       :"The camera didn’t start. Retry or upload a photo.";
@@ -4539,12 +4544,15 @@ I.scanphoto=function(){const input=document.getElementById("rup");Ba();input?.cl
 function leaveScannerForSearch(text){
   const mode=j?.mode;
   Ba();
-  if(mode==="deck"){
-    document.querySelector('[data-a="adder"]')?.click();
-    const input=document.querySelector(".sheet input[type=search]");
-    if(input&&text){
-      input.value=text;
-      input.dispatchEvent(new Event("input",{bubbles:true}));
+  if(mode==="deck"||mode==="adder"){
+    if(mode==="deck")document.querySelector('[data-a="adder"]')?.click();
+    const input=document.querySelector(".adder #aq");
+    if(input){
+      input.focus();
+      if(text){
+        input.value=text;
+        input.dispatchEvent(new Event("input",{bubbles:true}));
+      }
     }
     return;
   }
@@ -4558,7 +4566,7 @@ function leaveScannerForSearch(text){
 }
 I.scansearch=function(){leaveScannerForSearch()};
 function scanCardLookup(name,session){
-  if(session.mode==="deck"||session.mode==="commander"){
+  if(["deck","commander","adder"].includes(session.mode)){
     const card=ee(nt(name));
     if(card&&Ie(card.n)===Ie(name)&&card.legal)return Promise.resolve(card);
   }
@@ -4602,7 +4610,7 @@ I["scan-undo"]=function(){
     session.el.querySelector('[data-a="scan-undo"]').hidden=true;
   }
   const message=error||"Removed "+card.n+".";
-  if(wasFull&&!error)resumeScan(session,message+" Show the next card.");
+  if(wasFull&&!error&&session.live)resumeScan(session,message+" Show the next card.");
   else session.el.querySelector("#scst").textContent=message;
 };
 function gu(video,session){
@@ -4612,8 +4620,7 @@ function gu(video,session){
   var scale=Math.max(box.width/video.videoWidth,box.height/video.videoHeight);
   if(!scale||!frame.width||!frame.height)return null;
   var width=frame.width/scale,height=frame.height/scale;
-  const regions=session.mode==="deck"||session.mode==="commander"?deckScanRegions:Ao;
-  const region=regions[session.cropIndex++%regions.length];
+  const region=cardScanRegions[session.cropIndex++%cardScanRegions.length];
   var left=(frame.left-box.left-(box.width-video.videoWidth*scale)/2)/scale+width*region[0];
   var top=(frame.top-box.top-(box.height-video.videoHeight*scale)/2)/scale+height*region[1];
   var x=Math.max(0,left),y=Math.max(0,top);
@@ -4623,7 +4630,7 @@ function gu(video,session){
 }
 var Ao=[[.05,.035,.74,.085],[.05,.06,.74,.085],[.04,.03,.76,.12],[.075,.052,.45,.043]];
 // Retry the title strip at likely offsets before asking the player to reposition.
-const deckScanRegions=[...Ao,[.18,.052,.55,.045],[.075,.115,.55,.052],
+const cardScanRegions=[...Ao,[.18,.052,.55,.045],[.075,.115,.55,.052],
   [.075,.006,.55,.047],[.15,.14,.55,.052],[.12,.005,.56,.07]];
 function Oa(){
   const session=j;
@@ -4645,7 +4652,8 @@ function Oa(){
   session.busy=true;
   queueScanRead(()=>{
     if(j!==session||!session.live)return null;
-    const canvas=Mo(video,crop.x,crop.y,crop.w,crop.h,64);
+    session.readCanvas??=document.createElement("canvas");
+    const canvas=Mo(video,crop.x,crop.y,crop.w,crop.h,64,session.readCanvas);
     if(tt)window.__crop=canvas.toDataURL();
     return Mt.recognize(canvas,{}, {text:true,blocks:false,hocr:false,tsv:false});
   }).then(result=>{
@@ -4671,7 +4679,7 @@ function showScanMatches(session,text,matches,confidence){
     }
     if(!best||best.s<.72){
       // Wait through a complete title-crop cycle before accepting the same name again.
-      if(++session.clearScanReads<deckScanRegions.length)return;
+      if(++session.clearScanReads<cardScanRegions.length)return;
       session.heldScanName=null;
       return;
     }
@@ -4699,9 +4707,7 @@ function showScanMatches(session,text,matches,confidence){
   session.heldScanName=null;
   session.lastScanChoices=key;
   status.textContent=strong?"Confirm the card":"Check these matches";
-  result.innerHTML='<div class="scan-confirm-list">'+choices.map(card=>
-    '<button class="btn scan-confirm" data-a="scanpick" data-n="'+o(card.n)+'"><b>'+o(card.n)+'</b>'+m.next+'</button>'
-  ).join("")+'</div><button class="link scan-resume" data-a="scanresume">Scan again</button>';
+  result.innerHTML=scanChoiceButtons(choices)+'<button class="link scan-resume" data-a="scanresume">Scan again</button>';
   if(strong)scanCardLookup(best.n,session).then(card=>{
     if(j!==session||!session.scanReady||session.lastScanChoices!==key)return;
     const button=result.querySelector(".scan-confirm");
@@ -4713,6 +4719,43 @@ function showScanMatches(session,text,matches,confidence){
     image.onload=()=>{if(button.isConnected)button.prepend(image)};
     image.src=source;
   }).catch(()=>{});
+}
+function scanChoiceButtons(choices){
+  return '<div class="scan-confirm-list">'+choices.map(card=>
+    '<button class="btn scan-confirm" data-a="scanpick" data-n="'+o(card.n)+'"><b>'+o(card.n)+'</b>'+m.next+'</button>'
+  ).join("")+'</div>';
+}
+async function scanDeckPhoto(session,file){
+  const status=session.el.querySelector("#scst");
+  const results=session.el.querySelector("#sccand");
+  session.photoMode=true;
+  session.photoBusy=true;
+  session.photoReady=false;
+  session.scanReady=false;
+  stopScanStream(session);
+  session.el.querySelector('[data-a="scan-torch"]').hidden=true;
+  status.textContent="Reading the photo…";
+  results.replaceChildren();
+  try{
+    const source=await decodeScanPhoto(file);
+    try{
+      const cards=await queueScanRead(async()=>{
+        if(j!==session)return [];
+        await Promise.all([os(),cs()]);
+        return j===session?readCardPhoto(source,true):[];
+      });
+      if(j!==session)return;
+      session.photoReady=cards.length>0;
+      session.scanReady=session.photoReady;
+      status.textContent=cards.length?"Confirm the card from your photo":"No readable card name. Try a closer photo or search by name.";
+      results.innerHTML=(cards.length?scanChoiceButtons(cards):"")+'<button class="link scan-resume" data-a="scan-retry">Use camera</button>';
+    }finally{source.close?.()}
+  }catch{
+    if(j===session){
+      status.textContent="Couldn’t read this photo. Try another one or search by name.";
+      results.innerHTML='<button class="link scan-resume" data-a="scan-retry">Use camera</button>';
+    }
+  }finally{session.photoBusy=false}
 }
 function resumeScan(session,message="Looking for a card name…"){
   if(j!==session||!session?.live||session.lookup)return;
@@ -4750,11 +4793,11 @@ I.scanpick=function(data){
 };
 var sn={};function Io(e){return sn[e]||(sn[e]=Ee("https://api.scryfall.com/cards/named?exact="+encodeURIComponent(e)).then(function(t){if(!t||!t.name)throw new Error("not found");var n=Wt(t);return n.sid=t.id,te[n.s]=n,n}),sn[e].catch(function(){delete sn[e]})),sn[e]}function Bo(name){
   const session=j;
-  if(!session?.live||session.lookup)return;
+  if(!session||!(session.live||session.photoReady)||session.lookup)return;
   let nextDeckStatus;
   session.lookup=true;
   scanCardLookup(name,session).then(card=>{
-    if(j!==session||!session.live)return;
+    if(j!==session||!(session.live||session.photoReady))return;
     if(session.mode==="commander"){
       const first=Z.cmd[0];
       if(card.legal==="banned"||!(first?card.s!==first.s&&nr(first,card).ok:yt(card))){
@@ -4764,6 +4807,18 @@ var sn={};function Io(e){return sn[e]||(sn[e]=Ee("https://api.scryfall.com/cards
       te[card.s]=card;
       Ba();
       _c(card.s);
+      return;
+    }
+    if(session.mode==="adder"){
+      if(session.deck!==E||!document.querySelector(".adder"))return;
+      if(ke()>=100||((b.qty[card.s]||0)>=Fe(card))){
+        session.el.querySelector("#scst").textContent=ke()>=100?"This deck already has 100 cards.":card.n+" is already in this deck.";
+        return;
+      }
+      te[card.s]=card;
+      Oc(card.s);
+      Ba();
+      A(o(card.n)+" added.",false);
       return;
     }
     if(session.mode==="deck"){
@@ -4779,8 +4834,13 @@ var sn={};function Io(e){return sn[e]||(sn[e]=Ee("https://api.scryfall.com/cards
       if(full){
         session.el.querySelector("#scst").textContent=message+" Review your deck.";
         session.el.querySelector("#sccand").replaceChildren();
-      }else{
+      }else if(session.live){
         nextDeckStatus=message+" Show the next card.";
+      }else{
+        session.photoReady=false;
+        session.scanReady=false;
+        session.el.querySelector("#scst").textContent=message+" Upload another photo or use the camera.";
+        session.el.querySelector("#sccand").innerHTML='<button class="link scan-resume" data-a="scan-retry">Use camera</button>';
       }
       return;
     }
@@ -4796,7 +4856,7 @@ var sn={};function Io(e){return sn[e]||(sn[e]=Ee("https://api.scryfall.com/cards
     document.getElementById("scst").textContent=card.n+(session.mode==="stack"?" added to the stack.":" attached to the question.");
     document.getElementById("sccand").innerHTML='<button class="btn sm scan-resume" data-a="scanresume">Scan another card</button>';
   }).catch(()=>{
-    if(j!==session||!session.live)return;
+    if(j!==session||!(session.live||session.photoReady))return;
     document.getElementById("scst").textContent="Couldn’t load "+name+". You can retry or search by name.";
     document.getElementById("sccand").innerHTML='<button class="btn sm" data-a="scanpick" data-n="'+o(name)+'">Retry '+o(name)+'</button>'+(session.scanReady?'<button class="link scan-resume" data-a="scanresume">Scan again</button>':"");
   }).finally(()=>{
@@ -4810,6 +4870,19 @@ function queueScanRead(read){
   const result=pendingScanRead.then(read);
   pendingScanRead=result.catch(()=>{});
   return result;
+}
+async function readCardPhoto(source,single){
+  const ratio=source.width/source.height;
+  if(single&&ratio>=.57&&ratio<=.84){
+    for(const width of [.74,.48]){
+      const canvas=Mo(source,source.width*.072,source.height*.052,source.width*width,source.height*.051,64);
+      const {data}=await Mt.recognize(canvas,{}, {text:true,blocks:false,hocr:false,tsv:false});
+      const text=Lo(data.text);
+      const options=mt.exact.get(Ie(text));
+      if(data.confidence>=85&&options?.size===1)return [{n:[...options][0],s:1,raw:text}];
+    }
+  }
+  return wu(source);
 }
 async function decodeScanPhoto(file){
   if(typeof createImageBitmap==="function"){
@@ -4825,7 +4898,7 @@ async function decodeScanPhoto(file){
     });
   }finally{URL.revokeObjectURL(url)}
 }
-function ku(e){var t=document.getElementById("rres");t&&(t.innerHTML='<p class="pstat">Reading the photo on this device\u2026</p>');var n=performance.now();const request=++photoSequence;const current=()=>request===photoSequence&&t?.isConnected;queueScanRead(async()=>{if(!current())return[];await Promise.all([os(),cs()]);if(!current())return[];const source=await decodeScanPhoto(e);try{return current()?await wu(source):[]}finally{source.close?.()}}).then(function(a){if(!current())return;var r=Math.round(performance.now()-n);if(R.lastUpload={ms:r,found:a},!!t){if(!a.length){t.innerHTML='<p class="fixmsg">No card name was readable in that photo. Try a closer, straighter shot with the name bar in focus, or search by name above.</p>';return}t.innerHTML='<p class="pstat">Found '+a.length+" card"+(a.length>1?"s":"")+' in <span class="n">'+r+"</span> ms. Tap to "+(M.base==="scan"?"check the price":M.base==="stack"?"add to the stack (oldest first)":"attach")+':</p><ul class="flist compact">'+a.map(function(s){return'<li><button class="frow" data-a="upick" data-n="'+o(s.n)+'"><span class="fr-t"><b>'+o(s.n)+"</b><small>"+(s.s>=.86?"Strong match":"Likely match")+" \xB7 read \u201C"+o(s.raw)+"\u201D</small></span>"+m.plus+"</button></li>"}).join("")+"</ul>"}}).catch(function(a){current()&&(t.innerHTML='<p class="fixmsg">The photo couldn\u2019t be read ('+o(a.message)+"). Your cards and stack are kept. Try again or search by name.</p>")})}I.upick=function(data,button){
+function ku(e){var t=document.getElementById("rres");t&&(t.innerHTML='<p class="pstat">Reading the photo on this device\u2026</p>');var n=performance.now();const request=++photoSequence,single=M.base==="scan";const current=()=>request===photoSequence&&t?.isConnected;queueScanRead(async()=>{if(!current())return[];await Promise.all([os(),cs()]);if(!current())return[];const source=await decodeScanPhoto(e);try{return current()?await readCardPhoto(source,single):[]}finally{source.close?.()}}).then(function(a){if(!current())return;var r=Math.round(performance.now()-n);if(R.lastUpload={ms:r,found:a},!!t){if(!a.length){t.innerHTML='<p class="fixmsg">No card name was readable in that photo. Try a closer, straighter shot with the name bar in focus, or search by name above.</p>';return}t.innerHTML='<p class="pstat">Found '+a.length+" card"+(a.length>1?"s":"")+' in <span class="n">'+r+"</span> ms. Tap to "+(M.base==="scan"?"check the price":M.base==="stack"?"add to the stack (oldest first)":"attach")+':</p><ul class="flist compact">'+a.map(function(s){return'<li><button class="frow" data-a="upick" data-n="'+o(s.n)+'"><span class="fr-t"><b>'+o(s.n)+"</b><small>"+(s.s>=.86?"Strong match":"Likely match")+" \xB7 read \u201C"+o(s.raw)+"\u201D</small></span>"+m.plus+"</button></li>"}).join("")+"</ul>"}}).catch(function(a){current()&&(t.innerHTML='<p class="fixmsg">The photo couldn\u2019t be read ('+o(a.message)+"). Your cards and stack are kept. Try again or search by name.</p>")})}I.upick=function(data,button){
   if(!button||button.disabled)return;
   var base=M.base;
   button.disabled=true;
@@ -4839,7 +4912,7 @@ function ku(e){var t=document.getElementById("rres");t&&(t.innerHTML='<p class="
     if(button.isConnected)A("Couldn’t load the card ("+o(error.message)+"). Tap again to retry.",false);
   }).finally(function(){button.disabled=false});
 };
-var Oo=null;function qo(e,t){var n=Math.min(t,Math.max(t*.7,e.width*1.5)),a=n/e.width,r=Math.round(e.height*a),s=Mo(e,0,0,e.width,e.height,r);return Mt.setParameters({tessedit_pageseg_mode:"11"}).then(function(){return Mt.recognize(s)}).finally(function(){return Mt.setParameters({tessedit_pageseg_mode:"7"})}).then(function(i){var l=(i.data.lines||[]).map(function(g){return{t:Lo(g.text),b:g.bbox}}).filter(function(g){return g.t.length>=2&&!/wizards of the coast|illus|\btm\b/i.test(g.t)}),c={},u=l.filter(function(g){return g.t.length<48&&/(creature|artifact|enchantment|instant|sorcery|\bland\b|planeswalker|battle|ature\b)/i.test(g.t)});function d(g){return u.length?u.some(function(w){var k=Math.max(160,w.b.x1-w.b.x0),C=Math.max(k,s.width*.22);return w.b.y0>g.b.y0+4&&g.b.x1>w.b.x0-C*.7&&g.b.x0<w.b.x1+C*.2&&w.b.y0-g.b.y0<C*2}):!0}var f=l.filter(function(g){return u.indexOf(g)<0&&d(g)}),p=f.filter(function(g){return g.t.length>=4}).map(function(g){return g.t});f.forEach(function(g){f.forEach(function(w){if(g!==w){var k=Math.abs(g.b.y0-w.b.y0),C=w.b.x0-g.b.x1;k<=26&&C>=-90&&C<=160&&p.push(g.t+" "+w.t)}})});function y(g,w){var k=To(g,1)[0];k&&k.s>=w&&(!c[k.n]||c[k.n].s<k.s)&&(c[k.n]={n:k.n,s:k.s,raw:g})}p.forEach(function(g){y(g,u.length?.8:.86);var w=g.split(" ");if(w.length>2&&w.length<=10)for(var k=2;k<=Math.min(5,w.length-1);k++)for(var C=0;C+k<=w.length;C++){var x=w.slice(C,C+k).join(" ");x.length>=6&&y(x,.9)}}),Oo=p;var v=Object.keys(c).map(function(g){return c[g]});return v=v.filter(function(g){var w=Ie(g.raw);return!v.some(function(k){var C=Ie(k.raw);return k!==g&&(k.s>=g.s-.02&&Ie(k.n).length>w.length&&Ie(k.n).indexOf(w)>-1||C.length>w.length&&C.indexOf(w)>-1&&Ie(k.n).indexOf(w)>-1)})}),{types:u.length,found:v}})}function wu(e){return qo(e,1400).then(function(t){return t.found.length>=Math.max(1,t.types)?t.found:qo(e,2200).then(function(n){var a={};t.found.concat(n.found).forEach(function(s){(!a[s.n]||a[s.n].s<s.s)&&(a[s.n]=s)});var r=Object.keys(a).map(function(s){return a[s]});return r.filter(function(s){var i=Ie(s.raw);return!r.some(function(l){var c=Ie(l.raw);return l!==s&&(l.s>=s.s-.02&&Ie(l.n).length>i.length&&Ie(l.n).indexOf(i)>-1||c.length>i.length&&c.indexOf(i)>-1&&Ie(l.n).indexOf(i)>-1)})})})}).then(function(t){return t.sort(function(n,a){return a.s-n.s}).slice(0,8)})}function je(){return h.stack||(h.stack={items:[],log:[],ap:"You",players:["You","Opponent 1","Opponent 2","Opponent 3"],pend:null}),h.stack}function us(e){var t=[];return String(e.ot||"").split(`
+var Oo=null;function qo(e,t){var n=Math.min(t,Math.max(t*.7,e.width*1.5)),a=Math.min(n/e.width,2800/e.height),r=Math.max(1,Math.round(e.height*a)),s=Mo(e,0,0,e.width,e.height,r);return Mt.setParameters({tessedit_pageseg_mode:"11"}).then(function(){return Mt.recognize(s)}).finally(function(){return Mt.setParameters({tessedit_pageseg_mode:"7"})}).then(function(i){var l=(i.data.lines||[]).map(function(g){return{t:Lo(g.text),b:g.bbox}}).filter(function(g){return g.t.length>=2&&!/wizards of the coast|illus|\btm\b/i.test(g.t)}),c={},u=l.filter(function(g){return g.t.length<48&&/(creature|artifact|enchantment|instant|sorcery|\bland\b|planeswalker|battle|ature\b)/i.test(g.t)});function d(g){return u.length?u.some(function(w){var k=Math.max(160,w.b.x1-w.b.x0),C=Math.max(k,s.width*.22);return w.b.y0>g.b.y0+4&&g.b.x1>w.b.x0-C*.7&&g.b.x0<w.b.x1+C*.2&&w.b.y0-g.b.y0<C*2}):!0}var f=l.filter(function(g){return u.indexOf(g)<0&&d(g)}),p=f.filter(function(g){return g.t.length>=4}).map(function(g){return g.t});f.forEach(function(g){f.forEach(function(w){if(g!==w){var k=Math.abs(g.b.y0-w.b.y0),C=w.b.x0-g.b.x1;k<=26&&C>=-90&&C<=160&&p.push(g.t+" "+w.t)}})});function y(g,w){var k=To(g,1)[0];k&&k.s>=w&&(!c[k.n]||c[k.n].s<k.s)&&(c[k.n]={n:k.n,s:k.s,raw:g})}p.forEach(function(g){y(g,u.length?.8:.86);var w=g.split(" ");if(w.length>2&&w.length<=10)for(var k=2;k<=Math.min(5,w.length-1);k++)for(var C=0;C+k<=w.length;C++){var x=w.slice(C,C+k).join(" ");x.length>=6&&y(x,.9)}}),Oo=p;var v=Object.keys(c).map(function(g){return c[g]});return v=v.filter(function(g){var w=Ie(g.raw);return!v.some(function(k){var C=Ie(k.raw);return k!==g&&(k.s>=g.s-.02&&Ie(k.n).length>w.length&&Ie(k.n).indexOf(w)>-1||C.length>w.length&&C.indexOf(w)>-1&&Ie(k.n).indexOf(w)>-1)})}),{types:u.length,found:v}})}function wu(e){return qo(e,1400).then(function(t){return t.found.length>=Math.max(1,t.types)?t.found:qo(e,2200).then(function(n){var a={};t.found.concat(n.found).forEach(function(s){(!a[s.n]||a[s.n].s<s.s)&&(a[s.n]=s)});var r=Object.keys(a).map(function(s){return a[s]});return r.filter(function(s){var i=Ie(s.raw);return!r.some(function(l){var c=Ie(l.raw);return l!==s&&(l.s>=s.s-.02&&Ie(l.n).length>i.length&&Ie(l.n).indexOf(i)>-1||c.length>i.length&&c.indexOf(i)>-1&&Ie(l.n).indexOf(i)>-1)})})})}).then(function(t){return t.sort(function(n,a){return a.s-n.s}).slice(0,8)})}function je(){return h.stack||(h.stack={items:[],log:[],ap:"You",players:["You","Opponent 1","Opponent 2","Opponent 3"],pend:null}),h.stack}function us(e){var t=[];return String(e.ot||"").split(`
 `).forEach(function(n){var a=n.replace(/\([^)]*\)/g,"").trim();!a||a==="//"||(/^(When|Whenever|At)\b/.test(a)?t.push({k:"trig",t:a}):/^([+−\-]?\d+|[+−\-]X|0)\s*:|^[^".]{1,80}:\s/.test(a)&&/\{|Sacrifice|Tap|Pay|Discard|Exile|Remove|Return|^[+−\-]?\d|^[+−\-]X|^0/.test(a.split(":")[0])&&t.push({k:"act",t:a}))}),t}var qa={spell:"Spell",trig:"Triggered ability",act:"Activated ability",other:"Other"};function fs(e,t){t=t||{},te[e.s]=te[e.s]||e;var n=je(),s={id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),s:e.s,n:e.n,kind:"spell",txt:"Cast "+e.n,ctrl:n.ap,det:"",tg:null,at:Date.now()};n.items.push(s),n.log.push({at:Date.now(),t:"Put on the stack: "+s.n+" ("+qa[s.kind].toLowerCase()+", "+s.ctrl+")"}),P();Qe(),t.quiet||A("Added "+o(e.n)+" to the top of the stack. Change it to a specific ability below if needed.",!1)}function Cu(e){var t=[],n=(e.txt||"").toLowerCase();return/target/.test(n)&&!e.det&&t.push("It has targets: enter them. On resolution each target is checked again, and an illegal target is unaffected (CR 608.2b)."),/\byou may\b|\bchoose\b|any number|\bx\b|\{x\}/.test(n)&&t.push("A player makes a choice on resolution (CR 608.2d)"+(e.det?"":": note it in the details")+"."),/^(when|whenever|at)\b/.test(n)&&/\bif\b/.test(n.split(",")[0])&&t.push("Intervening \u201Cif\u201D: the condition is checked again as it resolves (CR 603.4, 608.2a)."),t}function Da(){var e=je(),t=e.items.slice().reverse(),n=t[0],a=e.items.filter(function(r){return r.kind==="trig"&&r.tg});return'<div class="stk"><div class="stk-h"><h2 class="vh2">The stack <span class="n">'+e.items.length+'</span></h2><label class="sortsel"><span>Active player</span><select id="stkap">'+e.players.map(function(r){return"<option"+(r===e.ap?" selected":"")+">"+o(r)+"</option>"}).join("")+'</select></label></div><div class="racts"><button class="btn" data-a="scan" data-m="stack">'+m.cam+'Scan to the stack</button><button class="btn" data-a="stkfocus">'+m.search+"Add by name</button></div>"+(e.pend?'<div class="fu"><p><b>Paused:</b> '+o(e.pend)+'</p><div class="prow"><button class="btn sm" data-a="stkfocus">Add a trigger or response</button><button class="btn sm pri" data-a="stkgo">Continue to priority</button></div></div>':"")+(n?'<div class="next"><p class="ans-k">If everyone passes priority</p><p><b>'+o(n.n)+"</b> resolves next: "+o(qa[n.kind].toLowerCase())+" controlled by "+o(n.ctrl)+" (CR 405.5, 608.1).</p>"+Cu(n).map(function(r){return'<p class="warn sm2">Pause: '+o(r)+"</p>"}).join("")+'<p class="credit">After anything resolves, the active player gets priority again (CR 117.3b); first, abilities that triggered are put on the stack (CR 117.5, 603.3).</p><div class="prow"><button class="btn pri grow" data-a="stkres"'+(e.pend?" disabled":"")+'>Everyone passed: resolve '+o(n.n)+"</button></div></div>":'<p class="hint">The stack is empty. Scan or add the oldest spell or ability first; each new entry goes on top (CR 405.2).</p>')+'<ol class="stkl">'+t.map(function(r,s){var i=nn(r.s),l=i?us(i):[];return'<li class="'+(s===0?"top":"")+'" data-sid="'+r.id+'"><div class="stk-r"><button type="button" class="stk-grip ib sm" data-stkdrag="'+r.id+'" aria-label="Drag to reorder '+o(r.n)+'">'+m.grip+'</button><span class="pos n">'+(t.length-s)+'</span><span class="fr-t"><b>'+o(r.n)+"</b><small>"+o(qa[r.kind])+" \xB7 "+o(r.ctrl)+(s===0?" \xB7 top":"")+'</small></span><button class="ib sm" data-a="stkmv" data-id="'+r.id+'" data-d="1" aria-label="Move up"'+(s===0?" disabled":"")+">"+m.down.replace("<svg",'<svg style="transform:rotate(180deg)"')+'</button><button class="ib sm" data-a="stkmv" data-id="'+r.id+'" data-d="-1" aria-label="Move down"'+(s===t.length-1?" disabled":"")+">"+m.down+'</button><button class="ib sm" data-a="stkdel" data-id="'+r.id+'" aria-label="Remove">'+m.x+'</button></div><label class="sortsel"><span class="vh">What is on the stack</span><select data-stkab="'+r.id+'"><option value="spell"'+(r.kind==="spell"?" selected":"")+">Cast "+o(r.n)+" (spell)</option>"+l.map(function(c,u){return'<option value="'+u+'"'+(r.txt===c.t?" selected":"")+">"+o(qa[c.k])+": "+o(c.t.length>80?c.t.slice(0,77)+"\u2026":c.t)+"</option>"}).join("")+'<option value="other"'+(r.kind==="other"?" selected":"")+'>Other ability or copy (describe below)</option></select></label><p class="stk-t">'+o(r.txt)+'</p><div class="prow"><label class="sortsel"><span class="vh">Controller</span><select data-stkctrl="'+r.id+'">'+e.players.map(function(c){return"<option"+(c===r.ctrl?" selected":"")+">"+o(c)+"</option>"}).join("")+'</select></label><input class="fin1" data-stkdet="'+r.id+'" value="'+o(r.det)+'" placeholder="Targets, X, modes, choices"></div><label class="tgl"><input type="checkbox" data-stktg="'+r.id+'"'+(r.kind==="trig"?(r.tg?" checked":""):" disabled")+"> Triggered at the same time as others</label></li>"}).join("")+"</ol>"+(a.length>1?Eu(a):"")+'<details class="hist"><summary><b>Reconstruct what happened</b> <small>'+e.log.length+" steps</small></summary><ol>"+e.log.map(function(r){return"<li><small>"+o(new Date(r.at).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",second:"2-digit",timeZone:"America/Chicago"}))+" CT</small> "+o(r.t)+"</li>"}).join("")+"</ol>"+(e.items.length?'<p class="credit">Read the stack from the bottom up for the order things were put on it: '+e.items.map(function(r,s){return s+1+". "+r.n}).join(", ")+".</p>":"")+"</details>"+(e.items.length||e.log.length?'<button class="btn sm" data-a="stkclear">Clear the stack and history</button>':"")+"</div>"}const stackOrderLimit=12;
 function stackOrderPreview(items){
   const orders=[];

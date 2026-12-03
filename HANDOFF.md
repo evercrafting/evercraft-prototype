@@ -3,6 +3,12 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Card scanner capture paths · December 3, 2026
+
+- Live camera modes share the title recovery crops and reuse their OCR canvas. Single-card photos try an exact, high-confidence title-strip read on card-shaped images before falling back to the full photo. Rules and Stack retain multi-card reads. Price Check still requires exact printing and finish confirmation.
+- Add Cards exposes a camera shortcut and stages the confirmed card in the existing edit session. New Deck, Decklist scanning and Add Cards can also use a photo if the camera is unavailable.
+- Browser fixtures verified card confirmation, denied-camera photo recovery, deck additions, repeat deck scans, Price Check, Rules and Stack. Actual local OCR returned one correct title each for Sol Ring, Gandalf the White, and Plains on three aligned card images. Physical glare, skew, mixed card frames, and device performance remain open.
+
 ## Home deck art on relaunch · December 3, 2026
 
 - Home preloads the featured art and recent covers. The first group of deck images reveals together after decoding, with a bounded wait so slow or missing art cannot hold back the UI. Unchanged Home recommendations keep their existing DOM on resume.
