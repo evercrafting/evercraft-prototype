@@ -792,6 +792,44 @@ function bindDeckSearch(id,label){
     }
   });
 }
+let libraryWarmupKey;
+function warmLibraryArtwork(route){
+  if(navigator.connection?.saveData)return;
+  const decks=gc();
+  const pinned=h.pins.map(id=>h.decks[id]).filter(Boolean);
+  const recent=[...decks].sort((a,b)=>(b.opened||0)-(a.opened||0));
+  const visible=[...new Set([...pinned,...decks,...recent])].slice(0,6);
+  const images=visible.flatMap(deck=>[
+    deckTileImage(Rt(deck).art,true,deck.cmd?.[0]),
+    deckTileImage(deckCommanderImage(deck),false,deck.cmd?.[0])
+  ]);
+  const key=images.join("|");
+  if(key===libraryWarmupKey)return;
+  Zn(images);
+  const warmNext=()=>{
+    if(M.base!==route||key===libraryWarmupKey)return;
+    libraryWarmupKey=key;
+    Zn(["img/cards-masthead.webp","img/deck-library.webp","img/magic-eclipse.webp","img/deck-sky-aqueduct.webp"]);
+    Xr();
+    recent.filter(deck=>deck.kind!=="showcase").slice(0,2).forEach((deck,index)=>{
+      warmUpgradeArt(Hl(deck)?.list,deck,false);
+      warmDeckArt(deck,index===0?12:6);
+    });
+  };
+  if(window.requestIdleCallback)requestIdleCallback(warmNext,{timeout:600});
+  else setTimeout(warmNext,140);
+}
+document.addEventListener("pointerdown",event=>{
+  if(navigator.connection?.saveData)return;
+  const link=event.target.closest?.('a[href^="#/"]');
+  const [,route,id]=(link?.getAttribute("href")||"").split("/");
+  if(route==="cards"||route==="new")Xr();
+  const deck=h.decks[id];
+  if(deck&&route==="deck"){
+    const cover=Rt(deck).art;
+    Zn([cover,deckCommanderImage(deck)],true);
+  }
+},{passive:true});
 function bc(){
   var options=[["opened","Last opened"],["name","Name"],["price","Price"],["bracket","Bracket"]];
   return ae({})+'<main class="screen decks-screen"><section class="deck-masthead" aria-labelledby="deck-library-title">'+
@@ -2548,9 +2586,13 @@ function resolveRevealImage(card,key){
     setTimeout(function(){pendingRevealImages.delete(key)},60000);
   });
 }
+const bundledPreviewPrintings=new Set(["60b48730-3590-4c8c-b0e8-6007bb36d6b6","7082199e-318e-4e4e-9102-61e79af8a10c","fca11cb7-0896-4927-8f11-0e9dec2de416","7750d4bb-0463-43fd-bdf3-a14271cace20","738f0bc9-075c-45de-a1c3-7509b8bdb55b","bccc5d74-f9bf-4a75-9a45-e2a32f5651f1","60e252e3-88ea-49f2-a14f-ae9d0712bafe","2369ddb5-fa0b-46a0-a393-f213ec86818d","09ac862f-0a51-44dd-b86f-9412b8218b13","1335d293-3dd2-4f13-bd2c-22181f4528ee","b233b117-9369-45c1-80c5-cc857386b6be","85177bd7-6c50-48da-b692-ae5fe7bd357c","2e781bfd-f8cb-4d20-b977-4359f3a21311"]);
+function bundledPreviewThumbnail(card){
+  return bundledPreviewPrintings.has(card.sid)?"img/upcoming/"+card.sid+".webp":"";
+}
 function feedThumbnail(card){
   var images=revealImage(card);
-  return images&&(images.small||images.normal)||(card.sid?mn(card.sid,"small"):"");
+  return bundledPreviewThumbnail(card)||images&&(images.small||images.normal)||(card.sid?mn(card.sid,"small"):"");
 }
 function updateHomeCardFeed(){
   var feed=document.getElementById("home-new-cards");
@@ -2558,7 +2600,7 @@ function updateHomeCardFeed(){
 }
 function feedAlternateThumbnail(card){
   const images=revealImage(card);
-  return images?.normal||images?.large||"";
+  return bundledPreviewThumbnail(card)&&images?.small||images?.normal||images?.large||"";
 }
 function warmDirectoryThumbnails(view,urgent){
   if(!G||G.error||navigator.connection?.saveData)return;
@@ -2567,7 +2609,7 @@ function warmDirectoryThumbnails(view,urgent){
     return;
   }
   const cards=view==="upcoming"?Ma():lo().slice(0,8);
-  cards.slice(0,24).forEach((card,index)=>{
+  cards.slice(0,12).forEach((card,index)=>{
     const thumbnail=feedThumbnail(card);
     if(thumbnail)bn(thumbnail,urgent&&index<6).catch(()=>{
       const alternate=feedAlternateThumbnail(card);
@@ -2585,6 +2627,7 @@ function warmCardFeedArt(){
     warmDirectoryThumbnails("released",false);
     warmDirectoryThumbnails("printings",false);
     if(M.base==="new")warmMagicThumbnails();
+    else Zn(Object.values(releaseArtwork).slice(0,6).map(art=>art[0]));
   };
   if(window.requestIdleCallback)window.requestIdleCallback(rest,{timeout:600});
   else setTimeout(rest,120);
@@ -2613,6 +2656,7 @@ function warmMagicThumbnails(){
 function Ta(card,exactThumbnail){
   var url=exactThumbnail||feedThumbnail(card);
   var alternate=exactThumbnail?"":feedAlternateThumbnail(card);
+  var bundled=bundledPreviewThumbnail(card)===url;
   if(alternate&&alternate!==url&&Ps(alternate)&&!Ps(url)){url=alternate;alternate=""}
   if(!url){
     var key=revealPrintKey(card);
@@ -2621,7 +2665,7 @@ function Ta(card,exactThumbnail){
   }
   return '<button type="button" class="fr-th" aria-label="Enlarge '+o(card.n)+'">'+
     '<img data-lb data-lbs="'+o(card.s)+'" src="'+o(url)+'"'+
-    (exactThumbnail&&url.startsWith("data:")?' data-print-art="'+o(card.remote.small)+'"':"")+
+    (bundled?' data-print-art="'+o(card.remote.large||card.remote.normal)+'"':exactThumbnail&&url.startsWith("data:")?' data-print-art="'+o(card.remote.small)+'"':"")+
     (alternate&&alternate!==url?' data-feed-fallback="'+o(alternate)+'"':"")+
     ' alt="" width="146" height="204" loading="'+
     (feedEagerRemaining-->0||Ps(url)?"eager":"lazy")+'" decoding="'+(exactThumbnail&&url.startsWith("data:")?"sync":"async")+'"></button>';
@@ -3326,25 +3370,7 @@ function Ho(){if(!E)return"";var e=on(),t=_.st==="loading"&&!e.length?'<p class=
     if(e.base!=="upgrades"&&Ht(E)==="current")warmSynergyArt(E);
     warmDeckArt(E,e.base==="list"?36:24);
   }
-  else if(e.base==="home"||e.base==="decks"){
-    var recent=Object.values(h.decks).sort((a,b)=>(b.opened||0)-(a.opened||0)).slice(0,5);
-    if(!navigator.connection?.saveData){
-      Zn(recent.flatMap(deck=>[
-        deckTileImage(Rt(deck).art,true,deck.cmd?.[0]),
-        deckTileImage(deckCommanderImage(deck),false,deck.cmd?.[0])
-      ]));
-      // Let visible covers paint before queuing the larger decklist warmup.
-      var warmLists=function(){
-        if(M.base==="home"||M.base==="decks")
-          recent.slice(0,2).forEach(function(deck,index){
-            warmUpgradeArt(Hl(deck)?.list,deck,false);
-            warmDeckArt(deck,index===0?12:6);
-          });
-      };
-      if(window.requestIdleCallback)requestIdleCallback(warmLists);
-      else setTimeout(warmLists,200);
-    }
-  }
+  else if(e.base==="home"||e.base==="decks")warmLibraryArtwork(e.base);
   var s=e.base==="list"&&b.scroll["list"+e.id]||0;if(ve(s),e.anchor){var i=document.getElementById(e.anchor);i&&ve(i.getBoundingClientRect().top+re()-70)}e.base==="upgrades"&&Y.focus&&Pu(Y.focus)}e.card&&($(e.card)||e.base==="upgrades"&&L.ctx?.synergy?.some(name=>synergyCard(name).s===e.card))&&et[e.base]?(document.querySelector(".viewer")||(b.scroll[M.base]=re()),Ji(M.base,e.card),e.q.print&&!document.querySelector(".sheet")&&setTimeout(function(){if(M.base===e.base&&b.id===e.id&&L.list[L.i]?.s===e.card)Qi(e.card,e.q.set&&e.q.cn?{set:e.q.set,cn:e.q.cn,finish:e.q.finish}:null)},60)):document.querySelector(".viewer")&&Rd()}window.addEventListener("hashchange",function(){pendingCardOpen=null;Gn()});function Pu(e){var t=pt();if(!(!t||!t.valid)){var n=(t.feed||[]).concat(t.list).filter(function(r){return r.inC.s===e})[0];if(!n){A("That swap isn\u2019t in this deck\u2019s current upgrades.",!1);return}Y.batch=[n.out.s+">"+n.inC.s],H(!0);var a=document.getElementById("batch");a&&setTimeout(function(){ve(a.getBoundingClientRect().top+re()-80)},30)}}var Lt=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault(),Lt=e}),window.addEventListener("appinstalled",function(){Lt=null,A("Evercraft is installed.",!1)});function Qo(){return window.matchMedia&&matchMedia("(display-mode: standalone)").matches||navigator.standalone===!0}function Ru(){var e=navigator.userAgent;return/iPhone|iPad|iPod/.test(e)||/Macintosh/.test(e)&&navigator.maxTouchPoints>1?"ios":/Android/.test(e)?"android":"desktop"}function Nu(){ct();var e=Ru(),t=e==="ios"&&!/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent),n=e==="ios"?t?["Tap the <b>\u22EF</b> button in Safari\u2019s toolbar, then <b>Share</b>. (On iOS 18 and earlier, tap <b>Share</b> directly.)","Scroll down and tap <b>Add to Home Screen</b>.","Make sure <b>Open as Web App</b> is on.","Tap <b>Add</b>. Evercraft opens full screen from your Home Screen."]:["Open this page in <b>Safari</b>: other iPhone browsers can\u2019t always add a full-screen web app.","In Safari tap <b>\u22EF</b>, then <b>Share</b> \u2192 <b>Add to Home Screen</b>.","Turn on <b>Open as Web App</b>, then tap <b>Add</b>."]:e==="android"?["Tap <b>Install Evercraft</b> below if it appears.","Otherwise open Chrome\u2019s <b>\u22EE</b> menu and tap <b>Add to Home screen</b>, then <b>Install</b>. (Recent Chrome labels it <b>Install and create shortcut</b>.)","Evercraft opens from its own icon, without the browser bar."]:["In Chrome or Edge, use <b>Install Evercraft</b> below or the install icon in the address bar.","In Safari on a Mac, choose <b>File \u2192 Add to Dock</b>.","Firefox on desktop doesn\u2019t install web apps."];le('<div class="pk-head"><div><h3>Install Evercraft</h3><small>'+(e==="ios"?"iPhone":e==="android"?"Android":"Desktop")+' \xB7 free, no app store needed</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><ol class="isteps">'+n.map(function(a){return"<li>"+a+"</li>"}).join("")+"</ol>"+(Lt?'<button class="btn pri" data-a="bip" style="width:100%;margin-top:12px">'+m.install+"Install Evercraft</button>":"")+'<p class="credit" style="margin-top:10px">This staging build installs from evercrafting.github.io. Your decks stay in this browser\u2019s storage, so the installed app on iPhone starts with its own copy until real accounts sync.</p>',"picker")}if("serviceWorker" in navigator&&location.protocol!=="file:"){
   const registerShell=()=>navigator.serviceWorker.register("sw.js").catch(()=>{});
   if(document.readyState==="complete")registerShell();

@@ -2,6 +2,12 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Batch 3 artwork release · December 3, 2026
+
+- [PR #68](https://github.com/evercrafting/evercraft-prototype/pull/68) reconciles build `5.0.mobilepolish30-artwork` with Decklist scrolling (#67) and the pasted import rebuild (#69). Thirteen Upcoming thumbnails match their original printing IDs. Their enlarged image URLs retain the original printings. Home warms library and feed art ahead of navigation and avoids repeating the same idle warmup.
+- Phone-width Chromium covered fresh and repeat Decks and Upcoming, same-printing retry after an injected CDN error, Decklist scroll reversal and return, exact-printing zoom, and enlarged Synergies swipes. Analyze Deck retained Gisa’s 81.3 score. Browser timing was variable on cold transitions. Physical timing remains open.
+- Continue [the real-phone pass](docs/BATCH3-PHONE-PASS.md) on the released build, starting with Decks → Cards → Upcoming on iPhone Safari. Installed iPhone and Android Chrome are separate pending passes. Keep existing site data. Independent Score and Bracket calibration remains open.
+
 ## Deck import · December 3, 2026
 
 - The paste-first review recognizes inline commander annotations, shows the detected commander and count, and saves matched legal lists directly. Oversized or incomplete lists with a valid commander can be kept as new drafts. Failed lookups retain the source text and can be retried. Verified printings and finishes are kept when supplied.
