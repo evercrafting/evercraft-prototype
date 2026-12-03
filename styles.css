@@ -1166,3 +1166,6 @@ details.synergy-candidates{
 
 .lay-card{position:relative}
 .lay-card>.gcb2{position:absolute;top:4px;right:4px;pointer-events:none}
+
+.synergy-candidates .synergy-row-art{aspect-ratio:42/59;object-fit:contain;border-radius:4px}
+.synergy-candidates .synergy-row-art[hidden]{display:block;visibility:hidden}

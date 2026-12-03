@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Best Synergies viewer · December 3, 2026
+
+- PR #47 opens the complete filtered Best Synergies list in its displayed order, including candidates whose artwork and card details are still loading. Rows and viewer recover through the available image sizes, matching bundled artwork, and exact-name lookup when needed.
+- Mobile Chromium at 390px verified opening recommendations, touch swipes in both directions, arrows, repeated close/reopen, full-size images and fallback after injected artwork and lookup faults. The app-shell and service-worker versions match. Physical iPhone testing and live release remain open.
+
 ## Best Synergies artwork · December 3, 2026
 
 - Branch `codex/best-synergies-card-art` moves named-lookup results into the same viewer as catalog cards. Upgrades opens with full-size art and falls back to the normal rendition or the matching bundled thumbnail if the image request fails.
