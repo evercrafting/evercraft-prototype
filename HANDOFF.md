@@ -6,6 +6,8 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 - Draft #41 extends the verified Analysis checkpoint. [The eleven-deck benchmark](docs/RECOMMENDATION-BENCHMARK.md) records predeclared expectations, before/after rankings, nine mismatched cuts removed, exact fixture fingerprint, and reproducible combo provenance. The Score and Bracket engine is unchanged. Independent judgments and physical iPhone timing remain open.
 - Eight reviewed Commander Spellbook setups now use the same partial guard in Top Five, Best Synergies, Preview and Apply. The checks distinguish existing setups from ones introduced by a single swap or a batch. Analysis discloses partial coverage and links prerequisites.
+- P02 mechanic tokens passed seven automated cases and the 390 × 844 local Chromium journey with mocked Scryfall metadata. The linked Role produces one named row with the shared printing's art. Incubator keeps both printed faces on one row and switches by keyboard or tap. Chrome also verified control of a clean page and matching app/engine-support cached assets after fixing late app-shell registration.
+- P01, P02 and P03 are complete in this draft. The draft tracker now has four completed prototype rows and 23 open. App rows retain their prior statuses. P05's separate checkpoint does not establish acceptance against this main-based branch. P06 still needs scope and validation of Commander pair/copy rules on this branch.
 - Public Pages and separate app staging are unsuitable for private prototype review. The existing Header Review project has no private preview URL or verified association to this branch. Use the local phone-width evidence.
 
 ## Analysis review draft · December 3, 2026

@@ -47,7 +47,12 @@ async function main() {
       assert.equal(await score.getAttribute("data-score"), String(first.score));
       assert.match(await page.locator("main").innerText(), /Commander Bracket|Bracket/);
       assert(first.engine.comboCheckComplete === false);
-      await page.getByText(/Partial coverage: 8 Commander Spellbook variants/).waitFor();
+      const comboCoverage = page.getByText(/Partial coverage: 8 Commander Spellbook variants/);
+      await comboCoverage.waitFor();
+      if (id === "gandalf" && process.env.EVERCRAFT_QA_SCREENSHOT) {
+        await comboCoverage.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: process.env.EVERCRAFT_QA_SCREENSHOT });
+      }
       assert.deepEqual(Object.keys(first.evidence.cards).sort(), Object.keys(first.list).sort());
       const repeat = performance.now();
       await rerun.evaluate(button => button.click());
@@ -66,10 +71,6 @@ async function main() {
         const absence = page.locator(".synergy-candidates li").filter({hasText:"Fateful Absence"});
         assert.doesNotMatch(await absence.allTextContents().then(items=>items.join(" ")), /doubles the tokens/i);
         assert(!(await page.locator('main .pair .swap-remove figcaption b').allTextContents()).includes("Galadriel's Dismissal"));
-        if (process.env.EVERCRAFT_QA_SCREENSHOT) {
-          await page.locator(".synergy-candidates summary").scrollIntoViewIfNeeded();
-          await page.screenshot({ path: process.env.EVERCRAFT_QA_SCREENSHOT });
-        }
       }
       const budget = page.locator("#upbudget");
       const focus = page.locator("#upgoal");

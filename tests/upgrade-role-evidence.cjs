@@ -92,6 +92,7 @@ current = withHeliod;
 const comboRun = { bracket: 4, engine: { synergyEvidenceVersion: 2, synergyCandidates: [ballista], synergyFits: [ballista] } };
 assert.equal(upgradeEvidenceRows(withHeliod, comboRun).length, 0);
 assert.equal(analysisSynergyFits(withHeliod, comboRun).length, 0);
+assert.equal(upgradeEvidenceRows(withHeliod, { upgrades: [{ cut: ballista.cut, add: ballista.name }] }).length, 0);
 context.h.prefs.noInfinite = false;
 assert.equal(upgradeEvidenceRows(withHeliod, comboRun).length, 1);
 assert.equal(analysisSynergyFits(withHeliod, comboRun).length, 1);

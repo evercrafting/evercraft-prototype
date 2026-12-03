@@ -22,9 +22,14 @@ class PilotTest(unittest.TestCase):
         for row in rows:
             self.assertTrue(set(row["dependsOn"]) <= ids)
             self.assertTrue(row["definitionOfDone"])
-        self.assertEqual(choose(rows, {})[0]["id"], "P01")
-        self.assertEqual(choose(rows, {"P01": {"status": "blocked"}})[0]["id"], "P02")
-        self.assertIsNone(choose(rows, {"P01": {"status": "failed"}, "P02": {"status": "done"}})[0])
+    def test_progress_skips_completed_or_failed_items(self):
+        rows = [
+            {"repo": REPO, "id": row_id, "status": "ready", "dependsOn": []}
+            for row_id in ("first", "second")
+        ]
+        self.assertEqual(choose(rows, {})[0]["id"], "first")
+        self.assertEqual(choose(rows, {"first": {"status": "blocked"}})[0]["id"], "second")
+        self.assertIsNone(choose(rows, {"first": {"status": "failed"}, "second": {"status": "done"}})[0])
 
     def test_separate_repository_and_failed_dependency(self):
         rows = [

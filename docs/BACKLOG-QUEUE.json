@@ -16,14 +16,16 @@
     "id": "P02",
     "repo": "evercrafting/evercraft-prototype",
     "title": "Broaden mechanic token regressions",
-    "status": "ready",
+    "status": "done",
     "dependsOn": [],
     "definitionOfDone": "Add verified fixtures for named Role and two-faced Incubator artwork. Test one row through metadata loading, the expected token art and exclusion of unrelated Role faces.",
     "files": [
       "tests/mechanic-tokens.test.cjs",
-      "tests/fixtures/mechanic-tokens.json"
+      "tests/fixtures/mechanic-tokens.json",
+      "tests/mechanic-tokens.browser.cjs"
     ],
-    "check": "tests/mechanic-tokens.test.cjs"
+    "check": "tests/mechanic-tokens.test.cjs",
+    "evidence": "Draft #41. Seven token regressions and phone-width playback of mocked Scryfall metadata; exact shared Role printing and distinct Incubator face art, keyboard and tap."
   },
   {
     "id": "P03",
