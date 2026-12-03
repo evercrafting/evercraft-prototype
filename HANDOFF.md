@@ -17,7 +17,7 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 - Mobile Decks uses one softened artwork layer through the top bar, removing the seam from overlapping copies. Native edge bounce is restored.
 
-- The mobile Decks top bar uses the shared dark header surface, backdrop blur, and divider. The masthead crop and scroll behavior stay the same.
+- All app top bars use one opaque teal-and-warm gradient sampled from the Decks reference. The gradient stays fixed while scrolling and uses no live blur.
 
 ## Mobile interactions · December 2, 2026
 

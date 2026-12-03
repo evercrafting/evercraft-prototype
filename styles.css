@@ -341,11 +341,17 @@ body.chrome #app>.bar:not(.over):has(+main.screen){
   position:absolute;
   inset:0 0 auto;
   contain:none;
-  background:linear-gradient(180deg,rgba(var(--bg2-rgb),.92),rgba(var(--bg-rgb),.88))!important;
-  border-bottom-color:rgba(255,255,255,.09);
 }
-/* Use a static tint on the header so Safari does not rasterize its foreground with the frost. */
-body.chrome #app>.bar:has(+main.screen){
+/* The shared opaque gradient keeps the Decks reference tint fixed during scrolling. */
+body.chrome #app>.bar:has(+main.screen),
+body.chrome #app .list-chrome>.bar{
+  background:
+    radial-gradient(ellipse 48% 100% at 106% 114%,#c6b28b 10%,transparent 100%),
+    radial-gradient(ellipse 34% 75% at 59% 110%,#936e47 4%,transparent 100%),
+    radial-gradient(ellipse 55% 88% at 12% 110%,#435459 12%,transparent 100%),
+    linear-gradient(108deg,#151c22,#293438)!important;
+  border-bottom-color:#10141970;
+  transition:none;
   filter:none!important;
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
@@ -536,11 +542,10 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
   background:linear-gradient(0deg,rgba(var(--bg-rgb),.89),transparent 79%),
     linear-gradient(90deg,rgba(var(--bg-rgb),.87) 0%,rgba(var(--bg-rgb),.64) 42%,rgba(var(--bg-rgb),.13) 100%);
 }
-body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
+body.tint .list-chrome>.tools{
   background:transparent!important;
   border-bottom:0;
 }
-.list-chrome .bar-title{text-shadow:0 2px 8px var(--bg)}
 .list-chrome .bar-title small{color:var(--soft)}
 .list-chrome .tools{padding:6px 12px 10px}
 .decklist-summary{margin:0 0 12px}
@@ -782,10 +787,6 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
     padding-top:calc(var(--glass-bar-height) + var(--masthead-lead));
   }
 
-  body.chrome #app>.bar:not(.over,.scrolled):has(+ .cards-page){
-    background:var(--bg)!important;
-  }
-
   body.chrome .cards-surface::before,
   body.chrome .cards-surface::after{
     top:calc(var(--glass-bar-height) - 2px);
@@ -960,11 +961,6 @@ details.synergy-candidates{
     -webkit-backdrop-filter:none!important;
     backdrop-filter:none!important;
   }
-  body.chrome:not(.viewing) #app>.bar.scrolled:not(.over):has(+main.screen){
-    background:rgba(var(--bg-rgb),.97)!important;
-    -webkit-backdrop-filter:none!important;
-    backdrop-filter:none!important;
-  }
 }
 
 .tools-hub{
@@ -1074,27 +1070,8 @@ details.synergy-candidates{
 @media(max-width:700px){
   body.chrome #app>.bar:not(.over)+.tools-hub{padding-top:0}
   body.chrome .tools-hub .tools-hero{min-height:calc(var(--glass-bar-height) + 142px)}
-  body.chrome:not(.viewing) #app>.bar:not(.over,.scrolled):has(+.tools-hub){
-    background:linear-gradient(to bottom,rgba(var(--bg-rgb),.52),rgba(var(--bg-rgb),.13))!important;
-    -webkit-backdrop-filter:none!important;
-    backdrop-filter:none!important;
-  }
 }
 
-.bar:has(+ .tool-workspace){
-  isolation:isolate;
-  overflow:hidden;
-}
-.bar:has(+ .tool-workspace)::before{
-  content:"";
-  position:absolute;
-  inset:-5px;
-  pointer-events:none;
-  z-index:-1;
-  background:linear-gradient(90deg,#0b0d12f2,#0b0d1273),
-    url("img/deck-library.webp") 73% 43% / cover no-repeat;
-  filter:blur(3.5px) saturate(.76);
-}
 .tool-workspace{
   --tools-gutter:clamp(14px,4vw,28px);
   --tool-accent:#d1eadb;
