@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Card Directory artwork · December 3, 2026
+
+- Start Upcoming thumbnails as soon as feed data arrives, prioritize the next tab on hover, focus or selection, and warm Just Released and New Printings without piling unrelated artwork ahead of them. Preview thumbnails retry an alternate image for the same printing.
+- Mobile Chromium under an injected image delay verified eight Upcoming thumbnails ready before opening, the other directory tabs, and same-printing fallback after a failed request. Cold connections and real iPhone timing remain open.
+
 ## Batch 1 viewer and printing validation · December 3, 2026
 
 - The first five Best Synergies recommendations start loading on Analysis. The viewer uses ready art, prioritizes nearby prints, and retries the primary full-size art after a transient failure. Exact printing metadata supplies the matching set, number, and retailer link.
