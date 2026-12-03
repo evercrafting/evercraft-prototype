@@ -468,6 +468,7 @@ function Hl(e){e=e||E;if(Ht(e)!=="current")return null;var t=ue(e);if(!t||!(t.up
   var deck=E;
   if(Ht(deck)!=="current")return;
   warmUpgradeArt(Hl(deck)?.list,deck,M.base==="upgrades");
+  warmSynergyArt(deck);
   if(V.ready&&!ue(deck).evidence&&!ue(deck).engine?._deltaState)Gl(deck);
 }
 function Yl(){var e=ue()||{},t=e.engineCommit||V.ready&&Evercraft&&Evercraft.engineCommit||zt,n=String(t).slice(0,7);le('<div class="pk-head"><div><h3>Plan-based EverCraft Score</h3><small>How this number is made</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><p class="prose">This is the plan-based EverCraft Score from the onboard engine. It is not the older power rating.</p><p class="prose" style="margin-top:10px">Engine commit <span class="n">'+o(n)+'</span><br><span class="mut">'+o(t)+"</span></p>"+(e.score!=null?'<p class="prose" style="margin-top:10px">This deck: <b class="n">'+Number(e.score).toFixed(1)+"</b> \xB7 Bracket "+(e.bracket||"\u2014")+(e.plan?" \xB7 "+o(typeof e.plan=="string"?e.plan:e.plan.label):"")+".</p>":"")+'<p class="credit" style="margin-top:12px">The engine loads only on Analysis and Upgrades. Rank data is fetched first so scoring never blocks the page.</p>')}function Vl(e,t){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F[a]||ee(a);n.push({c:r,name:r?r.n:a,q:e[a],zone:t.cmd.indexOf(a)>-1?"cmd":"main"})}return n}function Ve(e,t){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F[a]||ee(a);r&&n.push({c:r,q:e[a]})}return n}function Ae(e){return e=e||E,e.cmd.map(function(t){var n=ee(t);return n?n.n:t})}function de(e,t){return t=t||E,ta(Vl(e,t))}function En(e){var t=[];for(var n in e)if(e[n]){var a=ee(n);if(!a)return null;if(N.sample[n]===void 0){if(!a.combos)return null;t=t.concat(a.combos)}}return N.combosBase.concat(t)}function $e(e,t){t=t||E;var n=de(e,t);if(!n.ok)return{valid:!1,fix:n.fix,issues:n.issues,count:n.count};var a=Ve(e,t),r=wn(a,Ae(t))+"|"+(t.plan||"auto")+"|"+gt;if(h.cache[r])return h.cache[r];var s=ra(a,Ae(t),{validation:n,plan:t.plan||null,combos:En(e)});s.ckey=r,h.cache[r]=s;var i=Object.keys(h.cache);return i.length>40&&delete h.cache[i[0]],s}function ue(e){return (e||E)?.runs?.findLast(run=>run?.manual===true)||null}function $l(e){return e=e||E,e&&e.runs&&e.runs.length>1?e.runs[e.runs.length-2]:null}function it(e){e=e||E;var t=Ve(e.cards,e);return wn(t,Ae(e))+"|"+(e.plan||"auto")+"|"+gt}function Ht(e){if(e=e||E,!e||e.kind==="showcase")return"none";var t=de(e.cards,e);if(!t.ok)return"invalid";var n=ue(e);return n?n.key===it(e)&&!gameChangerCatalogChanged(n)?"current":"stale":"none"}function Oe(e){var t=new Date(e),n=t.toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"America/Chicago"}),a=t.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Chicago"});return(n+", "+a+" CT").replace(/ /g,"\xA0")}var ot={running:!1},analysisReveal=null;function Kl(openResults){
@@ -509,6 +510,7 @@ function Yl(){var e=ue()||{},t=e.engineCommit||V.ready&&Evercraft&&Evercraft.eng
     else if(["analysis","deck","list","upgrades"].includes(M.base))H(true);
     if(!showReveal&&samePage)A(message,false);
     warmUpgradeArt(Hl(deck)?.list,deck,false);
+    warmSynergyArt(deck);
   },function(error){
     reportFailure(error.name==="AbortError"?"The scoring engine took too long to load. Try again.":"Couldn’t load the scoring engine. Try again.");
   });
@@ -1158,9 +1160,9 @@ const resolvedSynergyCards=new Map();
 function synergyCard(name){
   return resolvedSynergyCards.get(nt(name))||Cn(name);
 }
-function synergyArtSources(card){
-  const bundled=bundledUpgradeArtwork(card);
-  return [...new Set([upgradeImage(card),Te(card,false),card.remote?.small,
+function synergyArtSources(card,deck){
+  const bundled=bundledUpgradeArtwork(card,deck);
+  return [...new Set([upgradeImage(card,deck),Te(card,false,deck),card.remote?.small,
     bundled?.thumb?"data:image/webp;base64,"+bundled.thumb:null].filter(Boolean))];
 }
 function lookupSynergyCard(name){
@@ -1169,19 +1171,51 @@ function lookupSynergyCard(name){
     return card;
   });
 }
+function prepareSynergyCards(names){
+  const missing=[...new Set(names)].filter(name=>!synergyCard(name).tl&&!synergyArtRequests.has(name));
+  for(let index=0;index<missing.length;index+=75){
+    const batch=missing.slice(index,index+75);
+    const request=Ee("https://api.scryfall.com/cards/collection",{
+      method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({identifiers:batch.map(name=>({name}))})
+    }).then(response=>{
+      for(const item of response.data||[]){
+        const card=Wt(item);
+        card.sid=item.id;
+        te[card.s]=card;
+        resolvedSynergyCards.set(nt(card.n),card);
+      }
+    }).catch(()=>{}).then(()=>Promise.allSettled(batch.filter(name=>!synergyCard(name).tl).map(lookupSynergyCard)))
+      .finally(()=>batch.forEach(name=>synergyArtRequests.delete(name)));
+    batch.forEach(name=>synergyArtRequests.set(name,request));
+  }
+  return Promise.all(names.map(name=>synergyArtRequests.get(name)));
+}
+async function loadSynergyArt(card,deck){
+  for(const url of synergyArtSources(card,deck)){
+    try{await bn(url);return url}catch(error){}
+  }
+  return null;
+}
+function warmSynergyArt(deck){
+  if(navigator.connection?.saveData)return;
+  const names=filteredSynergyCandidates(deck).map(candidate=>candidate.name);
+  function warm(name){
+    const card=synergyCard(name);
+    if(card.tl)loadSynergyArt(card,deck);
+  }
+  names.forEach(warm);
+  prepareSynergyCards(names).then(()=>names.forEach(warm));
+}
 function renderSynergyRowArt(button){
   const card=synergyCard(button.dataset.synergyName);
   const image=button.querySelector(".synergy-row-art");
-  const sources=card.tl?synergyArtSources(card):[];
   const request={};
   image.artworkRequest=request;
   async function load(){
-    for(const url of sources){
-      try{
-        await bn(url);
-        if(image.isConnected&&image.artworkRequest===request){image.src=url;image.hidden=false}
-        return;
-      }catch(error){}
+    const url=card.tl?await loadSynergyArt(card):null;
+    if(url){
+      if(image.isConnected&&image.artworkRequest===request){image.src=url;image.hidden=false}
+      return;
     }
     if(!image.isConnected||image.artworkRequest!==request||resolvedSynergyCards.has(nt(card.n)))return;
     try{
@@ -1196,8 +1230,9 @@ function synergyCandidateRows(candidates){
     const card=synergyCard(candidate.name);
     const name='<b>'+o(candidate.name)+'</b>'+(candidate.preview?' <span class="iris">Preview</span>':"");
     const text='<span class="fr-t">'+name+'<small>'+o(candidate.oracle)+'</small></span>';
+    const ready=card.tl&&synergyArtSources(card).find(Ps);
     return '<li><button class="frow" data-card="'+o(card.s)+'" data-ctx="synergy" data-synergy-name="'+o(candidate.name)+'">'+
-      '<img class="synergy-row-art" alt="" width="42" height="59" hidden>'+text+m.next+'</button></li>';
+      '<img class="synergy-row-art" alt="" width="42" height="59"'+(ready?' src="'+o(ready)+'"':' hidden')+'>'+text+m.next+'</button></li>';
   }).join("");
 }
 function synergySummary(count){
@@ -1205,14 +1240,17 @@ function synergySummary(count){
   return '<summary><span class="synergy-summary-icon">'+symbol+'</span><span class="synergy-summary-title">Best Synergies</span>'+
     (count?'<span class="synergy-summary-count" aria-label="'+count+' deck-specific matches">'+count+'</span>':"")+m.down+'</summary>';
 }
-function synergyCandidatesMarkup(deck){
+function filteredSynergyCandidates(deck){
   const run=ue(deck);
-  const candidates=run?.engine?.synergyEvidenceVersion===2?analysisSynergyFits(deck,run).filter(candidate=>{
+  return run?.engine?.synergyEvidenceVersion===2?analysisSynergyFits(deck,run).filter(candidate=>{
     const add=upgradeEvidenceCard(candidate);
     return matchesUpgradeFocus({engine:true,inC:add,out:null},Y.goal)&&
       (Y.budget==null||add.usd!=null&&Number(add.usd)<=Y.budget);
   }):[];
-  const count=Array.isArray(candidates)?candidates.length:0;
+}
+function synergyCandidatesMarkup(deck){
+  const candidates=filteredSynergyCandidates(deck);
+  const count=candidates.length;
   return '<details class="psec box synergy-candidates"'+(expandedSynergyDeck===deck.id?" open":"")+'>'+synergySummary(count)+
     (count?'<ul class="flist">'+synergyCandidateRows(candidates)+'</ul>':'<p class="credit">No checked synergies match these filters yet.</p>')+'</details>';
 }
@@ -1221,51 +1259,33 @@ function bindSynergyArt(){
   const deck=E;
   const rows=[...section?.querySelectorAll("[data-synergy-name]")||[]];
   if(!rows.length)return;
-  function loadWhenOpen(){
-    if(!section.open)return;
+  function prepareRows(){
     const missing=[];
     for(const button of rows){
-      if(synergyCard(button.dataset.synergyName).tl)renderSynergyRowArt(button);
+      const name=button.dataset.synergyName;
+      if(synergyCard(name).tl)renderSynergyRowArt(button);
       else missing.push(button);
     }
-    for(let index=0;index<missing.length;index+=75){
-      const batch=missing.slice(index,index+75);
-      const names=batch.map(button=>button.dataset.synergyName);
-      const key=JSON.stringify(names);
-      let request=synergyArtRequests.get(key);
-      if(!request){
-        request=Ee("https://api.scryfall.com/cards/collection",{
-          method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({identifiers:names.map(name=>({name}))})
-        }).then(response=>{
-          for(const item of response.data||[]){
-            const card=Wt(item);
-            card.sid=item.id;
-            te[card.s]=card;
-            resolvedSynergyCards.set(nt(card.n),card);
-          }
-        }).catch(()=>{}).finally(()=>synergyArtRequests.delete(key));
-        synergyArtRequests.set(key,request);
+    prepareSynergyCards(missing.map(button=>button.dataset.synergyName)).then(()=>{
+      if(!section.isConnected)return;
+      missing.forEach(renderSynergyRowArt);
+      if(!L.ctx?.synergy||!document.querySelector(".viewer"))return;
+      const cards=L.ctx.synergy.map(synergyCard);
+      if(cards.some((card,index)=>card.tl&&card!==L.list[index])){
+        L.list=cards;
+        ba(false);
+        Xt();
       }
-      request.then(()=>{
-        batch.filter(button=>button.isConnected).forEach(renderSynergyRowArt);
-        if(M.base!=="upgrades"||!L.ctx?.synergy||!document.querySelector(".viewer"))return;
-        const cards=L.ctx.synergy.map(synergyCard);
-        if(cards.some((card,index)=>card.tl&&card!==L.list[index])){
-          L.list=cards;
-          ba(false);
-          Xt();
-        }
-      });
-    }
+    });
   }
   section.addEventListener("toggle",()=>{
     if(!section.isConnected)return;
     if(section.open){
       expandedSynergyDeck=deck.id;
-      loadWhenOpen();
+      prepareRows();
     }else if(expandedSynergyDeck===deck.id)expandedSynergyDeck=null;
   });
-  loadWhenOpen();
+  if(section.open||!navigator.connection?.saveData)prepareRows();
 }
 function Td(){var e=E,t=pt(),n=ae({back:"#/analysis/"+e.id,backLabel:"Analysis",title:"Upgrades",sub:t&&t.valid?t.list.length?topUpgradeSwaps(t.list).length+" suggested swaps":"No checked swaps":"Analysis required"});if(!t||!t.valid)return n+'<main class="screen"><section class="sec">'+Vt()+'<p class="prose" style="margin-top:12px">Analyze the saved deck to see its recommended swaps.</p></section>'+se+"</main>";var a=Y.goal;
   function withinBudget(swap){
@@ -1362,7 +1382,9 @@ else if(r&&!r.valid)n.push(r.fix||"This batch would leave an invalid deck.");ret
     if(Yi(url)){show(url);return}
     bn(url,e.k===0).then(()=>show(url),()=>load(index+1));
   }
-  load(0);
+  const ready=synergy&&sources.find(Ps);
+  if(ready)show(ready);
+  else load(0);
 }function ba(e){var t=Vi(),n=12,a=document.getElementById("track");a&&(a.style.setProperty("--sw",t+"px"),a.style.left=(window.innerWidth-t)/2+"px",L.slots.forEach(function(r){r.el.style.transform="translate3d("+r.k*(t+n)+"px,0,0)",Dd(r,e)}),document.getElementById("vcount").textContent=L.i+1+" / "+L.list.length)}function zr(){ba(!0)}function Rn(offset,settle){
   var track=document.getElementById("track");
   if(!track)return;
@@ -2623,6 +2645,7 @@ function zo(e){e=e||document.getElementById("sec-Tokens"),e&&[].forEach.call(e.q
   (["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base));Ya=0,document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),document.body.classList.toggle("list-auto",M.base==="list"),M.base==="signin"&&document.getElementById("si0")||(Bt.innerHTML=gs[M.base]()),e&&ve(t),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),M.base==="list"&&positionDecklistCommanderArt(Bt.querySelector(".decklist-commander-art img")),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,ha())}function Gn(){var e=ju(),t=!1;if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id&&(vt(e.id),t=!0),et[e.base]&&e.id){var n=h.decks[e.id];n&&!M.opened&&(n.opened=X(),P())}var releaseChanged=e.base==="new"&&e.q.release!==M.q?.release;if(M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";b.q=""}M.base&&(b.scroll[M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(),ct(),Ir();var a=document.querySelector(".toast");a&&a.remove();var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null),H(!1);
   if(et[e.base]){
     warmUpgradeArt(Hl(E)?.list,E,e.base==="upgrades");
+    if(e.base!=="upgrades"&&Ht(E)==="current")warmSynergyArt(E);
     warmDeckArt(E,e.base==="list"?36:24);
   }
   else if(e.base==="home"||e.base==="decks"){

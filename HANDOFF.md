@@ -2,6 +2,11 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Best Synergies artwork preloading · December 3, 2026
+
+- `codex/preload-best-synergies` starts loading full-size artwork from the current deck analysis and prepares rows when Upgrades mounts, including while Best Synergies is collapsed. The viewer and rows share preloaded images and retain artwork fallbacks.
+- At 390px in mobile Chromium, verified requests started on Analysis for both catalog cards and exact-name results. Verified images were ready before expansion and after returning to Upgrades, swipes worked both ways, and fallback worked with injected network failures. Physical iPhone and live release remain open.
+
 ## Best Synergies viewer · December 3, 2026
 
 - PR #47 opens the complete filtered Best Synergies list in its displayed order, including candidates whose artwork and card details are still loading. Rows and viewer recover through the available image sizes, matching bundled artwork, and exact-name lookup when needed.
