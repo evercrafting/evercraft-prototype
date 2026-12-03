@@ -998,7 +998,7 @@ function Pr(e,t){if(t){var n=bi();if(H(!0),n){var a=document.getElementById(n.id
       return '<details name="analysis-synergies" class="analysis-disclosure"><summary><span>'+o(title)+'</span></summary><p>'+o(description)+'</p>'+examples(left)+examples(right)+'</details>';
     }).join("")+'</div></section>':"");
 }
-var analysisRevealDuration=900;
+var analysisRevealDuration=10000;
 function analysisScoreValue(score,elapsed){
   var ratio=Math.min(1,Math.max(0,elapsed)/analysisRevealDuration);
   return score*(ratio*ratio*(3-2*ratio));
