@@ -2,10 +2,21 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
-## Prototype artwork preloading · December 3, 2026
+## Batch 3 artwork release · December 3, 2026
 
-- Branch `codex/artwork-first-paint` bundles 13 matching Scryfall preview thumbnails by printing ID. The thumbnails keep the original full-size viewer source. Home and Decks warm library covers, the next mastheads, and feed art ahead of navigation. Saved deck art and Data Saver behavior are respected.
-- At 390px in Chromium with the external image CDN blocked, verified local first-screen Upcoming art, repeat tab entry, deck covers and early masthead requests. Exact printing and Synergies browser regressions passed. Physical iPhone timing and release verification remain open.
+- [PR #68](https://github.com/evercrafting/evercraft-prototype/pull/68) reconciles build `5.0.mobilepolish30-artwork` with Decklist scrolling (#67) and the pasted import rebuild (#69). Thirteen Upcoming thumbnails match their original printing IDs. Their enlarged image URLs retain the original printings. Home warms library and feed art ahead of navigation and avoids repeating the same idle warmup.
+- Phone-width Chromium covered fresh and repeat Decks and Upcoming, same-printing retry after an injected CDN error, Decklist scroll reversal and return, exact-printing zoom, and enlarged Synergies swipes. Analyze Deck retained Gisa’s 81.3 score. Browser timing was variable on cold transitions. Physical timing remains open.
+- Continue [the real-phone pass](docs/BATCH3-PHONE-PASS.md) on the released build, starting with Decks → Cards → Upcoming on iPhone Safari. Installed iPhone and Android Chrome are separate pending passes. Keep existing site data. Independent Score and Bracket calibration remains open.
+
+## Deck import · December 3, 2026
+
+- The paste-first review recognizes inline commander annotations, shows the detected commander and count, and saves matched legal lists directly. Oversized or incomplete lists with a valid commander can be kept as new drafts. Failed lookups retain the source text and can be retried. Verified printings and finishes are kept when supplied.
+- Chromium at 320 and 390px verified Giada with a pasted commander annotation, lookup failure and retry, a 103-card draft, an exact foil, a 100-card import, and invalidation when the paste changes during lookup. Physical iPhone Safari remains open.
+
+## Decklist mobile scrolling · December 3, 2026
+
+- Branch `codex/decklist-browse-header` makes the mobile Decklist header scroll in the same pane as the cards. A small return button restores access to the deck controls once the full header has scrolled away. Desktop keeps its sticky header.
+- Chromium at 320, 390, 430, and 1024px checked scroll reversals, controls, section jumps, card viewer return, and Add Cards. The existing inline rename and shell-cache checks passed. Physical phones and the live build remain to be verified after integration.
 
 ## Double-faced card controls · December 3, 2026
 
