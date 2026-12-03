@@ -2,6 +2,12 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Import artwork · December 3, 2026
+
+- Import overlaps up to three lookup batches at the existing Scryfall request pace and warms the first matched cards during lookup. The saved deck warms its chosen printings before opening the editor.
+- Import reuses token links from card lookup responses. The editor requests missing token records automatically and warms front and reverse artwork before the Tokens section is opened.
+- Mobile Chromium verified direct editor entry with token artwork requested in the background, exact foil import, large drafts, lookup recovery, and Role and Incubator rendering. Physical iPhone timing remains open.
+
 ## Direct deck import · December 3, 2026
 
 - The refreshed New Deck sheet and Import Deck screen use one action to check pasted text, save the deck and open the Decklist editor. A 100-card mismatch stays editable as a draft. Missing commander choices and unresolved card or printing decisions still appear for review.
