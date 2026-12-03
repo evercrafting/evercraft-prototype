@@ -2,12 +2,10 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
-## PR #41 integration · December 3, 2026
+## Deck library heading · December 3, 2026
 
-- Resolved against main at b627ce9, preserving the merged viewer, headers, inline rename, Game Changers and ten-second reveal. Added the flex layout for the animated viewer wrapper.
-- The 390px Chromium Analysis journey passed all three owner decks, covering the saved Score, Bracket, Synergies, Swaps, roles and stale-result rejection. Separate touch checks passed Synergies artwork and fallback, both swipe directions and pull-to-close.
-- The eleven-deck benchmark, recommendation evidence, combo guard and seven mechanic token checks passed. HTML and worker asset versions are aligned at 5.0.mobilepolish20-analysis-integration for the app. Live Pages and real phone checks remain open until release.
-- Next: Commander pairing and copy limits, then cross-entry exact printing and viewer checks.
+- Branch `codex/feature-library-heading` places the personalized library title directly below the top bar at the upper left. The deck count and controls sit below it.
+- Mobile Chromium verified Jonathan’s title on one line at 320, 390, and 430px, a long name wrapping at 320px, and entry and scroll-up animation at 390px. Physical iPhone and live preview remain unverified.
 
 ## Best Synergies viewer · December 3, 2026
 
