@@ -2,6 +2,12 @@
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Header clarity on iPhone Home Screen · December 3, 2026
+
+- Branch `codex/header-frost-layer` removes the deprecated translucent status-bar tag and gives the installed iPhone shell a separate dark status-bar fill. Older installations that still report a top inset position the branded controls below the system's blur band. The app's frost is on a lower layer; the menu, logo, bell and avatar are above it. See [WebKit's status-bar guidance](https://bugs.webkit.org/show_bug.cgi?id=317153).
+- Phone-width Chromium covered ordinary layout and simulated standalone insets of 0 and 62px. The frost and foreground layers, scroll, navigation and controls passed. A physical iPhone is required to verify the native blur itself. Existing installs should be checked by opening once online and relaunching without removing them.
+- Commander tiles handle double-face separators with inconsistent spacing, including imported labels. Chromium checked that Sephiroth's black pip sits beside the front name at 320, 390 and 430px. HTML and worker use `5.0.mobilepolish64-clear-header`.
+
 ## Commander labels on deck tiles · December 3, 2026
 
 - Branch `codex/commander-tile-layout`. The shared Home and Decks tile uses one commander-name line with a fixed-width group of color-identity pips. Double-faced cards show their front names, retain the full label for assistive technology and tooltips, and keep full card names in deck data. Extra-long labels truncate inside the tile.

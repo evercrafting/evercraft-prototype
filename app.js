@@ -934,7 +934,7 @@ function fc(deck,priority){
 }
 function deckCommanderLabel(names,colors){
   const full=names.join(" + ");
-  const compact=names.map(name=>name.split(" // ",1)[0]).join(" + ");
+  const compact=names.map(name=>name.split(/\s*\/\/\s*/,1)[0].trim()).join(" + ");
   const name=compact===full?o(full):'<span class="vh">'+o(full)+'</span><span aria-hidden="true">'+o(compact)+'</span>';
   return '<p class="eyebrow dc dt-commander"><span class="dt-commander-name" title="'+o(full)+'">'+name+
     '</span><span class="dt-commander-pips">'+ed(Array.isArray(colors)?colors:[])+'</span></p>';
