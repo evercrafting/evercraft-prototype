@@ -130,17 +130,20 @@ async function main() {
       await context.setOffline(false);
     }
 
-    await offlineLaunch(false);
-    unavailable = true;
-    assert.equal((await page.reload()).status(), 503, "live baseline loses the cached shell on an HTTP 503");
-    unavailable = false;
-    await page.reload();
-    assert.deepEqual(await readSaved(page), saved);
-    console.log(oldVersion + " → " + await version(baseline) +
-      ": reopened exact foil, analysis, history and preferences. Reproduced silent offline launch and HTTP 503 fallback gap.");
-    if (!process.env.EVERCRAFT_FIXED_BUILD) return;
-
-    await update(process.env.EVERCRAFT_FIXED_BUILD);
+    const fixedBuild=process.env.EVERCRAFT_FIXED_BUILD;
+    if(process.env.EVERCRAFT_BASELINE_BUILD){
+      await offlineLaunch(false);
+      unavailable = true;
+      assert.equal((await page.reload()).status(), 503, "historical baseline loses the cached shell on an HTTP 503");
+      unavailable = false;
+      await page.reload();
+      assert.deepEqual(await readSaved(page), saved);
+      console.log(oldVersion + " → " + await version(baseline) +
+        ": reopened exact foil, analysis, history and preferences. Reproduced the historical HTTP 503 fallback gap.");
+      if(!fixedBuild)return;
+    }
+    if(fixedBuild)await update(fixedBuild);
+    const releaseBuild=fixedBuild||baseline;
     await page.waitForFunction(async version=>{
       const worker=navigator.serviceWorker.controller;
       if(!worker)return false;
@@ -151,7 +154,7 @@ async function main() {
         reply.port1.onmessage=event=>{clearTimeout(timeout);finish(event.data==="ec"+version)};
         worker.postMessage({type:"shell-version"},[reply.port2]);
       });
-    },await version(process.env.EVERCRAFT_FIXED_BUILD));
+    },await version(releaseBuild));
     await offlineLaunch(true);
     await page.getByRole("button", { name: "Try again" }).click();
     await page.locator("#offline-shell-notice").waitFor({ state: "detached" });
@@ -163,7 +166,7 @@ async function main() {
     await page.getByRole("button", { name: "Try again" }).click();
     await page.locator("#offline-shell-notice").waitFor({ state: "detached" });
     assert.deepEqual(await readSaved(page), saved);
-    console.log(await version(process.env.EVERCRAFT_FIXED_BUILD) +
+    console.log(await version(releaseBuild) +
       ": offline relaunch and HTTP 503 fallback recovered on the same profile without clearing saved data.");
   } finally {
     await context?.close();

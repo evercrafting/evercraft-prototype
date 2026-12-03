@@ -43,7 +43,13 @@ async function main() {
     await featured.getByRole("heading", { name: "Cold launch fixture" }).waitFor();
     const front = featured.locator(".dt-card img");
     await front.evaluate(image => image.decode());
-    assert.equal(await front.evaluate(image => getComputedStyle(image).visibility), "hidden");
+    const beforeRelease=await featured.evaluate(tile=>({
+      waiting:!!tile.closest(".home-art-pending"),
+      front:getComputedStyle(tile.querySelector(".dt-card img")).visibility,
+      cover:getComputedStyle(tile.querySelector(".bg")).visibility
+    }));
+    assert.equal(beforeRelease.cover,"hidden");
+    assert.equal(beforeRelease.front,beforeRelease.waiting?"hidden":"visible");
     assert.equal(typeof releaseCover, "function");
     releaseCover();
     await page.waitForFunction(() => [...document.querySelectorAll(".dtile img,.recent-deck > img")].every(image =>

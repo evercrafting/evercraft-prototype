@@ -1427,7 +1427,7 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
 .viewer .slot:not(.side) .slide[data-art-name]:not([data-art-name=""]):not(:has(.hi.on))::after{content:attr(data-art-name);position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;color:var(--muted);font-size:14px;pointer-events:none}
 .viewer .slot[data-art-unavailable="true"]:not(.side) .slide[data-art-name]:not(:has(.hi.on))::after{content:"Artwork unavailable"}
 
-.notify-bell{position:relative;flex:0 0 40px;width:40px;height:40px;color:var(--text)}
+.notify-bell{position:relative;flex:0 0 44px;width:44px;height:44px;color:var(--text)}
 .notify-dot{position:absolute;right:7px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--iris);box-shadow:0 0 0 2px var(--bg)}
 .sheet.notification-sheet{
   inset:0;
@@ -1563,3 +1563,7 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
 .analysis-completion span{display:flex}
 .analysis-completion svg{width:15px;height:15px}
 .analysis-plan-evidence{margin-top:5px;line-height:1.35;color:var(--soft)}
+
+
+/* Tap controls can respond immediately while native scrolling stays available. */
+:where(body.chrome) :where(button, a[href]){touch-action:manipulation}
