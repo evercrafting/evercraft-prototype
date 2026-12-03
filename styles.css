@@ -665,7 +665,6 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   body.chrome #app{
     --masthead-depth:clamp(276px,83.2vw,340px);
     --masthead-lead:clamp(96px,33vw,134px);
-    --masthead-crop:clamp(24px,9vw,38px);
   }
 
   body.chrome:not(.viewing) #app>.bar:not(.over,.scrolled):has(+ .decks-screen){
@@ -715,19 +714,17 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
       linear-gradient(90deg,rgba(var(--bg-rgb),.62),rgba(var(--bg-rgb),.14));
   }
 
-  body.chrome .list-chrome{
-    --masthead-crop:clamp(40px,13vw,58px);
-  }
-
   body.chrome .list-chrome::before{
-    bottom:var(--masthead-crop);
+    inset:-4px -4px auto;
+    height:calc(var(--masthead-depth) + 24px);
     transform:none;
-    background-position:83% center;
+    background-position:89% top;
   }
 
   body.chrome .list-chrome::after{
-    background:linear-gradient(to top,var(--bg) var(--masthead-crop),transparent 83%),
-      linear-gradient(90deg,rgba(var(--bg-rgb),.78),rgba(var(--bg-rgb),.22));
+    height:calc(var(--masthead-depth) + 28px);
+    background:linear-gradient(to bottom,rgba(var(--bg-rgb),.46),transparent 38%,var(--bg)),
+      linear-gradient(90deg,rgba(var(--bg-rgb),.57),rgba(var(--bg-rgb),.12));
   }
 
   body.chrome .list-chrome{

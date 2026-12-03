@@ -2,6 +2,10 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Decklist header artwork · December 2, 2026
+
+- Decklist matches the Decks header artwork depth and uses a wider crop of the spider. The single artwork layer covers the status area and fades behind the controls.
+
 ## Decks header artwork · December 2, 2026
 
 - Decks shares the Cards and New in Magic header depth. A single aspect-ratio-preserving crop shows the green spire and dome and continues behind the top navigation.
