@@ -2,10 +2,20 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
-## Best Synergies artwork preloading · December 3, 2026
+## Best Synergies artwork warmup · December 3, 2026
 
-- `codex/preload-best-synergies` starts loading full-size artwork from the current deck analysis and prepares rows when Upgrades mounts, including while Best Synergies is collapsed. The viewer and rows share preloaded images and retain artwork fallbacks.
-- At 390px in mobile Chromium, verified requests started on Analysis for both catalog cards and exact-name results. Verified images were ready before expansion and after returning to Upgrades, swipes worked both ways, and fallback worked with injected network failures. Physical iPhone and live release remain open.
+- Analysis queues the first five filtered recommendations at idle after the saved run is current. Rows reuse decoded artwork, and the viewer prioritizes the current card and both neighbors. When a larger source stalls, the viewer can show an available fallback and upgrade to the larger image without changing cards.
+- Physical iPhone timing remains open.
+
+## Deck library heading · December 3, 2026
+
+- Branch `codex/feature-library-heading` places the personalized library title directly below the top bar at the upper left. The deck count and controls sit below it.
+- Mobile Chromium verified Jonathan’s title on one line at 320, 390, and 430px, a long name wrapping at 320px, and entry and scroll-up animation at 390px. Physical iPhone and live preview remain unverified.
+
+## Commander pairing and copy limits · December 3, 2026
+
+- Added three passing regression suites for named and unrestricted Partner, Friends forever, Choose a Background, Doctor’s companion, bounded copies and command-zone quantities.
+- Next: exact-printing and viewer continuity across entry points.
 
 ## Best Synergies viewer · December 3, 2026
 
@@ -41,6 +51,20 @@ Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 - On `codex/card-viewer-dismiss-motion`, the card viewer follows a downward pull, scales subtly, and fades the backdrop. Short or canceled pulls ease back. A deliberate pull continues downward into the decklist at the prior scroll position. Reduce Motion keeps the direct close.
 - Touch input in Chromium with iPhone emulation at 390px and 320px verified repeated dismissals, canceled and short pulls, decklist scroll restoration, viewer scrolling, sideways swipes, and enlarged-artwork pinch. App shell and service-worker asset versions match. This branch has no live deployment. Physical iPhone Safari acceptance remains open.
+
+## Recommendation benchmark · December 3, 2026
+
+- Draft #41 extends the verified Analysis checkpoint. [The eleven-deck benchmark](docs/RECOMMENDATION-BENCHMARK.md) records predeclared expectations, before/after rankings, nine mismatched cuts removed, exact fixture fingerprint, and reproducible combo provenance. The Score and Bracket engine is unchanged. Independent judgments and physical iPhone timing remain open.
+- Eight reviewed Commander Spellbook setups now use the same partial guard in Top Five, Best Synergies, Preview and Apply. The checks distinguish existing setups from ones introduced by a single swap or a batch. Analysis discloses partial coverage and links prerequisites.
+- P02 mechanic tokens passed seven automated cases and the 390 × 844 local Chromium journey with mocked Scryfall metadata. The linked Role produces one named row with the shared printing's art. Incubator keeps both printed faces on one row and switches by keyboard or tap. Chrome also verified control of a clean page and matching app/engine-support cached assets after fixing late app-shell registration.
+- P01, P02 and P03 are complete in this draft. The draft tracker now has four completed prototype rows and 23 open. App rows retain their prior statuses. P05's separate checkpoint does not establish acceptance against this main-based branch. P06 still needs scope and validation of Commander pair/copy rules on this branch.
+- Public Pages and separate app staging are unsuitable for private prototype review. The existing Header Review project has no private preview URL or verified association to this branch. Use the local phone-width evidence.
+
+## Analysis review draft · December 3, 2026
+
+- Branch `codex/analysis-main-review` starts from `94e7682`, after the header clarity and independent-synergy updates landed on main. It supersedes the integration attempt on draft #40 while leaving #40 and main available as separate review points. The existing header, stylesheet, imagery, viewer handlers and navigation were carried forward unchanged.
+- This draft retains main’s independent synergy fits and alternate cuts. The Analysis intake checks saved deck identity and recommendation preferences before committing a run. Partial Oracle data is labeled. Confirmed supported plans and stored protection reach scoring. Swap explanations distinguish shared role tags from roles the addition does not replace. Intentional Gandalf spell restrictions are retained when the addition does not replace the rule.
+- At 390 × 844 in local Chromium, the three owner journeys passed saved edits during a held analysis, failed request and repeat, with separate Score and Bracket plus Upgrades, Best Synergies and card roles. The eleven-deck benchmark preserved automatic Score and Bracket. The main and draft header/viewer comparisons both passed. [Analysis review evidence](docs/ANALYSIS-MAIN-REVIEW.md) lists exact timings, tradeoffs and open gates.
 
 ## Bottom navigation · December 3, 2026
 
