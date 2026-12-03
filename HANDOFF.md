@@ -2,6 +2,10 @@
 
 Updated December 2, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+## Upgrades evidence · December 2, 2026
+
+- Upgrades features up to five scored swaps with concrete deck evidence. Best synergies lists all qualifying scored candidates from the evaluated snapshot and follows Focus and Budget. Existing saved analyses refresh their upgrade evidence separately.
+
 ## Home recommendation evidence · December 2, 2026
 
 - Home requires a concrete interaction with the saved commander or named cards already in that deck, plus a strong result and an available, unprotected cut. Generic score improvements are excluded. Unknown or unsupported interactions can leave the section empty.
