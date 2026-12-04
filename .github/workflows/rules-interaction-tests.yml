@@ -1,0 +1,32 @@
+name: Test Rules interaction checks
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/rules-interaction-tests.yml
+      - app.js
+      - rules-interactions.js
+      - rules5.json
+      - tests/rules-interactions.test.cjs
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/rules-interaction-tests.yml
+      - app.js
+      - rules-interactions.js
+      - rules5.json
+      - tests/rules-interactions.test.cjs
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/rules-interactions.test.cjs

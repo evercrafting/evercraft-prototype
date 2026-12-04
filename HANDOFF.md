@@ -3,6 +3,12 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Guided rules interactions · December 3, 2026
+
+- Branch `codex/rules-trigger-resolution` adds two explicit checks to Ask a Rules Question: the relative stack order of two triggers in the same priority check, and the trigger count for Gandalf the White in a single-permanent event. Both show named assumptions and numbered Wizards citations. Gandalf also checks current Oracle text and links the official release notes.
+- The checkers require the reviewed rules document hash and turn off if Wizards publishes a different document. Review the relevant rules and fixtures before enabling a new hash. Unstructured questions keep the source lookup and unresolved outcome for unsupported interactions.
+- Resolver tests and iPhone-width Chromium passed, including the two APNAP passes, same-controller choices, Gandalf yes/no, source mismatch, and the prior rules source regression. Independent judge review and physical-device testing remain open.
+
 ## Official rules source reliability · December 3, 2026
 
 - Branch `codex/rules-source-reliability` validates and publishes the official English Wizards snapshot on the `rules-data` branch. The app falls back to the bundled snapshot and labels that fallback. Exact rule and glossary lookups display official text.

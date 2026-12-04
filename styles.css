@@ -1576,3 +1576,8 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
 
 .upgrade-filter-note{margin:8px 2px 0}
 .synergy-candidates .fr-t .synergy-price{margin-top:3px;color:var(--soft);font-variant-numeric:tabular-nums}
+
+#rule-interactions > summary,#rule-interactions > details > summary{min-height:44px;align-content:center;cursor:pointer;font-weight:650}
+#rule-interactions label{display:block;margin:12px 0 5px}
+#rule-interactions select{display:block;width:100%}
+#rule-interactions button{margin-top:14px;width:100%;min-height:44px}
