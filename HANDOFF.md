@@ -3,6 +3,12 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Automatic rules freshness · December 3, 2026
+
+- Branch `codex/rules-freshness` checks Wizards every six hours. The workflow publishes a check timestamp alongside the validated snapshot and records a warning if the rules hash requires independent interaction review.
+- Rules and Stack recheck on use or when returning after 15 minutes. Offline checks preserve the latest verified in-session copy and retry after one minute. Card ruling results expire after 15 minutes. Existing Scryfall catalog and release schedules are independent.
+- Rules regression fixtures cover expiry, edition changes, timestamp consistency, rollback rejection, and an outage after a newer edition loads.
+
 ## Third Rules and Stack pass · December 3, 2026
 
 - Branch `codex/rules-stack-third-pass` adds the intervening-if check, clears stale results when input changes, preserves Stack ability choices through reload, and records a removal without resolution separately from a resolution. Switching abilities clears stale trigger-batch membership.

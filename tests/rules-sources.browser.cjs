@@ -10,11 +10,20 @@ const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8257/";
     for (const remote of ["valid", "offline", "older"]) {
       const context = await browser.newContext({...devices["iPhone 13"], serviceWorkers:"block"});
       await context.addInitScript(() => localStorage.ec5 = JSON.stringify({session:{name:"Rules QA"}}));
+      let sourceDate="2026-11-06";
+      let offlineAfterLoad=false;
+      let rulesRequests=0;
       await context.route(url => url.origin !== new URL(base).origin, route => {
         const url = new URL(route.request().url());
-        if (url.pathname.endsWith("/rules-data/rules.json") && remote !== "offline") {
-          const date = remote === "older" ? "2026-10-01" : "2026-11-06";
-          return route.fulfill({json:{...bundled,date}});
+        if (url.pathname.endsWith("/rules-data/rules.json")) {
+          rulesRequests++;
+          if(remote==="offline"||offlineAfterLoad)return route.abort();
+          const date = remote === "older" ? "2026-10-01" : sourceDate;
+          const effective=sourceDate==="2026-11-06"?bundled.effective:"December 3, 2026";
+          return route.fulfill({json:{...bundled,date,effective}});
+        }
+        if(url.pathname.endsWith("/rules-data/status.json")){
+          return route.fulfill({json:{sha256:bundled.sha256,effective:bundled.effective,checkedAt:"2026-12-03T19:00:00Z"}});
         }
         if(url.hostname==="api.scryfall.com"){
           if(url.pathname==="/cards/search")return route.fulfill({json:{data:[card]}});
@@ -33,7 +42,7 @@ const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8257/";
         await answer.getByText(heading,{exact:true}).waitFor();
       }
       await ask("CR 704.5f","Official rule 704.5f");
-      assert.equal((await answer.innerText()).includes("Bundled copy used"), remote !== "valid");
+      assert.equal((await answer.innerText()).includes("Saved copy used"), remote !== "valid");
       await ask("What is deathtouch?","Official glossary · Deathtouch");
       await ask("My blocker has deathtouch. Does the trample attacker assign one damage?",
         "Interaction not resolved");
@@ -46,6 +55,23 @@ const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8257/";
       await answer.getByText(card.name,{exact:true}).tap();
       assert.equal((await answer.innerText()).includes("Oracle fixture:"),remote==="valid");
       assert.equal((await answer.innerText()).includes("Saved card text"),remote!=="valid");
+      if(remote==="valid"){
+        assert.match(await answer.innerText(),/Wizards checked/);
+        assert.equal(rulesRequests,1);
+        await page.locator("[data-a=rdel]").tap();
+        sourceDate="2026-12-03";
+        const now=Date.now();
+        await page.clock.setFixedTime(new Date(now+16*60*1000));
+        await ask("CR 704.5f","Official rule 704.5f");
+        assert.match(await answer.innerText(),/Effective December 3, 2026/);
+        assert.doesNotMatch(await answer.innerText(),/Wizards checked/);
+        offlineAfterLoad=true;
+        await page.clock.setFixedTime(new Date(now+32*60*1000));
+        await ask("CR 704.5f","Official rule 704.5f");
+        assert.match(await answer.innerText(),/Effective December 3, 2026/);
+        assert.match(await answer.innerText(),/Saved copy used/);
+        assert.equal(rulesRequests,3);
+      }
       await context.close();
     }
     console.log("Rules lookup, interaction fallback, missing card rulings, and snapshot fallback passed.");
