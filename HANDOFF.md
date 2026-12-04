@@ -3,6 +3,12 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Stable heading motion and simpler Overview · December 4, 2026
+
+- Branch `codex/text-motion-polish` gives the Home greeting, Decks title and count, Card Directory, New in Magic, Tools, and tool headings a shared 240 ms opacity reveal. Home and Decks replay the heading after a scroll away and back. Reduce Motion skips the reveals. The score count updates its existing text node as digits change.
+- Removed the Suggested swap preview from Deck Overview. The Upgrades tab still contains the recommendation list and its filters.
+- Phone-width Chromium checks cover heading timing, scroll replay, Decks search, Reduce Motion, Home relaunch, the score reveal, and the Overview-to-Upgrades flow. Native phone verification remains open.
+
 ## Stable Home greeting · December 4, 2026
 
 - Branch `codex/steady-home-greeting` treats the salutation and Home title as one fade, with a brief image and font readiness gate and a deadline for cold launches. A resume only updates the salutation if its text changed. Scroll-return replay and reduced motion are preserved.

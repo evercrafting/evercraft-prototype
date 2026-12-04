@@ -31,7 +31,12 @@ const assert = require('node:assert/strict');
     assert(run.engine.synergyCandidates.length>0);
     const prices=new Map([...run.engine.synergyFits,...run.engine.synergyCandidates].map(c=>[c.name,c.price]));
     assert.equal((await appState()).prefs.budget,20);
-    await page.getByRole('link',{name:'Find Upgrades'}).click();
+    await page.getByRole('link',{name:'Overview',exact:true}).last().click();
+    await page.locator('.overview-details').waitFor();
+    assert.equal(await page.locator('.overview-upgrades').count(),0);
+    assert.equal(await page.getByRole('heading',{name:'Suggested swap',exact:true}).count(),0);
+    await page.getByRole('link',{name:'Upgrades',exact:true}).click();
+    await page.locator('.swap-card').first().waitFor();
     const filteredArt=await page.locator('.swap-card .cardimg[src]').evaluateAll(images=>
       [...new Set(images.map(image=>image.src))].slice(0,6));
     assert(filteredArt.length>=2);
