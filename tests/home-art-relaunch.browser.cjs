@@ -99,7 +99,10 @@ async function main() {
     assert.equal(motion.length, 1);
     assert.equal(motion[0].target, "hello");
     assert.ok(motion[0].frames.every(frame => !("transform" in frame)));
-    await page.locator("main.screen").evaluate(el => el.scrollTop = 650);
+    await page.locator("main.screen").evaluate(el => new Promise(resolve => {
+      el.addEventListener("scroll", resolve, { once: true });
+      el.scrollTop = 650;
+    }));
     await page.waitForFunction(() => document.querySelector("#greet").getBoundingClientRect().bottom < 50);
     await page.locator("main.screen").evaluate(el => el.scrollTop = 0);
     await page.waitForFunction(() => window.greetingAnimations.length === 2);

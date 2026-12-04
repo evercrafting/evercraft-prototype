@@ -3,6 +3,10 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Quick scroll-return replay · December 4, 2026
+
+- Restart the heading fade on a deliberate scroll return even when its entrance fade is still playing. Cancel the previous fade before starting the next one.
+
 ## Stable heading motion and simpler Overview · December 4, 2026
 
 - Branch `codex/text-motion-polish` gives the Home greeting, Decks title and count, Card Directory, New in Magic, Tools, and tool headings a shared 240 ms opacity reveal. Home and Decks replay the heading after a scroll away and back. Reduce Motion skips the reveals. The score count updates its existing text node as digits change.
