@@ -81,7 +81,29 @@
     };
   }
 
-  const resolvers = {triggerOrder, gandalfTriggers, triggerGroups, targetCheck, supports:snapshot=>snapshot?.sha256===verifiedRules};
+  function interveningIf(snapshot, facts) {
+    if (!supports(snapshot)) return {error:"Intervening-if checks need review against this edition of the rules."};
+    if (!["true","false"].includes(facts.atEvent)) return {error:"Confirm whether the condition was true at the trigger event."};
+    if (facts.atEvent === "false") return {
+      title:"The ability never triggers",
+      detail:"The intervening condition was false when the event happened. A later change cannot make that event trigger this ability.",
+      citations:["603.4"]
+    };
+    if (!["true","false"].includes(facts.atResolution)) return {error:"Confirm whether the condition is true as the ability would resolve."};
+    return facts.atResolution === "false" ? {
+      title:"The ability is removed without effect",
+      detail:"It triggered, but the intervening condition is now false. Remove the ability from the stack.",
+      citations:["603.4","608.2a"]
+    } : {
+      title:"It passes the intervening-if check",
+      detail:"The condition was true both times. Continue checking any targets and other requirements for resolution.",
+      citations:["603.4","608.2a"]
+    };
+  }
+
+  function supports(snapshot){return snapshot?.sha256===verifiedRules}
+
+  const resolvers = {triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, supports};
   if (typeof module === "object" && module.exports) module.exports = resolvers;
   else root.EvercraftRulesInteractions = resolvers;
 })(globalThis);

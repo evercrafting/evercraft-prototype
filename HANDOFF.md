@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Third Rules and Stack pass · December 3, 2026
+
+- Branch `codex/rules-stack-third-pass` adds the intervening-if check, clears stale results when input changes, preserves Stack ability choices through reload, and records a removal without resolution separately from a resolution. Switching abilities clears stale trigger-batch membership.
+- Rules fixture tests and phone-width browser regressions cover both tools. The independent judge review remains pending.
+
 ## Tools outcome audit · December 3, 2026
 
 - Branch `codex/tools-outcome-audit` applies both APNAP passes in Build the Stack, preserves surrounding spells/responses when ordering a trigger batch, and asks for trigger conditions when old entries lack them. The stack records player-confirmed outcomes.

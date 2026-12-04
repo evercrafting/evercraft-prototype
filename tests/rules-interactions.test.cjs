@@ -56,3 +56,13 @@ test("Target legality checks all illegal, mixed, legal, unknown, and excluded sp
   assert.match(result(0,1,"permanent").error,/Permanent spells/);
   assert.match(targetCheck({sha256:"changed"},{}).error,/need[s]? review/);
 });
+
+test("An intervening if is checked at the event and again on resolution",()=>{
+  const {interveningIf}=require("../rules-interactions");
+  assert.equal(interveningIf(snapshot,{atEvent:"false",atResolution:"true"}).title,"The ability never triggers");
+  assert.equal(interveningIf(snapshot,{atEvent:"true",atResolution:"false"}).title,"The ability is removed without effect");
+  assert.equal(interveningIf(snapshot,{atEvent:"true",atResolution:"true"}).title,"It passes the intervening-if check");
+  assert.match(interveningIf(snapshot,{atEvent:"true"}).error,/would resolve/);
+  assert.match(interveningIf(snapshot,{}).error,/trigger event/);
+  assert.match(interveningIf({sha256:"new"},{}).error,/need review/);
+});
