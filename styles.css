@@ -1768,3 +1768,13 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
 .analysis-credits > summary::after { content: "›"; margin-inline-start: 6px; color: var(--iris-h); }
 .analysis-credits[open] > summary::after { transform: rotate(90deg); }
 .analysis-credits > .legal { margin: 0; padding: 4px 0 12px; }
+
+.preview-face.card-face-control {
+  max-width: 100%;
+  padding-inline: 10px;
+  margin-top: 8px;
+  font-size: 12px;
+  text-align: start;
+}
+.pk-prev .meta .preview-face span { margin: 0; color: inherit; font-size: inherit; }
+.lb-flip.card-face-control { z-index: 2; }
