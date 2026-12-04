@@ -63,18 +63,22 @@ async function main() {
       await illustratedCard.tap();
       await page.locator(".lb").waitFor();
       await tap("Close enlarged card");
-      await tap("Redraw seven");
-      assert.equal(await count("h").count(), 7);
-      await page.waitForFunction(() => !document.querySelector(".pt-dealing"));
       await tap("Free mulligan");
       await page.waitForFunction(() => !document.querySelector(".pt-dealing"));
-      await tap("Mulligan");
+      assert.equal(await count("h").count(), 7);
+      await page.getByRole("button",{name:"Keep 7",exact:true}).waitFor();
+      await tap("Mulligan to 6");
       await page.waitForFunction(() => !document.querySelector(".pt-dealing"));
-      await tap("Keep & play");
+      await tap("Keep 6");
+      await tap("Go back");
+      await tap("Keep 6");
       await count("h").first().tap();
       await tap("Bottom 1 of 1");
       await page.getByRole("heading", { name: "Goldfish table" }).waitFor();
-      assert.equal(await count("h").count(), 7, "bottom one, then draw on turn 1");
+      assert.equal(await count("h").count(), 6, "the kept hand is visible before the turn-one draw");
+      assert.equal(await page.locator(".pt-stats dd").first().innerText(), "93");
+      await tap("Draw for turn 1");
+      assert.equal(await count("h").count(), 7);
       await page.waitForFunction(() => !document.querySelector(".pt-dealing"));
 
       await count("h").first().tap();
@@ -101,9 +105,20 @@ async function main() {
       await tap("Draw seven");
       await page.waitForFunction(() => !document.querySelector(".pt-dealing"));
       assert.equal(await count("h").count(),7);
+      await tap("Free mulligan");
+      for (const size of [6, 5, 4, 3]) await tap("Mulligan to " + size);
+      await page.waitForFunction(() => !document.querySelector(".pt-dealing"));
+      assert.equal(await count("h").count(), 7, "London mulligan offers seven choices");
+      await tap("Keep 3");
+      for (const index of [4, 0, 6, 2]) await count("h").nth(index).tap();
+      await tap("Bottom 4 of 4");
+      assert.equal(await count("h").count(), 3);
+      assert.equal(await page.locator(".pt-stats dd").first().innerText(), "96");
+      await tap("Draw for turn 1");
+      assert.equal(await count("h").count(), 4);
       assert.deepEqual(await readDeck(), saved);
       assert.deepEqual(errors, []);
-      console.log(name + ": opening hand, image gate, redraw, London mulligan, goldfish turns, commander, restart, and saved deck integrity passed.");
+      console.log(name + ": opening hand, image gate, London mulligan, goldfish turns, commander, restart, and saved deck integrity passed.");
       await context.close();
     }
   } finally { await browser.close(); }

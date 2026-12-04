@@ -6395,18 +6395,20 @@ function playtestControls(){
     hint="Draw seven, then keep the hand or try another.";
     actions='<button class="btn pri" data-a="ptdraw7">'+m.dice+'Draw seven</button>';
   }else if(phase==="deciding"){
-    hint=S.mull?"Mulligan "+S.mull+(ln()?" · Bottom "+ln()+" when you keep.":" · Free in multiplayer."):"Keep this hand to start turn 1, or use your free multiplayer mulligan.";
-    actions='<button class="btn pri" data-a="ptkeep">Keep &amp; play</button>'+
-      (ln()<6?'<button class="btn" data-a="ptmull">'+(S.mull?"Mulligan":"Free mulligan")+'</button>':"")+
-      '<button class="btn" data-a="ptredraw">Redraw seven</button>';
+    const keep=Math.max(0,S.hand.length-ln());
+    hint=ln()?"Choose from "+S.hand.length+" cards. Put "+ln()+" on the bottom to keep "+keep+"."
+      :S.mull?"Free mulligan used. Keep "+keep+" or mulligan to "+Math.max(0,keep-1)+"."
+      :"Keep this hand or take your free multiplayer mulligan.";
+    actions='<button class="btn pri" data-a="ptkeep">Keep '+keep+'</button>'+
+      (ln()<S.hand.length?'<button class="btn" data-a="ptmull">'+(S.mull?"Mulligan to "+(keep-1):"Free mulligan")+'</button>':"");
   }else if(phase==="bottom"){
     const selected=playtestPicks("h").length,required=Math.min(ln(),S.hand.length);
-    hint="Select "+required+" "+(required===1?"card":"cards")+" to put on the bottom.";
+    hint="Select "+required+" "+(required===1?"card":"cards")+" in the order you want to put them on the bottom.";
     actions='<button class="btn pri" data-a="ptbottom"'+(selected!==required?' disabled':"")+'>Bottom '+selected+' of '+required+'</button>'+
-      '<button class="btn" data-a="ptredraw">Redraw seven</button>';
+      '<button class="btn" data-a="ptback">Go back</button>';
   }else{
-    hint="Play out your turns at your own pace.";
-    actions='<button class="btn pri" data-a="ptnext">Next turn · draw</button><button class="btn" data-a="ptdraw1"'+(!S.lib.length?' disabled':"")+'>Draw a card</button>'+
+    hint=S.openingDraw?"Opening hand kept. Draw when you reach your first draw step.":"Play out your turns at your own pace.";
+    actions=(S.openingDraw?'<button class="btn pri" data-a="ptdraw1">Draw for turn 1</button>':'<button class="btn pri" data-a="ptnext">Next turn · draw</button><button class="btn" data-a="ptdraw1"'+(!S.lib.length?' disabled':"")+'>Draw a card</button>')+
       '<div class="pt-life" role="group" aria-label="Adjust life"><button class="btn" data-a="ptlife" data-d="-1" aria-label="Lose 1 life">−</button><button class="btn" data-a="ptlife" data-d="1" aria-label="Gain 1 life">+</button></div>';
   }
   return '<section class="sec pt-top"><div class="pt-console"><div class="pt-console-title"><h2>'+heading+'</h2>'+
@@ -6580,12 +6582,14 @@ function drawOpeningHand(){
   me(true);
 }
 I.ptdraw7=function(){if(S.phase==="start")drawOpeningHand()};
-I.ptredraw=function(){
-  Na(true,S.nextOpening);
-  drawOpeningHand();
+I.ptback=function(){
+  if(S.phase!=="bottom")return;
+  S.phase="deciding";
+  S.pick={};
+  me(true);
 };
 I.ptmull=function(){
-  if(S.phase!=="deciding"||ln()>=6)return;
+  if(S.phase!=="deciding"||ln()>=S.hand.length)return;
   S.mull++;
   Vo();
   Un("Mulligan "+S.mull);
@@ -6594,11 +6598,12 @@ I.ptmull=function(){
 function beginGoldfish(){
   S.phase="play";
   S.turn=1;
-  drawPlaytestCard();
-  Un("Kept opening hand");
+  S.openingDraw=S.lib.length>0;
+  Un("Kept "+S.hand.length+" cards");
   me(true);
 }
 I.ptkeep=function(){
+  if(S.phase!=="deciding")return;
   if(ln()&&S.hand.length){
     S.phase="bottom";
     S.pick={};
@@ -6606,9 +6611,11 @@ I.ptkeep=function(){
   }else beginGoldfish();
 };
 I.ptbottom=function(){
-  const selected=playtestPicks("h");
+  if(S.phase!=="bottom")return;
+  const selected=Object.keys(S.pick).map(key=>Number(key.slice(1)));
   if(selected.length!==Math.min(ln(),S.hand.length))return;
-  for(const index of selected)S.lib.push(removePlaytestCard("h",index));
+  S.lib.push(...selected.map(index=>S.hand[index]));
+  for(const index of selected.sort((a,b)=>b-a))removePlaytestCard("h",index);
   S.pick={};
   beginGoldfish();
 };
@@ -6631,7 +6638,7 @@ I.ptnext=function(){
   Un("Turn "+S.turn);
   me(true);
 };
-I.ptdraw1=function(){drawPlaytestCard();me(true)};
+I.ptdraw1=function(){S.openingDraw=false;drawPlaytestCard();me(true)};
 I.ptpick=function(data,button){
   if(button.classList.contains("pt-dealing"))return;
   if(S.phase==="deciding"){
@@ -6640,8 +6647,8 @@ I.ptpick=function(data,button){
     return;
   }
   const key=data.z+data.i;
-  S.pick[key]=!S.pick[key];
-  if(S.phase==="bottom"&&playtestPicks("h").length>Math.min(ln(),S.hand.length))S.pick[key]=false;
+  if(S.pick[key])delete S.pick[key];
+  else if(S.phase!=="bottom"||playtestPicks("h").length<Math.min(ln(),S.hand.length))S.pick[key]=true;
   me();
 };
 function removePlaytestCard(zone,index){
