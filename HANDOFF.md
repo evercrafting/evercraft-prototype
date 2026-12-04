@@ -3,9 +3,13 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
-## Decks label and Home glass · December 4, 2026
+## Soft Decks artwork and restored Home · December 4, 2026
 
-- Branch `codex/decks-label-home-glass` animates Decks and its count on page entry, following the library title. Home now extends the citadel behind the shared frosted navigation with a sharp image below it. Reduced-motion settings are respected.
+- Branch `codex/restore-home-soften-decks` restores the original Home layout with the sharp citadel below the top bar. It applies the Cards-style soft focus to the expanded Decks image while preserving the Decks entrance animation, title, and controls.
+
+## Decks label animation · December 4, 2026
+
+- Branch `codex/decks-label-home-glass` animates Decks and its count on page entry, following the library title. Reduced-motion settings are respected.
 
 ## Ready-art Playtest deals · December 4, 2026
 
