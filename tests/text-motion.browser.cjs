@@ -57,7 +57,10 @@ async function main() {
       frames, duration: options.duration, id: animation.id
     })));
     assert.ok(reveals.every(reveal => reveal.id === "evercraft-text-reveal" &&
-      reveal.duration <= 250 && reveal.frames.every(frame => Object.keys(frame).join() === "opacity")));
+      reveal.duration >= 400 && reveal.frames[0].opacity <= .2 && reveal.frames[1].opacity === 1));
+
+    assert.equal(reveals[0].frames[0].transform, undefined);
+    assert.equal(reveals[1].frames[0].transform, "translateY(5px)");
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.waitForFunction(() => document.getAnimations().every(animation => animation.id !== "evercraft-text-reveal"));
