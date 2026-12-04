@@ -1440,6 +1440,7 @@ function gi(e,t){var n=Ic(e,t),a=t==="add"&&He.added[e.s];return'<li><button cla
     .sort((a,b)=>Number(importNameKey(b.n).startsWith(key))-Number(importNameKey(a.n).startsWith(key)))
     .slice(0,12);
 }
+let adderHistorySequence=0;
 function Bc(){
   if(document.querySelector(".adder"))return;
   He.y=re();
@@ -1447,7 +1448,19 @@ function Bc(){
   He.trigger=document.activeElement;
   He.overflow=document.documentElement.style.overflow;
   He.inert=Bt.inert;
+  He.route=location.hash;
+  He.historyEntry=null;
   He.added={};
+  if(M.base==="list"){
+    const entry=++adderHistorySequence;
+    const state={...history.state,evercraftAdder:entry};
+    try{
+      // Native edge-back should dismiss this picker before it leaves the decklist.
+      if(history.state?.evercraftAdder)history.replaceState(state,"");
+      else history.pushState(state,"");
+      He.historyEntry=entry;
+    }catch{}
+  }
   const dialog=document.createElement("div");
   dialog.className="adder";
   dialog.setAttribute("role","dialog");
@@ -1614,7 +1627,22 @@ function restoreAdderPosition(){
 }
 function dismissAdder(){
   const dialog=document.querySelector(".adder");
-  if(!dialog||dialog.classList.contains("ad-returning"))return;
+  if(!dialog||dialog.classList.contains("ad-returning")||dialog.dataset.backPending)return;
+  if(He.historyEntry!==null&&history.state?.evercraftAdder===He.historyEntry&&location.hash===He.route){
+    dialog.dataset.backPending="true";
+    history.back();
+    return;
+  }
+  animateAdderReturn(dialog);
+}
+window.addEventListener("popstate",()=>{
+  const dialog=document.querySelector(".adder");
+  if(!dialog||He.historyEntry===null||history.state?.evercraftAdder===He.historyEntry||location.hash!==He.route)return;
+  if(j?.mode==="adder")Ba();
+  animateAdderReturn(dialog);
+});
+function animateAdderReturn(dialog){
+  if(dialog.classList.contains("ad-returning"))return;
   if(!dialog.animate||matchMedia("(prefers-reduced-motion: reduce)").matches){Ir();return}
   xn();
   dialog.classList.add("ad-returning");
@@ -7113,4 +7141,4 @@ if(v==="pfsave"){
   A("Profile saved in this browser.",!1);
   return;
 }
-if(v==="acc"){var Vu=t.parentNode,$u=Vu.classList.toggle("open");t.setAttribute("aria-expanded",$u);return}if(v==="reset"){le('<h3>Reset sample data?</h3><p class="mut" style="margin-top:6px;font-size:14px;line-height:1.5">The sample decks go back to their original lists. Your own decks, edits, printings, covers, notes and history in this browser are cleared. You stay signed in.</p><div class="acts"><button class="btn" data-a="closesheet">Cancel</button><button class="btn pri" data-a="resetgo">Reset</button></div>');return}if(v==="resetgo"){var Ku=h.session;localStorage.removeItem($n),localStorage.setItem($n,JSON.stringify({session:Ku})),location.reload();return}if(v==="scoreinfo"){Yl();return}if(v==="fb"){var za=document.getElementById("fb");za&&za.value.trim()&&(h.fb=(h.fb||[]).concat([za.value.trim()]),P(),za.value="",A("Kept in this browser. Nothing was sent.",!1));return}}}),document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.querySelector(".drawer"))return ct();if(document.querySelector(".sheet"))return dismissSheet();if(document.querySelector(".adder"))return Ir();document.querySelector(".viewer")&&document.querySelector(".v-top [data-a=close]").click();return}!document.querySelector(".viewer")||document.querySelector(".sheet")||(e.key==="ArrowRight"&&Nn(1),e.key==="ArrowLeft"&&Nn(-1))}),window.addEventListener("resize",function(){document.querySelector(".viewer")&&ba(!1)}),tt&&(window.__ec={ring:Jn,loadEngine:lr,runEngineOn:cr,ENGINE_COMMIT:zt,ENG:V,parseOracleTokens:ir,tkList:on,tkSig:kt,tkEnsure:Ra,loadImg:bn,imgCached:Ps,scryCdn:We,prefetchImgs:Zn,persistSafe:P,canView:di,activeShares:dt,createShare:ui,makePrivate:fi,revokeShares:Er,isPrivate:An,visEnsure:qe,shareUrl:Cr,viewerOf:li,LB:function(){return W},OCR:function(){return Oo},PT:function(){return S},SCN:function(){return j},src:Te,getCard:$,openDeck:vt,NT:he,PS:B,AD:He,V:L,st:b,SV:h,anState:Ht,lastRun:ue,PK:function(){return O},CD:function(){return q},UP:Y,FEED:function(){return G},fitsFor:De,upFor:pt,deckArt:Rt,total:ke,changes:Dt,validateDeck:ta,by:function(){return F},DK:function(){return E},FAULT:at,cur:M,analyze:$e}),location.hash||history.replaceState(null,"",location.pathname+location.search+(la()?"#/home":"#/signin"));function lf(){Object.keys(h.decks).forEach(function(e){var t=h.decks[e];if(!(t.kind!=="sample"||t.runs&&t.runs.length)){var n=de(t.cards,t);if(n.ok){var a=$e(t.cards,t);!a||a.valid===!1||(t.runs=t.runs||[],t.runs.push({at:X(),key:it(t),from:"sample",score:a.score,bracket:a.bracket,plan:a.plan,count:n.count,list:Object.assign({},t.cards),incomplete:a.incomplete,swing:null}))}}}),P()}var At="IntersectionObserver"in window?new IntersectionObserver(function(e){e.forEach(function(t){t.isIntersecting&&(At.unobserve(t.target),ys(t.target))})},{rootMargin:"400px 0px"}):null;function ys(e){e.dataset.src&&(e.dataset.srcset&&(e.srcset=e.dataset.srcset),e.src=e.dataset.src,e.removeAttribute("data-src"),e.removeAttribute("data-srcset"))}function el(){Bt.querySelectorAll("img[data-src]").forEach(function(e){At?At.observe(e):ys(e)})}new MutationObserver(el).observe(Bt,{childList:!0,subtree:!0}),addEventListener("load",function(){setTimeout(function(){At&&(At.disconnect(),At=new IntersectionObserver(function(e){e.forEach(function(t){t.isIntersecting&&(At.unobserve(t.target),ys(t.target))})},{rootMargin:"2000px 0px"}),el())},1200)});Gn(),refreshInboxBell(),la()&&Aa(),window.__siq&&M.base==="signin"&&(window.__siq=0,h.session={name:lt(),at:Date.now()},P(),location.hash="#/home",Gn())})();
+if(v==="acc"){var Vu=t.parentNode,$u=Vu.classList.toggle("open");t.setAttribute("aria-expanded",$u);return}if(v==="reset"){le('<h3>Reset sample data?</h3><p class="mut" style="margin-top:6px;font-size:14px;line-height:1.5">The sample decks go back to their original lists. Your own decks, edits, printings, covers, notes and history in this browser are cleared. You stay signed in.</p><div class="acts"><button class="btn" data-a="closesheet">Cancel</button><button class="btn pri" data-a="resetgo">Reset</button></div>');return}if(v==="resetgo"){var Ku=h.session;localStorage.removeItem($n),localStorage.setItem($n,JSON.stringify({session:Ku})),location.reload();return}if(v==="scoreinfo"){Yl();return}if(v==="fb"){var za=document.getElementById("fb");za&&za.value.trim()&&(h.fb=(h.fb||[]).concat([za.value.trim()]),P(),za.value="",A("Kept in this browser. Nothing was sent.",!1));return}}}),document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.querySelector(".drawer"))return ct();if(document.querySelector(".sheet"))return dismissSheet();if(document.querySelector(".adder"))return dismissAdder();document.querySelector(".viewer")&&document.querySelector(".v-top [data-a=close]").click();return}!document.querySelector(".viewer")||document.querySelector(".sheet")||(e.key==="ArrowRight"&&Nn(1),e.key==="ArrowLeft"&&Nn(-1))}),window.addEventListener("resize",function(){document.querySelector(".viewer")&&ba(!1)}),tt&&(window.__ec={ring:Jn,loadEngine:lr,runEngineOn:cr,ENGINE_COMMIT:zt,ENG:V,parseOracleTokens:ir,tkList:on,tkSig:kt,tkEnsure:Ra,loadImg:bn,imgCached:Ps,scryCdn:We,prefetchImgs:Zn,persistSafe:P,canView:di,activeShares:dt,createShare:ui,makePrivate:fi,revokeShares:Er,isPrivate:An,visEnsure:qe,shareUrl:Cr,viewerOf:li,LB:function(){return W},OCR:function(){return Oo},PT:function(){return S},SCN:function(){return j},src:Te,getCard:$,openDeck:vt,NT:he,PS:B,AD:He,V:L,st:b,SV:h,anState:Ht,lastRun:ue,PK:function(){return O},CD:function(){return q},UP:Y,FEED:function(){return G},fitsFor:De,upFor:pt,deckArt:Rt,total:ke,changes:Dt,validateDeck:ta,by:function(){return F},DK:function(){return E},FAULT:at,cur:M,analyze:$e}),location.hash||history.replaceState(null,"",location.pathname+location.search+(la()?"#/home":"#/signin"));function lf(){Object.keys(h.decks).forEach(function(e){var t=h.decks[e];if(!(t.kind!=="sample"||t.runs&&t.runs.length)){var n=de(t.cards,t);if(n.ok){var a=$e(t.cards,t);!a||a.valid===!1||(t.runs=t.runs||[],t.runs.push({at:X(),key:it(t),from:"sample",score:a.score,bracket:a.bracket,plan:a.plan,count:n.count,list:Object.assign({},t.cards),incomplete:a.incomplete,swing:null}))}}}),P()}var At="IntersectionObserver"in window?new IntersectionObserver(function(e){e.forEach(function(t){t.isIntersecting&&(At.unobserve(t.target),ys(t.target))})},{rootMargin:"400px 0px"}):null;function ys(e){e.dataset.src&&(e.dataset.srcset&&(e.srcset=e.dataset.srcset),e.src=e.dataset.src,e.removeAttribute("data-src"),e.removeAttribute("data-srcset"))}function el(){Bt.querySelectorAll("img[data-src]").forEach(function(e){At?At.observe(e):ys(e)})}new MutationObserver(el).observe(Bt,{childList:!0,subtree:!0}),addEventListener("load",function(){setTimeout(function(){At&&(At.disconnect(),At=new IntersectionObserver(function(e){e.forEach(function(t){t.isIntersecting&&(At.unobserve(t.target),ys(t.target))})},{rootMargin:"2000px 0px"}),el())},1200)});Gn(),refreshInboxBell(),la()&&Aa(),window.__siq&&M.base==="signin"&&(window.__siq=0,h.session={name:lt(),at:Date.now()},P(),location.hash="#/home",Gn())})();

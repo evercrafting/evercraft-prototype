@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Add Cards navigation · December 4, 2026
+
+- Branch `codex/adder-back-stays-on-decklist` gives Add Cards a same-URL browser history entry. Native Back, the in-app swipe, and the back arrow dismiss the picker while keeping the exact Decklist route and scroll position.
+- The regression opens Decklist from Overview and exercises browser history as well as in-app dismissal. A subsequent Back can still return to Overview. Native Safari edge input remains to be verified on an iPhone.
+
 ## Add Cards swipe-back · December 4, 2026
 
 - Branch `codex/add-cards-swipe-back` adds a deliberate rightward swipe in Add Cards results. The swipe and back arrow share a short return transition and restore the decklist’s saved position. Vertical scrolling, small drags, and search controls use their existing interactions.

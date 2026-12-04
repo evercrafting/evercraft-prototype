@@ -54,7 +54,9 @@ async function main() {
         assert.equal(await tab.getAttribute("aria-selected"), "true");
       }
 
-      await page.goto(base + "#/list/gandalf");
+      await page.goto(base + "#/deck/gandalf");
+      await page.locator("#dock").getByRole("link",{name:"Decklist",exact:true}).tap();
+      await page.waitForURL(/#\/list\/gandalf$/);
       await tap("Add Cards");
       const adder = page.getByRole("dialog", { name: "Add cards" });
       const addSearch = adder.getByRole("searchbox");
@@ -129,6 +131,17 @@ async function main() {
         assert.ok(Math.abs((await list.evaluate(element=>element.scrollTop))-scroll)<2,
           "swiping back restores the original decklist position");
         assert.equal(await page.locator("#app").evaluate(element=>element.inert),false);
+        assert.equal(new URL(page.url()).hash,"#/list/gandalf");
+
+        // A native edge-back follows the browser stack, independent of touch handlers.
+        await page.locator('[data-a="adder"]').evaluate(button=>button.click());
+        await adder.waitFor();
+        await page.evaluate(()=>history.back());
+        await adder.waitFor({state:"detached"});
+        assert.equal(new URL(page.url()).hash,"#/list/gandalf");
+        assert.ok(Math.abs((await list.evaluate(element=>element.scrollTop))-scroll)<2);
+        await page.evaluate(()=>history.back());
+        await page.waitForURL(/#\/deck\/gandalf$/);
       }
 
       await page.goto(base + "#/list/gandalf/c/" + smithy);
