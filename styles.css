@@ -1620,7 +1620,7 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
 
 .sheet .sheet-chrome { touch-action: none; }
 
-/* Home keeps its card geometry while the first group of deck images decodes. */
+/* Keep exact Home image geometry while each visible artwork group decodes. */
 .home-art-pending :is(.dtile img,.recent-deck > img),img[data-home-art-pending]{visibility:hidden}
 
 .scan-upload-label{position:relative;cursor:pointer}

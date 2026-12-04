@@ -1126,18 +1126,17 @@ function Mn(){var e=Object.keys(h.decks);return e.sort(function(t,n){return(h.de
 function presentHomeDeckArt(){
   const screen=Bt.querySelector(".home-art-pending");
   if(!screen)return;
-  const images=Array.from(screen.querySelectorAll(".dtile img,.recent-deck > img"));
-  const reveal=()=>screen.classList.remove("home-art-pending");
-  // Keep the Home layout interactive while the initial artwork decodes together.
-  const deadline=setTimeout(reveal,900);
-  Promise.allSettled(images.map(async image=>{
-    image.dataset.homeArtPending="";
-    await image.decode();
-    delete image.dataset.homeArtPending;
-  })).then(()=>{
-    clearTimeout(deadline);
-    reveal();
-  });
+  const featured=[...screen.querySelectorAll(".dtile img")];
+  const recent=[...screen.querySelectorAll(".recent-deck > img")];
+  // Only group the two featured images. A slow thumbnail must not hold up the cover.
+  const groups=[featured,...recent.map(image=>[image])];
+  for(const images of groups){
+    if(images.some(image=>!image.complete))images.forEach(image=>{image.dataset.homeArtPending=""});
+    Promise.allSettled(images.map(image=>image.decode())).then(()=>{
+      images.forEach(image=>delete image.dataset.homeArtPending);
+    });
+  }
+  screen.classList.remove("home-art-pending");
 }
 Me.home=function(){
   replayGreetingOnReturn(Bt.querySelector("#greet"));
@@ -1210,13 +1209,46 @@ function bindDeckSearch(id,label){
   });
 }
 let libraryWarmupKey;
+let launchArtWarmup,launchArtWarmupTimer;
+function sendLaunchArtToWorker(){
+  if(launchArtWarmup?.length&&navigator.onLine&&navigator.serviceWorker?.controller){
+    navigator.serviceWorker.controller.postMessage({type:"warm-launch-art",urls:launchArtWarmup});
+  }
+}
+function rememberLaunchArt(decks){
+  const tiles={};
+  const urls=[];
+  for(const deck of decks){
+    const slug=deck.cmd?.[0];
+    const cover=deckTileImage(Rt(deck).art,true,slug);
+    const card=deckTileImage(deckCommanderImage(deck),false,slug);
+    tiles[deck.id]={key:window.EC5TileArtKey?.(deck,h.cardDB[slug]),cover,card};
+    urls.push(cover,card);
+  }
+  try {
+    const manifest=JSON.stringify(tiles);
+    if(localStorage.getItem("evercraft.launch-tiles.v1")!==manifest)localStorage.setItem("evercraft.launch-tiles.v1",manifest);
+  } catch(error) {}
+  const avatar=Bt.querySelector(".nav-avatar img");
+  urls.push(avatar?.currentSrc||avatar?.src);
+  const images=[...new Set(urls.filter(url=>url&&!url.startsWith("data:")&&!url.startsWith("blob:")))];
+  if(images.join("|")!==launchArtWarmup?.join("|")){
+    launchArtWarmup=images;
+    clearTimeout(launchArtWarmupTimer);
+    launchArtWarmupTimer=setTimeout(sendLaunchArtToWorker,450);
+  }
+}
+navigator.serviceWorker?.addEventListener("controllerchange",sendLaunchArtToWorker);
+window.addEventListener("online",sendLaunchArtToWorker);
 function warmLibraryArtwork(route){
-  if(navigator.connection?.saveData)return;
+  const restricted=navigator.connection?.saveData;
   const decks=gc();
   const pinned=h.pins.map(id=>h.decks[id]).filter(Boolean);
-  const recent=[...decks].sort((a,b)=>(b.opened||0)-(a.opened||0));
-  const visible=[...new Set([...pinned,...decks,...recent])].slice(0,6);
-  const images=visible.flatMap(deck=>[
+  const recent=Object.values(h.decks).sort((a,b)=>(b.opened||0)-(a.opened||0));
+  const visible=[...new Set([...recent.slice(0,5),...pinned,...decks])].slice(0,restricted?1:10);
+  rememberLaunchArt(visible);
+  if(restricted)return;
+  const images=visible.slice(0,6).flatMap(deck=>[
     deckTileImage(Rt(deck).art,true,deck.cmd?.[0]),
     deckTileImage(deckCommanderImage(deck),false,deck.cmd?.[0])
   ]);
