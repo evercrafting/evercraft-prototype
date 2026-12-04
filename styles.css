@@ -417,6 +417,14 @@ body.chrome #app>.bar:not(.over)+main.screen{
   padding-top:var(--glass-bar-height);
   scroll-padding-top:var(--glass-bar-height);
 }
+body.chrome #app>.bar:not(.over)+.home-screen .home-masthead{
+  margin-top:calc(-1 * var(--glass-bar-height));
+}
+body.chrome .home-masthead-art{
+  height:calc(var(--glass-bar-height) + clamp(170px,51vw,390px));
+  object-fit:cover;
+  object-position:64% center;
+}
 body.chrome #app>.bar:not(.over)+.decks-screen .deck-masthead{
   margin-top:calc(-1 * var(--glass-bar-height));
   padding-top:calc(var(--glass-bar-height) + clamp(20px,6vw,38px));
