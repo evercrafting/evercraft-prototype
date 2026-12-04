@@ -1465,6 +1465,9 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
   border-radius:999px;
   background:var(--muted);
 }
+/* The full-screen grip recedes once the rounded moving edge becomes visible. */
+.notification-sheet .grab::before{transition:opacity 160ms ease-out}
+.notification-sheet.sheet-dragging .grab::before{opacity:0}
 .notification-sheet .notify-header{
   width:min(100%,var(--appw));
   margin:auto;
@@ -1513,7 +1516,7 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
 .notify-unread-label.is-read{display:none}
 .notify-row small{color:var(--soft);line-height:1.45}
 .notify-row>a>svg{flex:none;align-self:center;width:16px;color:var(--muted)}
-@media(prefers-reduced-motion:reduce){.sheet.notification-sheet{animation:none}}
+@media(prefers-reduced-motion:reduce){.sheet.notification-sheet{animation:none}.notification-sheet .grab::before{transition:none}}
 
 /* Release reminders get their own row underneath the preview details. */
 .fitem-row:has(> .release-reminder) {

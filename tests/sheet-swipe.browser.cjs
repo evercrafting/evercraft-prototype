@@ -32,7 +32,7 @@ async function main() {
       if (message.text().includes("Unable to preventDefault")) errors.push(message.text());
     });
     const cdp = await context.newCDPSession(page);
-    async function drag(target, dx, dy, end = "touchEnd") {
+    async function drag(target, dx, dy, end = "touchEnd", inspect) {
       const box = await target.boundingBox();
       assert.ok(box);
       const x = Math.round(box.x + box.width / 2), y = Math.round(box.y + Math.min(20, box.height / 2));
@@ -40,6 +40,7 @@ async function main() {
       for (let i = 1; i <= 9; i++) {
         await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + dx * i / 9, y: y + dy * i / 9 }] });
       }
+      if (inspect) await inspect();
       await cdp.send("Input.dispatchTouchEvent", { type: end, touchPoints: [] });
     }
 
@@ -107,8 +108,24 @@ async function main() {
     const inbox = page.locator(".sheet").filter({ hasText: "Notifications" });
     await inbox.waitFor();
     await inbox.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
-    await drag(inbox.locator(".grab"), 0, 105);
+    const inboxHeading = inbox.getByRole("heading", { name: "Notifications" });
+    await drag(inboxHeading, 0, 115, "touchCancel", async () => {
+      await page.waitForFunction(() => {
+        const panel = document.querySelector(".notification-sheet");
+        return panel.style.clipPath.includes("round 24px") &&
+          Number(panel.previousElementSibling.style.opacity) < .5 &&
+          Number(getComputedStyle(panel.querySelector(".grab"), "::before").opacity) < .1;
+      });
+    });
+    await page.waitForFunction(() => {
+      const panel = document.querySelector(".notification-sheet");
+      return Math.abs(panel.getBoundingClientRect().top) < 1 &&
+        getComputedStyle(panel.previousElementSibling).opacity === "1" &&
+        getComputedStyle(panel.querySelector(".grab"), "::before").opacity === "1";
+    });
+    await drag(inboxHeading, 0, 115);
     await inbox.waitFor({ state: "detached" });
+    assert.equal(await page.evaluate(() => document.activeElement.classList.contains("notify-bell")), true);
     assert.deepEqual(errors, []);
     console.log("Printing sheet touch dismissal, cancellation, scroll, and viewer return passed.");
   } finally {

@@ -803,7 +803,10 @@ function dismissSheet(sheet=document.querySelector(".sheet")){
   xn();
   sheet.inert=true;
   sheet.getAnimations().forEach(animation=>animation.cancel());
-  const timing={duration:210,easing:"cubic-bezier(.24,.7,.28,1)",fill:"both"};
+  const inbox=sheet.classList.contains("notification-sheet");
+  const timing=inbox
+    ?{duration:sheet.classList.contains("sheet-dragging")?320:270,easing:"cubic-bezier(.22,.66,.32,1)",fill:"both"}
+    :{duration:210,easing:"cubic-bezier(.24,.7,.28,1)",fill:"both"};
   const exit=sheet.animate([{transform:from},{transform:"translateY(100%)"}],timing);
   if(backdrop?.classList.contains("sheet-bg")){
     backdrop.animate([{opacity:getComputedStyle(backdrop).opacity},{opacity:0}],timing);
@@ -814,10 +817,20 @@ function dismissSheet(sheet=document.querySelector(".sheet")){
 I.closesheet=()=>dismissSheet();
 function ec(sheet){
   let gesture=null,frame=0,offset=0;
+  const inbox=sheet.classList.contains("notification-sheet");
+  const backdrop=sheet.previousElementSibling;
+  const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
+  const chrome=sheet.querySelector(".sheet-chrome");
+  let topInset=0;
   function flush(){
     cancelAnimationFrame(frame);
     frame=0;
-    sheet.style.transform="translateY("+offset+"px)";
+    sheet.style.transform="translate3d(0,"+offset+"px,0)";
+    if(inbox){
+      const progress=Math.min(1,offset/110);
+      sheet.style.clipPath=`inset(${topInset*progress}px 0 0 round ${24*progress}px ${24*progress}px 0 0)`;
+      backdrop.style.opacity=String(1-.62*progress);
+    }
   }
   function atTop(target){
     for(let element=target;element&&element!==sheet;element=element.parentElement){
@@ -826,7 +839,8 @@ function ec(sheet){
     return true;
   }
   function start(point,target){
-    if(sheet.dataset.dismissing||sheet.classList.contains("notification-sheet")&&!target.closest(".grab"))return;
+    if(sheet.dataset.dismissing)return;
+    if(inbox&&(!chrome.contains(target)||target.closest("button,a")))return;
     if(target.closest("input,textarea,select,[contenteditable]"))return;
     gesture={id:point.identifier??point.pointerId,x:point.clientX,y:point.clientY,time:performance.now(),
       target,canPull:atTop(target),dragging:false};
@@ -841,13 +855,17 @@ function ec(sheet){
         return;
       }
       gesture.dragging=true;
+      if(inbox){
+        topInset=parseFloat(getComputedStyle(chrome).paddingTop)||0;
+        backdrop.style.transition="none";
+      }
       if(event.pointerId!=null)sheet.setPointerCapture(event.pointerId);
       sheet.classList.add("sheet-dragging");
       sheet.style.transition="none";
     }
     if(event.cancelable)event.preventDefault();
     offset=Math.max(0,dy);
-    if(!frame)frame=requestAnimationFrame(flush);
+    if(!frame&&(!inbox||!reducedMotion.matches))frame=requestAnimationFrame(flush);
   }
   function end(point,event,cancelled){
     if(!gesture||point&&gesture.id!==(point.identifier??point.pointerId))return;
@@ -855,18 +873,23 @@ function ec(sheet){
     gesture=null;
     if(!pull.dragging)return;
     if(!cancelled&&event.cancelable)event.preventDefault();
-    sheet.classList.remove("sheet-dragging");
     const dy=point?point.clientY-pull.y:0,dx=point?point.clientX-pull.x:0;
     const speed=dy/Math.max(16,performance.now()-pull.time);
     if(!cancelled&&dy>=Math.abs(dx)*1.2&&(dy>=56||dy>=32&&speed>.45)){
-      offset=Math.max(0,dy);
-      flush();
+      if(!inbox)offset=Math.max(0,dy);
+      if(!inbox||!reducedMotion.matches)flush();
       dismissSheet(sheet);
       return;
     }
-    flush();
-    sheet.style.transition="transform .2s ease-out";
+    sheet.classList.remove("sheet-dragging");
+    if(!inbox||!reducedMotion.matches)flush();
+    sheet.style.transition=inbox?"transform 270ms cubic-bezier(.2,.75,.25,1), clip-path 270ms cubic-bezier(.2,.75,.25,1)":"transform .2s ease-out";
     sheet.style.transform="";
+    if(inbox){
+      sheet.style.clipPath="inset(0px 0 0 round 0px 0px 0px 0px)";
+      backdrop.style.transition="opacity 270ms ease-out";
+      backdrop.style.opacity="";
+    }
   }
 
   // Claim a downward pull at the top before native scrolling cancels the pointer.
