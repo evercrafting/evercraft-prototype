@@ -1114,7 +1114,7 @@ textMotionPreference.addEventListener("change",event=>{
 });
 function revealText(element,{from=.6,delay=0}={}){
   if(!element?.animate||textMotionPreference.matches||document.hidden)return;
-  if(textReveals.get(element)?.playState==="running")return;
+  textReveals.get(element)?.cancel();
   const animation=element.animate([{opacity:from},{opacity:1}],{
     duration:240,delay,easing:"cubic-bezier(.2,.65,.3,1)",fill:delay?"backwards":"none"
   });
