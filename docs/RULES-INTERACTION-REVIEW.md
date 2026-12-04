@@ -13,6 +13,8 @@ Record the rules effective date and document SHA, current Oracle text for any na
 | Opponent's artifact leaves while Gandalf stays in play and an eligible permanent you control triggers once | It triggers twice | Gandalf Oracle ability, official release notes, CR 603.2d, 603.10a |
 | A targeted instant has zero legal targets left | It does not resolve | CR 608.2b |
 | An ability has one legal and one illegal target | It passes the target check. The effect cannot affect the illegal target for the part that targets it | CR 608.2b |
+| An intervening-if condition is false at the event, then true later | The ability never triggered | CR 603.4 |
+| An intervening-if condition is true at the event, then false on resolution | Remove the ability without effect | CR 603.4, 608.2a |
 | Target legality is missing or the selected object is an Aura spell | Ask for the missing facts or identify the check as outside scope | CR 608.2b, 608.3a |
 
 Independent judge review is pending. Automated checks compare both trigger-order interfaces across controller and trigger-condition combinations and test the target count boundaries. Passing automation does not record reviewer approval.

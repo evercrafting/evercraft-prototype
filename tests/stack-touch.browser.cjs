@@ -64,6 +64,16 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
   await page.getByRole("button",{name:"Check targets"}).tap();
   await page.getByText("It does not resolve",{exact:true}).waitFor();
   assert.deepEqual(await rows.evaluateAll(items=>items.map(row=>row.dataset.sid)),["top","late","early","bottom"]);
+  await page.getByRole("button",{name:"Record without resolving"}).tap();
+  assert.deepEqual(await rows.evaluateAll(items=>items.map(row=>row.dataset.sid)),["late","early","bottom"]);
+  await page.getByText("Reconstruct what happened",{exact:false}).tap();
+  await page.getByText("Recorded removal without resolving: Later response",{exact:false}).waitFor();
+  await page.reload();
+  const savedAbility=rows.first().locator("[data-stkab]");
+  assert.equal(await savedAbility.inputValue(),"0");
+  await savedAbility.selectOption("spell");
+  await savedAbility.selectOption("0");
+  assert.match(await rows.first().innerText(),/Triggered ability/);
   assert.deepEqual(errors,[]);
   console.log("Stack touch reorder, cancellation, and reload passed.");
  }finally{await browser.close()}
