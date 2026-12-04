@@ -3,6 +3,12 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Card surface artwork · December 4, 2026
+
+- Branch `codex/preload-card-surfaces` preloads the same filtered swaps that Upgrades will render, plus nearby synergy cards, while the user is still on Analysis or a deck. The filter controls prepare the first swap for nearby choices on intent.
+- Exact resolved recommendation artwork URLs are remembered between documents. Add Cards search warms the visible thumbnails and first detailed images before rendering results. Previously downloaded art retains its existing service-worker paths.
+- Phone-width regression verifies the saved $20 filter art completes in a fresh Analysis document before navigating to Upgrades. Cold images still depend on the first fetch or metadata lookup.
+
 ## Launch artwork · December 4, 2026
 
 - Branch `codex/instant-launch-art` remembers the exact Home and Decks tile URLs for early preload based on saved deck and printing identity. Featured art can appear while a slower recent-deck image finishes. Saved local avatars start preloading before the app bundle.
