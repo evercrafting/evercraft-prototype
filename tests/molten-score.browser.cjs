@@ -138,17 +138,19 @@ async function main() {
         await page.locator("#ovan").tap();
         await page.waitForURL("**/#/analysis/gisa");
         await score.waitFor();
-        assert.equal(await score.innerText(),final.toFixed(1));
         const rerunCanvas=page.locator(".analysis-dial .analysis-fire");
         assert(await rerunCanvas.evaluate(canvas=>canvas===window.savedRingCanvas),"Overview hands the existing renderer to Analysis");
         await page.locator("#analysis-rerun:not([disabled])").waitFor();
         assert.equal(await page.locator("#analysis-score-arc").getAttribute("stroke-dasharray"),"100 100");
         assert.equal(await page.locator(".analysis-dial.forge-live-render").count(),1);
         assert.equal(await rerunCanvas.evaluate(canvas=>getComputedStyle(canvas).animationName),"none");
+        await page.waitForFunction(() => Number(document.querySelector("#anrating").textContent)<5);
         assert.equal(await embers.count(),24);
         await page.waitForFunction(() => Array.from(document.querySelectorAll(".forge-ember")).some(node => Number(getComputedStyle(node).opacity) > .25));
         const repaint=await page.evaluate(()=>window.fireFrames);
         await page.waitForFunction(frames=>window.fireFrames>=frames+3,repaint);
+        await page.getByRole("status").filter({hasText:"Analysis ready"}).first().waitFor({timeout:20000});
+        assert.equal(await score.innerText(),final.toFixed(1));
 
       } else {
         assert.equal(await overviewCanvas.count(), 0);

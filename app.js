@@ -767,7 +767,7 @@ function Vl(e,t){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F[a]||ee(a
   if(Dt()){A("Save your deck changes before analyzing.",false);return false}
   if(!validation.ok){A(o(validation.fix),false);return false}
 
-  const previousScore=Ht(deck)==="current"?ue(deck)?.score:null;
+  const hasSavedScore=Ht(deck)==="current"&&Number.isFinite(ue(deck)?.score);
   analysisReveal=null;
   analysisCompletion=null;
   ot.running=true;
@@ -812,7 +812,7 @@ function Vl(e,t){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F[a]||ee(a
     var message="Analysis ready · EverCraft Score "+run.score.toFixed(1)+" · Bracket "+run.bracket;
     var samePage=location.hash===origin;
     var showReveal=samePage&&(openResults||M.base==="analysis");
-    if(showReveal)analysisReveal={id:deck.id,at:run.at,started:null,previousScore};
+    if(showReveal)analysisReveal={id:deck.id,at:run.at,started:null,hasSavedScore};
     if(["analysis","deck","list","upgrades"].includes(M.base))H(true);
     else if(M.base==="home")updateHomeCardFeed();
     else if(M.base==="cards"&&document.getElementById("cq")?.value.trim().length<2)ts();
@@ -971,6 +971,7 @@ function tc(){return'<a class="brand" href="#/home" aria-label="Evercraft home">
   const previous=h.feed.alerts[id];
   h.feed.alerts[id]=input.checked;
   if(!P()){h.feed.alerts[id]=previous;input.checked=!!previous;A("Couldn’t save this reminder.",false);return}
+  input.closest(".release-reminder").querySelector("small").textContent=releaseReminderStatus(input.checked);
   A(input.checked?"Release reminder saved for this inbox.":"Release reminder off.",false);
 });
 function inboxItems(){
@@ -2863,8 +2864,7 @@ function animateScoreDial(id,numberId){
   animatedScoreDials.add(number);
   const reveal=id==="analysis"&&analysisReveal?.id===E?.id?analysisReveal:null;
   const score=Number(number.dataset.score);
-  const previousScore=Number.isFinite(reveal?.previousScore)?reveal.previousScore:0;
-  const keepFire=Number.isFinite(reveal?.previousScore);
+  const keepFire=!!reveal?.hasSavedScore;
   const art=arc.closest("svg"),dial=art.parentElement;
   const embers=art.querySelectorAll(".forge-ember");
   const motion=matchMedia("(prefers-reduced-motion: reduce)");
@@ -2878,7 +2878,7 @@ function animateScoreDial(id,numberId){
   if(reveal&&reveal.started===null)reveal.started=started;
   const scoreText=number.firstChild;
   function setProgress(progress){
-    const formatted=(previousScore+(score-previousScore)*progress).toFixed(1);
+    const formatted=(score*progress).toFixed(1);
     if(scoreText.data!==formatted)scoreText.data=formatted;
     const ringProgress=keepFire?1:progress;
     arc.setAttribute("stroke-dasharray",(ringProgress*100)+" 100");
@@ -3031,11 +3031,10 @@ function analysisDial(score,deck){
   var motion=!matchMedia("(prefers-reduced-motion: reduce)").matches;
   var revealing=motion&&analysisReveal?.id===deck.id;
   var progress=revealing?analysisRevealProgress(analysisReveal.started===null?0:performance.now()-analysisReveal.started):1;
-  var keepFire=revealing&&Number.isFinite(analysisReveal.previousScore);
-  var previousScore=keepFire?analysisReveal.previousScore:0;
+  var keepFire=revealing&&analysisReveal.hasSavedScore;
   return '<div class="analysis-dial score-dial-face" role="img" aria-label="EverCraft Score '+score.toFixed(1)+' out of 100">'+
     scoreDialArtwork("analysis",(keepFire?1:progress)*100,revealing)+(motion?'<canvas class="analysis-fire" aria-hidden="true"></canvas>':"")+
-    '<div class="analysis-dial-number" aria-hidden="true"><b id="anrating" class="n" data-score="'+score+'">'+(previousScore+(score-previousScore)*progress).toFixed(1)+'</b><small>out of 100</small></div></div>';
+    '<div class="analysis-dial-number" aria-hidden="true"><b id="anrating" class="n" data-score="'+score+'">'+(score*progress).toFixed(1)+'</b><small>out of 100</small></div></div>';
 }
 const analysisScoreReview={
   plan:{label:"Game plan", action:"Check which cards set up your main plan and which actually close the game."},
@@ -5291,10 +5290,14 @@ function releaseDatePassed(date){
   }
   return new Date(date).getTime()<=Date.now();
 }
+function releaseReminderStatus(checked){
+  return checked?"Saved for this inbox":"Notification inbox";
+}
 function releaseReminder(item,date){
   if(releaseDatePassed(date))return "";
-  return '<label class="tog slim release-reminder"><span><b>Remind me at release</b><small>Saved for this inbox</small></span>'+
-    '<input type="checkbox" data-alert="'+o(item.id)+'"'+(h.feed.alerts[item.id]?" checked":"")+'><i></i></label>';
+  const checked=!!h.feed.alerts[item.id];
+  return '<label class="release-reminder"><span><b>Remind me at release</b><small>'+releaseReminderStatus(checked)+'</small></span>'+
+    '<input type="checkbox" data-alert="'+o(item.id)+'"'+(checked?" checked":"")+'></label>';
 }
 function releaseSource(url,label){
   return url?'<a class="link release-source" href="'+o(url)+'" target="_blank" rel="noopener">'+o(label)+' ↗</a>':"";

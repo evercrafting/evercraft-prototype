@@ -33,7 +33,8 @@ async function main() {
           textFits: title.top >= details.top - 1 && meta.bottom <= details.bottom + 1 &&
             Math.max(title.right, meta.right) <= badge.left,
           reminderFits: reminder.height >= 44 && text.bottom <= reminder.bottom &&
-            checkbox.right <= reminder.right && reminder.bottom <= tile.bottom,
+            reminder.right - checkbox.right <= 5 && reminder.right >= checkbox.right &&
+            Math.abs((checkbox.top+checkbox.bottom)-(reminder.top+reminder.bottom)) <= 2 && reminder.bottom <= tile.bottom,
         };
       }));
       assert.ok(layouts.length > 1);
@@ -45,10 +46,13 @@ async function main() {
       await page.locator(".cdsheet").waitFor();
       await page.locator(".cdsheet").getByRole("button", { name: /Close/ }).first().tap();
       const toggle = reminders.first().getByRole("checkbox");
-      await toggle.check();
+      await reminders.first().getByText("Remind me at release",{exact:true}).tap();
+      assert.equal(await toggle.isChecked(),true);
+      await reminders.first().getByText("Saved for this inbox",{exact:true}).waitFor();
       await page.reload();
       assert.equal(await toggle.isChecked(), true);
       await toggle.uncheck();
+      await reminders.first().getByText("Notification inbox",{exact:true}).waitFor();
       assert.deepEqual(errors, []);
       console.log(width + "px: " + layouts.length + " preview rows fit, open, and retain their reminder controls.");
       await context.close();

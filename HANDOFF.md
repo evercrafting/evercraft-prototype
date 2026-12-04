@@ -3,6 +3,14 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Score resets on every analysis · December 4, 2026
+
+- A completed recalculation always reveals the score from zero. The fire ring remains fully lit on reruns and emits sparks while the new value counts up.
+
+## Aligned release reminders · December 4, 2026
+
+- Reminder rows use a two-column layout with the checkbox centered vertically at the trailing edge. The full row toggles the reminder. The subtitle reflects whether it is saved.
+
 ## Game night reviews and score reruns · December 4, 2026
 
 - Notes are reviewed locally using the saved deck’s card types and rules text, the current completed analysis when available, and explicit checks for timing and effect. Older notes retain their text and can be reviewed again. Checked swaps are gated by the current analysis and matched to the issue.
