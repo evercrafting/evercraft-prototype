@@ -143,8 +143,10 @@ async function main() {
         assert(await rerunCanvas.evaluate(canvas=>canvas===window.savedRingCanvas),"Overview hands the existing renderer to Analysis");
         await page.locator("#analysis-rerun:not([disabled])").waitFor();
         assert.equal(await page.locator("#analysis-score-arc").getAttribute("stroke-dasharray"),"100 100");
-        assert.equal(await page.locator(".analysis-dial.forge-full-ring.forge-live-render").count(),1);
-        assert.equal(await rerunCanvas.evaluate(canvas=>getComputedStyle(canvas).animationName),"score-fire-drift");
+        assert.equal(await page.locator(".analysis-dial.forge-live-render").count(),1);
+        assert.equal(await rerunCanvas.evaluate(canvas=>getComputedStyle(canvas).animationName),"none");
+        assert.equal(await embers.count(),24);
+        await page.waitForFunction(() => Array.from(document.querySelectorAll(".forge-ember")).some(node => Number(getComputedStyle(node).opacity) > .25));
         const repaint=await page.evaluate(()=>window.fireFrames);
         await page.waitForFunction(frames=>window.fireFrames>=frames+3,repaint);
 

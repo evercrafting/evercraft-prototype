@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Game night reviews and score reruns · December 4, 2026
+
+- Notes are reviewed locally using the saved deck’s card types and rules text, the current completed analysis when available, and explicit checks for timing and effect. Older notes retain their text and can be reviewed again. Checked swaps are gated by the current analysis and matched to the issue.
+- Analysis preserves the original flame motion on reruns, restores sparks, and shows recalculation and result progress even when the score is unchanged.
+
 ## Warm profile media · December 4, 2026
 
 - Start warming both saved GIPHY renditions in the document head. Reuse known URLs on relaunch and retain a first frame for each slot while animation media decodes.

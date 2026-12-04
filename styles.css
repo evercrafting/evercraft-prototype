@@ -1864,10 +1864,7 @@ body.adding.adder-returning #dock{visibility:visible;pointer-events:none}
 
 .notes .overview-note-save{width:auto;min-height:44px;margin-top:8px;padding-inline:12px;font-size:13px}
 
-@media (prefers-reduced-motion: no-preference){
-  .forge-full-ring.forge-live-render .analysis-fire{animation:score-fire-drift 16s linear infinite}
-  @keyframes score-fire-drift{to{transform:rotate(360deg)}}
-}
+
 
 .card-deck-targets ul{margin:6px 0 0;padding:0;list-style:none;border:1px solid var(--line2);border-radius:12px;overflow:hidden}
 .card-deck-targets li+li{border-top:1px solid var(--line)}
@@ -1876,3 +1873,16 @@ body.adding.adder-returning #dock{visibility:visible;pointer-events:none}
 .card-deck-target svg{width:16px;height:16px;flex:none;color:var(--iris)}
 .card-deck-target:focus-visible{outline:2px solid var(--iris);outline-offset:-2px}
 @media(prefers-reduced-motion:no-preference){.card-deck-targets:not([hidden]){animation:fade .18s ease-out}}
+
+.note-review{display:grid;gap:10px}
+.note-review h3,.note-review h4,.note-review p,.note-review blockquote{margin:0}
+.note-review h3{font-size:16px}
+.note-review-step{display:grid;gap:6px;padding-top:10px;border-top:1px solid var(--line)}
+.note-review-step h4{font-size:14px}
+.note-review-step p{font-size:14px;line-height:1.5}
+.note-review-evidence{display:grid;gap:5px;margin:2px 0 0;padding:0;list-style:none}
+.note-review-evidence li{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
+.note-review-evidence button{padding:4px 0;min-height:36px}
+.note-review-evidence small{color:var(--muted)}
+.note-review .btn{justify-self:start}
+.note-history-entry{margin-top:8px}
