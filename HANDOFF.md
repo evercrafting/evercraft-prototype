@@ -5,7 +5,7 @@ Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Account Social handoff · December 3, 2026
 
-- Branch `codex/real-social-handoff` adds a private beta handoff from the drawer and notification inbox with `?account-social=on`. The flag stays on in that browser until `?account-social=off`. Account links open separately and keep the prototype install and deck storage in place. Cloudflare Access and account sign-in still apply.
+- Branch `codex/real-social-handoff` shows the private beta handoff in the drawer and notification inbox by default. The demo can be restored per browser with `?account-social=off`. Account links open separately and keep the prototype install and deck storage in place. Cloudflare Access and account sign-in still apply.
 - Phone-width browser checks cover the opt-in, account destinations, reload, opt-out, and saved deck retention. Two physical phones and GitHub Pages publication remain to be verified.
 
 ## Official rules source reliability · December 3, 2026
