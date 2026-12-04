@@ -45,12 +45,26 @@ async function main() {
       assert.equal(await page.locator(".toast").filter({hasText:"Analysis ready"}).count(),0);
       assert.equal(await page.locator(".analysis-summary #analysis-completion").innerText(),"Analysis ready");
       if(id==="gisa")assert.match(await page.locator(".analysis-screen .planrow b").innerText(),/Aristocrats/);
+      await page.getByRole("heading", { name: "Deck snapshot" }).waitFor();
+      assert.match(await page.locator("#anlands").innerText(), /lands \+ \d+ land-face MDFC/);
+      await page.getByRole("button", { name: /Assessed bracket/ }).click();
+      assert.equal(await page.locator("#bracket h2").evaluate(heading => document.activeElement === heading), true);
+      const extras = page.locator(".analysis-more-roles");
+      if(await extras.count()){
+        const toggle = extras.locator(":scope > summary");
+        await toggle.click();
+        assert.equal(await extras.getAttribute("open"), "");
+        await toggle.click();
+        assert.equal(await extras.getAttribute("open"), null);
+      }
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
       const cold = Math.round(performance.now() - start);
       const first = await run(id);
       assert.equal(await score.getAttribute("data-score"), String(first.score));
       assert.match(await page.locator("main").innerText(), /Commander Bracket|Bracket/);
       assert(first.engine.comboCheckComplete === false);
       const comboCoverage = page.getByText(/Partial coverage: 8 Commander Spellbook variants/);
+      await page.getByText("Reviewed combo setups", { exact: true }).click();
       await comboCoverage.waitFor();
       if (id === "gandalf" && process.env.EVERCRAFT_QA_SCREENSHOT) {
         await comboCoverage.scrollIntoViewIfNeeded();
@@ -159,7 +173,7 @@ async function main() {
     await rerun.click();
     await status("Analysis ready");
     assert.equal((await run("gandalf")).incomplete, true);
-    await page.getByText(/cards analyzed.*Incomplete/).waitFor();
+    await page.getByText("Card data was incomplete for this run.", { exact: true }).waitFor();
     assert.deepEqual(errors, []);
     console.log("Verified stale result rejection, failed load, repeated click, explicit plan, and partial Oracle results.");
   } finally { await browser.close(); }

@@ -3,6 +3,12 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Analysis page refresh · December 3, 2026
+
+- Branch `codex/analysis-page-refresh` gives the live fire its own stage, puts the bracket and actions together, and shows the saved game plan and mana base in one panel. Card roles and combo checks use disclosures, and the bracket jump moves focus to the explanation.
+- Browser QA exercised the 390px and 320px mobile layouts, continuous fire and reduced-motion fallback, repeat analysis, stale and incomplete runs, and Upgrades navigation. A wider layout was also inspected in Chromium. Physical-device verification and Pages publication remain open.
+- The scoring engine and fire renderer stay on their existing paths. Score-method evidence is tracked separately in #132.
+
 ## Automatic rules freshness · December 3, 2026
 
 - Branch `codex/rules-freshness` checks Wizards every six hours. The workflow publishes a check timestamp alongside the validated snapshot and records a warning if the rules hash requires independent interaction review.
