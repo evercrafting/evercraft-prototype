@@ -3,6 +3,10 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Stable Home greeting · December 4, 2026
+
+- Branch `codex/steady-home-greeting` treats the salutation and Home title as one fade, with a brief image and font readiness gate and a deadline for cold launches. A resume only updates the salutation if its text changed. Scroll-return replay and reduced motion are preserved.
+
 ## Soft Decks artwork and restored Home · December 4, 2026
 
 - Branch `codex/restore-home-soften-decks` restores the original Home layout with the sharp citadel below the top bar. It applies the Cards-style soft focus to the expanded Decks image while preserving the Decks entrance animation, title, and controls.
