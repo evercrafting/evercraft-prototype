@@ -11,10 +11,11 @@ async function main() {
       if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
     });
     let releaseCover;
-    let coverGate;
+    let coverGate,releaseRecent,recentGate;
     await context.route(url => url.origin !== new URL(base).origin, async route => {
       if (new URL(route.request().url()).hostname !== "cards.scryfall.io") return route.abort();
       if (route.request().url() === "https://cards.scryfall.io/test-cover.jpg") await coverGate;
+      if (route.request().url() === "https://cards.scryfall.io/test-recent.jpg") await recentGate;
       await route.fulfill({ path: path.join(__dirname, "../img/ghoulcaller-gisa-art.webp") });
     });
     let page = await context.newPage();
@@ -31,12 +32,15 @@ async function main() {
       const id = location.hash.split("/")[2];
       const state = JSON.parse(localStorage.ec5);
       state.decks[id].cover = { art: "https://cards.scryfall.io/test-cover.jpg" };
+      state.decks.gisa.opened=Date.now()-60000;
+      state.decks.gisa.cover={art:"https://cards.scryfall.io/test-recent.jpg"};
       localStorage.ec5 = JSON.stringify(state);
       return id;
     });
     await page.close();
 
     coverGate = new Promise(resolve => { releaseCover = resolve; });
+    recentGate = new Promise(resolve => { releaseRecent = resolve; });
     page = await context.newPage();
     await page.goto(base + "#/home", { waitUntil: "domcontentloaded" });
     const featured = page.locator("#dt-" + deckId);
@@ -44,20 +48,57 @@ async function main() {
     const front = featured.locator(".dt-card img");
     await front.evaluate(image => image.decode());
     const beforeRelease=await featured.evaluate(tile=>({
-      waiting:!!tile.closest(".home-art-pending"),
       front:getComputedStyle(tile.querySelector(".dt-card img")).visibility,
       cover:getComputedStyle(tile.querySelector(".bg")).visibility
     }));
     assert.equal(beforeRelease.cover,"hidden");
-    assert.equal(beforeRelease.front,beforeRelease.waiting?"hidden":"visible");
+    assert.equal(beforeRelease.front,"hidden");
     assert.equal(typeof releaseCover, "function");
     releaseCover();
+    await page.waitForFunction(id=>{
+      const hero=document.querySelector("#dt-"+id+" .bg");
+      return hero?.naturalWidth&&getComputedStyle(hero).visibility==="visible";
+    },deckId);
+    const recent=page.locator("#recent-gisa img");
+    assert.equal(await recent.evaluate(image=>getComputedStyle(image).visibility),"hidden");
+    releaseRecent();
     await page.waitForFunction(() => [...document.querySelectorAll(".dtile img,.recent-deck > img")].every(image =>
       image.naturalWidth && getComputedStyle(image).visibility === "visible"));
     await featured.evaluate(el => { window.featured = el; window.resumeImage = el.querySelector(".bg"); });
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
     assert.equal(await featured.evaluate(el => window.featured === el && window.resumeImage === el.querySelector(".bg")), true);
-    console.log("Mobile Home keeps the deck layout stable while fresh artwork decodes, then reveals it together.");
+
+    const stored=await page.evaluate(()=>JSON.parse(localStorage.ec5));
+    const cover="img/ghoulcaller-gisa-art.webp?qa=launch-cover";
+    stored.decks[deckId].cover={art:cover};
+    delete stored.decks.gisa.cover;
+    const warmContext=await browser.newContext({...devices["iPhone 13"]});
+    await warmContext.addInitScript(value=>{
+      if(!localStorage.ec5)localStorage.ec5=JSON.stringify(value);
+    },stored);
+    const first=await warmContext.newPage();
+    await first.goto(base+"#/home");
+    const exactCover=new URL(cover,base).href;
+    await first.waitForFunction(async url=>{
+      const cache=await caches.open("ec5-launch-art-v1");
+      return !!navigator.serviceWorker.controller&&!!(await cache.match(url));
+    },exactCover,{timeout:20000});
+    await first.evaluate(async()=>{
+      await caches.delete("ec5-tile-art-v1");
+      await caches.delete("ec5-card-art-v1");
+    });
+    await first.close();
+    await warmContext.setOffline(true);
+    const relaunched=await warmContext.newPage();
+    await relaunched.goto(base+"#/home");
+    const freshCover=relaunched.locator("#dt-"+deckId+" .bg");
+    await freshCover.evaluate(image=>image.decode());
+    assert.equal(await freshCover.evaluate(image=>image.currentSrc),exactCover);
+    assert.equal(await freshCover.evaluate(image=>getComputedStyle(image).visibility),"visible");
+    const preload=relaunched.locator('head link[rel="preload"][as="image"]');
+    assert((await preload.evaluateAll(links=>links.map(link=>link.href))).includes(exactCover));
+    await warmContext.close();
+    console.log("Cold Home kept its layout stable. A new offline tab restored the exact cover from the launch cache after the general art caches were removed.");
   } finally {
     await browser.close();
   }

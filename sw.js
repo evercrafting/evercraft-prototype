@@ -1,7 +1,54 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.mobilepolish93-exact-card-faces', ART='ec5-tile-art-v1', SHELL=['./','index.html','combo-snapshot.js?v=2','rules-interactions.js?v=3','app.js?v=5.0.mobilepolish93-exact-card-faces','data5.js?v=5.0.mobilepolish18i-headers62-synergy-art','owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art','styles.css?v=5.0.mobilepolish93-exact-card-faces','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/deck-sky-aqueduct.webp','img/deck-library.webp','img/cards-masthead.webp','img/magic-eclipse.webp','feed5.json?v=55753a33','printing-thumbnails.js?v=1','upgrade-thumbnails.js?v=1','icon-192.png','apple-touch-icon.png'];
+var V='ec5.0.mobilepolish94-launch-art', ART='ec5-tile-art-v1', SHELL=['./','index.html','combo-snapshot.js?v=2','rules-interactions.js?v=3','app.js?v=5.0.mobilepolish94-launch-art','data5.js?v=5.0.mobilepolish18i-headers62-synergy-art','owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art','styles.css?v=5.0.mobilepolish94-launch-art','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/deck-sky-aqueduct.webp','img/deck-library.webp','img/cards-masthead.webp','img/magic-eclipse.webp','feed5.json?v=55753a33','printing-thumbnails.js?v=1','upgrade-thumbnails.js?v=1','icon-192.png','apple-touch-icon.png'];
 var OCR='ec5-ocr-v1';
 var CARD_ART='ec5-card-art-v1', cardRequests=new Map(), cardWrites=0;
+const LAUNCH_ART='ec5-launch-art-v1';
+let launchWarmup=Promise.resolve();
+function isLaunchArtwork(url) {
+  const scope=new URL(self.registration.scope);
+  return url.origin===scope.origin&&url.pathname.startsWith(scope.pathname+'img/')||
+    url.origin==='https://cards.scryfall.io'||
+    (url.protocol==='https:'&&/^media[0-9]*\.giphy\.com$/.test(url.hostname));
+}
+async function warmLaunchArtwork(entries) {
+  const urls=[];
+  for(const entry of entries.slice(0,24)){
+    if(typeof entry!=='string'||entry.length>2048)continue;
+    try{
+      const url=new URL(entry,self.registration.scope);
+      if(isLaunchArtwork(url)&&!url.username&&!url.password)urls.push(url.href);
+    }catch(error){}
+  }
+  if(!urls.length)return;
+  const cache=await caches.open(LAUNCH_ART);
+  const existing=[await caches.open(ART),await caches.open(CARD_ART),await caches.open(V)];
+  // The working set stays separate from the evictable, long-tail card cache.
+  for(let i=0;i<urls.length;i+=3){
+    await Promise.allSettled(urls.slice(i,i+3).map(async source=>{
+      if(await cache.match(source))return;
+      let response;
+      for(const store of existing){
+        response=await store.match(source);
+        if(response)break;
+      }
+      if(!response)response=await fetch(source,{mode:'cors',credentials:'omit',signal:AbortSignal.timeout?.(8000)});
+      if(response.ok&&response.headers.get('content-type')?.startsWith('image/')){
+        const body=await response.blob();
+        if(body.size<=2*1024*1024)await cache.put(source,new Response(body,{headers:{'Content-Type':response.headers.get('content-type')}}));
+      }
+    }));
+  }
+  const entriesInCache=await cache.keys();
+  const excess=entriesInCache.length-36;
+  if(excess>0){
+    const current=new Set(urls);
+    await Promise.all(entriesInCache.filter(entry=>!current.has(entry.url)).slice(0,excess).map(entry=>cache.delete(entry)));
+  }
+}
+async function launchArtworkHit(request) {
+  try { return await (await caches.open(LAUNCH_ART)).match(request); }
+  catch(error) { return undefined; }
+}
 async function cardArtwork(request) {
   var cache;
   try { cache=await caches.open(CARD_ART); } catch(error) {}
@@ -35,6 +82,10 @@ self.addEventListener('activate', function (event) {
 });
 self.addEventListener("message",event=>{
   if(event.data?.type==="shell-version")event.ports[0]?.postMessage(V);
+  if(event.data?.type==="warm-launch-art"&&Array.isArray(event.data.urls)){
+    launchWarmup=launchWarmup.then(()=>warmLaunchArtwork(event.data.urls)).catch(()=>{});
+    event.waitUntil(launchWarmup);
+  }
 });
 async function cachedLaunch(networkResponse) {
   const cache=await caches.open(V);
@@ -56,10 +107,14 @@ self.addEventListener('fetch', function (event) {
   if(request.destination==='image'&&(url.origin==='https://cards.scryfall.io'||exactPrintingImage)){
     var job=cardRequests.get(request.url);
     if(!job){
-      job=cardArtwork(request).finally(()=>cardRequests.delete(request.url));
+      job=launchArtworkHit(request).then(hit=>hit||cardArtwork(request)).finally(()=>cardRequests.delete(request.url));
       cardRequests.set(request.url,job);
     }
     event.respondWith(job.then(response=>response.clone()));
+    return;
+  }
+  if(request.destination==='image'&&url.origin!==location.origin&&isLaunchArtwork(url)){
+    event.respondWith(launchArtworkHit(request).then(hit=>hit||fetch(request)));
     return;
   }
   if(url.origin!==location.origin||/\/v[234]\//.test(url.pathname))return;
@@ -92,7 +147,7 @@ self.addEventListener('fetch', function (event) {
   const recommendationAsset=/\/upgrade-catalog-[0-5]\.bin$/.test(url.pathname);
   if (!ocrAsset && !recommendationAsset && !/\.(js|css|woff2|svg|png|webp|gif|json)$/.test(url.pathname)) return;
   var result = caches.open(ocrAsset ? OCR : localArt && !SHELL.includes(url.pathname.slice(new URL(self.registration.scope).pathname.length)) ? ART : V).then(async function (cache) {
-    var hit = await cache.match(request);
+    var hit = localArt&&await launchArtworkHit(request)||await cache.match(request);
     if (hit) return {response: hit};
     var response = await fetch(request);
     var persist = response.ok ? cache.put(request, response.clone()) : undefined;

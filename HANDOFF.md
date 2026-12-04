@@ -3,6 +3,12 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Launch artwork · December 4, 2026
+
+- Branch `codex/instant-launch-art` remembers the exact Home and Decks tile URLs for early preload based on saved deck and printing identity. Featured art can appear while a slower recent-deck image finishes. Saved local avatars start preloading before the app bundle.
+- The service worker keeps a small separate launch-art cache across shell releases. It can copy already-cached art and retains the priority set independently of general card-art eviction. Cold loads still depend on the first successful image fetch.
+- Phone-width Chromium verified a delayed recent thumbnail, an offline new-tab relaunch after deleting general art caches, the profile poster and printing paths, and the installed-shell update on existing saved data.
+
 ## Exact card faces · December 4, 2026
 
 - Branch `codex/exact-card-faces` binds face controls to the visible card and exact printing across the carousel, enlarged images, card details and printing previews. Zoom and swipe transitions reset face metadata to the new card. Catalog entries can resolve the reverse from a physical double-face layout and exact printing ID.
