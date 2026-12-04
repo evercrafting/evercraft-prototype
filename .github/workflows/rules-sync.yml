@@ -1,0 +1,51 @@
+name: Refresh official Magic rules
+
+on:
+  schedule:
+    - cron: '23 13 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/rules-sync.yml
+      - scripts/refresh-rules.py
+
+permissions:
+  contents: write
+
+concurrency:
+  group: evercraft-official-rules
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate and publish the rules snapshot
+        run: |
+          set -euo pipefail
+          ref=refs/heads/rules-data
+          previous="$(git ls-remote origin "$ref" | cut -f1)"
+          snapshot="$RUNNER_TEMP/rules.json"
+          baseline="$RUNNER_TEMP/previous-rules.json"
+          parents=()
+          if [ -n "$previous" ]; then
+            git fetch --depth=1 origin "$previous"
+            git show "$previous:rules.json" > "$baseline"
+            parents=(-p "$previous")
+          else
+            cp rules5.json "$baseline"
+            python3 -c 'import json,sys,datetime; p=sys.argv[1]; d=json.load(open(p)); d["date"]=datetime.datetime.strptime(d["effective"],"%B %d, %Y").date().isoformat(); json.dump(d,open(p,"w"))' "$baseline"
+          fi
+          python3 scripts/refresh-rules.py "$snapshot" --previous "$baseline"
+          if [ -n "$previous" ] && cmp -s "$snapshot" "$baseline"; then
+            exit 0
+          fi
+          blob="$(git hash-object -w "$snapshot")"
+          tree="$(printf '100644 blob %s\trules.json\n' "$blob" | git mktree)"
+          git config user.name 'evercraft-rules-sync[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          commit="$(git commit-tree "$tree" "${parents[@]}" -m 'Refresh official Magic rules')"
+          git push origin "$commit:$ref"

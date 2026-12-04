@@ -3,6 +3,12 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Official rules source reliability · December 3, 2026
+
+- Branch `codex/rules-source-reliability` validates and publishes the official English Wizards snapshot on the `rules-data` branch. The app falls back to the bundled snapshot and labels that fallback. Exact rule and glossary lookups display official text.
+- Attached cards check current Scryfall Oracle text and published rulings. Source failures are visible, and keyword matches are displayed as references with an unresolved outcome. Future work includes validated interaction resolvers, with judge-reviewed fixtures before adding definitive game-state answers.
+- The refresh script parsed Wizards’ November 6 document into 3,331 rules and 744 glossary entries. The phone-width browser regression covers exact rules, glossary, unsupported interactions, and fallback paths.
+
 ## Notifications dismissal · December 3, 2026
 
 - Branch `codex/notification-dismiss` lets the Notifications header follow a downward pull with rounded top corners, a fading grip and a gradually revealed background. The safe-area strip recedes with the moving edge. Short or canceled pulls return to full screen.
