@@ -1,0 +1,66 @@
+const assert = require("node:assert/strict");
+const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
+const coach = require("../game-night-coach.js");
+
+const virtue = {
+  s: "virtue-of-persistence", n: "Virtue of Persistence // Locthwain Scorn", layout: "adventure",
+  tl: "Enchantment // Sorcery — Adventure", ci: ["B"], mv: 7, legal: "legal", kw: [],
+  ot: "At the beginning of your upkeep, put target creature card from a graveyard onto the battlefield under your control. // Target creature gets -3/-3 until end of turn. You gain 2 life.",
+  faces: [
+    { n: "Virtue of Persistence", tl: "Enchantment", ot: "At the beginning of your upkeep, put target creature card from a graveyard onto the battlefield under your control." },
+    { n: "Locthwain Scorn", tl: "Sorcery — Adventure", ot: "Target creature gets -3/-3 until end of turn. You gain 2 life." },
+  ],
+};
+const mana = { lands: 36, mdfc: 2, eff: 38 };
+const note = "Couldn’t protect my commander; kept getting hard targeted removal";
+const defense = { s: "fixture-defense", n: "Fixture Defense", tl: "Instant", ot: "Target creature you control gains hexproof until end of turn." };
+
+async function main() {
+  const result = coach.review(note, [virtue, defense], mana);
+  assert.deepEqual(result.topics, ["commander"]);
+  assert.ok(result.advice.some(item => item.evidence.some(card => card.name === "Fixture Defense")));
+  assert.ok(result.advice.some(item => item.title.includes("Timing check") && item.body.includes("upkeep")));
+  assert.ok(coach.modesOf(virtue).every(mode => !mode.instant));
+  assert.ok(!coach.modesOf({...defense,layout:"transform",faces:[virtue.faces[0],defense]}).some(coach.protectsTarget));
+  assert.deepEqual(coach.review("Had a good night.",[],mana).topics,[]);
+  assert.deepEqual(coach.review("I missed land drops and ran out of cards.",[],mana).topics,["mana","draw"]);
+
+  const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8174/";
+  const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"] });
+  try {
+    const context = await browser.newContext({...devices["iPhone 13"],viewport:{width:320,height:740},serviceWorkers:"block"});
+    await context.route("**/*", route => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort());
+    await context.addInitScript(() => {
+      localStorage.ec5 ||= JSON.stringify({session:{name:"QA"}});
+    });
+    const page=await context.newPage();
+    await page.goto(base+"#/deck/gisa");
+    await page.getByRole("button",{name:"Save note"}).waitFor();
+    await page.evaluate(({virtue,note})=>{
+      const state=JSON.parse(localStorage.ec5);
+      state.cardDB ||= {};
+      state.cardDB[virtue.s]=virtue;
+      const deck=state.decks.gisa;
+      deck.cards.swamp--;
+      deck.cards[virtue.s]=1;
+      deck.notes=[{at:Date.now(),text:note,ver:"legacy",sugg:[{title:"Hold interaction",body:"Your instant-speed answers are Virtue of Persistence."}]}];
+      localStorage.ec5=JSON.stringify(state);
+    },{virtue,note});
+    await page.reload();
+    await page.getByRole("button",{name:"Review with current deck"}).tap();
+    const review=page.locator("#nres");
+    await review.getByText(/sorcery Adventure/).waitFor();
+    assert.equal(await review.getByText(/Your instant-speed answers/).count(),0);
+    await page.getByRole("textbox",{name:"Game night note"}).fill("I missed land drops and ran out of cards.");
+    await page.getByRole("button",{name:"Save note"}).tap();
+    await review.getByRole("heading",{name:"Find the first missed land drop"}).waitFor();
+    await review.getByRole("heading",{name:"Plan your next refill"}).waitFor();
+    await page.reload();
+    await review.getByRole("heading",{name:"Plan your next refill"}).waitFor();
+    await page.getByText("Earlier notes (1)",{exact:true}).tap();
+    await page.locator(".note-history-entry summary").tap();
+    await page.locator(".note-history-entry").getByText(/sorcery Adventure/).waitFor();
+    console.log("Rules modes, note routing, legacy review, and local note history passed at 320px.");
+  } finally { await browser.close(); }
+}
+main().catch(error=>{console.error(error);process.exitCode=1});
