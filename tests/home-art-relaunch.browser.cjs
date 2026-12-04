@@ -9,6 +9,14 @@ async function main() {
     const context = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "block" });
     await context.addInitScript(() => {
       if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
+      window.greetingAnimations = [];
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (frames, options) {
+        if (this.closest(".home-masthead")) {
+          window.greetingAnimations.push({ target: this.className, frames });
+        }
+        return animate.call(this, frames, options);
+      };
     });
     let releaseCover;
     let coverGate,releaseRecent,recentGate;
@@ -41,6 +49,12 @@ async function main() {
 
     coverGate = new Promise(resolve => { releaseCover = resolve; });
     recentGate = new Promise(resolve => { releaseRecent = resolve; });
+    let releaseMasthead;
+    const mastheadGate = new Promise(resolve => { releaseMasthead = resolve; });
+    await context.route("**/img/home-citadel.webp", async route => {
+      await mastheadGate;
+      await route.continue();
+    });
     page = await context.newPage();
     await page.goto(base + "#/home", { waitUntil: "domcontentloaded" });
     const featured = page.locator("#dt-" + deckId);
@@ -67,6 +81,28 @@ async function main() {
     await featured.evaluate(el => { window.featured = el; window.resumeImage = el.querySelector(".bg"); });
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
     assert.equal(await featured.evaluate(el => window.featured === el && window.resumeImage === el.querySelector(".bg")), true);
+
+    const masthead = page.locator(".home-masthead-art");
+    const greeting = page.locator("#greet");
+    await page.waitForFunction(() => !document.querySelector(".hello[data-home-intro]"));
+    const beforeArt = await masthead.boundingBox();
+    assert.equal(await masthead.evaluate(image => image.naturalWidth), 0);
+    await greeting.evaluate(node => {
+      window.greetingText = node.firstChild;
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    assert.equal(await greeting.evaluate(node => node.firstChild === window.greetingText), true);
+    releaseMasthead();
+    await masthead.evaluate(image => image.decode());
+    assert.deepEqual(await masthead.boundingBox(), beforeArt);
+    const motion = await page.evaluate(() => window.greetingAnimations);
+    assert.equal(motion.length, 1);
+    assert.equal(motion[0].target, "hello");
+    assert.ok(motion[0].frames.every(frame => !("transform" in frame)));
+    await page.locator("main.screen").evaluate(el => el.scrollTop = 650);
+    await page.waitForFunction(() => document.querySelector("#greet").getBoundingClientRect().bottom < 50);
+    await page.locator("main.screen").evaluate(el => el.scrollTop = 0);
+    await page.waitForFunction(() => window.greetingAnimations.length === 2);
 
     const stored=await page.evaluate(()=>JSON.parse(localStorage.ec5));
     const cover="img/ghoulcaller-gisa-art.webp?qa=launch-cover";
