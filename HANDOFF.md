@@ -3,6 +3,12 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Analysis findings and score breakdown · December 3, 2026
+
+- Branch `codex/analysis-coach` brings the score evidence from #132 into the refreshed Analysis page. The first finding uses the lowest relative component on a complete run. Saved runs without component evidence can capture it on a normal rerun.
+- The page shows all six component scores, a bracket reason, exact opening-hand land-option odds and shortcuts to the deeper sections. Score weights, bracket logic and the fire reveal are unchanged.
+- Analysis and fire browser suites passed with narrow-screen Chromium. Next priority remains independent scoring calibration and real-device checks. See [Score audit](docs/SCORE-EVIDENCE-AUDIT.md).
+
 ## Analysis page refresh · December 3, 2026
 
 - Branch `codex/analysis-page-refresh` gives the live fire its own stage, puts the bracket and actions together, and shows the saved game plan and mana base in one panel. Card roles and combo checks use disclosures, and the bracket jump moves focus to the explanation.

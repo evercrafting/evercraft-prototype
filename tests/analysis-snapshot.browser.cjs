@@ -61,6 +61,28 @@ async function main() {
       const cold = Math.round(performance.now() - start);
       const first = await run(id);
       assert.equal(await score.getAttribute("data-score"), String(first.score));
+      const scoreParts = page.locator("#analysis-scores");
+      assert.equal(await scoreParts.locator("meter").count(), 6);
+      assert.equal(await page.locator(".analysis-priority h2").count(), 1);
+      assert.match(await page.locator(".analysis-opening").innerText(), /before mulligans/);
+      const nav = page.getByRole("navigation", { name: "Analysis sections" });
+      for (const [label, section] of [["Card roles","analysis-roles"],["Combos","combos"],["Breakdown","analysis-scores"]]) {
+        await nav.getByRole("button", { name: label, exact: true }).click();
+        assert.equal(await page.locator("#"+section+" h2").evaluate(heading => document.activeElement===heading), true);
+      }
+      const method = page.getByRole("button", { name: "How it’s scored" });
+      await method.click();
+      const breakdown = page.locator(".sheet");
+      await breakdown.getByRole("heading", { name: "Opening mana" }).waitFor();
+      assert.equal(await breakdown.locator("meter").count(), 6);
+      assert.match(await breakdown.innerText(), /99-card library/);
+      assert.match(await breakdown.innerText(), /Zero or one land option/);
+      assert.match(await breakdown.innerText(), /Commander Bracket is assessed separately/);
+      await breakdown.getByRole("button", { name: "Close", exact: true }).click();
+      await method.click();
+      assert.equal(await breakdown.locator("meter").count(), 6);
+      await page.keyboard.press("Escape");
+      await breakdown.waitFor({ state: "hidden" });
       assert.match(await page.locator("main").innerText(), /Commander Bracket|Bracket/);
       assert(first.engine.comboCheckComplete === false);
       const comboCoverage = page.getByText(/Partial coverage: 8 Commander Spellbook variants/);
@@ -82,6 +104,19 @@ async function main() {
         });
         await page.reload();
         assert.equal(await score.getAttribute("data-score"), String(first.score));
+      const method = page.getByRole("button", { name: "How it’s scored" });
+      await method.click();
+      const breakdown = page.locator(".sheet");
+      await breakdown.getByRole("heading", { name: "Opening mana" }).waitFor();
+      assert.equal(await breakdown.locator("meter").count(), 6);
+      assert.match(await breakdown.innerText(), /99-card library/);
+      assert.match(await breakdown.innerText(), /Zero or one land option/);
+      assert.match(await breakdown.innerText(), /Commander Bracket is assessed separately/);
+      await breakdown.getByRole("button", { name: "Close", exact: true }).click();
+      await method.click();
+      assert.equal(await breakdown.locator("meter").count(), 6);
+      await page.keyboard.press("Escape");
+      await breakdown.waitFor({ state: "hidden" });
         assert.equal((await run(id)).inputsKey, first.inputsKey);
       }
       const repeat = performance.now();
@@ -173,6 +208,7 @@ async function main() {
     await rerun.click();
     await status("Analysis ready");
     assert.equal((await run("gandalf")).incomplete, true);
+    assert.equal(await page.locator(".analysis-priority").count(), 0);
     await page.getByText("Card data was incomplete for this run.", { exact: true }).waitFor();
     assert.deepEqual(errors, []);
     console.log("Verified stale result rejection, failed load, repeated click, explicit plan, and partial Oracle results.");
