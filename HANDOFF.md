@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Notifications dismissal · December 3, 2026
+
+- Branch `codex/notification-dismiss` lets the Notifications header follow a downward pull with rounded top corners, a fading grip and a gradually revealed background. The safe-area strip recedes with the moving edge. Short or canceled pulls return to full screen.
+- The phone-width Chromium touch regression covers mid-drag appearance, cancellation, dismissal, return focus and the existing printing-sheet gestures. Physical phone acceptance remains open.
+
 ## Best Synergies row layout · December 3, 2026
 
 - Branch `codex/synergy-row-layout` allows Synergies rows to grow with wrapped names and rules text so each price stays above the next row. The shell and service worker reference the same versioned stylesheet.
