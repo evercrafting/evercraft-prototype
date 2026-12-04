@@ -3,6 +3,12 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Analysis detail redesign · December 3, 2026
+
+- Branch `codex/analysis-detail-redesign` groups card roles by purpose, presents synergy examples with tappable cards, and separates bracket reasons and combo coverage from their supporting evidence.
+- Game-plan detection evidence lives in the score breakdown. History prioritizes the latest run and folds earlier runs and site information into disclosures. Fire, scoring and saved-data formats keep their existing paths.
+- Phone-width Chromium exercised grouped roles, card previews, sacrifice examples, bracket navigation, combo coverage, history, and the original fire behavior.
+
 ## Analysis findings and score breakdown · December 3, 2026
 
 - Branch `codex/analysis-coach` brings the score evidence from #132 into the refreshed Analysis page. The first finding uses the lowest relative component on a complete run. Saved runs without component evidence can capture it on a normal rerun.
