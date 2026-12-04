@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## EverCraft Score evidence audit · December 3, 2026
+
+- Branch `codex/score-evidence-audit` exposes six saved-run components, tension deductions and exact first-seven land-option probabilities in Analysis. See [the audit and calibration plan](docs/SCORE-EVIDENCE-AUDIT.md).
+- Eleven-deck parity and phone-width Chromium passed. Next priority is independent blind review and held-out scenarios for mana allocation, alternate win routes, and recovery after disruption. Physical-device verification and Pages publication are pending.
+
 ## Automatic rules freshness · December 3, 2026
 
 - Branch `codex/rules-freshness` checks Wizards every six hours. The workflow publishes a check timestamp alongside the validated snapshot and records a warning if the rules hash requires independent interaction review.

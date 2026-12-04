@@ -1584,3 +1584,11 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
 
 .rules-target-check input{display:block;width:100%}
 .rules-target-check > summary{min-height:44px;align-content:center;cursor:pointer;font-weight:650}
+
+.score-proof-summary { margin: 20px 0 8px; }
+.score-proof-list { list-style: none; margin: 8px 0 16px; padding: 0; }
+.score-proof-list li { padding: 12px 0; border-bottom: 1px solid rgba(150, 155, 186, .22); }
+.score-proof-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.score-proof-heading > :last-child { flex-shrink: 0; }
+.score-proof-list meter { width: 100%; accent-color: #918afa; }
+.score-proof-list .credit { margin: 6px 0 0; }

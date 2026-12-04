@@ -9,17 +9,14 @@ if (!fixturePath) throw new Error("Pass the eleven-deck fixture from prototype c
 const root = path.resolve(__dirname, "..");
 const fixtures = JSON.parse(gunzipSync(fs.readFileSync(fixturePath)));
 const source = fs.readFileSync(path.join(root, "evercraft-engine.js"), "utf8");
-const capture = 's=ke({entries:r,plan:o,snapshotId:"entries",lean:!0}).total';
-assert(source.includes(capture), "Update the audit capture if the public engine adapter changes");
 const runtime = vm.createContext({
   EvercraftRankBytes: new Uint8Array(fs.readFileSync(path.join(root, "evercraft-ranks.bin"))),
   EvercraftAnalyzePrefs: { expandSynergy: true },
 });
-vm.runInContext(source.replace(capture, 's=(globalThis.audit=ke({entries:r,plan:o,snapshotId:"entries",lean:!0})).total'), runtime);
+vm.runInContext(source, runtime);
 const analyze = (cards, cmd) => {
-  const result = runtime.Evercraft.analyze(cards, cmd);
-  return { ...JSON.parse(JSON.stringify(result)),
-    parts: Object.fromEntries(runtime.audit.parts.map(part => [part.id, part.points])) };
+  const result = JSON.parse(JSON.stringify(runtime.Evercraft.analyze(cards, cmd)));
+  return { ...result, parts: Object.fromEntries(result.scoreEvidence.parts.map(part => [part.id, part.points])) };
 };
 
 assert.equal(Object.keys(fixtures).length, 11);
@@ -27,6 +24,18 @@ for (const [name, deck] of Object.entries(fixtures)) {
   const cards = deck.rows.flatMap(([quantity, card]) => Array(quantity).fill(card));
   assert.equal(cards.length, 100);
   const result = analyze(cards, deck.cmd);
+  const reordered = analyze(cards.slice().reverse(), deck.cmd);
+  assert.equal(reordered.score, result.score, name + " score is independent of entry order");
+  assert.equal(reordered.bracket, result.bracket, name + " bracket is independent of entry order");
+  const {parts, tensionPenalty, tensions, openingLands} = result.scoreEvidence;
+  assert.equal(tensionPenalty, Math.min(6, tensions.length * 2));
+  assert.equal(parts.reduce((sum, part) => sum + part.max, 0), 100);
+  assert(parts.every(part => part.points >= 0 && part.points <= part.max));
+  const componentTotal = parts.reduce((sum, part) => sum + part.points, 0);
+  assert(Math.abs(result.score - Math.max(0, componentTotal - tensionPenalty)) <= 0.35);
+  assert.equal(openingLands.library, 100 - deck.cmd.length);
+  assert.deepEqual(reordered.scoreEvidence.openingLands, openingLands);
+
   const alternatePrintings = cards.map(card => ({
     ...card, set: "test", collector_number: "999", finish: "foil",
     image_uris: { normal: "https://example.invalid/foil.jpg" }, prices: { usd_foil: "999.00" },
@@ -46,6 +55,26 @@ const neutral = Array.from({ length: 61 }, (_, index) => card("Audit Neutral " +
 const low = [leader, ...Array(38).fill(land), ...neutral];
 const commanders = [leader.name];
 const before = analyze(low, commanders);
+const opening = before.scoreEvidence.openingLands;
+const choose = (n, k) => {
+  let result = 1;
+  for (let i = 0; i < k; i++) result *= (n - i) / (i + 1);
+  return result;
+};
+const mass = hits => choose(38, hits) * choose(61, 7 - hits) / choose(99, 7);
+assert.equal(opening.lands, 38);
+assert.equal(opening.modalLands, 0);
+assert(Math.abs(opening.atMostOne - mass(0) - mass(1)) < 1e-12);
+assert(Math.abs(opening.atLeastFive - mass(5) - mass(6) - mass(7)) < 1e-12);
+const modal = {...card("Audit Choice // Audit Field", "Sorcery // Land", "Draw two cards."),
+  layout: "modal_dfc",
+  faces: [card("Audit Choice", "Sorcery", "Draw two cards."), card("Audit Field", "Land", "{T}: Add {W}.", "", 0)]};
+const transformed = {...modal, layout: "transform"};
+const replaceLand = candidate => analyze([leader, candidate, ...low.slice(2)], commanders).scoreEvidence.openingLands;
+assert.deepEqual(replaceLand(modal), {...opening, lands:37, modalLands:1});
+assert.equal(replaceLand(transformed).modalLands, 0);
+assert(replaceLand(transformed).atMostOne > opening.atMostOne);
+
 const variants = [
   ["Ramp", "Artifact", "{T}: Add {C}{C}.", "ramp", "mana"],
   ["Draw", "Sorcery", "Draw two cards.", "draw", "flow"],
