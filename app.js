@@ -1449,36 +1449,50 @@ function Bc(){
   dialog.setAttribute("role","dialog");
   dialog.setAttribute("aria-modal","true");
   dialog.setAttribute("aria-labelledby","add-title");
-  dialog.innerHTML='<header class="ad-chrome"><div class="ad-top"><span class="create-deck-icon" aria-hidden="true">'+m.plus+'</span>'+
-    '<div class="ad-t"><h2 id="add-title">Add cards</h2><small class="dk">'+o(E.name)+'</small></div>'+
-    '<span id="adcount" class="ad-count"></span><button class="ib" type="button" data-a="scan" data-m="adder" aria-label="Scan into this deck">'+m.cam+'</button></div><label class="search ad-s">'+m.search+
-    '<span class="vh">Search every card</span><input id="aq" type="search" placeholder="Search cards" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label></header>'+
-    '<div class="ad-res" id="ares"></div><footer class="ad-actions"><button class="btn pri" data-a="closeadder">Done</button></footer>';
+  dialog.innerHTML='<header class="ad-chrome"><div class="ad-top">'+
+    '<div class="ad-t"><h2 id="add-title">Add cards</h2><div class="ad-context"><small class="dk">'+o(E.name)+'</small>'+
+    '<span id="adcount" class="ad-count"></span></div></div>'+
+    '<button class="btn ad-done" type="button" data-a="closeadder">Done</button></div>'+
+    '<div class="ad-controls"><label class="search ad-s">'+m.search+
+    '<span class="vh">Search cards</span><input id="aq" type="search" placeholder="Search by card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
+    '<button class="btn ad-scan" type="button" data-a="scan" data-m="adder" aria-label="Scan into this deck">'+m.cam+'<span>Scan</span></button></div></header>'+
+    '<div class="ad-res" id="ares"></div>';
   document.body.appendChild(dialog);
   document.documentElement.style.overflow="hidden";
   document.body.classList.add("adding");
   Ar();
   ua();
   const input=dialog.querySelector("#aq"),results=dialog.querySelector("#ares");
-  const empty='<p class="hint">Search for a card, then tap it to add it to your deck.</p>';
-  results.innerHTML=empty;
+  const empty='<div class="ad-empty"><span class="ad-empty-icon" aria-hidden="true">'+m.search+
+    '</span><div><h3>Find a card</h3><p>Search by name or scan a physical card. Tap a match to add it.</p></div></div>';
+  const showStatus=(message)=>{
+    results.innerHTML='<p class="ad-status" role="status">'+o(message)+'</p>';
+  };
+  function showStart(){
+    const added=Object.keys(He.added).reverse().map(slug=>te[slug]).filter(Boolean);
+    if(added.length)show(added,"Added this session");
+    else results.innerHTML=empty;
+  }
+  showStart();
   results.addEventListener("mousedown",event=>{
     if(document.activeElement===input&&event.target.closest("[data-addpick]")&&!event.target.closest("[data-lb]"))
       event.preventDefault();
   });
-  function show(cards){
+  function show(cards,heading=""){
     cards.forEach(card=>{te[card.s]=card});
-    results.innerHTML='<ul class="srl">'+cards.map(card=>gi(card,"add")).join("")+"</ul>";
+    warmSearchCards(cards);
+    results.innerHTML=(heading?'<h3 class="ad-results-title">'+o(heading)+'</h3>':"")+
+      '<ul class="srl">'+cards.map(card=>gi(card,"add")).join("")+"</ul>";
   }
   let generation=0,timer;
   input.addEventListener("input",()=>{
     const current=++generation,query=input.value.trim();
     clearTimeout(timer);
     results.scrollTop=0;
-    if(query.length<2){results.innerHTML=empty;return}
+    if(query.length<2){showStart();return}
     const local=localDeckMatches(query);
     if(local.length)show(local);
-    else results.innerHTML='<p class="hint">Searching cards…</p>';
+    else showStatus("Searching cards…");
     timer=setTimeout(async()=>{
       if(!input.isConnected)return;
       try{
@@ -1488,11 +1502,12 @@ function Bc(){
         if(!local.length&&extra.length)show(extra);
         else if(extra.length){
           extra.forEach(card=>{te[card.s]=card});
+          warmSearchCards(extra);
           results.firstElementChild?.insertAdjacentHTML("beforeend",extra.map(card=>gi(card,"add")).join(""));
-        }else if(!local.length)results.innerHTML='<p class="hint">No cards match this search.</p>';
+        }else if(!local.length)showStatus("No cards match this search.");
       }catch{
         if(input.isConnected&&current===generation&&!local.length)
-          results.innerHTML='<p class="hint">Couldn’t search the full catalog. Check your connection and try again.</p>';
+          showStatus("Couldn’t search the full catalog. Check your connection and try again.");
       }
     },120);
   });
@@ -5677,6 +5692,8 @@ var sn={};function Io(e){return sn[e]||(sn[e]=Ee("https://api.scryfall.com/cards
       te[card.s]=card;
       Oc(card.s);
       Ba();
+      const search=document.getElementById("aq");
+      if(search&&search.value.trim().length<2)search.dispatchEvent(new Event("input"));
       A(o(card.n)+" added.",false);
       return;
     }
