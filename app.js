@@ -4631,7 +4631,7 @@ async function loadRulesSnapshot(){
     return response.json();
   });
   try{
-    const statusRequest=fetch(rulesSnapshotRoot+"status.json",{cache:"no-cache",signal:AbortSignal.timeout(2500)})
+    const statusRequest=fetch(rulesSnapshotRoot+"status.json",{cache:"no-cache",signal:AbortSignal.timeout(10000)})
       .then(response=>response.ok?response.json():null).catch(()=>null);
     const response=await fetch(rulesSnapshotRoot+"rules.json",{cache:"no-cache",signal:AbortSignal.timeout(10000)});
     if(!response.ok)throw new Error("Rules refresh unavailable");
