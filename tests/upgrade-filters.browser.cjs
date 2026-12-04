@@ -1,0 +1,92 @@
+const { chromium, webkit, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
+const assert = require('node:assert/strict');
+(async () => {
+  const isWebkit=process.env.EC_WEBKIT==='1';
+  const browser = await (isWebkit?webkit:chromium).launch(isWebkit?{executablePath:process.env.EVERCRAFT_QA_WEBKIT}:{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
+  try {
+    const context=await browser.newContext({...devices[isWebkit?'iPhone 13':'Pixel 7'],serviceWorkers:'block',reducedMotion:'reduce'});
+    const page=await context.newPage();
+    const pageErrors=[];
+    page.on('pageerror', error=>pageErrors.push(error.message));
+    await context.addInitScript(()=>{
+      if(!localStorage.getItem('ec5'))localStorage.setItem('ec5',JSON.stringify({session:{name:'Preview',at:Date.now()}}));
+    });
+    const base=process.env.EVERCRAFT_TEST_URL||'http://127.0.0.1:8234/';
+    await context.route(url=>url.origin!==new URL(base).origin,r=>r.abort());
+    await page.goto(base+'#/analysis/'+(process.env.EC_DECK||'gisa'));
+    const start=Date.now();
+    await page.getByRole('button',{name:'Analyze deck'}).click();
+    await page.getByText('Analysis ready',{exact:false}).first().waitFor({timeout:45000});
+    console.log('Analysis ready in',Date.now()-start,'ms');
+    const appState=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ec5')));
+    const deckId=process.env.EC_DECK||'gisa';
+    const before=(await appState()).decks[deckId];
+    const run=before.runs.at(-1);
+    assert(run.engine.recommendationCatalogCount>30000);
+    assert.equal(run.engine.recommendationFilterVersion,1);
+    assert(run.engine.synergyCandidates.length>0);
+    const prices=new Map([...run.engine.synergyFits,...run.engine.synergyCandidates].map(c=>[c.name,c.price]));
+    await page.getByRole('link',{name:'Find Upgrades'}).click();
+    await page.locator('.synergy-candidates summary').click();
+    const rows=[];
+    for(const focus of ['all','consistent','recover','win','interact','plan']){
+      await page.locator('#upgoal').selectOption(focus);
+      for(const budget of ['','5','20','50','5','']){
+        const elapsed=await page.evaluate(b=>{
+          const control=document.querySelector('#upbudget');
+          control.value=b;
+          const start=performance.now();
+          control.dispatchEvent(new Event('change',{bubbles:true}));
+          return Math.round(performance.now()-start);
+        },budget);
+        const data=await page.evaluate(()=>{
+          const swaps=[...document.querySelectorAll('.swap-add figcaption')].map(c=>[c.querySelector('b').textContent,c.textContent]);
+          const synergies=[...document.querySelectorAll('.synergy-candidates [data-synergy-name]')].map(c=>[c.dataset.synergyName,c.querySelector('.synergy-price').textContent]);
+          return {swaps,synergies,open:document.querySelector('.synergy-candidates').open,header:document.querySelector('#app').innerText.split('\n').find(line=>/suggested swaps?|No matching swaps/.test(line))};
+        });
+        assert(data.open);
+        assert(data.swaps.length<=5);
+        assert.equal(new Set(data.swaps.map(([n])=>n)).size,data.swaps.length);
+        assert.equal(data.header,data.swaps.length?data.swaps.length+' suggested '+(data.swaps.length===1?'swap':'swaps'):'No matching swaps');
+        if(budget)for(const [name,label] of [...data.swaps,...data.synergies]){
+          const rendered=label.match(/\$(\d+(?:\.\d+)?)/)?.[1];
+          assert(rendered!==undefined&&Number(rendered)<=Number(budget),name+': '+label);
+          if(prices.get(name)!=null)assert.equal(Number(rendered),prices.get(name),name);
+        }
+        rows.push({focus,budget,elapsed,swaps:data.swaps.map(([n])=>n),synergies:data.synergies.map(([n])=>n)});
+      }
+    }
+    for(const focus of ['all','consistent','recover','win','interact','plan']){
+      const [first,tight,medium,high,repeated,last]=rows.filter(row=>row.focus===focus);
+      for(const key of ['swaps','synergies']){
+        assert.deepEqual(first[key],last[key]);
+        assert.deepEqual(tight[key],repeated[key]);
+      }
+      console.log(focus,[first,tight,medium,high].map(r=>[r.swaps.length,r.synergies.length,r.elapsed]),tight.swaps);
+    }
+    for(const key of ['swaps','synergies']){
+      assert(new Set(rows.filter(r=>r.budget==='').map(row=>JSON.stringify(row[key]))).size>=4);
+      assert(rows.some(row=>row.budget==='5'&&JSON.stringify(row[key])!==JSON.stringify(rows.find(r=>r.focus===row.focus&&r.budget==='')[key])));
+    }
+    const saved=(await appState()).decks[deckId];
+    assert.deepEqual(saved.cards,before.cards);
+    assert.equal(saved.runs.length,before.runs.length);
+    assert.deepEqual(pageErrors,[]);
+    assert.equal(saved.runs.at(-1).at,run.at);
+    assert.equal(saved.runs.at(-1).score,run.score);
+    assert.equal(saved.runs.at(-1).bracket,run.bracket);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await page.locator('#upgoal').selectOption('all');
+    await page.locator('.swap-card [data-a="upbatch"]').first().click();
+    const batch=page.locator('#batch');
+    await batch.waitFor();
+    const addLabel=await batch.locator('.chg li').first().textContent();
+    assert(addLabel.includes('→'));
+    await page.locator('#upbudget').selectOption('5');
+    if(await batch.count())await batch.getByRole('button',{name:'Clear',exact:true}).click();
+    await page.reload();
+    assert.equal(await page.locator('#upbudget').inputValue(),'5');
+    assert.equal((await appState()).decks[deckId].runs.at(-1).at,run.at);
+    console.log('PASS',isWebkit?'WebKit':'Chromium',deckId,rows.length,'filter transitions');
+  } finally {await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
