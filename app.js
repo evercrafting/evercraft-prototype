@@ -4622,26 +4622,66 @@ Me.new=function(){
   });
 };
 function mo(e){var t=new Date(e);return isNaN(t)?e:/T/.test(e)?Oe(t.getTime()).replace(/ /g,"\xA0"):Ot(e)}function ru(e){var t=(e.commanders||[]).slice(0,1),n=["Commander"];t.forEach(function(r){n.push("1 "+r)}),n.push("","Deck");var a=e.list.slice();return t.forEach(function(r){var s=a.findIndex(function(i){return i[1]===r});s>-1&&(a[s]=[a[s][0]-1,r],a[s][0]||a.splice(s,1))}),a.forEach(function(r){n.push(r[0]+" "+r[1])}),n.join(`
-`)}function su(e,t){if(!G||G.error||e.id!=="gandalf")return[];var n=[];return G.fitsG.forEach(function(a){if(!(!a.verified||a.status!=="released"||a.legal!=="legal"||!a.cut)){var r=Se[nt(a.n)],s=nt(a.cut.name),i=ee(s);if(!(!r||!i||!(e.cards[s]>0)||e.cards[r.s])){var l=Object.assign({},e.cards);l[s]-=1,l[s]<=0&&delete l[s],l[r.s]=1;var c=$e(l,e);!c||!c.valid||n.push({out:i,inC:r,d:c.score-t.base.score,after:c,sec:"plan",lowers:c.bracket<t.base.bracket,alts:[],fw:so({s:r.s,n:a.n},{why:a.why,deck:e}),ft:a.cut.why,checked:G.verified_at,strength:a.strength,mscore:a.score,feed:1})}}}),n.sort(function(a,r){return r.mscore-a.mscore||r.d-a.d}),n}function ts(){var e=document.getElementById("cres"),t=document.getElementById("cq");e&&(!t||t.value.trim().length<2)&&(e.innerHTML=Br())}I.cxv=function(e){warmDirectoryThumbnails(e.v,true),h.prefs.cxView=e.v,Et.lim=12,P(),ts()},I.cxfits=function(){h.prefs.cxFits=!h.prefs.cxFits,Et.lim=12,P(),ts()},I.cxmore=function(){Et.lim=(Et.lim||12)+24,ts()},I.fittest=function(e){var t=q.c;!t||!vt(e.d)||(K(),fa(e.o,t.n,(De(t).filter(function(n){return n.deck.id===e.d})[0]||{}).why||"","cards"))};var R={cards:[],q:"",ans:null,mode:"ask",open:{},busy:0},Q=null,tn=null,Tt={},ho={};"a an the of to in on at is are be it its this that and or if i my me you your do does can could would will what when how who which with as by for from than then there their they them was were has have had any all not no into onto up out about after before while so just get gets got".split(" ").forEach(function(e){ho[e]=1});function iu(e){return e.length>4&&/ies$/.test(e)?e.slice(0,-3)+"y":e.length>4&&/ing$/.test(e)?e.slice(0,-3):e.length>3&&/ed$/.test(e)||e.length>3&&/es$/.test(e)&&!/ses$/.test(e)?e.slice(0,-2):e.length>3&&/s$/.test(e)&&!/ss$/.test(e)?e.slice(0,-1):e}function ns(e){return String(e).toLowerCase().replace(/[’']/g,"").replace(/\+1\/\+1/g," plusonecounter ").replace(/[^a-z0-9]+/g," ").split(" ").filter(function(t){return t&&!ho[t]}).map(iu)}async function loadRulesSnapshot(){
-  const bundledResponse=await fetch("rules5.json?v=1");
-  if(!bundledResponse.ok)throw new Error("Rules snapshot unavailable");
-  const bundled=await bundledResponse.json();
+`)}function su(e,t){if(!G||G.error||e.id!=="gandalf")return[];var n=[];return G.fitsG.forEach(function(a){if(!(!a.verified||a.status!=="released"||a.legal!=="legal"||!a.cut)){var r=Se[nt(a.n)],s=nt(a.cut.name),i=ee(s);if(!(!r||!i||!(e.cards[s]>0)||e.cards[r.s])){var l=Object.assign({},e.cards);l[s]-=1,l[s]<=0&&delete l[s],l[r.s]=1;var c=$e(l,e);!c||!c.valid||n.push({out:i,inC:r,d:c.score-t.base.score,after:c,sec:"plan",lowers:c.bracket<t.base.bracket,alts:[],fw:so({s:r.s,n:a.n},{why:a.why,deck:e}),ft:a.cut.why,checked:G.verified_at,strength:a.strength,mscore:a.score,feed:1})}}}),n.sort(function(a,r){return r.mscore-a.mscore||r.d-a.d}),n}function ts(){var e=document.getElementById("cres"),t=document.getElementById("cq");e&&(!t||t.value.trim().length<2)&&(e.innerHTML=Br())}I.cxv=function(e){warmDirectoryThumbnails(e.v,true),h.prefs.cxView=e.v,Et.lim=12,P(),ts()},I.cxfits=function(){h.prefs.cxFits=!h.prefs.cxFits,Et.lim=12,P(),ts()},I.cxmore=function(){Et.lim=(Et.lim||12)+24,ts()},I.fittest=function(e){var t=q.c;!t||!vt(e.d)||(K(),fa(e.o,t.n,(De(t).filter(function(n){return n.deck.id===e.d})[0]||{}).why||"","cards"))};var R={cards:[],q:"",ans:null,mode:"ask",open:{},busy:0},Q=null,tn=null,Tt={},ho={};"a an the of to in on at is are be it its this that and or if i my me you your do does can could would will what when how who which with as by for from than then there their they them was were has have had any all not no into onto up out about after before while so just get gets got".split(" ").forEach(function(e){ho[e]=1});function iu(e){return e.length>4&&/ies$/.test(e)?e.slice(0,-3)+"y":e.length>4&&/ing$/.test(e)?e.slice(0,-3):e.length>3&&/ed$/.test(e)||e.length>3&&/es$/.test(e)&&!/ses$/.test(e)?e.slice(0,-2):e.length>3&&/s$/.test(e)&&!/ss$/.test(e)?e.slice(0,-1):e}function ns(e){return String(e).toLowerCase().replace(/[’']/g,"").replace(/\+1\/\+1/g," plusonecounter ").replace(/[^a-z0-9]+/g," ").split(" ").filter(function(t){return t&&!ho[t]}).map(iu)}const rulesSnapshotRoot="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/rules-data/";
+const rulesRefreshInterval=15*60*1000;
+let rulesRefreshAfter=0;
+async function loadRulesSnapshot(){
+  const offline=Q?.R||await fetch("rules5.json?v=1").then(async response=>{
+    if(!response.ok)throw new Error("Rules snapshot unavailable");
+    return response.json();
+  });
   try{
-    const response=await fetch("https://raw.githubusercontent.com/evercrafting/evercraft-prototype/rules-data/rules.json",
-      {cache:"no-cache",signal:AbortSignal.timeout(10000)});
+    const statusRequest=fetch(rulesSnapshotRoot+"status.json",{cache:"no-cache",signal:AbortSignal.timeout(2500)})
+      .then(response=>response.ok?response.json():null).catch(()=>null);
+    const response=await fetch(rulesSnapshotRoot+"rules.json",{cache:"no-cache",signal:AbortSignal.timeout(10000)});
     if(!response.ok)throw new Error("Rules refresh unavailable");
     const snapshot=await response.json();
-    if(Date.parse(snapshot.date)<Date.parse(bundled.effective)||!Number.isFinite(Date.parse(snapshot.date))||
-      !/^https:\/\/media\.wizards\.com\//.test(snapshot.source)||snapshot.rules?.length<3000||
-      !Array.isArray(snapshot.rules)||!snapshot.kw||!snapshot.sections||!snapshot.glossary){
+    const effective=Date.parse(snapshot.date);
+    if(!Number.isFinite(effective)||effective<Date.parse(offline.date||offline.effective)||
+      !/^https:\/\/media\.wizards\.com\//.test(snapshot.source)||!Array.isArray(snapshot.rules)||
+      snapshot.rules.length<3000||!snapshot.kw||!snapshot.sections||!Array.isArray(snapshot.glossary)){
       throw new Error("Invalid rules refresh");
+    }
+    const status=await statusRequest;
+    if(status?.sha256===snapshot.sha256&&status.effective===snapshot.effective&&Number.isFinite(Date.parse(status.checkedAt))){
+      snapshot.checkedAt=status.checkedAt;
     }
     return snapshot;
   }catch{
-    return {...bundled,cached:true};
+    return {...offline,cached:true};
   }
 }
-function as(){return tn||(tn=loadRulesSnapshot().then(function(e){var t=e.rules.map(function(s){var i=s[1].split(/\nExample:/)[0];return{n:s[0],t:s[1],main:i,tk:ns(i)}}),n={},a=t.length,r=0;return t.forEach(function(s){r+=s.tk.length;var i={};s.tk.forEach(function(l){i[l]||(i[l]=1,n[l]=(n[l]||0)+1)})}),Q={R:e,docs:t,df:n,N:a,avg:r/a,by:{}},t.forEach(function(s){Q.by[s.n]=s}),Q}),tn.catch(function(){tn=null}),tn)}function vo(e){var t=Q.df[e]||0;return Math.log(1+(Q.N-t+.5)/(t+.5))}function ou(e,t){var n={},a=0,r=1.2,s=.75,i=t.length;return t.forEach(function(l){n[l]=(n[l]||0)+1}),e.forEach(function(l){n[l]&&(a+=vo(l)*n[l]*(r+1)/(n[l]+r*(1-s+s*i/Q.avg)))}),a}var lu=[[/deathtouch.*trample|trample.*deathtouch/,["702.2c","702.19b"]],[/deathtouch.*first strike|first strike.*deathtouch/,["702.7b","510.4","702.2b"]],[/trample.*protection|protection.*trample/,["702.19b"]],[/indestructible.*(-x\/-x|0 toughness|toughness 0|toughness of 0|-\d+\/-\d+)|(0 toughness|toughness 0|-x\/-x|-\d+\/-\d+).*indestructible|indestructible.*(destroy|lethal)/,["702.12b","704.5f"]],[/hexproof.*shroud|shroud.*hexproof|hexproof vs|shroud vs|difference.*(hexproof|shroud)/,["702.11b","702.18a"]],[/commander tax|cast .*from the command zone|command zone.*cast|additional \{2\}/,["903.8"]],[/commander damage|21 (combat )?damage/,["903.10a","704.6c"]],[/commander.*(graveyard|exile|dies|die|died)|put .*commander.*(graveyard|exile|command zone)|command zone replacement/,["903.9a","903.9b"]],[/\bward\b/,["702.21a","702.21b"]],[/\bhexproof\b/,["702.11b"]],[/\bshroud\b/,["702.18a"]],[/\blayers?\b/,["613.1","613.1a","613.1b","613.1c","613.1d","613.1e","613.1f","613.1g"]],[/priority|pass(es|ed)?\b|the stack|on the stack|in response|respond/,["405.1","117.1","117.3d","117.4","405.5"]],[/mulligan/,["103.5","103.5c"]],[/command zone/,["903.9a","903.9b","903.6"]],[/colou?r identity/,["903.4"]],[/(order|stack).*(trigger)|trigger.*(order|same time|simultaneous)|at the same time|simultaneous/,["603.3b"]],[/legend rule|two legendary|same name/,["704.5j"]],[/\btoken/,["111.1","704.5d"]],[/\bdies\b|\bdie\b|\bdied\b/,["700.4"]],[/\bcop(y|ies)\b/,["707.10","707.2"]],[/summoning sick|haste/,["302.6"]],[/state.based/,["704.3"]],[/replacement|instead/,["614.1"]],[/mdfc|modal double|double.faced|back face/,["712.1"]],[/counter(ed|s)? (a |the |that |this )?spell|counterspell/,["701.6a"]],[/\+1\/\+1 counter|-1\/-1 counter/,["122.1"]],[/sacrific/,["701.21a"]],[/\btarget/,["608.2b","115.1"]],[/\bx\b/,["107.3"]],[/first turn|draw step.*first|skip.*draw/,["103.8c","103.8a"]],[/zone change|new object|leaves? the battlefield/,["400.7"]],[/partner/,["702.124a"]]];function rs(e){return e=String(e||"").split(/\nExample:/)[0].replace(/\s+/g," ").trim(),e.length<90&&/\bis a (static|triggered) ability\.?$/i.test(e)}function cu(e){var t=Q.by[e];return t?String(t.t).split(/\nExample:/)[0].replace(/\s+/g," ").trim():""}function du(e){var t=[],n=e.replace(/\b\d+\.\d+[a-z]{0,2}\b/gi,function(r){return t.push(r),"\0"+(t.length-1)+"\0"}),a=n.match(/[^.!?]+[.!?]+(?:\s+|$)/g)||[n];return a.map(function(r){return r.replace(/\u0000(\d+)\u0000/g,function(s,i){return t[+i]}).trim()})}function uu(e){var t=cu(e);if(!t)return"";if(t.length<=720)return t;var n=du(t),a="",r;for(r=0;r<n.length;r++){var s=(a?a+" ":"")+n[r];if(r>0&&s.length>720)break;a=s}return a||t}function fu(e){var t=[],n={};return lu.forEach(function(a){a[0].test(e)&&a[1].forEach(function(r){Q.by[r]&&!n[r]&&(n[r]=1,t.push(r))})}),t}function rulesCardEndpoint(card){
+function indexRules(snapshot){
+  if(Q?.R.sha256===snapshot.sha256&&Q.R.date===snapshot.date)return {...Q,R:snapshot};
+  const docs=snapshot.rules.map(([n,t])=>({n,t,tk:ns(t.split(/\nExample:/)[0])}));
+  const by=Object.create(null),df=Object.create(null);
+  let tokens=0;
+  for(const doc of docs){
+    by[doc.n]=doc;
+    tokens+=doc.tk.length;
+    for(const token of new Set(doc.tk))df[token]=(df[token]||0)+1;
+  }
+  return {R:snapshot,docs,by,df,N:docs.length,avg:tokens/docs.length};
+}
+function as(){
+  if(tn)return tn;
+  if(Q&&Date.now()<rulesRefreshAfter)return Promise.resolve(Q);
+  tn=loadRulesSnapshot().then(snapshot=>{
+    Q=indexRules(snapshot);
+    rulesRefreshAfter=Date.now()+(snapshot.cached?60000:rulesRefreshInterval);
+    return Q;
+  }).finally(()=>{tn=null});
+  tn.catch(()=>{});
+  return tn;
+}
+function vo(e){var t=Q.df[e]||0;return Math.log(1+(Q.N-t+.5)/(t+.5))}function ou(e,t){var n={},a=0,r=1.2,s=.75,i=t.length;return t.forEach(function(l){n[l]=(n[l]||0)+1}),e.forEach(function(l){n[l]&&(a+=vo(l)*n[l]*(r+1)/(n[l]+r*(1-s+s*i/Q.avg)))}),a}var lu=[[/deathtouch.*trample|trample.*deathtouch/,["702.2c","702.19b"]],[/deathtouch.*first strike|first strike.*deathtouch/,["702.7b","510.4","702.2b"]],[/trample.*protection|protection.*trample/,["702.19b"]],[/indestructible.*(-x\/-x|0 toughness|toughness 0|toughness of 0|-\d+\/-\d+)|(0 toughness|toughness 0|-x\/-x|-\d+\/-\d+).*indestructible|indestructible.*(destroy|lethal)/,["702.12b","704.5f"]],[/hexproof.*shroud|shroud.*hexproof|hexproof vs|shroud vs|difference.*(hexproof|shroud)/,["702.11b","702.18a"]],[/commander tax|cast .*from the command zone|command zone.*cast|additional \{2\}/,["903.8"]],[/commander damage|21 (combat )?damage/,["903.10a","704.6c"]],[/commander.*(graveyard|exile|dies|die|died)|put .*commander.*(graveyard|exile|command zone)|command zone replacement/,["903.9a","903.9b"]],[/\bward\b/,["702.21a","702.21b"]],[/\bhexproof\b/,["702.11b"]],[/\bshroud\b/,["702.18a"]],[/\blayers?\b/,["613.1","613.1a","613.1b","613.1c","613.1d","613.1e","613.1f","613.1g"]],[/priority|pass(es|ed)?\b|the stack|on the stack|in response|respond/,["405.1","117.1","117.3d","117.4","405.5"]],[/mulligan/,["103.5","103.5c"]],[/command zone/,["903.9a","903.9b","903.6"]],[/colou?r identity/,["903.4"]],[/(order|stack).*(trigger)|trigger.*(order|same time|simultaneous)|at the same time|simultaneous/,["603.3b"]],[/legend rule|two legendary|same name/,["704.5j"]],[/\btoken/,["111.1","704.5d"]],[/\bdies\b|\bdie\b|\bdied\b/,["700.4"]],[/\bcop(y|ies)\b/,["707.10","707.2"]],[/summoning sick|haste/,["302.6"]],[/state.based/,["704.3"]],[/replacement|instead/,["614.1"]],[/mdfc|modal double|double.faced|back face/,["712.1"]],[/counter(ed|s)? (a |the |that |this )?spell|counterspell/,["701.6a"]],[/\+1\/\+1 counter|-1\/-1 counter/,["122.1"]],[/sacrific/,["701.21a"]],[/\btarget/,["608.2b","115.1"]],[/\bx\b/,["107.3"]],[/first turn|draw step.*first|skip.*draw/,["103.8c","103.8a"]],[/zone change|new object|leaves? the battlefield/,["400.7"]],[/partner/,["702.124a"]]];function rs(e){return e=String(e||"").split(/\nExample:/)[0].replace(/\s+/g," ").trim(),e.length<90&&/\bis a (static|triggered) ability\.?$/i.test(e)}function cu(e){var t=Q.by[e];return t?String(t.t).split(/\nExample:/)[0].replace(/\s+/g," ").trim():""}function du(e){var t=[],n=e.replace(/\b\d+\.\d+[a-z]{0,2}\b/gi,function(r){return t.push(r),"\0"+(t.length-1)+"\0"}),a=n.match(/[^.!?]+[.!?]+(?:\s+|$)/g)||[n];return a.map(function(r){return r.replace(/\u0000(\d+)\u0000/g,function(s,i){return t[+i]}).trim()})}function uu(e){var t=cu(e);if(!t)return"";if(t.length<=720)return t;var n=du(t),a="",r;for(r=0;r<n.length;r++){var s=(a?a+" ":"")+n[r];if(r>0&&s.length>720)break;a=s}return a||t}function fu(e){var t=[],n={};return lu.forEach(function(a){a[0].test(e)&&a[1].forEach(function(r){Q.by[r]&&!n[r]&&(n[r]=1,t.push(r))})}),t}document.addEventListener("visibilitychange",()=>{
+  if(document.hidden||!["rules","ask","stack"].includes(M.base))return;
+  as().then(()=>{
+    const output=document.getElementById("stk-order-options");
+    if(output&&M.base==="stack")output.innerHTML=stackOrderOptions(je());
+  }).catch(()=>{});
+});
+function rulesCardEndpoint(card){
   const base="https://api.scryfall.com/cards/";
   if(card.sid)return base+encodeURIComponent(card.sid);
   if(card.set&&card.cn)return base+encodeURIComponent(card.set.toLowerCase())+"/"+encodeURIComponent(card.cn);
@@ -4651,16 +4691,32 @@ async function fetchRulesOracle(card){
   const endpoint=rulesCardEndpoint(card);
   if(!endpoint)return {...card,oracleCached:true};
   try{
-    const current=await Ee(endpoint,{signal:AbortSignal.timeout(5000)});
+    const current=await Ee(endpoint,{signal:AbortSignal.timeout(12000)});
     if(!current.oracle_text&&!current.card_faces?.some(face=>face.oracle_text))throw new Error("Missing Oracle text");
     return {...card,ot:current.oracle_text,faces:current.card_faces?.map(face=>({n:face.name,ot:face.oracle_text}))};
   }catch{
     return {...card,oracleCached:true};
   }
 }
-function go(e){if(Tt[e.s])return Tt[e.s];var t=rulesCardEndpoint(e);return t?(Tt[e.s]=Ee(t+"/rulings",{signal:AbortSignal.timeout(5000)}).then(function(n){if(n.status===404)throw new Error("Card rulings unavailable");return(n.data||[]).map(function(a){return{d:a.published_at,src:a.source==="wotc"?"Wizards of the Coast":"Scryfall",t:a.comment}})}),Tt[e.s].catch(function(){delete Tt[e.s]}),Tt[e.s]):Promise.reject(new Error("Card rulings unavailable"))}function bo(e){e=String(e).split(/\nExample:/)[0].replace(/\s+/g," ").trim();var t=e.match(/^(.+?[.!?])(\s|$)/),n=t?t[1]:e;if(n.length<80||rs(n)){var a=e.match(/^(.+?[.!?]\s.+?[.!?])(\s|$)/);a&&(n=a[1])}return n.length>420?n.slice(0,417).replace(/\s+\S*$/,"")+"\u2026":n}function yo(e){return"CR "+e+" \xB7 Comprehensive Rules, effective "+Q.R.effective}function ko(e,t){var n=e.toLowerCase(),a=t.map(function(r){return r.ot||""}).join(`
+function go(card){
+  const endpoint=rulesCardEndpoint(card);
+  if(!endpoint)return Promise.reject(new Error("Card rulings unavailable"));
+  const existing=Tt[card.s];
+  if(existing?.endpoint===endpoint&&Date.now()<existing.expires)return existing.promise;
+  const entry={endpoint,expires:Date.now()+rulesRefreshInterval};
+  entry.promise=Ee(endpoint+"/rulings",{signal:AbortSignal.timeout(12000)}).then(data=>{
+    if(data.status===404||!Array.isArray(data.data))throw new Error("Card rulings unavailable");
+    return data.data.map(ruling=>({d:ruling.published_at,src:ruling.source==="wotc"?"Wizards of the Coast":"Scryfall",t:ruling.comment}));
+  }).catch(error=>{
+    if(Tt[card.s]===entry)delete Tt[card.s];
+    throw error;
+  });
+  Tt[card.s]=entry;
+  return entry.promise;
+}
+function bo(e){e=String(e).split(/\nExample:/)[0].replace(/\s+/g," ").trim();var t=e.match(/^(.+?[.!?])(\s|$)/),n=t?t[1]:e;if(n.length<80||rs(n)){var a=e.match(/^(.+?[.!?]\s.+?[.!?])(\s|$)/);a&&(n=a[1])}return n.length>420?n.slice(0,417).replace(/\s+\S*$/,"")+"\u2026":n}function yo(e){return"CR "+e+" \xB7 Comprehensive Rules, effective "+Q.R.effective}function ko(e,t){var n=e.toLowerCase(),a=t.map(function(r){return r.ot||""}).join(`
 `).toLowerCase();return/order|first|same time|simultaneous|apnap/.test(n)&&(t.length>1||/trigger/.test(n))?{q:"Does the same player control all of these abilities? If not, whose turn is it?",why:"Triggered abilities go on the stack in APNAP order, and each player orders only their own (CR 603.3b), so the answer changes with who controls what."}:/commander/.test(n)&&/cost|tax|cast/.test(n)?{q:"How many times has this commander already been cast from the command zone this game?",why:"Each earlier cast from the command zone adds {2} to the cost (CR 903.8)."}:/\bcounter\b/.test(n)&&!/spell|\+1|-1|ability/.test(n)?{q:"Do you mean countering a spell or ability, or counters placed on a permanent?",why:"\u201CCounter\u201D means different things in CR 701.6 (countering) and CR 122 (counters on objects)."}:/\bcop(y|ies)\b/.test(n)&&!/spell|token|permanent|creature|ability/.test(n)?{q:"Is it a copy of a spell or ability on the stack, or a copy of a permanent?",why:"Copying a spell or ability (CR 707.10) and copying a permanent (CR 707.2) follow different rules."}:/target/.test(a)&&/resolve|fizzle|still|illegal|leave|gone/.test(n)?{q:"What was targeted, and where is that target now?",why:"On resolution, each target is checked again; an illegal target is unaffected (CR 608.2b)."}:/\{x\}/.test(a)&&/how much|how many|value|x\b/.test(n)?{q:"What value was chosen for X when it was cast or activated?",why:"X is chosen as the spell is cast or the ability is activated (CR 107.3, 601.2b)."}:null}function mu(e,t){return Promise.all([as(),Promise.all(t.map(function(a){return go(a).catch(function(){return null})})),Promise.all(t.map(fetchRulesOracle))]).then(function(a){t=a[2];var r=a[1],s=e.toLowerCase(),i=ns(e),l=[];
-const context={cards:t,missing:t.filter((card,index)=>r[index]===null),fu:ko(e,t)};
+const context={snapshot:Q.R,cards:t,missing:t.filter((card,index)=>r[index]===null),fu:ko(e,t)};
 const number=s.trim().match(/^(?:cr\s+|rule\s+)?(\d{3}(?:\.\d+[a-z]{0,2})?)\??$/)?.[1];
 if(number&&Q.by[number])return {...context,exact:{n:number,t:Q.by[number].t}};
 const definition=s.trim().replace(/^(?:what is|define)\s+/, "").replace(/\?$/, "");
@@ -4668,13 +4724,19 @@ const term=Q.R.glossary.find(([name])=>name.toLowerCase()===definition);
 if(term&&!t.length)return {...context,definition:{name:term[0],text:term[1]}};if(!i.length)return{...context,none:1};var c={},u=fu(s);u.forEach(function(k,C){c[k]=(c[k]||0)+(14-C)}),Object.keys(Q.R.kw).forEach(function(k){if(k.length>3&&new RegExp("\\b"+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b").test(s)){var C=Q.R.kw[k],x=Q.by[C+"a"]&&rs(Q.by[C+"a"].t);Q.by[C+"a"]&&!x?c[C+"a"]=(c[C+"a"]||0)+7:Q.by[C+"b"]?c[C+"b"]=(c[C+"b"]||0)+7:Q.by[C+"a"]&&(c[C+"a"]=(c[C+"a"]||0)+2),c[C]=(c[C]||0)+3}}),Q.docs.forEach(function(k){var C=ou(i,k.tk)+(c[k.n]||0);(C>2.5||c[k.n])&&!/^\d{3}$/.test(k.n)&&l.push({k:"cr",n:k.n,t:k.t,s:C})}),t.forEach(function(k,C){(r[C]||[]).forEach(function(x){var T=ns(x.t),z=0,J=0;i.forEach(function(fe){T.indexOf(fe)>-1&&(z+=vo(fe),J++)}),J&&l.push({k:"ruling",c:k,d:x.d,src:x.src,t:x.t,s:z*1.35+(J>=2?2:0)})})}),l.sort(function(k,C){return C.s-k.s});const sources=l.filter(item=>item.s>=4).slice(0,8);
 return {...context,sources};
 })}
-function hu(e){return e.k==="cr"?yo(e.n):"Ruling "+e.d+" · "+e.src+" · "+e.c.n}
+function hu(e,snapshot){return e.k==="cr"?"CR "+e.n+" · Comprehensive Rules, effective "+snapshot.effective:"Ruling "+e.d+" · "+e.src+" · "+e.c.n}
+function rulesCheckedLabel(snapshot){
+  if(!snapshot.checkedAt)return "";
+  const timestamp=new Date(snapshot.checkedAt);
+  return ' · Wizards checked '+o(timestamp.toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}));
+}
 function ss(answer){
   if(!answer)return "";
   if(answer.err)return '<div class="ans"><p class="fixmsg">'+o(answer.err)+'</p><button class="btn sm" data-a="rask">Try again</button></div>';
-  const rulesSource='<a class="link" href="'+o(Q.R.source)+'" target="_blank" rel="noopener">Wizards Comprehensive Rules</a>';
-  const freshness='<p class="credit">'+rulesSource+' · Effective '+o(Q.R.effective)+
-    (Q.R.cached?' · Bundled copy used because a current snapshot could not be checked.':'')+'</p>';
+  const snapshot=answer.snapshot;
+  const rulesSource='<a class="link" href="'+o(snapshot.source)+'" target="_blank" rel="noopener">Wizards Comprehensive Rules</a>';
+  const freshness='<p class="credit">'+rulesSource+' · Effective '+o(snapshot.effective)+rulesCheckedLabel(snapshot)+
+    (snapshot.cached?' · Saved copy used because a current snapshot could not be checked.':'')+'</p>';
   const missing=answer.missing.length?'<p class="fixmsg">Couldn’t check published rulings for '+o(answer.missing.map(card=>card.n).join(", "))+'.</p>':"";
   const cards=answer.cards.length?'<h4 class="h3">Card text</h4>'+answer.cards.map(card=>
     '<details><summary>'+o(card.n)+'</summary>'+(card.oracleCached?'<p class="credit">Saved card text · current Oracle text could not be checked.</p>':'')+'<p>'+o((card.faces||[]).some(face=>face.ot)?
@@ -4688,7 +4750,7 @@ function ss(answer){
   return '<div class="ans"><p class="ans-k">Interaction not resolved</p>'+
     '<p>'+ (sources.length?"These references may help. They do not establish the outcome on their own.":"No close reference was found. Try attaching the cards or entering an exact rule number.")+
     '</p>'+missing+wo(answer.fu)+cards+(sources.length?'<h4 class="h3">Related references</h4><ol class="srcs">'+sources.map(source=>
-      '<li><details><summary>'+o(hu(source))+'</summary><p>'+o(source.t).replace(/\n/g,"<br>")+'</p></details></li>').join("")+'</ol>':"")+freshness+'</div>';
+      '<li><details><summary>'+o(hu(source,snapshot))+'</summary><p>'+o(source.t).replace(/\n/g,"<br>")+'</p></details></li>').join("")+'</ol>':"")+freshness+'</div>';
 }
 function wo(e){return e?'<div class="fu"><p><b>One detail could change this:</b> '+o(e.q)+"</p><small>"+o(e.why)+'</small><div class="prow"><input id="fuin" class="fin1" placeholder="Your answer" autocomplete="off"><button class="btn sm pri" data-a="rfu">Add and re-check</button></div></div>':""}function nn(e){return $(e)||Se[e]||null}function Co(){return'<section class="sec tool-form"><div class="racts"><button class="btn" data-a="scan" data-m="'+(M.base==="stack"?"stack":"attach")+'">'+m.cam+'Scan Card</button><label class="btn upl">'+m.image+'Upload Photo<input type="file" accept="image/*" id="rup" class="vh"></label></div><label class="search" style="margin-top:10px">'+m.search+'<span class="vh">Find a card</span><input id="rq" type="search" placeholder="Search a card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><div id="rres" class="rres"></div><div id="rcards">'+_n()+"</div></section>"}function Ia(){var e=M.q&&M.q.card;return e&&R.cards.indexOf(e)<0&&nn(e)&&(R.cards=[e],R.ans=null),R.mode="ask",as(),ae({back:"#/tools",backLabel:"Tools",title:"Ask a Rules Question",sub:"Wizards Comprehensive Rules"})+'<main class="screen rules tool-workspace tool-workspace-ask">'+Co()+'<section class="sec" id="rbody">'+vu()+"</section>"+rulesInteractionPanel()+toolsCredits()+"</main>"}function Eo(){return R.mode="stack",as().then(()=>{
   const output=document.getElementById("stk-order-options");
@@ -4737,8 +4799,8 @@ function interactionAnswer(answer,snapshot){
   return '<div class="ans"><p class="ans-k">'+o(answer.title)+'</p><p>'+o(answer.detail)+'</p>'+
     (answer.reason?'<p>'+o(answer.reason)+'</p>':"")+answer.citations.map(number=>
       '<details><summary>CR '+o(number)+'</summary><p>'+o(rules.get(number)).replace(/\n/g,"<br>")+'</p></details>').join("")+
-    '<p class="credit"><a href="'+o(snapshot.source)+'" target="_blank" rel="noopener">Wizards Comprehensive Rules</a> · '+o(snapshot.effective)+
-    (snapshot.cached?' · Bundled edition':'')+'</p>'+
+    '<p class="credit"><a href="'+o(snapshot.source)+'" target="_blank" rel="noopener">Wizards Comprehensive Rules</a> · '+o(snapshot.effective)+rulesCheckedLabel(snapshot)+
+    (snapshot.cached?' · Saved edition':'')+'</p>'+
     (answer.cardSource?'<p class="credit"><a href="'+o(answer.cardSource)+'" target="_blank" rel="noopener">Wizards release notes for Gandalf the White</a></p>':"")+'</div>';
 }
 async function runRulesInteraction(kind){
@@ -5404,7 +5466,26 @@ function recordStackOutcome(resolved){
 }
 I.stkres=()=>recordStackOutcome(true);
 I.stknonresolve=()=>recordStackOutcome(false);
-I.stkgo=function(){var e=je();e.pend=null,P(),Qe()},I.stkdel=function(e){var t=je(),n=t.items.findIndex(function(r){return r.id===e.id});if(!(n<0)){var a=t.items.splice(n,1)[0];t.log.push({at:Date.now(),t:"Removed "+a.n}),P(),Qe()}},I.stkmv=function(e){var t=je(),n=t.items.findIndex(function(s){return s.id===e.id}),a=n+ +e.d;if(!(n<0||a<0||a>=t.items.length)){var r=t.items[n];t.items[n]=t.items[a],t.items[a]=r,t.log.push({at:Date.now(),t:"Moved "+r.n+(e.d>0?" up":" down")}),P(),Qe()}},I.stkclear=function(){h.stack=null,je(),P(),Qe()},I.stkord=function(e){var t=je(),n=t.items.filter(function(i){return i.kind==="trig"&&i.tg}),a=jo(n,t),r=a.orders?.[+e.i];if(r){t.items.splice(a.start,r.length,...r),r.forEach(function(i){i.tg=null}),t.log.push({at:Date.now(),t:"Ordered simultaneous triggers (bottom to top): "+r.map(function(i){return i.n}).join(", ")}),P(),Qe()}},document.addEventListener("change",function(e){var t=e.target;if(t.dataset){var n=h.stack;if(n){if(t.id==="stkap"){n.ap=t.value,P(),Qe();return}var a=t.dataset.stkab||t.dataset.stkctrl||t.dataset.stktg||t.dataset.stkgroup;if(!(!a&&!t.dataset.stkdet)){var r=n.items.filter(function(l){return l.id===(a||t.dataset.stkdet)})[0];if(r){if(t.dataset.stkab){var priorText=r.txt,priorKind=r.kind,abilities=stackAbilities(r);r.abilities=abilities;if(t.value==="spell")r.kind="spell",r.txt="Cast "+r.n;else if(t.value==="other")r.kind="other",r.txt="Other ability or copy of "+r.n;else{var i=abilities[+t.value];if(!i)return;r.kind=i.k,r.txt=i.t}if(r.kind!=="trig"||priorKind!==r.kind||priorText!==r.txt)r.tg=null;n.log.push({at:Date.now(),t:r.n+" is now: "+r.txt.slice(0,80)})}t.dataset.stkctrl&&(r.ctrl=t.value),t.dataset.stktg&&(r.tg=t.checked&&r.kind==="trig"?1:null),t.dataset.stkgroup&&r.tg&&(r.tg=t.value||1),t.dataset.stkdet!=null&&t.dataset.stkdet&&(r.det=t.value,n.log.push({at:Date.now(),t:"Details for "+r.n+": "+r.det})),P(),Qe()}}}}});function ps(){
+I.stkgo=function(){var e=je();e.pend=null,P(),Qe()},I.stkdel=function(e){var t=je(),n=t.items.findIndex(function(r){return r.id===e.id});if(!(n<0)){var a=t.items.splice(n,1)[0];t.log.push({at:Date.now(),t:"Removed "+a.n}),P(),Qe()}},I.stkmv=function(e){var t=je(),n=t.items.findIndex(function(s){return s.id===e.id}),a=n+ +e.d;if(!(n<0||a<0||a>=t.items.length)){var r=t.items[n];t.items[n]=t.items[a],t.items[a]=r,t.log.push({at:Date.now(),t:"Moved "+r.n+(e.d>0?" up":" down")}),P(),Qe()}},I.stkclear=function(){h.stack=null,je(),P(),Qe()},I.stkord=async function(action){
+  const stack=je();
+  const batch=()=>stack.items.filter(item=>item.kind==="trig"&&item.tg);
+  const preview=jo(batch(),stack).orders?.[+action.i];
+  if(!preview)return;
+  try{await as()}catch{return}
+  if(M.base!=="stack"||je()!==stack)return;
+  const current=jo(batch(),stack);
+  const order=current.orders?.[+action.i];
+  if(!order||order.some((item,index)=>item!==preview[index])||order.length!==preview.length){
+    Qe();
+    return;
+  }
+  stack.items.splice(current.start,order.length,...order);
+  order.forEach(item=>{item.tg=null});
+  stack.log.push({at:Date.now(),t:"Ordered simultaneous triggers (bottom to top): "+order.map(item=>item.n).join(", ")});
+  P();
+  Qe();
+};
+document.addEventListener("change",function(e){var t=e.target;if(t.dataset){var n=h.stack;if(n){if(t.id==="stkap"){n.ap=t.value,P(),Qe();return}var a=t.dataset.stkab||t.dataset.stkctrl||t.dataset.stktg||t.dataset.stkgroup;if(!(!a&&!t.dataset.stkdet)){var r=n.items.filter(function(l){return l.id===(a||t.dataset.stkdet)})[0];if(r){if(t.dataset.stkab){var priorText=r.txt,priorKind=r.kind,abilities=stackAbilities(r);r.abilities=abilities;if(t.value==="spell")r.kind="spell",r.txt="Cast "+r.n;else if(t.value==="other")r.kind="other",r.txt="Other ability or copy of "+r.n;else{var i=abilities[+t.value];if(!i)return;r.kind=i.k,r.txt=i.t}if(r.kind!=="trig"||priorKind!==r.kind||priorText!==r.txt)r.tg=null;n.log.push({at:Date.now(),t:r.n+" is now: "+r.txt.slice(0,80)})}t.dataset.stkctrl&&(r.ctrl=t.value),t.dataset.stktg&&(r.tg=t.checked&&r.kind==="trig"?1:null),t.dataset.stkgroup&&r.tg&&(r.tg=t.value||1),t.dataset.stkdet!=null&&t.dataset.stkdet&&(r.det=t.value,n.log.push({at:Date.now(),t:"Details for "+r.n+": "+r.det})),P(),Qe()}}}}});function ps(){
   const list=document.querySelector("ol.stkl");
   if(!list||list.dataset.boundDrag)return;
   list.dataset.boundDrag="1";
