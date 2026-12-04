@@ -3,6 +3,10 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Immediate Analysis entry · December 4, 2026
+
+- Analyze deck opens Analysis immediately and presents a short entry motion before the engine and catalog settle. The pending view skips unrelated artwork warming. Results and failures render on Analysis, with the existing score reveal on success.
+
 ## Fresh hands and mana odds · December 4, 2026
 
 - Draw new hand starts a fresh seven and resets the mulligan count while retaining the current trial swap. Mana draw odds sit below the hand and distinguish the next draw from fresh-hand benchmarks.

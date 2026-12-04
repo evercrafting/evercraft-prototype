@@ -175,6 +175,21 @@ async function main() {
     }
 
     const before = await run("gandalf");
+    engineMode = "hold";
+    await open("#/deck/gandalf");
+    await page.locator("#ovan").tap();
+    await page.waitForURL("**/#/analysis/gandalf");
+    const pending=page.getByRole("heading",{name:"Analyzing deck",exact:true});
+    await pending.waitFor();
+    assert.equal(await page.locator(".analysis-entering").evaluate(el=>getComputedStyle(el).animationName),"none");
+    for (let i = 0; i < 300 && !held; i++) await new Promise(resolve => setTimeout(resolve, 10));
+    assert(held,"the Analysis screen is visible while the score data request is held");
+    assert.deepEqual(await run("gandalf"),before);
+    await held.abort();
+    held=undefined;
+    await status("Couldn’t load the scoring engine");
+    assert.equal(await rerun.isEnabled(),true);
+
     engineMode = "offline";
     await open("#/analysis/gandalf");
     await rerun.click();
