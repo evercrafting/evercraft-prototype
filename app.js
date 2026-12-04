@@ -4744,7 +4744,7 @@ async function runRulesInteraction(kind){
       answer=checks.gandalfTriggers(snapshot,null,facts);
       if(answer.needsOracle){
         const exact=encodeURIComponent("Gandalf the White");
-        const card=await Ee("https://api.scryfall.com/cards/named?exact="+exact,{signal:AbortSignal.timeout(5000)}).catch(()=>null);
+        const card=await Ee("https://api.scryfall.com/cards/named?exact="+exact,{signal:AbortSignal.timeout(12000)}).catch(()=>null);
         answer=checks.gandalfTriggers(snapshot,card?.name==="Gandalf the White"?card.oracle_text:null,facts);
       }
     }
