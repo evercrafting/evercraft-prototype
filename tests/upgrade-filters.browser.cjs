@@ -9,10 +9,14 @@ const assert = require('node:assert/strict');
     const pageErrors=[];
     page.on('pageerror', error=>pageErrors.push(error.message));
     await context.addInitScript(()=>{
-      if(!localStorage.getItem('ec5'))localStorage.setItem('ec5',JSON.stringify({session:{name:'Preview',at:Date.now()}}));
+      if(!localStorage.getItem('ec5'))localStorage.setItem('ec5',JSON.stringify({session:{name:'Preview',at:Date.now()},prefs:{noInfinite:true,budget:20}}));
     });
     const base=process.env.EVERCRAFT_TEST_URL||'http://127.0.0.1:8234/';
-    await context.route(url=>url.origin!==new URL(base).origin,r=>r.abort());
+    await context.route(url=>url.origin!==new URL(base).origin,route=>{
+      if(new URL(route.request().url()).hostname==="cards.scryfall.io")
+        return route.fulfill({path:require("node:path").resolve(__dirname,"../img/ghoulcaller-gisa-lg.webp"),contentType:"image/webp"});
+      return route.abort();
+    });
     await page.goto(base+'#/analysis/'+(process.env.EC_DECK||'gisa'));
     const start=Date.now();
     await page.getByRole('button',{name:'Analyze deck'}).click();
@@ -26,7 +30,22 @@ const assert = require('node:assert/strict');
     assert.equal(run.engine.recommendationFilterVersion,1);
     assert(run.engine.synergyCandidates.length>0);
     const prices=new Map([...run.engine.synergyFits,...run.engine.synergyCandidates].map(c=>[c.name,c.price]));
+    assert.equal((await appState()).prefs.budget,20);
     await page.getByRole('link',{name:'Find Upgrades'}).click();
+    const filteredArt=await page.locator('.swap-card .cardimg[src]').evaluateAll(images=>
+      [...new Set(images.map(image=>image.src))].slice(0,6));
+    assert(filteredArt.length>=2);
+    await page.goto(base+'?test=#/analysis/'+deckId);
+    // A new document has no decoded image objects from the previous tab.
+    await page.waitForFunction(urls=>urls.every(url=>performance.getEntriesByName(url).some(entry=>entry.responseEnd>0)),
+      filteredArt,{timeout:15000});
+    assert.equal(await page.getByRole('heading',{name:'EverCraft Score'}).count(),1);
+    await page.getByRole('link',{name:'Find Upgrades'}).click();
+    assert.equal(await page.locator('#upbudget').inputValue(),'20');
+    const images=page.locator('.swap-card .cardimg[src]');
+    await images.first().evaluate(image=>image.decode());
+    console.log('Saved-budget swap art was requested and completed before opening Upgrades.');
+
     await page.locator('.synergy-candidates summary').click();
     const layout = await page.locator('.synergy-candidates [data-synergy-name]').evaluateAll(cards => {
       const first = cards[0];
