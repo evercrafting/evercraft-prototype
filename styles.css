@@ -318,7 +318,7 @@
 .home-masthead .hello .eyebrow{color:var(--soft);text-shadow:0 1px 6px var(--bg);overflow-wrap:anywhere}
 .home-masthead .hello h1{font-size:clamp(28px,8vw,44px);letter-spacing:-.04em;text-shadow:0 2px 8px var(--bg)}
 
-/* The Decks masthead keeps the artwork sharp beneath its contrast gradients. */
+/* Soften the Decks artwork beneath its separate glass controls. */
 .deck-masthead{
   position:relative;
   isolation:isolate;
@@ -330,8 +330,9 @@
   border-bottom:1px solid var(--line);
 }
 .deck-masthead::before{
-  inset:0;
+  inset:-6px;
   background:url("img/decks-cloud-canyon.webp") 56% center/cover no-repeat;
+  filter:blur(4px) saturate(.82);
 }
 .deck-masthead::after{
   inset:0;
@@ -416,14 +417,6 @@ body.chrome:not(.viewing) #app:has(>.bar+main.screen)::before{
 body.chrome #app>.bar:not(.over)+main.screen{
   padding-top:var(--glass-bar-height);
   scroll-padding-top:var(--glass-bar-height);
-}
-body.chrome #app>.bar:not(.over)+.home-screen .home-masthead{
-  margin-top:calc(-1 * var(--glass-bar-height));
-}
-body.chrome .home-masthead-art{
-  height:calc(var(--glass-bar-height) + clamp(170px,51vw,390px));
-  object-fit:cover;
-  object-position:64% center;
 }
 body.chrome #app>.bar:not(.over)+.decks-screen .deck-masthead{
   margin-top:calc(-1 * var(--glass-bar-height));
