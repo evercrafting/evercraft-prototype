@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Home citadel header · December 4, 2026
+
+- Branch `codex/home-citadel-header` places the new citadel illustration across the Home masthead. The full composition stays visible at phone widths and the Home title uses a localized contrast gradient. The asset preloads on Home and is part of the installed shell.
+- Chromium verified the full-width artwork and title at 320px, 390px, 412px and desktop widths. The cold Home and same-profile offline relaunch tests passed. Physical-device verification remains open.
+
 ## Add Cards navigation · December 4, 2026
 
 - Branch `codex/adder-back-stays-on-decklist` gives Add Cards a same-URL browser history entry. Native Back, the in-app swipe, and the back arrow dismiss the picker while keeping the exact Decklist route and scroll position.

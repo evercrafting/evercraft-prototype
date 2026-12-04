@@ -311,6 +311,13 @@
 .profile-giphy-result small{display:block;padding:5px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .profile-giphy-more:not([hidden]){display:block;width:100%;margin-top:12px}
 
+.home-masthead{position:relative;isolation:isolate;border-bottom:1px solid var(--line);background:#292f40}
+.home-masthead-art{display:block;width:100%;height:auto;filter:none}
+.home-masthead::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at left bottom,rgba(var(--bg-rgb),.94),rgba(var(--bg-rgb),.52) 36%,transparent 73%)}
+.home-masthead .hello{position:absolute;inset:auto 0 0;z-index:1;padding:12px 16px 15px}
+.home-masthead .hello .eyebrow{color:var(--soft);text-shadow:0 1px 6px var(--bg);overflow-wrap:anywhere}
+.home-masthead .hello h1{font-size:clamp(28px,8vw,44px);letter-spacing:-.04em;text-shadow:0 2px 8px var(--bg)}
+
 /* The library uses the same softened artwork treatment as New in Magic. */
 .deck-masthead{
   position:relative;
