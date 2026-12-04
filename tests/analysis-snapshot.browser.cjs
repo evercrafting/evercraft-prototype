@@ -179,8 +179,9 @@ async function main() {
     await open("#/deck/gandalf");
     await page.locator("#ovan").tap();
     await page.waitForURL("**/#/analysis/gandalf");
-    const pending=page.getByRole("heading",{name:"Analyzing deck",exact:true});
+    const pending=page.getByRole("heading",{name:"EverCraft Score",exact:true});
     await pending.waitFor();
+    assert.equal(await page.getByRole("heading",{name:"Analyzing deck",exact:true}).count(),0);
     assert.equal(await page.locator(".analysis-entering").evaluate(el=>getComputedStyle(el).animationName),"none");
     for (let i = 0; i < 300 && !held; i++) await new Promise(resolve => setTimeout(resolve, 10));
     assert(held,"the Analysis screen is visible while the score data request is held");
