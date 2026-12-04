@@ -101,6 +101,36 @@ async function main() {
       await adder.waitFor({ state: "detached" });
       assert.equal(await page.locator("#app").evaluate(el=>getComputedStyle(el).visibility),"visible");
 
+      if (!useWebKit) {
+        const list = page.locator("#app > main.screen");
+        const scroll = await list.evaluate(element=>{element.scrollTop=625;return element.scrollTop});
+        assert.ok(scroll>200);
+        await page.locator('[data-a="adder"]').evaluate(button=>button.click());
+        await adder.waitFor();
+        const results = await adder.locator("#ares").boundingBox();
+        const cdp = await context.newCDPSession(page);
+        const swipe = async (dx,dy) => {
+          const x=Math.round(results.x+122),y=Math.round(results.y+90);
+          await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
+          for(let index=1;index<=5;index++){
+            await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",
+              touchPoints:[{x:x+dx*index/5,y:y+dy*index/5}]});
+          }
+          await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+        };
+        await swipe(-85,4);
+        assert.equal(await adder.count(),1,"leftward drags stay inside Add Cards");
+        await swipe(13,114);
+        assert.equal(await adder.count(),1,"vertical scrolling never closes Add Cards");
+        await swipe(30,2);
+        assert.equal(await adder.count(),1,"small drags do not close Add Cards");
+        await swipe(118,7);
+        await adder.waitFor({state:"detached"});
+        assert.ok(Math.abs((await list.evaluate(element=>element.scrollTop))-scroll)<2,
+          "swiping back restores the original decklist position");
+        assert.equal(await page.locator("#app").evaluate(element=>element.inert),false);
+      }
+
       await page.goto(base + "#/list/gandalf/c/" + smithy);
       const viewer = page.getByRole("dialog", { name: "Card viewer" });
       await viewer.waitFor();
