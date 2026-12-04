@@ -51,6 +51,21 @@ async function main() {
     const review=page.locator("#nres");
     await review.getByText(/sorcery Adventure/).waitFor();
     assert.equal(await review.getByText(/Your instant-speed answers/).count(),0);
+    assert.equal(await page.locator("#ntext").evaluate(el=>getComputedStyle(el).fontSize),"16px");
+    await review.getByRole("button",{name:"Reply to review"}).tap();
+    const reply=review.getByRole("textbox",{name:"Follow-up"});
+    assert.equal(await reply.evaluate(el=>el===document.activeElement),true);
+    assert.equal(await reply.evaluate(el=>getComputedStyle(el).fontSize),"16px");
+    await reply.fill("It was exile.");
+    await review.getByRole("button",{name:"Send reply"}).tap();
+    await review.locator(".note-thread-turn").getByRole("heading",{name:"For exile removal"}).waitFor();
+    await review.getByRole("button",{name:"Reply to review"}).tap();
+    await reply.fill("All they did was bounce it the next turn.");
+    await review.getByRole("button",{name:"Send reply"}).tap();
+    assert.equal(await review.locator(".note-thread-turn").count(),2);
+    await review.getByRole("heading",{name:"When your commander is bounced"}).waitFor();
+    await page.reload();
+    assert.equal(await review.locator(".note-thread-turn").count(),2);
     await page.getByRole("textbox",{name:"Game night note"}).fill("I missed land drops and ran out of cards.");
     await page.getByRole("button",{name:"Save note"}).tap();
     await review.getByRole("heading",{name:"Find the first missed land drop"}).waitFor();
@@ -59,7 +74,7 @@ async function main() {
     await review.getByRole("heading",{name:"Plan your next refill"}).waitFor();
     await page.getByText("Earlier notes (1)",{exact:true}).tap();
     await page.locator(".note-history-entry summary").tap();
-    await page.locator(".note-history-entry").getByText(/sorcery Adventure/).waitFor();
+    await page.locator(".note-history-entry").getByText(/sorcery Adventure/).first().waitFor();
     console.log("Rules modes, note routing, legacy review, and local note history passed at 320px.");
   } finally { await browser.close(); }
 }

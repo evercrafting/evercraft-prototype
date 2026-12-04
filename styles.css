@@ -1891,3 +1891,10 @@ body.adding.adder-returning #dock{visibility:visible;pointer-events:none}
 .note-review-evidence small{color:var(--muted)}
 .note-review .btn{justify-self:start}
 .note-history-entry{margin-top:8px}
+
+.notes textarea.ptext{font-size:16px;box-sizing:border-box;min-width:0}
+.notes textarea.ptext:focus-visible{outline-offset:0;outline-width:1px}
+.note-thread:empty{display:none}
+.note-thread,.note-thread-turn,.note-reply-form:not([hidden]){display:grid;gap:10px}
+.note-thread-turn{padding-top:12px;border-top:1px solid var(--line);scroll-margin-top:12px}
+.note-reply-form .ptext{min-height:72px}

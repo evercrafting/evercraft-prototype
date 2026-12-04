@@ -53,11 +53,22 @@
     return /^(?:Instant|Sorcery)\b/.test(mode.tl) && /(?:^|\.\s+)you (?:may )?draw (?:a|one|two|three|four|X|\d+) cards?/im.test(mode.text);
   }
 
-  function review(note, cards, mana) {
-    const selected = topics.filter(([, pattern]) => pattern.test(note)).map(([id]) => id);
+  function review(note, cards, mana, context = []) {
+    let selected = topics.filter(([, pattern]) => pattern.test(note)).map(([id]) => id);
+    const shortFollowup = !selected.length && /\b(?:exil\w*|destroy\w*|sacrific\w*|bounc\w*|counter\w*|toughness|destroy|graveyard|upkeep)\b/i.test(note);
+    if(shortFollowup)selected=topics.filter(([,pattern])=>context.some(prior=>pattern.test(prior))).map(([id])=>id);
     const advice = [];
     const add = (title, body, evidence = []) => advice.push({ title, body, evidence });
     const lower = note.toLowerCase();
+    if(shortFollowup&&selected.includes("commander")&&/\bexil\w*\b/.test(lower)){
+      add("For exile removal", "If the spell targets your commander, use applicable protection or phase your commander out while it’s on the stack. For a non-targeting exile effect, keep the commander back if you can or look for a way to phase it out.", examples(cards,protectsTarget));
+      add("Identify the spell", "Which card exiled your commander? Its targets and timing determine the response.");
+      return {version,topics:selected,advice};
+    }
+    if(shortFollowup&&selected.includes("commander")&&/\bbounc\w*\b/.test(lower)){
+      add("When your commander is bounced", "If it goes to your hand, you can leave it there and cast it from hand without commander tax. If you put it back in the command zone instead, the normal tax applies there.", examples(cards,protectsTarget));
+      return {version,topics:selected,advice};
+    }
     if (selected.includes("commander")) {
       const stopsTargeting = examples(cards, protectsTarget);
       const destroyOnly = examples(cards, preventsDestroy);
@@ -65,10 +76,13 @@
       add("Identify what took your commander out",
         "If it was targeted removal, look for protection that makes your commander an illegal target or phases it out. Indestructible helps against destroy effects, but exile, bounce, sacrifice, and reducing toughness to zero can still get through. If the commander spell was countered, creature protection on the battlefield won’t help.",
         stopsTargeting);
-      if (destroyOnly.length) add("For destroy effects", "These instant spells can grant indestructible. Read the target restrictions and keep the mana open only when that line matters.", destroyOnly);
+      if (destroyOnly.length&&!/exil|bounc|sacrific|toughness/i.test(lower)) add("For destroy effects", "These instant spells can grant indestructible. Read the target restrictions and keep the mana open only when that line matters.", destroyOnly);
       const recover = examples(cards, deathRecovery);
-      if (recover.length) add("If your commander dies", "These effects can return a creature after it dies when their stated conditions are met. Read the spell type and setup. If you want it to return from the graveyard, leave it there for the ability.",recover);
+      if (recover.length&&!/exil|bounc|counter/i.test(lower)) add("If your commander dies", "These effects can return a creature after it dies when their stated conditions are met. Read the spell type and setup. If you want it to return from the graveyard, leave it there for the ability.",recover);
       if (onStack.length) add("While the removal spell is on the stack", "These instants can counter a spell if it meets the conditions printed on the card. Check those conditions before committing your commander.", onStack);
+      if (/\bexil\w*\b/i.test(lower)){
+        add("For exile removal", "If the effect targets your commander, make the target illegal or phase the commander out before the spell resolves. If the effect exiles without targeting, consider phasing or holding your commander back until that effect has been used.");
+      }
       add("Try a sequencing change", "When the table leaves mana open, wait a turn if you can deploy your commander with protection available. If the commander keeps getting answered, test an independent engine before paying commander tax again.");
     }
     if (selected.includes("wipe")) {

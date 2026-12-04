@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Game night replies and synchronized flame · December 4, 2026
+
+- Notes and replies use 16px inputs. Replies and their contextual reviews stay in the local thread beneath each note.
+- Every analysis starts the flame arc and score at zero. One reveal progress value drives both, including on a rerun with a saved score.
+
 ## Score resets on every analysis · December 4, 2026
 
 - A completed recalculation always reveals the score from zero. The fire ring remains fully lit on reruns and emits sparks while the new value counts up.
