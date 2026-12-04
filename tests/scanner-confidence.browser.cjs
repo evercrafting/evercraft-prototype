@@ -206,6 +206,8 @@ cards.push(witness);
   await overlay.getByRole("button",{name:"Eternal Witness",exact:true}).tap();
   await overlay.waitFor({state:"detached"});
   assert.equal(await adder.locator("#adcount").innerText(),"2 / 100");
+  await adder.getByRole("heading",{name:"Added this session"}).waitFor();
+  await adder.getByText("Eternal Witness",{exact:true}).waitFor();
   console.log("Rules and three-item Stack camera confirmation, spell default, priority, and photo price confirmation passed.");
   console.log("Camera denial and retry, exact first-read confirmation, repeated fuzzy result review, rescan, printing guidance, and camera release passed.");
  }finally{await browser.close()}

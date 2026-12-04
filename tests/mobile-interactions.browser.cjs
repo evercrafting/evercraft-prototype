@@ -58,9 +58,16 @@ async function main() {
       await tap("Add Cards");
       const adder = page.getByRole("dialog", { name: "Add cards" });
       const addSearch = adder.getByRole("searchbox");
+      const done = adder.getByRole("button", { name: "Done" });
+      const scan = adder.getByRole("button", { name: "Scan into this deck" });
+      const layout = await Promise.all([done.boundingBox(), addSearch.boundingBox(), scan.boundingBox()]);
+      const [doneBox, searchBox, scanBox] = layout;
+      assert.ok(doneBox.height >= 44 && scanBox.height >= 44);
+      assert.ok(doneBox.y < searchBox.y && searchBox.x + searchBox.width < scanBox.x);
+      await adder.getByRole("heading", { name: "Find a card" }).waitFor();
       await addSearch.fill("Sol Ring");
       await adder.getByText("Sol Ring", { exact: true }).first().waitFor();
-      await adder.getByRole("button", { name: "Done" }).tap();
+      await done.tap();
       await adder.waitFor({ state: "detached" });
 
       await page.goto(base + "#/list/gandalf/c/" + smithy);
