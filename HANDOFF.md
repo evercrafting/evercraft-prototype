@@ -3,6 +3,10 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Commander mulligans in Playtest · December 4, 2026
+
+- Playtest shows the number of cards to keep, applies the free multiplayer mulligan, and lets players bottom cards in selection order. The first turn draw is a separate action, leaving the kept hand visible.
+
 ## Mana curve in Deck Overview · December 4, 2026
 
 - Deck at a glance keeps the effective-land split and uses its disclosure for the mana curve of the saved main deck. The disclosure eases open and closed and respects Reduce Motion.
