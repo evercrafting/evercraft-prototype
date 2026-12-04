@@ -49,14 +49,26 @@ async function main() {
       assert.match(await page.locator("#anlands").innerText(), /lands \+ \d+ land-face MDFC/);
       await page.getByRole("button", { name: /Assessed bracket/ }).click();
       assert.equal(await page.locator("#bracket h2").evaluate(heading => document.activeElement === heading), true);
-      const extras = page.locator(".analysis-more-roles");
-      if(await extras.count()){
-        const toggle = extras.locator(":scope > summary");
-        await toggle.click();
-        assert.equal(await extras.getAttribute("open"), "");
-        await toggle.click();
-        assert.equal(await extras.getAttribute("open"), null);
+      const resources=page.locator(".analysis-role-group").filter({hasText:"Resources"});
+      await resources.locator(":scope > summary").click();
+      assert.equal(await resources.getAttribute("open"), "");
+      const role=resources.locator(".analysis-role").first();
+      await role.locator(":scope > summary").click();
+      const card=role.locator("button[data-card]").first();
+      await card.click();
+      await page.locator(".viewer").waitFor();
+      await page.keyboard.press("Escape");
+      await page.locator(".viewer").waitFor({state:"hidden"});
+      if(id==="gisa"){
+        const synergy=page.locator(".analysis-synergy").filter({hasText:"Turn sacrifices into value"});
+        assert.equal(await synergy.locator(".analysis-synergy-pair > div").count(),2);
+        assert(await synergy.locator("button[data-card]").count()>=2);
       }
+      await page.locator(".analysis-history-list").getByText("Latest analysis").waitFor();
+      const credits=page.getByText("Data sources and app information",{exact:true});
+      await credits.click();
+      await page.locator(".analysis-credits .legal").waitFor();
+      await credits.click();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
       const cold = Math.round(performance.now() - start);
       const first = await run(id);
