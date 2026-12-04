@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Exact card faces · December 4, 2026
+
+- Branch `codex/exact-card-faces` binds face controls to the visible card and exact printing across the carousel, enlarged images, card details and printing previews. Zoom and swipe transitions reset face metadata to the new card. Catalog entries can resolve the reverse from a physical double-face layout and exact printing ID.
+- Phone-width regression covers FIN #454 Vincent and #115 Sephiroth, MH3 #80 Accursed Marauder, split cards, the bundled Smithy, late image loads, swipe transitions, and the printing preview. Physical-device testing remains open.
+
 ## Analysis detail redesign · December 3, 2026
 
 - Branch `codex/analysis-detail-redesign` groups card roles by purpose, presents synergy examples with tappable cards, and separates bracket reasons and combo coverage from their supporting evidence.
