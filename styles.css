@@ -1846,3 +1846,17 @@ body.adding.adder-returning #dock{visibility:visible;pointer-events:none}
   .analysis-entering{animation:analysis-entry-fade .24s cubic-bezier(.22,.7,.3,1) both}
   @keyframes analysis-entry-fade{from{opacity:.2;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 }
+
+.analysis-score-placeholder{display:block;width:74%;max-width:200px;aspect-ratio:1;margin:auto;border:2px solid var(--line);border-radius:50%;background:var(--bg2)}
+.card-fit-line{display:flex;align-items:baseline;gap:6px;min-width:0}
+.card-fit-line .fits1{min-width:0}
+.card-fit-count{flex:none;font-size:11px;color:var(--iris)}
+.card-fit-heading,.card-fit-more{margin-top:14px}
+.card-fit-more summary{padding-block:8px;cursor:pointer}
+.fit-deck-sheet #fit-deck-search{width:100%;margin:4px 0 8px}
+.fit-deck-options{margin:10px 0 0;padding:0;list-style:none}
+.fit-deck-options .tog{width:100%;text-align:left;min-height:48px}
+.fit-deck-options .tog[aria-pressed=true]{color:var(--iris)}
+.fit-deck-options .tog svg{width:18px;height:18px}
+
+.notes .overview-note-save{width:auto;min-height:44px;margin-top:8px;padding-inline:12px;font-size:13px}

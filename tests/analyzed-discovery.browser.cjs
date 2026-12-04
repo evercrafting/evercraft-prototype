@@ -36,6 +36,24 @@ async function main() {
     const spot=page.locator(".fitem-row").filter({hasText:"Spot, Felis catus"});
     await spot.getByText(/Could fit Gandalf/).first().waitFor();
     assert.equal(await page.locator(".fitem-row").filter({hasText:"Peace in Our Time"}).count(),0);
+    await page.evaluate(()=>{
+      const state=JSON.parse(localStorage.ec5);
+      state.decks.fitCopy={...state.decks.gandalf,id:"fitCopy",name:"Second token deck"};
+      localStorage.ec5=JSON.stringify(state);
+    });
+    await page.reload();
+    await spot.getByText("+1 more",{exact:true}).waitFor();
+    await page.locator('[data-a="cxfitmanage"]').click();
+    await page.getByRole("searchbox",{name:"Find a deck"}).fill("Second token");
+    const second=page.locator('[data-a="cxfitdeck"][data-d="fitCopy"]');
+    await second.click();
+    assert.equal(await second.getAttribute("aria-pressed"),"false");
+    await page.getByRole("button",{name:"Close",exact:true}).click();
+    assert.equal(await spot.getByText("+1 more",{exact:true}).count(),0);
+    await page.reload();
+    await spot.getByText(/Could fit Gandalf/).first().waitFor();
+    assert.equal(await spot.getByText("+1 more",{exact:true}).count(),0);
+
     await spot.locator(".frow").first().click();
     await page.getByText(/Gandalf the White doubles this trigger/).first().waitFor();
     await page.goto(base+"#/home");
@@ -49,6 +67,7 @@ async function main() {
     await page.evaluate(()=>{
       const state=JSON.parse(localStorage.ec5);
       state.decks.gandalf.runs.at(-1).inputsKey="stale";
+      state.decks.fitCopy.runs.at(-1).inputsKey="stale";
       localStorage.ec5=JSON.stringify(state);
     });
     await page.reload();

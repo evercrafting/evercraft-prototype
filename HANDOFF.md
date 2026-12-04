@@ -3,6 +3,12 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Scoped deck fits and direct Analysis entry · December 4, 2026
+
+- Card Directory uses current, complete manual analyses and named interaction evidence. The Decks picker defaults to including newly analyzed decks, with searchable opt-outs. Rows show one fit and a count. Card details expose the reasons.
+- The compact Save note button still saves and generates suggestions.
+- Analyze deck opens the actual Analysis score layout. Existing results remain visible during reruns. A first run reserves the score and bracket positions, with concise progress feedback.
+
 ## Immediate Analysis entry · December 4, 2026
 
 - Analyze deck opens Analysis immediately and presents a short entry motion before the engine and catalog settle. The pending view skips unrelated artwork warming. Results and failures render on Analysis, with the existing score reveal on success.
