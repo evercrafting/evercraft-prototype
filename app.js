@@ -31,7 +31,7 @@ function upgradeImage(card,deck){
 function be(card,options){
   options=options||{};
   var art=options.upgrade?bundledUpgradeArtwork(card):null;
-  var url=options.upgrade?upgradeImage(card):options.saved?As(card,options.lg):Te(card,options.lg);
+  var url=options.source||(options.upgrade?upgradeImage(card):options.saved?As(card,options.lg):Te(card,options.lg));
   var responsive=!options.upgrade&&options.thumb&&!options.lg&&url==="img/"+card.s+".webp";
   var firstDeckRow=options.deckTile&&Ya++<9;
   var eager=options.eager||options.pri||firstDeckRow||Ps(url)||responsive&&Ps(Is(url));
@@ -6302,25 +6302,25 @@ function Ho(){if(!E)return"";var e=on(),t=_.st==="loading"&&!e.length?'<p class=
     Ro(false);
     if(M.base==="list")zn();
   }
-}function Go(){Ra(),M.base==="list"&&zn()}var S={id:null};function Mu(e){var t=new Uint32Array(1);return crypto.getRandomValues(t),t[0]%e}function Wo(e){for(var t=e.length-1;t>0;t--){var n=Mu(t+1),a=e[t];e[t]=e[n],e[n]=a}return e}function Yo(){var e=[],t=S.trial;for(var n in b.qty){var a=b.qty[n];if(!(!a||E.cmd.indexOf(n)>-1)){var r=F[n];if(r){t&&t.out===n&&a--;for(var s=0;s<a;s++)e.push(r.s)}}}return t&&$(t.inn)&&e.push(t.inn),e}function warmPlaytestLibrary(){
-  const future=S.lib.slice(0,S.phase==="start"?7:2).map(slug=>$(slug)).filter(Boolean);
-  Zn([...new Set(future.map(card=>Te(card)))],true);
+}function Go(){Ra(),M.base==="list"&&zn()}var S={id:null};function Mu(e){var t=new Uint32Array(1);return crypto.getRandomValues(t),t[0]%e}function Wo(e){for(var t=e.length-1;t>0;t--){var n=Mu(t+1),a=e[t];e[t]=e[n],e[n]=a}return e}function Yo(){var e=[],t=S.trial;for(var n in b.qty){var a=b.qty[n];if(!(!a||E.cmd.indexOf(n)>-1)){var r=F[n];if(r){t&&t.out===n&&a--;for(var s=0;s<a;s++)e.push(r.s)}}}return t&&$(t.inn)&&e.push(t.inn),e}function warmPlaytestLibrary(cards=S.lib.slice(0,S.phase==="start"?7:3)){
+  Zn([...new Set(cards.map(slug=>$(slug)).filter(Boolean).map(card=>S.artwork.get(card.s)||Te(card)))],true);
 }
-function Na(keepTrial){
+function Na(keepTrial,prepared){
   const trial=keepTrial?S.trial:null;
   const sameDeck=S.id===E.id;
   S={id:E.id,trial,lib:[],hand:[],bf:[],gy:[],mull:0,phase:"start",turn:0,life:40,
     mdfc:S.mdfc??true,toks:[],log:[],pick:{},tapped:new Set(),dealt:new Set(),commandCasts:{},
-    expanded:sameDeck?S.expanded:new Set(),draft:sameDeck?S.draft:""};
-  S.lib=Wo(Yo());
+    artwork:sameDeck?S.artwork:new Map(),expanded:sameDeck?S.expanded:new Set(),draft:sameDeck?S.draft:""};
+  S.lib=prepared||Wo(Yo());
   warmPlaytestLibrary();
 }
 function Vo(){
-  if(S.phase!=="start")S.lib=Wo(S.lib.concat(S.hand));
+  if(S.phase!=="start")S.lib=S.nextOpening||Wo(S.lib.concat(S.hand));
   S.hand=S.lib.splice(0,7);
   S.phase="deciding";
   S.pick={};
   S.dealt=new Set(S.hand.map((_,index)=>index));
+  S.nextOpening=Wo(S.lib.concat(S.hand));
 }function ln(){return Math.max(0,S.mull-1)}function $o(e,t){return bt(e)||t&&/\bLand\b/.test(er(e))}function hs(e,t){if(t<0||t>e)return 0;t=Math.min(t,e-t);for(var n=1,a=1;a<=t;a++)n=n*(e-t+a)/a;return n}function Lu(e,t,n,a){return hs(t,a)*hs(e-t,n-a)/hs(e,n)}function cn(e,t,n,a){for(var r=0,s=a;s<=Math.min(n,t);s++)r+=Lu(e,t,n,s);return Math.min(1,r)}function Ko(e){return(e*100).toFixed(e>.995||e<.005?1:0)+"%"}function Jo(){var e=Yo().map($),t=e.length,n=e.filter(function(c){return $o(c,S.mdfc)}).length,a=e.filter(function(c){return!bt(c)&&/\bLand\b/.test(er(c))}).length,r=e.filter(function(c){return!bt(c)&&Ce(c).indexOf("ramp")>-1}).length,s=e.filter(function(c){return Ce(c).indexOf("draw")>-1}).length,i=[["2 to 4 land options in your opening 7",cn(t,n,7,2)-cn(t,n,7,5)],["At least 3 land options by your turn 3 (10 cards seen)",cn(t,n,10,3)],["At least 4 land options by your turn 4 (11 cards seen)",cn(t,n,11,4)],["A ramp spell by your turn 2 (9 cards seen)",cn(t,r,9,1)],["A card-draw source by your turn 3 (10 cards seen)",cn(t,s,10,1)]],l=S.phase==="play"&&S.lib.length?function(){var c=S.lib.map($),u=c.length,d=c.filter(function(f){return $o(f,S.mdfc)}).length;return'<p class="od-live">Next draw from your actual library: <b class="n">'+Ko(u?d/u:0)+"</b> chance of a land option ("+d+" of "+u+" cards left).</p>"}():"";return'<section class="sec odds" id="ptodds"><h2 class="h3">Draw Odds</h2><label class="tog"><span><b>Count land-face MDFCs as land options</b><small>'+a+" modal double-faced "+(a===1?"card has":"cards have")+' a land face in this library</small></span><input type="checkbox" data-a="ptmdfc"'+(S.mdfc?" checked":"")+' role="switch" aria-label="Count land-face MDFCs as land options"></label><table class="otab"><tbody>'+i.map(function(c){return"<tr><td>"+c[0]+'</td><td class="n">'+Ko(c[1])+"</td></tr>"}).join("")+"</tbody></table>"+l+'<p class="credit">Assumptions: your actual library of '+t+" cards ("+n+" land options, "+r+" ramp spells, "+s+" card-draw sources, roles read from rules text). Commander"+(E.cmd.length>1?"s start":" starts")+" in the command zone, not the library (CR 903.6). In multiplayer no player skips the draw on their first turn (CR 103.8c), so by your turn N you have seen 7 + N cards. Hypergeometric odds for a kept seven with no mulligans, tutors or extra draws; color requirements aren\u2019t considered.</p></section>"}function Xo(slug,zone,index){
   const card=$(slug);
   if(!card)return "";
@@ -6328,8 +6328,9 @@ function Vo(){
   const tapped=zone==="b"&&S.tapped.has(index);
   return '<button class="pt-c'+(selected?' on':"")+(dealing?' pt-dealing':"")+(tapped?' pt-tapped':"")+
     '" data-a="ptpick" data-z="'+zone+'" data-i="'+index+'" aria-pressed="'+selected+'" aria-label="'+
-    o(card.n)+(tapped?', tapped':"")+'">'+be(card,{eager:zone==="h"})+
-    (dealing?'<span class="pt-card-back" aria-hidden="true"></span>':"")+(tapped?'<span class="pt-tap-label">Tapped</span>':"")+'</button>';
+    o(card.n)+(tapped?', tapped':"")+'">'+
+    (dealing?"":be(card,{eager:zone==="h",source:S.artwork.get(slug)}))+
+    (tapped?'<span class="pt-tap-label">Tapped</span>':"")+'</button>';
 }
 function playtestControls(){
   const phase=S.phase;
@@ -6456,7 +6457,7 @@ function Iu(){var e=[];(E.tests||[]).forEach(function(n){if(!(n.status==="testin
     if(Math.abs(height-previous)<1)return;
     panel.classList.add("pt-resizing");
     const resize=panel.animate([{height:previous+"px"},{height:height+"px"}],
-      {duration:230,easing:"cubic-bezier(.22,.7,.3,1)"});
+      {duration:310,easing:"cubic-bezier(.23,.73,.32,1)"});
     const finish=()=>panel.classList.remove("pt-resizing");
     resize.finished.then(finish,finish);
   });
@@ -6467,38 +6468,58 @@ function playtestPicks(zone){
   return Object.keys(S.pick).filter(key=>key[0]===zone&&S.pick[key])
     .map(key=>Number(key.slice(1))).sort((a,b)=>b-a);
 }
+async function preparePlaytestCard(state,node){
+  const card=$(state.hand[Number(node.dataset.i)]);
+  if(!card)return null;
+  const sources=new Set([state.artwork.get(card.s),Te(card),Te(card,true)]);
+  for(const source of sources){
+    if(!node.isConnected)return null;
+    if(!source)continue;
+    try{
+      await bn(source,true);
+      if(!node.isConnected)return null;
+      const template=document.createElement("template");
+      template.innerHTML=be(card,{eager:true,source});
+      const image=template.content.firstElementChild;
+      // Move the image from the inert template before decoding.
+      node.appendChild(image);
+      await image.decode();
+      if(!node.isConnected)return null;
+      if(!image.naturalWidth){image.remove();continue}
+      state.artwork.set(card.s,source);
+      return image;
+    }catch{
+      node.querySelector("img")?.remove();
+    }
+  }
+  return null;
+}
 function revealPlaytestHand(){
+  const state=S;
   const dealt=[...document.querySelectorAll(".pt-dealing")];
   if(!dealt.length)return;
-  const images=dealt.map(card=>card.querySelector("img"));
-  const ready=new Set();
   const motion=!matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function reveal(card,index){
-    if(!card.isConnected)return;
-    const artwork=card.querySelector("img"),back=card.querySelector(".pt-card-back");
-    const deal=motion&&artwork?.animate?.([
-      {opacity:0,transform:"translate3d(-13px,7px,0)"},
-      {opacity:1,transform:"translate3d(0,0,0)"}
-    ],{duration:205,delay:index*51,easing:"cubic-bezier(.22,.7,.3,1)",fill:"backwards"});
-    S.dealt.delete(Number(card.dataset.i));
-    card.classList.remove("pt-dealing");
-    if(deal)deal.finished.then(()=>back?.remove(),()=>back?.remove());
-    else back?.remove();
+  const artwork=dealt.map(node=>preparePlaytestCard(state,node));
+  if(state.phase==="deciding"){
+    warmPlaytestLibrary();
+    warmPlaytestLibrary(state.nextOpening.slice(0,7));
   }
-  const downloads=images.map(async(image,index)=>{
-    await image?.decode().catch(()=>{});
-    ready.add(index);
+  Promise.all(artwork).then(images=>{
+    if(S!==state)return;
+    for(const [index,node] of dealt.entries()){
+      if(!node.isConnected)continue;
+      const image=images[index];
+      if(image&&motion){
+        image.animate?.([
+          {opacity:0,transform:"translate3d(-19px,-12px,0) rotate(-5deg) scale(.94)"},
+          {opacity:1,transform:"translate3d(0,0,0) rotate(0deg) scale(1)"}
+        ],{duration:245,delay:72+index*48,easing:"cubic-bezier(.21,.68,.32,1)",fill:"backwards"});
+      }
+      state.dealt.delete(Number(node.dataset.i));
+      node.classList.remove("pt-dealing");
+      if(!image)Qn(node,node.getAttribute("aria-label"));
+    }
   });
-  let timeout;
-  const all=Promise.allSettled(downloads);
-  Promise.race([all,new Promise(resolve=>{timeout=setTimeout(resolve,500)})]).then(()=>{
-    clearTimeout(timeout);
-    dealt.forEach((card,index)=>{
-      if(ready.has(index))reveal(card,index);
-      else Promise.resolve(downloads[index]).then(()=>reveal(card,index));
-    });
-  });
-  Zn(images.map(image=>image?.getAttribute("src")),true);
 }
 function drawOpeningHand(){
   Vo();
@@ -6507,7 +6528,7 @@ function drawOpeningHand(){
 }
 I.ptdraw7=function(){if(S.phase==="start")drawOpeningHand()};
 I.ptredraw=function(){
-  Na(true);
+  Na(true,S.nextOpening);
   drawOpeningHand();
 };
 I.ptmull=function(){
@@ -6559,6 +6580,7 @@ I.ptnext=function(){
 };
 I.ptdraw1=function(){drawPlaytestCard();me(true)};
 I.ptpick=function(data,button){
+  if(button.classList.contains("pt-dealing"))return;
   if(S.phase==="deciding"){
     const image=button.querySelector("img");
     if(image?.complete&&image.naturalWidth&&!button.classList.contains("pt-dealing"))Sa(image);

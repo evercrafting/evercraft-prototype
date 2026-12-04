@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Ready-art Playtest deals · December 4, 2026
+
+- Branch `codex/playtest-ready-deal` warms the shuffled opening seven, planned redraw and mulligan, and next library draws. It waits for decoded card faces before showing a dealt batch. The opening-hand panels ease between sizes and cards arrive in a short stagger.
+- Chromium checks cover a held artwork decode, reduced motion, mulligan, restart, offline update and preservation of saved decks. Native-device animation timing remains open.
+
 ## Expanded Decks artwork · December 4, 2026
 
 - Branch `codex/decks-expanded-art` extends the Decks masthead below the top bar and uses a taller version of the canyon illustration on phones. Desktop retains the wide version. The mobile framing gives the clouds and foreground greenery more room, and both sizes are cached for offline use.
