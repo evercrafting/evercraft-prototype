@@ -10,7 +10,7 @@ async function main() {
       const context = await browser.newContext({ ...devices["iPhone 13"], reducedMotion, serviceWorkers: "block" });
       const requested = new Set();
       const ids = new Map();
-      let stallAvatar = false;
+      let stallMedia = false;
       await context.addInitScript(() => {
         if (!localStorage.getItem("ec5")) {
           localStorage.setItem("ec5", JSON.stringify({
@@ -21,7 +21,7 @@ async function main() {
       await context.route("https://api.giphy.com/v1/gifs/**", route => {
         const id = new URL(route.request().url()).pathname.split("/").pop();
         ids.set(id, (ids.get(id) || 0) + 1);
-        if (stallAvatar && id === "qa-avatar") return route.abort();
+        if (stallMedia) return route.abort();
         const source = "https://media.giphy.com/qa/" + id;
         return route.fulfill({ json: { data: { images: {
           original: { url: source + "-original.gif" },
@@ -30,6 +30,7 @@ async function main() {
         } } } });
       });
       await context.route("https://media.giphy.com/qa/**", async route => {
+        if (stallMedia) return route.abort();
         const url = route.request().url();
         requested.add(url.split("/").pop());
         await route.fulfill({ path: path.join(__dirname, url.endsWith(".png") ? "../icon-192.png" : "../img/profile/ember.gif"),
@@ -41,10 +42,11 @@ async function main() {
         const entries = performance.getEntriesByType("resource");
         const api = entries.find(entry => entry.name.includes("/v1/gifs/qa-avatar"));
         const app = entries.find(entry => new URL(entry.name).pathname.endsWith("/app.js"));
-        return api && app && api.startTime < app.responseEnd;
+        const banner = entries.find(entry => entry.name.includes("/v1/gifs/qa-banner"));
+        return api && banner && app && api.startTime < app.responseEnd && banner.startTime < app.responseEnd;
       });
       const suffixes = reducedMotion === "reduce" ? ["qa-avatar-still.png", "qa-banner-still.png"] :
-        ["qa-avatar-small.gif", "qa-avatar-still.png", "qa-banner-original.gif"];
+        ["qa-avatar-small.gif", "qa-avatar-still.png", "qa-banner-original.gif", "qa-banner-still.png"];
       await page.waitForFunction(files => files.every(file =>
         performance.getEntriesByName("https://media.giphy.com/qa/" + file).length), suffixes);
       assert.deepEqual([...requested].sort(), suffixes.sort());
@@ -69,13 +71,18 @@ async function main() {
           const img=document.querySelector(".nav-avatar img");
           return img?.complete&&img.naturalWidth;
         });
-        assert.equal(ids.get("qa-avatar"),2);
+        assert.equal(ids.get("qa-avatar"),1);
+        assert.equal(ids.get("qa-banner"),1);
       }
       const poster = await page.waitForFunction(() => {
         const cached=JSON.parse(localStorage.getItem("evercraft.avatar-first-frame.v1")||"null");
         return cached?.id==="qa-avatar" && cached.data;
       }).then(handle=>handle.jsonValue());
-      stallAvatar=true;
+      const bannerPoster = await page.waitForFunction(() => {
+        const cached=JSON.parse(localStorage.getItem("evercraft.banner-first-frame.v1")||"null");
+        return cached?.id==="qa-banner" && cached.data;
+      }).then(handle=>handle.jsonValue());
+      stallMedia=true;
       await page.goto(base + "?qa=offline-avatar#/home");
       const avatar=page.locator(".nav-avatar img");
       await avatar.waitFor();
@@ -83,7 +90,11 @@ async function main() {
       assert(await avatar.evaluate(img=>img.complete&&img.naturalWidth>0));
       await page.getByRole("link",{name:"Decks",exact:true}).tap();
       assert.equal(await avatar.getAttribute("src"),poster);
-      console.log(reducedMotion + ": saved first frame survived a reload with GIPHY blocked");
+      await page.getByRole("link",{name:"Profile: QA"}).tap();
+      const banner=page.locator(".profile-banner img");
+      assert.equal(await banner.getAttribute("src"),bannerPoster);
+      assert(await banner.evaluate(img=>img.complete&&img.naturalWidth>0));
+      console.log(reducedMotion + ": both GIPHY renditions warm early; saved first frames survive a reload with GIPHY blocked");
       await context.close();
     }
   } finally { await browser.close(); }
