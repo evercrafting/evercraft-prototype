@@ -4690,7 +4690,77 @@ function ss(answer){
     '</p>'+missing+wo(answer.fu)+cards+(sources.length?'<h4 class="h3">Related references</h4><ol class="srcs">'+sources.map(source=>
       '<li><details><summary>'+o(hu(source))+'</summary><p>'+o(source.t).replace(/\n/g,"<br>")+'</p></details></li>').join("")+'</ol>':"")+freshness+'</div>';
 }
-function wo(e){return e?'<div class="fu"><p><b>One detail could change this:</b> '+o(e.q)+"</p><small>"+o(e.why)+'</small><div class="prow"><input id="fuin" class="fin1" placeholder="Your answer" autocomplete="off"><button class="btn sm pri" data-a="rfu">Add and re-check</button></div></div>':""}function nn(e){return $(e)||Se[e]||null}function Co(){return'<section class="sec tool-form"><div class="racts"><button class="btn" data-a="scan" data-m="'+(M.base==="stack"?"stack":"attach")+'">'+m.cam+'Scan Card</button><label class="btn upl">'+m.image+'Upload Photo<input type="file" accept="image/*" id="rup" class="vh"></label></div><label class="search" style="margin-top:10px">'+m.search+'<span class="vh">Find a card</span><input id="rq" type="search" placeholder="Search a card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><div id="rres" class="rres"></div><div id="rcards">'+_n()+"</div></section>"}function Ia(){var e=M.q&&M.q.card;return e&&R.cards.indexOf(e)<0&&nn(e)&&(R.cards=[e],R.ans=null),R.mode="ask",as(),ae({back:"#/tools",backLabel:"Tools",title:"Ask a Rules Question",sub:"Wizards Comprehensive Rules"})+'<main class="screen rules tool-workspace tool-workspace-ask">'+Co()+'<section class="sec" id="rbody">'+vu()+"</section>"+toolsCredits()+"</main>"}function Eo(){return R.mode="stack",as(),ae({back:"#/tools",backLabel:"Tools",title:"Build the Stack",sub:"Last in, first out \xB7 CR 405.5, 608"})+'<main class="screen rules stack-page tool-workspace tool-workspace-stack">'+Co()+'<section class="sec" id="rbody">'+Da()+"</section>"+toolsCredits()+"</main>"}function sf(){return Ia()}st.rules=Ia,st.ask=Ia,st.stack=Eo,st.scan=hi,st.tools=mi;function _n(){return R.cards.length?'<div class="rchips">'+R.cards.map(function(e){var t=nn(e);return t?'<span class="rchip"><button type="button" class="rchip-n" data-a="rrul" data-s="'+o(e)+'">'+o(t.n)+'</button><button type="button" class="rchip-x" data-a="rdel" data-s="'+o(e)+'" aria-label="Remove '+o(t.n)+'">'+m.x+"</button></span>":""}).join("")+"</div>"+R.cards.map(function(e){return R.open[e]?'<div class="rulings" id="rul-'+o(e)+'"><p class="pstat">Loading rulings from Scryfall\u2026</p></div>':""}).join(""):'<p class="hint">Attach one or more cards as chips, by scan, photo, or name search.</p>'}function So(e){var t=nn(e),n=document.getElementById("rul-"+e);!t||!n||go(t).then(function(a){document.getElementById("rul-"+e)&&(n.innerHTML=(a.length?"<ol>"+a.map(function(r){return"<li><p>"+o(r.t)+"</p><small>"+o(r.d)+" \xB7 "+o(r.src)+"</small></li>"}).join("")+"</ol>":'<p class="mut">Scryfall lists no published rulings for this card.</p>')+'<p class="credit">Oracle text: '+o(t.ot||"")+"</p>")}).catch(function(a){n.innerHTML='<p class="fixmsg">Rulings didn\u2019t load ('+o(a.message)+').</p><button class="btn sm" data-a="rrul" data-s="'+o(e)+'" data-retry="1">Retry</button>'})}function vu(){return'<label class="vh" for="rqq">Your question</label><textarea id="rqq" class="ptext rq" rows="3" placeholder="Ask about a rule or the attached cards">'+o(R.q)+'</textarea><div class="prow"><button class="btn pri grow" data-a="rask" id="raskb">Ask</button></div><div id="rans" aria-live="polite">'+ss(R.ans)+"</div>"}let rulesAnswerSequence=0;
+function wo(e){return e?'<div class="fu"><p><b>One detail could change this:</b> '+o(e.q)+"</p><small>"+o(e.why)+'</small><div class="prow"><input id="fuin" class="fin1" placeholder="Your answer" autocomplete="off"><button class="btn sm pri" data-a="rfu">Add and re-check</button></div></div>':""}function nn(e){return $(e)||Se[e]||null}function Co(){return'<section class="sec tool-form"><div class="racts"><button class="btn" data-a="scan" data-m="'+(M.base==="stack"?"stack":"attach")+'">'+m.cam+'Scan Card</button><label class="btn upl">'+m.image+'Upload Photo<input type="file" accept="image/*" id="rup" class="vh"></label></div><label class="search" style="margin-top:10px">'+m.search+'<span class="vh">Find a card</span><input id="rq" type="search" placeholder="Search a card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><div id="rres" class="rres"></div><div id="rcards">'+_n()+"</div></section>"}function Ia(){var e=M.q&&M.q.card;return e&&R.cards.indexOf(e)<0&&nn(e)&&(R.cards=[e],R.ans=null),R.mode="ask",as(),ae({back:"#/tools",backLabel:"Tools",title:"Ask a Rules Question",sub:"Wizards Comprehensive Rules"})+'<main class="screen rules tool-workspace tool-workspace-ask">'+Co()+'<section class="sec" id="rbody">'+vu()+"</section>"+rulesInteractionPanel()+toolsCredits()+"</main>"}function Eo(){return R.mode="stack",as(),ae({back:"#/tools",backLabel:"Tools",title:"Build the Stack",sub:"Last in, first out \xB7 CR 405.5, 608"})+'<main class="screen rules stack-page tool-workspace tool-workspace-stack">'+Co()+'<section class="sec" id="rbody">'+Da()+"</section>"+toolsCredits()+"</main>"}function sf(){return Ia()}st.rules=Ia,st.ask=Ia,st.stack=Eo,st.scan=hi,st.tools=mi;function _n(){return R.cards.length?'<div class="rchips">'+R.cards.map(function(e){var t=nn(e);return t?'<span class="rchip"><button type="button" class="rchip-n" data-a="rrul" data-s="'+o(e)+'">'+o(t.n)+'</button><button type="button" class="rchip-x" data-a="rdel" data-s="'+o(e)+'" aria-label="Remove '+o(t.n)+'">'+m.x+"</button></span>":""}).join("")+"</div>"+R.cards.map(function(e){return R.open[e]?'<div class="rulings" id="rul-'+o(e)+'"><p class="pstat">Loading rulings from Scryfall\u2026</p></div>':""}).join(""):'<p class="hint">Attach one or more cards as chips, by scan, photo, or name search.</p>'}function So(e){var t=nn(e),n=document.getElementById("rul-"+e);!t||!n||go(t).then(function(a){document.getElementById("rul-"+e)&&(n.innerHTML=(a.length?"<ol>"+a.map(function(r){return"<li><p>"+o(r.t)+"</p><small>"+o(r.d)+" \xB7 "+o(r.src)+"</small></li>"}).join("")+"</ol>":'<p class="mut">Scryfall lists no published rulings for this card.</p>')+'<p class="credit">Oracle text: '+o(t.ot||"")+"</p>")}).catch(function(a){n.innerHTML='<p class="fixmsg">Rulings didn\u2019t load ('+o(a.message)+').</p><button class="btn sm" data-a="rrul" data-s="'+o(e)+'" data-retry="1">Retry</button>'})}function vu(){return'<label class="vh" for="rqq">Your question</label><textarea id="rqq" class="ptext rq" rows="3" placeholder="Ask about a rule or the attached cards">'+o(R.q)+'</textarea><div class="prow"><button class="btn pri grow" data-a="rask" id="raskb">Ask</button></div><div id="rans" aria-live="polite">'+ss(R.ans)+"</div>"}let rulesAnswerSequence=0;
+function interactionSelect(id,label,options){
+  return '<label class="pstat" for="'+id+'">'+label+'</label><select class="fin1 grow" id="'+id+'"><option value="">Choose</option>'+
+    options.map(([value,name])=>'<option value="'+value+'">'+name+'</option>').join("")+'</select>';
+}
+function rulesInteractionPanel(){
+  const seats=Array.from({length:8},(_,index)=>[index,index===0?"Active player":index+" after the active player"]);
+  const groups=[["ordinary","Another game event"],["triggering","Another ability triggering"]];
+  const yesNo=[["yes","Yes"],["no","No"]];
+  return '<details class="sec tool-form" id="rule-interactions"><summary>Check a game situation</summary>'+
+    '<details class="ans"><summary>Which trigger resolves first?</summary><p class="credit">Compare two legal triggers waiting for the same priority check in a game with individual turns. Count controllers in turn order starting with the active player.</p>'+
+    interactionSelect("ri-seat-a","Trigger A controller",seats)+interactionSelect("ri-group-a","What caused trigger A?",groups)+
+    interactionSelect("ri-seat-b","Trigger B controller",seats)+interactionSelect("ri-group-b","What caused trigger B?",groups)+
+    '<button class="btn pri" data-a="rules-trigger-order">Check trigger order</button><div id="ri-order-answer" aria-live="polite"></div></details>'+
+    '<details class="ans"><summary>Does Gandalf double this trigger?</summary><p class="credit">Use this check when Gandalf the White stays on your battlefield with his ability, exactly one other permanent enters or leaves, and one ability of a permanent triggers once before Gandalf applies. Other effects that change the trigger count are outside this check.</p>'+
+    interactionSelect("ri-event","What happened?",[["enter","A permanent entered the battlefield"],["leave","A permanent left the battlefield"]])+
+    interactionSelect("ri-qualifying","Was it legendary or an artifact as it entered, or immediately before it left?",yesNo)+
+    interactionSelect("ri-controls","Do you control the permanent with the triggered ability at the relevant time?",yesNo)+
+    '<button class="btn pri" data-a="rules-gandalf-trigger">Check Gandalf trigger</button><div id="ri-gandalf-answer" aria-live="polite"></div></details></details>';
+}
+function interactionAnswer(answer,snapshot){
+  if(answer.error)return '<p class="fixmsg">'+o(answer.error)+'</p>';
+  const rules=new Map(snapshot.rules);
+  if(answer.citations.some(number=>!rules.get(number)))return '<p class="fixmsg">The rules snapshot is missing a required citation.</p>';
+  return '<div class="ans"><p class="ans-k">'+o(answer.title)+'</p><p>'+o(answer.detail)+'</p>'+
+    (answer.reason?'<p>'+o(answer.reason)+'</p>':"")+answer.citations.map(number=>
+      '<details><summary>CR '+o(number)+'</summary><p>'+o(rules.get(number)).replace(/\n/g,"<br>")+'</p></details>').join("")+
+    '<p class="credit"><a href="'+o(snapshot.source)+'" target="_blank" rel="noopener">Wizards Comprehensive Rules</a> · '+o(snapshot.effective)+
+    (snapshot.cached?' · Bundled edition':'')+'</p>'+
+    (answer.cardSource?'<p class="credit"><a href="'+o(answer.cardSource)+'" target="_blank" rel="noopener">Wizards release notes for Gandalf the White</a></p>':"")+'</div>';
+}
+async function runRulesInteraction(kind){
+  const field=id=>document.getElementById("ri-"+id)?.value;
+  const order=kind==="order";
+  const output=document.getElementById(order?"ri-order-answer":"ri-gandalf-answer");
+  if(!output)return;
+  const seat=id=>field(id)===""?NaN:Number(field(id));
+  const facts=order?{seatA:seat("seat-a"),seatB:seat("seat-b"),groupA:field("group-a"),groupB:field("group-b")}:
+    {event:field("event"),qualifying:field("qualifying"),controls:field("controls")};
+  const token={};
+  output.rulesRequest=token;
+  output.innerHTML='<p class="pstat">Checking the rules…</p>';
+  try{
+    const {R:snapshot}=await as();
+    const checks=globalThis.EvercraftRulesInteractions;
+    const current=()=>output.isConnected&&output.rulesRequest===token;
+    if(!current())return;
+    if(!checks)throw new Error("Interaction checker unavailable");
+    let answer;
+    if(order)answer=checks.triggerOrder(snapshot,facts);
+    else{
+      answer=checks.gandalfTriggers(snapshot,null,facts);
+      if(answer.needsOracle){
+        const exact=encodeURIComponent("Gandalf the White");
+        const card=await Ee("https://api.scryfall.com/cards/named?exact="+exact,{signal:AbortSignal.timeout(5000)}).catch(()=>null);
+        answer=checks.gandalfTriggers(snapshot,card?.name==="Gandalf the White"?card.oracle_text:null,facts);
+      }
+    }
+    if(current())output.innerHTML=interactionAnswer(answer,snapshot);
+  }catch{
+    if(output.isConnected&&output.rulesRequest===token)output.innerHTML='<p class="fixmsg">The interaction checker couldn’t load its sources. Try again.</p>';
+  }
+}
+Bt.addEventListener("change",event=>{
+  const panel=event.target.closest("#rule-interactions");
+  const output=panel&&event.target.closest("details.ans")?.querySelector("[aria-live]");
+  if(output){output.rulesRequest=null;output.innerHTML=""}
+});
+I["rules-trigger-order"]=()=>runRulesInteraction("order");
+I["rules-gandalf-trigger"]=()=>runRulesInteraction("gandalf");
+
 function clearRulesAnswer(){
   rulesAnswerSequence++;
   R.ans=null;
