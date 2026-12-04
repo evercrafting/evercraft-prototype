@@ -6374,7 +6374,34 @@ function Vo(){
   S.pick={};
   S.dealt=new Set(S.hand.map((_,index)=>index));
   S.nextOpening=Wo(S.lib.concat(S.hand));
-}function ln(){return Math.max(0,S.mull-1)}function $o(e,t){return bt(e)||t&&/\bLand\b/.test(er(e))}function hs(e,t){if(t<0||t>e)return 0;t=Math.min(t,e-t);for(var n=1,a=1;a<=t;a++)n=n*(e-t+a)/a;return n}function Lu(e,t,n,a){return hs(t,a)*hs(e-t,n-a)/hs(e,n)}function cn(e,t,n,a){for(var r=0,s=a;s<=Math.min(n,t);s++)r+=Lu(e,t,n,s);return Math.min(1,r)}function Ko(e){return(e*100).toFixed(e>.995||e<.005?1:0)+"%"}function Jo(){var e=Yo().map($),t=e.length,n=e.filter(function(c){return $o(c,S.mdfc)}).length,a=e.filter(function(c){return!bt(c)&&/\bLand\b/.test(er(c))}).length,r=e.filter(function(c){return!bt(c)&&Ce(c).indexOf("ramp")>-1}).length,s=e.filter(function(c){return Ce(c).indexOf("draw")>-1}).length,i=[["2 to 4 land options in your opening 7",cn(t,n,7,2)-cn(t,n,7,5)],["At least 3 land options by your turn 3 (10 cards seen)",cn(t,n,10,3)],["At least 4 land options by your turn 4 (11 cards seen)",cn(t,n,11,4)],["A ramp spell by your turn 2 (9 cards seen)",cn(t,r,9,1)],["A card-draw source by your turn 3 (10 cards seen)",cn(t,s,10,1)]],l=S.phase==="play"&&S.lib.length?function(){var c=S.lib.map($),u=c.length,d=c.filter(function(f){return $o(f,S.mdfc)}).length;return'<p class="od-live">Next draw from your actual library: <b class="n">'+Ko(u?d/u:0)+"</b> chance of a land option ("+d+" of "+u+" cards left).</p>"}():"";return'<section class="sec odds" id="ptodds"><h2 class="h3">Draw Odds</h2><label class="tog"><span><b>Count land-face MDFCs as land options</b><small>'+a+" modal double-faced "+(a===1?"card has":"cards have")+' a land face in this library</small></span><input type="checkbox" data-a="ptmdfc"'+(S.mdfc?" checked":"")+' role="switch" aria-label="Count land-face MDFCs as land options"></label><table class="otab"><tbody>'+i.map(function(c){return"<tr><td>"+c[0]+'</td><td class="n">'+Ko(c[1])+"</td></tr>"}).join("")+"</tbody></table>"+l+'<p class="credit">Assumptions: your actual library of '+t+" cards ("+n+" land options, "+r+" ramp spells, "+s+" card-draw sources, roles read from rules text). Commander"+(E.cmd.length>1?"s start":" starts")+" in the command zone, not the library (CR 903.6). In multiplayer no player skips the draw on their first turn (CR 103.8c), so by your turn N you have seen 7 + N cards. Hypergeometric odds for a kept seven with no mulligans, tutors or extra draws; color requirements aren\u2019t considered.</p></section>"}function Xo(slug,zone,index){
+}function ln(){return Math.max(0,S.mull-1)}function $o(e,t){return bt(e)||t&&/\bLand\b/.test(er(e))}function hs(e,t){if(t<0||t>e)return 0;t=Math.min(t,e-t);for(var n=1,a=1;a<=t;a++)n=n*(e-t+a)/a;return n}function Lu(e,t,n,a){return hs(t,a)*hs(e-t,n-a)/hs(e,n)}function cn(e,t,n,a){for(var r=0,s=a;s<=Math.min(n,t);s++)r+=Lu(e,t,n,s);return Math.min(1,r)}function Ko(e){return(e*100).toFixed(e>.995||e<.005?1:0)+"%"}function Jo(){
+  const cards=Yo().map($),size=cards.length;
+  const lands=cards.filter(card=>$o(card,S.mdfc)).length;
+  const modal=cards.filter(card=>!bt(card)&&/\bLand\b/.test(er(card))).length;
+  const ramp=cards.filter(card=>!bt(card)&&Ce(card).includes("ramp")).length;
+  const draw=cards.filter(card=>Ce(card).includes("draw")).length;
+  const opening=Math.min(size,7);
+  const rows=[
+    ["2–4 land options in the opening hand",cn(size,lands,opening,2)-cn(size,lands,opening,5)],
+    ["3+ land options by turn 3",cn(size,lands,Math.min(size,10),3)],
+    ["4+ land options by turn 4",cn(size,lands,Math.min(size,11),4)],
+    ["See a ramp card by turn 2",cn(size,ramp,Math.min(size,9),1)],
+    ["See a draw source by turn 3",cn(size,draw,Math.min(size,10),1)]
+  ];
+  const unknownCount=Math.max(0,S.lib.length-(S.bottomed||0));
+  const nextPool=unknownCount?S.lib.slice(0,unknownCount):S.lib.slice(0,1);
+  const nextLands=nextPool.filter(slug=>$o($(slug),S.mdfc)).length;
+  const next=S.phase!=="start"&&nextPool.length
+    ?'<span class="pt-odds-next">'+Ko(nextLands/nextPool.length)+' next land</span>':"";
+  return '<details class="sec pt-extra pt-mana-odds" id="ptodds" data-playtest-detail="odds"'+
+    (S.expanded.has("odds")?" open":"")+'><summary>Mana draw odds '+next+'</summary>'+
+    '<label class="tog"><span><b>Count land-face MDFCs</b><small>'+modal+' in the deck</small></span>'+
+    '<input type="checkbox" data-a="ptmdfc"'+(S.mdfc?" checked":"")+' role="switch" aria-label="Count land-face MDFCs as land options"></label>'+
+    '<table class="otab"><tbody>'+rows.map(([label,chance])=>'<tr><th scope="row">'+label+'</th><td class="n">'+Ko(chance)+'</td></tr>').join("")+
+    '</tbody></table><p class="credit">Fresh-hand odds assume no mulligans or extra draws. Land options count cards, independent of color or whether they enter tapped.'+
+    (next?' Next land uses the current library and accounts for cards you put on the bottom.':"")+'</p></details>';
+}
+function Xo(slug,zone,index){
   const card=$(slug);
   if(!card)return "";
   const selected=!!S.pick[zone+index],dealing=zone==="h"&&S.dealt.has(index);
@@ -6400,7 +6427,8 @@ function playtestControls(){
       :S.mull?"Free mulligan used. Keep "+keep+" or mulligan to "+Math.max(0,keep-1)+"."
       :"Keep this hand or take your free multiplayer mulligan.";
     actions='<button class="btn pri" data-a="ptkeep">Keep '+keep+'</button>'+
-      (ln()<S.hand.length?'<button class="btn" data-a="ptmull">'+(S.mull?"Mulligan to "+(keep-1):"Free mulligan")+'</button>':"");
+      (ln()<S.hand.length?'<button class="btn" data-a="ptmull">'+(S.mull?"Mulligan to "+(keep-1):"Free mulligan")+'</button>':"")+
+      '<button class="btn" data-a="ptnewhand">Draw new hand</button>';
   }else if(phase==="bottom"){
     const selected=playtestPicks("h").length,required=Math.min(ln(),S.hand.length);
     hint="Select "+required+" "+(required===1?"card":"cards")+" in the order you want to put them on the bottom.";
@@ -6464,8 +6492,8 @@ function playtestLab(){
       '"><span class="fr-t"><b>'+o($(swap.inn).n)+'</b><small>In for '+o($(swap.out).n)+' · '+o(swap.src)+'</small></span>'+m.next+'</button>').join("")+'</div>':
     '<p class="mut">Save a swap to Test Next to try it here.</p>';
   const notes=(E.ptnotes||[]).slice(-6).reverse();
-  return '<details class="sec pt-extra" data-playtest-detail="lab"'+(S.expanded.has("lab")?" open":"")+'><summary>Draw odds, trial swaps &amp; notes</summary>'+
-    Jo()+'<section class="sec"><h2 class="h3">Try a swap</h2>'+swaps+'</section>'+
+  return '<details class="sec pt-extra" data-playtest-detail="lab"'+(S.expanded.has("lab")?" open":"")+'><summary>Trial swaps &amp; notes</summary>'+
+    '<section class="sec"><h2 class="h3">Try a swap</h2>'+swaps+'</section>'+
     '<section class="sec"><h2 class="h3">Playtest notes</h2><label class="vh" for="ptnote">Observation</label>'+
     '<textarea id="ptnote" rows="3" placeholder="What happened in this test?">'+o(S.draft||"")+'</textarea>'+
     '<div class="acts"><button class="btn sm pri" data-a="ptsave">Save note</button></div>'+
@@ -6495,7 +6523,7 @@ function Au(){
     S.gy.map(slug=>$(slug)).filter(Boolean).map(card=>'<button class="pt-c" data-card="'+o(card.s)+'" aria-label="View '+o(card.n)+'">'+be(card)+'</button>').join("")+'</div></details>':"";
   return ae({back:"#/deck/"+E.id,backLabel:"Overview",title:"Playtest",sub:o(E.name),
     right:'<a class="ib" href="#/list/'+E.id+'" aria-label="Decklist">'+m.grid+'</a>'})+
-    '<main class="screen play pt-workspace">'+playtestControls()+playtestZone("h","Hand",S.hand,handActions)+
+    '<main class="screen play pt-workspace">'+playtestControls()+playtestZone("h","Hand",S.hand,handActions)+Jo()+
     (active?playtestZone("b","Battlefield",S.bf,boardActions,tokens):"")+playtestCommandZone()+graveyard+
     (active?playtestTokens(available):"")+playtestLab()+se+'</main>';
 }
@@ -6582,6 +6610,11 @@ function drawOpeningHand(){
   me(true);
 }
 I.ptdraw7=function(){if(S.phase==="start")drawOpeningHand()};
+I.ptnewhand=function(){
+  if(S.phase!=="deciding")return;
+  Na(true,S.nextOpening);
+  drawOpeningHand();
+};
 I.ptback=function(){
   if(S.phase!=="bottom")return;
   S.phase="deciding";
@@ -6614,6 +6647,7 @@ I.ptbottom=function(){
   if(S.phase!=="bottom")return;
   const selected=Object.keys(S.pick).map(key=>Number(key.slice(1)));
   if(selected.length!==Math.min(ln(),S.hand.length))return;
+  S.bottomed=selected.length;
   S.lib.push(...selected.map(index=>S.hand[index]));
   for(const index of selected.sort((a,b)=>b-a))removePlaytestCard("h",index);
   S.pick={};
@@ -6624,6 +6658,7 @@ function drawPlaytestCard(){
     A("Your library is empty",false);
     return;
   }
+  if(S.lib.length===S.bottomed)S.bottomed--;
   const slug=S.lib.shift();
   S.dealt.add(S.hand.length);
   S.hand.push(slug);
@@ -6690,7 +6725,7 @@ I.ptcommander=function(data){
   S.pick={};
   me();
 };
-I.pttok=function(e){S.toks.push(e.id);var t=_.info[e.id];Ct("Created "+(t?t.n:"a")+" token."),me()},I.ptmdfc=function(){S.mdfc=!S.mdfc;var e=document.getElementById("ptodds");if(e){var t=document.createElement("div");t.innerHTML=Jo(),e.replaceWith(t.firstChild)}},I.pttrial=function(e){S.trial={out:e.o,inn:e.n};var t=$(e.n);Na(!0),A("Trial: "+o(t.n)+" shuffled in for "+o($(e.o).n)+". Not saved to your deck.",!1),me()},I.pttrialoff=function(){S.trial=null,Na(!1),me()},I.ptreset=function(){Na(true);me(true)},I.ptsave=function(){var e=document.getElementById("ptnote"),t=e&&e.value.trim();if(!t){A("Type an observation first",!1);return}if(E.ptnotes=E.ptnotes||[],E.ptnotes.push({at:X(),text:t,turn:S.turn,mull:S.mull,trial:S.trial?$(S.trial.inn).n+" for "+$(S.trial.out).n:""}),S.draft="",!P()){A("Couldn\u2019t save the note on this device. Your text is kept; try again.",!1),S.draft=t;return}A("Note saved to Playtest Notes",!1),me()};function Bu(){
+I.pttok=function(e){S.toks.push(e.id);var t=_.info[e.id];Ct("Created "+(t?t.n:"a")+" token."),me()},I.ptmdfc=function(){S.mdfc=!S.mdfc;const odds=document.getElementById("ptodds");S.expanded.add("odds");odds.outerHTML=Jo();document.querySelector("#ptodds input").focus({preventScroll:true})},I.pttrial=function(e){S.trial={out:e.o,inn:e.n};var t=$(e.n);Na(!0),A("Trial: "+o(t.n)+" shuffled in for "+o($(e.o).n)+". Not saved to your deck.",!1),me()},I.pttrialoff=function(){S.trial=null,Na(!1),me()},I.ptreset=function(){Na(true);me(true)},I.ptsave=function(){var e=document.getElementById("ptnote"),t=e&&e.value.trim();if(!t){A("Type an observation first",!1);return}if(E.ptnotes=E.ptnotes||[],E.ptnotes.push({at:X(),text:t,turn:S.turn,mull:S.mull,trial:S.trial?$(S.trial.inn).n+" for "+$(S.trial.out).n:""}),S.draft="",!P()){A("Couldn\u2019t save the note on this device. Your text is kept; try again.",!1),S.draft=t;return}A("Note saved to Playtest Notes",!1),me()};function Bu(){
   const note=document.getElementById("ptnote");
   note?.addEventListener("input",()=>{S.draft=note.value});
   document.querySelectorAll("[data-playtest-detail]").forEach(details=>{

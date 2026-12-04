@@ -1835,3 +1835,9 @@ body.adding.adder-returning #dock{visibility:visible;pointer-events:none}
 .pt-extra summary{cursor:pointer;min-height:44px;padding:10px 0}
 .pt-extra>.sec{margin:10px 0 0;padding:0}
 .pt-workspace .tokc .tk-ph{min-height:100%;padding:7px;font-size:12px}
+
+.pt-mana-odds{margin-top:8px}
+.pt-mana-odds summary{min-height:32px;cursor:pointer}
+.pt-odds-next{float:right;color:var(--iris);font-size:12px;font-variant-numeric:tabular-nums;line-height:22px}
+.pt-mana-odds .otab th{text-align:left;font-weight:500;padding:6px 0}
+.pt-mana-odds .otab td{text-align:right}
