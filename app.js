@@ -5251,6 +5251,7 @@ function ds(mode){
     status.textContent="Camera access is unavailable. Upload a photo or search by name.";
     return;
   }
+  const streamRequest=camera.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});
   const reader=Promise.all([os(),cs()]).catch(()=>{
     if(j===session){
       session.readerFailed=true;
@@ -5258,7 +5259,7 @@ function ds(mode){
       showCameraRetry(session);
     }
   });
-  camera.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false}).then(stream=>{
+  streamRequest.then(stream=>{
     if(j!==session||session.readerFailed||session.photoMode){stream.getTracks().forEach(track=>track.stop());return}
     session.stream=stream;
     const track=stream.getVideoTracks()[0];
@@ -5270,18 +5271,22 @@ function ds(mode){
     },{once:true});
     dialog.querySelector('[data-a="scan-torch"]').hidden=!track.getCapabilities?.().torch;
     session.live=true;
-    const showPreview=()=>{
-      if(j===session&&session.live)dialog.classList.add("scan-preview-ready");
+    let readerReady=false;
+    const beginReading=()=>{
+      if(!readerReady||!dialog.classList.contains("scan-preview-ready")||j!==session||!session.live)return;
+      status.textContent="Looking for a card name…";
+      Oa();
     };
-    if(video.requestVideoFrameCallback)session.previewFrame=video.requestVideoFrameCallback(showPreview);
-    else video.addEventListener("playing",()=>requestAnimationFrame(showPreview),{once:true});
+    prepareScanPreview(session,video,()=>{
+      if(!readerReady)status.textContent="Loading the on-device reader…";
+      beginReading();
+    });
     video.srcObject=stream;
     video.play().catch(()=>{
       if(j!==session||!session.live)return;
       status.textContent="The camera couldn’t play. Retry or upload a photo.";
       showCameraRetry(session);
     });
-    status.textContent=Mt?"Looking for a card name…":"Loading the on-device reader…";
     session.startup=setTimeout(()=>{
       if(j!==session||session.readyToRead)return;
       status.textContent="The scanner is taking too long. Retry or upload a photo.";
@@ -5289,8 +5294,8 @@ function ds(mode){
     },8000);
     reader.then(()=>{
       if(j!==session||!session.live)return;
-      status.textContent="Looking for a card name…";
-      Oa();
+      readerReady=true;
+      beginReading();
     });
   }).catch(error=>{
     if(j!==session||session.photoMode)return;
@@ -5300,12 +5305,58 @@ function ds(mode){
     showCameraRetry(session);
   });
 }
+function prepareScanPreview(session,video,onReady){
+  const cameraBox=video.parentElement;
+  const listeners=new AbortController();
+  const options={signal:listeners.signal};
+  let frameArrived=false,animationFrame,videoFrame,shown=false;
+  const fit=()=>{
+    const {width,height}=cameraBox.getBoundingClientRect();
+    if(!width||!height||!video.videoWidth||!video.videoHeight)return false;
+
+    // Size the video layer itself before exposing it. The browser only has to clip it.
+    const scale=Math.max(width/video.videoWidth,height/video.videoHeight);
+    const displayWidth=video.videoWidth*scale,displayHeight=video.videoHeight*scale;
+    Object.assign(video.style,{
+      width:displayWidth+"px",height:displayHeight+"px",
+      left:(width-displayWidth)/2+"px",top:(height-displayHeight)/2+"px"
+    });
+    return true;
+  };
+  const update=()=>{
+    if(!fit()||shown||!frameArrived||animationFrame!=null)return;
+    animationFrame=requestAnimationFrame(()=>{
+      animationFrame=null;
+      if(j!==session||!session.live||!fit())return;
+      shown=true;
+      session.el.classList.add("scan-preview-ready");
+      onReady();
+    });
+  };
+  const firstFrame=()=>{
+    frameArrived=true;
+    update();
+  };
+  video.addEventListener("loadedmetadata",update,options);
+  video.addEventListener("resize",update,options);
+  const sizeObserver=new ResizeObserver(update);
+  sizeObserver.observe(cameraBox);
+  if(video.requestVideoFrameCallback)videoFrame=video.requestVideoFrameCallback(firstFrame);
+  else video.addEventListener("playing",firstFrame,{...options,once:true});
+  session.cancelPreview=()=>{
+    listeners.abort();
+    sizeObserver.disconnect();
+    if(animationFrame!=null)cancelAnimationFrame(animationFrame);
+    if(videoFrame!=null)video.cancelVideoFrameCallback?.(videoFrame);
+  };
+}
 function stopScanStream(session){
   session.live=false;
   clearTimeout(session.tm);
   clearTimeout(session.startup);
   const video=session.el.querySelector("video");
-  if(session.previewFrame!=null)video.cancelVideoFrameCallback?.(session.previewFrame);
+  session.cancelPreview?.();
+  session.cancelPreview=null;
   session.el.classList.remove("scan-preview-ready");
   session.stream?.getTracks().forEach(track=>track.stop());
   video.srcObject=null;
@@ -5423,7 +5474,7 @@ I["scan-undo"]=function(){
 function gu(video,session){
   var guide=document.getElementById("scguide");
   if(!guide||!video.videoWidth||!video.videoHeight)return null;
-  var box=video.getBoundingClientRect(),frame=guide.getBoundingClientRect();
+  var box=video.parentElement.getBoundingClientRect(),frame=guide.getBoundingClientRect();
   var scale=Math.max(box.width/video.videoWidth,box.height/video.videoHeight);
   if(!scale||!frame.width||!frame.height)return null;
   var width=frame.width/scale,height=frame.height/scale;

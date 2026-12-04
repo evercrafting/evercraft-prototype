@@ -11,6 +11,13 @@ cards.push(witness);
   await c.addInitScript(()=>{
    localStorage.setItem("ec5",localStorage.getItem("ec5")||JSON.stringify({session:{name:"QA"}}));
    window.scanReads=[];window.scanFrames=0;
+   const requestFrame=HTMLVideoElement.prototype.requestVideoFrameCallback;
+   HTMLVideoElement.prototype.requestVideoFrameCallback=function(callback){
+    return requestFrame.call(this,(...args)=>{
+     if(window.holdPreview)window.releasePreview=()=>callback(...args);
+     else callback(...args);
+    });
+   };
    window.Tesseract={createWorker:async()=>({setParameters:async()=>{},recognize:async()=>{window.scanFrames++;return {data:window.scanReads.shift()||{text:"",confidence:0}}}})};
    navigator.mediaDevices.getUserMedia=async()=>{
     if(window.denyCamera)throw new DOMException("No access","NotAllowedError");
@@ -53,9 +60,22 @@ cards.push(witness);
     const rect=element=>{const {x,y,width,height}=element.getBoundingClientRect();return [x,y,width,height]};
     return {camera:rect(video),guide:rect(document.getElementById("scguide"))};
   });
-  await p.evaluate(()=>window.scanReads=[]);
+  const readsBeforeOpening=await p.evaluate(()=>{window.scanReads=[];window.holdPreview=true;return window.scanFrames});
   await start.tap();
+  await p.waitForFunction(()=>window.releasePreview);
+  assert.equal(await p.locator("#scvid").evaluate(video=>getComputedStyle(video).opacity),"0");
+  assert.equal(await p.evaluate(()=>window.scanFrames),readsBeforeOpening);
+  const fittedBeforeReveal=await framing();
+  await p.evaluate(()=>{window.holdPreview=false;window.releasePreview()});
   await p.locator(".scan-preview-ready").waitFor();
+  assert.deepEqual(await framing(),fittedBeforeReveal,"revealing the first frame must not resize the preview");
+  await p.locator("#scvid").evaluate(video=>{
+   const fit=video.getBoundingClientRect(), viewport=video.parentElement.getBoundingClientRect();
+   if(fit.left>viewport.left+.1||fit.right<viewport.right-.1||fit.top>viewport.top+.1||fit.bottom<viewport.bottom-.1)
+    throw new Error("The first frame must cover the scanner viewport");
+   if(Math.abs(fit.width/fit.height-video.videoWidth/video.videoHeight)>.005)
+    throw new Error("The first frame must preserve the camera aspect ratio");
+  });
   const startupFrame=await framing();
   await p.evaluate(()=>window.scanReads=[{text:"Sol Ring",confidence:98}]);
   await p.getByText("Confirm the card").waitFor();
