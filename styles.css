@@ -1818,8 +1818,7 @@ body.adding.adder-returning #dock{visibility:visible;pointer-events:none}
 .pt-resizing{overflow:hidden}
 .pt-hand .pt-c img{position:relative;z-index:1}
 .pt-dealing img{visibility:hidden}
-.pt-card-back{position:absolute;inset:0;border:1px solid rgba(var(--iris-rgb),.48);border-radius:inherit;background:radial-gradient(ellipse,rgba(var(--iris-rgb),.24),transparent 74%),var(--panel)}
-.pt-card-back::after{content:"";position:absolute;inset:15%;border:1px solid rgba(var(--iris-rgb),.45);border-radius:12px}
+.pt-dealing{background:transparent;pointer-events:none}
 .pt-tapped img{filter:brightness(.54)}
 .pt-tap-label{position:absolute;inset:auto 0 0;background:rgba(var(--bg-rgb),.9);color:var(--soft);font-size:11px;padding:3px}
 .pt-commander{display:flex;align-items:center;gap:12px;margin-top:10px}

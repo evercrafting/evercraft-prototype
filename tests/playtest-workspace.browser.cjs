@@ -7,19 +7,21 @@ async function main() {
   try {
     for (const name of ["iPhone 13", "Pixel 7"]) {
       const context = await browser.newContext({ ...devices[name], serviceWorkers: "block", reducedMotion: name === "iPhone 13" ? "reduce" : "no-preference" });
-      await context.route(url => url.origin !== new URL(base).origin, route => route.abort());
+      await context.route(url => url.origin !== new URL(base).origin, route =>
+        new URL(route.request().url()).hostname==="cards.scryfall.io"?
+          route.fulfill({path:"img/sol-ring.webp",contentType:"image/webp"}):route.abort());
       await context.addInitScript(() => {
         if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
         window.playtestMotion=[];
         const animate = Element.prototype.animate;
         Element.prototype.animate = function (frames, options) {
           if (this.matches(".pt-console,.pt-hand,.pt-hand .pt-c img"))
-            window.playtestMotion.push({ frames, options });
+            window.playtestMotion.push({ frames, options, imageWidth: this instanceof HTMLImageElement ? this.naturalWidth : null });
           return animate.call(this,frames,options);
         };
         const decode = HTMLImageElement.prototype.decode;
         HTMLImageElement.prototype.decode = function () {
-          if (window.holdHand && this.closest(".pt-dealing"))
+          if (window.holdHand && this.closest('.pt-dealing[data-i="6"]'))
             return new Promise(resolve => {
               (window.waitingHand ||= []).push(() => resolve(decode.call(this)));
             });
@@ -40,8 +42,10 @@ async function main() {
       assert.equal(await count("h").count(), 0);
       await page.evaluate(() => { window.holdHand = true; });
       await tap("Draw seven");
-      await page.waitForFunction(() => window.waitingHand?.length === 7);
+      await page.waitForFunction(() => window.waitingHand?.length === 1);
+      await page.waitForTimeout(550); // Exceed the previous partial-deal timeout.
       assert.equal(await page.locator(".pt-dealing").count(), 7);
+      assert.equal(await page.evaluate(()=>window.playtestMotion.filter(step=>step.imageWidth!==null).length),0);
       assert.equal(await page.locator(".pt-dealing img").first().evaluate(image => getComputedStyle(image).visibility), "hidden");
       const cardSizes = await count("h").evaluateAll(cards => cards.map(card => card.getBoundingClientRect().width));
       await page.evaluate(() => { window.holdHand = false; window.waitingHand.forEach(release => release()); });
@@ -51,8 +55,8 @@ async function main() {
       else{
         assert.ok(motion.some(step=>step.frames[0].height&&step.frames[1].height),"opening hand animates its height");
         const deals=motion.filter(step=>step.frames[0].transform);
-        assert.deepEqual(deals.map(step=>step.options.delay),[0,51,102,153,204,255,306]);
-        assert.ok(deals.every(step=>step.frames.length===2&&step.frames[1].transform==="translate3d(0,0,0)"));
+        assert.deepEqual(deals.map(step=>step.options.delay),[72,120,168,216,264,312,360]);
+        assert.ok(deals.every(step=>step.frames.length===2&&step.imageWidth>0&&step.frames[1].transform==="translate3d(0,0,0) rotate(0deg) scale(1)"));
       }
       assert.deepEqual(await count("h").evaluateAll(cards => cards.map(card => card.getBoundingClientRect().width)), cardSizes);
       const illustratedCard = count("h").filter({ has: page.locator("img.cardimg") }).first();
@@ -61,13 +65,17 @@ async function main() {
       await tap("Close enlarged card");
       await tap("Redraw seven");
       assert.equal(await count("h").count(), 7);
+      await page.waitForFunction(() => !document.querySelector(".pt-dealing"));
       await tap("Free mulligan");
+      await page.waitForFunction(() => !document.querySelector(".pt-dealing"));
       await tap("Mulligan");
+      await page.waitForFunction(() => !document.querySelector(".pt-dealing"));
       await tap("Keep & play");
       await count("h").first().tap();
       await tap("Bottom 1 of 1");
       await page.getByRole("heading", { name: "Goldfish table" }).waitFor();
       assert.equal(await count("h").count(), 7, "bottom one, then draw on turn 1");
+      await page.waitForFunction(() => !document.querySelector(".pt-dealing"));
 
       await count("h").first().tap();
       await tap("Play to battlefield");
@@ -90,6 +98,9 @@ async function main() {
       assert.equal(await count("h").count(), 0);
       assert.equal(await count("b").count(), 0);
       assert.equal(await page.locator(".pt-stats dd").last().innerText(), "40");
+      await tap("Draw seven");
+      await page.waitForFunction(() => !document.querySelector(".pt-dealing"));
+      assert.equal(await count("h").count(),7);
       assert.deepEqual(await readDeck(), saved);
       assert.deepEqual(errors, []);
       console.log(name + ": opening hand, image gate, redraw, London mulligan, goldfish turns, commander, restart, and saved deck integrity passed.");
