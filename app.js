@@ -4608,7 +4608,7 @@ function mo(e){var t=new Date(e);return isNaN(t)?e:/T/.test(e)?Oe(t.getTime()).r
   const bundled=await bundledResponse.json();
   try{
     const response=await fetch("https://raw.githubusercontent.com/evercrafting/evercraft-prototype/rules-data/rules.json",
-      {cache:"no-cache",signal:AbortSignal.timeout(2200)});
+      {cache:"no-cache",signal:AbortSignal.timeout(10000)});
     if(!response.ok)throw new Error("Rules refresh unavailable");
     const snapshot=await response.json();
     if(Date.parse(snapshot.date)<Date.parse(bundled.effective)||!Number.isFinite(Date.parse(snapshot.date))||
