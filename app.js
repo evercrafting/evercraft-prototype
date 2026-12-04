@@ -1500,6 +1500,8 @@ function Bc(){
   He.overflow=document.documentElement.style.overflow;
   He.inert=Bt.inert;
   He.route=location.hash;
+  He.overview=M.base==="list"?"#/deck/"+E.id:null;
+  He.returnGuardUntil=0;
   He.historyEntry=null;
   He.added={};
   if(M.base==="list"){
@@ -1525,14 +1527,17 @@ function Bc(){
     '<span class="vh">Search cards</span><input id="aq" type="search" placeholder="Search by card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
     '<button class="ib deck-scan-trigger ad-scan" type="button" data-a="scan" data-m="adder" aria-label="Scan into this deck">'+m.cam+'</button></div></header>'+
     '<div class="ad-res" id="ares"></div>';
-  document.body.appendChild(dialog);
+  const viewport=document.createElement("div");
+  viewport.className="adder-viewport";
+  viewport.appendChild(dialog);
+  document.body.appendChild(viewport);
   document.documentElement.style.overflow="hidden";
   document.body.classList.add("adding");
   Bt.inert=true;
   Ar();
   ua();
   const input=dialog.querySelector("#aq"),results=dialog.querySelector("#ares");
-  bindAdderSwipe(results);
+  bindAdderSwipe(dialog);
   const empty='<p class="ad-status">Type a card name, or use the camera to scan.</p>';
   const showStatus=(message)=>{
     results.innerHTML='<p class="ad-status" role="status">'+o(message)+'</p>';
@@ -1621,7 +1626,7 @@ function Ar(){
   if(!viewport)return;
   const height=Math.round(viewport.height)+"px";
   const offset=Math.round(viewport.offsetTop)+"px";
-  for(const panel of document.querySelectorAll(".adder,.scratch-builder")){
+  for(const panel of document.querySelectorAll(".adder:not(.ad-returning),.scratch-builder")){
     if(panel.style.getPropertyValue("--search-height")!==height)panel.style.setProperty("--search-height",height);
     if(panel.style.getPropertyValue("--search-top")!==offset)panel.style.setProperty("--search-top",offset);
   }
@@ -1641,7 +1646,7 @@ function Oc(e,t){var n=te[e];if(n){Zn([Te(n),Te(n,true)],true);var a=mr(n,{silen
   let swipe;
   results.addEventListener("touchstart",event=>{
     const touch=event.touches[0];
-    swipe=event.touches.length===1&&touch.clientX>=16?
+    swipe=event.touches.length===1&&touch.clientX>=32&&!event.target.closest("input,textarea,select")?
       {id:touch.identifier,x:touch.clientX,y:touch.clientY,time:performance.now(),claimed:false}:null;
   },{passive:true});
   results.addEventListener("touchmove",event=>{
@@ -1678,29 +1683,36 @@ function restoreAdderPosition(){
 }
 function dismissAdder(){
   const dialog=document.querySelector(".adder");
-  if(!dialog||dialog.classList.contains("ad-returning")||dialog.dataset.backPending)return;
+  if(!dialog||dialog.classList.contains("ad-returning"))return;
   if(He.historyEntry!==null&&history.state?.evercraftAdder===He.historyEntry&&location.hash===He.route){
     dialog.dataset.backPending="true";
+    He.returnGuardUntil=performance.now()+500;
     history.back();
-    return;
   }
   animateAdderReturn(dialog);
 }
 window.addEventListener("popstate",()=>{
   const dialog=document.querySelector(".adder");
+  if(He.overview&&location.hash===He.overview&&(dialog||performance.now()<He.returnGuardUntil)){
+    // A native edge-back can land while the in-app close is consuming its history entry.
+    try{history.pushState({...history.state,evercraftAdder:null},"",He.route)}catch{location.replace(He.route)}
+  }
   if(!dialog||He.historyEntry===null||history.state?.evercraftAdder===He.historyEntry||location.hash!==He.route)return;
   if(j?.mode==="adder")Ba();
-  animateAdderReturn(dialog);
+  if(!dialog.dataset.backPending)Ir();
 });
 function animateAdderReturn(dialog){
   if(dialog.classList.contains("ad-returning"))return;
-  if(!dialog.animate||matchMedia("(prefers-reduced-motion: reduce)").matches){Ir();return}
-  xn();
+  const bounds=dialog.getBoundingClientRect();
   dialog.classList.add("ad-returning");
+  dialog.style.setProperty("--search-top",bounds.top+"px");
+  dialog.style.setProperty("--search-height",bounds.height+"px");
+  xn();
+  if(!dialog.animate||matchMedia("(prefers-reduced-motion: reduce)").matches){Ir();return}
   restoreAdderPosition();
   document.body.classList.add("adder-returning");
-  const distance=innerWidth-dialog.getBoundingClientRect().left;
-  const slide=dialog.animate([{transform:"translate3d(0,0,0)"},{transform:"translate3d("+distance+"px,0,0)"}],
+  const distance=innerWidth-bounds.left;
+  const slide=dialog.animate([{transform:"translateX(0)"},{transform:"translateX("+distance+"px)"}],
     {duration:220,easing:"cubic-bezier(.24,.72,.3,1)",fill:"forwards"});
   const finish=()=>{if(dialog.isConnected)Ir()};
   slide.finished.then(finish,finish);
@@ -1709,7 +1721,7 @@ function Ir(){
   const dialog=document.querySelector(".adder");
   if(!dialog)return;
   xn();
-  dialog.remove();
+  dialog.closest(".adder-viewport").remove();
   document.documentElement.style.overflow=He.overflow;
   document.body.classList.remove("adding","adder-returning");
   Bt.inert=He.inert;
