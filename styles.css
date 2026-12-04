@@ -937,9 +937,20 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .overview-snapshot dl>div{display:flex;flex-direction:column;gap:3px;padding:9px 10px;border-radius:10px;background:rgba(var(--bg-rgb),.56)}
 .overview-snapshot dt{font-size:12px;color:var(--muted)}
 .overview-snapshot dd{order:-1;margin:0;font-size:24px;line-height:1.1;font-weight:650}
-.overview-snapshot details{margin-top:8px}
-.overview-snapshot summary{padding:8px 0 2px;color:var(--soft);cursor:pointer;font-size:13px}
-.overview-snapshot .lands{margin-top:8px;background:var(--bg);padding:10px}
+.overview-curve-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin-top:8px;padding:0 2px;border:0;background:none;color:var(--text);font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.overview-curve-toggle svg{width:16px;height:16px;color:var(--iris);transform:rotate(90deg);transition:transform .32s cubic-bezier(.22,.8,.3,1)}
+.overview-curve-toggle[aria-expanded=true] svg{transform:rotate(-90deg)}
+.overview-curve-panel{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .32s cubic-bezier(.22,.8,.3,1),opacity .22s ease}
+.overview-curve-toggle[aria-expanded=true]+.overview-curve-panel{grid-template-rows:1fr;opacity:1}
+.overview-curve-panel>div{min-height:0;overflow:hidden}
+.overview-curve-content{margin:2px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.overview-curve-content ol{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:0;padding:0;list-style:none}
+.overview-curve-content li{display:grid;grid-template-rows:auto 44px auto;justify-items:center;align-items:end;gap:5px;color:var(--muted);font-size:11px}
+.overview-curve-content li b{color:var(--text);font-variant-numeric:tabular-nums}
+.overview-curve-bar{width:70%;height:var(--bar-height);border-radius:4px 4px 1px 1px;background:var(--iris)}
+.overview-curve-content p{margin:8px 0 0;color:var(--muted);font-size:11px}
+.overview-curve-content p:first-child{margin-top:0}
+@media(prefers-reduced-motion:reduce){.overview-curve-toggle svg,.overview-curve-panel{transition:none}}
 .overview-details>.sec{padding-top:19px}
 .overview-details .planrow,.overview-details .notein .ptext{border-radius:14px}
 .overview-details .tl li{grid-template-columns:44px minmax(0,1fr) 52px;gap:9px}

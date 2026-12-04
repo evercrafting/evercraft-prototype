@@ -3,6 +3,10 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Mana curve in Deck Overview · December 4, 2026
+
+- Deck at a glance keeps the effective-land split and uses its disclosure for the mana curve of the saved main deck. The disclosure eases open and closed and respects Reduce Motion.
+
 ## More visible heading reveals · December 4, 2026
 
 - Text reveals now take 440 ms and start at low opacity. Section headings rise 5 px. The Home greeting and Decks count fade in place. Reduce Motion skips these reveals.

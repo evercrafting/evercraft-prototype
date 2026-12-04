@@ -2257,8 +2257,32 @@ function overviewQuickView(deck,lands,roles){
     '<a class="btn" href="#/play/'+o(deck.id)+'">'+m.dice+'Playtest</a></div>'+
     '<section class="overview-snapshot" aria-labelledby="overview-snapshot-title"><h2 id="overview-snapshot-title">Deck at a glance</h2>'+
     '<dl>'+stats.map(function([label,value]){return '<div><dt>'+o(label)+'</dt><dd class="n">'+value+'</dd>'+(label==="Effective lands"?'<small>'+o(lands.lands+" lands + "+lands.mdfc+" MDFC"+(lands.mdfc===1?"":"s"))+'</small>':"")+'</div>'}).join("")+'</dl>'+
-    '<details><summary>Land breakdown</summary>'+jr(lands,"ovlands")+'</details></section></div>';
+    overviewManaCurve(deck)+'</section></div>';
 }
+function overviewManaCurve(deck){
+  const counts=Array(8).fill(0);
+  let unknown=0;
+  for(const [slug,quantity] of Object.entries(deck.cards)){
+    const card=ee(slug);
+    if(!card||!Number.isFinite(card.mv)){unknown+=quantity;continue}
+    if(!/\bLand\b/.test(we(card).split("—")[0]))counts[Math.min(7,Math.floor(card.mv))]+=quantity;
+  }
+  const max=Math.max(...counts);
+  const bars=counts.map((count,value)=>{
+    const label=value===7?"7+":String(value);
+    return '<li><b>'+count+'</b><span class="overview-curve-bar" aria-hidden="true" style="--bar-height:'+
+      (max?count/max*100:0)+'%"></span><span>'+label+'</span></li>';
+  }).join("");
+  return '<button type="button" class="overview-curve-toggle" data-a="overview-mana-curve" aria-expanded="false" aria-controls="overview-mana-curve">Mana curve '+m.next+'</button>'+
+    '<div class="overview-curve-panel" id="overview-mana-curve" inert><div><div class="overview-curve-content">'+
+    (max?'<ol aria-label="Card count by mana value">'+bars+'</ol><p>Mana value of nonland cards in the deck. Spell-front MDFCs are included.</p>':'<p>Add nonland cards to see your mana curve.</p>')+
+    (unknown?'<p>'+unknown+' '+(unknown===1?'card is':'cards are')+' awaiting card data.</p>':'')+'</div></div></div>';
+}
+I["overview-mana-curve"]=function(data,button){
+  const expanded=button.getAttribute("aria-expanded")==="true";
+  button.setAttribute("aria-expanded",String(!expanded));
+  document.getElementById(button.getAttribute("aria-controls")).inert=expanded;
+};
 function Ai(e){var t=0;for(var n in e)t+=e[n];return t}const commanderArchetypeNames={
   "flash-tokens":"Flash Tokens","cheat-attack":"Cheat Into Play","landfall":"Landfall",
   "spellslinger":"Spellslinger","enchantress":"Enchantress","artifacts":"Artifacts",
