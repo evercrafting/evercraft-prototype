@@ -1853,10 +1853,18 @@ body.adding.adder-returning #dock{visibility:visible;pointer-events:none}
 .card-fit-count{flex:none;font-size:11px;color:var(--iris)}
 .card-fit-heading,.card-fit-more{margin-top:14px}
 .card-fit-more summary{padding-block:8px;cursor:pointer}
-.fit-deck-sheet #fit-deck-search{width:100%;margin:4px 0 8px}
+.fit-deck-search-row{display:flex;margin:4px 0 8px}
+.fit-deck-search-row .deck-search{flex:0 1 44px;min-width:44px;height:44px;gap:0;padding:0;overflow:hidden;transition:flex-grow .28s cubic-bezier(.22,.75,.25,1)}
+.fit-deck-search-row .deck-search.is-open{flex-grow:1}
+@media(prefers-reduced-motion:reduce){.fit-deck-search-row .deck-search{transition:none}}
 .fit-deck-options{margin:10px 0 0;padding:0;list-style:none}
 .fit-deck-options .tog{width:100%;text-align:left;min-height:48px}
 .fit-deck-options .tog[aria-pressed=true]{color:var(--iris)}
 .fit-deck-options .tog svg{width:18px;height:18px}
 
 .notes .overview-note-save{width:auto;min-height:44px;margin-top:8px;padding-inline:12px;font-size:13px}
+
+@media (prefers-reduced-motion: no-preference){
+  .forge-full-ring.forge-live-render .analysis-fire{animation:score-fire-drift 16s linear infinite}
+  @keyframes score-fire-drift{to{transform:rotate(360deg)}}
+}

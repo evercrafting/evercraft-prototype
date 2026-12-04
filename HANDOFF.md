@@ -3,6 +3,14 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Compact deck picker search · December 4, 2026
+
+- The deck fit picker opens with a magnifying glass. Tapping reveals the same single-line search used in the deck library and filters choices in place.
+
+## Continuous flame on Analysis reruns · December 4, 2026
+
+- The saved score stays visible on entry and seeds the next score count. The ring stays fully lit through reruns, with compositor-driven motion while scoring runs. First analyses retain the progressive ignition.
+
 ## Scoped deck fits and direct Analysis entry · December 4, 2026
 
 - Card Directory uses current, complete manual analyses and named interaction evidence. The Decks picker defaults to including newly analyzed decks, with searchable opt-outs. Rows show one fit and a count. Card details expose the reasons.

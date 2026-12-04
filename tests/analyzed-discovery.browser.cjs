@@ -44,7 +44,12 @@ async function main() {
     await page.reload();
     await spot.getByText("+1 more",{exact:true}).waitFor();
     await page.locator('[data-a="cxfitmanage"]').click();
-    await page.getByRole("searchbox",{name:"Find a deck"}).fill("Second token");
+    const deckSearch=page.getByRole("searchbox",{name:"Find a deck"});
+    assert.equal(await deckSearch.isDisabled(),true);
+    await page.getByRole("button",{name:"Find a deck",exact:true}).tap();
+    assert.equal(await deckSearch.evaluate(el=>document.activeElement===el),true);
+    assert.ok((await deckSearch.boundingBox()).height<46);
+    await deckSearch.fill("Second token");
     const second=page.locator('[data-a="cxfitdeck"][data-d="fitCopy"]');
     await second.click();
     assert.equal(await second.getAttribute("aria-pressed"),"false");
