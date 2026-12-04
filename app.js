@@ -6092,7 +6092,7 @@ function xu(entry){
     name+' token on Scryfall">'+name+'</a>':name)+stats+'</b>'+reverse+'</div></li>';
 }
 function zo(section=document.getElementById("sec-Tokens")){
-  section?.querySelectorAll(".tk-img img").forEach(image=>{
+  section?.querySelectorAll(".tk-img img,.tokc img").forEach(image=>{
     if(image.dataset.tke)return;
     image.dataset.tke="1";
     function unavailable(){
@@ -6104,8 +6104,10 @@ function zo(section=document.getElementById("sec-Tokens")){
         return;
       }
       const holder=image.parentElement,row=image.closest(".tk");
-      if(!holder||!row)return;
-      holder.innerHTML=_o({n:image.alt.replace(/ token$/,"")||row.dataset.tokenName,pt:row.dataset.tokenStats});
+      if(!holder)return;
+      const placeholder=_o({n:image.alt.replace(/ token$/,"")||row?.dataset.tokenName||"Token",pt:row?.dataset.tokenStats});
+      if(!row){image.insertAdjacentHTML("beforebegin",placeholder);image.remove();return}
+      holder.innerHTML=placeholder;
       for(const key of ["data-lb","role","tabindex","aria-label"])holder.removeAttribute(key);
     }
     image.addEventListener("error",unavailable);
@@ -6135,7 +6137,7 @@ I["flip-token"]=async function(data,button){
     if(button.isConnected)A("Couldn’t load the other token face. Tap again to retry.",false);
   }finally{button.disabled=false}
 };
-function Ho(){if(!E)return"";var e=on(),t=_.st==="loading"&&!e.length?'<p class="tk-wait" role="status"><span class="spin" aria-hidden="true"></span>Finding the tokens your cards make, from Scryfall and Oracle text\u2026</p>':_.st==="error"&&!e.length?'<p class="tk-wait err" role="alert">'+o(_.err)+'. Your list is safe. Tokens from rules text are shown when we can read them. <button class="btn sm" data-a="tkretry">Retry</button></p>':e.length?'<ul class="tk-grid">'+e.map(xu).join("")+"</ul>"+(_.st==="error"?'<p class="tk-wait err">'+o(_.err)+' Some images may be missing. <button class="btn sm" data-a="tkretry">Retry</button></p>':""):'<p class="mut">No card in this deck makes a token.</p>';return'<section class="dsec tok" id="sec-Tokens"><div class="dsec-hr"><div class="dsec-h static"><h2>Tokens</h2><span class="c n">'+e.length+'</span></div></div><p class="snote">Tokens this deck can create.</p>'+t+"</section>"}function zn(){var e=document.getElementById("sec-Tokens");if(e&&M.base==="list"){var t=document.createElement("div");t.innerHTML=Ho(),e.replaceWith(t.firstChild),zo(t.firstChild||document.getElementById("sec-Tokens"));var n=document.querySelector('[data-cnt="Tokens"]');n&&(n.textContent=on().length)}M.base==="play"&&S.open==="tok"&&ptDraw()}var Hn={t:0,seq:0};function Uo(){var e=document.getElementById("tkq");!e||e._b||(e._b=1,e.addEventListener("input",function(){clearTimeout(Hn.t);var t=e.value.trim(),n=document.getElementById("tkres");if(t.length<2){n.innerHTML="";return}Hn.t=setTimeout(function(){var a=++Hn.seq;n.innerHTML='<li class="mut" role="status"><span class="spin" aria-hidden="true"></span>Searching tokens\u2026</li>',Ee("https://api.scryfall.com/cards/search?unique=cards&order=name&q="+encodeURIComponent("t:token "+t)).then(function(r){if(a===Hn.seq){var s=(r.data||[]).slice(0,8);s.forEach(No),n.innerHTML=s.length?s.map(function(i){var l=_.info[i.id];return'<li><button class="frow" data-a="tkadd" data-id="'+o(i.id)+'"><span class="fr-t"><b>'+o(l.n)+(l.pt?' <span class="n">'+o(l.pt)+"</span>":"")+"</b><small>"+o(l.tl)+" \xB7 "+o(String(i.set).toUpperCase())+"</small></span>"+m.plus+"</button></li>"}).join(""):'<li class="mut">No token matches \u201C'+o(t)+"\u201D.</li>"}}).catch(function(r){a===Hn.seq&&(n.innerHTML='<li class="err">'+o(r.message||"Scryfall didn\u2019t answer")+' <button class="btn sm" data-a="tkqretry">Retry</button></li>')})},250)}))}I.tkretry=function(){Ro(!0),zn()},I.tkqretry=function(){var e=document.getElementById("tkq");e&&e.dispatchEvent(new Event("input"))},I.tkadd=function(e){var t=_.info[e.id];if(t&&M.base==="play"){S.toks.push(t.id),Po(),typeof Ct=="function"&&Ct("Created "+t.n+" token.");var n=document.getElementById("tkq");if(n){n.value="";var a=document.getElementById("tkres");a&&(a.innerHTML="")}me();return}};var of=[];I.tkdel=function(){};function Tu(){var e=0;Object.keys(h.decks||{}).forEach(function(t){var n=h.decks[t];n&&n.tokens&&(delete n.tokens,e=1)}),e&&P()}function Ra(){
+function Ho(){if(!E)return"";var e=on(),t=_.st==="loading"&&!e.length?'<p class="tk-wait" role="status"><span class="spin" aria-hidden="true"></span>Finding the tokens your cards make, from Scryfall and Oracle text\u2026</p>':_.st==="error"&&!e.length?'<p class="tk-wait err" role="alert">'+o(_.err)+'. Your list is safe. Tokens from rules text are shown when we can read them. <button class="btn sm" data-a="tkretry">Retry</button></p>':e.length?'<ul class="tk-grid">'+e.map(xu).join("")+"</ul>"+(_.st==="error"?'<p class="tk-wait err">'+o(_.err)+' Some images may be missing. <button class="btn sm" data-a="tkretry">Retry</button></p>':""):'<p class="mut">No card in this deck makes a token.</p>';return'<section class="dsec tok" id="sec-Tokens"><div class="dsec-hr"><div class="dsec-h static"><h2>Tokens</h2><span class="c n">'+e.length+'</span></div></div><p class="snote">Tokens this deck can create.</p>'+t+"</section>"}function zn(){var e=document.getElementById("sec-Tokens");if(e&&M.base==="list"){var t=document.createElement("div");t.innerHTML=Ho(),e.replaceWith(t.firstChild),zo(t.firstChild||document.getElementById("sec-Tokens"));var n=document.querySelector('[data-cnt="Tokens"]');n&&(n.textContent=on().length)}M.base==="play"&&refreshPlaytestTokens()}var Hn={t:0,seq:0};function Uo(){var e=document.getElementById("tkq");!e||e._b||(e._b=1,e.addEventListener("input",function(){clearTimeout(Hn.t);var t=e.value.trim(),n=document.getElementById("tkres");if(t.length<2){n.innerHTML="";return}Hn.t=setTimeout(function(){var a=++Hn.seq;n.innerHTML='<li class="mut" role="status"><span class="spin" aria-hidden="true"></span>Searching tokens\u2026</li>',Ee("https://api.scryfall.com/cards/search?unique=cards&order=name&q="+encodeURIComponent("t:token "+t)).then(function(r){if(a===Hn.seq){var s=(r.data||[]).slice(0,8);s.forEach(No),n.innerHTML=s.length?s.map(function(i){var l=_.info[i.id];return'<li><button class="frow" data-a="tkadd" data-id="'+o(i.id)+'"><span class="fr-t"><b>'+o(l.n)+(l.pt?' <span class="n">'+o(l.pt)+"</span>":"")+"</b><small>"+o(l.tl)+" \xB7 "+o(String(i.set).toUpperCase())+"</small></span>"+m.plus+"</button></li>"}).join(""):'<li class="mut">No token matches \u201C'+o(t)+"\u201D.</li>"}}).catch(function(r){a===Hn.seq&&(n.innerHTML='<li class="err">'+o(r.message||"Scryfall didn\u2019t answer")+' <button class="btn sm" data-a="tkqretry">Retry</button></li>')})},250)}))}I.tkretry=function(){Ro(!0),zn()},I.tkqretry=function(){var e=document.getElementById("tkq");e&&e.dispatchEvent(new Event("input"))},I.tkadd=function(e){var t=_.info[e.id];if(t&&M.base==="play"){S.toks.push(t.id),Po(),typeof Ct=="function"&&Ct("Created "+t.n+" token.");var n=document.getElementById("tkq");if(n){n.value="";var a=document.getElementById("tkres");a&&(a.innerHTML="")}me();return}};var of=[];I.tkdel=function(){};function Tu(){var e=0;Object.keys(h.decks||{}).forEach(function(t){var n=h.decks[t];n&&n.tokens&&(delete n.tokens,e=1)}),e&&P()}function Ra(){
   Tu();
   if(M.base==="list")warmTokenArtwork();
   if(_.st!=="loading"||_.deck!==E){
@@ -6143,7 +6145,309 @@ function Ho(){if(!E)return"";var e=on(),t=_.st==="loading"&&!e.length?'<p class=
     Ro(false);
     if(M.base==="list")zn();
   }
-}function Go(){Ra(),M.base==="list"&&zn()}var S={id:null};function Mu(e){var t=new Uint32Array(1);return crypto.getRandomValues(t),t[0]%e}function Wo(e){for(var t=e.length-1;t>0;t--){var n=Mu(t+1),a=e[t];e[t]=e[n],e[n]=a}return e}function Yo(){var e=[],t=S.trial;for(var n in b.qty){var a=b.qty[n];if(!(!a||E.cmd.indexOf(n)>-1)){var r=F[n];if(r){t&&t.out===n&&a--;for(var s=0;s<a;s++)e.push(r.s)}}}return t&&$(t.inn)&&e.push(t.inn),e}function Na(e){var t=e?S.trial:null;S={id:E.id,trial:t,lib:[],hand:[],bf:[],gy:[],bottom:[],mull:0,phase:"start",turn:0,life:40,mdfc:S.mdfc!==void 0?S.mdfc:!0,open:S.open||"",toks:[],log:[],pick:{}},S.lib=Wo(Yo())}function Vo(){S.lib=Wo(S.lib.concat(S.hand)),S.hand=S.lib.splice(0,7),S.phase="deciding",S.pick={}}function ln(){return Math.max(0,S.mull-1)}function $o(e,t){return bt(e)||t&&/\bLand\b/.test(er(e))}function hs(e,t){if(t<0||t>e)return 0;t=Math.min(t,e-t);for(var n=1,a=1;a<=t;a++)n=n*(e-t+a)/a;return n}function Lu(e,t,n,a){return hs(t,a)*hs(e-t,n-a)/hs(e,n)}function cn(e,t,n,a){for(var r=0,s=a;s<=Math.min(n,t);s++)r+=Lu(e,t,n,s);return Math.min(1,r)}function Ko(e){return(e*100).toFixed(e>.995||e<.005?1:0)+"%"}function Jo(){var e=Yo().map($),t=e.length,n=e.filter(function(c){return $o(c,S.mdfc)}).length,a=e.filter(function(c){return!bt(c)&&/\bLand\b/.test(er(c))}).length,r=e.filter(function(c){return!bt(c)&&Ce(c).indexOf("ramp")>-1}).length,s=e.filter(function(c){return Ce(c).indexOf("draw")>-1}).length,i=[["2 to 4 land options in your opening 7",cn(t,n,7,2)-cn(t,n,7,5)],["At least 3 land options by your turn 3 (10 cards seen)",cn(t,n,10,3)],["At least 4 land options by your turn 4 (11 cards seen)",cn(t,n,11,4)],["A ramp spell by your turn 2 (9 cards seen)",cn(t,r,9,1)],["A card-draw source by your turn 3 (10 cards seen)",cn(t,s,10,1)]],l=S.phase==="play"&&S.lib.length?function(){var c=S.lib.map($),u=c.length,d=c.filter(function(f){return $o(f,S.mdfc)}).length;return'<p class="od-live">Next draw from your actual library: <b class="n">'+Ko(u?d/u:0)+"</b> chance of a land option ("+d+" of "+u+" cards left).</p>"}():"";return'<section class="sec odds" id="ptodds"><h2 class="h3">Draw Odds</h2><label class="tog"><span><b>Count land-face MDFCs as land options</b><small>'+a+" modal double-faced "+(a===1?"card has":"cards have")+' a land face in this library</small></span><input type="checkbox" data-a="ptmdfc"'+(S.mdfc?" checked":"")+' role="switch" aria-label="Count land-face MDFCs as land options"></label><table class="otab"><tbody>'+i.map(function(c){return"<tr><td>"+c[0]+'</td><td class="n">'+Ko(c[1])+"</td></tr>"}).join("")+"</tbody></table>"+l+'<p class="credit">Assumptions: your actual library of '+t+" cards ("+n+" land options, "+r+" ramp spells, "+s+" card-draw sources, roles read from rules text). Commander"+(E.cmd.length>1?"s start":" starts")+" in the command zone, not the library (CR 903.6). In multiplayer no player skips the draw on their first turn (CR 103.8c), so by your turn N you have seen 7 + N cards. Hypergeometric odds for a kept seven with no mulligans, tutors or extra draws; color requirements aren\u2019t considered.</p></section>"}function Xo(e,t,n,a){var r=$(e);if(!r)return"";var s=S.pick[t+n];return'<button class="pt-c'+(s?" on":"")+'" data-a="ptpick" data-z="'+t+'" data-i="'+n+'" aria-pressed="'+!!s+'" aria-label="'+o(r.n)+'">'+be(r)+(a||"")+"</button>"}function Au(){var e=E;(!S.id||S.id!==e.id)&&Na();var t=e.cmd.map(function(x){return F[x]}).filter(Boolean),n=S.phase,a=ln(),r=n==="bottom"?a:0,s=ae({back:"#/deck/"+e.id,backLabel:"Overview",title:"Playtest",sub:o(e.name),right:'<a class="ib" href="#/list/'+e.id+'" aria-label="Decklist">'+m.grid+"</a>"}),i='<div class="pt-cz"><h2 class="h4">Command zone</h2><div class="pt-czr">'+t.map(function(x){return'<button class="pt-c cz" data-card="'+x.s+'" aria-label="'+o(x.n)+', in the command zone">'+be(x)+"</button>"}).join("")+'<p class="mut">'+o(t.map(function(x){return x.n}).join(" + "))+" stays here, outside the library (CR 903.6). Casting it costs {2} more for each earlier cast from the command zone (CR 903.8).</p></div></div>",l="";if(n==="start")l='<div class="pt-start"><p>'+S.lib.length+' cards shuffled. Commander in the command zone. Life 40 (CR 903.7).</p><button class="btn pri big" data-a="ptdraw7">'+m.dice+"Draw seven</button></div>";else if(n==="deciding"||n==="bottom"){var c=n==="bottom"?"Put "+r+" card"+(r===1?"":"s")+" on the bottom (London mulligan, CR 103.5). Tap to choose, then confirm.":S.mull===0?"Opening hand. Keep, or take a mulligan. Your first mulligan is free in multiplayer (CR 103.5c).":"Mulligan "+S.mull+(S.mull===1?" (free, CR 103.5c)":" \xB7 "+a+" to the bottom when you keep this hand")+".",u=Object.keys(S.pick).filter(function(x){return S.pick[x]}).length,d=7-(a+1)>0;l='<div class="pt-dec" role="status"><p>'+c+'</p><div class="acts">'+(n==="bottom"?'<button class="btn pri" data-a="ptbottom"'+(u!==r?" disabled":"")+">Bottom "+u+" of "+r+"</button>":'<button class="btn pri" data-a="ptkeep">Keep '+(7-a)+"</button>"+(d?'<button class="btn" data-a="ptmull">Mulligan'+(S.mull===0?" (free)":" to "+(7-a-1))+"</button>":""))+"</div></div>"}else l='<div class="pt-turn"><div><b>Turn <span class="n">'+S.turn+'</span></b><small><span class="n">'+S.lib.length+'</span> in library \xB7 life <span class="n">'+S.life+"</span>"+(S.mull?" \xB7 kept after "+S.mull+" mulligan"+(S.mull>1?"s":""):"")+'</small></div><div class="acts"><button class="btn pri" data-a="ptnext">Next turn \xB7 draw</button><button class="btn" data-a="ptdraw1">Draw a card</button></div></div>';var f='<section class="sec"><h2 class="h3">Hand <span class="n mut">'+S.hand.length+"</span></h2>"+(S.hand.length?'<div class="pt-row">'+S.hand.map(function(x,T){return Xo(x,"h",T)}).join("")+"</div>":'<p class="mut">'+(n==="start"?"Draw seven to start.":"No cards in hand.")+"</p>")+(n==="play"&&Object.keys(S.pick).some(function(x){return S.pick[x]&&x[0]==="h"})?'<div class="acts"><button class="btn sm pri" data-a="ptplay">Play to battlefield</button><button class="btn sm" data-a="ptgy">To graveyard</button><button class="btn sm" data-a="enlarge" data-t=".pt-c.on">Enlarge</button></div>':"")+"</section>",p=n==="play"?'<section class="sec"><h2 class="h3">Battlefield <span class="n mut">'+(S.bf.length+S.toks.length)+"</span></h2>"+(S.bf.length||S.toks.length?'<div class="pt-row">'+S.bf.map(function(x,T){return Xo(x,"b",T)}).join("")+S.toks.map(function(x,T){var z=_.info[x]||{};return'<span class="pt-c tokc" aria-label="'+o(z.n||"Token")+' token">'+(z.small?'<img src="'+o(z.normal||z.small)+'" alt="" width="488" height="680" loading="lazy">':"")+"<em>Token</em></span>"}).join("")+"</div>":'<p class="mut">Tap cards in your hand, then Play to battlefield.</p>')+(Object.keys(S.pick).some(function(x){return S.pick[x]&&x[0]==="b"})?'<div class="acts"><button class="btn sm" data-a="ptgy">To graveyard</button></div>':"")+(S.gy.length?'<p class="mut">Graveyard: '+S.gy.length+"</p>":"")+"</section>":"",y=on(),v=n==="play"?'<section class="sec"><h2 class="h3">Tokens</h2>'+(_.st==="loading"?'<p class="tk-wait" role="status"><span class="spin" aria-hidden="true"></span>Loading this deck\u2019s tokens\u2026</p>':_.st==="error"?'<p class="tk-wait err">'+o(_.err)+' <button class="btn sm" data-a="tkretry">Retry</button></p>':y.length?'<div class="chips wrap">'+y.map(function(x){return'<button class="chip" data-a="pttok" data-id="'+o(x.id)+'">'+m.plus+o(x.info.n)+(x.info.pt?" "+o(x.info.pt):"")+"</button>"}).join("")+"</div>":'<p class="mut">This deck makes no tokens. Use Add Token to put one on the board.</p>')+'<div class="tk-add pt-tkadd"><label class="search">'+m.search+'<span class="vh">Add Token</span><input id="tkq" type="search" placeholder="Add Token" autocomplete="off" enterkeyhint="search"></label><ul class="tk-res" id="tkres"></ul></div></section>':"",g=Iu(),w='<section class="sec"><h2 class="h3">Try a swap</h2>'+(S.trial?'<p class="callout">Trial: <b>'+o($(S.trial.inn).n)+"</b> instead of <b>"+o($(S.trial.out).n)+'</b>. Only this playtest; your deck isn\u2019t changed. <button class="link" data-a="pttrialoff">End trial</button></p>':g.length?'<p class="mut">Shuffle a proposed swap into this playtest without saving it.</p><div class="pt-tr">'+g.slice(0,4).map(function(x){return'<button class="frow" data-a="pttrial" data-o="'+o(x.out)+'" data-n="'+o(x.inn)+'"><span class="fr-t"><b>'+o($(x.inn).n)+"</b><small>in for "+o($(x.out).n)+(x.src?" \xB7 "+o(x.src):"")+"</small></span>"+m.next+"</button>"}).join("")+"</div>":'<p class="mut">No proposed swaps yet. Save one to Test Next from Cards or Upgrades.</p>')+"</section>",k=e.ptnotes||[],C='<section class="sec"><h2 class="h3">Playtest Notes</h2><label class="vh" for="ptnote">Observation</label><textarea id="ptnote" rows="3" placeholder="What did you notice? e.g. Kept 2 lands, stalled on turn 3">'+o(S.draft||"")+'</textarea><div class="acts"><button class="btn sm pri" data-a="ptsave">Save note</button></div>'+(k.length?'<ul class="ptn">'+k.slice().reverse().slice(0,6).map(function(x){return"<li><small>"+Oe(x.at)+" \xB7 turn "+x.turn+(x.mull?" \xB7 "+x.mull+" mulligan"+(x.mull>1?"s":""):"")+(x.trial?" \xB7 trial "+o(x.trial):"")+"</small><p>"+o(x.text)+"</p></li>"}).join("")+"</ul>":"")+"</section>";return s+'<main class="screen play"><section class="sec pt-top">'+l+"</section>"+f+p+v+i+(n==="play"||n==="start"?w:"")+Jo()+C+'<section class="sec"><button class="btn" data-a="ptreset">'+m.refresh+"Reset and reshuffle</button></section>"+se+"</main>"}function Iu(){var e=[];(E.tests||[]).forEach(function(n){if(!(n.status==="testing"&&F[n.out]===void 0&&!$(n.out))){var a=F[n.out]?n.out:nt(n.out);n.status==="testing"&&$(n.inn)&&b.qty[a]&&e.push({out:a,inn:n.inn,src:"Test Next"})}});try{var t=pt();t&&t.valid&&t.list.slice(0,3).forEach(function(n){e.some(function(a){return a.inn===n.inC.s})||e.push({out:n.out.s,inn:n.inC.s,src:"Upgrades"})})}catch(n){}return e}function me(){var e=re();H(!0),ve(e)}function Un(e){S.log.push({at:X(),t:e})}I.ptdraw7=function(){Vo(),Un("Drew seven"),me()},I.ptmull=function(){S.mull++,Vo(),Un("Mulligan "+S.mull),me()},I.ptkeep=function(){if(ln()>0){S.phase="bottom",S.pick={},me();return}S.phase="play",S.turn=1,Fa(1,!0),Un("Kept"),me()},I.ptbottom=function(){var e=Object.keys(S.pick).filter(function(t){return S.pick[t]&&t[0]==="h"}).map(function(t){return+t.slice(1)}).sort(function(t,n){return n-t});e.length===ln()&&(e.forEach(function(t){S.lib.push(S.hand.splice(t,1)[0])}),S.pick={},S.phase="play",S.turn=1,Fa(1,!0),Un("Kept, bottomed "+e.length),me())};function Fa(e,t){for(var n=0;n<e;n++){if(!S.lib.length){A("Your library is empty",!1);return}S.hand.push(S.lib.shift())}t&&Ct("Turn "+S.turn+". Drew "+$(S.hand[S.hand.length-1]).n+".")}I.ptnext=function(){S.turn++,S.pick={},Fa(1,!0),Un("Turn "+S.turn),me()},I.ptdraw1=function(){Fa(1),me()},I.ptpick=function(e){var t=e.z+e.i;if(S.phase!=="deciding"){if(S.pick[t]=!S.pick[t],S.phase==="bottom"){var n=Object.keys(S.pick).filter(function(a){return S.pick[a]}).length;n>ln()&&(S.pick[t]=!1,A("Choose "+ln()+" card"+(ln()===1?"":"s"),!1))}me()}};function vs(e,t){var n=e==="h"?S.hand:S.bf,a=Object.keys(S.pick).filter(function(r){return S.pick[r]&&r[0]===e}).map(function(r){return+r.slice(1)}).sort(function(r,s){return s-r});a.forEach(function(r){t.push(n.splice(r,1)[0])}),S.pick={}}I.ptplay=function(){vs("h",S.bf),me()},I.ptgy=function(){vs("h",S.gy),vs("b",S.gy),me()},I.pttok=function(e){S.toks.push(e.id);var t=_.info[e.id];Ct("Created "+(t?t.n:"a")+" token."),me()},I.ptmdfc=function(){S.mdfc=!S.mdfc;var e=document.getElementById("ptodds");if(e){var t=document.createElement("div");t.innerHTML=Jo(),e.replaceWith(t.firstChild)}},I.pttrial=function(e){S.trial={out:e.o,inn:e.n};var t=$(e.n);Na(!0),A("Trial: "+o(t.n)+" shuffled in for "+o($(e.o).n)+". Not saved to your deck.",!1),me()},I.pttrialoff=function(){S.trial=null,Na(!1),me()},I.ptreset=function(){Na(!0),me(),ve(0)},I.ptsave=function(){var e=document.getElementById("ptnote"),t=e&&e.value.trim();if(!t){A("Type an observation first",!1);return}if(E.ptnotes=E.ptnotes||[],E.ptnotes.push({at:X(),text:t,turn:S.turn,mull:S.mull,trial:S.trial?$(S.trial.inn).n+" for "+$(S.trial.out).n:""}),S.draft="",!P()){A("Couldn\u2019t save the note on this device. Your text is kept; try again.",!1),S.draft=t;return}A("Note saved to Playtest Notes",!1),me()};function Bu(){var e=document.getElementById("ptnote");e&&e.addEventListener("input",function(){S.draft=e.value}),Ra(),Uo()}st.play=Au,Me.play=Bu;function Ou(){function e(){setTimeout(function(){M.base==="list"&&Ra()},0)}document.readyState==="complete"?e():addEventListener("load",e,{once:!0})}var Zo=Me.list;Me.list=function(){Zo&&Zo(),Ou(),Uo(),setTimeout(function(){zo()},0)};var gs={home:vc,decks:bc,tools:mi,ask:Ia,stack:Eo,scan:hi,cards:qc,deck:td,list:ud,analysis:yd,upgrades:Td,signin:uc,s:xc,paste:function(){return Ti("import")},import:function(){return Ti("import")},guide:function(){return Yc(M.id)},profile:Vc,profileedit:$c,settings:Kc,help:Jc,new:function(){return Qd(M.id)}};Object.keys(st).forEach(function(e){gs[e]=st[e]});var et={deck:1,list:1,analysis:1,upgrades:1,play:1},qu={home:1,decks:1,tools:1,ask:1,stack:1,scan:1,cards:1},M={base:null,id:null,q:{}};function Du(){var e=location.hash,t=e.indexOf("?"),n={};return t>-1&&e.slice(t+1).split("&").forEach(function(a){var r=a.split("=");n[decodeURIComponent(r[0])]=decodeURIComponent(r[1]||"")}),n}function ju(){var e=location.hash.replace(/\?.*$/,"").replace(/^#\/?/,"").split("/"),t=e[0]||"home",n=null,a=null,r=null;return t==="analyze"&&e[1]==="paste"?(t="import",e.splice(1,1)):t==="analyze"?t="tools":t==="paste"?t="import":t==="rules"?t="ask":t==="tools"&&(e[1]==="ask"||e[1]==="stack"||e[1]==="scan")&&(t=e[1]),t==="profile"&&e[1]==="edit"&&(t="profileedit",e.splice(1,1)),t==="s"&&(n=e[1]||null),(!gs[t]||t==="signin")&&(t="home"),et[t]?(n=e[1]&&e[1]!=="c"?e[1]:Mn(),e[1]==="c"&&e.splice(1,0,n),(!h.decks[n]||h.decks[n].kind==="showcase")&&(n=Object.keys(h.decks).filter(function(s){return h.decks[s].kind!=="showcase"})[0]),e[2]==="c"?a=e[3]:e[2]&&(r=e[2])):(t==="guide"||t==="new"||t==="s")&&(n=e[1]||null),!la()&&t!=="s"&&(t="signin",a=null,r=null,n=null),{base:t,id:n,card:a,anchor:r,q:Du()}}function H(e){var t=re(),titleEntry=(M.base==="new"&&!Bt.querySelector(".magic-screen"))||
+}function Go(){Ra(),M.base==="list"&&zn()}var S={id:null};function Mu(e){var t=new Uint32Array(1);return crypto.getRandomValues(t),t[0]%e}function Wo(e){for(var t=e.length-1;t>0;t--){var n=Mu(t+1),a=e[t];e[t]=e[n],e[n]=a}return e}function Yo(){var e=[],t=S.trial;for(var n in b.qty){var a=b.qty[n];if(!(!a||E.cmd.indexOf(n)>-1)){var r=F[n];if(r){t&&t.out===n&&a--;for(var s=0;s<a;s++)e.push(r.s)}}}return t&&$(t.inn)&&e.push(t.inn),e}function warmPlaytestLibrary(){
+  const future=S.lib.slice(0,S.phase==="start"?7:2).map(slug=>$(slug)).filter(Boolean);
+  Zn([...new Set(future.map(card=>Te(card)))],true);
+}
+function Na(keepTrial){
+  const trial=keepTrial?S.trial:null;
+  const sameDeck=S.id===E.id;
+  S={id:E.id,trial,lib:[],hand:[],bf:[],gy:[],mull:0,phase:"start",turn:0,life:40,
+    mdfc:S.mdfc??true,toks:[],log:[],pick:{},tapped:new Set(),dealt:new Set(),commandCasts:{},
+    expanded:sameDeck?S.expanded:new Set(),draft:sameDeck?S.draft:""};
+  S.lib=Wo(Yo());
+  warmPlaytestLibrary();
+}
+function Vo(){
+  if(S.phase!=="start")S.lib=Wo(S.lib.concat(S.hand));
+  S.hand=S.lib.splice(0,7);
+  S.phase="deciding";
+  S.pick={};
+  S.dealt=new Set(S.hand.map((_,index)=>index));
+}function ln(){return Math.max(0,S.mull-1)}function $o(e,t){return bt(e)||t&&/\bLand\b/.test(er(e))}function hs(e,t){if(t<0||t>e)return 0;t=Math.min(t,e-t);for(var n=1,a=1;a<=t;a++)n=n*(e-t+a)/a;return n}function Lu(e,t,n,a){return hs(t,a)*hs(e-t,n-a)/hs(e,n)}function cn(e,t,n,a){for(var r=0,s=a;s<=Math.min(n,t);s++)r+=Lu(e,t,n,s);return Math.min(1,r)}function Ko(e){return(e*100).toFixed(e>.995||e<.005?1:0)+"%"}function Jo(){var e=Yo().map($),t=e.length,n=e.filter(function(c){return $o(c,S.mdfc)}).length,a=e.filter(function(c){return!bt(c)&&/\bLand\b/.test(er(c))}).length,r=e.filter(function(c){return!bt(c)&&Ce(c).indexOf("ramp")>-1}).length,s=e.filter(function(c){return Ce(c).indexOf("draw")>-1}).length,i=[["2 to 4 land options in your opening 7",cn(t,n,7,2)-cn(t,n,7,5)],["At least 3 land options by your turn 3 (10 cards seen)",cn(t,n,10,3)],["At least 4 land options by your turn 4 (11 cards seen)",cn(t,n,11,4)],["A ramp spell by your turn 2 (9 cards seen)",cn(t,r,9,1)],["A card-draw source by your turn 3 (10 cards seen)",cn(t,s,10,1)]],l=S.phase==="play"&&S.lib.length?function(){var c=S.lib.map($),u=c.length,d=c.filter(function(f){return $o(f,S.mdfc)}).length;return'<p class="od-live">Next draw from your actual library: <b class="n">'+Ko(u?d/u:0)+"</b> chance of a land option ("+d+" of "+u+" cards left).</p>"}():"";return'<section class="sec odds" id="ptodds"><h2 class="h3">Draw Odds</h2><label class="tog"><span><b>Count land-face MDFCs as land options</b><small>'+a+" modal double-faced "+(a===1?"card has":"cards have")+' a land face in this library</small></span><input type="checkbox" data-a="ptmdfc"'+(S.mdfc?" checked":"")+' role="switch" aria-label="Count land-face MDFCs as land options"></label><table class="otab"><tbody>'+i.map(function(c){return"<tr><td>"+c[0]+'</td><td class="n">'+Ko(c[1])+"</td></tr>"}).join("")+"</tbody></table>"+l+'<p class="credit">Assumptions: your actual library of '+t+" cards ("+n+" land options, "+r+" ramp spells, "+s+" card-draw sources, roles read from rules text). Commander"+(E.cmd.length>1?"s start":" starts")+" in the command zone, not the library (CR 903.6). In multiplayer no player skips the draw on their first turn (CR 103.8c), so by your turn N you have seen 7 + N cards. Hypergeometric odds for a kept seven with no mulligans, tutors or extra draws; color requirements aren\u2019t considered.</p></section>"}function Xo(slug,zone,index){
+  const card=$(slug);
+  if(!card)return "";
+  const selected=!!S.pick[zone+index],dealing=zone==="h"&&S.dealt.has(index);
+  const tapped=zone==="b"&&S.tapped.has(index);
+  return '<button class="pt-c'+(selected?' on':"")+(dealing?' pt-dealing':"")+(tapped?' pt-tapped':"")+
+    '" data-a="ptpick" data-z="'+zone+'" data-i="'+index+'" aria-pressed="'+selected+'" aria-label="'+
+    o(card.n)+(tapped?', tapped':"")+'">'+be(card,{eager:zone==="h"})+
+    (dealing?'<span class="pt-card-back" aria-hidden="true"></span>':"")+(tapped?'<span class="pt-tap-label">Tapped</span>':"")+'</button>';
+}
+function playtestControls(){
+  const phase=S.phase;
+  const stats='<dl class="pt-stats"><div><dt>Library</dt><dd>'+S.lib.length+'</dd></div>'+
+    '<div><dt>Turn</dt><dd>'+(S.turn||"—")+'</dd></div><div><dt>Life</dt><dd>'+S.life+'</dd></div></dl>';
+  const heading=phase==="play"?"Goldfish table":"Opening hand";
+  let hint,actions;
+  if(phase==="start"){
+    hint="Draw seven, then keep the hand or try another.";
+    actions='<button class="btn pri" data-a="ptdraw7">'+m.dice+'Draw seven</button>';
+  }else if(phase==="deciding"){
+    hint=S.mull?"Mulligan "+S.mull+(ln()?" · Bottom "+ln()+" when you keep.":" · Free in multiplayer."):"Keep this hand to start turn 1, or use your free multiplayer mulligan.";
+    actions='<button class="btn pri" data-a="ptkeep">Keep &amp; play</button>'+
+      (ln()<6?'<button class="btn" data-a="ptmull">'+(S.mull?"Mulligan":"Free mulligan")+'</button>':"")+
+      '<button class="btn" data-a="ptredraw">Redraw seven</button>';
+  }else if(phase==="bottom"){
+    const selected=playtestPicks("h").length,required=Math.min(ln(),S.hand.length);
+    hint="Select "+required+" "+(required===1?"card":"cards")+" to put on the bottom.";
+    actions='<button class="btn pri" data-a="ptbottom"'+(selected!==required?' disabled':"")+'>Bottom '+selected+' of '+required+'</button>'+
+      '<button class="btn" data-a="ptredraw">Redraw seven</button>';
+  }else{
+    hint="Play out your turns at your own pace.";
+    actions='<button class="btn pri" data-a="ptnext">Next turn · draw</button><button class="btn" data-a="ptdraw1"'+(!S.lib.length?' disabled':"")+'>Draw a card</button>'+
+      '<div class="pt-life" role="group" aria-label="Adjust life"><button class="btn" data-a="ptlife" data-d="-1" aria-label="Lose 1 life">−</button><button class="btn" data-a="ptlife" data-d="1" aria-label="Gain 1 life">+</button></div>';
+  }
+  return '<section class="sec pt-top"><div class="pt-console"><div class="pt-console-title"><h2>'+heading+'</h2>'+
+    (phase!=="start"?'<button class="btn pt-restart" data-a="ptreset">'+m.refresh+'Restart</button>':"")+'</div>'+
+    stats+'<p class="pt-instruction">'+hint+'</p><div class="pt-actions">'+actions+'</div></div></section>';
+}
+
+function playtestZone(zone,title,cards,controls="",extras=""){
+  const count=cards.length+(zone==="b"?S.toks.length:0);
+  return '<section class="sec pt-zone"><div class="pt-zone-title"><h2>'+title+'</h2><span class="n">'+count+'</span></div>'+
+    (count?'<div class="pt-row">'+cards.map((card,index)=>Xo(card,zone,index)).join("")+extras+'</div>':
+      '<p class="pt-zone-empty">'+(zone==="h"?(S.phase==="start"?"Your opening hand appears here.":"No cards in hand."):"Select a card in hand to play it here.")+'</p>')+
+    controls+'</section>';
+}
+
+function playtestCommandZone(){
+  const commanders=E.cmd.map(slug=>F[slug]).filter(Boolean);
+  if(!commanders.length)return "";
+  return '<section class="sec pt-zone pt-command"><div class="pt-zone-title"><h2>Command zone</h2></div>'+
+    commanders.map(card=>{
+      const onBoard=S.bf.includes(card.s),inGraveyard=S.gy.includes(card.s);
+      const tax=2*(S.commandCasts[card.s]||0);
+      return '<div class="pt-commander"><button class="pt-c cz" data-card="'+o(card.s)+'" aria-label="View '+o(card.n)+'">'+be(card,{eager:true})+'</button>'+
+        '<div class="pt-commander-meta"><b>'+o(card.n)+'</b><small>'+(onBoard?"On the battlefield":inGraveyard?"In the graveyard":"Commander tax +"+tax)+'</small>'+
+        (S.phase==="play"?'<button class="btn sm" data-a="ptcommander" data-s="'+o(card.s)+'">'+(onBoard||inGraveyard?"Return to command zone":"Cast commander")+'</button>':"")+'</div></div>';
+    }).join("")+'</section>';
+}
+
+function playtestDeckTokenButtons(available){
+  return available.length?'<div class="chips wrap">'+available.map(({id,info})=>
+    '<button class="chip" data-a="pttok" data-id="'+o(id)+'">'+m.plus+o(info.n)+
+    (info.pt?" "+o(info.pt):"")+'</button>').join("")+'</div>':
+    _.st==="loading"?'<p class="mut" role="status">Finding this deck’s tokens…</p>':"";
+}
+function refreshPlaytestTokens(){
+  const buttons=document.getElementById("pt-deck-tokens");
+  if(buttons)buttons.innerHTML=playtestDeckTokenButtons(on())+
+    (_.st==="error"?'<button class="btn sm" data-a="tkretry">Retry deck tokens</button>':"");
+}
+function playtestTokens(available){
+  return '<details class="sec pt-extra" data-playtest-detail="tokens"'+(S.expanded.has("tokens")?" open":"")+'><summary>Tokens</summary>'+
+    '<div id="pt-deck-tokens">'+playtestDeckTokenButtons(available)+
+    (_.st==="error"?'<button class="btn sm" data-a="tkretry">Retry deck tokens</button>':"")+'</div>'+
+    '<div class="tk-add pt-tkadd"><label class="search">'+m.search+
+    '<span class="vh">Add Token</span><input id="tkq" type="search" placeholder="Search for a token" autocomplete="off" enterkeyhint="search"></label><ul class="tk-res" id="tkres"></ul></div></details>';
+}
+
+function playtestLab(){
+  const tested=Iu(),trial=S.trial;
+  const swaps=trial?'<p class="callout">Testing <b>'+o($(trial.inn).n)+'</b> in place of <b>'+o($(trial.out).n)+
+    '</b>. <button class="link" data-a="pttrialoff">End trial</button></p>':tested.length?
+    '<div class="pt-tr">'+tested.slice(0,4).map(swap=>'<button class="frow" data-a="pttrial" data-o="'+o(swap.out)+'" data-n="'+o(swap.inn)+
+      '"><span class="fr-t"><b>'+o($(swap.inn).n)+'</b><small>In for '+o($(swap.out).n)+' · '+o(swap.src)+'</small></span>'+m.next+'</button>').join("")+'</div>':
+    '<p class="mut">Save a swap to Test Next to try it here.</p>';
+  const notes=(E.ptnotes||[]).slice(-6).reverse();
+  return '<details class="sec pt-extra" data-playtest-detail="lab"'+(S.expanded.has("lab")?" open":"")+'><summary>Draw odds, trial swaps &amp; notes</summary>'+
+    Jo()+'<section class="sec"><h2 class="h3">Try a swap</h2>'+swaps+'</section>'+
+    '<section class="sec"><h2 class="h3">Playtest notes</h2><label class="vh" for="ptnote">Observation</label>'+
+    '<textarea id="ptnote" rows="3" placeholder="What happened in this test?">'+o(S.draft||"")+'</textarea>'+
+    '<div class="acts"><button class="btn sm pri" data-a="ptsave">Save note</button></div>'+
+    (notes.length?'<ul class="ptn">'+notes.map(note=>'<li><small>'+Oe(note.at)+' · Turn '+note.turn+
+      (note.mull?' · '+note.mull+' mulligan'+(note.mull===1?"":"s"):"")+(note.trial?' · Trial '+o(note.trial):"")+
+      '</small><p>'+o(note.text)+'</p></li>').join("")+'</ul>':"")+'</section></details>';
+}
+
+function Au(){
+  if(S.id!==E.id)Na();
+  const active=S.phase==="play";
+  const handActions=active&&playtestPicks("h").length?'<div class="pt-actions"><button class="btn pri" data-a="ptplay">Play to battlefield</button>'+
+    '<button class="btn" data-a="ptgy" data-z="h">Discard</button><button class="btn" data-a="enlarge" data-t=".pt-c[data-z=h].on">Enlarge</button></div>':"";
+  const boardPicks=playtestPicks("b");
+  const boardActions=boardPicks.length?'<div class="pt-actions"><button class="btn" data-a="pttap">'+
+    (boardPicks.every(index=>S.tapped.has(index))?"Untap selected":"Tap selected")+'</button>'+
+    '<button class="btn" data-a="ptgy" data-z="b">To graveyard</button></div>':"";
+  const available=active?on():[];
+  const tokens=S.toks.map(id=>{
+    const token=_.info[id]||available.find(entry=>entry.id===id)?.info||{n:"Token"};
+    const url=token.normal||token.small;
+    return '<span class="pt-c tokc" aria-label="'+o(token.n)+' token">'+
+      (url?tokenArtworkMarkup(url,token.n,token.small):_o(token))+'<em>Token</em></span>';
+  }).join("");
+  const graveyard=active&&S.gy.length?'<details class="sec pt-extra" data-playtest-detail="graveyard"'+
+    (S.expanded.has("graveyard")?" open":"")+'><summary>Graveyard · '+S.gy.length+'</summary><div class="pt-row">'+
+    S.gy.map(slug=>$(slug)).filter(Boolean).map(card=>'<button class="pt-c" data-card="'+o(card.s)+'" aria-label="View '+o(card.n)+'">'+be(card)+'</button>').join("")+'</div></details>':"";
+  return ae({back:"#/deck/"+E.id,backLabel:"Overview",title:"Playtest",sub:o(E.name),
+    right:'<a class="ib" href="#/list/'+E.id+'" aria-label="Decklist">'+m.grid+'</a>'})+
+    '<main class="screen play pt-workspace">'+playtestControls()+playtestZone("h","Hand",S.hand,handActions)+
+    (active?playtestZone("b","Battlefield",S.bf,boardActions,tokens):"")+playtestCommandZone()+graveyard+
+    (active?playtestTokens(available):"")+playtestLab()+se+'</main>';
+}
+function Iu(){var e=[];(E.tests||[]).forEach(function(n){if(!(n.status==="testing"&&F[n.out]===void 0&&!$(n.out))){var a=F[n.out]?n.out:nt(n.out);n.status==="testing"&&$(n.inn)&&b.qty[a]&&e.push({out:a,inn:n.inn,src:"Test Next"})}});try{var t=pt();t&&t.valid&&t.list.slice(0,3).forEach(function(n){e.some(function(a){return a.inn===n.inC.s})||e.push({out:n.out.s,inn:n.inC.s,src:"Upgrades"})})}catch(n){}return e}function me(){
+  const y=re();
+  H(true);
+  ve(y);
+}
+function Un(text){S.log.push({at:X(),t:text})}
+function playtestPicks(zone){
+  return Object.keys(S.pick).filter(key=>key[0]===zone&&S.pick[key])
+    .map(key=>Number(key.slice(1))).sort((a,b)=>b-a);
+}
+function revealPlaytestHand(){
+  const dealt=[...document.querySelectorAll(".pt-dealing")];
+  if(!dealt.length)return;
+  const images=dealt.map(card=>card.querySelector("img"));
+  const ready=new Set();
+  function reveal(card,index){
+    if(!card.isConnected)return;
+    S.dealt.delete(Number(card.dataset.i));
+    card.classList.remove("pt-dealing");
+    card.querySelector(".pt-card-back")?.remove();
+    if(!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      card.animate?.([{opacity:.7,transform:"translateY(5px)"},{opacity:1,transform:"translateY(0)"}],
+        {duration:160,delay:Math.min(index,6)*17,easing:"ease-out"});
+  }
+  const downloads=images.map(async(image,index)=>{
+    await image?.decode().catch(()=>{});
+    ready.add(index);
+  });
+  let timeout;
+  const all=Promise.allSettled(downloads);
+  Promise.race([all,new Promise(resolve=>{timeout=setTimeout(resolve,500)})]).then(()=>{
+    clearTimeout(timeout);
+    dealt.forEach((card,index)=>{
+      if(ready.has(index))reveal(card,index);
+      else Promise.resolve(downloads[index]).then(()=>reveal(card,index));
+    });
+  });
+  Zn(images.map(image=>image?.getAttribute("src")),true);
+}
+function drawOpeningHand(){
+  Vo();
+  Un("Drew seven");
+  me();
+}
+I.ptdraw7=function(){if(S.phase==="start")drawOpeningHand()};
+I.ptredraw=function(){
+  Na(true);
+  drawOpeningHand();
+};
+I.ptmull=function(){
+  if(S.phase!=="deciding"||ln()>=6)return;
+  S.mull++;
+  Vo();
+  Un("Mulligan "+S.mull);
+  me();
+};
+function beginGoldfish(){
+  S.phase="play";
+  S.turn=1;
+  drawPlaytestCard();
+  Un("Kept opening hand");
+  me();
+}
+I.ptkeep=function(){
+  if(ln()&&S.hand.length){
+    S.phase="bottom";
+    S.pick={};
+    me();
+  }else beginGoldfish();
+};
+I.ptbottom=function(){
+  const selected=playtestPicks("h");
+  if(selected.length!==Math.min(ln(),S.hand.length))return;
+  for(const index of selected)S.lib.push(removePlaytestCard("h",index));
+  S.pick={};
+  beginGoldfish();
+};
+function drawPlaytestCard(){
+  if(!S.lib.length){
+    A("Your library is empty",false);
+    return;
+  }
+  const slug=S.lib.shift();
+  S.dealt.add(S.hand.length);
+  S.hand.push(slug);
+  Ct("Turn "+S.turn+". Drew "+$(slug).n+".");
+  warmPlaytestLibrary();
+}
+I.ptnext=function(){
+  S.turn++;
+  S.pick={};
+  S.tapped.clear();
+  drawPlaytestCard();
+  Un("Turn "+S.turn);
+  me();
+};
+I.ptdraw1=function(){drawPlaytestCard();me()};
+I.ptpick=function(data,button){
+  if(S.phase==="deciding"){
+    const image=button.querySelector("img");
+    if(image?.complete&&image.naturalWidth&&!button.classList.contains("pt-dealing"))Sa(image);
+    return;
+  }
+  const key=data.z+data.i;
+  S.pick[key]=!S.pick[key];
+  if(S.phase==="bottom"&&playtestPicks("h").length>Math.min(ln(),S.hand.length))S.pick[key]=false;
+  me();
+};
+function removePlaytestCard(zone,index){
+  const [card]=(zone==="b"?S.bf:S.hand).splice(index,1);
+  const indexed=zone==="b"?"tapped":"dealt";
+  S[indexed]=new Set([...S[indexed]].filter(i=>i!==index).map(i=>i>index?i-1:i));
+  return card;
+}
+function movePlaytestCards(zone,target){
+  const cards=playtestPicks(zone).map(index=>removePlaytestCard(zone,index)).reverse();
+  target.push(...cards);
+  S.pick={};
+  me();
+}
+I.ptplay=function(){movePlaytestCards("h",S.bf)};
+I.ptgy=function(data){movePlaytestCards(data.z,S.gy)};
+I.pttap=function(){
+  const selected=playtestPicks("b"),untap=selected.every(index=>S.tapped.has(index));
+  for(const index of selected){
+    if(untap)S.tapped.delete(index);
+    else S.tapped.add(index);
+  }
+  S.pick={};
+  me();
+};
+I.ptlife=function(data){
+  S.life+=data.d==="1"?1:-1;
+  Ct(S.life+" life");
+  me();
+};
+I.ptcommander=function(data){
+  const board=S.bf.indexOf(data.s),graveyard=S.gy.indexOf(data.s);
+  if(board>=0)removePlaytestCard("b",board);
+  else if(graveyard>=0)S.gy.splice(graveyard,1);
+  else{
+    S.bf.push(data.s);
+    S.commandCasts[data.s]=(S.commandCasts[data.s]||0)+1;
+  }
+  S.pick={};
+  me();
+};
+I.pttok=function(e){S.toks.push(e.id);var t=_.info[e.id];Ct("Created "+(t?t.n:"a")+" token."),me()},I.ptmdfc=function(){S.mdfc=!S.mdfc;var e=document.getElementById("ptodds");if(e){var t=document.createElement("div");t.innerHTML=Jo(),e.replaceWith(t.firstChild)}},I.pttrial=function(e){S.trial={out:e.o,inn:e.n};var t=$(e.n);Na(!0),A("Trial: "+o(t.n)+" shuffled in for "+o($(e.o).n)+". Not saved to your deck.",!1),me()},I.pttrialoff=function(){S.trial=null,Na(!1),me()},I.ptreset=function(){Na(!0),me(),ve(0)},I.ptsave=function(){var e=document.getElementById("ptnote"),t=e&&e.value.trim();if(!t){A("Type an observation first",!1);return}if(E.ptnotes=E.ptnotes||[],E.ptnotes.push({at:X(),text:t,turn:S.turn,mull:S.mull,trial:S.trial?$(S.trial.inn).n+" for "+$(S.trial.out).n:""}),S.draft="",!P()){A("Couldn\u2019t save the note on this device. Your text is kept; try again.",!1),S.draft=t;return}A("Note saved to Playtest Notes",!1),me()};function Bu(){
+  const note=document.getElementById("ptnote");
+  note?.addEventListener("input",()=>{S.draft=note.value});
+  document.querySelectorAll("[data-playtest-detail]").forEach(details=>{
+    details.addEventListener("toggle",()=>{
+      if(!details.isConnected)return;
+      if(details.open)S.expanded.add(details.dataset.playtestDetail);
+      else S.expanded.delete(details.dataset.playtestDetail);
+    });
+  });
+  revealPlaytestHand();
+  zo(document.querySelector(".pt-workspace"));
+  Ra();
+  Uo();
+}st.play=Au,Me.play=Bu;function Ou(){function e(){setTimeout(function(){M.base==="list"&&Ra()},0)}document.readyState==="complete"?e():addEventListener("load",e,{once:!0})}var Zo=Me.list;Me.list=function(){Zo&&Zo(),Ou(),Uo(),setTimeout(function(){zo()},0)};var gs={home:vc,decks:bc,tools:mi,ask:Ia,stack:Eo,scan:hi,cards:qc,deck:td,list:ud,analysis:yd,upgrades:Td,signin:uc,s:xc,paste:function(){return Ti("import")},import:function(){return Ti("import")},guide:function(){return Yc(M.id)},profile:Vc,profileedit:$c,settings:Kc,help:Jc,new:function(){return Qd(M.id)}};Object.keys(st).forEach(function(e){gs[e]=st[e]});var et={deck:1,list:1,analysis:1,upgrades:1,play:1},qu={home:1,decks:1,tools:1,ask:1,stack:1,scan:1,cards:1},M={base:null,id:null,q:{}};function Du(){var e=location.hash,t=e.indexOf("?"),n={};return t>-1&&e.slice(t+1).split("&").forEach(function(a){var r=a.split("=");n[decodeURIComponent(r[0])]=decodeURIComponent(r[1]||"")}),n}function ju(){var e=location.hash.replace(/\?.*$/,"").replace(/^#\/?/,"").split("/"),t=e[0]||"home",n=null,a=null,r=null;return t==="analyze"&&e[1]==="paste"?(t="import",e.splice(1,1)):t==="analyze"?t="tools":t==="paste"?t="import":t==="rules"?t="ask":t==="tools"&&(e[1]==="ask"||e[1]==="stack"||e[1]==="scan")&&(t=e[1]),t==="profile"&&e[1]==="edit"&&(t="profileedit",e.splice(1,1)),t==="s"&&(n=e[1]||null),(!gs[t]||t==="signin")&&(t="home"),et[t]?(n=e[1]&&e[1]!=="c"?e[1]:Mn(),e[1]==="c"&&e.splice(1,0,n),(!h.decks[n]||h.decks[n].kind==="showcase")&&(n=Object.keys(h.decks).filter(function(s){return h.decks[s].kind!=="showcase"})[0]),e[2]==="c"?a=e[3]:e[2]&&(r=e[2])):(t==="guide"||t==="new"||t==="s")&&(n=e[1]||null),!la()&&t!=="s"&&(t="signin",a=null,r=null,n=null),{base:t,id:n,card:a,anchor:r,q:Du()}}function H(e){var t=re(),titleEntry=(M.base==="new"&&!Bt.querySelector(".magic-screen"))||
   (M.base==="cards"&&!Bt.querySelector(".cards-page:not(.magic-screen)"))||
   (M.base==="tools"&&!Bt.querySelector(".tools-hub"))||
   (M.base==="home"&&!Bt.querySelector(".hello h1"))||

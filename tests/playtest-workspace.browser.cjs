@@ -1,0 +1,86 @@
+const assert = require("node:assert/strict");
+const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
+const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8404/";
+
+async function main() {
+  const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] });
+  try {
+    for (const name of ["iPhone 13", "Pixel 7"]) {
+      const context = await browser.newContext({ ...devices[name], serviceWorkers: "block", reducedMotion: "reduce" });
+      await context.route(url => url.origin !== new URL(base).origin, route => route.abort());
+      await context.addInitScript(() => {
+        if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
+        const decode = HTMLImageElement.prototype.decode;
+        HTMLImageElement.prototype.decode = function () {
+          if (window.holdHand && this.closest(".pt-dealing"))
+            return new Promise(resolve => {
+              (window.waitingHand ||= []).push(() => resolve(decode.call(this)));
+            });
+          return decode.call(this);
+        };
+      });
+      const page = await context.newPage();
+      page.setDefaultTimeout(10000);
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      const tap = label => page.getByRole("button", { name: label, exact: true }).tap();
+      const count = zone => page.locator('.pt-c[data-z="'+zone+'"]');
+      const readDeck = () => page.evaluate(() => JSON.parse(localStorage.ec5).decks.gandalf.cards);
+
+      await page.goto(base + "#/play/gandalf");
+      await page.getByRole("heading", { name: "Opening hand" }).waitFor();
+      const saved = await readDeck();
+      assert.equal(await count("h").count(), 0);
+      await page.evaluate(() => { window.holdHand = true; });
+      await tap("Draw seven");
+      await page.waitForFunction(() => window.waitingHand?.length === 7);
+      assert.equal(await page.locator(".pt-dealing").count(), 7);
+      assert.equal(await page.locator(".pt-dealing img").first().evaluate(image => getComputedStyle(image).visibility), "hidden");
+      const cardSizes = await count("h").evaluateAll(cards => cards.map(card => card.getBoundingClientRect().width));
+      await page.evaluate(() => { window.holdHand = false; window.waitingHand.forEach(release => release()); });
+      await page.waitForFunction(() => !document.querySelector(".pt-dealing"));
+      assert.deepEqual(await count("h").evaluateAll(cards => cards.map(card => card.getBoundingClientRect().width)), cardSizes);
+      const illustratedCard = count("h").filter({ has: page.locator("img.cardimg") }).first();
+      await illustratedCard.tap();
+      await page.locator(".lb").waitFor();
+      await tap("Close enlarged card");
+      await tap("Redraw seven");
+      assert.equal(await count("h").count(), 7);
+      await tap("Free mulligan");
+      await tap("Mulligan");
+      await tap("Keep & play");
+      await count("h").first().tap();
+      await tap("Bottom 1 of 1");
+      await page.getByRole("heading", { name: "Goldfish table" }).waitFor();
+      assert.equal(await count("h").count(), 7, "bottom one, then draw on turn 1");
+
+      await count("h").first().tap();
+      await tap("Play to battlefield");
+      assert.equal(await count("b").count(), 1);
+      await count("b").first().tap();
+      await tap("Tap selected");
+      assert.equal(await page.locator(".pt-tapped").count(), 1);
+      await tap("Lose 1 life");
+      assert.equal(await page.locator(".pt-stats dd").last().innerText(), "39");
+      await tap("Next turn · draw");
+      assert.equal(await page.locator(".pt-tapped").count(), 0);
+      await tap("Cast commander");
+      assert.equal(await count("b").count(), 2);
+      await count("b").last().tap();
+      await tap("To graveyard");
+      await page.getByText("Graveyard · 1", { exact: true }).waitFor();
+      await tap("Return to command zone");
+      await page.getByText("Commander tax +2", { exact: true }).waitFor();
+      await tap("Restart");
+      assert.equal(await count("h").count(), 0);
+      assert.equal(await count("b").count(), 0);
+      assert.equal(await page.locator(".pt-stats dd").last().innerText(), "40");
+      assert.deepEqual(await readDeck(), saved);
+      assert.deepEqual(errors, []);
+      console.log(name + ": opening hand, image gate, redraw, London mulligan, goldfish turns, commander, restart, and saved deck integrity passed.");
+      await context.close();
+    }
+  } finally { await browser.close(); }
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; });
