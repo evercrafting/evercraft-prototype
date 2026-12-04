@@ -10,12 +10,12 @@ async function main() {
   try {
     const context = await browser.newContext({ ...devices["iPhone 13"], viewport: { width: 390, height: 844 },
       serviceWorkers: "block", reducedMotion: "reduce" });
-    const names = ["Ellivere of the Wild Court", "Chrome Host Seedshark"];
-    const [role, incubator] = names.map(name => fixtures[name].tokens[0]);
+    const names = ["Ellivere of the Wild Court", "Chrome Host Seedshark", "Awakening Zone"];
+    const [role, incubator, spawn] = names.map(name => fixtures[name].tokens[0]);
     const catalog = new Map(names.flatMap(name => {
       const { id, tokens } = fixtures[name];
       return [[id, { id: "producer-" + id, oracle_id: id, name,
-        all_parts: tokens.map(token => ({ ...token, component: "token" })) }],
+        all_parts: name === "Awakening Zone" ? [] : tokens.map(token => ({ ...token, component: "token" })) }],
         ...tokens.map(token => [token.id, token])];
     }));
     await context.route("**/*", route => {
@@ -26,6 +26,10 @@ async function main() {
         const data = identifiers.map(id => catalog.get(id.id || id.oracle_id)).filter(Boolean);
         return route.fulfill({ json: { data, not_found: [] } });
       }
+      if (url.pathname === "/cards/search" && url.searchParams.get("q")?.includes('!"Eldrazi Spawn"')) {
+        return route.fulfill({ json: { data: [spawn], has_more: false } });
+      }
+      if (url.href === spawn.image_uris.normal) return route.fulfill({status:404});
       if (url.hostname === "cards.scryfall.io") {
         return route.fulfill({ path: path.join(__dirname, "../icon-192.png") });
       }
@@ -67,15 +71,23 @@ async function main() {
     assert.equal(await seedshark.getByRole("button", { name: "Front face" }).getAttribute("aria-pressed"), "true");
     await seedshark.getByRole("button", { name: "Front face" }).tap();
     assert.equal(await seedshark.locator("img").getAttribute("src"), front);
+    const eldrazi = page.locator('#sec-Tokens [data-token-name="Eldrazi Spawn"]');
+    await eldrazi.scrollIntoViewIfNeeded();
+    await page.waitForFunction(source=>[...document.querySelectorAll('#sec-Tokens [data-token-name="Eldrazi Spawn"] img')]
+      .some(image=>image.src===source&&image.naturalWidth>0),spawn.image_uris.small);
+    assert.equal(await eldrazi.count(), 1);
+    await eldrazi.getByRole("button",{name:"Enlarge Eldrazi Spawn token"}).tap();
+    await page.locator(".lb img").first().waitFor();
     assert.deepEqual(errors, []);
-    console.log("390 px browser: mocked Scryfall hydration, exact Role/Incubator art URLs, no duplicate or unrelated Role, keyboard and tap face toggling.");
+    console.log("390 px browser: exact Role/Incubator face art and switching, plus Eldrazi Spawn catalog recovery and same-print image fallback.");
 
     const installed = await browser.newContext();
     const shell = await installed.newPage();
     await shell.goto(base + "#/home");
     await shell.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 10000 });
     await shell.reload();
-    await shell.waitForFunction(() => navigator.serviceWorker.controller);
+    await shell.waitForFunction(() => navigator.serviceWorker.controller && performance.getEntriesByType("resource")
+      .some(entry=>new URL(entry.name).pathname.endsWith("/app.js")));
     const cache = await shell.evaluate(async () => {
       const versions = await caches.keys();
       const app = performance.getEntriesByType("resource")

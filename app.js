@@ -230,7 +230,8 @@ if(a.some(row=>row.q!==1))l.push({code:"cmdcount",msg:"Assign exactly one copy o
 function dynamicTokenCopy(){
   return {n:"Token copy",pt:"",colors:[],tl:"Token",ot:"A token that’s a copy of another token or permanent.",copy:true};
 }
-function ir(e){var t=[],n={};function a(r){if(!(!r||!r.n)){var s=r.selfCopy?"self copy":kt(r);n[s]||(n[s]=1,t.push(r))}}return String(e||"").split(/\n+/).forEach(function(r){/\binvestigate\b/i.test(r)&&a(Object.assign({},sa.Clue)),String(r).split(/\.(?:\s+|$)/).forEach(function(s){var i=s.replace(/\s+/g," ").trim();if(!(!i||ql(i))){const mechanic=mechanicToken(i);
+function ir(e){var t=[],n={};function a(r){if(!(!r||!r.n)){var s=r.selfCopy?"self copy":kt(r);n[s]||(n[s]=1,t.push(r))}}return String(e||"").replace(/[“”]/g,'"')
+  .replace(/\b(tokens?)\.\s+(?:it has|they have)\s+(?=")/gi,"$1 with ").split(/\n+/).forEach(function(r){/\binvestigate\b/i.test(r)&&a(Object.assign({},sa.Clue)),String(r).split(/\.(?:\s+|$)/).forEach(function(s){var i=s.replace(/\s+/g," ").trim();if(!(!i||ql(i))){const mechanic=mechanicToken(i);
 if(mechanic){a(mechanic);return}
 if(/^(?:embalm|eternalize)\s+\{/i.test(i)){
   a({...dynamicTokenCopy(),selfCopy:true});
@@ -5929,7 +5930,7 @@ document.addEventListener("change",function(e){var t=e.target;if(t.dataset){var 
     list.addEventListener("pointerup",finish);
     list.addEventListener("lostpointercapture",finish);
   });
-}function ja(){if(M.base==="scan")R.mode="scan";xo();if(M.base==="stack")ps()}Me.rules=ja,Me.ask=ja,Me.stack=ja,Me.scan=ja,Me.tools=warmToolsScanner,I.dupopen=function(e){var t=e.s;F[t]&&(b.scroll.list=re(),Ji("list",t))},I.keepone=function(e){var t=e.s,n=F[t];if(n){var a=Fe(n),r=b.qty[t]||0;r<=a||pr(t,a,"Kept "+(a===1?"one copy":a+" copies")+" of "+o(n.n)+" \xB7 "+Ut(ke()-(r-a)))}};var _={st:"idle",err:"",byCard:{},info:{},seq:0};(function(){try{var e=JSON.parse(localStorage.getItem("ec5tok")||"{}");_.byCard=e.b||{},_.info=e.i||{}}catch(t){}})();function Po(){try{localStorage.setItem("ec5tok",JSON.stringify({b:_.byCard,i:_.info}))}catch(e){}}function Pa(e){return e.oid||"n:"+e.n}function ms(){return Pt().filter(function(e){return(b.qty[e.s]||0)>0})}function cacheTokenParts(card,raw){
+}function ja(){if(M.base==="scan")R.mode="scan";xo();if(M.base==="stack")ps()}Me.rules=ja,Me.ask=ja,Me.stack=ja,Me.scan=ja,Me.tools=warmToolsScanner,I.dupopen=function(e){var t=e.s;F[t]&&(b.scroll.list=re(),Ji("list",t))},I.keepone=function(e){var t=e.s,n=F[t];if(n){var a=Fe(n),r=b.qty[t]||0;r<=a||pr(t,a,"Kept "+(a===1?"one copy":a+" copies")+" of "+o(n.n)+" \xB7 "+Ut(ke()-(r-a)))}};var _={st:"idle",err:"",byCard:{},info:{},seq:0,searchedArtwork:new Set()};(function(){try{var e=JSON.parse(localStorage.getItem("ec5tok")||"{}");_.byCard=e.b||{},_.info=e.i||{}}catch(t){}})();function Po(){try{localStorage.setItem("ec5tok",JSON.stringify({b:_.byCard,i:_.info}))}catch(e){}}function Pa(e){return e.oid||"n:"+e.n}function ms(){return Pt().filter(function(e){return(b.qty[e.s]||0)>0})}function cacheTokenParts(card,raw){
   _.byCard[Pa(card)]=(raw.all_parts||[])
     .filter(part=>part.component==="token"&&part.id!==raw.id)
     .map(part=>({id:part.id,n:part.name,tl:part.type_line}));
@@ -5937,7 +5938,7 @@ document.addEventListener("change",function(e){var t=e.target;if(t.dataset){var 
 function warmTokenArtwork(){
   if(navigator.connection?.saveData)return;
   const tokens=on().slice(0,12);
-  Zn(tokens.map(({info})=>info.normal||info.small));
+  Zn(tokens.map(({info})=>info.normal||info.small),true);
   Zn(tokens.map(({info})=>info.reverse?.art));
 }
 async function Ro(force){
@@ -5950,7 +5951,9 @@ async function Ro(force){
     body:JSON.stringify({identifiers})
   });
   const sequence=++_.seq;
-  if(!unknown.length&&!missingTokens().length){_.st="ready";return}
+  const missingArtwork=()=>on().map(({info})=>info).filter(token=>
+    !token.normal&&!token.small&&!token.copy&&!token.selfCopy&&(force||!_.searchedArtwork.has(kt(token))));
+  if(!unknown.length&&!missingTokens().length&&!missingArtwork().length){_.st="ready";return}
   _.st="loading";
   _.err="";
   const requested=new Set();
@@ -5961,7 +5964,7 @@ async function Ro(force){
       const batch=ids.slice(i,i+75);
       batch.forEach(id=>requested.add(id));
       const response=await collection(batch.map(id=>({id})));
-      (response.data||[]).forEach(No);
+      (response.data||[]).forEach(card=>No(card));
       if(sequence===_.seq&&M.base==="list"){warmTokenArtwork();zn()}
     }
   }
@@ -5978,15 +5981,28 @@ async function Ro(force){
       }
     }
     await fetchTokenRecords();
-    if(sequence===_.seq){_.st="ready";Po();zn()}
+    // A producer can have incomplete links. Only borrow art for an exact rules match.
+    const unresolved=missingArtwork();
+    const names=[...new Set(unresolved.map(token=>token.n))];
+    for(let i=0;i<names.length;i+=6){
+      if(sequence!==_.seq)return;
+      const batch=names.slice(i,i+6);
+      const keys=new Set(unresolved.filter(token=>batch.includes(token.n)).map(kt));
+      const exactNames=batch.map(name=>'!"'+name.replace(/["\\]/g,"")+'"').join(" or ");
+      const query=encodeURIComponent("t:token ("+exactNames+")");
+      const response=await Ee("https://api.scryfall.com/cards/search?unique=cards&q="+query);
+      for(const card of response.data||[])No(card,keys);
+      for(const key of keys)_.searchedArtwork.add(key);
+    }
+    if(sequence===_.seq){_.st="ready";Po();warmTokenArtwork();zn()}
   }catch(error){
     if(sequence===_.seq){_.st="error";_.err=error?.message||"Scryfall didn’t answer";zn()}
   }
 }
-function No(card){
+function No(card,wanted){
   const front=card.card_faces&&!card.image_uris?card.card_faces[0]:card;
   const images=Ke(card);
-  const fallback=card.id?{small:We(card.id,"small"),normal:We(card.id,"normal")}:{};
+  const fallback=card.id&&card.image_status!=="missing"?{small:We(card.id,"small"),normal:We(card.id,"normal")}:{};
   const info={id:card.id,n:card.name,tl:card.type_line,ot:front.oracle_text||"",
     pt:front.power!=null&&front.power!==""?front.power+"/"+front.toughness:"",
     colors:(card.colors||front.colors||[]).slice(),small:images.small||fallback.small||"",
@@ -5994,23 +6010,23 @@ function No(card){
   const reverse=card.card_faces?.[1];
   if(reverse?.image_uris&&(reverse.image_uris.normal||reverse.image_uris.small)){
     info.frontName=front.name;
-    info.reverse={name:reverse.name,art:reverse.image_uris.normal||reverse.image_uris.small};
+    info.reverse={name:reverse.name,art:reverse.image_uris.normal||reverse.image_uris.small,small:reverse.image_uris.small};
   }
   if(card.card_faces?.length>1&&card.card_faces.every(face=>/Aura Role/.test(face.type_line))){
     info.roles=card.card_faces.map(face=>({...info,id:card.id+"-"+nt(face.name),n:face.name,
       tl:face.type_line,ot:face.oracle_text||"",small:face.image_uris?.small||info.small,
       normal:face.image_uris?.normal||info.normal,artist:face.artist||info.artist,role:true}));
   }
-  _.info[card.id]=info;
+  if(!wanted||wanted.has(kt(info))||info.roles?.some(role=>wanted.has(kt(role))))_.info[card.id]=info;
 }
 function Su(token){
   const records=Object.values(_.info);
   if(token.role){
-    const matchingFace=records.flatMap(candidate=>candidate.roles||[]).find(face=>face.n===token.n);
+    const matchingFace=records.flatMap(candidate=>candidate.roles||[]).find(face=>face.n===token.n&&(face.normal||face.small));
     if(matchingFace)return matchingFace;
   }
   const key=kt(token);
-  return records.find(candidate=>kt(candidate)===key)||null;
+  return records.find(candidate=>(candidate.normal||candidate.small)&&kt(candidate)===key)||null;
 }
 function tokenCopyForCatalog(token){
   return token.n==="Copy"&&_t(token.tl)===_t("Token")?{...token,...dynamicTokenCopy()}:token;
@@ -6020,7 +6036,7 @@ function on(){
   function add(token,producer){
     const key=kt(token);
     if(!entries.has(key))entries.set(key,{id:token.id||"ot:"+key,info:token,by:[]});
-    else if(token.normal&&!entries.get(key).info.normal){
+    else if((token.normal||token.small)&&!entries.get(key).info.normal&&!entries.get(key).info.small){
       entries.get(key).info=token;
       entries.get(key).id=token.id||"ot:"+key;
     }
@@ -6058,18 +6074,20 @@ function Fo(e){var t={W:"White",U:"Blue",B:"Black",R:"Red",G:"Green"};return(e||
   return '<div class="tk-ph" role="img" aria-label="'+o(token.n)+' token, image unavailable"><span class="tk-ph-n">'+
     o(token.n)+'</span>'+(token.pt?'<span class="n">'+o(token.pt)+'</span>':"")+'</div>';
 }
-function tokenArtworkMarkup(url,name){
-  return '<img src="'+o(url)+'" alt="'+o(name)+' token" width="488" height="680" loading="'+(readyArtwork.has(url)?"eager":"lazy")+'" decoding="async">';
+function tokenArtworkMarkup(url,name,fallback){
+  return '<img src="'+o(url)+'" alt="'+o(name)+' token" width="488" height="680" loading="'+(readyArtwork.has(url)?"eager":"lazy")+
+    '" decoding="async"'+(fallback&&fallback!==url?' data-token-fallback="'+o(fallback)+'"':"")+'>';
 }
 function xu(entry){
   const token=entry.info, url=token.normal||token.small;
   const name=o(token.n), stats=token.pt?' <span class="n">'+o(token.pt)+'</span>':"";
   const reverse=token.reverse&&url?'<button class="btn sm" data-a="flip-token" data-face="front" data-front="'+o(url)+
-    '" data-front-name="'+o(token.frontName||token.n)+'" data-reverse="'+o(token.reverse.art)+
+    '" data-front-name="'+o(token.frontName||token.n)+'" data-front-small="'+o(token.small||"")+
+    '" data-reverse="'+o(token.reverse.art)+'" data-reverse-small="'+o(token.reverse.small||"")+
     '" data-reverse-name="'+o(token.reverse.name)+'" aria-pressed="false">Other face</button>':"";
   return '<li class="tk" data-token-name="'+name+'" data-token-stats="'+o(token.pt||"")+'"><span class="tk-img"'+
     (url?' data-lb role="button" tabindex="0" aria-label="Enlarge '+name+' token"':"")+'>'+
-    (url?tokenArtworkMarkup(url,token.frontName||token.n):_o(token))+
+    (url?tokenArtworkMarkup(url,token.frontName||token.n,token.small):_o(token))+
     '</span><div class="tk-t"><b>'+(token.uri?'<a href="'+o(token.uri)+'" target="_blank" rel="noopener" aria-label="'+
     name+' token on Scryfall">'+name+'</a>':name)+stats+'</b>'+reverse+'</div></li>';
 }
@@ -6078,6 +6096,13 @@ function zo(section=document.getElementById("sec-Tokens")){
     if(image.dataset.tke)return;
     image.dataset.tke="1";
     function unavailable(){
+      if(image.dataset.tokenFallback){
+        const fallback=image.dataset.tokenFallback;
+        delete image.dataset.tokenFallback;
+        image.loading="eager";
+        image.src=fallback;
+        return;
+      }
       const holder=image.parentElement,row=image.closest(".tk");
       if(!holder||!row)return;
       holder.innerHTML=_o({n:image.alt.replace(/ token$/,"")||row.dataset.tokenName,pt:row.dataset.tokenStats});
@@ -6093,9 +6118,10 @@ I["flip-token"]=async function(data,button){
   if(button.disabled)return;
   button.disabled=true;
   try{
-    const url=await decodedFaceArtwork(back?data.reverse:data.front);
+    const fallback=back?data.reverseSmall:data.frontSmall;
+    const url=await decodedFaceArtwork(back?data.reverse:data.front,fallback);
     await animateCardTurn(holder,()=>button.isConnected,()=>{
-      holder.innerHTML=tokenArtworkMarkup(url,name);
+      holder.innerHTML=tokenArtworkMarkup(url,name,fallback);
       holder.setAttribute("data-lb","");
       holder.setAttribute("role","button");
       holder.setAttribute("tabindex","0");

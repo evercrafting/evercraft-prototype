@@ -341,5 +341,24 @@
         ]
       }
     ]
+  },
+  "Awakening Zone": {
+    "oracle": "At the beginning of your upkeep, you may create a 0/1 colorless Eldrazi Spawn creature token. It has \"Sacrifice this token: Add {C}.\"",
+    "id": "awakening-zone-fixture",
+    "tokens": [
+      {
+        "id": "96b0ffdf-351e-4b89-92f2-79b20420b3bc",
+        "name": "Eldrazi Spawn",
+        "type_line": "Token Creature — Eldrazi Spawn",
+        "oracle_text": "Sacrifice this creature: Add {C}.",
+        "colors": [],
+        "power": "0",
+        "toughness": "1",
+        "image_uris": {
+          "small": "https://cards.scryfall.io/small/front/9/6/96b0ffdf-351e-4b89-92f2-79b20420b3bc.jpg?1783903577",
+          "normal": "https://cards.scryfall.io/normal/front/9/6/96b0ffdf-351e-4b89-92f2-79b20420b3bc.jpg?1783903577"
+        }
+      }
+    ]
   }
 }

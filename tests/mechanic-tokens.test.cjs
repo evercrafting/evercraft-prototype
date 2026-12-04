@@ -18,7 +18,7 @@ function tokenRuntime(names, hydrated = true) {
     nt: name => name.toLowerCase().replace(/[^a-z]+/g, "-"),
   });
   const parser = source.slice(source.indexOf("Il="), source.indexOf('typeof module!="undefined"', source.indexOf("Il=")));
-  const catalog = source.slice(source.indexOf("function No(card)"), source.indexOf("function Fo(e)"));
+  const catalog = source.slice(source.indexOf("function No(card,"), source.indexOf("function Fo(e)"));
   vm.runInContext("var " + parser + catalog, context);
   for (const card of cards) {
     const records = fixtures[card.n].tokens;
@@ -116,4 +116,19 @@ test("Ghoulcaller Gisa creates one kind of Zombie and token references create no
   assert.equal(zombies[0].n, "Zombie");
   assert.equal(zombies[0].pt, "2/2");
   assert.equal(runtime.ir("Whenever a Zombie token you control dies, draw a card.").length, 0);
+});
+
+
+test("Eldrazi Spawn with a separate ability sentence resolves to one illustrated token", () => {
+  const runtime = tokenRuntime(["Awakening Zone"]);
+  const token = fixtures["Awakening Zone"].tokens[0];
+  const fromOracle = runtime.ir(fixtures["Awakening Zone"].oracle);
+  assert.equal(fromOracle.length, 1);
+  assert.equal(runtime.kt(fromOracle[0]), runtime.kt(runtime._.info[token.id]));
+  const rows = runtime.on();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].info.normal, token.image_uris.normal);
+  const wrong = {...token, id:"nonmatching-spawn", oracle_text:"Flying"};
+  runtime.No(wrong, new Set([runtime.kt(fromOracle[0])]));
+  assert.equal(runtime._.info[wrong.id], undefined);
 });
