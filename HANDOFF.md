@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Decks cloud canyon header · December 4, 2026
+
+- Branch `codex/decks-cloud-header` displays the new cloud canyon artwork on the Decks library, with the existing title, controls, and contrast treatment. The artwork preloads on Decks and is available offline. Home keeps the citadel.
+- Chromium checks passed at 320px, 390px, 412px and 960px, including search, sort, the separate Home header and same-profile offline relaunch.
+
 ## Home citadel header · December 4, 2026
 
 - Branch `codex/home-citadel-header` places the new citadel illustration across the Home masthead. The full composition stays visible at phone widths and the Home title uses a localized contrast gradient. The asset preloads on Home and is part of the installed shell.

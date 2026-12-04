@@ -318,7 +318,7 @@
 .home-masthead .hello .eyebrow{color:var(--soft);text-shadow:0 1px 6px var(--bg);overflow-wrap:anywhere}
 .home-masthead .hello h1{font-size:clamp(28px,8vw,44px);letter-spacing:-.04em;text-shadow:0 2px 8px var(--bg)}
 
-/* The library uses the same softened artwork treatment as New in Magic. */
+/* The Decks masthead keeps the artwork sharp beneath its contrast gradients. */
 .deck-masthead{
   position:relative;
   isolation:isolate;
@@ -329,9 +329,8 @@
   border-bottom:1px solid var(--line);
 }
 .deck-masthead::before{
-  inset:-8px;
-  background:url("img/deck-sky-aqueduct.webp") 74% center/cover no-repeat;
-  filter:blur(4px) saturate(.82);
+  inset:0;
+  background:url("img/decks-cloud-canyon.webp") 56% center/cover no-repeat;
 }
 .deck-masthead::after{
   inset:0;
@@ -1013,17 +1012,16 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 
   /* One continuous image runs behind the bar and down into the masthead. */
   body.chrome .deck-masthead::before{
-    inset:-5px -5px auto;
-    height:calc(var(--deck-art-height) + 5px);
-    background-position:80% top;
-    background-size:auto 100%;
-    filter:blur(2.5px) saturate(.82);
+    inset:0 0 auto;
+    height:var(--deck-art-height);
+    background-position:59% center;
+    background-size:cover;
   }
 
   body.chrome .deck-masthead::after{
     height:calc(var(--deck-art-height) + 10px);
-    background:linear-gradient(to bottom,rgba(var(--bg-rgb),.34),transparent 37%,var(--bg) calc(100% - 14px)),
-      linear-gradient(90deg,rgba(var(--bg-rgb),.62),rgba(var(--bg-rgb),.14));
+    background:linear-gradient(to bottom,rgba(var(--bg-rgb),.26),transparent 40%,var(--bg) calc(100% - 14px)),
+      linear-gradient(90deg,rgba(var(--bg-rgb),.53),rgba(var(--bg-rgb),.09));
   }
 
   body.chrome .list-chrome .decklist-commander-art{
