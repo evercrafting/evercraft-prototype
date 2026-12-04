@@ -1112,11 +1112,14 @@ textMotionPreference.addEventListener("change",event=>{
     if(animation.id==="evercraft-text-reveal")animation.cancel();
   });
 });
-function revealText(element,{from=.6,delay=0}={}){
+function revealText(element,{from=.15,delay=0,rise=false}={}){
   if(!element?.animate||textMotionPreference.matches||document.hidden)return;
   textReveals.get(element)?.cancel();
-  const animation=element.animate([{opacity:from},{opacity:1}],{
-    duration:240,delay,easing:"cubic-bezier(.2,.65,.3,1)",fill:delay?"backwards":"none"
+  const frames=rise
+    ?[{opacity:from,transform:"translateY(5px)"},{opacity:1,transform:"translateY(0)"}]
+    :[{opacity:from},{opacity:1}];
+  const animation=element.animate(frames,{
+    duration:440,delay,easing:"cubic-bezier(.25,.55,.3,1)",fill:delay?"backwards":"none"
   });
   animation.id="evercraft-text-reveal";
   textReveals.set(element,animation);
@@ -1163,7 +1166,7 @@ function presentHomeGreeting(){
   const copy=greeting?.closest(".hello");
   if(!copy)return;
   replayGreetingOnReturn(greeting,()=>{
-    if(!copy.hasAttribute("data-home-intro"))revealText(copy,{from:.7});
+    if(!copy.hasAttribute("data-home-intro"))revealText(copy);
   });
   if(!copy.hasAttribute("data-home-intro"))return;
   if(textMotionPreference.matches||!copy.animate){
@@ -1188,7 +1191,7 @@ Me.home=function(){
 };
 Me.decks=function(){
   const title=Bt.querySelector("#deck-library-title");
-  replayGreetingOnReturn(title,()=>revealText(title,{from:.7}));
+  replayGreetingOnReturn(title,()=>revealText(title,{rise:true}));
 };
 function renderRecentDeck(deck) {
   var cover = deckTileImage(Rt(deck).art,true,deck.cmd?.[0]);
@@ -5114,7 +5117,7 @@ function au(){
 }
 function animateSectionTitle(){
   const title=Bt.querySelector("#deck-library-title, .cards-page .cards-masthead h1, .tools-hub .tools-hero h1, .bar:has(+ .tool-workspace) .bar-title");
-  revealText(title);
+  revealText(title,{rise:true});
   if(M.base==="decks")revealText(Bt.querySelector(".deck-library-count"),{delay:40});
 }
 Me.new=function(){

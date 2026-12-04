@@ -3,6 +3,10 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## More visible heading reveals · December 4, 2026
+
+- Text reveals now take 440 ms and start at low opacity. Section headings rise 5 px. The Home greeting and Decks count fade in place. Reduce Motion skips these reveals.
+
 ## Quick scroll-return replay · December 4, 2026
 
 - Restart the heading fade on a deliberate scroll return even when its entrance fade is still playing. Cancel the previous fade before starting the next one.
