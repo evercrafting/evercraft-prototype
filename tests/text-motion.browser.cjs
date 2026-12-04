@@ -1,0 +1,72 @@
+const assert = require("node:assert/strict");
+const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
+
+async function main() {
+  const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8336/";
+  const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] });
+  try {
+    const context = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "block" });
+    await context.route(url => url.origin !== new URL(base).origin, route => route.abort());
+    await context.addInitScript(() => {
+      if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
+      window.textReveals = [];
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (frames, options) {
+        const animation = animate.call(this, frames, options);
+        if (this.matches(".hello, #deck-library-title, .deck-library-count, .cards-masthead h1, .tools-hero h1, .bar-title")) {
+          window.textReveals.push({ target: this, frames, options, animation });
+        }
+        return animation;
+      };
+    });
+    const page = await context.newPage();
+    const count = () => page.evaluate(() => window.textReveals.length);
+    const navigate = async (route, title, expected) => {
+      const before = await count();
+      await page.evaluate(route => { location.hash = "#/" + route; }, route);
+      await page.locator(title).waitFor();
+      if (expected) await page.waitForFunction(n => window.textReveals.length >= n, before + expected);
+      assert.equal(await count(), before + expected, route);
+    };
+
+    await page.goto(base + "#/home");
+    await page.waitForFunction(() => window.textReveals?.length === 1);
+    await navigate("decks", "#deck-library-title", 2);
+    const label = page.locator(".deck-library-count");
+    const initialBox = await label.boundingBox();
+    await label.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
+    assert.deepEqual(await label.boundingBox(), initialBox);
+    if (await page.locator(".deck-search-toggle").count()) {
+      await page.locator(".deck-search-toggle").click();
+      await page.locator(".deck-search input").fill("Gisa");
+      await page.locator(".deck-search input").clear();
+      assert.equal(await count(), 3);
+    }
+    const screen = page.locator("main.screen");
+    await screen.evaluate(el => { el.scrollTop = 1000; });
+    await page.waitForFunction(() => document.querySelector("#deck-library-title").getBoundingClientRect().bottom < 50);
+    await screen.evaluate(el => { el.scrollTop = 0; });
+    await page.waitForFunction(() => window.textReveals.length === 4);
+    await navigate("cards", ".cards-masthead h1", 1);
+    await navigate("new", ".magic-screen .cards-masthead h1", 1);
+    await navigate("tools", ".tools-hero h1", 1);
+    for (const tool of ["scan", "ask", "stack"]) {
+      await navigate("tools/" + tool, ".tool-workspace-" + tool, 1);
+    }
+    const reveals = await page.evaluate(() => window.textReveals.map(({ frames, options, animation }) => ({
+      frames, duration: options.duration, id: animation.id
+    })));
+    assert.ok(reveals.every(reveal => reveal.id === "evercraft-text-reveal" &&
+      reveal.duration <= 250 && reveal.frames.every(frame => Object.keys(frame).join() === "opacity")));
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.waitForFunction(() => document.getAnimations().every(animation => animation.id !== "evercraft-text-reveal"));
+    await navigate("decks", "#deck-library-title", 0);
+    await navigate("home", ".hello h1", 0);
+    assert.equal(await page.locator(".hello").getAttribute("data-home-intro"), null);
+    console.log("Text fades, scroll replay, stable search, tool headings and reduced motion passed at phone width.");
+  } finally {
+    await browser.close();
+  }
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });
