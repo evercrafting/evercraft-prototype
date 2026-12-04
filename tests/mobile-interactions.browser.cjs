@@ -58,17 +58,48 @@ async function main() {
       await tap("Add Cards");
       const adder = page.getByRole("dialog", { name: "Add cards" });
       const addSearch = adder.getByRole("searchbox");
-      const done = adder.getByRole("button", { name: "Done" });
+      const done = adder.getByRole("button", { name: "Back to decklist" });
       const scan = adder.getByRole("button", { name: "Scan into this deck" });
       const layout = await Promise.all([done.boundingBox(), addSearch.boundingBox(), scan.boundingBox()]);
       const [doneBox, searchBox, scanBox] = layout;
       assert.ok(doneBox.height >= 44 && scanBox.height >= 44);
       assert.ok(doneBox.y < searchBox.y && searchBox.x + searchBox.width < scanBox.x);
-      await adder.getByRole("heading", { name: "Find a card" }).waitFor();
+      assert.equal(await scan.innerText(),"");
+      await addSearch.tap();
+      assert.equal(await page.locator("#app").evaluate(el=>getComputedStyle(el).visibility),"hidden");
+      await addSearch.fill("Sol Rin");
+      const ring=adder.locator('[data-addpick="sol-ring"]');
+      await ring.waitFor();
+      await ring.evaluate(element=>{element.dataset.retained="yes"});
+      const narrowed=page.waitForRequest(request=>{
+        const url=new URL(request.url());
+        return url.pathname==="/cards/search"&&url.searchParams.get("q")==="Sol Ring game:paper";
+      });
       await addSearch.fill("Sol Ring");
-      await adder.getByText("Sol Ring", { exact: true }).first().waitFor();
+      await narrowed;
+      assert.equal(await ring.getAttribute("data-retained"),"yes");
+      const catalogCard={...require("./fixtures/viewer-printings.json").find(card=>card.name==="Sol Ring"),
+        id:"qa-steady-card",name:"QA Steady Card"};
+      let finishLookup;
+      const heldLookup=new Promise(resolve=>{finishLookup=resolve});
+      await context.route(url=>url.hostname==="api.scryfall.com"&&url.pathname==="/cards/search"&&
+        url.searchParams.get("q")?.startsWith("QA Steady"),async route=>{
+        if(new URL(route.request().url()).searchParams.get("q")==="QA Steady Card game:paper")await heldLookup;
+        await route.fulfill({json:{data:[catalogCard]}});
+      });
+      await addSearch.fill("QA Steady");
+      const catalogRow=adder.locator('[data-addpick="qa-steady-card"]');
+      await catalogRow.waitFor();
+      await catalogRow.evaluate(element=>{element.dataset.retained="catalog"});
+      const catalogNarrowed=page.waitForRequest(request=>
+        new URL(request.url()).searchParams.get("q")==="QA Steady Card game:paper");
+      await addSearch.fill("QA Steady Card");
+      await catalogNarrowed;
+      try{assert.equal(await catalogRow.getAttribute("data-retained"),"catalog")}
+      finally{finishLookup()}
       await done.tap();
       await adder.waitFor({ state: "detached" });
+      assert.equal(await page.locator("#app").evaluate(el=>getComputedStyle(el).visibility),"visible");
 
       await page.goto(base + "#/list/gandalf/c/" + smithy);
       const viewer = page.getByRole("dialog", { name: "Card viewer" });

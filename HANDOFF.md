@@ -3,6 +3,12 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Add Cards and Playtest motion · December 4, 2026
+
+- Branch `codex/steady-add-and-deal` restores the existing camera icon and a back control in Add Cards. The decklist is hidden while the picker is open, and search reconciles existing cards in place while local and catalog matches update.
+- Playtest transitions animate the console and hand heights. New cards slide in one at a time after decoding, with reduced-motion support.
+- Browser coverage includes narrow and keyboard-sized viewports, retained search rows, scanner confirmation, dealing and mulligans, and relaunch with saved decks intact. Physical iOS keyboard compositing and device animation performance remain to be verified.
+
 ## Card surface artwork · December 4, 2026
 
 - Branch `codex/preload-card-surfaces` preloads the same filtered swaps that Upgrades will render, plus nearby synergy cards, while the user is still on Analysis or a deck. The filter controls prepare the first swap for nearby choices on intent.

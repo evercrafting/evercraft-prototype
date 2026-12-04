@@ -1444,6 +1444,8 @@ function Bc(){
   if(document.querySelector(".adder"))return;
   He.y=re();
   He.anchor=bi();
+  He.trigger=document.activeElement;
+  He.overflow=document.documentElement.style.overflow;
   He.added={};
   const dialog=document.createElement("div");
   dialog.className="adder";
@@ -1451,12 +1453,12 @@ function Bc(){
   dialog.setAttribute("aria-modal","true");
   dialog.setAttribute("aria-labelledby","add-title");
   dialog.innerHTML='<header class="ad-chrome"><div class="ad-top">'+
-    '<div class="ad-t"><h2 id="add-title">Add cards</h2><div class="ad-context"><small class="dk">'+o(E.name)+'</small>'+
-    '<span id="adcount" class="ad-count"></span></div></div>'+
-    '<button class="btn ad-done" type="button" data-a="closeadder">Done</button></div>'+
+    '<button class="ib ad-back" type="button" data-a="closeadder" aria-label="Back to decklist">'+m.back+'</button>'+
+    '<div class="ad-t"><h2 id="add-title">Add cards</h2><small class="dk">'+o(E.name)+'</small></div>'+
+    '<span id="adcount" class="ad-count"></span></div>'+
     '<div class="ad-controls"><label class="search ad-s">'+m.search+
     '<span class="vh">Search cards</span><input id="aq" type="search" placeholder="Search by card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
-    '<button class="btn ad-scan" type="button" data-a="scan" data-m="adder" aria-label="Scan into this deck">'+m.cam+'<span>Scan</span></button></div></header>'+
+    '<button class="ib deck-scan-trigger ad-scan" type="button" data-a="scan" data-m="adder" aria-label="Scan into this deck">'+m.cam+'</button></div></header>'+
     '<div class="ad-res" id="ares"></div>';
   document.body.appendChild(dialog);
   document.documentElement.style.overflow="hidden";
@@ -1464,8 +1466,7 @@ function Bc(){
   Ar();
   ua();
   const input=dialog.querySelector("#aq"),results=dialog.querySelector("#ares");
-  const empty='<div class="ad-empty"><span class="ad-empty-icon" aria-hidden="true">'+m.search+
-    '</span><div><h3>Find a card</h3><p>Search by name or scan a physical card. Tap a match to add it.</p></div></div>';
+  const empty='<p class="ad-status">Type a card name, or use the camera to scan.</p>';
   const showStatus=(message)=>{
     results.innerHTML='<p class="ad-status" role="status">'+o(message)+'</p>';
   };
@@ -1480,37 +1481,72 @@ function Bc(){
       event.preventDefault();
   });
   function show(cards,heading=""){
-    cards.forEach(card=>{te[card.s]=card});
-    warmSearchCards(cards);
-    results.innerHTML=(heading?'<h3 class="ad-results-title">'+o(heading)+'</h3>':"")+
-      '<ul class="srl">'+cards.map(card=>gi(card,"add")).join("")+"</ul>";
+    let list=results.querySelector(".srl");
+    if(!list){
+      list=document.createElement("ul");
+      list.className="srl";
+      results.replaceChildren(list);
+    }
+    const title=results.querySelector(".ad-results-title");
+    if(heading&&!title)list.insertAdjacentHTML("beforebegin",'<h3 class="ad-results-title">'+o(heading)+'</h3>');
+    else if(!heading)title?.remove();
+
+    const rows=new Map([...list.children].map(row=>[row.firstElementChild.dataset.addpick,row]));
+    const wanted=new Map(cards.map(card=>[card.s,card]));
+    const anchor=results.scrollTop>0?[...rows].find(([slug,row])=>
+      wanted.has(slug)&&row.getBoundingClientRect().bottom>results.getBoundingClientRect().top)?.[1]:null;
+    const previousTop=anchor?.getBoundingClientRect().top;
+    for(const [slug,row] of rows)if(!wanted.has(slug))row.remove();
+    const added=[];
+    let cursor=list.firstElementChild;
+    for(const [slug,card] of wanted){
+      let row=rows.get(slug);
+      if(!row){
+        te[slug]=card;
+        const entry=document.createElement("template");
+        entry.innerHTML=gi(card,"add");
+        row=entry.content.firstElementChild;
+        added.push(card);
+      }
+      if(row===cursor)cursor=cursor.nextElementSibling;
+      else list.insertBefore(row,cursor);
+    }
+    if(anchor)results.scrollTop+=anchor.getBoundingClientRect().top-previousTop;
+    if(added.length)warmSearchCards(added);
   }
-  let generation=0,timer;
+  let generation=0,timer=0,remoteTimer=0;
+  input.addEventListener("keydown",event=>{
+    if(event.key==="Enter"&&!event.isComposing)input.blur();
+  });
   input.addEventListener("input",()=>{
     const current=++generation,query=input.value.trim();
     clearTimeout(timer);
-    results.scrollTop=0;
+    clearTimeout(remoteTimer);
     if(query.length<2){showStart();return}
-    const local=localDeckMatches(query);
-    if(local.length)show(local);
-    else showStatus("Searching cards…");
-    timer=setTimeout(async()=>{
+    timer=setTimeout(()=>{
       if(!input.isConnected)return;
-      try{
-        const remote=await vi(query);
-        if(!input.isConnected||current!==generation)return;
-        const extra=remote.filter(card=>!local.some(match=>match.s===card.s));
-        if(!local.length&&extra.length)show(extra);
-        else if(extra.length){
-          extra.forEach(card=>{te[card.s]=card});
-          warmSearchCards(extra);
-          results.firstElementChild?.insertAdjacentHTML("beforeend",extra.map(card=>gi(card,"add")).join(""));
-        }else if(!local.length)showStatus("No cards match this search.");
-      }catch{
-        if(input.isConnected&&current===generation&&!local.length)
-          showStatus("Couldn’t search the full catalog. Check your connection and try again.");
-      }
-    },120);
+      const local=localDeckMatches(query);
+      const key=importNameKey(query);
+      const previous=[...results.querySelectorAll("[data-addpick]")]
+        .map(button=>te[button.dataset.addpick])
+        .filter(card=>card&&key&&importNameKey(card.n).includes(key));
+      const provisional=[...local,...previous.filter(card=>!local.some(match=>match.s===card.s))];
+      if(provisional.length)show(provisional);
+      else showStatus("Searching cards…");
+      remoteTimer=setTimeout(async()=>{
+        if(!input.isConnected)return;
+        try{
+          const remote=await vi(query);
+          if(!input.isConnected||current!==generation)return;
+          const matches=[...local,...remote.filter(card=>!local.some(match=>match.s===card.s))];
+          if(matches.length)show(matches);
+          else showStatus("No cards match this search.");
+        }catch{
+          if(input.isConnected&&current===generation&&!provisional.length)
+            showStatus("Couldn’t search the full catalog. Check your connection and try again.");
+        }
+      },110);
+    },70);
   });
 }
 function Ar(){
@@ -1534,7 +1570,7 @@ function ua(){
   const count=document.getElementById("adcount");
   if(count&&E)count.textContent=ke()+" / 100";
 }
-function Oc(e,t){var n=te[e];if(n){Zn([Te(n),Te(n,true)],true);var a=mr(n,{silent:!0}),r=t&&t.closest("li");if(a==="added"){He.added[e]=1;var s=Sn(F[e]);if(r){var i=document.createElement("div");i.innerHTML=gi(n,"add");const focused=r.contains(document.activeElement),next=i.firstChild;r.replaceWith(next);if(focused)next.querySelector(".sr").focus({preventScroll:true})}var l=ke();Ct("Added "+n.n+". "+l+" of 100."),s.length&&A('<b class="warn">'+o(n.n)+" added, with "+(s.length>1?"issues":"an issue")+":</b> "+o(s.join(". "))+".",!0)}else{if(r){var c=r.querySelector(".sr");c.classList.add("shake","dupe");var u=c.querySelector(".sr-r");u&&!u.querySelector(".already")&&u.insertAdjacentHTML("beforeend",'<i class="already" aria-live="polite">Already in this deck</i>')}Ct(n.n+": already in this deck.")}ua()}}function Ct(e){var t=document.getElementById("live");t||(t=document.createElement("div"),t.id="live",t.className="vh",t.setAttribute("aria-live","polite"),document.body.appendChild(t)),t.textContent=e}function Ir(){var e=document.querySelector(".adder");if(e){if(xn(),e.remove(),document.documentElement.style.overflow="",document.body.classList.remove("adding"),ve(He.y),He.anchor){var t=document.getElementById(He.anchor.id);if(t){var n=t.getBoundingClientRect().top-He.anchor.top;Math.abs(n)>.5&&Vn(n)}}var a=document.querySelector(".toast.hi");a&&a.classList.remove("hi"),oa()}}var Et={q:""};function qc(){return ae({})+'<main class="screen cards-page"><div class="sec cards-surface">'+cardSearchHeader("Card Directory",Et.q)+'<div id="cres" class="cres"></div></div>'+se+"</main>"}function Br(){return Jd()}var q={};function ut(e,t){t=t||{};var n=$(e);if(n){var a=Object.keys(h.decks).map(function(l){return h.decks[l]}).filter(function(l){return l.kind!=="showcase"}),r=t.deck||(E&&E.kind!=="showcase"?E.id:Mn());(!h.decks[r]||h.decks[r].kind==="showcase")&&(r=a[0]&&a[0].id),q={s:e,c:n,p:null,fin:n.fin&&n.fin[0]||"nonfoil",deck:r,cameraMatch:!!t.cameraMatch};var s=De(n),i=Se[n.s];le('<div class="cd"><button class="ib cdx" data-a="closesheet" aria-label="Close card detail">'+m.x+'</button><div class="cd-head"><div class="cd-img" id="cdimg">'+yi()+'</div><div class="cd-meta"><h3>'+o(n.n)+'</h3><p class="tl2">'+o(n.tl)+" "+un(n.mc)+'</p><p class="cd-leg" id="cdleg">'+Zs(n)+"</p>"+(isDeckGameChanger(n,E)?'<p><span class="gcword">Game Changer</span></p>':"")+(i&&i.status==="preview"?'<p class="pv"><span class="tag iris">Preview</span> '+o(i.setName||"")+(i.released?" \xB7 releases "+o(Ot(i.released)):"")+(i.source?' \xB7 <a class="link" href="'+o(i.source.url)+'" target="_blank" rel="noopener">'+o(i.source.label)+"</a>":"")+"</p>":"")+'<div class="cd-price prc"><span class="prc-r"'+(t.cameraMatch?' id="scan-confirmed-price" hidden':"")+'><span id="cdtcgw">'+$a(n,Or(),"cdtcg")+"</span>"+Ss(n.usd,n.preview||i&&i.status==="preview","cdprice")+'</span><small id="cdfin">'+Ne[q.fin]+' \xB7 <span id="cdset">'+o(n.set+" #"+n.cn)+'</span></small></div></div></div><h4 class="h3" style="margin-top:14px">Printings <small class="mut">alt art, promos, Secret Lair, finishes</small></h4><div class="strip" id="cdstrip"><span class="ph"></span><span class="ph"></span><span class="ph"></span><span class="ph"></span></div><div class="fin" id="cdfins" role="radiogroup" aria-label="Finish"></div>'+(M.base==="scan"?'<div class="scan-price-actions"><button id="scan-price-save" class="btn pri" data-a="save-price-check" disabled'+(t.cameraMatch?" hidden":"")+'>Save price check</button>'+(t.cameraMatch?'<p class="credit">Match the set, collector number, and finish to your card.</p><button id="scan-confirm-printing" class="btn pri" data-a="confirm-camera-printing" disabled>Confirm printing and view price</button>':"")+'<p id="scan-price-status" class="credit" role="status"></p></div>':"")+(s.length?'<h4 class="h3" style="margin-top:14px">Fits your decks</h4><ul class="fits">'+s.map(function(l){return"<li><b>"+o(l.deck.name)+"</b><p>"+o(l.why)+"</p>"+(l.out?"<small>Suggested cut: "+o(l.out.n)+" \xB7 "+o(l.trade)+"</small>":"")+(l.deck.kind!=="showcase"&&l.out?'<div class="prow"><button class="btn sm" data-a="fittest" data-d="'+o(l.deck.id)+'" data-o="'+o(l.out.n)+'">'+m.flask+'Test Next</button><a class="btn sm" href="#/upgrades/'+o(l.deck.id)+"?focus="+o(n.s)+'">'+m.eye+"Preview swap</a>"+(n.preview?'<span class="mut sm2">Apply after release, if legal</span>':"")+"</div>":"")+"</li>"}).join("")+"</ul>":"")+(n.preview?'<p class="callout" style="margin-top:12px">Preview card: you can save it to Test Next or preview a swap now. Apply unlocks after release, and only if the card is legal in Commander.</p>':"")+'<div class="cd-add">'+jc(a,r)+(n.preview?'<button class="btn pri" data-a="cdtest">'+m.flask+"Save to Test Next</button>":'<button class="btn pri" data-a="cdadd" id="cdaddb">'+m.plus+"Add to deck</button>")+'</div><p class="cd-links"><a class="link" href="#/tools/ask?card='+o(n.s)+'" data-a="askcard" data-s="'+o(n.s)+'">Ask about this card</a> \xB7 <a class="link" id="cd-scryfall" href="'+o(n.uri)+'" target="_blank" rel="noopener">View on Scryfall</a></p></div>',"picker cdsheet"),Pc(),refreshPreviewFaceControl(document.getElementById("cdimg"),document.querySelector(".cd-meta")),t.sheetY&&requestAnimationFrame(function(){vr(t.sheetY)});
+function Oc(e,t){var n=te[e];if(n){Zn([Te(n),Te(n,true)],true);var a=mr(n,{silent:!0}),r=t&&t.closest("li");if(a==="added"){He.added[e]=1;var s=Sn(F[e]);if(r){var i=document.createElement("div");i.innerHTML=gi(n,"add");const focused=r.contains(document.activeElement),next=i.firstChild;r.replaceWith(next);if(focused)next.querySelector(".sr").focus({preventScroll:true})}var l=ke();Ct("Added "+n.n+". "+l+" of 100."),s.length&&A('<b class="warn">'+o(n.n)+" added, with "+(s.length>1?"issues":"an issue")+":</b> "+o(s.join(". "))+".",!0)}else{if(r){var c=r.querySelector(".sr");c.classList.add("shake","dupe");var u=c.querySelector(".sr-r");u&&!u.querySelector(".already")&&u.insertAdjacentHTML("beforeend",'<i class="already" aria-live="polite">Already in this deck</i>')}Ct(n.n+": already in this deck.")}ua()}}function Ct(e){var t=document.getElementById("live");t||(t=document.createElement("div"),t.id="live",t.className="vh",t.setAttribute("aria-live","polite"),document.body.appendChild(t)),t.textContent=e}function Ir(){var e=document.querySelector(".adder");if(e){if(xn(),e.remove(),document.documentElement.style.overflow=He.overflow,document.body.classList.remove("adding"),He.trigger?.focus({preventScroll:true}),ve(He.y),He.anchor){var t=document.getElementById(He.anchor.id);if(t){var n=t.getBoundingClientRect().top-He.anchor.top;Math.abs(n)>.5&&Vn(n)}}var a=document.querySelector(".toast.hi");a&&a.classList.remove("hi"),oa()}}var Et={q:""};function qc(){return ae({})+'<main class="screen cards-page"><div class="sec cards-surface">'+cardSearchHeader("Card Directory",Et.q)+'<div id="cres" class="cres"></div></div>'+se+"</main>"}function Br(){return Jd()}var q={};function ut(e,t){t=t||{};var n=$(e);if(n){var a=Object.keys(h.decks).map(function(l){return h.decks[l]}).filter(function(l){return l.kind!=="showcase"}),r=t.deck||(E&&E.kind!=="showcase"?E.id:Mn());(!h.decks[r]||h.decks[r].kind==="showcase")&&(r=a[0]&&a[0].id),q={s:e,c:n,p:null,fin:n.fin&&n.fin[0]||"nonfoil",deck:r,cameraMatch:!!t.cameraMatch};var s=De(n),i=Se[n.s];le('<div class="cd"><button class="ib cdx" data-a="closesheet" aria-label="Close card detail">'+m.x+'</button><div class="cd-head"><div class="cd-img" id="cdimg">'+yi()+'</div><div class="cd-meta"><h3>'+o(n.n)+'</h3><p class="tl2">'+o(n.tl)+" "+un(n.mc)+'</p><p class="cd-leg" id="cdleg">'+Zs(n)+"</p>"+(isDeckGameChanger(n,E)?'<p><span class="gcword">Game Changer</span></p>':"")+(i&&i.status==="preview"?'<p class="pv"><span class="tag iris">Preview</span> '+o(i.setName||"")+(i.released?" \xB7 releases "+o(Ot(i.released)):"")+(i.source?' \xB7 <a class="link" href="'+o(i.source.url)+'" target="_blank" rel="noopener">'+o(i.source.label)+"</a>":"")+"</p>":"")+'<div class="cd-price prc"><span class="prc-r"'+(t.cameraMatch?' id="scan-confirmed-price" hidden':"")+'><span id="cdtcgw">'+$a(n,Or(),"cdtcg")+"</span>"+Ss(n.usd,n.preview||i&&i.status==="preview","cdprice")+'</span><small id="cdfin">'+Ne[q.fin]+' \xB7 <span id="cdset">'+o(n.set+" #"+n.cn)+'</span></small></div></div></div><h4 class="h3" style="margin-top:14px">Printings <small class="mut">alt art, promos, Secret Lair, finishes</small></h4><div class="strip" id="cdstrip"><span class="ph"></span><span class="ph"></span><span class="ph"></span><span class="ph"></span></div><div class="fin" id="cdfins" role="radiogroup" aria-label="Finish"></div>'+(M.base==="scan"?'<div class="scan-price-actions"><button id="scan-price-save" class="btn pri" data-a="save-price-check" disabled'+(t.cameraMatch?" hidden":"")+'>Save price check</button>'+(t.cameraMatch?'<p class="credit">Match the set, collector number, and finish to your card.</p><button id="scan-confirm-printing" class="btn pri" data-a="confirm-camera-printing" disabled>Confirm printing and view price</button>':"")+'<p id="scan-price-status" class="credit" role="status"></p></div>':"")+(s.length?'<h4 class="h3" style="margin-top:14px">Fits your decks</h4><ul class="fits">'+s.map(function(l){return"<li><b>"+o(l.deck.name)+"</b><p>"+o(l.why)+"</p>"+(l.out?"<small>Suggested cut: "+o(l.out.n)+" \xB7 "+o(l.trade)+"</small>":"")+(l.deck.kind!=="showcase"&&l.out?'<div class="prow"><button class="btn sm" data-a="fittest" data-d="'+o(l.deck.id)+'" data-o="'+o(l.out.n)+'">'+m.flask+'Test Next</button><a class="btn sm" href="#/upgrades/'+o(l.deck.id)+"?focus="+o(n.s)+'">'+m.eye+"Preview swap</a>"+(n.preview?'<span class="mut sm2">Apply after release, if legal</span>':"")+"</div>":"")+"</li>"}).join("")+"</ul>":"")+(n.preview?'<p class="callout" style="margin-top:12px">Preview card: you can save it to Test Next or preview a swap now. Apply unlocks after release, and only if the card is legal in Commander.</p>':"")+'<div class="cd-add">'+jc(a,r)+(n.preview?'<button class="btn pri" data-a="cdtest">'+m.flask+"Save to Test Next</button>":'<button class="btn pri" data-a="cdadd" id="cdaddb">'+m.plus+"Add to deck</button>")+'</div><p class="cd-links"><a class="link" href="#/tools/ask?card='+o(n.s)+'" data-a="askcard" data-s="'+o(n.s)+'">Ask about this card</a> \xB7 <a class="link" id="cd-scryfall" href="'+o(n.uri)+'" target="_blank" rel="noopener">View on Scryfall</a></p></div>',"picker cdsheet"),Pc(),refreshPreviewFaceControl(document.getElementById("cdimg"),document.querySelector(".cd-meta")),t.sheetY&&requestAnimationFrame(function(){vr(t.sheetY)});
     var opened=q,requested=t.priceCheck;
     var exact=requested?Ee(printingApi(requested.set,String(requested.cn))).catch(()=>null):Promise.resolve(null);
     Promise.all([Ur(n).catch(function(error){if(!requested)throw error;return []}),exact]).then(function([rows,printing]){
@@ -6205,7 +6241,7 @@ function playtestControls(){
 
 function playtestZone(zone,title,cards,controls="",extras=""){
   const count=cards.length+(zone==="b"?S.toks.length:0);
-  return '<section class="sec pt-zone"><div class="pt-zone-title"><h2>'+title+'</h2><span class="n">'+count+'</span></div>'+
+  return '<section class="sec pt-zone'+(zone==="h"?' pt-hand':"")+'"><div class="pt-zone-title"><h2>'+title+'</h2><span class="n">'+count+'</span></div>'+
     (count?'<div class="pt-row">'+cards.map((card,index)=>Xo(card,zone,index)).join("")+extras+'</div>':
       '<p class="pt-zone-empty">'+(zone==="h"?(S.phase==="start"?"Your opening hand appears here.":"No cards in hand."):"Select a card in hand to play it here.")+'</p>')+
     controls+'</section>';
@@ -6286,9 +6322,23 @@ function Au(){
     (active?playtestZone("b","Battlefield",S.bf,boardActions,tokens):"")+playtestCommandZone()+graveyard+
     (active?playtestTokens(available):"")+playtestLab()+se+'</main>';
 }
-function Iu(){var e=[];(E.tests||[]).forEach(function(n){if(!(n.status==="testing"&&F[n.out]===void 0&&!$(n.out))){var a=F[n.out]?n.out:nt(n.out);n.status==="testing"&&$(n.inn)&&b.qty[a]&&e.push({out:a,inn:n.inn,src:"Test Next"})}});try{var t=pt();t&&t.valid&&t.list.slice(0,3).forEach(function(n){e.some(function(a){return a.inn===n.inC.s})||e.push({out:n.out.s,inn:n.inC.s,src:"Upgrades"})})}catch(n){}return e}function me(){
+function Iu(){var e=[];(E.tests||[]).forEach(function(n){if(!(n.status==="testing"&&F[n.out]===void 0&&!$(n.out))){var a=F[n.out]?n.out:nt(n.out);n.status==="testing"&&$(n.inn)&&b.qty[a]&&e.push({out:a,inn:n.inn,src:"Test Next"})}});try{var t=pt();t&&t.valid&&t.list.slice(0,3).forEach(function(n){e.some(function(a){return a.inn===n.inC.s})||e.push({out:n.out.s,inn:n.inC.s,src:"Upgrades"})})}catch(n){}return e}function me(smooth=false){
   const y=re();
+  const panels=[".pt-console",".pt-hand"];
+  const animate=smooth&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const heights=animate?panels.map(selector=>document.querySelector(selector)?.getBoundingClientRect().height):[];
   H(true);
+  if(animate)panels.forEach((selector,index)=>{
+    const panel=document.querySelector(selector),previous=heights[index];
+    if(!panel||!previous||!panel.animate)return;
+    const height=panel.getBoundingClientRect().height;
+    if(Math.abs(height-previous)<1)return;
+    panel.classList.add("pt-resizing");
+    const resize=panel.animate([{height:previous+"px"},{height:height+"px"}],
+      {duration:230,easing:"cubic-bezier(.22,.7,.3,1)"});
+    const finish=()=>panel.classList.remove("pt-resizing");
+    resize.finished.then(finish,finish);
+  });
   ve(y);
 }
 function Un(text){S.log.push({at:X(),t:text})}
@@ -6301,14 +6351,18 @@ function revealPlaytestHand(){
   if(!dealt.length)return;
   const images=dealt.map(card=>card.querySelector("img"));
   const ready=new Set();
+  const motion=!matchMedia("(prefers-reduced-motion: reduce)").matches;
   function reveal(card,index){
     if(!card.isConnected)return;
+    const artwork=card.querySelector("img"),back=card.querySelector(".pt-card-back");
+    const deal=motion&&artwork?.animate?.([
+      {opacity:0,transform:"translate3d(-13px,7px,0)"},
+      {opacity:1,transform:"translate3d(0,0,0)"}
+    ],{duration:205,delay:index*51,easing:"cubic-bezier(.22,.7,.3,1)",fill:"backwards"});
     S.dealt.delete(Number(card.dataset.i));
     card.classList.remove("pt-dealing");
-    card.querySelector(".pt-card-back")?.remove();
-    if(!matchMedia("(prefers-reduced-motion: reduce)").matches)
-      card.animate?.([{opacity:.7,transform:"translateY(5px)"},{opacity:1,transform:"translateY(0)"}],
-        {duration:160,delay:Math.min(index,6)*17,easing:"ease-out"});
+    if(deal)deal.finished.then(()=>back?.remove(),()=>back?.remove());
+    else back?.remove();
   }
   const downloads=images.map(async(image,index)=>{
     await image?.decode().catch(()=>{});
@@ -6328,7 +6382,7 @@ function revealPlaytestHand(){
 function drawOpeningHand(){
   Vo();
   Un("Drew seven");
-  me();
+  me(true);
 }
 I.ptdraw7=function(){if(S.phase==="start")drawOpeningHand()};
 I.ptredraw=function(){
@@ -6340,20 +6394,20 @@ I.ptmull=function(){
   S.mull++;
   Vo();
   Un("Mulligan "+S.mull);
-  me();
+  me(true);
 };
 function beginGoldfish(){
   S.phase="play";
   S.turn=1;
   drawPlaytestCard();
   Un("Kept opening hand");
-  me();
+  me(true);
 }
 I.ptkeep=function(){
   if(ln()&&S.hand.length){
     S.phase="bottom";
     S.pick={};
-    me();
+    me(true);
   }else beginGoldfish();
 };
 I.ptbottom=function(){
@@ -6380,9 +6434,9 @@ I.ptnext=function(){
   S.tapped.clear();
   drawPlaytestCard();
   Un("Turn "+S.turn);
-  me();
+  me(true);
 };
-I.ptdraw1=function(){drawPlaytestCard();me()};
+I.ptdraw1=function(){drawPlaytestCard();me(true)};
 I.ptpick=function(data,button){
   if(S.phase==="deciding"){
     const image=button.querySelector("img");
@@ -6433,7 +6487,7 @@ I.ptcommander=function(data){
   S.pick={};
   me();
 };
-I.pttok=function(e){S.toks.push(e.id);var t=_.info[e.id];Ct("Created "+(t?t.n:"a")+" token."),me()},I.ptmdfc=function(){S.mdfc=!S.mdfc;var e=document.getElementById("ptodds");if(e){var t=document.createElement("div");t.innerHTML=Jo(),e.replaceWith(t.firstChild)}},I.pttrial=function(e){S.trial={out:e.o,inn:e.n};var t=$(e.n);Na(!0),A("Trial: "+o(t.n)+" shuffled in for "+o($(e.o).n)+". Not saved to your deck.",!1),me()},I.pttrialoff=function(){S.trial=null,Na(!1),me()},I.ptreset=function(){Na(!0),me(),ve(0)},I.ptsave=function(){var e=document.getElementById("ptnote"),t=e&&e.value.trim();if(!t){A("Type an observation first",!1);return}if(E.ptnotes=E.ptnotes||[],E.ptnotes.push({at:X(),text:t,turn:S.turn,mull:S.mull,trial:S.trial?$(S.trial.inn).n+" for "+$(S.trial.out).n:""}),S.draft="",!P()){A("Couldn\u2019t save the note on this device. Your text is kept; try again.",!1),S.draft=t;return}A("Note saved to Playtest Notes",!1),me()};function Bu(){
+I.pttok=function(e){S.toks.push(e.id);var t=_.info[e.id];Ct("Created "+(t?t.n:"a")+" token."),me()},I.ptmdfc=function(){S.mdfc=!S.mdfc;var e=document.getElementById("ptodds");if(e){var t=document.createElement("div");t.innerHTML=Jo(),e.replaceWith(t.firstChild)}},I.pttrial=function(e){S.trial={out:e.o,inn:e.n};var t=$(e.n);Na(!0),A("Trial: "+o(t.n)+" shuffled in for "+o($(e.o).n)+". Not saved to your deck.",!1),me()},I.pttrialoff=function(){S.trial=null,Na(!1),me()},I.ptreset=function(){Na(true);me(true)},I.ptsave=function(){var e=document.getElementById("ptnote"),t=e&&e.value.trim();if(!t){A("Type an observation first",!1);return}if(E.ptnotes=E.ptnotes||[],E.ptnotes.push({at:X(),text:t,turn:S.turn,mull:S.mull,trial:S.trial?$(S.trial.inn).n+" for "+$(S.trial.out).n:""}),S.draft="",!P()){A("Couldn\u2019t save the note on this device. Your text is kept; try again.",!1),S.draft=t;return}A("Note saved to Playtest Notes",!1),me()};function Bu(){
   const note=document.getElementById("ptnote");
   note?.addEventListener("input",()=>{S.draft=note.value});
   document.querySelectorAll("[data-playtest-detail]").forEach(details=>{
