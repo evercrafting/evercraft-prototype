@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Account Social handoff · December 3, 2026
+
+- Branch `codex/real-social-handoff` shows the private beta handoff in the drawer and notification inbox by default. The demo can be restored per browser with `?account-social=off`. Account links open separately and keep the prototype install and deck storage in place. Cloudflare Access and account sign-in still apply.
+- Phone-width browser checks cover the opt-in, account destinations, reload, opt-out, and saved deck retention. Two physical phones and GitHub Pages publication remain to be verified.
+
 ## Guided rules interactions · December 3, 2026
 
 - Branch `codex/rules-trigger-resolution` adds two explicit checks to Ask a Rules Question: the relative stack order of two triggers in the same priority check, and the trigger count for Gandalf the White in a single-permanent event. Both show named assumptions and numbered Wizards citations. Gandalf also checks current Oracle text and links the official release notes.
