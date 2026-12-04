@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Best Synergies row layout · December 3, 2026
+
+- Branch `codex/synergy-row-layout` allows Synergies rows to grow with wrapped names and rules text so each price stays above the next row. The shell and service worker reference the same versioned stylesheet.
+- iPhone-sized WebKit and Pixel-sized Chromium passed the long-text layout regression through Analysis → Find Upgrades → Best Synergies and 36 filter transitions each. Physical phone acceptance remains open.
+
 ## Upgrade filters and scanner framing · December 3, 2026
 
 - Branch `codex/upgrade-focus-budget` uses the same Focus and per-card estimated budget for suggested swaps and Best Synergies. Analysis reserves candidates in each price band and focus before evaluating cuts. Stronger Game Plan uses deck-plan evidence. Compatible batch entries survive filter changes, and existing analysis recommendations refresh independently of the saved score and bracket.
