@@ -45,7 +45,7 @@ async function main() {
         await page.getByRole("button", { name:"Add Cards", exact:true }).tap();
         const adder=page.getByRole("dialog",{name:"Add cards"});
         const addSearch=adder.getByRole("searchbox");
-        const done=adder.getByRole("button",{name:"Done"});
+        const done=adder.getByRole("button",{name:"Back to decklist"});
         await page.setViewportSize({width,height:460});
         await addSearch.focus();
         assert.equal(await addSearch.evaluate(el=>getComputedStyle(el).fontSize),"16px");

@@ -6,10 +6,17 @@ async function main() {
   const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] });
   try {
     for (const name of ["iPhone 13", "Pixel 7"]) {
-      const context = await browser.newContext({ ...devices[name], serviceWorkers: "block", reducedMotion: "reduce" });
+      const context = await browser.newContext({ ...devices[name], serviceWorkers: "block", reducedMotion: name === "iPhone 13" ? "reduce" : "no-preference" });
       await context.route(url => url.origin !== new URL(base).origin, route => route.abort());
       await context.addInitScript(() => {
         if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
+        window.playtestMotion=[];
+        const animate = Element.prototype.animate;
+        Element.prototype.animate = function (frames, options) {
+          if (this.matches(".pt-console,.pt-hand,.pt-hand .pt-c img"))
+            window.playtestMotion.push({ frames, options });
+          return animate.call(this,frames,options);
+        };
         const decode = HTMLImageElement.prototype.decode;
         HTMLImageElement.prototype.decode = function () {
           if (window.holdHand && this.closest(".pt-dealing"))
@@ -39,6 +46,14 @@ async function main() {
       const cardSizes = await count("h").evaluateAll(cards => cards.map(card => card.getBoundingClientRect().width));
       await page.evaluate(() => { window.holdHand = false; window.waitingHand.forEach(release => release()); });
       await page.waitForFunction(() => !document.querySelector(".pt-dealing"));
+      const motion=await page.evaluate(()=>window.playtestMotion);
+      if(name==="iPhone 13")assert.equal(motion.length,0,"reduced motion skips the panel and card animations");
+      else{
+        assert.ok(motion.some(step=>step.frames[0].height&&step.frames[1].height),"opening hand animates its height");
+        const deals=motion.filter(step=>step.frames[0].transform);
+        assert.deepEqual(deals.map(step=>step.options.delay),[0,51,102,153,204,255,306]);
+        assert.ok(deals.every(step=>step.frames.length===2&&step.frames[1].transform==="translate3d(0,0,0)"));
+      }
       assert.deepEqual(await count("h").evaluateAll(cards => cards.map(card => card.getBoundingClientRect().width)), cardSizes);
       const illustratedCard = count("h").filter({ has: page.locator("img.cardimg") }).first();
       await illustratedCard.tap();
