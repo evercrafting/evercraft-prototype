@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Add Cards swipe-back · December 4, 2026
+
+- Branch `codex/add-cards-swipe-back` adds a deliberate rightward swipe in Add Cards results. The swipe and back arrow share a short return transition and restore the decklist’s saved position. Vertical scrolling, small drags, and search controls use their existing interactions.
+- Phone-width browser checks cover swipe direction, cancellation during vertical scrolling, scroll restoration, the back arrow, and the installed update. Native iOS touch and keyboard behavior remain to be checked.
+
 ## Stable camera preview · December 4, 2026
 
 - Branch `codex/steady-native-camera` paints the shared scanner’s first usable frame directly into its full preview area and uses the same crop for card recognition. The capture request prefers the rear camera without prescribing a 16:9 capture size.

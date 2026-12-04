@@ -57,7 +57,7 @@ async function main() {
         assert.deepEqual(await addSearch.boundingBox(),searchTop);
         assert.deepEqual(await done.boundingBox(),doneTop);
         await done.tap();
-        assert.equal(await adder.count(),0);
+        await adder.waitFor({state:"detached"});
         await page.setViewportSize({width,height:844});
         await page.goto(base + "#/decks");
       }
