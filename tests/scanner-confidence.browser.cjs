@@ -104,7 +104,7 @@ cards.push(witness);
   assert.equal(await p.locator("ol.stkl>li").count(),0);
   await p.getByRole("button",{name:"Eternal Witness",exact:true}).tap();
   await p.getByText("Eternal Witness added to the stack.").waitFor();
-  assert.match(await p.locator(".next").innerText(),/Eternal Witness resolves next: spell/);
+  assert.match(await p.locator(".next").innerText(),/Eternal Witness is next to check: spell/);
   for(const name of ["Sol Ring","Arcane Signet"]){
     await p.evaluate(text=>window.scanReads=[{text,confidence:98}],name);
     await p.getByRole("button",{name:"Scan another card"}).tap();
@@ -113,14 +113,14 @@ cards.push(witness);
   }
   await p.getByRole("button",{name:"Close scanner"}).tap();
   assert.equal(await p.locator("ol.stkl>li").count(),3);
-  assert.match(await p.locator(".next").innerText(),/Arcane Signet resolves next/);
+  assert.match(await p.locator(".next").innerText(),/Arcane Signet is next to check/);
   await p.locator('[data-a="stkres"]').tap();
   assert.ok(await p.locator('[data-a="stkres"]').isDisabled());
   await p.getByRole("button",{name:"Continue to priority"}).tap();
-  assert.match(await p.locator(".next").innerText(),/Sol Ring resolves next/);
+  assert.match(await p.locator(".next").innerText(),/Sol Ring is next to check/);
   await p.locator('[data-a="stkres"]').tap();
   await p.getByRole("button",{name:"Continue to priority"}).tap();
-  assert.match(await p.locator(".next").innerText(),/Eternal Witness resolves next/);
+  assert.match(await p.locator(".next").innerText(),/Eternal Witness is next to check/);
   await p.getByRole("button",{name:"Scan to the stack"}).tap();
   for(let i=0;i<2;i++){
     await p.evaluate(()=>window.scanReads=[{text:"Eternal Witness",confidence:98}]);
@@ -136,12 +136,14 @@ cards.push(witness);
     await row.locator("[data-stkab]").selectOption("0");
     await row.locator("[data-stkctrl]").selectOption(controller);
     await row.locator("[data-stktg]").check();
+    await row.locator("[data-stkgroup]").selectOption("ordinary");
   }
   const top=p.locator("ol.stkl>li").first();
   await top.locator("[data-stkab]").selectOption("spell");
   assert.equal(await p.locator("[data-stktg]:checked").count(),2);
   await top.locator("[data-stkab]").selectOption("0");
   await top.locator("[data-stktg]").check();
+  await top.locator("[data-stkgroup]").selectOption("ordinary");
   assert.match(await p.locator(".ords").innerText(),/Opponent 2 puts 1 on the stack, then You puts 1 on the stack, then Opponent 1 puts 1 on the stack/);
   await p.getByRole("button",{name:"Use",exact:true}).tap();
   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem("ec5")).stack.items.map(item=>item.ctrl)),["Opponent 2","You","Opponent 1"]);
