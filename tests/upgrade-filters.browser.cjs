@@ -28,6 +28,19 @@ const assert = require('node:assert/strict');
     const prices=new Map([...run.engine.synergyFits,...run.engine.synergyCandidates].map(c=>[c.name,c.price]));
     await page.getByRole('link',{name:'Find Upgrades'}).click();
     await page.locator('.synergy-candidates summary').click();
+    const layout = await page.locator('.synergy-candidates [data-synergy-name]').evaluateAll(cards => {
+      const first = cards[0];
+      first.querySelector('b').textContent = 'Altar of the Wretched // Wretched Bonemass';
+      first.querySelector('.fr-t small').textContent = 'Estimated plan fit: ' +
+        'Sacrifice a nontoken creature, then draw cards equal to its power. '.repeat(8);
+      return cards.map(card => {
+        const row = card.getBoundingClientRect();
+        const price = card.querySelector('.synergy-price').getBoundingClientRect();
+        const next = card.parentElement.nextElementSibling?.getBoundingClientRect();
+        return price.bottom <= row.bottom && (!next || row.bottom <= next.top + 0.5);
+      });
+    });
+    assert(layout.length > 1 && layout.every(Boolean), 'Synergy text and price must fit above the next row');
     const rows=[];
     for(const focus of ['all','consistent','recover','win','interact','plan']){
       await page.locator('#upgoal').selectOption(focus);

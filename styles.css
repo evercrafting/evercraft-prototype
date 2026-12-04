@@ -893,7 +893,6 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .scan-price-actions{margin-top:12px}.scan-price-actions>.btn{width:100%}.scan-price-actions .credit:empty{display:none}.price-history{margin-top:18px}.price-history .printbtn{width:100%}
 
 .synergy-candidates{margin-top:16px}
-.synergy-candidates .frow{height:auto;min-height:66px;text-align:left}
 .synergy-candidates .frow>img{width:42px;height:auto;flex:none}
 .synergy-candidates .fr-t small{white-space:normal;overflow-wrap:anywhere}
 
@@ -1063,12 +1062,13 @@ details.synergy-candidates{
 .synergy-candidates[open]>summary{border-bottom:1px solid var(--line2)}
 .synergy-candidates>.flist{gap:0;margin:0;padding:0 12px}
 .synergy-candidates>.flist>li+li{border-top:1px solid var(--line)}
-.synergy-candidates .frow{
-  min-height:76px;padding:10px 4px;border:0;border-radius:0;
+.synergy-candidates>.flist>li>.frow{
+  height:auto;min-height:76px;text-align:left;padding:10px 4px;border:0;border-radius:0;
   background:transparent;-webkit-tap-highlight-color:transparent;
 }
 .synergy-candidates .frow:active{background:var(--panel)}
 .synergy-candidates .frow:focus-visible{outline:2px solid #cbd0dd;outline-offset:-2px;border-radius:8px}
+.synergy-candidates .fr-t b{display:block;white-space:normal}
 .synergy-candidates .frow>svg{color:#b7bdcb}
 .synergy-candidates>p{margin:12px 15px 16px}
 
