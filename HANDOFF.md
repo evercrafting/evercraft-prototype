@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Stable camera preview · December 4, 2026
+
+- Branch `codex/steady-native-camera` paints the shared scanner’s first usable frame directly into its full preview area and uses the same crop for card recognition. The capture request prefers the rear camera without prescribing a 16:9 capture size.
+- Browser coverage includes a simulated capture format change, crop alignment, permission retry, and scanner entry points for Price Checker, Rules, Stack, Add Cards, and deck and commander scans. Native lens or autofocus transitions on a physical phone remain to be checked.
+
 ## Add Cards and Playtest motion · December 4, 2026
 
 - Branch `codex/steady-add-and-deal` restores the existing camera icon and a back control in Add Cards. The decklist is hidden while the picker is open, and search reconciles existing cards in place while local and catalog matches update.

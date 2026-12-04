@@ -5282,12 +5282,13 @@ I["scan-deck"]=function(){
 };
 function ds(mode){
   Ba();
+  if(mode==="adder")document.getElementById("aq")?.blur();
   const dialog=document.createElement("div");
   dialog.className="scanv";
   dialog.setAttribute("role","dialog");
   dialog.setAttribute("aria-modal","true");
   dialog.setAttribute("aria-label","Scan a card");
-  dialog.innerHTML='<div class="sc-top"><button class="ib" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":mode==="deck"||mode==="adder"?"Scan cards":mode==="commander"?"Scan commander":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">'+(mode==="deck"?"Review deck":"Done")+'</button></div><div class="sc-cam"><video id="scvid" playsinline muted autoplay></video><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel">'+(mode==="deck"?'<div class="deck-scan-progress"><p class="deck-scan-count" id="scan-deck-count">'+ke()+' / 100 cards saved</p><button class="btn sm" type="button" data-a="scan-undo" hidden>Undo last add</button></div>':"")+'<p class="sc-st" id="scst" aria-live="polite">Starting the camera\u2026</p><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+(document.getElementById("rup")?'<button class="btn sm" data-a="scanphoto">Upload Photo</button>':'<label class="btn sm scan-upload-label">Upload Photo<input type="file" accept="image/*" data-scan-upload aria-label="Upload a card photo"></label>')+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
+  dialog.innerHTML='<div class="sc-top"><button class="ib" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":mode==="deck"||mode==="adder"?"Scan cards":mode==="commander"?"Scan commander":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">'+(mode==="deck"?"Review deck":"Done")+'</button></div><div class="sc-cam"><video id="scvid" playsinline muted autoplay aria-hidden="true"></video><canvas class="sc-preview" aria-hidden="true"></canvas><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel">'+(mode==="deck"?'<div class="deck-scan-progress"><p class="deck-scan-count" id="scan-deck-count">'+ke()+' / 100 cards saved</p><button class="btn sm" type="button" data-a="scan-undo" hidden>Undo last add</button></div>':"")+'<p class="sc-st" id="scst" aria-live="polite">Starting the camera\u2026</p><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+(document.getElementById("rup")?'<button class="btn sm" data-a="scanphoto">Upload Photo</button>':'<label class="btn sm scan-upload-label">Upload Photo<input type="file" accept="image/*" data-scan-upload aria-label="Upload a card photo"></label>')+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
   const session={mode,el:dialog,deck:mode==="deck"||mode==="adder"?E:null,route:location.hash,overflow:document.documentElement.style.overflow,cropIndex:0};
   document.body.appendChild(dialog);
   document.documentElement.style.overflow="hidden";
@@ -5303,7 +5304,7 @@ function ds(mode){
     status.textContent="Camera access is unavailable. Upload a photo or search by name.";
     return;
   }
-  const streamRequest=camera.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});
+  const streamRequest=camera.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},frameRate:{ideal:30}},audio:false});
   const reader=Promise.all([os(),cs()]).catch(()=>{
     if(j===session){
       session.readerFailed=true;
@@ -5329,10 +5330,14 @@ function ds(mode){
       status.textContent="Looking for a card name…";
       Oa();
     };
-    prepareScanPreview(session,video,()=>{
+    if(!prepareScanPreview(session,video,()=>{
       if(!readerReady)status.textContent="Loading the on-device reader…";
       beginReading();
-    });
+    })){
+      status.textContent="The camera preview couldn’t start. Retry or upload a photo.";
+      showCameraRetry(session);
+      return;
+    }
     video.srcObject=stream;
     video.play().catch(()=>{
       if(j!==session||!session.live)return;
@@ -5357,50 +5362,70 @@ function ds(mode){
     showCameraRetry(session);
   });
 }
+function scanPreviewCrop(video,width,height){
+  const scale=Math.max(width/video.videoWidth,height/video.videoHeight);
+  if(!Number.isFinite(scale)||scale<=0)return null;
+  const w=width/scale,h=height/scale;
+  return {scale,w,h,x:(video.videoWidth-w)/2,y:(video.videoHeight-h)/2};
+}
 function prepareScanPreview(session,video,onReady){
   const cameraBox=video.parentElement;
-  const listeners=new AbortController();
-  const options={signal:listeners.signal};
-  let frameArrived=false,animationFrame,videoFrame,shown=false;
-  const fit=()=>{
-    const {width,height}=cameraBox.getBoundingClientRect();
-    if(!width||!height||!video.videoWidth||!video.videoHeight)return false;
-
-    // Size the video layer itself before exposing it. The browser only has to clip it.
-    const scale=Math.max(width/video.videoWidth,height/video.videoHeight);
-    const displayWidth=video.videoWidth*scale,displayHeight=video.videoHeight*scale;
-    Object.assign(video.style,{
-      width:displayWidth+"px",height:displayHeight+"px",
-      left:(width-displayWidth)/2+"px",top:(height-displayHeight)/2+"px"
-    });
-    return true;
-  };
-  const update=()=>{
-    if(!fit()||shown||!frameArrived||animationFrame!=null)return;
-    animationFrame=requestAnimationFrame(()=>{
-      animationFrame=null;
-      if(j!==session||!session.live||!fit())return;
-      shown=true;
-      session.el.classList.add("scan-preview-ready");
-      onReady();
-    });
-  };
-  const firstFrame=()=>{
-    frameArrived=true;
-    update();
-  };
-  video.addEventListener("loadedmetadata",update,options);
-  video.addEventListener("resize",update,options);
-  const sizeObserver=new ResizeObserver(update);
+  const canvas=cameraBox.querySelector(".sc-preview");
+  const context=canvas.getContext("2d",{alpha:false});
+  if(!context)return false;
+  let {width,height}=cameraBox.getBoundingClientRect();
+  const sizeObserver=new ResizeObserver(([entry])=>{
+    ({width,height}=entry.contentRect);
+  });
   sizeObserver.observe(cameraBox);
-  if(video.requestVideoFrameCallback)videoFrame=video.requestVideoFrameCallback(firstFrame);
-  else video.addEventListener("playing",firstFrame,{...options,once:true});
+  let videoCallback=typeof video.requestVideoFrameCallback==="function";
+  let pending,watchdog,lastPaint=-Infinity,shown=false;
+  const nextFrame=()=>videoCallback?video.requestVideoFrameCallback(paint):requestAnimationFrame(paint);
+
+  function paint(now){
+    if(j!==session||!session.live)return;
+    if(video.readyState>=2&&width&&height&&(videoCallback||now-lastPaint>=33)){
+      const crop=scanPreviewCrop(video,width,height);
+      if(crop){
+        const density=Math.min(devicePixelRatio||1,1.5,1200/Math.max(width,height));
+        const outputWidth=Math.max(1,Math.round(width*density));
+        const outputHeight=Math.max(1,Math.round(height*density));
+        if(canvas.width!==outputWidth)canvas.width=outputWidth;
+        if(canvas.height!==outputHeight)canvas.height=outputHeight;
+        // Paint into the visible viewport. Capture format changes never resize the preview element.
+        context.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,outputWidth,outputHeight);
+        lastPaint=now;
+        if(!shown){
+          clearTimeout(watchdog);
+          shown=true;
+          session.el.classList.add("scan-preview-ready");
+          onReady();
+        }
+      }
+    }
+    pending=nextFrame();
+  }
+
+  pending=nextFrame();
+  function recoverFrameDelivery(){
+    // Some browsers play a hidden source without delivering video frame callbacks.
+    if(!videoCallback||shown)return;
+    watchdog=setTimeout(()=>{
+      if(shown||j!==session||!session.live)return;
+      video.cancelVideoFrameCallback(pending);
+      videoCallback=false;
+      pending=nextFrame();
+    },450);
+  }
+  video.addEventListener("playing",recoverFrameDelivery,{once:true});
   session.cancelPreview=()=>{
-    listeners.abort();
+    clearTimeout(watchdog);
+    video.removeEventListener("playing",recoverFrameDelivery);
     sizeObserver.disconnect();
-    if(animationFrame!=null)cancelAnimationFrame(animationFrame);
-    if(videoFrame!=null)video.cancelVideoFrameCallback?.(videoFrame);
+    if(videoCallback)video.cancelVideoFrameCallback(pending);
+    else cancelAnimationFrame(pending);
   };
+  return true;
 }
 function stopScanStream(session){
   session.live=false;
@@ -5526,13 +5551,13 @@ I["scan-undo"]=function(){
 function gu(video,session){
   var guide=document.getElementById("scguide");
   if(!guide||!video.videoWidth||!video.videoHeight)return null;
-  var box=video.parentElement.getBoundingClientRect(),frame=guide.getBoundingClientRect();
-  var scale=Math.max(box.width/video.videoWidth,box.height/video.videoHeight);
-  if(!scale||!frame.width||!frame.height)return null;
-  var width=frame.width/scale,height=frame.height/scale;
+  const box=video.parentElement.getBoundingClientRect(),frame=guide.getBoundingClientRect();
+  const crop=scanPreviewCrop(video,box.width,box.height);
+  if(!crop||!frame.width||!frame.height)return null;
+  const width=frame.width/crop.scale,height=frame.height/crop.scale;
   const region=cardScanRegions[session.cropIndex++%cardScanRegions.length];
-  var left=(frame.left-box.left-(box.width-video.videoWidth*scale)/2)/scale+width*region[0];
-  var top=(frame.top-box.top-(box.height-video.videoHeight*scale)/2)/scale+height*region[1];
+  const left=crop.x+(frame.left-box.left)/crop.scale+width*region[0];
+  const top=crop.y+(frame.top-box.top)/crop.scale+height*region[1];
   var x=Math.max(0,left),y=Math.max(0,top);
   var w=Math.min(video.videoWidth,left+width*region[2])-x;
   var h=Math.min(video.videoHeight,top+height*region[3])-y;

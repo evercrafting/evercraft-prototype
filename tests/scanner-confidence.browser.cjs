@@ -7,7 +7,7 @@ cards.push(witness);
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
  try {
-  const c=await browser.newContext({...devices["iPhone 13"],serviceWorkers:"block",reducedMotion:"reduce"});
+  const c=await browser.newContext({...devices[process.env.EVERCRAFT_SCANNER_PROFILE||"iPhone 13"],serviceWorkers:"block",reducedMotion:"reduce"});
   await c.addInitScript(()=>{
    localStorage.setItem("ec5",localStorage.getItem("ec5")||JSON.stringify({session:{name:"QA"}}));
    window.scanReads=[];window.scanFrames=0;
@@ -19,11 +19,17 @@ cards.push(witness);
     });
    };
    window.Tesseract={createWorker:async()=>({setParameters:async()=>{},recognize:async()=>{window.scanFrames++;return {data:window.scanReads.shift()||{text:"",confidence:0}}}})};
-   navigator.mediaDevices.getUserMedia=async()=>{
+   navigator.mediaDevices.getUserMedia=async constraints=>{
+    window.lastCameraConstraints=constraints.video;
     if(window.denyCamera)throw new DOMException("No access","NotAllowedError");
     const canvas=document.createElement("canvas");canvas.width=1280;canvas.height=720;
     const ctx=canvas.getContext("2d");
-    const update=()=>{ctx.fillStyle="#333";ctx.fillRect(0,0,1280,720);ctx.fillStyle="#fff";ctx.fillText(String(Date.now()),20,30)};
+    const update=()=>{
+     ctx.fillStyle="#333";ctx.fillRect(0,0,canvas.width,canvas.height);
+     ctx.fillStyle="#fff";ctx.fillRect(canvas.width/2-14,canvas.height/2-14,28,28);
+     ctx.fillText(String(Date.now()),20,30);
+    };
+    window.resizeTestCamera=(width,height)=>{canvas.width=width;canvas.height=height;update()};
     update(); const stream=canvas.captureStream(15);window.testTrack=stream.getVideoTracks()[0];
     window.testTrack.getCapabilities=()=>({torch:true});
     window.testTrack.applyConstraints=async constraints=>{window.testTorch=constraints.advanced[0].torch};
@@ -56,31 +62,43 @@ cards.push(witness);
   assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended");
   await p.getByRole("button",{name:"Close scanner"}).tap();
   await p.evaluate(()=>{window.denyCamera=false;window.scanReads=[{text:"Sol Ring",confidence:98}]});
-  const framing=()=>p.locator("#scvid").evaluate(video=>{
+  const framing=()=>p.locator(".sc-preview").evaluate(preview=>{
     const rect=element=>{const {x,y,width,height}=element.getBoundingClientRect();return [x,y,width,height]};
-    return {camera:rect(video),guide:rect(document.getElementById("scguide"))};
+    return {preview:rect(preview),viewport:rect(preview.parentElement),guide:rect(document.getElementById("scguide"))};
   });
+  const preview=p.locator(".sc-preview");
   const readsBeforeOpening=await p.evaluate(()=>{window.scanReads=[];window.holdPreview=true;return window.scanFrames});
   await start.tap();
   await p.waitForFunction(()=>window.releasePreview);
-  assert.equal(await p.locator("#scvid").evaluate(video=>getComputedStyle(video).opacity),"0");
+  assert.equal(await preview.evaluate(canvas=>getComputedStyle(canvas).opacity),"0");
   assert.equal(await p.evaluate(()=>window.scanFrames),readsBeforeOpening);
+  assert.equal(await p.evaluate(()=>window.lastCameraConstraints.height),undefined);
   const fittedBeforeReveal=await framing();
   await p.evaluate(()=>{window.holdPreview=false;window.releasePreview()});
   await p.locator(".scan-preview-ready").waitFor();
-  assert.deepEqual(await framing(),fittedBeforeReveal,"revealing the first frame must not resize the preview");
-  await p.locator("#scvid").evaluate(video=>{
-   const fit=video.getBoundingClientRect(), viewport=video.parentElement.getBoundingClientRect();
-   if(fit.left>viewport.left+.1||fit.right<viewport.right-.1||fit.top>viewport.top+.1||fit.bottom<viewport.bottom-.1)
-    throw new Error("The first frame must cover the scanner viewport");
-   if(Math.abs(fit.width/fit.height-video.videoWidth/video.videoHeight)>.005)
-    throw new Error("The first frame must preserve the camera aspect ratio");
-  });
+  assert.deepEqual(await framing(),fittedBeforeReveal,"first frame keeps the full preview and guide geometry");
+  assert.deepEqual(fittedBeforeReveal.preview,fittedBeforeReveal.viewport);
+  async function assertFullPreview(){
+    const {corner,center}=await preview.evaluate(canvas=>{
+      const context=canvas.getContext("2d");
+      return {corner:context.getImageData(2,2,1,1).data[0],
+        center:context.getImageData(Math.floor(canvas.width/2),Math.floor(canvas.height/2),1,1).data[0]};
+    });
+    assert.ok(corner>32&&corner<80,"camera pixels reach the viewport edge");
+    assert.ok(center>210,"camera crop stays centered");
+  }
+  await assertFullPreview();
+  await p.evaluate(()=>window.resizeTestCamera(720,1280));
+  await p.waitForFunction(()=>document.querySelector("#scvid").videoWidth===720);
+  await p.locator("#scvid").evaluate(video=>new Promise(resolve=>video.requestVideoFrameCallback(()=>resolve())));
+  await assertFullPreview();
+  assert.deepEqual(await framing(),fittedBeforeReveal,"changing source aspect ratio must not resize or move the preview");
   const startupFrame=await framing();
   await p.evaluate(()=>window.scanReads=[{text:"Sol Ring",confidence:98}]);
   await p.getByText("Confirm the card").waitFor();
   assert.deepEqual(await framing(),startupFrame,"confirmation must not recrop the camera");
-  assert.equal(await p.locator("#scvid").evaluate(video=>getComputedStyle(video).opacity),"1");
+  assert.equal(await preview.evaluate(canvas=>getComputedStyle(canvas).opacity),"1");
+  assert.equal(await p.locator("#scvid").evaluate(video=>getComputedStyle(video).opacity),"0");
   assert.equal(await p.locator(".cdsheet").count(),0);
   const stoppedAt=await p.evaluate(()=>window.scanFrames);
   await p.waitForTimeout(260);
@@ -105,6 +123,16 @@ cards.push(witness);
   await price.waitFor();
   assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended");
   assert.deepEqual(errors,[]);
+  await p.getByRole("button",{name:"Close card detail"}).tap();
+  await p.evaluate(()=>{window.holdPreview=true;window.releasePreview=null});
+  await start.tap();
+  await p.waitForFunction(()=>window.releasePreview);
+  await p.locator(".scan-preview-ready").waitFor();
+  await assertFullPreview();
+  await p.getByRole("button",{name:"Close scanner"}).tap();
+  assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended");
+  await p.evaluate(()=>{window.holdPreview=false;window.releasePreview();window.releasePreview=null});
+  assert.equal(await p.locator(".scanv").count(),0);
   await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/tools/ask");
   await p.evaluate(()=>window.scanReads=[{text:"Sol Ring",confidence:98}]);
   await p.getByRole("button",{name:"Scan Card",exact:true}).tap();
