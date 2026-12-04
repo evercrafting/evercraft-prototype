@@ -135,6 +135,19 @@ async function main() {
         const reopened = await page.evaluate(() => window.fireFrames);
         await page.waitForFunction(previous => window.fireFrames >= previous + 3, reopened);
         assert.equal(await overviewScore.innerText(), final.toFixed(1));
+        await page.locator("#ovan").tap();
+        await page.waitForURL("**/#/analysis/gisa");
+        await score.waitFor();
+        assert.equal(await score.innerText(),final.toFixed(1));
+        const rerunCanvas=page.locator(".analysis-dial .analysis-fire");
+        assert(await rerunCanvas.evaluate(canvas=>canvas===window.savedRingCanvas),"Overview hands the existing renderer to Analysis");
+        await page.locator("#analysis-rerun:not([disabled])").waitFor();
+        assert.equal(await page.locator("#analysis-score-arc").getAttribute("stroke-dasharray"),"100 100");
+        assert.equal(await page.locator(".analysis-dial.forge-full-ring.forge-live-render").count(),1);
+        assert.equal(await rerunCanvas.evaluate(canvas=>getComputedStyle(canvas).animationName),"score-fire-drift");
+        const repaint=await page.evaluate(()=>window.fireFrames);
+        await page.waitForFunction(frames=>window.fireFrames>=frames+3,repaint);
+
       } else {
         assert.equal(await overviewCanvas.count(), 0);
       }

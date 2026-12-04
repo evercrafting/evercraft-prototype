@@ -767,6 +767,7 @@ function Vl(e,t){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F[a]||ee(a
   if(Dt()){A("Save your deck changes before analyzing.",false);return false}
   if(!validation.ok){A(o(validation.fix),false);return false}
 
+  const previousScore=Ht(deck)==="current"?ue(deck)?.score:null;
   analysisReveal=null;
   analysisCompletion=null;
   ot.running=true;
@@ -810,7 +811,7 @@ function Vl(e,t){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F[a]||ee(a
     var message="Analysis ready · EverCraft Score "+run.score.toFixed(1)+" · Bracket "+run.bracket;
     var samePage=location.hash===origin;
     var showReveal=samePage&&(openResults||M.base==="analysis");
-    if(showReveal)analysisReveal={id:deck.id,at:run.at,started:null};
+    if(showReveal)analysisReveal={id:deck.id,at:run.at,started:null,previousScore};
     if(["analysis","deck","list","upgrades"].includes(M.base))H(true);
     else if(M.base==="home")updateHomeCardFeed();
     else if(M.base==="cards"&&document.getElementById("cq")?.value.trim().length<2)ts();
@@ -1229,7 +1230,7 @@ function bindDeckSearch(id,label){
   var input=document.getElementById(id),wrap=input?.closest(".deck-search");
   if(!wrap)return;
   var toggle=wrap.querySelector("button");
-  var screen=Bt.querySelector("main.screen"),scrollStart=Math.max(0,screen?.scrollTop||0);
+  var screen=wrap.closest(".sheet")?null:Bt.querySelector("main.screen"),scrollStart=Math.max(0,screen?.scrollTop||0);
   function close(restoreFocus){
     deckSearchOpen[id]=false;
     wrap.classList.remove("is-open");
@@ -2750,6 +2751,8 @@ function animateScoreDial(id,numberId){
   animatedScoreDials.add(number);
   const reveal=id==="analysis"&&analysisReveal?.id===E?.id?analysisReveal:null;
   const score=Number(number.dataset.score);
+  const previousScore=Number.isFinite(reveal?.previousScore)?reveal.previousScore:0;
+  const keepFire=Number.isFinite(reveal?.previousScore);
   const art=arc.closest("svg"),dial=art.parentElement;
   const embers=art.querySelectorAll(".forge-ember");
   const motion=matchMedia("(prefers-reduced-motion: reduce)");
@@ -2760,16 +2763,24 @@ function animateScoreDial(id,numberId){
   const width=canvas?Math.max(1,Math.round(canvas.getBoundingClientRect().width*Math.min(devicePixelRatio||1,1.35))):0;
   const started=performance.now();
   let visible=true,lastFire=-Infinity;
+  function keepRingMoving(){
+    if(dial.classList.contains("forge-full-ring"))return;
+    if(canvas)canvas.style.animationDelay=-performance.now()+"ms";
+    dial.classList.add("forge-full-ring");
+  }
+  if(!reveal||keepFire)keepRingMoving();
   if(reveal&&reveal.started===null)reveal.started=started;
   const scoreText=number.firstChild;
   function setProgress(progress){
-    const formatted=(score*progress).toFixed(1);
+    const formatted=(previousScore+(score-previousScore)*progress).toFixed(1);
     if(scoreText.data!==formatted)scoreText.data=formatted;
-    arc.setAttribute("stroke-dasharray",(progress*100)+" 100");
-    arc.style.opacity=progress>0?"1":"0";
+    const ringProgress=keepFire?1:progress;
+    arc.setAttribute("stroke-dasharray",(ringProgress*100)+" 100");
+    arc.style.opacity=ringProgress>0?"1":"0";
   }
   function finish(){
     setProgress(1);
+    if(!motion.matches)keepRingMoving();
     for(const ember of embers)ember.style.opacity="0";
     if(reveal&&analysisReveal===reveal){
       analysisReveal=null;
@@ -2796,7 +2807,7 @@ function animateScoreDial(id,numberId){
     if(motion.matches){
       finish();
       if(canvas)canvas.hidden=true;
-      dial.classList.remove("forge-vector-burn","forge-live-render");
+      dial.classList.remove("forge-vector-burn","forge-live-render","forge-full-ring");
       observer?.disconnect();
       return;
     }
@@ -2808,14 +2819,15 @@ function animateScoreDial(id,numberId){
       else{
         progress=analysisRevealProgress(elapsed);
         setProgress(progress);
-        if(visible)paintForgeSparks(embers,elapsed);
+        if(visible&&!keepFire)paintForgeSparks(embers,elapsed);
       }
     }
     if(fire&&visible&&!document.hidden&&now-lastFire>=30){
       const settle=revealing?Math.max(0,Math.min(1,(analysisRevealDuration-elapsed)/900)):0;
-      const intensity=revealing?Math.min(1,elapsed/340)*(.88+.12*settle*settle*(3-2*settle)):.88;
-      fire(progress,now,intensity,width);
-      if(progress>0)dial.classList.add("forge-live-render");
+      const intensity=revealing&&!keepFire?Math.min(1,elapsed/340)*(.88+.12*settle*settle*(3-2*settle)):.88;
+      const ringProgress=keepFire?1:progress;
+      fire(ringProgress,now,intensity,width);
+      if(ringProgress>0)dial.classList.add("forge-live-render");
       lastFire=now;
     }
     if(fire||(reveal&&analysisReveal===reveal))requestAnimationFrame(frame);
@@ -2913,9 +2925,11 @@ function analysisDial(score,deck){
   var motion=!matchMedia("(prefers-reduced-motion: reduce)").matches;
   var revealing=motion&&analysisReveal?.id===deck.id;
   var progress=revealing?analysisRevealProgress(analysisReveal.started===null?0:performance.now()-analysisReveal.started):1;
+  var keepFire=revealing&&Number.isFinite(analysisReveal.previousScore);
+  var previousScore=keepFire?analysisReveal.previousScore:0;
   return '<div class="analysis-dial score-dial-face" role="img" aria-label="EverCraft Score '+score.toFixed(1)+' out of 100">'+
-    scoreDialArtwork("analysis",progress*100,revealing)+(motion?'<canvas class="analysis-fire" aria-hidden="true"></canvas>':"")+
-    '<div class="analysis-dial-number" aria-hidden="true"><b id="anrating" class="n" data-score="'+score+'">'+(score*progress).toFixed(1)+'</b><small>out of 100</small></div></div>';
+    scoreDialArtwork("analysis",(keepFire?1:progress)*100,revealing&&!keepFire)+(motion?'<canvas class="analysis-fire" aria-hidden="true"></canvas>':"")+
+    '<div class="analysis-dial-number" aria-hidden="true"><b id="anrating" class="n" data-score="'+score+'">'+(previousScore+(score-previousScore)*progress).toFixed(1)+'</b><small>out of 100</small></div></div>';
 }
 const analysisScoreReview={
   plan:{label:"Game plan", action:"Check which cards set up your main plan and which actually close the game."},
@@ -4411,8 +4425,13 @@ function directoryFitOptions(){
       '<span aria-hidden="true">'+(enabled.has(deck.id)?m.check:"")+'</span></button></li>').join("")+'</ul>';
 }
 I.cxfitmanage=function(){
+  const id="fit-deck-search",label="Find a deck";
+  deckSearchOpen[id]=false;
   le('<div class="pk-head"><div><h3>Decks to match</h3><small>Newly analyzed decks are included by default.</small></div>'+
-    '<button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><input type="search" id="fit-deck-search" class="ptext" placeholder="Find a deck" aria-label="Find a deck"><div id="fit-deck-options">'+directoryFitOptions()+'</div>',"picker fit-deck-sheet");
+    '<button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
+    '<div class="fit-deck-search-row">'+deckSearch(id,label,label,"")+'</div>'+
+    '<div id="fit-deck-options">'+directoryFitOptions()+'</div>',"picker fit-deck-sheet");
+  bindDeckSearch(id,label);
 };
 function filterDirectoryFitOptions(){
   const query=document.getElementById("fit-deck-search")?.value.trim().toLowerCase()||"";
