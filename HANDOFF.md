@@ -3,6 +3,10 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Decks label and Home glass · December 4, 2026
+
+- Branch `codex/decks-label-home-glass` animates Decks and its count on page entry, following the library title. Home now extends the citadel behind the shared frosted navigation with a sharp image below it. Reduced-motion settings are respected.
+
 ## Ready-art Playtest deals · December 4, 2026
 
 - Branch `codex/playtest-ready-deal` warms the shuffled opening seven, planned redraw and mulligan, and next library draws. It waits for decoded card faces before showing a dealt batch. The opening-hand panels ease between sizes and cards arrive in a short stagger.
