@@ -1464,7 +1464,10 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
 body.adding #app{visibility:hidden;opacity:0;pointer-events:none}
 body.adding.adder-returning #app{visibility:visible;opacity:1}
 body.adding.adder-returning #dock{visibility:visible;pointer-events:none}
-.adder.ad-returning{top:0;height:100dvh;pointer-events:none}
+.adder-viewport{position:fixed;inset:0;z-index:65;overflow:hidden;clip-path:inset(0);isolation:isolate;overscroll-behavior-x:none}
+.adder-viewport>.adder{position:absolute;z-index:auto;border-radius:0}
+.adder.ad-returning{pointer-events:none}
+html:has(.adder){overscroll-behavior-x:none}
 .ad-chrome{flex:none;padding:calc(var(--sat,0px) + 12px) 16px 12px;background:linear-gradient(155deg,rgba(var(--iris-rgb),.075),transparent 64%),var(--bg2)}
 .adder .ad-top{padding:0;min-height:44px;margin-bottom:12px;gap:10px}
 .adder .ad-back{flex:0 0 44px;width:44px;height:44px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}

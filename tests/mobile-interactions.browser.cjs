@@ -133,6 +133,16 @@ async function main() {
         assert.equal(await page.locator("#app").evaluate(element=>element.inert),false);
         assert.equal(new URL(page.url()).hash,"#/list/gandalf");
 
+        // Simulate the two history steps a competing edge swipe and app close can produce.
+        await page.locator('[data-a="adder"]').evaluate(button=>button.click());
+        await adder.waitFor();
+        assert.equal(await adder.locator("..").evaluate(host=>getComputedStyle(host).overflowX),"hidden");
+        await page.evaluate(()=>history.go(-2));
+        await adder.waitFor({state:"detached"});
+        assert.equal(new URL(page.url()).hash,"#/list/gandalf");
+        assert.ok(Math.abs((await list.evaluate(element=>element.scrollTop))-scroll)<2);
+        assert.equal(await page.locator(".adder-viewport").count(),0);
+
         // A native edge-back follows the browser stack, independent of touch handlers.
         await page.locator('[data-a="adder"]').evaluate(button=>button.click());
         await adder.waitFor();

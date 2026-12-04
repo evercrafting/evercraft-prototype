@@ -3,6 +3,10 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Stable Add Cards return · December 4, 2026
+
+- Add Cards closes to its originating Decklist. A native Back and in-app close cannot combine to land on Overview. The slide is clipped to the viewport and holds its keyboard-adjusted geometry until removal.
+
 ## Game night replies and synchronized flame · December 4, 2026
 
 - Notes and replies use 16px inputs. Replies and their contextual reviews stay in the local thread beneath each note.
