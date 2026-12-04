@@ -43,6 +43,27 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
   await page.reload();
   await rows.first().waitFor();
   assert.deepEqual(await order(),["Sol Ring","Arcane Signet"]);
+  await page.evaluate(()=>{
+   const saved=JSON.parse(localStorage.ec5);
+   const item=(id,n,kind,ctrl,tg)=>({id,n,kind,ctrl,tg,txt:n,det:""});
+   saved.stack={players:["You","Opponent 1","Opponent 2"],ap:"You",pend:null,log:[],items:[
+    item("bottom","Existing spell","spell","You",null),
+    item("late","Second-pass ability","trig","You","triggering"),
+    item("early","First-pass ability","trig","Opponent 2","ordinary"),
+    item("top","Later response","spell","Opponent 1",null)
+   ]};
+   localStorage.ec5=JSON.stringify(saved);
+  });
+  await page.reload();
+  await page.getByRole("button",{name:"Use",exact:true}).tap();
+  assert.deepEqual(await rows.evaluateAll(items=>items.map(row=>row.dataset.sid)),["top","late","early","bottom"]);
+  await page.getByText("Will it pass the target check?",{exact:true}).tap();
+  await page.locator("#ri-target-kind").selectOption("instant-sorcery-ability");
+  await page.locator("#ri-target-total").fill("2");
+  await page.locator("#ri-target-legal").fill("0");
+  await page.getByRole("button",{name:"Check targets"}).tap();
+  await page.getByText("It does not resolve",{exact:true}).waitFor();
+  assert.deepEqual(await rows.evaluateAll(items=>items.map(row=>row.dataset.sid)),["top","late","early","bottom"]);
   assert.deepEqual(errors,[]);
   console.log("Stack touch reorder, cancellation, and reload passed.");
  }finally{await browser.close()}

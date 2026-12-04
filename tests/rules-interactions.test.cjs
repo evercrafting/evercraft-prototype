@@ -15,7 +15,7 @@ test("orders triggers for the same controller, turn order, and the two passes",(
   check(0,"triggering",7,"ordinary","Trigger A resolves ahead of trigger B");
   check(1,"triggering",3,"triggering","Trigger B resolves ahead of trigger A");
   assert.match(triggerOrder(snapshot,{seatA:NaN,seatB:2,groupA:"ordinary",groupB:"ordinary"}).error,/Choose both/);
-  assert.match(triggerOrder({sha256:"changed"},{}).error,/needs review/);
+  assert.match(triggerOrder({sha256:"changed"},{}).error,/need[s]? review/);
 });
 
 test("Gandalf adds one only for a qualifying event and a permanent you control",()=>{
@@ -27,5 +27,32 @@ test("Gandalf adds one only for a qualifying event and a permanent you control",
   const facts={event:"leave",qualifying:"yes",controls:"yes"};
   assert.match(gandalfTriggers(snapshot,null,facts).error,/could not be verified/);
   assert.match(gandalfTriggers(snapshot,oracle.replace("an additional time","two additional times"),facts).error,/could not be verified/);
-  assert.match(gandalfTriggers({sha256:"changed"},oracle,facts).error,/needs review/);
+  assert.match(gandalfTriggers({sha256:"changed"},oracle,facts).error,/need[s]? review/);
+});
+
+const {triggerGroups,targetCheck}=require("../rules-interactions");
+
+test("Stack keeps both APNAP passes distinct and matches the two-trigger checker",()=>{
+  const players=["You","Opponent 1","Opponent 2","Opponent 3"];
+  for(const active of players)for(const a of players)for(const b of players){
+    for(const groupA of ["ordinary","triggering"])for(const groupB of ["ordinary","triggering"]){
+      const seat=player=>(players.indexOf(player)-players.indexOf(active)+players.length)%players.length;
+      const A={id:"A",ctrl:a,tg:groupA},B={id:"B",ctrl:b,tg:groupB};
+      const result=triggerOrder(snapshot,{seatA:seat(a),seatB:seat(b),groupA,groupB});
+      const groups=triggerGroups([A,B],players,active);
+      if(a===b&&groupA===groupB)assert.equal(groups.length,1);
+      else assert.match(result.title,new RegExp("^Trigger "+groups[1][0].id));
+    }
+  }
+  assert.equal(triggerGroups([{ctrl:"You",tg:1}],players,"You"),null);
+});
+
+test("Target legality checks all illegal, mixed, legal, unknown, and excluded spells",()=>{
+  const result=(legal,total=2,kind="instant-sorcery-ability")=>targetCheck(snapshot,{kind,total,legal});
+  assert.equal(result(0).title,"It does not resolve");
+  for(const legal of [1,2])assert.equal(result(legal).title,"It passes the target check");
+  for(const legal of [NaN,3,-1,.5])assert.match(result(legal).error,/Enter the total/);
+  assert.match(result(0,0).error,/Enter the total/);
+  assert.match(result(0,1,"permanent").error,/Permanent spells/);
+  assert.match(targetCheck({sha256:"changed"},{}).error,/need[s]? review/);
 });

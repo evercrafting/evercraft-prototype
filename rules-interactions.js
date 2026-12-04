@@ -55,7 +55,33 @@
     };
   }
 
-  const resolvers = {triggerOrder, gandalfTriggers};
+  function triggerGroups(items, players, activePlayer) {
+    const active = players.indexOf(activePlayer);
+    if (active < 0 || items.some(item => !players.includes(item.ctrl) ||
+        !["ordinary", "triggering"].includes(item.tg))) return null;
+    const turnOrder = players.slice(active).concat(players.slice(0, active));
+    return ["ordinary", "triggering"].flatMap(group =>
+      turnOrder.map(player => items.filter(item => item.tg === group && item.ctrl === player))
+        .filter(items => items.length));
+  }
+
+  function targetCheck(snapshot, facts) {
+    if (snapshot.sha256 !== verifiedRules) return {error:"Target checks need review against this edition of the rules."};
+    if (facts.kind !== "instant-sorcery-ability") return {error:"Confirm this is an instant, sorcery, or ability. Permanent spells use different resolution rules."};
+    if (!Number.isSafeInteger(facts.total) || facts.total < 1 ||
+        !Number.isSafeInteger(facts.legal) || facts.legal < 0 || facts.legal > facts.total) {
+      return {error:"Enter the total targets and how many are still legal. Unknown legality needs to be checked first."};
+    }
+    return {
+      title:facts.legal === 0 ? "It does not resolve" : "It passes the target check",
+      detail:facts.legal === 0 ?
+        "Every target is illegal. Remove the spell or ability from the stack. If it’s a spell, put it into its owner’s graveyard." :
+        "At least one target is still legal. Apply the instructions that can still be followed. The spell or ability can’t affect an illegal target for the part that targets it. Other resolution conditions can still matter.",
+      citations:["608.2a", "608.2b"]
+    };
+  }
+
+  const resolvers = {triggerOrder, gandalfTriggers, triggerGroups, targetCheck, supports:snapshot=>snapshot?.sha256===verifiedRules};
   if (typeof module === "object" && module.exports) module.exports = resolvers;
   else root.EvercraftRulesInteractions = resolvers;
 })(globalThis);

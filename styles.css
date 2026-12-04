@@ -1581,3 +1581,6 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
 #rule-interactions label{display:block;margin:12px 0 5px}
 #rule-interactions select{display:block;width:100%}
 #rule-interactions button{margin-top:14px;width:100%;min-height:44px}
+
+.rules-target-check input{display:block;width:100%}
+.rules-target-check > summary{min-height:44px;align-content:center;cursor:pointer;font-weight:650}

@@ -3,6 +3,12 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Tools outcome audit · December 3, 2026
+
+- Branch `codex/tools-outcome-audit` applies both APNAP passes in Build the Stack, preserves surrounding spells/responses when ordering a trigger batch, and asks for trigger conditions when old entries lack them. The stack records player-confirmed outcomes.
+- Both Rules and Stack can check target legality for instants, sorceries and abilities from explicit target counts. This does not infer whether a target is legal or mutate the stack. A changed rules document still gates the result.
+- See [Rules interaction review](docs/RULES-INTERACTION-REVIEW.md) for scenarios to verify and the independent review record.
+
 ## Account Social handoff · December 3, 2026
 
 - Branch `codex/real-social-handoff` shows the private beta handoff in the drawer and notification inbox by default. The demo can be restored per browser with `?account-social=off`. Account links open separately and keep the prototype install and deck storage in place. Cloudflare Access and account sign-in still apply.
