@@ -78,6 +78,16 @@ async function main() {
     await page.reload();
     await page.getByText(/Analyze a saved deck first/).waitFor();
     assert.equal(await spot.count(),0);
+    await page.locator('[data-a="cxfits"]').click();
+    await spot.locator(".frow").first().tap();
+    const cardSheet=page.locator(".cdsheet");
+    const add=cardSheet.getByRole("button",{name:"Add to deck",exact:true});
+    assert.equal(await add.getAttribute("aria-expanded"),"false");
+    await add.tap();
+    await cardSheet.getByRole("button",{name:"Add to deck: Second token deck",exact:true}).tap();
+    await cardSheet.waitFor({state:"hidden"});
+    await page.getByText(/Added Spot, Felis catus.*Second token deck/).waitFor();
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gandalf.cards["spot-felis-catus"]),undefined);
     assert.deepEqual(errors,[]);
     console.log("Actual analysis unlocks evidence-based fits, release age expires matches, and stale analysis clears the filter.");
   } finally { await browser.close(); }

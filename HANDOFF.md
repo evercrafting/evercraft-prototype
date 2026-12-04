@@ -3,6 +3,14 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Warm profile media · December 4, 2026
+
+- Start warming both saved GIPHY renditions in the document head. Reuse known URLs on relaunch and retain a first frame for each slot while animation media decodes.
+
+## Clear card detail deck actions · December 4, 2026
+
+- Card details reveal deck choices only after Add to deck or Save to Test Next is tapped. The choices live inside the sheet and selecting one performs the named action.
+
 ## Compact deck picker search · December 4, 2026
 
 - The deck fit picker opens with a magnifying glass. Tapping reveals the same single-line search used in the deck library and filters choices in place.
