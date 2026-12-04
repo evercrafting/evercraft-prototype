@@ -3,6 +3,12 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Upgrade filters and scanner framing · December 3, 2026
+
+- Branch `codex/upgrade-focus-budget` uses the same Focus and per-card estimated budget for suggested swaps and Best Synergies. Analysis reserves candidates in each price band and focus before evaluating cuts. Stronger Game Plan uses deck-plan evidence. Compatible batch entries survive filter changes, and existing analysis recommendations refresh independently of the saved score and bracket.
+- The shared scanner reserves space for status and confirmation controls so updates keep the camera and card guide in place. The inline preview appears when the video presents its first frame. Retry and close release the current stream.
+- Pixel-sized Chromium passed the filter matrix on Gisa and Gandalf. iPhone-sized WebKit passed the Gisa matrix. Chromium camera fixtures verified stable framing through confirmation and multiple matches, price confirmation, Rules, Stack, Add Cards photo recovery, commander selection, and continued scanning in a disposable deck. Exact physical camera lens behavior and the Pages release remain to be verified after review.
+
 ## Mobile interaction pass · December 3, 2026
 
 - App taps use the mobile manipulation path. Gesture-specific controls retain their drag behavior. The inbox bell meets the 44px target. Sheets track the finger once per frame and dismiss with a short panel and scrim transition, with direct dismissal under Reduce Motion.

@@ -248,7 +248,7 @@ var l=i.match(/create[s]?\s+(?:(?:a number of|one or more|that many|one|two|thre
   a(Gs(l[1]));
   for(const match of i.matchAll(chained))a(Gs(match[1]));
   return;
-}if(!(!/create[s]?\b/i.test(i)||!/\btokens?\b/i.test(i))){var c=(i.match(/\bnamed\s+([A-Z][^.,;]+?)(?=\s+with\b|\s*\.|$)/)||[])[1];c&&(c=c.replace(/\s+/g," ").trim());var u=i.match(/create[s]?\s+([\s\S]+?)\s+tokens?\b/i);if(u){var d=u[1].replace(/^(?:a number of|one or more|that many|one|two|three|four|five|six|seven|eight|nine|ten|an|a|X|\d+)\s+/i,"").replace(/^tapped(?: and attacking)?\s+/i,""),f=d.match(/^(\d+\/\d+|X\/X|\*\/\*)\s+/),p=f?f[1]:"";f&&(d=d.slice(f[0].length));var y=d.match(/^((?:white|blue|black|red|green|colorless)(?:(?:,|, and| and) (?:white|blue|black|red|green))*)\s+/i),v=y?y[1]:"";y&&(d=d.slice(y[0].length));var g=d.match(/\s*((?:artifact|creature|enchantment|planeswalker|land|battle|kindred)(?:\s+(?:artifact|creature|enchantment|planeswalker|land|battle|kindred))*)$/i);if(g){var w=Dl(g[1]),k=d.slice(0,g.index).replace(/^legendary\s+/i,"").trim(),C=/\bcolorless\b/i.test(v)?[]:Ol(v),x=w.split(/\s+/),T=x.indexOf("Artifact")>-1,z=x.indexOf("Creature")>-1,J=("Token"+(T?" Artifact":"")+(z?" Creature":"")+x.filter(function(Be){return Be!=="Artifact"&&Be!=="Creature"}).map(function(Be){return" "+Be}).join("")+(k?" \u2014 "+k:"")).replace(/\s+/g," ").trim(),fe=(i.match(/\bwith\s+"([^"]+)"/)||[])[1],pe=i.match(new RegExp("\\btokens?\\s+(?:named\\s+[^.]{1,80}\\s+)?with\\s+((?:(?:"+Hs+")(?:\\s+and\\s+(?:"+Hs+"))*))","i")),Pe=(fe||pe&&pe[1]||"").replace(/\s+/g," ").trim();if(/power and toughness are each equal/i.test(i+Pe)&&!p&&(p="*/*"),!(!c&&!k&&!p)&&!(!c&&!k)){var ht=c||k||"Token",oe=!c&&Gs(ht);if(oe){a(oe);return}a({n:ht,pt:p,colors:C,tl:J,ot:Pe})}}}}}})}),t}typeof module!="undefined"&&(module.exports={parseOracleTokens:ir,cardOracle:Ws,tkSig:kt,tkNormTypes:_t,tkColorSig:Us,TKPRESET:sa});var jl="land-mdfc-v2",zt="8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",Ys={gandalf:{score:85.9,bracket:4,gcCount:4,plan:{label:"Flash tokens",features:[{id:"flash-grant",label:"Casts legendary and artifact spells as though they had flash",weight:10}]},upgrades:[{add:"Smothering Tithe",cut:"Kindred Judgment",reason:`Smothering Tithe: "Whenever an opponent draws a card, that player may pay {2}. If the player doesn't, you create a Treasure token." Cut Kindred Judgment: "Choose a creature type. Destroy all creatures that aren't of the chosen type."`},{add:"Bennie Bracks, Zoologist",cut:"Galadriel's Dismissal",reason:`Bennie Bracks, Zoologist: "At the beginning of each end step, if you created a token this turn, draw a card." Cut Galadriel's Dismissal: "Kicker {2}{W}"`},{add:"Archivist of Oghma",cut:"Belladonna Took",reason:`Archivist of Oghma: "Whenever an opponent searches their library, you gain 1 life and draw a card." Cut Belladonna Took: "Whenever a token you control enters, you gain 1 life if this is the first time this ability has resolved this turn. If it's the second time, draw a card. If it's the third time, put a +1/+1 counter on each creature you control."`}],comboFlags:[],engineCommit:"8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",count:100},kaalia:{score:75.3,bracket:4,gcCount:3,plan:{label:"Cheat attack",features:[{id:"cheat-attack",label:"Puts an Angel, Demon, or Dragon into the attack",weight:7},{id:"attack",label:"Triggers on an attack",weight:4.5}]},upgrades:[{add:"Morbid Opportunist",cut:"Armageddon",reason:'Morbid Opportunist: "Whenever one or more other creatures die, draw a card. This ability triggers only once each turn." Cut Armageddon: "Destroy all lands."'},{add:"Skullclamp",cut:"Rogue's Gloves",reason:`Skullclamp: "Whenever equipped creature dies, draw two cards." Cut Rogue's Gloves: "Whenever equipped creature deals combat damage to a player, you may draw a card."`},{add:"Loran of the Third Path",cut:"Unholy Annex // Ritual Chamber",reason:'Loran of the Third Path: "When Loran enters, destroy up to one target artifact or enchantment." Cut Unholy Annex // Ritual Chamber: "At the beginning of your end step, draw a card. If you control a Demon, each opponent loses 2 life and you gain 2 life. Otherwise, you lose 2 life."'},{add:"Selfless Spirit",cut:"Galadriel's Dismissal",reason:`Selfless Spirit: "Sacrifice this creature: Creatures you control gain indestructible until end of turn." Cut Galadriel's Dismissal: "Kicker {2}{W}"`}],comboFlags:[{cards:["Dragon Tempest","Ancient Gold Dragon"],detail:"Each Faerie Dragon token entering makes Dragon Tempest deal damage equal to your Dragon count \u2014 up to 20 tokens from one hit."},{cards:["Kaalia of the Vast","Master of Cruelties"],detail:"Sets that opponent to 1 life; Kaalia\u2019s combat damage finishes them if she isn\u2019t blocked."}],engineCommit:"8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",count:100},gisa:{score:81.3,bracket:3,gcCount:2,plan:{label:"Zombie sacrifice",features:[{id:"zombie-sacrifice",label:"Sacrifices a creature for Zombie tokens",weight:7},{id:"token",label:"Creates tokens",weight:4.2}]},upgrades:[{add:"Cemetery Reaper",cut:"Pact of the Serpent",reason:'Cemetery Reaper: "{2}{B}, {T}: Exile target creature card from a graveyard. Create a 2/2 black Zombie creature token." Cut Pact of the Serpent: "Choose a creature type. Target player draws X cards and loses X life, where X is the number of creatures they control of the chosen type."'},{add:"Warren Soultrader",cut:"Sting, the Glinting Dagger",reason:'Warren Soultrader: "Pay 1 life, Sacrifice another creature: Create a Treasure token." Cut Sting, the Glinting Dagger: "At the beginning of each combat, untap equipped creature."'},{add:"Ashnod's Altar",cut:"Throne of the God-Pharaoh",reason:`Ashnod's Altar: "Sacrifice a creature: Add {C}{C}." Cut Throne of the God-Pharaoh: "At the beginning of your end step, each opponent loses life equal to the number of tapped creatures you control."`},{add:"Gray Merchant of Asphodel",cut:"Crypt Ghast",reason:'Gray Merchant of Asphodel: "When this creature enters, each opponent loses X life, where X is your devotion to black. You gain life equal to the life lost this way." Cut Crypt Ghast: "Whenever you tap a Swamp for mana, add an additional {B}."'}],comboFlags:[],engineCommit:"8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",count:100}},V={ready:!1,loading:null,live:null,ms:null,err:null};function or(e){var t=location.pathname.replace(/[^\/]*$/,"");return t+e+"?v="+(e==="evercraft-engine.js"?"analysis-current-main1":jl)}let recommendationCatalogRequest,recommendationCardMap;
+}if(!(!/create[s]?\b/i.test(i)||!/\btokens?\b/i.test(i))){var c=(i.match(/\bnamed\s+([A-Z][^.,;]+?)(?=\s+with\b|\s*\.|$)/)||[])[1];c&&(c=c.replace(/\s+/g," ").trim());var u=i.match(/create[s]?\s+([\s\S]+?)\s+tokens?\b/i);if(u){var d=u[1].replace(/^(?:a number of|one or more|that many|one|two|three|four|five|six|seven|eight|nine|ten|an|a|X|\d+)\s+/i,"").replace(/^tapped(?: and attacking)?\s+/i,""),f=d.match(/^(\d+\/\d+|X\/X|\*\/\*)\s+/),p=f?f[1]:"";f&&(d=d.slice(f[0].length));var y=d.match(/^((?:white|blue|black|red|green|colorless)(?:(?:,|, and| and) (?:white|blue|black|red|green))*)\s+/i),v=y?y[1]:"";y&&(d=d.slice(y[0].length));var g=d.match(/\s*((?:artifact|creature|enchantment|planeswalker|land|battle|kindred)(?:\s+(?:artifact|creature|enchantment|planeswalker|land|battle|kindred))*)$/i);if(g){var w=Dl(g[1]),k=d.slice(0,g.index).replace(/^legendary\s+/i,"").trim(),C=/\bcolorless\b/i.test(v)?[]:Ol(v),x=w.split(/\s+/),T=x.indexOf("Artifact")>-1,z=x.indexOf("Creature")>-1,J=("Token"+(T?" Artifact":"")+(z?" Creature":"")+x.filter(function(Be){return Be!=="Artifact"&&Be!=="Creature"}).map(function(Be){return" "+Be}).join("")+(k?" \u2014 "+k:"")).replace(/\s+/g," ").trim(),fe=(i.match(/\bwith\s+"([^"]+)"/)||[])[1],pe=i.match(new RegExp("\\btokens?\\s+(?:named\\s+[^.]{1,80}\\s+)?with\\s+((?:(?:"+Hs+")(?:\\s+and\\s+(?:"+Hs+"))*))","i")),Pe=(fe||pe&&pe[1]||"").replace(/\s+/g," ").trim();if(/power and toughness are each equal/i.test(i+Pe)&&!p&&(p="*/*"),!(!c&&!k&&!p)&&!(!c&&!k)){var ht=c||k||"Token",oe=!c&&Gs(ht);if(oe){a(oe);return}a({n:ht,pt:p,colors:C,tl:J,ot:Pe})}}}}}})}),t}typeof module!="undefined"&&(module.exports={parseOracleTokens:ir,cardOracle:Ws,tkSig:kt,tkNormTypes:_t,tkColorSig:Us,TKPRESET:sa});var jl="land-mdfc-v2",zt="8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",Ys={gandalf:{score:85.9,bracket:4,gcCount:4,plan:{label:"Flash tokens",features:[{id:"flash-grant",label:"Casts legendary and artifact spells as though they had flash",weight:10}]},upgrades:[{add:"Smothering Tithe",cut:"Kindred Judgment",reason:`Smothering Tithe: "Whenever an opponent draws a card, that player may pay {2}. If the player doesn't, you create a Treasure token." Cut Kindred Judgment: "Choose a creature type. Destroy all creatures that aren't of the chosen type."`},{add:"Bennie Bracks, Zoologist",cut:"Galadriel's Dismissal",reason:`Bennie Bracks, Zoologist: "At the beginning of each end step, if you created a token this turn, draw a card." Cut Galadriel's Dismissal: "Kicker {2}{W}"`},{add:"Archivist of Oghma",cut:"Belladonna Took",reason:`Archivist of Oghma: "Whenever an opponent searches their library, you gain 1 life and draw a card." Cut Belladonna Took: "Whenever a token you control enters, you gain 1 life if this is the first time this ability has resolved this turn. If it's the second time, draw a card. If it's the third time, put a +1/+1 counter on each creature you control."`}],comboFlags:[],engineCommit:"8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",count:100},kaalia:{score:75.3,bracket:4,gcCount:3,plan:{label:"Cheat attack",features:[{id:"cheat-attack",label:"Puts an Angel, Demon, or Dragon into the attack",weight:7},{id:"attack",label:"Triggers on an attack",weight:4.5}]},upgrades:[{add:"Morbid Opportunist",cut:"Armageddon",reason:'Morbid Opportunist: "Whenever one or more other creatures die, draw a card. This ability triggers only once each turn." Cut Armageddon: "Destroy all lands."'},{add:"Skullclamp",cut:"Rogue's Gloves",reason:`Skullclamp: "Whenever equipped creature dies, draw two cards." Cut Rogue's Gloves: "Whenever equipped creature deals combat damage to a player, you may draw a card."`},{add:"Loran of the Third Path",cut:"Unholy Annex // Ritual Chamber",reason:'Loran of the Third Path: "When Loran enters, destroy up to one target artifact or enchantment." Cut Unholy Annex // Ritual Chamber: "At the beginning of your end step, draw a card. If you control a Demon, each opponent loses 2 life and you gain 2 life. Otherwise, you lose 2 life."'},{add:"Selfless Spirit",cut:"Galadriel's Dismissal",reason:`Selfless Spirit: "Sacrifice this creature: Creatures you control gain indestructible until end of turn." Cut Galadriel's Dismissal: "Kicker {2}{W}"`}],comboFlags:[{cards:["Dragon Tempest","Ancient Gold Dragon"],detail:"Each Faerie Dragon token entering makes Dragon Tempest deal damage equal to your Dragon count \u2014 up to 20 tokens from one hit."},{cards:["Kaalia of the Vast","Master of Cruelties"],detail:"Sets that opponent to 1 life; Kaalia\u2019s combat damage finishes them if she isn\u2019t blocked."}],engineCommit:"8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",count:100},gisa:{score:81.3,bracket:3,gcCount:2,plan:{label:"Zombie sacrifice",features:[{id:"zombie-sacrifice",label:"Sacrifices a creature for Zombie tokens",weight:7},{id:"token",label:"Creates tokens",weight:4.2}]},upgrades:[{add:"Cemetery Reaper",cut:"Pact of the Serpent",reason:'Cemetery Reaper: "{2}{B}, {T}: Exile target creature card from a graveyard. Create a 2/2 black Zombie creature token." Cut Pact of the Serpent: "Choose a creature type. Target player draws X cards and loses X life, where X is the number of creatures they control of the chosen type."'},{add:"Warren Soultrader",cut:"Sting, the Glinting Dagger",reason:'Warren Soultrader: "Pay 1 life, Sacrifice another creature: Create a Treasure token." Cut Sting, the Glinting Dagger: "At the beginning of each combat, untap equipped creature."'},{add:"Ashnod's Altar",cut:"Throne of the God-Pharaoh",reason:`Ashnod's Altar: "Sacrifice a creature: Add {C}{C}." Cut Throne of the God-Pharaoh: "At the beginning of your end step, each opponent loses life equal to the number of tapped creatures you control."`},{add:"Gray Merchant of Asphodel",cut:"Crypt Ghast",reason:'Gray Merchant of Asphodel: "When this creature enters, each opponent loses X life, where X is your devotion to black. You gain life equal to the life lost this way." Cut Crypt Ghast: "Whenever you tap a Swamp for mana, add an additional {B}."'}],comboFlags:[],engineCommit:"8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",count:100}},V={ready:!1,loading:null,live:null,ms:null,err:null};function or(e){var t=location.pathname.replace(/[^\/]*$/,"");return t+e+"?v="+(e==="evercraft-engine.js"?"analysis-upgrade-filters1":jl)}let recommendationCatalogRequest,recommendationCardMap;
 const sharedCardData="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/";
 async function loadCatalogShards(url, timeout, manifest=false){
   const controller=new AbortController();
@@ -344,10 +344,10 @@ function lr(){
 }
 function analysisInputsKey(deck){
   return JSON.stringify([it(deck),Nl(deck)]);
-}function Ks(e,t,expandSynergy){var n=globalThis.EvercraftAnalyzePrefs;globalThis.EvercraftAnalyzePrefs=Object.assign({},Nl(t),{expandSynergy:!!expandSynergy,gameChangerCatalog:gameChangerCatalog()});try{return Evercraft.analyze(e,Ae(t))}finally{globalThis.EvercraftAnalyzePrefs=n||null}}function cr(e,gameChangers){e=e||E;var t=$s(e.cards,e);if(!t.length)throw new Error("No recognizable cards to score");var n=typeof performance!="undefined"&&performance.now?performance.now():Date.now(),a=Ks(t,e,true),r=(typeof performance!="undefined"&&performance.now?performance.now():Date.now())-n;return V.ms=r,V.live={id:e.id,key:it(e),commit:a.engineCommit,ms:r},Rl(e,a,"engine",gameChangers)}function Fl(e){var t=e.engine||e,n=t.plan&&t.plan.features||[];return{valid:!0,score:t.score,bracket:t.bracket,planLabel:t.plan&&t.plan.label||e.plan||"",detected:{id:t.plan?.id||"engine",support:n.map(function(a){return a.label})},plan:"engine",engine:t,incomplete:!!e.incomplete,bwhy:["Game Changers in the list: "+(t.gcCount||0)+"."],bracketReasons:t.bracketReasons||[],comboCheckComplete:t.comboCheckComplete===true,missing:[],gc:[],lands:null,rec:null,avg:0,jobCards:{},comboFlags:t.comboFlags||e.comboFlags||[],roleCounts:t.roleCounts||{},features:n,engineCommit:t.engineCommit||e.engineCommit||zt,sections:null}}function dr(e){return e&&(e.from==="engine"||e.engineCommit)?'<em class="sample src">Plan-based</em>':e&&e.from==="sample"?'<em class="sample">Sample</em>':""}function _l(e){return'<button class="score-src" data-a="scoreinfo" type="button">Plan-based EverCraft Score</button>'}function Cn(e){if(!e)return null;var t=String(e).toLowerCase(),n=t.split(" // ")[0];function a(c){if(!c)return!1;var u=(c.n||"").toLowerCase();return u===t||u===n||u.split(" // ")[0]===n}var r,s,i=N.cards||{};for(r in i)if(a(i[r]))return i[r];if(h.cardDB){for(r in h.cardDB)if(a(h.cardDB[r]))return h.cardDB[r]}if(typeof te=="object"){for(r in te)if(a(te[r]))return te[r]}if(typeof F=="object"){for(r in F)if(a(F[r]))return F[r]}var l=n.replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");return{s:l,n:e,tl:"",mc:"",mv:0,usd:null,legal:"legal",ot:"",ci:[],kw:[],remote:null,layout:"normal"}}function upgradeEvidenceCard(candidate){
-  var card=Cn(candidate.name);
-  if(card?.tl)return card.usd==null&&candidate.price!=null?{...card,usd:candidate.price}:card;
-    let metadata=candidate.card;
+}function Ks(e,t,expandSynergy){var n=globalThis.EvercraftAnalyzePrefs;globalThis.EvercraftAnalyzePrefs=Object.assign({},Nl(t),{expandSynergy:!!expandSynergy,gameChangerCatalog:gameChangerCatalog(),recommendationFocuses,recommendationPrice});try{return Evercraft.analyze(e,Ae(t))}finally{globalThis.EvercraftAnalyzePrefs=n||null}}function cr(e,gameChangers){e=e||E;var t=$s(e.cards,e);if(!t.length)throw new Error("No recognizable cards to score");var n=typeof performance!="undefined"&&performance.now?performance.now():Date.now(),a=Ks(t,e,true),r=(typeof performance!="undefined"&&performance.now?performance.now():Date.now())-n;return V.ms=r,V.live={id:e.id,key:it(e),commit:a.engineCommit,ms:r},Rl(e,a,"engine",gameChangers)}function Fl(e){var t=e.engine||e,n=t.plan&&t.plan.features||[];return{valid:!0,score:t.score,bracket:t.bracket,planLabel:t.plan&&t.plan.label||e.plan||"",detected:{id:t.plan?.id||"engine",support:n.map(function(a){return a.label})},plan:"engine",engine:t,incomplete:!!e.incomplete,bwhy:["Game Changers in the list: "+(t.gcCount||0)+"."],bracketReasons:t.bracketReasons||[],comboCheckComplete:t.comboCheckComplete===true,missing:[],gc:[],lands:null,rec:null,avg:0,jobCards:{},comboFlags:t.comboFlags||e.comboFlags||[],roleCounts:t.roleCounts||{},features:n,engineCommit:t.engineCommit||e.engineCommit||zt,sections:null}}function dr(e){return e&&(e.from==="engine"||e.engineCommit)?'<em class="sample src">Plan-based</em>':e&&e.from==="sample"?'<em class="sample">Sample</em>':""}function _l(e){return'<button class="score-src" data-a="scoreinfo" type="button">Plan-based EverCraft Score</button>'}function Cn(e){if(!e)return null;var t=String(e).toLowerCase(),n=t.split(" // ")[0];function a(c){if(!c)return!1;var u=(c.n||"").toLowerCase();return u===t||u===n||u.split(" // ")[0]===n}var r,s,i=N.cards||{};for(r in i)if(a(i[r]))return i[r];if(h.cardDB){for(r in h.cardDB)if(a(h.cardDB[r]))return h.cardDB[r]}if(typeof te=="object"){for(r in te)if(a(te[r]))return te[r]}if(typeof F=="object"){for(r in F)if(a(F[r]))return F[r]}var l=n.replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");return{s:l,n:e,tl:"",mc:"",mv:0,usd:null,legal:"legal",ot:"",ci:[],kw:[],remote:null,layout:"normal"}}function upgradeEvidenceCard(candidate){
+  const card=ee(nt(candidate.name))||Cn(candidate.name);
+  if(card?.tl)return candidate.price==null||card.usd===candidate.price?card:{...card,usd:candidate.price};
+  let metadata=candidate.card;
   if(!metadata?.tl&&candidate.catalog){
     const oracle=recommendationCardMap?.get(candidate.name);
     if(oracle)metadata={tl:oracle.type_line,ot:oracle.oracle_text,mv:oracle.cmc,ci:oracle.color_identity,
@@ -638,15 +638,16 @@ function upgradeEvidenceRows(deck,run){
       if(!te[add.s]||!te[add.s].tl)te[add.s]=add;
       return [{add:add.n,cut:cut.n,delta:option.delta,afterScore:option.afterScore,
         afterBracket:option.afterBracket,reason:candidate.oracle,
-        evidence:evidence||"Score-based suggestion: "+candidate.oracle,hasDeckEvidence:!!evidence,primary:option===candidate,candidate:candidate}];
+        evidence:evidence||"Score-based suggestion: "+candidate.oracle,hasDeckEvidence:!!evidence,planFit:!!(candidate.planFit||evidence),primary:option===candidate,candidate:candidate}];
     });
   }).sort((a,b)=>Number(b.hasDeckEvidence)-Number(a.hasDeckEvidence)||b.delta-a.delta||Number(b.primary)-Number(a.primary)||a.add.localeCompare(b.add)||a.cut.localeCompare(b.cut));
 }
 const synergyFitsCache=new WeakMap();
+const upgradeResultsCache=new WeakMap();
 function analysisSynergyFits(deck,run){
   const policy=h.prefs.noInfinite!==false;
   const cached=synergyFitsCache.get(run);
-  if(cached?.policy===policy&&cached.deck===deck&&cached.source===run.engine?.synergyFits&&cached.catalog===recommendationCardMap)return cached.results;
+  if(cached?.policy===policy&&cached.deck===deck&&cached.source===run.engine?.synergyFits&&cached.swaps===run.engine?.synergyCandidates&&cached.catalog===recommendationCardMap)return cached.results;
   var cards=Ve(deck.cards,deck).map(row=>row.c);
   var colors=Ft(deck.cmd.map(ee).filter(Boolean));
   var seen=new Set();
@@ -663,27 +664,34 @@ function analysisSynergyFits(deck,run){
     var evidence=run.evidence?.candidates?.[candidate.name]??upgradeDeckEvidence(add,deck,cards);
     if(!evidence&&!directFits.has(candidate))continue;
     if(!te[add.s]||!te[add.s].tl)te[add.s]=add;
-    results.push({...candidate,oracle:evidence||"Estimated plan fit: "+(candidate.oracle||add.ot?.split("\n").find(Boolean)||add.faces?.find(face=>face.ot)?.ot||add.tl)});
+    results.push({...candidate,filterCard:add,planFit:!!(candidate.planFit||evidence||directFits.has(candidate)),oracle:evidence||"Estimated plan fit: "+(candidate.oracle||add.ot?.split("\n").find(Boolean)||add.faces?.find(face=>face.ot)?.ot||add.tl)});
     seen.add(add.s);
   }
   results.sort((a,b)=>Number(a.oracle.startsWith("Estimated plan fit:"))-Number(b.oracle.startsWith("Estimated plan fit:")));
-  synergyFitsCache.set(run,{deck,policy,source:run.engine?.synergyFits,catalog:recommendationCardMap,results});
+  synergyFitsCache.set(run,{deck,policy,source:run.engine?.synergyFits,swaps:run.engine?.synergyCandidates,catalog:recommendationCardMap,results});
   return results;
 }
 var upgradeEvidenceRefresh=new WeakSet();
 function refreshUpgradeEvidence(deck){
   var run=ue(deck);
-  if(!run?.engine||run.engine.synergyEvidenceVersion===2||upgradeEvidenceRefresh.has(run))return;
+  if(!run?.engine||run.engine.recommendationFilterVersion===1||upgradeEvidenceRefresh.has(run))return;
   upgradeEvidenceRefresh.add(run);
-  lr().then(function(){
+  Promise.all([lr(),loadRecommendationCatalog()]).then(function(){
     if(ue(deck)!==run||Ht(deck)!=="current")return;
-    var updated=Ks($s(deck.cards,deck),deck,true);
-    if(updated.synergyEvidenceVersion!==2)return;
-    run.engine.synergyEvidenceVersion=updated.synergyEvidenceVersion;
-    run.engine.synergyCandidates=updated.synergyCandidates;
+    if(run.engine.recommendationCatalogCount&&!recommendationCardMap)return;
+    const updated=Ks($s(deck.cards,deck),deck,true);
+    if(updated.recommendationFilterVersion!==1)return;
+    Object.assign(run.engine,{
+      recommendationFilterVersion:updated.recommendationFilterVersion,
+      recommendationCatalogCount:updated.recommendationCatalogCount,
+      synergyEvidenceVersion:updated.synergyEvidenceVersion,
+      synergyCandidates:updated.synergyCandidates,
+      synergyFits:updated.synergyFits
+    });
     P();
-    if(M.base==="upgrades"&&E===deck)H(true);
-  }).catch(function(error){console.warn("Could not refresh upgrade evidence",error);upgradeEvidenceRefresh.delete(run)});
+    if(M.base==="upgrades"&&E===deck&&!document.querySelector(".viewer,.sheet"))H(true);
+  }).catch(error=>console.warn("Could not refresh upgrade evidence",error))
+    .finally(()=>upgradeEvidenceRefresh.delete(run));
 }
 function topUpgradeSwaps(swaps){
   var cuts=new Set(),adds=new Set(),top=[];
@@ -704,10 +712,19 @@ function topUpgradeSwaps(swaps){
   }
   return top;
 }
-function Hl(e){e=e||E;if(Ht(e)!=="current")return null;var t=ue(e);if(!t||!(t.upgrades||t.engine&&t.engine.upgrades))return null;var n=upgradeEvidenceRows(e,t),a=n.map(function(r,s){var i=Cn(r.cut),l=r.candidate?upgradeEvidenceCard(r.candidate):Cn(r.add),c=r.delta!=null&&isFinite(Number(r.delta));return{out:i,inC:l,d:c?Number(r.delta):null,after:{score:c&&r.afterScore!=null?r.afterScore:t.score,bracket:c&&r.afterBracket!=null?r.afterBracket:t.bracket},sec:"plan",lowers:!!(c&&r.afterBracket!=null&&r.afterBracket<t.bracket),fw:r.reason||"",ft:"",evidence:r.evidence||"",checked:!0,engine:!0,alts:[]}}).filter(function(r){return r.out&&r.inC});return{valid:!0,engine:!0,base:{score:t.score,bracket:t.bracket,key:t.key,valid:!0},list:a,top:topUpgradeSwaps(a),feed:[],key:t.key+"|engine|"+(t.engineCommit||"")}}function Ul(e,t,n){for(var a=[],r=!1,s=String(t||"").split(" // ")[0],i=0;i<e.length;i++){var l=e[i]&&e[i].name||"";if(!r&&(l===t||l.split(" // ")[0]===s)){r=!0;continue}a.push(e[i])}var c=V.oracle&&(V.oracle[String(n).toLowerCase()]||V.oracle[String(n).split(" // ")[0].toLowerCase()]),u=c||Vs(Cn(n));return u&&a.push(u),{cards:a,removed:r,add:!!u}}function Gl(e){e=e||E;var t=ue(e),n=t&&(t.engine||null);if(!n||!V.ready||!globalThis.Evercraft||!Evercraft.analyze)return;var a=n.upgrades||t.upgrades||[];if(!a.length||a.every(function(p){return p.delta!=null&&isFinite(Number(p.delta))})||n._deltaState==="running")return;n._deltaState="running";var r=$s(e.cards,e),s=n.score,i=Ae(e),l=0,c=performance&&performance.now?performance.now():Date.now();function u(p){n._deltaState=p||"done",t&&(t.engine=n,t.upgrades=a),P(),typeof M!="undefined"&&E&&E.id===e.id&&(M.base==="upgrades"||M.base==="analysis"||M.base==="deck")&&typeof H=="function"&&H(!0),window.__ec&&(window.__ec.upgradeDeltas=a.map(function(y){return{add:y.add,cut:y.cut,delta:y.delta}}))}function d(p){try{for(;l<a.length;){if(a[l].delta!=null&&isFinite(Number(a[l].delta))){l++;continue}var y=p&&typeof p.timeRemaining=="function"?p.timeRemaining():50;if(l>0&&y<8){f();return}var v=performance&&performance.now?performance.now():Date.now();if(v-c>2e3){u("partial");return}var g=a[l],w=Ul(r,g.cut,g.add);if(!w.removed||!w.add||w.cards.length!==r.length){l++;continue}var k=Ks(w.cards,e);g.delta=Math.round((k.score-s)*10)/10,g.afterScore=k.score,g.afterBracket=k.bracket,l++}u("done")}catch(C){u("error")}}function f(){window.requestIdleCallback?requestIdleCallback(d,{timeout:400}):setTimeout(function(){d({timeRemaining:function(){return 50}})},0)}f()}function Js(){
+function Hl(e){e=e||E;if(Ht(e)!=="current")return null;var t=ue(e);if(!t||!(t.upgrades||t.engine&&t.engine.upgrades))return null;
+  const source=t.engine?.synergyCandidates;
+  if(t.engine?.recommendationFilterVersion!==1)return analyzedUpgradeResult(e,t);
+  const cached=upgradeResultsCache.get(t);
+  if(cached?.deck===e&&cached.source===source&&cached.evidence===t.evidence&&cached.policy===h.prefs.noInfinite)return cached.result;
+  const result=analyzedUpgradeResult(e,t);
+  upgradeResultsCache.set(t,{deck:e,source,evidence:t.evidence,policy:h.prefs.noInfinite,result});
+  return result;
+}
+function analyzedUpgradeResult(e,t){var n=upgradeEvidenceRows(e,t),a=n.map(function(r,s){var i=Cn(r.cut),l=r.candidate?upgradeEvidenceCard(r.candidate):Cn(r.add),c=r.delta!=null&&isFinite(Number(r.delta));return{out:i,inC:l,d:c?Number(r.delta):null,after:{score:c&&r.afterScore!=null?r.afterScore:t.score,bracket:c&&r.afterBracket!=null?r.afterBracket:t.bracket},sec:"plan",lowers:!!(c&&r.afterBracket!=null&&r.afterBracket<t.bracket),fw:r.reason||"",ft:"",evidence:r.evidence||"",checked:!0,engine:!0,planFit:r.planFit,alts:[]}}).filter(function(r){return r.out&&r.inC});return{valid:!0,engine:!0,base:{score:t.score,bracket:t.bracket,key:t.key,valid:!0},list:a,top:topUpgradeSwaps(a),feed:[],key:t.key+"|engine|"+(t.engineCommit||"")}}function Ul(e,t,n){for(var a=[],r=!1,s=String(t||"").split(" // ")[0],i=0;i<e.length;i++){var l=e[i]&&e[i].name||"";if(!r&&(l===t||l.split(" // ")[0]===s)){r=!0;continue}a.push(e[i])}var c=V.oracle&&(V.oracle[String(n).toLowerCase()]||V.oracle[String(n).split(" // ")[0].toLowerCase()]),u=c||Vs(Cn(n));return u&&a.push(u),{cards:a,removed:r,add:!!u}}function Gl(e){e=e||E;var t=ue(e),n=t&&(t.engine||null);if(!n||!V.ready||!globalThis.Evercraft||!Evercraft.analyze)return;var a=n.upgrades||t.upgrades||[];if(!a.length||a.every(function(p){return p.delta!=null&&isFinite(Number(p.delta))})||n._deltaState==="running")return;n._deltaState="running";var r=$s(e.cards,e),s=n.score,i=Ae(e),l=0,c=performance&&performance.now?performance.now():Date.now();function u(p){n._deltaState=p||"done",t&&(t.engine=n,t.upgrades=a),P(),typeof M!="undefined"&&E&&E.id===e.id&&(M.base==="upgrades"||M.base==="analysis"||M.base==="deck")&&typeof H=="function"&&H(!0),window.__ec&&(window.__ec.upgradeDeltas=a.map(function(y){return{add:y.add,cut:y.cut,delta:y.delta}}))}function d(p){try{for(;l<a.length;){if(a[l].delta!=null&&isFinite(Number(a[l].delta))){l++;continue}var y=p&&typeof p.timeRemaining=="function"?p.timeRemaining():50;if(l>0&&y<8){f();return}var v=performance&&performance.now?performance.now():Date.now();if(v-c>2e3){u("partial");return}var g=a[l],w=Ul(r,g.cut,g.add);if(!w.removed||!w.add||w.cards.length!==r.length){l++;continue}var k=Ks(w.cards,e);g.delta=Math.round((k.score-s)*10)/10,g.afterScore=k.score,g.afterBracket=k.bracket,l++}u("done")}catch(C){u("error")}}function f(){window.requestIdleCallback?requestIdleCallback(d,{timeout:400}):setTimeout(function(){d({timeRemaining:function(){return 50}})},0)}f()}function Js(){
   var deck=E;
   if(Ht(deck)!=="current")return;
-  warmUpgradeArt(Hl(deck)?.top,deck,M.base==="upgrades");
+  if(M.base!=="upgrades")warmUpgradeArt(Hl(deck)?.top,deck,false);
   warmSynergyArt(deck);
   if(V.ready&&!ue(deck).evidence&&!ue(deck).engine?._deltaState)Gl(deck);
 }
@@ -2532,17 +2549,39 @@ function yd(){var e=E,t=ue(),n=Ht(),a=t?ia():null,r=de(e.cards),s=ae({back:"#/de
 `:"")+s.ot)}),!r.length&&n.ot&&r.push(n.ot),r.length?'<p class="prose ot"><b>'+o(a)+" \xB7 "+o(n.n)+"</b><br>"+o(r.join(`
 
 `)).replace(/\n/g,"<br>")+"</p>":""}return t(e.inC,"IN")+t(e.out,"OUT")}function Ge(e){if(e.engine&&ue(E)?.evidence)return{why:e.evidence||e.fw||"See the cited card text.",trade:upgradeSwapTrade(e,ue(E),E),inter:[],verified:e.checked};var t=Ed(e);if(t)return{why:t,trade:e.ft||"",inter:[],verified:e.checked};if(e.fw&&!Sd(e.fw))return{why:e.fw,trade:e.ft,inter:[],verified:e.checked};var n=Ce(e.inC).filter(function(p){return Ce(e.out).indexOf(p)<0&&_e[p]}),a=Ce(e.out).filter(function(p){return Ce(e.inC).indexOf(p)<0&&_e[p]}),r=Li(),s=r?r.jobCards:{},i=[],l=E.cmd.indexOf("gandalf-the-white")>-1,c=String(e.inC.tl);Ce(e.inC).indexOf("token")>-1&&(s.doubler||[]).length&&i.push(ne(s.doubler.slice(0,3).map(function(p){return p.split(",")[0].split(" // ")[0]}))+" multiply its tokens"),Ce(e.inC).indexOf("doubler")>-1&&(s.token||[]).length&&i.push("it doubles the tokens from "+ne(s.token.slice(0,2).map(function(p){return p.split(",")[0]}))),l&&(/Legendary/.test(c.split("//")[0])||/Artifact/.test(c.split("//")[0]))&&!/Instant/.test(c)&&i.push("Gandalf lets you cast it at instant speed because it\u2019s "+(/Legendary/.test(c)?"legendary":"an artifact")),Ce(e.inC).indexOf("recursion")>-1&&(s.protection||[]).length&&i.push("it brings back what a wipe takes, alongside "+ne((s.recursion||[]).slice(0,2).map(function(p){return p.split(",")[0].split(" // ")[0]})||["nothing else"])),n.indexOf("altwin")>-1&&n.indexOf("finisher")>-1&&(n=n.filter(function(p){return p!=="finisher"}));var u=(n.length?"Adds "+ne(n.map(function(p){return _e[p].toLowerCase()}))+" for "+$t[e.sec]+". ":"Does the same job better for "+$t[e.sec]+". ")+(i.length?i[0].charAt(0).toUpperCase()+i[0].slice(1)+".":""),d=a.length?"You give up "+e.out.n.split(",")[0]+"\u2019s "+ne(a.map(function(p){return _e[p].toLowerCase()}))+".":"Little lost: "+e.out.n.split(",")[0]+" does a job the deck already covers.",f=(e.inC.mv||0)-(e.out.mv||0);return f&&(d+=" Mana value "+(f>0?"+":"\u2212")+Math.abs(f)+"."),{why:u,trade:d,inter:i}}function Fr(e){var t=e.inC.usd,n=pn(e.out)||e.out.usd||0;return t==null?null:t-n}function _r(e){return!e.preview&&(!e.released||new Date(e.released)<=new Date)}const upgradeFocusRoles={
-  flow:["ramp","draw","tutor"],
-  res:["protection","recursion","rebuild"],
+  consistent:["ramp","draw","tutor"],
+  recover:["protection","recursion","rebuild"],
   win:["anthem","finisher","drain","altwin"],
-  inter:["counter","removal","wipe","wipe1","stax"]
+  interact:["counter","removal","wipe","wipe1","stax"]
 };
-function matchesUpgradeFocus(swap,focus){
-  if(!focus||focus==="all")return true;
-  if(!swap.engine)return rr[focus]?.secs.includes(swap.sec)??false;
-  if(focus==="plan")return true;
-  const incoming=Ce(swap.inC), outgoing=swap.out?Ce(swap.out):[];
-  return rr[focus]?.secs.some(section=>upgradeFocusRoles[section]?.some(role=>incoming.includes(role)&&!outgoing.includes(role)))??false;
+const recommendationFocusCache=new WeakMap();
+function recommendationFocuses(card){
+  const cached=recommendationFocusCache.get(card);
+  if(cached)return cached;
+  const faces=card.faces?.map(face=>face.ot??face.oracle_text).filter(Boolean);
+  const text=(faces?.join("\n")||card.ot||card.oracle_text||"").replace(/\([^)]*\)/g,"");
+  const roles=new Set(Sl({
+    tl:card.tl||card.type_line,ot:text,kw:card.kw||card.keywords,layout:card.layout,mv:card.mv??card.cmc
+  }));
+  const recovery=/\b(?:return|put) [^.\n]*\bfrom (?:your|a|any) graveyard[^.\n]*\b(?:battlefield|your hand)|\bwhen [^.\n]*dies[^.\n]*return [^.\n]*battlefield/i;
+  if(recovery.test(text))roles.add("recursion");
+  if(roles.has("rebuild")&&!/create (?:two|three|four|five|six|seven|eight|nine|ten|X|that many|\d+) [^.\n]*tokens?|create [^.\n]*tokens? for each/i.test(text))roles.delete("rebuild");
+  if(roles.has("drain")&&!/\b(?:opponent|opponents|each player|target player)\b[^.\n]*\bloses? [^.\n]*life|\bloses? [^.\n]*life[^.\n]*\bfor each opponent/i.test(text))roles.delete("drain");
+  const focuses=Object.keys(upgradeFocusRoles).filter(focus=>upgradeFocusRoles[focus].some(role=>roles.has(role)));
+  recommendationFocusCache.set(card,focuses);
+  return focuses;
+}
+function recommendationPrice(card){
+  const slug=nt(card.name);
+  const known=N.cards[slug]||h.cardDB[slug];
+  return card.price??known?.usd??null;
+}
+function matchesUpgradeFilters(swap){
+  const price=swap.inC.usd;
+  if(Y.budget!=null&&!(price!=null&&price!==""&&Number.isFinite(Number(price))&&Number(price)>=0&&Number(price)<=Y.budget))return false;
+  if(Y.goal==="all")return true;
+  if(!swap.engine)return rr[Y.goal]?.secs.includes(swap.sec)??false;
+  return Y.goal==="plan"?!!swap.planFit:recommendationFocuses(swap.inC).includes(Y.goal);
 }
 let expandedSynergyDeck=null;
 const visibleSynergyRows=new WeakMap();
@@ -2661,7 +2700,8 @@ function synergyCandidateRows(candidates){
   return candidates.map(candidate=>{
     const card=synergyCard(candidate.name);
     const name='<b>'+o(candidate.name)+'</b>'+(candidate.preview?' <span class="iris">Preview</span>':"");
-    const text='<span class="fr-t">'+name+'<small>'+o(candidate.oracle)+'</small></span>';
+    const price=candidate.filterCard.usd;
+    const text='<span class="fr-t">'+name+'<small>'+o(candidate.oracle)+'</small><small class="synergy-price">'+(price==null?"Price unavailable":xe(price))+'</small></span>';
     const ready=card.tl&&synergyArtSources(card).find(Ps);
     return '<li><button class="frow" data-card="'+o(card.s)+'" data-ctx="synergy" data-synergy-name="'+o(candidate.name)+'">'+
       '<img class="synergy-row-art" alt="" width="42" height="59"'+(ready?' src="'+o(ready)+'"':' hidden')+'>'+text+m.next+'</button></li>';
@@ -2675,9 +2715,7 @@ function synergySummary(count){
 function filteredSynergyCandidates(deck){
   const run=ue(deck);
   return run?.engine?.synergyEvidenceVersion===2?analysisSynergyFits(deck,run).filter(candidate=>{
-    const add=upgradeEvidenceCard(candidate);
-    return matchesUpgradeFocus({engine:true,inC:add,out:null},Y.goal)&&
-      (Y.budget==null||add.usd!=null&&Number(add.usd)<=Y.budget);
+    return matchesUpgradeFilters({engine:true,inC:candidate.filterCard,planFit:candidate.planFit});
   }):[];
 }
 function synergyCandidatesMarkup(deck){
@@ -2739,13 +2777,12 @@ function bindSynergyArt(){
   if(section.open)warmNearby();
   else if(!navigator.connection?.saveData)prepareRows(rows.slice(0,5));
 }
-function Td(){var e=E,t=pt(),n=ae({back:"#/analysis/"+e.id,backLabel:"Analysis",title:"Upgrades",sub:t&&t.valid?t.list.length?topUpgradeSwaps(t.list).length+" suggested swaps":"No checked swaps":"Analysis required"});if(!t||!t.valid)return n+'<main class="screen"><section class="sec">'+Vt()+'<p class="prose" style="margin-top:12px">Analyze the saved deck to see its recommended swaps.</p></section>'+se+"</main>";var a=Y.goal;
-  function withinBudget(swap){
-    var price=pn(swap.inC);
-    return Y.budget==null||price!=null&&Number(price)<=Y.budget;
-  }
-  var matching=t.list.filter(swap=>matchesUpgradeFocus(swap,a)&&withinBudget(swap));
-  var featured=topUpgradeSwaps(matching);
+function Td(){
+  const e=E,t=pt(),a=Y.goal;
+  const featured=t?.valid?topUpgradeSwaps(t.list.filter(matchesUpgradeFilters)):[];
+  const n=ae({back:"#/analysis/"+e.id,backLabel:"Analysis",title:"Upgrades",
+    sub:t?.valid?(featured.length?featured.length+" suggested "+(featured.length===1?"swap":"swaps"):"No matching swaps"):"Analysis required"});
+  if(!t?.valid)return n+'<main class="screen"><section class="sec">'+Vt()+'<p class="prose" style="margin-top:12px">Analyze the saved deck to see its recommended swaps.</p></section>'+se+"</main>";
   const repeatedCuts=new Set(featured.map(swap=>swap.out.s)).size<featured.length;
   const catalogCount=ue(e)?.engine?.recommendationCatalogCount||0;
   warmUpgradeArt(featured,e,true);
@@ -2758,6 +2795,7 @@ function Td(){var e=E,t=pt(),n=ae({back:"#/analysis/"+e.id,backLabel:"Analysis",
     [["","Any budget"],["5","Up to $5"],["20","Up to $20"],["50","Up to $50"]].map(function([value,label]){
       return '<option value="'+value+'"'+(String(Y.budget??"")===value?' selected':'')+'>'+label+'</option>';
     }).join("")+'</select></span></label></div>'+
+    '<p class="credit upgrade-filter-note">Both lists use these filters. Budget uses the estimated price of each card added.</p>'+
     '<p class="credit upgrade-target">Analyzed at Bracket '+t.base.bracket+(h.prefs.noInfinite?" · Exclude known infinite combos":"")+'</p>'+
     '<p class="credit">'+(catalogCount?catalogCount.toLocaleString()+" Commander-legal paper cards in the analysis catalog":"Run analysis again to use the full catalog when it’s available.")+'</p>'+
     (repeatedCuts?'<p class="credit">Swaps that remove the same card are alternatives. Pick one per cut.</p>':"")+
@@ -2810,7 +2848,7 @@ Me.analysis=function(){animateScoreDial("analysis","anrating");Js();if(M.q.secti
   Js();Cl();bindSynergyArt();
   if(Ht(E)!=="current")return;
   const deck=E,run=ue(deck);
-  if(!run.evidence)refreshUpgradeEvidence(deck);
+  refreshUpgradeEvidence(deck);
   if(run.engine?.recommendationCatalogCount&&!recommendationCardMap){
     loadRecommendationCatalog().then(()=>{
       if(recommendationCardMap&&M.base==="upgrades"&&E===deck&&ue(deck)===run)H(true);
@@ -4624,13 +4662,18 @@ function ds(mode){
       showCameraRetry(session);
     },{once:true});
     dialog.querySelector('[data-a="scan-torch"]').hidden=!track.getCapabilities?.().torch;
+    session.live=true;
+    const showPreview=()=>{
+      if(j===session&&session.live)dialog.classList.add("scan-preview-ready");
+    };
+    if(video.requestVideoFrameCallback)session.previewFrame=video.requestVideoFrameCallback(showPreview);
+    else video.addEventListener("playing",()=>requestAnimationFrame(showPreview),{once:true});
     video.srcObject=stream;
     video.play().catch(()=>{
       if(j!==session||!session.live)return;
       status.textContent="The camera couldn’t play. Retry or upload a photo.";
       showCameraRetry(session);
     });
-    session.live=true;
     status.textContent=Mt?"Looking for a card name…":"Loading the on-device reader…";
     session.startup=setTimeout(()=>{
       if(j!==session||session.readyToRead)return;
@@ -4654,7 +4697,11 @@ function stopScanStream(session){
   session.live=false;
   clearTimeout(session.tm);
   clearTimeout(session.startup);
+  const video=session.el.querySelector("video");
+  if(session.previewFrame!=null)video.cancelVideoFrameCallback?.(session.previewFrame);
+  session.el.classList.remove("scan-preview-ready");
   session.stream?.getTracks().forEach(track=>track.stop());
+  video.srcObject=null;
 }
 function showCameraRetry(session){
   stopScanStream(session);
@@ -5779,8 +5826,25 @@ function _u(){bindDeckSearch("dq","Search decks");bindDeckSearch("q","Find a car
     Lr(a,results,"cx",null,Br);
   }
 }var r=document.getElementById("ptext");r&&r.addEventListener("input",function(){resetImportReview(r.value);renderImportReview(false)});var goal=document.getElementById("upgoal"),i=document.getElementById("upbudget");
-  goal?.addEventListener("change",function(){Y.goal=goal.value;Y.all=false;H(true);document.getElementById("upgoal")?.focus({preventScroll:true})});
-  i?.addEventListener("change",function(){Y.budget=i.value?Number(i.value):null;h.prefs.budget=Y.budget;if(!P())A("The budget filter applies now but could not be saved.",false);Y.batch=[];H(true);document.getElementById("upbudget")?.focus({preventScroll:true})});var l=document.getElementById("cddeck");l&&l.addEventListener("change",function(){q.deck=l.value});var c=document.getElementById("pfbio");c&&c.addEventListener("input",function(){var d=document.getElementById("biocnt");d&&(d.textContent=c.value.length+"/160")});var media=document.getElementById("profile-media");if(media)bindProfileMedia(media);document.querySelectorAll("[data-pref]").forEach(function(d){d.addEventListener("change",function(){var f=d.dataset.pref;h.prefs[f]=d.type==="checkbox"?d.checked:f==="budget"?d.value?parseFloat(d.value):null:parseInt(d.value,10);if(f==="budget")Y.budget=h.prefs.budget;jn={};A(P()?"Saved in this browser.":"Couldn’t save this preference.",false)})})}function zu(e){B.after=e,Bn();var t=0,n=setInterval(function(){if(t++,!(B.busy&&t<200)&&(clearInterval(n),!!B.items)){var a=Yt();if(!a||!a.ok){A("The list didn\u2019t validate: "+o(a?a.fix:"lookup failed")+". Review it on this screen.",!1);return}if(e==="analyze"||e==="upgrades"){Mi();var r=document.getElementById("pprev");r&&(r.innerHTML=ft()),Xn(r||Bt),A(e==="upgrades"?"Analyze this list, then Save to Decks to look for upgrades.":"Score and bracket are ready. Save to Decks to keep this list, or Discard to leave no trace.",!1);return}var s=document.getElementById("pprev");s&&(s.innerHTML=ft())}},100)}function Hu(e){var t=e.dataset.ctx;
+  function updateUpgradeFilters(control){
+    const run=ue(E);
+    expandedSynergyDeck=document.querySelector(".synergy-candidates")?.open?E.id:null;
+    if(run)visibleSynergyRows.delete(run);
+    if(Y.batch.length){
+      const valid=new Set((pt()?.list||[]).filter(matchesUpgradeFilters).map(swap=>swap.out.s+">"+swap.inC.s));
+      Y.batch=Y.batch.filter(key=>valid.has(key));
+    }
+    Y.all=false;
+    H(true);
+    document.getElementById(control.id)?.focus({preventScroll:true});
+  }
+  goal?.addEventListener("change",()=>{Y.goal=goal.value;updateUpgradeFilters(goal)});
+  i?.addEventListener("change",()=>{
+    Y.budget=i.value?Number(i.value):null;
+    h.prefs.budget=Y.budget;
+    if(!P())A("The budget filter applies now but could not be saved.",false);
+    updateUpgradeFilters(i);
+  });var l=document.getElementById("cddeck");l&&l.addEventListener("change",function(){q.deck=l.value});var c=document.getElementById("pfbio");c&&c.addEventListener("input",function(){var d=document.getElementById("biocnt");d&&(d.textContent=c.value.length+"/160")});var media=document.getElementById("profile-media");if(media)bindProfileMedia(media);document.querySelectorAll("[data-pref]").forEach(function(d){d.addEventListener("change",function(){var f=d.dataset.pref;h.prefs[f]=d.type==="checkbox"?d.checked:f==="budget"?d.value?parseFloat(d.value):null:parseInt(d.value,10);if(f==="budget")Y.budget=h.prefs.budget;jn={};A(P()?"Saved in this browser.":"Couldn’t save this preference.",false)})})}function zu(e){B.after=e,Bn();var t=0,n=setInterval(function(){if(t++,!(B.busy&&t<200)&&(clearInterval(n),!!B.items)){var a=Yt();if(!a||!a.ok){A("The list didn\u2019t validate: "+o(a?a.fix:"lookup failed")+". Review it on this screen.",!1);return}if(e==="analyze"||e==="upgrades"){Mi();var r=document.getElementById("pprev");r&&(r.innerHTML=ft()),Xn(r||Bt),A(e==="upgrades"?"Analyze this list, then Save to Decks to look for upgrades.":"Score and bracket are ready. Save to Decks to keep this list, or Discard to leave no trace.",!1);return}var s=document.getElementById("pprev");s&&(s.innerHTML=ft())}},100)}function Hu(e){var t=e.dataset.ctx;
   if(t==="synergy")return {synergy:[...e.closest(".synergy-candidates").querySelectorAll("[data-synergy-name]")].map(button=>button.dataset.synergyName)};
   var n=e.closest("section,.sheet,.pair")||document;if(t==="up"){var a=e.closest(".pair");return a?[].map.call(a.querySelectorAll("[data-card]"),function(r){return r.dataset.card}):[e.dataset.card]}return[].map.call(n.querySelectorAll('[data-card][data-ctx="'+t+'"]'),function(r){return r.dataset.card})}function Uu(){var e=window.SpeechRecognition||window.webkitSpeechRecognition,t=document.getElementById("ntext"),n=document.querySelector("[data-a=dictate]");if(!(!e||!t)){var a=new e;a.lang="en-US",a.interimResults=!0;var r=t.value?t.value.trim()+" ":"";n&&n.classList.add("on"),a.onresult=function(s){for(var i="",l=0;l<s.results.length;l++)i+=s.results[l][0].transcript;t.value=r+i},a.onend=a.onerror=function(){n&&n.classList.remove("on")};try{a.start(),Ct("Listening")}catch(s){}}}document.addEventListener("click",function(e){var t=e.target.closest("[data-card],[data-inc],[data-dec],[data-more],[data-dmore],[data-print],[data-sec],[data-jump],[data-pid],[data-pf],[data-fin],[data-addpick],[data-cxpick],[data-cmdpick],[data-slcard],[data-cov],[data-cdp],[data-cdf],[data-goal],[data-pcmd],[data-precon],[data-precon-f],[data-a]");if(t&&!(t.tagName==="A"&&t.getAttribute("target")==="_blank")){var n=t.dataset;if(n.card){if(e.preventDefault(),K(),document.querySelector(".viewer")){var a=L.list.findIndex(function(U){return U.s===n.card});if(a>-1){Jt(),L.i=a,zr(),Xt(),ka(L.list[a]);return}}if(!et[M.base]){ut(n.card);return}L.ctx=n.ctx?Hu(t):null,n.ctx&&M.base==="deck"&&(L.ctx=null),L.fromApp=!0,location.hash="#/"+M.base+"/"+b.id+"/c/"+n.card;return}if(n.inc){e.preventDefault(),Qs(n.inc,1);return}if(n.dec){e.preventDefault(),Qs(n.dec,-1);return}if(n.more){e.preventDefault(),Nd(n.more);return}if(n.dmore){e.preventDefault(),pc(n.dmore);return}if(t.hasAttribute("data-print")){e.preventDefault();var r=n.cur?L.list[L.i].s:n.print;if(!n.cur&&M.base==="list"){var s=document.getElementById("g-"+r)||t;Ca={s:r,y:re(),top:s.getBoundingClientRect().top}}else Ca=null;Qi(r);return}if(n.sec){e.preventDefault(),Ri(n.sec);return}if(n.jump){e.preventDefault(),pd(n.jump);return}if(n.pid){var i=O.list.filter(function(U){return U.id===n.pid})[0];O.sel=i,O.fin=i.finishes.indexOf(O.fin)>-1?O.fin:i.finishes[0],document.querySelectorAll("#pkgrid button").forEach(function(U){var Re=U.dataset.pid===i.id;U.classList.toggle("on",Re),U.setAttribute("aria-pressed",Re)}),wa($(O.s),i);return}if(n.pf){O.f=n.pf,eo(),to();return}if(n.fin){O.fin=n.fin,wa($(O.s),O.sel);return}if(n.addpick){e.preventDefault(),Oc(n.addpick,t);return}if(n.cxpick){e.preventDefault(),ut(n.cxpick);return}if(n.cmdpick){e.preventDefault(),_c(n.cmdpick);return}if(n.slcard){e.preventDefault();var l=null;G.sl.forEach(function(U){U.cards.forEach(function(Re){Re.s===n.slcard&&!l&&(l=po(Re,U))})}),l&&ut(l.s);return}if(n.cov){sd(n.cov);return}if(n.cdp){var c=(q.list||[]).filter(function(U){return U.id===n.cdp})[0];if(c){if(q.p?.id!==c.id)q.confirmedPrinting=null;q.p=c;qr()}return}if(n.cdf){if(q.fin!==n.cdf)q.confirmedPrinting=null;q.fin=n.cdf;qr();return}if(n.goal){Y.goal=n.goal,Y.all=!1,H(!0);return}if(n.pcmd){B.cmd=n.pcmd;B.run=null;if(B.openAfterCheck&&canOpenImportedDeck()&&openImportedDeck())return;renderImportReview(false);return}if(n.precon){var d=N.precons[+n.precon];B.text=d.text;var f=document.getElementById("ptext");f&&(f.value=d.text),Bn();return}if(n.preconF!==void 0){var p=G.precons[+n.preconF];if(!visiblePrecons().includes(p))return;B.text=ru(p),B.saved=null;var y=n.go;location.hash="#/import",setTimeout(function(){var U=document.getElementById("ptext");U&&(U.value=B.text),y==="import"?Bn():zu(y)},40);return}var v=n.a;if(v&&I[v]){e.preventDefault(),I[v](n,t,e);return}if(v==="google"){h.session={name:lt(),at:Date.now()},P();if(!/^#\/new(?:[/?]|$)/.test(location.hash))location.hash="#/home";Gn();return}if(v==="signout"){ct(),delete h.session,P(),location.hash="#/signin",Gn();return}if(v==="drawer"){dc();return}if(v==="closedrawer"){ct();return}if(v==="newdeck"){ct(),Nc();return}if(v==="ndscratch"){Fc();return}if(v==="ndscan"){Fc(true);return}if(v==="ndcreate"){zc();return}if(v==="ndrm"){Z.cmd.splice(+n.i,1),Z.cmd.length<2&&(Z.pair=null),Si();return}if(v==="import"){ct(),K(),B.saved=null,location.hash="#/import";return}if(v==="install"){Nu();return}if(v==="bip"){Lt&&(Lt.prompt(),Lt.userChoice.then(function(){Lt=null,K()}));return}if(v==="soon"){A("Friends and Pods are coming soon, after the core deck flow.",!1);return}if(v==="other"){A("This showcase tile is here to judge the design with other art. Its list isn\u2019t loaded, so it can\u2019t open.",!1);return}if(v==="analyze"){if(Kl(n.go==="1"||M.base==="deck"||M.base==="upgrades"))H(!0);return}if(v==="adder"){Bc();return}if(v==="closeadder"){Ir();return}if(v==="undo"){Zl();return}if(v==="save"){Ql();return}if(v==="tfill"){Hi(+n.n);return}if(v==="prev"){Nn(-1);return}if(v==="next"){Nn(1);return}if(v==="close"){L.fromApp?(L.fromApp=!1,history.back()):location.replace("#/"+M.base+"/"+b.id);return}if(v==="flip"){flipViewerFace();return}if(v==="remove"){K();var g=n.s;pr(g,0,o(F[g].n)+" removed from the deck");return}if(v==="useprint"){Fd();return}if(v==="cover"){rd();return}if(v==="covreset"){E.cover?(E.cover=null,P(),K(),H(!0),A("Deck cover follows the commander\u2019s saved printing again.",!1)):K();return}if(v==="planok"){var w=ia();E.plan=w?w.detected.id:E.plan,E.planOk=!0,P(),H(!0),A("Plan confirmed.",!1);return}if(v==="plan"){var k=ia();le('<h3>What does this deck do?</h3><p class="mut" style="margin-top:4px;font-size:14px">EverCraft Scores the Game Plan section against the plan you pick. Changing it asks for a recalculation.</p><div style="display:grid;gap:8px;margin-top:12px">'+Object.keys(ce).map(function(U){var Re=(E.plan||k&&k.detected.id)===U;return'<button class="printbtn" data-a="setplan" data-v="'+U+'" style="margin:0"><span><b>'+o(ce[U].label)+"</b><small>"+(k&&k.detected.id===U?"Detected":"")+"</small></span>"+(Re?m.check:"")+"</button>"}).join("")+"</div>");return}if(v==="setplan"){E.plan=n.v,E.planOk=!0,jn={},P(),K(),H(!0),A("Plan set to "+o((ce[n.v]?.label||n.v))+". Reanalyze to score it against this plan.",!1);return}if(v==="nsave"){Bi(!1);return}if(v==="nretry"){Bi(!0);return}if(v==="dictate"){Uu();return}if(v==="ntest"){var C=he.last||E.notes[E.notes.length-1],x=C&&C.sugg&&C.sugg[+n.i];x&&x.swap&&fa(x.swap.out,x.swap.inn,x.swap.why,"note"),H(!0);return}if(v==="trec"){var T=E.tests[+n.i];T&&(T.status=n.v,P(),H(!0));return}if(v==="upall"){Y.all=!Y.all,H(!0);return}if(v==="upbatch"){var z=Y.batch.indexOf(n.p);z>-1?Y.batch.splice(z,1):Y.batch.push(n.p),H(!0);return}if(v==="upclear"){Y.batch=[],H(!0);return}if(v==="uppreview"){K(),Y.batch=[n.p],H(!0);var J=document.getElementById("batch");J&&ve(J.getBoundingClientRect().top+re()-80,{behavior:"smooth"});return}if(v==="updetail"){Id(n.p);return}if(v==="uptest"){var fe=ga(n.p);K(),fe&&fa(fe.out.n,fe.inC.n,Ge(fe).why,"upgrades");return}if(v==="upapply"){var pe=Y.batch.map(ga).filter(Boolean);if(!pe.length||upgradeDraftIssues(pe).length||!$e(Ld(pe)).valid)return;var Pe=[];pe.forEach(function(U){[U.out.s,U.inC.s].forEach(function(Re){Pe.some(function(Ju){return Ju.s===Re})||Pe.push({s:Re,q:b.qty[Re]||0})})}),pe.forEach(function(U){Ga(U.inC),b.qty[U.out.s]=Math.max(0,(b.qty[U.out.s]||0)-1),b.qty[U.inC.s]=1,b.base[U.inC.s]===void 0&&(b.base[U.inC.s]=0)}),b.hist.push({t:"swap",s:pe[0].inC.s,prev:Pe}),Y.batch=[],H(!0),A("Applied "+pe.length+" swap"+(pe.length>1?"s":"")+" to your draft. Save to keep "+(pe.length>1?"them":"it")+".",!0);return}if(v==="cdadd"){Rc();return}if(v==="cdtest"){var ht=typeof Dr=="function"?Dr():(document.getElementById("cddeck")||{}).value||q.deck;if(!vt(ht))return;var oe=De(q.c).filter(function(U){return U.deck.id===ht})[0];K(),fa(oe&&oe.out?oe.out.n:"",q.c.n,oe?oe.why:"Preview card saved to try once it\u2019s released.","preview");return}if(v==="pin"){var Be=n.id,It=h.pins.indexOf(Be);It>-1?h.pins.splice(It,1):h.pins.unshift(Be),P(),K(),H(!0),A(It>-1?"Unpinned.":"Pinned to the top of Decks.",!1);return}if(v==="deldeck"){var _a=h.decks[n.id];le("<h3>Delete "+o(_a.name)+'?</h3><p class="mut" style="margin-top:6px;font-size:14px">It is removed from this browser, with its notes and analysis history. This can\u2019t be undone.</p><div class="acts"><button class="btn" data-a="closesheet">Cancel</button><button class="btn pri danger" data-a="deldeckgo" data-id="'+o(n.id)+'">Delete</button></div>');return}if(v==="deldeckgo"){delete h.decks[n.id],h.pins=h.pins.filter(function(U){return U!==n.id}),b.id===n.id&&(b.id=null),P(),K(),location.hash="#/decks",H(!0),A("Deck deleted.",!1);return}if(v==="export"){K(),Zc(n.id);return}if(v==="excopy"){var Wn=document.getElementById("extext");Wn&&(navigator.clipboard?navigator.clipboard.writeText(Wn.value):Promise.reject()).then(function(){A("Copied the decklist.",!1)}).catch(function(){Wn.select();try{document.execCommand("copy"),A("Copied the decklist.",!1)}catch(U){A("Select the text and copy it.",!1)}});return}if(v==="exshare"){var tl=document.getElementById("extext");tl&&navigator.share&&navigator.share({title:"Decklist",text:tl.value}).catch(function(){});return}if(v==="psample"){B.text=xi;var nl=document.getElementById("ptext");nl&&(nl.value=xi),Bn();return}if(v==="ppreview"){Bn();return}if(v==="panalyze"){var al=Yt();if(!al||!al.ok)return;var rl=Mi(),u=document.getElementById("pprev");u&&(u.innerHTML=ft()),Xn(u||Bt),(!rl||!rl.valid)&&A("Analysis didn\u2019t finish. Check the list and try again.",!1);return}if(v==="psave"){openImportedDeck();return}if(v==="pdiscard"){var Gu=B.saved;B={text:"",rows:null,items:null,missing:[],busy:!1,saved:null,cmd:null,run:null,draft:null},location.hash="#/decks";return}if(v==="adminadd"){var ol=document.getElementById("adminurl"),ws=ol&&ol.value.trim();if(!ws||!/^https:\/\/(magic\.wizards\.com|secretlair\.wizards\.com|www\.wizards\.com)\//.test(ws)){A("Use an official Wizards of the Coast or Secret Lair link.",!1);return}h.feed.admin=(h.feed.admin||[]).concat([ws]),P(),H(!0),A("Queued for review in this browser (simulated). The backend checks and merges official links.",!1);return}if(v==="pfmedia"){openProfileMediaMenu(n.key);return}
 if(v==="pfmediachoose"){
