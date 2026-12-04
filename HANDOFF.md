@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Account Social handoff · December 3, 2026
+
+- Branch `codex/real-social-handoff` adds a private beta handoff from the drawer and notification inbox with `?account-social=on`. The flag stays on in that browser until `?account-social=off`. Account links open separately and keep the prototype install and deck storage in place. Cloudflare Access and account sign-in still apply.
+- Phone-width browser checks cover the opt-in, account destinations, reload, opt-out, and saved deck retention. Two physical phones and GitHub Pages publication remain to be verified.
+
 ## Official rules source reliability · December 3, 2026
 
 - Branch `codex/rules-source-reliability` validates and publishes the official English Wizards snapshot on the `rules-data` branch. The app falls back to the bundled snapshot and labels that fallback. Exact rule and glossary lookups display official text.
