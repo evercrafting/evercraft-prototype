@@ -106,6 +106,17 @@ async function main() {
       await page.waitForFunction(() => !document.querySelector(".pt-dealing"));
       assert.equal(await count("h").count(),7);
       await tap("Free mulligan");
+      await tap("Mulligan to 6");
+      await page.locator("#ptodds summary").tap();
+      await page.getByRole("rowheader", { name: "3+ land options by turn 3" }).waitFor();
+      const nextOdds=page.locator(".pt-odds-next");
+      assert.match(await nextOdds.innerText(), /% next land/);
+      await page.getByRole("switch", { name: "Count land-face MDFCs as land options" }).tap();
+      assert.equal(await page.locator("#ptodds").getAttribute("open"), "");
+      await tap("Draw new hand");
+      assert.equal(await count("h").count(), 7);
+      await page.getByRole("button", { name: "Keep 7", exact: true }).waitFor();
+      await tap("Free mulligan");
       for (const size of [6, 5, 4, 3]) await tap("Mulligan to " + size);
       await page.waitForFunction(() => !document.querySelector(".pt-dealing"));
       assert.equal(await count("h").count(), 7, "London mulligan offers seven choices");
