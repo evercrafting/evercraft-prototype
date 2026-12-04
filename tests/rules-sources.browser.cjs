@@ -1,0 +1,55 @@
+const assert = require("node:assert/strict");
+const {chromium, devices} = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
+const bundled = require("../rules5.json");
+const card = require("./fixtures/viewer-printings.json")[0];
+const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8257/";
+
+(async () => {
+  const browser = await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
+  try {
+    for (const remote of ["valid", "offline", "older"]) {
+      const context = await browser.newContext({...devices["iPhone 13"], serviceWorkers:"block"});
+      await context.addInitScript(() => localStorage.ec5 = JSON.stringify({session:{name:"Rules QA"}}));
+      await context.route(url => url.origin !== new URL(base).origin, route => {
+        const url = new URL(route.request().url());
+        if (url.pathname.endsWith("/rules-data/rules.json") && remote !== "offline") {
+          const date = remote === "older" ? "2026-10-01" : "2026-11-06";
+          return route.fulfill({json:{...bundled,date}});
+        }
+        if(url.hostname==="api.scryfall.com"){
+          if(url.pathname==="/cards/search")return route.fulfill({json:{data:[card]}});
+          if(remote==="valid" && (url.pathname==="/cards/"+card.id || url.pathname==="/cards/"+card.set+"/"+card.collector_number)){
+            return route.fulfill({json:{...card,oracle_text:"Oracle fixture: sacrifice a creature."}});
+          }
+        }
+        return route.abort();
+      });
+      const page = await context.newPage();
+      await page.goto(base + "#/tools/ask");
+      const answer = page.locator("#rans");
+      async function ask(question, heading) {
+        await page.locator("#rqq").fill(question);
+        await page.getByRole("button", {name:"Ask",exact:true}).tap();
+        await answer.getByText(heading,{exact:true}).waitFor();
+      }
+      await ask("CR 704.5f","Official rule 704.5f");
+      assert.equal((await answer.innerText()).includes("Bundled copy used"), remote !== "valid");
+      await ask("What is deathtouch?","Official glossary · Deathtouch");
+      await ask("My blocker has deathtouch. Does the trample attacker assign one damage?",
+        "Interaction not resolved");
+      assert.match(await answer.innerText(), /Related references/i);
+
+      await page.locator("#rq").fill(card.name);
+      await page.locator('#rres [data-a="rpick"]').filter({hasText:card.name}).tap();
+      await ask("What happens when I sacrifice a creature?","Interaction not resolved");
+      assert.match(await answer.innerText(), /Couldn’t check published rulings for Phyrexian Altar/);
+      await answer.getByText(card.name,{exact:true}).tap();
+      assert.equal((await answer.innerText()).includes("Oracle fixture:"),remote==="valid");
+      assert.equal((await answer.innerText()).includes("Saved card text"),remote!=="valid");
+      await context.close();
+    }
+    console.log("Rules lookup, interaction fallback, missing card rulings, and snapshot fallback passed.");
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {console.error(error);process.exitCode=1});
