@@ -1793,6 +1793,8 @@ body.has-dock .adder,.adder{padding-bottom:0;background:var(--bg)}
 
 .pt-workspace{padding-top:8px}
 .pt-workspace>.sec{margin-top:14px;margin-bottom:14px}
+.pt-workspace>.pt-top{padding-top:0}
+.pt-workspace>.pt-zone,.pt-workspace>.pt-extra{margin-inline:16px}
 .pt-console{padding:14px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(150deg,rgba(var(--iris-rgb),.12),transparent 68%),var(--bg2);display:grid;gap:12px}
 .pt-console-title,.pt-zone-title{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .pt-console-title h2{font-size:20px;letter-spacing:-.025em;line-height:1.2}
