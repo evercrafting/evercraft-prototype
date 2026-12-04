@@ -1266,7 +1266,7 @@ function warmLibraryArtwork(route){
   const warmNext=()=>{
     if(M.base!==route||key===libraryWarmupKey)return;
     libraryWarmupKey=key;
-    Zn(["img/home-citadel.webp","img/cards-masthead.webp","img/deck-library.webp","img/magic-eclipse.webp","img/decks-cloud-canyon.webp"]);
+    Zn(["img/home-citadel.webp","img/cards-masthead.webp","img/deck-library.webp","img/magic-eclipse.webp",matchMedia("(max-width:700px)").matches?"img/decks-cloud-canyon-tall.webp":"img/decks-cloud-canyon.webp"]);
     Xr();
     recent.filter(deck=>deck.kind!=="showcase").slice(0,2).forEach((deck,index)=>{
       warmDeckRecommendations(deck,index===0);

@@ -3,6 +3,10 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Expanded Decks artwork · December 4, 2026
+
+- Branch `codex/decks-expanded-art` extends the Decks masthead below the top bar and uses a taller version of the canyon illustration on phones. Desktop retains the wide version. The mobile framing gives the clouds and foreground greenery more room, and both sizes are cached for offline use.
+
 ## Decks cloud canyon header · December 4, 2026
 
 - Branch `codex/decks-cloud-header` displays the new cloud canyon artwork on the Decks library, with the existing title, controls, and contrast treatment. The artwork preloads on Decks and is available offline. Home keeps the citadel.

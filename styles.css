@@ -325,6 +325,7 @@
   overflow:hidden;
   display:flex;
   flex-direction:column;
+  min-height:340px;
   padding:clamp(20px,6vw,38px) 12px 15px;
   border-bottom:1px solid var(--line);
 }
@@ -334,8 +335,8 @@
 }
 .deck-masthead::after{
   inset:0;
-  background:linear-gradient(0deg,rgba(var(--bg-rgb),.93),transparent 84%),
-    linear-gradient(90deg,rgba(var(--bg-rgb),.79),rgba(var(--bg-rgb),.2));
+  background:linear-gradient(0deg,var(--bg),rgba(var(--bg-rgb),.38) 23%,transparent 58%),
+    linear-gradient(90deg,rgba(var(--bg-rgb),.43),rgba(var(--bg-rgb),.08));
 }
 .deck-library-name{
   margin:0 3px 24px;
@@ -1006,22 +1007,18 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   }
 
   body.chrome .deck-masthead{
-    --deck-art-height:calc(var(--masthead-depth) + 24px);
-    min-height:calc(var(--glass-bar-height) + var(--masthead-depth));
+    min-height:clamp(390px,116vw,496px);
   }
 
-  /* One continuous image runs behind the bar and down into the masthead. */
+  /* The portrait-friendly framing leaves room for both sky and canyon floor. */
   body.chrome .deck-masthead::before{
-    inset:0 0 auto;
-    height:var(--deck-art-height);
-    background-position:59% center;
-    background-size:cover;
+    background-image:url("img/decks-cloud-canyon-tall.webp");
+    background-position:center;
   }
 
   body.chrome .deck-masthead::after{
-    height:calc(var(--deck-art-height) + 10px);
-    background:linear-gradient(to bottom,rgba(var(--bg-rgb),.26),transparent 40%,var(--bg) calc(100% - 14px)),
-      linear-gradient(90deg,rgba(var(--bg-rgb),.53),rgba(var(--bg-rgb),.09));
+    background:linear-gradient(to bottom,rgba(var(--bg-rgb),.14),transparent 28%,transparent 61%,rgba(var(--bg-rgb),.48) 87%,var(--bg)),
+      linear-gradient(to right,rgba(var(--bg-rgb),.41),transparent 83%);
   }
 
   body.chrome .list-chrome .decklist-commander-art{
