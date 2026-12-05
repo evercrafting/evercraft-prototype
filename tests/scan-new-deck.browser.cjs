@@ -45,6 +45,7 @@ const cards=require("./fixtures/viewer-printings.json");
     const present=name=>page.evaluate(name=>window.visibleCard=name,name);
     async function confirm(name){
       await dialog.getByRole("button",{name,exact:true}).tap();
+      await dialog.getByRole("button",{name:"Use card name only",exact:true}).tap();
     }
     async function clearFrame(){
       const earlier=await page.evaluate(()=>window.blankReads||0);

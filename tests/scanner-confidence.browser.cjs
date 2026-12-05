@@ -40,6 +40,7 @@ cards.push(witness);
   await c.route(u=>u.hostname!=="127.0.0.1",r=>{
    const u=new URL(r.request().url());
    if(u.hostname!=="api.scryfall.com")return r.abort();
+   if(u.pathname==="/cards/fic/359")return r.fulfill({json:cards.find(x=>x.name==="Sol Ring")});
    if(u.pathname==="/cards/named")return r.fulfill({json:cards.find(x=>x.name===u.searchParams.get("exact"))||{}});
    if(u.pathname==="/cards/search"){const sol=cards.find(x=>x.name==="Sol Ring");return r.fulfill({json:{data:[sol,{...sol,id:"sol-ring-second-printing",set:"2x2",collector_number:"421"}]}})}
    return r.abort();
@@ -110,11 +111,13 @@ cards.push(witness);
   assert.equal(await p.locator(".cdsheet").count(),0);
   await p.getByRole("button",{name:"Sol Ring",exact:true}).tap();
   await p.locator(".cdsheet #cdimg").waitFor();
-  await p.getByText(/Match the set, collector number, and finish/).waitFor();
+  await p.getByText(/Select the artwork on your card/).waitFor();
   const price=p.locator("#scan-confirmed-price");
   const confirm=p.getByRole("button",{name:"Confirm printing and view price"});
   assert.equal(await price.isVisible(),false);
   assert.equal(await p.locator("#cdfins b").count(),0);
+  assert.equal(await confirm.isEnabled(),false);
+  await p.locator("#cdstrip [data-cdp]").filter({hasText:"FIC"}).first().tap();
   await confirm.tap();
   await price.waitFor();
   await p.locator("#cdstrip [data-cdp]").filter({hasText:"2X2"}).first().tap();
@@ -123,6 +126,18 @@ cards.push(witness);
   await price.waitFor();
   assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended");
   assert.deepEqual(errors,[]);
+  await p.getByRole("button",{name:"Close card detail"}).tap();
+  await p.evaluate(()=>window.scanReads=[{text:"Sol Ring",confidence:98},{text:"U 0359\nFIC • EN",confidence:98}]);
+  await start.tap();
+  await p.getByText("Confirm the artwork and printing").waitFor();
+  const matched=p.getByRole("button",{name:"Sol Ring",exact:true});
+  assert.match(await matched.innerText(),/FIC #359/);
+  assert.equal(await matched.locator('img[alt="Matched printing"]').count(),1);
+  await matched.tap();
+  await p.getByRole("button",{name:"Confirm printing and view price"}).waitFor();
+  await p.getByRole("button",{name:"Confirm printing and view price"}).tap();
+  await p.locator("#scan-confirmed-price").waitFor();
+  assert.match(await p.locator("#cdset").innerText(),/FIC #359/);
   await p.getByRole("button",{name:"Close card detail"}).tap();
   await p.evaluate(()=>{window.holdPreview=true;window.releasePreview=null});
   await start.tap();
@@ -139,6 +154,7 @@ cards.push(witness);
   await p.getByText("Confirm the card").waitFor();
   assert.equal(await p.locator(".rchip").count(),0);
   await p.getByRole("button",{name:"Sol Ring",exact:true}).tap();
+  await p.getByRole("button",{name:"Use card name only",exact:true}).tap();
   await p.getByText("Sol Ring attached to the question.").waitFor();
   assert.equal(await p.locator(".rchip").count(),1);
   await p.getByRole("button",{name:"Close scanner"}).tap();
@@ -151,12 +167,14 @@ cards.push(witness);
   await p.getByText("Confirm the card").waitFor();
   assert.equal(await p.locator("ol.stkl>li").count(),0);
   await p.getByRole("button",{name:"Eternal Witness",exact:true}).tap();
+  await p.getByRole("button",{name:"Use card name only",exact:true}).tap();
   await p.getByText("Eternal Witness added to the stack.").waitFor();
   assert.match(await p.locator(".next").innerText(),/Eternal Witness is next to check: spell/);
   for(const name of ["Sol Ring","Arcane Signet"]){
     await p.evaluate(text=>window.scanReads=[{text,confidence:98}],name);
     await p.getByRole("button",{name:"Scan another card"}).tap();
     await p.getByRole("dialog",{name:"Scan a card"}).getByRole("button",{name,exact:true}).tap();
+    await p.getByRole("button",{name:"Use card name only",exact:true}).tap();
     await p.getByText(name+" added to the stack.").waitFor();
   }
   await p.getByRole("button",{name:"Close scanner"}).tap();
@@ -174,6 +192,7 @@ cards.push(witness);
     await p.evaluate(()=>window.scanReads=[{text:"Eternal Witness",confidence:98}]);
     if(i)await p.getByRole("button",{name:"Scan another card"}).tap();
     await p.getByRole("dialog",{name:"Scan a card"}).getByRole("button",{name:"Eternal Witness",exact:true}).tap();
+    await p.getByRole("button",{name:"Use card name only",exact:true}).tap();
     await p.getByText("Eternal Witness added to the stack.").waitFor();
   }
   await p.getByRole("button",{name:"Close scanner"}).tap();
@@ -198,8 +217,8 @@ cards.push(witness);
   await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/scan");
   await p.evaluate(()=>window.scanReads=[{text:"Sol Ring",confidence:98,lines:[{text:"Sol Ring",bbox:{x0:10,y0:10,x1:120,y1:30}},{text:"Artifact",bbox:{x0:10,y0:90,x1:95,y1:107}}]}]);
   await p.locator("#rup").setInputFiles("img/sol-ring.webp");
-  await p.locator('[data-a="upick"]').filter({hasText:"Sol Ring"}).tap();
-  await p.getByText(/Match the set, collector number, and finish/).waitFor();
+  await p.getByRole("dialog",{name:"Scan a card"}).getByRole("button",{name:"Sol Ring",exact:true}).tap();
+  await p.getByText(/Select the artwork on your card/).waitFor();
   assert.equal(await p.locator("#scan-confirmed-price").isVisible(),false);
   await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/tools/ask");
   await p.getByRole("button",{name:"Scan Card",exact:true}).tap();
@@ -221,21 +240,29 @@ cards.push(witness);
   await p.getByRole("button",{name:"Add Cards",exact:true}).tap();
   const adder=p.getByRole("dialog",{name:"Add cards"});
   const initialCount=await adder.locator("#adcount").innerText();
-  await p.evaluate(()=>{window.denyCamera=true;window.scanReads=[{text:"Eternal Witness",confidence:98,lines:[
-    {text:"Eternal Witness",bbox:{x0:10,y0:10,x1:140,y1:30}},
-    {text:"Creature — Human Shaman",bbox:{x0:10,y0:90,x1:180,y1:107}}
+  await p.evaluate(()=>{window.denyCamera=true;window.scanReads=[{text:"Sol Ring",confidence:98,lines:[
+    {text:"Sol Ring",bbox:{x0:10,y0:10,x1:140,y1:30}},
+    {text:"Artifact",bbox:{x0:10,y0:90,x1:180,y1:107}}
   ]}]});
   await adder.getByRole("button",{name:"Scan into this deck"}).tap();
   await p.getByText(/Camera access was blocked/).waitFor();
   const overlay=p.getByRole("dialog",{name:"Scan a card"});
   await overlay.getByLabel("Upload a card photo").setInputFiles("img/sol-ring.webp");
-  await overlay.getByRole("button",{name:"Eternal Witness",exact:true}).waitFor();
+  await overlay.getByRole("button",{name:"Sol Ring",exact:true}).waitFor();
   assert.equal(await adder.locator("#adcount").innerText(),initialCount);
-  await overlay.getByRole("button",{name:"Eternal Witness",exact:true}).tap();
+  await overlay.getByRole("button",{name:"Sol Ring",exact:true}).tap();
+  await overlay.getByRole("button",{name:"2X2 #421",exact:true}).tap();
   await overlay.waitFor({state:"detached"});
   assert.equal(await adder.locator("#adcount").innerText(),"2 / 100");
   await adder.getByRole("heading",{name:"Added this session"}).waitFor();
-  await adder.getByText("Eternal Witness",{exact:true}).waitFor();
+  await adder.getByText("Sol Ring",{exact:true}).waitFor();
+  await adder.getByRole("button",{name:"Back to decklist"}).tap();
+  await adder.waitFor({state:"detached"});
+  await p.locator("#ubsave").tap();
+  const deckId=new URL(p.url()).hash.split("/")[2];
+  const savedPrinting=await p.evaluate(id=>JSON.parse(localStorage.ec5).decks[id].pr["sol-ring"],deckId);
+  assert.equal(savedPrinting.set,"2x2");
+  assert.equal(savedPrinting.cn,"421");
   console.log("Rules and three-item Stack camera confirmation, spell default, priority, and photo price confirmation passed.");
   console.log("Camera denial and retry, exact first-read confirmation, repeated fuzzy result review, rescan, printing guidance, and camera release passed.");
  }finally{await browser.close()}
