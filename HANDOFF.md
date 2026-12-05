@@ -5,7 +5,7 @@ Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Home greeting roll-out · December 5, 2026
 
-- The personalized greeting reveals left to right at a slower pace than the Home title. Launch and return replay both effects with Reduce Motion respected.
+- On branch `codex/home-greeting-flow`, the personalized greeting fades in over 1.5 seconds while drifting right and then settling down. Launch and return replay both effects with Reduce Motion respected.
 
 ## Quick deck scanning · December 5, 2026
 
