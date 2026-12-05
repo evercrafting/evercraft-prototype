@@ -10,11 +10,13 @@ async function main() {
       await context.route(url => url.origin !== new URL(base).origin, route => route.abort());
       await context.addInitScript(() => {
         window.homeGreetingReveals = [];
+        window.homeRolls = [];
         const animate = Element.prototype.animate;
         Element.prototype.animate = function (frames, options) {
-          if (this.matches(".home-masthead .hello")) {
-            window.homeGreetingReveals.push({ heading: this.querySelector("h1")?.textContent,
-              greeting: this.querySelector("#greet")?.textContent, frames, delay: options.delay });
+          if(this.id==="greet")window.homeRolls.push({frames,duration:options.duration});
+          if (this.id==="home-title") {
+            window.homeGreetingReveals.push({ heading: this.textContent,
+              greeting: this.parentElement.querySelector("#greet")?.textContent, frames, delay: options.delay });
           }
           return animate.call(this, frames, options);
         };
@@ -99,7 +101,11 @@ async function main() {
         assert.ok(reveals.every(reveal => reveal.heading === "Home" && reveal.frames.at(-1).opacity === 1));
         assert.match(reveals[0].greeting, /, QA$/);
         assert.equal(reveals[0].frames[0].opacity, .15);
-        assert.equal(reveals[0].delay, 140);
+        assert.equal(reveals[0].delay, 0);
+        const rolls=await page.evaluate(()=>window.homeRolls);
+        assert.equal(rolls.length,6);
+        assert.equal(rolls[0].duration,780);
+        assert.match(rolls[0].frames[0].clipPath,/100%/);
         assert.equal(reveals[5].frames[0].opacity, .15);
 
         await page.goto(base + "?hidden-launch#/home");

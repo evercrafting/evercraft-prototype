@@ -14,7 +14,7 @@ async function main() {
       const animate = Element.prototype.animate;
       Element.prototype.animate = function (frames, options) {
         const animation = animate.call(this, frames, options);
-        if (this.matches(".hello, #deck-library-title, .deck-library-count, .cards-masthead h1, .tools-hero h1, .bar-title")) {
+        if (this.matches("#home-title, #deck-library-title, .deck-library-count, .cards-masthead h1, .tools-hero h1, .bar-title")) {
           window.textReveals.push({ target: this, frames, options, animation });
         }
         return animation;

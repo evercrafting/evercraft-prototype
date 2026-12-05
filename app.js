@@ -1159,12 +1159,24 @@ function replayGreetingOnReturn(greeting,replay){
     }
   },{passive:true});
 }
+function revealHomeCopy(copy,delay=0){
+  revealText(copy.querySelector("#home-title"),{rise:true});
+  const greeting=copy.querySelector("#greet");
+  if(!greeting?.animate||textMotionPreference.matches||document.hidden)return;
+  textReveals.get(greeting)?.cancel();
+  const animation=greeting.animate([
+    {clipPath:"inset(-5px 100% -5px -5px)"},
+    {clipPath:"inset(-5px -5px -5px -5px)"}
+  ],{duration:780,delay,easing:"cubic-bezier(.25,.65,.25,1)",fill:"backwards"});
+  animation.id="evercraft-text-reveal";
+  textReveals.set(greeting,animation);
+}
 function playHomeIntro(){
   if(document.hidden)return;
   const copy=Bt.querySelector(".home-masthead .hello[data-home-intro]");
   if(!copy)return;
   // Let the first visible shell frame settle before the same lift used by section headings.
-  revealText(copy,{rise:true,delay:140});
+  revealHomeCopy(copy,140);
   copy.removeAttribute("data-home-intro");
 }
 document.addEventListener("visibilitychange",function(){
@@ -1182,7 +1194,7 @@ function presentHomeGreeting(){
   if(!copy)return;
   replayGreetingOnReturn(greeting,()=>{
     if(copy.hasAttribute("data-home-intro"))playHomeIntro();
-    else revealText(copy,{rise:true});
+    else revealHomeCopy(copy);
   });
   requestAnimationFrame(playHomeIntro);
 }
@@ -6434,12 +6446,14 @@ function showScanMatches(session,text,matches,confidence){
   }
   session.scanReference=scanFrameThumbnail(session.scanFrame);
   presentScanChoices(session,choices,strong?"Confirm the card":"Check these matches");
-  if(exact&&session.mode!=="detail"){
+  if(session.mode!=="detail"&&(exact||choices.length===1&&["deck","adder","commander"].includes(session.mode))){
     const frame=session.scanFrame;
-    scanPrintingFromFrame(frame,best.n).then(printing=>{
+    const match=scanPrintingFromFrame(frame,best.n);
+    session.pendingPrinting={name:best.n,match};
+    match.then(printing=>{
       if(j!==session||!session.scanReady||session.scanFrame!==frame||session.lastScanChoices!==key||session.lookup||session.choosingPrinting||!printing)return;
       session.matchedPrinting=printing;
-      presentScanChoices(session,choices,"Confirm the artwork and printing");
+      presentScanChoices(session,choices,"Matched printing");
     }).catch(()=>{});
   }
 }
@@ -6447,14 +6461,15 @@ function presentScanChoices(session,choices,label){
   session.scanChoices=choices;
   session.el.querySelector("#scst").textContent=label;
   session.el.querySelector("#sccand").innerHTML=scanChoiceButtons(choices,session)+
-    (session.matchedPrinting&&["deck","adder","commander"].includes(session.mode)
+    (choices.length===1&&["deck","adder","commander"].includes(session.mode)
       ?'<button class="link scan-resume" data-a="scan-change-printing" data-n="'+o(choices[0].n)+'">Change printing</button>':"")+
-    (session.photoMode?'<button class="link scan-resume" data-a="scan-retry">Use camera</button>':'<button class="link scan-resume" data-a="scanresume">Scan again</button>');
+    (session.photoMode?'<button class="link scan-resume" data-a="scan-retry">Use camera</button>':'<button class="link scan-resume" data-a="scanresume">'+(session.mode==="deck"?"Skip card":"Scan again")+'</button>');
 }
 function scanChoiceButtons(choices,session){
   const reference=scanReferenceMarkup(session.scanReference),printing=session.matchedPrinting;
   return '<div class="scan-confirm-list">'+choices.map(card=>{
-    const detail=printing?printing.set.toUpperCase()+" #"+printing.collector_number:"";
+    const action=session.mode==="commander"?"Use as commander":["deck","adder"].includes(session.mode)?"Add card":"";
+    const detail=[printing?printing.set.toUpperCase()+" #"+printing.collector_number:"",action].filter(Boolean).join(" · ");
     return '<button class="btn scan-confirm" data-a="scanpick" data-n="'+o(card.n)+'" aria-label="'+o(card.n)+'">'+
       (printing?'<img class="scan-confirm-art" width="34" height="47" src="'+o(Ke(printing).normal)+'" alt="Matched printing">':reference)+
       '<span class="scan-match-label"><b>'+o(card.n)+'</b>'+(detail?'<small>'+o(detail)+'</small>':'')+'</span>'+m.next+'</button>';
@@ -6530,8 +6545,10 @@ async function scanDeckPhoto(session,file){
         }
         presentScanChoices(session,cards,"Confirm the card from your photo");
         if(single&&cards.length===1&&cards[0].s===1){
-          const printing=await scanPrintingFromFrame(source,cards[0].n).catch(()=>null);
-          if(j===session&&!session.lookup&&!session.choosingPrinting&&printing){session.matchedPrinting=printing;presentScanChoices(session,cards,"Confirm the artwork and printing")}
+          const match=scanPrintingFromFrame(session.scanFrame,cards[0].n).catch(()=>null);
+          session.pendingPrinting={name:cards[0].n,match};
+          const printing=await match;
+          if(j===session&&!session.lookup&&!session.choosingPrinting&&printing){session.matchedPrinting=printing;presentScanChoices(session,cards,"Matched printing")}
         }
       }else results.innerHTML='<button class="link scan-resume" data-a="scan-retry">Use camera</button>';
     }finally{source.close?.()}
@@ -6556,6 +6573,7 @@ function resumeScan(session,message="Looking for a card name…"){
   session.scanChoices=null;
   session.suggestedFrame=null;
   session.matchedPrinting=null;
+  session.pendingPrinting=null;
   session.choosingPrinting=null;
   session.renderPrintings=null;
   document.getElementById("scst").textContent=message;
@@ -6577,7 +6595,13 @@ function resumeScan(session,message="Looking for a card name…"){
     if(!started&&j===session&&session.live)video.requestVideoFrameCallback(read);
   });
 }
-I.scanresume=function(){resumeScan(j)};
+I.scanresume=function(){
+  if(j?.mode==="deck"&&j.scanChoices?.length===1){
+    j.heldScanName=Ie(j.scanChoices[0].n);
+    j.clearScanReads=0;
+  }
+  resumeScan(j);
+};
 I["scan-name-search"]=function(data){leaveScannerForSearch(data.n)};
 I["scan-change-printing"]=function(data){pickScannedCard(data,true)};
 I.scanpick=function(data){pickScannedCard(data)};
@@ -6590,8 +6614,17 @@ function pickScannedCard(data,changePrinting=false){
     return;
   }
   if(!session.scanReady)return;
-  if(!changePrinting&&(session.matchedPrinting||session.mode==="card")){
-    Bo(data.n,session.matchedPrinting);
+  if(!changePrinting&&(session.matchedPrinting||["deck","adder","commander","card"].includes(session.mode))){
+    const candidate=session.pendingPrinting;
+    if(!session.matchedPrinting&&candidate?.name===data.n){
+      session.lookup=true;
+      session.el.querySelector("#scst").textContent="Checking printing…";
+      Promise.race([candidate.match.catch(()=>null),new Promise(resolve=>setTimeout(resolve,850,null))]).then(printing=>{
+        if(j!==session)return;
+        session.lookup=false;
+        Bo(data.n,printing);
+      });
+    }else Bo(data.n,session.matchedPrinting);
     return;
   }
   session.lookup=true;

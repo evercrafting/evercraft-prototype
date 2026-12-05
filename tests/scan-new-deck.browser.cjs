@@ -8,6 +8,7 @@ const cards=require("./fixtures/viewer-printings.json");
     const context=await browser.newContext({...devices[process.env.EVERCRAFT_SCANNER_PROFILE||"iPhone 13"],serviceWorkers:"block",reducedMotion:"reduce"});
     await context.addInitScript(()=>{
       if(!localStorage.getItem("ec5"))localStorage.setItem("ec5",JSON.stringify({session:{name:"QA"}}));
+      window.EvercraftAccount={localAccess:()=>true};
       window.Tesseract={createWorker:async()=>({
         setParameters:async()=>{},
         recognize:async()=>{
@@ -52,7 +53,6 @@ const cards=require("./fixtures/viewer-printings.json");
     const present=name=>page.evaluate(name=>window.visibleCard=name,name);
     async function confirm(name){
       await dialog.getByRole("button",{name,exact:true}).tap();
-      await dialog.getByRole("button",{name:"Use card name only",exact:true}).tap();
     }
     async function clearFrame(){
       const earlier=await page.evaluate(()=>window.blankReads||0);
@@ -78,7 +78,12 @@ const cards=require("./fixtures/viewer-printings.json");
     await dialog.getByText("1 / 100 cards saved").waitFor();
     const saved=()=>page.evaluate(()=>Object.values(JSON.parse(localStorage.getItem("ec5")).decks).find(deck=>deck.name==="Camera draft"));
     assert.equal((await saved()).cards["sol-ring"],undefined);
-    await confirm("Sol Ring");
+    await dialog.getByRole("button",{name:"Skip card",exact:true}).tap();
+    await next("Plains");
+    await dialog.getByText("2 / 100 cards saved").waitFor();
+    await dialog.getByRole("button",{name:"Undo last add"}).tap();
+    await dialog.getByText("1 / 100 cards saved").waitFor();
+    await next("Sol Ring");
     await dialog.getByText("2 / 100 cards saved").waitFor();
     await page.waitForTimeout(650);
     assert.equal(await dialog.getByRole("button",{name:"Sol Ring",exact:true}).count(),0);

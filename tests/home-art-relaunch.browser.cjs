@@ -14,8 +14,8 @@ async function main() {
       window.greetingAnimations = [];
       const animate = Element.prototype.animate;
       Element.prototype.animate = function (frames, options) {
-        if (this.closest(".home-masthead")) {
-          window.greetingAnimations.push({ target: this.className, frames });
+        if (this.id==="home-title") {
+          window.greetingAnimations.push({ target: this.id, frames });
         }
         return animate.call(this, frames, options);
       };
@@ -99,7 +99,7 @@ async function main() {
     assert.deepEqual(await masthead.boundingBox(), beforeArt);
     const motion = await page.evaluate(() => window.greetingAnimations);
     assert.equal(motion.length, 1);
-    assert.equal(motion[0].target, "hello");
+    assert.equal(motion[0].target, "home-title");
     assert.equal(motion[0].frames[0].transform,"translateY(5px)");
     await page.locator("main.screen").evaluate(el => new Promise(resolve => {
       el.addEventListener("scroll", resolve, { once: true });
