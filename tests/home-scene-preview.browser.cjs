@@ -101,7 +101,7 @@ async function main() {
         assert.ok(reveals.every(reveal => reveal.heading === "Home" && reveal.frames.at(-1).opacity === 1));
         assert.match(reveals[0].greeting, /, QA$/);
         assert.equal(reveals[0].frames[0].opacity, .15);
-        assert.equal(reveals[0].delay, 140);
+        assert.equal(reveals[0].delay, 0);
         const rolls=await page.evaluate(()=>window.homeRolls);
         assert.equal(rolls.length,6);
         assert.equal(rolls[0].duration,780);

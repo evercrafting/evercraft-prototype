@@ -83,7 +83,7 @@ const cards=require("./fixtures/viewer-printings.json");
     await dialog.getByText("2 / 100 cards saved").waitFor();
     await dialog.getByRole("button",{name:"Undo last add"}).tap();
     await dialog.getByText("1 / 100 cards saved").waitFor();
-    await confirm("Sol Ring");
+    await next("Sol Ring");
     await dialog.getByText("2 / 100 cards saved").waitFor();
     await page.waitForTimeout(650);
     assert.equal(await dialog.getByRole("button",{name:"Sol Ring",exact:true}).count(),0);

@@ -1160,7 +1160,7 @@ function replayGreetingOnReturn(greeting,replay){
   },{passive:true});
 }
 function revealHomeCopy(copy,delay=0){
-  revealText(copy.querySelector("#home-title"),{rise:true,delay});
+  revealText(copy.querySelector("#home-title"),{rise:true});
   const greeting=copy.querySelector("#greet");
   if(!greeting?.animate||textMotionPreference.matches||document.hidden)return;
   textReveals.get(greeting)?.cancel();
