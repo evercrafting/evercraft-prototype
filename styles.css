@@ -10,14 +10,14 @@
 /* The camera owns the viewport before a stream exists. The controls are overlays,
    so permission, keyboard dismissal, and scan results never resize the video. */
 .sc-cam{position:absolute;inset:0;overflow:hidden;background:#0b0d12}
-.sc-cam video{
-  display:block;position:absolute;inset:0;width:100%;height:100%;
-  object-fit:cover;object-position:center;pointer-events:none;
+.sc-cam video,.sc-surface{
+  display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
 }
-/* Hide the entire surface during startup, including the native video layer.
-   Reveal it in place after playback has produced a full-size frame. */
-.sc-cam::after{content:"";position:absolute;inset:0;background:#0b0d12;pointer-events:none}
-.scan-preview-ready .sc-cam::after{visibility:hidden}
+/* Keep the native video layer out of sight. The canvas fills every edge even
+   if the browser initially positions the underlying track at its natural size. */
+.sc-cam video{opacity:0}
+.sc-surface{background:#0b0d12;visibility:hidden}
+.scan-preview-ready .sc-surface{visibility:visible}
 .sc-top{
   position:absolute;inset:0 0 auto;z-index:1;display:flex;align-items:center;gap:10px;
   padding:calc(var(--sat) + 8px) max(12px,env(safe-area-inset-right)) 16px max(12px,env(safe-area-inset-left));
