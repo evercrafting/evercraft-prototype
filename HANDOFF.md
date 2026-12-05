@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Installed app resume recovery · December 5, 2026
+
+- Branch `codex/installed-resume-recovery` keeps an already verified screen open during temporary account-check failures. The installed worker can reopen the cached shell and account modules when the network stalls, and the launch screen offers a reload if the app does not render.
+- iPhone 13 and Pixel 7 Chromium profiles passed signed-in refresh failure, cold sign-in, expired or unavailable sessions, and saved-deck checks. Browser testing also covered offline recovery and reload from an empty shell. Real iOS app switching remains unverified.
+
 ## Home greeting and artwork framing · December 5, 2026
 
 - Branch `codex/restore-home-greeting` restores the established greeting and Home title fade on tab entry and keeps the scroll-return reveal. The original artwork keeps its aspect ratio and the greeting stays in the left portion of the header to clear the knight.

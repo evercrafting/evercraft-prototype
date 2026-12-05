@@ -28,6 +28,8 @@ export function createAppAccount({client,storage,notify=()=>{},navigate=()=>{}})
         set({state:'signed-in',name:name&&!name.includes('@')?name:'Player'},self.id);
       }catch(error){
         if(rev!==epoch)return state;
+        // A transient refresh failure should not close an already rendered session.
+        if(error?.status!==401&&state.state==='signed-in')return state;
         set(error?.status===401?{state:'signed-out'}:{state:'unavailable',issue:'Account verification is unavailable. Your decks are still on this device.'});
       }
       return state;
