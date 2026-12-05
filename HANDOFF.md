@@ -3,6 +3,12 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Shared camera preview and artwork matching · December 4, 2026
+
+- Branch `codex/stable-camera-exact-art` uses the browser’s native video preview for all prototype card-camera entry points and preserves the guide geometry through reading and confirmation. Name, collector and artwork checks use captured frames, leaving preview presentation to the browser.
+- Compares the captured illustration with available catalog printings. The reported An Offer You Can't Refuse capture matched SLP #7 against twelve printings. Close results or unavailable reference images lead to manual artwork confirmation.
+- Chromium iPhone 13 and Pixel 7 profiles passed camera permission and recovery, framing, rescan, torch, Price Checker, Rules, and Stack. New Deck scanning also passed. Physical iPhone and Android acceptance and Pages verification remain pending.
+
 ## Infinite combos in Deck Overview · December 4, 2026
 
 - Branch `codex/overview-infinite-combos` replaces the two-card badge with a tappable Infinite combos status for the saved deck. The details list each reviewed match, its required setup, what loops, and its Commander Spellbook steps. The empty state explains the reviewed catalog's coverage.

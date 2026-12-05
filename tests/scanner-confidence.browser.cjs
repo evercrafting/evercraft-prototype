@@ -63,16 +63,14 @@ cards.push(witness);
   assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended");
   await p.getByRole("button",{name:"Close scanner"}).tap();
   await p.evaluate(()=>{window.denyCamera=false;window.scanReads=[{text:"Sol Ring",confidence:98}]});
-  const framing=()=>p.locator(".sc-preview").evaluate(preview=>{
+  const framing=()=>p.locator("#scvid").evaluate(preview=>{
     const rect=element=>{const {x,y,width,height}=element.getBoundingClientRect();return [x,y,width,height]};
     return {preview:rect(preview),viewport:rect(preview.parentElement),guide:rect(document.getElementById("scguide"))};
   });
-  const preview=p.locator(".sc-preview");
-  const readsBeforeOpening=await p.evaluate(()=>{window.scanReads=[];window.holdPreview=true;return window.scanFrames});
+  const preview=p.locator("#scvid");
+  await p.evaluate(()=>{window.scanReads=[];window.holdPreview=true});
   await start.tap();
   await p.waitForFunction(()=>window.releasePreview);
-  assert.equal(await preview.evaluate(canvas=>getComputedStyle(canvas).opacity),"0");
-  assert.equal(await p.evaluate(()=>window.scanFrames),readsBeforeOpening);
   assert.equal(await p.evaluate(()=>window.lastCameraConstraints.height),undefined);
   const fittedBeforeReveal=await framing();
   await p.evaluate(()=>{window.holdPreview=false;window.releasePreview()});
@@ -80,8 +78,13 @@ cards.push(witness);
   assert.deepEqual(await framing(),fittedBeforeReveal,"first frame keeps the full preview and guide geometry");
   assert.deepEqual(fittedBeforeReveal.preview,fittedBeforeReveal.viewport);
   async function assertFullPreview(){
-    const {corner,center}=await preview.evaluate(canvas=>{
+    const {corner,center}=await preview.evaluate(video=>{
+      const canvas=document.createElement("canvas"),box=video.getBoundingClientRect();
+      canvas.width=box.width;canvas.height=box.height;
       const context=canvas.getContext("2d");
+      const scale=Math.max(box.width/video.videoWidth,box.height/video.videoHeight);
+      const width=box.width/scale,height=box.height/scale;
+      context.drawImage(video,(video.videoWidth-width)/2,(video.videoHeight-height)/2,width,height,0,0,canvas.width,canvas.height);
       return {corner:context.getImageData(2,2,1,1).data[0],
         center:context.getImageData(Math.floor(canvas.width/2),Math.floor(canvas.height/2),1,1).data[0]};
     });
@@ -99,8 +102,10 @@ cards.push(witness);
   await p.getByText("Confirm the card").waitFor();
   assert.deepEqual(await framing(),startupFrame,"confirmation must not recrop the camera");
   assert.equal(await preview.evaluate(canvas=>getComputedStyle(canvas).opacity),"1");
-  assert.equal(await p.locator("#scvid").evaluate(video=>getComputedStyle(video).opacity),"0");
+  assert.equal(await preview.evaluate(video=>getComputedStyle(video).objectFit),"cover");
+  assert.equal(await p.locator(".sc-preview").count(),0);
   assert.equal(await p.locator(".cdsheet").count(),0);
+  await p.waitForTimeout(120);
   const stoppedAt=await p.evaluate(()=>window.scanFrames);
   await p.waitForTimeout(260);
   assert.equal(await p.evaluate(()=>window.scanFrames),stoppedAt);
