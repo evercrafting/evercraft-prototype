@@ -7,7 +7,7 @@ async function fixture(mode, start='#/home', options={}){
   const invites=await inviteModule,dm=await dmModule;
   class Element {
     constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attrs={};this.textContent='';this.handlers={};this.isConnected=true;this.scrollTop=0;this.classList={add:(s)=>this.attrs.class=[this.attrs.class,s].filter(Boolean).join(' ')};}
-    append(...es){this.children.push(...es);} requestSubmit(){const callback=this.handlers.submit;if(callback)callback({preventDefault(){}});} prepend(e){this.children.unshift(e);}
+    append(...es){this.children.push(...es);} contains(x){return !!x&&(this===x||this.children.some(e=>e.contains(x)));} requestSubmit(){const callback=this.handlers.submit;if(callback)callback({preventDefault(){}});} prepend(e){this.children.unshift(e);}
     replaceChildren(...es){this.children=es;} setAttribute(k,v){this.attrs[k]=v;} removeAttribute(k){delete this.attrs[k];}
     addEventListener(k,f){this.handlers[k]=f;} focus(){this.focused=true;} showModal(){this.open=true;} close(){this.open=false;setImmediate(()=>this.handlers.close?.());}
     getBoundingClientRect(){return {top:0};}
@@ -21,7 +21,8 @@ async function fixture(mode, start='#/home', options={}){
   const d={body,createElement:t=>{const e=new Element(t);if(t==='dialog')dialog=e;return e;},querySelector:s=>s==='.notify-bell'?bell:s.includes('data-social')?null:menu,addEventListener:(k,f)=>d[k]=f};
   const events=[];
   const listeners=new Map();
-  const w={addEventListener(k,f,options){if(!listeners.has(k))listeners.set(k,[]);listeners.get(k).push({f,once:options?.once});},dispatchEvent:event=>{events.push(event);return false;},emit(k){for(const h of [...(listeners.get(k)||[])]){if(h.once)listeners.set(k,listeners.get(k).filter(x=>x!==h));h.f();}}};
+  let snapshot=options.account;
+  const w={EvercraftAccount:{snapshot:()=>snapshot},addEventListener(k,f,options){if(!listeners.has(k))listeners.set(k,[]);listeners.get(k).push({f,once:options?.once});},dispatchEvent:event=>{events.push(event);return false;},emit(k){for(const h of [...(listeners.get(k)||[])]){if(h.once)listeners.set(k,listeners.get(k).filter(x=>x!==h));h.f();}}};
   class CustomEvent {constructor(type,opts){this.type=type;Object.assign(this,opts);}}
   const loc=new URL('https://evercrafting.github.io/evercraft-prototype/'+start);
   const stack=[{hash:start,state:null}];
@@ -35,11 +36,12 @@ async function fixture(mode, start='#/home', options={}){
   const writes=[],calls=[],store=new Map([['ec5','saved deck sentinel']]);
   const api=async(path,payload)=>{if(payload){writes.push(payload);return options.onWrite?await options.onWrite(payload):{};}const q=new URL(path,loc.origin).searchParams,view=q.get('view');calls.push(view);
     if(view==='thread'&&options.threadRead)return options.threadRead();
+    if(view==='friends'&&options.friendsRead)return options.friendsRead();
     if(view==='profile'&&q.get('peer')&&options.peerProfile)return {data:options.peerProfile};if(mode!==200)throw Object.assign(Error('test'),{status:mode});return {data:data[view]};};
   vm.runInNewContext(modal,{document:d,window:w,CustomEvent,Event:CustomEvent,Element,location:loc,history,requestAnimationFrame:fn=>setImmediate(fn),navigator:{},...dm,sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},...invites,localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},URL,URLSearchParams,AbortController,crypto:require('node:crypto'),pagesClient:()=>{},observeAccountProfile:()=>{},targetCoverage:{},installedSocialTransport:()=>({api,login:async()=>{},logout:async()=>{},coverage:{friendCode:true,friendLookup:true,peerProfile:true}})});
   const select=view=>{const e=new Element('button');e.dataset.stagingSocial=view;d.click({target:e,preventDefault(){},stopImmediatePropagation(){}});return e;};
   const find=(e,p)=>[...(p(e)?[e]:[]),...e.children.flatMap(c=>find(c,p))];
-  return {select,find,content,title,nav,loc,store,calls,writes,events,scrollbox,exit,threadsBack,menu,dialog,history,stack,get bellOpens(){return bellOpens;},pageshow:()=>w.emit('pageshow')};
+  return {setAccount(next){snapshot=next;w.emit('evercraft:account-changed');},select,find,content,title,nav,loc,store,calls,writes,events,scrollbox,exit,threadsBack,menu,dialog,history,stack,get bellOpens(){return bellOpens;},pageshow:()=>w.emit('pageshow')};
 }
 const settle=()=>new Promise(r=>setImmediate(r));
 test('the available Social destinations have different signed-out paths and descriptions',async()=>{
@@ -224,4 +226,21 @@ test('old app OAuth self-profile return is handed back to the original Profile r
   assert.equal(s.loc.hash,'#/profile');
   assert.notEqual(s.dialog.open,true);
   assert.equal(s.store.get('ec5'),'saved deck sentinel');
+});
+
+
+test('account changes discard pending friend reads and do not reveal the old account',async()=>{
+  let returnOld;
+  const oldRead=new Promise(resolve=>{returnOld=resolve;});
+  const s=await fixture(200,'#/home',{account:{state:'signed-in',generation:5},friendsRead:()=>oldRead});
+  s.select('friends');
+  await settle();
+  assert(s.calls.includes('friends'));
+  s.setAccount({state:'signed-out',generation:6});
+  await settle();
+  returnOld({data:[{id:'old',display_name:'Old account private contact',relationship:'friend'}]});
+  await settle();
+  assert.equal(s.find(s.content,e=>e.textContent==='Old account private contact').length,0);
+  assert.equal(s.find(s.content,e=>e.attrs['data-state']==='signed-out').length,1);
+  assert.equal(s.writes.length,0);
 });

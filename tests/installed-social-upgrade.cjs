@@ -7,6 +7,9 @@ const {chromium}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
  const original=process.env.EVERCRAFT_PREVIOUS_BUILD;
  assert(original);
  let root=original;
+ const previousVersion=process.env.EVERCRAFT_PREVIOUS_VERSION || 'ec5.0.home-first-scene';
+ const candidateVersion=process.env.EVERCRAFT_CANDIDATE_VERSION || 'ec5.0.home-first-scene-inline-social';
+ const previouslyHadSocial=process.env.EVERCRAFT_PREVIOUS_SOCIAL==='1';
  const types={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'};
  const server=http.createServer(async(req,res)=>{
    const name=new URL(req.url,'http://localhost').pathname.slice('/evercraft-prototype/'.length)||'index.html';
@@ -19,11 +22,17 @@ const {chromium}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
  try{
    const context=await browser.newContext({viewport:{width:390,height:844}});
    await context.route(url=>url.origin!==new URL(base).origin,r=>r.abort());
-   await context.addInitScript(()=>{if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'}})});
-   const page=await context.newPage();await page.goto(base+'#/deck/gandalf');
-   await page.getByRole('button',{name:'Infinite combos None found'}).waitFor();
-   const deck=()=>page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.ec5).decks.gandalf));
+   await context.addInitScript(()=>{
+     window.EvercraftAccount={localAccess:()=>true,snapshot:()=>({state:'signed-out'})};
+     if(!localStorage.ec5) localStorage.ec5=JSON.stringify({
+       session:{name:'Fixture'},
+       decks:{fixture:{id:'fixture',name:'Upgrade test deck',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:10},pr:{},runs:[],status:'complete',newAt:{},created:1,edited:1,opened:1,visibility:'private'}}
+     });
+   });
+   const page=await context.newPage();
+   const deck=()=>page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.ec5).decks.fixture));
    await page.goto(base+"#/home");
+   await page.locator("#home-title").waitFor();
    const saved=await deck();assert(saved?.length>20);
    async function verify(key){
     await page.evaluate(async()=>{await navigator.serviceWorker.register('./sw.js');const r=await navigator.serviceWorker.ready;await r.update()});
@@ -36,13 +45,13 @@ const {chromium}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
     },key,{timeout:30000});
     await page.reload();assert.equal(await deck(),saved);
    }
-   await verify('ec5.0.home-first-scene');
-   root=process.cwd();await verify('ec5.0.home-first-scene-inline-social');
+   await verify(previousVersion);
+   root=process.cwd();await verify(candidateVersion);
    await page.goto(base+'#/home');await page.locator('[data-a=drawer]').first().click();
    await page.locator('[data-staging-social=friends]').waitFor();
-   root=original;await verify('ec5.0.home-first-scene');
+   root=original;await verify(previousVersion);
    await page.goto(base+'#/home');await page.locator('[data-a=drawer]').first().click();
-   assert.equal(await page.locator('[data-staging-social=friends]').count(),0);
+   assert.equal(await page.locator('[data-staging-social=friends]').count(),previouslyHadSocial ? 1 : 0);
    console.log('Installed baseline, candidate upgrade and rollback preserved the deck.');
  }finally{await browser.close();await new Promise(r=>server.close(r))}
 })().catch(e=>{console.error(e);process.exitCode=1});

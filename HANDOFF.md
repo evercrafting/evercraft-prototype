@@ -3,6 +3,12 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Social and Profile refresh · December 5, 2026
+
+- Branch `dot/social-profile-refresh`: Friends renders without waiting for invite codes and can filter its existing list. Messages has separate conversation search and a cancellable, searchable New message picker. Returning from a thread restores scroll and focus. Threads group nearby messages by sender, mark day changes, and retain the existing send/acknowledgment/retry path.
+- Profile keeps the current banner, avatar, and Giphy editor. Account & Privacy is a separate screen with only the existing verified account options, no new public information or account changes. Notifications stay in the one existing bell.
+- iPhone 13 and Pixel 7 Chromium fixtures passed Friends, QR fallback, keyboard-sized viewport, DMs, notification routing, profile settings, and exact deck preservation. Thirty targeted Node tests and a same-install upgrade/rollback fixture passed. No live credential, storage, or backend changes. After Feedback and Discord release gates, complete a guarded real-account check and physical-phone keyboard validation before rollout.
+
 ## Card camera stability · December 5, 2026
 
 - Branch `codex/stable-card-camera` prefers a labeled physical rear camera when available, searches above and below the name guide earlier, and boosts OCR contrast without letting isolated glare set the range. Photo and live card scans share the normalization. Native lens behavior remains open for real-phone verification.

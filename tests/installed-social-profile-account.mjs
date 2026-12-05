@@ -35,7 +35,7 @@ test('anonymous Profile keeps local media without trying to load a private recor
 test('server account edit reads only self and mutates no original media or deck fields',async()=>{
    const data={relationship:'self',display_name:'Fixture owner',handle:'fixture',bio:'Owned profile',theme:'violet',discoverable:false,accepts_requests:true};
    const s=fixture({state:'signed-in',generation:1},data);await settle();
-   assert(find(s.target,'Signed in with Google.'));
+   assert(find(s.target,'Signed in to Evercraft.'));
    const form=walk(s.target,x=>x.tag==='form')[0];
    find(form,'Account display name').children[0].value='Updated fixture';
    await form.handlers.submit({preventDefault(){}});
