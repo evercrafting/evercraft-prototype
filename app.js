@@ -1165,9 +1165,10 @@ function revealHomeCopy(copy,delay=0){
   if(!greeting?.animate||textMotionPreference.matches||document.hidden)return;
   textReveals.get(greeting)?.cancel();
   const animation=greeting.animate([
-    {clipPath:"inset(-5px 100% -5px -5px)"},
-    {clipPath:"inset(-5px -5px -5px -5px)"}
-  ],{duration:780,delay,easing:"cubic-bezier(.25,.65,.25,1)",fill:"backwards"});
+    {opacity:0,transform:"translate(-8px,-4px)"},
+    {opacity:.55,transform:"translate(-1px,-3px)",offset:.57},
+    {opacity:1,transform:"translate(0,0)"}
+  ],{duration:1500,delay,easing:"cubic-bezier(.32,0,.32,1)",fill:"backwards"});
   animation.id="evercraft-text-reveal";
   textReveals.set(greeting,animation);
 }

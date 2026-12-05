@@ -104,8 +104,12 @@ async function main() {
         assert.equal(reveals[0].delay, 0);
         const rolls=await page.evaluate(()=>window.homeRolls);
         assert.equal(rolls.length,6);
-        assert.equal(rolls[0].duration,780);
-        assert.match(rolls[0].frames[0].clipPath,/100%/);
+        assert.equal(rolls[0].duration,1500);
+        assert.deepEqual(rolls[0].frames,[
+          {opacity:0,transform:"translate(-8px,-4px)"},
+          {opacity:.55,transform:"translate(-1px,-3px)",offset:.57},
+          {opacity:1,transform:"translate(0,0)"}
+        ]);
         assert.equal(reveals[5].frames[0].opacity, .15);
 
         await page.goto(base + "?hidden-launch#/home");
