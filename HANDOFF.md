@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Home clouds and cape · December 5, 2026
+
+- Branch `codex/home-cape-wind` restores the first preview’s diagonal cloud drift and cape keyframes, keeping the current flock. The cape mask follows the loose fabric and the painted scene remains fixed.
+- Chromium iPhone 13 and Pixel 7 profiles passed entry, replay, and Reduce Motion. Sampled frames confirmed motion in the clouds and cape and a stationary horse, knight, and citadel. Physical phone playback remains unverified.
+
 ## Ambient Home artwork · December 5, 2026
 
 - Branch `codex/home-still-with-ambient-motion` uses the original Home illustration with a passing flock, drifting clouds, and a small flutter at the end of the cape. The horse and knight stay still. The motion settles into the original artwork after 4.4 seconds.
