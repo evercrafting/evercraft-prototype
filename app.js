@@ -1914,9 +1914,9 @@ function zc(){
   Z={};
   K();
   const route="#/list/"+id;
-  if(deck.scanBuild)window.addEventListener("hashchange",()=>requestAnimationFrame(()=>{
+  if(deck.scanBuild)window.addEventListener("hashchange",()=>{
     if(location.hash===route&&E?.id===id)ds("deck");
-  }),{once:true});
+  },{once:true});
   location.hash=route;
 }
 var B={text:"",rows:null,items:null,missing:[],busy:!1,saved:null,cmd:null,run:null,draft:null},xi=`Commander
@@ -5779,7 +5779,7 @@ function ds(mode,photo){
   dialog.setAttribute("role","dialog");
   dialog.setAttribute("aria-modal","true");
   dialog.setAttribute("aria-label","Scan a card");
-  dialog.innerHTML='<div class="sc-top"><button class="ib" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":mode==="deck"||mode==="adder"?"Scan cards":mode==="commander"?"Scan commander":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">'+(mode==="deck"?"Review deck":"Done")+'</button></div><div class="sc-cam"><video id="scvid" playsinline muted autoplay aria-hidden="true"></video><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel">'+(mode==="deck"?'<div class="deck-scan-progress"><p class="deck-scan-count" id="scan-deck-count">'+ke()+' / 100 cards saved</p><button class="btn sm" type="button" data-a="scan-undo" hidden>Undo last add</button></div>':"")+'<p class="sc-st" id="scst" aria-live="polite">Starting the camera\u2026</p><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+'<label class="btn sm scan-upload-label">Upload Photo<input type="file" accept="image/*" data-scan-upload aria-label="Upload a card photo"></label>'+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
+  dialog.innerHTML='<div class="sc-top"><button class="ib" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":mode==="deck"||mode==="adder"?"Scan cards":mode==="commander"?"Scan commander":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">'+(mode==="deck"?"Review deck":"Done")+'</button></div><div class="sc-cam"><video id="scvid" playsinline muted autoplay disablepictureinpicture disableremoteplayback aria-hidden="true"></video><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel">'+(mode==="deck"?'<div class="deck-scan-progress"><p class="deck-scan-count" id="scan-deck-count">'+ke()+' / 100 cards saved</p><button class="btn sm" type="button" data-a="scan-undo" hidden>Undo last add</button></div>':"")+'<p class="sc-st" id="scst" aria-live="polite">Opening camera\u2026</p><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+'<label class="btn sm scan-upload-label">Upload Photo<input type="file" accept="image/*" data-scan-upload aria-label="Upload a card photo"></label>'+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
   const session={mode,el:dialog,deck:mode==="deck"||mode==="adder"?E:null,route:location.hash,overflow:document.documentElement.style.overflow,cropIndex:0};
   document.body.appendChild(dialog);
   document.documentElement.style.overflow="hidden";

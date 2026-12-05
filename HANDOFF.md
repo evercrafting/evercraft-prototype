@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Full-screen camera launch · December 5, 2026
+
+- Branch `codex/full-view-camera-launch` keeps the shared video edge to edge from the initial tap. The controls and framing guide overlay the viewport and no longer change its size. New Deck opens the scanner when the deck route is ready.
+- iPhone 13 and Pixel 7 Chromium profiles passed Price Checker, Rules, Stack, Add Cards, commander and deck scans. The tests held camera permission and the first frame, switched source orientation, and checked unchanged viewport geometry through confirmation. Native phone verification remains pending.
+
 ## In-app infinite combo details · December 5, 2026
 
 - Branch `codex/in-app-combo-details` shows combo results, saved card artwork, setup and loop steps directly in the Deck Overview sheet. Card tiles open the existing enlarged art viewer and return to the same combo on close. The reviewed matching rules and saved deck data are unchanged.

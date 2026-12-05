@@ -5,7 +5,7 @@ const cards=require("./fixtures/viewer-printings.json");
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
   try{
-    const context=await browser.newContext({...devices["iPhone 13"],serviceWorkers:"block",reducedMotion:"reduce"});
+    const context=await browser.newContext({...devices[process.env.EVERCRAFT_SCANNER_PROFILE||"iPhone 13"],serviceWorkers:"block",reducedMotion:"reduce"});
     await context.addInitScript(()=>{
       if(!localStorage.getItem("ec5"))localStorage.setItem("ec5",JSON.stringify({session:{name:"QA"}}));
       window.Tesseract={createWorker:async()=>({
@@ -42,6 +42,13 @@ const cards=require("./fixtures/viewer-printings.json");
     page.on("pageerror",error=>errors.push(error.message));
     const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/";
     const dialog=page.getByRole("dialog",{name:"Scan a card"});
+    async function assertViewport(){
+      const bounds=await dialog.locator("video").evaluate(video=>{
+        const {x,y,width,height}=video.getBoundingClientRect();
+        return {actual:[x,y,width,height],expected:[0,0,innerWidth,innerHeight]};
+      });
+      assert.deepEqual(bounds.actual,bounds.expected,"commander and deck camera fill the viewport on open");
+    }
     const present=name=>page.evaluate(name=>window.visibleCard=name,name);
     async function confirm(name){
       await dialog.getByRole("button",{name,exact:true}).tap();
@@ -62,10 +69,12 @@ const cards=require("./fixtures/viewer-printings.json");
     await page.getByPlaceholder("Name your deck").fill("Camera draft");
     await present("Gandalf the White");
     await page.getByRole("button",{name:"Scan commander"}).tap();
+    await assertViewport();
     await confirm("Gandalf the White");
     await dialog.waitFor({state:"detached"});
     await present("Sol Ring");
     await page.getByRole("button",{name:"Start scanning"}).tap();
+    await assertViewport();
     await dialog.getByText("1 / 100 cards saved").waitFor();
     const saved=()=>page.evaluate(()=>Object.values(JSON.parse(localStorage.getItem("ec5")).decks).find(deck=>deck.name==="Camera draft"));
     assert.equal((await saved()).cards["sol-ring"],undefined);

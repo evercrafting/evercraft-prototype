@@ -22,6 +22,7 @@ cards.push(witness);
    navigator.mediaDevices.getUserMedia=async constraints=>{
     window.lastCameraConstraints=constraints.video;
     if(window.denyCamera)throw new DOMException("No access","NotAllowedError");
+    if(window.holdCamera)await new Promise(resolve=>{window.releaseCamera=resolve});
     const canvas=document.createElement("canvas");canvas.width=1280;canvas.height=720;
     const ctx=canvas.getContext("2d");
     const update=()=>{
@@ -68,11 +69,24 @@ cards.push(witness);
     return {preview:rect(preview),viewport:rect(preview.parentElement),guide:rect(document.getElementById("scguide"))};
   });
   const preview=p.locator("#scvid");
-  await p.evaluate(()=>{window.scanReads=[];window.holdPreview=true});
+  const assertViewport=async()=>{
+    const {video,width,height}=await preview.evaluate(element=>{
+      const {x,y,width,height}=element.getBoundingClientRect();
+      return {video:[x,y,width,height],width:innerWidth,height:innerHeight};
+    });
+    assert.deepEqual(video,[0,0,width,height],"the actual video occupies the entire viewport");
+  };
+  await p.evaluate(()=>{window.scanReads=[];window.holdPreview=true;window.holdCamera=true});
   await start.tap();
+  await p.waitForFunction(()=>window.releaseCamera);
+  await assertViewport();
+  const beforePermission=await framing();
+  assert.equal(await preview.evaluate(element=>getComputedStyle(element).opacity),"0");
+  await p.evaluate(()=>{window.holdCamera=false;window.releaseCamera()});
   await p.waitForFunction(()=>window.releasePreview);
   assert.equal(await p.evaluate(()=>window.lastCameraConstraints.height),undefined);
   const fittedBeforeReveal=await framing();
+  assert.deepEqual(fittedBeforeReveal,beforePermission,"permission grant must not resize the preview");
   await p.evaluate(()=>{window.holdPreview=false;window.releasePreview()});
   await p.locator(".scan-preview-ready").waitFor();
   assert.deepEqual(await framing(),fittedBeforeReveal,"first frame keeps the full preview and guide geometry");
@@ -156,6 +170,7 @@ cards.push(witness);
   await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/tools/ask");
   await p.evaluate(()=>window.scanReads=[{text:"Sol Ring",confidence:98}]);
   await p.getByRole("button",{name:"Scan Card",exact:true}).tap();
+  await assertViewport();
   await p.getByText("Confirm the card").waitFor();
   assert.equal(await p.locator(".rchip").count(),0);
   await p.getByRole("button",{name:"Sol Ring",exact:true}).tap();
@@ -169,6 +184,7 @@ cards.push(witness);
   await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/tools/stack");
   await p.evaluate(()=>window.scanReads=[{text:"Eternal Witness",confidence:98}]);
   await p.getByRole("button",{name:"Scan to the stack"}).tap();
+  await assertViewport();
   await p.getByText("Confirm the card").waitFor();
   assert.equal(await p.locator("ol.stkl>li").count(),0);
   await p.getByRole("button",{name:"Eternal Witness",exact:true}).tap();
@@ -250,6 +266,7 @@ cards.push(witness);
     {text:"Artifact",bbox:{x0:10,y0:90,x1:180,y1:107}}
   ]}]});
   await adder.getByRole("button",{name:"Scan into this deck"}).tap();
+  await assertViewport();
   await p.getByText(/Camera access was blocked/).waitFor();
   const overlay=p.getByRole("dialog",{name:"Scan a card"});
   await overlay.getByLabel("Upload a card photo").setInputFiles("img/sol-ring.webp");
