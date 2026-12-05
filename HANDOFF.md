@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Home greeting and artwork framing · December 5, 2026
+
+- Branch `codex/restore-home-greeting` restores the established greeting and Home title fade on tab entry and keeps the scroll-return reveal. The original artwork keeps its aspect ratio and the greeting stays in the left portion of the header to clear the knight.
+- Chromium iPhone 13 and Pixel 7 coverage checks tab entry, scroll replay, long-name wrapping, artwork geometry, sky motion, and Reduce Motion. Physical phone playback remains unverified.
+
 ## First Home cloud and bird effects · December 5, 2026
 
 - Branch `codex/original-home-sky` uses the original Home still and restores the cloud and five-bird keyframes from `88b1830`. Only those two animated layers render.
