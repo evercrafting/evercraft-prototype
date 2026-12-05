@@ -354,12 +354,48 @@
 
 .home-masthead{position:relative;isolation:isolate;border-bottom:1px solid var(--line);background:#292f40}
 .home-masthead-art{display:block;width:100%;height:auto;filter:none}
-.home-scene-video{
-  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
-  opacity:0;pointer-events:none;transition:opacity .36s ease-in-out;
+.home-sky-motion,.home-sky-clouds,.home-sky-flight{position:absolute;inset:0;pointer-events:none}
+.home-sky-motion{overflow:hidden}
+.home-sky-clouds{
+  mask-image:radial-gradient(ellipse 19% 24% at 24% 22%,#000 44%,transparent 100%);
 }
-.home-scene-video.is-playing{opacity:1}
-@media (prefers-reduced-motion:reduce){.home-scene-video{display:none}}
+.home-sky-clouds::before{
+  content:"";position:absolute;inset:0;
+  background:url(img/home-citadel.webp) center / 100% 100% no-repeat;
+  animation:home-cloud-drift 19s linear calc(-4.2s - var(--sky-phase)) infinite;
+}
+.home-sky-flight{animation:home-bird-glide 15s linear calc(-1.4s - var(--sky-phase)) infinite}
+.home-sky-flight i{
+  position:absolute;top:35%;left:8%;width:clamp(9px,3vw,20px);aspect-ratio:48/28;
+  background:url(img/home-sky-birds.png) 0 0 / 300% 100% no-repeat;
+  animation:home-bird-wings 3.8s ease-in-out calc(-.6s - var(--sky-phase)) infinite;
+}
+.home-sky-flight i:nth-child(2){
+  top:40%;left:3.4%;width:clamp(8px,2.5vw,17px);opacity:.78;background-position:50% 0;
+  animation-delay:calc(-1.8s - var(--sky-phase));
+}
+.home-sky-flight i:nth-child(3){
+  top:37%;left:0;width:clamp(7px,2.15vw,15px);opacity:.68;background-position:100% 0;
+  animation-delay:calc(-2.6s - var(--sky-phase));
+}
+@keyframes home-cloud-drift{
+  0%{opacity:0;transform:translate(-5.8%,1.15%)}
+  20%{opacity:.91}
+  74%{opacity:.85}
+  100%{opacity:0;transform:translate(5.8%,-1.15%)}
+}
+@keyframes home-bird-glide{
+  0%{opacity:0;transform:translate(-13%,9%)}
+  21%{opacity:.93}
+  61%{opacity:.87}
+  83%,100%{opacity:0;transform:translate(62%,-9%)}
+}
+@keyframes home-bird-wings{
+  0%,16%,100%{transform:none}
+  5%{transform:scaleY(.68) rotate(-5deg)}
+  11%{transform:scaleY(.91) rotate(3deg)}
+}
+@media (prefers-reduced-motion:reduce){.home-sky-motion{display:none}}
 .home-masthead::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at left bottom,rgba(var(--bg-rgb),.94),rgba(var(--bg-rgb),.52) 36%,transparent 73%)}
 .home-masthead .hello{position:absolute;inset:auto 0 0;z-index:1;padding:12px 16px 15px}
 @media (prefers-reduced-motion:no-preference){
