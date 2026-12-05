@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Home artwork motion preview · December 5, 2026
+
+- Branch `codex/home-citadel-motion` lets readers try a 4.4-second animation of the existing Home illustration with `?home-motion=1#/home`. Clouds drift, birds cross the sky, and the knight and cape ease back into the original image. It replays when entering Home and respects Reduce Motion.
+- iPhone 13 and Pixel 7 Chromium profiles passed normal Home, preview playback, return to the still, and tab replay. The cold-launch artwork and offline cover regression passed separately. Physical-phone playback remains unverified.
+
 ## Full-frame camera rendering · December 5, 2026
 
 - Branch `codex/camera-full-frame-render` keeps the native video element out of sight and paints the camera into one full-viewport surface using the same cover crop as recognition. The guide appears after the first frame is drawn.
