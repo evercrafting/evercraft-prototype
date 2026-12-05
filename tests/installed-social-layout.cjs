@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const dmModule = import('../installed-social/installed-ui/message-interaction.mjs');
 const inviteModule = import('../installed-social/installed-ui/friend-invite.mjs');
 const modal=fs.readFileSync('installed-social/installed-ui/friends.mjs','utf8').replace(/^import.*\n/gm,'');
-const copy={profile:'Make it yours',friends:'Find your people',messages:'Keep the conversation going',inbox:'Catch up in one place'};
+const copy={profile:'Make it yours',friends:'Find your people',messages:'Keep the conversation going'};
 async function fixture(mode, start='#/home', options={}){
   const invites=await inviteModule,dm=await dmModule;
   class Element {
@@ -17,7 +17,8 @@ async function fixture(mode, start='#/home', options={}){
   }
   const title=new Element('h2'),nav=new Element('nav'),status=new Element('p'),content=new Element('div'),body=new Element('body'),scrollbox=new Element('div'),exit=new Element('button'),threadsBack=new Element('button'),menu=new Element('button');
   let dialog;
-  const d={body,createElement:t=>{const e=new Element(t);if(t==='dialog')dialog=e;return e;},querySelector:()=>menu,addEventListener:(k,f)=>d[k]=f};
+  const bell=new Element('button');let bellOpens=0;bell.click=()=>{bellOpens++};
+  const d={body,createElement:t=>{const e=new Element(t);if(t==='dialog')dialog=e;return e;},querySelector:s=>s==='.notify-bell'?bell:s.includes('data-social')?null:menu,addEventListener:(k,f)=>d[k]=f};
   const events=[];
   const listeners=new Map();
   const w={addEventListener(k,f,options){if(!listeners.has(k))listeners.set(k,[]);listeners.get(k).push({f,once:options?.once});},dispatchEvent:event=>{events.push(event);return false;},emit(k){for(const h of [...(listeners.get(k)||[])]){if(h.once)listeners.set(k,listeners.get(k).filter(x=>x!==h));h.f();}}};
@@ -35,13 +36,13 @@ async function fixture(mode, start='#/home', options={}){
   const api=async(path,payload)=>{if(payload){writes.push(payload);return options.onWrite?await options.onWrite(payload):{};}const q=new URL(path,loc.origin).searchParams,view=q.get('view');calls.push(view);
     if(view==='thread'&&options.threadRead)return options.threadRead();
     if(view==='profile'&&q.get('peer')&&options.peerProfile)return {data:options.peerProfile};if(mode!==200)throw Object.assign(Error('test'),{status:mode});return {data:data[view]};};
-  vm.runInNewContext(modal,{document:d,window:w,CustomEvent,Element,location:loc,history,requestAnimationFrame:fn=>setImmediate(fn),navigator:{},...dm,sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},...invites,localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},URL,URLSearchParams,AbortController,crypto:require('node:crypto'),pagesClient:()=>{},observeAccountProfile:()=>{},targetCoverage:{},installedSocialTransport:()=>({api,login:async()=>{},logout:async()=>{},coverage:{friendCode:true,friendLookup:true,peerProfile:true}})});
+  vm.runInNewContext(modal,{document:d,window:w,CustomEvent,Event:CustomEvent,Element,location:loc,history,requestAnimationFrame:fn=>setImmediate(fn),navigator:{},...dm,sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},...invites,localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},URL,URLSearchParams,AbortController,crypto:require('node:crypto'),pagesClient:()=>{},observeAccountProfile:()=>{},targetCoverage:{},installedSocialTransport:()=>({api,login:async()=>{},logout:async()=>{},coverage:{friendCode:true,friendLookup:true,peerProfile:true}})});
   const select=view=>{const e=new Element('button');e.dataset.stagingSocial=view;d.click({target:e,preventDefault(){},stopImmediatePropagation(){}});return e;};
   const find=(e,p)=>[...(p(e)?[e]:[]),...e.children.flatMap(c=>find(c,p))];
-  return {select,find,content,title,nav,loc,store,calls,writes,events,scrollbox,exit,threadsBack,menu,dialog,history,stack,pageshow:()=>w.emit('pageshow')};
+  return {select,find,content,title,nav,loc,store,calls,writes,events,scrollbox,exit,threadsBack,menu,dialog,history,stack,get bellOpens(){return bellOpens;},pageshow:()=>w.emit('pageshow')};
 }
 const settle=()=>new Promise(r=>setImmediate(r));
-test('four Home Social entries have different signed-out paths and descriptions',async()=>{
+test('the available Social destinations have different signed-out paths and descriptions',async()=>{
   const s=await fixture(401);
   const texts=[];
   for(const [view,heading] of Object.entries(copy)){
@@ -59,10 +60,10 @@ test('four Home Social entries have different signed-out paths and descriptions'
     assert.equal(s.events.at(-1).cancelable,true);
     texts.push(intro.children.find(e=>e.attrs.class==='social-copy').textContent);
   }
-  assert.equal(new Set(texts).size,4);
+  assert.equal(new Set(texts).size,3);
   assert.equal(s.store.get('ec5'),'saved deck sentinel');
 });
-test('signed-in profile, friends, and empty conversation/activity states stay distinct',async()=>{
+test('signed-in profile, friends, and empty conversation states stay distinct',async()=>{
   const s=await fixture(200);
   s.select('profile');await settle();
   assert.equal(s.title.textContent,'Profile');
@@ -77,8 +78,7 @@ test('signed-in profile, friends, and empty conversation/activity states stay di
   assert.equal(s.writes.at(-1).peer,'incoming');
   s.select('messages');await settle();
   assert.equal(s.find(s.content,e=>e.textContent==='No conversations yet.').length,1);
-  s.select('inbox');await settle();
-  assert.equal(s.find(s.content,e=>e.textContent==='You’re all caught up.').length,1);
+  assert.deepEqual(s.nav.children.map(e=>e.dataset.view),['friends','messages']);
   assert.equal(s.find(s.content,e=>e.textContent==='Go to app sign-in').length,0);
   assert.equal(s.store.get('ec5'),'saved deck sentinel');
 });
@@ -189,10 +189,10 @@ test('Home to Social uses one system entry and restores launch focus, with no de
   assert.equal(s.dialog.open,true);
   assert.equal(s.loc.hash,'#/account-friends');
   assert.equal(s.title.textContent,'Social');
-  s.nav.children.find(e=>e.dataset.view==='inbox').handlers.click();
+  s.nav.children.find(e=>e.dataset.view==='messages').handlers.click();
   await settle();
   assert.equal(s.stack.length,2);
-  assert.equal(s.loc.hash,'#/account-inbox');
+  assert.equal(s.loc.hash,'#/account-messages');
   s.exit.handlers.click();
   await settle();await settle();await settle();
   assert.equal(s.dialog.open,false);
@@ -212,7 +212,8 @@ test('system Back restores the exact previous non-Social hash without an extra r
 test('direct deep link without an app history entry explicitly returns to Home',async()=>{
   const s=await fixture(200,'#/account-inbox');s.pageshow();await settle();
   assert.equal(s.stack.length,1);
-  s.exit.handlers.click();await settle();await settle();
+  assert.equal(s.bellOpens,1);
+  assert.equal(s.dialog.open,undefined);
   assert.equal(s.loc.hash,'#/home');
   assert.equal(s.stack.length,1);
 });

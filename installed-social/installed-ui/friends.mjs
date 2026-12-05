@@ -8,18 +8,16 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   if (location.origin !== 'https://evercrafting.github.io' || location.pathname !== '/evercraft-prototype/') return;
   const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social'});
   const {api, coverage} = installedSocialTransport({client:broker,coverage:targetCoverage});
-  const views = new Map([['profile', 'Profile'], ['friends', 'Friends'], ['messages', 'Messages'], ['inbox', 'Inbox']]);
+  const views = new Map([['profile', 'Profile'], ['friends', 'Friends'], ['messages', 'Messages']]);
   const presentation = {
     profile: { eyebrow: 'Your identity', heading: 'Make it yours', copy: 'Set your display name, bio, and accent. Your decks stay on this device.', empty: 'This profile isn’t available.' },
     friends: { eyebrow: 'Your circle', heading: 'Find your people', copy: 'Add someone by friend code or username and manage incoming and sent requests.', empty: 'No friends yet.' },
     messages: { eyebrow: 'Conversations', heading: 'Keep the conversation going', copy: 'Read and send private messages with people you’ve added as friends.', empty: 'No conversations yet.' },
-    inbox: { eyebrow: 'Activity', heading: 'Catch up in one place', copy: 'Find friend requests, messages, and other alerts without leaving Evercraft.', empty: 'You’re all caught up.' },
   };
   const sectionArt = {
     profile:'<circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
     friends:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-2-11a4 4 0 0 1 0 8"/><circle cx="9" cy="8" r="4"/>',
     messages:'<path d="M20 11.5a8 8 0 0 1-8 8H4l1.7-3.4A8 8 0 1 1 20 11.5Z"/>',
-    inbox:'<path d="M3 13l3-7h12l3 7v6H3zm0 0h6l1 3h4l1-3h6"/>',
   };
   function sectionIcon(holder, view) {
     holder.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + sectionArt[view] + '</svg>';
@@ -172,6 +170,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         try {
           await api('/api/home-screen/social',{operation:'friend',action,peer:person.id,code:options.code},started?.signal);
           if (request!==started||started?.signal.aborted) return;
+          window.dispatchEvent(new Event('evercraft:social-action-saved'));
           if(action==='send') {
             confirmed('Pending','Friend request sent.');
             return;
@@ -235,7 +234,8 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     const viewing = request;
     const [people, code] = await Promise.all([query('friends'), coverage.friendCode ? query('own-code') : null]);
     viewing.signal.throwIfAborted();
-    const socialInvite = formatFriendCode(invite) || pendingInvite();
+    const alert = invite && typeof invite==='object' && invite.fromAlert===true ? invite : null;
+    const socialInvite = alert ? null : formatFriendCode(invite) || pendingInvite();
     const ownerCode = formatFriendCode(code);
     const add = node('details', null, content, { class: 'social-card social-add' });
     node('summary', 'Add a friend', add);
@@ -338,13 +338,21 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     for (const [state, heading, empty] of [['incoming', 'Incoming requests', 'No incoming requests.'], ['friend', 'Your friends', 'No friends yet.'], ['outgoing', 'Sent requests', 'No pending sent requests.']]) {
       const group = node('section', null, content, { class: 'social-card social-friend-group' });
       const members = (people || []).filter(person => person.relationship === state);
-      const groupTitle = node('h3', heading, group);
+      const groupTitle = node('h3', heading, group, state==='incoming' ? {tabindex:'-1'} : {});
+      let focus = groupTitle;
       node('span', String(members.length), groupTitle, { class: 'social-count', 'aria-label': members.length + ' entries' });
       list(members, group, (person, row) => {
         node('span', initials(person.display_name), row, { class: 'social-avatar social-avatar-small', 'aria-hidden': 'true' });
-        button(person.display_name, row, () => void open('profile', person.id)).classList.add('social-person');
+        const profile = button(person.display_name, row, () => void open('profile', person.id));
+        profile.classList.add('social-person');
+        if (state==='incoming' && alert?.peer===person.id) focus=profile;
         renderActions(person, row);
       }, empty);
+      if (state==='incoming' && alert) requestAnimationFrame(()=>{
+        if (viewing.signal.aborted || !focus.isConnected || !dialog.open) return;
+        focus.focus({preventScroll:true});
+        focus.scrollIntoView({block:'nearest',inline:'nearest'});
+      });
     }
   }
   async function showMessages(peer) {
@@ -557,25 +565,133 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       localStatus.textContent='Offline or unavailable. Showing recent messages.';
     }
   }
-  async function showInbox(offset) {
-    const start = Number(offset) || 0;
-    const events = await query('inbox', { offset: start });
-    if (!events.length && start === 0) { intro('inbox', 'empty', 'New friend requests, message alerts, and reminders will appear here.'); return; }
-    const timeline = node('section', null, content, { class: 'social-card social-timeline', 'aria-label': 'Recent activity' });
-    if (events.some(event => !event.read_at)) button('Mark all read', timeline, () => void write({ operation: 'read-inbox' }, () => open('inbox', start)));
-    list(events.slice(0, 30), timeline, (event, row) => {
-      row.classList.add('social-event');
-      if (!event.read_at) row.dataset.unread = 'true';
-      const kind = { friend_request: 'Friend request', friend_accepted: 'Friend accepted', message: 'Message', release: 'Release reminder' }[event.kind];
-      button((event.read_at ? '' : 'Unread: ') + (kind || 'Notification'), row, () => void write(
-        { operation: 'read-inbox', kind: event.kind, subject: event.subject_id },
-        () => event.kind === 'message' && event.actionable && event.actor_id ? open('messages', event.actor_id)
-          : event.kind.startsWith('friend_') ? open('friends') : open('inbox', start)));
-      node('span', event.title, row);
-    }, 'No alerts on this page.');
-    if (start > 0) button('Newer', content, () => void open('inbox', start - 30));
-    if (events?.length > 30 && start < 3000) button('Older', content, () => void open('inbox', start + 30));
+  // Notifications are mounted in the regular app bell. Broker data stays in memory
+  // for the current verified generation only; no alert or read state is persisted here.
+  const contactId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const alertNames = { friend_request:'Friend request', friend_accepted:'Friend accepted', message:'Message', release:'Release reminder' };
+  const bell = () => document.querySelector('.notify-bell[data-social-alerts]');
+  const area = () => document.querySelector('.notification-sheet [data-social-notifications]');
+  let activity, activityStamp=0, activityRead, activityWrite;
+  const currentSession = () => {
+    const snap=accountSnapshot();
+    return snap?.state==='signed-in' && Number.isSafeInteger(snap.generation) ? snap.generation : null;
+  };
+  const showBadge = unread => window.dispatchEvent(new CustomEvent('evercraft:social-notifications-changed',{detail:{unread}}));
+  const noteActivity = message => {
+    const status=area()?.querySelector('[role=status]');
+    if(status){status.hidden=!message;status.textContent=message||'';}
+  };
+  function clearActivity() {
+    activityRead?.abort();activityWrite?.abort();
+    activityRead=activityWrite=undefined;
+    activity=undefined;activityStamp=0;
+    renderActivity();
   }
+  function renderActivity() {
+    const generation=currentSession();
+    const rows=bell() && generation!==null && activity?.generation===generation ? activity.rows : [];
+    const list=area()?.querySelector('ul');
+    if (list) {
+      list.replaceChildren();
+      list.hidden=!rows.length;
+      for (const alert of rows) {
+        const item=node('li',null,list,{class:alert.read_at?'notify-row':'notify-row unread'});
+        const action=button('',item,()=>void chooseActivity(alert,generation));
+        action.disabled=Boolean(activityWrite);
+        node('span',alert.kind==='message'?'•':'◦',action,{class:'notify-row-icon','aria-hidden':'true'});
+        const copy=node('span',null,action,{class:'notify-row-copy'});
+        const meta=node('span',null,copy,{class:'notify-row-meta'});
+        node('span',alertNames[alert.kind]||'Social activity',meta,{class:'notify-row-type'});
+        node('span','Unread',meta,{class:'notify-unread-label'+(alert.read_at?' is-read':'')});
+        node('b',alert.title||alertNames[alert.kind]||'Account notification',copy);
+        if (alert.kind==='friend_request') node('small','Open incoming requests to respond.',copy);
+        if (alert.kind==='message' && alert.actionable) node('small','Open in Messages.',copy);
+      }
+    }
+    showBadge(rows.some(row=>!row.read_at));
+  }
+  async function refreshActivity(force=false) {
+    const generation=currentSession();
+    if (!bell() || generation===null) { clearActivity(); noteActivity(''); return; }
+    if (activityRead) { if (force) renderActivity(); return; }
+    if (!force && activity?.generation===generation && Date.now()-activityStamp < 20000) { renderActivity(); return; }
+    const check = activityRead = new AbortController();
+    try {
+      const {data}=await api('/api/home-screen/social?view=inbox',null,check.signal);
+      if(check.signal.aborted || currentSession()!==generation) return;
+      activity = {generation,rows:Array.isArray(data)?data.slice(0,30):[]}; activityStamp=Date.now();
+      noteActivity('');
+      renderActivity();
+    } catch(error) {
+      if(check.signal.aborted || currentSession()!==generation) return;
+      activity=undefined;
+      renderActivity();
+      noteActivity(error?.status===401 || error?.status===403 ? '' : 'Social alerts couldn’t load. Other notifications are still available.');
+    } finally { if(activityRead===check)activityRead=undefined; }
+  }
+  async function chooseActivity(alert,generation) {
+    if (activityWrite || currentSession()!==generation || !bell()) return;
+    const sheet=area()?.closest('.notification-sheet');
+    if(!sheet) return;
+    const control = activityWrite = new AbortController();
+    const actor=typeof alert.actor_id==='string' && contactId.test(alert.actor_id) ? alert.actor_id : null;
+    let destination;
+    noteActivity('Opening notification…');
+    renderActivity();
+    try {
+      if(alert.kind==='friend_request') destination=['friends',{fromAlert:true,peer:actor}];
+      else if(alert.kind==='friend_accepted') destination=['friends'];
+      else if(alert.kind==='message' && alert.actionable===true && actor) {
+        const {data}=await api('/api/home-screen/social?view=friends',null,control.signal);
+        if (control.signal.aborted || currentSession()!==generation) return;
+        if(Array.isArray(data) && data.some(p=>p.id===actor && p.relationship==='friend')) destination=['messages',actor];
+      }
+      if(!alert.read_at && typeof alert.subject_id==='string' && contactId.test(alert.subject_id)) {
+        try {
+          await api('/api/home-screen/social',{operation:'read-inbox',kind:alert.kind,subject:alert.subject_id},control.signal);
+          if(control.signal.aborted || currentSession()!==generation) return;
+          alert.read_at=new Date().toISOString();
+        } catch(e) { if(control.signal.aborted || currentSession()!==generation) return; if(!destination) throw e; }
+      }
+      if(control.signal.aborted || currentSession()!==generation) return;
+      if(destination && sheet.isConnected && area()?.closest('.notification-sheet')===sheet) {
+        const source=bell();
+        sheet.querySelector('[data-a=closesheet]')?.click();
+        if(!dialog.open) originFocus=source;
+        void open(...destination);
+      } else noteActivity(alert.kind==='message' ? 'This conversation is no longer available.' : '');
+      activityStamp=0;
+    } catch { if(!control.signal.aborted && currentSession()===generation) noteActivity('Couldn’t open this notification. Try again.'); }
+    finally {
+      if(activityWrite===control){activityWrite=undefined;renderActivity();}
+    }
+  }
+  window.addEventListener('evercraft:notifications-open',()=>{
+    noteActivity('');
+    renderActivity();
+    void refreshActivity(true);
+  });
+  window.addEventListener('evercraft:notifications-mark-all',async()=>{
+    const generation=currentSession();
+    if(activityWrite || generation===null || !bell() || !activity?.rows.some(row=>!row.read_at)) return;
+    const control=activityWrite=new AbortController();
+    try {
+      await api('/api/home-screen/social',{operation:'read-inbox'},control.signal);
+      if(!control.signal.aborted && currentSession()===generation) {
+        for(const row of activity?.rows||[]) row.read_at ||= new Date().toISOString();
+        activityStamp=0;
+      }
+    } catch { if(!control.signal.aborted && currentSession()===generation) noteActivity('Couldn’t mark Social alerts read. Other notifications are unchanged.'); }
+    finally { if(activityWrite===control){activityWrite=undefined;renderActivity();} }
+  });
+  window.addEventListener('evercraft:account-changed',()=>{
+    if(activity?.generation!==currentSession() || currentSession()===null) clearActivity();
+    if(currentSession()!==null) void refreshActivity();
+  });
+  window.addEventListener('focus',()=>void refreshActivity());
+  window.addEventListener('pageshow',()=>{ if(currentSession()!==null)void refreshActivity(); });
+  window.addEventListener('load',()=>{ if(currentSession()!==null)void refreshActivity(); },{once:true});
+  window.addEventListener('evercraft:social-action-saved',()=>{ if(currentSession()!==null)void refreshActivity(true); });
   async function open(view, detail) {
     if (!views.has(view)) return;
     request?.abort();
@@ -583,7 +699,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     request = started;
     currentView = view;
     currentDetail = detail;
-    if (view === 'friends' && formatFriendCode(detail)) rememberInvite(detail);
+    if (view === 'friends' && typeof detail==='string' && formatFriendCode(detail)) rememberInvite(detail);
     const starting = !dialog.open;
     const failed = location.hash === hash(view) + '/sign-in-failed';
     const to = failed ? hash(view) + '/sign-in-failed' : hash(view);
@@ -614,7 +730,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     content.setAttribute('aria-busy', 'true');
     status.textContent = 'Loading ' + views.get(view) + '…';
     try {
-      await ({ profile: showProfile, friends: showFriends, messages: showMessages, inbox: showInbox }[view])(detail);
+      await ({ profile: showProfile, friends: showFriends, messages: showMessages }[view])(detail);
       if (!started.signal.aborted) {
         if (!status.textContent.startsWith('Offline or unavailable')) status.textContent = '';
 
@@ -701,7 +817,14 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     const invite = parseFriendInvite(location.href);
     if (invite) { if(!dialog.open || currentView!=='friends')void open('friends',invite); return; }
     const view=socialRoute.exec(location.hash)?.[1];
-    if (view==='profile'&&!dialog.open) {
+    if (view==='inbox') {
+      // Existing saved links land in the one regular-app Notifications bell.
+      history.replaceState(history.state,'','#/home');
+      window.dispatchEvent(new Event('hashchange'));
+      const openBell=()=>document.querySelector('.notify-bell')?.click();
+      if(document.querySelector('.notify-bell')) openBell();
+      else window.addEventListener('load',openBell,{once:true});
+    } else if (view==='profile'&&!dialog.open) {
       // Older self-account deep links and the app OAuth return still work,
       // but the destination is the original in-app Profile, not Social.
       location.hash='#/profile';

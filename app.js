@@ -998,14 +998,6 @@ function inboxItems(){
   }
   if(changed){h.feed.inboxReleases=saved;P()}
   entries.push(...Object.values(saved));
-  try{
-    const demo=JSON.parse(localStorage.getItem("evercraft:pages-social-preview:v1")||"null");
-    if(!accountSocialBeta&&(demo?.active==="a"||demo?.active==="b")&&demo.friendship===(demo.active==="a"?"b":"a")){
-      entries.push({id:"demo:friend:"+demo.active+":"+(demo.requestAt||0),type:"Friends demo",
-        title:(demo.friendship==="a"?"Rowan":"Sage")+" sent a friend request",detail:"Open the Friends preview to respond.",
-        href:"social-preview.html#friends",date:demo.requestAt||0});
-    }
-  }catch(error){}
   return entries.sort((a,b)=>b.date-a.date).map(item=>({...item,unread:!seen[item.id]}));
 }
 // Opt in per browser. This setting is separate from the prototype's saved data.
@@ -1023,15 +1015,16 @@ function accountSocialLink(path,label){
   return '<a href="'+scheme+host.join(".")+path+'" target="_blank" rel="noopener noreferrer">'+label+'</a>';
 }
 const notificationBell='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 20a2 2 0 0 0 4 0"/></svg>';
+let socialBellUnread=false;
 function inboxBell(){
-  return '<button class="ib notify-bell" type="button" data-a="open-inbox" aria-haspopup="dialog" aria-label="Notifications">'+notificationBell+'<span class="notify-dot" hidden></span></button>';
+  return '<button class="ib notify-bell" type="button" data-a="open-inbox" '+(accountSocialBeta?'data-social-alerts ':'')+'aria-haspopup="dialog" aria-label="Notifications">'+notificationBell+'<span class="notify-dot" hidden></span></button>';
 }
 function refreshInboxBell(){
   const bell=Bt.querySelector(".notify-bell");
   if(!bell)return;
   const unread=inboxItems().filter(item=>item.unread).length;
-  bell.querySelector(".notify-dot").hidden=!unread;
-  bell.setAttribute("aria-label",unread?"Notifications, "+unread+" unread":"Notifications");
+  bell.querySelector(".notify-dot").hidden=!unread&&!socialBellUnread;
+  bell.setAttribute("aria-label",unread?"Notifications, "+unread+" unread"+(socialBellUnread?", plus new Social activity":""):socialBellUnread?"Notifications, new Social activity":"Notifications");
 }
 const inboxDate=new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
 function openInbox(){
@@ -1050,11 +1043,12 @@ function openInbox(){
   }).join("");
   const sheet=le('<header class="pk-head notify-header"><h3 id="inbox-title">Notifications</h3><button class="ib" data-a="closesheet" aria-label="Close notifications">'+m.x+'</button></header>'+
     '<div class="notify-content"><div class="notify-actions"><button class="link" data-a="read-all-inbox"'+(items.some(item=>item.unread)?"":" disabled")+'>Mark all as read</button></div>'+
-    (accountSocialBeta?'<p class="mut">'+accountSocialLink("/notifications","Open account inbox")+'<br>Friend requests and messages appear in the separate account app.</p>':"")+
+    (accountSocialBeta?'<div data-social-notifications><p role="status" class="mut" hidden></p><ul class="notify-list" aria-label="Social notifications" hidden></ul></div>':"")+
     '<ul class="notify-list">'+rows+'</ul></div>',"notification-sheet");
   sheet.setAttribute("aria-labelledby","inbox-title");
   Bt.inert=true;
   sheet.querySelector('[data-a="closesheet"]').focus({preventScroll:true});
+  window.dispatchEvent(new Event("evercraft:notifications-open"));
 }
 function refreshOpenInbox(){
   const sheet=document.querySelector(".notification-sheet");
@@ -1090,8 +1084,13 @@ I["read-inbox"]=function(action){
 };
 I["read-all-inbox"]=function(){
   if(markInboxRead(inboxItems().map(item=>item.id)))refreshOpenInbox();
+  window.dispatchEvent(new Event("evercraft:notifications-mark-all"));
 };
-window.addEventListener("storage",event=>{if(event.key==="evercraft:pages-social-preview:v1")refreshInboxBell()});
+window.addEventListener("evercraft:social-notifications-changed",event=>{
+  socialBellUnread=accountSocialBeta&&event.detail?.unread===true;
+  refreshInboxBell();
+  refreshOpenInbox();
+});
 window.addEventListener("pageshow",refreshInboxBell);
 function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib" href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();return'<header class="bar'+(e.over?" over":"")+'">'+'<div class="bar-row">'+t+n+a+"</div></header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["tools","Tools",m.tools],["cards","Cards",m.cards]],rc={tools:1,ask:1,stack:1,scan:1},sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.chart],["upgrades","Upgrades",m.swap]],ic="Evercraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>. Evercraft isn\u2019t produced by or endorsed by Scryfall.',se='<p class="legal">Concept v5 for review. Decks, edits, printings, notes and covers are kept in this browser only and don\u2019t sync to other devices. Prices from Scryfall ('+N.fetched+"; search and printings load live). "+oc+" "+ic+"</p>",gr=null;function lc(){if(gr)return gr;var e=document.createElement("div");return e.id="dock",e.innerHTML='<div class="ub" id="ub" hidden><div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn sm" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn sm pri" id="ubsave" data-a="save" type="button">Save</button></div></div><nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),e}var ri="";function Tn(e){var t=lc(),n=M.base,a=!!et[n],r=!!qu[n],s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+n:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();i.innerHTML='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap"}else if(r){var c=rc[n]?"tools":n;i.innerHTML=ac.map(function(v){var g=c===v[0];return'<a href="#/'+v[0]+'" class="'+(g?"on":"")+'"'+(g?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap tabs"}document.getElementById("capnav").hidden=!(a||r)}var u=a&&E?Dt():0,d=document.getElementById("ub");if(u){var f=ke(),p=de(b.qty);document.getElementById("ubn").textContent=u+" unsaved change"+(u>1?"s":"");var y=document.getElementById("ubc");y.textContent=Ut(f)+(p.ok,""),y.className=f===100?"":"neg",document.getElementById("ubsave").textContent=p.ok?"Save":"Save draft",document.getElementById("ubsave").setAttribute("aria-label",p.ok?"Save changes":"Save draft (not yet a valid 100-card deck)")}d.hidden===!!u&&(d.hidden=!u),document.body.classList.toggle("has-ub",!!u),document.body.classList.toggle("has-dock",a||r)}var menuPods=D+'<circle cx="12" cy="6" r="2.3"/><circle cx="5.5" cy="16" r="2.3"/><circle cx="18.5" cy="16" r="2.3"/><path d="m8 12 2-3m6 3-2-3m-5 9h6"/></svg>';
 var menuBrackets=D+'<path d="M8 4H5v16h3m8-16h3v16h-3M9 8h6m-6 4h6m-6 4h6"/></svg>';

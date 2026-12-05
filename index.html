@@ -162,7 +162,7 @@
     var state = JSON.parse(localStorage.getItem("ec5") || "{}");
     if (localStorage.getItem("evercraft:installed-pilot:v1:local-use")==="1" && !/signin/.test(location.hash)) {
       document.documentElement.classList.add("si-skip");
-      ["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1", "combo-snapshot.js?v=3","rules-interactions.js?v=3","game-night-coach.js?v=2","app.js?v=5.0.home-greeting-unified-social-startup1"]
+      ["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1", "combo-snapshot.js?v=3","rules-interactions.js?v=3","game-night-coach.js?v=2","app.js?v=5.0.home-greeting-unified-social-startup1-bell1"]
         .forEach(function (script) { preload(script, "script"); });
       if (!location.hash || /^#\/(home|decks)(?:[/?]|$)/.test(location.hash)) preloadDeckArts(state);
       if (!location.hash || /^#\/home(?:[/?]|$)/.test(location.hash)) preload("img/home-citadel.webp", "image", "high");
@@ -322,8 +322,8 @@ html:not(.evercraft-shell-ready):is([data-evercraft-auth=checking],[data-evercra
 })();
 </script>
 <script>/* Assemble the local shell while verified account state resolves. */
-(function(){function L(){["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art","owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art","printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1","combo-snapshot.js?v=3","rules-interactions.js?v=3","game-night-coach.js?v=2","app.js?v=5.0.home-greeting-unified-social-startup1"].forEach(function(u){var e=document.createElement("script");e.src=u;e.async=false;document.body.appendChild(e)})}
+(function(){function L(){["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art","owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art","printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1","combo-snapshot.js?v=3","rules-interactions.js?v=3","game-night-coach.js?v=2","app.js?v=5.0.home-greeting-unified-social-startup1-bell1"].forEach(function(u){var e=document.createElement("script");e.src=u;e.async=false;document.body.appendChild(e)})}
 L()})()</script>
 <script type="module" src="./installed-social/auth/bootstrap.mjs?v=startup1"></script>
-<script type="module" src="./installed-social/installed-ui/friends.mjs?v=screen2"></script></body>
+<script type="module" src="./installed-social/installed-ui/friends.mjs?v=bell1"></script></body>
 </html>
