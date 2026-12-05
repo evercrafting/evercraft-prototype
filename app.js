@@ -1017,7 +1017,7 @@ const accountSocialBeta=(()=>{
     return optIn!=="off"&&localStorage.getItem(preference)!=="off";
   }catch{return optIn!=="off"}
 })();
-const accountSocialOrigin=["https://","evercraft-staging","evercraft-app","workers.dev"];
+const accountSocialOrigin=["https://","evercraft","evercraft-app","workers.dev"];
 function accountSocialLink(path,label){
   const [scheme,...host]=accountSocialOrigin;
   return '<a href="'+scheme+host.join(".")+path+'" target="_blank" rel="noopener noreferrer">'+label+'</a>';
@@ -1050,7 +1050,7 @@ function openInbox(){
   }).join("");
   const sheet=le('<header class="pk-head notify-header"><h3 id="inbox-title">Notifications</h3><button class="ib" data-a="closesheet" aria-label="Close notifications">'+m.x+'</button></header>'+
     '<div class="notify-content"><div class="notify-actions"><button class="link" data-a="read-all-inbox"'+(items.some(item=>item.unread)?"":" disabled")+'>Mark all as read</button></div>'+
-    (accountSocialBeta?'<p class="mut">'+accountSocialLink("/notifications","Open account inbox (private beta)")+'<br>Friend requests and messages appear in the separate account app.</p>':"")+
+    (accountSocialBeta?'<p class="mut">'+accountSocialLink("/notifications","Open account inbox")+'<br>Friend requests and messages appear in the separate account app.</p>':"")+
     '<ul class="notify-list">'+rows+'</ul></div>',"notification-sheet");
   sheet.setAttribute("aria-labelledby","inbox-title");
   Bt.inert=true;
@@ -1097,7 +1097,7 @@ function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(
 var menuBrackets=D+'<path d="M8 4H5v16h3m8-16h3v16h-3M9 8h6m-6 4h6m-6 4h6"/></svg>';
 function accountSocialMenu(){
   const links=[["/profile","Account profile",m.user],["/friends","Friends & requests",m.people],["/friends?view=messages","Direct messages",m.people],["/notifications","Account inbox",notificationBell]];
-  return '<p class="dr-h">Account Social · Private beta</p><p class="dr-h">Opens a separate app. Your decks stay here.</p>'+
+  return '<p class="dr-h">Account Social</p><p class="dr-h">Opens a separate app. Your decks stay here.</p>'+
     links.map(([path,label,icon])=>accountSocialLink(path,icon+"<span>"+label+"</span>"+m.next)).join("");
 }
 var cc=[["Quick Actions",[["newdeck","New Deck",m.newd],["import","Import Deck",m.imp]]],["Discover",[["#/new","New in Magic",m.spark],["install","Install Evercraft",m.install,"inst"]]],["Social",[["./social-preview.html?view=friends","Friends",m.people,"social"],["./social-preview.html?view=pods","Pods",menuPods,"social"]]],["Resources",[["#/tools/ask","Ask a Rules Question",m.book],["#/tools","Tools",m.tools],["#/guide/brackets","Commander Brackets Guide",menuBrackets],["#/guide/score","How EverCraft Score Works",m.gauge]]],["Account",[["#/profile","Profile",m.user],["#/settings","Settings",m.gear],["#/help","Help & Feedback",m.help]]]];function dc(){ct(),xn();var e=document.createElement("div");e.className="dr-bg",e.dataset.a="closedrawer";var t=document.createElement("aside");t.className="drawer",t.setAttribute("role","dialog"),t.setAttribute("aria-modal","true"),t.setAttribute("aria-label","Menu"),t.innerHTML='<div class="dr-top"><img src="brand/evercraft-icon-small-red.svg" alt="" width="34" height="34"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="Evercraft" width="98" height="19"><button class="ib" data-a="closedrawer" aria-label="Close menu">'+m.x+'</button></div><a class="dr-acct" href="#/profile" data-a="closedrawer">'+Gt("lg")+"<div><b>"+o(lt())+'</b><small>Signed in with Google \xB7 simulated</small></div></a><nav class="dr-nav">'+(accountSocialBeta?accountSocialMenu():"")+cc.filter(a=>!accountSocialBeta||a[0]!=="Social").map(function(a){var r=a[1].filter(function(s){return!(s[3]==="inst"&&Qo())});return r.length?'<p class="dr-h">'+a[0]+"</p>"+r.map(function(s){return s[3]==="social"||s[0][0]==="#"?'<a href="'+s[0]+'" data-a="closedrawer">'+s[2]+"<span>"+s[1]+"</span>"+m.next+"</a>":'<button data-a="'+s[0]+'">'+s[2]+"<span>"+s[1]+"</span>"+m.next+"</button>"}).join(""):""}).join("")+'<button class="out" data-a="signout">'+m.out+"<span>Sign Out</span></button></nav>",document.body.appendChild(e),document.body.appendChild(t),requestAnimationFrame(function(){t.classList.add("on"),e.classList.add("on")});var n=t.querySelector("[data-a=closedrawer]");n&&n.focus({preventScroll:!0})}function ct(){var e=document.querySelector(".drawer");document.querySelectorAll(".drawer,.dr-bg").forEach(function(t){t.remove()}),e&&oa()}function uc(){return'<main class="signin"><div class="si-col"><img class="si-logo" src="brand/evercraft-logo-red.svg" alt="Evercraft" width="1218" height="884" fetchpriority="high"><p class="si-w">Sign in to open your Grimoire.</p><button class="gbtn" data-a="google">'+cl+'<span>Continue with Google</span></button></div><p class="si-note">Concept build: Google sign-in is simulated in this browser.</p></main>'}function br(e){if(e.kind==="showcase")return e.count;var t=0;for(var n in e.cards)t+=e.cards[n];return t}function si(e){if(e.kind==="showcase")return e.price;var t=0;for(var n in e.cards){var a=ee(n),r=e.pr[n],s=r?r.usd:a&&a.usd;t+=(s||0)*e.cards[n]}return t}function ii(e){return ee(e.cmd[0])}function deckTileImage(source,cover,commander){
