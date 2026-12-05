@@ -9,6 +9,8 @@ async function main() {
       const context = await browser.newContext({ ...devices[device], reducedMotion, serviceWorkers: "block" });
       await context.route(url => url.origin !== new URL(base).origin, route => route.abort());
       await context.addInitScript(() => {
+        // The installed account bootstrap is bound to the live Pages origin.
+        window.EvercraftAccount = { localAccess: () => true };
         if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
       });
       const page = await context.newPage();
@@ -34,15 +36,15 @@ async function main() {
         const snapshot = () => scene.evaluate(el => ({
           now: performance.now(),
           phase: parseFloat(el.style.getPropertyValue("--sky-phase")),
-          drift: getComputedStyle(el.querySelector(".home-sky-clouds"), "::before").transform,
-          flight: getComputedStyle(el.querySelector(".home-sky-flight")).transform
+          drift: getComputedStyle(el.querySelector(".home-scene-clouds")).transform,
+          flight: getComputedStyle(el.querySelector(".home-scene-flock")).transform
         }));
-        assert.equal(await scene.locator(".home-sky-flight i").count(), 3);
+        assert.equal(await scene.locator(".home-scene-flock i").count(), 5);
         const start = await snapshot();
         await page.waitForFunction(first => {
-          const cloud = document.querySelector(".home-sky-clouds");
-          const flock = document.querySelector(".home-sky-flight");
-          return getComputedStyle(cloud, "::before").transform !== first.drift
+          const cloud = document.querySelector(".home-scene-clouds");
+          const flock = document.querySelector(".home-scene-flock");
+          return getComputedStyle(cloud).transform !== first.drift
             && getComputedStyle(flock).transform !== first.flight;
         }, start);
         for (let visit = 0; visit < 3; visit++) {
@@ -56,6 +58,16 @@ async function main() {
           assert.equal(await page.locator(".hello[data-home-intro]").count(), 0);
           assert.deepEqual(await photo.boundingBox(), bounds);
         }
+        await page.waitForFunction(() => {
+          const sky = document.querySelector(".home-sky-motion");
+          return [...sky.children].every(layer => Number(getComputedStyle(layer).opacity) === 0);
+        });
+        await decks.tap();
+        await scene.waitFor({ state: "detached" });
+        await home.tap();
+        await scene.waitFor();
+        assert.ok((await snapshot()).phase < 150);
+
       }
       await context.close();
     }

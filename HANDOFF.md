@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## First Home cloud and bird effects · December 5, 2026
+
+- Branch `codex/original-home-sky` uses the original Home still and restores the cloud and five-bird keyframes from `88b1830`. Only those two animated layers render.
+- Chromium iPhone 13 and Pixel 7 profiles verified the original image, repeated tab switches during playback, return to still, replay after completion, and Reduce Motion. Physical phone playback remains unverified.
+
 ## Original Home art with moving clouds and birds · December 5, 2026
 
 - Branch `codex/home-sky-and-birds` restores the original Home WebP as the header. A feathered sky layer drifts over it and three added birds use silhouettes extracted from the painting. The castle, rider, cape, horse, and ground stay still.

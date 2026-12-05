@@ -1199,12 +1199,15 @@ function presentHomeGreeting(){
     copy.removeAttribute("data-home-intro");
   });
 }
-const homeSkyStart=performance.now();
+let homeSkyStart;
 function homeSkyMotion(){
   if(Cs("home-motion")==="0"||navigator.connection?.saveData)return "";
-  const phase=Math.round(performance.now()-homeSkyStart);
+  const now=performance.now();
+  if(homeSkyStart===undefined||(!Bt.querySelector(".home-masthead")&&now-homeSkyStart>=4400))homeSkyStart=now;
+  const phase=Math.round(now-homeSkyStart);
+  if(phase>=4400)return "";
   return '<div class="home-sky-motion" aria-hidden="true" style="--sky-phase:'+phase+'ms">'+
-    '<div class="home-sky-clouds"></div><div class="home-sky-flight"><i></i><i></i><i></i></div></div>';
+    '<div class="home-scene-clouds"></div><div class="home-scene-flock"><i></i><i></i><i></i><i></i><i></i></div></div>';
 }
 Me.home=function(){
   presentHomeGreeting();
