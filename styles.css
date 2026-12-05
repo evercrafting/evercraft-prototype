@@ -362,16 +362,17 @@
 .home-scene-clouds,.home-scene-clouds::before,.home-scene-cape{position:absolute;inset:0}
 .home-scene-clouds::before,.home-scene-cape{background:url(img/home-citadel.webp) center / 100% 100% no-repeat}
 .home-scene-clouds{
-  mask-image:radial-gradient(ellipse 30% 39% at 10% 22%,#000 38%,transparent 100%);
+  mask-image:radial-gradient(ellipse 35% 44% at 11% 19%,#000 48%,transparent 100%);
 }
 .home-scene-clouds::before{
   content:"";
-  animation:home-scene-clouds 4.4s linear both;
+  background-size:106% 102%;
+  animation:home-scene-clouds 4.4s ease-in-out both;
 }
 .home-scene-cape{
-  mask-image:radial-gradient(ellipse 2.25% 3.3% at 75.35% 75.75%,#000 50%,transparent 100%);
+  mask-image:radial-gradient(ellipse 2.55% 3.3% at 74.85% 74.6%,#000 36%,transparent 100%);
   transform-origin:71.6% 71%;
-  animation:home-scene-cape 4.4s ease-in-out both;
+  animation:home-scene-cape 3.9s ease-in-out both;
 }
 .home-scene-flock{
   position:absolute;left:var(--flock-left);top:var(--flock-top);width:18%;height:16%;
@@ -388,15 +389,16 @@
 .home-scene-flock i:nth-child(5){--bird-x:89%;--bird-y:16%}
 @keyframes home-scene-finish{to{opacity:0}}
 @keyframes home-scene-clouds{
-  0%{opacity:0;transform:translateX(-1.8%) scale(1.05)}
-  24%,72%{opacity:.72}
-  100%{opacity:0;transform:translateX(1.8%) scale(1.05)}
+  0%{opacity:0;transform:translate(-2.4%,1%)}
+  23%{opacity:.8}
+  78%{opacity:.7}
+  100%{opacity:0;transform:translate(3%,-1%)}
 }
 @keyframes home-scene-cape{
   0%,100%{transform:none}
-  24%{transform:translateY(-.25%) skewY(-1.7deg)}
-  52%{transform:translateY(.18%) skewY(1.35deg)}
-  76%{transform:translateY(-.13%) skewY(-.85deg)}
+  23%{transform:skewY(-1.8deg)}
+  49%{transform:skewY(1.15deg)}
+  70%{transform:skewY(-1deg)}
 }
 @keyframes home-scene-flight{
   0%{opacity:0;transform:translate(-42%,20%)}
