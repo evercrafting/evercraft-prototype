@@ -354,8 +354,6 @@
 
 .home-masthead{position:relative;isolation:isolate;border-bottom:1px solid var(--line);background:#292f40}
 .home-masthead-art{display:block;width:100%;height:auto;filter:none}
-.home-artwork-landing{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-@media (prefers-reduced-motion:reduce){.home-artwork-landing{display:none}}
 /* The animated layers borrow the existing illustration and settle into it. */
 .home-scene-motion{
   position:absolute;inset:0;overflow:hidden;pointer-events:none;
