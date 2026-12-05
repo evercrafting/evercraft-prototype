@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Smooth return to Home · December 5, 2026
+
+- Branch `codex/home-seamless-return` pauses the existing Home video off-tab and resumes the same frame on return. A completed clip can play again on the next visit with a gentler fade in. The greeting fades in on first Home entry and still responds when scrolling back to it.
+- Chromium iPhone 13 and Pixel 7 profiles passed repeated mid-clip tab switches, stable header geometry, replay after completion, failed-video fallback, and Reduce Motion. Physical phone playback remains unverified.
+
 ## Animated painting in the Home header · December 5, 2026
 
 - Branch `codex/home-header-painted-video` uses the approved 7.1-second, 30 fps painting animation on Home entry. The matching still loads first and remains after playback. Playback is inline and muted. Reduce Motion, Save Data, offline entry, and unavailable video use the still.

@@ -1176,6 +1176,7 @@ function presentHomeDeckArt(){
   }
   screen.classList.remove("home-art-pending");
 }
+let homeGreetingPresented=false;
 function presentHomeGreeting(){
   const greeting=Bt.querySelector("#greet");
   const copy=greeting?.closest(".hello");
@@ -1184,6 +1185,7 @@ function presentHomeGreeting(){
     if(!copy.hasAttribute("data-home-intro"))revealText(copy);
   });
   if(!copy.hasAttribute("data-home-intro"))return;
+  homeGreetingPresented=true;
   if(textMotionPreference.matches||!copy.animate){
     copy.removeAttribute("data-home-intro");
     return;
@@ -1198,32 +1200,45 @@ function presentHomeGreeting(){
     copy.removeAttribute("data-home-intro");
   });
 }
-function presentHomeScene(){
+let homeSceneVideo;
+function presentHomeScene(homeEntry){
   if(Cs("home-motion")==="0"||textMotionPreference.matches||navigator.connection?.saveData||!navigator.onLine)return;
   const photo=Bt.querySelector(".home-masthead-art");
-  if(!photo)return;
+  if(!photo||(!homeEntry&&(!homeSceneVideo||homeSceneVideo.ended)))return;
   const start=()=>{
-    if(!photo.isConnected||M.base!=="home"||document.hidden||textMotionPreference.matches||!photo.naturalWidth)return;
-    const video=document.createElement("video");
-    const finish=()=>video.remove();
-    const reveal=()=>{if(video.isConnected&&!video.paused)video.classList.add("is-playing")};
-    video.className="home-scene-video";
-    video.setAttribute("aria-hidden","true");
-    video.setAttribute("disablepictureinpicture","");
-    video.defaultMuted=video.muted=true;
-    video.playsInline=true;
-    video.addEventListener("playing",()=>{
+    if(!photo.isConnected||M.base!=="home"||document.hidden||textMotionPreference.matches)return;
+    if(!homeSceneVideo){
+      if(!photo.naturalWidth)return;
+      const video=document.createElement("video");
+      video.className="home-scene-video";
+      video.setAttribute("aria-hidden","true");
+      video.setAttribute("disablepictureinpicture","");
+      video.defaultMuted=video.muted=true;
+      video.playsInline=true;
+      video.addEventListener("ended",()=>video.remove());
+      video.addEventListener("error",()=>{
+        video.remove();
+        if(homeSceneVideo===video)homeSceneVideo=undefined;
+      },{once:true});
+      video.src="img/home-citadel-motion.mp4";
+      homeSceneVideo=video;
+    }
+    const video=homeSceneVideo;
+    if(video.ended){
+      video.classList.remove("is-playing");
+      video.currentTime=0;
+    }
+    photo.after(video);
+    const isCurrent=()=>photo.isConnected&&video.previousElementSibling===photo;
+    video.play().then(()=>{
+      if(!isCurrent()||video.classList.contains("is-playing"))return;
+      const reveal=()=>{if(isCurrent()&&!video.paused)video.classList.add("is-playing")};
       if(video.requestVideoFrameCallback)video.requestVideoFrameCallback(reveal);
       else reveal();
-    },{once:true});
-    for(const event of ["ended","error","pause"]){
-      video.addEventListener(event,finish,{once:true});
-    }
-    video.src="img/home-citadel-motion.mp4";
-    photo.after(video);
-    video.play().catch(finish);
+    }).catch(()=>{if(isCurrent())video.remove()});
   };
-  if(photo.complete)start();
+  // Reattach a decoded frame immediately when moving back to Home mid-animation.
+  if(homeSceneVideo?.readyState>=2||photo.complete)start();
   else photo.addEventListener("load",start,{once:true});
 }
 Me.home=function(){
@@ -1248,7 +1263,7 @@ function renderRecentDeck(deck) {
     (cover ? '<img src="'+o(cover)+'" alt="" width="72" height="52">' : '<span class="recent-deck-placeholder" aria-hidden="true">'+m.grid+'</span>')+
     '<div class="recent-deck-name"><b>'+o(deck.name)+'</b>'+deckCommanderLabel(commander,colors,true)+'</div>'+
     (when ? '<span class="when">'+o(when)+'</span>' : '')+(showcase ? '</button>' : '</a>');
-}function vc(){var e=h.decks[Mn()],t=Object.keys(h.decks).map(function(n){return h.decks[n]}).filter(function(n){return n!==e}).sort(function(n,a){return(a.opened||0)-(n.opened||0)}).slice(0,4);return setTimeout(Ln,0),ae({})+'<main class="screen home-art-pending"><section class="home-masthead" aria-labelledby="home-title"><img class="home-masthead-art" src="img/home-citadel-still.webp" width="1536" height="864" alt="" fetchpriority="high" decoding="async"><div class="hello"'+(document.getElementById("greet")?"":" data-home-intro")+'><p class="eyebrow" id="greet">'+o(yr())+'</p><h1 id="home-title">Home</h1></div></section><p class="resume-l"><i style="background:'+qs(e)+'"></i>Last opened</p>'+ca(e,{lead:!0,resume:!0})+(t.length?'<h2 class="vh2">Recent decks <a class="link" href="#/decks">All decks '+m.next+"</a></h2>"+t.map(renderRecentDeck).join(""):"")+'<div id="home-new-cards"></div>'+(Qo()?"":'<p class="instlink"><button class="link" data-a="install">'+m.install+"Install Evercraft on this phone</button></p>")+se+"</main>"}function ef(e){var t=Math.round((X()-(e||0))/6e4);if(t<1)return"now";if(t<60)return t+" min";var n=Math.round(t/60);return n<24?n+" h":Math.round(n/24)+" d"}var wt={q:"",sort:"opened"};function gc(){var e=wt.q.trim().toLowerCase(),t=Object.keys(h.decks).map(function(a){return h.decks[a]});e&&(t=t.filter(function(a){return(a.name+" "+(a.kind==="showcase"?a.cmdName:Ae(a).join(" "))).toLowerCase().indexOf(e)>-1}));var n={opened:function(a,r){return(r.opened||0)-(a.opened||0)},name:function(a,r){return a.name.localeCompare(r.name)},price:function(a,r){return si(r)-si(a)},bracket:function(a,r){var s=ue(a),i=ue(r);return(i?i.bracket:0)-(s?s.bracket:0)}}[wt.sort];return t.sort(function(a,r){return n(a,r)||(a.created||0)-(r.created||0)})}function kr(){var e=gc(),t=Mn();if(!e.length)return'<p class="empty">No deck matches \u201C'+o(wt.q)+"\u201D.</p>";var n=h.pins.map(function(r){return e.filter(function(s){return s.id===r})[0]}).filter(Boolean),a=e.filter(function(r){return n.indexOf(r)<0});
+}function vc(){var e=h.decks[Mn()],t=Object.keys(h.decks).map(function(n){return h.decks[n]}).filter(function(n){return n!==e}).sort(function(n,a){return(a.opened||0)-(n.opened||0)}).slice(0,4);return setTimeout(Ln,0),ae({})+'<main class="screen home-art-pending"><section class="home-masthead" aria-labelledby="home-title"><img class="home-masthead-art" src="img/home-citadel-still.webp" width="1536" height="864" alt="" fetchpriority="high" decoding="async"><div class="hello"'+(homeGreetingPresented?"":" data-home-intro")+'><p class="eyebrow" id="greet">'+o(yr())+'</p><h1 id="home-title">Home</h1></div></section><p class="resume-l"><i style="background:'+qs(e)+'"></i>Last opened</p>'+ca(e,{lead:!0,resume:!0})+(t.length?'<h2 class="vh2">Recent decks <a class="link" href="#/decks">All decks '+m.next+"</a></h2>"+t.map(renderRecentDeck).join(""):"")+'<div id="home-new-cards"></div>'+(Qo()?"":'<p class="instlink"><button class="link" data-a="install">'+m.install+"Install Evercraft on this phone</button></p>")+se+"</main>"}function ef(e){var t=Math.round((X()-(e||0))/6e4);if(t<1)return"now";if(t<60)return t+" min";var n=Math.round(t/60);return n<24?n+" h":Math.round(n/24)+" d"}var wt={q:"",sort:"opened"};function gc(){var e=wt.q.trim().toLowerCase(),t=Object.keys(h.decks).map(function(a){return h.decks[a]});e&&(t=t.filter(function(a){return(a.name+" "+(a.kind==="showcase"?a.cmdName:Ae(a).join(" "))).toLowerCase().indexOf(e)>-1}));var n={opened:function(a,r){return(r.opened||0)-(a.opened||0)},name:function(a,r){return a.name.localeCompare(r.name)},price:function(a,r){return si(r)-si(a)},bracket:function(a,r){var s=ue(a),i=ue(r);return(i?i.bracket:0)-(s?s.bracket:0)}}[wt.sort];return t.sort(function(a,r){return n(a,r)||(a.created||0)-(r.created||0)})}function kr(){var e=gc(),t=Mn();if(!e.length)return'<p class="empty">No deck matches \u201C'+o(wt.q)+"\u201D.</p>";var n=h.pins.map(function(r){return e.filter(function(s){return s.id===r})[0]}).filter(Boolean),a=e.filter(function(r){return n.indexOf(r)<0});
 function tile(deck,index){
   return ca(deck,{lastOpened:deck.id===t,resume:true,priority:index===0?"high":index<3?"auto":""});
 }
@@ -7313,7 +7328,7 @@ I.pttok=function(e){S.toks.push(e.id);var t=_.info[e.id];Ct("Created "+(t?t.n:"a
   (M.base==="cards"&&!Bt.querySelector(".cards-page:not(.magic-screen)"))||
   (M.base==="tools"&&!Bt.querySelector(".tools-hub"))||
   (M.base==="decks"&&!Bt.querySelector("#deck-library-title"))||
-  (["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base));Ya=0,document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(Bt.innerHTML=gs[M.base]()),e&&ve(t),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),homeEntry&&presentHomeScene(),M.base==="list"&&positionDecklistCommanderArt(Bt.querySelector(".decklist-commander-art img")),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id&&(vt(e.id),t=!0),et[e.base]&&e.id){var n=h.decks[e.id];n&&!M.opened&&(n.opened=X(),P())}var releaseChanged=e.base==="new"&&e.q.release!==M.q?.release;if(M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";b.q=""}M.base&&(b.scroll[M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(),ct(),Ir();var a=document.querySelector(".toast");a&&a.remove();var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null),H(!1);
+  (["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base));Ya=0,document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(Bt.innerHTML=gs[M.base]()),e&&ve(t),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),M.base==="home"&&presentHomeScene(homeEntry),M.base==="list"&&positionDecklistCommanderArt(Bt.querySelector(".decklist-commander-art img")),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id&&(vt(e.id),t=!0),et[e.base]&&e.id){var n=h.decks[e.id];n&&!M.opened&&(n.opened=X(),P())}var releaseChanged=e.base==="new"&&e.q.release!==M.q?.release;if(M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";b.q=""}M.base&&(b.scroll[M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(),ct(),Ir();var a=document.querySelector(".toast");a&&a.remove();var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null),H(!1);
   if(et[e.base]){
     if(!(e.base==="analysis"&&ot.entryDeck===e.id)){
       if(e.base!=="upgrades")warmDeckRecommendations(E,true);

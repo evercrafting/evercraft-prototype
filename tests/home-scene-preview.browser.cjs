@@ -34,22 +34,39 @@ async function main() {
           source: new URL("img/home-citadel-motion.mp4",base).pathname, duration: 7.1
         });
         assert.deepEqual(await scene.boundingBox(), bounds);
+        await page.waitForFunction(() => document.querySelector(".home-scene-video")?.currentTime > 1);
+        await scene.evaluate(video => { window.homePreviewVideo = video; });
+        const decks = page.getByRole("link", { name: "Decks", exact: true });
+        const home = page.getByRole("link", { name: "Home", exact: true });
+        for (let visit = 0; visit < 2; visit++) {
+          await decks.tap();
+          await scene.waitFor({ state: "detached" });
+          const previous = await page.evaluate(() => {
+            const video = window.homePreviewVideo;
+            return { time: video.currentTime, paused: video.paused };
+          });
+          assert.ok(previous.paused && previous.time > 1);
+          await home.tap();
+          await page.locator(".home-scene-video.is-playing").waitFor();
+          assert.ok(await scene.evaluate((video, previousTime) =>
+            video === window.homePreviewVideo && video.currentTime >= previousTime,
+          previous.time));
+          assert.equal(await page.locator(".hello[data-home-intro]").count(), 0);
+          assert.deepEqual(await scene.boundingBox(), bounds);
+        }
         await scene.waitFor({ state: "detached", timeout: 9000 });
         assert.deepEqual(await photo.boundingBox(), bounds);
         assert.equal(await photo.evaluate(image => image.complete && image.naturalWidth), 1536);
-        await page.getByRole("link", { name: "Decks", exact: true }).tap();
-        await page.getByRole("link", { name: "Home", exact: true }).tap();
+        await decks.tap();
+        await home.tap();
         await page.locator(".home-scene-video.is-playing").waitFor();
-        await scene.evaluate(video => { window.homePreviewVideo = video; });
-        await page.getByRole("link", { name: "Decks", exact: true }).tap();
-        await scene.waitFor({ state: "detached" });
-        assert.equal(await page.evaluate(() => window.homePreviewVideo.paused), true);
+        assert.ok(await scene.evaluate(video => video === window.homePreviewVideo && video.currentTime < 1));
 
         await page.route("**/img/home-citadel-motion.mp4", route => route.abort());
         const failedVideo = page.waitForEvent("requestfailed", {
           predicate: request => request.url().endsWith("home-citadel-motion.mp4")
         });
-        await page.getByRole("link", { name: "Home", exact: true }).tap();
+        await page.reload();
         await failedVideo;
         await scene.waitFor({ state: "detached" });
         await photo.evaluate(image => image.decode());
@@ -57,7 +74,7 @@ async function main() {
       }
       await context.close();
     }
-    console.log("Home video playback, still fallback, tab replay, cleanup and Reduce Motion passed.");
+    console.log("Home video playback, smooth resume, still fallback, replay after completion and Reduce Motion passed.");
   } finally {
     await browser.close();
   }
