@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Original Home art with moving clouds and birds · December 5, 2026
+
+- Branch `codex/home-sky-and-birds` restores the original Home WebP as the header. A feathered sky layer drifts over it and three added birds use silhouettes extracted from the painting. The castle, rider, cape, horse, and ground stay still.
+- The sky and flock use a shared page-time reference, so Home tab returns pick up the same motion without replaying the opening. Chromium iPhone 13 and Pixel 7 profiles verified repeated tab navigation, visual continuity, and Reduce Motion. Sampled frames confirmed the background remains fixed. Physical phone playback remains unverified.
+
 ## Smooth return to Home · December 5, 2026
 
 - Branch `codex/home-seamless-return` pauses the existing Home video off-tab and resumes the same frame on return. A completed clip can play again on the next visit with a gentler fade in. The greeting fades in on first Home entry and still responds when scrolling back to it.

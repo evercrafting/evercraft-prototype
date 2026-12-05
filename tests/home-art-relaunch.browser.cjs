@@ -51,7 +51,7 @@ async function main() {
     recentGate = new Promise(resolve => { releaseRecent = resolve; });
     let releaseMasthead;
     const mastheadGate = new Promise(resolve => { releaseMasthead = resolve; });
-    await context.route("**/img/home-citadel-still.webp", async route => {
+    await context.route("**/img/home-citadel.webp", async route => {
       await mastheadGate;
       await route.continue();
     });
