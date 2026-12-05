@@ -26,13 +26,20 @@ async function main() {
         await scene.waitFor();
         const bounds = await photo.boundingBox();
         const source = await photo.getAttribute("src");
-        assert.equal(await scene.locator(".home-scene-flock i").count(), 5);
-        for (const layer of [".home-scene-clouds", ".home-scene-rider", ".home-scene-cape", ".home-scene-flock"]) {
-          assert.equal(await scene.locator(layer).evaluate(el => el.getAnimations().length), 1);
+        const flock = scene.locator(".home-scene-flock");
+        const birdCount = await flock.locator("i").count();
+        const startingPosition = await flock.evaluate(el => el.style.getPropertyValue("--flock-left"));
+        assert.ok(birdCount >= 3 && birdCount <= 5);
+        assert.deepEqual(await scene.locator(":scope > div").evaluateAll(elements =>
+          elements.map(el => el.className)), ["home-scene-clouds", "home-scene-cape", "home-scene-flock"]);
+        for (const layer of [".home-scene-clouds", ".home-scene-cape", ".home-scene-flock"]) {
+          assert.equal(await scene.locator(layer).evaluate(el => el.getAnimations({ subtree: true })
+            .filter(animation => !animation.animationName.endsWith("wings")).length), 1);
         }
+        assert.equal(await photo.evaluate(el => getComputedStyle(el).transform), "none");
         await page.waitForFunction(() => {
           const flock = document.querySelector(".home-scene-flock");
-          return Number(getComputedStyle(flock).opacity) > 0.75;
+          return Number(getComputedStyle(flock).opacity) > 0.65;
         });
         await scene.waitFor({ state: "detached", timeout: 6000 });
         assert.deepEqual(await photo.boundingBox(), bounds);
@@ -41,6 +48,7 @@ async function main() {
         await scene.waitFor({ state: "detached" });
         await page.getByRole("link", { name: "Home", exact: true }).tap();
         await scene.waitFor();
+        assert.notEqual(await flock.evaluate(el => el.style.getPropertyValue("--flock-left")), startingPosition);
       }
       await context.close();
     }

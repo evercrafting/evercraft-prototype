@@ -354,61 +354,56 @@
 
 .home-masthead{position:relative;isolation:isolate;border-bottom:1px solid var(--line);background:#292f40}
 .home-masthead-art{display:block;width:100%;height:auto;filter:none}
-/* The animated layers borrow the existing illustration and settle into it. */
+/* Move only the sky and the loose end of the cape over the fixed illustration. */
 .home-scene-motion{
   position:absolute;inset:0;overflow:hidden;pointer-events:none;
   animation:home-scene-finish 4.4s step-end;
 }
-.home-scene-clouds,.home-scene-rider,.home-scene-cape{
-  position:absolute;inset:0;background:url(img/home-citadel.webp) center / 100% 100% no-repeat;
-}
+.home-scene-clouds,.home-scene-clouds::before,.home-scene-cape{position:absolute;inset:0}
+.home-scene-clouds::before,.home-scene-cape{background:url(img/home-citadel.webp) center / 100% 100% no-repeat}
 .home-scene-clouds{
-  mask-image:radial-gradient(ellipse 35% 44% at 11% 19%,#000 48%,transparent 100%);
-  animation:home-scene-clouds 4.4s ease-in-out both;
+  mask-image:radial-gradient(ellipse 30% 39% at 10% 22%,#000 38%,transparent 100%);
 }
-.home-scene-rider{
-  mask-image:radial-gradient(ellipse 8% 14% at 72.4% 77%,#000 51%,transparent 100%);
-  animation:home-scene-rider 4.4s cubic-bezier(.18,.64,.28,1) both;
+.home-scene-clouds::before{
+  content:"";
+  animation:home-scene-clouds 4.4s linear both;
 }
 .home-scene-cape{
-  mask-image:radial-gradient(ellipse 3.4% 4.8% at 74.4% 74.5%,#000 36%,transparent 100%);
+  mask-image:radial-gradient(ellipse 2.25% 3.3% at 75.35% 75.75%,#000 50%,transparent 100%);
   transform-origin:71.6% 71%;
-  animation:home-scene-cape 3.9s ease-in-out both;
+  animation:home-scene-cape 4.4s ease-in-out both;
 }
 .home-scene-flock{
-  position:absolute;left:28%;top:53%;width:17%;height:15%;
-  animation:home-scene-flight 4.4s cubic-bezier(.19,.33,.43,1) both;
+  position:absolute;left:var(--flock-left);top:var(--flock-top);width:18%;height:16%;
+  animation:home-scene-flight 4.4s linear both;
 }
 .home-scene-flock i{
-  position:absolute;left:var(--bird-x,0%);top:var(--bird-y,0%);width:clamp(6px,1.6vw,14px);aspect-ratio:3;
+  position:absolute;left:var(--bird-x,0%);top:var(--bird-y,0%);width:clamp(5px,1.35vw,10px);aspect-ratio:3;
   background:#fff6dd;clip-path:polygon(0 16%,27% 24%,50% 64%,73% 24%,100% 16%,77% 47%,50% 91%,23% 47%);
-  animation:home-scene-wings .62s ease-in-out var(--wing-delay,0s) 6 alternate both;
+  animation:home-scene-wings .52s ease-in-out var(--wing-delay) infinite alternate;
 }
-.home-scene-flock i:nth-child(2){--bird-x:24%;--bird-y:27%;--wing-delay:.14s}
-.home-scene-flock i:nth-child(3){--bird-x:44%;--bird-y:12%;--wing-delay:.28s}
-.home-scene-flock i:nth-child(4){--bird-x:66%;--bird-y:33%;--wing-delay:.09s}
-.home-scene-flock i:nth-child(5){--bird-x:89%;--bird-y:16%;--wing-delay:.21s}
+.home-scene-flock i:nth-child(2){--bird-x:24%;--bird-y:27%}
+.home-scene-flock i:nth-child(3){--bird-x:44%;--bird-y:12%}
+.home-scene-flock i:nth-child(4){--bird-x:66%;--bird-y:33%}
+.home-scene-flock i:nth-child(5){--bird-x:89%;--bird-y:16%}
 @keyframes home-scene-finish{to{opacity:0}}
 @keyframes home-scene-clouds{
-  0%{opacity:0;transform:translate(-3.4%,1%)}
-  23%{opacity:.8}
-  78%{opacity:.7}
-  100%{opacity:0;transform:translate(4%,-1%) }
+  0%{opacity:0;transform:translateX(-1.8%) scale(1.05)}
+  24%,72%{opacity:.72}
+  100%{opacity:0;transform:translateX(1.8%) scale(1.05)}
 }
-@keyframes home-scene-rider{from{transform:translate(-1.35%,.85%)}to{transform:none}}
 @keyframes home-scene-cape{
   0%,100%{transform:none}
-  23%{transform:translateY(-.65%) skewY(-2.4deg)}
-  49%{transform:translateY(.35%) skewY(1.5deg)}
-  70%{transform:translateY(-.4%) skewY(-1.5deg)}
+  24%{transform:translateY(-.25%) skewY(-1.7deg)}
+  52%{transform:translateY(.18%) skewY(1.35deg)}
+  76%{transform:translateY(-.13%) skewY(-.85deg)}
 }
 @keyframes home-scene-flight{
-  0%{opacity:0;transform:translate(-35%,16%)}
-  17%{opacity:.9}
-  70%{opacity:.86}
-  100%{opacity:0;transform:translate(108%,-56%)}
+  0%{opacity:0;transform:translate(-42%,20%)}
+  20%,65%{opacity:.76}
+  100%{opacity:0;transform:translate(var(--flock-travel),-92%)}
 }
-@keyframes home-scene-wings{from{transform:scaleY(.48) rotate(8deg)}to{transform:scaleY(1) rotate(-7deg)}}
+@keyframes home-scene-wings{from{transform:scaleY(.45) rotate(8deg)}to{transform:scaleY(1) rotate(-7deg)}}
 @media (prefers-reduced-motion:reduce){.home-scene-motion{display:none}}
 .home-masthead::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at left bottom,rgba(var(--bg-rgb),.94),rgba(var(--bg-rgb),.52) 36%,transparent 73%)}
 .home-masthead .hello{position:absolute;inset:auto 0 0;z-index:1;padding:12px 16px 15px}
