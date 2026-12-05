@@ -64,53 +64,53 @@ cards.push(witness);
   assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended");
   await p.getByRole("button",{name:"Close scanner"}).tap();
   await p.evaluate(()=>{window.denyCamera=false;window.scanReads=[{text:"Sol Ring",confidence:98}]});
-  const framing=()=>p.locator("#scvid").evaluate(preview=>{
+  const framing=()=>p.locator(".sc-surface").evaluate(preview=>{
     const rect=element=>{const {x,y,width,height}=element.getBoundingClientRect();return [x,y,width,height]};
     return {preview:rect(preview),viewport:rect(preview.parentElement),guide:rect(document.getElementById("scguide"))};
   });
-  const preview=p.locator("#scvid");
+  const preview=p.locator(".sc-surface");
+  const video=p.locator("#scvid");
   const assertViewport=async()=>{
-    const {video,width,height}=await preview.evaluate(element=>{
+    const {preview:bounds,width,height}=await preview.evaluate(element=>{
       const {x,y,width,height}=element.getBoundingClientRect();
-      return {video:[x,y,width,height],width:innerWidth,height:innerHeight};
+      return {preview:[x,y,width,height],width:innerWidth,height:innerHeight};
     });
-    assert.deepEqual(video,[0,0,width,height],"the actual video occupies the entire viewport");
+    assert.deepEqual(bounds,[0,0,width,height],"the visible camera surface occupies the entire viewport");
   };
   await p.evaluate(()=>{window.scanReads=[];window.holdPreview=true;window.holdCamera=true});
   await start.tap();
   await p.waitForFunction(()=>window.releaseCamera);
   await assertViewport();
   const beforePermission=await framing();
-  const presentation=()=>preview.evaluate(video=>({
-    cover:getComputedStyle(video.parentElement,"::after").visibility,
+  const presentation=()=>preview.evaluate(canvas=>({
+    surface:getComputedStyle(canvas).visibility,
     guide:getComputedStyle(document.getElementById("scguide")).visibility,
-    shadow:getComputedStyle(document.getElementById("scguide")).boxShadow,
-    video:getComputedStyle(video).opacity,
+    decoder:getComputedStyle(document.getElementById("scvid")).opacity,
   }));
-  assert.deepEqual(await presentation(),{cover:"visible",guide:"hidden",shadow:"none",video:"1"});
+  assert.deepEqual(await presentation(),{surface:"hidden",guide:"hidden",decoder:"0"});
+  // Recreate the phone's native preview being placed in an undersized box.
+  await video.evaluate(element=>Object.assign(element.style,{top:"20%",left:"16%",width:"68%",height:"55%"}));
   await p.evaluate(()=>{window.holdCamera=false;window.releaseCamera()});
   await p.waitForFunction(()=>window.releasePreview);
   assert.equal(await p.evaluate(()=>window.lastCameraConstraints.height),undefined);
   const fittedBeforeReveal=await framing();
-  assert.deepEqual(await presentation(),{cover:"visible",guide:"hidden",shadow:"none",video:"1"});
+  assert.deepEqual(await presentation(),{surface:"hidden",guide:"hidden",decoder:"0"});
   assert.deepEqual(fittedBeforeReveal,beforePermission,"permission grant must not resize the preview");
   await p.evaluate(()=>{window.holdPreview=false;window.releasePreview()});
   await p.locator(".scan-preview-ready").waitFor();
   assert.deepEqual(await framing(),fittedBeforeReveal,"first frame keeps the full preview and guide geometry");
   assert.deepEqual(fittedBeforeReveal.preview,fittedBeforeReveal.viewport);
-  assert.deepEqual(await presentation(),{cover:"hidden",guide:"visible",shadow:"none",video:"1"});
+  assert.deepEqual(await presentation(),{surface:"visible",guide:"visible",decoder:"0"});
   async function assertFullPreview(){
-    const {corner,center}=await preview.evaluate(video=>{
-      const canvas=document.createElement("canvas"),box=video.getBoundingClientRect();
-      canvas.width=box.width;canvas.height=box.height;
+    const {corners,center}=await preview.evaluate(canvas=>{
       const context=canvas.getContext("2d");
-      const scale=Math.max(box.width/video.videoWidth,box.height/video.videoHeight);
-      const width=box.width/scale,height=box.height/scale;
-      context.drawImage(video,(video.videoWidth-width)/2,(video.videoHeight-height)/2,width,height,0,0,canvas.width,canvas.height);
-      return {corner:context.getImageData(2,2,1,1).data[0],
-        center:context.getImageData(Math.floor(canvas.width/2),Math.floor(canvas.height/2),1,1).data[0]};
+      const points=[[2,2],[canvas.width-3,2],[2,canvas.height-3],[canvas.width-3,canvas.height-3]];
+      return {
+        corners:points.map(([x,y])=>context.getImageData(x,y,1,1).data[0]),
+        center:context.getImageData(Math.floor(canvas.width/2),Math.floor(canvas.height/2),1,1).data[0],
+      };
     });
-    assert.ok(corner>32&&corner<80,"camera pixels reach the viewport edge");
+    assert.ok(corners.every(value=>value>32&&value<80),"the rendered camera image reaches all four viewport corners");
     assert.ok(center>210,"camera crop stays centered");
   }
   await assertFullPreview();
@@ -123,8 +123,8 @@ cards.push(witness);
   await p.evaluate(()=>window.scanReads=[{text:"Sol Ring",confidence:98}]);
   await p.getByText("Confirm the card").waitFor();
   assert.deepEqual(await framing(),startupFrame,"confirmation must not recrop the camera");
-  assert.equal(await preview.evaluate(canvas=>getComputedStyle(canvas).opacity),"1");
-  assert.equal(await preview.evaluate(video=>getComputedStyle(video).objectFit),"cover");
+  assert.equal(await preview.evaluate(canvas=>getComputedStyle(canvas).visibility),"visible");
+  assert.equal(await video.evaluate(element=>getComputedStyle(element).opacity),"0");
   assert.equal(await p.locator(".sc-preview").count(),0);
   assert.equal(await p.locator(".cdsheet").count(),0);
   await p.waitForTimeout(120);

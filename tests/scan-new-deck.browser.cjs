@@ -43,7 +43,7 @@ const cards=require("./fixtures/viewer-printings.json");
     const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/";
     const dialog=page.getByRole("dialog",{name:"Scan a card"});
     async function assertViewport(){
-      const bounds=await dialog.locator("video").evaluate(video=>{
+      const bounds=await dialog.locator(".sc-surface").evaluate(video=>{
         const {x,y,width,height}=video.getBoundingClientRect();
         return {actual:[x,y,width,height],expected:[0,0,innerWidth,innerHeight]};
       });

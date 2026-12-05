@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Full-frame camera rendering · December 5, 2026
+
+- Branch `codex/camera-full-frame-render` keeps the native video element out of sight and paints the camera into one full-viewport surface using the same cover crop as recognition. The guide appears after the first frame is drawn.
+- Chromium tests in iPhone 13 and Pixel 7 viewports intentionally placed the native video in an undersized rectangle and checked live pixels at all four preview corners from the first visible frame. Scanner confirmations and new-deck flows passed on both profiles. Physical iPhone verification is pending.
+
 ## Camera first-frame reveal · December 5, 2026
 
 - Branch `codex/camera-first-paint` covers the entire video surface during startup and hides the card guide until the first playable inline frame. The guide uses corner marks over an evenly lit feed.
