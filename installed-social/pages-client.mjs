@@ -1,0 +1,60 @@
+const scopes=new Set(['profile','friends','messages','inbox']);
+const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
+const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+const token=/^[A-Za-z0-9_-]{43}$/;
+const pendingKey='evercraft:installed-pilot:v1:pending', sessionKey='evercraft:installed-pilot:v1:session';
+export function pagesClient({browser, appURL, brokerURL, authorizationURL=brokerURL, authorizationPath='/account/social/authorize', transport=fetch, now=Date.now}){
+  const app=new URL(appURL), api=new URL(brokerURL), authorization=new URL(authorizationURL), callback=new URL('account-social-callback.html',app);
+  const here=new URL(browser.location.href);
+  const serviceOriginOK=url=>url.protocol==='https:'&&url.origin!==app.origin&&url.href===url.origin+'/';
+  if(app.protocol!=='https:'||!serviceOriginOK(api)||!serviceOriginOK(authorization)||!['/account/social/authorize','/auth/pages-social'].includes(authorizationPath)||app.origin!==here.origin||![app.pathname,callback.pathname].includes(here.pathname)||app.search||app.hash)throw Error('Unexpected app or broker location');
+  let active=read(sessionKey);
+  function read(key){try{return JSON.parse(browser.localStorage.getItem(key));}catch{return null;}}
+  function removeSession(){active=null;browser.localStorage.removeItem(sessionKey);}
+  async function post(path,payload,bearer){
+    return transport(new URL('/account/social/'+path,api),{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
+      headers:{'Content-Type':'application/json',...(bearer?{Authorization:'Bearer '+bearer}:{})},body:JSON.stringify(payload)});
+  }
+  return {
+    async login(view){
+      if(here.pathname!==app.pathname||!scopes.has(view))throw Error('Unexpected sign-in route');
+      const verifier=random(), state=random();
+      const challenge=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
+      browser.localStorage.setItem(pendingKey,JSON.stringify({state,verifier,expires:now()+10*60*1000}));
+      const authorize=new URL(authorizationPath,authorization);
+      authorize.search=new URLSearchParams({state,challenge,view});
+      browser.location.assign(authorize.href);
+    },
+    async finish(){
+      if(here.pathname!==callback.pathname)throw Error('Not the exact callback');
+      const result=new URLSearchParams(here.hash.slice(1));
+      browser.history.replaceState(null,'',callback.href);
+      const pending=read(pendingKey);
+      browser.localStorage.removeItem(pendingKey);
+      const code=result.get('code'), state=result.get('state');
+      if(!pending||pending.expires<=now()||pending.state!==state||!token.test(code||''))throw Error('Sign-in expired');
+      const response=await post('redeem',{code,state,verifier:pending.verifier});
+      if(!response.ok)throw Error('Sign-in unavailable');
+      const {access,expires,next}=await response.json();
+      const safe=new URL(next);
+      if(!token.test(access||'')||!Number.isFinite(expires)||expires<=now()||safe.origin!==app.origin||safe.pathname!==app.pathname||safe.search||!scopes.has(safe.hash.replace(/^#\/account-/,'')))throw Error('Unexpected sign-in response');
+      active={access,expires};
+      browser.localStorage.setItem(sessionKey,JSON.stringify(active));
+      browser.location.replace(safe.href);
+      return safe.href;
+    },
+    async action(action,params={}){
+      if(!active||active.expires<=now()){removeSession();throw Object.assign(Error('Sign in to continue'),{status:401});}
+      const response=await post('action',{...params,action},active.access);
+      if(!response.ok){
+        if(response.status===401)removeSession();
+        throw Object.assign(Error('Social unavailable'),{status:response.status});
+      }
+      return (await response.json()).data;
+    },
+    async logout(){
+      const bearer=active?.access;removeSession();
+      if(bearer){const response=await post('revoke',{},bearer);if(!response.ok)throw Error('Device cleared, but server revocation may not have finished');}
+    },
+  };
+}
