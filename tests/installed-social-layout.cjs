@@ -1,9 +1,10 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const dmModule = import('../installed-social/installed-ui/message-interaction.mjs');
 const inviteModule = import('../installed-social/installed-ui/friend-invite.mjs');
 const modal=fs.readFileSync('installed-social/installed-ui/friends.mjs','utf8').replace(/^import.*\n/gm,'');
 const copy={profile:'Make it yours',friends:'Find your people',messages:'Keep the conversation going',inbox:'Catch up in one place'};
-async function fixture(mode, start='#/home'){
-  const invites=await inviteModule;
+async function fixture(mode, start='#/home', options={}){
+  const invites=await inviteModule,dm=await dmModule;
   class Element {
     constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attrs={};this.textContent='';this.handlers={};this.classList={add:(s)=>this.attrs.class=[this.attrs.class,s].filter(Boolean).join(' ')};}
     append(...es){this.children.push(...es);} requestSubmit(){const callback=this.handlers.submit;if(callback)callback({preventDefault(){}});} prepend(e){this.children.unshift(e);}
@@ -19,10 +20,12 @@ async function fixture(mode, start='#/home'){
   const w={addEventListener:(k,f)=>w[k]=f,dispatchEvent:event=>{events.push(event);return false;}};
   class CustomEvent {constructor(type,opts){this.type=type;Object.assign(this,opts);}}
   const loc=new URL('https://evercrafting.github.io/evercraft-prototype/'+start),history={replaceState(_s,_t,h){loc.hash=h;}};
-  const data={find:{id:'preview',display_name:'Invite preview',relationship:'none'},profile:{id:'abc',display_name:'Test profile',relationship:'self',handle:'profile',theme:'violet'},friends:[{id:'def',display_name:'Friend test',relationship:'friend'},{id:'incoming',display_name:'Incoming test',relationship:'incoming'}],'own-code':'ABCDEF123456',messages:[],inbox:[]};
+  const data={find:{id:'preview',display_name:'Invite preview',relationship:'none'},profile:{id:'abc',display_name:'Test profile',relationship:'self',handle:'profile',theme:'violet'},friends:[{id:'def',display_name:'Friend test',relationship:'friend'},{id:'incoming',display_name:'Incoming test',relationship:'incoming'}],'own-code':'ABCDEF123456',messages:options.conversations||[],inbox:[]};
   const writes=[],calls=[],store=new Map([['ec5','saved deck sentinel']]);
-  const api=async(path,payload)=>{if(payload){writes.push(payload);return {};}const q=new URL(path,loc.origin).searchParams,view=q.get('view');calls.push(view);if(mode!==200)throw Object.assign(Error('test'),{status:mode});return {data:data[view]};};
-  vm.runInNewContext(modal,{document:d,window:w,CustomEvent,Element,location:loc,history,navigator:{},sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},...invites,localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},URL,URLSearchParams,AbortController,pagesClient:()=>{},targetCoverage:{},installedSocialTransport:()=>({api,login:async()=>{},logout:async()=>{},coverage:{friendCode:true,friendLookup:true,peerProfile:true}})});
+  const api=async(path,payload)=>{if(payload){writes.push(payload);return options.onWrite?await options.onWrite(payload):{};}const q=new URL(path,loc.origin).searchParams,view=q.get('view');calls.push(view);
+    if(view==='thread'&&options.threadRead)return options.threadRead();
+    if(view==='profile'&&q.get('peer')&&options.peerProfile)return {data:options.peerProfile};if(mode!==200)throw Object.assign(Error('test'),{status:mode});return {data:data[view]};};
+  vm.runInNewContext(modal,{document:d,window:w,CustomEvent,Element,location:loc,history,navigator:{},...dm,sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},...invites,localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},URL,URLSearchParams,AbortController,crypto:require('node:crypto'),pagesClient:()=>{},targetCoverage:{},installedSocialTransport:()=>({api,login:async()=>{},logout:async()=>{},coverage:{friendCode:true,friendLookup:true,peerProfile:true}})});
   const select=view=>{const e=new Element('button');e.dataset.stagingSocial=view;d.click({target:e,preventDefault(){},stopImmediatePropagation(){}});};
   const find=(e,p)=>[...(p(e)?[e]:[]),...e.children.flatMap(c=>find(c,p))];
   return {select,find,content,title,nav,loc,store,calls,writes,events,pageshow:()=>w.pageshow()};
@@ -93,4 +96,76 @@ test('an incoming invite opens Friends and only previews the found account',asyn
   assert.equal(s.find(s.content,e=>e.textContent==='Invite preview').length,1);
   assert(s.calls.includes('find'));
   assert.equal(s.writes.length,0);
+});
+
+test('Messages shows a conversation preview and New message opens the eligible Friends picker',async()=>{
+  const s=await fixture(200,'#/account-messages',{conversations:[{peer:'def',display_name:'Friend test',body:'my last message',sent_at:'2026-12-05T12:40:00Z',unread_messages:2,mine:true}]});
+  s.pageshow();await settle();
+  assert.equal(s.find(s.content,e=>e.textContent==='You: my last message').length,1);
+  assert.equal(s.find(s.content,e=>e.textContent==='2 unread').length,1);
+  s.find(s.content,e=>e.textContent==='New message')[0].handlers.click();
+  await settle();
+  assert.equal(s.find(s.content,e=>e.textContent==='Choose a friend').length,1);
+  assert(s.calls.includes('friends'));
+  assert.equal(s.find(s.content,e=>e.textContent==='Incoming test').length,0);
+  assert.equal(s.writes.length,0);
+});
+
+test('friend request is visibly submitting once, then Pending only after server acknowledgement',async()=>{
+  let confirmRequest;
+  const reply=new Promise(resolve=>{confirmRequest=resolve;});
+  const s=await fixture(200,'#/account-friends?friend=AB12CD34EF56',{onWrite:()=>reply});
+  s.pageshow();await settle();
+  const send=s.find(s.content,e=>e.textContent==='Send request')[0];
+  const handler=send.handlers.click;
+  const first=handler();
+  assert.equal(send.textContent,'Sending…');assert.equal(send.disabled,true);
+  await handler();
+  assert.equal(s.writes.length,1);
+  assert.equal(s.find(s.content,e=>e.textContent==='Pending').length,0);
+  confirmRequest({});
+  await first;
+  assert.equal(send.textContent,'Pending');
+  assert.equal(s.writes.length,1);
+});
+test('a failed friend send does not show Pending and becomes retriable',async()=>{
+  const s=await fixture(200,'#/account-friends?friend=AB12CD34EF56',{onWrite:async()=>{throw Error('network');}});
+  s.pageshow();await settle();
+  const send=s.find(s.content,e=>e.textContent==='Send request')[0];
+  await send.handlers.click();
+  assert.equal(send.disabled,false);
+  assert.equal(send.textContent,'Send request');
+  assert.equal(s.find(s.content,e=>e.textContent==='Pending').length,0);
+  assert.equal(s.find(s.content,e=>e.textContent==='Couldn’t confirm this change. Try again.').length,1);
+});
+
+test('DM placeholder reconciles with one server row and retry reuses the same client key',async()=>{
+  let posted=null,rejectSend;
+  const firstAttempt=new Promise((_resolve,reject)=>{rejectSend=reject;});
+  let attempts=0;
+  const s=await fixture(200,'#/account-messages',{
+    conversations:[{peer:'friend',display_name:'Friend test',body:'',unread_messages:0}],
+    peerProfile:{id:'friend',display_name:'Friend test',relationship:'friend'},
+    threadRead:()=>({items:posted?[posted]:[],more:false}),
+    onWrite:async packet=>{
+      if(++attempts===1)return firstAttempt;
+      posted={id:'server-1',client_id:packet.id,sender:'self',body:packet.body,sent_at:'2026-12-05T12:00:00Z'};
+      return {data:posted.id};
+    },
+  });
+  s.pageshow();await settle();
+  s.find(s.content,e=>e.attrs.class?.includes('social-conversation-row'))[0].handlers.click();
+  await settle();
+  s.find(s.content,e=>e.tagName==='textarea')[0].value='Hello';
+  const form=s.find(s.content,e=>e.attrs.class?.includes('social-composer'))[0];
+  form.requestSubmit();
+  assert.equal(s.find(s.content,e=>e.textContent==='Sending…').length,1);
+  rejectSend(Error('no ack'));
+  await settle();
+  assert.equal(s.find(s.content,e=>e.textContent==='Not sent').length,1);
+  s.find(s.content,e=>e.textContent==='Retry')[0].handlers.click();
+  await settle();
+  assert.equal(s.writes[0].id,s.writes[1].id);
+  assert.equal(s.find(s.content,e=>e.textContent==='Hello').length,1);
+  assert.equal(s.find(s.content,e=>e.textContent==='Not sent').length,0);
 });

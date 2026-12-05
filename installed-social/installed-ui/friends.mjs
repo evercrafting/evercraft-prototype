@@ -1,4 +1,5 @@
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
+import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
 import { pagesClient } from '../pages-client.mjs';
 import { installedSocialTransport, targetCoverage } from './installed-transport.mjs';
 (() => {
@@ -34,7 +35,28 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   const nav = dialog.querySelector('nav');
   const status = dialog.querySelector('[role=status]');
   const content = dialog.querySelector('.account-body');
-  let request, currentView, priorHash, writeBusy = false;
+  let request, currentView, currentDetail, priorHash, writeBusy = false;
+  let conversationScroll = 0;
+  const messageMemory = privateThreadMemory();
+  const accountSnapshot = () => window.EvercraftAccount?.snapshot?.();
+  let lastAccount = accountSnapshot();
+  const syncViewport = () => {
+    if (dialog.open && window.visualViewport?.height) dialog.style.setProperty('--social-safe-height', Math.floor(window.visualViewport.height)+'px');
+  };
+  window.visualViewport?.addEventListener('resize',syncViewport);
+  window.addEventListener('evercraft:account-changed', () => {
+    const next = accountSnapshot();
+    const changed = lastAccount?.state !== next?.state || lastAccount?.generation !== next?.generation;
+    lastAccount = next;
+    messageMemory.check(next);
+    if (changed) {
+      conversationScroll = 0;
+      if (dialog.open && currentView === 'messages') {
+        request?.abort();
+        void open('messages', currentDetail);
+      }
+    }
+  });
 
   function node(tag, text, parent, attributes = {}) {
     const item = document.createElement(tag);
@@ -75,6 +97,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   function hash(view) { return '#/account-' + view; }
   async function query(view, params = {}) {
     const signal = request?.signal;
+    if (accountSnapshot()?.state === 'signed-out') throw Object.assign(Error('Sign in to Evercraft'), {status:401});
     const value = await api('/api/home-screen/social?' + new URLSearchParams({ view, ...params }), null, signal);
     signal?.throwIfAborted();
     return value.data;
@@ -100,9 +123,50 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     if (person.relationship === 'friend') button('Message', parent, () => void open('messages', person.id));
     for (const action of ops) {
       if (action === 'remove' && !options.allowRemove) continue;
-      button(labels[action], parent, () => {
+      const progress = node('span', '', parent, { class:'social-action-state', role:'status' });
+      const control = button(labels[action], parent, async () => {
+        if (writeBusy || control.disabled) return;
         if (action === 'remove' && !window.confirm('Remove this friend?')) return;
-        void write({ operation: 'friend', action, peer: person.id, code: options.code }, () => open(currentView));
+        const started = request;
+        writeBusy = true;
+        control.disabled = true;
+        control.setAttribute('aria-busy','true');
+        control.textContent = action==='send' ? 'Sending…' : 'Working…';
+        progress.textContent = '';
+        function confirmed(label,message) {
+          control.textContent = label;
+          progress.textContent = message;
+          control.removeAttribute('aria-busy');
+        }
+        try {
+          await api('/api/home-screen/social',{operation:'friend',action,peer:person.id,code:options.code},started?.signal);
+          if (request!==started||started?.signal.aborted) return;
+          if(action==='send') {
+            confirmed('Pending','Friend request sent.');
+            return;
+          }
+          confirmed({accept:'Accepted',decline:'Declined',cancel:'Canceled',remove:'Removed'}[action]||'Saved','Friend list updated.');
+          await open(currentView);
+        } catch (error) {
+          if (request!==started||started?.signal.aborted) return;
+          // A response can be lost after the server creates the request. Verify
+          // the existing peer status before exposing Retry.
+          if (action==='send'&&error.status!==401&&error.status!==403) {
+            try {
+              const verified = (await query('friends')).find(item=>item.id===person.id);
+              if(request!==started||started?.signal.aborted)return;
+              if(verified?.relationship==='outgoing'){confirmed('Pending','Friend request is pending.');return;}
+              if(verified?.relationship==='friend'){confirmed('Friends','You’re already friends.');return;}
+              if(verified?.relationship==='incoming'){confirmed('Review requests','This person has sent you a request.');return;}
+            } catch { if (request!==started||started?.signal.aborted) return; }
+          }
+          control.textContent = labels[action];
+          control.removeAttribute('aria-busy');
+          control.disabled = false;
+          progress.textContent = error.status===401 ? 'Sign back in to resume.'
+            : error.status===403 ? 'This action isn’t available for this account.'
+            : 'Couldn’t confirm this change. Try again.';
+        } finally { writeBusy=false; }
       });
     }
   }
@@ -251,66 +315,198 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     }
   }
   async function showMessages(peer) {
+    const started = request;
+    const auth = accountSnapshot();
+    const validCache = () => {
+      const now = accountSnapshot();
+      return auth?.state === 'signed-in' && now?.state === 'signed-in' && Number.isSafeInteger(auth.generation) && auth.generation === now.generation;
+    };
     if (!peer) {
-      const rows = await query('messages');
-      if (!rows.length) {
-        const panel = intro('messages', 'empty', 'Add a friend to start a private conversation.');
-        button('Go to Friends', panel, () => void open('friends'));
-        return;
+      const view = node('section', null, content, { class: 'social-card social-conversations', 'aria-label': 'Conversations' });
+      const newMessage = button('New message', view, async () => {
+        newMessage.disabled = true;
+        try {
+          const people = await query('friends');
+          started.signal.throwIfAborted();
+          const eligible = people.filter(person => person.relationship === 'friend');
+          picker.replaceChildren();
+          node('h3', 'Choose a friend', picker);
+          list(eligible, picker, (person,row) => {
+            button(person.display_name,row,() => { conversationScroll = dialog.scrollTop; void open('messages',person.id); });
+          }, 'Add a friend to start a conversation.');
+          if (!eligible.length) button('Go to Friends',picker,() => void open('friends'));
+          picker.hidden = false;
+        } catch {
+          if (!started.signal.aborted) status.textContent = 'Couldn’t load your friends.';
+        } finally { newMessage.disabled = false; }
+      });
+      newMessage.classList.add('social-primary');
+      const picker = node('section', null, view, { class: 'social-message-picker', hidden: '' });
+      const rows = node('div', null, view);
+      const renderList = data => {
+        rows.replaceChildren();
+        if (!data.length) {
+          const panel = node('section', null, rows, { class:'social-intro', 'data-state':'empty' });
+          node('h3', 'No conversations yet.', panel);
+          node('p', 'Start with someone from your Friends list.', panel, { class:'social-copy' });
+          return;
+        }
+        list(data, rows, (thread,row) => {
+          const count = Number(thread.unread_messages) || 0;
+          const openThread = button('', row, () => { conversationScroll = dialog.scrollTop; void open('messages',thread.peer); });
+          openThread.classList.add('social-conversation-row');
+          node('span', initials(thread.display_name), openThread, { class:'social-avatar social-avatar-small','aria-hidden':'true' });
+          const main = node('span', null, openThread, { class:'social-conversation-label' });
+          node('strong', thread.display_name, main);
+          node('span', conversationPreview(thread), main, { class:'social-snippet' });
+          const meta = node('span', null, openThread, { class:'social-conversation-meta' });
+          const time = timeLabel(thread.sent_at);
+          if (time) node('time',time,meta,{ datetime:thread.sent_at });
+          if (count > 0) node('span',count+' unread',meta,{ class:'social-count' });
+        }, '');
+      };
+      const cached = messageMemory.list(auth);
+      if (cached) { renderList(cached); dialog.scrollTop = conversationScroll; }
+      try {
+        const list = await query('messages');
+        if (validCache()) messageMemory.writeList(auth,list);
+        const y = cached ? dialog.scrollTop : conversationScroll;
+        if(!cached||JSON.stringify(cached)!==JSON.stringify(list))renderList(list);
+        dialog.scrollTop = y;
+      } catch (error) {
+        if (!cached || error.status === 401 || error.status === 403 || !validCache()) throw error;
+        status.textContent = 'Offline or unavailable. Showing recent conversations.';
       }
-      const conversations = node('section', null, content, { class: 'social-card social-conversations', 'aria-label': 'Conversations' });
-      list(rows, conversations, (thread, row) => {
-        node('span', initials(thread.display_name), row, { class: 'social-avatar social-avatar-small', 'aria-hidden': 'true' });
-        button(thread.display_name, row, () => void open('messages', thread.peer)).classList.add('social-person');
-        if (thread.unread_messages > 0) node('span', thread.unread_messages + ' unread', row, { class: 'social-count' });
-      }, 'No conversations yet.');
       return;
     }
-    const started = request;
-    const [profile, thread] = await Promise.all([(coverage.peerProfile ? query('profile', { peer }) : query('friends').then(people => people.find(person => person.id === peer))), api('/api/home-screen/social?' + new URLSearchParams({ view: 'thread', peer }), null, started.signal)]);
-    started.signal.throwIfAborted();
-    if (profile?.relationship !== 'friend') { intro('messages', 'restricted', 'This conversation isn’t available. You can message people on your Friends list.'); return; }
-    const heading = node('section', null, content, { class: 'social-card social-thread-heading' });
-    button('All messages', heading, () => void open('messages'));
-    node('h3', profile.display_name, heading);
-    const history = node('section', null, content, { class: 'social-thread', 'aria-label': 'Message history' });
-    const render = (item, row) => {
-      row.dataset.sender = item.sender === peer ? 'friend' : 'self';
-      node('strong', item.sender === peer ? profile.display_name : 'You', row);
-      node('p', item.body, row);
+    const threadApi = params => api('/api/home-screen/social?' + new URLSearchParams({ view:'thread', peer, ...params }),null,started.signal);
+    const cached = messageMemory.get(auth,peer);
+    const box = messageMemory.outbox(auth,peer);
+    let profile, items=[], more=false, mounted=false, working=false, refreshAfterAck=false, mutationVersion=0;
+    let timeline, older, input, send, localStatus;
+    const renderThread = ({ stickToBottom=false }={}) => {
+      timeline.replaceChildren();
+      const pending = box.visible(items);
+      const rows = [...items,...pending.map(row=>({...row, optimistic:true}))];
+      list(rows,timeline,(item,row)=>{
+        row.dataset.sender = item.sender === peer ? 'friend' : 'self';
+        node('strong', item.sender === peer ? profile.display_name : 'You', row);
+        const time = timeLabel(item.sent_at);
+        if (time) node('time', time, row, { datetime:item.sent_at });
+        node('p', item.body, row);
+        if (item.optimistic) {
+          node('small', item.state==='pending' ? 'Sending…' : item.state==='sent' ? 'Sent' : 'Not sent', row, { class:'social-delivery', role:'status' });
+          if (item.state==='error') button('Retry',row,()=>{const original=pending.find(x=>x.key===item.key);if(!working&&box.pending(original))void sendItem(original);});
+        }
+      },'Start the conversation.');
+      if (stickToBottom) dialog.scrollTop = dialog.scrollHeight;
     };
-    const renderThread = items => { history.replaceChildren(); list(items, history, render, 'Start the conversation.'); };
-    let items = thread.items, more = thread.more;
-    const older = button('Older messages', content, async () => {
-      const first = items[0], started = request;
-      if (!first || !more) return;
-      older.disabled = true;
-      try {
-        const previous = await api('/api/home-screen/social?' + new URLSearchParams({ view: 'thread', peer, before: first.sent_at, id: first.id }), null, started.signal);
-        if (request !== started || started.signal.aborted) return;
-        items = [...previous.items, ...items];
-        more = previous.more;
-        older.hidden = !more;
-        renderThread(items);
-      } catch { if (request === started && !started.signal.aborted) status.textContent = 'Couldn’t load older messages.'; }
-      finally { older.disabled = false; }
-    });
-    older.hidden = !more;
-    renderThread(items);
-    const unread = items.filter(item => item.sender === peer && !item.read_at).map(item => item.id);
-    if (unread.length) void api('/api/home-screen/social?view=thread', { operation: 'read', peer, ids: unread }, started.signal).catch(() => {});
-    const form = node('form', null, content, { class: 'social-card social-composer' });
-    const input = field(form, 'Message', { maxlength: 2000, required: '', rows: 2 }, null, 'textarea');
-    const send = node('button', 'Send', form, { type: 'submit', class: 'btn pri' });
-    let lastBody, client;
-    form.addEventListener('submit', event => {
-      event.preventDefault();
-      const body = input.value.trim();
-      if (!body || send.disabled) return;
-      if (lastBody !== body) { client = crypto.randomUUID(); lastBody = body; }
+    const mount = () => {
+      if (mounted) return;
+      mounted = true;
+      const heading = node('section', null, content, { class: 'social-card social-thread-heading' });
+      button('All messages', heading, () => void open('messages'));
+      node('h3', profile.display_name, heading);
+      localStatus = node('p', '', content, { role:'status',class:'social-thread-status' });
+      older = button('Older messages', content, async () => {
+        const first=items[0];
+        if (!first||!more) return;
+        const height=dialog.scrollHeight,y=dialog.scrollTop;
+        older.disabled=true;
+        try {
+          const previous=await threadApi({before:first.sent_at,id:first.id});
+          if (started.signal.aborted) return;
+          items=[...previous.items,...items.filter(item=>!previous.items.some(row=>row.id===item.id))];
+          more=previous.more;
+          older.hidden=!more;
+          renderThread();
+          dialog.scrollTop=y+Math.max(0,dialog.scrollHeight-height);
+        } catch { if (!started.signal.aborted) localStatus.textContent='Couldn’t load older messages. Try again.'; }
+        finally { older.disabled=false; }
+      });
+      timeline=node('section',null,content,{class:'social-thread','aria-label':'Message history'});
+      const form=node('form',null,content,{class:'social-card social-composer'});
+      input=field(form,'Message',{maxlength:2000,required:'',rows:2},null,'textarea');
+      send=node('button','Send',form,{type:'submit',class:'btn pri'});
+      form.addEventListener('submit',event=>{
+        event.preventDefault();
+        if(working)return;
+        if(navigator.onLine===false){localStatus.textContent='Offline. Reconnect to send.';return;}
+        const optimistic=box.add(input.value);
+        if(!optimistic){localStatus.textContent='Resolve pending messages before adding more.';return;}
+        input.value='';
+        void sendItem(optimistic);
+      });
+      button('Refresh messages',heading,()=>void refresh({stickToBottom:false}).catch(()=>{if(!started.signal.aborted)localStatus.textContent='Couldn’t refresh. Try again.';}));
+      window.addEventListener('offline',()=>{localStatus.textContent='Offline. Reconnect to send or refresh.';},{signal:started.signal});
+      window.addEventListener('online',()=>{
+        localStatus.textContent='Connection restored. Refreshing…';
+        if(!working) void refresh().then(()=>{if(!started.signal.aborted)localStatus.textContent='';}).catch(()=>{if(!started.signal.aborted)localStatus.textContent='Couldn’t refresh. Try again.';});
+      },{signal:started.signal});
+    };
+    async function refresh({stickToBottom=false}={}){
+      const thread=await threadApi();
+      started.signal.throwIfAborted();
+      const knownFirst=items.findIndex(item=>item.id===thread.items[0]?.id);
+      items=(knownFirst>0?[...items.slice(0,knownFirst),...thread.items]:thread.items);
+      if(knownFirst<=0)more=thread.more;
+      if (validCache()) messageMemory.put(auth,peer,{profile,thread});
+      older.hidden=!more;
+      renderThread({stickToBottom});
+    }
+    async function sendItem(item) {
+      working = true;
+      mutationVersion++;
       send.disabled = true;
-      void write({ operation: 'send', peer, body, id: client }, () => open('messages', peer), '/api/home-screen/social?view=thread').finally(() => { send.disabled = false; });
-    });
+      localStatus.textContent = '';
+      renderThread({stickToBottom:true});
+      try {
+        const result = await api('/api/home-screen/social?view=thread',{operation:'send',peer,body:item.body,id:item.key},started.signal);
+        box.complete(item,result.data);
+        if(started.signal.aborted)return;
+        renderThread({stickToBottom:true});
+        try{await refresh({stickToBottom:true});refreshAfterAck=false;}
+        catch {refreshAfterAck=true;if(!started.signal.aborted)localStatus.textContent='Sent. Refresh to update the thread.';}
+      } catch(error) {
+        box.failed(item);
+        if (started.signal.aborted) return;
+        if (error.status===401||error.status===403) {
+          messageMemory.clear();
+          box.clear();items=[];
+          void open('messages',peer);
+          return;
+        }
+        localStatus.textContent='Couldn’t confirm delivery. Retry sends the same message once.';
+        renderThread({stickToBottom:true});
+      } finally {
+        working=false;
+        send.disabled=false;
+      }
+    }
+    if (cached) {
+      profile=cached.profile;items=cached.thread.items;more=cached.thread.more;
+      mount();older.hidden=!more;
+      renderThread({stickToBottom:true});
+    }
+    try {
+      const [freshProfile,thread]=await Promise.all([(coverage.peerProfile?query('profile',{peer}):query('friends').then(people=>people.find(person=>person.id===peer))),threadApi()]);
+      started.signal.throwIfAborted();
+      if(freshProfile?.relationship!=='friend'){
+        messageMemory.drop(auth,peer);box.clear();content.replaceChildren();
+        intro('messages','restricted','This conversation isn’t available. You can message people on your Friends list.');return;
+      }
+      profile=freshProfile;
+      if (!working && mutationVersion===0) { items=thread.items;more=thread.more; }
+      mount();
+      if(validCache()&&mutationVersion===0)messageMemory.put(auth,peer,{profile,thread});
+      older.hidden=!more;
+      renderThread({stickToBottom:!cached||refreshAfterAck});
+      const unread=items.filter(item=>item.sender===peer&&!item.read_at).map(item=>item.id);
+      if(unread.length)void api('/api/home-screen/social?view=thread',{operation:'read',peer,ids:unread},started.signal).catch(()=>{});
+    } catch(error) {
+      if (!cached || error.status===401||error.status===403||!validCache()){messageMemory.drop(auth,peer);box.clear();throw error;}
+      localStatus.textContent='Offline or unavailable. Showing recent messages.';
+    }
   }
   async function showInbox(offset) {
     const start = Number(offset) || 0;
@@ -337,6 +533,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     const started = new AbortController();
     request = started;
     currentView = view;
+    currentDetail = detail;
     if (view === 'friends' && formatFriendCode(detail)) rememberInvite(detail);
     if (!dialog.open && !location.hash.startsWith('#/account-')) priorHash = location.hash;
     const failed = location.hash === hash(view) + '/sign-in-failed';
@@ -348,13 +545,14 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     for (const item of nav.querySelectorAll('button')) item.setAttribute('aria-current', String(item.dataset.view === view));
     content.replaceChildren();
     if (!dialog.open) { dialog.showModal(); title.focus({ preventScroll: true }); }
+    syncViewport();
     dialog.scrollTop = 0;
     content.setAttribute('aria-busy', 'true');
     status.textContent = 'Loading ' + views.get(view) + '…';
     try {
       await ({ profile: showProfile, friends: showFriends, messages: showMessages, inbox: showInbox }[view])(detail);
       if (!started.signal.aborted) {
-        status.textContent = '';
+        if (!status.textContent.startsWith('Offline or unavailable')) status.textContent = '';
 
       }
     } catch (error) {
