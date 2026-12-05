@@ -5754,7 +5754,7 @@ function ds(mode,photo){
   dialog.setAttribute("role","dialog");
   dialog.setAttribute("aria-modal","true");
   dialog.setAttribute("aria-label","Scan a card");
-  dialog.innerHTML='<div class="sc-top"><button class="ib" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":mode==="deck"||mode==="adder"?"Scan cards":mode==="commander"?"Scan commander":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">'+(mode==="deck"?"Review deck":"Done")+'</button></div><div class="sc-cam"><video id="scvid" playsinline muted autoplay aria-hidden="true"></video><canvas class="sc-preview" aria-hidden="true"></canvas><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel">'+(mode==="deck"?'<div class="deck-scan-progress"><p class="deck-scan-count" id="scan-deck-count">'+ke()+' / 100 cards saved</p><button class="btn sm" type="button" data-a="scan-undo" hidden>Undo last add</button></div>':"")+'<p class="sc-st" id="scst" aria-live="polite">Starting the camera\u2026</p><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+'<label class="btn sm scan-upload-label">Upload Photo<input type="file" accept="image/*" data-scan-upload aria-label="Upload a card photo"></label>'+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
+  dialog.innerHTML='<div class="sc-top"><button class="ib" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":mode==="deck"||mode==="adder"?"Scan cards":mode==="commander"?"Scan commander":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">'+(mode==="deck"?"Review deck":"Done")+'</button></div><div class="sc-cam"><video id="scvid" playsinline muted autoplay aria-hidden="true"></video><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel">'+(mode==="deck"?'<div class="deck-scan-progress"><p class="deck-scan-count" id="scan-deck-count">'+ke()+' / 100 cards saved</p><button class="btn sm" type="button" data-a="scan-undo" hidden>Undo last add</button></div>':"")+'<p class="sc-st" id="scst" aria-live="polite">Starting the camera\u2026</p><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+'<label class="btn sm scan-upload-label">Upload Photo<input type="file" accept="image/*" data-scan-upload aria-label="Upload a card photo"></label>'+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
   const session={mode,el:dialog,deck:mode==="deck"||mode==="adder"?E:null,route:location.hash,overflow:document.documentElement.style.overflow,cropIndex:0};
   document.body.appendChild(dialog);
   document.documentElement.style.overflow="hidden";
@@ -5836,61 +5836,24 @@ function scanPreviewCrop(video,width,height){
   return {scale,w,h,x:(video.videoWidth-w)/2,y:(video.videoHeight-h)/2};
 }
 function prepareScanPreview(session,video,onReady){
-  const cameraBox=video.parentElement;
-  const canvas=cameraBox.querySelector(".sc-preview");
-  const context=canvas.getContext("2d",{alpha:false});
-  if(!context)return false;
-  let {width,height}=cameraBox.getBoundingClientRect();
-  const sizeObserver=new ResizeObserver(([entry])=>{
-    ({width,height}=entry.contentRect);
-  });
-  sizeObserver.observe(cameraBox);
-  let videoCallback=typeof video.requestVideoFrameCallback==="function";
-  let pending,watchdog,lastPaint=-Infinity,shown=false;
-  const nextFrame=()=>videoCallback?video.requestVideoFrameCallback(paint):requestAnimationFrame(paint);
-
-  function paint(now){
-    if(j!==session||!session.live)return;
-    if(video.readyState>=2&&width&&height&&(videoCallback||now-lastPaint>=33)){
-      const crop=scanPreviewCrop(video,width,height);
-      if(crop){
-        const density=Math.min(devicePixelRatio||1,1.5,1200/Math.max(width,height));
-        const outputWidth=Math.max(1,Math.round(width*density));
-        const outputHeight=Math.max(1,Math.round(height*density));
-        if(canvas.width!==outputWidth)canvas.width=outputWidth;
-        if(canvas.height!==outputHeight)canvas.height=outputHeight;
-        // Paint into the visible viewport. Capture format changes never resize the preview element.
-        context.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,outputWidth,outputHeight);
-        lastPaint=now;
-        if(!shown){
-          clearTimeout(watchdog);
-          shown=true;
-          session.el.classList.add("scan-preview-ready");
-          onReady();
-        }
-      }
-    }
-    pending=nextFrame();
-  }
-
-  pending=nextFrame();
-  function recoverFrameDelivery(){
-    // Some browsers play a hidden source without delivering video frame callbacks.
-    if(!videoCallback||shown)return;
-    watchdog=setTimeout(()=>{
-      if(shown||j!==session||!session.live)return;
-      video.cancelVideoFrameCallback(pending);
-      videoCallback=false;
-      pending=nextFrame();
-    },450);
-  }
-  video.addEventListener("playing",recoverFrameDelivery,{once:true});
+  let pending,watchdog,shown=false;
+  const show=()=>{
+    if(shown||j!==session||!session.live||video.readyState<2||!video.videoWidth)return;
+    shown=true;
+    clearTimeout(watchdog);
+    session.el.classList.add("scan-preview-ready");
+    onReady();
+  };
+  const playing=()=>{
+    // Let the native video compositor present the first frame before OCR begins.
+    if(video.requestVideoFrameCallback)pending=video.requestVideoFrameCallback(show);
+    watchdog=setTimeout(show,180);
+  };
+  video.addEventListener("playing",playing,{once:true});
   session.cancelPreview=()=>{
     clearTimeout(watchdog);
-    video.removeEventListener("playing",recoverFrameDelivery);
-    sizeObserver.disconnect();
-    if(videoCallback)video.cancelVideoFrameCallback(pending);
-    else cancelAnimationFrame(pending);
+    if(pending!=null)video.cancelVideoFrameCallback?.(pending);
+    video.removeEventListener("playing",playing);
   };
   return true;
 }
@@ -6059,23 +6022,109 @@ function scanFrameThumbnail(frame){
 }
 function scanCollectorIdentity(text){
   const normalized=String(text).toUpperCase().replace(/[•·]/g," ");
-  const englishFooter=normalized.match(/\b(?:[CURMSL]\s+)?(\d{1,5}[A-Z]?)\s*(?:\/\s*\d{1,5})?\s+([A-Z0-9]{3,5})\s+(?:EN|JP|DE|ES|FR|IT|PT)\b/);
-  return englishFooter?{number:englishFooter[1].replace(/^0+(?=\d)/,""),set:englishFooter[2].toLowerCase()}:null;
+  const match=normalized.match(/\b(\d{1,5}[A-Z]?)\s*(?:\/\s*\d{1,5})?\s+([A-Z0-9]{3,5})\s+(?:EN|JP|DE|ES|FR|IT|PT)\b/);
+  // Some Secret Lair promos print the collector number and set on separate lines.
+  const promo=normalized.match(/\b(\d{1,5}[A-Z]?)\s+SECRET\s+LAIR\s+PLAY[^\n]*\n\s*(SLP)\s+EN\b/);
+  const identity=match||promo;
+  return identity?{number:identity[1].replace(/^0+(?=\d)/,""),set:identity[2].toLowerCase()}:null;
+}
+const scanArtSamples=new Map();
+function scanArtSignature(source,x,y,w,h,context){
+  const size=12;
+  context.drawImage(source,x,y,w,h,0,0,size,size);
+  const pixels=context.getImageData(0,0,size,size).data;
+  const light=[],chroma=[];
+  for(let i=0;i<pixels.length;i+=4){
+    const [r,g,b]=[pixels[i],pixels[i+1],pixels[i+2]];
+    light.push(.299*r+.587*g+.114*b);
+    chroma.push(r-g,b-g);
+  }
+  const mean=light.reduce((sum,value)=>sum+value,0)/light.length;
+  const contrast=Math.sqrt(light.reduce((sum,value)=>sum+(value-mean)**2,0)/light.length);
+  if(contrast<12)return null;
+  return {light:light.map(value=>(value-mean)/contrast),chroma};
+}
+function scanPrintingArtSample(url){
+  if(scanArtSamples.has(url))return scanArtSamples.get(url);
+  const pending=new Promise(resolve=>{
+    const image=new Image();
+    image.crossOrigin="anonymous";
+    function finish(value){
+      clearTimeout(timeout);
+      image.onload=image.onerror=null;
+      resolve(value);
+    }
+    const timeout=setTimeout(()=>finish(null),2400);
+    image.onerror=()=>finish(null);
+    image.onload=()=>{
+      try{
+        const canvas=document.createElement("canvas");
+        canvas.width=canvas.height=12;
+        finish(scanArtSignature(image,image.width*.16,image.height*.16,image.width*.68,image.height*.41,
+          canvas.getContext("2d",{willReadFrequently:true})));
+      }catch{finish(null)}
+    };
+    image.src=url;
+  });
+  if(scanArtSamples.size>=144)scanArtSamples.delete(scanArtSamples.keys().next().value);
+  scanArtSamples.set(url,pending);
+  pending.then(value=>{if(!value&&scanArtSamples.get(url)===pending)scanArtSamples.delete(url)});
+  return pending;
+}
+function scanArtworkScore(captured,reference){
+  let correlation=0,colorError=0;
+  for(let i=0;i<reference.light.length;i++)correlation+=captured.light[i]*reference.light[i];
+  for(let i=0;i<reference.chroma.length;i++)colorError+=Math.abs(captured.chroma[i]-reference.chroma[i]);
+  return correlation/reference.light.length-colorError/reference.chroma.length/200;
+}
+async function scanArtworkPrinting(frame,name){
+  const rows=await Ur(await Io(name));
+  if(!rows.length||rows.length>36)return null;
+  const entries=rows.map(printing=>{
+    const image=printing.card_faces?.find(face=>Ie(face.name)===Ie(name))?.image_uris||Ke(printing);
+    return {printing,url:image.small||image.normal};
+  });
+  const samples=await Promise.all(entries.map(({url})=>url?scanPrintingArtSample(url):null));
+  // A missing reference could be the correct art. Avoid picking among an incomplete catalog.
+  if(samples.some(sample=>!sample))return null;
+  const canvas=document.createElement("canvas");
+  canvas.width=canvas.height=12;
+  const context=canvas.getContext("2d",{willReadFrequently:true});
+  const scores=samples.map(()=>-Infinity);
+  // The card can sit slightly inside or off center in the guide.
+  for(const width of [.72,.82,.91,1]){
+    for(const height of [.72,.82,.91,1]){
+      for(const horizontal of [.16,.5,.84]){
+        for(const vertical of [.16,.5,.84]){
+          const x=(1-width)*horizontal+width*.16,y=(1-height)*vertical+height*.16;
+          const sample=scanArtSignature(frame,frame.width*x,frame.height*y,frame.width*width*.68,frame.height*height*.41,context);
+          if(sample)samples.forEach((reference,i)=>{scores[i]=Math.max(scores[i],scanArtworkScore(sample,reference))});
+        }
+      }
+    }
+  }
+  const ranked=entries.map(({printing},i)=>({printing,score:scores[i]})).sort((a,b)=>b.score-a.score);
+  const [best,second]=ranked;
+  return best.score>=.72&&(!second||best.score-second.score>=.18)?best.printing:null;
 }
 async function scanPrintingFromFrame(frame,name){
   if(!frame)return null;
-  const footer=Mo(frame,0,frame.height*.84,frame.width*.78,frame.height*.16,110);
-  await Mt.setParameters({tessedit_pageseg_mode:"6"});
-  let data;
-  try{({data}=await Mt.recognize(footer,{}, {text:true,blocks:false,hocr:false,tsv:false}))}
-  finally{await Mt.setParameters({tessedit_pageseg_mode:"7"})}
-  const id=data.confidence>=75&&scanCollectorIdentity(data.text);
-  if(!id)return null;
-  const printing=await Ee(printingApi(id.set,id.number));
-  const names=[printing.name,...(printing.card_faces||[]).map(face=>face.name)];
-  return printing.id&&printing.set===id.set&&String(printing.collector_number).toLowerCase()===id.number.toLowerCase()&&
-    printing.games?.includes("paper")&&names.some(candidate=>candidate&&Ie(candidate)===Ie(name))&&
-    Ke(printing).normal?printing:null;
+  const catalog=scanArtworkPrinting(frame,name).catch(()=>null);
+  const identity=await queueScanRead(async()=>{
+    const footer=Mo(frame,0,frame.height*.78,frame.width*.78,frame.height*.22,122);
+    await Mt.setParameters({tessedit_pageseg_mode:"6"});
+    try{
+      const {data}=await Mt.recognize(footer,{}, {text:true,blocks:false,hocr:false,tsv:false});
+      return data.confidence>=75?scanCollectorIdentity(data.text):null;
+    }finally{await Mt.setParameters({tessedit_pageseg_mode:"7"})}
+  }).catch(()=>null);
+  if(identity){
+    const printing=await Ee(printingApi(identity.set,identity.number)).catch(()=>null);
+    if(printing?.id&&printing.set===identity.set&&String(printing.collector_number).toLowerCase()===identity.number.toLowerCase()&&
+      printing.games?.includes("paper")&&[printing.name,...(printing.card_faces||[]).map(face=>face.name)].some(candidate=>candidate&&Ie(candidate)===Ie(name))&&
+      Ke(printing).normal)return printing;
+  }
+  return catalog;
 }
 function scanReferenceMarkup(source){
   return source?'<img class="scan-confirm-art" width="34" height="47" src="'+o(source)+'" alt="Captured card">':"";
@@ -6158,9 +6207,9 @@ function showScanMatches(session,text,matches,confidence){
   session.lastScanChoices=key;
   session.scanReference=scanFrameThumbnail(session.scanFrame);
   presentScanChoices(session,choices,strong?"Confirm the card":"Check these matches");
-  if(strong){
+  if(exact||choices.length===1){
     const frame=session.scanFrame;
-    queueScanRead(()=>scanPrintingFromFrame(frame,best.n)).then(printing=>{
+    scanPrintingFromFrame(frame,best.n).then(printing=>{
       if(j!==session||!session.scanReady||session.scanFrame!==frame||session.lastScanChoices!==key||session.lookup||session.choosingPrinting||!printing)return;
       session.matchedPrinting=printing;
       presentScanChoices(session,choices,"Confirm the artwork and printing");
@@ -6176,7 +6225,7 @@ function presentScanChoices(session,choices,label){
 function scanChoiceButtons(choices,session){
   const reference=scanReferenceMarkup(session.scanReference),printing=session.matchedPrinting;
   return '<div class="scan-confirm-list">'+choices.map(card=>{
-    const detail=printing?printing.set.toUpperCase()+" #"+printing.collector_number:"Name match · printing unverified";
+    const detail=printing?printing.set.toUpperCase()+" #"+printing.collector_number:"Choose the matching artwork";
     return '<button class="btn scan-confirm" data-a="scanpick" data-n="'+o(card.n)+'" aria-label="'+o(card.n)+'">'+
       (printing?'<img class="scan-confirm-art" width="34" height="47" src="'+o(Ke(printing).normal)+'" alt="Matched printing">':reference)+
       '<span class="scan-match-label"><b>'+o(card.n)+'</b><small>'+o(detail)+'</small></span>'+m.next+'</button>';
@@ -6244,7 +6293,7 @@ async function scanDeckPhoto(session,file){
       if(cards.length){
         presentScanChoices(session,cards,"Confirm the card from your photo");
         if(single&&cards.length===1&&cards[0].s===1){
-          const printing=await queueScanRead(()=>scanPrintingFromFrame(source,cards[0].n)).catch(()=>null);
+          const printing=await scanPrintingFromFrame(source,cards[0].n).catch(()=>null);
           if(j===session&&!session.lookup&&!session.choosingPrinting&&printing){session.matchedPrinting=printing;presentScanChoices(session,cards,"Confirm the artwork and printing")}
         }
       }else results.innerHTML='<button class="link scan-resume" data-a="scan-retry">Use camera</button>';
