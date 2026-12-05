@@ -3,10 +3,10 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
-## Home artwork motion on entry · December 5, 2026
+## Ambient Home artwork · December 5, 2026
 
-- Home plays the 4.4-second illustration animation on entry without a preview parameter. Bird silhouettes and cape movement are easier to see. The scene always returns to the same illustration.
-- Use `?home-motion=0#/home` for the still view. Reduce Motion continues to skip the animation. Chromium mobile profiles tested ordinary Home, tab replay, and both ways of skipping motion.
+- Branch `codex/home-still-with-ambient-motion` uses the original Home illustration with a passing flock, drifting clouds, and a small flutter at the end of the cape. The horse and knight stay still. The motion settles into the original artwork after 4.4 seconds.
+- Chromium iPhone 13 and Pixel 7 profiles passed Home entry, replay, the still view, and Reduce Motion. Cold Home and offline relaunch with an exact saved deck cover also passed. Physical phone playback remains unverified.
 
 ## Home artwork motion preview · December 5, 2026
 
