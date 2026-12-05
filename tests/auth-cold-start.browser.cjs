@@ -10,14 +10,22 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
  try{
   for(const device of process.env.EVERCRAFT_STARTUP_DEVICE?[process.env.EVERCRAFT_STARTUP_DEVICE]:['iPhone 13','Pixel 7']){
-   for(const scenario of process.env.EVERCRAFT_STARTUP_SCENARIO?[process.env.EVERCRAFT_STARTUP_SCENARIO]:['valid','expired','network','signed-out','guest-offline','module-unavailable']){
+   for(const scenario of process.env.EVERCRAFT_STARTUP_SCENARIO?[process.env.EVERCRAFT_STARTUP_SCENARIO]:['valid','expired','network','signed-out','guest-offline','module-unavailable','installed-valid','installed-expired','installed-signed-out','installed-offline','installed-module-unavailable']){
     const ctx=await browser.newContext({...devices[device],serviceWorkers:'block',reducedMotion:'reduce'});
-    const seedToken=['valid','expired','network','guest-offline'].includes(scenario);
+    const installed=scenario.startsWith('installed-');
+    const good=['valid','installed-valid'].includes(scenario);
+    const denied=['expired','installed-expired','signed-out','installed-signed-out'].includes(scenario);
+    const seedToken=good||['expired','network','guest-offline','installed-expired','installed-offline'].includes(scenario);
     let release, inCheck=0, responses=0, starts=0, documentEpoch=0, resumeStatus;
     const profileVerified=new Set(), inboxReads=[];
     const waiting=new Promise(r=>release=r);
-    await ctx.addInitScript(({scenario,deck,seedToken})=>{
+    await ctx.addInitScript(({scenario,deck,seedToken,installed,device})=>{
      if(location.origin!=='https://evercrafting.github.io')return;
+     if(installed&&device==='iPhone 13')Object.defineProperty(navigator,'standalone',{value:true});
+     if(installed&&device==='Pixel 7'){
+      const original=matchMedia.bind(window);
+      window.matchMedia=query=>query==='(display-mode: standalone)'?{matches:true}:original(query);
+     }
      if(!localStorage.getItem('fixture-initialized')){
       localStorage.setItem('fixture-initialized','1');
       localStorage.setItem('ec5',JSON.stringify({decks:{gandalf:deck}}));
@@ -31,7 +39,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       if(window.fixturePaints.length<1200)requestAnimationFrame(record);
      }
      requestAnimationFrame(record);
-    },{scenario,deck:patchedDeck,seedToken});
+    },{scenario,deck:patchedDeck,seedToken,installed,device});
     await ctx.route('**/*',async route=>{
      const req=route.request(),url=new URL(req.url());
      if(url.origin===broker){
@@ -41,14 +49,14 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       assert.equal(url.pathname,'/account/social/action');
       const action=req.postDataJSON().action, epoch=documentEpoch;
       if(action==='inbox.read'){
-       const verified=scenario==='valid'&&profileVerified.has(epoch);
+       const verified=good&&profileVerified.has(epoch);
        inboxReads.push({epoch,verified});
        return route.fulfill({status:verified?200:500,headers,json:verified?{data:[]}:{} });
       }
       assert.equal(action,'profile.read');
       inCheck++;
       await waiting;
-      let status=resumeStatus??(scenario==='valid'?200:scenario==='expired'?401:503);
+      let status=resumeStatus??(good?200:denied?401:503);
       responses++;
       if(status===200)profileVerified.add(epoch);
       return route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(status===200?{data:[{id:owner,relationship:'self',display_name:'Private fixture display name'}]}:{})});
@@ -57,7 +65,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       const name=url.pathname.slice(new URL(app).pathname.length)||'index.html';
       if(name==='index.html' && req.isNavigationRequest())documentEpoch++;
       if(name==='installed-social/auth/bootstrap.mjs'){
-       if(scenario==='module-unavailable')return route.abort();
+       if(scenario.endsWith('module-unavailable'))return route.abort();
        await delay(250); // static shell paints before the delayed module
       }
       const file=path.resolve(root,name);
@@ -68,7 +76,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
     });
     const page=await ctx.newPage();page.setDefaultTimeout(14000);
     const deck=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gandalf);
-    await page.goto(scenario==='valid'?app:app+'#/home',{waitUntil:'commit'});
+    await page.goto(good?app:app+(scenario==='installed-signed-out'?'#/signin':'#/home'),{waitUntil:'commit'});
     if(seedToken){
       while(!inCheck)await delay(25);
       // Several frames pass with an actual pending verifier, not just a slow module.
@@ -76,9 +84,13 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       const samples=await page.evaluate(()=>window.fixturePaints.slice());
       assert(samples.length>1);
       assert(!samples.some(f=>f.google||f.hash==='#/signin'||f.protectedIdentity),device+' '+scenario+' prematurely painted');
+      if(installed){
+       await page.locator('.home-masthead').waitFor({timeout:6500});
+       assert.equal(responses,0,'installed Home must be usable before private verification finishes');
+      }
       release();
     }
-    if(scenario==='valid'){
+    if(good){
      await page.waitForFunction(()=>window.EvercraftAccount?.snapshot().state==='signed-in');
      await page.locator('[data-a=drawer]').first().waitFor();
      assert.equal(new URL(page.url()).hash,'#/home');
@@ -96,7 +108,17 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
      await page.waitForFunction(()=>window.EvercraftAccount?.snapshot().state==='signed-in');
      await page.locator('[data-a=drawer]').first().waitFor();
      assert(!await page.evaluate(()=>window.fixturePaints.some(f=>f.google||f.hash==='#/signin')));
-    }else if(['expired','signed-out'].includes(scenario)){
+    }else if(installed){
+     await page.locator('.home-masthead').waitFor({timeout:6500});
+     if(!scenario.endsWith('module-unavailable'))await page.waitForFunction(state=>window.EvercraftAccount?.snapshot().state===state,denied?'signed-out':'unavailable');
+     assert.equal(await page.getByRole('button',{name:'Continue with Google'}).isVisible(),false);
+     assert.equal(new URL(page.url()).hash,'#/home');
+     assert(!await page.evaluate(()=>window.fixturePaints.some(f=>f.google||f.protectedIdentity)));
+     assert.equal(await page.evaluate(()=>!!localStorage.getItem('evercraft:installed-pilot:v1:session')),scenario==='installed-offline');
+     await page.reload({waitUntil:'commit'});
+     await page.locator('.home-masthead').waitFor({timeout:6500});
+     assert.equal(await page.getByRole('button',{name:'Continue with Google'}).isVisible(),false);
+    }else if(denied){
      await page.waitForFunction(()=>window.EvercraftAccount?.snapshot().state==='signed-out');
      await page.getByRole('button',{name:'Continue with Google'}).waitFor();
      assert.equal(await page.evaluate(()=>localStorage.getItem('evercraft:installed-pilot:v1:session')),null);
@@ -112,7 +134,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
      assert(!await page.evaluate(()=>window.fixturePaints.some(f=>f.protectedIdentity)));
      if(seedToken)assert(await page.evaluate(()=>!!localStorage.getItem('evercraft:installed-pilot:v1:session')));
     }
-    if(scenario==='valid'){
+    if(good){
      // An authenticated shell may load activity after the first visual frame.
      const expires=Date.now()+2500;
      while(!inboxReads.some(read=>read.epoch===documentEpoch)&&Date.now()<expires)await delay(25);
