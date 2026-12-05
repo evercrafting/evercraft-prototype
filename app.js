@@ -1198,6 +1198,16 @@ function presentHomeGreeting(){
     copy.removeAttribute("data-home-intro");
   });
 }
+let artworkLandingScript;
+function loadArtworkLanding(){
+  return artworkLandingScript ||= new Promise(resolve=>{
+    const script=document.createElement("script");
+    script.src="home-scene-landing.js?v=1";
+    script.onload=()=>resolve(window.playHomeArtworkLanding);
+    script.onerror=()=>{artworkLandingScript=null;script.remove();resolve(null)};
+    document.head.appendChild(script);
+  });
+}
 function presentHomeScene(){
   if(Cs("home-motion")==="0"||textMotionPreference.matches)return;
   const masthead=Bt.querySelector(".home-masthead");
@@ -1213,8 +1223,15 @@ function presentHomeScene(){
     scene.addEventListener("animationend",event=>{if(event.target===scene)scene.remove()});
     photo.after(scene);
   };
-  if(photo.complete)start();
-  else photo.addEventListener("load",start,{once:true});
+  const present=()=>{
+    if(Cs("home-motion")!=="2"){start();return}
+    loadArtworkLanding().then(play=>{
+      if(!photo.isConnected||M.base!=="home"||document.hidden||textMotionPreference.matches||!photo.naturalWidth)return;
+      if(!play?.(photo))start();
+    });
+  };
+  if(photo.complete)present();
+  else photo.addEventListener("load",present,{once:true});
 }
 Me.home=function(){
   presentHomeGreeting();
