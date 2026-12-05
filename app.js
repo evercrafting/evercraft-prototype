@@ -1208,16 +1208,8 @@ function presentHomeScene(){
     const scene=document.createElement("div");
     scene.className="home-scene-motion";
     scene.setAttribute("aria-hidden","true");
-    const birdCount=3+Math.floor(Math.random()*3);
     scene.innerHTML='<div class="home-scene-clouds"></div><div class="home-scene-cape"></div>'+
-      '<div class="home-scene-flock">'+'<i></i>'.repeat(birdCount)+'</div>';
-    const flock=scene.querySelector(".home-scene-flock");
-    flock.style.setProperty("--flock-left",`${12+Math.random()*12}%`);
-    flock.style.setProperty("--flock-top",`${38+Math.random()*14}%`);
-    flock.style.setProperty("--flock-travel",`${120+Math.random()*45}%`);
-    for(const bird of flock.children){
-      bird.style.setProperty("--wing-delay",`${-Math.random()*.7}s`);
-    }
+      '<div class="home-scene-flock"><i></i><i></i><i></i><i></i><i></i></div>';
     scene.addEventListener("animationend",event=>{if(event.target===scene)scene.remove()});
     photo.after(scene);
   };
