@@ -1,3 +1,4 @@
+import { privateSocialWarm } from './social-warm.mjs';
 import { observeAccountProfile } from './profile-account.mjs';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
@@ -7,7 +8,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   const appURL = 'https://evercrafting.github.io/evercraft-prototype/';
   if (location.origin !== 'https://evercrafting.github.io' || location.pathname !== '/evercraft-prototype/') return;
   const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social'});
-  const {api, coverage} = installedSocialTransport({client:broker,coverage:targetCoverage});
+  const {api: transport, coverage} = installedSocialTransport({client:broker,coverage:targetCoverage});
   const views = new Map([['profile', 'Profile'], ['friends', 'Friends'], ['messages', 'Messages']]);
   const presentation = {
     profile: { eyebrow: 'Your identity', heading: 'Make it yours', copy: 'Set your display name, bio, and accent. Your decks stay on this device.', empty: 'This profile isn’t available.' },
@@ -64,9 +65,38 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   const socialRoute = /^#\/account-(profile|friends|messages|inbox)(?:\/sign-in-failed)?$/;
   const safeRoute = route => /^#\/[\w][^\s]*$/.test(route||'')&&!route.startsWith('#/account-') ? route : '#/home';
   let conversationScroll = 0, conversationAnchor = null;
-  const messageMemory = privateThreadMemory();
+  const messageMemory = privateThreadMemory(6,Date.now,90_000);
+  const viewWarm = privateSocialWarm();
   const accountSnapshot = () => window.EvercraftAccount?.snapshot?.();
-  observeAccountProfile({api,snapshot:accountSnapshot});
+  const cacheProfilePath = '/api/home-screen/social?view=profile';
+  const readable = () => viewWarm.sync(accountSnapshot());
+  const cacheGet = key => viewWarm.get(accountSnapshot(), key);
+  function invalidateWarm() {viewWarm.clear();messageMemory.clear();}
+  async function api(path, payload, signal) {
+    const epoch=accountSnapshot();
+    try {
+      const result=await transport(path,payload,signal);
+      signal?.throwIfAborted();
+      if(epoch?.state==='signed-in'&&(accountSnapshot()?.state!=='signed-in'||accountSnapshot().generation!==epoch.generation))throw new DOMException('Account changed','AbortError');
+      if(payload?.operation==='friend'||payload?.operation==='profile')invalidateWarm();
+      if(!payload&&path===cacheProfilePath&&result?.data?.relationship==='self'&&epoch?.state==='signed-in')viewWarm.put(epoch,'profile:self',result.data);
+      return result;
+    } catch(error) {
+      const next=accountSnapshot();
+      if((error.status===401||error.status===403)&&!signal?.aborted&&epoch?.state==='signed-in'&&next?.state==='signed-in'&&next.generation===epoch.generation&&viewWarm.deny(next)){
+        messageMemory.clear();
+        // Nothing from a denied verification remains visible, even if another
+        // panel or the bell was responsible for discovering the denial.
+        const viewed=request;
+        queueMicrotask(()=>{
+          window.dispatchEvent(new Event('evercraft:social-read-denied'));
+          if(dialog.open&&request===viewed)void open(currentView,currentDetail,error);
+        });
+      }
+      throw error;
+    }
+  }
+  observeAccountProfile({api,snapshot:accountSnapshot,warm:()=>cacheGet('profile:self')});
   let lastAccount = accountSnapshot();
   const syncViewport = () => {
     if (dialog.open && window.visualViewport?.height) dialog.style.setProperty('--social-safe-height', Math.floor(window.visualViewport.height)+'px');
@@ -77,12 +107,13 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     const changed = lastAccount?.state !== next?.state || lastAccount?.generation !== next?.generation;
     lastAccount = next;
     messageMemory.check(next);
+    viewWarm.sync(next);
     if (changed) {
       conversationScroll = 0;
       conversationAnchor = null;
-      if (dialog.open && currentView === 'messages') {
+      if (dialog.open && currentView) {
         request?.abort();
-        void open('messages', currentDetail);
+        void open(currentView, currentDetail);
       }
     }
   });
@@ -126,9 +157,12 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   function hash(view) { return '#/account-' + view; }
   async function query(view, params = {}) {
     const signal = request?.signal;
-    if (accountSnapshot()?.state === 'signed-out') throw Object.assign(Error('Sign in to Evercraft'), {status:401});
+    const auth=accountSnapshot();
+    if (auth?.state === 'signed-out') throw Object.assign(Error('Sign in to Evercraft'), {status:401});
     const value = await api('/api/home-screen/social?' + new URLSearchParams({ view, ...params }), null, signal);
     signal?.throwIfAborted();
+    const key=view==='friends'||view==='own-code'?view:view==='profile'?(params.peer?'profile:'+params.peer:'profile:self'):null;
+    if(key&&auth?.state==='signed-in')viewWarm.put(auth,key,value.data);
     return value.data;
   }
   async function write(payload, then, path = '/api/home-screen/social') {
@@ -201,11 +235,28 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     }
   }
   async function showProfile(peer) {
-    const profile = peer && !coverage.peerProfile
+    const viewed=request;
+    const key=peer?'profile:'+peer:'profile:self';
+    const cached=cacheGet(key);
+    const section=node('div',null,content);
+    const fetchProfile = async()=>peer && !coverage.peerProfile
       ? ((await query('friends')).find(person => person.id === peer) || null)
       : await query('profile', peer ? { peer } : {});
+    if(cached){status.textContent='';renderProfile(cached,section);}
+    let profile;
+    try {profile=await fetchProfile();}
+    catch(error){
+      if(viewed.signal.aborted||!cached||!readable()||error.status===401||error.status===403)throw error;
+      status.textContent='Offline or unavailable. Showing the recent profile.';return;
+    }
+    if(viewed.signal.aborted)return;
+    if(cached&&JSON.stringify(cached)===JSON.stringify(profile))return;
+    section.replaceChildren();
+    renderProfile(profile,section);
+  }
+  function renderProfile(profile, mount) {
     if (!profile) { intro('profile', 'empty', 'No profile details are available here.'); return; }
-    const card = node('section', null, content, { class: 'social-card social-profile' });
+    const card = node('section', null, mount, { class: 'social-card social-profile' });
     node('span', initials(profile.display_name), card, { class: 'social-avatar', 'aria-hidden': 'true' });
     const identity = node('div', null, card, { class: 'social-identity' });
     node('p', profile.relationship === 'self' ? 'Your Social profile' : 'Social profile', identity, { class: 'social-kicker' });
@@ -232,21 +283,26 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   }
   async function showFriends(invite) {
     const viewing = request;
-    const [people, code] = await Promise.all([query('friends'), coverage.friendCode ? query('own-code') : null]);
-    viewing.signal.throwIfAborted();
+    const initialFriends=cacheGet('friends'), initialCode=cacheGet('own-code');
+    // Own-code can stall independently; never block friend rows or lookup.
+    const peopleLoad=query('friends');
+    const codeLoad=coverage.friendCode ? query('own-code') : null;
     const alert = invite && typeof invite==='object' && invite.fromAlert===true ? invite : null;
     const socialInvite = alert ? null : formatFriendCode(invite) || pendingInvite();
-    const ownerCode = formatFriendCode(code);
     const add = node('details', null, content, { class: 'social-card social-add' });
     node('summary', 'Add a friend', add);
     const friendState = node('p', '', add, { class: 'social-copy', role: 'status' });
-    const link = ownerCode ? friendInviteLink(ownerCode) : null;
-    if (link) {
-      node('h3', 'Share my code', add, { class:'social-add-heading' });
-      const own = node('p', 'Your friend code ', add, { class: 'social-copy' });
+    const sharing=node('div',null,add);
+    function renderCode(code, waiting=false){
+      const ownerCode=formatFriendCode(code);
+      const link=ownerCode ? friendInviteLink(ownerCode) : null;
+      sharing.replaceChildren();
+      if(!link){node('p', waiting?'Loading your friend code…':'Your friend code is unavailable. You can still find someone.',sharing,{class:'social-copy'});return;}
+      node('h3', 'Share my code', sharing, { class:'social-add-heading' });
+      const own = node('p', 'Your friend code ', sharing, { class: 'social-copy' });
       node('code', ownerCode.match(/.{4}/g).join('-'), own);
-      const tools = node('div', null, add, { class: 'social-friend-tools' });
-      const qr = node('section', null, add, { class: 'social-qr', hidden: '' });
+      const tools = node('div', null, sharing, { class: 'social-friend-tools' });
+      const qr = node('section', null, sharing, { class: 'social-qr', hidden: '' });
       const qrToggle = button('Show my QR', tools, async () => {
         if (!qr.hidden) { qr.hidden = true; qrToggle.setAttribute('aria-expanded', 'false'); return; }
         qr.hidden = false;
@@ -266,7 +322,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         }
       });
       qrToggle.setAttribute('aria-expanded', 'false');
-      const share = node('input', null, add, { readonly: '', hidden: '', 'aria-label': 'Your friend invite link' });
+      const share = node('input', null, sharing, { readonly: '', hidden: '', 'aria-label': 'Your friend invite link' });
       share.value = link;
       share.addEventListener('focus', () => share.select());
       function revealLink() { share.hidden = false; share.focus(); share.select(); }
@@ -277,6 +333,14 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       if (typeof navigator.share === 'function') button('Share invite', tools, async () => {
         try { await navigator.share({ title: 'Add me on Evercraft', url: link }); }
         catch (error) { if (error.name !== 'AbortError') revealLink(); }
+      });
+    }
+    if(codeLoad){
+      renderCode(initialCode,!initialCode);
+      void codeLoad.then(code=>{
+        if(!viewing.signal.aborted&&code!==initialCode)renderCode(code);
+      }).catch(error=>{
+        if(!viewing.signal.aborted&&!initialCode&&error.status!==401&&error.status!==403)renderCode(null);
       });
     }
     if (coverage.friendLookup) {
@@ -335,8 +399,14 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     } else {
       node('p', 'Friend lookup is not available in this build.', add);
     }
-    for (const [state, heading, empty] of [['incoming', 'Incoming requests', 'No incoming requests.'], ['friend', 'Your friends', 'No friends yet.'], ['outgoing', 'Sent requests', 'No pending sent requests.']]) {
-      const group = node('section', null, content, { class: 'social-card social-friend-group' });
+    const groups=node('div',null,content,{class:'social-friend-groups'});
+    let shown;
+    function renderPeople(people){
+      groups.replaceChildren();
+      shown=people;
+      const active=alert&&document.activeElement;
+      for (const [state, heading, empty] of [['incoming', 'Incoming requests', 'No incoming requests.'], ['friend', 'Your friends', 'No friends yet.'], ['outgoing', 'Sent requests', 'No pending sent requests.']]) {
+      const group = node('section', null, groups, { class: 'social-card social-friend-group' });
       const members = (people || []).filter(person => person.relationship === state);
       const groupTitle = node('h3', heading, group, state==='incoming' ? {tabindex:'-1'} : {});
       let focus = groupTitle;
@@ -349,16 +419,26 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         renderActions(person, row);
       }, empty);
       if (state==='incoming' && alert) requestAnimationFrame(()=>{
-        if (viewing.signal.aborted || !focus.isConnected || !dialog.open) return;
+        if (viewing.signal.aborted || !focus.isConnected || !dialog.open || (active && active!==title && active.isConnected && content.contains(active))) return;
         focus.focus({preventScroll:true});
         focus.scrollIntoView({block:'nearest',inline:'nearest'});
       });
+      }
+    }
+    if(initialFriends){status.textContent='';renderPeople(initialFriends);}
+    try {
+      const people=await peopleLoad;
+      if(!viewing.signal.aborted&&JSON.stringify(shown)!==JSON.stringify(people))renderPeople(people);
+    } catch(error) {
+      if(viewing.signal.aborted||!initialFriends||!readable()||error.status===401||error.status===403)throw error;
+      status.textContent='Offline or unavailable. Showing recent friends.';
     }
   }
   async function showMessages(peer) {
     const started = request;
     const auth = accountSnapshot();
     const validCache = () => {
+      if(!readable())return false;
       const now = accountSnapshot();
       return auth?.state === 'signed-in' && now?.state === 'signed-in' && Number.isSafeInteger(auth.generation) && auth.generation === now.generation;
     };
@@ -417,7 +497,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
           ? scrollbox.scrollTop + row.getBoundingClientRect().top - scrollbox.getBoundingClientRect().top - anchor.top
           : fallback;
       };
-      const cached = messageMemory.list(auth);
+      const cached = readable() ? messageMemory.list(auth) : undefined;
       if (cached) { status.textContent = ''; renderList(cached); restoreList(conversationScroll, conversationAnchor); }
       try {
         const list = await query('messages');
@@ -437,7 +517,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       return;
     }
     const threadApi = params => api('/api/home-screen/social?' + new URLSearchParams({ view:'thread', peer, ...params }),null,started.signal);
-    const cached = messageMemory.get(auth,peer);
+    const cached = readable() ? messageMemory.get(auth,peer) : undefined;
     const box = messageMemory.outbox(auth,peer);
     let profile, items=[], more=false, mounted=false, working=false, refreshAfterAck=false, mutationVersion=0;
     let timeline, older, input, send, localStatus;
@@ -666,6 +746,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       if(activityWrite===control){activityWrite=undefined;renderActivity();}
     }
   }
+  window.addEventListener('evercraft:social-read-denied',clearActivity);
   window.addEventListener('evercraft:notifications-open',()=>{
     noteActivity('');
     renderActivity();
@@ -692,7 +773,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   window.addEventListener('pageshow',()=>{ if(currentSession()!==null)void refreshActivity(); });
   window.addEventListener('load',()=>{ if(currentSession()!==null)void refreshActivity(); },{once:true});
   window.addEventListener('evercraft:social-action-saved',()=>{ if(currentSession()!==null)void refreshActivity(true); });
-  async function open(view, detail) {
+  async function open(view, detail, verificationError) {
     if (!views.has(view)) return;
     request?.abort();
     const started = new AbortController();
@@ -730,6 +811,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     content.setAttribute('aria-busy', 'true');
     status.textContent = 'Loading ' + views.get(view) + '…';
     try {
+      if(verificationError)throw verificationError;
       await ({ profile: showProfile, friends: showFriends, messages: showMessages }[view])(detail);
       if (!started.signal.aborted) {
         if (!status.textContent.startsWith('Offline or unavailable')) status.textContent = '';

@@ -170,3 +170,5 @@
 #staging-friends .social-tab-mark svg{display:block}
 #staging-friends .social-add-heading{margin:1rem 0 .38rem;font-size:.94rem;letter-spacing:.01em}
 #staging-friends .social-add-heading:not(:first-of-type){border-top:1px solid #393447;padding-top:.85rem}
+
+#staging-friends .social-friend-groups{display:grid;gap:.75rem}

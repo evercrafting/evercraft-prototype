@@ -26,8 +26,7 @@ export function messageOutbox({newId=()=>crypto.randomUUID(),now=()=>new Date().
     clear(){records=[];},
   };
 }
-export function privateThreadMemory(max=6, now=Date.now) {
-  const maxAge=20000;
+export function privateThreadMemory(max=6, now=Date.now, maxAge=20000) {
   const fresh=record=>record&&now()-record.savedAt<maxAge?record.value:undefined;
   let generation=null;
   const threads=new Map(), boxes=new Map();

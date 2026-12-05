@@ -3,7 +3,7 @@
 const path='/api/home-screen/social';
 const selfPath=path+'?view=profile';
 const mountSelector='[data-evercraft-profile-account]';
-export function observeAccountProfile({api,snapshot,root=document,app=window}){
+export function observeAccountProfile({api,snapshot,warm=()=>undefined,root=document,app=window}){
  let mount,active;
  const make=(parent,type,value,attributes={})=>{
    const node=root.createElement(type);
@@ -39,12 +39,12 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
      return;
    }
    const live=()=>!guard.signal.aborted&&target.isConnected&&snapshot()?.state==='signed-in'&&snapshot()?.generation===state.generation;
-   try{
-     const data=(await api(selfPath,null,guard.signal)).data;
-     if(!live())return;
-     if(data?.relationship!=='self')throw Error('No verified self profile');
-     status.textContent='Signed in with Google.';
-     const form=make(target,'form','');
+   let form,baseline;
+   status.textContent='Loading account settings…';
+   const draw=data=>{
+     baseline=data;
+     status.textContent='Account connected.';
+     form=make(target,'form','');
      const name=label(form,'Account display name','input',{required:'',maxlength:'80'},data.display_name);
      const handle=label(form,'Friend username','input',{autocomplete:'off',autocapitalize:'none',pattern:'[A-Za-z0-9_]{3,24}',maxlength:'24'},data.handle);
      const bio=label(form,'Account bio','textarea',{maxlength:'280',rows:'3'},data.bio);
@@ -59,7 +59,7 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
        save.disabled=true;status.textContent='Saving account settings…';
        try{
          await api(path,{operation:'profile',name:name.value,handle:handle.value,bio:bio.value,theme:accent.value,
-           discoverable:Boolean(data.discoverable),requests:accepting.checked},guard.signal);
+           discoverable:Boolean(baseline.discoverable),requests:accepting.checked},guard.signal);
          if(!live())return;
          const verified=(await api(selfPath,null,guard.signal)).data;
          if(!live())return;
@@ -70,8 +70,35 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
          if(live())status.textContent='Couldn’t confirm the save. Check the fields and try again.';
        }finally{save.disabled=false;}
      });
-   }catch{
-     if(live())status.textContent='Account settings couldn’t load. Local profile and media are still available.';
+     return fresh=>{
+       baseline=fresh;
+       if(dirty)return;
+       name.value=fresh.display_name||'';
+       handle.value=fresh.handle||'';
+       bio.value=fresh.bio||'';
+       accent.value=['violet','ember','teal'].includes(fresh.theme)?fresh.theme:'violet';
+       accepting.checked=Boolean(fresh.accepts_requests);
+     };
+   };
+   let dirty=false;
+   function renderForm(data){
+     const refresh=draw(data);
+     form.addEventListener('input',()=>{dirty=true;});
+     form.addEventListener('change',()=>{dirty=true;});
+     return refresh;
+   }
+   const cached=warm();
+   let update=cached?.relationship==='self'&&live()?renderForm(cached):undefined;
+   try {
+     const data=(await api(selfPath,null,guard.signal)).data;
+     if(!live())return;
+     if(data?.relationship!=='self')throw Object.assign(Error('No verified self profile'),{status:403});
+     if(update)update(data);else renderForm(data);
+   } catch(error) {
+     if(!live())return;
+     const denied=error.status===401||error.status===403;
+     if(denied){form?.remove();form=undefined;}
+     status.textContent=!denied&&update?'Offline or unavailable. Showing recent account settings.':'Account settings couldn’t load. Local profile and media are still available.';
    }
  }
  const observer=typeof MutationObserver==='function'?new MutationObserver(()=>void render()):null;
@@ -80,6 +107,15 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
  const update=()=>void render(true);
  app.addEventListener('evercraft:account-changed',update);
  app.addEventListener('pageshow',update);
+ const denied=()=>{
+   active?.abort();
+   const target=root.querySelector(mountSelector);
+   if(!target)return;
+   target.querySelector?.('form')?.remove();
+   const status=target.querySelector?.('[role=status]');
+   if(status)status.textContent='Account settings couldn’t load. Local profile and media are still available.';
+ };
+ app.addEventListener('evercraft:social-read-denied',denied);
  void render();
- return ()=>{active?.abort();observer?.disconnect();app.removeEventListener?.('evercraft:account-changed',update);app.removeEventListener?.('pageshow',update);};
+ return ()=>{active?.abort();observer?.disconnect();app.removeEventListener?.('evercraft:account-changed',update);app.removeEventListener?.('pageshow',update);app.removeEventListener?.('evercraft:social-read-denied',denied);};
 }
