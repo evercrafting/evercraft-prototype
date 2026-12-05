@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Home greeting in two beats · December 5, 2026
+
+- Branch `dot/home-greeting-two-beats` gives the time-of-day greeting and profile name separate fades: wording starts first, then the name follows 320 ms later. The shared Home title animation is unchanged.
+- iPhone 13 and Pixel 7 Chromium profiles passed launch, tab return, scroll return, foreground replay, and Reduce Motion. Five service-worker launch checks passed. Live Pages and physical-device playback are not verified. Real-phone launch and camera checks remain open.
+
 ## Home greeting roll-out · December 5, 2026
 
 - On branch `codex/home-greeting-flow`, the personalized greeting fades in over 1.5 seconds while drifting right and then settling down. Launch and return replay both effects with Reduce Motion respected.
