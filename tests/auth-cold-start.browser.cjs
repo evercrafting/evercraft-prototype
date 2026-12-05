@@ -13,7 +13,8 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
    for(const scenario of process.env.EVERCRAFT_STARTUP_SCENARIO?[process.env.EVERCRAFT_STARTUP_SCENARIO]:['valid','expired','network','signed-out','guest-offline','module-unavailable']){
     const ctx=await browser.newContext({...devices[device],serviceWorkers:'block',reducedMotion:'reduce'});
     const seedToken=['valid','expired','network','guest-offline'].includes(scenario);
-    let release, inCheck=0, responses=0, starts=0;
+    let release, inCheck=0, responses=0, starts=0, documentEpoch=0;
+    const profileVerified=new Set(), inboxReads=[];
     const waiting=new Promise(r=>release=r);
     await ctx.addInitScript(({scenario,deck,seedToken})=>{
      if(location.origin!=='https://evercrafting.github.io')return;
@@ -37,15 +38,24 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       if(url.pathname==='/auth/pages-social'){starts++;return route.fulfill({status:500});}
       const headers={'Access-Control-Allow-Origin':new URL(app).origin,'Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Allow-Methods':'POST','Cache-Control':'private, no-store'};
       if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
-      assert.equal(url.pathname,'/account/social/action');assert.equal(req.postDataJSON().action,'profile.read');
+      assert.equal(url.pathname,'/account/social/action');
+      const action=req.postDataJSON().action, epoch=documentEpoch;
+      if(action==='inbox.read'){
+       const verified=scenario==='valid'&&profileVerified.has(epoch);
+       inboxReads.push({epoch,verified});
+       return route.fulfill({status:verified?200:500,headers,json:verified?{data:[]}:{} });
+      }
+      assert.equal(action,'profile.read');
       inCheck++;
       await waiting;
       let status=scenario==='valid'?200:scenario==='expired'?401:503;
       responses++;
+      if(status===200)profileVerified.add(epoch);
       return route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(status===200?{data:[{id:owner,relationship:'self',display_name:'Private fixture display name'}]}:{})});
      }
      if(url.origin===new URL(app).origin){
       const name=url.pathname.slice(new URL(app).pathname.length)||'index.html';
+      if(name==='index.html' && req.isNavigationRequest())documentEpoch++;
       if(name==='installed-social/auth/bootstrap.mjs'){
        if(scenario==='module-unavailable')return route.abort();
        await delay(250); // static shell paints before the delayed module
@@ -92,6 +102,16 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
      assert.equal(new URL(page.url()).hash,'#/home');
      assert(!await page.evaluate(()=>window.fixturePaints.some(f=>f.protectedIdentity)));
      if(seedToken)assert(await page.evaluate(()=>!!localStorage.getItem('evercraft:installed-pilot:v1:session')));
+    }
+    if(scenario==='valid'){
+     // An authenticated shell may load activity after the first visual frame.
+     const expires=Date.now()+2500;
+     while(!inboxReads.some(read=>read.epoch===documentEpoch)&&Date.now()<expires)await delay(25);
+     assert(inboxReads.some(read=>read.epoch===documentEpoch),device+' valid startup never loaded verified notifications');
+     assert(inboxReads.every(read=>read.verified),device+' loaded private notifications before this document verified its account');
+    }else{
+     await delay(100); // Include post-paint callbacks: an unverified shell must never load private alerts.
+     assert.deepEqual(inboxReads,[],device+' '+scenario+' attempted to load private notifications');
     }
     assert.equal(starts,0,'boot must not start OAuth');
     assert.deepEqual(await deck(),patchedDeck);
