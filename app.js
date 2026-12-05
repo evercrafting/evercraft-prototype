@@ -5779,7 +5779,7 @@ function ds(mode,photo){
   dialog.setAttribute("role","dialog");
   dialog.setAttribute("aria-modal","true");
   dialog.setAttribute("aria-label","Scan a card");
-  dialog.innerHTML='<div class="sc-top"><button class="ib" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":mode==="deck"||mode==="adder"?"Scan cards":mode==="commander"?"Scan commander":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">'+(mode==="deck"?"Review deck":"Done")+'</button></div><div class="sc-cam"><video id="scvid" playsinline muted autoplay disablepictureinpicture disableremoteplayback aria-hidden="true"></video><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel">'+(mode==="deck"?'<div class="deck-scan-progress"><p class="deck-scan-count" id="scan-deck-count">'+ke()+' / 100 cards saved</p><button class="btn sm" type="button" data-a="scan-undo" hidden>Undo last add</button></div>':"")+'<p class="sc-st" id="scst" aria-live="polite">Opening camera\u2026</p><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+'<label class="btn sm scan-upload-label">Upload Photo<input type="file" accept="image/*" data-scan-upload aria-label="Upload a card photo"></label>'+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
+  dialog.innerHTML='<div class="sc-top"><button class="ib" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":mode==="deck"||mode==="adder"?"Scan cards":mode==="commander"?"Scan commander":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">'+(mode==="deck"?"Review deck":"Done")+'</button></div><div class="sc-cam"><video id="scvid" playsinline webkit-playsinline muted autoplay disablepictureinpicture disableremoteplayback aria-hidden="true"></video><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel">'+(mode==="deck"?'<div class="deck-scan-progress"><p class="deck-scan-count" id="scan-deck-count">'+ke()+' / 100 cards saved</p><button class="btn sm" type="button" data-a="scan-undo" hidden>Undo last add</button></div>':"")+'<p class="sc-st" id="scst" aria-live="polite">Opening camera\u2026</p><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+'<label class="btn sm scan-upload-label">Upload Photo<input type="file" accept="image/*" data-scan-upload aria-label="Upload a card photo"></label>'+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
   const session={mode,el:dialog,deck:mode==="deck"||mode==="adder"?E:null,route:location.hash,overflow:document.documentElement.style.overflow,cropIndex:0};
   document.body.appendChild(dialog);
   document.documentElement.style.overflow="hidden";
@@ -5861,23 +5861,28 @@ function scanPreviewCrop(video,width,height){
   return {scale,w,h,x:(video.videoWidth-w)/2,y:(video.videoHeight-h)/2};
 }
 function prepareScanPreview(session,video,onReady){
-  let pending,watchdog,shown=false;
+  let pending,watchdog,reveal,shown=false;
   const show=()=>{
-    if(shown||j!==session||!session.live||video.readyState<2||!video.videoWidth)return;
+    if(shown||j!==session||!session.live||video.readyState<2||!video.videoWidth||!video.videoHeight)return;
     shown=true;
     clearTimeout(watchdog);
     session.el.classList.add("scan-preview-ready");
     onReady();
   };
   const playing=()=>{
-    // Let the native video compositor present the first frame before OCR begins.
-    if(video.requestVideoFrameCallback)pending=video.requestVideoFrameCallback(show);
-    watchdog=setTimeout(show,180);
+    // Keep the cover up while the compositor presents the first inline frame.
+    const scheduleReveal=()=>{
+      if(shown||reveal!=null)return;
+      reveal=requestAnimationFrame(()=>{reveal=null;show()});
+    };
+    if(video.requestVideoFrameCallback)pending=video.requestVideoFrameCallback(scheduleReveal);
+    watchdog=setTimeout(scheduleReveal,180);
   };
   video.addEventListener("playing",playing,{once:true});
   session.cancelPreview=()=>{
     clearTimeout(watchdog);
     if(pending!=null)video.cancelVideoFrameCallback?.(pending);
+    if(reveal!=null)cancelAnimationFrame(reveal);
     video.removeEventListener("playing",playing);
   };
   return true;

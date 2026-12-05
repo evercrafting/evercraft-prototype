@@ -81,16 +81,24 @@ cards.push(witness);
   await p.waitForFunction(()=>window.releaseCamera);
   await assertViewport();
   const beforePermission=await framing();
-  assert.equal(await preview.evaluate(element=>getComputedStyle(element).opacity),"0");
+  const presentation=()=>preview.evaluate(video=>({
+    cover:getComputedStyle(video.parentElement,"::after").visibility,
+    guide:getComputedStyle(document.getElementById("scguide")).visibility,
+    shadow:getComputedStyle(document.getElementById("scguide")).boxShadow,
+    video:getComputedStyle(video).opacity,
+  }));
+  assert.deepEqual(await presentation(),{cover:"visible",guide:"hidden",shadow:"none",video:"1"});
   await p.evaluate(()=>{window.holdCamera=false;window.releaseCamera()});
   await p.waitForFunction(()=>window.releasePreview);
   assert.equal(await p.evaluate(()=>window.lastCameraConstraints.height),undefined);
   const fittedBeforeReveal=await framing();
+  assert.deepEqual(await presentation(),{cover:"visible",guide:"hidden",shadow:"none",video:"1"});
   assert.deepEqual(fittedBeforeReveal,beforePermission,"permission grant must not resize the preview");
   await p.evaluate(()=>{window.holdPreview=false;window.releasePreview()});
   await p.locator(".scan-preview-ready").waitFor();
   assert.deepEqual(await framing(),fittedBeforeReveal,"first frame keeps the full preview and guide geometry");
   assert.deepEqual(fittedBeforeReveal.preview,fittedBeforeReveal.viewport);
+  assert.deepEqual(await presentation(),{cover:"hidden",guide:"visible",shadow:"none",video:"1"});
   async function assertFullPreview(){
     const {corner,center}=await preview.evaluate(video=>{
       const canvas=document.createElement("canvas"),box=video.getBoundingClientRect();
