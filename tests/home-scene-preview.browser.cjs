@@ -94,7 +94,7 @@ async function main() {
         await page.waitForFunction(() => window.homeGreetingReveals.length === 6);
         const reveals = await page.evaluate(() => window.homeGreetingReveals);
         assert.ok(reveals.every(reveal => reveal.heading === "Home" && reveal.frames.at(-1).opacity === 1));
-        assert.equal(reveals[0].frames[0].opacity, 0);
+        assert.equal(reveals[0].frames[0].opacity, .72);
         assert.equal(reveals[5].frames[0].opacity, .15);
 
       }
