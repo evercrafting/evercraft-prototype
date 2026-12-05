@@ -1199,7 +1199,7 @@ function presentHomeGreeting(){
   });
 }
 function presentHomeScene(){
-  if(Cs("home-motion")!=="1"||textMotionPreference.matches)return;
+  if(Cs("home-motion")==="0"||textMotionPreference.matches)return;
   const masthead=Bt.querySelector(".home-masthead");
   const photo=masthead?.querySelector(".home-masthead-art");
   if(!photo)return;

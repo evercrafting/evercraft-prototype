@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Home artwork motion on entry · December 5, 2026
+
+- Home plays the 4.4-second illustration animation on entry without a preview parameter. Bird silhouettes and cape movement are easier to see. The scene always returns to the same illustration.
+- Use `?home-motion=0#/home` for the still view. Reduce Motion continues to skip the animation. Chromium mobile profiles tested ordinary Home, tab replay, and both ways of skipping motion.
+
 ## Home artwork motion preview · December 5, 2026
 
 - Branch `codex/home-citadel-motion` lets readers try a 4.4-second animation of the existing Home illustration with `?home-motion=1#/home`. Clouds drift, birds cross the sky, and the knight and cape ease back into the original image. It replays when entering Home and respects Reduce Motion.

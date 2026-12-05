@@ -380,7 +380,7 @@
   animation:home-scene-flight 4.4s cubic-bezier(.19,.33,.43,1) both;
 }
 .home-scene-flock i{
-  position:absolute;left:var(--bird-x,0%);top:var(--bird-y,0%);width:clamp(4px,1.15vw,12px);aspect-ratio:3;
+  position:absolute;left:var(--bird-x,0%);top:var(--bird-y,0%);width:clamp(6px,1.6vw,14px);aspect-ratio:3;
   background:#fff6dd;clip-path:polygon(0 16%,27% 24%,50% 64%,73% 24%,100% 16%,77% 47%,50% 91%,23% 47%);
   animation:home-scene-wings .62s ease-in-out var(--wing-delay,0s) 6 alternate both;
 }
@@ -390,22 +390,22 @@
 .home-scene-flock i:nth-child(5){--bird-x:89%;--bird-y:16%;--wing-delay:.21s}
 @keyframes home-scene-finish{to{opacity:0}}
 @keyframes home-scene-clouds{
-  0%{opacity:0;transform:translate(-2.4%,1%)}
+  0%{opacity:0;transform:translate(-3.4%,1%)}
   23%{opacity:.8}
   78%{opacity:.7}
-  100%{opacity:0;transform:translate(3%,-1%)}
+  100%{opacity:0;transform:translate(4%,-1%) }
 }
 @keyframes home-scene-rider{from{transform:translate(-1.35%,.85%)}to{transform:none}}
 @keyframes home-scene-cape{
   0%,100%{transform:none}
-  23%{transform:skewY(-1.8deg)}
-  49%{transform:skewY(1.15deg)}
-  70%{transform:skewY(-1deg)}
+  23%{transform:translateY(-.65%) skewY(-2.4deg)}
+  49%{transform:translateY(.35%) skewY(1.5deg)}
+  70%{transform:translateY(-.4%) skewY(-1.5deg)}
 }
 @keyframes home-scene-flight{
   0%{opacity:0;transform:translate(-35%,16%)}
-  17%{opacity:.68}
-  70%{opacity:.73}
+  17%{opacity:.9}
+  70%{opacity:.86}
   100%{opacity:0;transform:translate(108%,-56%)}
 }
 @keyframes home-scene-wings{from{transform:scaleY(.48) rotate(8deg)}to{transform:scaleY(1) rotate(-7deg)}}

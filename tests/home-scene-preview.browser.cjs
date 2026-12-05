@@ -12,13 +12,13 @@ async function main() {
         if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
       });
       const page = await context.newPage();
-      await page.goto(base + "#/home");
+      await page.goto(base + "?home-motion=0#/home");
       const photo = page.locator(".home-masthead-art");
       const scene = page.locator(".home-scene-motion");
       await photo.evaluate(image => image.decode());
-      assert.equal(await scene.count(), 0, "the default Home stays still");
+      assert.equal(await scene.count(), 0, "the still view disables the animation");
 
-      await page.goto(base + "?home-motion=1#/home");
+      await page.goto(base + "#/home");
       await photo.evaluate(image => image.decode());
       if (reducedMotion === "reduce") {
         assert.equal(await scene.count(), 0);
@@ -30,6 +30,10 @@ async function main() {
         for (const layer of [".home-scene-clouds", ".home-scene-rider", ".home-scene-cape", ".home-scene-flock"]) {
           assert.equal(await scene.locator(layer).evaluate(el => el.getAnimations().length), 1);
         }
+        await page.waitForFunction(() => {
+          const flock = document.querySelector(".home-scene-flock");
+          return Number(getComputedStyle(flock).opacity) > 0.75;
+        });
         await scene.waitFor({ state: "detached", timeout: 6000 });
         assert.deepEqual(await photo.boundingBox(), bounds);
         assert.equal(await photo.getAttribute("src"), source);
