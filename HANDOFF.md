@@ -3,11 +3,6 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
-## Home artwork landing preview · December 5, 2026
-
-- Open the opt-in `?home-motion=2#/home` preview for seven seconds of motion drawn directly from the existing illustration. The horse's steps, knight's cape, painted flocks and clouds ease into the original still. Regular Home keeps the prior version from `b27bbe7`.
-- Chromium iPhone 13 and Pixel 7 profiles verified that the rendered frames change, the original image returns in the same bounds, tab re-entry replays the scene, and Reduce Motion cancels it. Physical-phone WebGL performance remains unverified.
-
 ## Home artwork motion on entry · December 5, 2026
 
 - Home plays the 4.4-second illustration animation on entry without a preview parameter. Bird silhouettes and cape movement are easier to see. The scene always returns to the same illustration.
