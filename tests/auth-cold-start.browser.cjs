@@ -72,6 +72,10 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
     if(seedToken){
       while(!inCheck)await delay(25);
       // Several frames pass with an actual pending verifier, not just a slow module.
+      if(!['expired'].includes(scenario)){
+       await page.locator(".home-masthead").waitFor();
+       assert.equal(await page.locator("#evercraft-launch-check").isVisible(),false);
+      }
       await delay(270);
       const samples=await page.evaluate(()=>window.fixturePaints.slice());
       assert(samples.length>1);
@@ -103,7 +107,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
     }else{
      await page.waitForFunction(()=>document.documentElement.dataset.evercraftAuth==='unavailable');
      assert.equal(await page.getByRole('button',{name:'Continue with Google'}).isVisible(),false);
-     if(scenario!=='guest-offline'){
+     if(!['guest-offline','network'].includes(scenario)){
       await page.getByRole('button',{name:'Retry account check'}).waitFor();
       await page.getByRole('button',{name:'Continue with local decks'}).click();
      }

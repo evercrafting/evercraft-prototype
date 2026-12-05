@@ -4,7 +4,7 @@ export const routes=Object.freeze({
 });
 const guestKey='evercraft:installed-pilot:v1:local-use';
 const validId=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
-export function createAppAccount({client,storage,notify=()=>{},navigate=()=>{}}){
+export function createAppAccount({client,storage,hasLocalSession=()=>false,notify=()=>{},navigate=()=>{}}){
   let generation=0,viewer=null,epoch=0,checking,starting,local=false;
   let state={state:'checking',generation};
   try{local=storage.getItem(guestKey)==='1';}catch{}
@@ -54,7 +54,7 @@ export function createAppAccount({client,storage,notify=()=>{},navigate=()=>{}})
   }
   return {
     snapshot:()=>state,
-    localAccess:()=>local||state.state==='signed-in',
+    localAccess:()=>local||state.state==='signed-in'||(state.state!=='signed-out'&&hasLocalSession()),
     getStatus:({force=false}={})=>force||state.state==='checking'?verify():Promise.resolve(state),
     signIn,
     useLocal(){local=true;try{storage.setItem(guestKey,'1');}catch{}navigate('#/home');notify(state);},

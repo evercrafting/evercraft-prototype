@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Open saved EverCraft screens before account refresh · December 5, 2026
+
+- Branch `codex/instant-installed-open` opens the local app on startup when a current session is on this device. Account verification continues in the background. It is still required before fetching private notifications or displaying verified account identity.
+- The full-screen opening message is removed. The existing reload control remains available only if the app fails to render. The startup regression checks cover pending, valid, expired, and unavailable account responses, and saved decks.
+
 ## Installed app resume recovery · December 5, 2026
 
 - Branch `codex/installed-resume-recovery` keeps an already verified screen open during temporary account-check failures. The installed worker can reopen the cached shell and account modules when the network stalls, and the launch screen offers a reload if the app does not render.
