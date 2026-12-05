@@ -3,6 +3,14 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Home greeting roll-out · December 5, 2026
+
+- The personalized greeting reveals left to right at a slower pace than the Home title. Launch and return replay both effects with Reduce Motion respected.
+
+## Quick deck scanning · December 5, 2026
+
+- Branch `codex/deck-scan-quick-add` confirms commander and deck cards in one tap, uses detected printings when available, and keeps printing changes optional. Skip and add advance on the same deck camera stream.
+
 ## Home heading motion follow-up · December 5, 2026
 
 - Branch `codex/home-first-visible-frame` gives the Home title and greeting the same lift and fade as the other section headings. A 140 ms lead-in lets the launch screen settle before the motion. Physical iPhone playback remains unverified.
