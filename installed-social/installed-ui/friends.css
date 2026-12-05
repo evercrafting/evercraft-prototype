@@ -62,3 +62,10 @@
 }
 
 #staging-friends nav[hidden]{display:none}
+
+#staging-friends .social-friend-tools{display:flex;flex-wrap:wrap;gap:.4rem}
+#staging-friends .social-qr,#staging-friends .social-scanner{display:grid;gap:.6rem;justify-items:start}
+#staging-friends .social-qr img{width:min(200px,100%);height:auto;display:block;border-radius:.65rem;border:1px solid #fff}
+#staging-friends .social-scanner video{width:min(100%,26rem);max-height:17rem;object-fit:cover;border-radius:.75rem;background:#08090f}
+#staging-friends .social-add [hidden]{display:none}
+#staging-friends .social-friend-match:not(:empty){padding:.6rem 0}

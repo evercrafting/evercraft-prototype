@@ -1,3 +1,4 @@
+import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { pagesClient } from '../pages-client.mjs';
 import { installedSocialTransport, targetCoverage } from './installed-transport.mjs';
 (() => {
@@ -13,6 +14,17 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     inbox: { art: '◈', eyebrow: 'Activity', heading: 'Catch up in one place', copy: 'Find friend requests, messages, and other alerts without leaving Evercraft.', empty: 'You’re all caught up.' },
   };
   const resumeKey = 'evercraft:installed-pilot:v1:resume';
+  const inviteKey = 'evercraft:installed-pilot:v1:pending-friend';
+  function rememberInvite(code) {
+    try { sessionStorage.setItem(inviteKey, JSON.stringify({ code, expires: Date.now() + 600000 })); } catch {}
+  }
+  function pendingInvite() {
+    try {
+      const pending = JSON.parse(sessionStorage.getItem(inviteKey) || 'null');
+      return pending?.expires > Date.now() ? formatFriendCode(pending.code) : null;
+    } catch { return null; }
+  }
+  function forgetInvite() { try { sessionStorage.removeItem(inviteKey); } catch {} }
   const dialog = document.createElement('dialog');
   dialog.id = 'staging-friends';
   dialog.setAttribute('aria-labelledby', 'staging-friends-title');
@@ -124,31 +136,107 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       void write({ operation: 'profile', name: name.value, handle: handle.value, bio: bio.value, theme: theme.value, discoverable: discoverable.checked, requests: accept.checked }, () => open('profile'));
     });
   }
-  async function showFriends() {
+  async function showFriends(invite) {
+    const viewing = request;
     const [people, code] = await Promise.all([query('friends'), coverage.friendCode ? query('own-code') : null]);
+    viewing.signal.throwIfAborted();
+    const socialInvite = formatFriendCode(invite) || pendingInvite();
+    const ownerCode = formatFriendCode(code);
     const add = node('details', null, content, { class: 'social-card social-add' });
     node('summary', 'Add a friend', add);
-    if (code) { const own = node('p', 'Your friend code ', add, { class: 'social-copy' }); node('code', code, own); }
+    const friendState = node('p', '', add, { class: 'social-copy', role: 'status' });
+    const link = ownerCode ? friendInviteLink(ownerCode) : null;
+    if (link) {
+      const own = node('p', 'Your friend code ', add, { class: 'social-copy' });
+      node('code', ownerCode.match(/.{4}/g).join('-'), own);
+      const tools = node('div', null, add, { class: 'social-friend-tools' });
+      const qr = node('section', null, add, { class: 'social-qr', hidden: '' });
+      const qrToggle = button('Show my QR', tools, async () => {
+        if (!qr.hidden) { qr.hidden = true; qrToggle.setAttribute('aria-expanded', 'false'); return; }
+        qr.hidden = false;
+        qrToggle.setAttribute('aria-expanded', 'true');
+        if (qr.firstElementChild) return;
+        try {
+          const { default: createQr } = await import('../vendor/qrcode.mjs');
+          if (viewing.signal.aborted) return;
+          const image = createQr(0, 'M');
+          image.addData(link);
+          image.make();
+          node('img', null, qr, { src: image.createDataURL(5, 20), width: '200', height: '200', alt: 'Your Evercraft friend invite QR code' });
+        } catch {
+          qr.hidden = true;
+          qrToggle.setAttribute('aria-expanded', 'false');
+          friendState.textContent = 'QR unavailable. Share the code or link instead.';
+        }
+      });
+      qrToggle.setAttribute('aria-expanded', 'false');
+      const share = node('input', null, add, { readonly: '', hidden: '', 'aria-label': 'Your friend invite link' });
+      share.value = link;
+      share.addEventListener('focus', () => share.select());
+      function revealLink() { share.hidden = false; share.focus(); share.select(); }
+      button('Copy link', tools, async () => {
+        try { await navigator.clipboard.writeText(link); friendState.textContent = 'Friend invite link copied.'; }
+        catch { revealLink(); friendState.textContent = 'Copy the selected friend invite link.'; }
+      });
+      if (typeof navigator.share === 'function') button('Share invite', tools, async () => {
+        try { await navigator.share({ title: 'Add me on Evercraft', url: link }); }
+        catch (error) { if (error.name !== 'AbortError') revealLink(); }
+      });
+    }
     if (coverage.friendLookup) {
-    const form = node('form', null, add);
-    const lookup = field(form, 'Friend code or @username', { maxlength: 26, required: '', autocapitalize: 'none' });
-    node('button', 'Find', form, { type: 'submit', class: 'btn' });
-    const match = node('div', null, add);
-    form.addEventListener('submit', async event => {
-      event.preventDefault();
-      const started = request;
-      match.replaceChildren(node('p', 'Looking…', match));
-      const value = lookup.value.trim();
-      try {
-        const person = await query('find', { q: value });
-        if (request !== started || started.signal.aborted || value !== lookup.value.trim()) return;
+      const form = node('form', null, add);
+      const lookup = field(form, 'Friend code, link, or @username', { maxlength: 350, required: '', autocapitalize: 'none', autocomplete: 'off' });
+      node('button', 'Preview profile', form, { type: 'submit', class: 'btn' });
+      const camera = node('section', null, add, { class: 'social-scanner', hidden: '' });
+      let scan;
+      const stopCamera = () => { scan?.abort(); scan = undefined; camera.hidden = true; scanToggle.setAttribute('aria-expanded', 'false'); };
+      const scanToggle = button('Scan friend QR', add, () => {
+        if (scan) { stopCamera(); return; }
+        scan = new AbortController();
+        camera.hidden = false;
+        scanToggle.setAttribute('aria-expanded', 'true');
+        void scanFriendCamera({ video, signal: scan.signal, found(code) {
+          stopCamera();
+          lookup.value = code;
+          friendState.textContent = 'Code scanned. Opening profile preview.';
+          form.requestSubmit();
+        }, failed(message) {
+          stopCamera();
+          friendState.textContent = message;
+          lookup.focus();
+        }});
+      });
+      scanToggle.setAttribute('aria-expanded', 'false');
+      const video = node('video', null, camera, { autoplay: '', muted: '', playsinline: '', 'aria-label': 'Friend QR camera preview' });
+      video.muted = true;
+      button('Close camera', camera, () => { stopCamera(); scanToggle.focus(); });
+      viewing.signal.addEventListener('abort', stopCamera, { once:true });
+      window.addEventListener('pagehide', stopCamera, { signal:viewing.signal });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) stopCamera(); }, { signal:viewing.signal });
+      add.addEventListener('toggle', () => { if (!add.open) stopCamera(); });
+      const match = node('div', null, add, { class: 'social-friend-match', 'aria-live': 'polite' });
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
         match.replaceChildren();
-        node('p', person?.display_name || 'No matching profile.', match);
-        if (person) renderActions(person, match, { code: /^[A-F0-9 -]{12,26}$/i.test(value) ? value : undefined });
-      } catch { if (request === started && !started.signal.aborted) match.replaceChildren(node('p', 'Enter a valid code or username.', match)); }
-    });
+        node('p', 'Looking…', match);
+        const value = lookup.value.trim();
+        const exactCode = parseFriendInvite(value);
+        const term = exactCode || (/^@?[a-z0-9_]{3,24}$/i.test(value) ? value : null);
+        if (!term) { match.replaceChildren(); node('p', 'Enter an Evercraft friend code, link, or username.', match); return; }
+        try {
+          const person = await query('find', { q: term });
+          if (request !== viewing || viewing.signal.aborted || value !== lookup.value.trim()) return;
+          match.replaceChildren();
+          node('p', person?.display_name || 'No matching profile.', match);
+          if (person) renderActions(person, match, { code: exactCode || undefined });
+          if (exactCode && exactCode === pendingInvite()) forgetInvite();
+        } catch {
+          if (request === viewing && !viewing.signal.aborted) { match.replaceChildren(); node('p', 'Couldn’t look up this friend. Try again.', match); }
+        }
+      });
+      if (socialInvite) { add.open = true; lookup.value = socialInvite; form.requestSubmit(); }
     } else {
-      node('p', 'Friend lookup and codes are not available in this private build.', add);
+      node('p', 'Friend lookup is not available in this build.', add);
     }
     for (const [state, heading, empty] of [['incoming', 'Incoming requests', 'No incoming requests.'], ['friend', 'Your friends', 'No friends yet.'], ['outgoing', 'Sent requests', 'No pending sent requests.']]) {
       const group = node('section', null, content, { class: 'social-card social-friend-group' });
@@ -249,6 +337,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     const started = new AbortController();
     request = started;
     currentView = view;
+    if (view === 'friends' && formatFriendCode(detail)) rememberInvite(detail);
     if (!dialog.open && !location.hash.startsWith('#/account-')) priorHash = location.hash;
     const failed = location.hash === hash(view) + '/sign-in-failed';
     try { localStorage.setItem(resumeKey, view); } catch {}
@@ -315,9 +404,12 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     request?.abort();
     content.replaceChildren();
     try { localStorage.removeItem(resumeKey); } catch {}
+    forgetInvite();
     history.replaceState(history.state, '', priorHash || '#/home');
   });
   window.addEventListener('pageshow', () => {
+    const invite = parseFriendInvite(location.href);
+    if (invite) { void open('friends', invite); return; }
     let view = /^#\/account-([a-z]+)(?:\/sign-in-failed)?$/.exec(location.hash)?.[1];
     if (!view && location.hash === '#/home') {
       try { view = localStorage.getItem(resumeKey); } catch {}
