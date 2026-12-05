@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Scanner printing confirmation · December 4, 2026
+
+- Camera and photo scans show their captured art instead of substituting a default printing. A readable set and collector number can resolve a matching paper printing. Uncertain scans expose artwork choices.
+- Deck entry points carry confirmed printings into the deck. Price Checker requires the artwork selection and an explicit pricing confirmation before showing the price.
+
 ## Feedback confirmation · December 4, 2026
 
 - Help & Feedback confirms a successful browser save inline and preserves the draft if storage fails.
