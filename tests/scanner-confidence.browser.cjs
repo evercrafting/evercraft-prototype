@@ -16,6 +16,11 @@ cards.push(witness);
    window.EvercraftAccount={localAccess:()=>true};
    localStorage.setItem("ec5",localStorage.getItem("ec5")||JSON.stringify({session:{name:"QA"}}));
    window.scanReads=[];window.scanFrames=0;
+   navigator.mediaDevices.enumerateDevices=async()=>[
+    {kind:"videoinput",deviceId:"virtual",label:"Back Triple Camera"},
+    {kind:"videoinput",deviceId:"wide",label:"Back Camera"},
+    {kind:"videoinput",deviceId:"macro",label:"Back Ultra Wide Camera"}
+   ];
    const requestFrame=HTMLVideoElement.prototype.requestVideoFrameCallback;
    HTMLVideoElement.prototype.requestVideoFrameCallback=function(callback){
     return requestFrame.call(this,(...args)=>{
@@ -103,6 +108,7 @@ cards.push(witness);
   await p.evaluate(()=>{window.holdCamera=false;window.releaseCamera()});
   await p.waitForFunction(()=>window.releasePreview);
   assert.equal(await p.evaluate(()=>window.lastCameraConstraints.height),undefined);
+  assert.deepEqual(await p.evaluate(()=>window.lastCameraConstraints.deviceId),{exact:"wide"});
   const fittedBeforeReveal=await framing();
   assert.deepEqual(await presentation(),{surface:"hidden",guide:"hidden",decoder:"0"});
   assert.deepEqual(fittedBeforeReveal,beforePermission,"permission grant must not resize the preview");

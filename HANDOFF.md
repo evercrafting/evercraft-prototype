@@ -3,6 +3,10 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Card camera stability · December 5, 2026
+
+- Branch `codex/stable-card-camera` prefers a labeled physical rear camera when available, searches above and below the name guide earlier, and boosts OCR contrast without letting isolated glare set the range. Photo and live card scans share the normalization. Native lens behavior remains open for real-phone verification.
+
 ## Home greeting roll-out · December 5, 2026
 
 - On branch `codex/home-greeting-flow`, the personalized greeting fades in over 1.5 seconds while drifting right and then settling down. Launch and return replay both effects with Reduce Motion respected.
