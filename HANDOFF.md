@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Continuous camera pricing · December 5, 2026
+
+- Branch `codex/scanner-priced-results` opens a price in the camera panel as soon as the title is confidently read. An exact collector or artwork match replaces the labeled reference printing. The printing picker lists alternate artworks and available finish prices. Replacing the card keeps the same camera session open. Deck scan modes still require a deliberate add.
+- iPhone 13 and Pixel 7 Chromium profiles passed fixed preview geometry, camera permission recovery, fuzzy-title handling, collector and photo-art matching, alternate finish selection, continuous scans, saving price history, and exact-printing deck adds. Native camera focus and lens transitions remain open for real-phone testing.
+
 ## Visible Home greeting on launch · December 5, 2026
 
 - Branch `codex/home-visible-launch-intro` restores the Home title and personalized greeting fade on the first foreground frame. Returning to Home with the top visible replays the fade. The painting decodes independently, and the saved artwork selection and offline launch cache are preserved.

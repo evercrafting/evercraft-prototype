@@ -1979,6 +1979,13 @@ html:has(.adder){overscroll-behavior-x:none}
 .scan-print-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px;margin-block:8px}
 .scan-print-choice.btn{min-width:0;display:grid;justify-items:center;gap:4px;padding:5px;font-size:11px}
 .scan-print-choice img{object-fit:contain}
+.scan-price-result{display:flex;align-items:center;gap:10px}
+.scan-price-result>strong{max-width:32%;text-align:right;font-size:16px;font-variant-numeric:tabular-nums}
+.scan-price-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.scan-priced-printing{display:grid;align-content:start;justify-items:center;gap:4px;min-width:0;padding:6px;border:1px solid var(--raise);border-radius:8px}
+.scan-priced-printing>b{font-size:12px}
+.scan-priced-printing .btn.sm{width:100%;padding:4px;font-size:12px;line-height:1.2}
+.sc-panel:has(.scan-priced-printing) .scan-print-grid{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}
 
 .chips .infinite-combo-chip {
   min-height: 44px;
