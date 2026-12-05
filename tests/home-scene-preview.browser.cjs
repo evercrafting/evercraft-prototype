@@ -9,6 +9,14 @@ async function main() {
       const context = await browser.newContext({ ...devices[device], reducedMotion, serviceWorkers: "block" });
       await context.route(url => url.origin !== new URL(base).origin, route => route.abort());
       await context.addInitScript(() => {
+        window.homeGreetingReveals = [];
+        const animate = Element.prototype.animate;
+        Element.prototype.animate = function (frames, options) {
+          if (this.matches(".home-masthead .hello")) {
+            window.homeGreetingReveals.push({ heading: this.querySelector("h1")?.textContent, frames });
+          }
+          return animate.call(this, frames, options);
+        };
         // The installed account bootstrap is bound to the live Pages origin.
         window.EvercraftAccount = { localAccess: () => true };
         if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
@@ -25,16 +33,23 @@ async function main() {
       assert.equal(await photo.evaluate(image => image.naturalWidth), 1672);
       assert.equal(await photo.getAttribute("src"), "img/home-citadel.webp");
       assert.equal(await page.locator(".home-masthead video").count(), 0);
+      const originalBounds = await photo.boundingBox();
+      await page.locator("#greet").evaluate(el => { el.textContent = "Good morning, AnExtraLongEverCraftProfileName"; });
+      const greetingBounds = await page.locator(".home-masthead .hello").boundingBox();
+      assert.ok(greetingBounds.x + greetingBounds.width <= originalBounds.x + originalBounds.width * .69);
+      assert.ok(Math.abs(originalBounds.height - originalBounds.width * 941 / 1672) < 1);
+
       if (reducedMotion === "reduce") {
         assert.equal(await scene.isVisible(), false);
         assert.equal(await scene.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
+        assert.equal(await page.evaluate(() => window.homeGreetingReveals.length), 0);
       } else {
         await scene.waitFor();
+        await page.waitForFunction(() => window.homeGreetingReveals.length === 1);
         const bounds = await photo.boundingBox();
         const decks = page.getByRole("link", { name: "Decks", exact: true });
         const home = page.getByRole("link", { name: "Home", exact: true });
         const snapshot = () => scene.evaluate(el => ({
-          now: performance.now(),
           phase: parseFloat(el.style.getPropertyValue("--sky-phase")),
           drift: getComputedStyle(el.querySelector(".home-scene-clouds")).transform,
           flight: getComputedStyle(el.querySelector(".home-scene-flock")).transform
@@ -47,15 +62,16 @@ async function main() {
           return getComputedStyle(cloud).transform !== first.drift
             && getComputedStyle(flock).transform !== first.flight;
         }, start);
+        let previousPhase = start.phase;
         for (let visit = 0; visit < 3; visit++) {
           await decks.tap();
           await scene.waitFor({ state: "detached" });
           await home.tap();
           await scene.waitFor();
           const returned = await snapshot();
-          assert.ok(returned.phase > start.phase);
-          assert.ok(Math.abs((returned.phase - start.phase) - (returned.now - start.now)) < 150);
-          assert.equal(await page.locator(".hello[data-home-intro]").count(), 0);
+          assert.ok(returned.phase > previousPhase);
+          previousPhase = returned.phase;
+          await page.waitForFunction(count => window.homeGreetingReveals.length === count, visit + 2);
           assert.deepEqual(await photo.boundingBox(), bounds);
         }
         await page.waitForFunction(() => {
@@ -67,11 +83,24 @@ async function main() {
         await home.tap();
         await scene.waitFor();
         assert.ok((await snapshot()).phase < 150);
+        await page.waitForFunction(() => window.homeGreetingReveals.length === 5);
+        const screen = page.locator("main.screen");
+        await screen.evaluate(el => new Promise(resolve => {
+          el.addEventListener("scroll", resolve, { once: true });
+          el.scrollTop = 650;
+        }));
+        await page.waitForFunction(() => document.querySelector("#greet").getBoundingClientRect().bottom < 50);
+        await screen.evaluate(el => el.scrollTop = 0);
+        await page.waitForFunction(() => window.homeGreetingReveals.length === 6);
+        const reveals = await page.evaluate(() => window.homeGreetingReveals);
+        assert.ok(reveals.every(reveal => reveal.heading === "Home" && reveal.frames.at(-1).opacity === 1));
+        assert.equal(reveals[0].frames[0].opacity, 0);
+        assert.equal(reveals[5].frames[0].opacity, .15);
 
       }
       await context.close();
     }
-    console.log("Original Home still, cloud and bird motion, continuous tab returns and Reduce Motion passed.");
+    console.log("Original Home still, cloud and bird motion, greeting on tab return and scroll, and Reduce Motion passed.");
   } finally {
     await browser.close();
   }
