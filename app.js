@@ -5779,12 +5779,57 @@ I.rmode=function(e){R.mode=e.v,H(!0)},I.rdel=function(e){R.cards=R.cards.filter(
   if(document.hidden||connection?.saveData||/^(slow-)?2g$/.test(connection?.effectiveType||""))return;
   Promise.all([os(),cs()]).catch(()=>{});
 }
-function xo(){var t=document.getElementById("rq"),n=document.getElementById("rres");if(t){var a=0,r=0;t.addEventListener("input",function(){clearTimeout(a);const c=++r;a=setTimeout(function(){var l=t.value.trim();if(l.length<2){n.innerHTML="";return}n.innerHTML='<p class="pstat">Searching Scryfall\u2026</p>',vi(l).then(function(u){c===r&&(u.forEach(function(d){te[d.s]=d}),n.innerHTML=u.length?'<ul class="flist compact">'+u.slice(0,6).map(function(d){return'<li><button class="frow" data-a="rpick" data-s="'+o(d.s)+'"><span class="fr-t"><b>'+o(d.n)+"</b><small>"+o(d.tl)+"</small></span>"+m.plus+"</button></li>"}).join("")+"</ul>":'<p class="empty">No card matches \u201C'+o(l)+"\u201D.</p>")}).catch(function(u){c===r&&(n.innerHTML='<p class="fixmsg">'+o(u.message)+" Keep typing to retry.</p>")})},140)});var s=document.getElementById("rup");s&&s.addEventListener("change",function(){if(s.files&&s.files[0]){clearTimeout(a);r++;ku(s.files[0])}s.value=""}),R.cards.forEach(function(l){R.open[l]&&So(l)});var i=document.getElementById("rqq");i&&(i.addEventListener("input",clearRulesAnswer),i.addEventListener("keydown",function(l){l.key==="Enter"&&(l.metaKey||l.ctrlKey)&&I.rask()}))}}var mt=null,an=null;function Ie(e){return String(e).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’']/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim()}function os(){return an||(an=fetch("names5.json?v=1").then(function(e){return e.json()}).then(function(e){var t=[],n=[],a={},exact=new Map();return e.names.forEach(function(r){r.split(" // ").forEach(function(s){var i=Ie(s);if(!(i.length<2)){var l=t.length;t.push(i),n.push(r);if(!exact.has(i))exact.set(i,new Set());exact.get(i).add(r.split(" // ").every(face=>Ie(face)===i)?s:r);for(var c="  "+i+" ",u=0;u<c.length-2;u++){var d=c.substr(u,3);(a[d]||(a[d]=[])).push(l)}}})}),mt={keys:t,full:n,tri:a,exact:exact},mt}),an.catch(function(){an=null}),an)}function ls(e,t){if(e===t)return 0;var n=e.length,a=t.length,r=new Array(a+1),s,i;for(i=0;i<=a;i++)r[i]=i;for(s=1;s<=n;s++){var l=r[0];for(r[0]=s,i=1;i<=a;i++){var c=r[i];r[i]=Math.min(r[i]+1,r[i-1]+1,l+(e[s-1]===t[i-1]?0:1)),l=c}}return r[a]}function To(e,t){var n=Ie(e),a=n.replace(/ /g,"");if(!mt||n.length<3)return[];var exact=mt.exact.get(n);if(exact)return [...exact].slice(0,4).map(name=>({n:name,s:1,k:n}));for(var r={},s="  "+n+" ",i=0;i<s.length-2;i++){var l=mt.tri[s.substr(i,3)];if(l)for(var c=0;c<l.length;c++)r[l[c]]=(r[l[c]]||0)+1}var u=Object.keys(r).sort(function(y,v){return r[v]-r[y]}).slice(0,60),d={},f=[];u.forEach(function(y){var v=mt.keys[y],g=ls(n,v),w=1-g/Math.max(n.length,v.length);if(!t&&n.length>=6&&v.length>n.length&&n.length>=v.length*.6){var k=ls(n,v.slice(0,n.length));w=Math.max(w,(1-k/n.length)*(.8+.15*n.length/v.length))}if(t){var C=v.replace(/ /g,"");w=Math.max(w,1-ls(a,C)/Math.max(a.length,C.length))}/_/.test(mt.full[y])&&(w-=.2);var x=mt.full[y];(!d[x]||d[x].s<w)&&(d[x]={n:x,s:w,k:v})}),Object.keys(d).forEach(function(y){f.push(d[y])}),f.sort(function(y,v){return v.s-y.s||y.n.length-v.n.length});var p={};return f=f.filter(function(y){return p[y.k]?!1:(p[y.k]=1,!0)}),f.slice(0,4)}var Mt=null,rn=null;function cs(){return rn||(rn=new Promise(function(e,t){if(window.Tesseract)return e();var n=document.createElement("script");n.src="vendor/tesseract/tesseract.min.js",n.onload=e,n.onerror=function(){t(new Error("OCR engine didn\u2019t load"))},document.head.appendChild(n)}).then(function(){return Tesseract.createWorker("eng",1,{workerPath:"vendor/tesseract/worker.min.js",workerBlobURL:false,corePath:"vendor/tesseract/",langPath:"vendor/tesseract/",gzip:!0})}).then(function(e){return Mt=e,e.setParameters({tessedit_pageseg_mode:"7",preserve_interword_spaces:"1"}).then(function(){return e})}),rn.catch(function(){rn=null}),rn)}function Mo(e,t,n,a,r,s,i=document.createElement("canvas")){var l=s/r,width=Math.round(a*l);if(i.width!==width)i.width=width;if(i.height!==s)i.height=s;var c=i.getContext("2d",{willReadFrequently:!0});c.drawImage(e,t,n,a,r,0,0,i.width,i.height);var u=c.getImageData(0,0,i.width,i.height),d=u.data,f=255,p=0,y=0,v=d.length/4,g,w;for(g=0;g<d.length;g+=4)w=d[g]*.299+d[g+1]*.587+d[g+2]*.114,d[g]=w,w<f&&(f=w),w>p&&(p=w),y+=w;var k=y/v<(f+p)/2,C=Math.max(1,p-f);for(g=0;g<d.length;g+=4)w=(d[g]-f)*255/C,k&&(w=255-w),d[g]=d[g+1]=d[g+2]=w;return c.putImageData(u,0,0),i}function Lo(e){return String(e||"").replace(/[|_~=<>{}\[\]]/g," ").replace(/[^\p{L}\p{M}\p{N} ,'’\-:!?&.]/gu," ").replace(/\s+/g," ").trim()}var j=null;I.scan=function(e){ds(e.m||"attach")};I["scan-commander"]=function(){if(document.getElementById("nd-scan-commander"))ds("commander")};
+function xo(){var t=document.getElementById("rq"),n=document.getElementById("rres");if(t){var a=0,r=0;t.addEventListener("input",function(){clearTimeout(a);const c=++r;a=setTimeout(function(){var l=t.value.trim();if(l.length<2){n.innerHTML="";return}n.innerHTML='<p class="pstat">Searching Scryfall\u2026</p>',vi(l).then(function(u){c===r&&(u.forEach(function(d){te[d.s]=d}),n.innerHTML=u.length?'<ul class="flist compact">'+u.slice(0,6).map(function(d){return'<li><button class="frow" data-a="rpick" data-s="'+o(d.s)+'"><span class="fr-t"><b>'+o(d.n)+"</b><small>"+o(d.tl)+"</small></span>"+m.plus+"</button></li>"}).join("")+"</ul>":'<p class="empty">No card matches \u201C'+o(l)+"\u201D.</p>")}).catch(function(u){c===r&&(n.innerHTML='<p class="fixmsg">'+o(u.message)+" Keep typing to retry.</p>")})},140)});var s=document.getElementById("rup");s&&s.addEventListener("change",function(){if(s.files&&s.files[0]){clearTimeout(a);r++;ku(s.files[0])}s.value=""}),R.cards.forEach(function(l){R.open[l]&&So(l)});var i=document.getElementById("rqq");i&&(i.addEventListener("input",clearRulesAnswer),i.addEventListener("keydown",function(l){l.key==="Enter"&&(l.metaKey||l.ctrlKey)&&I.rask()}))}}var mt=null,an=null;function Ie(e){return String(e).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’']/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim()}function os(){return an||(an=fetch("names5.json?v=1").then(function(e){return e.json()}).then(function(e){var t=[],n=[],a={},exact=new Map();return e.names.forEach(function(r){r.split(" // ").forEach(function(s){var i=Ie(s);if(!(i.length<2)){var l=t.length;t.push(i),n.push(r);if(!exact.has(i))exact.set(i,new Set());exact.get(i).add(r.split(" // ").every(face=>Ie(face)===i)?s:r);for(var c="  "+i+" ",u=0;u<c.length-2;u++){var d=c.substr(u,3);(a[d]||(a[d]=[])).push(l)}}})}),mt={keys:t,full:n,tri:a,exact:exact},mt}),an.catch(function(){an=null}),an)}function ls(e,t){if(e===t)return 0;var n=e.length,a=t.length,r=new Array(a+1),s,i;for(i=0;i<=a;i++)r[i]=i;for(s=1;s<=n;s++){var l=r[0];for(r[0]=s,i=1;i<=a;i++){var c=r[i];r[i]=Math.min(r[i]+1,r[i-1]+1,l+(e[s-1]===t[i-1]?0:1)),l=c}}return r[a]}function To(e,t){var n=Ie(e),a=n.replace(/ /g,"");if(!mt||n.length<3)return[];var exact=mt.exact.get(n);if(exact)return [...exact].slice(0,4).map(name=>({n:name,s:1,k:n}));for(var r={},s="  "+n+" ",i=0;i<s.length-2;i++){var l=mt.tri[s.substr(i,3)];if(l)for(var c=0;c<l.length;c++)r[l[c]]=(r[l[c]]||0)+1}var u=Object.keys(r).sort(function(y,v){return r[v]-r[y]}).slice(0,60),d={},f=[];u.forEach(function(y){var v=mt.keys[y],g=ls(n,v),w=1-g/Math.max(n.length,v.length);if(!t&&n.length>=6&&v.length>n.length&&n.length>=v.length*.6){var k=ls(n,v.slice(0,n.length));w=Math.max(w,(1-k/n.length)*(.8+.15*n.length/v.length))}if(t){var C=v.replace(/ /g,"");w=Math.max(w,1-ls(a,C)/Math.max(a.length,C.length))}/_/.test(mt.full[y])&&(w-=.2);var x=mt.full[y];(!d[x]||d[x].s<w)&&(d[x]={n:x,s:w,k:v})}),Object.keys(d).forEach(function(y){f.push(d[y])}),f.sort(function(y,v){return v.s-y.s||y.n.length-v.n.length});var p={};return f=f.filter(function(y){return p[y.k]?!1:(p[y.k]=1,!0)}),f.slice(0,4)}var Mt=null,rn=null;function cs(){return rn||(rn=new Promise(function(e,t){if(window.Tesseract)return e();var n=document.createElement("script");n.src="vendor/tesseract/tesseract.min.js",n.onload=e,n.onerror=function(){t(new Error("OCR engine didn\u2019t load"))},document.head.appendChild(n)}).then(function(){return Tesseract.createWorker("eng",1,{workerPath:"vendor/tesseract/worker.min.js",workerBlobURL:false,corePath:"vendor/tesseract/",langPath:"vendor/tesseract/",gzip:!0})}).then(function(e){return Mt=e,e.setParameters({tessedit_pageseg_mode:"7",preserve_interword_spaces:"1"}).then(function(){return e})}),rn.catch(function(){rn=null}),rn)}function Mo(source,x,y,width,height,size,canvas=document.createElement("canvas")){
+  const scaledWidth=Math.max(1,Math.round(width*size/height));
+  if(canvas.width!==scaledWidth)canvas.width=scaledWidth;
+  if(canvas.height!==size)canvas.height=size;
+  const context=canvas.getContext("2d",{willReadFrequently:true});
+  context.drawImage(source,x,y,width,height,0,0,canvas.width,canvas.height);
+  const image=context.getImageData(0,0,canvas.width,canvas.height);
+  const pixels=image.data,histogram=new Uint32Array(256);
+  let sum=0;
+  for(let i=0;i<pixels.length;i+=4){
+    const luminance=Math.round(.299*pixels[i]+.587*pixels[i+1]+.114*pixels[i+2]);
+    pixels[i]=luminance;
+    histogram[luminance]++;
+    sum+=luminance;
+  }
+  // Isolated glare and sensor noise should not set the contrast for the entire crop.
+  const count=pixels.length/4,trim=Math.floor(count*.02);
+  let low=0,high=255,lower=0,upper=0;
+  while(low<255&&(lower+=histogram[low])<=trim)low++;
+  while(high>low&&(upper+=histogram[high])<=trim)high--;
+  const range=Math.max(16,high-low),invert=sum/count<(low+high)/2;
+  for(let i=0;i<pixels.length;i+=4){
+    const normalized=Math.min(255,Math.max(0,(pixels[i]-low)*255/range));
+    pixels[i]=pixels[i+1]=pixels[i+2]=invert?255-normalized:normalized;
+  }
+  context.putImageData(image,0,0);
+  return canvas;
+}function Lo(e){return String(e||"").replace(/[|_~=<>{}\[\]]/g," ").replace(/[^\p{L}\p{M}\p{N} ,'’\-:!?&.]/gu," ").replace(/\s+/g," ").trim()}var j=null;I.scan=function(e){ds(e.m||"attach")};I["scan-commander"]=function(){if(document.getElementById("nd-scan-commander"))ds("commander")};
 I["scan-deck"]=function(){
   if(M.base!=="list"||!E)return;
   if(Dt()){A("Save your deck edits before scanning more cards.",false);return}
   ds("deck");
 };
+async function openCardCamera(camera,session){
+  const video={facingMode:{ideal:"environment"},width:{ideal:1280},frameRate:{ideal:30}};
+  // Prefer a labeled physical rear camera over a virtual multi-lens camera when labels are available.
+  const devices=await Promise.race([
+    camera.enumerateDevices?.().catch(()=>[])||[],
+    new Promise(resolve=>setTimeout(resolve,120,[]))
+  ]);
+  if(j!==session||session.photoMode)return null;
+  const rear=devices.find(device=>device.kind==="videoinput"&&device.deviceId&&
+    /^(back|rear)\s+(camera|wide(?: angle)? camera)$/i.test(device.label.trim()));
+  if(rear){
+    try{return await camera.getUserMedia({video:{...video,deviceId:{exact:rear.deviceId}},audio:false})}
+    catch(error){
+      if(j!==session||session.photoMode||error.name==="NotAllowedError")throw error;
+    }
+  }
+  return camera.getUserMedia({video,audio:false});
+}
 function ds(mode,photo){
   Ba();
   if(mode==="adder")document.getElementById("aq")?.blur();
@@ -5810,7 +5855,7 @@ function ds(mode,photo){
     status.textContent="Camera access is unavailable. Upload a photo or search by name.";
     return;
   }
-  const streamRequest=camera.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},frameRate:{ideal:30}},audio:false});
+  const streamRequest=openCardCamera(camera,session);
   const reader=Promise.all([os(),cs()]).catch(()=>{
     if(j===session){
       session.readerFailed=true;
@@ -5819,6 +5864,7 @@ function ds(mode,photo){
     }
   });
   streamRequest.then(stream=>{
+    if(!stream)return;
     if(j!==session||session.readerFailed||session.photoMode){stream.getTracks().forEach(track=>track.stop());return}
     session.stream=stream;
     const track=stream.getVideoTracks()[0];
@@ -5957,6 +6003,9 @@ function stopScanStream(session){
 }
 function showCameraRetry(session){
   stopScanStream(session);
+  session.priceResult=null;
+  session.pricePicker=null;
+  session.pendingPrinting=null;
   session.scanReady=false;
   session.el.querySelector('[data-a="scan-torch"]').hidden=true;
   session.el.querySelector("#sccand").innerHTML='<button class="btn sm" data-a="scan-retry">Retry camera</button>';
@@ -6088,8 +6137,8 @@ function gu(video,session){
 }
 var Ao=[[.05,.035,.74,.085],[.05,.06,.74,.085],[.04,.03,.76,.12],[.075,.052,.45,.043]];
 // Retry the title strip at likely offsets before asking the player to reposition.
-const cardScanRegions=[...Ao,[.18,.052,.55,.045],[.075,.115,.55,.052],
-  [.075,.006,.55,.047],[.15,.14,.55,.052],[.12,.005,.56,.07]];
+const cardScanRegions=[Ao[0],[.01,-.08,.85,.14],[.02,.10,.85,.15],...Ao.slice(1),
+  [.18,.052,.55,.045],[.075,.115,.55,.052],[.075,.006,.55,.047],[.15,.14,.55,.052]];
 function scanGuideFrame(video,canvas){
   const guide=document.getElementById("scguide"),box=video.parentElement.getBoundingClientRect();
   const crop=scanPreviewCrop(video,box.width,box.height),frame=guide?.getBoundingClientRect();
@@ -6179,8 +6228,8 @@ async function scanArtworkPrinting(frame,name,printings){
   const context=canvas.getContext("2d",{willReadFrequently:true});
   const scores=samples.map(()=>-Infinity);
   // The card can sit slightly inside or off center in the guide.
-  for(const width of [.72,.82,.91,1]){
-    for(const height of [.72,.82,.91,1]){
+  for(const width of [.62,.72,.82,.91,1]){
+    for(const height of [.62,.72,.82,.91,1]){
       for(const horizontal of [.16,.5,.84]){
         for(const vertical of [.16,.5,.84]){
           const x=(1-width)*horizontal+width*.16,y=(1-height)*vertical+height*.16;
@@ -6363,8 +6412,8 @@ function Oa(){
     if(j!==session||!session.live)return null;
     session.readCanvas??=document.createElement("canvas");
     session.frameCanvas??=document.createElement("canvas");
-    session.scanFrame=scanGuideFrame(video,session.frameCanvas);
     const canvas=Mo(video,crop.x,crop.y,crop.w,crop.h,64,session.readCanvas);
+    session.scanFrame=scanGuideFrame(video,session.frameCanvas);
     if(tt)window.__crop=canvas.toDataURL();
     return Mt.recognize(canvas,{}, {text:true,blocks:false,hocr:false,tsv:false});
   }).then(result=>{
