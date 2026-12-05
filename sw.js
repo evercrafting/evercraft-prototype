@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.home-greeting-unified-social-startup1-bell1', ART='ec5-tile-art-v1', SHELL=['./','index.html','installed-social/auth/bootstrap.mjs?v=startup1','installed-social/auth/app-account.mjs?v=startup1','installed-social/pages-client.mjs','installed-social/installed-ui/friends.css?v=screen2','installed-social/installed-ui/friends.mjs?v=bell1','installed-social/installed-ui/profile-account.mjs','installed-social/installed-ui/installed-transport.mjs','installed-social/installed-ui/friend-invite.mjs','installed-social/installed-ui/message-interaction.mjs','installed-social/social-actions.mjs','combo-snapshot.js?v=3','rules-interactions.js?v=3','game-night-coach.js?v=2','app.js?v=5.0.home-greeting-unified-social-startup1-bell1','data5.js?v=5.0.mobilepolish18i-headers62-synergy-art','owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art','styles.css?v=5.0.home-greeting-unified-social-startup1','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/decks-cloud-canyon.webp','img/decks-cloud-canyon-tall.webp','img/home-citadel.webp','img/deck-library.webp','img/cards-masthead.webp','img/magic-eclipse.webp','feed5.json?v=55753a33','printing-thumbnails.js?v=1','upgrade-thumbnails.js?v=1','icon-192.png','apple-touch-icon.png'];
+var V='ec5.0.installed-resume1', ART='ec5-tile-art-v1', SHELL=['./','index.html','installed-social/auth/bootstrap.mjs?v=resume1','installed-social/auth/app-account.mjs?v=resume1','installed-social/pages-client.mjs','installed-social/installed-ui/friends.css?v=screen2','installed-social/installed-ui/friends.mjs?v=bell1','installed-social/installed-ui/profile-account.mjs','installed-social/installed-ui/installed-transport.mjs','installed-social/installed-ui/friend-invite.mjs','installed-social/installed-ui/message-interaction.mjs','installed-social/social-actions.mjs','combo-snapshot.js?v=3','rules-interactions.js?v=3','game-night-coach.js?v=2','app.js?v=5.0.installed-resume1','data5.js?v=5.0.mobilepolish18i-headers62-synergy-art','owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art','styles.css?v=5.0.home-greeting-unified-social-startup1','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/decks-cloud-canyon.webp','img/decks-cloud-canyon-tall.webp','img/home-citadel.webp','img/deck-library.webp','img/cards-masthead.webp','img/magic-eclipse.webp','feed5.json?v=55753a33','printing-thumbnails.js?v=1','upgrade-thumbnails.js?v=1','icon-192.png','apple-touch-icon.png'];
 var OCR='ec5-ocr-v1';
 var CARD_ART='ec5-card-art-v1', cardRequests=new Map(), cardWrites=0;
 const LAUNCH_ART='ec5-launch-art-v1';
@@ -125,10 +125,20 @@ self.addEventListener('fetch', function (event) {
   if (request.mode === 'navigate') {
     const scope=new URL(self.registration.scope);
     const isLaunch=url.pathname===scope.pathname||url.pathname===scope.pathname+'index.html';
-    const network=fetch(request,{cache:'no-cache'});
-    event.respondWith(isLaunch
-      ? network.then(response => response.status>=500 ? cachedLaunch(response) : response, () => cachedLaunch())
-      : network.catch(() => caches.open(V).then(cache => cache.match('index.html'))));
+    if(isLaunch){
+      const controller=new AbortController();
+      const timeout=setTimeout(async()=>{
+        try{
+          const cache=await caches.open(V);
+          if(await cache.match('index.html'))controller.abort();
+        }catch(error){}
+      },2200);
+      const network=fetch(request,{cache:'no-cache',signal:controller.signal});
+      event.respondWith(network.then(response => response.status>=500 ? cachedLaunch(response) : response,
+        () => cachedLaunch()).finally(()=>clearTimeout(timeout)));
+    }else{
+      event.respondWith(fetch(request,{cache:'no-cache'}).catch(()=>caches.open(V).then(cache=>cache.match('index.html'))));
+    }
     return;
   }
   if(url.pathname.endsWith("/feed5.json")){
@@ -144,6 +154,10 @@ self.addEventListener('fetch', function (event) {
     });
     event.respondWith(live.then(result=>result.response));
     event.waitUntil(live.then(result=>result.persist).catch(()=>{}));
+    return;
+  }
+  if(url.pathname.startsWith(new URL('installed-social/',self.registration.scope).pathname)&&url.pathname.endsWith('.mjs')){
+    event.respondWith(caches.open(V).then(async cache=>await cache.match(request)||fetch(request)));
     return;
   }
   var localArt = /\/img\/.+\.webp$/.test(url.pathname);

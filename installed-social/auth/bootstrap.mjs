@@ -1,4 +1,4 @@
-import {createAppAccount,routes} from './app-account.mjs?v=startup1';
+import {createAppAccount,routes} from './app-account.mjs?v=resume1';
 import {pagesClient} from '../pages-client.mjs';
 const appURL='https://evercrafting.github.io/evercraft-prototype/';
 const brokerURL='https://evercraft-owner-social.evercraft-app.workers.dev';
@@ -52,6 +52,7 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
     else void signIn('#/home');
   },true);
   window.addEventListener('pageshow',()=>void refresh());
+  window.addEventListener('online',()=>void refresh());
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
   window.addEventListener('storage',event=>{
     if(event.key==='evercraft:installed-pilot:v1:session'){account.invalidate({checking:event.newValue!==null});void refresh();}

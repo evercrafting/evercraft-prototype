@@ -162,7 +162,7 @@
     var state = JSON.parse(localStorage.getItem("ec5") || "{}");
     if (localStorage.getItem("evercraft:installed-pilot:v1:local-use")==="1" && !/signin/.test(location.hash)) {
       document.documentElement.classList.add("si-skip");
-      ["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1", "combo-snapshot.js?v=3","rules-interactions.js?v=3","game-night-coach.js?v=2","app.js?v=5.0.home-greeting-unified-social-startup1-bell1"]
+      ["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1", "combo-snapshot.js?v=3","rules-interactions.js?v=3","game-night-coach.js?v=2","app.js?v=5.0.installed-resume1"]
         .forEach(function (script) { preload(script, "script"); });
       if (!location.hash || /^#\/(home|decks)(?:[/?]|$)/.test(location.hash)) preloadDeckArts(state);
       if (!location.hash || /^#\/home(?:[/?]|$)/.test(location.hash)) preload("img/home-citadel.webp", "image", "high");
@@ -290,20 +290,48 @@ html[data-evercraft-auth=unavailable] .signin :is([data-verified-auth],.si-w){di
 [data-evercraft-retry]{display:none!important}
 html[data-evercraft-auth=unavailable] .signin [data-evercraft-retry]{display:inline-block!important}
 #evercraft-launch-check{display:none;min-height:70vh;place-content:center;text-align:center}
-html:not(.evercraft-shell-ready):is([data-evercraft-auth=checking],[data-evercraft-auth=signed-in]) #evercraft-launch-check{display:grid}
+html:not(.evercraft-shell-ready):is([data-evercraft-auth=checking],[data-evercraft-auth=signed-in]) #evercraft-launch-check,
+html[data-evercraft-recovery] #evercraft-launch-check{display:grid}
+#evercraft-launch-check button{display:none;margin:12px auto 0;padding:10px 18px;border:1px solid #45495a;border-radius:12px;background:#202431;color:inherit;font:inherit}
+html[data-evercraft-recovery] #evercraft-launch-check button{display:block}
 </style>
-<div id="evercraft-launch-check" aria-busy="true" role="status">Opening Evercraft…</div>
+<div id="evercraft-launch-check"><span role="status">Opening Evercraft…</span><button type="button">Reload EverCraft</button></div>
 <div id="app"><main class="signin" id="si0"><div class="si-col"><img class="si-logo" src="brand/evercraft-logo-red.svg" alt="EverCraft" width="1218" height="884" fetchpriority="high" loading="lazy"><p class="si-w">Sign in to open your Grimoire.</p><button class="gbtn" data-a="google" data-verified-auth disabled><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>Continue with Google</span></button></div><p class="si-note"><button class="btn" type="button" data-evercraft-local disabled>Continue with local decks</button><button class="btn" type="button" data-evercraft-retry>Retry account check</button></p><p class="si-note" role="status" data-auth-status></p></main></div>
 <noscript>This prototype needs JavaScript.</noscript>
 <script>
 (function(){
   var root=document.documentElement;
+  var launch=document.getElementById("evercraft-launch-check");
+  var launchMessage=launch.querySelector("[role=status]");
+  var recoveryTimer;
+  function checkAppOnReturn(){
+    clearTimeout(recoveryTimer);
+    if(document.hidden)return;
+    var main=document.querySelector("#app main");
+    if(main&&main.getClientRects().length){
+      root.removeAttribute("data-evercraft-recovery");
+      launchMessage.textContent="Opening Evercraft…";
+      return;
+    }
+    recoveryTimer=setTimeout(function(){
+      var current=document.querySelector("#app main");
+      if(document.hidden||(current&&current.getClientRects().length))return;
+      root.setAttribute("data-evercraft-recovery","");
+      launchMessage.textContent="EverCraft is taking longer to reopen.";
+    },2500);
+  }
+  launch.querySelector("button").addEventListener("click",function(){location.reload();});
+  window.addEventListener("pageshow",checkAppOnReturn);
+  document.addEventListener("visibilitychange",checkAppOnReturn);
+  new MutationObserver(checkAppOnReturn).observe(document.getElementById("app"),{childList:true});
+  checkAppOnReturn();
   var fallback=setTimeout(function(){
     if(root.dataset.evercraftAuth!=="checking"||window.EvercraftAccount)return;
     root.dataset.evercraftAuth="unavailable";
     root.classList.remove("si-skip");
     var local=document.querySelector("[data-evercraft-local]");
     if(local)local.disabled=false;
+    checkAppOnReturn();
     var status=document.querySelector("[data-auth-status]");
     if(status)status.textContent="Account verification is unavailable. Your decks are still on this device.";
   },8000);
@@ -322,8 +350,8 @@ html:not(.evercraft-shell-ready):is([data-evercraft-auth=checking],[data-evercra
 })();
 </script>
 <script>/* Assemble the local shell while verified account state resolves. */
-(function(){function L(){["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art","owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art","printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1","combo-snapshot.js?v=3","rules-interactions.js?v=3","game-night-coach.js?v=2","app.js?v=5.0.home-greeting-unified-social-startup1-bell1"].forEach(function(u){var e=document.createElement("script");e.src=u;e.async=false;document.body.appendChild(e)})}
+(function(){function L(){["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art","owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art","printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1","combo-snapshot.js?v=3","rules-interactions.js?v=3","game-night-coach.js?v=2","app.js?v=5.0.installed-resume1"].forEach(function(u){var e=document.createElement("script");e.src=u;e.async=false;document.body.appendChild(e)})}
 L()})()</script>
-<script type="module" src="./installed-social/auth/bootstrap.mjs?v=startup1"></script>
+<script type="module" src="./installed-social/auth/bootstrap.mjs?v=resume1"></script>
 <script type="module" src="./installed-social/installed-ui/friends.mjs?v=bell1"></script></body>
 </html>
