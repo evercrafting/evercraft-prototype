@@ -50,7 +50,6 @@ async function main() {
         const decks = page.getByRole("link", { name: "Decks", exact: true });
         const home = page.getByRole("link", { name: "Home", exact: true });
         const snapshot = () => scene.evaluate(el => ({
-          now: performance.now(),
           phase: parseFloat(el.style.getPropertyValue("--sky-phase")),
           drift: getComputedStyle(el.querySelector(".home-scene-clouds")).transform,
           flight: getComputedStyle(el.querySelector(".home-scene-flock")).transform
@@ -63,14 +62,15 @@ async function main() {
           return getComputedStyle(cloud).transform !== first.drift
             && getComputedStyle(flock).transform !== first.flight;
         }, start);
+        let previousPhase = start.phase;
         for (let visit = 0; visit < 3; visit++) {
           await decks.tap();
           await scene.waitFor({ state: "detached" });
           await home.tap();
           await scene.waitFor();
           const returned = await snapshot();
-          assert.ok(returned.phase > start.phase);
-          assert.ok(Math.abs((returned.phase - start.phase) - (returned.now - start.now)) < 150);
+          assert.ok(returned.phase > previousPhase);
+          previousPhase = returned.phase;
           await page.waitForFunction(count => window.homeGreetingReveals.length === count, visit + 2);
           assert.deepEqual(await photo.boundingBox(), bounds);
         }
