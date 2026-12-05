@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Visible Home greeting on launch · December 5, 2026
+
+- Branch `codex/home-visible-launch-intro` restores the Home title and personalized greeting fade on the first foreground frame. Returning to Home with the top visible replays the fade. The painting decodes independently, and the saved artwork selection and offline launch cache are preserved.
+- iPhone 13 and Pixel 7 Chromium profiles passed launch, tab return, and scrolling back to the greeting. Tests also covered foregrounding a hidden launch, Reduce Motion, delayed art, and restoring the exact cover on offline reopen. The pull request is for the prototype. Physical iPhone startup and the published build remain unverified.
+
 ## Home launch artwork · December 5, 2026
 
 - Branch `codex/home-ready-launch` starts decoding the Home painting, featured cover, and commander art during startup. Home shows each decoded image independently and fades the greeting from a readable opacity. The saved artwork selections and launch cache are preserved.
