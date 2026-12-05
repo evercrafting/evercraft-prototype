@@ -33,6 +33,9 @@ const results=[];
    return ()=>{pause.delete(action);release();};
   }
   await ctx.addInitScript(({key})=>{
+   const realNow=Date.now.bind(Date);
+   window.fixtureClockOffset=0;
+   Date.now=()=>realNow()+window.fixtureClockOffset;
    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({access:'a'.repeat(43),expires:Date.now()+60*60*1000}));
    if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'},decks:{fixture:{id:'fixture',name:'Disposable saved deck',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:10},pr:{},runs:[],status:'complete',newAt:{},created:1,edited:1,opened:1,visibility:'private',audiences:{friends:false,pods:[],discover:false}}}});
    Object.defineProperty(navigator,'mediaDevices',{value:{async getUserMedia(){throw new Error('fixture denies camera');}}});
@@ -103,7 +106,7 @@ const results=[];
   await screen.getByRole('button',{name:'All messages'}).click();
   await conversation.waitFor();
   // Advance the cache clock without sleeping. Auth fixture expires in 60 minutes.
-  await page.evaluate(()=>{const real=Date.now.bind(Date);Date.now=()=>real()+25_000;});
+  await page.evaluate(()=>{window.fixtureClockOffset=25_000;});
   const friendResponse=hold('friends.read');
   await timed('Warm Friends after 25 s',()=>tabs.getByRole('button',{name:'Friends'}).click(),friend);
   friendResponse();
