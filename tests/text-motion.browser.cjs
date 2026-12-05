@@ -8,6 +8,7 @@ async function main() {
     const context = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "block" });
     await context.route(url => url.origin !== new URL(base).origin, route => route.abort());
     await context.addInitScript(() => {
+      window.EvercraftAccount = { localAccess: () => true };
       if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
       window.textReveals = [];
       const animate = Element.prototype.animate;
