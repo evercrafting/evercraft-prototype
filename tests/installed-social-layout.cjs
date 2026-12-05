@@ -6,29 +6,39 @@ const copy={profile:'Make it yours',friends:'Find your people',messages:'Keep th
 async function fixture(mode, start='#/home', options={}){
   const invites=await inviteModule,dm=await dmModule;
   class Element {
-    constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attrs={};this.textContent='';this.handlers={};this.classList={add:(s)=>this.attrs.class=[this.attrs.class,s].filter(Boolean).join(' ')};}
+    constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attrs={};this.textContent='';this.handlers={};this.isConnected=true;this.scrollTop=0;this.classList={add:(s)=>this.attrs.class=[this.attrs.class,s].filter(Boolean).join(' ')};}
     append(...es){this.children.push(...es);} requestSubmit(){const callback=this.handlers.submit;if(callback)callback({preventDefault(){}});} prepend(e){this.children.unshift(e);}
     replaceChildren(...es){this.children=es;} setAttribute(k,v){this.attrs[k]=v;} removeAttribute(k){delete this.attrs[k];}
-    addEventListener(k,f){this.handlers[k]=f;} focus(){} showModal(){this.open=true;}
+    addEventListener(k,f){this.handlers[k]=f;} focus(){this.focused=true;} showModal(){this.open=true;} close(){this.open=false;setImmediate(()=>this.handlers.close?.());}
+    getBoundingClientRect(){return {top:0};}
     closest(selector){return selector==='[data-staging-social]'&&this.dataset.stagingSocial?this:null;}
     querySelectorAll(s){return this.children.filter(c=>c.tagName===s);}
-    querySelector(s){return ({h2:title,nav,'[role=status]':status,'.account-body':content})[s];}
+    querySelector(s){return ({h2:title,nav,'[role=status]':status,'.account-body':content,'.social-scrollbox':scrollbox,'[data-social-exit]':exit,'[data-social-threads-back]':threadsBack})[s];}
   }
-  const title=new Element('h2'),nav=new Element('nav'),status=new Element('p'),content=new Element('div'),body=new Element('body');
-  const d={body,createElement:t=>new Element(t),addEventListener:(k,f)=>d[k]=f};
+  const title=new Element('h2'),nav=new Element('nav'),status=new Element('p'),content=new Element('div'),body=new Element('body'),scrollbox=new Element('div'),exit=new Element('button'),threadsBack=new Element('button'),menu=new Element('button');
+  let dialog;
+  const d={body,createElement:t=>{const e=new Element(t);if(t==='dialog')dialog=e;return e;},querySelector:()=>menu,addEventListener:(k,f)=>d[k]=f};
   const events=[];
-  const w={addEventListener:(k,f)=>w[k]=f,dispatchEvent:event=>{events.push(event);return false;}};
+  const listeners=new Map();
+  const w={addEventListener(k,f,options){if(!listeners.has(k))listeners.set(k,[]);listeners.get(k).push({f,once:options?.once});},dispatchEvent:event=>{events.push(event);return false;},emit(k){for(const h of [...(listeners.get(k)||[])]){if(h.once)listeners.set(k,listeners.get(k).filter(x=>x!==h));h.f();}}};
   class CustomEvent {constructor(type,opts){this.type=type;Object.assign(this,opts);}}
-  const loc=new URL('https://evercrafting.github.io/evercraft-prototype/'+start),history={replaceState(_s,_t,h){loc.hash=h;}};
+  const loc=new URL('https://evercrafting.github.io/evercraft-prototype/'+start);
+  const stack=[{hash:start,state:null}];
+  const history={
+    get state(){return stack.at(-1).state;},
+    replaceState(state,_t,hash){stack[stack.length-1]={hash,state};loc.hash=hash;},
+    pushState(state,_t,hash){stack.push({hash,state});loc.hash=hash;},
+    back(){if(stack.length<2)return; stack.pop();loc.hash=stack.at(-1).hash;setImmediate(()=>{w.emit('popstate');w.emit('hashchange');});},
+  };
   const data={find:{id:'preview',display_name:'Invite preview',relationship:'none'},profile:{id:'abc',display_name:'Test profile',relationship:'self',handle:'profile',theme:'violet'},friends:[{id:'def',display_name:'Friend test',relationship:'friend'},{id:'incoming',display_name:'Incoming test',relationship:'incoming'}],'own-code':'ABCDEF123456',messages:options.conversations||[],inbox:[]};
   const writes=[],calls=[],store=new Map([['ec5','saved deck sentinel']]);
   const api=async(path,payload)=>{if(payload){writes.push(payload);return options.onWrite?await options.onWrite(payload):{};}const q=new URL(path,loc.origin).searchParams,view=q.get('view');calls.push(view);
     if(view==='thread'&&options.threadRead)return options.threadRead();
     if(view==='profile'&&q.get('peer')&&options.peerProfile)return {data:options.peerProfile};if(mode!==200)throw Object.assign(Error('test'),{status:mode});return {data:data[view]};};
-  vm.runInNewContext(modal,{document:d,window:w,CustomEvent,Element,location:loc,history,navigator:{},...dm,sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},...invites,localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},URL,URLSearchParams,AbortController,crypto:require('node:crypto'),pagesClient:()=>{},targetCoverage:{},installedSocialTransport:()=>({api,login:async()=>{},logout:async()=>{},coverage:{friendCode:true,friendLookup:true,peerProfile:true}})});
-  const select=view=>{const e=new Element('button');e.dataset.stagingSocial=view;d.click({target:e,preventDefault(){},stopImmediatePropagation(){}});};
+  vm.runInNewContext(modal,{document:d,window:w,CustomEvent,Element,location:loc,history,requestAnimationFrame:fn=>setImmediate(fn),navigator:{},...dm,sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},...invites,localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},URL,URLSearchParams,AbortController,crypto:require('node:crypto'),pagesClient:()=>{},observeAccountProfile:()=>{},targetCoverage:{},installedSocialTransport:()=>({api,login:async()=>{},logout:async()=>{},coverage:{friendCode:true,friendLookup:true,peerProfile:true}})});
+  const select=view=>{const e=new Element('button');e.dataset.stagingSocial=view;d.click({target:e,preventDefault(){},stopImmediatePropagation(){}});return e;};
   const find=(e,p)=>[...(p(e)?[e]:[]),...e.children.flatMap(c=>find(c,p))];
-  return {select,find,content,title,nav,loc,store,calls,writes,events,pageshow:()=>w.pageshow()};
+  return {select,find,content,title,nav,loc,store,calls,writes,events,scrollbox,exit,threadsBack,menu,dialog,history,stack,pageshow:()=>w.emit('pageshow')};
 }
 const settle=()=>new Promise(r=>setImmediate(r));
 test('four Home Social entries have different signed-out paths and descriptions',async()=>{
@@ -53,8 +63,8 @@ test('four Home Social entries have different signed-out paths and descriptions'
   assert.equal(s.store.get('ec5'),'saved deck sentinel');
 });
 test('signed-in profile, friends, and empty conversation/activity states stay distinct',async()=>{
-  const s=await fixture(200,'#/account-profile');
-  s.pageshow();await settle();
+  const s=await fixture(200);
+  s.select('profile');await settle();
   assert.equal(s.title.textContent,'Profile');
   assert.equal(s.find(s.content,e=>e.textContent==='Test profile').length,1);
   s.select('friends');await settle();
@@ -86,7 +96,8 @@ test('one drawer Social entry and avatar Profile stay distinct',()=>{
   assert.equal((fn.match(/data-staging-social/g)||[]).length,1);
   assert.match(fn,/data-staging-social="friends"/);
   assert.doesNotMatch(fn,/account-profile|account-messages|account-inbox/);
-  assert.match(app,/class="avbtn" href="#\/profile"[^\n]+data-staging-social="profile"/);
+  assert.match(app,/class="avbtn" href="#\/profile"/);
+  assert.doesNotMatch(app,/class="avbtn" href="#\/profile"[^\n]+data-staging-social="profile"/);
 });
 
 test('an incoming invite opens Friends and only previews the found account',async()=>{
@@ -168,4 +179,48 @@ test('DM placeholder reconciles with one server row and retry reuses the same cl
   assert.equal(s.writes[0].id,s.writes[1].id);
   assert.equal(s.find(s.content,e=>e.textContent==='Hello').length,1);
   assert.equal(s.find(s.content,e=>e.textContent==='Not sent').length,0);
+});
+
+test('Home to Social uses one system entry and restores launch focus, with no deck writes',async()=>{
+  const s=await fixture(200);
+  const launch=s.select('friends');
+  await settle();
+  assert.equal(s.stack.length,2);
+  assert.equal(s.dialog.open,true);
+  assert.equal(s.loc.hash,'#/account-friends');
+  assert.equal(s.title.textContent,'Social');
+  s.nav.children.find(e=>e.dataset.view==='inbox').handlers.click();
+  await settle();
+  assert.equal(s.stack.length,2);
+  assert.equal(s.loc.hash,'#/account-inbox');
+  s.exit.handlers.click();
+  await settle();await settle();await settle();
+  assert.equal(s.dialog.open,false);
+  assert.equal(s.loc.hash,'#/home');
+  assert.equal(launch.focused,true);
+  assert.equal(s.store.get('ec5'),'saved deck sentinel');
+});
+test('system Back restores the exact previous non-Social hash without an extra rewrite',async()=>{
+  const source='#/deck/gandalf';
+  const s=await fixture(200,source);
+  s.select('friends');await settle();
+  s.history.back();await settle();await settle();
+  assert.equal(s.loc.hash,source);
+  assert.equal(s.dialog.open,false);
+  assert.equal(s.stack.length,1);
+});
+test('direct deep link without an app history entry explicitly returns to Home',async()=>{
+  const s=await fixture(200,'#/account-inbox');s.pageshow();await settle();
+  assert.equal(s.stack.length,1);
+  s.exit.handlers.click();await settle();await settle();
+  assert.equal(s.loc.hash,'#/home');
+  assert.equal(s.stack.length,1);
+});
+
+test('old app OAuth self-profile return is handed back to the original Profile route',async()=>{
+  const s=await fixture(200,'#/account-profile');
+  s.pageshow();await settle();
+  assert.equal(s.loc.hash,'#/profile');
+  assert.notEqual(s.dialog.open,true);
+  assert.equal(s.store.get('ec5'),'saved deck sentinel');
 });
