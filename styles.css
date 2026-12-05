@@ -1916,3 +1916,19 @@ html:has(.adder){overscroll-behavior-x:none}
 .scan-print-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px;margin-block:8px}
 .scan-print-choice.btn{min-width:0;display:grid;justify-items:center;gap:4px;padding:5px;font-size:11px}
 .scan-print-choice img{object-fit:contain}
+
+.chips .infinite-combo-chip {
+  min-height: 44px;
+  gap: 6px;
+  color: inherit;
+  cursor: pointer;
+}
+.infinite-combo-chip .combo-found { color: #e9ba72; }
+.infinite-combo-chip .combo-none, .infinite-combo-chip .combo-chevron { color: #b9bdd0; }
+.infinite-combo-chip .combo-chevron { font-size: 1.3em; line-height: .8; }
+.infinite-combo-chip:focus-visible { outline: 2px solid #a8a4ff; outline-offset: 3px; }
+.infinite-combo-list { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.infinite-combo-list li { padding: 14px; background: #171922; border: 1px solid #303348; border-radius: 14px; }
+.infinite-combo-list h4 { margin: 0; font-size: 15px; }
+.infinite-combo-list p { margin: 7px 0 0; color: #b9bdd0; font-size: 13px; line-height: 1.45; }
+.infinite-combo-list .link { display: inline-flex; align-items: center; min-height: 44px; }
