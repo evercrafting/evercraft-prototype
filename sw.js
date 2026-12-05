@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.home-ready1', ART='ec5-tile-art-v1', SHELL=['./','index.html','installed-social/auth/bootstrap.mjs?v=local-launch1','installed-social/auth/app-account.mjs?v=local-launch1','installed-social/pages-client.mjs','installed-social/installed-ui/friends.css?v=screen2','installed-social/installed-ui/friends.mjs?v=bell1','installed-social/installed-ui/profile-account.mjs','installed-social/installed-ui/installed-transport.mjs','installed-social/installed-ui/friend-invite.mjs','installed-social/installed-ui/message-interaction.mjs','installed-social/social-actions.mjs','combo-snapshot.js?v=3','rules-interactions.js?v=3','game-night-coach.js?v=2','app.js?v=5.0.home-ready1','data5.js?v=5.0.mobilepolish18i-headers62-synergy-art','owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art','styles.css?v=5.0.home-ready1','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/decks-cloud-canyon.webp','img/decks-cloud-canyon-tall.webp','img/home-citadel.webp','img/deck-library.webp','img/cards-masthead.webp','img/magic-eclipse.webp','feed5.json?v=55753a33','printing-thumbnails.js?v=1','upgrade-thumbnails.js?v=1','icon-192.png','apple-touch-icon.png'];
+var V='ec5.0.home-ready2', ART='ec5-tile-art-v1', SHELL=['./','index.html','installed-social/auth/bootstrap.mjs?v=local-launch1','installed-social/auth/app-account.mjs?v=local-launch1','installed-social/pages-client.mjs','installed-social/installed-ui/friends.css?v=screen2','installed-social/installed-ui/friends.mjs?v=bell1','installed-social/installed-ui/profile-account.mjs','installed-social/installed-ui/installed-transport.mjs','installed-social/installed-ui/friend-invite.mjs','installed-social/installed-ui/message-interaction.mjs','installed-social/social-actions.mjs','combo-snapshot.js?v=3','rules-interactions.js?v=3','game-night-coach.js?v=2','app.js?v=5.0.home-ready1','data5.js?v=5.0.mobilepolish18i-headers62-synergy-art','owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art','styles.css?v=5.0.home-ready1','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-red.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/decks-cloud-canyon.webp','img/decks-cloud-canyon-tall.webp','img/home-citadel.webp','img/deck-library.webp','img/cards-masthead.webp','img/magic-eclipse.webp','feed5.json?v=55753a33','printing-thumbnails.js?v=1','upgrade-thumbnails.js?v=1','icon-192.png','apple-touch-icon.png'];
 var OCR='ec5-ocr-v1';
 var CARD_ART='ec5-card-art-v1', cardRequests=new Map(), cardWrites=0;
 const LAUNCH_ART='ec5-launch-art-v1';
@@ -87,9 +87,7 @@ self.addEventListener("message",event=>{
     event.waitUntil(launchWarmup);
   }
 });
-async function cachedLaunch(networkResponse) {
-  const cache=await caches.open(V);
-  const shell=await cache.match('index.html');
+async function cachedLaunch(shell, networkResponse) {
   if(!shell) return networkResponse || Response.error();
   const notice=`<aside id="offline-shell-notice" aria-label="Connection status"
     style="position:fixed;z-index:500;right:12px;bottom:calc(env(safe-area-inset-bottom) + 96px);left:12px;max-width:30rem;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #45495a;border-radius:12px;background:#171a24;color:#f5f5f7;font:14px system-ui">
@@ -98,6 +96,23 @@ async function cachedLaunch(networkResponse) {
   </aside>`;
   const html=(await shell.text()).replace('</body>',notice+'</body>');
   return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+}
+// Give a fresh page a short head start. A warm launch should not have to
+// wait for a slow connection; the existing Worker upgrade flow owns the cache.
+async function fastLaunch(request) {
+  const controller=new AbortController();
+  const network=fetch(request,{cache:'no-cache',signal:controller.signal}).catch(()=>null);
+  const timedOut=Symbol('cached shell is ready');
+  let timer;
+  const quick=new Promise(resolve=>{timer=setTimeout(()=>resolve(timedOut),100);});
+  try{
+    let shell;
+    try{shell=await (await caches.open(V)).match('index.html');}catch{}
+    if(!shell){clearTimeout(timer);return (await network) || Response.error();}
+    const first=await Promise.race([network,quick]);
+    if(first===timedOut){controller.abort();return shell;}
+    return first&&first.status<500 ? first : cachedLaunch(shell,first);
+  }finally{clearTimeout(timer);}
 }
 self.addEventListener('fetch', function (event) {
   if (event.request.url.split(/[?#]/)[0] === new URL('account-social-callback.html', self.registration.scope).href) {
@@ -126,16 +141,7 @@ self.addEventListener('fetch', function (event) {
     const scope=new URL(self.registration.scope);
     const isLaunch=url.pathname===scope.pathname||url.pathname===scope.pathname+'index.html';
     if(isLaunch){
-      const controller=new AbortController();
-      const timeout=setTimeout(async()=>{
-        try{
-          const cache=await caches.open(V);
-          if(await cache.match('index.html'))controller.abort();
-        }catch(error){}
-      },2200);
-      const network=fetch(request,{cache:'no-cache',signal:controller.signal});
-      event.respondWith(network.then(response => response.status>=500 ? cachedLaunch(response) : response,
-        () => cachedLaunch()).finally(()=>clearTimeout(timeout)));
+      event.respondWith(fastLaunch(request));
     }else{
       event.respondWith(fetch(request,{cache:'no-cache'}).catch(()=>caches.open(V).then(cache=>cache.match('index.html'))));
     }
