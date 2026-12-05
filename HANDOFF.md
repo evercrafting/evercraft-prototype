@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Animated painting in the Home header · December 5, 2026
+
+- Branch `codex/home-header-painted-video` uses the approved 7.1-second, 30 fps painting animation on Home entry. The matching still loads first and remains after playback. Playback is inline and muted. Reduce Motion, Save Data, offline entry, and unavailable video use the still.
+- Chromium iPhone 13 and Pixel 7 profiles passed entry, playback, tab replay, teardown, video-failure fallback, and stable header geometry. Physical phone playback remains unverified.
+
 ## Original Home animation with a still horse · December 5, 2026
 
 - Branch `codex/original-home-animation-fixed-horse` restores the five-bird flock, cloud drift, and cape timing from `88b1830` on regular Home entry. The horse and rider have no animated layer, and the cape crop stays on the loose fabric.
