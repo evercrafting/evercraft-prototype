@@ -170,3 +170,35 @@
 #staging-friends .social-tab-mark svg{display:block}
 #staging-friends .social-add-heading{margin:1rem 0 .38rem;font-size:.94rem;letter-spacing:.01em}
 #staging-friends .social-add-heading:not(:first-of-type){border-top:1px solid #393447;padding-top:.85rem}
+
+/* Keep dense mobile lists readable without shrinking their touch targets. */
+#staging-friends [hidden]{display:none}
+#staging-friends .social-toolbar,#staging-friends .social-picker-heading{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.55rem;align-items:center;
+}
+#staging-friends .social-conversations,#staging-friends .social-friend-group{padding:.8rem}
+#staging-friends .social-search{min-width:0}
+#staging-friends .social-search:focus-visible{outline:2px solid var(--social-accent);outline-offset:1px}
+#staging-friends .social-toolbar .btn,#staging-friends .social-contact-actions .btn{font-size:.8rem}
+#staging-friends .social-message-picker{display:grid;gap:.65rem;border:0;padding:0}
+#staging-friends .social-message-picker[hidden]{display:none}
+#staging-friends .social-picker-person{
+  display:flex;align-items:center;gap:.65rem;width:100%;min-width:0;
+  text-align:start;border-color:transparent;background:transparent;
+}
+#staging-friends .social-contact-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem}
+#staging-friends .social-contact-actions .social-action-state:not(:empty){flex-basis:100%}
+#staging-friends .social-friend-group li{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+}
+#staging-friends .social-friend-group .social-contact-actions{justify-content:end}
+#staging-friends .social-friend-group .social-person{min-width:0;overflow-wrap:anywhere}
+#staging-friends .social-share-panel:not([hidden]){display:grid;gap:.45rem}
+#staging-friends .social-thread-heading{
+  grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.6rem;
+}
+#staging-friends .social-thread-heading .btn{font-size:.78rem}
+#staging-friends .social-thread li[data-grouped=true]{margin-top:-.3rem}
+#staging-friends .social-day{flex-basis:100%;color:var(--social-accent);font-weight:650}
+#staging-friends .social-composer{grid-template-columns:minmax(0,1fr) auto;align-items:end;padding:.65rem}
+.profile-account-link{margin-top:.65rem;width:100%}

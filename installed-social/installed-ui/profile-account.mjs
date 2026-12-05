@@ -27,7 +27,7 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
    target.hidden=false;
    target.replaceChildren();
    make(target,'h2','Evercraft account');
-   make(target,'p','Your original banner, avatar, and Giphy choices stay on this device.');
+   make(target,'p','Manage how your account appears to friends. Your banner, avatar, Giphy choices, and local decks stay on this device.');
    const state=snapshot();
    const status=make(target,'p','',{role:'status','aria-live':'polite'});
    if(state?.state!=='signed-in'){
@@ -43,7 +43,7 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
      const data=(await api(selfPath,null,guard.signal)).data;
      if(!live())return;
      if(data?.relationship!=='self')throw Error('No verified self profile');
-     status.textContent='Signed in with Google.';
+     status.textContent='Signed in to Evercraft.';
      const form=make(target,'form','');
      const name=label(form,'Account display name','input',{required:'',maxlength:'80'},data.display_name);
      const handle=label(form,'Friend username','input',{autocomplete:'off',autocapitalize:'none',pattern:'[A-Za-z0-9_]{3,24}',maxlength:'24'},data.handle);
