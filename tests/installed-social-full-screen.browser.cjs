@@ -1,0 +1,141 @@
+/* Mobile Chromium fixture; all network intercepted. No real accounts or messages. */
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const fs=require('node:fs/promises');
+const {chromium}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const home='https://evercrafting.github.io/evercraft-prototype/';
+const owner='https://evercraft-owner-social.evercraft-app.workers.dev';
+const key='evercraft:installed-pilot:v1:session';
+const id=n=>'40000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const who={id:id(1),display_name:'Fixture owner',relationship:'self'};
+const peers=Array.from({length:36},(_,i)=>({id:id(i+2),display_name:'Fixture friend '+(i+1),relationship:'friend'}));
+const sentAt='2026-12-05T12:30:00.000Z';
+const time=Date.parse(sentAt);
+const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html','.css':'text/css','.webmanifest':'application/manifest+json','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};
+const root=process.cwd();
+const folder=process.env.EVERCRAFT_SOCIAL_SCREENS;
+const results=[];
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
+ try{
+  const ctx=await browser.newContext({isMobile:true,hasTouch:true,viewport:{width:390,height:844},deviceScaleFactor:2,serviceWorkers:'block'});
+  const writes=[];let lastMessage;
+  await ctx.addInitScript(({key})=>{
+   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({access:'a'.repeat(43),expires:Date.now()+60*60*1000}));
+   if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'},decks:{fixture:{id:'fixture',name:'Disposable saved deck',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:10},pr:{},runs:[],status:'complete',newAt:{},created:1,edited:1,opened:1}}});
+   Object.defineProperty(navigator,'mediaDevices',{value:{async getUserMedia(){throw new Error('fixture denies camera');}}});
+  },{key});
+  await ctx.route('**/*',async route=>{
+   const req=route.request(),u=new URL(req.url());
+   if(u.origin===new URL(home).origin&&u.pathname.startsWith('/evercraft-prototype/')){
+    const target=path.resolve(root,u.pathname.slice('/evercraft-prototype/'.length)||'index.html');
+    if(!target.startsWith(root+path.sep))return route.abort();
+    try{return route.fulfill({body:await fs.readFile(target),contentType:types[path.extname(target)]||'application/octet-stream'});}
+    catch{return route.fulfill({status:404,body:'Fixture asset not found'});}
+   }
+   if(u.origin===owner&&u.pathname==='/account/social/action'){
+    const headers={'Access-Control-Allow-Origin':new URL(home).origin,'Access-Control-Allow-Methods':'POST,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type','Cache-Control':'private,no-store'};
+    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+    const packet=req.postDataJSON();let data;
+    switch(packet.action){
+     case 'profile.read':data=packet.peer?peers.filter(x=>x.id===packet.peer):[who];break;
+     case 'profile.update':data=null;Object.assign(who,{display_name:packet.name,bio:packet.bio,handle:packet.handle,theme:packet.theme,accepts_requests:packet.requests});break;
+     case 'friends.read':data=peers;break;
+     case 'friends.ownCode':data='AB12CD34EF56';break;
+     case 'friends.find':data=[{id:id(100),display_name:'Invite fixture',relationship:'none'}];break;
+     case 'messages.list':data=peers.map((x,i)=>({peer:x.id,display_name:x.display_name,body:'Fixture message snippet',sent_at:sentAt,mine:i===2,unread_messages:i===1?2:0}));break;
+     case 'messages.thread':{
+      const rows=Array.from({length:25},(_,i)=>({id:id(300+i),sender:packet.peer,body:'Previously loaded message '+(i+1),sent_at:new Date(time-i*60000).toISOString(),read_at:sentAt}));
+      data=lastMessage?[lastMessage,...rows]:rows;break;
+     }
+     case 'messages.send':lastMessage={id:id(901),client_id:packet.id,sender:who.id,body:packet.body,sent_at:new Date(time+60000).toISOString()};data=lastMessage.id;writes.push(packet);break;
+     case 'messages.read':data=null;break;
+     case 'inbox.read':data=[];break;
+     default:return route.fulfill({status:400,headers,json:{}});
+    }
+    return route.fulfill({status:200,headers,json:{data}});
+   }
+   return route.abort();
+  });
+  const page=await ctx.newPage();
+  await page.goto(home+'#/home');
+  const stored=async()=>page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.ec5).decks.fixture));
+  const deck=await stored();
+  assert(deck?.length>10);
+  await page.goto(home+'#/home');
+  const navigate=async()=>{
+   await page.getByRole('button',{name:'Open menu'}).first().click();
+   await page.getByRole('link',{name:'Social',exact:true}).click();
+   await page.locator('#staging-friends[open]').waitFor();
+  };
+  await navigate();
+  const screen=page.locator('#staging-friends');
+  const exit=screen.getByRole('button',{name:'Back to Evercraft'});
+  const tabs=screen.getByRole('navigation',{name:'Social sections'});
+  const box=screen.locator('.social-scrollbox');
+  const dimensions=await screen.boundingBox();
+  assert(dimensions.width>=389&&dimensions.height>=843&&dimensions.x<=1&&dimensions.y<=1);
+  assert(page.url().endsWith('#/account-friends'));
+  await screen.getByText('Add a friend',{exact:true}).click();
+  await screen.getByRole('button',{name:'Show my QR'}).click();
+  await screen.getByRole('img',{name:'Your Evercraft friend invite QR code'}).waitFor();
+  await screen.getByRole('button',{name:'Scan friend QR'}).click();
+  await screen.getByText(/Camera unavailable or permission denied/).waitFor();
+  if(folder)await page.screenshot({path:path.join(folder,'social-friends.png')});
+  await tabs.getByRole('button',{name:'Messages'}).click();
+  await screen.getByText('Fixture friend 24',{exact:true}).waitFor();
+  const target=screen.getByRole('button',{name:/Fixture friend 24/});
+  await target.scrollIntoViewIfNeeded();
+  const y=await box.evaluate(e=>e.scrollTop);
+  const rowOffset=await target.evaluate(e=>e.getBoundingClientRect().top-e.closest('.social-scrollbox').getBoundingClientRect().top);
+  assert(y>100);
+  await target.click();
+  await screen.getByRole('region',{name:'Message history'}).waitFor();
+  assert.equal(await tabs.isVisible(),false);
+  const send=screen.getByRole('textbox',{name:'Message',exact:true});
+  await send.fill('Fixture outgoing message');
+  await screen.getByRole('button',{name:'Send',exact:true}).click();
+  await screen.getByText('Fixture outgoing message',{exact:true}).waitFor();
+  await page.waitForFunction(()=>document.querySelectorAll('.social-thread li').length===26);
+  assert.equal(writes.length,1);
+  if(folder)await page.screenshot({path:path.join(folder,'social-thread.png')});
+  await screen.getByRole('button',{name:'All messages'}).click();
+  await screen.getByText('Fixture friend 24',{exact:true}).waitFor();
+  await page.waitForFunction(({rowOffset,y})=>{
+   const box=document.querySelector('#staging-friends .social-scrollbox');
+   const target=[...box.querySelectorAll('[data-social-peer]')].find(e=>e.querySelector('strong')?.textContent==='Fixture friend 24');
+   return target && !box.querySelector('.account-body[aria-busy]') && Math.abs(box.scrollTop-y)<=2 && Math.abs(target.getBoundingClientRect().top-box.getBoundingClientRect().top-rowOffset)<=2;
+  },{y,rowOffset});
+  await tabs.getByRole('button',{name:'Inbox'}).click();
+  await screen.getByText('You’re all caught up.',{exact:true}).waitFor();
+  if(folder)await page.screenshot({path:path.join(folder,'social-inbox.png')});
+  await exit.click();
+  await page.waitForURL(url=>url.hash==='#/home');
+  await screen.waitFor({state:'hidden'});
+  await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Open menu',null,{timeout:3500});
+  assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'Open menu');
+  assert.equal(await stored(),deck);
+  await navigate();
+  await page.goBack();
+  await page.waitForURL(url=>url.hash==='#/home');
+  await screen.waitFor({state:'hidden'});
+  await page.locator('a.avbtn').first().click();
+  await page.waitForURL(url=>url.hash==='#/profile');
+  await page.locator('.profile-banner').waitFor();
+  await page.getByRole('heading',{name:'Evercraft account'}).waitFor();
+  assert.equal(await screen.isVisible(),false);
+  assert(await page.getByRole('link',{name:'Edit Profile'}).isVisible());
+  await page.getByRole('link',{name:'Edit Profile'}).click();
+  await page.waitForURL(url=>url.hash==='#/profile/edit');
+  await page.getByRole('button',{name:'Edit banner'}).waitFor();
+  await page.getByRole('button',{name:'Edit banner'}).click();
+  await page.getByRole('button',{name:'Add from GIPHY'}).waitFor();
+  assert.equal(await stored(),deck);
+  await page.goto(home+'#/home');
+  await page.getByRole('link',{name:'Decks',exact:true}).first().click();
+  await page.waitForURL(url=>url.hash==='#/decks');
+  assert.equal(await stored(),deck);
+  results.push('390×844: full screen; restored focus; system Back; QR and denied-camera fallback; one DM; list scroll restored; Decks route; original Profile avatar and Giphy banner controls still work.');
+ }finally{await browser.close();}
+ console.log(results.join('\n'));
+})().catch(error=>{console.error(error);process.exitCode=1;});
