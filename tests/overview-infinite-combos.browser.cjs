@@ -7,9 +7,9 @@ async function main() {
     executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"],
   });
   try {
-    for (const width of [320, 390]) {
+    for (const width of [320, 390, 412]) {
       const context = await browser.newContext({
-        ...devices["iPhone 13"], viewport: { width, height: 844 },
+        ...devices[width === 412 ? "Pixel 7" : "iPhone 13"], viewport: { width, height: 844 },
         reducedMotion: "reduce", serviceWorkers: "block",
       });
       await context.route("**/*", route =>
@@ -28,10 +28,13 @@ async function main() {
       assert.equal(await sheet.count(), 0);
       await page.evaluate(() => {
         const state = JSON.parse(localStorage.ec5);
-        const variant = EvercraftComboCheck.snapshot.variants.find(item => item.id === "1274-3693");
+        const variant = EvercraftComboCheck.snapshot.variants.find(item => item.id === "690-3966");
         for (const part of variant.parts) {
           const slug = part.name.toLowerCase().replace(/[^a-z\d -]/g, "").replaceAll(" ", "-");
           state.decks.gandalf.cards[slug] = 1;
+          state.decks.gandalf.pr ||= {};
+          const art = slug === "sanguine-bond" ? "gandalf-the-white" : "sol-ring";
+          state.decks.gandalf.pr[slug] = { normal: "img/" + art + ".webp", large: "img/" + art + "-lg.webp" };
         }
         localStorage.ec5 = JSON.stringify(state);
       });
@@ -39,25 +42,43 @@ async function main() {
       await context.route("**/data5.js?*", async route => {
         const response = await route.fetch();
         await route.fulfill({ response, body: (await response.text()) + `
-          window.EC5.cards["heliod-sun-crowned"] ||= {s:"heliod-sun-crowned",n:"Heliod, Sun-Crowned",tl:"Creature",ci:["W"],mv:3};
-          window.EC5.cards["walking-ballista"] ||= {s:"walking-ballista",n:"Walking Ballista",tl:"Creature",ci:[],mv:0};
+          window.EC5.cards["sanguine-bond"] ||= {s:"sanguine-bond",n:"Sanguine Bond",tl:"Enchantment",ci:["B"],mv:5};
+          window.EC5.cards["exquisite-blood"] ||= {s:"exquisite-blood",n:"Exquisite Blood",tl:"Enchantment",ci:["B"],mv:5};
         ` });
       });
       await page.reload();
       const found = page.getByRole("button", { name: "Infinite combos Found" });
       const saved = await page.evaluate(() => localStorage.ec5);
       await found.tap();
-      await sheet.getByRole("heading", { name: "Heliod, Sun-Crowned + Walking Ballista" }).waitFor();
-      assert.match(await sheet.innerText(), /Infinite damage/);
-      assert.match(await sheet.innerText(), /at least two \+1\/\+1 counters/);
-      assert.match(await sheet.getByRole("link", { name: /View combo steps for Heliod/ }).getAttribute("href"), /1274-3693/);
+      await sheet.getByRole("heading", { name: "Sanguine Bond + Exquisite Blood" }).waitFor();
+      assert.match(await sheet.innerText(), /Infinite lifeloss/);
+      assert.match(await sheet.innerText(), /Start by gaining life/);
+      await sheet.getByText("How it loops", { exact: true }).tap();
+      assert(await sheet.getByText(/That life loss triggers Exquisite Blood/).isVisible());
+      assert.equal(await sheet.getByRole("link").count(), 0);
+      const originalUrl = page.url();
+      for (const name of ["Sanguine Bond", "Exquisite Blood"]) {
+        const card = sheet.getByRole("button", { name: "Enlarge " + name });
+        const image = card.locator("img");
+        const art = name === "Sanguine Bond" ? "gandalf-the-white" : "sol-ring";
+        assert.equal(await image.getAttribute("src"), "img/" + art + ".webp");
+        await card.tap();
+        const enlarged = page.getByRole("dialog", { name: "Enlarged card: " + name });
+        await enlarged.waitFor();
+        assert.equal(await enlarged.getByRole("img", { name, exact: true }).getAttribute("src"), "img/" + art + "-lg.webp");
+        await enlarged.getByRole("button", { name: "Close enlarged card" }).tap();
+        await enlarged.waitFor({ state: "detached" });
+        assert(await card.evaluate(element => element === document.activeElement));
+        assert.equal(page.url(), originalUrl);
+        assert(await sheet.getByText(/That life loss triggers Exquisite Blood/).isVisible());
+      }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       await sheet.getByRole("button", { name: "Close", exact: true }).tap();
       assert(await found.evaluate(element => element === document.activeElement));
       assert.equal(await page.evaluate(() => localStorage.ec5), saved);
       await context.close();
     }
-    console.log("Infinite combo empty and matched states, details, source, focus return and saved deck preservation passed at 320px and 390px.");
+    console.log("Infinite combo empty and matched states, in-app steps, saved artwork, enlargement, focus return and saved deck preservation passed at 320px, 390px and 412px.");
   } finally {
     await browser.close();
   }
