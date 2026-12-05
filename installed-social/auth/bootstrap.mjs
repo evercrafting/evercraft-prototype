@@ -1,4 +1,4 @@
-import {createAppAccount,routes} from './app-account.mjs?v=resume1';
+import {createAppAccount,routes} from './app-account.mjs?v=local-launch1';
 import {pagesClient} from '../pages-client.mjs';
 const appURL='https://evercrafting.github.io/evercraft-prototype/';
 const brokerURL='https://evercraft-owner-social.evercraft-app.workers.dev';
@@ -11,9 +11,9 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   const client=pagesClient({browser:window,appURL,brokerURL,transport:deadline,authorizationURL:brokerURL,authorizationPath:'/auth/pages-social'});
   const root=document.documentElement;
   root.dataset.evercraftAuth='checking';
-  const account=createAppAccount({client,storage:localStorage,notify(detail){
+  const account=createAppAccount({client,storage:localStorage,localByDefault:window.__EC5_INSTALLED_LOCAL_SHELL===true,notify(detail){
     root.dataset.evercraftAuth=detail.state;
-    if(detail.state!=='signed-in')root.classList.remove('si-skip');
+    if(detail.state!=='signed-in'&&!account.localAccess())root.classList.remove('si-skip');
     if(detail.state!=='signed-in'&&!account.localAccess())root.classList.remove('evercraft-shell-ready');
     window.dispatchEvent(new CustomEvent('evercraft:account-changed',{detail}));
   },navigate(hash){

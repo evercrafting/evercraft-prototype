@@ -17,6 +17,19 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://api.giphy.com" crossorigin>
 <script>
+(function(){
+  // Local decks do not require an account. This grants no access to Social.
+  var installed=location.origin==="https://evercrafting.github.io" &&
+    location.pathname==="/evercraft-prototype/" &&
+    (navigator.standalone===true || matchMedia("(display-mode: standalone)").matches);
+  if(!installed)return;
+  window.__EC5_INSTALLED_LOCAL_SHELL=true;
+  window.__EC5_LOCAL_DECK_MODE=true;
+  document.documentElement.classList.add("si-skip");
+  if(location.hash==="#/signin")history.replaceState(history.state,"",location.pathname+location.search+"#/home");
+})();
+</script>
+<script>
 (function () {
   var startup = window.EC5ProfileStartup = {
     keys: {avatar: "jjQn6RPzGapVPb2GmQpFRwTv2z8BPGYq", banner: "Ii993Zp05Ty6KSDvxvJ6ib3OQYwJiIQs"},
@@ -160,7 +173,7 @@
 
   try {
     var state = JSON.parse(localStorage.getItem("ec5") || "{}");
-    if (localStorage.getItem("evercraft:installed-pilot:v1:local-use")==="1" && !/signin/.test(location.hash)) {
+    if (window.__EC5_INSTALLED_LOCAL_SHELL || localStorage.getItem("evercraft:installed-pilot:v1:local-use")==="1" && !/signin/.test(location.hash)) {
       document.documentElement.classList.add("si-skip");
       ["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1", "combo-snapshot.js?v=3","rules-interactions.js?v=3","game-night-coach.js?v=2","app.js?v=5.0.installed-resume1"]
         .forEach(function (script) { preload(script, "script"); });
@@ -328,7 +341,7 @@ html[data-evercraft-recovery] #evercraft-launch-check button{display:block}
   var fallback=setTimeout(function(){
     if(root.dataset.evercraftAuth!=="checking"||window.EvercraftAccount)return;
     root.dataset.evercraftAuth="unavailable";
-    root.classList.remove("si-skip");
+    if(!window.__EC5_INSTALLED_LOCAL_SHELL)root.classList.remove("si-skip");
     var local=document.querySelector("[data-evercraft-local]");
     if(local)local.disabled=false;
     checkAppOnReturn();
@@ -352,6 +365,6 @@ html[data-evercraft-recovery] #evercraft-launch-check button{display:block}
 <script>/* Assemble the local shell while verified account state resolves. */
 (function(){function L(){["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art","owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art","printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1","combo-snapshot.js?v=3","rules-interactions.js?v=3","game-night-coach.js?v=2","app.js?v=5.0.installed-resume1"].forEach(function(u){var e=document.createElement("script");e.src=u;e.async=false;document.body.appendChild(e)})}
 L()})()</script>
-<script type="module" src="./installed-social/auth/bootstrap.mjs?v=resume1"></script>
+<script type="module" src="./installed-social/auth/bootstrap.mjs?v=local-launch1"></script>
 <script type="module" src="./installed-social/installed-ui/friends.mjs?v=bell1"></script></body>
 </html>
