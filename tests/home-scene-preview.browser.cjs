@@ -13,13 +13,16 @@ async function main() {
         const animate = Element.prototype.animate;
         Element.prototype.animate = function (frames, options) {
           if (this.matches(".home-masthead .hello")) {
-            window.homeGreetingReveals.push({ heading: this.querySelector("h1")?.textContent, frames });
+            window.homeGreetingReveals.push({ heading: this.querySelector("h1")?.textContent,
+              greeting: this.querySelector("#greet")?.textContent, frames });
           }
           return animate.call(this, frames, options);
         };
         // The installed account bootstrap is bound to the live Pages origin.
         window.EvercraftAccount = { localAccess: () => true };
-        if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
+        if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ profile: { name: "QA" } });
+        window.launchHidden = location.search.includes("hidden-launch");
+        Object.defineProperty(document, "hidden", { get: () => window.launchHidden });
       });
       const page = await context.newPage();
       await page.goto(base + "?home-motion=0#/home");
@@ -94,9 +97,26 @@ async function main() {
         await page.waitForFunction(() => window.homeGreetingReveals.length === 6);
         const reveals = await page.evaluate(() => window.homeGreetingReveals);
         assert.ok(reveals.every(reveal => reveal.heading === "Home" && reveal.frames.at(-1).opacity === 1));
-        assert.equal(reveals[0].frames[0].opacity, .72);
+        assert.match(reveals[0].greeting, /, QA$/);
+        assert.equal(reveals[0].frames[0].opacity, .15);
         assert.equal(reveals[5].frames[0].opacity, .15);
 
+        await page.goto(base + "?hidden-launch#/home");
+        await page.locator("#greet").waitFor();
+        assert.equal(await page.evaluate(() => window.homeGreetingReveals.length), 0);
+        await page.evaluate(() => {
+          window.launchHidden = false;
+          document.dispatchEvent(new Event("visibilitychange"));
+          document.dispatchEvent(new Event("visibilitychange"));
+        });
+        await page.waitForFunction(() => window.homeGreetingReveals.length === 1);
+        await page.evaluate(() => {
+          window.launchHidden = true;
+          document.dispatchEvent(new Event("visibilitychange"));
+          window.launchHidden = false;
+          document.dispatchEvent(new Event("visibilitychange"));
+        });
+        await page.waitForFunction(() => window.homeGreetingReveals.length === 2);
       }
       await context.close();
     }
