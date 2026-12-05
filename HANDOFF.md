@@ -3,6 +3,10 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Feedback confirmation · December 4, 2026
+
+- Help & Feedback confirms a successful browser save inline and preserves the draft if storage fails.
+
 ## Compact feedback submission · December 4, 2026
 
 - Help & Feedback uses a compact Submit button with a 44px tap target and a 16px feedback field to avoid iPhone focus zoom. Feedback stays in the browser.

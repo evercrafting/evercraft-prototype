@@ -1903,3 +1903,8 @@ html:has(.adder){overscroll-behavior-x:none}
 .note-reply-form .ptext{min-height:72px}
 
 .prow .feedback-submit{flex:0 0 auto;min-height:44px}
+
+.feedback-status:empty{margin:0}
+.feedback-status:not(:empty){margin-top:8px}
+.feedback-status[data-state="saved"]{color:var(--pos)}
+.feedback-status[data-state="error"]{color:var(--neg)}
