@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Home launch artwork · December 5, 2026
+
+- Branch `codex/home-ready-launch` starts decoding the Home painting, featured cover, and commander art during startup. Home shows each decoded image independently and fades the greeting from a readable opacity. The saved artwork selections and launch cache are preserved.
+- Chromium coverage checks delayed artwork, greeting and sky replay, and restoration of the exact saved cover from the offline launch cache. Physical iPhone startup remains unverified.
+
 ## Installed app resume recovery · December 5, 2026
 
 - Branch `codex/installed-resume-recovery` keeps an already verified screen open during temporary account-check failures. The installed worker can reopen the cached shell and account modules when the network stalls, and the launch screen offers a reload if the app does not render.

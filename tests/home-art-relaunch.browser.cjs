@@ -8,6 +8,8 @@ async function main() {
   try {
     const context = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "block" });
     await context.addInitScript(() => {
+      window.EvercraftAccount = { localAccess: () => true };
+      localStorage.setItem("evercraft:installed-pilot:v1:local-use","1");
       if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
       window.greetingAnimations = [];
       const animate = Element.prototype.animate;
@@ -65,8 +67,8 @@ async function main() {
       front:getComputedStyle(tile.querySelector(".dt-card img")).visibility,
       cover:getComputedStyle(tile.querySelector(".bg")).visibility
     }));
-    assert.equal(beforeRelease.cover,"hidden");
-    assert.equal(beforeRelease.front,"hidden");
+    assert.equal(beforeRelease.cover,"visible");
+    assert.equal(beforeRelease.front,"visible");
     assert.equal(typeof releaseCover, "function");
     releaseCover();
     await page.waitForFunction(id=>{
@@ -74,7 +76,7 @@ async function main() {
       return hero?.naturalWidth&&getComputedStyle(hero).visibility==="visible";
     },deckId);
     const recent=page.locator("#recent-gisa img");
-    assert.equal(await recent.evaluate(image=>getComputedStyle(image).visibility),"hidden");
+    assert.equal(await recent.evaluate(image=>getComputedStyle(image).visibility),"visible");
     releaseRecent();
     await page.waitForFunction(() => [...document.querySelectorAll(".dtile img,.recent-deck > img")].every(image =>
       image.naturalWidth && getComputedStyle(image).visibility === "visible"));
@@ -113,6 +115,8 @@ async function main() {
     delete stored.decks.gisa.cover;
     const warmContext=await browser.newContext({...devices["iPhone 13"]});
     await warmContext.addInitScript(value=>{
+      window.EvercraftAccount={localAccess:()=>true};
+      localStorage.setItem("evercraft:installed-pilot:v1:local-use","1");
       if(!localStorage.ec5)localStorage.ec5=JSON.stringify(value);
     },stored);
     const first=await warmContext.newPage();
@@ -120,7 +124,7 @@ async function main() {
     const exactCover=new URL(cover,base).href;
     await first.waitForFunction(async url=>{
       const cache=await caches.open("ec5-launch-art-v1");
-      return !!navigator.serviceWorker.controller&&!!(await cache.match(url));
+      return !!navigator.serviceWorker.controller&&!!(await cache.match(url))&&!!(await caches.match("index.html"));
     },exactCover,{timeout:20000});
     await first.evaluate(async()=>{
       await caches.delete("ec5-tile-art-v1");

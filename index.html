@@ -127,6 +127,13 @@
     if (priority) link.fetchPriority = priority;
     document.head.appendChild(link);
   }
+  function warmHomeImage(url) {
+    if (!url) return;
+    var image = new Image();
+    image.fetchPriority = "high";
+    image.src = url;
+    image.decode().catch(function () {});
+  }
   function preloadDeckArts(state) {
     var decks = Object.values(state.decks || {}).sort(function (a, b) {
       return (b.opened || 0) - (a.opened || 0);
@@ -151,8 +158,10 @@
       var remembered = launchTiles?.[deck.id];
       if (remembered?.key === tileArtKey(deck, imported)) {
         preload(remembered.cover, "image", index === 0 ? "high" : "low");
+        if (!isLibrary && index === 0) warmHomeImage(remembered.cover);
         if (index === 0 || (isLibrary && index < 3 && !restricted)) {
           preload(remembered.card, "image", index === 0 ? "high" : "low");
+          if (!isLibrary && index === 0) warmHomeImage(remembered.card);
         }
         return;
       }
@@ -165,8 +174,10 @@
         imported && imported.remote && imported.remote.normal ||
         (bundledCommanders[slug] ? "img/" + slug + ".webp" : "");
       preload(tileAsset(cover, true, slug), "image", index === 0 ? "high" : "auto");
+      if (!isLibrary && index === 0) warmHomeImage(tileAsset(cover, true, slug));
       if (index === 0 || (isLibrary && index === 1 && !restricted)) {
         preload(tileAsset(card, false, slug), "image", index === 0 ? "high" : "auto");
+        if (!isLibrary && index === 0) warmHomeImage(tileAsset(card, false, slug));
       }
     });
   }
@@ -175,10 +186,13 @@
     var state = JSON.parse(localStorage.getItem("ec5") || "{}");
     if (window.__EC5_INSTALLED_LOCAL_SHELL || localStorage.getItem("evercraft:installed-pilot:v1:local-use")==="1" && !/signin/.test(location.hash)) {
       document.documentElement.classList.add("si-skip");
-      ["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1", "combo-snapshot.js?v=3","rules-interactions.js?v=3","game-night-coach.js?v=2","app.js?v=5.0.installed-resume1"]
+      if (!location.hash || /^#\/home(?:[/?]|$)/.test(location.hash)) {
+        preload("img/home-citadel.webp", "image", "high");
+        warmHomeImage("img/home-citadel.webp");
+      }
+      ["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1", "combo-snapshot.js?v=3","rules-interactions.js?v=3","game-night-coach.js?v=2","app.js?v=5.0.home-ready1"]
         .forEach(function (script) { preload(script, "script"); });
       if (!location.hash || /^#\/(home|decks)(?:[/?]|$)/.test(location.hash)) preloadDeckArts(state);
-      if (!location.hash || /^#\/home(?:[/?]|$)/.test(location.hash)) preload("img/home-citadel.webp", "image", "high");
       if (/^#\/decks(?:[/?]|$)/.test(location.hash)) preload(matchMedia("(max-width:700px)").matches ? "img/decks-cloud-canyon-tall.webp" : "img/decks-cloud-canyon.webp", "image", "high");
       if (/^#\/(new|cards)(?:[/?]|$)/.test(location.hash)) {
         preload("feed5.json?v=55753a33", "fetch", "high");
@@ -199,7 +213,7 @@
 </script>
 <link rel="preload" href="fonts/InterVariable-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/inter.css">
-<link rel="stylesheet" href="styles.css?v=5.0.home-greeting-unified-social-startup1">
+<link rel="stylesheet" href="styles.css?v=5.0.home-ready1">
 <link rel="stylesheet" href="./installed-social/installed-ui/friends.css?v=screen2"></head>
 <body class="si">
 <script>
@@ -363,7 +377,7 @@ html[data-evercraft-recovery] #evercraft-launch-check button{display:block}
 })();
 </script>
 <script>/* Assemble the local shell while verified account state resolves. */
-(function(){function L(){["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art","owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art","printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1","combo-snapshot.js?v=3","rules-interactions.js?v=3","game-night-coach.js?v=2","app.js?v=5.0.installed-resume1"].forEach(function(u){var e=document.createElement("script");e.src=u;e.async=false;document.body.appendChild(e)})}
+(function(){function L(){["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art","owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art","printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1","combo-snapshot.js?v=3","rules-interactions.js?v=3","game-night-coach.js?v=2","app.js?v=5.0.home-ready1"].forEach(function(u){var e=document.createElement("script");e.src=u;e.async=false;document.body.appendChild(e)})}
 L()})()</script>
 <script type="module" src="./installed-social/auth/bootstrap.mjs?v=local-launch1"></script>
 <script type="module" src="./installed-social/installed-ui/friends.mjs?v=bell1"></script></body>
