@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Original Home animation with a still horse · December 5, 2026
+
+- Branch `codex/original-home-animation-fixed-horse` restores the five-bird flock, cloud drift, and cape timing from `88b1830` on regular Home entry. The horse and rider have no animated layer, and the cape crop stays on the loose fabric.
+- Chromium iPhone 13 and Pixel 7 profiles passed entry, replay, still view, and Reduce Motion. Sampled frames confirmed the horse and rider stay fixed. Physical phone playback remains unverified.
+
 ## Home clouds and cape · December 5, 2026
 
 - Branch `codex/home-cape-wind` restores the first preview’s diagonal cloud drift and cape keyframes, keeping the current flock. The cape mask follows the loose fabric and the painted scene remains fixed.
