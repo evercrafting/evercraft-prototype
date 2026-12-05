@@ -1,32 +1,62 @@
+/* Home Screen Social: scoped to the existing native dialog. */
 #staging-friends {
-  width: min(32rem, calc(100% - 2rem));
-  max-height: min(80dvh, 44rem);
-  padding: 1.25rem;
-  overflow: auto;
-  border: 1px solid #303547;
-  border-radius: 1.25rem;
-  background: #151821;
-  color: #f3f4f7;
+  --social-accent:#c4a9ff; --social-tint:#232039;
+  box-sizing:border-box; width:min(38rem,calc(100% - 2rem)); max-height:min(85dvh,50rem);
+  margin:auto; padding:clamp(1rem,4vw,1.5rem); overflow:auto; overscroll-behavior:contain;
+  color:#f3f1fb; background:linear-gradient(160deg,var(--social-tint),#11131b 14rem);
+  border:1px solid #433952; border-radius:1.5rem; box-shadow:0 1.5rem 5rem #0008;
+  font:inherit; text-align:start;
 }
-#staging-friends::backdrop { background: #0b0d12cc; }
-#staging-friends header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-#staging-friends li { padding-block: .65rem; }
-#staging-social {
-  position: fixed;
-  z-index: 10;
-  right: .75rem;
-  bottom: calc(5rem + env(safe-area-inset-bottom));
+#staging-friends[data-view=profile]{--social-accent:#d2b2ff;--social-tint:#282039}
+#staging-friends[data-view=friends]{--social-accent:#9dd9c9;--social-tint:#172d2b}
+#staging-friends[data-view=messages]{--social-accent:#adc5ff;--social-tint:#1e2942}
+#staging-friends[data-view=inbox]{--social-accent:#f4c891;--social-tint:#37291f}
+#staging-friends::backdrop{background:#06070cc7}
+#staging-friends *{box-sizing:border-box}
+#staging-friends :is(h2,h3,p,ul){margin:0}
+#staging-friends h2{font-size:clamp(1.65rem,5vw,2.05rem);line-height:1.12;outline:none}
+#staging-friends h3{font-size:1.12rem;line-height:1.25;overflow-wrap:anywhere}
+#staging-friends .social-header{display:flex;gap:1rem;align-items:center;justify-content:space-between;margin-bottom:1rem}
+#staging-friends .social-kicker{font-size:.68rem;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--social-accent);margin-bottom:.3rem}
+#staging-friends .btn{min-height:44px;padding:.55rem .85rem;border-radius:.7rem;border:1px solid #414553;background:#242633;color:#f4f2f7;white-space:normal}
+#staging-friends .btn:focus-visible, #staging-friends summary:focus-visible{outline:2px solid var(--social-accent);outline-offset:2px}
+#staging-friends .social-close{width:44px;padding:0;font-size:1.45rem;line-height:1;border-radius:999px}
+#staging-friends nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem;padding:.3rem;background:#14151dcf;border:1px solid #343540;border-radius:1rem;margin:0 0 .9rem}
+#staging-friends nav .btn{display:grid;place-items:center;gap:.15rem;min-width:0;padding:.4rem .1rem;font-size:clamp(.65rem,2.7vw,.85rem);line-height:1.12;background:transparent;border-color:transparent}
+#staging-friends nav .btn[aria-current=true]{color:var(--social-accent);background:var(--social-tint);border-color:var(--social-accent)}
+#staging-friends .social-tab-mark{font-size:1.1rem;line-height:1}
+#staging-friends .social-status{margin-block:.55rem;color:#e2d9ef;font-size:.86rem;min-height:1.2em}
+#staging-friends .social-status:empty{min-height:0;margin:0}
+#staging-friends .account-body{display:grid;gap:.65rem}
+#staging-friends .social-intro,#staging-friends .social-card,#staging-friends .account-body>details{display:grid;gap:.7rem;min-width:0;padding:1rem;border:1px solid #363744;border-radius:1rem;background:#1b1d28}
+#staging-friends .social-intro{padding:clamp(1rem,5vw,1.5rem);background:linear-gradient(145deg,var(--social-tint),#191b26 75%);border-color:#4a4259}
+#staging-friends .social-intro h3{font-size:clamp(1.2rem,4.8vw,1.55rem)}
+#staging-friends .social-copy,#staging-friends .social-card>p{color:#cbc7d8;line-height:1.5;font-size:.93rem}
+#staging-friends .social-stamp,#staging-friends .social-avatar{display:grid;place-items:center;width:3.25rem;height:3.25rem;border-radius:1rem;border:1px solid #514760;background:var(--social-tint);color:var(--social-accent);font-weight:800;font-size:1.35rem}
+#staging-friends .social-primary{justify-self:start;background:var(--social-accent);color:#15101d;border-color:transparent;font-weight:760}
+#staging-friends .social-profile{grid-template-columns:auto minmax(0,1fr);align-items:center}
+#staging-friends .social-bio{grid-column:1/-1;white-space:pre-wrap;overflow-wrap:anywhere}
+#staging-friends .social-avatar-small{width:2.15rem;height:2.15rem;font-size:.72rem;border-radius:.55rem;flex:0 0 auto}
+#staging-friends .social-count{display:inline-block;margin-inline-start:.4rem;padding:.2rem .45rem;border-radius:999px;color:var(--social-accent);background:var(--social-tint);font-size:.7rem;font-weight:650;vertical-align:middle}
+#staging-friends ul{padding:0;list-style:none}
+#staging-friends li{padding:.45rem 0;display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;border-bottom:1px solid #343440;overflow-wrap:anywhere}
+#staging-friends li:last-child{border-bottom:0}
+#staging-friends li>p{flex-basis:100%;white-space:pre-wrap}
+#staging-friends .social-person{border-color:transparent;background:transparent;font-weight:700;text-align:start;min-width:0;overflow-wrap:anywhere}
+#staging-friends .social-thread{padding:.2rem .3rem}
+#staging-friends .social-thread ul{display:grid;gap:.4rem}
+#staging-friends .social-thread li{width:fit-content;max-width:91%;padding:.65rem .75rem;border:1px solid #393d4d;border-radius:.9rem;background:#242733}
+#staging-friends .social-thread li[data-sender=self]{justify-self:end;background:#24334d;border-color:#405577}
+#staging-friends .social-thread strong{font-size:.73rem;color:var(--social-accent)}
+#staging-friends .social-event[data-unread=true]{border-inline-start:3px solid var(--social-accent);padding-inline-start:.55rem;background:var(--social-tint)}
+#staging-friends .social-card>summary{cursor:pointer;font-weight:700;min-height:2rem}
+#staging-friends .social-card code{font-size:.9rem;overflow-wrap:anywhere;color:var(--social-accent)}
+#staging-friends .account-body form{display:grid;gap:.65rem}
+#staging-friends label{display:grid;gap:.3rem}
+#staging-friends label:has(input[type=checkbox]){display:flex;min-height:44px;align-items:center;gap:.55rem}
+#staging-friends input:not([type=checkbox]),#staging-friends textarea,#staging-friends select{width:100%;min-height:44px;border-radius:.55rem;padding:.6rem .65rem;font:inherit;font-size:16px;background:#11131b;color:inherit;border:1px solid #48475a}
+#staging-friends .social-footer{display:flex;justify-content:end;margin-top:.2rem}
+#staging-friends .social-footer .btn{border-color:transparent;background:transparent;color:#cbc7d8}
+@media(max-width:600px){
+  #staging-friends{width:100%;max-width:100%;max-height:calc(100dvh - env(safe-area-inset-top) - .6rem);margin:auto 0 0;border-radius:1.35rem 1.35rem 0 0;padding-bottom:max(1rem,env(safe-area-inset-bottom));}
 }
-#staging-social { display: flex; flex-wrap: wrap; justify-content: end; gap: .25rem; max-width: calc(100% - 1.5rem); }
-#staging-friends { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
-#staging-friends nav { display: flex; flex-wrap: wrap; gap: .3rem; margin-block: .45rem 1rem; }
-#staging-friends button[aria-current="true"] { border-color: #aa96f6; background: #37265f; }
-#staging-friends ul { padding: 0; list-style: none; }
-#staging-friends li { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; border-bottom: 1px solid #303547; overflow-wrap: anywhere; }
-#staging-friends li > p { flex-basis: 100%; margin: 0; white-space: pre-wrap; }
-#staging-friends .account-body > * + * { margin-top: .75rem; }
-#staging-friends details, #staging-friends section { background: #202332; padding: .75rem; border-radius: .75rem; }
-#staging-friends summary { cursor: pointer; }
-#staging-friends .account-body form { display: grid; gap: .6rem; margin-top: .65rem; }
-#staging-friends label { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
-#staging-friends input:not([type=checkbox]), #staging-friends textarea, #staging-friends select { width: 100%; border-radius: .4rem; padding: .55rem; font: inherit; background: #11131d; color: inherit; border: 1px solid #3f4460; }

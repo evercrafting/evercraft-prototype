@@ -1,16 +1,22 @@
 import { pagesClient } from '../pages-client.mjs';
-import { installedSocialTransport, existingCoverage, targetCoverage } from './installed-transport.mjs';
+import { installedSocialTransport, targetCoverage } from './installed-transport.mjs';
 (() => {
   const appURL = 'https://evercrafting.github.io/evercraft-prototype/';
   if (location.origin !== 'https://evercrafting.github.io' || location.pathname !== '/evercraft-prototype/') return;
   const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social'});
   const {api, login, logout, coverage} = installedSocialTransport({client:broker,coverage:targetCoverage});
   const views = new Map([['profile', 'Profile'], ['friends', 'Friends'], ['messages', 'Messages'], ['inbox', 'Inbox']]);
+  const presentation = {
+    profile: { art: '♙', eyebrow: 'Your identity', heading: 'Make it yours', copy: 'Set your display name, bio, and accent. Your decks stay on this device.', empty: 'This profile isn’t available.' },
+    friends: { art: '◇', eyebrow: 'Your circle', heading: 'Find your people', copy: 'Add someone by friend code or username and manage incoming and sent requests.', empty: 'No friends yet.' },
+    messages: { art: '▱', eyebrow: 'Conversations', heading: 'Keep the conversation going', copy: 'Read and send private messages with people you’ve added as friends.', empty: 'No conversations yet.' },
+    inbox: { art: '◈', eyebrow: 'Activity', heading: 'Catch up in one place', copy: 'Find friend requests, messages, and other alerts without leaving Evercraft.', empty: 'You’re all caught up.' },
+  };
   const resumeKey = 'evercraft:installed-pilot:v1:resume';
   const dialog = document.createElement('dialog');
   dialog.id = 'staging-friends';
   dialog.setAttribute('aria-labelledby', 'staging-friends-title');
-  dialog.innerHTML = '<header><h2 id="staging-friends-title">Friends</h2><form method="dialog"><button class="btn">Close</button></form></header><nav aria-label="Social sections"></nav><p role="status"></p><div class="account-body"></div>';
+  dialog.innerHTML = '<header class="social-header"><div><p class="social-kicker">Evercraft Social</p><h2 id="staging-friends-title" tabindex="-1">Friends</h2></div><form method="dialog"><button type="submit" class="btn social-close" aria-label="Close Social">×</button></form></header><nav aria-label="Social sections"></nav><p role="status" class="social-status"></p><div class="account-body"></div>';
   document.body.append(dialog);
   const title = dialog.querySelector('h2');
   const nav = dialog.querySelector('nav');
@@ -40,6 +46,19 @@ import { installedSocialTransport, existingCoverage, targetCoverage } from './in
     if (!rows?.length) { node('p', empty, parent); return; }
     const ul = node('ul', null, parent);
     for (const row of rows) render(row, node('li', null, ul));
+  }
+  function intro(view, state, message) {
+    const info = presentation[view];
+    const panel = node('section', null, content, { class: 'social-intro', 'data-state': state });
+    const stamp = node('span', info.art, panel, { class: 'social-stamp', 'aria-hidden': 'true' });
+    stamp.dataset.view = view;
+    node('p', info.eyebrow, panel, { class: 'social-kicker' });
+    node('h3', state === 'signed-out' ? info.heading : state === 'restricted' ? 'Not available to this account' : state === 'error' ? 'This view couldn’t load' : info.empty, panel);
+    node('p', message || info.copy, panel, { class: 'social-copy' });
+    return panel;
+  }
+  function initials(value) {
+    return String(value || '').trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0] || '').join('').toUpperCase() || '◇';
   }
   function hash(view) { return '#/account-' + view; }
   async function query(view, params = {}) {
@@ -79,11 +98,14 @@ import { installedSocialTransport, existingCoverage, targetCoverage } from './in
     const profile = peer && !coverage.peerProfile
       ? ((await query('friends')).find(person => person.id === peer) || null)
       : await query('profile', peer ? { peer } : {});
-    if (!profile) { node('p', 'This profile isn’t available.', content); return; }
-    const card = node('section', null, content);
-    node('h3', profile.display_name, card);
-    if (profile.handle) node('p', '@' + profile.handle, card);
-    if (profile.bio) node('p', profile.bio, card);
+    if (!profile) { intro('profile', 'empty', 'No profile details are available here.'); return; }
+    const card = node('section', null, content, { class: 'social-card social-profile' });
+    node('span', initials(profile.display_name), card, { class: 'social-avatar', 'aria-hidden': 'true' });
+    const identity = node('div', null, card, { class: 'social-identity' });
+    node('p', profile.relationship === 'self' ? 'Your Social profile' : 'Social profile', identity, { class: 'social-kicker' });
+    node('h3', profile.display_name, identity);
+    if (profile.handle) node('p', '@' + profile.handle, identity, { class: 'social-copy' });
+    if (profile.bio) node('p', profile.bio, card, { class: 'social-bio' });
     if (profile.relationship !== 'self') { renderActions(profile, card, { allowRemove: true }); return; }
     const details = node('details', null, card);
     node('summary', 'Edit profile', details);
@@ -104,9 +126,9 @@ import { installedSocialTransport, existingCoverage, targetCoverage } from './in
   }
   async function showFriends() {
     const [people, code] = await Promise.all([query('friends'), coverage.friendCode ? query('own-code') : null]);
-    const add = node('details', null, content);
+    const add = node('details', null, content, { class: 'social-card social-add' });
     node('summary', 'Add a friend', add);
-    if (code) node('p', 'Your friend code: ' + code, add);
+    if (code) { const own = node('p', 'Your friend code ', add, { class: 'social-copy' }); node('code', code, own); }
     if (coverage.friendLookup) {
     const form = node('form', null, add);
     const lookup = field(form, 'Friend code or @username', { maxlength: 26, required: '', autocapitalize: 'none' });
@@ -129,9 +151,13 @@ import { installedSocialTransport, existingCoverage, targetCoverage } from './in
       node('p', 'Friend lookup and codes are not available in this private build.', add);
     }
     for (const [state, heading, empty] of [['incoming', 'Incoming requests', 'No incoming requests.'], ['friend', 'Your friends', 'No friends yet.'], ['outgoing', 'Sent requests', 'No pending sent requests.']]) {
-      node('h3', heading, content);
-      list((people || []).filter(person => person.relationship === state), content, (person, row) => {
-        button(person.display_name, row, () => void open('profile', person.id));
+      const group = node('section', null, content, { class: 'social-card social-friend-group' });
+      const members = (people || []).filter(person => person.relationship === state);
+      const groupTitle = node('h3', heading, group);
+      node('span', String(members.length), groupTitle, { class: 'social-count', 'aria-label': members.length + ' entries' });
+      list(members, group, (person, row) => {
+        node('span', initials(person.display_name), row, { class: 'social-avatar social-avatar-small', 'aria-hidden': 'true' });
+        button(person.display_name, row, () => void open('profile', person.id)).classList.add('social-person');
         renderActions(person, row);
       }, empty);
     }
@@ -139,20 +165,32 @@ import { installedSocialTransport, existingCoverage, targetCoverage } from './in
   async function showMessages(peer) {
     if (!peer) {
       const rows = await query('messages');
-      list(rows, content, (thread, row) => {
-        button(thread.display_name, row, () => void open('messages', thread.peer));
-        if (thread.unread_messages > 0) node('span', ' • ' + thread.unread_messages + ' unread', row);
-      }, 'Add a friend to start a conversation.');
+      if (!rows.length) {
+        const panel = intro('messages', 'empty', 'Add a friend to start a private conversation.');
+        button('Go to Friends', panel, () => void open('friends'));
+        return;
+      }
+      const conversations = node('section', null, content, { class: 'social-card social-conversations', 'aria-label': 'Conversations' });
+      list(rows, conversations, (thread, row) => {
+        node('span', initials(thread.display_name), row, { class: 'social-avatar social-avatar-small', 'aria-hidden': 'true' });
+        button(thread.display_name, row, () => void open('messages', thread.peer)).classList.add('social-person');
+        if (thread.unread_messages > 0) node('span', thread.unread_messages + ' unread', row, { class: 'social-count' });
+      }, 'No conversations yet.');
       return;
     }
     const started = request;
     const [profile, thread] = await Promise.all([(coverage.peerProfile ? query('profile', { peer }) : query('friends').then(people => people.find(person => person.id === peer))), api('/api/home-screen/social?' + new URLSearchParams({ view: 'thread', peer }), null, started.signal)]);
     started.signal.throwIfAborted();
-    if (profile?.relationship !== 'friend') { node('p', 'This conversation isn’t available.', content); return; }
-    button('All messages', content, () => void open('messages'));
-    node('h3', profile.display_name, content);
-    const history = node('section', null, content, { 'aria-label': 'Message history' });
-    const render = (item, row) => { node('strong', item.sender === peer ? profile.display_name : 'You', row); node('p', item.body, row); };
+    if (profile?.relationship !== 'friend') { intro('messages', 'restricted', 'This conversation isn’t available. You can message people on your Friends list.'); return; }
+    const heading = node('section', null, content, { class: 'social-card social-thread-heading' });
+    button('All messages', heading, () => void open('messages'));
+    node('h3', profile.display_name, heading);
+    const history = node('section', null, content, { class: 'social-thread', 'aria-label': 'Message history' });
+    const render = (item, row) => {
+      row.dataset.sender = item.sender === peer ? 'friend' : 'self';
+      node('strong', item.sender === peer ? profile.display_name : 'You', row);
+      node('p', item.body, row);
+    };
     const renderThread = items => { history.replaceChildren(); list(items, history, render, 'Start the conversation.'); };
     let items = thread.items, more = thread.more;
     const older = button('Older messages', content, async () => {
@@ -173,7 +211,7 @@ import { installedSocialTransport, existingCoverage, targetCoverage } from './in
     renderThread(items);
     const unread = items.filter(item => item.sender === peer && !item.read_at).map(item => item.id);
     if (unread.length) void api('/api/home-screen/social?view=thread', { operation: 'read', peer, ids: unread }, started.signal).catch(() => {});
-    const form = node('form', null, content);
+    const form = node('form', null, content, { class: 'social-card social-composer' });
     const input = field(form, 'Message', { maxlength: 2000, required: '', rows: 2 }, null, 'textarea');
     const send = node('button', 'Send', form, { type: 'submit', class: 'btn pri' });
     let lastBody, client;
@@ -189,15 +227,19 @@ import { installedSocialTransport, existingCoverage, targetCoverage } from './in
   async function showInbox(offset) {
     const start = Number(offset) || 0;
     const events = await query('inbox', { offset: start });
-    if (events?.length) button('Mark all read', content, () => void write({ operation: 'read-inbox' }, () => open('inbox', start)));
-    list(events?.slice(0, 30), content, (event, row) => {
+    if (!events.length && start === 0) { intro('inbox', 'empty', 'New friend requests, message alerts, and reminders will appear here.'); return; }
+    const timeline = node('section', null, content, { class: 'social-card social-timeline', 'aria-label': 'Recent activity' });
+    if (events.some(event => !event.read_at)) button('Mark all read', timeline, () => void write({ operation: 'read-inbox' }, () => open('inbox', start)));
+    list(events.slice(0, 30), timeline, (event, row) => {
+      row.classList.add('social-event');
+      if (!event.read_at) row.dataset.unread = 'true';
       const kind = { friend_request: 'Friend request', friend_accepted: 'Friend accepted', message: 'Message', release: 'Release reminder' }[event.kind];
       button((event.read_at ? '' : 'Unread: ') + (kind || 'Notification'), row, () => void write(
         { operation: 'read-inbox', kind: event.kind, subject: event.subject_id },
         () => event.kind === 'message' && event.actionable && event.actor_id ? open('messages', event.actor_id)
           : event.kind.startsWith('friend_') ? open('friends') : open('inbox', start)));
       node('span', event.title, row);
-    }, 'You’re all caught up.');
+    }, 'No alerts on this page.');
     if (start > 0) button('Newer', content, () => void open('inbox', start - 30));
     if (events?.length > 30 && start < 3000) button('Older', content, () => void open('inbox', start + 30));
   }
@@ -212,15 +254,19 @@ import { installedSocialTransport, existingCoverage, targetCoverage } from './in
     try { localStorage.setItem(resumeKey, view); } catch {}
     history.replaceState(history.state, '', failed ? hash(view) + '/sign-in-failed' : hash(view));
     title.textContent = views.get(view);
+    dialog.dataset.view = view;
     for (const item of nav.querySelectorAll('button')) item.setAttribute('aria-current', String(item.dataset.view === view));
     content.replaceChildren();
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) { dialog.showModal(); title.focus({ preventScroll: true }); }
+    dialog.scrollTop = 0;
+    content.setAttribute('aria-busy', 'true');
     status.textContent = 'Loading ' + views.get(view) + '…';
     try {
       await ({ profile: showProfile, friends: showFriends, messages: showMessages, inbox: showInbox }[view])(detail);
       if (!started.signal.aborted) {
         status.textContent = '';
-        const signOut = button('Sign out of Social', content, async () => {
+        const footer = node('footer', null, content, { class: 'social-footer' });
+        const signOut = button('Sign out of Social', footer, async () => {
           signOut.disabled = true;
           try { await logout(); if (!started.signal.aborted) await open(view, detail); }
           catch { if (!started.signal.aborted) { await open(view, detail); status.textContent = 'Signed out on this device; server sign-out could not be confirmed.'; } }
@@ -230,20 +276,33 @@ import { installedSocialTransport, existingCoverage, targetCoverage } from './in
       if (started.signal.aborted) return;
       content.replaceChildren();
       if (error.status === 401) {
-        status.textContent = failed ? 'Google sign-in didn’t finish. Please try again.' : 'Sign in to use ' + views.get(view).toLowerCase() + '.';
-        const signIn = button('Continue with Google', content, async () => {
+        status.textContent = failed ? 'Google sign-in didn’t finish. Please try again.' : '';
+        const panel = intro(view, 'signed-out');
+        const signIn = button('Continue with Google', panel, async () => {
           signIn.disabled = true;
           try { await login(view); }
           catch { if (!started.signal.aborted) status.textContent = 'Google sign-in could not start. Try again.'; }
           finally { signIn.disabled = false; }
         });
+        signIn.classList.add('social-primary');
       } else {
-        status.textContent = 'Couldn’t load this screen.';
-        button('Try again', content, () => void open(view, detail));
+        status.textContent = '';
+        const restricted = error.status === 403;
+        const panel = intro(view, restricted ? 'restricted' : 'error', restricted
+          ? 'Social access is currently restricted. Your decks are still available.'
+          : 'Try again when your connection is back. Your decks are unchanged.');
+        button('Try again', panel, () => void open(view, detail));
       }
+    } finally {
+      if (request === started && !started.signal.aborted) content.removeAttribute('aria-busy');
     }
   }
-  for (const [view, label] of views) button(label, nav, () => void open(view)).dataset.view = view;
+  for (const [view, label] of views) {
+    const item = button(label, nav, () => void open(view));
+    item.dataset.view = view;
+    const icon = node('span', presentation[view].art, item, { class: 'social-tab-mark', 'aria-hidden': 'true' });
+    item.prepend(icon);
+  }
   document.addEventListener('click', event => {
     if (!(event.target instanceof Element)) return;
     const designated = event.target.closest('[data-staging-social]')?.dataset.stagingSocial;
