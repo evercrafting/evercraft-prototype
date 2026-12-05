@@ -2332,16 +2332,33 @@ function infiniteComboBadge(deck){
     '<span>Infinite combos</span><b class="'+(found?'combo-found':'combo-none')+'">'+(found?'Found':'None found')+'</b>'+
     '<span class="combo-chevron" aria-hidden="true">›</span></button>';
 }
+function comboCardTile(part,entries,deck){
+  const card=entries.find(entry=>EvercraftComboCheck.matchesComboPart(entry,part))?.card;
+  if(!card)return '<span class="combo-card-name">'+o(part.name)+'</span>';
+  const printing=deck.pr?.[card.s];
+  const art=printing?.normal||printing?.large||Te(card,false,null);
+  return '<button type="button" class="combo-card" data-a="combo-card" data-lbs="'+o(card.s)+'" aria-label="Enlarge '+o(card.n)+'">'+
+    '<span class="combo-card-art">'+be(card,{source:art,eager:true})+'</span><span class="combo-card-name">'+o(card.n)+'</span></button>';
+}
+I["combo-card"]=(_data,button)=>Sa(button.querySelector("img"));
 function showInfiniteCombos(deck){
-  const matches=deckInfiniteCombos(deck);
-  const results=matches.length?'<ul class="infinite-combo-list">'+matches.map(variant=>
-    '<li><h4>'+o(variant.cards.join(" + "))+'</h4><p>'+o(variant.detail.split("; ").join(" · "))+'</p>'+
-    (variant.prerequisites.length?'<p><strong>Setup</strong> '+o(variant.prerequisites.join(" "))+'</p>':'')+
-    '<a class="link" href="'+o(variant.source)+'" target="_blank" rel="noopener" aria-label="View combo steps for '+o(variant.cards.join(" + "))+' on Commander Spellbook">View combo steps ↗</a></li>'
-  ).join("")+'</ul>':'<p class="prose">No documented infinite combos matched your saved deck.</p>';
+  const entries=comboDeckEntries(deck,deck.cards);
+  const matches=EvercraftComboCheck.matchComboVariants(entries);
+  const results=matches.map(variant=>{
+    const guide=EvercraftComboCheck.guides[variant.id];
+    const setup=guide?.setup||variant.prerequisites.join(" ");
+    const steps=guide?.steps||[];
+    return '<article class="combo-result"><h4>'+o(variant.cards.join(" + "))+'</h4>'+
+      '<ul class="combo-effects" aria-label="Combo results">'+variant.detail.split("; ").map(effect=>'<li>'+o(effect)+'</li>').join("")+'</ul>'+
+      '<div class="combo-cards" aria-label="Combo cards">'+variant.parts.map(part=>comboCardTile(part,entries,deck)).join("")+'</div>'+
+      (setup?'<div class="combo-setup"><h5>Setup</h5><p>'+o(setup)+'</p></div>':'')+
+      (steps.length?'<details class="combo-steps"><summary>How it loops</summary><ol>'+steps.map(step=>'<li>'+o(step)+'</li>').join("")+'</ol></details>':'')+
+      '</article>';
+  }).join("");
   const sheet=le('<div class="pk-head"><div><h3 id="infinite-combo-title">Infinite combos</h3><small>Saved deck · '+matches.length+
     ' '+(matches.length===1?'match':'matches')+'</small></div><button type="button" class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
-    results+'<p class="credit">Coverage is limited to reviewed Commander Spellbook combos.</p>',"picker infinite-combo-sheet");
+    (results||'<p class="prose">No documented infinite combos matched your saved deck.</p>')+
+    '<p class="credit">Coverage is limited to reviewed Commander Spellbook combos.</p>',"picker infinite-combo-sheet");
   sheet.setAttribute("aria-labelledby","infinite-combo-title");
   Bt.inert=true;
   sheet.querySelector('[data-a="closesheet"]').focus({preventScroll:true});
@@ -4370,13 +4387,15 @@ function enlargedSelection(image){
     return {card,printing:O.sel?Wr(O.sel,O.fin):card&&ge(card)};
   }
   if(image.closest("#cdimg"))return {card:q.c,printing:q.p?Wr(q.p,q.fin):null};
-  const slug=zd(image);
-  return {card:slug?$(slug):null,printing:null};
+  const slug=zd(image),card=slug?$(slug):null;
+  const combo=!!image.closest(".combo-card");
+  return {card,printing:combo&&card?E?.pr?.[card.s]||null:null,combo};
 }
 function selectedEnlargedArtwork(image,selection){
   if(!selection?.carousel&&selection?.printing){
     return no(selection.printing.large||selection.printing.normal)||enlargedArtwork(image);
   }
+  if(selection?.combo&&selection.card)return Te(selection.card,true,null)||enlargedArtwork(image);
   return enlargedArtwork(image);
 }
 function refreshPreviewFaceControl(container,target){
@@ -4426,6 +4445,12 @@ function openDecodedCard(e,r,image,selection){
     f=e.closest("button,a,[tabindex]")||e,y=performance.now(),v=re(),g=typeof ti=="function"?ti():0,
     w=matchMedia("(prefers-reduced-motion: reduce)").matches,k=document.createElement("div");
   k.className="lb",k.setAttribute("role","dialog"),k.setAttribute("aria-modal","true"),k.setAttribute("aria-label","Enlarged card: "+c),k.innerHTML='<div class="lb-bg"></div><div class="lb-stage"><p class="lb-status" role="status" hidden></p><img class="lb-img" alt="'+o(c)+'" draggable="false"></div><button class="lb-x ib" aria-label="Close enlarged card">'+m.x+"</button>"+faceControl('lb-flip');var C=k.querySelector(".lb-img");C.src=r;document.body.appendChild(k);var reverse=reverseFaceArtwork(l,p,true),x=Vr(s,!!reverse);updateFaceControl(k.querySelector(".lb-flip"),reverse,i);C.style.cssText="left:"+x.x+"px;top:"+x.y+"px;width:"+x.w+"px;height:"+x.h+"px",W={d:k,img:C,src:f,srcImg:e,y:v,sheetY:g,f:x,s:1,tx:0,ty:0,t0:y,red:w,c:l,back:i,ar:s,opened:0,lo:r};var T=Hd(e,a);W.list=T.list,W.i=T.i,W.fromCD=T.fromCD;
+  if(selection.combo){
+    const sheet=e.closest(".infinite-combo-sheet");
+    if(sheet){sheet.inert=true;W.comboSheet=sheet}
+    // Each card returns to its original tile after the art closes.
+    W.list=[a];W.i=0;
+  }
   W.deck=carousel?E:null;
   W.printing=p;
   if(carousel)W.carouselCards=L.list.slice();
@@ -4515,7 +4540,7 @@ async function Gd(){
     }
   }
 }
-function en(e){var t=W;if(!t)return;W=null;var n=t.d,a=t.img,r=t.srcImg,s=r&&r.isConnected?r.getBoundingClientRect():null,i=s&&s.width>0&&s.bottom>0&&s.top<window.innerHeight;n.classList.remove("in"),n.classList.add("out");function l(){n.remove();var u=t.fromCD&&t.c&&typeof ut=="function"&&(q?.s!==t.c.s||!document.querySelector(".cdsheet"));u?ut(t.c.s,{sheetY:t.sheetY}):typeof vr=="function"&&t.sheetY!=null&&vr(t.sheetY),Math.abs(re()-t.y)>1&&ve(t.y);if(t.c&&t.srcImg&&t.srcImg.closest(".slot")&&document.querySelector(".viewer")){var index=L.list.findIndex(function(card){return card.s===t.c.s});if(index>=0&&(index!==L.i||L.back!==t.back)){Jt();L.i=index;L.back=t.back;zr();Xt();ka(L.list[index])}}var d=t.src&&t.src.isConnected?t.src:null;if(d&&d.focus)try{d.focus({preventScroll:!0})}catch(f){}}if(!t.red&&i&&t.s===1){var c=t.f;a.style.transformOrigin="0 0",a.style.transition="transform .2s cubic-bezier(.4,0,.2,1)",a.style.transform="translate("+(s.left-c.x)+"px,"+(s.top-c.y)+"px) scale("+s.width/c.w+")",setTimeout(l,210)}else setTimeout(l,t.red?0:160);if(!e)try{history.state&&history.state.lb&&history.back()}catch(u){}}addEventListener("popstate",function(){W&&en(!0)}),addEventListener("keydown",function(e){e.key==="Escape"&&(pendingCardOpen=null,W&&(e.preventDefault(),e.stopImmediatePropagation(),en()))},!0),addEventListener("resize",function(){if(W){W.f=Vr(W.ar,!!enlargedReverse(W,W.c)),W.s=1,W.tx=0,W.ty=0;var e=W.f;W.img.style.cssText="left:"+e.x+"px;top:"+e.y+"px;width:"+e.w+"px;height:"+e.h+"px"}}),document.addEventListener("pointerdown",function(e){Xe={x:e.clientX,y:e.clientY,t:performance.now(),touch:e.pointerType==="touch"};var image=Wd(e.target);if(image&&ao(image,e))Zn([enlargedArtwork(image)],true)},!0);var xt=0;function Wd(e){if(!e||!e.closest)return null;var t=e.closest("img")||e.closest(".fr-th")?.querySelector("img");if(!t){var n=e.closest(".slot .slide");n&&(t=n.querySelector("img.hi.on")||n.querySelector("img.lo"))}return t}document.addEventListener("pointerup",function(e){if(!(e.pointerType!=="touch"||!Xe||!Xe.touch||W)&&!(performance.now()-Xe.t>500||Math.hypot(e.clientX-Xe.x,e.clientY-Xe.y)>10)){var t=Wd(e.target);!t||!ao(t,e)||(Ea=e.timeStamp||0,xt=performance.now(),Sa(t))}},!0),document.addEventListener("touchend",function(e){xt&&performance.now()-xt<400&&e.cancelable&&(e.preventDefault(),xt=0)},{capture:!0,passive:!1}),document.addEventListener("click",function(e){if(xt&&performance.now()-xt<700){xt=0,e.preventDefault(),e.stopImmediatePropagation(),W&&W.d.querySelector(".lb-x").focus({preventScroll:!0});return}var t=e.target&&e.target.closest?e.target:null;if(t){var n=Wd(t);n&&(e.detail&&Xe&&Math.hypot(e.clientX-Xe.x,e.clientY-Xe.y)>10||ao(n,e)&&(Ea=e.timeStamp||0,e.preventDefault(),e.stopImmediatePropagation(),Sa(n)))}},!0),I.enlarge=function(e){var t=document.querySelector(e.t||""),n=t&&(t.tagName==="IMG"?t:t.querySelector("img"));n&&Sa(n)},document.addEventListener("keydown",function(e){if(!(W||e.key!=="Enter"&&e.key!==" ")){var t=e.target;if(!(!t||!t.matches||!t.matches("[data-lb][tabindex]"))){var n=t.querySelector("img");n&&(e.preventDefault(),Sa(n))}}});var G=null,Se={},Fn=null;
+function en(e){var t=W;if(!t)return;W=null;var n=t.d,a=t.img,r=t.srcImg,s=r&&r.isConnected?r.getBoundingClientRect():null,i=s&&s.width>0&&s.bottom>0&&s.top<window.innerHeight;n.classList.remove("in"),n.classList.add("out");function l(){n.remove();if(t.comboSheet)t.comboSheet.inert=false;var u=t.fromCD&&t.c&&typeof ut=="function"&&(q?.s!==t.c.s||!document.querySelector(".cdsheet"));u?ut(t.c.s,{sheetY:t.sheetY}):typeof vr=="function"&&t.sheetY!=null&&vr(t.sheetY),Math.abs(re()-t.y)>1&&ve(t.y);if(t.c&&t.srcImg&&t.srcImg.closest(".slot")&&document.querySelector(".viewer")){var index=L.list.findIndex(function(card){return card.s===t.c.s});if(index>=0&&(index!==L.i||L.back!==t.back)){Jt();L.i=index;L.back=t.back;zr();Xt();ka(L.list[index])}}var d=t.src&&t.src.isConnected?t.src:null;if(d&&d.focus)try{d.focus({preventScroll:!0})}catch(f){}}if(!t.red&&i&&t.s===1){var c=t.f;a.style.transformOrigin="0 0",a.style.transition="transform .2s cubic-bezier(.4,0,.2,1)",a.style.transform="translate("+(s.left-c.x)+"px,"+(s.top-c.y)+"px) scale("+s.width/c.w+")",setTimeout(l,210)}else setTimeout(l,t.red?0:160);if(!e)try{history.state&&history.state.lb&&history.back()}catch(u){}}addEventListener("popstate",function(){W&&en(!0)}),addEventListener("keydown",function(e){e.key==="Escape"&&(pendingCardOpen=null,W&&(e.preventDefault(),e.stopImmediatePropagation(),en()))},!0),addEventListener("resize",function(){if(W){W.f=Vr(W.ar,!!enlargedReverse(W,W.c)),W.s=1,W.tx=0,W.ty=0;var e=W.f;W.img.style.cssText="left:"+e.x+"px;top:"+e.y+"px;width:"+e.w+"px;height:"+e.h+"px"}}),document.addEventListener("pointerdown",function(e){Xe={x:e.clientX,y:e.clientY,t:performance.now(),touch:e.pointerType==="touch"};var image=Wd(e.target);if(image&&ao(image,e))Zn([enlargedArtwork(image)],true)},!0);var xt=0;function Wd(e){if(!e||!e.closest)return null;var t=e.closest("img")||e.closest(".fr-th")?.querySelector("img");if(!t){var n=e.closest(".slot .slide");n&&(t=n.querySelector("img.hi.on")||n.querySelector("img.lo"))}return t}document.addEventListener("pointerup",function(e){if(!(e.pointerType!=="touch"||!Xe||!Xe.touch||W)&&!(performance.now()-Xe.t>500||Math.hypot(e.clientX-Xe.x,e.clientY-Xe.y)>10)){var t=Wd(e.target);!t||!ao(t,e)||(Ea=e.timeStamp||0,xt=performance.now(),Sa(t))}},!0),document.addEventListener("touchend",function(e){xt&&performance.now()-xt<400&&e.cancelable&&(e.preventDefault(),xt=0)},{capture:!0,passive:!1}),document.addEventListener("click",function(e){if(xt&&performance.now()-xt<700){xt=0,e.preventDefault(),e.stopImmediatePropagation(),W&&W.d.querySelector(".lb-x").focus({preventScroll:!0});return}var t=e.target&&e.target.closest?e.target:null;if(t){var n=Wd(t);n&&(e.detail&&Xe&&Math.hypot(e.clientX-Xe.x,e.clientY-Xe.y)>10||ao(n,e)&&(Ea=e.timeStamp||0,e.preventDefault(),e.stopImmediatePropagation(),Sa(n)))}},!0),I.enlarge=function(e){var t=document.querySelector(e.t||""),n=t&&(t.tagName==="IMG"?t:t.querySelector("img"));n&&Sa(n)},document.addEventListener("keydown",function(e){if(!(W||e.key!=="Enter"&&e.key!==" ")){var t=e.target;if(!(!t||!t.matches||!t.matches("[data-lb][tabindex]"))){var n=t.querySelector("img");n&&(e.preventDefault(),Sa(n))}}});var G=null,Se={},Fn=null;
 function applyReleaseFeed(e,background=false){
   magicSearchIndex=undefined;
 if(G=e,Se={},e.previews.forEach(function(a){var r=a.card,s=a.rel_state==="confirmed"&&releaseDay(a.released)<=todayReleaseDay(),i={s:r.s,n:r.n,tl:r.tl,mc:r.mc,mv:r.mv,ot:r.ot,ci:r.ci,kw:r.kw,gc:r.gc,uri:r.uri,oid:r.oid,sid:r.sid,set:(a.set.code||"").toUpperCase(),setName:a.set.name,cn:r.cn,legal:s?r.legal||"legal":r.legal||"pending_release",faces:r.faces?.length?r.faces:[{n:r.n,tl:r.tl,mc:r.mc,ot:r.ot}],layout:r.layout||"normal",produced:[],usd:null,fin:["nonfoil"],remote:r.sid?{small:mn(r.sid,"small"),normal:mn(r.sid,"normal"),large:mn(r.sid,"large"),art:mn(r.sid,"art_crop")}:null,preview:!s,status:s?"released":"preview",statusLabel:s?"New release":"Preview",released:a.released,relState:a.rel_state,source:a.source?{url:a.source,label:"Official source"}:null,pv:a.pv,feedId:a.id,reprint:r.reprint};Se[r.s]=i,te[r.s]||(te[r.s]=i)}),e.fitsG.forEach(function(a){var r=Se[nt(a.n)];r&&a.usd!=null&&r.usd==null&&(r.usd=a.usd)}),warmCardFeedArt(),refreshInboxBell(),M.base==="cards"){var t=document.getElementById("cres"),n=document.getElementById("cq");t&&n&&n.value.trim().length<2&&(t.innerHTML=Br())}else if(M.base==="new")refreshMagicFeed();

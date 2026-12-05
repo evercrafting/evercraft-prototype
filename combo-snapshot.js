@@ -331,21 +331,89 @@ const snapshot = {
 };
 // END REVIEWED COMBO SNAPSHOT
 
-function matchComboVariants(entries) {
+// EverCraft's explanations for the reviewed snapshot. Keep these with the
+// variant IDs so refreshing the source snapshot does not overwrite the text.
+const guides = {
+  "1274-3693": {
+    setup: "Control both cards. Walking Ballista needs at least two +1/+1 counters, and you need {1}{W} available.",
+    steps: [
+      "Pay {1}{W} to give Walking Ballista lifelink with Heliod.",
+      "Spend a Ballista counter to deal 1 damage to a target. Lifelink gives you 1 life.",
+      "Put Heliod’s life-gain counter back on Ballista. Repeat from the damage activation.",
+    ],
+  },
+  "628-1495": {
+    setup: "Control Mikaeus and Triskelion. Triskelion needs at least two +1/+1 counters.",
+    steps: [
+      "Use any counters above two to deal damage to other targets.",
+      "Spend the final two counters to make Triskelion deal 2 damage to itself. With no counters left, it dies.",
+      "Mikaeus gives Triskelion undying. It returns with four +1/+1 counters, so you can repeat.",
+    ],
+  },
+  "690-3966": {
+    setup: "Control both enchantments. Start by gaining life or making an opponent lose life.",
+    steps: [
+      "When you gain life, Sanguine Bond makes the opponent you target lose that much life.",
+      "That life loss triggers Exquisite Blood and gives you back the same amount of life.",
+      "Your new life gain triggers Sanguine Bond again. Keep choosing a legal opponent as the loop resolves.",
+    ],
+  },
+  "2577-2842-5670": {
+    setup: "Control all three creatures and have at least 2 life. Start when you can cast a creature spell.",
+    steps: [
+      "Pay 1 life and sacrifice Gravecrawler to Warren Soultrader. Blood Artist drains an opponent and restores the life you paid.",
+      "Resolve Soultrader’s ability to make a Treasure, then sacrifice the Treasure for black mana.",
+      "Soultrader is a Zombie, so you can spend that mana to cast Gravecrawler from your graveyard. Repeat.",
+    ],
+  },
+  "1274-2086-2292": {
+    setup: "Control all three permanents. Kitchen Finks must have no −1/−1 counter.",
+    steps: [
+      "Sacrifice Kitchen Finks to Viscera Seer. Persist returns Finks with a −1/−1 counter.",
+      "Finks gives you 2 life. Use Heliod’s trigger to put a +1/+1 counter on Finks. The two counters cancel out.",
+      "Resolve Viscera Seer’s scry, then sacrifice Finks again.",
+    ],
+  },
+  "1274-2290": {
+    setup: "Control both creatures. Spike Feeder needs at least two +1/+1 counters.",
+    steps: [
+      "Remove one of Spike Feeder’s counters to gain 2 life.",
+      "Use Heliod’s life-gain trigger to replace the counter on Spike Feeder.",
+      "Repeat as many times as you choose.",
+    ],
+  },
+  "1864-3519": {
+    setup: "Control Food Chain and have Prossh in the command zone. Have {3}{B}{R}{G} available plus any commander tax.",
+    steps: [
+      "Cast Prossh and make Kobolds equal to the mana spent to cast it.",
+      "Once Prossh enters, exile it to Food Chain for seven mana of one color. Move Prossh to the command zone.",
+      "Exile enough Kobolds to cover the remaining cost, then recast Prossh. Each cycle generates a surplus of tokens or mana for creature spells.",
+    ],
+  },
+  "4821-5261": {
+    setup: "Control Isochron Scepter with Dramatic Reversal imprinted. Your nonland permanents must tap for at least {3}.",
+    steps: [
+      "Tap your nonland mana sources, then pay {2} and tap Isochron Scepter to cast a copy of Dramatic Reversal.",
+      "Resolve the copy to untap the Scepter and the nonland mana sources.",
+      "Repeat, keeping the mana left over from each cycle.",
+    ],
+  },
+};
+
+function matchesComboPart({ card, qty, commander, board, zone, face, states }, part) {
+  if (board !== "main" || qty <= 0 || (part.commander && !commander)) return false;
+  if (zone && !part.zones.includes(zone)) return false;
+  if (face && part.face && face !== part.face) return false;
+  if (states && Object.entries(part.states || {}).some(([key, value]) =>
+    Object.hasOwn(states, key) && states[key] !== value)) return false;
   const normalize = name => String(name || "").trim().replaceAll("’", "'").toLowerCase();
-  return snapshot.variants.filter(variant => variant.parts.every(part => {
-    const count = entries.reduce((total, { card, qty, commander, board, zone, face, states }) => {
-      if (board !== "main" || qty <= 0 || (part.commander && !commander)) return total;
-      if (zone && !part.zones.includes(zone)) return total;
-      if (face && part.face && face !== part.face) return total;
-      if (states && Object.entries(part.states || {}).some(([key, value]) =>
-        Object.hasOwn(states, key) && states[key] !== value)) return total;
-      const oracleId = card.oracle_id || card.oid;
-      const matches = oracleId ? oracleId === part.oracleId : normalize(card.name || card.n) === normalize(part.name);
-      return total + (matches ? qty : 0);
-    }, 0);
-    return count >= part.quantity;
-  }));
+  const oracleId = card.oracle_id || card.oid;
+  return oracleId ? oracleId === part.oracleId : normalize(card.name || card.n) === normalize(part.name);
+}
+
+function matchComboVariants(entries) {
+  return snapshot.variants.filter(variant => variant.parts.every(part =>
+    entries.reduce((count, entry) => count + (matchesComboPart(entry, part) ? entry.qty : 0), 0) >= part.quantity));
 }
 
 function introducedComboVariants(before, after) {
@@ -353,6 +421,6 @@ function introducedComboVariants(before, after) {
   return matchComboVariants(after).filter(variant => !existing.has(variant.id));
 }
 
-globalThis.EvercraftComboCheck = { snapshot, matchComboVariants, introducedComboVariants };
+globalThis.EvercraftComboCheck = { snapshot, guides, matchesComboPart, matchComboVariants, introducedComboVariants };
 
 })();

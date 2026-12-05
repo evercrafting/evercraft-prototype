@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## In-app infinite combo details · December 5, 2026
+
+- Branch `codex/in-app-combo-details` shows combo results, saved card artwork, setup and loop steps directly in the Deck Overview sheet. Card tiles open the existing enlarged art viewer and return to the same combo on close. The reviewed matching rules and saved deck data are unchanged.
+- Chromium at 320px, 390px and 412px covered the found and empty states, the Sanguine Bond and Exquisite Blood guide, both saved-printing art fixtures, return focus and deck preservation. The shell and service worker reference the same asset versions. Native phone and live Pages verification remain pending.
+
 ## Shared camera preview and artwork matching · December 4, 2026
 
 - Branch `codex/stable-camera-exact-art` uses the browser’s native video preview for all prototype card-camera entry points and preserves the guide geometry through reading and confirmation. Name, collector and artwork checks use captured frames, leaving preview presentation to the browser.
