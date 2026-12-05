@@ -3,6 +3,10 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Home heading motion follow-up · December 5, 2026
+
+- Branch `codex/home-first-visible-frame` gives the Home title and greeting the same lift and fade as the other section headings. A 140 ms lead-in lets the launch screen settle before the motion. Physical iPhone playback remains unverified.
+
 ## Continuous camera pricing · December 5, 2026
 
 - Branch `codex/scanner-priced-results` opens a price in the camera panel as soon as the title is confidently read. An exact collector or artwork match replaces the labeled reference printing. The printing picker lists alternate artworks and available finish prices. Replacing the card keeps the same camera session open. Deck scan modes still require a deliberate add.
