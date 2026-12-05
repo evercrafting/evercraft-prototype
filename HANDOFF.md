@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Infinite combos in Deck Overview · December 4, 2026
+
+- Branch `codex/overview-infinite-combos` replaces the two-card badge with a tappable Infinite combos status for the saved deck. The details list each reviewed match, its required setup, what loops, and its Commander Spellbook steps. The empty state explains the reviewed catalog's coverage.
+- Chromium at 320px and 390px verified both statuses, details and tap targets, focus return, and unchanged saved decks. Next is integration review and the live Pages check after publication.
+
 ## Feedback confirmation · December 4, 2026
 
 - Help & Feedback confirms a successful browser save inline and preserves the draft if storage fails.
