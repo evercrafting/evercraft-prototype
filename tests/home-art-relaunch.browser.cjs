@@ -100,7 +100,7 @@ async function main() {
     const motion = await page.evaluate(() => window.greetingAnimations);
     assert.equal(motion.length, 1);
     assert.equal(motion[0].target, "hello");
-    assert.ok(motion[0].frames.every(frame => !("transform" in frame)));
+    assert.equal(motion[0].frames[0].transform,"translateY(5px)");
     await page.locator("main.screen").evaluate(el => new Promise(resolve => {
       el.addEventListener("scroll", resolve, { once: true });
       el.scrollTop = 650;

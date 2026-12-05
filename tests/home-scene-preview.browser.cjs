@@ -14,7 +14,7 @@ async function main() {
         Element.prototype.animate = function (frames, options) {
           if (this.matches(".home-masthead .hello")) {
             window.homeGreetingReveals.push({ heading: this.querySelector("h1")?.textContent,
-              greeting: this.querySelector("#greet")?.textContent, frames });
+              greeting: this.querySelector("#greet")?.textContent, frames, delay: options.delay });
           }
           return animate.call(this, frames, options);
         };
@@ -99,6 +99,7 @@ async function main() {
         assert.ok(reveals.every(reveal => reveal.heading === "Home" && reveal.frames.at(-1).opacity === 1));
         assert.match(reveals[0].greeting, /, QA$/);
         assert.equal(reveals[0].frames[0].opacity, .15);
+        assert.equal(reveals[0].delay, 140);
         assert.equal(reveals[5].frames[0].opacity, .15);
 
         await page.goto(base + "?hidden-launch#/home");

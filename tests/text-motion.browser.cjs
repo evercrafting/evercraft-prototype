@@ -60,7 +60,7 @@ async function main() {
     assert.ok(reveals.every(reveal => reveal.id === "evercraft-text-reveal" &&
       reveal.duration >= 400 && reveal.frames[0].opacity <= .2 && reveal.frames[1].opacity === 1));
 
-    assert.equal(reveals[0].frames[0].transform, undefined);
+    assert.equal(reveals[0].frames[0].transform, "translateY(5px)");
     assert.equal(reveals[1].frames[0].transform, "translateY(5px)");
 
     await page.emulateMedia({ reducedMotion: "reduce" });

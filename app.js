@@ -1163,7 +1163,8 @@ function playHomeIntro(){
   if(document.hidden)return;
   const copy=Bt.querySelector(".home-masthead .hello[data-home-intro]");
   if(!copy)return;
-  revealText(copy);
+  // Let the first visible shell frame settle before the same lift used by section headings.
+  revealText(copy,{rise:true,delay:140});
   copy.removeAttribute("data-home-intro");
 }
 document.addEventListener("visibilitychange",function(){
@@ -1181,7 +1182,7 @@ function presentHomeGreeting(){
   if(!copy)return;
   replayGreetingOnReturn(greeting,()=>{
     if(copy.hasAttribute("data-home-intro"))playHomeIntro();
-    else revealText(copy);
+    else revealText(copy,{rise:true});
   });
   requestAnimationFrame(playHomeIntro);
 }
