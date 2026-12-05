@@ -56,7 +56,7 @@ export function createAppAccount({client,storage,notify=()=>{},navigate=()=>{}})
     getStatus:({force=false}={})=>force||state.state==='checking'?verify():Promise.resolve(state),
     signIn,
     useLocal(){local=true;try{storage.setItem(guestKey,'1');}catch{}navigate('#/home');notify(state);},
-    invalidate(){++epoch;checking=undefined;set({state:'signed-out'});},
+    invalidate({checking:retry=false}={}){++epoch;checking=undefined;set({state:retry?'checking':'signed-out'});},
     async signOut(){
       ++epoch;checking=undefined;starting=undefined;local=false;set({state:'signed-out'});
       try{storage.removeItem(guestKey);}catch{}

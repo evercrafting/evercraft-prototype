@@ -1,10 +1,20 @@
-import {createAppAccount,routes} from './app-account.mjs';
+import {createAppAccount,routes} from './app-account.mjs?v=startup1';
 import {pagesClient} from '../pages-client.mjs';
 const appURL='https://evercrafting.github.io/evercraft-prototype/';
 const brokerURL='https://evercraft-owner-social.evercraft-app.workers.dev';
 if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL).pathname){
-  const client=pagesClient({browser:window,appURL,brokerURL,authorizationURL:brokerURL,authorizationPath:'/auth/pages-social'});
+  const deadline=(url,options)=>{
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),6500);
+    return fetch(url,{...options,signal:controller.signal}).finally(()=>clearTimeout(timer));
+  };
+  const client=pagesClient({browser:window,appURL,brokerURL,transport:deadline,authorizationURL:brokerURL,authorizationPath:'/auth/pages-social'});
+  const root=document.documentElement;
+  root.dataset.evercraftAuth='checking';
   const account=createAppAccount({client,storage:localStorage,notify(detail){
+    root.dataset.evercraftAuth=detail.state;
+    if(detail.state!=='signed-in')root.classList.remove('si-skip');
+    if(detail.state!=='signed-in'&&!account.localAccess())root.classList.remove('evercraft-shell-ready');
     window.dispatchEvent(new CustomEvent('evercraft:account-changed',{detail}));
   },navigate(hash){
     if(location.hash!==hash)location.hash=hash;
@@ -32,18 +42,19 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
     void signIn(route);
   });
   document.addEventListener('click',event=>{
-    const target=event.target instanceof Element?event.target.closest('[data-a="google"],[data-a="signout"],[data-evercraft-local]'):null;
+    const target=event.target instanceof Element?event.target.closest('[data-a="google"],[data-a="signout"],[data-evercraft-local],[data-evercraft-retry]'):null;
     if(!target)return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if(target.hasAttribute('data-evercraft-local'))account.useLocal();
+    else if(target.hasAttribute('data-evercraft-retry')){status('Checking your account…');void refresh();}
     else if(target.dataset.a==='signout')void account.signOut().then(a=>status(a.issue));
     else void signIn('#/home');
   },true);
   window.addEventListener('pageshow',()=>void refresh());
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
   window.addEventListener('storage',event=>{
-    if(event.key==='evercraft:installed-pilot:v1:session'){account.invalidate();void refresh();}
+    if(event.key==='evercraft:installed-pilot:v1:session'){account.invalidate({checking:event.newValue!==null});void refresh();}
   });
   window.addEventListener('evercraft:account-session-cleared',()=>{account.invalidate();void refresh();});
   unveil();
