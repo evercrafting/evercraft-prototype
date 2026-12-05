@@ -1,0 +1,68 @@
+export const routes=Object.freeze({
+  '#/home':'home','#/account-profile':'profile','#/account-friends':'friends',
+  '#/account-messages':'messages','#/account-inbox':'inbox',
+});
+const guestKey='evercraft:installed-pilot:v1:local-use';
+const validId=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+export function createAppAccount({client,storage,notify=()=>{},navigate=()=>{}}){
+  let generation=0,viewer=null,epoch=0,checking,starting,local=false;
+  let state={state:'checking',generation};
+  try{local=storage.getItem(guestKey)==='1';}catch{}
+  function set(next,id=null){
+    if(viewer!==id){viewer=id;++generation;}
+    next={...next,generation};
+    if(state.state===next.state&&state.name===next.name&&state.issue===next.issue&&state.generation===next.generation)return;
+    state=next;
+    notify(state);
+  }
+  async function verify(){
+    if(checking)return checking;
+    const rev=epoch;
+    const p=(async()=>{
+      try{
+        const profiles=await client.action('profile.read');
+        const self=Array.isArray(profiles)?profiles.find(x=>x?.relationship==='self'&&validId.test(x.id||'')):null;
+        if(rev!==epoch)return state;
+        if(!self){set({state:'unavailable',issue:'Account could not be verified.'});return state;}
+        const name=typeof self.display_name==='string'?self.display_name.trim().slice(0,80):'';
+        set({state:'signed-in',name:name&&!name.includes('@')?name:'Player'},self.id);
+      }catch(error){
+        if(rev!==epoch)return state;
+        set(error?.status===401?{state:'signed-out'}:{state:'unavailable',issue:'Account verification is unavailable. Your decks are still on this device.'});
+      }
+      return state;
+    })();
+    checking=p;
+    try{return await p;}finally{if(checking===p)checking=undefined;}
+  }
+  async function signIn(route='#/home'){
+    if(!Object.hasOwn(routes,route))throw Error('Unsupported return screen');
+    if(starting)return starting;
+    const rev=epoch;
+    const p=(async()=>{
+      const status=await verify();
+      if(rev!==epoch)return state;
+      if(status.state==='signed-in'){navigate(route);return status;}
+      if(status.state!=='signed-out')return status;
+      try{await client.login(routes[route]);return{state:'redirecting'};}
+      catch{set({state:'unavailable',issue:'Google sign-in could not start.'});return state;}
+    })();
+    starting=p;
+    try{return await p;}finally{if(starting===p)starting=undefined;}
+  }
+  return {
+    snapshot:()=>state,
+    localAccess:()=>local||state.state==='signed-in',
+    getStatus:({force=false}={})=>force||state.state==='checking'?verify():Promise.resolve(state),
+    signIn,
+    useLocal(){local=true;try{storage.setItem(guestKey,'1');}catch{}navigate('#/home');notify(state);},
+    invalidate(){++epoch;checking=undefined;set({state:'signed-out'});},
+    async signOut(){
+      ++epoch;checking=undefined;starting=undefined;local=false;set({state:'signed-out'});
+      try{storage.removeItem(guestKey);}catch{}
+      try{await client.logout();set({state:'signed-out'});}
+      catch{set({state:'signed-out',issue:'Signed out on this device. The server could not confirm revocation yet.'});}
+      navigate('#/signin');notify(state);return state;
+    },
+  };
+}

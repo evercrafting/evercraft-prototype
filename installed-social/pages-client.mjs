@@ -1,4 +1,4 @@
-const scopes=new Set(['profile','friends','messages','inbox']);
+const scopes=new Set(['home','profile','friends','messages','inbox']);
 const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
 const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 const token=/^[A-Za-z0-9_-]{43}$/;
@@ -8,9 +8,8 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
   const here=new URL(browser.location.href);
   const serviceOriginOK=url=>url.protocol==='https:'&&url.origin!==app.origin&&url.href===url.origin+'/';
   if(app.protocol!=='https:'||!serviceOriginOK(api)||!serviceOriginOK(authorization)||!['/account/social/authorize','/auth/pages-social'].includes(authorizationPath)||app.origin!==here.origin||![app.pathname,callback.pathname].includes(here.pathname)||app.search||app.hash)throw Error('Unexpected app or broker location');
-  let active=read(sessionKey);
   function read(key){try{return JSON.parse(browser.localStorage.getItem(key));}catch{return null;}}
-  function removeSession(){active=null;browser.localStorage.removeItem(sessionKey);}
+  function removeSession(){const had=!!read(sessionKey);browser.localStorage.removeItem(sessionKey);if(had&&typeof browser.dispatchEvent==='function'&&typeof CustomEvent==='function')browser.dispatchEvent(new CustomEvent('evercraft:account-session-cleared'));}
   async function post(path,payload,bearer){
     return transport(new URL('/account/social/'+path,api),{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
       headers:{'Content-Type':'application/json',...(bearer?{Authorization:'Bearer '+bearer}:{})},body:JSON.stringify(payload)});
@@ -37,23 +36,24 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
       if(!response.ok)throw Error('Sign-in unavailable');
       const {access,expires,next}=await response.json();
       const safe=new URL(next);
-      if(!token.test(access||'')||!Number.isFinite(expires)||expires<=now()||safe.origin!==app.origin||safe.pathname!==app.pathname||safe.search||!scopes.has(safe.hash.replace(/^#\/account-/,'')))throw Error('Unexpected sign-in response');
-      active={access,expires};
-      browser.localStorage.setItem(sessionKey,JSON.stringify(active));
+      const returnView=safe.hash==='#/home'?'home':safe.hash.startsWith('#/account-')?safe.hash.slice(10):'';
+      if(!token.test(access||'')||!Number.isFinite(expires)||expires<=now()||safe.origin!==app.origin||safe.pathname!==app.pathname||safe.search||!scopes.has(returnView))throw Error('Unexpected sign-in response');
+      browser.localStorage.setItem(sessionKey,JSON.stringify({access,expires}));
       browser.location.replace(safe.href);
       return safe.href;
     },
     async action(action,params={}){
+      const active=read(sessionKey);
       if(!active||active.expires<=now()){removeSession();throw Object.assign(Error('Sign in to continue'),{status:401});}
       const response=await post('action',{...params,action},active.access);
       if(!response.ok){
-        if(response.status===401)removeSession();
+        if(response.status===401&&active.access===read(sessionKey)?.access)removeSession();
         throw Object.assign(Error('Social unavailable'),{status:response.status});
       }
       return (await response.json()).data;
     },
     async logout(){
-      const bearer=active?.access;removeSession();
+      const bearer=read(sessionKey)?.access;removeSession();
       if(bearer){const response=await post('revoke',{},bearer);if(!response.ok)throw Error('Device cleared, but server revocation may not have finished');}
     },
   };

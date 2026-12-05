@@ -53,7 +53,11 @@ export function installedSocialTransport({client,coverage=existingCoverage}){
       if(!data||typeof data!=='object'||Array.isArray(data)) throw failure(400,'Invalid Social request');
       const {operation,...params}=data;
       if(q.view==='thread'&&matches(q,['view'])){
-        if(operation==='send'&&matches(params,['peer','id','body'])) await call('messages.send',params,signal);
+        if(operation==='send'&&matches(params,['peer','id','body'])){
+          const id=await call('messages.send',params,signal);
+          if(typeof id!=='string'||!peerId.test(id))throw failure(502,'Unrecognized message confirmation');
+          return {data:id};
+        }
         else if(operation==='read'&&matches(params,['peer','ids'])){
           const ids=params.ids;
           if(!Array.isArray(ids)||!ids.every(v=>peerId.test(v)))throw failure(400,'Invalid message IDs');
