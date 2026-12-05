@@ -21,7 +21,7 @@
 #staging-friends .btn{min-height:44px;padding:.55rem .85rem;border-radius:.7rem;border:1px solid #414553;background:#242633;color:#f4f2f7;white-space:normal}
 #staging-friends .btn:focus-visible, #staging-friends summary:focus-visible{outline:2px solid var(--social-accent);outline-offset:2px}
 #staging-friends .social-close{width:44px;padding:0;font-size:1.45rem;line-height:1;border-radius:999px}
-#staging-friends nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem;padding:.3rem;background:#14151dcf;border:1px solid #343540;border-radius:1rem;margin:0 0 .9rem}
+#staging-friends nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;padding:.3rem;background:#14151dcf;border:1px solid #343540;border-radius:1rem;margin:0 0 .9rem}
 #staging-friends nav .btn{display:grid;place-items:center;gap:.15rem;min-width:0;padding:.4rem .1rem;font-size:clamp(.65rem,2.7vw,.85rem);line-height:1.12;background:transparent;border-color:transparent}
 #staging-friends nav .btn[aria-current=true]{color:var(--social-accent);background:var(--social-tint);border-color:var(--social-accent)}
 #staging-friends .social-tab-mark{font-size:1.1rem;line-height:1}
@@ -60,3 +60,5 @@
 @media(max-width:600px){
   #staging-friends{width:100%;max-width:100%;max-height:calc(100dvh - env(safe-area-inset-top) - .6rem);margin:auto 0 0;border-radius:1.35rem 1.35rem 0 0;padding-bottom:max(1rem,env(safe-area-inset-bottom));}
 }
+
+#staging-friends nav[hidden]{display:none}

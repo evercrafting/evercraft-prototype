@@ -4,7 +4,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   const appURL = 'https://evercrafting.github.io/evercraft-prototype/';
   if (location.origin !== 'https://evercrafting.github.io' || location.pathname !== '/evercraft-prototype/') return;
   const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social'});
-  const {api, login, logout, coverage} = installedSocialTransport({client:broker,coverage:targetCoverage});
+  const {api, coverage} = installedSocialTransport({client:broker,coverage:targetCoverage});
   const views = new Map([['profile', 'Profile'], ['friends', 'Friends'], ['messages', 'Messages'], ['inbox', 'Inbox']]);
   const presentation = {
     profile: { art: '♙', eyebrow: 'Your identity', heading: 'Make it yours', copy: 'Set your display name, bio, and accent. Your decks stay on this device.', empty: 'This profile isn’t available.' },
@@ -255,6 +255,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     history.replaceState(history.state, '', failed ? hash(view) + '/sign-in-failed' : hash(view));
     title.textContent = views.get(view);
     dialog.dataset.view = view;
+    nav.hidden = view === 'profile';
     for (const item of nav.querySelectorAll('button')) item.setAttribute('aria-current', String(item.dataset.view === view));
     content.replaceChildren();
     if (!dialog.open) { dialog.showModal(); title.focus({ preventScroll: true }); }
@@ -265,12 +266,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       await ({ profile: showProfile, friends: showFriends, messages: showMessages, inbox: showInbox }[view])(detail);
       if (!started.signal.aborted) {
         status.textContent = '';
-        const footer = node('footer', null, content, { class: 'social-footer' });
-        const signOut = button('Sign out of Social', footer, async () => {
-          signOut.disabled = true;
-          try { await logout(); if (!started.signal.aborted) await open(view, detail); }
-          catch { if (!started.signal.aborted) { await open(view, detail); status.textContent = 'Signed out on this device; server sign-out could not be confirmed.'; } }
-        });
+
       }
     } catch (error) {
       if (started.signal.aborted) return;
@@ -278,11 +274,12 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       if (error.status === 401) {
         status.textContent = failed ? 'Google sign-in didn’t finish. Please try again.' : '';
         const panel = intro(view, 'signed-out');
-        const signIn = button('Continue with Google', panel, async () => {
-          signIn.disabled = true;
-          try { await login(view); }
-          catch { if (!started.signal.aborted) status.textContent = 'Google sign-in could not start. Try again.'; }
-          finally { signIn.disabled = false; }
+        const signIn = button('Go to app sign-in', panel, () => {
+          // The app owns the real sign-in. This only supplies the current in-app destination.
+          const handoff = new CustomEvent('evercraft:app-sign-in-request', {
+            cancelable: true, detail: { returnTo: hash(view) },
+          });
+          if (window.dispatchEvent(handoff)) status.textContent = 'App sign-in isn’t connected to this preview yet.';
         });
         signIn.classList.add('social-primary');
       } else {
@@ -298,6 +295,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     }
   }
   for (const [view, label] of views) {
+    if (view === 'profile') continue;
     const item = button(label, nav, () => void open(view));
     item.dataset.view = view;
     const icon = node('span', presentation[view].art, item, { class: 'social-tab-mark', 'aria-hidden': 'true' });
