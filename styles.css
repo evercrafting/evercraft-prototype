@@ -2076,3 +2076,11 @@ html:has(.adder){overscroll-behavior-x:none}
 .settings-hub :is(a,button,summary):focus-visible{outline:2px solid #a797ff;outline-offset:-3px}
 
 .settings-hub .settings-account-management .settings-row b{color:#ff9b9d}
+
+.settings-account-management [hidden] { display: none !important; }
+.settings-account-status { padding: .75rem 1rem; color: var(--muted, #adb3bf); }
+.settings-account-status:empty { display: none; }
+.settings-deletion-confirm { padding: 1rem; border-top: 1px solid var(--line, #353b47); }
+.settings-deletion-confirm input { margin-inline-end: .4rem; }
+.settings-deletion-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+[data-account-setting="openDeletion"] b, [data-account-setting="submit"] { color: #ff9696; }
