@@ -1,13 +1,30 @@
 const assert = require("node:assert/strict");
+const path = require("node:path");
 const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
 
 async function main() {
   const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8174/";
   const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] });
   try {
-    const context = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "block", timezoneId: "America/Chicago" });
-    await context.route("**/*", route => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort());
+    const context = await browser.newContext({ ...devices[process.env.EC_RELEASE_DEVICE||"iPhone 13"], serviceWorkers: "block", timezoneId: "America/Chicago" });
+    await context.route("**/*", route => {
+      const url=new URL(route.request().url());
+      if(url.origin===new URL(base).origin)return route.continue();
+      if(url.hostname==="raw.githubusercontent.com"&&url.pathname.endsWith("/card-data/releases.json")){
+        return route.fulfill({headers:{"access-control-allow-origin":"*"},json:{
+          schema:1,asOf:"2026-12-05",previews:[],prints:[
+            ["Ophiomancer","55eca80c-dcd8-4c2f-aa0f-fb0aec7b80f7","sld","2711","2026-10-26",
+              ["nonfoil","foil"],[],"https://scryfall.com/card/sld/2711/ophiomancer",
+              "da04690b-82e2-48e5-bb80-55d6ae28be94","cae8a81e-f8cf-498d-9507-fa13a3e36c09"]
+          ]
+        }});
+      }
+      if(url.hostname==="cards.scryfall.io"||url.hostname==="api.scryfall.com"&&url.searchParams.get("format")==="image")
+        return route.fulfill({path:path.resolve(__dirname,"../img/ghoulcaller-gisa-lg.webp"),contentType:"image/webp"});
+      return route.abort();
+    });
     await context.addInitScript(()=>{
+      window.EvercraftAccount={localAccess:()=>true};
       if (!localStorage.ec5) localStorage.ec5=JSON.stringify({session:{name:"QA"},prefs:{cxView:"printings"}});
     });
     const page=await context.newPage();
@@ -28,12 +45,19 @@ async function main() {
       state.decks.gandalf.pr??={};
       state.cardDB["doctor-doom-king-of-latveria"]={s:"doctor-doom-king-of-latveria",n:"Doctor Doom, King of Latveria",oid:"9c9cd0fd-bfe9-409c-a9a9-146f5f4a2ef4",set:"msc",cn:"6",tl:"Legendary Creature",ci:["B","U","R"]};
       state.decks.gandalf.cards["doctor-doom-king-of-latveria"]=1;
-      state.decks.gandalf.cards["austere-command"]=1;
+      for(const slug of ["austere-command","loran-of-the-third-path","skullclamp","sacred-foundry"])
+        state.decks.gandalf.cards[slug]=1;
       state.decks.gandalf.pr["doctor-doom-king-of-latveria"]={set:"msc",cn:"6",finish:"nonfoil"};
+      state.decks.gandalf.pr["sacred-foundry"]={set:"rav",cn:"280",finish:"nonfoil"};
+      state.cardDB.ophiomancer={s:"ophiomancer",n:"Ophiomancer",oid:"55eca80c-dcd8-4c2f-aa0f-fb0aec7b80f7",
+        set:"soc",cn:"118",tl:"Creature",ci:["B"],legal:"legal",
+        remote:{normal:"https://api.scryfall.com/cards/soc/118?format=image&version=normal"}};
+      state.decks.gandalf.cards.ophiomancer=1;
       state.decks["qa-second-printing-deck"]={
         ...structuredClone(state.decks.gandalf),id:"qa-second-printing-deck",name:"QA Second Printing Deck",kind:"built"
       };
       state.decks["qa-second-printing-deck"].pr["doctor-doom-king-of-latveria"]={set:"pmei",cn:"2026-26",finish:"foil"};
+      state.decks["qa-second-printing-deck"].pr["austere-command"]={set:"trc",cn:"213",finish:"nonfoil"};
       localStorage.ec5=JSON.stringify(state);
     });
     await open("#/new/printings","2026-12-03");
@@ -50,8 +74,40 @@ async function main() {
     assert.match(destination.hash,/^#\/list\/qa-second-printing-deck\/c\/arcane-signet\?/);
     assert.match(destination.hash,/set=trc&cn=485/i);
     await chooser.getByRole("button",{name:"Close",exact:true}).tap();
-    assert.equal(await page.locator(".printing-row").filter({hasText:"TRC #213"}).count(),1);
-    assert.equal(await page.locator(".printing-row").filter({hasText:"TRC #418"}).count(),1);
+    const sameArt=page.locator(".printing-row").filter({hasText:"TRC #213"});
+    assert.equal(await sameArt.count(),1);
+    assert.equal(await page.locator(".printing-row").filter({hasText:"TRC #418"}).count(),0);
+    await sameArt.getByRole("button",{name: /TRC #213/}).tap();
+    const alternate=page.locator(".sheet").getByRole("link",{name:"QA Second Printing Deck"});
+    assert.match(await alternate.getAttribute("href"),/set=trc&cn=418/i);
+    await chooser.getByRole("button",{name:"Close",exact:true}).tap();
+    for(const [visible,duplicate] of [["TRC #229","TRC #424"],["TRC #354","TRC #498"],["TRK #400","TRK #495"]]){
+      assert.equal(await page.locator(".printing-row").filter({hasText:visible}).count(),1,visible);
+      assert.equal(await page.locator(".printing-row").filter({hasText:duplicate}).count(),0,duplicate);
+    }
+    assert.equal(await page.locator(".printing-row").filter({hasText:"TRK #295"}).count(),1,"retain genuinely different Sacred Foundry art");
+    const enlarged=page.locator(".lb-img:not([aria-hidden])");
+    async function exactArtwork(expected){
+      await enlarged.waitFor();
+      const source=await enlarged.getAttribute("src");
+      assert.match(source,expected);
+    }
+    const foundry=page.locator(".printing-row").filter({hasText:"TRK #295"});
+    await foundry.getByRole("button",{name:"Enlarge Sacred Foundry"}).tap();
+    await exactArtwork(/trk\/295|a7758cc6-4e18-48a5-8720-5f42b5cd9d31/);
+    const cdp=await context.newCDPSession(page);
+    const {width,height}=page.viewportSize();
+    const x=Math.round(width/2+60),y=Math.round(height/2);
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
+    for(let i=1;i<=4;i++)await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x-i*30,y}]});
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    await page.waitForFunction(()=>/trk\/400|7fb2e855-b0ba-43e0-a4a0-15c9c44622c3/.test(document.querySelector(".lb-img:not([aria-hidden])")?.src||""));
+    await page.getByRole("button",{name:"Close enlarged card"}).tap();
+    await page.locator(".lb").waitFor({state:"detached"});
+    await page.locator(".printing-row").filter({hasText:"SLD #2711"}).getByRole("button",{name:"Enlarge Ophiomancer"}).tap();
+    await exactArtwork(/sld\/2711|da04690b-82e2-48e5-bb80-55d6ae28be94/);
+    await page.getByRole("button",{name:"Close enlarged card"}).tap();
+    await page.locator(".lb").waitFor({state:"detached"});
     await open("#/cards","2026-12-03");
     await page.locator(".printing-row").filter({hasText:"TRC #485"}).first().waitFor();
     assert.equal(await page.locator(".printing-row").filter({hasText:"TRC #485"}).count(),1);
@@ -85,7 +141,18 @@ async function main() {
     await page.getByText("Gargantos, the Endbringer",{exact:true}).first().waitFor();
     await open("#/cards","2027-04-09");
     assert.equal(await page.getByText("Gargantos, the Endbringer",{exact:true}).count(),0);
-    console.log("Future reprints, release activation, exact owned printing, Secret Lair and precon expiry verified");
+    const curated=structuredClone(require("../feed5.json"));
+    const original=curated.precons[0];
+    const latest={...original,id:"precon:qa:latest",deck:"Newest curated deck",released:"2027-02-03"};
+    await open("#/new/precons","2027-02-04");
+    await page.getByText(/Merfolk Regiment/).first().waitFor();
+    await context.route("**/feed5.json?*",route=>route.fulfill({
+      json:{...curated,generated:"2027-02-04T18:30:00Z",precons:[...curated.precons,latest]}
+    }));
+    await page.clock.setFixedTime(new Date("2027-02-04T18:31:00Z"));
+    await page.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
+    await page.getByText("Newest curated deck",{exact:true}).waitFor();
+    console.log("Illustration groups, exact alternates, release dates, and curated refresh verified.");
   } finally { await browser.close(); }
 }
 main().catch(error=>{console.error(error);process.exitCode=1});
