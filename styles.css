@@ -917,7 +917,7 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .analysis-feedback-prompt-action span { color:var(--chrome-accent-h); font-size:12px; font-weight:650; }
 .analysis-feedback-prompt .ib, .analysis-feedback-sheet .pk-head .ib { flex:0 0 44px; min-height:44px; }
 .analysis-feedback-sheet .sheet-chrome { flex-direction:column; gap:6px; }
-.analysis-feedback-sheet .sheet-chrome .pk-head { width:100%; padding:0; gap:8px; min-width:0; }
+.analysis-feedback-sheet .sheet-chrome .pk-head { width:100%; padding:0; gap:8px; min-width:0; align-items:center; justify-content:space-between; }
 .analysis-feedback-sheet .pk-head h3 { font-size:20px; letter-spacing:-.02em; }
 .analysis-feedback-fields { display:grid; gap:8px; }
 .analysis-feedback-fields > label { font-size:13px; font-weight:650; }
