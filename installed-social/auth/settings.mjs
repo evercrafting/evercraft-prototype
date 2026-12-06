@@ -34,7 +34,13 @@ export function addAccountSettingsUI({window,account,settings}){
     const pick=k=>el.querySelector('[data-account-setting="'+k+'"]');
     const status=pick('status'), controls=pick('controls'), deletion=pick('deletion'), confirmation=pick('confirmation');
     const tell=t=>{if(alive())status.textContent=t};
-    if(s.state!=='signed-in'){tell(s.state==='checking'?'Checking your account…':'Sign in to manage your account settings.');return}
+    if(s.state!=='signed-in'){
+      controls.hidden=true;
+      tell(s.state==='checking'?'Checking your account…':
+        s.state==='unavailable'?'Couldn’t verify your account. Try again when you’re online.':
+        'Account preferences are available from your EverCraft account.');
+      return;
+    }
     const read=async()=>{
       try{
         const value=await settings.read();
