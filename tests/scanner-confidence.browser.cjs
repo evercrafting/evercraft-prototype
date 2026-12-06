@@ -30,7 +30,7 @@ cards.push(crypt);
      else callback(...args);
     });
    };
-   window.Tesseract={createWorker:async()=>({setParameters:async()=>{},recognize:async()=>{window.scanFrames++;return {data:window.scanReads.shift()||{text:"",confidence:0}}}})};
+   window.Tesseract={createWorker:async()=>{window.readerStarts=(window.readerStarts||0)+1;return {setParameters:async()=>{},recognize:async()=>{window.scanFrames++;return {data:window.scanReads.shift()||{text:"",confidence:0}}}}}};
    navigator.mediaDevices.getUserMedia=async constraints=>{
     window.cameraStarts=(window.cameraStarts||0)+1;
     window.lastCameraConstraints=constraints.video;
@@ -72,6 +72,8 @@ cards.push(crypt);
   const p=await c.newPage();p.setDefaultTimeout(9000);
   const errors=[];p.on("pageerror",e=>errors.push(e.message));
   await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/scan");
+  await p.waitForFunction(()=>window.readerStarts===1);
+  assert.equal(await p.evaluate(()=>window.cameraStarts||0),0,"direct scanner entry warms the reader before opening the camera");
   const start=p.getByRole("button",{name:"Open camera"});
   await p.evaluate(()=>window.denyCamera=true);
   await start.tap();

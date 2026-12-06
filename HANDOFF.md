@@ -3,6 +3,10 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## First camera read · December 5, 2026 CT
+
+- Direct Price Scanner, Rules and Stack entry warm the on-device title reader before camera access is requested. When an exact title needs confirmation, the scanner retries the same crop on a fresh video frame without the normal between-read delay. The existing confidence and printing safeguards still apply. Physical autofocus, glare, low-light accuracy and elapsed scan time remain open.
+
 ## Continuous scan speed · December 5, 2026 CT
 
 - Branch `codex/fast-card-scan` keeps reading new cards while pricing and artwork requests resolve, updates exact and reference prices independently, and reuses recent lookup results. Late responses stay tied to their own scan. Two title reads still gate automatic replacement. The physical-phone speed and accuracy remain open.
