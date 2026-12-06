@@ -1,4 +1,4 @@
-import { observeAccountProfile } from './profile-account.mjs?v=settings-groups1';
+import { observeAccountProfile } from './profile-account.mjs?v=profile-editor1';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
 import { pagesClient } from '../pages-client.mjs?v=account-entry1';
@@ -242,21 +242,9 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     if (profile.handle) node('p', '@' + profile.handle, identity, { class: 'social-copy' });
     if (profile.bio) node('p', profile.bio, card, { class: 'social-bio' });
     if (profile.relationship !== 'self') { renderActions(profile, card, { allowRemove: true }); return; }
-    const details = node('details', null, card);
-    node('summary', 'Edit profile', details);
-    const form = node('form', null, details);
-    const name = field(form, 'Display name', { maxlength: 80, required: '' }, profile.display_name);
-    const handle = field(form, 'Username', { maxlength: 24, pattern: '[A-Za-z0-9_]{3,24}', autocapitalize: 'none' }, profile.handle || '');
-    const bio = field(form, 'Bio', { maxlength: 280, rows: 3 }, profile.bio, 'textarea');
-    const theme = field(form, 'Accent', {}, null, 'select');
-    for (const option of ['violet', 'ember', 'teal']) node('option', option, theme, { value: option });
-    theme.value = profile.theme;
-    const discoverable = field(form, 'Discoverable by username', { type: 'checkbox' }); discoverable.checked = !!profile.discoverable; discoverable.disabled = true;
-    const accept = field(form, 'Accept new friend requests', { type: 'checkbox' }); accept.checked = !!profile.accepts_requests;
-    node('button', 'Save profile', form, { type: 'submit', class: 'btn pri' });
-    form.addEventListener('submit', event => {
-      event.preventDefault();
-      void write({ operation: 'profile', name: name.value, handle: handle.value, bio: bio.value, theme: theme.value, discoverable: discoverable.checked, requests: accept.checked }, () => open('profile'));
+    button('Edit Profile',card,()=>{
+      closeSocial();
+      location.hash='#/profile/edit';
     });
   }
   function openFriendPanel(panel, filter) {
@@ -1026,7 +1014,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         sessionStorage.removeItem(key);
         accountSettings=until>Date.now()&&until<=Date.now()+600000&&location.hash==='#/account-profile';
       } catch {}
-      location.hash=accountSettings?'#/profile/account':'#/profile';
+      location.hash=accountSettings?'#/profile/edit':'#/profile';
     } else if (views.has(view)) {
       const recorded = view==='friends' && ['add','requests'].includes(history.state?.[friendPanelMarker]) ? history.state[friendPanelMarker] : null;
       if(!dialog.open||view!==currentView)void open(view,recorded ? {panel:recorded,focus:true} : undefined);

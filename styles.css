@@ -2063,19 +2063,17 @@ html:has(.adder){overscroll-behavior-x:none}
 
 
 /* The verified player identity is separate from device-local media and the account form. */
-.profile-player-card{padding:1rem 1.05rem}
-.profile-player-card .profile-player-name{color:var(--text);font-size:1.06rem;overflow-wrap:anywhere}
-.profile-player-card .profile-player-handle{color:var(--soft);overflow-wrap:anywhere}
-.profile-player-card .profile-player-bio{white-space:pre-wrap;overflow-wrap:anywhere}
-.profile-player-card a.btn{justify-self:start;min-height:44px}
 
-/* Installed Settings and private account groups. */
+.profile-edit-link{width:100%;margin-top:12px;min-height:44px}
+.profile-social-fields[hidden]{display:none}
+.profile-social-fields{margin:12px 0 18px}
+.profile-social-fields [role=status]:empty{display:none}
+.profile-social-fields .profile-requests{display:flex;align-items:center;gap:12px;min-height:44px}
+.profile-social-fields .profile-requests input{margin:0;width:20px;height:20px;accent-color:var(--accent,#a39afa)}
+
 .settings-hub .h3:not(:first-child){margin-top:1.5rem}
 .settings-hub .settings-row{width:100%;text-align:start;min-height:54px}
 .settings-hub .settings-advanced>summary{list-style:none;cursor:pointer}
 .settings-hub .settings-advanced>summary::-webkit-details-marker{display:none}
 .settings-hub .settings-advanced[open]>summary svg{rotate:90deg}
 .settings-hub :is(a,button,summary):focus-visible{outline:2px solid #a797ff;outline-offset:-3px}
-.profile-account .settings-account-group{min-width:0;border:1px solid #343d46;border-radius:14px;margin:8px 0;padding:12px 14px}
-.profile-account .settings-account-group legend{padding:0 6px;font-weight:650}
-.profile-account .settings-account-group h3{margin:0 0 4px}

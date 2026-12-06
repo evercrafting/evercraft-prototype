@@ -9,7 +9,11 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
     const page=await context.newPage();
     await page.goto(base+"#/settings",{waitUntil:"domcontentloaded"});
     await page.getByRole("heading",{name:"Deck Preferences",exact:true}).waitFor();
-    assert.equal(await page.getByRole("link",{name:/Account & Privacy/}).getAttribute("href"),"#/profile/account");
+    const edit=page.getByRole("link",{name:/^Edit Profile/});
+    assert.equal(await edit.getAttribute("href"),"#/profile/edit");
+    await edit.click();
+    await page.getByRole("textbox",{name:"Display name",exact:true}).waitFor();
+    await page.goto(base+"#/settings");
     const budget=page.locator('select[data-pref="budget"]');
     await budget.selectOption("20");await page.reload({waitUntil:"domcontentloaded"});await budget.waitFor();assert.equal(await budget.inputValue(),"20");
     const reset=page.getByRole("button",{name:/^Reset sample data/});
