@@ -61,6 +61,10 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   let preserveRouteOnClose = false;
   let lastEntry = null;
   const entryMarker = 'evercraftSocialEntry';
+  const friendPanelMarker = 'evercraftFriendPanel';
+  let friendReturn = null;
+  const panelFor = detail => detail?.fromAlert || detail?.panel==='requests' ? 'requests' :
+    detail?.panel==='add' || typeof detail==='string' ? 'add' : null;
   const socialRoute = /^#\/account-(profile|friends|messages|inbox)(?:\/sign-in-failed)?$/;
   const safeRoute = route => /^#\/[\w][^\s]*$/.test(route||'')&&!route.startsWith('#/account-') ? route : '#/home';
   let conversationScroll = 0, conversationAnchor = null, conversationFilter = '', restoreConversationFocus = false;
@@ -82,6 +86,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       conversationScroll = 0;
       conversationAnchor = null;
       conversationFilter = '';
+      friendReturn = null;
       restoreConversationFocus = false;
       if(dialog.open && currentView) {
         request?.abort();
@@ -196,7 +201,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
             return;
           }
           confirmed({accept:'Accepted',decline:'Declined',cancel:'Canceled',remove:'Removed'}[action]||'Saved','Friend list updated.');
-          await open(currentView);
+          await open(currentView, currentView==='friends' && panelFor(currentDetail)==='requests' ? {...currentDetail, panel:'requests',peer:undefined} : undefined);
         } catch (error) {
           if (request!==started||started?.signal.aborted) return;
           // A response can be lost after the server creates the request. Verify
@@ -251,18 +256,20 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       void write({ operation: 'profile', name: name.value, handle: handle.value, bio: bio.value, theme: theme.value, discoverable: discoverable.checked, requests: accept.checked }, () => open('profile'));
     });
   }
-  async function showFriends(invite) {
+  function openFriendPanel(panel, filter) {
+    friendReturn = {panel, y:scrollbox.scrollTop, filter:filter?.value || '', generation:accountSnapshot()?.generation};
+    history.pushState({...history.state,[friendPanelMarker]:panel},'',hash('friends'));
+    void open('friends',{panel, focus:true});
+  }
+  async function showAddFriend(invite) {
     const viewing = request;
-    const peopleRead = query('friends');
+    const socialInvite = typeof invite==='string' ? formatFriendCode(invite) : pendingInvite();
     const codeRead = coverage.friendCode ? query('own-code').catch(() => null) : null;
-    const people = await peopleRead;
-    viewing.signal.throwIfAborted();
-    const alert = invite && typeof invite==='object' && invite.fromAlert===true ? invite : null;
-    const socialInvite = alert ? null : formatFriendCode(invite) || pendingInvite();
-    const add = node('details', null, content, { class: 'social-card social-add' });
-    node('summary', 'Add a friend', add);
+    const add = node('section', null, content, { class: 'social-card social-add social-add-page' });
     const friendState = node('p', '', add, { class: 'social-copy', role: 'status' });
-    const sharePanel = node('section', null, add, { class:'social-share-panel', hidden:'' });
+    const sharePanel = document.createElement('section');
+    sharePanel.classList.add('social-share-panel');
+    sharePanel.hidden=true;
     if(codeRead) void codeRead.then(code=>{
       if(viewing.signal.aborted || request!==viewing) return;
       const ownerCode = formatFriendCode(code);
@@ -338,7 +345,6 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       viewing.signal.addEventListener('abort', stopCamera, { once:true });
       window.addEventListener('pagehide', stopCamera, { signal:viewing.signal });
       document.addEventListener('visibilitychange', () => { if (document.hidden) stopCamera(); }, { signal:viewing.signal });
-      add.addEventListener('toggle', () => { if (!add.open) stopCamera(); });
       const match = node('div', null, add, { class: 'social-friend-match', 'aria-live': 'polite' });
       form.addEventListener('submit', async event => {
         event.preventDefault();
@@ -359,17 +365,42 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
           if (request === viewing && !viewing.signal.aborted) { match.replaceChildren(); node('p', 'Couldn’t look up this friend. Try again.', match); }
         }
       });
-      if (socialInvite) { add.open = true; lookup.value = socialInvite; form.requestSubmit(); }
+      if (socialInvite) { lookup.value = socialInvite; form.requestSubmit(); }
     } else {
       node('p', 'Friend lookup is not available in this build.', add);
     }
-    for (const [state, heading, empty] of [['incoming', 'Incoming requests', 'No incoming requests.'], ['friend', 'Your friends', 'No friends yet.'], ['outgoing', 'Sent requests', 'No pending sent requests.']]) {
+    // Put the lookup first even if a code resolves before the view has finished painting.
+    add.append(sharePanel);
+  }
+  async function showFriends(detail) {
+    const viewing = request;
+    const panel = panelFor(detail);
+    if(panel==='add')return showAddFriend(detail);
+    const people = await query('friends');
+    viewing.signal.throwIfAborted();
+    const alert = detail?.fromAlert===true ? detail : null;
+    const groups = panel==='requests'
+      ? [['incoming', 'Incoming requests', 'No incoming requests.'], ['outgoing', 'Sent requests', 'No pending sent requests.']]
+      : [['friend', 'Your friends', 'No friends yet.']];
+    const restored = !panel && friendReturn?.generation===accountSnapshot()?.generation ? friendReturn : null;
+    if(!panel)friendReturn=null;
+    let friendFilter, addButton, requestsButton;
+    if(!panel){
+      const links=node('div',null,content,{class:'social-friend-destinations'});
+      if(coverage.friendLookup || coverage.friendCode)
+        addButton=button('Add a friend',links,()=>openFriendPanel('add',friendFilter));
+      requestsButton=button('Requests',links,()=>openFriendPanel('requests',friendFilter));
+      const incoming=(people || []).filter(person=>person.relationship==='incoming').length;
+      if(incoming)node('span',String(incoming),requestsButton,{class:'social-count','aria-label':incoming+' incoming requests'});
+    }
+    for (const [state, heading, empty] of groups) {
       const group = node('section', null, content, { class: 'social-card social-friend-group' });
       const members = (people || []).filter(person => person.relationship === state);
       const groupTitle = node('h3', heading, group, state==='incoming' ? {tabindex:'-1'} : {});
       let focus = groupTitle;
       node('span', String(members.length), groupTitle, { class: 'social-count', 'aria-label': members.length + ' entries' });
       const filter = state==='friend' && members.length ? search(group, 'Search friends') : null;
+      if(filter){friendFilter=filter;filter.value=restored?.filter||'';}
       const entries = node('div', null, group);
       const renderFriends = () => {
         entries.replaceChildren();
@@ -389,6 +420,14 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         if (viewing.signal.aborted || !focus.isConnected || !dialog.open) return;
         focus.focus({preventScroll:true});
         focus.scrollIntoView({block:'nearest',inline:'nearest'});
+      });
+    }
+    if(restored){
+      const target=restored.panel==='add' ? addButton : requestsButton;
+      requestAnimationFrame(()=>{
+        if(viewing.signal.aborted || !dialog.open || !target?.isConnected)return;
+        scrollbox.scrollTop=restored.y;
+        target.focus({preventScroll:true});
       });
     }
   }
@@ -796,9 +835,11 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     request?.abort();
     const started = new AbortController();
     request = started;
+    if(view==='friends' && detail===undefined && pendingInvite())detail=pendingInvite();
     currentView = view;
     currentDetail = detail;
     if (view === 'friends' && typeof detail==='string' && formatFriendCode(detail)) rememberInvite(detail);
+    const friendPanel=view==='friends' ? panelFor(detail) : null;
     const starting = !dialog.open;
     const failed = location.hash === hash(view) + '/sign-in-failed';
     const to = failed ? hash(view) + '/sign-in-failed' : hash(view);
@@ -816,14 +857,19 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     } else if (location.hash!==to) {
       history.replaceState(history.state,'',to);
     }
-    title.textContent = view === 'profile' ? 'Profile' : 'Social';
+    title.textContent = friendPanel==='add' ? 'Add a friend' : friendPanel==='requests' ? 'Requests' : view==='profile' ? 'Profile' : 'Social';
+    exitButton.setAttribute('aria-label',friendPanel ? 'Back to Friends' : 'Back to Evercraft');
+    const exitText=exitButton.querySelector('span:last-child');
+    if(exitText)exitText.textContent = friendPanel ? 'Friends' : 'Evercraft';
     dialog.dataset.view = view;
+    dialog.dataset.friendPanel = friendPanel || '';
     dialog.dataset.thread = String(view==='messages' && Boolean(detail));
-    nav.hidden = view === 'profile' || dialog.dataset.thread==='true';
+    nav.hidden = Boolean(friendPanel) || view === 'profile' || dialog.dataset.thread==='true';
     threadsBack.hidden = dialog.dataset.thread!=='true';
     for (const item of nav.querySelectorAll('button')) item.setAttribute('aria-current', String(item.dataset.view === view));
     content.replaceChildren();
     if (!dialog.open) { dialog.showModal(); title.focus({ preventScroll: true }); }
+    else if(detail?.focus)title.focus({preventScroll:true});
     syncViewport();
     scrollbox.scrollTop = 0;
     content.setAttribute('aria-busy', 'true');
@@ -899,13 +945,21 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     });
   }
   const closeSocial = () => { if(dialog.open)dialog.close(); };
-  exitButton.addEventListener('click',closeSocial);
+  function exitCurrent(){
+    if(currentView==='friends' && panelFor(currentDetail)){
+      forgetInvite();
+      if(history.state?.[friendPanelMarker])history.back();
+      else void open('friends',null);
+    }else closeSocial();
+  }
+  exitButton.addEventListener('click',exitCurrent);
   threadsBack.addEventListener('click',()=>{ title.focus({preventScroll:true}); void open('messages'); });
-  dialog.addEventListener('cancel',event=>{event.preventDefault();closeSocial();});
+  dialog.addEventListener('cancel',event=>{event.preventDefault();exitCurrent();});
   dialog.addEventListener('close', () => {
     request?.abort();
     content.replaceChildren();
     conversationFilter=''; conversationScroll=0; conversationAnchor=null; restoreConversationFocus=false;
+    friendReturn=null;
     try { localStorage.removeItem(resumeKey); } catch {}
     forgetInvite();
     const back = priorHash || '#/home';
@@ -915,10 +969,11 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       // A browser Back also returns to the existing entry, rather than a
       // replacement or another copy of the Home page.
       window.addEventListener('popstate', restoreFocus, {once:true});
-      history.back();
+      if(history.state?.[friendPanelMarker])history.go(-2);
+      else history.back();
     } else {
       if(!preserveRouteOnClose && location.hash.startsWith('#/account-')){
-        const rest={...history.state};delete rest[entryMarker];history.replaceState(rest,'',safeRoute(back));
+        const rest={...history.state};delete rest[entryMarker];delete rest[friendPanelMarker];history.replaceState(rest,'',safeRoute(back));
       }
       restoreFocus();
     }
@@ -949,7 +1004,10 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       } catch {}
       location.hash=accountSettings?'#/profile/account':'#/profile';
     } else if (views.has(view)) {
-      if(!dialog.open||view!==currentView)void open(view);
+      const recorded = view==='friends' && ['add','requests'].includes(history.state?.[friendPanelMarker]) ? history.state[friendPanelMarker] : null;
+      if(!dialog.open||view!==currentView)void open(view,recorded ? {panel:recorded,focus:true} : undefined);
+      else if(view==='friends' && !currentDetail?.fromAlert && typeof currentDetail!=='string' && recorded!==panelFor(currentDetail))
+        void open(view,recorded ? {panel:recorded,focus:true} : null);
     } else if(dialog.open) {
       preserveRouteOnClose=true;
       closeSocial();
