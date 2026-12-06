@@ -9,9 +9,13 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
     const page=await context.newPage();
     const ops=[];
     await page.route("**/installed-social/auth/bootstrap.mjs?*",route=>route.fulfill({contentType:"text/javascript",body:`
-      import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=inline-account1';
+      import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=account-settings-session1';
       const state={state:'signed-in',generation:1};
       const account={snapshot:()=>state};
+      window.setFixtureAccountState=next=>{
+        Object.assign(state,next);
+        window.dispatchEvent(new CustomEvent('evercraft:account-changed',{detail:state}));
+      };
       const client={async action(action,params){return fetch('/fixture/account',{method:'POST',body:JSON.stringify({action,params})}).then(r=>r.json())}};
       addAccountSettingsUI({window,account,settings:createInstalledSettings(client)});
     `}));
@@ -34,6 +38,17 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
     assert.equal(await page.locator('[data-a="reset"],[data-a="resetgo"]').count(),0);
     await page.getByRole("button",{name:/Download saved data/}).waitFor();
     await page.getByRole("heading",{name:"Account Management",exact:true}).waitFor();
+    await page.getByText("Google, Discord",{exact:true}).waitFor();
+    const management=page.getByRole("heading",{name:"Account Management",exact:true});
+    const readsBeforeSignOut=ops.filter(x=>x.action==="settings.read").length;
+    await page.evaluate(()=>window.setFixtureAccountState({state:"signed-out",generation:2}));
+    await management.waitFor({state:"hidden"});
+    assert.equal(ops.filter(x=>x.action==="settings.read").length,readsBeforeSignOut);
+    assert.equal(await page.getByText("Sign in to manage your account settings.").count(),0);
+    await page.evaluate(()=>window.setFixtureAccountState({state:"unavailable",generation:2}));
+    await page.getByText("Account settings are temporarily unavailable.").waitFor();
+    assert.equal(await page.getByRole("button",{name:"Save notification preferences"}).isVisible(),false);
+    await page.evaluate(()=>window.setFixtureAccountState({state:"signed-in",generation:3}));
     await page.getByText("Google, Discord",{exact:true}).waitFor();
     await page.getByRole("checkbox",{name:/Friend request alerts/}).uncheck();
     await page.getByRole("button",{name:"Save notification preferences"}).click();

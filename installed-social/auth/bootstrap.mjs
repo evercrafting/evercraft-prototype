@@ -1,4 +1,4 @@
-import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=inline-account1';
+import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=account-settings-session1';
 import {createAppAccount,routes} from './app-account.mjs?v=account-entry1';
 import {pagesClient} from '../pages-client.mjs?v=installed-feedback3';
 import {bindInstalledFeedback} from '../feedback-form.mjs?v=installed-feedback3';
