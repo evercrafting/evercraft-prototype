@@ -1,0 +1,27 @@
+name: Verify installed provider preview
+on:
+  push:
+    branches: [work/shared-account-provider-preview]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: patch
+      - uses: actions/checkout@v4
+        with:
+          ref: 238ef3e7f06276ad46d626285260a4dc5fa189f6
+          path: client
+      - name: Test and save exact preview
+        working-directory: client
+        run: |
+          set -euo pipefail
+          base64 -d ../patch/.github/shared-account-provider-preview.patch.b64 | git apply --index
+          git diff --cached --check
+          node --check app.js
+          node --test tests/installed-social-layout.cjs tests/installed-social-renewal.mjs
+          git -c user.name=evercraft-release -c user.email=evercraft-release@users.noreply.github.com commit -m 'Use a shared installed session for Google and Discord'
+          git push origin HEAD:refs/heads/work/shared-account-provider-preview-tested
