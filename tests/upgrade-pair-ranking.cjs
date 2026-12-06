@@ -89,3 +89,14 @@ assert.equal(upgradeEvidenceRows(drawDeck, run)[0].add, drawUpgrade.n);
 run.engine.roleCounts = { draw: 13 };
 assert.equal(upgradeEvidenceRows(drawDeck, run)[0].add, plainUpgrade.n);
 console.log("The same swap ranks differently when a deck has spare draw coverage.");
+
+const engine = readFileSync("evercraft-engine.js", "utf8");
+const shortlistContext = vm.createContext({ C: candidate => candidate.roles });
+vm.runInContext(engine.slice(engine.indexOf("function recommendationShortlist("), engine.indexOf("function Xa(")), shortlistContext);
+const popular = Array.from({length: 110}, (_, index) => ({card: { name: "Draw " + index, roles: ["draw"] }}));
+const needed = Array.from({length: 6}, (_, index) => ({card: { name: "Ramp " + index, roles: ["ramp"] }}));
+const shortlist = roles => shortlistContext.recommendationShortlist([...popular, ...needed],
+  () => 4, () => ["consistent"], () => false, new Set(roles));
+assert.equal([...shortlist([])].filter(item => needed.includes(item)).length, 0);
+assert.equal([...shortlist(["ramp"])].filter(item => needed.includes(item)).length, 4);
+console.log("A scarce role earns shortlist slots even when stronger generic cards fill the budget and focus slots.");
