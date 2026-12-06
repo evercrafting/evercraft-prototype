@@ -2084,3 +2084,5 @@ html:has(.adder){overscroll-behavior-x:none}
 .settings-deletion-confirm input { margin-inline-end: .4rem; }
 .settings-deletion-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
 [data-account-setting="openDeletion"] b, [data-account-setting="submit"] { color: #ff9696; }
+
+.gbtn[hidden] { display: none; }
