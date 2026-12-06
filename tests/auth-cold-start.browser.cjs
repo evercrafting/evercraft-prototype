@@ -110,13 +110,13 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       await page.getByRole('button',{name:'Back to Evercraft'}).click();
       await page.waitForURL(u=>u.hash==='#/home');
       await page.locator('a.avbtn').first().click();
-      await page.getByRole('link',{name:'Account & Privacy'}).click();
-      await page.getByText('Signed in to Evercraft.',{exact:true}).waitFor();
+      await page.getByRole('link',{name:'Edit Profile'}).click();
+      await page.getByRole('textbox',{name:'Username'}).waitFor();
       assert.equal(await page.getByRole('button',{name:'Sign in to Evercraft'}).count(),0);
       await page.evaluate(()=>sessionStorage.setItem('evercraft:installed-pilot:v1:account-settings-return',String(Date.now()+60000)));
       await page.goto(app+'#/account-profile');
-      await page.waitForURL(u=>u.hash==='#/profile/account');
-      await page.getByText('Signed in to Evercraft.',{exact:true}).waitFor();
+      await page.waitForURL(u=>u.hash==='#/profile/edit');
+      await page.getByRole('textbox',{name:'Username'}).waitFor();
       await page.goto(app+'#/home');
       await page.waitForFunction(()=>window.EvercraftAccount?.snapshot().state==='signed-in');
      }

@@ -2063,8 +2063,10 @@ html:has(.adder){overscroll-behavior-x:none}
 
 
 /* The verified player identity is separate from device-local media and the account form. */
-.profile-player-card{padding:1rem 1.05rem}
-.profile-player-card .profile-player-name{color:var(--text);font-size:1.06rem;overflow-wrap:anywhere}
-.profile-player-card .profile-player-handle{color:var(--soft);overflow-wrap:anywhere}
-.profile-player-card .profile-player-bio{white-space:pre-wrap;overflow-wrap:anywhere}
-.profile-player-card a.btn{justify-self:start;min-height:44px}
+
+.profile-edit-link{width:100%;margin-top:12px;min-height:44px}
+.profile-social-fields[hidden]{display:none}
+.profile-social-fields{margin:12px 0 18px}
+.profile-social-fields [role=status]:empty{display:none}
+.profile-social-fields .profile-requests{display:flex;align-items:center;gap:12px;min-height:44px}
+.profile-social-fields .profile-requests input{margin:0;width:20px;height:20px;accent-color:var(--accent,#a39afa)}

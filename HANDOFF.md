@@ -5,6 +5,11 @@ For work across chats, start with the [shared release workflow](docs/RELEASE-WOR
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Streamlined Profile · December 6, 2026 CT
+
+- Profile shows the banner, avatar, display name, bio, and one Edit Profile action. The editor keeps local media controls with display name, bio, Social username, and friend-request preferences. Existing account links resolve to the same editor, and existing Social accent and discovery settings are retained on writes.
+- Verify on a physical phone after the mobile browser checks. Public deck display is deferred.
+
 ## Price Scanner result prices · December 6, 2026 CT
 
 - The Price Scanner shows a labeled paper-printing reference price while edition recognition runs. It uses a priced alternate printing if the initial lookup lacks a USD price. Matched printings display their available finish price on the scan result, with explicit selection still required to save an uncertain finish.
