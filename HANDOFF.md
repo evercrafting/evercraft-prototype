@@ -11,7 +11,7 @@ Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 ## New printing artwork and feed freshness · December 5, 2026 CT
 
 - New Printings groups matching illustrations by card oracle identity, uses the newest eligible printing as the representative, and retains exact printing destinations for each deck. The enlarged release viewer uses the artwork from each row for both direct taps and adjacent swipes, including distinct illustrations of the same card. Enlarged navigation follows the complete active release group, including cards beyond Show more. The backfill contains Scryfall illustration IDs verified for the bundled and then-live printings and curated Secret Lair cards. The twice-hourly card-data job adds illustration IDs to new reprint rows going forward.
-- New in Magic revalidates the curated Precons and Secret Lair snapshot when visible, alongside the shared Scryfall feed, and orders upcoming products by next date and recent releases newest first. Official product announcements, decklists, and timed sales still depend on the curated feed. The recommendation catalog retains its separate daily schedule.
+- New in Magic revalidates the curated Precons and Secret Lair snapshot when visible, alongside the shared Scryfall feed, and orders upcoming products by next date and recent releases newest first. The scheduled official product feed now updates the curated baseline when Wizards publishes supported announcements, decklists, or sale times. The recommendation catalog retains its separate daily schedule.
 
 ## Enlarged card swipes · December 5, 2026 CT
 
