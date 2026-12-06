@@ -1,3 +1,7 @@
+## EverCraft card-role evidence · December 6, 2026
+
+[PR #240](https://github.com/evercrafting/evercraft-prototype/pull/240) enables the hosted collector for eligible manual Analyze runs. Private retention, access restrictions, rejection of invalid origins and payloads, and Global Privacy Control were verified before enabling the app candidate. The installed shell and service worker versions match. Coarse reporting and the scoring formula are unchanged. Confirm the Pages deployment and served assets before calling the client live.
+
 ## EverCraft Score contributions (release candidate) · December 6, 2026
 
 Supersedes the score portion of #224 on current main; camera and scoring logic are unchanged. The app covers collection in the Privacy notice accessible from Settings and, only after a manual Analyze, sends only a score band, broad strategy and analysis outcome. No decklists, names, identifiers, notes, or photos are part of the payload. Reports are for diagnostics, not training labels or automatic score updates.
