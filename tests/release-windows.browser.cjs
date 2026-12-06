@@ -32,7 +32,7 @@ async function main() {
     let navigation=0;
     async function open(route,date) {
       await page.clock.setFixedTime(new Date(date+"T18:00:00Z"));
-      await Promise.all([page.waitForResponse(response=>response.url().includes("feed5.json")&&response.ok()),page.goto(base+"?qa="+date+"&visit="+(++navigation)+route)]);
+      await Promise.all([page.waitForResponse(response=>response.url().includes("feed5.json")&&response.ok()),page.goto(base+"?test=&qa="+date+"&visit="+(++navigation)+route)]);
     }
     await page.clock.setFixedTime(new Date("2026-12-03T18:00:00Z"));
     await page.goto(base+"#/decks");
@@ -111,6 +111,28 @@ async function main() {
     await open("#/cards","2026-12-03");
     await page.locator(".printing-row").filter({hasText:"TRC #485"}).first().waitFor();
     assert.equal(await page.locator(".printing-row").filter({hasText:"TRC #485"}).count(),1);
+    await page.locator('[data-a="cxv"][data-v="upcoming"]').tap();
+    const directory=page.locator('[data-release-group="directory"] .fr-th');
+    const rendered=await directory.count();
+    assert.equal(rendered,12);
+    await page.getByRole("button",{name:/Show more/}).waitFor();
+    await directory.last().tap();
+    await enlarged.waitFor();
+    const range=await page.evaluate(()=>{
+      const view=window.__ec.LB();
+      return {index:view.i,count:view.list.length};
+    });
+    assert.equal(range.index,rendered-1);
+    assert(range.count>rendered);
+    for(let index=range.index+1;index<range.count;index++){
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
+      for(let i=1;i<=4;i++)await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x-i*30,y}]});
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      await page.waitForFunction(i=>window.__ec.LB().i===i&&!window.__ec.LB().slide,index);
+    }
+    await page.getByRole("button",{name:"Close enlarged card"}).tap();
+    await page.locator(".lb").waitFor({state:"detached"});
+    assert.equal(await directory.count(),rendered,"enlarged navigation should not expand the list");
     await open("#/new/sl","2026-12-03");
     await page.getByText(/The Zeta Set/).first().waitFor();
     assert.equal(await page.getByText(/Lower Decks/).count(),0);

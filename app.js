@@ -4565,11 +4565,8 @@ function enlargedSelection(image){
   }
   if(image.closest("#cdimg"))return {card:q.c,printing:q.p?Wr(q.p,q.fin):null};
   const slug=zd(image),card=slug?$(slug):null;
-  if(card&&image.dataset.releaseArt){
-    const id=image.dataset.releaseSid,layout=card.layout;
-    const reverse=id&&physicalDoubleFaceLayouts.has(layout)?{large:We(id,"large","back")}:null;
-    return {card,printing:{large:image.dataset.releaseArt,id,layout,reverse},release:true};
-  }
+  if(card&&image.dataset.releaseArt)
+    return releaseViewerEntry(card,image.dataset.releaseArt,image.dataset.releaseSid,image.dataset.releaseKey);
   const combo=!!image.closest(".combo-card");
   return {card,printing:combo&&card?E?.pr?.[card.s]||null:null,combo};
 }
@@ -4628,12 +4625,12 @@ function openDecodedCard(e,r,image,selection){
     w=matchMedia("(prefers-reduced-motion: reduce)").matches,k=document.createElement("div");
   k.className="lb",k.setAttribute("role","dialog"),k.setAttribute("aria-modal","true"),k.setAttribute("aria-label","Enlarged card: "+c),k.innerHTML='<div class="lb-bg"></div><div class="lb-stage"><p class="lb-status" role="status" hidden></p><img class="lb-img" alt="'+o(c)+'" draggable="false"></div><button class="lb-x ib" aria-label="Close enlarged card">'+m.x+"</button>"+faceControl('lb-flip');var C=k.querySelector(".lb-img");C.src=r;document.body.appendChild(k);var reverse=reverseFaceArtwork(l,p,true),x=Vr(s,!!reverse);updateFaceControl(k.querySelector(".lb-flip"),reverse,i);C.style.cssText="left:"+x.x+"px;top:"+x.y+"px;width:"+x.w+"px;height:"+x.h+"px",W={d:k,img:C,src:f,srcImg:e,y:v,sheetY:g,f:x,s:1,tx:0,ty:0,t0:y,red:w,c:l,back:i,ar:s,opened:0,lo:r};var T=Hd(e,a);W.list=T.list,W.i=T.i,W.fromCD=T.fromCD;
   if(selection.release){
-    const images=[...(e.closest(".flist")||e.parentElement).querySelectorAll("img[data-release-art]")];
-    const entries=images.map(image=>({image,selection:enlargedSelection(image)}))
-      .filter(item=>item.selection?.release);
-    W.releaseCards=entries.map(item=>item.selection);
+    const list=e.closest(".flist");
+    const entries=releaseViewerEntries(list);
+    const index=entries.findIndex(item=>item.key===selection.key);
+    W.releaseCards=index>=0?entries:[selection];
     W.list=W.releaseCards.map(item=>item.card.s);
-    W.i=entries.findIndex(item=>item.image===e);
+    W.i=Math.max(0,index);
   }
   if(selection.combo){
     const sheet=e.closest(".infinite-combo-sheet");
@@ -5168,10 +5165,33 @@ function warmMagicThumbnails(){
   Zn(firstCards.map(feedThumbnail),M.base==="new");
   Zn(Object.values(releaseArtwork).map(art=>art[0]));
 }
+function releaseViewerEntry(card,large,id,key){
+  const layout=card.layout;
+  const reverse=id&&physicalDoubleFaceLayouts.has(layout)?{large:We(id,"large","back")}:null;
+  return {card,printing:{large,id,layout,reverse},key,release:true};
+}
+function releaseViewerKey(card){
+  return revealPrintKey(card)||card.s;
+}
+function releaseViewerArt(card,exactThumbnail){
+  return no(exactThumbnail||revealImage(card)?.large||revealImage(card)?.normal||feedThumbnail(card));
+}
+function releaseViewerEntries(list){
+  const group=list?.dataset.releaseGroup;
+  const feedCard=card=>releaseViewerEntry(card,releaseViewerArt(card),card.sid,releaseViewerKey(card));
+  const printing=row=>releaseViewerEntry(row.card,releaseViewerArt(row.card,newPrintingRemoteThumbnail(row)),
+    row.sid,String(row.set).toLowerCase()+"/"+row.cn);
+  if(group==="directory")return (Et.releaseViewer||[]).map(row=>row.targets?printing(row):feedCard(row)).filter(row=>row.printing.large);
+  if(group==="previews")return Ma().map(feedCard).filter(row=>row.printing.large);
+  if(group==="releases")return oo().map(feedCard).filter(row=>row.printing.large);
+  if(group==="printings")return Qr().map(printing);
+  if(group==="lair")return Kd().map(({k,drop})=>feedCard(po(k,drop))).filter(row=>row.printing.large);
+  return [...(list?.querySelectorAll("img[data-release-art]")||[])].map(enlargedSelection).filter(item=>item?.release);
+}
 function Ta(card,exactThumbnail){
   var url=exactThumbnail||feedThumbnail(card);
   var alternate=exactThumbnail?"":feedAlternateThumbnail(card);
-  const fullArt=no(exactThumbnail?card.remote?.small:revealImage(card)?.large||revealImage(card)?.normal||url);
+  const fullArt=releaseViewerArt(card,exactThumbnail?card.remote?.small:null);
   if(alternate&&alternate!==url&&Ps(alternate)&&!Ps(url)){url=alternate;alternate=""}
   if(!url){
     var key=revealPrintKey(card);
@@ -5180,7 +5200,7 @@ function Ta(card,exactThumbnail){
   }
   return '<button type="button" class="fr-th" aria-label="Enlarge '+o(card.n)+'">'+
     '<img data-lb data-lbs="'+o(card.s)+'" src="'+o(url)+'"'+
-    (fullArt?' data-print-art="'+o(fullArt)+'" data-release-art="'+o(fullArt)+'" data-release-sid="'+o(card.sid||"")+'"':"")+
+    (fullArt?' data-print-art="'+o(fullArt)+'" data-release-art="'+o(fullArt)+'" data-release-sid="'+o(card.sid||"")+'" data-release-key="'+o(releaseViewerKey(card))+'"':"")+
     (alternate&&alternate!==url?' data-feed-fallback="'+o(alternate)+'"':"")+
     ' alt="" width="146" height="204" loading="'+
     (feedEagerRemaining-->0||Ps(url)?"eager":"lazy")+'" decoding="'+(exactThumbnail&&url.startsWith("data:")?"sync":"async")+'"></button>';
@@ -5210,6 +5230,7 @@ function Jd(){
   let rows,count=0,size,link,help="";
   if(view==="printings"){
     const cards=Qr();
+    Et.releaseViewer=cards;
     rows=cards.slice(0,limit).map(uo);
     size=cards.length;
     link="#/new/printings";
@@ -5219,6 +5240,7 @@ function Jd(){
     const cards=(view==="upcoming"?Ma():lo()).map(card=>({card,matches:De(card,decks)}));
     count=cards.filter(row=>row.matches.length).length;
     const visible=fits?cards.filter(row=>row.matches.length):cards;
+    Et.releaseViewer=visible.map(({card})=>card);
     rows=visible.slice(0,limit).map(({card,matches})=>es(card,{showFits:true,matches,compactFits:true}));
     size=visible.length;
     link=view==="upcoming"?"#/new/previews":"#/new/releases";
@@ -5234,7 +5256,7 @@ function Jd(){
       '" data-a="cxv" data-v="'+key+'">'+La[key]+'</button>').join("")+"</div>"+help+
     '</div><section aria-live="polite"><h2 class="vh2">'+La[view]+' <span class="n">'+size+
     '</span> <a class="link" href="'+link+'">See all '+m.next+'</a></h2>'+
-    (rows.length?'<ul class="flist">'+rows.join("")+'</ul>'+
+    (rows.length?'<ul class="flist" data-release-group="directory">'+rows.join("")+'</ul>'+
       (size>limit?'<button class="btn sm wide" data-a="cxmore">Show more ('+(size-limit)+')</button>':""):
       '<p class="empty">'+empty+'</p>')+'</section></div>';
 }
@@ -5567,7 +5589,7 @@ function Qd(route){
     '</div></div>'+phoneNotificationTest()+'<section class="feed cres" id="cres" aria-live="polite">'+magicFeed(tab,detail)+'</section></div>'+
     '<section class="sec"><details class="admin"><summary>Admin \xB7 add an official source link</summary><p class="credit">If automation misses a reveal, paste the official Wizards or Secret Lair link. In this prototype it is kept in this browser for review; the backend will verify and merge it.</p><label class="fld"><span>Official link</span><input id="adminurl" type="url" placeholder="https://magic.wizards.com/\u2026"></label><button class="btn sm" data-a="adminadd">Queue for review</button>'+(h.feed.admin&&h.feed.admin.length?'<ul class="mut">'+h.feed.admin.map(function(a){return"<li>"+o(a)+" \xB7 pending review</li>"}).join("")+"</ul>":"")+'</details><p class="legal">'+o(G&&G.notice||"")+" Card facts from Scryfall. Text-only: no official images, promo art, banners or logos appear in this feed.</p></section></main>";
 }
-function eu(e){var t=Ma(),n=oo(),a=Qr(),r=Kd();return(e!=="printings"&&e!=="releases"?'<h2 class="vh2">Recently Revealed \xB7 '+t.length+'</h2><ul class="flist">'+t.map(function(card){return es(card)}).join("")+"</ul>":"")+(e!=="printings"?'<h2 class="vh2">New Releases that fit your decks \xB7 '+n.length+'</h2><ul class="flist">'+n.slice(0,30).map(function(s){return es(s,{showFits:true})}).join("")+"</ul>":"")+(e!=="releases"?'<h2 class="vh2">New Printings of cards you run \xB7 '+a.length+'</h2><ul class="flist">'+a.map(uo).join("")+"</ul>":"")+(e!=="releases"&&r.length?'<h2 class="vh2">Mechanically new in Secret Lair</h2><ul class="flist">'+r.slice(0,8).map(function(s){var i=po(s.k,s.drop),l=De(i);return'<li class="fitem-row">'+Ta(i)+'<button class="frow" data-slcard="'+o(s.k.s)+'"><span class="fr-t"><b>'+o(s.k.n)+"</b><small>"+o(s.drop.title)+" \xB7 Commander: "+o(String(s.k.legal||"unknown").replace(/_/g," "))+"</small>"+(l.length?'<em class="fits1">Could fit '+o(io(l))+"</em>":"")+"</span>"+m.next+"</button></li>"}).join("")+"</ul>":"")}function po(e,t){var n=Se[e.s];return n||(n={s:e.s,n:e.n,tl:e.tl||"",mc:"",mv:0,ot:e.ot||"",ci:e.ci||[],kw:[],gc:!1,uri:e.uri,oid:e.oid,set:(e.set||"").toUpperCase(),setName:t.title,cn:e.cn,legal:e.legal==="legal"?"legal":"not_legal",faces:[{n:e.n,tl:e.tl||"",mc:"",ot:e.ot||""}],layout:"normal",produced:[],usd:null,fin:(e.finishes||["nonfoil"]).slice(0,1),preview:e.legal!=="legal",status:e.legal==="legal"?"released":"preview",statusLabel:"Secret Lair",source:{url:t.url,label:"Official drop"}},Se[e.s]=n,te[e.s]=n,n),n.remote=revealImage(n),n}var releaseArtwork={
+function eu(e){var t=Ma(),n=oo(),a=Qr(),r=Kd();return(e!=="printings"&&e!=="releases"?'<h2 class="vh2">Recently Revealed \xB7 '+t.length+'</h2><ul class="flist" data-release-group="previews">'+t.map(function(card){return es(card)}).join("")+"</ul>":"")+(e!=="printings"?'<h2 class="vh2">New Releases that fit your decks \xB7 '+n.length+'</h2><ul class="flist" data-release-group="releases">'+n.slice(0,30).map(function(s){return es(s,{showFits:true})}).join("")+"</ul>":"")+(e!=="releases"?'<h2 class="vh2">New Printings of cards you run \xB7 '+a.length+'</h2><ul class="flist" data-release-group="printings">'+a.map(uo).join("")+"</ul>":"")+(e!=="releases"&&r.length?'<h2 class="vh2">Mechanically new in Secret Lair</h2><ul class="flist" data-release-group="lair">'+r.slice(0,8).map(function(s){var i=po(s.k,s.drop),l=De(i);return'<li class="fitem-row">'+Ta(i)+'<button class="frow" data-slcard="'+o(s.k.s)+'"><span class="fr-t"><b>'+o(s.k.n)+"</b><small>"+o(s.drop.title)+" \xB7 Commander: "+o(String(s.k.legal||"unknown").replace(/_/g," "))+"</small>"+(l.length?'<em class="fits1">Could fit '+o(io(l))+"</em>":"")+"</span>"+m.next+"</button></li>"}).join("")+"</ul>":"")}function po(e,t){var n=Se[e.s];return n||(n={s:e.s,n:e.n,tl:e.tl||"",mc:"",mv:0,ot:e.ot||"",ci:e.ci||[],kw:[],gc:!1,uri:e.uri,oid:e.oid,set:(e.set||"").toUpperCase(),setName:t.title,cn:e.cn,legal:e.legal==="legal"?"legal":"not_legal",faces:[{n:e.n,tl:e.tl||"",mc:"",ot:e.ot||""}],layout:"normal",produced:[],usd:null,fin:(e.finishes||["nonfoil"]).slice(0,1),preview:e.legal!=="legal",status:e.legal==="legal"?"released":"preview",statusLabel:"Secret Lair",source:{url:t.url,label:"Official drop"}},Se[e.s]=n,te[e.s]=n,n),n.remote=revealImage(n),n}var releaseArtwork={
   "precon:nac:merfolk-regiment": [
     "img/releases/precon-nac-merfolk-regiment.webp",
     "Deck packaging"
