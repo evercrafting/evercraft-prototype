@@ -3,6 +3,10 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Full deck camera recognition · December 5, 2026 CT
+
+- The deck scanner continues identifying cards at 100 saved cards, in the current session and after reopening. Full decks show read-only matches and keep the save limit enforced.
+
 ## Main rear camera · December 5, 2026 CT
 
 - The shared scanner pins the identified main rear camera by exact device ID. It does not display or read from a virtual, ultrawide, telephoto or front camera. On first permission, browsers may open a rear stream to reveal device labels. The scanner verifies that stream before attaching it, or stops it before requesting the identified main lens. If the browser cannot identify the lens, photo upload and search remain available. Physical autofocus remains unverified.
