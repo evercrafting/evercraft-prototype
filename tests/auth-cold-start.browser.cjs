@@ -17,7 +17,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
     const denied=['expired','installed-expired','signed-out','installed-signed-out'].includes(scenario);
     const seedToken=good||['expired','network','guest-offline','installed-expired','installed-offline'].includes(scenario);
     let release, inCheck=0, responses=0, starts=0, documentEpoch=0, resumeStatus;
-    const profileVerified=new Set(), inboxReads=[];
+    const profileVerified=new Set(), inboxReads=[];let friendsReads=0;
     const waiting=new Promise(r=>release=r);
     await ctx.addInitScript(({scenario,deck,seedToken,installed,device})=>{
      if(location.origin!=='https://evercrafting.github.io')return;
@@ -53,6 +53,11 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
        inboxReads.push({epoch,verified});
        return route.fulfill({status:verified?200:500,headers,json:verified?{data:[]}:{} });
       }
+      if(action==='friends.read'||action==='friends.ownCode'){
+       assert(profileVerified.has(epoch),'private Friends loaded before verifying the account');
+       if(action==='friends.read')friendsReads++;
+       return route.fulfill({status:200,headers,json:{data:action==='friends.read'?[]:'AB12CD34EF56'}});
+      }
       assert.equal(action,'profile.read');
       inCheck++;
       await waiting;
@@ -87,11 +92,34 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       if(installed){
        await page.locator('.home-masthead').waitFor({timeout:6500});
        assert.equal(responses,0,'installed Home must be usable before private verification finishes');
+       if(scenario==='installed-valid'){
+        await page.getByRole('button',{name:'Open menu'}).first().click();
+        await page.getByRole('link',{name:'Social',exact:true}).click();
+        await page.locator('#staging-friends[open]').waitFor();
+        assert.equal(await page.getByRole('button',{name:'Sign in to Evercraft'}).count(),0);
+        assert.equal(friendsReads,0,'private Friends must wait for verified account');
+       }
       }
       release();
     }
     if(good){
      await page.waitForFunction(()=>window.EvercraftAccount?.snapshot().state==='signed-in');
+     if(scenario==='installed-valid'){
+      await page.getByRole('heading',{name:/Your friends/}).waitFor();
+      assert.equal(await page.getByRole('button',{name:'Sign in to Evercraft'}).count(),0);
+      await page.getByRole('button',{name:'Back to Evercraft'}).click();
+      await page.waitForURL(u=>u.hash==='#/home');
+      await page.locator('a.avbtn').first().click();
+      await page.getByRole('link',{name:'Account & Privacy'}).click();
+      await page.getByText('Signed in to Evercraft.',{exact:true}).waitFor();
+      assert.equal(await page.getByRole('button',{name:'Sign in to Evercraft'}).count(),0);
+      await page.evaluate(()=>sessionStorage.setItem('evercraft:installed-pilot:v1:account-settings-return',String(Date.now()+60000)));
+      await page.goto(app+'#/account-profile');
+      await page.waitForURL(u=>u.hash==='#/profile/account');
+      await page.getByText('Signed in to Evercraft.',{exact:true}).waitFor();
+      await page.goto(app+'#/home');
+      await page.waitForFunction(()=>window.EvercraftAccount?.snapshot().state==='signed-in');
+     }
      await page.locator('[data-a=drawer]').first().waitFor();
      assert.equal(new URL(page.url()).hash,'#/home');
      resumeStatus=503;

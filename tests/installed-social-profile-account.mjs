@@ -28,7 +28,7 @@ function fixture(state,data){
 test('anonymous Profile keeps local media without trying to load a private record',async()=>{
    const {target,calls,dispose}=fixture({state:'signed-out',generation:0});
    await settle();
-   assert(find(target,'Go to app sign-in'));
+   assert(find(target,'Sign in to Evercraft'));
    assert.equal(calls.length,0);
    dispose();
 });

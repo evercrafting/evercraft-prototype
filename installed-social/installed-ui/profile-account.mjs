@@ -31,11 +31,20 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
    const state=snapshot();
    const status=make(target,'p','',{role:'status','aria-live':'polite'});
    if(state?.state!=='signed-in'){
-     status.textContent=state?.state==='checking'?'Checking your account…':'Connect your account for Social profile settings.';
      if(state?.state==='signed-out'){
-       const connect=make(target,'button','Go to app sign-in',{type:'button',class:'btn'});
-       connect.addEventListener('click',()=>app.dispatchEvent(new CustomEvent('evercraft:app-sign-in-request',{cancelable:true,detail:{returnTo:'#/account-profile'}})));
-     }
+       status.textContent=state.reason==='expired'?'Your Evercraft session expired. Your decks are still here.':'Sign in to manage your private account settings.';
+       const connect=make(target,'button','Sign in to Evercraft',{type:'button',class:'btn'});
+       connect.addEventListener('click',()=>app.dispatchEvent(new CustomEvent('evercraft:app-sign-in-request',{cancelable:true,detail:{returnTo:'#/profile/account'}})));
+     } else if(state?.state==='unavailable'){
+       status.textContent='Couldn’t verify your account right now. Your decks are still here.';
+       const retry=make(target,'button','Retry account check',{type:'button',class:'btn'});
+       retry.addEventListener('click',async()=>{
+         retry.disabled=true;
+         status.textContent='Checking your account…';
+         try{await app.EvercraftAccount?.getStatus?.({force:true});}
+         finally{if(!guard.signal.aborted)void render(true);}
+       });
+     } else status.textContent='Checking your account…';
      return;
    }
    const live=()=>!guard.signal.aborted&&target.isConnected&&snapshot()?.state==='signed-in'&&snapshot()?.generation===state.generation;

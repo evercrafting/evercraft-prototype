@@ -1,7 +1,7 @@
-import { observeAccountProfile } from './profile-account.mjs?v=refresh1';
+import { observeAccountProfile } from './profile-account.mjs?v=account-entry1';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
-import { pagesClient } from '../pages-client.mjs';
+import { pagesClient } from '../pages-client.mjs?v=account-entry1';
 import { installedSocialTransport, targetCoverage } from './installed-transport.mjs';
 (() => {
   const appURL = 'https://evercrafting.github.io/evercraft-prototype/';
@@ -74,7 +74,8 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   window.visualViewport?.addEventListener('resize',syncViewport);
   window.addEventListener('evercraft:account-changed', () => {
     const next = accountSnapshot();
-    const changed = lastAccount?.state !== next?.state || lastAccount?.generation !== next?.generation;
+    const lastVerifiedState=lastAccount?.state;
+    const changed = lastVerifiedState !== next?.state || lastAccount?.generation !== next?.generation;
     lastAccount = next;
     messageMemory.check(next);
     if (changed) {
@@ -84,8 +85,9 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       restoreConversationFocus = false;
       if(dialog.open && currentView) {
         request?.abort();
-        // Do not carry a peer selected by the previous account into a new session.
-        void open(currentView==='profile' ? 'friends' : currentView);
+        // Only carry the current route intent through initial verification, not an account switch.
+        const initial=lastVerifiedState==='checking' && next?.state==='signed-in';
+        void open(!initial && currentView==='profile' ? 'friends' : currentView, initial ? currentDetail : undefined);
       }
     }
   });
@@ -827,6 +829,13 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     content.setAttribute('aria-busy', 'true');
     status.textContent = 'Loading ' + views.get(view) + '…';
     try {
+      const session=accountSnapshot()?.state==='checking'
+        ? await window.EvercraftAccount?.getStatus?.()
+        : accountSnapshot();
+      started.signal.throwIfAborted();
+      if(session?.state==='signed-out')throw Object.assign(Error('No verified account session'),{status:401});
+      if(session?.state!=='signed-in')
+        throw Object.assign(Error('Account check unavailable'),{status:503,accountCheck:true});
       await ({ profile: showProfile, friends: showFriends, messages: showMessages }[view])(detail);
       if (!started.signal.aborted) {
         if (!status.textContent.startsWith('Offline or unavailable')) status.textContent = '';
@@ -837,13 +846,15 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       content.replaceChildren();
       if (error.status === 401) {
         status.textContent = failed ? 'Google sign-in didn’t finish. Please try again.' : '';
-        const panel = intro(view, 'signed-out');
-        const signIn = button('Go to app sign-in', panel, () => {
+        const panel = intro(view, 'signed-out', accountSnapshot()?.reason==='expired'
+          ? 'Your Evercraft session expired. Sign in to use private Social features. Your decks are still here.'
+          : presentation[view].copy+' Sign in to Evercraft to continue.');
+        const signIn = button('Sign in to Evercraft', panel, () => {
           // The app owns the real sign-in. This only supplies the current in-app destination.
           const handoff = new CustomEvent('evercraft:app-sign-in-request', {
             cancelable: true, detail: { returnTo: hash(view) },
           });
-          if (window.dispatchEvent(handoff)) status.textContent = 'App sign-in isn’t available right now. Return to Evercraft and try again.';
+          if (window.dispatchEvent(handoff)) status.textContent = 'Sign-in is temporarily unavailable. Try again in a moment.';
         });
         signIn.classList.add('social-primary');
       } else {
@@ -851,8 +862,12 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         const restricted = error.status === 403;
         const panel = intro(view, restricted ? 'restricted' : 'error', restricted
           ? 'Social access is currently restricted. Your decks are still available.'
+          : error.accountCheck ? 'Couldn’t verify your account right now. Your decks are unchanged.'
           : 'Try again when your connection is back. Your decks are unchanged.');
-        button('Try again', panel, () => void open(view, detail));
+        button(error.accountCheck ? 'Retry account check' : 'Try again', panel, async () => {
+          if(error.accountCheck)await window.EvercraftAccount?.getStatus?.({force:true});
+          if(request===started && !started.signal.aborted)void open(view, detail);
+        });
       }
     } finally {
       if (request === started && !started.signal.aborted) content.removeAttribute('aria-busy');
@@ -925,7 +940,14 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     } else if (view==='profile'&&!dialog.open) {
       // Older self-account deep links and the app OAuth return still work,
       // but the destination is the original in-app Profile, not Social.
-      location.hash='#/profile';
+      let accountSettings=false;
+      try {
+        const key='evercraft:installed-pilot:v1:account-settings-return';
+        const until=Number(sessionStorage.getItem(key));
+        sessionStorage.removeItem(key);
+        accountSettings=until>Date.now()&&until<=Date.now()+600000&&location.hash==='#/account-profile';
+      } catch {}
+      location.hash=accountSettings?'#/profile/account':'#/profile';
     } else if (views.has(view)) {
       if(!dialog.open||view!==currentView)void open(view);
     } else if(dialog.open) {

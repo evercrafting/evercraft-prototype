@@ -21,7 +21,7 @@ async function fixture(mode, start='#/home', options={}){
   const d={body,createElement:t=>{const e=new Element(t);if(t==='dialog')dialog=e;return e;},querySelector:s=>s==='.notify-bell'?bell:s.includes('data-social')?null:menu,addEventListener:(k,f)=>d[k]=f};
   const events=[];
   const listeners=new Map();
-  let snapshot=options.account;
+  let snapshot=options.account||{state:"signed-in",generation:1};
   const w={EvercraftAccount:{snapshot:()=>snapshot},addEventListener(k,f,options){if(!listeners.has(k))listeners.set(k,[]);listeners.get(k).push({f,once:options?.once});},dispatchEvent:event=>{events.push(event);return false;},emit(k){for(const h of [...(listeners.get(k)||[])]){if(h.once)listeners.set(k,listeners.get(k).filter(x=>x!==h));h.f();}}};
   class CustomEvent {constructor(type,opts){this.type=type;Object.assign(this,opts);}}
   const loc=new URL('https://evercrafting.github.io/evercraft-prototype/'+start);
@@ -55,7 +55,7 @@ test('the available Social destinations have different signed-out paths and desc
     const intro=s.find(s.content,e=>e.attrs['data-state']==='signed-out')[0];
     assert(intro);
     assert.equal(intro.children.find(e=>e.tagName==='h3').textContent,heading);
-    const go=intro.children.find(e=>e.textContent==='Go to app sign-in'); assert(go);
+    const go=intro.children.find(e=>e.textContent==='Sign in to Evercraft'); assert(go);
     go.handlers.click();
     assert.equal(s.events.at(-1).type,'evercraft:app-sign-in-request');
     assert.equal(s.events.at(-1).detail.returnTo,'#/account-'+view);
@@ -81,14 +81,14 @@ test('signed-in profile, friends, and empty conversation states stay distinct',a
   s.select('messages');await settle();
   assert.equal(s.find(s.content,e=>e.textContent==='No conversations yet.').length,1);
   assert.deepEqual(s.nav.children.map(e=>e.dataset.view),['friends','messages']);
-  assert.equal(s.find(s.content,e=>e.textContent==='Go to app sign-in').length,0);
+  assert.equal(s.find(s.content,e=>e.textContent==='Sign in to Evercraft').length,0);
   assert.equal(s.store.get('ec5'),'saved deck sentinel');
 });
 test('owner restriction and network errors never pretend the user is signed out',async()=>{
   for(const [status,state] of [[403,'restricted'],[503,'error']]){
     const s=await fixture(status);s.select('friends');await settle();
     assert.equal(s.find(s.content,e=>e.attrs['data-state']===state).length,1);
-    assert.equal(s.find(s.content,e=>e.textContent==='Go to app sign-in').length,0);
+    assert.equal(s.find(s.content,e=>e.textContent==='Sign in to Evercraft').length,0);
   }
 });
 

@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createAppAccount} from '../installed-social/auth/app-account.mjs';
+import {pagesClient} from '../installed-social/pages-client.mjs';
+
+const appURL='https://evercrafting.github.io/evercraft-prototype/';
+const brokerURL='https://evercraft-owner-social.evercraft-app.workers.dev';
+const key='evercraft:installed-pilot:v1:session';
+const id='10000000-0000-4000-8000-000000000001';
+const self={relationship:'self',id,display_name:'Fixture'};
+
+test('a valid account is verified once and reused at account settings, without OAuth',async()=>{
+  let reads=0,logins=0,release;const returns=[];
+  const response=new Promise(resolve=>{release=resolve;});
+  const account=createAppAccount({localByDefault:true,client:{action(){reads++;return response;},login(){logins++;}},navigate:s=>returns.push(s)});
+  assert.equal(account.localAccess(),true);
+  const first=account.getStatus({force:true});
+  const second=account.signIn('#/profile/account');
+  release([self]);
+  assert.equal((await first).state,'signed-in');
+  assert.equal((await second).state,'signed-in');
+  assert.equal(reads,1);
+  assert.equal(logins,0);
+  assert.deepEqual(returns,['#/profile/account']);
+});
+
+test('an expired local secret is discarded and distinguished from an outage',async()=>{
+  const values=new Map([[key,JSON.stringify({access:'a'.repeat(43),expires:100})]]);
+  const localStorage={getItem:k=>values.get(k),removeItem:k=>values.delete(k)};
+  const client=pagesClient({browser:{localStorage,location:{href:appURL}},appURL,brokerURL,now:()=>100,transport(){assert.fail('expired credential is never sent');}});
+  const account=createAppAccount({client,storage:localStorage,localByDefault:true});
+  assert.equal((await account.getStatus()).reason,'expired');
+  assert.equal(account.snapshot().state,'signed-out');
+  assert.equal(values.has(key),false);
+  assert.equal(account.localAccess(),true);
+  const offline=createAppAccount({client:{action(){throw new TypeError('Offline');}},storage:localStorage});
+  assert.equal((await offline.getStatus()).state,'unavailable');
+});
+
+test('a temporary reconnect failure cannot trigger an OAuth loop',async()=>{
+  let offline=false,logins=0;
+  const account=createAppAccount({client:{action(){if(offline)throw new TypeError('Offline');return [self];},login(){logins++;}}});
+  assert.equal((await account.getStatus()).state,'signed-in');
+  offline=true;
+  assert.equal((await account.getStatus({force:true})).state,'signed-in');
+  assert.equal((await account.signIn('#/account-friends')).state,'signed-in');
+  assert.equal(logins,0);
+});
