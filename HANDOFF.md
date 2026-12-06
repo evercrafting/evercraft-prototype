@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Secret Lair inbox reminders · December 6, 2026 UTC
+
+- The exact-date Secret Lair listing drives its own device-local opt-in. Date-only drops can be saved pending a verified sale time; past, cancelled and undated drops never offer new reminders. Confirmed sale times appear once in the same bell inbox when due while the app is awake, or on return. No notification at midnight for date-only drops, no fabricated time, and no closed-app push claim.
+- Uses the existing release feed, local storage and shared bell. No external notification permission is requested. The four deterministic reminder fixtures cover upcoming/past/pending checks, exact timing, deep-link and one-shot behavior, opt-out, resume and save failure. Run the two-device fixture from this checkout to verify the interaction before deployment.
+
 ## Social workspace and player profile · December 6, 2026 UTC
 
 - Friend roster, Add Friend and Requests now have distinct destinations. The real incoming count and notifications route into Requests; invite QR/code fallback, search, safe Back and focus are preserved.

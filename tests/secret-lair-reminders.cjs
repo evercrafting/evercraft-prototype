@@ -1,0 +1,87 @@
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+const source=fs.readFileSync("app.js","utf8");
+function section(first,last){
+  const start=source.indexOf(first),end=source.indexOf(last,start+first.length);
+  assert(start>=0&&end>start,first);
+  return source.slice(start,end);
+}
+const code=[
+  section("const releaseDayMs=","function Qr()"),
+  section("function releaseDatePassed(","function releaseSource("),
+  section("function inboxItems()","// Opt in per browser."),
+  section("let secretLairReminderTimer;","window.addEventListener(\"pageshow\""),
+  "hooks={secretLairSchedule,secretLairCanRemind,secretLairReminderAt,releaseReminder,inboxItems,syncSecretLairReminders};"
+].join("\n");
+const known={id:"secret_lair:timed",title:"Timed fixture",status:"upcoming_sale",source:"https://example.invalid/",start:"2026-12-18T09:30:00-08:00"};
+const pending={...known,id:"secret_lair:date_only",title:"Date only fixture",start:"2026-12-19"};
+const dayless={...known,id:"secret_lair:tba",start:null};
+function fixture(drops,now=Date.parse("2026-12-17T16:00:00Z")){
+  let active, timerCount=0, bell=[], save=true;
+  class CurrentDate extends Date {
+    constructor(...args){super(...(args.length?args:[now]));}
+    static now(){return now;}
+  }
+  const feed={alerts:{},inboxRead:{},inboxReleases:{}};
+  const document={hidden:false,querySelector:()=>null};
+  const box={Date:CurrentDate,document,G:{sl:drops,precons:[],previews:[]},h:{feed},
+    o:String,P:()=>save,Bt:{querySelectorAll:()=>[]},refreshInboxBell:items=>{bell=items;},
+    clearTimeout:()=>{active=null;},setTimeout(fn,delay){active={fn,delay};return ++timerCount;},hooks:null};
+  vm.runInNewContext(code,box);
+  return {feed,document,box,...box.hooks,get active(){return active;},get bell(){return bell;},stopSave(){save=false;},advance(to){now=Date.parse(to);}};
+}
+test("future timed and date-only listed drops show truthful per-drop reminders",()=>{
+  const otherStatus={...known,id:"future-listed",status:"listed_in_store"};
+  const cancelled={...known,status:"cancelled"};
+  const invalid={...known,start:"2026-02-30T12:00:00Z"};
+  const ambiguous={...known,start:"2026-12-19T09:00:00"};
+  const past={...known,start:"2026-12-16T09:30:00-08:00"};
+  const f=fixture([known,pending,otherStatus,cancelled,invalid,ambiguous,past,dayless]);
+  for(const drop of [known,pending,otherStatus])assert.match(f.releaseReminder(drop,drop.start,true),/Remind me at release/);
+  assert.match(f.releaseReminder(pending,pending.start,true),/once the time is confirmed/);
+  for(const drop of [cancelled,invalid,ambiguous,past,dayless])assert.equal(f.releaseReminder(drop,drop.start,true),"");
+});
+test("one due item appears at the known start time and survives revisits without duplication",()=>{
+  const f=fixture([known,pending,dayless],Date.parse("2026-12-18T17:29:58Z"));
+  f.feed.alerts[known.id]=f.feed.alerts[pending.id]=f.feed.alerts[dayless.id]=true;
+  f.syncSecretLairReminders();
+  assert.equal(f.active.delay,2000);
+  assert.equal(f.bell.some(item=>item.type==="Release"),false);
+  const fire=f.active.fn;
+  f.advance("2026-12-18T17:30:00Z");
+  fire();
+  assert.equal(f.bell.filter(item=>item.type==="Release").length,1);
+  assert.equal(f.bell.find(item=>item.type==="Release").href,"#/new/sl?release=secret_lair%3Atimed");
+  f.advance("2026-12-25T16:00:00Z");
+  f.syncSecretLairReminders();
+  assert.equal(f.bell.filter(item=>item.type==="Release").length,1);
+  assert.equal(f.active,null);
+});
+test("no phantom alert for a past unarmed drop, an opted-out reminder or an unknown time",()=>{
+  const f=fixture([known,pending],Date.parse("2026-12-19T22:00:00Z"));
+  f.feed.alerts[known.id]=false;
+  f.feed.alerts[pending.id]=true;
+  f.document.hidden=true;
+  f.syncSecretLairReminders();
+  assert.equal(f.active,null);
+  f.document.hidden=false;
+  f.syncSecretLairReminders();
+  assert.equal(f.bell.filter(item=>item.type==="Release").length,0);
+});
+test("a previously saved reminder becomes due on return; failed storage does not claim delivery",()=>{
+  const missed=fixture([known],Date.parse("2026-12-18T18:30:00Z"));
+  missed.feed.alerts[known.id]=true;
+  missed.document.hidden=true;
+  missed.syncSecretLairReminders();
+  assert.equal(Object.keys(missed.feed.inboxReleases).length,0);
+  missed.document.hidden=false;
+  missed.syncSecretLairReminders();
+  assert.equal(Object.keys(missed.feed.inboxReleases).length,1);
+  const failed=fixture([known],Date.parse("2026-12-18T18:30:00Z"));
+  failed.feed.alerts[known.id]=true;
+  failed.stopSave();
+  assert.equal(failed.inboxItems().filter(item=>item.type==="Release").length,0);
+  assert.equal(Object.keys(failed.feed.inboxReleases).length,0);
+});
