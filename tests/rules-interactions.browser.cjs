@@ -7,7 +7,7 @@ const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8260/";
   const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
   try{
     const context=await browser.newContext({...devices["iPhone 13"],serviceWorkers:"block"});
-    await context.addInitScript(()=>localStorage.ec5=JSON.stringify({session:{name:"Rules QA"}}));
+    await context.addInitScript(()=>{window.EvercraftAccount={localAccess:()=>true}; localStorage.ec5=JSON.stringify({session:{name:"Rules QA"}});});
     let oracleText=oracle;
     await context.route(url=>url.origin!==new URL(base).origin,route=>{
       if(new URL(route.request().url()).searchParams.get("exact")==="Gandalf the White"){

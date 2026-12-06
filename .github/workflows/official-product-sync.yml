@@ -1,0 +1,51 @@
+name: Refresh official Magic products
+
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/official-product-sync.yml
+      - scripts/sync-official-products.py
+      - tests/official-products.test.py
+      - feed5.json
+
+permissions:
+  contents: write
+
+concurrency:
+  group: evercraft-official-products
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check official source parsers
+        run: python3 tests/official-products.test.py
+      - name: Publish verified precons and Secret Lair drops
+        run: |
+          set -euo pipefail
+          ref=refs/heads/product-data
+          previous="$(git ls-remote origin "$ref" | cut -f1)"
+          snapshot="$RUNNER_TEMP/products.json"
+          parents=()
+          if [ -n "$previous" ]; then
+            git fetch --depth=1 origin "$previous"
+            git show "$previous:products.json" > "$snapshot"
+            parents=(-p "$previous")
+          fi
+          python3 scripts/sync-official-products.py "$snapshot"
+          blob="$(git hash-object -w "$snapshot")"
+          tree="$(printf '100644 blob %s\tproducts.json\n' "$blob" | git mktree)"
+          if [ -n "$previous" ] && [ "$tree" = "$(git rev-parse "$previous^{tree}")" ]; then
+            exit 0
+          fi
+          git config user.name 'evercraft-product-sync[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          commit="$(git commit-tree "$tree" "${parents[@]}" -m 'Refresh official Magic products')"
+          git push origin "$commit:$ref"

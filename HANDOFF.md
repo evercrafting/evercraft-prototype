@@ -3,10 +3,15 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Official product and Rules refresh · December 5, 2026 CT
+
+- The independent product workflow checks official Wizards discovery pages and validates supported precon and Secret Lair announcements. It publishes a separate snapshot to `product-data`, updates known product IDs, and retains good data if a source fails. An undated precon stays out of the dated release feed, a partial list stays pending, and a dated Secret Lair without a verified time stays date-only. The publisher does not rely on a chat or an AI process. The Scryfall previews, releases, printings and recommendation catalog keep their own refresh workflow. The scanner extends its bundled title index with confirmed names from the live card feed without waiting for another app build.
+- The app merges official updates with existing product metadata and retains the last loaded product snapshot across offline reopen. Ask a Rules Question keeps the latest validated Wizards rules across reload and labels its offline fallback. Build the Stack fetches Oracle text by card identity for newly added items and updates ability choices in place. The Stack records player-selected outcomes and still gates guided interactions by reviewed rules version.
+
 ## New printing artwork and feed freshness · December 5, 2026 CT
 
 - New Printings groups matching illustrations by card oracle identity, uses the newest eligible printing as the representative, and retains exact printing destinations for each deck. The enlarged release viewer uses the artwork from each row for both direct taps and adjacent swipes, including distinct illustrations of the same card. Enlarged navigation follows the complete active release group, including cards beyond Show more. The backfill contains Scryfall illustration IDs verified for the bundled and then-live printings and curated Secret Lair cards. The twice-hourly card-data job adds illustration IDs to new reprint rows going forward.
-- New in Magic revalidates the curated Precons and Secret Lair snapshot when visible, alongside the shared Scryfall feed, and orders upcoming products by next date and recent releases newest first. Official product announcements, decklists, and timed sales still depend on the curated feed. The recommendation catalog retains its separate daily schedule.
+- New in Magic revalidates the curated Precons and Secret Lair snapshot when visible, alongside the shared Scryfall feed, and orders upcoming products by next date and recent releases newest first. The scheduled official product feed now updates the curated baseline when Wizards publishes supported announcements, decklists, or sale times. The recommendation catalog retains its separate daily schedule.
 
 ## Enlarged card swipes · December 5, 2026 CT
 

@@ -4744,8 +4744,38 @@ function readReleaseJson(url,signal){
 function validBundledReleases(feed){
   return !!feed&&["previews","prints","precons","sl"].every(key=>Array.isArray(feed[key]));
 }
+const officialProductUrl="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/product-data/products.json";
+const officialProductKey="ec5-official-products-v1";
+let officialProducts,officialProductSignature;
+function validOfficialProducts(value){
+  return value?.schema===1&&["precons","sl"].every(kind=>Array.isArray(value[kind])&&
+    value[kind].every(item=>typeof item.id==="string"&&typeof item.title==="string"&&
+      /^https:\/\/(?:www\.)?magic\.wizards\.com\/en\/news\//.test(item.source)));
+}
+function saveOfficialProducts(value){
+  if(!validOfficialProducts(value))return false;
+  const signature=JSON.stringify(value);
+  if(signature===officialProductSignature)return false;
+  officialProducts=value;
+  officialProductSignature=signature;
+  try{localStorage.setItem(officialProductKey,signature)}catch{}
+  return true;
+}
+function combineOfficialProducts(kind){
+  const rows=new Map(bundledReleaseFeed[kind].map(item=>[item.id,item]));
+  for(const item of officialProducts?.[kind]||[]){
+    const previous=rows.get(item.id);
+    const combined={...previous,...item};
+    if(kind==="precons"&&previous?.status==="list_confirmed"&&item.status==="list_pending"){
+      combined.status=previous.status;
+    }
+    rows.set(item.id,combined);
+  }
+  return [...rows.values()];
+}
 function mergedReleaseFeed(){
-  if(!sharedReleaseFeed)return bundledReleaseFeed;
+  const products={precons:combineOfficialProducts("precons"),sl:combineOfficialProducts("sl")};
+  if(!sharedReleaseFeed)return {...bundledReleaseFeed,...products};
   const previews=new Map(bundledReleaseFeed.previews.map(row=>[row.card.oid,row]));
   for(const row of sharedReleaseFeed.previews){
     const curated=previews.get(row.card.oid);
@@ -4759,7 +4789,7 @@ function mergedReleaseFeed(){
     const key=row[2].toLowerCase()+"/"+row[3];
     prints.set(key,row);
   }
-  return {...bundledReleaseFeed,error:0,previews:[...previews.values()],prints:[...prints.values()]};
+  return {...bundledReleaseFeed,...products,error:0,previews:[...previews.values()],prints:[...prints.values()]};
 }
 async function refreshSharedReleases(checkBundled=true){
   if(!bundledReleaseFeed||document.hidden||Date.now()-lastReleaseCheck<1800000)return;
@@ -4767,11 +4797,12 @@ async function refreshSharedReleases(checkBundled=true){
   const controller=new AbortController();
   const deadline=setTimeout(()=>controller.abort(),6500);
   try {
-    const [live,bundled]=await Promise.allSettled([
+    const [live,bundled,products]=await Promise.allSettled([
       readReleaseJson(sharedCardData+"releases.json",controller.signal),
-      checkBundled?readReleaseJson(bundledReleaseUrl,controller.signal):null
+      checkBundled?readReleaseJson(bundledReleaseUrl,controller.signal):null,
+      readReleaseJson(officialProductUrl,controller.signal)
     ]);
-    let changed=false;
+    let changed=saveOfficialProducts(products.value);
     const next=live.value;
     if(next?.schema===1&&Array.isArray(next.previews)&&Array.isArray(next.prints)&&
        (!sharedReleaseFeed?.asOf||next.asOf>=sharedReleaseFeed.asOf)){
@@ -4779,6 +4810,7 @@ async function refreshSharedReleases(checkBundled=true){
       if(signature!==sharedReleaseSignature){
         sharedReleaseSignature=signature;
         sharedReleaseFeed=next;
+        if(mt)appendScanNames(mt,liveScanNames());
         changed=true;
       }
     }
@@ -4800,7 +4832,8 @@ function Xr(){
   ]).then(([feed,art])=>{
     printingArt=art&&typeof art==="object"?art:{};
     bundledReleaseFeed=validBundledReleases(feed)?feed:{error:1,previews:[],precons:[],sl:[],prints:[],fitsG:[],printsG:[]};
-    applyReleaseFeed(bundledReleaseFeed);
+    try{saveOfficialProducts(JSON.parse(localStorage.getItem(officialProductKey)))}catch{}
+    applyReleaseFeed(mergedReleaseFeed());
     refreshSharedReleases(false);
     return bundledReleaseFeed;
   });
@@ -5441,7 +5474,7 @@ function getMagicSearchIndex(){
         artwork:releaseArtwork[item.id]?.[0]};
     })],
     ["sl",visibleSecretDrops().map(function(item){
-      return {id:item.id,title:item.title,subtitle:item.superdrop,terms:(item.cards||[]).map(card=>card.n),
+      return {id:item.id,title:item.title,subtitle:item.superdrop,terms:(item.cards?.length?item.cards:item.listedCards||[]).map(card=>card.n),
         artwork:releaseArtwork[item.id]?.[0]};
     })]
   ];
@@ -5672,7 +5705,7 @@ function eu(e){var t=Ma(),n=oo(),a=Qr(),r=Kd();return(e!=="printings"&&e!=="rele
   ]
 };
 function releaseArt(item,index){
-  var art=releaseArtwork[item.id];
+  var art=releaseArtwork[item.id]||(item.artwork&&[item.artwork,"Official product artwork"]);
   if(!art)return "";
   return '<div class="release-art"><img src="'+o(art[0])+'" alt="'+o(art[1])+'" loading="eager" decoding="async" width="400" height="360"></div>';
 }
@@ -5759,7 +5792,7 @@ function au(){
   const upcoming=drops.filter(item=>secretLairCanRemind(item))
     .sort((a,b)=>releaseDay(a.start)-releaseDay(b.start)||Date.parse(a.start)-Date.parse(b.start));
   return [...upcoming,...drops.filter(item=>!upcoming.includes(item)).sort(releaseTimeline(item=>item.start))].map(function(item,index){
-    var list=item.cards||[], match=matches.find(row=>row.sl===item);
+    var list=item.cards?.length?item.cards:item.listedCards||[], match=matches.find(row=>row.sl===item);
     var start=Date.parse(item.start),end=Date.parse(item.end||"");
     var status=(item.start.includes("T")?start>Date.now():releaseDay(item.start)>todayReleaseDay())?"Upcoming":
       Number.isFinite(end)?(end<Date.now()?"Sale ended":"Sale window"):
@@ -5769,7 +5802,7 @@ function au(){
     var meta=[item.start?mo(item.start):"",prices[0]?(prices.length>1?"From ":"")+prices[0]:""].filter(Boolean).join(" · ");
     var details=(item.price||[]).map(edition=>'<p><strong>'+o(edition.edition)+'</strong> '+releaseMoney(edition.usd)+'</p>').join("")+
       (item.end?'<p><strong>Sale ends</strong> '+o(mo(item.end))+'</p>':"")+
-      (list.length?'<ul class="release-cardlist">'+list.map(card=>'<li>'+o(card.n)+(card.new?'<small>New to Magic</small>':"")+'</li>').join("")+'</ul>':"")+
+      (list.length?'<ul class="release-cardlist">'+list.map(card=>'<li>'+o(card.listed||card.n)+(card.new?'<small>New to Magic</small>':"")+'</li>').join("")+'</ul>':"")+
       (match?'<p class="match">'+m.spark+"New printing of "+o(match.card.n)+' in your deck. <a class="link" href="#/list/'+o(match.deck.id)+"/c/"+o(match.card.s)+'?print=1">See printings</a></p>':"")+
       releaseSource(item.url||item.source,"Official drop");
     var reminder=releaseReminder(item,item.start,true);
@@ -5797,29 +5830,43 @@ function mo(e){var t=new Date(e);return isNaN(t)?e:/T/.test(e)?Oe(t.getTime()).r
 `)}function su(e,t){if(!G||G.error||e.id!=="gandalf")return[];var n=[];return G.fitsG.forEach(function(a){if(!(!a.verified||a.status!=="released"||a.legal!=="legal"||!a.cut)){var r=Se[nt(a.n)],s=nt(a.cut.name),i=ee(s);if(!(!r||!i||!(e.cards[s]>0)||e.cards[r.s])){var l=Object.assign({},e.cards);l[s]-=1,l[s]<=0&&delete l[s],l[r.s]=1;var c=$e(l,e);!c||!c.valid||n.push({out:i,inC:r,d:c.score-t.base.score,after:c,sec:"plan",lowers:c.bracket<t.base.bracket,alts:[],fw:so({s:r.s,n:a.n},{why:a.why,deck:e}),ft:a.cut.why,checked:G.verified_at,strength:a.strength,mscore:a.score,feed:1})}}}),n.sort(function(a,r){return r.mscore-a.mscore||r.d-a.d}),n}function ts(){var e=document.getElementById("cres"),t=document.getElementById("cq");e&&(!t||t.value.trim().length<2)&&(e.innerHTML=Br())}I.cxv=function(e){warmDirectoryThumbnails(e.v,true),h.prefs.cxView=e.v,Et.lim=12,P(),ts()},I.cxfits=function(){h.prefs.cxFits=!h.prefs.cxFits,Et.lim=12,P(),ts()},I.cxmore=function(){Et.lim=(Et.lim||12)+24,ts()},I.fittest=function(e){var t=q.c;!t||!vt(e.d)||(K(),fa(e.o,t.n,(De(t).filter(function(n){return n.deck.id===e.d})[0]||{}).why||"","cards"))};var R={cards:[],q:"",ans:null,mode:"ask",open:{},busy:0},Q=null,tn=null,Tt={},ho={};"a an the of to in on at is are be it its this that and or if i my me you your do does can could would will what when how who which with as by for from than then there their they them was were has have had any all not no into onto up out about after before while so just get gets got".split(" ").forEach(function(e){ho[e]=1});function iu(e){return e.length>4&&/ies$/.test(e)?e.slice(0,-3)+"y":e.length>4&&/ing$/.test(e)?e.slice(0,-3):e.length>3&&/ed$/.test(e)||e.length>3&&/es$/.test(e)&&!/ses$/.test(e)?e.slice(0,-2):e.length>3&&/s$/.test(e)&&!/ss$/.test(e)?e.slice(0,-1):e}function ns(e){return String(e).toLowerCase().replace(/[’']/g,"").replace(/\+1\/\+1/g," plusonecounter ").replace(/[^a-z0-9]+/g," ").split(" ").filter(function(t){return t&&!ho[t]}).map(iu)}const rulesSnapshotRoot="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/rules-data/";
 const rulesRefreshInterval=15*60*1000;
 let rulesRefreshAfter=0;
-async function loadRulesSnapshot(){
-  const offline=Q?.R||await fetch("rules5.json?v=1").then(async response=>{
-    if(!response.ok)throw new Error("Rules snapshot unavailable");
-    return response.json();
-  });
+const savedRulesCache="ec5-verified-rules-v1";
+function validRulesSnapshot(snapshot){
+  return Number.isFinite(Date.parse(snapshot?.date||snapshot?.effective))&&
+    /^https:\/\/media\.wizards\.com\//.test(snapshot.source)&&
+    /^[a-f0-9]{64}$/.test(snapshot.sha256)&&Array.isArray(snapshot.rules)&&snapshot.rules.length>=3000&&
+    snapshot.rules.every(rule=>Array.isArray(rule)&&typeof rule[0]==="string"&&typeof rule[1]==="string")&&
+    snapshot.kw&&snapshot.sections&&Array.isArray(snapshot.glossary);
+}
+async function storedRulesSnapshot(){
   try{
-    const statusRequest=fetch(rulesSnapshotRoot+"status.json",{cache:"no-cache",signal:AbortSignal.timeout(10000)})
-      .then(response=>response.ok?response.json():null).catch(()=>null);
-    const response=await fetch(rulesSnapshotRoot+"rules.json",{cache:"no-cache",signal:AbortSignal.timeout(10000)});
-    if(!response.ok)throw new Error("Rules refresh unavailable");
-    const snapshot=await response.json();
-    const effective=Date.parse(snapshot.date);
-    if(!Number.isFinite(effective)||effective<Date.parse(offline.date||offline.effective)||
-      !/^https:\/\/media\.wizards\.com\//.test(snapshot.source)||!Array.isArray(snapshot.rules)||
-      snapshot.rules.length<3000||!snapshot.kw||!snapshot.sections||!Array.isArray(snapshot.glossary)){
+    const cache=await caches.open(savedRulesCache);
+    const entry=await cache.match(rulesSnapshotRoot+"rules.json");
+    return await entry?.json();
+  }catch{return null}
+}
+async function loadRulesSnapshot(){
+  const bundled=Q?.R||await readReleaseJson("rules5.json?v=1").catch(()=>null);
+  const stored=await storedRulesSnapshot();
+  const offline=[bundled,stored].filter(validRulesSnapshot).sort((a,b)=>
+    Date.parse(b.date||b.effective)-Date.parse(a.date||a.effective))[0];
+  try{
+    const statusRequest=readReleaseJson(rulesSnapshotRoot+"status.json",AbortSignal.timeout(10000)).catch(()=>null);
+    const snapshot=await readReleaseJson(rulesSnapshotRoot+"rules.json",AbortSignal.timeout(10000));
+    if(!validRulesSnapshot(snapshot)||offline&&Date.parse(snapshot.date)<Date.parse(offline.date||offline.effective)){
       throw new Error("Invalid rules refresh");
     }
     const status=await statusRequest;
     if(status?.sha256===snapshot.sha256&&status.effective===snapshot.effective&&Number.isFinite(Date.parse(status.checkedAt))){
       snapshot.checkedAt=status.checkedAt;
     }
+    try{
+      const cache=await caches.open(savedRulesCache);
+      await cache.put(rulesSnapshotRoot+"rules.json",new Response(JSON.stringify(snapshot)));
+    }catch{}
     return snapshot;
   }catch{
+    if(!offline)throw new Error("Official rules snapshot unavailable");
     return {...offline,cached:true};
   }
 }
@@ -5849,8 +5896,7 @@ function as(){
 function vo(e){var t=Q.df[e]||0;return Math.log(1+(Q.N-t+.5)/(t+.5))}function ou(e,t){var n={},a=0,r=1.2,s=.75,i=t.length;return t.forEach(function(l){n[l]=(n[l]||0)+1}),e.forEach(function(l){n[l]&&(a+=vo(l)*n[l]*(r+1)/(n[l]+r*(1-s+s*i/Q.avg)))}),a}var lu=[[/deathtouch.*trample|trample.*deathtouch/,["702.2c","702.19b"]],[/deathtouch.*first strike|first strike.*deathtouch/,["702.7b","510.4","702.2b"]],[/trample.*protection|protection.*trample/,["702.19b"]],[/indestructible.*(-x\/-x|0 toughness|toughness 0|toughness of 0|-\d+\/-\d+)|(0 toughness|toughness 0|-x\/-x|-\d+\/-\d+).*indestructible|indestructible.*(destroy|lethal)/,["702.12b","704.5f"]],[/hexproof.*shroud|shroud.*hexproof|hexproof vs|shroud vs|difference.*(hexproof|shroud)/,["702.11b","702.18a"]],[/commander tax|cast .*from the command zone|command zone.*cast|additional \{2\}/,["903.8"]],[/commander damage|21 (combat )?damage/,["903.10a","704.6c"]],[/commander.*(graveyard|exile|dies|die|died)|put .*commander.*(graveyard|exile|command zone)|command zone replacement/,["903.9a","903.9b"]],[/\bward\b/,["702.21a","702.21b"]],[/\bhexproof\b/,["702.11b"]],[/\bshroud\b/,["702.18a"]],[/\blayers?\b/,["613.1","613.1a","613.1b","613.1c","613.1d","613.1e","613.1f","613.1g"]],[/priority|pass(es|ed)?\b|the stack|on the stack|in response|respond/,["405.1","117.1","117.3d","117.4","405.5"]],[/mulligan/,["103.5","103.5c"]],[/command zone/,["903.9a","903.9b","903.6"]],[/colou?r identity/,["903.4"]],[/(order|stack).*(trigger)|trigger.*(order|same time|simultaneous)|at the same time|simultaneous/,["603.3b"]],[/legend rule|two legendary|same name/,["704.5j"]],[/\btoken/,["111.1","704.5d"]],[/\bdies\b|\bdie\b|\bdied\b/,["700.4"]],[/\bcop(y|ies)\b/,["707.10","707.2"]],[/summoning sick|haste/,["302.6"]],[/state.based/,["704.3"]],[/replacement|instead/,["614.1"]],[/mdfc|modal double|double.faced|back face/,["712.1"]],[/counter(ed|s)? (a |the |that |this )?spell|counterspell/,["701.6a"]],[/\+1\/\+1 counter|-1\/-1 counter/,["122.1"]],[/sacrific/,["701.21a"]],[/\btarget/,["608.2b","115.1"]],[/\bx\b/,["107.3"]],[/first turn|draw step.*first|skip.*draw/,["103.8c","103.8a"]],[/zone change|new object|leaves? the battlefield/,["400.7"]],[/partner/,["702.124a"]]];function rs(e){return e=String(e||"").split(/\nExample:/)[0].replace(/\s+/g," ").trim(),e.length<90&&/\bis a (static|triggered) ability\.?$/i.test(e)}function cu(e){var t=Q.by[e];return t?String(t.t).split(/\nExample:/)[0].replace(/\s+/g," ").trim():""}function du(e){var t=[],n=e.replace(/\b\d+\.\d+[a-z]{0,2}\b/gi,function(r){return t.push(r),"\0"+(t.length-1)+"\0"}),a=n.match(/[^.!?]+[.!?]+(?:\s+|$)/g)||[n];return a.map(function(r){return r.replace(/\u0000(\d+)\u0000/g,function(s,i){return t[+i]}).trim()})}function uu(e){var t=cu(e);if(!t)return"";if(t.length<=720)return t;var n=du(t),a="",r;for(r=0;r<n.length;r++){var s=(a?a+" ":"")+n[r];if(r>0&&s.length>720)break;a=s}return a||t}function fu(e){var t=[],n={};return lu.forEach(function(a){a[0].test(e)&&a[1].forEach(function(r){Q.by[r]&&!n[r]&&(n[r]=1,t.push(r))})}),t}document.addEventListener("visibilitychange",()=>{
   if(document.hidden||!["rules","ask","stack"].includes(M.base))return;
   as().then(()=>{
-    const output=document.getElementById("stk-order-options");
-    if(output&&M.base==="stack")output.innerHTML=stackOrderOptions(je());
+    refreshStackOrderOptions();
   }).catch(()=>{});
 });
 function rulesCardEndpoint(card){
@@ -5864,8 +5910,9 @@ async function fetchRulesOracle(card){
   if(!endpoint)return {...card,oracleCached:true};
   try{
     const current=await Ee(endpoint,{signal:AbortSignal.timeout(12000)});
-    if(!current.oracle_text&&!current.card_faces?.some(face=>face.oracle_text))throw new Error("Missing Oracle text");
-    return {...card,ot:current.oracle_text,faces:current.card_faces?.map(face=>({n:face.name,ot:face.oracle_text}))};
+    if(card.oid&&current.oracle_id!==card.oid||card.sid&&current.id!==card.sid||
+       !current.oracle_text&&!current.card_faces?.some(face=>face.oracle_text))throw new Error("Card identity or Oracle text unavailable");
+    return {...card,ot:current.oracle_text??card.ot,faces:current.card_faces?.map(face=>({n:face.name,ot:face.oracle_text}))};
   }catch{
     return {...card,oracleCached:true};
   }
@@ -5925,8 +5972,7 @@ function ss(answer){
       '<li><details><summary>'+o(hu(source,snapshot))+'</summary><p>'+o(source.t).replace(/\n/g,"<br>")+'</p></details></li>').join("")+'</ol>':"")+freshness+'</div>';
 }
 function wo(e){return e?'<div class="fu"><p><b>One detail could change this:</b> '+o(e.q)+"</p><small>"+o(e.why)+'</small><div class="prow"><input id="fuin" class="fin1" placeholder="Your answer" autocomplete="off"><button class="btn sm pri" data-a="rfu">Add and re-check</button></div></div>':""}function nn(e){return $(e)||Se[e]||null}function Co(){return'<section class="sec tool-form"><div class="racts"><button class="btn" data-a="scan" data-m="'+(M.base==="stack"?"stack":"attach")+'">'+m.cam+'Scan Card</button><label class="btn upl">'+m.image+'Upload Photo<input type="file" accept="image/*" id="rup" class="vh"></label></div><label class="search" style="margin-top:10px">'+m.search+'<span class="vh">Find a card</span><input id="rq" type="search" placeholder="Search a card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><div id="rres" class="rres"></div><div id="rcards">'+_n()+"</div></section>"}function Ia(){var e=M.q&&M.q.card;return e&&R.cards.indexOf(e)<0&&nn(e)&&(R.cards=[e],R.ans=null),R.mode="ask",as(),ae({back:"#/tools",backLabel:"Tools",title:"Ask a Rules Question",sub:"Wizards Comprehensive Rules"})+'<main class="screen rules tool-workspace tool-workspace-ask">'+Co()+'<section class="sec" id="rbody">'+vu()+"</section>"+rulesInteractionPanel()+toolsCredits()+"</main>"}function Eo(){return R.mode="stack",as().then(()=>{
-  const output=document.getElementById("stk-order-options");
-  if(output&&M.base==="stack")output.innerHTML=stackOrderOptions(je());
+  refreshStackOrderOptions();
 }).catch(()=>{}),ae({back:"#/tools",backLabel:"Tools",title:"Build the Stack",sub:"Last in, first out \xB7 CR 405.5, 608"})+'<main class="screen rules stack-page tool-workspace tool-workspace-stack">'+Co()+'<section class="sec" id="rbody">'+Da()+"</section>"+stackTargetPanel()+toolsCredits()+"</main>"}function sf(){return Ia()}st.rules=Ia,st.ask=Ia,st.stack=Eo,st.scan=hi,st.tools=mi;function _n(){return R.cards.length?'<div class="rchips">'+R.cards.map(function(e){var t=nn(e);return t?'<span class="rchip"><button type="button" class="rchip-n" data-a="rrul" data-s="'+o(e)+'">'+o(t.n)+'</button><button type="button" class="rchip-x" data-a="rdel" data-s="'+o(e)+'" aria-label="Remove '+o(t.n)+'">'+m.x+"</button></span>":""}).join("")+"</div>"+R.cards.map(function(e){return R.open[e]?'<div class="rulings" id="rul-'+o(e)+'"><p class="pstat">Loading rulings from Scryfall\u2026</p></div>':""}).join(""):'<p class="hint">Attach one or more cards as chips, by scan, photo, or name search.</p>'}function So(e){var t=nn(e),n=document.getElementById("rul-"+e);!t||!n||go(t).then(function(a){document.getElementById("rul-"+e)&&(n.innerHTML=(a.length?"<ol>"+a.map(function(r){return"<li><p>"+o(r.t)+"</p><small>"+o(r.d)+" \xB7 "+o(r.src)+"</small></li>"}).join("")+"</ol>":'<p class="mut">Scryfall lists no published rulings for this card.</p>')+'<p class="credit">Oracle text: '+o(t.ot||"")+"</p>")}).catch(function(a){n.innerHTML='<p class="fixmsg">Rulings didn\u2019t load ('+o(a.message)+').</p><button class="btn sm" data-a="rrul" data-s="'+o(e)+'" data-retry="1">Retry</button>'})}function vu(){return'<label class="vh" for="rqq">Your question</label><textarea id="rqq" class="ptext rq" rows="3" placeholder="Ask about a rule or the attached cards">'+o(R.q)+'</textarea><div class="prow"><button class="btn pri grow" data-a="rask" id="raskb">Ask</button></div><div id="rans" aria-live="polite">'+ss(R.ans)+"</div>"}let rulesAnswerSequence=0;
 function interactionSelect(id,label,options){
   return '<label class="pstat" for="'+id+'">'+label+'</label><select class="fin1 grow" id="'+id+'"><option value="">Choose</option>'+
@@ -6060,7 +6106,42 @@ I.rmode=function(e){R.mode=e.v,H(!0)},I.rdel=function(e){R.cards=R.cards.filter(
   if(document.hidden||connection?.saveData||/^(slow-)?2g$/.test(connection?.effectiveType||""))return;
   Promise.all([os(),cs()]).catch(()=>{});
 }
-function xo(){var t=document.getElementById("rq"),n=document.getElementById("rres");if(t){var a=0,r=0;t.addEventListener("input",function(){clearTimeout(a);const c=++r;a=setTimeout(function(){var l=t.value.trim();if(l.length<2){n.innerHTML="";return}n.innerHTML='<p class="pstat">Searching Scryfall\u2026</p>',vi(l).then(function(u){c===r&&(u.forEach(function(d){te[d.s]=d}),n.innerHTML=u.length?'<ul class="flist compact">'+u.slice(0,6).map(function(d){return'<li><button class="frow" data-a="rpick" data-s="'+o(d.s)+'"><span class="fr-t"><b>'+o(d.n)+"</b><small>"+o(d.tl)+"</small></span>"+m.plus+"</button></li>"}).join("")+"</ul>":'<p class="empty">No card matches \u201C'+o(l)+"\u201D.</p>")}).catch(function(u){c===r&&(n.innerHTML='<p class="fixmsg">'+o(u.message)+" Keep typing to retry.</p>")})},140)});var s=document.getElementById("rup");s&&s.addEventListener("change",function(){if(s.files&&s.files[0]){clearTimeout(a);r++;ku(s.files[0])}s.value=""}),R.cards.forEach(function(l){R.open[l]&&So(l)});var i=document.getElementById("rqq");i&&(i.addEventListener("input",clearRulesAnswer),i.addEventListener("keydown",function(l){l.key==="Enter"&&(l.metaKey||l.ctrlKey)&&I.rask()}))}}var mt=null,an=null;function Ie(e){return String(e).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’']/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim()}function os(){return an||(an=fetch("names5.json?v=1").then(function(e){return e.json()}).then(function(e){var t=[],n=[],a={},exact=new Map();return e.names.forEach(function(r){r.split(" // ").forEach(function(s){var i=Ie(s);if(!(i.length<2)){var l=t.length;t.push(i),n.push(r);if(!exact.has(i))exact.set(i,new Set());exact.get(i).add(r.split(" // ").every(face=>Ie(face)===i)?s:r);for(var c="  "+i+" ",u=0;u<c.length-2;u++){var d=c.substr(u,3);(a[d]||(a[d]=[])).push(l)}}})}),mt={keys:t,full:n,tri:a,exact:exact},mt}),an.catch(function(){an=null}),an)}function ls(e,t){if(e===t)return 0;var n=e.length,a=t.length,r=new Array(a+1),s,i;for(i=0;i<=a;i++)r[i]=i;for(s=1;s<=n;s++){var l=r[0];for(r[0]=s,i=1;i<=a;i++){var c=r[i];r[i]=Math.min(r[i]+1,r[i-1]+1,l+(e[s-1]===t[i-1]?0:1)),l=c}}return r[a]}function To(e,t){var n=Ie(e),a=n.replace(/ /g,"");if(!mt||n.length<3)return[];var exact=mt.exact.get(n);if(exact)return [...exact].slice(0,4).map(name=>({n:name,s:1,k:n}));for(var r={},s="  "+n+" ",i=0;i<s.length-2;i++){var l=mt.tri[s.substr(i,3)];if(l)for(var c=0;c<l.length;c++)r[l[c]]=(r[l[c]]||0)+1}var u=Object.keys(r).sort(function(y,v){return r[v]-r[y]}).slice(0,60),d={},f=[];u.forEach(function(y){var v=mt.keys[y],g=ls(n,v),w=1-g/Math.max(n.length,v.length);if(!t&&n.length>=6&&v.length>n.length&&n.length>=v.length*.6){var k=ls(n,v.slice(0,n.length));w=Math.max(w,(1-k/n.length)*(.8+.15*n.length/v.length))}if(t){var C=v.replace(/ /g,"");w=Math.max(w,1-ls(a,C)/Math.max(a.length,C.length))}/_/.test(mt.full[y])&&(w-=.2);var x=mt.full[y];(!d[x]||d[x].s<w)&&(d[x]={n:x,s:w,k:v})}),Object.keys(d).forEach(function(y){f.push(d[y])}),f.sort(function(y,v){return v.s-y.s||y.n.length-v.n.length});var p={};return f=f.filter(function(y){return p[y.k]?!1:(p[y.k]=1,!0)}),f.slice(0,4)}var Mt=null,rn=null;function cs(){return rn||(rn=new Promise(function(e,t){if(window.Tesseract)return e();var n=document.createElement("script");n.src="vendor/tesseract/tesseract.min.js",n.onload=e,n.onerror=function(){t(new Error("OCR engine didn\u2019t load"))},document.head.appendChild(n)}).then(function(){return Tesseract.createWorker("eng",1,{workerPath:"vendor/tesseract/worker.min.js",workerBlobURL:false,corePath:"vendor/tesseract/",langPath:"vendor/tesseract/",gzip:!0})}).then(function(e){return Mt=e,e.setParameters({tessedit_pageseg_mode:"7",preserve_interword_spaces:"1"}).then(function(){return e})}),rn.catch(function(){rn=null}),rn)}function Mo(source,x,y,width,height,size,canvas=document.createElement("canvas")){
+function xo(){var t=document.getElementById("rq"),n=document.getElementById("rres");if(t){var a=0,r=0;t.addEventListener("input",function(){clearTimeout(a);const c=++r;a=setTimeout(function(){var l=t.value.trim();if(l.length<2){n.innerHTML="";return}n.innerHTML='<p class="pstat">Searching Scryfall\u2026</p>',vi(l).then(function(u){c===r&&(u.forEach(function(d){te[d.s]=d}),n.innerHTML=u.length?'<ul class="flist compact">'+u.slice(0,6).map(function(d){return'<li><button class="frow" data-a="rpick" data-s="'+o(d.s)+'"><span class="fr-t"><b>'+o(d.n)+"</b><small>"+o(d.tl)+"</small></span>"+m.plus+"</button></li>"}).join("")+"</ul>":'<p class="empty">No card matches \u201C'+o(l)+"\u201D.</p>")}).catch(function(u){c===r&&(n.innerHTML='<p class="fixmsg">'+o(u.message)+" Keep typing to retry.</p>")})},140)});var s=document.getElementById("rup");s&&s.addEventListener("change",function(){if(s.files&&s.files[0]){clearTimeout(a);r++;ku(s.files[0])}s.value=""}),R.cards.forEach(function(l){R.open[l]&&So(l)});var i=document.getElementById("rqq");i&&(i.addEventListener("input",clearRulesAnswer),i.addEventListener("keydown",function(l){l.key==="Enter"&&(l.metaKey||l.ctrlKey)&&I.rask()}))}}var mt=null,an=null;function Ie(e){return String(e).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’']/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim()}function liveScanNames(){
+  if(!sharedReleaseFeed)return [];
+  return [...sharedReleaseFeed.previews.map(row=>row.card?.n),...sharedReleaseFeed.prints.map(row=>row[0])];
+}
+function appendScanNames(index,names){
+  for(const name of names){
+    if(typeof name!=="string"||index.seen.has(name))continue;
+    index.seen.add(name);
+    const faces=name.split(" // ");
+    for(const face of faces){
+      const normalized=Ie(face);
+      if(normalized.length<2)continue;
+      const row=index.keys.length;
+      index.keys.push(normalized);
+      index.full.push(name);
+      if(!index.exact.has(normalized))index.exact.set(normalized,new Set());
+      index.exact.get(normalized).add(faces.every(part=>Ie(part)===normalized)?face:name);
+      const text="  "+normalized+" ";
+      for(let i=0;i<text.length-2;i++){
+        const trigram=text.slice(i,i+3);
+        (index.tri[trigram]||=[]).push(row);
+      }
+    }
+  }
+}
+function os(){
+  if(an)return an;
+  an=readReleaseJson("names5.json?v=1").then(({names})=>{
+    mt={keys:[],full:[],tri:Object.create(null),exact:new Map(),seen:new Set()};
+    appendScanNames(mt,names);
+    appendScanNames(mt,liveScanNames());
+    return mt;
+  }).catch(error=>{an=null;throw error});
+  return an;
+}
+function ls(e,t){if(e===t)return 0;var n=e.length,a=t.length,r=new Array(a+1),s,i;for(i=0;i<=a;i++)r[i]=i;for(s=1;s<=n;s++){var l=r[0];for(r[0]=s,i=1;i<=a;i++){var c=r[i];r[i]=Math.min(r[i]+1,r[i-1]+1,l+(e[s-1]===t[i-1]?0:1)),l=c}}return r[a]}function To(e,t){var n=Ie(e),a=n.replace(/ /g,"");if(!mt||n.length<3)return[];var exact=mt.exact.get(n);if(exact)return [...exact].slice(0,4).map(name=>({n:name,s:1,k:n}));for(var r={},s="  "+n+" ",i=0;i<s.length-2;i++){var l=mt.tri[s.substr(i,3)];if(l)for(var c=0;c<l.length;c++)r[l[c]]=(r[l[c]]||0)+1}var u=Object.keys(r).sort(function(y,v){return r[v]-r[y]}).slice(0,60),d={},f=[];u.forEach(function(y){var v=mt.keys[y],g=ls(n,v),w=1-g/Math.max(n.length,v.length);if(!t&&n.length>=6&&v.length>n.length&&n.length>=v.length*.6){var k=ls(n,v.slice(0,n.length));w=Math.max(w,(1-k/n.length)*(.8+.15*n.length/v.length))}if(t){var C=v.replace(/ /g,"");w=Math.max(w,1-ls(a,C)/Math.max(a.length,C.length))}/_/.test(mt.full[y])&&(w-=.2);var x=mt.full[y];(!d[x]||d[x].s<w)&&(d[x]={n:x,s:w,k:v})}),Object.keys(d).forEach(function(y){f.push(d[y])}),f.sort(function(y,v){return v.s-y.s||y.n.length-v.n.length});var p={};return f=f.filter(function(y){return p[y.k]?!1:(p[y.k]=1,!0)}),f.slice(0,4)}var Mt=null,rn=null;function cs(){return rn||(rn=new Promise(function(e,t){if(window.Tesseract)return e();var n=document.createElement("script");n.src="vendor/tesseract/tesseract.min.js",n.onload=e,n.onerror=function(){t(new Error("OCR engine didn\u2019t load"))},document.head.appendChild(n)}).then(function(){return Tesseract.createWorker("eng",1,{workerPath:"vendor/tesseract/worker.min.js",workerBlobURL:false,corePath:"vendor/tesseract/",langPath:"vendor/tesseract/",gzip:!0})}).then(function(e){return Mt=e,e.setParameters({tessedit_pageseg_mode:"7",preserve_interword_spaces:"1"}).then(function(){return e})}),rn.catch(function(){rn=null}),rn)}function Mo(source,x,y,width,height,size,canvas=document.createElement("canvas")){
   const scaledWidth=Math.max(1,Math.round(width*size/height));
   if(canvas.width!==scaledWidth)canvas.width=scaledWidth;
   if(canvas.height!==size)canvas.height=size;
@@ -7160,7 +7241,7 @@ async function decodeScanPhoto(file){
 function ku(file){
   ds(M.base==="scan"?"detail":M.base==="stack"?"stack":"attach",file);
 }
-var Oo=null;function qo(e,t){var n=Math.min(t,Math.max(t*.7,e.width*1.5)),a=Math.min(n/e.width,2800/e.height),r=Math.max(1,Math.round(e.height*a)),s=Mo(e,0,0,e.width,e.height,r);return Mt.setParameters({tessedit_pageseg_mode:"11"}).then(function(){return Mt.recognize(s)}).finally(function(){return Mt.setParameters({tessedit_pageseg_mode:"7"})}).then(function(i){var l=(i.data.lines||[]).map(function(g){return{t:Lo(g.text),b:g.bbox}}).filter(function(g){return g.t.length>=2&&!/wizards of the coast|illus|\btm\b/i.test(g.t)}),c={},u=l.filter(function(g){return g.t.length<48&&/(creature|artifact|enchantment|instant|sorcery|\bland\b|planeswalker|battle|ature\b)/i.test(g.t)});function d(g){return u.length?u.some(function(w){var k=Math.max(160,w.b.x1-w.b.x0),C=Math.max(k,s.width*.22);return w.b.y0>g.b.y0+4&&g.b.x1>w.b.x0-C*.7&&g.b.x0<w.b.x1+C*.2&&w.b.y0-g.b.y0<C*2}):!0}var f=l.filter(function(g){return u.indexOf(g)<0&&d(g)}),p=f.filter(function(g){return g.t.length>=4}).map(function(g){return g.t});f.forEach(function(g){f.forEach(function(w){if(g!==w){var k=Math.abs(g.b.y0-w.b.y0),C=w.b.x0-g.b.x1;k<=26&&C>=-90&&C<=160&&p.push(g.t+" "+w.t)}})});function y(g,w){var k=To(g,1)[0];k&&k.s>=w&&(!c[k.n]||c[k.n].s<k.s)&&(c[k.n]={n:k.n,s:k.s,raw:g})}p.forEach(function(g){y(g,u.length?.8:.86);var w=g.split(" ");if(w.length>2&&w.length<=10)for(var k=2;k<=Math.min(5,w.length-1);k++)for(var C=0;C+k<=w.length;C++){var x=w.slice(C,C+k).join(" ");x.length>=6&&y(x,.9)}}),Oo=p;var v=Object.keys(c).map(function(g){return c[g]});return v=v.filter(function(g){var w=Ie(g.raw);return!v.some(function(k){var C=Ie(k.raw);return k!==g&&(k.s>=g.s-.02&&Ie(k.n).length>w.length&&Ie(k.n).indexOf(w)>-1||C.length>w.length&&C.indexOf(w)>-1&&Ie(k.n).indexOf(w)>-1)})}),{types:u.length,found:v}})}function wu(e){return qo(e,1400).then(function(t){return t.found.length>=Math.max(1,t.types)?t.found:qo(e,2200).then(function(n){var a={};t.found.concat(n.found).forEach(function(s){(!a[s.n]||a[s.n].s<s.s)&&(a[s.n]=s)});var r=Object.keys(a).map(function(s){return a[s]});return r.filter(function(s){var i=Ie(s.raw);return!r.some(function(l){var c=Ie(l.raw);return l!==s&&(l.s>=s.s-.02&&Ie(l.n).length>i.length&&Ie(l.n).indexOf(i)>-1||c.length>i.length&&c.indexOf(i)>-1&&Ie(l.n).indexOf(i)>-1)})})})}).then(function(t){return t.sort(function(n,a){return a.s-n.s}).slice(0,8)})}function je(){return h.stack||(h.stack={items:[],log:[],ap:"You",players:["You","Opponent 1","Opponent 2","Opponent 3"],pend:null}),h.stack}function us(e){var t=[];return String(e?.ot||"").split(`
+var Oo=null;function qo(e,t){var n=Math.min(t,Math.max(t*.7,e.width*1.5)),a=Math.min(n/e.width,2800/e.height),r=Math.max(1,Math.round(e.height*a)),s=Mo(e,0,0,e.width,e.height,r);return Mt.setParameters({tessedit_pageseg_mode:"11"}).then(function(){return Mt.recognize(s)}).finally(function(){return Mt.setParameters({tessedit_pageseg_mode:"7"})}).then(function(i){var l=(i.data.lines||[]).map(function(g){return{t:Lo(g.text),b:g.bbox}}).filter(function(g){return g.t.length>=2&&!/wizards of the coast|illus|\btm\b/i.test(g.t)}),c={},u=l.filter(function(g){return g.t.length<48&&/(creature|artifact|enchantment|instant|sorcery|\bland\b|planeswalker|battle|ature\b)/i.test(g.t)});function d(g){return u.length?u.some(function(w){var k=Math.max(160,w.b.x1-w.b.x0),C=Math.max(k,s.width*.22);return w.b.y0>g.b.y0+4&&g.b.x1>w.b.x0-C*.7&&g.b.x0<w.b.x1+C*.2&&w.b.y0-g.b.y0<C*2}):!0}var f=l.filter(function(g){return u.indexOf(g)<0&&d(g)}),p=f.filter(function(g){return g.t.length>=4}).map(function(g){return g.t});f.forEach(function(g){f.forEach(function(w){if(g!==w){var k=Math.abs(g.b.y0-w.b.y0),C=w.b.x0-g.b.x1;k<=26&&C>=-90&&C<=160&&p.push(g.t+" "+w.t)}})});function y(g,w){var k=To(g,1)[0];k&&k.s>=w&&(!c[k.n]||c[k.n].s<k.s)&&(c[k.n]={n:k.n,s:k.s,raw:g})}p.forEach(function(g){y(g,u.length?.8:.86);var w=g.split(" ");if(w.length>2&&w.length<=10)for(var k=2;k<=Math.min(5,w.length-1);k++)for(var C=0;C+k<=w.length;C++){var x=w.slice(C,C+k).join(" ");x.length>=6&&y(x,.9)}}),Oo=p;var v=Object.keys(c).map(function(g){return c[g]});return v=v.filter(function(g){var w=Ie(g.raw);return!v.some(function(k){var C=Ie(k.raw);return k!==g&&(k.s>=g.s-.02&&Ie(k.n).length>w.length&&Ie(k.n).indexOf(w)>-1||C.length>w.length&&C.indexOf(w)>-1&&Ie(k.n).indexOf(w)>-1)})}),{types:u.length,found:v}})}function wu(e){return qo(e,1400).then(function(t){return t.found.length>=Math.max(1,t.types)?t.found:qo(e,2200).then(function(n){var a={};t.found.concat(n.found).forEach(function(s){(!a[s.n]||a[s.n].s<s.s)&&(a[s.n]=s)});var r=Object.keys(a).map(function(s){return a[s]});return r.filter(function(s){var i=Ie(s.raw);return!r.some(function(l){var c=Ie(l.raw);return l!==s&&(l.s>=s.s-.02&&Ie(l.n).length>i.length&&Ie(l.n).indexOf(i)>-1||c.length>i.length&&c.indexOf(i)>-1&&Ie(l.n).indexOf(i)>-1)})})})}).then(function(t){return t.sort(function(n,a){return a.s-n.s}).slice(0,8)})}function je(){return h.stack||(h.stack={items:[],log:[],ap:"You",players:["You","Opponent 1","Opponent 2","Opponent 3"],pend:null}),h.stack}function us(e){var t=[];return (e?.faces?.some(face=>face.ot)?e.faces.map(face=>face.ot||"").join("\n"):String(e?.ot||"")).split(`
 `).forEach(function(n){var a=n.replace(/\([^)]*\)/g,"").trim();!a||a==="//"||(/^(When|Whenever|At)\b/.test(a)?t.push({k:"trig",t:a}):/^([+−\-]?\d+|[+−\-]X|0)\s*:|^[^".]{1,80}:\s/.test(a)&&/\{|Sacrifice|Tap|Pay|Discard|Exile|Remove|Return|^[+−\-]?\d|^[+−\-]X|^0/.test(a.split(":")[0])&&t.push({k:"act",t:a}))}),t}var qa={spell:"Spell",trig:"Triggered ability",act:"Activated ability",other:"Other"};function stackAbilities(item){
   const available=item.abilities||us(nn(item.s));
   if((item.kind==="trig"||item.kind==="act")&&!available.some(ability=>ability.k===item.kind&&ability.t===item.txt)){
@@ -7168,8 +7249,48 @@ var Oo=null;function qo(e,t){var n=Math.min(t,Math.max(t*.7,e.width*1.5)),a=Math
   }
   return available;
 }
-function fs(e,t){t=t||{},te[e.s]=te[e.s]||e;var n=je(),s={id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),s:e.s,n:e.n,kind:"spell",txt:"Cast "+e.n,abilities:us(e),ctrl:n.ap,det:"",tg:null,at:Date.now()};n.items.push(s),n.log.push({at:Date.now(),t:"Put on the stack: "+s.n+" ("+qa[s.kind].toLowerCase()+", "+s.ctrl+")"}),P();Qe(),t.quiet||A("Added "+o(e.n)+" to the top of the stack. Change it to a specific ability below if needed.",!1)}function Cu(item){
-  const text=item.txt||"";
+function stackSpellText(card){
+  return /^(?:Instant|Sorcery)\b/.test(card.tl||"")&&!card.faces?.length?card.ot||"":"";
+}
+function updateStackOracle(stack,item,card){
+  fetchRulesOracle(card).then(current=>{
+    if(current.oracleCached||!stack.items.includes(item))return;
+    item.abilities=us(current);
+    item.spellText=stackSpellText(current);
+    item.oracleCheckedAt=Date.now();
+    P();
+    const select=document.querySelector('select[data-stkab="'+item.id+'"]');
+    if(select){
+      const other=select.lastElementChild;
+      while(select.children.length>2)select.children[1].remove();
+      for(const [index,ability] of stackAbilities(item).entries()){
+        const option=new Option(qa[ability.k]+": "+ability.t.slice(0,80),String(index));
+        option.selected=item.kind===ability.k&&item.txt===ability.t;
+        select.insertBefore(option,other);
+      }
+    }
+    const checks=document.querySelector("#stack-oracle-checks");
+    if(checks&&stack.items.at(-1)===item)checks.innerHTML=stackOracleChecks(item);
+  });
+}
+function fs(card,options={}){
+  te[card.s]=te[card.s]||card;
+  const stack=je();
+  const item={id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),
+    s:card.s,n:card.n,kind:"spell",txt:"Cast "+card.n,abilities:us(card),
+    spellText:stackSpellText(card),ctrl:stack.ap,det:"",tg:null,at:Date.now()};
+  stack.items.push(item);
+  stack.log.push({at:Date.now(),t:"Put on the stack: "+item.n+" (spell, "+item.ctrl+")"});
+  P();
+  Qe();
+  updateStackOracle(stack,item,card);
+  if(!options.quiet)A("Added "+o(card.n)+" to the top of the stack. Change it to a specific ability below if needed.",false);
+}
+function stackOracleChecks(item){
+  return Cu(item).map(text=>'<p class="warn sm2">Pause: '+o(text)+"</p>").join("");
+}
+function Cu(item){
+  const text=item.kind==="spell"?item.spellText||"":item.txt||"";
   const checks=[];
   if(/\btargets?\b/i.test(text)&&!item.det)checks.push("Record the chosen targets and check which are still legal (CR 608.2b).");
   if(/\{x\}/i.test(text))checks.push("Check how X was defined when this went on the stack (CR 107.3, 601.2b).");
@@ -7178,7 +7299,7 @@ function fs(e,t){t=t||{},te[e.s]=te[e.s]||e;var n=je(),s={id:"e"+Date.now().toSt
   }
   return checks;
 }
-function Da(){var e=je(),t=e.items.slice().reverse(),n=t[0];return'<div class="stk"><div class="stk-h"><h2 class="vh2">The stack <span class="n">'+e.items.length+'</span></h2><label class="sortsel"><span>Active player</span><select id="stkap">'+e.players.map(function(r){return"<option"+(r===e.ap?" selected":"")+">"+o(r)+"</option>"}).join("")+'</select></label></div><div class="racts"><button class="btn" data-a="scan" data-m="stack">'+m.cam+'Scan to the stack</button><button class="btn" data-a="stkfocus">'+m.search+"Add by name</button></div>"+(e.pend?'<div class="fu"><p><b>Paused:</b> '+o(e.pend)+'</p><div class="prow"><button class="btn sm" data-a="stkfocus">Add a trigger or response</button><button class="btn sm pri" data-a="stkgo">Continue to priority</button></div></div>':"")+(n?'<div class="next"><p class="ans-k">Top of stack</p><p><b>'+o(n.n)+"</b> is next to check: "+o(qa[n.kind].toLowerCase())+" controlled by "+o(n.ctrl)+" (CR 405.5, 608.1).</p>"+Cu(n).map(function(r){return'<p class="warn sm2">Pause: '+o(r)+"</p>"}).join("")+'<p class="credit">Record what happened at the table after checking legality and any choices. Before priority returns, put newly triggered abilities on the stack (CR 117.5, 603.3).</p><div class="prow"><button class="btn pri grow" data-a="stkres"'+(e.pend?" disabled":"")+'>Record resolution of '+o(n.n)+'</button><button class="btn sm" data-a="stknonresolve"'+(e.pend?" disabled":"")+'>Record without resolving</button></div></div>':'<p class="hint">The stack is empty. Scan or add the oldest spell or ability first; each new entry goes on top (CR 405.2).</p>')+'<ol class="stkl">'+t.map(function(r,s){var l=stackAbilities(r);return'<li class="'+(s===0?"top":"")+'" data-sid="'+r.id+'"><div class="stk-r"><button type="button" class="stk-grip ib sm" data-stkdrag="'+r.id+'" aria-label="Drag to reorder '+o(r.n)+'">'+m.grip+'</button><span class="pos n">'+(t.length-s)+'</span><span class="fr-t"><b>'+o(r.n)+"</b><small>"+o(qa[r.kind])+" \xB7 "+o(r.ctrl)+(s===0?" \xB7 top":"")+'</small></span><button class="ib sm" data-a="stkmv" data-id="'+r.id+'" data-d="1" aria-label="Move up"'+(s===0?" disabled":"")+">"+m.down.replace("<svg",'<svg style="transform:rotate(180deg)"')+'</button><button class="ib sm" data-a="stkmv" data-id="'+r.id+'" data-d="-1" aria-label="Move down"'+(s===t.length-1?" disabled":"")+">"+m.down+'</button><button class="ib sm" data-a="stkdel" data-id="'+r.id+'" aria-label="Remove">'+m.x+'</button></div><label class="sortsel"><span class="vh">What is on the stack</span><select data-stkab="'+r.id+'"><option value="spell"'+(r.kind==="spell"?" selected":"")+">Cast "+o(r.n)+" (spell)</option>"+l.map(function(c,u){return'<option value="'+u+'"'+(r.txt===c.t?" selected":"")+">"+o(qa[c.k])+": "+o(c.t.length>80?c.t.slice(0,77)+"\u2026":c.t)+"</option>"}).join("")+'<option value="other"'+(r.kind==="other"?" selected":"")+'>Other ability or copy (describe below)</option></select></label><p class="stk-t">'+o(r.txt)+'</p><div class="prow"><label class="sortsel"><span class="vh">Controller</span><select data-stkctrl="'+r.id+'">'+e.players.map(function(c){return"<option"+(c===r.ctrl?" selected":"")+">"+o(c)+"</option>"}).join("")+'</select></label><input class="fin1" data-stkdet="'+r.id+'" value="'+o(r.det)+'" placeholder="Targets, X, modes, choices"></div><label class="tgl"><input type="checkbox" data-stktg="'+r.id+'"'+(r.kind==="trig"?(r.tg?" checked":""):" disabled")+"> Triggered before the same priority check</label>"+ (r.kind==="trig"&&r.tg?
+function Da(){var e=je(),t=e.items.slice().reverse(),n=t[0];return'<div class="stk"><div class="stk-h"><h2 class="vh2">The stack <span class="n">'+e.items.length+'</span></h2><label class="sortsel"><span>Active player</span><select id="stkap">'+e.players.map(function(r){return"<option"+(r===e.ap?" selected":"")+">"+o(r)+"</option>"}).join("")+'</select></label></div><div class="racts"><button class="btn" data-a="scan" data-m="stack">'+m.cam+'Scan to the stack</button><button class="btn" data-a="stkfocus">'+m.search+"Add by name</button></div>"+(e.pend?'<div class="fu"><p><b>Paused:</b> '+o(e.pend)+'</p><div class="prow"><button class="btn sm" data-a="stkfocus">Add a trigger or response</button><button class="btn sm pri" data-a="stkgo">Continue to priority</button></div></div>':"")+(n?'<div class="next"><p class="ans-k">Top of stack</p><p><b>'+o(n.n)+"</b> is next to check: "+o(qa[n.kind].toLowerCase())+" controlled by "+o(n.ctrl)+" (CR 405.5, 608.1).</p>"+'<div id="stack-oracle-checks">'+stackOracleChecks(n)+"</div>"+'<p class="credit">Record what happened at the table after checking legality and any choices. Before priority returns, put newly triggered abilities on the stack (CR 117.5, 603.3).</p><div class="prow"><button class="btn pri grow" data-a="stkres"'+(e.pend?" disabled":"")+'>Record resolution of '+o(n.n)+'</button><button class="btn sm" data-a="stknonresolve"'+(e.pend?" disabled":"")+'>Record without resolving</button></div></div>':'<p class="hint">The stack is empty. Scan or add the oldest spell or ability first; each new entry goes on top (CR 405.2).</p>')+'<ol class="stkl">'+t.map(function(r,s){var l=stackAbilities(r);return'<li class="'+(s===0?"top":"")+'" data-sid="'+r.id+'"><div class="stk-r"><button type="button" class="stk-grip ib sm" data-stkdrag="'+r.id+'" aria-label="Drag to reorder '+o(r.n)+'">'+m.grip+'</button><span class="pos n">'+(t.length-s)+'</span><span class="fr-t"><b>'+o(r.n)+"</b><small>"+o(qa[r.kind])+" \xB7 "+o(r.ctrl)+(s===0?" \xB7 top":"")+'</small></span><button class="ib sm" data-a="stkmv" data-id="'+r.id+'" data-d="1" aria-label="Move up"'+(s===0?" disabled":"")+">"+m.down.replace("<svg",'<svg style="transform:rotate(180deg)"')+'</button><button class="ib sm" data-a="stkmv" data-id="'+r.id+'" data-d="-1" aria-label="Move down"'+(s===t.length-1?" disabled":"")+">"+m.down+'</button><button class="ib sm" data-a="stkdel" data-id="'+r.id+'" aria-label="Remove">'+m.x+'</button></div><label class="sortsel"><span class="vh">What is on the stack</span><select data-stkab="'+r.id+'"><option value="spell"'+(r.kind==="spell"?" selected":"")+">Cast "+o(r.n)+" (spell)</option>"+l.map(function(c,u){return'<option value="'+u+'"'+(r.txt===c.t?" selected":"")+">"+o(qa[c.k])+": "+o(c.t.length>80?c.t.slice(0,77)+"\u2026":c.t)+"</option>"}).join("")+'<option value="other"'+(r.kind==="other"?" selected":"")+'>Other ability or copy (describe below)</option></select></label><p class="stk-t">'+o(r.txt)+'</p><div class="prow"><label class="sortsel"><span class="vh">Controller</span><select data-stkctrl="'+r.id+'">'+e.players.map(function(c){return"<option"+(c===r.ctrl?" selected":"")+">"+o(c)+"</option>"}).join("")+'</select></label><input class="fin1" data-stkdet="'+r.id+'" value="'+o(r.det)+'" placeholder="Targets, X, modes, choices"></div><label class="tgl"><input type="checkbox" data-stktg="'+r.id+'"'+(r.kind==="trig"?(r.tg?" checked":""):" disabled")+"> Triggered before the same priority check</label>"+ (r.kind==="trig"&&r.tg?
   '<label class="sortsel"><span>Trigger condition</span><select data-stkgroup="'+r.id+'"><option value="">Choose</option><option value="ordinary"'+(r.tg==="ordinary"?" selected":"")+'>Another game event</option><option value="triggering"'+(r.tg==="triggering"?" selected":"")+'>Another ability triggering</option></select></label>':"")+"</li>"}).join("")+"</ol>"+'<div id="stk-order-options">'+stackOrderOptions(e)+'</div><details class="hist"><summary><b>Reconstruct what happened</b> <small>'+e.log.length+" steps</small></summary><ol>"+e.log.map(function(r){return"<li><small>"+o(new Date(r.at).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",second:"2-digit",timeZone:"America/Chicago"}))+" CT</small> "+o(r.t)+"</li>"}).join("")+"</ol>"+(e.items.length?'<p class="credit">Read the stack from the bottom up for the order things were put on it: '+o(e.items.map(function(r,s){return s+1+". "+r.n}).join(", "))+".</p>":"")+"</details>"+(e.items.length||e.log.length?'<button class="btn sm" data-a="stkclear">Clear the stack and history</button>':"")+"</div>"}const stackOrderLimit=12;
 function stackOrderPreview(items){
   const orders=[];
@@ -7222,6 +7343,12 @@ function jo(items,stack){
     orders=combined;
   }
   return{groups,orders,count,start:indexes[0]};
+}
+function refreshStackOrderOptions(){
+  const output=document.getElementById("stk-order-options");
+  if(!output||M.base!=="stack")return;
+  const options=stackOrderOptions(je());
+  if(output.innerHTML!==options)output.innerHTML=options;
 }
 function stackOrderOptions(stack){
   const marked=stack.items.filter(item=>item.kind==="trig"&&item.tg);
@@ -8440,4 +8567,4 @@ if(v==="pfsave"){
   A("Profile saved in this browser.",!1);
   return;
 }
-if(v==="acc"){var Vu=t.parentNode,$u=Vu.classList.toggle("open");t.setAttribute("aria-expanded",$u);return}if(v==="reset"){le('<h3>Reset sample data?</h3><p class="mut" style="margin-top:6px;font-size:14px;line-height:1.5">The sample decks go back to their original lists. Your own decks, edits, printings, covers, notes and history in this browser are cleared. You stay signed in.</p><div class="acts"><button class="btn" data-a="closesheet">Cancel</button><button class="btn pri" data-a="resetgo">Reset</button></div>');return}if(v==="resetgo"){var Ku=h.session;localStorage.removeItem($n),localStorage.setItem($n,JSON.stringify({session:Ku})),location.reload();return}if(v==="scoreinfo"){Yl();return}if(v==="fb"){submitFeedback();return}}}),document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.querySelector(".drawer"))return ct();if(document.querySelector(".sheet"))return dismissSheet();if(document.querySelector(".adder"))return dismissAdder();document.querySelector(".viewer")&&document.querySelector(".v-top [data-a=close]").click();return}!document.querySelector(".viewer")||document.querySelector(".sheet")||(e.key==="ArrowRight"&&Nn(1),e.key==="ArrowLeft"&&Nn(-1))}),window.addEventListener("resize",function(){document.querySelector(".viewer")&&ba(!1)}),tt&&(window.__ec={ring:Jn,loadEngine:lr,runEngineOn:cr,ENGINE_COMMIT:zt,ENG:V,parseOracleTokens:ir,tkList:on,tkSig:kt,tkEnsure:Ra,loadImg:bn,imgCached:Ps,scryCdn:We,prefetchImgs:Zn,persistSafe:P,canView:di,activeShares:dt,createShare:ui,makePrivate:fi,revokeShares:Er,isPrivate:An,visEnsure:qe,shareUrl:Cr,viewerOf:li,LB:function(){return W},OCR:function(){return Oo},PT:function(){return S},SCN:function(){return j},src:Te,getCard:$,openDeck:vt,PS:B,AD:He,V:L,st:b,SV:h,anState:Ht,lastRun:ue,PK:function(){return O},CD:function(){return q},UP:Y,FEED:function(){return G},fitsFor:De,upFor:pt,deckArt:Rt,total:ke,changes:Dt,validateDeck:ta,by:function(){return F},DK:function(){return E},FAULT:at,cur:M,analyze:$e}),location.hash||history.replaceState(null,"",location.pathname+location.search+"#/home");function lf(){Object.keys(h.decks).forEach(function(e){var t=h.decks[e];if(!(t.kind!=="sample"||t.runs&&t.runs.length)){var n=de(t.cards,t);if(n.ok){var a=$e(t.cards,t);!a||a.valid===!1||(t.runs=t.runs||[],t.runs.push({at:X(),key:it(t),from:"sample",score:a.score,bracket:a.bracket,plan:a.plan,count:n.count,list:Object.assign({},t.cards),incomplete:a.incomplete,swing:null}))}}}),P()}var At="IntersectionObserver"in window?new IntersectionObserver(function(e){e.forEach(function(t){t.isIntersecting&&(At.unobserve(t.target),ys(t.target))})},{rootMargin:"400px 0px"}):null;function ys(e){e.dataset.src&&(e.dataset.srcset&&(e.srcset=e.dataset.srcset),e.src=e.dataset.src,e.removeAttribute("data-src"),e.removeAttribute("data-srcset"))}function el(){Bt.querySelectorAll("img[data-src]").forEach(function(e){At?At.observe(e):ys(e)})}new MutationObserver(el).observe(Bt,{childList:!0,subtree:!0}),addEventListener("load",function(){setTimeout(function(){At&&(At.disconnect(),At=new IntersectionObserver(function(e){e.forEach(function(t){t.isIntersecting&&(At.unobserve(t.target),ys(t.target))})},{rootMargin:"2000px 0px"}),el())},1200)});Gn(),markLocalShell(),refreshInboxBell(),la()&&Aa()})();
+if(v==="acc"){var Vu=t.parentNode,$u=Vu.classList.toggle("open");t.setAttribute("aria-expanded",$u);return}if(v==="reset"){le('<h3>Reset sample data?</h3><p class="mut" style="margin-top:6px;font-size:14px;line-height:1.5">The sample decks go back to their original lists. Your own decks, edits, printings, covers, notes and history in this browser are cleared. You stay signed in.</p><div class="acts"><button class="btn" data-a="closesheet">Cancel</button><button class="btn pri" data-a="resetgo">Reset</button></div>');return}if(v==="resetgo"){var Ku=h.session;localStorage.removeItem($n),localStorage.setItem($n,JSON.stringify({session:Ku})),location.reload();return}if(v==="scoreinfo"){Yl();return}if(v==="fb"){submitFeedback();return}}}),document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.querySelector(".drawer"))return ct();if(document.querySelector(".sheet"))return dismissSheet();if(document.querySelector(".adder"))return dismissAdder();document.querySelector(".viewer")&&document.querySelector(".v-top [data-a=close]").click();return}!document.querySelector(".viewer")||document.querySelector(".sheet")||(e.key==="ArrowRight"&&Nn(1),e.key==="ArrowLeft"&&Nn(-1))}),window.addEventListener("resize",function(){document.querySelector(".viewer")&&ba(!1)}),tt&&(window.__ec={ring:Jn,loadEngine:lr,runEngineOn:cr,ENGINE_COMMIT:zt,ENG:V,parseOracleTokens:ir,tkList:on,tkSig:kt,tkEnsure:Ra,loadImg:bn,imgCached:Ps,scryCdn:We,prefetchImgs:Zn,persistSafe:P,canView:di,activeShares:dt,createShare:ui,makePrivate:fi,revokeShares:Er,isPrivate:An,visEnsure:qe,shareUrl:Cr,viewerOf:li,LB:function(){return W},OCR:function(){return Oo},scanNames:os,scanMatch:To,PT:function(){return S},SCN:function(){return j},src:Te,getCard:$,openDeck:vt,PS:B,AD:He,V:L,st:b,SV:h,anState:Ht,lastRun:ue,PK:function(){return O},CD:function(){return q},UP:Y,FEED:function(){return G},fitsFor:De,upFor:pt,deckArt:Rt,total:ke,changes:Dt,validateDeck:ta,by:function(){return F},DK:function(){return E},FAULT:at,cur:M,analyze:$e}),location.hash||history.replaceState(null,"",location.pathname+location.search+"#/home");function lf(){Object.keys(h.decks).forEach(function(e){var t=h.decks[e];if(!(t.kind!=="sample"||t.runs&&t.runs.length)){var n=de(t.cards,t);if(n.ok){var a=$e(t.cards,t);!a||a.valid===!1||(t.runs=t.runs||[],t.runs.push({at:X(),key:it(t),from:"sample",score:a.score,bracket:a.bracket,plan:a.plan,count:n.count,list:Object.assign({},t.cards),incomplete:a.incomplete,swing:null}))}}}),P()}var At="IntersectionObserver"in window?new IntersectionObserver(function(e){e.forEach(function(t){t.isIntersecting&&(At.unobserve(t.target),ys(t.target))})},{rootMargin:"400px 0px"}):null;function ys(e){e.dataset.src&&(e.dataset.srcset&&(e.srcset=e.dataset.srcset),e.src=e.dataset.src,e.removeAttribute("data-src"),e.removeAttribute("data-srcset"))}function el(){Bt.querySelectorAll("img[data-src]").forEach(function(e){At?At.observe(e):ys(e)})}new MutationObserver(el).observe(Bt,{childList:!0,subtree:!0}),addEventListener("load",function(){setTimeout(function(){At&&(At.disconnect(),At=new IntersectionObserver(function(e){e.forEach(function(t){t.isIntersecting&&(At.unobserve(t.target),ys(t.target))})},{rootMargin:"2000px 0px"}),el())},1200)});Gn(),markLocalShell(),refreshInboxBell(),la()&&Aa()})();

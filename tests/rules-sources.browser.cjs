@@ -9,7 +9,7 @@ const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8257/";
   try {
     for (const remote of ["valid", "offline", "older"]) {
       const context = await browser.newContext({...devices["iPhone 13"], serviceWorkers:"block"});
-      await context.addInitScript(() => localStorage.ec5 = JSON.stringify({session:{name:"Rules QA"}}));
+      await context.addInitScript(() => {window.EvercraftAccount={localAccess:()=>true}; localStorage.ec5 = JSON.stringify({session:{name:"Rules QA"}});});
       let sourceDate="2026-11-06";
       let offlineAfterLoad=false;
       let rulesRequests=0;
@@ -71,6 +71,10 @@ const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8257/";
         assert.match(await answer.innerText(),/Effective December 3, 2026/);
         assert.match(await answer.innerText(),/Saved copy used/);
         assert.equal(rulesRequests,3);
+        await page.reload();
+        await ask("CR 704.5f","Official rule 704.5f");
+        assert.match(await answer.innerText(),/Effective December 3, 2026/);
+        assert.match(await answer.innerText(),/Saved copy used/);
       }
       await context.close();
     }
