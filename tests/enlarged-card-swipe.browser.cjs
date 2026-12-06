@@ -67,11 +67,34 @@ const art=path.resolve(__dirname,"../img/ghoulcaller-gisa-lg.webp");
     await swipe(-124);
     await page.waitForFunction(()=>!!window.pausedSlide);
     await swipe(-124);
+    await swipe(-124);
     assert.equal((await state()).i,initial.i+1,"the second swipe cannot interrupt the first animation");
     await page.evaluate(()=>window.pausedSlide.play());
-    await page.waitForFunction(index=>window.__ec.LB().i===index,initial.i+2);
+    await page.waitForFunction(index=>window.__ec.LB().i===index,initial.i+3);
     await settled();
-    assert.equal(await page.evaluate(()=>cardMotion.length),4,"two swipes produce exactly two pairs of animations");
+    assert.equal(await page.evaluate(()=>cardMotion.length),6,"each rapid swipe produces one pair of animations");
+
+    // Begin the next gesture before the prior slide ends and keep the finger down.
+    await ready(-1);
+    await ready(-2);
+    await page.evaluate(()=>{window.pausedSlide=null;cardMotion.length=0});
+    await swipe(124);
+    await page.waitForFunction(()=>!!window.pausedSlide);
+    const x=110,y=330;
+    const touch=(type,offset)=>cdp.send("Input.dispatchTouchEvent",
+      {type,touchPoints:offset==null?[]:[{x:x+offset,y}]});
+    await touch("touchStart",0);
+    await touch("touchMove",44);
+    await page.evaluate(()=>window.pausedSlide.play());
+    await page.waitForFunction(()=>!window.__ec.LB().slide);
+    await touch("touchMove",114);
+    await page.waitForFunction(()=>window.__ec.LB().img.getBoundingClientRect().left-window.__ec.LB().f.x>40);
+    await touch("touchEnd");
+    await page.waitForFunction(index=>window.__ec.LB().i===index,initial.i+1);
+    await settled();
+    assert.equal(await page.evaluate(()=>cardMotion.length),4);
+    assert.match(await page.evaluate(()=>cardMotion[3].keyframes[0].transform),/^translate3d\(-3[0-9][0-9]px/,
+      "settling continues from the position already painted under the finger");
 
     // Hold the decoded neighbor behind a gate to reproduce a cache miss.
     await ready(-1);

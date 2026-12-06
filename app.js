@@ -4402,68 +4402,48 @@ function enlargedStatus(view,text){
   var status=view.d.querySelector(".lb-status");
   if(status){status.textContent=text;status.hidden=!text}
 }
-function interruptEnlargedSlide(view){
-  if(!view.slide)return;
-  var transform=getComputedStyle(view.img).transform;
-  if(transform!=="none"&&typeof DOMMatrixReadOnly==="function"){
-    view.tx=new DOMMatrixReadOnly(transform).m41;
+function drainEnlargedSteps(view){
+  if(W!==view||view.dragging||view.slide||view.requestedIndex!=null)return;
+  while(view.queuedSteps?.length){
+    if(commitEnlargedStep(view,view.queuedSteps.shift()))return;
   }
-  view.slide.cancel();
-  view.slide=null;
-  Ze(view,false);
 }
 function stepEnlarged(view,step){
+  if(view.slide||view.requestedIndex!=null||view.queuedSteps?.length){
+    (view.queuedSteps ||= []).push(step);
+    return true;
+  }
+  return commitEnlargedStep(view,step);
+}
+function commitEnlargedStep(view,step){
   var index=enlargedIndex(view,view.i+step);
   if(!view.list?.[index])return false;
-  if(view.slide){
-    // Let the committed transition finish before moving another card.
-    view.queuedStep=step;
-    return true;
-  }
-  if(view.requestedIndex===index){
-    // Keep the current request and retain the visible card while it decodes.
-    clearEnlargedDragPreview(view);
-    view.tx=0;
-    view.ty=0;
-    Ze(view,true);
-    return true;
-  }
-  if(view.requestedIndex!=null){
-    $r(view.i);
-    return true;
-  }
-  $r(index,step);
-  return true;
-}
-function $r(index,direction=Math.sign(index-(W?.i??index))){
-  var view=W;
-  if(!view)return;
-  var next=index===view.i?null:enlargedNeighbor(view,index);
-  if(index!==view.i&&!next)return;
-  var intent={};
-  view.intent=intent;
-  view.requestedIndex=index===view.i?null:index;
+  var next=enlargedNeighbor(view,index);
+  if(!next)return false;
   enlargedStatus(view,"");
-  if(index===view.i){clearEnlargedDragPreview(view);view.tx=0;view.ty=0;Ze(view,true);return}
-  if(next.decoded){showEnlargedNeighbor(view,index,next,direction);return}
+  if(next.decoded){showEnlargedNeighbor(view,index,next,step);return true}
+  view.requestedIndex=index;
+  if(next.url)bn(next.url,true).catch(()=>{});
   clearEnlargedDragPreview(view);
   view.tx=0;
   view.ty=0;
-  Ze(view,true);
+  Ze(view,!view.red);
   // Keep the last card visible until both its return and neighbor decode finish.
   const settling=view.img.getAnimations?.().find(animation=>animation.transitionProperty==="transform");
   Promise.all([next.ready,settling?.finished.catch(()=>{})]).then(function([ok]){
-    if(W!==view||view.intent!==intent)return;
+    if(W!==view)return;
     if(ok){
-      if(view.dragging)view.afterDrag=()=>{if(W===view&&view.intent===intent)showEnlargedNeighbor(view,index,next,direction,false)};
-      else showEnlargedNeighbor(view,index,next,direction,false);
-    }
-    else{
+      const show=()=>{if(W===view)showEnlargedNeighbor(view,index,next,step,false)};
+      if(view.dragging)view.afterDrag=show;
+      else show();
+    }else{
       view.requestedIndex=null;
+      view.queuedSteps=[];
       view.neighbors.delete(index);
       enlargedStatus(view,"Couldn’t load "+next.card.n+". Swipe again to retry.");
     }
   });
+  return true;
 }
 function clearEnlargedDragPreview(view){
   if(view.dragPreview)view.dragPreview.image.remove();
@@ -4492,7 +4472,6 @@ function paintEnlargedDrag(view){
 }
 function showEnlargedNeighbor(view,index,next,direction,animate=true){
   enlargedStatus(view,"");
-  interruptEnlargedSlide(view);
   view.requestedIndex=null;
   view.exiting?.remove();
   var outgoing=view.img, image=next.image;
@@ -4545,12 +4524,11 @@ function showEnlargedNeighbor(view,index,next,direction,animate=true){
     slide.finished.then(()=>{
       if(view.slide!==slide)return;
       view.slide=null;
-      const step=view.queuedStep;
-      view.queuedStep=null;
-      if(W===view&&step)stepEnlarged(view,step);
+      drainEnlargedSteps(view);
     },()=>{});
   }
   warmEnlargedNeighbors(view);
+  if(!view.slide&&view.queuedSteps?.length)queueMicrotask(()=>drainEnlargedSteps(view));
 }
 function enlargedSelection(image){
   const slot=image.closest(".slot");
@@ -4659,18 +4637,27 @@ window.addEventListener("resize",()=>{
 function Ze(e,t){e.img.style.transition=t?"transform .18s ease-out":"none",e.img.style.transformOrigin="50% 50%",e.img.style.transform=e.s===1&&!e.tx&&!e.ty?"none":"translate3d("+e.tx+"px,"+e.ty+"px,0) scale("+e.s+")"}function ro(e){if(e.s<=1){e.s=1,e.tx=0,e.ty=0;return}var t=(e.f.w*e.s-e.f.w)/2+40,n=(e.f.h*e.s-e.f.h)/2+40;e.tx=Math.max(-t,Math.min(t,e.tx)),e.ty=Math.max(-n,Math.min(n,e.ty))}function Jr(e,t,n,a){t=Math.max(1,Math.min(5,t));var r=e.f.x+e.f.w/2+e.tx,s=e.f.y+e.f.h/2+e.ty,i=t/e.s;e.tx+=(n-r)*(1-i),e.ty+=(a-s)*(1-i),e.s=t,ro(e)}function Ud(e){var t=W,n={},a=null,r=null,s=null,i=0,l=!1,c=null,paint=0;
   function draw(){
     if(paint)return;
-    paint=requestAnimationFrame(function(){paint=0;if(W===t&&!t.slide&&!s?.waiting){paintEnlargedDrag(t);var zoom=t.s.toFixed(2);if(e.dataset.zoom!==zoom)e.dataset.zoom=zoom}});
+    paint=requestAnimationFrame(function(){paint=0;if(W===t&&!t.slide&&t.requestedIndex==null){
+      if(s)s.paintedX=t.tx;
+      paintEnlargedDrag(t);var zoom=t.s.toFixed(2);if(e.dataset.zoom!==zoom)e.dataset.zoom=zoom}});
   }
   function flush(){if(paint){cancelAnimationFrame(paint);paint=0}}
-e.addEventListener("pointerdown",function(d){if(!d.target.closest(".lb-x,.lb-flip")){n[d.pointerId]={x:d.clientX,y:d.clientY,t:performance.now()},l=!1,c={x:d.clientX,y:d.clientY,t:performance.now()};var f=Object.keys(n);t.dragging=true;if(f.length===2){clearEnlargedDragPreview(t);var p=n[f[0]],y=n[f[1]];a={d:Math.hypot(p.x-y.x,p.y-y.y)||1,s:t.s,cx:(p.x+y.x)/2,cy:(p.y+y.y)/2},r=null,s=null}else f.length===1&&t.s>1?r={x:d.clientX,y:d.clientY,tx:t.tx,ty:t.ty}:f.length===1&&t.s===1&&(s={x:d.clientX,y:d.clientY,t:performance.now(),tx:t.tx,axis:null,waiting:!!t.slide})}}),e.addEventListener("pointermove",function(d){if(n[d.pointerId]){n[d.pointerId]={x:d.clientX,y:d.clientY,t:performance.now()},c&&Math.hypot(d.clientX-c.x,d.clientY-c.y)>8&&(l=!0);var f=Object.keys(n);if(a&&f.length>=2){var p=n[f[0]],y=n[f[1]],v=Math.hypot(p.x-y.x,p.y-y.y),g=a.s*v/a.d;Jr(t,g,a.cx,a.cy),draw(),s=null}else if(r)t.tx=r.tx+d.clientX-r.x,t.ty=r.ty+d.clientY-r.y,ro(t),draw();else if(s&&t.s===1){var w=d.clientX-s.x,k=d.clientY-s.y;if(s.axis===null){
+e.addEventListener("pointerdown",function(d){if(!d.target.closest(".lb-x,.lb-flip")){n[d.pointerId]={x:d.clientX,y:d.clientY,t:performance.now()},l=!1,c={x:d.clientX,y:d.clientY,t:performance.now()};var f=Object.keys(n);t.dragging=true;if(f.length===2){clearEnlargedDragPreview(t);var p=n[f[0]],y=n[f[1]];a={d:Math.hypot(p.x-y.x,p.y-y.y)||1,s:t.s,cx:(p.x+y.x)/2,cy:(p.y+y.y)/2},r=null,s=null}else f.length===1&&t.s>1?r={x:d.clientX,y:d.clientY,tx:t.tx,ty:t.ty}:f.length===1&&t.s===1&&(s={x:d.clientX,y:d.clientY,t:performance.now(),tx:t.tx,axis:null,paintedX:0})}}),e.addEventListener("pointermove",function(d){if(n[d.pointerId]){n[d.pointerId]={x:d.clientX,y:d.clientY,t:performance.now()},c&&Math.hypot(d.clientX-c.x,d.clientY-c.y)>8&&(l=!0);var f=Object.keys(n);if(a&&f.length>=2){var p=n[f[0]],y=n[f[1]],v=Math.hypot(p.x-y.x,p.y-y.y),g=a.s*v/a.d;Jr(t,g,a.cx,a.cy),draw(),s=null}else if(r)t.tx=r.tx+d.clientX-r.x,t.ty=r.ty+d.clientY-r.y,ro(t),draw();else if(s&&t.s===1){var w=d.clientX-s.x,k=d.clientY-s.y;if(s.axis===null){
   if(Math.max(Math.abs(w),Math.abs(k))<6)return;
   if(Math.abs(Math.abs(w)-Math.abs(k))<5)return;
   s.axis=Math.abs(w)>=Math.abs(k)?"x":"y";
   if(s.axis==="x")try{e.setPointerCapture(d.pointerId)}catch(error){}
 }
-if(s.axis==="x"){t.tx=s.tx+w;t.ty=0}else{t.tx=0;t.ty=Math.max(0,k)}
+if(t.slide||t.requestedIndex!=null){
+  // Resume from the finger’s last position during the preceding slide.
+  s.handoffX=w;s.handoffY=k;return
+}
+if(s.axis==="x"){t.tx=s.tx+w-(s.handoffX||0);t.ty=0}else{t.tx=0;t.ty=Math.max(0,k-(s.handoffY||0))}
 draw()}}});function u(d){if(!n[d.pointerId])return;flush();var f=n[d.pointerId],pan=r;t.dragging=Object.keys(n).length>1;
-    if(!t.dragging&&t.afterDrag){queueMicrotask(t.afterDrag);t.afterDrag=null}
+    if(!t.dragging){
+      if(t.afterDrag){queueMicrotask(t.afterDrag);t.afterDrag=null}
+      queueMicrotask(()=>drainEnlargedSteps(t));
+    }
     if(d.type!=="pointerup"){clearEnlargedDragPreview(t);delete n[d.pointerId];a=null;r=null;s=null;if(t.s===1){t.tx=0;t.ty=0}Ze(t,true);return}
     if(f&&pan&&t.s>1&&Object.keys(n).length===1){
       var dx=d.clientX-pan.x,dy=d.clientY-pan.y;
@@ -4682,7 +4669,7 @@ draw()}}});function u(d){if(!n[d.pointerId])return;flush();var f=n[d.pointerId],
       }
       Ze(t,false);
     }
-    f=n[d.pointerId];if(delete n[d.pointerId],Object.keys(n).length<2&&(a=null),Object.keys(n).length||(r=null),s&&t.s===1&&f){var p=d.clientX-s.x,y=d.clientY-s.y,v=Math.max(16,performance.now()-s.t),g=p/v,w=y/v,k=s.axis==="x"&&Math.abs(p)>=Math.abs(y)*1.2,C=k&&(Math.abs(p)>64||Math.abs(p)>20&&Math.abs(g)>.4),x=s.axis==="y"&&y>=Math.abs(p)*1.35&&(y>=80||y>=40&&w>.45);if(C&&t.list&&t.list.length>1){t.tx=s.waiting||t.slide?0:s.tx+p;t.ty=0;s=null;if(stepEnlarged(t,p<0?1:-1))return;clearEnlargedDragPreview(t);t.tx=0,t.ty=0,Ze(t,!0);return}s=null;clearEnlargedDragPreview(t);if(x){en();return}t.tx=0,t.ty=0,Ze(t,!0);return}s=null}e.addEventListener("pointerup",u),e.addEventListener("pointercancel",u),e.addEventListener("lostpointercapture",d=>{if(d.target===e)u(d)}),e.addEventListener("click",function(d){if(d.target.closest(".lb-x")){en();return}if(d.target.closest(".lb-flip")){Gd();return}if(l){l=!1;return}var f=performance.now();if(d.target===t.img){if(f-i<320){i=0,t.s>1?(t.s=1,t.tx=0,t.ty=0):Jr(t,2.5,d.clientX,d.clientY),Ze(t,!0),e.dataset.zoom=t.s.toFixed(2);return}i=f;return}if(t.s>1){t.s=1,t.tx=0,t.ty=0,Ze(t,!0);return}en()}),e.addEventListener("dblclick",function(d){d.preventDefault()}),e.addEventListener("wheel",function(d){d.preventDefault(),Jr(t,t.s*Math.exp(-d.deltaY*.0022),d.clientX,d.clientY),Ze(t,!1),e.dataset.zoom=t.s.toFixed(2)},{passive:!1}),e.addEventListener("touchmove",function(d){d.preventDefault()},{passive:!1}),e.addEventListener("keydown",function(d){if(d.key==="Tab"){var f=[].slice.call(e.querySelectorAll("button:not([hidden])")),p=f.indexOf(document.activeElement);d.preventDefault(),f[(p+(d.shiftKey?-1:1)+f.length)%f.length].focus();return}if(d.key==="ArrowLeft"&&t.list&&t.i>0){d.preventDefault(),stepEnlarged(t,-1);return}if(d.key==="ArrowRight"&&t.list&&t.i<t.list.length-1){d.preventDefault(),stepEnlarged(t,1);return}d.key==="Escape"&&(d.preventDefault(),en())})}function enlargedReverse(view){
+    f=n[d.pointerId];if(delete n[d.pointerId],Object.keys(n).length<2&&(a=null),Object.keys(n).length||(r=null),s&&t.s===1&&f){var p=d.clientX-s.x,y=d.clientY-s.y,v=Math.max(16,performance.now()-s.t),g=p/v,w=y/v,k=s.axis==="x"&&Math.abs(p)>=Math.abs(y)*1.2,C=k&&(Math.abs(p)>64||Math.abs(p)>20&&Math.abs(g)>.4),x=s.axis==="y"&&y>=Math.abs(p)*1.35&&(y>=80||y>=40&&w>.45);if(C&&t.list&&t.list.length>1){t.tx=t.slide?0:s.paintedX;t.ty=0;s=null;if(stepEnlarged(t,p<0?1:-1))return;clearEnlargedDragPreview(t);t.tx=0,t.ty=0,Ze(t,!0);return}s=null;clearEnlargedDragPreview(t);if(x){en();return}t.tx=0,t.ty=0,Ze(t,!0);return}s=null}e.addEventListener("pointerup",u),e.addEventListener("pointercancel",u),e.addEventListener("lostpointercapture",d=>{if(d.target===e)u(d)}),e.addEventListener("click",function(d){if(d.target.closest(".lb-x")){en();return}if(d.target.closest(".lb-flip")){Gd();return}if(l){l=!1;return}var f=performance.now();if(d.target===t.img){if(f-i<320){i=0,t.s>1?(t.s=1,t.tx=0,t.ty=0):Jr(t,2.5,d.clientX,d.clientY),Ze(t,!0),e.dataset.zoom=t.s.toFixed(2);return}i=f;return}if(t.s>1){t.s=1,t.tx=0,t.ty=0,Ze(t,!0);return}en()}),e.addEventListener("dblclick",function(d){d.preventDefault()}),e.addEventListener("wheel",function(d){d.preventDefault(),Jr(t,t.s*Math.exp(-d.deltaY*.0022),d.clientX,d.clientY),Ze(t,!1),e.dataset.zoom=t.s.toFixed(2)},{passive:!1}),e.addEventListener("touchmove",function(d){d.preventDefault()},{passive:!1}),e.addEventListener("keydown",function(d){if(d.key==="Tab"){var f=[].slice.call(e.querySelectorAll("button:not([hidden])")),p=f.indexOf(document.activeElement);d.preventDefault(),f[(p+(d.shiftKey?-1:1)+f.length)%f.length].focus();return}if(d.key==="ArrowLeft"&&t.list&&t.i>0){d.preventDefault(),stepEnlarged(t,-1);return}if(d.key==="ArrowRight"&&t.list&&t.i<t.list.length-1){d.preventDefault(),stepEnlarged(t,1);return}d.key==="Escape"&&(d.preventDefault(),en())})}function enlargedReverse(view){
   return reverseFaceArtwork(view.c,view.printing,true);
 }
 async function Gd(){
