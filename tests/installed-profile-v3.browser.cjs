@@ -19,7 +19,7 @@ const privateFields={email:"hidden@example.invalid",provider:"private-provider",
     if(device==="iPhone 13")Object.defineProperty(navigator,"standalone",{value:true});
     else {const own=matchMedia.bind(window);window.matchMedia=q=>q==="(display-mode: standalone)"?{matches:true}:own(q);}
     localStorage.setItem("evercraft:installed-pilot:v1:session",JSON.stringify({access:"a".repeat(43),expires:Date.now()+3600000}));
-    if(!localStorage.ec5)localStorage.ec5=JSON.stringify({profile:{name:"Device Player",bio:"Device-only bio."},decks:{fixture:{id:"fixture",name:"Private fixture deck name",cmd:[],cards:{}}}});
+    if(!localStorage.ec5)localStorage.ec5=JSON.stringify({profile:{name:"Device Player",bio:"Device-only bio."},decks:{fixture:{id:"fixture",name:"Private fixture deck name",kind:"sample",cmd:["gandalf-the-white"],cards:{plains:10},pr:{},runs:[],status:"complete",newAt:{},created:1,edited:1,opened:1,visibility:"private",audiences:{friends:false,pods:[],discover:false}}}});
    },{device});
    const writes=[];
    await context.route("**/*",async route=>{
