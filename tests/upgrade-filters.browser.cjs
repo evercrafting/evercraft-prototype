@@ -4,11 +4,12 @@ const assert = require('node:assert/strict');
   const isWebkit=process.env.EC_WEBKIT==='1';
   const browser = await (isWebkit?webkit:chromium).launch(isWebkit?{executablePath:process.env.EVERCRAFT_QA_WEBKIT}:{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
   try {
-    const context=await browser.newContext({...devices[isWebkit?'iPhone 13':'Pixel 7'],serviceWorkers:'block',reducedMotion:'reduce'});
+    const context=await browser.newContext({...devices[process.env.EC_UPGRADE_DEVICE||(isWebkit?'iPhone 13':'Pixel 7')],serviceWorkers:'block',reducedMotion:'reduce'});
     const page=await context.newPage();
     const pageErrors=[];
     page.on('pageerror', error=>pageErrors.push(error.message));
     await context.addInitScript(()=>{
+      window.EvercraftAccount={localAccess:()=>true};
       if(!localStorage.getItem('ec5'))localStorage.setItem('ec5',JSON.stringify({session:{name:'Preview',at:Date.now()},prefs:{noInfinite:true,budget:20}}));
     });
     const base=process.env.EVERCRAFT_TEST_URL||'http://127.0.0.1:8234/';
@@ -37,6 +38,19 @@ const assert = require('node:assert/strict');
     assert.equal(await page.getByRole('heading',{name:'Suggested swap',exact:true}).count(),0);
     await page.getByRole('link',{name:'Upgrades',exact:true}).click();
     await page.locator('.swap-card').first().waitFor();
+    const visibleAdds=()=>page.locator(".swap-add figcaption b").allTextContents();
+    const firstFive=await visibleAdds();
+    await page.getByRole("button",{name:"Show next 5"}).click();
+    const nextFive=await visibleAdds();
+    assert(nextFive.length>0&&nextFive.every(name=>!firstFive.includes(name)));
+    assert.equal(await page.locator("#upgrade-swaps-heading").textContent(),"Swaps 6–"+(5+nextFive.length));
+    await page.getByRole("button",{name:"Back to top 5"}).click();
+    assert.deepEqual(await visibleAdds(),firstFive);
+    await page.getByRole("button",{name:"Show next 5"}).click();
+    await page.locator("#upbudget").selectOption("5");
+    assert.equal(await page.getByRole("button",{name:"Back to top 5"}).count(),0);
+    await page.locator("#upbudget").selectOption("20");
+
     const filteredArt=await page.locator('.swap-card .cardimg[src]').evaluateAll(images=>
       [...new Set(images.map(image=>image.src))].slice(0,6));
     assert(filteredArt.length>=2);

@@ -3,6 +3,13 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Deck-aware upgrades · December 5, 2026 CT
+
+- Branch `codex/deck-aware-upgrade-ranking`. The swap comparison parses draw instructions consistently, explains a slower death-draw replacement, and keeps early death-draw engines when the deck has at most two. Ranking discounts lost core roles more strongly when the deck is at or below its inferred plan’s target for that role. Batch preview also enforces early death-draw coverage. The displayed Score delta still uses the existing scoring formula.
+- Upgrades pages through verified alternatives with different additions, preloads the next page, and resets to page one when analysis or filters change. Batch validation remains at preview and apply. Full-catalog pair optimization and independent ranking judgments remain open.
+
+- Compared Gisa, Kaalia and Gandalf to main on Pixel 7 and iPhone 13 Chromium profiles. All six runs kept the same Score, Bracket and first five, paged without repeated additions, restored the first page after budget changes, showed Best Synergies and preserved saved lists. Focused tests cover the Dark Prophecy case, role scarcity and combined early-draw loss. The existing art prewarm timing assertion timed out on both versions in this environment.
+
 ## Scanner title recovery · December 5, 2026 CT
 
 - Try the narrow title crop immediately after the standard crop so title bars with mana symbols or glare on the right can resolve earlier. Price Scanner offers manual confirmation for exact titles with OCR confidence from 65 through 79, while preserving the existing automatic match and printing checks. Tall screenshots that yield no result on the full-image read retry isolated title bands and require confirmation.
