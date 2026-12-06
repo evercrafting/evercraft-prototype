@@ -6879,20 +6879,25 @@ function scanReferenceMarkup(source){
 function scanPriceLabel(printing,finish){
   return finish?xe(Mr(printing,finish)):"Price unavailable";
 }
+function scanPricedFinish(printing){
+  return printing?.finishes?.find(finish=>Ne[finish]&&Number.isFinite(Mr(printing,finish)));
+}
 function renderScanPrice(session){
-  const {name,printing,finish,source,reference}=session.priceResult;
+  const {name,printing,finish,source,reference,referencePrinting,loading}=session.priceResult;
+  const displayPrinting=printing||referencePrinting;
+  const displayFinish=finish||scanPricedFinish(displayPrinting);
   const status=session.el.querySelector("#scst");
   const output=session.el.querySelector("#sccand");
   const label=source==="matched"?(finish?"Matched printing":"Matched printing · choose a finish"):
     source==="selected"?"Selected printing":source==="artwork"?"Possible artwork match · confirm printing and finish":"";
-  status.textContent=label||(session.priceResult.loading?"Checking printing…":"Choose the matching printing to see its price.");
+  status.textContent=label||(referencePrinting?"Reference price · printing unconfirmed":loading?"Checking price…":"Price unavailable");
   const images=printing?scanPrintingImage(printing,name):null;
   const art=source!=="artwork"&&(images?.small||images?.normal);
   output.innerHTML='<div class="scan-price-result">'+
     (art?'<img class="scan-confirm-art" width="34" height="47" src="'+o(art)+'" alt="">':scanReferenceMarkup(reference))+
     '<div class="scan-match-label"><b>'+o(name)+'</b>'+
-    (printing?'<small>'+o(printing.set.toUpperCase()+" #"+printing.collector_number+(finish?" · "+Ne[finish]:""))+'</small>':"")+'</div>'+
-    (printing&&finish?'<strong>'+o(scanPriceLabel(printing,finish))+'</strong>':"")+'</div>'+
+    (displayPrinting?'<small>'+o(displayPrinting.set.toUpperCase()+" #"+displayPrinting.collector_number+(displayFinish?" · "+Ne[displayFinish]:""))+'</small>':"")+'</div>'+
+    (displayPrinting||!loading?'<strong>'+o(scanPriceLabel(displayPrinting,displayFinish))+'</strong>':"")+'</div>'+
     '<div class="scan-price-buttons">'+
     '<button class="btn sm" data-a="scan-price-printings">'+(source==="matched"&&!finish?"Choose finish":!finish?"View printings":"Change printing")+'</button>'+
     (session.live?'<button class="btn sm" data-a="scanresume">Scan next</button>':'<button class="btn sm" data-a="scan-retry">Use camera</button>')+
@@ -6926,17 +6931,26 @@ function startScanPrice(session,name,frame){
   session.cropIndex=0;
   const current=()=>j===session&&session.priceResult===result;
   const named=findScanReference(name).catch(()=>null);
-  result.loadPrintings=async ()=>{
+  let printings;
+  result.loadPrintings=()=>printings??=(async()=>{
     const printing=await named;
     if(!printing?.oracle_id)return [];
     const rows=await Ur(Wt(printing),null,{fresh:true}).catch(()=>[]);
     return rows.filter(row=>row.oracle_id===printing.oracle_id&&row.games?.includes("paper")&&row.finishes?.length);
-  };
+  })();
+  void named.then(async printing=>{
+    if(!current()||result.source==="selected")return;
+    const referencePrinting=printing?.games?.includes("paper")&&scanPricedFinish(printing)
+      ?printing:(await result.loadPrintings()).find(scanPricedFinish);
+    if(!current()||result.source==="selected")return;
+    result.referencePrinting=referencePrinting;
+    result.loading=false;
+    if(!session.pricePicker)renderScanPrice(session);
+  });
   renderScanPrice(session);
   if(session.live&&!session.busy)scheduleLiveScan(session);
   return scanPrintingMatch(frame,name,result.loadPrintings,current).catch(()=>null).then(match=>{
     if(!current()||result.source==="selected")return;
-    result.loading=false;
     if(match){
       const {printing,collector}=match;
       const finishes=printing.finishes?.filter(finish=>Ne[finish])||[];

@@ -5,6 +5,11 @@ For work across chats, start with the [shared release workflow](docs/RELEASE-WOR
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Price Scanner result prices · December 6, 2026 CT
+
+- The Price Scanner shows a labeled paper-printing reference price while edition recognition runs. It uses a priced alternate printing if the initial lookup lacks a USD price. Matched printings display their available finish price on the scan result, with explicit selection still required to save an uncertain finish.
+- Browser verification covers the reported card, delayed printing recognition, continuous camera scans, selected finishes, and photo scans. Physical camera verification remains open.
+
 ## Recent printings and manual recommendation refresh · December 6, 2026 CT
 
 - New Printings uses a 30-day window. The release feed continues to surface upcoming cards and newly released cards automatically. An explicit deck analysis revalidates the published recommendation catalog even in an existing app session and reuses the last good copy if unavailable. Opening an already analyzed deck or its Upgrades screen only displays the saved recommendation results.
@@ -19,7 +24,7 @@ Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Price Scanner card switching · December 6, 2026 CT
 
-- Price Scanner switches in both directions on a clear title, prioritizes tighter title crops, corroborates weaker readings across fresh frames, and continues reading before collector-number OCR. The scanner revalidates prices with Scryfall, displays the captured card while printing is uncertain, and asks for a printing or finish when needed before showing an estimate. Browser regression covers both directions, an interrupted lower-confidence read, delayed price responses, and keeping the same camera stream. Phone latency and lighting performance need hardware verification.
+- Price Scanner switches in both directions on a clear title, prioritizes tighter title crops, corroborates weaker readings across fresh frames, and continues reading before collector-number OCR. The scanner revalidates prices with Scryfall, displays the captured card while printing is uncertain, and keeps printing and finish selection available for an exact price. Browser regression covers both directions, an interrupted lower-confidence read, delayed price responses, and keeping the same camera stream. Phone latency and lighting performance need hardware verification.
 
 ## Continuous card recognition · December 6, 2026 CT
 
