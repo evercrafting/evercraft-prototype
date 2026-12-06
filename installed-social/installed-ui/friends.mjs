@@ -1,7 +1,7 @@
 import { observeAccountProfile } from './profile-account.mjs?v=profile-editor1';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
-import { pagesClient } from '../pages-client.mjs?v=account-entry1';
+import { pagesClient } from '../pages-client.mjs?v=unified-account1';
 import { installedSocialTransport, targetCoverage } from './installed-transport.mjs';
 (() => {
   const appURL = 'https://evercrafting.github.io/evercraft-prototype/';
@@ -885,9 +885,9 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     content.setAttribute('aria-busy', 'true');
     status.textContent = 'Loading ' + views.get(view) + '…';
     try {
-      const session=accountSnapshot()?.state==='checking'
-        ? await window.EvercraftAccount?.getStatus?.()
-        : accountSnapshot();
+      const current=accountSnapshot();
+      const session=current?.state==='signed-in' ? current :
+        (await window.EvercraftAccount?.getStatus?.({force:current?.state!=='checking'}))??current;
       started.signal.throwIfAborted();
       if(session?.state==='signed-out')throw Object.assign(Error('No verified account session'),{status:401});
       if(session?.state!=='signed-in')
@@ -901,18 +901,13 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       if (started.signal.aborted) return;
       content.replaceChildren();
       if (error.status === 401) {
-        status.textContent = failed ? 'Google sign-in didn’t finish. Please try again.' : '';
-        const panel = intro(view, 'signed-out', accountSnapshot()?.reason==='expired'
-          ? 'Your Evercraft session expired. Sign in to use private Social features. Your decks are still here.'
-          : presentation[view].copy+' Sign in to Evercraft to continue.');
-        const signIn = button('Sign in to Evercraft', panel, () => {
-          // The app owns the real sign-in. This only supplies the current in-app destination.
-          const handoff = new CustomEvent('evercraft:app-sign-in-request', {
-            cancelable: true, detail: { returnTo: hash(view) },
-          });
-          if (window.dispatchEvent(handoff)) status.textContent = 'Sign-in is temporarily unavailable. Try again in a moment.';
+        status.textContent = failed ? 'EverCraft sign-in didn’t finish.' : '';
+        const panel = intro(view, 'signed-out', presentation[view].copy);
+        const account = button('Open EverCraft account', panel, () => {
+          location.hash = '#/signin';
+          closeSocial();
         });
-        signIn.classList.add('social-primary');
+        account.classList.add('social-primary');
       } else {
         status.textContent = '';
         const restricted = error.status === 403;
