@@ -125,6 +125,8 @@ test('Messages shows a conversation preview and New message opens the eligible F
   assert.equal(s.find(s.content,e=>e.textContent==='2 unread').length,1);
   s.find(s.content,e=>e.textContent==='New message')[0].handlers.click();
   await settle();
+  assert.equal(s.title.textContent,'New message');
+  assert.equal(s.nav.hidden,true);
   assert.equal(s.find(s.content,e=>e.textContent==='Choose a friend').length,1);
   assert(s.calls.includes('friends'));
   assert.equal(s.find(s.content,e=>e.textContent==='Incoming test').length,0);
@@ -269,5 +271,30 @@ test('Add a friend opens independently and Back restores the Friends search and 
   assert.equal(s.find(s.content,e=>e.attrs['aria-label']==='Search friends')[0].value,'Friend');
   assert.equal(s.scrollbox.scrollTop,64);
   assert.equal(s.find(s.content,e=>e.textContent==='Add a friend')[0].focused,true);
+  assert.equal(s.store.get('ec5'),'saved deck sentinel');
+});
+
+test('thread draft survives Back within the verified account and clears on account switch',async()=>{
+  const s=await fixture(200,'#/account-messages',{
+    conversations:[{peer:'friend',display_name:'Friend test',body:'',unread_messages:0}],
+    peerProfile:{id:'friend',display_name:'Friend test',relationship:'friend'},
+    threadRead:()=>({items:[],more:false}),
+  });
+  const choose=()=>s.find(s.content,e=>e.attrs.class?.includes('social-conversation-row'))[0].handlers.click();
+  const composer=()=>s.find(s.content,e=>e.tagName==='textarea')[0];
+  s.pageshow();await settle();
+  choose();await settle();
+  assert.equal(s.title.textContent,'Friend test');
+  assert.equal(s.exit.attrs['aria-label'],'Back to Messages');
+  composer().value='An unsent draft';composer().handlers.input();
+  assert.equal(s.writes.length,0);
+  s.exit.handlers.click();await settle();await settle();
+  choose();await settle();
+  assert.equal(composer().value,'An unsent draft');
+  s.exit.handlers.click();await settle();await settle();
+  s.setAccount({state:'signed-in',generation:2});await settle();
+  choose();await settle();
+  assert.notEqual(composer().value,'An unsent draft');
+  assert.equal(s.writes.length,0);
   assert.equal(s.store.get('ec5'),'saved deck sentinel');
 });
