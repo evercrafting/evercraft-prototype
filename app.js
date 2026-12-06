@@ -868,6 +868,7 @@ function Vl(e,t){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F[a]||ee(a
     ot.running=false;
     ot.entryDeck=null;
     if(E===deck)Y.batch=[];
+    contributeAnalysis(deck,run);
     var message="Analysis ready · EverCraft Score "+run.score.toFixed(1)+" · Bracket "+run.bracket;
     var samePage=location.hash===origin;
     var showReveal=samePage&&(openResults||M.base==="analysis");
@@ -2439,7 +2440,7 @@ I["download-browser-backup"]=function(){
     A("The backup couldn’t be downloaded. Your saved decks are still in this browser.",false);
   }
 };
-function Kc(){var e=h.prefs;return ae({back:"#/home",backLabel:"Home",title:"Settings"})+'<main class="screen"><section class="sec"><h2 class="h3">Suggestions</h2><div class="box"><label class="tog"><span><b>No infinite combos</b><small>Exclude known infinite combos when the analyzer has verified the interaction</small></span><input type="checkbox" data-pref="noInfinite"'+(e.noInfinite?" checked":"")+'><i></i></label><label class="tog"><span><b>Upgrade budget</b><small>Most a suggested card may cost</small></span><select data-pref="budget">'+[["","Any"],["5","$5"],["20","$20"],["50","$50"]].map(function(t){return'<option value="'+t[0]+'"'+(String(e.budget||"")===t[0]?" selected":"")+">"+t[1]+"</option>"}).join("")+'</select></label></div><h2 class="h3" style="margin-top:22px">This browser</h2><div class="box"><button class="tog" data-a="download-browser-backup"><span><b>Download saved data</b><small>Save a private JSON copy of your saved decks, printings, notes, profile and recent price checks</small></span>'+m.next+'</button><button class="tog" data-a="reset"><span><b>Reset sample data</b><small>Restores the sample decks and clears your decks, edits, notes and history in this browser</small></span>'+m.next+"</button></div></section>"+se+"</main>"}function Jc(){return ae({back:"#/home",backLabel:"Home",title:"Help & Feedback"})+'<main class="screen"><section class="sec"><ul class="faq box">'+[["Where are my decks saved?","In this concept, in this browser only. They don\u2019t sync to your other devices yet; that comes with real accounts."],["Why won\u2019t Analyze run?","Analysis needs a legal Commander deck: exactly 100 cards including the commander, a valid commander, singleton, color identity and every card recognized. The message beside Analyze says exactly what to fix."],["Why does a printing change not move the score?","The score and bracket read which cards are in the list. Art, set and finish don\u2019t change how a deck plays."],["What does Sample mean?","The value comes from a rules-based prototype engine. It is never presented as a final number."]].map(function(e){return"<li><b>"+e[0]+"</b><p>"+e[1]+"</p></li>"}).join("")+'</ul><h2 class="h3" style="margin-top:22px">Feedback</h2><textarea class="ptext" rows="4" placeholder="What should change?" id="fb"></textarea><div class="prow"><button type="button" class="btn sm pri feedback-submit" data-a="fb">Submit</button></div><p class="credit feedback-status" id="feedback-status" role="status"></p><p class="credit" style="margin-top:8px">Feedback is saved on this device.</p></section>'+se+"</main>"}function submitFeedback(){
+function Kc(){var e=h.prefs;return ae({back:"#/home",backLabel:"Home",title:"Settings"})+'<main class="screen"><section class="sec"><h2 class="h3">Suggestions</h2><div class="box"><label class="tog"><span><b>No infinite combos</b><small>Exclude known infinite combos when the analyzer has verified the interaction</small></span><input type="checkbox" data-pref="noInfinite"'+(e.noInfinite?" checked":"")+'><i></i></label><label class="tog"><span><b>Upgrade budget</b><small>Most a suggested card may cost</small></span><select data-pref="budget">'+[["","Any"],["5","$5"],["20","$20"],["50","$50"]].map(function(t){return'<option value="'+t[0]+'"'+(String(e.budget||"")===t[0]?" selected":"")+">"+t[1]+"</option>"}).join("")+'</select></label></div><h2 class="h3" style="margin-top:22px">This browser</h2><div class="box"><label class="tog"><span><b>Share scan diagnostics</b><small>When reporting is available, send counts of scan results and broad analysis categories. Decklists, card names, and photos are kept out.</small></span><input type="checkbox" data-pref="shareScanDiagnostics"'+(e.shareScanDiagnostics!==false?" checked":"")+'><i></i></label><button class="tog" data-a="download-browser-backup"><span><b>Download saved data</b><small>Save a private JSON copy of your saved decks, printings, notes, profile and recent price checks</small></span>'+m.next+'</button><button class="tog" data-a="reset"><span><b>Reset sample data</b><small>Restores the sample decks and clears your decks, edits, notes and history in this browser</small></span>'+m.next+"</button></div></section>"+se+"</main>"}function Jc(){return ae({back:"#/home",backLabel:"Home",title:"Help & Feedback"})+'<main class="screen"><section class="sec"><ul class="faq box">'+[["Where are my decks saved?","In this concept, in this browser only. They don\u2019t sync to your other devices yet; that comes with real accounts."],["Why won\u2019t Analyze run?","Analysis needs a legal Commander deck: exactly 100 cards including the commander, a valid commander, singleton, color identity and every card recognized. The message beside Analyze says exactly what to fix."],["Why does a printing change not move the score?","The score and bracket read which cards are in the list. Art, set and finish don\u2019t change how a deck plays."],["What does Sample mean?","The value comes from a rules-based prototype engine. It is never presented as a final number."]].map(function(e){return"<li><b>"+e[0]+"</b><p>"+e[1]+"</p></li>"}).join("")+'</ul><h2 class="h3" style="margin-top:22px">Feedback</h2><textarea class="ptext" rows="4" placeholder="What should change?" id="fb"></textarea><div class="prow"><button type="button" class="btn sm pri feedback-submit" data-a="fb">Submit</button></div><p class="credit feedback-status" id="feedback-status" role="status"></p><p class="credit" style="margin-top:8px">Feedback is saved on this device.</p></section>'+se+"</main>"}function submitFeedback(){
   const input=document.getElementById("fb"),status=document.getElementById("feedback-status");
   if(!input||!status)return;
   const text=input.value.trim();
@@ -3353,6 +3354,60 @@ const analysisFeedbackOptions=[
   "A recommended swap would hurt my deck",
   "My game played out differently"
 ];
+const contributionPlanGroups=new Map([
+  ["flash-tokens","tokens"],["tokens","tokens"],["go-wide","tokens"],
+  ["zombie-aristocrats","aristocrats"],["aristocrats","aristocrats"],
+  ["cheat-attack","combat"],["attack","combat"],["voltron","combat"],
+  ["spellslinger","spells"],["landfall","lands"],["enchantress","enchantments"],
+  ["artifacts","artifacts"],["reanimator","graveyard"],["unclear","unclear"]
+]);
+let contributionConfigRequest;
+const contributedDeckRuns=new WeakMap();
+
+function readContributionConfig(){
+  return contributionConfigRequest??=fetch("analysis-contribution-config.json",{cache:"no-store",credentials:"omit"})
+    .then(response=>response.ok?response.json():null)
+    .then(config=>{
+      if(!config||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.key))return null;
+      const endpoint=new URL(config.url);
+      return /^https:\/\/[a-z0-9]+\.supabase\.co\/functions\/v1\/analysis-contributions$/.test(endpoint.href)?
+        {url:endpoint.href,key:config.key}:null;
+    }).catch(()=>null);
+}
+function contributionsAllowed(){
+  return h.prefs.shareScanDiagnostics!==false&&navigator.globalPrivacyControl!==true;
+}
+function queueContribution(signal){
+  void readContributionConfig().then(config=>{
+    if(!config||!contributionsAllowed())return;
+    return fetch(config.url,{method:"POST",mode:"cors",credentials:"omit",redirect:"error",
+      referrerPolicy:"no-referrer",cache:"no-store",headers:{"Content-Type":"application/json",apikey:config.key},
+      body:JSON.stringify(signal)});
+  }).catch(()=>{});
+}
+function contributeAnalysis(deck,run){
+  if(!contributionsAllowed())return;
+  const day=new Date().toISOString().slice(0,10);
+  const key=day+"|"+run.inputsKey;
+  const previous=contributedDeckRuns.get(deck);
+  if(previous?.day===day&&previous.keys.has(key))return;
+  const keys=previous?.day===day?previous.keys:new Set();
+  if(keys.size>=20)return;
+  keys.add(key);
+  contributedDeckRuns.set(deck,{day,keys});
+  queueContribution({event:"deck-analysis",plan:contributionPlanGroups.get(run.engine.plan?.id)||"other",
+    outcome:run.incomplete?"incomplete":"complete",scoreBand:Math.max(0,Math.min(10,Math.floor(run.score/10)))});
+}
+function contributeScan(session,name,outcome){
+  if(!session||!name||!contributionsAllowed())return;
+  const key=Ie(name);
+  if(session.lastContributedScan===key)return;
+  session.lastContributedScan=key;
+  queueContribution({event:"card-scan",plan:"none",outcome,scoreBand:-1});
+}
+function contributionNotice(){
+  return '<p class="credit"><a class="link" href="#/settings">Scan diagnostics</a> share card matching and analysis counts when reporting is available. Decklists and photos stay out of diagnostics.</p>';
+}
 function analysisFeedbackReport(run,observation,comment){
   const {scoreEvidence,plan}=run.engine;
   return ["EverCraft analysis feedback","Observation: "+observation,
@@ -3447,7 +3502,7 @@ function yd(){
       state==="stale"&&run?.engine?.scoreEvidence?.version!==currentScoreModel?
         '<p class="prose">Run analysis to score this deck with the updated model. Your earlier score stays in History.</p>':"";
     return header+'<main class="screen analysis-screen"><section class="sec analysis-entry"><div class="analysis-group analysis-entry-panel">'+
-      '<span class="analysis-entry-icon" aria-hidden="true">'+m.chart+'</span><h1>'+title+'</h1>'+intro+Vt()+
+      '<span class="analysis-entry-icon" aria-hidden="true">'+m.chart+'</span><h1>'+title+'</h1>'+intro+Vt()+contributionNotice()+
       '</div></section><section class="sec"><h2 class="h3">Mana base</h2><div class="analysis-group analysis-mana">'+
       jr(kn(Ve(deck.cards,deck)),"anlands",true)+'</div></section>'+se+'</main>';
   }
@@ -6495,6 +6550,7 @@ I.scanclose=function(){Ba()};
 
 function leaveScannerForSearch(text){
   const mode=j?.mode;
+  if(text)contributeScan(j,text,"needs-search");
   Ba();
   if(mode==="deck"||mode==="adder"){
     if(mode==="deck")document.querySelector('[data-a="adder"]')?.click();
@@ -6760,7 +6816,8 @@ function findScanReference(name){
   request.catch(()=>{if(recentScanPrintings.get(key)?.request===request)recentScanPrintings.delete(key)});
   return request;
 }
-function startScanPrice(session,name,frame){
+function startScanPrice(session,name,frame,diagnostic="matched"){
+  contributeScan(session,name,diagnostic);
   clearTimeout(session.tm);
   // Subsequent reads reuse the capture canvas. Keep this card's evidence stable.
   if(frame&&session.live)frame=rawScanFrame(frame,0,0,frame.width,frame.height);
@@ -7138,7 +7195,7 @@ function pickScannedCard(data,changePrinting=false){
   if(!session||session.lookup||session.choosingPrinting||session.mode==="deck"&&ke()>=100)return;
   if(session.mode==="detail"){
     if(session.priceResult||!session.scanChoices?.some(choice=>choice.n===data.n))return;
-    startScanPrice(session,data.n,session.suggestedFrame||session.scanFrame);
+    startScanPrice(session,data.n,session.suggestedFrame||session.scanFrame,"reviewed");
     return;
   }
   if(!session.scanReady)return;
@@ -7178,6 +7235,9 @@ var sn={};function Io(e){return sn[e]||(sn[e]=Ee("https://api.scryfall.com/cards
   session.lookup=true;
   scanCardLookup(name,session).then(card=>{
     if(j!==session||!(session.live||session.photoReady))return;
+    if(session.scanChoices?.some(choice=>choice.n===name)){
+      contributeScan(session,name,session.scanChoices.length===1?"matched":"reviewed");
+    }
     if(session.mode==="commander"){
       const first=Z.cmd[0];
       if(card.legal==="banned"||!(first?card.s!==first.s&&nr(first,card).ok:yt(card))){

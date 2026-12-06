@@ -9,12 +9,16 @@ on:
       - .github/workflows/score-calibration.yml
       - evercraft-engine.js
       - tests/score-calibration.test.cjs
+      - tests/analysis-contributions.test.cjs
+      - supabase/functions/analysis-contributions/**
   push:
     branches: [main]
     paths:
       - .github/workflows/score-calibration.yml
       - evercraft-engine.js
       - tests/score-calibration.test.cjs
+      - tests/analysis-contributions.test.cjs
+      - supabase/functions/analysis-contributions/**
 
 permissions:
   contents: read
@@ -31,7 +35,7 @@ jobs:
       - name: Replay score expectations
         run: |
           set -o pipefail
-          node --test tests/score-calibration.test.cjs | tee "$RUNNER_TEMP/score-calibration.txt"
+          node --test tests/score-calibration.test.cjs tests/analysis-contributions.test.cjs | tee "$RUNNER_TEMP/score-calibration.txt"
       - name: Publish score audit summary
         if: always()
         run: |
