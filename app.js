@@ -1204,9 +1204,16 @@ function syncSecretLairReminders(){
     if(due>now&&due<nextDue)nextDue=due;
   }
   for(const input of Bt.querySelectorAll('[data-alert-kind="sl"]')){
-    if(!secretLairCanRemind(byDrop.get(input.dataset.alert),now)){
+    const drop=byDrop.get(input.dataset.alert);
+    if(!secretLairCanRemind(drop,now)){
       const reminder=input.closest(".release-reminder");
-      if(document.activeElement===input)reminder.closest("[data-release-id]")?.focus({preventScroll:true});
+      const card=reminder.closest("[data-release-id]");
+      if(document.activeElement===input)card?.focus({preventScroll:true});
+      if(drop){
+        card.querySelector(".release-status").textContent=secretLairReleaseStatus(drop,now);
+        card.querySelector(".release-details .release-source")?.remove();
+        reminder.insertAdjacentHTML("beforebegin",releaseSource(drop.url||drop.source,"Check official availability"));
+      }
       reminder.remove();
     }
   }
@@ -5094,6 +5101,7 @@ function visiblePrecons(){
 }
 function visibleSecretDrops(){
   return G.sl.filter(item=>{
+    if(secretLairCanRemind(item))return true;
     if(!item.source||!Number.isFinite(releaseDay(item.start)))return false;
     if(releaseDay(item.start)>todayReleaseDay())return true;
     const end=releaseDay(item.end);
@@ -5838,6 +5846,7 @@ function releaseDatePassed(date){
 function secretLairSchedule(item){
   if(!item?.id||!item.source||/^(?:cancell?ed(?:_sale)?|postponed|ended|sale_ended|sold_out)$/.test(item.status||""))return null;
   const start=item.start;
+  if(!start&&/^(?:announced|upcoming_sale)$/.test(item.status||""))return {pending:true};
   if(typeof start!=="string"||!Number.isFinite(releaseDay(start)))return null;
   // A verified calendar date is not a sale time. Don't import an earlier drop’s time or default to midnight.
   if(/^\d{4}-\d{2}-\d{2}$/.test(start))return {day:start};
@@ -5848,9 +5857,25 @@ function secretLairSchedule(item){
 function secretLairReminderAt(item){
   return secretLairSchedule(item)?.at??NaN;
 }
+const secretLairStoreDate=new Intl.DateTimeFormat("en-US",{
+  timeZone:"America/Los_Angeles",year:"numeric",month:"numeric",day:"numeric"
+});
 function secretLairCanRemind(item,now=Date.now()){
   const schedule=secretLairSchedule(item);
-  return Boolean(schedule&&(schedule.day?!releaseDatePassed(schedule.day):schedule.at>now));
+  if(!schedule)return false;
+  if(schedule.pending)return true;
+  if(!schedule.day)return schedule.at>now;
+  const fields=Object.fromEntries(secretLairStoreDate.formatToParts(now).map(part=>[part.type,part.value]));
+  return releaseDay(schedule.day)>=Date.UTC(+fields.year,+fields.month-1,+fields.day);
+}
+function secretLairReleaseStatus(item,now=Date.now()){
+  const schedule=secretLairSchedule(item);
+  if(/^(?:cancell?ed(?:_sale)?)$/.test(item.status||""))return "Drop cancelled";
+  if(item.status==="postponed")return "Drop postponed";
+  if(/^(?:ended|sale_ended|sold_out)$/.test(item.status||"")||Date.parse(item.end||"")<=now)return "Sale ended";
+  if(schedule?.pending)return "Sale date to be announced";
+  if(secretLairCanRemind(item,now))return schedule.day?"Sale time to be announced":"Upcoming";
+  return schedule?.at<=now?"Release already started":"Check availability";
 }
 function releaseReminderStatus(checked,isLair=false,pending=false){
   if(isLair)return pending?(checked?"Saved. Waiting for sale time.":"In-app inbox once the time is confirmed.")
@@ -5860,7 +5885,7 @@ function releaseReminderStatus(checked,isLair=false,pending=false){
 function releaseReminder(item,date,isLair=false){
   if(isLair?!secretLairCanRemind(item):!date||!Number.isFinite(Date.parse(date))||releaseDatePassed(date))return "";
   const checked=!!h.feed.alerts[item.id];
-  const pending=isLair&&Boolean(secretLairSchedule(item)?.day);
+  const pending=isLair&&!Number.isFinite(secretLairReminderAt(item));
   return '<label class="release-reminder"><span><b>Remind me at release</b><small>'+releaseReminderStatus(checked,isLair,pending)+'</small></span>'+
     '<input type="checkbox" data-alert="'+o(item.id)+'"'+(isLair?' data-alert-kind="sl"':"")+(pending?' data-alert-pending':"")+(checked?" checked":"")+'></label>';
 }
@@ -5904,13 +5929,12 @@ function au(){
   // Upcoming drops get the first slots; preserve recent-drop order below them.
   const drops=visibleSecretDrops();
   const upcoming=drops.filter(item=>secretLairCanRemind(item))
-    .sort((a,b)=>releaseDay(a.start)-releaseDay(b.start)||Date.parse(a.start)-Date.parse(b.start));
+    .sort((a,b)=>(releaseDay(a.start)||Infinity)-(releaseDay(b.start)||Infinity)||
+      Date.parse(a.start)-Date.parse(b.start)||a.title.localeCompare(b.title));
   return [...upcoming,...drops.filter(item=>!upcoming.includes(item)).sort(releaseTimeline(item=>item.start))].map(function(item,index){
     var list=item.cards?.length?item.cards:item.listedCards||[], match=matches.find(row=>row.sl===item);
-    var start=Date.parse(item.start),end=Date.parse(item.end||"");
-    var status=(item.start.includes("T")?start>Date.now():releaseDay(item.start)>todayReleaseDay())?"Upcoming":
-      Number.isFinite(end)?(end<Date.now()?"Sale ended":"Sale window"):
-      "Check availability";
+    var status=secretLairReleaseStatus(item);
+    var reminder=releaseReminder(item,item.start,true);
     var title=item.title.replace(/^Secret Lair x /,"");
     var prices=(item.price||[]).map(edition=>releaseMoney(edition.usd)).filter(Boolean);
     var meta=[item.start?mo(item.start):"",prices[0]?(prices.length>1?"From ":"")+prices[0]:""].filter(Boolean).join(" · ");
@@ -5918,9 +5942,10 @@ function au(){
       (item.end?'<p><strong>Sale ends</strong> '+o(mo(item.end))+'</p>':"")+
       (list.length?'<ul class="release-cardlist">'+list.map(card=>'<li>'+o(card.listed||card.n)+(card.new?'<small>New to Magic</small>':"")+'</li>').join("")+'</ul>':"")+
       (match?'<p class="match">'+m.spark+"New printing of "+o(match.card.n)+' in your deck. <a class="link" href="#/list/'+o(match.deck.id)+"/c/"+o(match.card.s)+'?print=1">See printings</a></p>':"")+
-      releaseSource(item.url||item.source,"Official drop");
-    var reminder=releaseReminder(item,item.start,true);
-    return releaseCard(item,index,"sl",title,item.superdrop,meta,status,releaseDetails(item,list.length?list.length+" cards · Details":"Details",details)+reminder);
+      (reminder?releaseSource(item.url||item.source,"Official drop"):"");
+    return releaseCard(item,index,"sl",title,item.superdrop,meta,status,
+      releaseDetails(item,list.length?list.length+" cards · Details":"Details",details)+
+      (reminder||releaseSource(item.url||item.source,"Check official availability")));
   }).join("");
 }
 function animateSectionTitle(){

@@ -13,11 +13,11 @@ const code=[
   section("function releaseDatePassed(","function releaseSource("),
   section("function inboxItems()","// Opt in per browser."),
   section("let secretLairReminderTimer;","window.addEventListener(\"pageshow\""),
-  "hooks={secretLairSchedule,secretLairCanRemind,secretLairReminderAt,releaseReminder,inboxItems,syncSecretLairReminders};"
+  "hooks={secretLairSchedule,secretLairCanRemind,secretLairReminderAt,releaseReminder,visibleSecretDrops,inboxItems,syncSecretLairReminders};"
 ].join("\n");
 const known={id:"secret_lair:timed",title:"Timed fixture",status:"upcoming_sale",source:"https://example.invalid/",start:"2026-12-18T09:30:00-08:00"};
 const pending={...known,id:"secret_lair:date_only",title:"Date only fixture",start:"2026-12-19"};
-const dayless={...known,id:"secret_lair:tba",start:null};
+const dayless={...known,id:"secret_lair:tba",title:"Announced drop",status:"announced",start:null};
 function fixture(drops,now=Date.parse("2026-12-17T16:00:00Z")){
   let active, timerCount=0, bell=[], save=true;
   class CurrentDate extends Date {
@@ -39,9 +39,11 @@ test("future timed and date-only listed drops show truthful per-drop reminders",
   const ambiguous={...known,start:"2026-12-19T09:00:00"};
   const past={...known,start:"2026-12-16T09:30:00-08:00"};
   const f=fixture([known,pending,otherStatus,cancelled,invalid,ambiguous,past,dayless]);
-  for(const drop of [known,pending,otherStatus])assert.match(f.releaseReminder(drop,drop.start,true),/Remind me at release/);
+  for(const drop of [known,pending,otherStatus,dayless])assert.match(f.releaseReminder(drop,drop.start,true),/Remind me at release/);
   assert.match(f.releaseReminder(pending,pending.start,true),/once the time is confirmed/);
-  for(const drop of [cancelled,invalid,ambiguous,past,dayless])assert.equal(f.releaseReminder(drop,drop.start,true),"");
+  for(const drop of [cancelled,invalid,ambiguous,past,{...dayless,status:"on_sale"},{...dayless,source:null}])
+    assert.equal(f.releaseReminder(drop,drop.start,true),"");
+  assert(f.visibleSecretDrops().includes(dayless));
 });
 test("one due item appears at the known start time and survives revisits without duplication",()=>{
   const f=fixture([known,pending,dayless],Date.parse("2026-12-18T17:29:58Z"));
@@ -84,4 +86,21 @@ test("a previously saved reminder becomes due on return; failed storage does not
   failed.stopSave();
   assert.equal(failed.inboxItems().filter(item=>item.type==="Release").length,0);
   assert.equal(Object.keys(failed.feed.inboxReleases).length,0);
+});
+
+test("the announced date stays eligible through the official store's full calendar day",()=>{
+  const f=fixture([pending]);
+  assert.equal(f.secretLairCanRemind(pending,Date.parse("2026-12-20T07:59:59Z")),true);
+  assert.equal(f.secretLairCanRemind(pending,Date.parse("2026-12-20T08:00:00Z")),false);
+  assert(Number.isNaN(f.secretLairReminderAt(pending)));
+});
+test("a saved announcement delivers after a verified time is published for the same drop",()=>{
+  const f=fixture([dayless]);
+  f.feed.alerts[dayless.id]=true;
+  assert.match(f.releaseReminder(dayless,null,true),/Saved\. Waiting for sale time/);
+  assert.equal(f.inboxItems().filter(item=>item.type==="Release").length,0);
+  f.box.G.sl=[{...dayless,start:known.start}];
+  f.advance("2026-12-18T17:30:00Z");
+  assert.deepEqual([...f.inboxItems().filter(item=>item.type==="Release").map(item=>item.id)],
+    ["release:"+dayless.id]);
 });

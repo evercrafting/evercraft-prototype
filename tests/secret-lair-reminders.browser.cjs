@@ -8,11 +8,13 @@ const sample={source:"https://example.invalid/official-drop",superdrop:"Fixture 
 const future={...sample,id:"secret_lair:timed",title:"Timed fixture",start:"2026-12-18T09:30:00-08:00"};
 const dateOnly={...sample,id:"secret_lair:date_only",title:"Date only fixture",start:"2026-12-19"};
 const past={...sample,id:"secret_lair:past",title:"Past fixture",start:"2026-12-17T09:30:00-08:00"};
-const feed={...JSON.parse(fs.readFileSync("feed5.json","utf8")),sl:[past,dateOnly,future]};
+const announced={...sample,id:"secret_lair:announced",title:"Announced fixture",status:"announced",start:null};
+const feed={...JSON.parse(fs.readFileSync("feed5.json","utf8")),sl:[]};
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
   try{
     for(const device of ["iPhone 13","Pixel 7"]){
+      feed.sl=[past,dateOnly,future,announced];
       const context=await browser.newContext({...devices[device],timezoneId:"America/Chicago",serviceWorkers:"block"});
       await context.addInitScript(({device})=>{
         if(device==="iPhone 13")Object.defineProperty(navigator,"standalone",{value:true});
@@ -40,16 +42,21 @@ const feed={...JSON.parse(fs.readFileSync("feed5.json","utf8")),sl:[past,dateOnl
       await checkbox(future).waitFor();
       await tile(past).waitFor();
       assert.deepEqual(await page.locator('article[data-release-id]').evaluateAll(rows=>rows.map(row=>row.dataset.releaseId)),
-        [future.id,dateOnly.id,past.id]);
+        [future.id,dateOnly.id,announced.id,past.id]);
       assert.equal(await checkbox(past).count(),0);
+      await tile(past).getByText("Release already started",{exact:true}).waitFor();
+      await tile(past).getByRole("link",{name:/Check official availability/}).waitFor();
+      await tile(announced).getByText("Sale date to be announced",{exact:true}).waitFor();
       await checkbox(future).check();
       await checkbox(dateOnly).check();
+      await checkbox(announced).check();
       await tile(dateOnly).getByText("Saved. Waiting for sale time.",{exact:true}).waitFor();
       const deck=await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.ec5).decks.fixture));
       await page.reload();
       await checkbox(future).waitFor();
       assert.equal(await checkbox(future).isChecked(),true);
       assert.equal(await checkbox(dateOnly).isChecked(),true);
+      assert.equal(await checkbox(announced).isChecked(),true);
       await page.getByRole("button",{name:/^Notifications/}).first().click();
       const inbox=page.getByRole("dialog",{name:"Notifications"});
       await inbox.waitFor();
@@ -58,9 +65,18 @@ const feed={...JSON.parse(fs.readFileSync("feed5.json","utf8")),sl:[past,dateOnl
       await inbox.getByText(future.title,{exact:true}).waitFor();
       assert.equal(await inbox.getByText(future.title,{exact:true}).count(),1);
       assert.equal(await inbox.getByText(dateOnly.title,{exact:true}).count(),0);
+      assert.equal(await inbox.getByText(announced.title,{exact:true}).count(),0);
       await inbox.getByRole("link",{name:/Timed fixture/}).click();
       await page.waitForURL(u=>u.hash.includes("release=secret_lair%3Atimed"));
       assert.equal(await checkbox(future).count(),0);
+      feed.sl=[past,dateOnly,future,{...announced,start:"2026-12-18T09:31:00-08:00"}];
+      await page.reload();
+      await checkbox(announced).waitFor();
+      assert.equal(await checkbox(announced).isChecked(),true);
+      await page.getByRole("button",{name:/^Notifications/}).first().click();
+      await page.clock.fastForward(65000);
+      await inbox.getByText(announced.title,{exact:true}).waitFor();
+      assert.equal(await inbox.getByText(announced.title,{exact:true}).count(),1);
       assert.equal(await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.ec5).decks.fixture)),deck);
       assert.deepEqual(errors,[]);
       await context.close();
