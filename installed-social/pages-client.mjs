@@ -47,6 +47,29 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
     if(next.device!==session.device||!current(next))throw Object.assign(Error('Account changed'),{status:401});
     return next;
   }
+  async function verifiedSession(){
+    let active=read(sessionKey);
+    if(!active)throw Object.assign(Error('No verified account session'),{status:401});
+    try{
+      active=await refreshSession(active);
+    }catch(error){
+      if(error.status===401&&current(active)){
+        removeSession('expired');
+        if(active.keyId)await renewal.forget(active.keyId).catch(()=>{});
+      }
+      throw error;
+    }
+    if(!current(active))throw Object.assign(Error('Account changed'),{status:401});
+    if(active.expires<=now()){
+      removeSession('expired');
+      throw Object.assign(Error('Account session expired'),{status:401,reason:'expired'});
+    }
+    return active;
+  }
+  function sameSession(active){
+    const latest=read(sessionKey);
+    return latest&&(active.device?active.device===latest.device:active.access===latest.access);
+  }
   return {
     async login(view){
       if(here.pathname!==app.pathname||!scopes.has(view))throw Error('Unexpected sign-in route');
@@ -85,22 +108,7 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
       return safe.href;
     },
     async action(action,params={}){
-      let active=read(sessionKey);
-      if(!active)throw Object.assign(Error('No verified account session'),{status:401});
-      try{
-        active=await refreshSession(active);
-      }catch(error){
-        if(error.status===401&&current(active)){
-          removeSession('expired');
-          if(active.keyId)await renewal.forget(active.keyId).catch(()=>{});
-        }
-        throw error;
-      }
-      if(!current(active))throw Object.assign(Error('Account changed'),{status:401});
-      if(active.expires<=now()){
-        removeSession('expired');
-        throw Object.assign(Error('Account session expired'),{status:401,reason:'expired'});
-      }
+      const active=await verifiedSession();
       const response=await post('action',{...params,action,...active.device&&{device:active.device}},active.access);
       if(!response.ok){
         if(response.status===401&&current(active)){
@@ -111,10 +119,39 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
       }
       const {data}=await response.json();
       // Ignore a response belonging to a signed-out or switched account.
-      const latest=read(sessionKey);
-      if(!latest||(active.device?active.device!==latest.device:active.access!==latest.access))
+      if(!sameSession(active))
         throw Object.assign(Error('Account changed'),{status:401});
       return data;
+    },
+    async submitFeedback(form){
+      let active;
+      try{active=await verifiedSession();}
+      catch(error){
+        if(error.status===401)
+          throw Object.assign(Error('Sign in to send feedback. Your draft is still here.'),{status:401});
+        throw Error('Couldn’t reach Evercraft. Your draft is still here.');
+      }
+      let response;
+      try{
+        response=await transport(new URL('/account/feedback/submit',api),{
+          method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
+          referrerPolicy:'no-referrer',
+          headers:{Authorization:'Bearer '+active.access,...active.device&&{'X-EverCraft-Device':active.device}},
+          body:form,
+        });
+      }catch{throw Error('Couldn’t reach Evercraft. Your draft is still here.');}
+      if(response.status===401){
+        if(current(active)){
+          removeSession('expired');
+          if(active.keyId)await renewal.forget(active.keyId).catch(()=>{});
+        }
+        throw Object.assign(Error('Your session expired. Your draft is still here.'),{status:401});
+      }
+      if(response.status===429)throw Error('Too many reports right now. Your draft is still here.');
+      const result=response.ok?await response.json().catch(()=>null):null;
+      if(!sameSession(active)||!result||typeof result.id!=='string'||!(/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(result.id)))
+        throw Error('Evercraft didn’t confirm the report. Your draft is still here.');
+      return result.id;
     },
     async logout(){
       const session=read(sessionKey);
