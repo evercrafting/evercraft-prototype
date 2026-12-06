@@ -202,3 +202,33 @@
 #staging-friends .social-day{flex-basis:100%;color:var(--social-accent);font-weight:650}
 #staging-friends .social-composer{grid-template-columns:minmax(0,1fr) auto;align-items:end;padding:.65rem}
 .profile-account-link{margin-top:.65rem;width:100%}
+
+/* Friends destinations: flat roster, separate Requests and Add Friend screens. */
+#staging-friends .social-friend-destinations {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:.55rem;
+}
+#staging-friends .social-friend-destinations .btn {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+#staging-friends .social-friend-destinations .btn:only-child {grid-column:1 / -1}
+#staging-friends .social-friend-group {
+  background:transparent;
+  border:none;
+  box-shadow:none;
+  padding:.45rem 0;
+}
+#staging-friends .social-friend-group li { min-height:60px }
+#staging-friends .social-add-page { background:transparent; border:none; padding:.4rem 0 }
+#staging-friends .social-add-page .social-share-panel:not([hidden]) {
+  display:grid;
+  gap:.75rem;
+  padding-top:.85rem;
+  margin-top:.75rem;
+  border-top:1px solid #404954;
+}
