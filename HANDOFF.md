@@ -1,5 +1,7 @@
 # EverCraft handoff
 
+For work across chats, start with the [shared release workflow](docs/RELEASE-WORKFLOW.md). Pull requests record candidate and test evidence; the actual deployment record is authoritative for staging and live.
+
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
