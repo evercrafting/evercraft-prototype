@@ -3,6 +3,13 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Social workspace and player profile · December 6, 2026 UTC
+
+- Friend roster, Add Friend and Requests now have distinct destinations. The real incoming count and notifications route into Requests; invite QR/code fallback, search, safe Back and focus are preserved.
+- Messages uses a dedicated picker, recipient header and local, account-scoped unsent drafts with grouped chat and the existing confirmed send/retry. The app still has one bell; no feeds, pods or unsupported controls are advertised here.
+- My Profile keeps device-local banner, avatar and Giphy with a separate verified player identity card (display name, username, bio only). Account & Privacy remains separate; a different account cannot see the previous owner’s card or drafts. No provider, storage, data or API changes. The neutral interface is separate from the chosen/art-derived deck accents; purple remains valid for deck artwork, commander names, and deck-specific color cues.
+- This branch is a review candidate on the live charcoal palette. Browser fixtures are not physical-device or live account acceptance.
+
 ## Charcoal and warm-white palette · December 6, 2026 UTC
 
 - Replaces the default violet UI accents with warm white on graphite surfaces, with slate dividers and a neutral version of the existing in-app mark. Includes tabs, controls, sheets, notifications, Social, Profile account panels, and the fallback Friends/Pods page. Retains pink for the EverCraft Score, semantic status colors, original install icon, and all card/commander and user artwork.

@@ -288,3 +288,8 @@
   color:#c9d2db;
 }
 #staging-friends .social-composer textarea::placeholder {color:#a8b1ba}
+#staging-friends nav {grid-template-columns:repeat(2,minmax(0,1fr))}
+#staging-friends .social-friend-group .social-person {justify-content:flex-start;padding-inline:.45rem}
+#staging-friends .social-friend-group .social-contact-actions .btn {
+  color:#d1d8df;background:transparent;border-color:#414955;
+}

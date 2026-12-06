@@ -2013,3 +2013,11 @@ html:has(.adder){overscroll-behavior-x:none}
 .combo-steps summary{width:fit-content;min-height:36px;padding:6px 0;color:#f0ebe2;font-size:14px;font-weight:700;cursor:pointer}
 .combo-steps ol{margin:0;padding:0 0 0 22px}
 .combo-steps li+li{margin-top:8px}
+
+
+/* The verified player identity is separate from device-local media and the account form. */
+.profile-player-card{padding:1rem 1.05rem}
+.profile-player-card .profile-player-name{color:var(--text);font-size:1.06rem;overflow-wrap:anywhere}
+.profile-player-card .profile-player-handle{color:var(--soft);overflow-wrap:anywhere}
+.profile-player-card .profile-player-bio{white-space:pre-wrap;overflow-wrap:anywhere}
+.profile-player-card a.btn{justify-self:start;min-height:44px}

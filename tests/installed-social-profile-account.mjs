@@ -6,13 +6,15 @@ class Element{
   constructor(tag){this.tag=tag;this.isConnected=true;this.children=[];this.handlers={};this.attrs={};this.value='';}
   append(child){this.children.push(child);}
   setAttribute(k,v){this.attrs[k]=v;}
+  getAttribute(k){return this.attrs[k];}
   replaceChildren(){this.children=[];}
   addEventListener(k,f){this.handlers[k]=f;}
 }
 const walk=(item,filter)=>[...(filter(item)?[item]:[]),...item.children.flatMap(child=>walk(child,filter))];
 const find=(item,label)=>walk(item,x=>x.textContent===label)[0];
-function fixture(state,data){
+function fixture(state,data,mode){
   const target=new Element('section');
+  if(mode)target.setAttribute('data-evercraft-profile-account',mode);
   const calls=[], writes=[],events=new Map();
   let snapshot=state;
   const api=async(path,payload)=>{
@@ -45,4 +47,37 @@ test('server account edit reads only self and mutates no original media or deck 
    s.update({state:'signed-out',generation:2});await settle();
    assert.equal(walk(s.target,x=>x.tag==='form').length,0);
    s.dispose();
+});
+
+
+test('the player card shows only verified player fields and disappears on sign-out',async()=>{
+ const own={relationship:'self',display_name:'Fixture owner',handle:'fixture',bio:'Own public-facing bio',
+   email:'never-show@example.test',provider:'private-provider',theme:'violet',accepts_requests:true};
+ const s=fixture({state:'signed-in',generation:11},own,'player-summary');
+ await settle();
+ assert(find(s.target,'Your player profile'));
+ assert(find(s.target,'Fixture owner'));
+ assert(find(s.target,'@fixture'));
+ assert(find(s.target,'Own public-facing bio'));
+ assert(find(s.target,'Manage player details'));
+ assert(!find(s.target,own.email));
+ assert(!find(s.target,own.provider));
+ assert(!walk(s.target,node=>node.tag==='form').length);
+ assert.equal(s.writes.length,0);
+ s.update({state:'signed-out',generation:12});
+ await settle();
+ assert.equal(s.target.hidden,true);
+ assert(!find(s.target,'Fixture owner'));
+ s.dispose();
+});
+
+test('the player card does not treat a returned peer as the local user',async()=>{
+ const notSelf={relationship:'friend',display_name:'Wrong viewer',handle:'private_handle',bio:'Private account data'};
+ const s=fixture({state:'signed-in',generation:7},notSelf,'player-summary');
+ await settle();
+ assert(find(s.target,'Your player profile couldn’t load right now.'));
+ assert(!find(s.target,notSelf.display_name));
+ assert(!find(s.target,notSelf.bio));
+ assert.equal(s.writes.length,0);
+ s.dispose();
 });

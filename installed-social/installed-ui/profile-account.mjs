@@ -24,11 +24,31 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
    mount=target;
    if(!target)return;
    const guard=active=new AbortController();
-   target.hidden=false;
+   const summary=target.getAttribute?.('data-evercraft-profile-account')==='player-summary';
    target.replaceChildren();
-   make(target,'h2','Evercraft account');
-   make(target,'p','Manage how your account appears to friends. Your banner, avatar, Giphy choices, and local decks stay on this device.');
    const state=snapshot();
+   if(summary&&state?.state!=='signed-in'){
+     target.hidden=true;
+     return;
+   }
+   target.hidden=false;
+   make(target,'h2',summary?'Your player profile':'Evercraft account');
+   if(summary){
+     const live=()=>!guard.signal.aborted&&target.isConnected&&snapshot()?.state==='signed-in'&&snapshot()?.generation===state.generation;
+     const status=make(target,'p','Loading your player profile…',{role:'status','aria-live':'polite'});
+     try{
+       const data=(await api(selfPath,null,guard.signal)).data;
+       if(!live())return;
+       if(data?.relationship!=='self')throw Error('No verified self profile');
+       status.textContent='The name, username, and bio your connections can see on Social.';
+       make(target,'strong',data.display_name,{class:'profile-player-name'});
+       if(data.handle)make(target,'p','@'+data.handle,{class:'profile-player-handle'});
+       if(data.bio)make(target,'p',data.bio,{class:'profile-player-bio'});
+       make(target,'a','Manage player details',{href:'#/profile/account',class:'btn'});
+     }catch{if(live())status.textContent='Your player profile couldn’t load right now.';}
+     return;
+   }
+   make(target,'p','Manage how your account appears to friends. Your banner, avatar, Giphy choices, and local decks stay on this device.');
    const status=make(target,'p','',{role:'status','aria-live':'polite'});
    if(state?.state!=='signed-in'){
      if(state?.state==='signed-out'){
