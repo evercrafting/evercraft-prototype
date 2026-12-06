@@ -1,4 +1,4 @@
-import {createAppAccount,routes} from './app-account.mjs?v=account-entry1';
+import {createAppAccount,routes} from './app-account.mjs?v=username1';
 import {pagesClient} from '../pages-client.mjs?v=account-entry1';
 const appURL='https://evercrafting.github.io/evercraft-prototype/';
 const brokerURL='https://evercraft-owner-social.evercraft-app.workers.dev';

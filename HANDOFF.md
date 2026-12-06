@@ -5,6 +5,11 @@ For work across chats, start with the [shared release workflow](docs/RELEASE-WOR
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Username setup and profile visibility · December 6, 2026 CT
+
+- A verified account with no username sees a single setup sheet. Typed spaces become underscores in the public handle, and the entered name initializes the display name. Discoverability starts on unless the person selects Private profile. Existing usernames and visibility choices skip setup.
+- Edit Profile retains the display-name override and the Private profile and friend-request controls. Production rollout depends on the matching database privacy migration.
+
 ## Streamlined Profile · December 6, 2026 CT
 
 - Profile shows the banner, avatar, display name, bio, and one Edit Profile action. The editor keeps local media controls with display name, bio, Social username, discoverability, and friend-request preferences. Existing account links resolve to the same editor, and the existing Social accent is retained on writes.
