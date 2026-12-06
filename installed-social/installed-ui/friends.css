@@ -293,3 +293,77 @@
 #staging-friends .social-friend-group .social-contact-actions .btn {
   color:#d1d8df;background:transparent;border-color:#414955;
 }
+
+/* Messenger-only interactions: touch targets, copy sheet and emoji composer. */
+#staging-friends .social-thread li:has(.social-message-action-trigger) {
+  position:relative;
+  min-height:48px;
+  padding-inline-end:3.35rem;
+}
+#staging-friends .social-thread .social-message-body { flex-basis:100%; overflow-wrap:anywhere }
+#staging-friends .social-thread .social-message-action-trigger {
+  position:absolute;
+  inset-block-start:0;
+  inset-inline-end:.1rem;
+  min-width:44px;
+  width:44px;
+  min-height:44px;
+  padding:0;
+  background:transparent;
+  border-color:transparent;
+  color:#b9c3ce;
+  font-size:1.06rem;
+}
+#staging-friends .social-thread .social-message-action-trigger:hover,
+#staging-friends .social-thread .social-message-action-trigger:focus-visible { background:#343e48; color:#fff9ef }
+#staging-friends .social-message-actions {
+  box-sizing:border-box;
+  inset:auto 0 0;
+  margin:0 auto;
+  width:min(100%,31rem);
+  max-width:100%;
+  max-height:calc(100dvh - 1rem);
+  color:#f0ebe2;
+  border:1px solid #49545f;
+  border-radius:1rem 1rem 0 0;
+  background:#1c2127;
+  padding:0;
+}
+#staging-friends .social-message-actions::backdrop { background:#101419b8 }
+#staging-friends .social-message-actions-panel {
+  display:grid;
+  gap:.75rem;
+  padding:1rem 1rem max(1rem,env(safe-area-inset-bottom));
+}
+#staging-friends .social-message-actions-panel .btn { width:100% }
+#staging-friends .social-message-copy-fallback textarea { width:100%; margin-top:.4rem }
+#staging-friends .social-composer-controls { display:flex; align-items:center; gap:.3rem }
+#staging-friends .social-composer-controls [aria-label="Emoji"] { min-width:44px; padding-inline:.55rem }
+#staging-friends .social-emoji-tray {
+  grid-column:1/-1;
+  display:grid;
+  gap:.5rem;
+  border:1px solid #44515d;
+  border-radius:.65rem;
+  background:#232a31;
+  padding:.65rem;
+}
+#staging-friends .social-emoji-tray[hidden] { display:none }
+#staging-friends .social-emoji-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(44px,1fr));
+  gap:.2rem;
+  max-height:min(10rem,32dvh);
+  overflow:auto;
+}
+#staging-friends .social-emoji-grid .btn {
+  min-width:44px;
+  min-height:44px;
+  width:100%;
+  border-color:transparent;
+  background:transparent;
+  padding:.2rem;
+  font-size:1.2rem;
+}
+#staging-friends .social-emoji-grid .btn:hover { background:#36414b }
+#staging-friends .social-emoji-status:empty { display:none }
