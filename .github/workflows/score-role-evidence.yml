@@ -1,7 +1,7 @@
 name: Test score role evidence
 on:
   pull_request:
-    paths: ['score-lab/**', 'tests/score-role-evidence.test.mjs', '.github/workflows/score-role-evidence.yml']
+    paths: ['score-lab/**', 'tests/score-role-evidence.test.mjs', '.github/workflows/score-role-evidence.yml', 'supabase/functions/score-role-stage/**', 'tests/score-role-staging.test.mjs']
 permissions:
   contents: read
 jobs:
@@ -12,4 +12,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/score-role-evidence.test.mjs
+      - run: |
+          cmp score-lab/role-evidence.mjs supabase/functions/score-role-stage/role-evidence.mjs
+          node --test tests/score-role-evidence.test.mjs tests/score-role-staging.test.mjs
