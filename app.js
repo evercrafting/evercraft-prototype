@@ -6527,11 +6527,6 @@ I["scan-price-save"]=function(){
 function Oa(){
   const session=j;
   if(!session?.live||session.scanReady)return;
-  if(session.mode==="deck"&&ke()>=100){
-    clearTimeout(session.startup);
-    session.el.querySelector("#scst").textContent="Remove a card in Decklist before scanning more.";
-    return;
-  }
   const video=document.getElementById("scvid");
   if(!Mt||!mt||session.busy||session.lookup||!video||video.readyState<2){
     session.tm=setTimeout(Oa,90);
@@ -6656,18 +6651,21 @@ function showScanMatches(session,text,matches,confidence){
 }
 function presentScanChoices(session,choices,label){
   session.scanChoices=choices;
-  session.el.querySelector("#scst").textContent=label;
-  session.el.querySelector("#sccand").innerHTML=scanChoiceButtons(choices,session)+
-    (choices.length===1&&["deck","adder","commander"].includes(session.mode)
+  const full=session.mode==="deck"&&ke()>=100;
+  session.el.querySelector("#scst").textContent=full
+    ?(label==="Check these matches"?label+". ":"")+"Deck full. Remove a card in Decklist to add this one."
+    :label;
+  session.el.querySelector("#sccand").innerHTML=scanChoiceButtons(choices,session,full)+
+    (!full&&choices.length===1&&["deck","adder","commander"].includes(session.mode)
       ?'<button class="link scan-resume" data-a="scan-change-printing" data-n="'+o(choices[0].n)+'">Change printing</button>':"")+
-    (session.photoMode?'<button class="link scan-resume" data-a="scan-retry">Use camera</button>':'<button class="link scan-resume" data-a="scanresume">'+(session.mode==="deck"?"Skip card":"Scan again")+'</button>');
+    (session.photoMode?'<button class="link scan-resume" data-a="scan-retry">Use camera</button>':'<button class="link scan-resume" data-a="scanresume">'+(full?"Scan another card":session.mode==="deck"?"Skip card":"Scan again")+'</button>');
 }
-function scanChoiceButtons(choices,session){
+function scanChoiceButtons(choices,session,full){
   const reference=scanReferenceMarkup(session.scanReference),printing=session.matchedPrinting;
   return '<div class="scan-confirm-list">'+choices.map(card=>{
-    const action=session.mode==="commander"?"Use as commander":["deck","adder"].includes(session.mode)?"Add card":"";
+    const action=full?"":session.mode==="commander"?"Use as commander":["deck","adder"].includes(session.mode)?"Add card":"";
     const detail=[printing?printing.set.toUpperCase()+" #"+printing.collector_number:"",action].filter(Boolean).join(" · ");
-    return '<button class="btn scan-confirm" data-a="scanpick" data-n="'+o(card.n)+'" aria-label="'+o(card.n)+'">'+
+    return '<button class="btn scan-confirm"'+(full?' disabled':'')+' data-a="scanpick" data-n="'+o(card.n)+'" aria-label="'+o(card.n)+'">'+
       (printing?'<img class="scan-confirm-art" width="34" height="47" src="'+o(Ke(printing).normal)+'" alt="Matched printing">':reference)+
       '<span class="scan-match-label"><b>'+o(card.n)+'</b>'+(detail?'<small>'+o(detail)+'</small>':'')+'</span>'+m.next+'</button>';
   }).join("")+'</div>';
@@ -6804,7 +6802,7 @@ I["scan-change-printing"]=function(data){pickScannedCard(data,true)};
 I.scanpick=function(data){pickScannedCard(data)};
 function pickScannedCard(data,changePrinting=false){
   const session=j;
-  if(!session||session.lookup||session.choosingPrinting)return;
+  if(!session||session.lookup||session.choosingPrinting||session.mode==="deck"&&ke()>=100)return;
   if(session.mode==="detail"){
     if(session.priceResult||!session.scanChoices?.some(choice=>choice.n===data.n))return;
     startScanPrice(session,data.n,session.suggestedFrame||session.scanFrame);
@@ -6881,12 +6879,8 @@ var sn={};function Io(e){return sn[e]||(sn[e]=Ee("https://api.scryfall.com/cards
       }
       session.heldScanName=Ie(card.n);
       session.clearScanReads=0;
-      const full=ke()>=100;
       const message=error||card.n+" saved.";
-      if(full){
-        session.el.querySelector("#scst").textContent=message+" Review your deck.";
-        session.el.querySelector("#sccand").replaceChildren();
-      }else if(session.live){
+      if(session.live){
         nextDeckStatus=message+" Show the next card.";
       }else{
         session.photoReady=false;
