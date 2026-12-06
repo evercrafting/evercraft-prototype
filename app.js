@@ -2478,7 +2478,35 @@ I["download-browser-backup"]=function(){
     A("The backup couldn’t be downloaded. Your saved decks are still in this browser.",false);
   }
 };
-function Kc(){var e=h.prefs;return ae({back:"#/home",backLabel:"Home",title:"Settings"})+'<main class="screen"><section class="sec"><h2 class="h3">Suggestions</h2><div class="box"><label class="tog"><span><b>No infinite combos</b><small>Exclude known infinite combos when the analyzer has verified the interaction</small></span><input type="checkbox" data-pref="noInfinite"'+(e.noInfinite?" checked":"")+'><i></i></label><label class="tog"><span><b>Upgrade budget</b><small>Most a suggested card may cost</small></span><select data-pref="budget">'+[["","Any"],["5","$5"],["20","$20"],["50","$50"]].map(function(t){return'<option value="'+t[0]+'"'+(String(e.budget||"")===t[0]?" selected":"")+">"+t[1]+"</option>"}).join("")+'</select></label></div><h2 class="h3" style="margin-top:22px">This browser</h2><div class="box"><button class="tog" data-a="download-browser-backup"><span><b>Download saved data</b><small>Save a private JSON copy of your saved decks, printings, notes, profile and recent price checks</small></span>'+m.next+'</button><button class="tog" data-a="reset"><span><b>Reset sample data</b><small>Restores the sample decks and clears your decks, edits, notes and history in this browser</small></span>'+m.next+"</button></div></section>"+se+"</main>"}function Jc(){return ae({back:"#/home",backLabel:"Home",title:"Help & Feedback"})+'<main class="screen"><section class="sec"><ul class="faq box">'+[["Where are my decks saved?","In this concept, in this browser only. They don\u2019t sync to your other devices yet; that comes with real accounts."],["Why won\u2019t Analyze run?","Analysis needs a legal Commander deck: exactly 100 cards including the commander, a valid commander, singleton, color identity and every card recognized. The message beside Analyze says exactly what to fix."],["Why does a printing change not move the score?","The score and bracket read which cards are in the list. Art, set and finish don\u2019t change how a deck plays."],["What does Sample mean?","The value comes from a rules-based prototype engine. It is never presented as a final number."]].map(function(e){return"<li><b>"+e[0]+"</b><p>"+e[1]+"</p></li>"}).join("")+'</ul><h2 class="h3" style="margin-top:22px">Feedback</h2><textarea class="ptext" rows="4" placeholder="What should change?" id="fb"></textarea><div class="prow"><button type="button" class="btn sm pri feedback-submit" data-a="fb">Submit</button></div><p class="credit feedback-status" id="feedback-status" role="status"></p><p class="credit" style="margin-top:8px">Feedback is saved on this device.</p></section>'+se+"</main>"}function submitFeedback(){
+function settingsRow(label,detail,target,action){
+  const tag=action?"button":"a";
+  return '<'+tag+' class="tog settings-row" '+(action?'type="button" data-a="'+target+'"':'href="'+target+'"')+'><span><b>'+label+'</b><small>'+detail+'</small></span>'+m.next+'</'+tag+'>';
+}
+function Kc(){
+  const prefs=h.prefs;
+  return ae({back:"#/home",backLabel:"Home",title:"Settings"})+
+    '<main class="screen"><section class="sec settings-hub">'+
+      '<h2 class="h3">Account</h2><div class="box">'+
+      settingsRow("Edit Profile","Update your profile and privacy preferences","#/profile/edit")+
+      '</div>'+
+      '<h2 class="h3">Notifications</h2><div class="box">'+
+      settingsRow("Notification Inbox","See release reminders and recent alerts","open-inbox",true)+
+      '</div>'+
+      '<h2 class="h3">Deck Preferences</h2><div class="box">'+
+      '<label class="tog"><span><b>No infinite combos</b><small>Exclude known infinite combos from verified recommendations</small></span><input type="checkbox" data-pref="noInfinite"'+(prefs.noInfinite?' checked':'')+'><i></i></label>'+
+      '<label class="tog"><span><b>Upgrade budget</b><small>Maximum price per suggested card</small></span><select data-pref="budget">'+
+      [["","Any"],["5","$5"],["20","$20"],["50","$50"]].map(([value,label])=>'<option value="'+value+'"'+(String(prefs.budget||"")===value?' selected':'')+'>'+label+'</option>').join("")+
+      '</select></label></div>'+
+      '<h2 class="h3">Data on This Device</h2><div class="box">'+
+      settingsRow("Download saved data","Save a private JSON copy of your decks, notes, profile and price checks","download-browser-backup",true)+
+      '<details class="settings-advanced"><summary class="tog"><span><b>Advanced</b><small>Reset local sample data</small></span>'+m.next+'</summary>'+
+      settingsRow("Reset sample data","Clears your saved decks and edits on this device. Download a backup first.","reset",true)+
+      '</details></div>'+
+      '<h2 class="h3">Support</h2><div class="box">'+
+      settingsRow("Help &amp; Feedback","Get help or report a problem","#/help")+
+      '</div></section>'+se+'</main>';
+}
+function Jc(){return ae({back:"#/home",backLabel:"Home",title:"Help & Feedback"})+'<main class="screen"><section class="sec"><ul class="faq box">'+[["Where are my decks saved?","In this concept, in this browser only. They don\u2019t sync to your other devices yet; that comes with real accounts."],["Why won\u2019t Analyze run?","Analysis needs a legal Commander deck: exactly 100 cards including the commander, a valid commander, singleton, color identity and every card recognized. The message beside Analyze says exactly what to fix."],["Why does a printing change not move the score?","The score and bracket read which cards are in the list. Art, set and finish don\u2019t change how a deck plays."],["What does Sample mean?","The value comes from a rules-based prototype engine. It is never presented as a final number."]].map(function(e){return"<li><b>"+e[0]+"</b><p>"+e[1]+"</p></li>"}).join("")+'</ul><h2 class="h3" style="margin-top:22px">Feedback</h2><textarea class="ptext" rows="4" placeholder="What should change?" id="fb"></textarea><div class="prow"><button type="button" class="btn sm pri feedback-submit" data-a="fb">Submit</button></div><p class="credit feedback-status" id="feedback-status" role="status"></p><p class="credit" style="margin-top:8px">Feedback is saved on this device.</p></section>'+se+"</main>"}function submitFeedback(){
   const input=document.getElementById("fb"),status=document.getElementById("feedback-status");
   if(!input||!status)return;
   const text=input.value.trim();

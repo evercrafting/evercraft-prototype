@@ -7,8 +7,12 @@ Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 ## Streamlined Profile · December 6, 2026 CT
 
-- Profile shows the banner, avatar, display name, bio, and one Edit Profile action. The editor keeps local media controls with display name, bio, Social username, and friend-request preferences. Existing account links resolve to the same editor, and existing Social accent and discovery settings are retained on writes.
+- Profile shows the banner, avatar, display name, bio, and one Edit Profile action. The editor keeps local media controls with display name, bio, Social username, discoverability, and friend-request preferences. Existing account links resolve to the same editor, and the existing Social accent is retained on writes.
 - Verify on a physical phone after the mobile browser checks. Public deck display is deferred.
+
+## Installed Settings · December 6, 2026 CT
+
+- Settings groups Account, Notifications, Deck Preferences, Data on This Device and Support. Its Edit Profile row opens the same editor as Profile. Reset stays behind Advanced and explicit confirmation.
 
 ## Price Scanner result prices · December 6, 2026 CT
 

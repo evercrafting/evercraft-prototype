@@ -2070,3 +2070,10 @@ html:has(.adder){overscroll-behavior-x:none}
 .profile-social-fields [role=status]:empty{display:none}
 .profile-social-fields .profile-requests{display:flex;align-items:center;gap:12px;min-height:44px}
 .profile-social-fields .profile-requests input{margin:0;width:20px;height:20px;accent-color:var(--accent,#a39afa)}
+
+.settings-hub .h3:not(:first-child){margin-top:1.5rem}
+.settings-hub .settings-row{width:100%;text-align:start;min-height:54px}
+.settings-hub .settings-advanced>summary{list-style:none;cursor:pointer}
+.settings-hub .settings-advanced>summary::-webkit-details-marker{display:none}
+.settings-hub .settings-advanced[open]>summary svg{rotate:90deg}
+.settings-hub :is(a,button,summary):focus-visible{outline:2px solid #a797ff;outline-offset:-3px}

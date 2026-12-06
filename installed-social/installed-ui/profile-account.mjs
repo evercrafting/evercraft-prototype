@@ -27,10 +27,10 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
    const live=()=>!guard.signal.aborted&&target.isConnected&&snapshot()?.state==='signed-in'&&snapshot()?.generation===state.generation;
    const status=make(target,'p','Loading Social settings…',{class:'mut',role:'status'});
    const profile=api(selfPath,null,guard.signal).then(({data})=>data?.relationship==='self'?data:null,()=>null);
-   let handle,accepting;
+   let handle,discoverable,accepting;
    target.addEventListener('evercraft:save-profile',event=>{
      const {name,bio}=event.detail;
-     const username=handle?.value.trim(),requests=accepting?.checked;
+     const username=handle?.value.trim(),discovery=discoverable?.checked,requests=accepting?.checked;
      event.detail.save=(async()=>{
        const data=await profile;
        if(!live())throw Error('Account changed');
@@ -41,10 +41,11 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
        const settings={
          operation:'profile',name:name??data.display_name,bio:bio??(data.bio||''),
          handle:username??(data.handle||''),requests:requests??Boolean(data.accepts_requests),
-         theme:data.theme||'violet',discoverable:Boolean(data.discoverable)
+         theme:data.theme||'violet',discoverable:discovery??Boolean(data.discoverable)
        };
        if(settings.name!==data.display_name||settings.bio!==(data.bio||'')||
-         settings.handle!==(data.handle||'')||settings.requests!==Boolean(data.accepts_requests)){
+         settings.handle!==(data.handle||'')||settings.discoverable!==Boolean(data.discoverable)||
+         settings.requests!==Boolean(data.accepts_requests)){
          await api(path,settings,guard.signal);
          if(!live())throw Error('Account changed');
        }
@@ -63,10 +64,15 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
    make(username,'span','Username');
    handle=make(username,'input','',{autocomplete:'off',autocapitalize:'none',pattern:'[A-Za-z0-9_]{3,24}',maxlength:'24'});
    handle.value=data.handle||'';
-   const requests=make(target,'label','',{class:'profile-requests'});
-   accepting=make(requests,'input','',{type:'checkbox'});
-   accepting.checked=Boolean(data.accepts_requests);
-   make(requests,'span','Allow friend requests');
+   const preference=(caption,checked)=>{
+     const row=make(target,'label','',{class:'profile-requests'});
+     const checkbox=make(row,'input','',{type:'checkbox'});
+     checkbox.checked=Boolean(checked);
+     make(row,'span',caption);
+     return checkbox;
+   };
+   discoverable=preference('Let players find my username and see my bio',data.discoverable);
+   accepting=preference('Allow friend requests',data.accepts_requests);
  }
  const observer=typeof MutationObserver==='function'?new MutationObserver(()=>void render()):null;
  const shell=root.getElementById?.('app');
