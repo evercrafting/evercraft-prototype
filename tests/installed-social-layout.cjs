@@ -44,10 +44,10 @@ async function fixture(mode, start='#/home', options={}){
   return {setAccount(next){snapshot=next;w.emit('evercraft:account-changed');},select,find,content,title,nav,loc,store,calls,writes,events,scrollbox,exit,threadsBack,menu,dialog,history,stack,get bellOpens(){return bellOpens;},pageshow:()=>w.emit('pageshow')};
 }
 const settle=()=>new Promise(r=>setImmediate(r));
-test('the available Social destinations have different signed-out paths and descriptions',async()=>{
-  const s=await fixture(401);
+test('signed-out Social screens open the shared EverCraft account',async()=>{
   const texts=[];
   for(const [view,heading] of Object.entries(copy)){
+    const s=await fixture(401);
     s.select(view);await settle();
     assert.equal(s.loc.hash,'#/account-'+view);
     assert.equal(s.nav.children.filter(e=>e.attrs['aria-current']==='true').length,view==='profile'?0:1);
@@ -55,15 +55,14 @@ test('the available Social destinations have different signed-out paths and desc
     const intro=s.find(s.content,e=>e.attrs['data-state']==='signed-out')[0];
     assert(intro);
     assert.equal(intro.children.find(e=>e.tagName==='h3').textContent,heading);
-    const go=intro.children.find(e=>e.textContent==='Sign in to Evercraft'); assert(go);
+    const go=intro.children.find(e=>e.textContent==='Open EverCraft account'); assert(go);
     go.handlers.click();
-    assert.equal(s.events.at(-1).type,'evercraft:app-sign-in-request');
-    assert.equal(s.events.at(-1).detail.returnTo,'#/account-'+view);
-    assert.equal(s.events.at(-1).cancelable,true);
+    assert.equal(s.loc.hash,'#/signin');
+    assert.equal(s.events.filter(event=>event.type==='evercraft:app-sign-in-request').length,0);
     texts.push(intro.children.find(e=>e.attrs.class==='social-copy').textContent);
+    assert.equal(s.store.get('ec5'),'saved deck sentinel');
   }
   assert.equal(new Set(texts).size,3);
-  assert.equal(s.store.get('ec5'),'saved deck sentinel');
 });
 test('signed-in profile, friends, and empty conversation states stay distinct',async()=>{
   const s=await fixture(200);
