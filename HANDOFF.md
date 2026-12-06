@@ -1,12 +1,12 @@
+## EverCraft card-role evidence · December 6, 2026
+
+[PR #240](https://github.com/evercrafting/evercraft-prototype/pull/240) enables the hosted collector for eligible manual Analyze runs. Private retention, access restrictions, rejection of invalid origins and payloads, and Global Privacy Control were verified before enabling the app candidate. The installed shell and service worker versions match. Coarse reporting and the scoring formula are unchanged. Confirm the Pages deployment and served assets before calling the client live.
+
 ## EverCraft Score contributions (release candidate) · December 6, 2026
 
 Supersedes the score portion of #224 on current main; camera and scoring logic are unchanged. The app covers collection in the Privacy notice accessible from Settings and, only after a manual Analyze, sends only a score band, broad strategy and analysis outcome. No decklists, names, identifiers, notes, or photos are part of the payload. Reports are for diagnostics, not training labels or automatic score updates.
 
 Production configuration uses a publishable client key after verification of the private database migration and collector. The QA collector stored one synthetic contribution and rejected extra fields and other origins. The production smoke verified preflight and rejection plus a rolled-back database insert. Keep reporting private; use minimum cohorts and validate proposed model changes independently before release.
-
-## Card-role evidence verification · December 6, 2026
-
-[PR #240](https://github.com/evercrafting/evercraft-prototype/pull/240) routes completed personal-deck Analyze runs to a verification adapter. Its checked-in configuration is disabled; the exact hosted route cannot use the synthetic collector. Coarse reporting remains unchanged. No production card-role intake or scoring change is included. Before enabling a hosted pilot, verify the private aggregate destination, whether operational logs retain report payloads, the disclosure and sampling limits, and the protected release route.
 
 # EverCraft handoff
 
@@ -14,6 +14,11 @@ For work across chats, start with the [shared release workflow](docs/RELEASE-WOR
 
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
+
+## Installed Settings: in-app account management · December 6, 2026 CT
+
+- Candidate replaces the external Settings detour with connected sign-in status, social alerts, and an explicit deletion-request confirmation in the installed Settings screen. Existing Edit Profile and local exports are unchanged.
+- Do not publish until the installed account service supports and verifies `settings.read`, `settings.saveAlerts`, and `settings.requestDeletion` with the existing session, using only the verified account and returning no private identity data. No direct database access, browser-side credential handling, or simulated success. Provider linking still needs a verified provider authorization and safe return flow.
 
 ## Installed Settings: Magic release reminders · December 6, 2026 CT
 
