@@ -1,0 +1,116 @@
+const assert=require("node:assert/strict");
+const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const path=require("node:path");
+const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8956/";
+const device=process.env.EC_SWIPE_DEVICE||"iPhone 13";
+const art=path.resolve(__dirname,"../img/ghoulcaller-gisa-lg.webp");
+
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
+  try{
+    const context=await browser.newContext({...devices[device],serviceWorkers:"block"});
+    await context.addInitScript(()=>{
+      window.EvercraftAccount={localAccess:()=>true};
+      if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:"QA"}});
+      window.cardMotion=[];
+      const animate=Element.prototype.animate;
+      Element.prototype.animate=function(keyframes,...options){
+        if(this.classList.contains("lb-img"))window.cardMotion.push({name:this.alt,keyframes});
+        return animate.call(this,keyframes,...options);
+      };
+    });
+    await context.route(url=>url.origin!==new URL(base).origin,route=>
+      new URL(route.request().url()).hostname==="cards.scryfall.io"
+        ?route.fulfill({path:art,contentType:"image/webp"}):route.abort());
+    const page=await context.newPage();
+    const pageErrors=[];
+    page.on("pageerror",err=>pageErrors.push(err.message));
+    await page.goto(base+"?test=#/list/gisa");
+    await page.locator(".gc button.open").first().tap();
+    await page.locator(".viewer .slot:not(.side) .slide").tap();
+    const lightbox=page.locator(".lb");
+    await lightbox.waitFor();
+    const cdp=await context.newCDPSession(page);
+    const state=()=>page.evaluate(()=>{const v=window.__ec.LB();return {i:v.i,name:v.img.alt}});
+    async function swipe(dx,dy=0,hold=0){
+      const x=Math.round((await page.viewportSize()).width/2-dx/2);
+      const y=Math.round((await page.viewportSize()).height/2-dy/2);
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
+      for(let step=1;step<=4;step++){
+        await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x+dx*step/4,y:y+dy*step/4}]});
+      }
+      if(hold)await page.waitForTimeout(hold);
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    }
+    const ready=offset=>page.waitForFunction(offset=>{
+      const v=window.__ec.LB();
+      return v.neighbors.get(v.i+offset)?.decoded;
+    },offset);
+    const settled=()=>page.waitForFunction(()=>!window.__ec.LB().slide&&document.querySelectorAll(".lb-img").length===1);
+    await ready(1);
+    await ready(2);
+    const initial=await state();
+    await swipe(-32,0,180);
+    await settled();
+    assert.deepEqual(await state(),initial,"short slow drags return to the same card");
+    // Freeze the first compositor animation so the next user gesture must overlap it.
+    await page.evaluate(()=>{
+      const animate=Element.prototype.animate;
+      Element.prototype.animate=function(keyframes,...options){
+        const animation=animate.call(this,keyframes,...options);
+        if(this.classList.contains("lb-img")&&keyframes[1]?.transform==="translate3d(0,0,0)"&&!window.pausedSlide){
+          window.pausedSlide=animation;animation.pause();
+        }
+        return animation;
+      };
+    });
+    await swipe(-124);
+    await page.waitForFunction(()=>!!window.pausedSlide);
+    await swipe(-124);
+    assert.equal((await state()).i,initial.i+1,"the second swipe cannot interrupt the first animation");
+    await page.evaluate(()=>window.pausedSlide.play());
+    await page.waitForFunction(index=>window.__ec.LB().i===index,initial.i+2);
+    await settled();
+    assert.equal(await page.evaluate(()=>cardMotion.length),4,"two swipes produce exactly two pairs of animations");
+
+    // Hold the decoded neighbor behind a gate to reproduce a cache miss.
+    await ready(-1);
+    const beforeCold=await state();
+    await page.evaluate(()=>{
+      const v=window.__ec.LB(),next=v.neighbors.get(v.i-1);
+      next.decoded=false;
+      next.ready=new Promise(resolve=>window.finishArtwork=()=>{next.decoded=true;resolve(true)});
+      cardMotion.length=0;
+    });
+    await swipe(124);
+    await page.waitForFunction(()=>window.__ec.LB().requestedIndex!=null);
+    assert.deepEqual(await state(),beforeCold);
+    await page.evaluate(()=>window.finishArtwork());
+    await page.waitForFunction(index=>window.__ec.LB().i===index,beforeCold.i-1);
+    await settled();
+    assert.deepEqual(await page.evaluate(()=>cardMotion),[],"late artwork arrives without a replayed slide");
+
+    // A two-card loop has the same destination in each direction.
+    await ready(1);
+    await page.evaluate(()=>{
+      const v=window.__ec.LB(),next=v.neighbors.get(v.i+1);
+      v.list=[v.list[v.i],v.list[v.i+1]];
+      if(v.carouselCards)v.carouselCards=[v.carouselCards[v.i],v.carouselCards[v.i+1]];
+      v.synergy=[v.img.alt,next.image.alt];
+      v.i=0;
+      v.neighbors=new Map([[1,next]]);
+      cardMotion.length=0;
+    });
+    await swipe(124);
+    await page.waitForFunction(()=>window.__ec.LB().i===1);
+    await settled();
+    const motion=await page.evaluate(()=>cardMotion);
+    assert.equal(motion.length,2);
+    assert.match(motion[0].keyframes[1].transform,/^translate3d\([1-9]/,"the outgoing card follows the right swipe");
+    assert.match(motion[1].keyframes[0].transform,/^translate3d\(-/,"the neighbor enters from the left");
+    await swipe(0,126);
+    await lightbox.waitFor({state:"detached"});
+    assert.deepEqual(pageErrors,[]);
+    console.log(device+": rapid swipe queue, delayed artwork, two-card direction, and swipe-down close passed.");
+  }finally{await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});

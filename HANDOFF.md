@@ -3,6 +3,12 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Enlarged card swipes · December 5, 2026 CT
+
+- A decoded neighbor continues in the swipe direction, including two-card looping groups. A delayed neighbor replaces the centered card after decoding, avoiding a second slide after the drag settles. Rapid inputs finish the active transition before moving the next card. Removed a duplicate resize handler that reset the zoom and position independently.
+
+- The rapid-swipe regression reproduces on baseline and passes on iPhone 13 and Pixel 7 Chromium profiles. Both also pass short-drag reset, delayed artwork without replay, two-card wrap direction and deliberate swipe-down close. Physical Safari and Android camera-free gesture checks remain open.
+
 ## Deck-aware upgrades · December 5, 2026 CT
 
 - Branch `codex/deck-aware-upgrade-ranking`. The swap comparison parses draw instructions consistently, explains a slower death-draw replacement, and keeps early death-draw engines when the deck has at most two. Ranking discounts lost core roles more strongly when the deck is at or below its inferred plan’s target for that role. Batch preview also enforces early death-draw coverage. The displayed Score delta still uses the existing scoring formula.
