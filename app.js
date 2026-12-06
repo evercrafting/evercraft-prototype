@@ -2514,9 +2514,18 @@ function Kc(){
       '<h2 class="h3">Data on This Device</h2><div class="box">'+
       settingsRow("Download saved data","Save a private JSON copy of your decks, notes, profile and price checks","download-browser-backup",true)+
       '</div>'+
-      '<h2 class="h3">Account Management</h2><div class="box settings-account-management">'+
-      settingsRow("Request account deletion","Opens your account settings to confirm a deletion request","https://evercraft.evercraft-app.workers.dev/settings")+
-      '</div>'+
+      '<h2 class="h3">Account Management</h2><div id="installed-account-settings" class="box settings-account-management">'+
+      '<div data-account-setting="controls" hidden>'+
+      '<div class="tog"><span><b>Connected sign-ins</b><small data-account-setting="providers"></small></span></div>'+
+      '<label class="tog"><span><b>Friend request alerts</b><small>For devices with phone alerts enabled.</small></span><input type="checkbox" data-account-setting="friendRequests"><i></i></label>'+
+      '<label class="tog"><span><b>Direct message alerts</b><small>For devices with phone alerts enabled.</small></span><input type="checkbox" data-account-setting="directMessages"><i></i></label>'+
+      '<button class="tog settings-row" type="button" data-account-setting="save"><b>Save notification preferences</b></button></div>'+
+      '<div data-account-setting="deletion" hidden>'+
+      '<button class="tog settings-row" type="button" data-account-setting="openDeletion"><span><b>Request account deletion</b><small>Review what happens before submitting.</small></span>'+m.next+'</button>'+
+      '<div class="settings-deletion-confirm" data-account-setting="confirmation" hidden><p>This sends a request to delete your account and server data. It does not erase anything now or clear decks saved on this device.</p>'+
+      '<label><input type="checkbox" data-account-setting="confirm"> I want to request deletion of my account and data.</label>'+
+      '<div class="settings-deletion-actions"><button type="button" class="btn" data-account-setting="cancel">Cancel</button><button type="button" class="btn" data-account-setting="submit" disabled>Submit deletion request</button></div></div></div>'+
+      '<p class="settings-account-status" data-account-setting="status" role="status"></p></div>'+
       '<h2 class="h3">Support</h2><div class="box">'+
       settingsRow("Help &amp; Feedback","Get help or report a problem","#/help")+
       '</div></section>'+se+'</main>';
