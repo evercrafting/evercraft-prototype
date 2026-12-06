@@ -1,4 +1,4 @@
-import { observeAccountProfile } from './profile-account.mjs?v=social-v2-1';
+import { observeAccountProfile } from './profile-account.mjs?v=settings-groups1';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
 import { pagesClient } from '../pages-client.mjs?v=account-entry1';

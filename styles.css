@@ -2068,3 +2068,14 @@ html:has(.adder){overscroll-behavior-x:none}
 .profile-player-card .profile-player-handle{color:var(--soft);overflow-wrap:anywhere}
 .profile-player-card .profile-player-bio{white-space:pre-wrap;overflow-wrap:anywhere}
 .profile-player-card a.btn{justify-self:start;min-height:44px}
+
+/* Installed Settings and private account groups. */
+.settings-hub .h3:not(:first-child){margin-top:1.5rem}
+.settings-hub .settings-row{width:100%;text-align:start;min-height:54px}
+.settings-hub .settings-advanced>summary{list-style:none;cursor:pointer}
+.settings-hub .settings-advanced>summary::-webkit-details-marker{display:none}
+.settings-hub .settings-advanced[open]>summary svg{rotate:90deg}
+.settings-hub :is(a,button,summary):focus-visible{outline:2px solid #a797ff;outline-offset:-3px}
+.profile-account .settings-account-group{min-width:0;border:1px solid #343d46;border-radius:14px;margin:8px 0;padding:12px 14px}
+.profile-account .settings-account-group legend{padding:0 6px;font-weight:650}
+.profile-account .settings-account-group h3{margin:0 0 4px}
