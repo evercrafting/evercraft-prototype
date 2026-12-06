@@ -6,7 +6,7 @@ const copy={profile:'Make it yours',friends:'Find your people',messages:'Keep th
 async function fixture(mode, start='#/home', options={}){
   const invites=await inviteModule,dm=await dmModule;
   class Element {
-    constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attrs={};this.textContent='';this.handlers={};this.isConnected=true;this.scrollTop=0;this.classList={add:(s)=>this.attrs.class=[this.attrs.class,s].filter(Boolean).join(' ')};}
+    constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attrs={};this.textContent='';this.value='';this.handlers={};this.isConnected=true;this.scrollTop=0;this.classList={add:(s)=>this.attrs.class=[this.attrs.class,s].filter(Boolean).join(' ')};}
     append(...es){this.children.push(...es);} contains(x){return !!x&&(this===x||this.children.some(e=>e.contains(x)));} requestSubmit(){const callback=this.handlers.submit;if(callback)callback({preventDefault(){}});} prepend(e){this.children.unshift(e);}
     replaceChildren(...es){this.children=es;} setAttribute(k,v){this.attrs[k]=v;} removeAttribute(k){delete this.attrs[k];}
     addEventListener(k,f){this.handlers[k]=f;} focus(){this.focused=true;} showModal(){this.open=true;} close(){this.open=false;setImmediate(()=>this.handlers.close?.());}
@@ -18,7 +18,7 @@ async function fixture(mode, start='#/home', options={}){
   const title=new Element('h2'),nav=new Element('nav'),status=new Element('p'),content=new Element('div'),body=new Element('body'),scrollbox=new Element('div'),exit=new Element('button'),threadsBack=new Element('button'),menu=new Element('button');
   let dialog;
   const bell=new Element('button');let bellOpens=0;bell.click=()=>{bellOpens++};
-  const d={body,createElement:t=>{const e=new Element(t);if(t==='dialog')dialog=e;return e;},querySelector:s=>s==='.notify-bell'?bell:s.includes('data-social')?null:menu,addEventListener:(k,f)=>d[k]=f};
+  const d={body,createElement:t=>{const e=new Element(t);if(t==='dialog'&&!dialog)dialog=e;return e;},querySelector:s=>s==='.notify-bell'?bell:s.includes('data-social')?null:menu,addEventListener:(k,f)=>d[k]=f};
   const events=[];
   const listeners=new Map();
   let snapshot=options.account||{state:"signed-in",generation:1};
@@ -38,7 +38,7 @@ async function fixture(mode, start='#/home', options={}){
     if(view==='thread'&&options.threadRead)return options.threadRead();
     if(view==='friends'&&options.friendsRead)return options.friendsRead();
     if(view==='profile'&&q.get('peer')&&options.peerProfile)return {data:options.peerProfile};if(mode!==200)throw Object.assign(Error('test'),{status:mode});return {data:data[view]};};
-  vm.runInNewContext(modal,{document:d,window:w,CustomEvent,Event:CustomEvent,Element,location:loc,history,requestAnimationFrame:fn=>setImmediate(fn),navigator:{},...dm,sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},...invites,localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},URL,URLSearchParams,AbortController,crypto:require('node:crypto'),pagesClient:()=>{},observeAccountProfile:()=>{},targetCoverage:{},installedSocialTransport:()=>({api,login:async()=>{},logout:async()=>{},coverage:{friendCode:true,friendLookup:true,peerProfile:true}})});
+  vm.runInNewContext(modal,{document:d,window:w,CustomEvent,Event:CustomEvent,Element,location:loc,history,requestAnimationFrame:fn=>setImmediate(fn),navigator:options.copy?{clipboard:{writeText:options.copy}}:{},setTimeout,clearTimeout,...dm,sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},...invites,localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},URL,URLSearchParams,AbortController,crypto:require('node:crypto'),pagesClient:()=>{},observeAccountProfile:()=>{},targetCoverage:{},installedSocialTransport:()=>({api,login:async()=>{},logout:async()=>{},coverage:{friendCode:true,friendLookup:true,peerProfile:true}})});
   const select=view=>{const e=new Element('button');e.dataset.stagingSocial=view;d.click({target:e,preventDefault(){},stopImmediatePropagation(){}});return e;};
   const find=(e,p)=>[...(p(e)?[e]:[]),...e.children.flatMap(c=>find(c,p))];
   return {setAccount(next){snapshot=next;w.emit('evercraft:account-changed');},select,find,content,title,nav,loc,store,calls,writes,events,scrollbox,exit,threadsBack,menu,dialog,history,stack,get bellOpens(){return bellOpens;},pageshow:()=>w.emit('pageshow')};
@@ -297,4 +297,53 @@ test('thread draft survives Back within the verified account and clears on accou
   assert.notEqual(composer().value,'An unsent draft');
   assert.equal(s.writes.length,0);
   assert.equal(s.store.get('ec5'),'saved deck sentinel');
+});
+
+test('Messenger uses a truthful copy sheet and inserts searchable emoji into the same draft',async()=>{
+  const copied=[];
+  const s=await fixture(200,'#/account-messages',{
+    conversations:[{peer:'friend',display_name:'Friend test',body:'Private text fixture',unread_messages:0}],
+    peerProfile:{id:'friend',display_name:'Friend test',relationship:'friend'},
+    threadRead:()=>({items:[{id:'one',sender:'friend',body:'Private text fixture',sent_at:'2026-12-05T12:00:00Z',read_at:'2026-12-05T12:01:00Z'}],more:false}),
+    copy:async text=>{if(copied.length)throw Error('Clipboard blocked');copied.push(text);},
+  });
+  const byLabel=label=>s.find(s.content,e=>e.attrs['aria-label']===label)[0];
+  const byText=label=>s.find(s.content,e=>e.textContent===label)[0];
+  const holdBody=()=>s.find(s.content,e=>e.attrs.class==='social-message-body')[0];
+  const touch=(x,y)=>({pointerType:'touch',pointerId:3,clientX:x,clientY:y});
+  const sheet=()=>s.find(s.content,e=>e.attrs.class==='social-message-actions')[0];
+  s.pageshow();await settle();
+  s.find(s.content,e=>e.attrs.class?.includes('social-conversation-row'))[0].handlers.click();
+  await settle();
+  const body=holdBody();
+  body.handlers.pointerdown(touch(0,0));
+  body.handlers.pointermove(touch(0,30));
+  await new Promise(resolve=>setTimeout(resolve,530));
+  assert(!sheet().open,'scrolling must not trigger the action sheet');
+  body.handlers.pointerdown(touch(0,0));
+  await new Promise(resolve=>setTimeout(resolve,530));
+  assert(sheet().open);
+  assert.equal(byText('Edit'),undefined);
+  assert.equal(byText('Delete'),undefined);
+  await byText('Copy text').handlers.click();
+  assert.deepEqual(copied,['Private text fixture']);
+  assert(!sheet().open);
+  assert(byLabel('Message actions').focused);
+  byLabel('Message actions').handlers.click();
+  assert(sheet().open);
+  await byText('Copy text').handlers.click();
+  const manualCopy=s.find(sheet(),e=>e.tagName==='textarea')[0];
+  assert.equal(manualCopy.attrs.readonly,'');
+  assert.equal(manualCopy.value,'Private text fixture');
+  byText('Cancel').handlers.click();
+  const composer=s.find(s.content,e=>e.tagName==='textarea')[0];
+  composer.value='Hi there';composer.selectionStart=3;composer.selectionEnd=8;
+  byLabel('Emoji').handlers.click();
+  assert.equal(byLabel('Emoji').attrs['aria-expanded'],'true');
+  const search=byLabel('Search emoji');search.value='dragon';search.handlers.input();
+  assert.equal(byLabel('fire'),undefined);
+  byLabel('dragon').handlers.click();
+  assert.equal(composer.value,'Hi 🐉');
+  assert.equal(byLabel('Emoji').attrs['aria-expanded'],'false');
+  assert.equal(s.writes.length,0,'emoji choice must never send or react automatically');
 });
