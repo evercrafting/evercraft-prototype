@@ -253,7 +253,6 @@ cards.push(crypt);
   assert.match(await p.locator(".next").innerText(),/Eternal Witness is next to check: spell/);
   for(const name of ["Sol Ring","Arcane Signet"]){
     await p.evaluate(text=>window.scanReads=[{text,confidence:98}],name);
-    await p.getByRole("button",{name:"Scan another card"}).tap();
     await p.getByRole("dialog",{name:"Scan a card"}).getByRole("button",{name,exact:true}).tap();
     await p.getByRole("button",{name:"Use card name only",exact:true}).tap();
     await p.getByText(name+" added to the stack.").waitFor();
@@ -270,8 +269,8 @@ cards.push(crypt);
   assert.match(await p.locator(".next").innerText(),/Eternal Witness is next to check/);
   await p.getByRole("button",{name:"Scan to the stack"}).tap();
   for(let i=0;i<2;i++){
-    await p.evaluate(()=>window.scanReads=[{text:"Eternal Witness",confidence:98}]);
     if(i)await p.getByRole("button",{name:"Scan another card"}).tap();
+    await p.evaluate(()=>window.scanReads=[{text:"Eternal Witness",confidence:98}]);
     await p.getByRole("dialog",{name:"Scan a card"}).getByRole("button",{name:"Eternal Witness",exact:true}).tap();
     await p.getByRole("button",{name:"Use card name only",exact:true}).tap();
     await p.getByText("Eternal Witness added to the stack.").waitFor();
