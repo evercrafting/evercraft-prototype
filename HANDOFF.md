@@ -5,6 +5,10 @@ For work across chats, start with the [shared release workflow](docs/RELEASE-WOR
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Best Synergies viewer · December 5, 2026 CT
+
+- Both viewer sizes use the complete filtered Best Synergies ranking. The first 24 rows remain a list-rendering limit only. Swiping stops at the actual first and last matches. Neighbor artwork is warmed around the viewed card, and the list keeps its original Show more state.
+
 ## Score calibration live · December 5, 2026 CT
 
 - Branch `codex/score-calibration`. Versioned component scoring adds early actions across plans, different scores for repeat pieces and recovery, and explicit closing evidence. Counterspells count as interaction, land-only search stays out of general tutor credit, and a hybrid cost only counts a dual once. The Aura precon's commander is detected as Enchantress. The same arithmetic serves full analysis and swap previews.

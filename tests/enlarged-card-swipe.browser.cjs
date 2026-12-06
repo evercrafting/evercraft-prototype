@@ -113,7 +113,7 @@ const art=path.resolve(__dirname,"../img/ghoulcaller-gisa-lg.webp");
     await settled();
     assert.deepEqual(await page.evaluate(()=>cardMotion),[],"late artwork arrives without a replayed slide");
 
-    // A two-card loop has the same destination in each direction.
+    // On a two-card ranked list, swipes stop at the first card.
     await ready(1);
     await page.evaluate(()=>{
       const v=window.__ec.LB(),next=v.neighbors.get(v.i+1);
@@ -125,12 +125,16 @@ const art=path.resolve(__dirname,"../img/ghoulcaller-gisa-lg.webp");
       cardMotion.length=0;
     });
     await swipe(124);
+    await settled();
+    assert.equal((await state()).i,0,"the first card cannot wrap to the last");
+    assert.equal(await page.evaluate(()=>cardMotion.length),0);
+    await swipe(-124);
     await page.waitForFunction(()=>window.__ec.LB().i===1);
     await settled();
     const motion=await page.evaluate(()=>cardMotion);
     assert.equal(motion.length,2);
-    assert.match(motion[0].keyframes[1].transform,/^translate3d\([1-9]/,"the outgoing card follows the right swipe");
-    assert.match(motion[1].keyframes[0].transform,/^translate3d\(-/,"the neighbor enters from the left");
+    assert.match(motion[0].keyframes[1].transform,/^translate3d\(-/,"the outgoing card follows the left swipe");
+    assert.match(motion[1].keyframes[0].transform,/^translate3d\([1-9]/,"the neighbor enters from the right");
     await swipe(0,126);
     await lightbox.waitFor({state:"detached"});
     assert.deepEqual(pageErrors,[]);
