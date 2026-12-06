@@ -12,6 +12,8 @@
 
 ## Working with multiple coding agents
 
+- Start with the [shared release workflow](docs/RELEASE-WORKFLOW.md). A new chat can resume routine work on an assigned branch without a second approval for editing, local tests, pushing that branch, or opening a review-ready PR, provided access is already granted. Read the current PR and handoff first; do not start a parallel implementation. This does not grant permissions or authorize a live deploy.
+
 - If assigned a prototype task, use the repository access already granted to make the requested changes, run the relevant checks, and push an owned branch. Mark a tested pull request ready for review rather than leaving it as a draft, unless a specific blocker prevents review. In that case, record the blocker and continue any independent work.
 - One designated integration agent coordinates overlapping changes and merges only the pull requests the owner has authorized for release, after required checks and reviews pass. Other agents should not merge, push directly to main, or force-push shared branches. Confirm whether merging will publish the prototype before releasing anything.
 - These instructions do not grant GitHub permissions. If a required action is blocked, report the exact repository and permission needed. Never request credentials or broad admin access as a workaround, and do not bypass branch protection.
