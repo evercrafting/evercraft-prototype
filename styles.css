@@ -2073,7 +2073,6 @@ html:has(.adder){overscroll-behavior-x:none}
 
 .settings-hub .h3:not(:first-child){margin-top:1.5rem}
 .settings-hub .settings-row{width:100%;text-align:start;min-height:54px}
-.settings-hub .settings-advanced>summary{list-style:none;cursor:pointer}
-.settings-hub .settings-advanced>summary::-webkit-details-marker{display:none}
-.settings-hub .settings-advanced[open]>summary svg{rotate:90deg}
 .settings-hub :is(a,button,summary):focus-visible{outline:2px solid #a797ff;outline-offset:-3px}
+
+.settings-hub .settings-account-management .settings-row b{color:#ff9b9d}
