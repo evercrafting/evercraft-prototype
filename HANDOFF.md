@@ -3,6 +3,10 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Continuous scan speed · December 5, 2026 CT
+
+- Branch `codex/fast-card-scan` keeps reading new cards while pricing and artwork requests resolve, updates exact and reference prices independently, and reuses recent lookup results. Late responses stay tied to their own scan. Two title reads still gate automatic replacement. The physical-phone speed and accuracy remain open.
+
 ## Secret Lair inbox reminders · December 6, 2026 UTC
 
 - The exact-date Secret Lair listing drives its own device-local opt-in. Date-only drops can be saved pending a verified sale time; past, cancelled and undated drops never offer new reminders. Confirmed sale times appear once in the same bell inbox when due while the app is awake, or on return. No notification at midnight for date-only drops, no fabricated time, and no closed-app push claim.
