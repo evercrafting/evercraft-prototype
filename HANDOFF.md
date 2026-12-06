@@ -5,6 +5,10 @@ For work across chats, start with the [shared release workflow](docs/RELEASE-WOR
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Secret Lair release reminder eligibility · December 6, 2026 CT
+
+- Official announced drops appear and accept an in-app reminder before the sale date is known. Date-only drops remain eligible through that day in Pacific time. A saved reminder delivers once an exact official time is available and due. Past drops show their release state and link to official availability. Existing subscriptions and inbox history use the same device-local data.
+
 ## Live scanner response time · December 6, 2026 CT
 
 - Live OCR reads an available fresh frame immediately and follows camera-frame callbacks between reads. The collector-number reader runs separately from title OCR, including while loading its model or resolving a previous card, so it cannot delay recognition of the next title. The browser regression holds collector OCR open while another title appears. Physical phone latency remains a separate check.
