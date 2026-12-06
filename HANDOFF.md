@@ -1,3 +1,9 @@
+## EverCraft Score contributions (not enabled) · December 6, 2026
+
+Supersedes the score portion of #224 on current main; camera and scoring logic are unchanged. The app requires an explicit, reversible device opt-in and sends only a score band, broad strategy and analysis outcome. No decklists, names, identifiers, notes, or photos are part of the payload. Reports are for diagnostics, not training labels or automatic score updates.
+
+Public configuration stays null until the isolated collector passes real end-to-end checks and production enablement is reviewed. Keep reporting private; use minimum cohorts and validate proposed model changes independently before release.
+
 # EverCraft handoff
 
 For work across chats, start with the [shared release workflow](docs/RELEASE-WORKFLOW.md). Pull requests record candidate and test evidence; the actual deployment record is authoritative for staging and live.

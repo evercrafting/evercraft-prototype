@@ -854,6 +854,7 @@ function Vl(e,t){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F[a]||ee(a
     ot.running=false;
     ot.entryDeck=null;
     if(E===deck)Y.batch=[];
+    contributeAnalysis(deck,run);
     var message="Analysis ready · EverCraft Score "+run.score.toFixed(1)+" · Bracket "+run.bracket;
     var samePage=location.hash===origin;
     var showReveal=samePage&&(openResults||M.base==="analysis");
@@ -2511,6 +2512,9 @@ function Kc(){
       '<label class="tog"><span><b>Upgrade budget</b><small>Maximum price per suggested card</small></span><select data-pref="budget">'+
       [["","Any"],["5","$5"],["20","$20"],["50","$50"]].map(([value,label])=>'<option value="'+value+'"'+(String(prefs.budget||"")===value?' selected':'')+'>'+label+'</option>').join("")+
       '</select></label></div>'+
+      '<h2 class="h3">Score improvement</h2><div class="box">'+
+      '<label class="tog"><span><b>Share score stats</b><small>Optional. Share the score range, broad deck strategy, and analysis outcome after you analyze. EverCraft does not send your decklist, card names, or account details.</small></span><input type="checkbox" aria-label="Share score stats" data-pref="shareScoreContributions"'+(contributionsAllowed()?' checked':'')+(navigator.globalPrivacyControl===true?' disabled':'')+'><i></i></label>'+
+      '</div>'+
       '<h2 class="h3">Data on This Device</h2><div class="box">'+
       settingsRow("Download saved data","Save a private JSON copy of your decks, notes, profile and price checks","download-browser-backup",true)+
       '</div>'+
@@ -3430,6 +3434,51 @@ function analysisInsights(run,report){
     (proof.tensionPenalty?'<p class="analysis-deduction">Deck tension deduction <strong>−'+proof.tensionPenalty.toFixed(1)+'</strong></p>':"")+
     '<button type="button" class="analysis-evidence-button link" data-a="scoreinfo">See what contributed <span aria-hidden="true">›</span></button>'+analysisPlanSignals(report)+'</div></section>';
 }
+const contributionPlanGroups=new Map([
+  ["flash-tokens","tokens"],["tokens","tokens"],["go-wide","tokens"],
+  ["zombie-aristocrats","aristocrats"],["aristocrats","aristocrats"],
+  ["cheat-attack","combat"],["attack","combat"],["voltron","combat"],
+  ["spellslinger","spells"],["landfall","lands"],["enchantress","enchantments"],
+  ["artifacts","artifacts"],["reanimator","graveyard"],["unclear","unclear"]
+]);
+let contributionConfigRequest;
+const contributedDeckRuns=new WeakMap();
+
+function readContributionConfig(){
+  return contributionConfigRequest??=fetch("analysis-contribution-config.json",{cache:"no-store",credentials:"omit"})
+    .then(response=>response.ok?response.json():null)
+    .then(config=>{
+      if(!config||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.key))return null;
+      const endpoint=new URL(config.url);
+      return /^https:\/\/[a-z0-9]+\.supabase\.co\/functions\/v1\/analysis-contributions$/.test(endpoint.href)?
+        {url:endpoint.href,key:config.key}:null;
+    }).catch(()=>null);
+}
+function contributionsAllowed(){
+  return h.prefs.shareScoreContributions===true&&navigator.globalPrivacyControl!==true;
+}
+function queueContribution(signal){
+  void readContributionConfig().then(config=>{
+    if(!config||!contributionsAllowed())return;
+    return fetch(config.url,{method:"POST",mode:"cors",credentials:"omit",redirect:"error",
+      referrerPolicy:"no-referrer",cache:"no-store",headers:{"Content-Type":"application/json",apikey:config.key},
+      body:JSON.stringify(signal)});
+  }).catch(()=>{});
+}
+function contributeAnalysis(deck,run){
+  if(!contributionsAllowed())return;
+  const day=new Date().toISOString().slice(0,10);
+  const key=day+"|"+run.inputsKey;
+  const previous=contributedDeckRuns.get(deck);
+  if(previous?.day===day&&previous.keys.has(key))return;
+  const keys=previous?.day===day?previous.keys:new Set();
+  if(keys.size>=20)return;
+  keys.add(key);
+  contributedDeckRuns.set(deck,{day,keys});
+  queueContribution({event:"deck-analysis",plan:contributionPlanGroups.get(run.engine.plan?.id)||"other",
+    outcome:run.incomplete?"incomplete":"complete",scoreBand:Math.max(0,Math.min(10,Math.floor(run.score/10)))});
+}
+
 const analysisFeedbackOptions=[
   "The analysis fits my deck",
   "The game plan is wrong",
