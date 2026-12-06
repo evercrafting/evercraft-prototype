@@ -3,6 +3,10 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Scanner title recovery · December 5, 2026 CT
+
+- Try the narrow title crop immediately after the standard crop so title bars with mana symbols or glare on the right can resolve earlier. Price Scanner offers manual confirmation for exact titles with OCR confidence from 65 through 79, while preserving the existing automatic match and printing checks. Tall screenshots that yield no result on the full-image read retry isolated title bands and require confirmation.
+
 ## Full deck camera recognition · December 5, 2026 CT
 
 - The deck scanner continues identifying cards at 100 saved cards, in the current session and after reopening. Full decks show read-only matches and keep the save limit enforced.
