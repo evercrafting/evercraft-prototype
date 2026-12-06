@@ -8,13 +8,13 @@ Deno.serve(contributionHandler({
   origin,
   async record(report) {
     if (!url || !service) return false;
-    const response = await fetch(url+"/rest/v1/rpc/record_analysis_contribution",{
+    const response = await fetch(url+"/rest/v1/rpc/record_score_pilot_contribution",{
       method:"POST",
       headers:{Authorization:"Bearer "+service,apikey:service,"Content-Type":"application/json"},
       body:JSON.stringify({
-        p_event:report.event,p_plan:report.plan,p_outcome:report.outcome,p_score_band:report.scoreBand,
+        p_plan:report.plan,p_outcome:report.outcome,p_score_band:report.scoreBand,
       }),
     });
-    return response.ok;
+    return response.ok && await response.json() === true;
   },
 }));

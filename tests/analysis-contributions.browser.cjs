@@ -7,10 +7,11 @@ const endpoint="https://test.supabase.co/functions/v1/analysis-contributions";
   try{
     for(const enabled of [true,false]){
       const context=await browser.newContext({...devices["iPhone 13"],serviceWorkers:"block",reducedMotion:"reduce"});
-      await context.addInitScript(()=>{
+      await context.addInitScript(gpc=>{
+        Object.defineProperty(navigator,'globalPrivacyControl',{value:gpc});
         window.EvercraftAccount={localAccess:()=>true};
         if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:"QA"}});
-      });
+      }, !enabled);
       const received=[];
       await context.route("**/*",route=>{
         const request=route.request(),url=new URL(request.url());
@@ -25,11 +26,11 @@ const endpoint="https://test.supabase.co/functions/v1/analysis-contributions";
         return url.origin===new URL(base).origin?route.continue():route.abort();
       });
       const page=await context.newPage();
-      await page.goto(base+"#/settings");
-      const setting=page.getByRole("checkbox",{name:/Share score stats/});
-      assert(!(await setting.isChecked()));
-      if(enabled)await setting.check();
       await page.goto(base+"#/analysis/gandalf");
+      const notice=page.getByText(/Analyzing shares your score range/);
+      await page.getByRole("button",{name:"Analyze deck",exact:true}).waitFor();
+      assert.equal(await notice.isVisible(), enabled);
+      assert.equal(received.length,0);
       await page.getByRole("button",{name:"Analyze deck",exact:true}).click();
       await page.getByRole("button",{name:"Give analysis feedback"}).waitFor();
       if(enabled){
@@ -43,6 +44,6 @@ const endpoint="https://test.supabase.co/functions/v1/analysis-contributions";
       }
       await context.close();
     }
-    console.log("A normal Analyze run shares coarse metrics only after an explicit opt-in.");
+    console.log("A normal Analyze run shares coarse metrics only after a manual Analyze and respects browser privacy.");
   }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

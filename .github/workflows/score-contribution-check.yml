@@ -1,4 +1,4 @@
-name: Test score contribution opt-in
+name: Test manual Analyze score contributions
 on:
   pull_request:
     paths:
@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/analysis-contributions.test.cjs tests/score-calibration.test.cjs
-      - name: Verify the app’s real opt-in and Analyze path in a phone browser profile
+      - name: Verify the app’s manual Analyze path in a phone browser profile
         run: |
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/score-browser" --no-audit --no-fund playwright@1.56.1

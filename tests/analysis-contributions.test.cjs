@@ -23,7 +23,7 @@ test("collector accepts only four coarse fields and trusted browser origin", asy
   assert.deepEqual(written,[report]);
 });
 
-test("only opted-in score diagnostics send coarse signals; repeats, opt-out and GPC are respected", async () => {
+test("manual analyses send coarse signals only; dedupe and GPC are respected", async () => {
   const source=fs.readFileSync("app.js","utf8");
   const fetches=[];
   const context=vm.createContext({
@@ -39,10 +39,8 @@ test("only opted-in score diagnostics send coarse signals; repeats, opt-out and 
   const run={engine:{plan:{id:"zombie-aristocrats"}},incomplete:false,score:78.7,
     inputsKey:"private deck fingerprint",at:10};
   const deck={name:"never send"};
-  context.contributeAnalysis(deck,run);
   await new Promise(setImmediate);
   assert.deepEqual(fetches,[]);
-  context.h.prefs.shareScoreContributions=true;
   context.contributeAnalysis(deck,run);
   context.contributeAnalysis(deck,{...run,at:20});
   await new Promise(setImmediate);
@@ -50,11 +48,6 @@ test("only opted-in score diagnostics send coarse signals; repeats, opt-out and 
     {event:"deck-analysis",plan:"aristocrats",outcome:"complete",scoreBand:7},
   ]);
   assert(fetches.every(({options})=>options.credentials==="omit"&&options.referrerPolicy==="no-referrer"));
-  context.h.prefs.shareScoreContributions=false;
-  context.contributeAnalysis(deck,{...run,inputsKey:"another private fingerprint"});
-  await new Promise(setImmediate);
-  assert.equal(fetches.length,1);
-  context.h.prefs.shareScoreContributions=true;
   context.navigator.globalPrivacyControl=true;
   context.contributeAnalysis(deck,{...run,inputsKey:"third private fingerprint"});
   await new Promise(setImmediate);
