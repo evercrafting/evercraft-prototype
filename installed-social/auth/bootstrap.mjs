@@ -1,14 +1,16 @@
 import {createAppAccount,routes} from './app-account.mjs?v=account-entry1';
-import {pagesClient} from '../pages-client.mjs?v=account-entry1';
+import {pagesClient} from '../pages-client.mjs?v=installed-feedback3';
+import {bindInstalledFeedback} from '../feedback-form.mjs?v=installed-feedback3';
 const appURL='https://evercrafting.github.io/evercraft-prototype/';
 const brokerURL='https://evercraft-owner-social.evercraft-app.workers.dev';
 if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL).pathname){
   const deadline=(url,options)=>{
     const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),6500);
+    const timer=setTimeout(()=>controller.abort(),new URL(url).pathname==='/account/feedback/submit'?45000:6500);
     return fetch(url,{...options,signal:controller.signal}).finally(()=>clearTimeout(timer));
   };
   const client=pagesClient({browser:window,appURL,brokerURL,transport:deadline,authorizationURL:brokerURL,authorizationPath:'/auth/pages-social'});
+  bindInstalledFeedback(document,client);
   const root=document.documentElement;
   root.dataset.evercraftAuth='checking';
   const account=createAppAccount({client,storage:localStorage,localByDefault:window.__EC5_INSTALLED_LOCAL_SHELL===true,notify(detail){
