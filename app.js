@@ -6255,7 +6255,34 @@ function os(){
   }).catch(error=>{an=null;throw error});
   return an;
 }
-function ls(e,t){if(e===t)return 0;var n=e.length,a=t.length,r=new Array(a+1),s,i;for(i=0;i<=a;i++)r[i]=i;for(s=1;s<=n;s++){var l=r[0];for(r[0]=s,i=1;i<=a;i++){var c=r[i];r[i]=Math.min(r[i]+1,r[i-1]+1,l+(e[s-1]===t[i-1]?0:1)),l=c}}return r[a]}function To(e,t){var n=Ie(e),a=n.replace(/ /g,"");if(!mt||n.length<3)return[];var exact=mt.exact.get(n);if(exact)return [...exact].slice(0,4).map(name=>({n:name,s:1,k:n}));for(var r={},s="  "+n+" ",i=0;i<s.length-2;i++){var l=mt.tri[s.substr(i,3)];if(l)for(var c=0;c<l.length;c++)r[l[c]]=(r[l[c]]||0)+1}var u=Object.keys(r).sort(function(y,v){return r[v]-r[y]}).slice(0,60),d={},f=[];u.forEach(function(y){var v=mt.keys[y],g=ls(n,v),w=1-g/Math.max(n.length,v.length);if(!t&&n.length>=6&&v.length>n.length&&n.length>=v.length*.6){var k=ls(n,v.slice(0,n.length));w=Math.max(w,(1-k/n.length)*(.8+.15*n.length/v.length))}if(t){var C=v.replace(/ /g,"");w=Math.max(w,1-ls(a,C)/Math.max(a.length,C.length))}/_/.test(mt.full[y])&&(w-=.2);var x=mt.full[y];(!d[x]||d[x].s<w)&&(d[x]={n:x,s:w,k:v})}),Object.keys(d).forEach(function(y){f.push(d[y])}),f.sort(function(y,v){return v.s-y.s||y.n.length-v.n.length});var p={};return f=f.filter(function(y){return p[y.k]?!1:(p[y.k]=1,!0)}),f.slice(0,4)}var Mt=null,rn=null;function cs(){return rn||(rn=new Promise(function(e,t){if(window.Tesseract)return e();var n=document.createElement("script");n.src="vendor/tesseract/tesseract.min.js",n.onload=e,n.onerror=function(){t(new Error("OCR engine didn\u2019t load"))},document.head.appendChild(n)}).then(function(){return Tesseract.createWorker("eng",1,{workerPath:"vendor/tesseract/worker.min.js",workerBlobURL:false,corePath:"vendor/tesseract/",langPath:"vendor/tesseract/",gzip:!0})}).then(function(e){return Mt=e,e.setParameters({tessedit_pageseg_mode:"7",preserve_interword_spaces:"1"}).then(function(){return e})}),rn.catch(function(){rn=null}),rn)}function Mo(source,x,y,width,height,size,canvas=document.createElement("canvas")){
+function ls(e,t){if(e===t)return 0;var n=e.length,a=t.length,r=new Array(a+1),s,i;for(i=0;i<=a;i++)r[i]=i;for(s=1;s<=n;s++){var l=r[0];for(r[0]=s,i=1;i<=a;i++){var c=r[i];r[i]=Math.min(r[i]+1,r[i-1]+1,l+(e[s-1]===t[i-1]?0:1)),l=c}}return r[a]}function To(e,t){var n=Ie(e),a=n.replace(/ /g,"");if(!mt||n.length<3)return[];var exact=mt.exact.get(n);if(exact)return [...exact].slice(0,4).map(name=>({n:name,s:1,k:n}));for(var r={},s="  "+n+" ",i=0;i<s.length-2;i++){var l=mt.tri[s.substr(i,3)];if(l)for(var c=0;c<l.length;c++)r[l[c]]=(r[l[c]]||0)+1}var u=Object.keys(r).sort(function(y,v){return r[v]-r[y]}).slice(0,60),d={},f=[];u.forEach(function(y){var v=mt.keys[y],g=ls(n,v),w=1-g/Math.max(n.length,v.length);if(!t&&n.length>=6&&v.length>n.length&&n.length>=v.length*.6){var k=ls(n,v.slice(0,n.length));w=Math.max(w,(1-k/n.length)*(.8+.15*n.length/v.length))}if(t){var C=v.replace(/ /g,"");w=Math.max(w,1-ls(a,C)/Math.max(a.length,C.length))}/_/.test(mt.full[y])&&(w-=.2);var x=mt.full[y];(!d[x]||d[x].s<w)&&(d[x]={n:x,s:w,k:v})}),Object.keys(d).forEach(function(y){f.push(d[y])}),f.sort(function(y,v){return v.s-y.s||y.n.length-v.n.length});var p={};return f=f.filter(function(y){return p[y.k]?!1:(p[y.k]=1,!0)}),f.slice(0,4)}var Mt=null,rn=null;
+let scanOcrScript,scanFooterWorker;
+function loadScanOcr(){
+  if(window.Tesseract)return Promise.resolve();
+  return scanOcrScript??=new Promise((resolve,reject)=>{
+    const script=document.createElement("script");
+    script.src="vendor/tesseract/tesseract.min.js";
+    script.onload=resolve;
+    script.onerror=()=>reject(new Error("OCR engine didn’t load"));
+    document.head.appendChild(script);
+  }).catch(error=>{scanOcrScript=null;throw error});
+}
+async function createScanWorker(pageMode){
+  await loadScanOcr();
+  const worker=await Tesseract.createWorker("eng",1,{
+    workerPath:"vendor/tesseract/worker.min.js",workerBlobURL:false,
+    corePath:"vendor/tesseract/",langPath:"vendor/tesseract/",gzip:true
+  });
+  await worker.setParameters({tessedit_pageseg_mode:pageMode,preserve_interword_spaces:"1"});
+  return worker;
+}
+function cs(){
+  return rn??=createScanWorker("7").then(worker=>Mt=worker).catch(error=>{rn=null;throw error});
+}
+function getScanFooterWorker(){
+  return scanFooterWorker??=createScanWorker("6").catch(error=>{scanFooterWorker=null;throw error});
+}
+function Mo(source,x,y,width,height,size,canvas=document.createElement("canvas")){
   const scaledWidth=Math.max(1,Math.round(width*size/height));
   if(canvas.width!==scaledWidth)canvas.width=scaledWidth;
   if(canvas.height!==size)canvas.height=size;
@@ -6544,6 +6571,7 @@ function stopScanStream(session){
   session.cameraAttempt=null;
   session.busy=false;
   clearTimeout(session.tm);
+  session.cancelReadFrame?.();
   clearTimeout(session.startup);
   const video=session.el.querySelector("video");
   session.cancelPreview?.();
@@ -6809,15 +6837,17 @@ async function scanArtworkPrinting(frame,name,loadPrintings,isCurrent){
 }
 async function scanPrintingMatch(frame,name,loadPrintings,isCurrent=()=>true){
   if(!frame)return null;
-  const identity=await queueScanRead(async()=>{
+  // Printing OCR can take longer than title OCR and must never hold up a new title.
+  const read=pendingFooterRead.then(async()=>{
+    if(!isCurrent())return null;
+    const worker=await getScanFooterWorker();
     if(!isCurrent())return null;
     const footer=Mo(frame,0,frame.height*.78,frame.width*.78,frame.height*.22,122);
-    await Mt.setParameters({tessedit_pageseg_mode:"6"});
-    try{
-      const {data}=await Mt.recognize(footer,{}, {text:true,blocks:false,hocr:false,tsv:false});
-      return data.confidence>=75?scanCollectorIdentity(data.text):null;
-    }finally{await Mt.setParameters({tessedit_pageseg_mode:"7"})}
+    const {data}=await worker.recognize(footer,{}, {text:true,blocks:false,hocr:false,tsv:false});
+    return data.confidence>=75?scanCollectorIdentity(data.text):null;
   }).catch(()=>null);
+  pendingFooterRead=read;
+  const identity=await read;
   if(!isCurrent())return null;
   if(identity){
     const printing=await Ee(printingApi(identity.set,identity.number),{cache:"no-cache"}).catch(()=>null);
@@ -6828,8 +6858,10 @@ async function scanPrintingMatch(frame,name,loadPrintings,isCurrent=()=>true){
   const printing=await scanArtworkPrinting(frame,name,loadPrintings,isCurrent).catch(()=>null);
   return printing?{printing,collector:false}:null;
 }
-async function scanPrintingFromFrame(frame,name){
-  return (await scanPrintingMatch(frame,name))?.printing??null;
+let pendingFooterRead=Promise.resolve();
+async function scanPrintingFromFrame(session,frame,name){
+  const current=()=>j===session&&session.scanFrame===frame;
+  return (await scanPrintingMatch(frame,name,null,current))?.printing??null;
 }
 function scanReferenceMarkup(source){
   return source?'<img class="scan-confirm-art" width="34" height="47" src="'+o(source)+'" alt="Captured card">':"";
@@ -6891,22 +6923,19 @@ function startScanPrice(session,name,frame){
     return rows.filter(row=>row.oracle_id===printing.oracle_id&&row.games?.includes("paper")&&row.finishes?.length);
   };
   renderScanPrice(session);
-  // Let the title reader see the next frame before putting collector OCR on the same worker.
-  const printingTurn=session.live?new Promise(resolve=>setTimeout(resolve,180)):Promise.resolve();
-  if(session.live&&!session.busy)session.tm=setTimeout(Oa,30);
-  return printingTurn.then(()=>current()?scanPrintingMatch(frame,name,result.loadPrintings,current):null)
-    .catch(()=>null).then(match=>{
-      if(!current()||result.source==="selected")return;
-      result.loading=false;
-      if(match){
-        const {printing,collector}=match;
-        const finishes=printing.finishes?.filter(finish=>Ne[finish])||[];
-        result.printing=printing;
-        result.finish=collector&&finishes.length===1?finishes[0]:null;
-        result.source=collector?"matched":"artwork";
-      }
-      if(!session.pricePicker)renderScanPrice(session);
-    });
+  if(session.live&&!session.busy)scheduleLiveScan(session);
+  return scanPrintingMatch(frame,name,result.loadPrintings,current).catch(()=>null).then(match=>{
+    if(!current()||result.source==="selected")return;
+    result.loading=false;
+    if(match){
+      const {printing,collector}=match;
+      const finishes=printing.finishes?.filter(finish=>Ne[finish])||[];
+      result.printing=printing;
+      result.finish=collector&&finishes.length===1?finishes[0]:null;
+      result.source=collector?"matched":"artwork";
+    }
+    if(!session.pricePicker)renderScanPrice(session);
+  });
 }
 function renderScanPricePrintings(session){
   const result=session.priceResult,picker=session.pricePicker;
@@ -6953,7 +6982,7 @@ I["scan-price-back"]=function(){
   renderScanPrice(session);
   if(session.live){
     session.scanReady=false;
-    session.tm=setTimeout(Oa,220);
+    scheduleLiveScan(session);
   }
 };
 I["scan-price-edition"]=function({id,finish}){
@@ -6972,24 +7001,44 @@ function canReadLiveScan(session){
   return session?.live&&(!session.scanReady||
     session.mode!=="detail"&&session.scanChoices?.length);
 }
+function scheduleLiveScan(session){
+  if(j!==session||!canReadLiveScan(session))return;
+  const video=session.el.querySelector("video");
+  clearTimeout(session.tm);
+  session.cancelReadFrame?.();
+  if(video.requestVideoFrameCallback&&video.currentTime===session.lastReadFrame){
+    const cancel=()=>{
+      video.cancelVideoFrameCallback?.(frame);
+      session.cancelReadFrame=null;
+    };
+    const read=()=>{
+      if(session.cancelReadFrame!==cancel)return;
+      cancel();
+      clearTimeout(session.tm);
+      if(j===session)Oa();
+    };
+    const frame=video.requestVideoFrameCallback(read);
+    session.cancelReadFrame=cancel;
+    session.tm=setTimeout(read,80);
+  }else{
+    session.tm=setTimeout(()=>{if(j===session)Oa()},video.currentTime===session.lastReadFrame?16:0);
+  }
+}
 function Oa(){
   const session=j;
   if(!canReadLiveScan(session)||session.busy)return;
   clearTimeout(session.tm);
+  session.cancelReadFrame?.();
   const video=document.getElementById("scvid");
   if(!Mt||!mt||session.lookup||session.choosingPrinting||!video||video.readyState<2){
     session.tm=setTimeout(Oa,90);
     return;
   }
+  // A repeated title must come from a new camera frame.
+  if(video.currentTime===session.lastReadFrame){scheduleLiveScan(session);return}
   const crop=video.videoWidth===session.scanSourceWidth&&video.videoHeight===session.scanSourceHeight
     ?gu(video,session):null;
-  if(!crop){session.tm=setTimeout(Oa,120);return}
-  // A repeated title must come from a new camera frame.
-  if(video.currentTime===session.lastReadFrame){
-    session.tm=setTimeout(Oa,25);
-    session.cropIndex--;
-    return;
-  }
+  if(!crop){session.tm=setTimeout(Oa,30);return}
   session.readyToRead=true;
   clearTimeout(session.startup);
   session.readStarted??=performance.now();
@@ -7020,10 +7069,7 @@ function Oa(){
   }).catch(()=>{}).finally(()=>{
     if(!current())return;
     session.busy=false;
-    if(canReadLiveScan(session)){
-      const confirming=session.replacementRead||session.priceRead;
-      session.tm=setTimeout(Oa,confirming?0:session.mode==="deck"||session.priceResult?30:65);
-    }
+    scheduleLiveScan(session);
   });
 }
 function showScanMatches(session,text,matches,confidence,frame){
@@ -7117,7 +7163,7 @@ function showScanMatches(session,text,matches,confidence,frame){
   presentScanChoices(session,choices,strong?"Confirm the card":"Check these matches");
   if(session.mode!=="detail"&&(exact||choices.length===1&&["deck","adder","commander"].includes(session.mode))){
     const frame=session.scanFrame;
-    const match=scanPrintingFromFrame(frame,best.n);
+    const match=scanPrintingFromFrame(session,frame,best.n);
     session.pendingPrinting={name:best.n,match};
     match.then(printing=>{
       if(j!==session||!session.scanReady||session.scanFrame!==frame||session.lastScanChoices!==key||session.lookup||session.choosingPrinting||!printing)return;
@@ -7217,7 +7263,7 @@ async function scanDeckPhoto(session,file){
         }
         presentScanChoices(session,cards,"Confirm the card from your photo");
         if(single&&cards.length===1&&cards[0].s===1){
-          const match=scanPrintingFromFrame(session.scanFrame,cards[0].n).catch(()=>null);
+          const match=scanPrintingFromFrame(session,session.scanFrame,cards[0].n).catch(()=>null);
           session.pendingPrinting={name:cards[0].n,match};
           const printing=await match;
           if(j===session&&!session.lookup&&!session.choosingPrinting&&printing){session.matchedPrinting=printing;presentScanChoices(session,cards,"Matched printing")}
@@ -7252,22 +7298,7 @@ function resumeScan(session,message="Looking for a card name…"){
   session.renderPrintings=null;
   document.getElementById("scst").textContent=message;
   document.getElementById("sccand").replaceChildren();
-  if(session.busy)return;
-  if(session.mode!=="deck"){Oa();return}
-  const video=session.el.querySelector("video");
-  let started=false;
-  const read=()=>{
-    if(started||j!==session||!session.live)return;
-    started=true;
-    clearTimeout(session.tm);
-    Oa();
-  };
-  // Let the camera present the replacement card instead of reading the previous frame.
-  clearTimeout(session.tm);
-  session.tm=setTimeout(read,160);
-  if(video.requestVideoFrameCallback)video.requestVideoFrameCallback(()=>{
-    if(!started&&j===session&&session.live)video.requestVideoFrameCallback(read);
-  });
+  if(!session.busy)scheduleLiveScan(session);
 }
 I.scanresume=function(){
   if(j?.mode==="deck"&&j.scanChoices?.length===1){

@@ -5,6 +5,10 @@ For work across chats, start with the [shared release workflow](docs/RELEASE-WOR
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Live scanner response time · December 6, 2026 CT
+
+- Live OCR reads an available fresh frame immediately and follows camera-frame callbacks between reads. The collector-number reader runs separately from title OCR, including while loading its model or resolving a previous card, so it cannot delay recognition of the next title. The browser regression holds collector OCR open while another title appears. Physical phone latency remains a separate check.
+
 ## Price Scanner card switching · December 6, 2026 CT
 
 - Price Scanner switches in both directions on a clear title, prioritizes tighter title crops, corroborates weaker readings across fresh frames, and continues reading before collector-number OCR. The scanner revalidates prices with Scryfall, displays the captured card while printing is uncertain, and asks for a printing or finish when needed before showing an estimate. Browser regression covers both directions, an interrupted lower-confidence read, delayed price responses, and keeping the same camera stream. Phone latency and lighting performance need hardware verification.
