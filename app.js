@@ -1071,7 +1071,7 @@ function openInbox(){
 function refreshOpenInbox(){
   const sheet=document.querySelector(".notification-sheet");
   if(!sheet)return;
-  const seen=h.feed.inboxRead;
+  const seen=h.feed.inboxRead||{};
   sheet.querySelectorAll('[data-a="read-inbox"]').forEach(control=>{
     const read=!!seen[control.dataset.id];
     control.closest(".notify-row").classList.toggle("unread",!read);
