@@ -101,7 +101,7 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
         removeSession('expired');
         throw Object.assign(Error('Account session expired'),{status:401,reason:'expired'});
       }
-      const response=await post('action',{...params,action},active.access);
+      const response=await post('action',{...params,action,...active.device&&{device:active.device}},active.access);
       if(!response.ok){
         if(response.status===401&&current(active)){
           removeSession('expired');
