@@ -35,6 +35,7 @@ jobs:
               text = text.replace("5.0.score-contributions2", "5.0.settings-feedback2")
               text = text.replace("bootstrap.mjs?v=account-entry1", "bootstrap.mjs?v=settings-feedback1")
               if filename == "sw.js":
+                  text = text.replace("styles.css?v=5.0.settings-release-reminders1", "styles.css?v=5.0.inline-account1")
                   text = text.replace("'installed-social/pages-client.mjs?v=account-entry1',",
                       "'installed-social/pages-client.mjs?v=account-entry1','installed-social/pages-client.mjs?v=installed-feedback3','installed-social/feedback-form.mjs?v=installed-feedback3','installed-social/auth/settings.mjs?v=inline-account1',")
               path.write_text(text)
@@ -62,4 +63,4 @@ jobs:
         run: |
           set -euo pipefail
           git -c user.name=evercraft-release -c user.email=evercraft-release@users.noreply.github.com commit -m 'Connect installed Settings and private Feedback'
-          git push origin HEAD:refs/heads/work/installed-settings-feedback-client-current
+          git push origin HEAD:refs/heads/work/installed-settings-feedback-client-current-verified
