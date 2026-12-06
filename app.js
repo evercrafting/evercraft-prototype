@@ -2361,6 +2361,13 @@ function Mi(){var e=Wc();if(!e)return null;var t=$e(e.cards,e);return B.draft=e,
     '<a class="btn profile-edit-link" href="#/profile/edit">'+m.pencil+'Edit Profile</a></section>'+se+'</main>';
 }
 var profileEditIcon=D+'<path d="m15 5 4 4M4 20l1-5L16 4a2.8 2.8 0 0 1 4 4L9 19l-5 1Z"/></svg>';
+window.addEventListener("evercraft:username-created",event=>{
+  const name=event.detail?.name;
+  if(typeof name!=="string"||!name.trim())return;
+  h.profile.name=name.trim();
+  P();
+  Gn();
+});
 function profileCrop(profile){
   var crop=profile.bannerCrop||{};
   function clamp(value,min,max,fallback){
@@ -2393,7 +2400,7 @@ function $c(){
        '<label><span>Zoom</span><input id="pf-crop-zoom" type="range" min="1" max="2.5" step=".01"></label>'+
        '<div class="prow"><button class="btn sm grow" data-a="pfcropreset">Reset crop</button><button class="btn pri sm grow" data-a="pfcropdone">Done</button></div>'+
     '</div>'+
-    '<label class="fld"><span>Display name</span><input id="pfname" type="text" maxlength="80" value="'+o(lt())+'"></label>'+
+    '<label class="fld"><span>Display name <small class="mut">optional</small></span><input id="pfname" type="text" maxlength="80" value="'+o(lt())+'"></label>'+
     '<label class="fld"><span>Bio <small class="mut" id="biocnt">'+(profile.bio||"").length+'/280</small></span>'+
     '<textarea id="pfbio" class="ptext" rows="3" maxlength="280" placeholder="What do you like to build?">'+String.fromCharCode(10)+o(profile.bio||"")+'</textarea></label>'+
     '<section class="profile-social-fields" data-evercraft-profile-account aria-label="Social settings" hidden></section>'+

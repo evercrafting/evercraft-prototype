@@ -11,7 +11,7 @@ export function createAppAccount({client,storage,localByDefault=false,notify=()=
   function set(next,id=null){
     if(viewer!==id){viewer=id;++generation;}
     next={...next,generation};
-    if(state.state===next.state&&state.name===next.name&&state.issue===next.issue&&state.reason===next.reason&&state.generation===next.generation)return;
+    if(state.state===next.state&&state.name===next.name&&state.handle===next.handle&&state.needsUsername===next.needsUsername&&state.issue===next.issue&&state.reason===next.reason&&state.generation===next.generation)return;
     state=next;
     notify(state);
   }
@@ -25,7 +25,8 @@ export function createAppAccount({client,storage,localByDefault=false,notify=()=
         if(rev!==epoch)return state;
         if(!self){set({state:'unavailable',issue:'Account could not be verified.'});return state;}
         const name=typeof self.display_name==='string'?self.display_name.trim().slice(0,80):'';
-        set({state:'signed-in',name:name&&!name.includes('@')?name:'Player'},self.id);
+        set({state:'signed-in',name:name&&!name.includes('@')?name:'Player',handle:self.handle,
+          needsUsername:self.handle===null||self.handle===''},self.id);
       }catch(error){
         if(rev!==epoch)return state;
         // A transient refresh failure should not close an already rendered session.
