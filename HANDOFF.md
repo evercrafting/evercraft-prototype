@@ -5,6 +5,12 @@ For work across chats, start with the [shared release workflow](docs/RELEASE-WOR
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Installed Settings: removal and account management · December 6, 2026 CT
+
+- Removes the local sample reset control and action handlers; no migration or deletion is performed.
+- Keeps local backup export. Account Management links to the existing authenticated account-deletion request workflow, not instant deletion of local decks or the hosted account.
+
+
 ## Streamlined Profile · December 6, 2026 CT
 
 - Profile shows the banner, avatar, display name, bio, and one Edit Profile action. The editor keeps local media controls with display name, bio, Social username, discoverability, and friend-request preferences. Existing account links resolve to the same editor, and the existing Social accent is retained on writes.
