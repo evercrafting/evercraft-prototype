@@ -6256,7 +6256,7 @@ function gu(video,session){
 }
 var Ao=[[.05,.035,.74,.085],[.05,.06,.74,.085],[.04,.03,.76,.12],[.075,.052,.45,.043]];
 // Retry the title strip at likely offsets before asking the player to reposition.
-const cardScanRegions=[Ao[0],[.01,-.08,.85,.14],[.02,.10,.85,.15],...Ao.slice(1),
+const cardScanRegions=[Ao[0],Ao[3],[.01,-.08,.85,.14],[.02,.10,.85,.15],...Ao.slice(1,3),
   [.18,.052,.55,.045],[.075,.115,.55,.052],[.075,.006,.55,.047],[.15,.14,.55,.052]];
 function scanGuideFrame(video,canvas){
   const guide=document.getElementById("scguide"),box=video.parentElement.getBoundingClientRect();
@@ -6595,7 +6595,8 @@ function showScanMatches(session,text,matches,confidence){
       startScanPrice(session,best.n,session.scanFrame);
       return;
     }
-    if(exact)return;
+    // Readable exact titles below the auto-match threshold still offer manual review.
+    if(exact&&(confidence<65||name))return;
   }
   if(session.heldScanName){
     if(best&&Ie(best.n)===session.heldScanName){
@@ -6734,7 +6735,7 @@ async function scanDeckPhoto(session,file){
       session.scanReady=session.photoReady;
       status.textContent=cards.length?"Confirm the card from your photo":"No readable card name. Try a closer photo or search by name.";
       if(cards.length){
-        if(session.mode==="detail"&&cards.length===1&&cards[0].s===1){
+        if(session.mode==="detail"&&cards.length===1&&cards[0].s===1&&!cards[0].reviewOnly){
           await startScanPrice(session,cards[0].n,session.scanFrame);
           return;
         }
@@ -6935,7 +6936,21 @@ async function readCardPhoto(source,single){
       if(data.confidence>=85&&options?.size===1)return [{n:[...options][0],s:1,raw:text}];
     }
   }
-  return wu(source);
+  const cards=await wu(source);
+  if(cards.length||ratio>=.56)return cards;
+  // A portrait screenshot may surround the card with controls and unrelated text.
+  // Retry isolated title-sized bands and require the player to confirm the match.
+  const canvas=document.createElement("canvas");
+  for(const top of [.224,.18,.27,.13,.32,.08]){
+    for(const width of [.33,.57]){
+      const crop=Mo(source,source.width*.19,source.height*top,source.width*width,source.height*.024,64,canvas);
+      const {data}=await Mt.recognize(crop,{}, {text:true,blocks:false,hocr:false,tsv:false});
+      const text=Lo(data.text);
+      const options=mt.exact.get(Ie(text));
+      if(data.confidence>=65&&options?.size===1)return [{n:[...options][0],s:1,raw:text,reviewOnly:true}];
+    }
+  }
+  return cards;
 }
 async function decodeScanPhoto(file){
   if(typeof createImageBitmap==="function"){
