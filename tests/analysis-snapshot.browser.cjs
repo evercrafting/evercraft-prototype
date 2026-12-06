@@ -66,6 +66,8 @@ async function main() {
         assert(await synergy.locator("button[data-card]").count()>=2);
       }
       await page.locator(".analysis-history-list").getByText("Latest analysis").waitFor();
+      const prompt=page.getByRole("button",{name:"Dismiss feedback prompt"});
+      if(await prompt.isVisible())await prompt.click();
       const credits=page.getByText("Data sources and app information",{exact:true});
       await credits.click();
       await page.locator(".analysis-credits .legal").waitFor();

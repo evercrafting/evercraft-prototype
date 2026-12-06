@@ -13,7 +13,7 @@ async function main() {
       if(url.hostname==="raw.githubusercontent.com"&&url.pathname.endsWith("/card-data/releases.json")){
         return route.fulfill({headers:{"access-control-allow-origin":"*"},json:{
           schema:1,asOf:"2026-12-05",previews:[],prints:[
-            ["Ophiomancer","55eca80c-dcd8-4c2f-aa0f-fb0aec7b80f7","sld","2711","2026-10-26",
+            ["Ophiomancer","55eca80c-dcd8-4c2f-aa0f-fb0aec7b80f7","sld","2711","2026-11-04",
               ["nonfoil","foil"],[],"https://scryfall.com/card/sld/2711/ophiomancer",
               "da04690b-82e2-48e5-bb80-55d6ae28be94","cae8a81e-f8cf-498d-9507-fa13a3e36c09"]
           ]
@@ -133,6 +133,10 @@ async function main() {
     await page.getByRole("button",{name:"Close enlarged card"}).tap();
     await page.locator(".lb").waitFor({state:"detached"});
     assert.equal(await directory.count(),rendered,"enlarged navigation should not expand the list");
+    await open("#/new/printings","2026-12-04");
+    await page.getByRole("heading",{name:/New Printings/i}).waitFor();
+    assert.equal(await page.locator(".printing-row").filter({hasText:"SLD #2711"}).count(),0,
+      "new printings rotate out once they are 30 days old");
     await open("#/new/sl","2026-12-03");
     await page.getByText(/The Zeta Set/).first().waitFor();
     assert.equal(await page.getByText(/Lower Decks/).count(),0);
