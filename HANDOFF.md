@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Verified account entry · December 6, 2026 UTC
+
+- Social waits for the shared account check before making private requests. A temporary verification failure offers Retry instead of a sign-in prompt. Account & Privacy uses the existing verified session and has a specific return after a user-initiated sign-in.
+- Home, deck storage, provider configuration and server authorization remain unchanged. No OAuth is started at launch, and expired or revoked sessions cannot read private data. This Pages update does not renew the owner's expiring broker session. Server-side renewal needs a separately verified and authorized rollout; do not work around it by extending an unrefreshable bearer, exposing private data, clearing storage, or reinstalling.
+
 ## Social and Profile refresh · December 5, 2026
 
 - Branch `dot/social-profile-refresh`: Friends renders without waiting for invite codes and can filter its existing list. Messages has separate conversation search and a cancellable, searchable New message picker. Returning from a thread restores scroll and focus. Threads group nearby messages by sender, mark day changes, and retain the existing send/acknowledgment/retry path.

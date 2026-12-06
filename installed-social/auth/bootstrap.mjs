@@ -1,5 +1,5 @@
-import {createAppAccount,routes} from './app-account.mjs?v=local-launch1';
-import {pagesClient} from '../pages-client.mjs';
+import {createAppAccount,routes} from './app-account.mjs?v=account-entry1';
+import {pagesClient} from '../pages-client.mjs?v=account-entry1';
 const appURL='https://evercrafting.github.io/evercraft-prototype/';
 const brokerURL='https://evercraft-owner-social.evercraft-app.workers.dev';
 if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL).pathname){
@@ -29,9 +29,15 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
     if(current.state==='signed-in'&&(!location.hash||location.hash==='#/signin'))location.hash='#/home';
     if(current.issue)status(current.issue);
   };
+  const accountReturn='evercraft:installed-pilot:v1:account-settings-return';
+  function rememberSettingsReturn(value){
+    try{if(value)sessionStorage.setItem(accountReturn,String(Date.now()+600000));else sessionStorage.removeItem(accountReturn);}catch{}
+  }
   async function signIn(route){
     status('Checking your account…');
+    rememberSettingsReturn(route==='#/profile/account');
     const result=await account.signIn(route);
+    if(result.state!=='redirecting')rememberSettingsReturn(false);
     if(result.state==='redirecting')status('Continuing to Google…');
     else status(result.issue);
   }
@@ -57,7 +63,7 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   window.addEventListener('storage',event=>{
     if(event.key==='evercraft:installed-pilot:v1:session'){account.invalidate({checking:event.newValue!==null});void refresh();}
   });
-  window.addEventListener('evercraft:account-session-cleared',()=>{account.invalidate();void refresh();});
+  window.addEventListener('evercraft:account-session-cleared',event=>{account.invalidate({reason:event.detail?.reason});unveil();});
   unveil();
   void refresh();
 }

@@ -9,7 +9,12 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
   const serviceOriginOK=url=>url.protocol==='https:'&&url.origin!==app.origin&&url.href===url.origin+'/';
   if(app.protocol!=='https:'||!serviceOriginOK(api)||!serviceOriginOK(authorization)||!['/account/social/authorize','/auth/pages-social'].includes(authorizationPath)||app.origin!==here.origin||![app.pathname,callback.pathname].includes(here.pathname)||app.search||app.hash)throw Error('Unexpected app or broker location');
   function read(key){try{return JSON.parse(browser.localStorage.getItem(key));}catch{return null;}}
-  function removeSession(){const had=!!read(sessionKey);browser.localStorage.removeItem(sessionKey);if(had&&typeof browser.dispatchEvent==='function'&&typeof CustomEvent==='function')browser.dispatchEvent(new CustomEvent('evercraft:account-session-cleared'));}
+  function removeSession(reason){
+    const had=!!read(sessionKey);
+    browser.localStorage.removeItem(sessionKey);
+    if(had&&typeof browser.dispatchEvent==='function'&&typeof CustomEvent==='function')
+      browser.dispatchEvent(new CustomEvent('evercraft:account-session-cleared',{detail:{reason}}));
+  }
   async function post(path,payload,bearer){
     return transport(new URL('/account/social/'+path,api),{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
       headers:{'Content-Type':'application/json',...(bearer?{Authorization:'Bearer '+bearer}:{})},body:JSON.stringify(payload)});
@@ -44,16 +49,20 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
     },
     async action(action,params={}){
       const active=read(sessionKey);
-      if(!active||active.expires<=now()){removeSession();throw Object.assign(Error('Sign in to continue'),{status:401});}
+      if(!active)throw Object.assign(Error('No verified account session'),{status:401});
+      if(active.expires<=now()){
+        removeSession('expired');
+        throw Object.assign(Error('Account session expired'),{status:401,reason:'expired'});
+      }
       const response=await post('action',{...params,action},active.access);
       if(!response.ok){
-        if(response.status===401&&active.access===read(sessionKey)?.access)removeSession();
+        if(response.status===401&&active.access===read(sessionKey)?.access)removeSession('expired');
         throw Object.assign(Error('Social unavailable'),{status:response.status});
       }
       return (await response.json()).data;
     },
     async logout(){
-      const bearer=read(sessionKey)?.access;removeSession();
+      const bearer=read(sessionKey)?.access;removeSession('signed-out');
       if(bearer){const response=await post('revoke',{},bearer);if(!response.ok)throw Error('Device cleared, but server revocation may not have finished');}
     },
   };

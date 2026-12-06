@@ -1,5 +1,5 @@
 export const routes=Object.freeze({
-  '#/home':'home','#/account-profile':'profile','#/account-friends':'friends',
+  '#/home':'home','#/account-profile':'profile','#/profile/account':'profile','#/account-friends':'friends',
   '#/account-messages':'messages','#/account-inbox':'inbox',
 });
 const guestKey='evercraft:installed-pilot:v1:local-use';
@@ -11,7 +11,7 @@ export function createAppAccount({client,storage,localByDefault=false,notify=()=
   function set(next,id=null){
     if(viewer!==id){viewer=id;++generation;}
     next={...next,generation};
-    if(state.state===next.state&&state.name===next.name&&state.issue===next.issue&&state.generation===next.generation)return;
+    if(state.state===next.state&&state.name===next.name&&state.issue===next.issue&&state.reason===next.reason&&state.generation===next.generation)return;
     state=next;
     notify(state);
   }
@@ -30,7 +30,7 @@ export function createAppAccount({client,storage,localByDefault=false,notify=()=
         if(rev!==epoch)return state;
         // A transient refresh failure should not close an already rendered session.
         if(error?.status!==401&&state.state==='signed-in')return state;
-        set(error?.status===401?{state:'signed-out'}:{state:'unavailable',issue:'Account verification is unavailable. Your decks are still on this device.'});
+        set(error?.status===401?{state:'signed-out',reason:error?.reason||state.reason}:{state:'unavailable',issue:'Account verification is unavailable. Your decks are still on this device.'});
       }
       return state;
     })();
@@ -58,7 +58,7 @@ export function createAppAccount({client,storage,localByDefault=false,notify=()=
     getStatus:({force=false}={})=>force||state.state==='checking'?verify():Promise.resolve(state),
     signIn,
     useLocal(){local=true;try{storage.setItem(guestKey,'1');}catch{}navigate('#/home');notify(state);},
-    invalidate({checking:retry=false}={}){++epoch;checking=undefined;set({state:retry?'checking':'signed-out'});},
+    invalidate({checking:retry=false,reason}={}){++epoch;checking=undefined;set(retry?{state:'checking'}:{state:'signed-out',reason});},
     async signOut(){
       ++epoch;checking=undefined;starting=undefined;local=false;set({state:'signed-out'});
       try{storage.removeItem(guestKey);}catch{}
