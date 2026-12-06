@@ -93,7 +93,8 @@ def card_changes(cards, today):
             if released <= today:
                 key = card["set"], card["collector_number"]
                 printings[key] = [card["name"], card["oracle_id"], *key, card["released_at"],
-                                  card.get("finishes", []), card.get("promo_types", []), card["scryfall_uri"], card["id"]]
+                                  card.get("finishes", []), card.get("promo_types", []), card["scryfall_uri"], card["id"],
+                                  card.get("illustration_id") or (card.get("card_faces") or [{}])[0].get("illustration_id")]
             continue
         if released > today:
             revealed = date((card.get("preview") or {}).get("previewed_at"))
