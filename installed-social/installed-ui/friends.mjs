@@ -173,10 +173,11 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   }
   function renderActions(person, parent, options = {}) {
     const ops = { none: ['send'], incoming: ['accept', 'decline'], outgoing: ['cancel'], friend: ['remove'] }[person.relationship] || [];
-    const labels = { send: 'Send request', accept: 'Accept', decline: 'Decline', cancel: 'Cancel request', remove: 'Remove friend' };
+    const labels = { send: options.profileActions&&!options.lookup?'Add friend':'Send request', accept: 'Accept', decline: 'Decline', cancel: 'Cancel request', remove: 'Remove friend' };
     if (person.relationship === 'friend') {
       const message = button('Message', parent, () => void open('messages', person.id));
       if(options.labelPeer) message.setAttribute('aria-label','Message '+person.display_name);
+      if(options.profileActions)message.classList.add('social-primary');
     }
     for (const action of ops) {
       if (action === 'remove' && !options.allowRemove) continue;
@@ -204,7 +205,10 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
             return;
           }
           confirmed({accept:'Accepted',decline:'Declined',cancel:'Canceled',remove:'Removed'}[action]||'Saved','Friend list updated.');
-          await open(currentView, currentView==='friends' && panelFor(currentDetail)==='requests' ? {...currentDetail, panel:'requests',peer:undefined} : undefined);
+          const detail=options.profileActions&&currentView==='profile' ? person.id
+            : currentView==='friends'&&panelFor(currentDetail)==='requests' ? {...currentDetail,panel:'requests',peer:undefined}
+            : undefined;
+          await open(currentView,detail);
         } catch (error) {
           if (request!==started||started?.signal.aborted) return;
           // A response can be lost after the server creates the request. Verify
@@ -226,22 +230,36 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
             : 'Couldn’t confirm this change. Try again.';
         } finally { writeBusy=false; }
       });
-      if(options.labelPeer) control.setAttribute('aria-label',labels[action]+' '+person.display_name);
+
+      if(options.profileActions&&(action==='send'||action==='accept'))control.classList.add('social-primary');      if(options.labelPeer) control.setAttribute('aria-label',labels[action]+' '+person.display_name);
     }
+  }
+  function renderPlayerProfile(profile,parent,options={}){
+    const card = node('section', null, parent, { class: 'social-card social-profile social-player-profile', 'aria-label':'Player profile' });
+    const hero = node('div', null, card, {class:'social-player-profile-hero','aria-hidden':'true'});
+    node('span', initials(profile.display_name), hero, {class:'social-avatar'});
+    const identity = node('div', null, card, {class:'social-identity'});
+    node('p', profile.relationship==='friend'?'Friend':profile.relationship==='self'?'My profile':'Evercraft player', identity, {class:'social-kicker'});
+    node('h3', profile.display_name, identity);
+    if (profile.handle) node('p','@'+profile.handle,identity,{class:'social-player-profile-handle'});
+    if (profile.relationship !== 'self') {
+      const actions = node('div',null,card,{class:'social-player-profile-actions'});
+      renderActions(profile,actions,{...options,profileActions:true});
+    }
+    if(typeof profile.bio==='string'&&profile.bio.trim()){
+      const about=node('section',null,card,{class:'social-player-profile-about','aria-label':'About'});
+      node('h4','About',about);
+      node('p',profile.bio,about,{class:'social-bio'});
+    }
+    return card;
   }
   async function showProfile(peer) {
     const profile = peer && !coverage.peerProfile
       ? ((await query('friends')).find(person => person.id === peer) || null)
       : await query('profile', peer ? { peer } : {});
     if (!profile) { intro('profile', 'empty', 'No profile details are available here.'); return; }
-    const card = node('section', null, content, { class: 'social-card social-profile' });
-    node('span', initials(profile.display_name), card, { class: 'social-avatar', 'aria-hidden': 'true' });
-    const identity = node('div', null, card, { class: 'social-identity' });
-    node('p', profile.relationship === 'self' ? 'Your Social profile' : 'Social profile', identity, { class: 'social-kicker' });
-    node('h3', profile.display_name, identity);
-    if (profile.handle) node('p', '@' + profile.handle, identity, { class: 'social-copy' });
-    if (profile.bio) node('p', profile.bio, card, { class: 'social-bio' });
-    if (profile.relationship !== 'self') { renderActions(profile, card, { allowRemove: true }); return; }
+    const card=renderPlayerProfile(profile,content,{allowRemove:true});
+    if(profile.relationship!=='self')return;
     const details = node('details', null, card);
     node('summary', 'Edit profile', details);
     const form = node('form', null, details);
@@ -361,8 +379,8 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
           const person = await query('find', { q: term });
           if (request !== viewing || viewing.signal.aborted || value !== lookup.value.trim()) return;
           match.replaceChildren();
-          node('p', person?.display_name || 'No matching profile.', match);
-          if (person) renderActions(person, match, { code: exactCode || undefined });
+          if(person)renderPlayerProfile(person,match,{lookup:true,code:exactCode||undefined});
+          else node('p','No matching profile.',match);
           if (exactCode && exactCode === pendingInvite()) forgetInvite();
         } catch {
           if (request === viewing && !viewing.signal.aborted) { match.replaceChildren(); node('p', 'Couldn’t look up this friend. Try again.', match); }

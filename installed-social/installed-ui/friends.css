@@ -31,6 +31,24 @@
 #staging-friends .social-stamp,#staging-friends .social-avatar{display:grid;place-items:center;width:3.25rem;height:3.25rem;border-radius:1rem;border:1px solid #49535e;background:var(--social-tint);color:var(--social-accent);font-weight:800;font-size:1.35rem}
 #staging-friends .social-primary{justify-self:start;background:var(--social-accent);color:#13161a;border-color:transparent;font-weight:760}
 #staging-friends .social-profile{grid-template-columns:auto minmax(0,1fr);align-items:center}
+/* Peer Profile uses only server-projected player identity and relationship actions. */
+#staging-friends .social-player-profile{display:block;overflow:hidden;padding:0 0 1rem;min-width:0}
+#staging-friends .social-player-profile-hero{position:relative;height:clamp(120px,28vw,210px);margin-bottom:40px;background:radial-gradient(ellipse at 20% 85%,var(--social-tint),transparent 75%),var(--bg,#101214);border-bottom:1px solid var(--line,#333d47)}
+#staging-friends .social-player-profile-hero .social-avatar{position:absolute;bottom:-32px;inset-inline-start:1rem;width:68px;height:68px;border:4px solid var(--bg2,#181c20);border-radius:50%;font-size:1.45rem}
+#staging-friends .social-player-profile .social-identity,
+#staging-friends .social-player-profile>details,
+#staging-friends .social-player-profile-actions,
+#staging-friends .social-player-profile-about{margin-inline:1rem}
+#staging-friends .social-player-profile .social-identity h3{font-size:clamp(1.45rem,6vw,2rem);letter-spacing:-.03em}
+#staging-friends .social-player-profile-handle{margin-top:.25rem;color:var(--muted,#a3abb3);overflow-wrap:anywhere}
+#staging-friends .social-player-profile-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem;margin-top:.8rem}
+#staging-friends .social-player-profile-actions .btn{min-height:44px}
+#staging-friends .social-player-profile-actions .social-primary{width:100%}
+#staging-friends .social-player-profile-about{margin-top:1rem;border-top:1px solid var(--line,#333d47);padding-top:.75rem;display:grid;gap:.4rem}
+#staging-friends .social-player-profile-about h4{margin:0;font-size:1rem;font-weight:700}
+#staging-friends .social-player-profile-about .social-bio{font-size:.95rem;line-height:1.5}
+#staging-friends .social-player-profile>details{margin-top:1rem}
+
 #staging-friends .social-bio{grid-column:1/-1;white-space:pre-wrap;overflow-wrap:anywhere}
 #staging-friends .social-avatar-small{width:2.15rem;height:2.15rem;font-size:.72rem;border-radius:.55rem;flex:0 0 auto}
 #staging-friends .social-count{display:inline-block;margin-inline-start:.4rem;padding:.2rem .45rem;border-radius:999px;color:var(--social-accent);background:var(--social-tint);font-size:.7rem;font-weight:650;vertical-align:middle}

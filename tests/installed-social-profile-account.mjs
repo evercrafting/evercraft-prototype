@@ -15,6 +15,11 @@ const find=(item,label)=>walk(item,x=>x.textContent===label)[0];
 function fixture(state,data,mode){
   const target=new Element('section');
   if(mode)target.setAttribute('data-evercraft-profile-account',mode);
+  const localIdentity=new Element('div'),localAbout=new Element('div'),verifiedAbout=new Element('div');
+  if(mode==='player-summary'){
+    const parts={'[data-player-local-identity]':localIdentity,'[data-player-local-about]':localAbout,'[data-player-verified-about]':verifiedAbout};
+    target.closest=()=>({querySelector:selector=>parts[selector]});
+  }
   const calls=[], writes=[],events=new Map();
   let snapshot=state;
   const api=async(path,payload)=>{
@@ -25,7 +30,7 @@ function fixture(state,data,mode){
   const app={addEventListener:(k,f)=>events.set(k,f),removeEventListener:k=>events.delete(k),EvercraftAccount:{getStatus:async()=>snapshot}};
   const root={createElement:t=>new Element(t),querySelector:()=>target};
   const dispose=observeAccountProfile({api,snapshot:()=>snapshot,root,app});
-  return {target,calls,writes,dispose,update(next){snapshot=next;events.get('evercraft:account-changed')?.();}};
+  return {target,localIdentity,localAbout,verifiedAbout,calls,writes,dispose,update(next){snapshot=next;events.get('evercraft:account-changed')?.();}};
 }
 test('anonymous Profile keeps local media without trying to load a private record',async()=>{
    const {target,calls,dispose}=fixture({state:'signed-out',generation:0});
@@ -55,11 +60,12 @@ test('the player card shows only verified player fields and disappears on sign-o
    email:'never-show@example.test',provider:'private-provider',theme:'violet',accepts_requests:true};
  const s=fixture({state:'signed-in',generation:11},own,'player-summary');
  await settle();
- assert(find(s.target,'Your player profile'));
+ assert.equal(s.target.hidden,false);
+ assert.equal(s.localIdentity.hidden,true);
+ assert.equal(s.localAbout.hidden,true);
  assert(find(s.target,'Fixture owner'));
  assert(find(s.target,'@fixture'));
- assert(find(s.target,'Own public-facing bio'));
- assert(find(s.target,'Manage player details'));
+ assert(find(s.verifiedAbout,'Own public-facing bio'));
  assert(!find(s.target,own.email));
  assert(!find(s.target,own.provider));
  assert(!walk(s.target,node=>node.tag==='form').length);
@@ -67,7 +73,11 @@ test('the player card shows only verified player fields and disappears on sign-o
  s.update({state:'signed-out',generation:12});
  await settle();
  assert.equal(s.target.hidden,true);
+ assert.equal(s.localIdentity.hidden,false);
+ assert.equal(s.localAbout.hidden,false);
+ assert.equal(s.verifiedAbout.hidden,true);
  assert(!find(s.target,'Fixture owner'));
+ assert(!find(s.verifiedAbout,'Own public-facing bio'));
  s.dispose();
 });
 
@@ -75,9 +85,22 @@ test('the player card does not treat a returned peer as the local user',async()=
  const notSelf={relationship:'friend',display_name:'Wrong viewer',handle:'private_handle',bio:'Private account data'};
  const s=fixture({state:'signed-in',generation:7},notSelf,'player-summary');
  await settle();
- assert(find(s.target,'Your player profile couldn’t load right now.'));
+ assert.equal(s.target.hidden,true);
+ assert.equal(s.localIdentity.hidden,false);
+ assert.equal(s.verifiedAbout.hidden,true);
  assert(!find(s.target,notSelf.display_name));
  assert(!find(s.target,notSelf.bio));
+ assert.equal(s.writes.length,0);
+ s.dispose();
+});
+
+test('a verified profile without a shared bio safely keeps the device-only About fallback',async()=>{
+ const s=fixture({state:'signed-in',generation:2},{relationship:'self',display_name:'Only a name',bio:''},'player-summary');
+ await settle();
+ assert(find(s.target,'Only a name'));
+ assert.equal(s.localIdentity.hidden,true);
+ assert.equal(s.localAbout.hidden,false);
+ assert.equal(s.verifiedAbout.hidden,true);
  assert.equal(s.writes.length,0);
  s.dispose();
 });
