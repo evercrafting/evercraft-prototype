@@ -61,6 +61,27 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
       }
       return (await response.json()).data;
     },
+    async submitFeedback(form){
+      const active=read(sessionKey);
+      if(!active||!token.test(active.access||'')||!Number.isFinite(active.expires)||active.expires<=now())
+        throw Object.assign(Error('Sign in to send feedback. Your draft is still here.'),{status:401});
+      let response;
+      try{
+        response=await transport(new URL('/account/feedback/submit',api),{
+          method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
+          referrerPolicy:'no-referrer',headers:{Authorization:'Bearer '+active.access},body:form,
+        });
+      }catch{throw Error('Couldn’t reach Evercraft. Your draft is still here.');}
+      if(response.status===401){
+        if(active.access===read(sessionKey)?.access)removeSession('expired');
+        throw Object.assign(Error('Your session expired. Your draft is still here.'),{status:401});
+      }
+      if(response.status===429)throw Error('Too many reports right now. Your draft is still here.');
+      const result=response.ok?await response.json().catch(()=>null):null;
+      if(!result||typeof result.id!=='string'||!(/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(result.id)))
+        throw Error('Evercraft didn’t confirm the report. Your draft is still here.');
+      return result.id;
+    },
     async logout(){
       const bearer=read(sessionKey)?.access;removeSession('signed-out');
       if(bearer){const response=await post('revoke',{},bearer);if(!response.ok)throw Error('Device cleared, but server revocation may not have finished');}
