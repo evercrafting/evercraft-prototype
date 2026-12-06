@@ -39,6 +39,7 @@ cards.push(crypt,offer);
      recognize:async()=>{
       window.scanFrames++;
       const next=mode==="6"?window.scanFooter?.shift():window.scanReads.shift();
+      if(mode==="6"&&window.holdFooter)await new Promise(resolve=>{window.releaseFooter=resolve});
       return {data:next||{text:"",confidence:0}};
      }
     };
@@ -233,10 +234,18 @@ cards.push(crypt,offer);
   assert.equal(await p.getByRole("button",{name:"Save price check"}).count(),0);
   const cryptResult=price.getByText("Crowded Crypt",{exact:true});
   const offerResult=price.getByText(offer.name,{exact:true});
-  await p.evaluate(()=>window.scanReads=[{text:"Crowded Crypt",confidence:98}]);
+  await p.evaluate(()=>{
+    window.holdFooter=true;
+    window.scanReads=[{text:"Crowded Crypt",confidence:98}];
+  });
   await cryptResult.waitFor();
+  await p.waitForFunction(()=>typeof window.releaseFooter==="function");
   await p.evaluate(text=>window.scanReads=[{text,confidence:96}],offer.name);
-  await offerResult.waitFor();
+  await offerResult.waitFor({timeout:3000});
+  await p.evaluate(()=>{
+    window.holdFooter=false;
+    window.releaseFooter();
+  });
   await p.evaluate(()=>window.scanReads=[{text:"Crowded Crypt",confidence:73}]);
   await p.waitForFunction(()=>window.scanReads.length===0);
   await offerResult.waitFor();
