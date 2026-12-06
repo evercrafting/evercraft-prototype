@@ -13,25 +13,35 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: evercrafting/evercraft-prototype
-          ref: cbdc9e45bf2610b5ee782db30003bc58052c5a83
+          ref: 7c94c8d15dc1b3edb5ce33f01b87b5b18e0ca489
           path: client
           persist-credentials: true
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Combine the two pinned client changes
+      - name: Integrate the tested update with the current release
         working-directory: client
         run: |
           set -euo pipefail
-          git fetch --no-tags origin 16eaf4f1014f79579de6d39b3a7918280c552947 284b67ea082a4de3dfea756b2e1d91cab36a9130
-          git cherry-pick --no-commit 16eaf4f1014f79579de6d39b3a7918280c552947
-          if ! git cherry-pick --no-commit 284b67ea082a4de3dfea756b2e1d91cab36a9130; then
+          git fetch --no-tags origin b86d11e29e6886c50dc39c2ec7f48a86fdfe0496
+          if ! git cherry-pick --no-commit b86d11e29e6886c50dc39c2ec7f48a86fdfe0496; then
             test "$(git diff --name-only --diff-filter=U | paste -sd ' ' -)" = 'index.html sw.js'
-            git checkout --ours index.html sw.js
-            sed -i -e 's/app.js?v=5.0.inline-account1/app.js?v=5.0.settings-feedback1/g' -e 's/bootstrap.mjs?v=inline-account1/bootstrap.mjs?v=settings-feedback1/g' index.html sw.js
-            sed -i -e 's/ec5.0.inline-account1/ec5.0.settings-feedback1/' -e "s|'installed-social/pages-client.mjs?v=account-entry1',|'installed-social/pages-client.mjs?v=account-entry1','installed-social/pages-client.mjs?v=installed-feedback3','installed-social/feedback-form.mjs?v=installed-feedback3',|" sw.js
+            python3 - <<'PY'
+          from pathlib import Path
+          import re
+          for filename in ("index.html", "sw.js"):
+              path = Path(filename)
+              text = re.sub(r"^<<<<<<< HEAD\n(.*?)^=======\n.*?^>>>>>>>[^\n]*\n", r"\1", path.read_text(), flags=re.M | re.S)
+              text = text.replace("5.0.score-contributions2", "5.0.settings-feedback2")
+              text = text.replace("bootstrap.mjs?v=account-entry1", "bootstrap.mjs?v=settings-feedback1")
+              if filename == "sw.js":
+                  text = text.replace("'installed-social/pages-client.mjs?v=account-entry1',",
+                      "'installed-social/pages-client.mjs?v=account-entry1','installed-social/pages-client.mjs?v=installed-feedback3','installed-social/feedback-form.mjs?v=installed-feedback3','installed-social/auth/settings.mjs?v=inline-account1',")
+              path.write_text(text)
+          PY
             git add index.html sw.js
           fi
+          git rm owner-release-check.html
           git diff --cached --check
           node --check app.js
           node --check sw.js
@@ -52,4 +62,4 @@ jobs:
         run: |
           set -euo pipefail
           git -c user.name=evercraft-release -c user.email=evercraft-release@users.noreply.github.com commit -m 'Connect installed Settings and private Feedback'
-          git push origin HEAD:refs/heads/work/installed-settings-feedback-client-candidate
+          git push origin HEAD:refs/heads/work/installed-settings-feedback-client-current
