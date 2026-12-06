@@ -5,6 +5,12 @@ For work across chats, start with the [shared release workflow](docs/RELEASE-WOR
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Installed Social session renewal candidate
+
+- Branch `work/installed-social-renewal-client` wires renewable sessions into the shared installed account client. A nonextractable device key stays in IndexedDB. The client renews before using expired access, keeps the session across transient outages, and clears the private session on server rejection or sign-out. Deck storage uses its existing keys.
+- Production enrollment stays off until the broker accepts device enrollment during PKCE redemption and serves signed challenge, renewal, and revocation requests. The existing broker retains no provider refresh grant for legacy sessions. One verified enrollment is required for legacy installs.
+- The client fixture verifies renewal, sign-out, revocation, and exact deck preservation. The isolated phone-sized browser fixture verifies Profile, Friends and Messages with an expired access credential and an enrolled device. The live broker and installed physical phones require release verification.
+
 ## Streamlined Profile · December 6, 2026 CT
 
 - Profile shows the banner, avatar, display name, bio, and one Edit Profile action. The editor keeps local media controls with display name, bio, Social username, discoverability, and friend-request preferences. Existing account links resolve to the same editor, and the existing Social accent is retained on writes.

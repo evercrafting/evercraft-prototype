@@ -1,5 +1,5 @@
 import {createAppAccount,routes} from './app-account.mjs?v=account-entry1';
-import {pagesClient} from '../pages-client.mjs?v=account-entry1';
+import {pagesClient} from '../pages-client.mjs?v=device-renewal1';
 const appURL='https://evercrafting.github.io/evercraft-prototype/';
 const brokerURL='https://evercraft-owner-social.evercraft-app.workers.dev';
 if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL).pathname){

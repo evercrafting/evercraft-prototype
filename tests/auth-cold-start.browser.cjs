@@ -10,16 +10,17 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
  try{
   for(const device of process.env.EVERCRAFT_STARTUP_DEVICE?[process.env.EVERCRAFT_STARTUP_DEVICE]:['iPhone 13','Pixel 7']){
-   for(const scenario of process.env.EVERCRAFT_STARTUP_SCENARIO?[process.env.EVERCRAFT_STARTUP_SCENARIO]:['valid','expired','network','signed-out','guest-offline','module-unavailable','installed-valid','installed-expired','installed-signed-out','installed-offline','installed-module-unavailable']){
+   for(const scenario of process.env.EVERCRAFT_STARTUP_SCENARIO?[process.env.EVERCRAFT_STARTUP_SCENARIO]:['valid','expired','network','signed-out','guest-offline','module-unavailable','installed-valid','installed-renewal','installed-expired','installed-signed-out','installed-offline','installed-module-unavailable']){
     const ctx=await browser.newContext({...devices[device],serviceWorkers:'block',reducedMotion:'reduce'});
     const installed=scenario.startsWith('installed-');
-    const good=['valid','installed-valid'].includes(scenario);
+    const good=['valid','installed-valid','installed-renewal'].includes(scenario);
+    const renewable=scenario==='installed-renewal';
     const denied=['expired','installed-expired','signed-out','installed-signed-out'].includes(scenario);
     const seedToken=good||['expired','network','guest-offline','installed-expired','installed-offline'].includes(scenario);
     let release, inCheck=0, responses=0, starts=0, documentEpoch=0, resumeStatus;
-    const profileVerified=new Set(), inboxReads=[];let friendsReads=0;
+    const profileVerified=new Set(), inboxReads=[];let friendsReads=0, renewals=0;
     const waiting=new Promise(r=>release=r);
-    await ctx.addInitScript(({scenario,deck,seedToken,installed,device})=>{
+    await ctx.addInitScript(async ({scenario,deck,seedToken,installed,device})=>{
      if(location.origin!=='https://evercrafting.github.io')return;
      if(installed&&device==='iPhone 13')Object.defineProperty(navigator,'standalone',{value:true});
      if(installed&&device==='Pixel 7'){
@@ -29,7 +30,13 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
      if(!localStorage.getItem('fixture-initialized')){
       localStorage.setItem('fixture-initialized','1');
       localStorage.setItem('ec5',JSON.stringify({decks:{gandalf:deck}}));
-      if(seedToken)localStorage.setItem('evercraft:installed-pilot:v1:session',JSON.stringify({access:'a'.repeat(43),expires:Date.now()+60000}));
+      if(scenario==='installed-renewal'){
+       const {indexedDeviceKeys}=await import('/evercraft-prototype/installed-social/device-renewal.mjs');
+       const {privateKey}=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
+       await indexedDeviceKeys(window).put('qa-device',privateKey);
+       localStorage.setItem('evercraft:installed-pilot:v1:session',JSON.stringify({access:'a'.repeat(43),
+        expires:Date.now()-1,device:'d'.repeat(43),keyId:'qa-device'}));
+      }else if(seedToken)localStorage.setItem('evercraft:installed-pilot:v1:session',JSON.stringify({access:'a'.repeat(43),expires:Date.now()+60000}));
       if(scenario==='guest-offline')localStorage.setItem('evercraft:installed-pilot:v1:local-use','1');
      }
      window.fixturePaints=[];
@@ -46,12 +53,26 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       if(url.pathname==='/auth/pages-social'){starts++;return route.fulfill({status:500});}
       const headers={'Access-Control-Allow-Origin':new URL(app).origin,'Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Allow-Methods':'POST','Cache-Control':'private, no-store'};
       if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+      if(renewable&&url.pathname==='/account/social/renewal/challenge'){
+       assert.equal(req.postDataJSON().device,'d'.repeat(43));
+       return route.fulfill({status:200,headers,json:{nonce:'n'.repeat(43),expires:Date.now()+60000}});
+      }
+      if(renewable&&url.pathname==='/account/social/renewal/renew'){
+       assert.match(req.postDataJSON().signature,/^[A-Za-z0-9_-]{86}$/);
+       renewals++;
+       return route.fulfill({status:200,headers,json:{access:'r'.repeat(43),expires:Date.now()+3600000}});
+      }
       assert.equal(url.pathname,'/account/social/action');
+      if(renewable)assert.equal(req.headers().authorization,'Bearer '+'r'.repeat(43));
       const action=req.postDataJSON().action, epoch=documentEpoch;
       if(action==='inbox.read'){
        const verified=good&&profileVerified.has(epoch);
        inboxReads.push({epoch,verified});
        return route.fulfill({status:verified?200:500,headers,json:verified?{data:[]}:{} });
+      }
+      if(action==='messages.list'){
+       assert(profileVerified.has(epoch));
+       return route.fulfill({status:200,headers,json:{data:[]}});
       }
       if(action==='friends.read'||action==='friends.ownCode'){
        assert(profileVerified.has(epoch),'private Friends loaded before verifying the account');
@@ -92,7 +113,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       if(installed){
        await page.locator('.home-masthead').waitFor({timeout:6500});
        assert.equal(responses,0,'installed Home must be usable before private verification finishes');
-       if(scenario==='installed-valid'){
+       if((scenario==='installed-valid'||renewable)){
         await page.getByRole('button',{name:'Open menu'}).first().click();
         await page.getByRole('link',{name:'Social',exact:true}).click();
         await page.locator('#staging-friends[open]').waitFor();
@@ -104,9 +125,14 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
     }
     if(good){
      await page.waitForFunction(()=>window.EvercraftAccount?.snapshot().state==='signed-in');
-     if(scenario==='installed-valid'){
+     if((scenario==='installed-valid'||renewable)){
       await page.getByRole('heading',{name:/Your friends/}).waitFor();
       assert.equal(await page.getByRole('button',{name:'Sign in to Evercraft'}).count(),0);
+      if(renewable){
+       await page.getByRole('button',{name:'Messages',exact:true}).click();
+       await page.getByText('No conversations yet.',{exact:true}).waitFor();
+       assert.equal(await page.getByRole('button',{name:'Sign in to Evercraft'}).count(),0);
+      }
       await page.getByRole('button',{name:'Back to Evercraft'}).click();
       await page.waitForURL(u=>u.hash==='#/home');
       await page.locator('a.avbtn').first().click();
@@ -172,6 +198,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
      await delay(100); // Include post-paint callbacks: an unverified shell must never load private alerts.
      assert.deepEqual(inboxReads,[],device+' '+scenario+' attempted to load private notifications');
     }
+    if(renewable)assert.equal(renewals,1);
     assert.equal(starts,0,'boot must not start OAuth');
     assert.deepEqual(await deck(),patchedDeck);
     if(seedToken)assert(responses>=1);
