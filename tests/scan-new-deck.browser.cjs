@@ -16,6 +16,9 @@ const cards=require("./fixtures/viewer-printings.json");
           return {data:{text:window.visibleCard||"",confidence:98}};
         }
       })};
+      navigator.mediaDevices.enumerateDevices=async()=>[
+        {kind:"videoinput",deviceId:"main",label:"Back Camera"}
+      ];
       navigator.mediaDevices.getUserMedia=async()=>{
         const canvas=document.createElement("canvas");
         canvas.width=640;

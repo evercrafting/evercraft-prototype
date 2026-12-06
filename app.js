@@ -5902,23 +5902,50 @@ I["scan-deck"]=function(){
   if(Dt()){A("Save your deck edits before scanning more cards.",false);return}
   ds("deck");
 };
+function isMainRearCamera(label){
+  return /^(?:main (?:back|rear)|(?:back|rear)(?: (?:main|wide(?: angle)?))?) camera$/i.test(label.trim());
+}
 async function openCardCamera(camera,session){
-  const video={facingMode:{ideal:"environment"},width:{ideal:1280},frameRate:{ideal:30}};
-  // Prefer a labeled physical rear camera over a virtual multi-lens camera when labels are available.
-  const devices=await Promise.race([
+  const video={width:{ideal:1280},frameRate:{ideal:30}};
+  const active=()=>j===session&&!session.photoMode&&document.visibilityState!=="hidden";
+  const inputs=async()=>(await Promise.race([
     camera.enumerateDevices?.().catch(()=>[])||[],
-    new Promise(resolve=>setTimeout(resolve,120,[]))
-  ]);
-  if(j!==session||session.photoMode)return null;
-  const rear=devices.find(device=>device.kind==="videoinput"&&device.deviceId&&
-    /^(back|rear)\s+(camera|wide(?: angle)? camera)$/i.test(device.label.trim()));
-  if(rear){
-    try{return await camera.getUserMedia({video:{...video,deviceId:{exact:rear.deviceId}},audio:false})}
+    new Promise(resolve=>setTimeout(resolve,250,[]))
+  ])).filter(device=>device.kind==="videoinput");
+  const main=devices=>devices.find(device=>device.deviceId&&isMainRearCamera(device.label));
+  const unavailable=()=>new DOMException("Main back camera unavailable","NotFoundError");
+  const openMain=async device=>{
+    try{return await camera.getUserMedia({video:{...video,deviceId:{exact:device.deviceId}},audio:false})}
     catch(error){
-      if(j!==session||session.photoMode||error.name==="NotAllowedError")throw error;
+      if(error.name==="NotFoundError"||error.name==="OverconstrainedError")throw unavailable();
+      throw error;
     }
+  };
+
+  const devices=await inputs();
+  if(!active())return null;
+  const selected=main(devices);
+  if(selected)return openMain(selected);
+  if(devices.length&&devices.every(device=>device.label))throw unavailable();
+
+  // Some browsers hide hardware labels until camera permission is granted.
+  // Keep the permission stream out of the preview unless it is the verified main lens.
+  const permissionStream=await camera.getUserMedia({video:{...video,facingMode:{exact:"environment"}},audio:false});
+  let verified=false,identified;
+  try{
+    if(!active())return null;
+    const track=permissionStream.getVideoTracks()[0];
+    identified=main(await inputs());
+    if(!active())return null;
+    const trackId=track?.getSettings?.().deviceId;
+    verified=track?.readyState==="live"&&
+      (identified&&trackId?trackId===identified.deviceId:isMainRearCamera(track?.label||""));
+    if(verified)return permissionStream;
+  }finally{
+    if(!verified)permissionStream.getTracks().forEach(track=>track.stop());
   }
-  return camera.getUserMedia({video,audio:false});
+  if(!identified)throw unavailable();
+  return openMain(identified);
 }
 function ds(mode,photo){
   Ba();
@@ -6000,7 +6027,9 @@ function ds(mode,photo){
     if(j!==session||session.photoMode)return;
     status.textContent=error?.name==="NotAllowedError"
       ?"Camera access was blocked. You can upload a photo or allow camera access and retry."
-      :"The camera didn’t start. Retry or upload a photo.";
+      :error?.name==="NotFoundError"||error?.name==="OverconstrainedError"
+        ?"The main back camera isn’t available. Retry or upload a photo."
+        :"The camera didn’t start. Retry or upload a photo.";
     showCameraRetry(session);
   });
 }

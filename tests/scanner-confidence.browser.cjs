@@ -18,7 +18,7 @@ cards.push(crypt);
    window.EvercraftAccount={localAccess:()=>true};
    localStorage.setItem("ec5",localStorage.getItem("ec5")||JSON.stringify({session:{name:"QA"}}));
    window.scanReads=[];window.scanFrames=0;
-   navigator.mediaDevices.enumerateDevices=async()=>[
+   navigator.mediaDevices.enumerateDevices=async()=>window.hideCameraLabels?[{kind:"videoinput",deviceId:"",label:""}]:[
     {kind:"videoinput",deviceId:"virtual",label:"Back Triple Camera"},
     {kind:"videoinput",deviceId:"wide",label:"Back Camera"},
     {kind:"videoinput",deviceId:"macro",label:"Back Ultra Wide Camera"}
@@ -34,6 +34,8 @@ cards.push(crypt);
    navigator.mediaDevices.getUserMedia=async constraints=>{
     window.cameraStarts=(window.cameraStarts||0)+1;
     window.lastCameraConstraints=constraints.video;
+    if(window.mainUnavailable&&constraints.video.deviceId?.exact==="wide")
+     throw new DOMException("Main sensor unavailable","OverconstrainedError");
     if(window.denyCamera)throw new DOMException("No access","NotAllowedError");
     if(window.holdCamera)await new Promise(resolve=>{window.releaseCamera=resolve});
     const canvas=document.createElement("canvas");canvas.width=1280;canvas.height=720;
@@ -45,6 +47,14 @@ cards.push(crypt);
     };
     window.resizeTestCamera=(width,height)=>{canvas.width=width;canvas.height=height;update()};
     update(); const stream=canvas.captureStream(15);window.testTrack=stream.getVideoTracks()[0];
+    const deviceId=constraints.video.deviceId?.exact||"virtual";
+    window.testTrack.getSettings=()=>({deviceId});
+    if(deviceId==="virtual"){
+      window.permissionTrack=window.testTrack;
+      window.hideCameraLabels=false;
+    }else if(window.permissionTrack){
+      window.releasedBeforeMain=window.permissionTrack.readyState==="ended";
+    }
     window.testTrack.getCapabilities=()=>({torch:true});
     window.testTrack.applyConstraints=async constraints=>{window.testTorch=constraints.advanced[0].torch};
     const timer=setInterval(()=>{if(window.testTrack?.readyState==="ended")clearInterval(timer);else update()},50);
@@ -75,6 +85,17 @@ cards.push(crypt);
   await p.waitForFunction(()=>window.readerStarts===1);
   assert.equal(await p.evaluate(()=>window.cameraStarts||0),0,"direct scanner entry warms the reader before opening the camera");
   const start=p.getByRole("button",{name:"Open camera"});
+  await p.evaluate(()=>window.mainUnavailable=true);
+  await start.tap();
+  await p.getByText(/main back camera isn’t available/).waitFor();
+  assert.equal(await p.evaluate(()=>window.cameraStarts),1,"main camera failure never falls back");
+  await p.getByRole("button",{name:"Close scanner"}).tap();
+  await p.evaluate(()=>{window.mainUnavailable=false;window.hideCameraLabels=true});
+  await start.tap();
+  await p.locator(".scan-preview-ready").waitFor();
+  assert.equal(await p.evaluate(()=>window.releasedBeforeMain),true,"release the permission stream before opening the main lens");
+  assert.deepEqual(await p.evaluate(()=>window.lastCameraConstraints.deviceId),{exact:"wide"});
+  await p.getByRole("button",{name:"Close scanner"}).tap();
   await p.evaluate(()=>window.denyCamera=true);
   await start.tap();
   await p.getByText(/Camera access was blocked/).waitFor();
