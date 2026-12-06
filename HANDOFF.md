@@ -5,6 +5,12 @@ For work across chats, start with the [shared release workflow](docs/RELEASE-WOR
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Installed Settings and Account · December 6, 2026 CT
+
+- Settings groups Account, Notifications, Deck Preferences, Data on This Device and Support. Uses the existing settings actions; reset stays behind Advanced and explicit confirmation.
+- Account & Privacy groups player details and controls for discoverability and friend requests. It reuses the installed verified session and existing profile-only operation. No new login or email write route; do not confuse this with email change or the repeat-sign-in fix.
+- Five account module tests passed and the Settings journey passed in Chromium iPhone 13 and Pixel 7 profiles. No physical device or live deployment claim in this record.
+
 ## Price Scanner result prices · December 6, 2026 CT
 
 - The Price Scanner shows a labeled paper-printing reference price while edition recognition runs. It uses a priced alternate printing if the initial lookup lacks a USD price. Matched printings display their available finish price on the scan result, with explicit selection still required to save an uncertain finish.

@@ -81,3 +81,16 @@ test('the player card does not treat a returned peer as the local user',async()=
  assert.equal(s.writes.length,0);
  s.dispose();
 });
+
+test('private settings save discoverability only for a verified self profile',async()=>{
+  const data={relationship:'self',display_name:'Fixture owner',handle:'fixture',bio:'Private bio',theme:'violet',discoverable:false,accepts_requests:true};
+  const s=fixture({state:'signed-in',generation:4},data);await settle();
+  const form=walk(s.target,x=>x.tag==='form')[0];
+  const discoverability=find(form,'Let signed-in players find my username and see my bio').children[0];
+  assert.equal(discoverability.checked,false);
+  discoverability.checked=true;
+  await form.handlers.submit({preventDefault(){}});
+  assert.equal(s.writes[0].discoverable,true);
+  assert.equal(s.writes[0].requests,true);
+  s.dispose();
+});

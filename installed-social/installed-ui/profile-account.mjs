@@ -74,13 +74,22 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
      if(data?.relationship!=='self')throw Error('No verified self profile');
      status.textContent='Signed in to Evercraft.';
      const form=make(target,'form','');
-     const name=label(form,'Account display name','input',{required:'',maxlength:'80'},data.display_name);
-     const handle=label(form,'Friend username','input',{autocomplete:'off',autocapitalize:'none',pattern:'[A-Za-z0-9_]{3,24}',maxlength:'24'},data.handle);
-     const bio=label(form,'Account bio','textarea',{maxlength:'280',rows:'3'},data.bio);
-     const accent=label(form,'Social accent','select',{},undefined);
+     const identity=make(form,'fieldset','',{class:'settings-account-group'});
+     make(identity,'legend','Player information');
+     const name=label(identity,'Account display name','input',{required:'',maxlength:'80'},data.display_name);
+     const handle=label(identity,'Friend username','input',{autocomplete:'off',autocapitalize:'none',pattern:'[A-Za-z0-9_]{3,24}',maxlength:'24'},data.handle);
+     const bio=label(identity,'Account bio','textarea',{maxlength:'280',rows:'3'},data.bio);
+     const accent=label(identity,'Social accent','select',{},undefined);
      for(const color of ['violet','ember','teal'])make(accent,'option',color,{value:color});
      accent.value=['violet','ember','teal'].includes(data.theme)?data.theme:'violet';
-     const accepting=label(form,'Allow new friend requests','input',{type:'checkbox'},undefined);accepting.checked=Boolean(data.accepts_requests);
+     const privacy=make(form,'fieldset','',{class:'settings-account-group'});
+     make(privacy,'legend','Privacy');
+     const discoverable=label(privacy,'Let signed-in players find my username and see my bio','input',{type:'checkbox'},undefined);
+     discoverable.checked=Boolean(data.discoverable);
+     const accepting=label(privacy,'Allow new friend requests','input',{type:'checkbox'},undefined);accepting.checked=Boolean(data.accepts_requests);
+     const signIn=make(target,'section','',{class:'settings-account-group'});
+     make(signIn,'h3','Sign-in and email');
+     make(signIn,'p','Your sign-in email stays private. Passwords are managed with the provider you use to sign in.');
      const save=make(form,'button','Save account settings',{type:'submit',class:'btn pri'});
      form.addEventListener('submit',async event=>{
        event.preventDefault();
@@ -88,7 +97,7 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
        save.disabled=true;status.textContent='Saving account settings…';
        try{
          await api(path,{operation:'profile',name:name.value,handle:handle.value,bio:bio.value,theme:accent.value,
-           discoverable:Boolean(data.discoverable),requests:accepting.checked},guard.signal);
+           discoverable:discoverable.checked,requests:accepting.checked},guard.signal);
          if(!live())return;
          const verified=(await api(selfPath,null,guard.signal)).data;
          if(!live())return;
