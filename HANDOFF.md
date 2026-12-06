@@ -13,6 +13,11 @@ Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `ma
 
 - Both viewer sizes use the complete filtered Best Synergies ranking. The first 24 rows remain a list-rendering limit only. Swiping stops at the actual first and last matches. Neighbor artwork is warmed around the viewed card, and the list keeps its original Show more state.
 
+## Scan diagnostics staging · December 5, 2026 CT
+
+- Branch `codex/analysis-contributions`. Default-on coarse diagnostics honor the Settings switch and Global Privacy Control. The browser has a closed production config. The QA collector accepts a scan outcome or analyzed plan, score band and coverage flag, and increments daily totals. It receives no card names, decklist identifiers, images, profile information, or player notes.
+- The QA collector and database checks are separate from the live benchmark audit. Valid synthetic reports reached the private totals and extra fields or the wrong origin were rejected. Production needs a current backup and verified recovery, the approved migration and deploy route, a tested endpoint, and then a live Pages config containing the public endpoint. Keep QA connection details out of live Pages. The private aggregate query is in `scripts/analysis-contribution-review.sql`. Treat these as coverage and friction signals.
+
 ## Score calibration live · December 5, 2026 CT
 
 - Branch `codex/score-calibration`. Versioned component scoring adds early actions across plans, different scores for repeat pieces and recovery, and explicit closing evidence. Counterspells count as interaction, land-only search stays out of general tutor credit, and a hybrid cost only counts a dual once. The Aura precon's commander is detected as Enchantress. The same arithmetic serves full analysis and swap previews.
