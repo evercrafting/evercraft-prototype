@@ -1,0 +1,102 @@
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const vm = require("node:vm");
+
+const app = readFileSync("app.js", "utf8");
+const card = (s, n, mv, ot, extra = {}) => ({
+  s, n, mv, ot, tl: "Enchantment", legal: "legal", ci: ["B"], ...extra,
+});
+const prophecy = card("dark-prophecy", "Dark Prophecy", 3,
+  "Whenever a creature you control dies, you draw a card and you lose 1 life.");
+const liliana = card("liliana-dreadhorde-general", "Liliana, Dreadhorde General", 6,
+  "Whenever a creature you control dies, draw a card.\n+1: Create a 2/2 black Zombie creature token.",
+  { tl: "Legendary Planeswalker — Liliana" });
+const otherCut = card("filler", "Filler", 5, "");
+const commander = card("sephiroth-fabled-soldier", "Sephiroth, Fabled SOLDIER", 3, "");
+const database = [prophecy, liliana, otherCut, commander];
+const deck = { cmd: [commander.s], cards: { [commander.s]: 1, [prophecy.s]: 1, [otherCut.s]: 1 } };
+const context = vm.createContext({
+  Ce: value => value.roles || [], _e: { draw: "Card draw" }, ne: values => values.join(", "),
+  V: {}, h: { prefs: { noInfinite: true } }, te: {},
+  ee: id => database.find(value => value.s === id),
+  Cn: name => database.find(value => value.n === name),
+  Ve: cards => database.filter(value => cards[value.s]).map(c => ({c})),
+  Ft: cards => cards.flatMap(value => value.ci),
+  upgradeEvidenceCard: entry => database.find(value => value.n === entry.name),
+  upgradeComboIssues: () => [],
+});
+function load(start, end) {
+  vm.runInContext(app.slice(app.indexOf(start), app.indexOf(end, app.indexOf(start))), context);
+}
+load("function upgradeRoleEvidence(", "function cardsDoubleCommanderDeaths");
+context.cardsDoubleCommanderDeaths = () => false;
+context.upgradeDeckEvidence = () => "Verified interaction";
+load("function upgradePlanRoles(", "const synergyFitsCache");
+const { upgradeSwapTrade, upgradeEvidenceRows } = context;
+const run = { bracket: 3, evidence: { cards: { [prophecy.s]: {roles: ["draw"]} } }, engine: {
+  synergyEvidenceVersion: 2,
+  synergyCandidates: [{
+    name: liliana.n, cut: prophecy.n, delta: 1.1, afterBracket: 3,
+    alternatives: [{ cut: otherCut.n, delta: .8, afterBracket: 3 }],
+  }],
+} };
+const trade = upgradeSwapTrade({ out: prophecy, inC: liliana }, run, deck);
+assert.match(trade, /Both draw on creature deaths/);
+assert.match(trade, /no life cost/);
+assert.match(trade, /Mana value 3 → 6/);
+assert.doesNotMatch(trade, /no matching tag for card draw/);
+assert.equal(upgradeEvidenceRows(deck, run).length, 1);
+assert.equal(upgradeEvidenceRows(deck, run)[0].cut, otherCut.n);
+assert.equal(upgradeEvidenceRows({ ...deck, protect: [otherCut.s] }, run).length, 0);
+const earlyDraw = card("early-draw", "Early draw", 2, liliana.ot);
+database.push(earlyDraw);
+run.engine.synergyCandidates = [{ name: earlyDraw.n, cut: prophecy.n, delta: .7, afterBracket: 3 }];
+assert.equal(upgradeEvidenceRows(deck, run)[0].cut, prophecy.n);
+const anotherEarlyDraw = card("another-early-draw", "Another early draw", 3, liliana.ot);
+const secondLateDraw = card("second-late-draw", "Second late draw", 5, liliana.ot);
+database.push(anotherEarlyDraw,secondLateDraw);
+context.E = { ...deck, cards: { ...deck.cards, [earlyDraw.s]: 1, [anotherEarlyDraw.s]: 1 } };
+context.b = { qty: context.E.cards };
+context._r = () => true;
+context.Wi = () => [];
+context.Ld = swaps => {
+  const draft = { ...context.b.qty };
+  for (const { out, inC } of swaps) {
+    delete draft[out.s];
+    draft[inC.s] = 1;
+  }
+  return draft;
+};
+load("function upgradeDraftIssues(", "function Ad(");
+const one = { out: prophecy, inC: liliana };
+const two = { out: earlyDraw, inC: secondLateDraw };
+assert.equal(context.upgradeDraftIssues([one]).length, 0);
+assert.match(context.upgradeDraftIssues([one, two]).join(" "), /This batch leaves 1/);
+console.log("Early death-draw preservation, legitimate replacement, protected cut, and shared role explanation passed.");
+
+const flexibleDraw = card("flexible-draw", "Flexible draw", 4, "Draw two cards.");
+const plainUpgrade = card("plain-upgrade", "Plain upgrade", 4, "");
+const drawUpgrade = card("draw-upgrade", "Draw upgrade", 3, "Draw two cards.");
+database.push(flexibleDraw, plainUpgrade, drawUpgrade);
+const drawDeck = { ...deck, cards: { ...deck.cards, [flexibleDraw.s]: 1 } };
+run.engine.synergyCandidates = [
+  { name: plainUpgrade.n, cut: flexibleDraw.n, delta: 1, afterBracket: 3 },
+  { name: drawUpgrade.n, cut: flexibleDraw.n, delta: .5, afterBracket: 3 },
+];
+run.engine.roleTargets = { draw: 10 };
+run.engine.roleCounts = { draw: 9 };
+assert.equal(upgradeEvidenceRows(drawDeck, run)[0].add, drawUpgrade.n);
+run.engine.roleCounts = { draw: 13 };
+assert.equal(upgradeEvidenceRows(drawDeck, run)[0].add, plainUpgrade.n);
+console.log("The same swap ranks differently when a deck has spare draw coverage.");
+
+const engine = readFileSync("evercraft-engine.js", "utf8");
+const shortlistContext = vm.createContext({ C: candidate => candidate.roles });
+vm.runInContext(engine.slice(engine.indexOf("function recommendationShortlist("), engine.indexOf("function Xa(")), shortlistContext);
+const popular = Array.from({length: 110}, (_, index) => ({card: { name: "Draw " + index, roles: ["draw"] }}));
+const needed = Array.from({length: 6}, (_, index) => ({card: { name: "Ramp " + index, roles: ["ramp"] }}));
+const shortlist = roles => shortlistContext.recommendationShortlist([...popular, ...needed],
+  () => 4, () => ["consistent"], () => false, new Set(roles));
+assert.equal([...shortlist([])].filter(item => needed.includes(item)).length, 0);
+assert.equal([...shortlist(["ramp"])].filter(item => needed.includes(item)).length, 4);
+console.log("A scarce role earns shortlist slots even when stronger generic cards fill the budget and focus slots.");

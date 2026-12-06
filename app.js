@@ -195,10 +195,32 @@ function Qa(e){e=e||document,warmVisibleCardArt(e),[].forEach.call(e.querySelect
   });
 }
 function featuredUpgradeSwaps(result,settings=Y){
-  return result?.valid?topUpgradeSwaps(result.list.filter(swap=>matchesUpgradeFilters(swap,settings))):[];
+  return upgradeSwapPage(result,settings,0).swaps;
 }
+function upgradeSwapPage(result,settings,page){
+  let remaining=result?.valid?result.list.filter(swap=>matchesUpgradeFilters(swap,settings)):[];
+  let swaps=[];
+  for(let index=0;index<=page;index++){
+    swaps=topUpgradeSwaps(remaining);
+    if(!swaps.length)break;
+    const shown=new Set(swaps.map(swap=>swap.inC.s));
+    remaining=remaining.filter(swap=>!shown.has(swap.inC.s));
+  }
+  return {swaps,more:remaining.length>0};
+}
+const recommendationWarmupRuns=new WeakSet();
 function warmDeckRecommendations(deck,urgent=false){
   if(!deck||navigator.connection?.saveData||Ht(deck)!=="current")return;
+  const run=ue(deck);
+  if(run.engine?.recommendationCatalogCount&&!recommendationCardMap){
+    if(M.base!=="analysis"||E!==deck||recommendationWarmupRuns.has(run))return;
+    recommendationWarmupRuns.add(run);
+    loadRecommendationCatalog().then(()=>{
+      if(!recommendationCardMap||ue(deck)!==run||Ht(deck)!=="current")return;
+      warmDeckRecommendations(deck,urgent);
+    }).finally(()=>recommendationWarmupRuns.delete(run));
+    return;
+  }
   warmUpgradeArt(featuredUpgradeSwaps(Hl(deck)),deck,urgent);
   warmSynergyArt(deck);
 }
@@ -258,7 +280,7 @@ var l=i.match(/create[s]?\s+(?:(?:a number of|one or more|that many|one|two|thre
   a(Gs(l[1]));
   for(const match of i.matchAll(chained))a(Gs(match[1]));
   return;
-}if(!(!/create[s]?\b/i.test(i)||!/\btokens?\b/i.test(i))){var c=(i.match(/\bnamed\s+([A-Z][^.,;]+?)(?=\s+with\b|\s*\.|$)/)||[])[1];c&&(c=c.replace(/\s+/g," ").trim());var u=i.match(/create[s]?\s+([\s\S]+?)\s+tokens?\b/i);if(u){var d=u[1].replace(/^(?:a number of|one or more|that many|one|two|three|four|five|six|seven|eight|nine|ten|an|a|X|\d+)\s+/i,"").replace(/^tapped(?: and attacking)?\s+/i,""),f=d.match(/^(\d+\/\d+|X\/X|\*\/\*)\s+/),p=f?f[1]:"";f&&(d=d.slice(f[0].length));var y=d.match(/^((?:white|blue|black|red|green|colorless)(?:(?:,|, and| and) (?:white|blue|black|red|green))*)\s+/i),v=y?y[1]:"";y&&(d=d.slice(y[0].length));var g=d.match(/\s*((?:artifact|creature|enchantment|planeswalker|land|battle|kindred)(?:\s+(?:artifact|creature|enchantment|planeswalker|land|battle|kindred))*)$/i);if(g){var w=Dl(g[1]),k=d.slice(0,g.index).replace(/^legendary\s+/i,"").trim(),C=/\bcolorless\b/i.test(v)?[]:Ol(v),x=w.split(/\s+/),T=x.indexOf("Artifact")>-1,z=x.indexOf("Creature")>-1,J=("Token"+(T?" Artifact":"")+(z?" Creature":"")+x.filter(function(Be){return Be!=="Artifact"&&Be!=="Creature"}).map(function(Be){return" "+Be}).join("")+(k?" \u2014 "+k:"")).replace(/\s+/g," ").trim(),fe=(i.match(/\bwith\s+"([^"]+)"/)||[])[1],pe=i.match(new RegExp("\\btokens?\\s+(?:named\\s+[^.]{1,80}\\s+)?with\\s+((?:(?:"+Hs+")(?:\\s+and\\s+(?:"+Hs+"))*))","i")),Pe=(fe||pe&&pe[1]||"").replace(/\s+/g," ").trim();if(/power and toughness are each equal/i.test(i+Pe)&&!p&&(p="*/*"),!(!c&&!k&&!p)&&!(!c&&!k)){var ht=c||k||"Token",oe=!c&&Gs(ht);if(oe){a(oe);return}a({n:ht,pt:p,colors:C,tl:J,ot:Pe})}}}}}})}),t}typeof module!="undefined"&&(module.exports={parseOracleTokens:ir,cardOracle:Ws,tkSig:kt,tkNormTypes:_t,tkColorSig:Us,TKPRESET:sa});var jl="land-mdfc-v2",zt="8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",Ys={gandalf:{score:85.9,bracket:4,gcCount:4,plan:{label:"Flash tokens",features:[{id:"flash-grant",label:"Casts legendary and artifact spells as though they had flash",weight:10}]},upgrades:[{add:"Smothering Tithe",cut:"Kindred Judgment",reason:`Smothering Tithe: "Whenever an opponent draws a card, that player may pay {2}. If the player doesn't, you create a Treasure token." Cut Kindred Judgment: "Choose a creature type. Destroy all creatures that aren't of the chosen type."`},{add:"Bennie Bracks, Zoologist",cut:"Galadriel's Dismissal",reason:`Bennie Bracks, Zoologist: "At the beginning of each end step, if you created a token this turn, draw a card." Cut Galadriel's Dismissal: "Kicker {2}{W}"`},{add:"Archivist of Oghma",cut:"Belladonna Took",reason:`Archivist of Oghma: "Whenever an opponent searches their library, you gain 1 life and draw a card." Cut Belladonna Took: "Whenever a token you control enters, you gain 1 life if this is the first time this ability has resolved this turn. If it's the second time, draw a card. If it's the third time, put a +1/+1 counter on each creature you control."`}],comboFlags:[],engineCommit:"8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",count:100},kaalia:{score:75.3,bracket:4,gcCount:3,plan:{label:"Cheat attack",features:[{id:"cheat-attack",label:"Puts an Angel, Demon, or Dragon into the attack",weight:7},{id:"attack",label:"Triggers on an attack",weight:4.5}]},upgrades:[{add:"Morbid Opportunist",cut:"Armageddon",reason:'Morbid Opportunist: "Whenever one or more other creatures die, draw a card. This ability triggers only once each turn." Cut Armageddon: "Destroy all lands."'},{add:"Skullclamp",cut:"Rogue's Gloves",reason:`Skullclamp: "Whenever equipped creature dies, draw two cards." Cut Rogue's Gloves: "Whenever equipped creature deals combat damage to a player, you may draw a card."`},{add:"Loran of the Third Path",cut:"Unholy Annex // Ritual Chamber",reason:'Loran of the Third Path: "When Loran enters, destroy up to one target artifact or enchantment." Cut Unholy Annex // Ritual Chamber: "At the beginning of your end step, draw a card. If you control a Demon, each opponent loses 2 life and you gain 2 life. Otherwise, you lose 2 life."'},{add:"Selfless Spirit",cut:"Galadriel's Dismissal",reason:`Selfless Spirit: "Sacrifice this creature: Creatures you control gain indestructible until end of turn." Cut Galadriel's Dismissal: "Kicker {2}{W}"`}],comboFlags:[{cards:["Dragon Tempest","Ancient Gold Dragon"],detail:"Each Faerie Dragon token entering makes Dragon Tempest deal damage equal to your Dragon count \u2014 up to 20 tokens from one hit."},{cards:["Kaalia of the Vast","Master of Cruelties"],detail:"Sets that opponent to 1 life; Kaalia\u2019s combat damage finishes them if she isn\u2019t blocked."}],engineCommit:"8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",count:100},gisa:{score:81.3,bracket:3,gcCount:2,plan:{label:"Zombie sacrifice",features:[{id:"zombie-sacrifice",label:"Sacrifices a creature for Zombie tokens",weight:7},{id:"token",label:"Creates tokens",weight:4.2}]},upgrades:[{add:"Cemetery Reaper",cut:"Pact of the Serpent",reason:'Cemetery Reaper: "{2}{B}, {T}: Exile target creature card from a graveyard. Create a 2/2 black Zombie creature token." Cut Pact of the Serpent: "Choose a creature type. Target player draws X cards and loses X life, where X is the number of creatures they control of the chosen type."'},{add:"Warren Soultrader",cut:"Sting, the Glinting Dagger",reason:'Warren Soultrader: "Pay 1 life, Sacrifice another creature: Create a Treasure token." Cut Sting, the Glinting Dagger: "At the beginning of each combat, untap equipped creature."'},{add:"Ashnod's Altar",cut:"Throne of the God-Pharaoh",reason:`Ashnod's Altar: "Sacrifice a creature: Add {C}{C}." Cut Throne of the God-Pharaoh: "At the beginning of your end step, each opponent loses life equal to the number of tapped creatures you control."`},{add:"Gray Merchant of Asphodel",cut:"Crypt Ghast",reason:'Gray Merchant of Asphodel: "When this creature enters, each opponent loses X life, where X is your devotion to black. You gain life equal to the life lost this way." Cut Crypt Ghast: "Whenever you tap a Swamp for mana, add an additional {B}."'}],comboFlags:[],engineCommit:"8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",count:100}},V={ready:!1,loading:null,live:null,ms:null,err:null};function or(e){var t=location.pathname.replace(/[^\/]*$/,"");return t+e+"?v="+(e==="evercraft-engine.js"?"analysis-score-evidence1":jl)}let recommendationCatalogRequest,recommendationCardMap;
+}if(!(!/create[s]?\b/i.test(i)||!/\btokens?\b/i.test(i))){var c=(i.match(/\bnamed\s+([A-Z][^.,;]+?)(?=\s+with\b|\s*\.|$)/)||[])[1];c&&(c=c.replace(/\s+/g," ").trim());var u=i.match(/create[s]?\s+([\s\S]+?)\s+tokens?\b/i);if(u){var d=u[1].replace(/^(?:a number of|one or more|that many|one|two|three|four|five|six|seven|eight|nine|ten|an|a|X|\d+)\s+/i,"").replace(/^tapped(?: and attacking)?\s+/i,""),f=d.match(/^(\d+\/\d+|X\/X|\*\/\*)\s+/),p=f?f[1]:"";f&&(d=d.slice(f[0].length));var y=d.match(/^((?:white|blue|black|red|green|colorless)(?:(?:,|, and| and) (?:white|blue|black|red|green))*)\s+/i),v=y?y[1]:"";y&&(d=d.slice(y[0].length));var g=d.match(/\s*((?:artifact|creature|enchantment|planeswalker|land|battle|kindred)(?:\s+(?:artifact|creature|enchantment|planeswalker|land|battle|kindred))*)$/i);if(g){var w=Dl(g[1]),k=d.slice(0,g.index).replace(/^legendary\s+/i,"").trim(),C=/\bcolorless\b/i.test(v)?[]:Ol(v),x=w.split(/\s+/),T=x.indexOf("Artifact")>-1,z=x.indexOf("Creature")>-1,J=("Token"+(T?" Artifact":"")+(z?" Creature":"")+x.filter(function(Be){return Be!=="Artifact"&&Be!=="Creature"}).map(function(Be){return" "+Be}).join("")+(k?" \u2014 "+k:"")).replace(/\s+/g," ").trim(),fe=(i.match(/\bwith\s+"([^"]+)"/)||[])[1],pe=i.match(new RegExp("\\btokens?\\s+(?:named\\s+[^.]{1,80}\\s+)?with\\s+((?:(?:"+Hs+")(?:\\s+and\\s+(?:"+Hs+"))*))","i")),Pe=(fe||pe&&pe[1]||"").replace(/\s+/g," ").trim();if(/power and toughness are each equal/i.test(i+Pe)&&!p&&(p="*/*"),!(!c&&!k&&!p)&&!(!c&&!k)){var ht=c||k||"Token",oe=!c&&Gs(ht);if(oe){a(oe);return}a({n:ht,pt:p,colors:C,tl:J,ot:Pe})}}}}}})}),t}typeof module!="undefined"&&(module.exports={parseOracleTokens:ir,cardOracle:Ws,tkSig:kt,tkNormTypes:_t,tkColorSig:Us,TKPRESET:sa});var jl="land-mdfc-v2",zt="8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",Ys={gandalf:{score:85.9,bracket:4,gcCount:4,plan:{label:"Flash tokens",features:[{id:"flash-grant",label:"Casts legendary and artifact spells as though they had flash",weight:10}]},upgrades:[{add:"Smothering Tithe",cut:"Kindred Judgment",reason:`Smothering Tithe: "Whenever an opponent draws a card, that player may pay {2}. If the player doesn't, you create a Treasure token." Cut Kindred Judgment: "Choose a creature type. Destroy all creatures that aren't of the chosen type."`},{add:"Bennie Bracks, Zoologist",cut:"Galadriel's Dismissal",reason:`Bennie Bracks, Zoologist: "At the beginning of each end step, if you created a token this turn, draw a card." Cut Galadriel's Dismissal: "Kicker {2}{W}"`},{add:"Archivist of Oghma",cut:"Belladonna Took",reason:`Archivist of Oghma: "Whenever an opponent searches their library, you gain 1 life and draw a card." Cut Belladonna Took: "Whenever a token you control enters, you gain 1 life if this is the first time this ability has resolved this turn. If it's the second time, draw a card. If it's the third time, put a +1/+1 counter on each creature you control."`}],comboFlags:[],engineCommit:"8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",count:100},kaalia:{score:75.3,bracket:4,gcCount:3,plan:{label:"Cheat attack",features:[{id:"cheat-attack",label:"Puts an Angel, Demon, or Dragon into the attack",weight:7},{id:"attack",label:"Triggers on an attack",weight:4.5}]},upgrades:[{add:"Morbid Opportunist",cut:"Armageddon",reason:'Morbid Opportunist: "Whenever one or more other creatures die, draw a card. This ability triggers only once each turn." Cut Armageddon: "Destroy all lands."'},{add:"Skullclamp",cut:"Rogue's Gloves",reason:`Skullclamp: "Whenever equipped creature dies, draw two cards." Cut Rogue's Gloves: "Whenever equipped creature deals combat damage to a player, you may draw a card."`},{add:"Loran of the Third Path",cut:"Unholy Annex // Ritual Chamber",reason:'Loran of the Third Path: "When Loran enters, destroy up to one target artifact or enchantment." Cut Unholy Annex // Ritual Chamber: "At the beginning of your end step, draw a card. If you control a Demon, each opponent loses 2 life and you gain 2 life. Otherwise, you lose 2 life."'},{add:"Selfless Spirit",cut:"Galadriel's Dismissal",reason:`Selfless Spirit: "Sacrifice this creature: Creatures you control gain indestructible until end of turn." Cut Galadriel's Dismissal: "Kicker {2}{W}"`}],comboFlags:[{cards:["Dragon Tempest","Ancient Gold Dragon"],detail:"Each Faerie Dragon token entering makes Dragon Tempest deal damage equal to your Dragon count \u2014 up to 20 tokens from one hit."},{cards:["Kaalia of the Vast","Master of Cruelties"],detail:"Sets that opponent to 1 life; Kaalia\u2019s combat damage finishes them if she isn\u2019t blocked."}],engineCommit:"8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",count:100},gisa:{score:81.3,bracket:3,gcCount:2,plan:{label:"Zombie sacrifice",features:[{id:"zombie-sacrifice",label:"Sacrifices a creature for Zombie tokens",weight:7},{id:"token",label:"Creates tokens",weight:4.2}]},upgrades:[{add:"Cemetery Reaper",cut:"Pact of the Serpent",reason:'Cemetery Reaper: "{2}{B}, {T}: Exile target creature card from a graveyard. Create a 2/2 black Zombie creature token." Cut Pact of the Serpent: "Choose a creature type. Target player draws X cards and loses X life, where X is the number of creatures they control of the chosen type."'},{add:"Warren Soultrader",cut:"Sting, the Glinting Dagger",reason:'Warren Soultrader: "Pay 1 life, Sacrifice another creature: Create a Treasure token." Cut Sting, the Glinting Dagger: "At the beginning of each combat, untap equipped creature."'},{add:"Ashnod's Altar",cut:"Throne of the God-Pharaoh",reason:`Ashnod's Altar: "Sacrifice a creature: Add {C}{C}." Cut Throne of the God-Pharaoh: "At the beginning of your end step, each opponent loses life equal to the number of tapped creatures you control."`},{add:"Gray Merchant of Asphodel",cut:"Crypt Ghast",reason:'Gray Merchant of Asphodel: "When this creature enters, each opponent loses X life, where X is your devotion to black. You gain life equal to the life lost this way." Cut Crypt Ghast: "Whenever you tap a Swamp for mana, add an additional {B}."'}],comboFlags:[],engineCommit:"8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",count:100}},V={ready:!1,loading:null,live:null,ms:null,err:null};function or(e){var t=location.pathname.replace(/[^\/]*$/,"");return t+e+"?v="+(e==="evercraft-engine.js"?"analysis-upgrade-roles2":jl)}let recommendationCatalogRequest,recommendationCardMap;
 const sharedCardData="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/";
 async function loadCatalogShards(url, timeout, manifest=false){
   const controller=new AbortController();
@@ -493,7 +515,7 @@ function recordAnalysisEvidence(deck,result){
 function upgradeRoleEvidence(card,roleKeys){
   const roles=(roleKeys??Ce(card)).filter(role=>_e[role]).map(role=>_e[role].toLowerCase());
   const text=(card.ot||"").replace(/\([^)]*\)/g,"");
-  if(/\byou (?:may )?draw (?:a|one|two|three|four|\d+) cards?\b|\byou gain [^.;\n]+? and draw (?:a|one|two|three|four|\d+) cards?\b/i.test(text))roles.push("card draw");
+  if(/(?:^|[.,;:\n]\s*|\byou\s+)(?:may )?draw (?:a|one|two|three|four|\d+) cards?\b|\byou gain [^.;\n]+? and draw (?:a|one|two|three|four|\d+) cards?\b/i.test(text))roles.push("card draw");
   if(/\byou gain (?:a|one|two|three|four|\d+|X) life\b/i.test(text))roles.push("lifegain");
   const protection=/\b(?:hexproof|indestructible|protection from|phase out)\b/i;
   const boardProtection=/(?:creatures|permanents) you control[^.\n]{0,100}\b(?:gain|have|phase out)\b[^.\n]{0,120}/gi;
@@ -513,19 +535,41 @@ function upgradeRoleEvidence(card,roleKeys){
   if(/(?:sacrifice (?:another|a) (?:creature|artifact):)/i.test(text)&&/\b(?:Creature|Artifact|Enchantment)\b/.test(card.tl||""))roles.push("repeatable sacrifice outlet");
   return [...new Set(roles)];
 }
+function upgradeDeathDraw(card){
+  return /(?:^|\n)Whenever [^.\n]*creatures?[^.\n]*die(?:s)?[^.\n]*draw (?:a|one|two|three|four|\d+) cards?/i.test(card.ot||"");
+}
+function earlyUpgradeDeathDraw(card){
+  return card.mv<=3&&upgradeDeathDraw(card);
+}
+function earlyUpgradeDeathDrawCount(deck,quantities){
+  return Ve(quantities,deck).filter(({c})=>!deck.cmd.includes(c.s)&&earlyUpgradeDeathDraw(c)).length;
+}
+function upgradePairEvidence(out,incoming,deck,run){
+  const rolesFor=card=>{
+    const roles=upgradeRoleEvidence(card,run?.evidence?.cards?.[card.s]?.roles);
+    if(upgradeDeathDraw(card))roles.push("card draw","card draw on creature deaths");
+    return new Set([...roles,...(deck?upgradePlanRoles(card,deck,roles):[])]);
+  };
+  const outRoles=rolesFor(out),inRoles=rolesFor(incoming);
+  const retained=[...outRoles].filter(role=>inRoles.has(role));
+  const lost=[...outRoles].filter(role=>!inRoles.has(role));
+  const bothDeathDraw=retained.includes("card draw on creature deaths");
+  const slower=Number.isFinite(out.mv)&&Number.isFinite(incoming.mv)&&incoming.mv-out.mv>=2;
+  const earlyDeathDrawLoss=earlyUpgradeDeathDraw(out)&&!earlyUpgradeDeathDraw(incoming);
+  return {outRoles,retained,lost,bothDeathDraw,slower,earlyDeathDrawLoss};
+}
 function upgradeSwapTrade(swap,run,deck){
-  const out=upgradeRoleEvidence(swap.out,run?.evidence?.cards?.[swap.out.s]?.roles);
-  const incoming=upgradeRoleEvidence(swap.inC);
-  if(deck){
-    for(const role of upgradePlanRoles(swap.out,deck,out))if(!out.includes(role))out.push(role);
-    for(const role of upgradePlanRoles(swap.inC,deck,incoming))if(!incoming.includes(role))incoming.push(role);
-  }
-  const retained=out.filter(role=>incoming.includes(role));
-  const lost=out.filter(role=>!incoming.includes(role));
+  const {outRoles,retained,lost,bothDeathDraw,slower}=upgradePairEvidence(swap.out,swap.inC,deck,run);
+  const otherRetained=retained.filter(role=>!bothDeathDraw||!["card draw","card draw on creature deaths"].includes(role));
+  const mana=slower?"Mana value "+swap.out.mv+" → "+swap.inC.mv+".":"";
+  const costsLife=card=>/\b(?:you )?lose (?:1|one) life/i.test(card.ot||"");
+  const draw=bothDeathDraw?"Both draw on creature deaths."+
+    (costsLife(swap.out)&&!costsLife(swap.inC)?" The incoming draw trigger has no life cost.":""):"";
   return [
+    draw,mana,
     lost.length?"The addition has no matching tag for "+ne(lost)+".":"",
-    retained.length?"Both cards are tagged for "+ne(retained)+".":"",
-    !out.length?"No checked role was identified for the cut.":""
+    otherRetained.length?"Both cards are tagged for "+ne(otherRetained)+".":"",
+    !outRoles.size?"No checked role was identified for the cut.":""
   ].filter(Boolean).join(" ");
 }
 function cardsDoubleCommanderDeaths(rule){
@@ -614,6 +658,19 @@ function allowedUpgradeCandidate(candidate,add,deck,colors){
 function upgradeEvidenceRows(deck,run){
   var protectedCards=new Set(deck.protect||[]);
   var colors=Ft(deck.cmd.map(ee).filter(Boolean));
+  const cards=Ve(deck.cards,deck).map(row=>row.c);
+  const earlyDrawEngines=earlyUpgradeDeathDrawCount(deck,deck.cards);
+  const coreRoles={ "card draw":"draw", ramp:"ramp", protection:"protection", removal:"removal",
+    "board wipe":"wipe", counterspell:"counter", recursion:"recursion" };
+  const roleCounts=run.engine?.roleCounts||{};
+  const roleTargets=run.engine?.roleTargets||{};
+  const lostRoleCost=roles=>roles.reduce((cost,role)=>{
+    const key=coreRoles[role];
+    if(!key)return cost;
+    const count=roleCounts[key],target=roleTargets[key];
+    return cost+(Number.isFinite(count)&&Number.isFinite(target)&&count<=target ? .7 : .35);
+  },0);
+  const preservesEarlyDraw=(cut,add)=>earlyDrawEngines>2||!earlyUpgradeDeathDraw(cut)||earlyUpgradeDeathDraw(add);
   if(run.engine?.synergyEvidenceVersion!==2)return (run.upgrades||run.engine?.upgrades||[]).filter(option=>{
     const cut=Cn(option.cut),add=Cn(option.add);
     if(!cut?.tl||!(deck.cards[cut.s]>0)||deck.cmd.includes(cut.s)||
@@ -622,11 +679,10 @@ function upgradeEvidenceRows(deck,run){
       Number.isFinite(option.afterBracket)&&option.afterBracket>run.bracket)return false;
     const cutRoles=upgradePlanRoles(cut,deck,upgradeRoleEvidence(cut,run.evidence?.cards?.[cut.s]?.roles));
     const addRoles=upgradePlanRoles(add,deck,upgradeRoleEvidence(add));
-    if(cutRoles.some(role=>!addRoles.includes(role)))return false;
+    if(cutRoles.some(role=>!addRoles.includes(role))||!preservesEarlyDraw(cut,add))return false;
     const after={...deck.cards,[cut.s]:deck.cards[cut.s]-1,[add.s]:1};
     return !upgradeComboIssues(deck,deck.cards,after,add).length;
   });
-  var cards=Ve(deck.cards,deck).map(row=>row.c);
   return (run.engine.synergyCandidates||[]).flatMap(function(candidate){
     var add=upgradeEvidenceCard(candidate);
     if(!allowedUpgradeCandidate(candidate,add,deck,colors))return [];
@@ -643,14 +699,17 @@ function upgradeEvidenceRows(deck,run){
         !addRoles.includes(role)))return [];
       const planRoles=upgradePlanRoles(add,deck,addRoles);
       if(upgradePlanRoles(cut,deck,cutRoles).some(role=>!planRoles.includes(role)))return [];
+      const pair=upgradePairEvidence(cut,add,deck,run);
+      if(earlyDrawEngines<=2&&pair.earlyDeathDrawLoss)return [];
+      const rank=option.delta - lostRoleCost(pair.lost) - (pair.earlyDeathDrawLoss ? .5 : 0);
       var after={...deck.cards,[cut.s]:deck.cards[cut.s]-1,[add.s]:1};
       if(upgradeComboIssues(deck,deck.cards,after,add).length)return [];
       if(!te[add.s]||!te[add.s].tl)te[add.s]=add;
-      return [{add:add.n,cut:cut.n,delta:option.delta,afterScore:option.afterScore,
+      return [{add:add.n,cut:cut.n,delta:option.delta,rank,afterScore:option.afterScore,
         afterBracket:option.afterBracket,reason:candidate.oracle,
         evidence:evidence||"Score-based suggestion: "+candidate.oracle,hasDeckEvidence:!!evidence,planFit:!!(candidate.planFit||evidence),primary:option===candidate,candidate:candidate}];
     });
-  }).sort((a,b)=>Number(b.hasDeckEvidence)-Number(a.hasDeckEvidence)||b.delta-a.delta||Number(b.primary)-Number(a.primary)||a.add.localeCompare(b.add)||a.cut.localeCompare(b.cut));
+  }).sort((a,b)=>Number(b.hasDeckEvidence)-Number(a.hasDeckEvidence)||b.rank-a.rank||b.delta-a.delta||Number(b.primary)-Number(a.primary)||a.add.localeCompare(b.add)||a.cut.localeCompare(b.cut));
 }
 const synergyFitsCache=new WeakMap();
 const upgradeResultsCache=new WeakMap();
@@ -3395,6 +3454,15 @@ function matchesUpgradeFilters(swap,settings=Y){
   if(!swap.engine)return rr[goal]?.secs.includes(swap.sec)??false;
   return goal==="plan"?!!swap.planFit:recommendationFocuses(swap.inC).includes(goal);
 }
+I["upgrade-page"]=function({page}){
+  const next=Number(page);
+  if(!Number.isInteger(next)||next<0||!upgradeSwapPage(pt(),Y,next).swaps.length)return;
+  Y.page=next;
+  H(true);
+  const heading=document.getElementById("upgrade-swaps-heading");
+  heading?.focus({preventScroll:true});
+  heading?.scrollIntoView({block:"start"});
+};
 let expandedSynergyDeck=null;
 const visibleSynergyRows=new WeakMap();
 I["synergy-more"]=function(){
@@ -3613,13 +3681,21 @@ function bindSynergyArt(){
 }
 function Td(){
   const e=E,t=pt(),a=Y.goal;
-  const featured=featuredUpgradeSwaps(t);
+  const run=ue(e);
+  if(Y.pageRun!==run){Y.pageRun=run;Y.page=0}
+  const page=Y.page||0;
+  const {swaps:featured,more}=upgradeSwapPage(t,Y,page);
   const n=ae({back:"#/analysis/"+e.id,backLabel:"Analysis",title:"Upgrades",
     sub:t?.valid?(featured.length?featured.length+" suggested "+(featured.length===1?"swap":"swaps"):"No matching swaps"):"Analysis required"});
   if(!t?.valid)return n+'<main class="screen"><section class="sec">'+Vt()+'<p class="prose" style="margin-top:12px">Analyze the saved deck to see its recommended swaps.</p></section>'+se+"</main>";
   const repeatedCuts=new Set(featured.map(swap=>swap.out.s)).size<featured.length;
   const catalogCount=ue(e)?.engine?.recommendationCatalogCount||0;
   warmUpgradeArt(featured,e,true);
+  if(more&&!navigator.connection?.saveData)warmUpgradeArt(upgradeSwapPage(t,Y,page+1).swaps,e,false);
+  const pageHeading=page?"Swaps "+(page*5+1)+"–"+(page*5+featured.length):featured.length===5?"Top 5 swaps":"Suggested swaps";
+  const pageControls='<div class="racts" style="margin-bottom:10px">'+
+    (page?'<button class="btn sm" data-a="upgrade-page" data-page="0">Back to top 5</button>':"")+
+    (more?'<button class="btn sm" data-a="upgrade-page" data-page="'+(page+1)+'">Show next 5</button>':"")+'</div>';
   function renderSwap(swap,index){return va(swap,index,t.base.bracket)}
   return n+'<main class="screen"><section class="sec" style="padding-top:12px"><div class="upf"><label class="upgrade-filter"><span>Focus</span><span class="sortsel"><select id="upgoal">'+
     [["all","All upgrades"],...Object.entries(rr).map(([key,goal])=>[key,goal.label])].map(function([key,label]){
@@ -3634,7 +3710,7 @@ function Td(){
     '<p class="credit">'+(catalogCount?catalogCount.toLocaleString()+" Commander-legal paper cards in the analysis catalog":"Run analysis again to use the full catalog when it’s available.")+'</p>'+
     (repeatedCuts?'<p class="credit">Swaps that remove the same card are alternatives. Pick one per cut.</p>':"")+
     (Y.batch.length?Ad(t):"")+
-    (featured.length?'<h2 class="h3" style="margin-top:14px">'+(featured.length===5?'Top 5 swaps':'Suggested swaps')+'</h2>'+featured.map(renderSwap).join(""):'<p class="empty">'+(t.list.length?'No checked swaps match these filters.':'No score-improving swaps kept this deck’s protected cards, roles, and bracket. Browse Best Synergies below for cards that fit.')+'</p>')+
+    (featured.length?'<h2 class="h3" id="upgrade-swaps-heading" tabindex="-1" style="margin-top:14px">'+pageHeading+'</h2>'+pageControls+featured.map(renderSwap).join(""):'<p class="empty">'+(t.list.length?'No checked swaps match these filters.':'No score-improving swaps kept this deck’s protected cards, roles, and bracket. Browse Best Synergies below for cards that fit.')+'</p>')+
     synergyCandidatesMarkup(e)+"</section>"+se+"</main>"}
 function Md(e){if(e.d==null||!isFinite(Number(e.d)))return"";var t=e.engine||e.feed?"EverCraft Score ":$t[e.sec]+" ",n=Number(e.d);return'<span class="'+(n>=0?"pos":"neg")+'">'+t+(n>=0?"+":"")+n.toFixed(1)+"</span>"}function va(swap,index,baseBracket){
   var reason=(swap.evidence||Ge(swap).why).trim();
@@ -3672,7 +3748,15 @@ function ga(e){var t=pt(),n=e.split(">"),a=(t.feed||[]).concat(t.list).filter(fu
     if(b.qty[inC.s]>0)problems.push(inC.n+" is already in your draft.");
     if(!inC.tl||!_r(inC)||inC.legal!=="legal")problems.push(inC.n+" is unavailable or lacks verified card data.");
   }
-  if(!problems.length)problems.push(...upgradeComboIssues(E,b.qty,Ld(swaps)));
+  if(!problems.length){
+    const draft=Ld(swaps);
+    if(swaps.some(({out})=>earlyUpgradeDeathDraw(out))){
+      const before=earlyUpgradeDeathDrawCount(E,b.qty);
+      const after=earlyUpgradeDeathDrawCount(E,draft);
+      if(after<Math.min(2,before))problems.push("Keep more early death-draw engines. This batch leaves "+after+".");
+    }
+    problems.push(...upgradeComboIssues(E,b.qty,draft));
+  }
   return problems;
 }
 function Ad(e){var t=Y.batch.map(ga).filter(Boolean),n=upgradeDraftIssues(t),a=Ld(t),r=n.length?null:$e(a),s=e.base,i=t.reduce(function(c,u){return c+(Fr(u)||0)},0);
@@ -8177,6 +8261,7 @@ function _u(){bindDeckSearch("dq","Search decks");bindDeckSearch("q","Find a car
       Y.batch=Y.batch.filter(key=>valid.has(key));
     }
     Y.all=false;
+    Y.page=0;
     H(true);
     document.getElementById(control.id)?.focus({preventScroll:true});
   }
@@ -8248,4 +8333,4 @@ if(v==="pfsave"){
   A("Profile saved in this browser.",!1);
   return;
 }
-if(v==="acc"){var Vu=t.parentNode,$u=Vu.classList.toggle("open");t.setAttribute("aria-expanded",$u);return}if(v==="reset"){le('<h3>Reset sample data?</h3><p class="mut" style="margin-top:6px;font-size:14px;line-height:1.5">The sample decks go back to their original lists. Your own decks, edits, printings, covers, notes and history in this browser are cleared. You stay signed in.</p><div class="acts"><button class="btn" data-a="closesheet">Cancel</button><button class="btn pri" data-a="resetgo">Reset</button></div>');return}if(v==="resetgo"){var Ku=h.session;localStorage.removeItem($n),localStorage.setItem($n,JSON.stringify({session:Ku})),location.reload();return}if(v==="scoreinfo"){Yl();return}if(v==="fb"){submitFeedback();return}}}),document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.querySelector(".drawer"))return ct();if(document.querySelector(".sheet"))return dismissSheet();if(document.querySelector(".adder"))return dismissAdder();document.querySelector(".viewer")&&document.querySelector(".v-top [data-a=close]").click();return}!document.querySelector(".viewer")||document.querySelector(".sheet")||(e.key==="ArrowRight"&&Nn(1),e.key==="ArrowLeft"&&Nn(-1))}),window.addEventListener("resize",function(){document.querySelector(".viewer")&&ba(!1)}),tt&&(window.__ec={ring:Jn,loadEngine:lr,runEngineOn:cr,ENGINE_COMMIT:zt,ENG:V,parseOracleTokens:ir,tkList:on,tkSig:kt,tkEnsure:Ra,loadImg:bn,imgCached:Ps,scryCdn:We,prefetchImgs:Zn,persistSafe:P,canView:di,activeShares:dt,createShare:ui,makePrivate:fi,revokeShares:Er,isPrivate:An,visEnsure:qe,shareUrl:Cr,viewerOf:li,LB:function(){return W},OCR:function(){return Oo},PT:function(){return S},SCN:function(){return j},src:Te,getCard:$,openDeck:vt,NT:he,PS:B,AD:He,V:L,st:b,SV:h,anState:Ht,lastRun:ue,PK:function(){return O},CD:function(){return q},UP:Y,FEED:function(){return G},fitsFor:De,upFor:pt,deckArt:Rt,total:ke,changes:Dt,validateDeck:ta,by:function(){return F},DK:function(){return E},FAULT:at,cur:M,analyze:$e}),location.hash||history.replaceState(null,"",location.pathname+location.search+"#/home");function lf(){Object.keys(h.decks).forEach(function(e){var t=h.decks[e];if(!(t.kind!=="sample"||t.runs&&t.runs.length)){var n=de(t.cards,t);if(n.ok){var a=$e(t.cards,t);!a||a.valid===!1||(t.runs=t.runs||[],t.runs.push({at:X(),key:it(t),from:"sample",score:a.score,bracket:a.bracket,plan:a.plan,count:n.count,list:Object.assign({},t.cards),incomplete:a.incomplete,swing:null}))}}}),P()}var At="IntersectionObserver"in window?new IntersectionObserver(function(e){e.forEach(function(t){t.isIntersecting&&(At.unobserve(t.target),ys(t.target))})},{rootMargin:"400px 0px"}):null;function ys(e){e.dataset.src&&(e.dataset.srcset&&(e.srcset=e.dataset.srcset),e.src=e.dataset.src,e.removeAttribute("data-src"),e.removeAttribute("data-srcset"))}function el(){Bt.querySelectorAll("img[data-src]").forEach(function(e){At?At.observe(e):ys(e)})}new MutationObserver(el).observe(Bt,{childList:!0,subtree:!0}),addEventListener("load",function(){setTimeout(function(){At&&(At.disconnect(),At=new IntersectionObserver(function(e){e.forEach(function(t){t.isIntersecting&&(At.unobserve(t.target),ys(t.target))})},{rootMargin:"2000px 0px"}),el())},1200)});Gn(),markLocalShell(),refreshInboxBell(),la()&&Aa()})();
+if(v==="acc"){var Vu=t.parentNode,$u=Vu.classList.toggle("open");t.setAttribute("aria-expanded",$u);return}if(v==="reset"){le('<h3>Reset sample data?</h3><p class="mut" style="margin-top:6px;font-size:14px;line-height:1.5">The sample decks go back to their original lists. Your own decks, edits, printings, covers, notes and history in this browser are cleared. You stay signed in.</p><div class="acts"><button class="btn" data-a="closesheet">Cancel</button><button class="btn pri" data-a="resetgo">Reset</button></div>');return}if(v==="resetgo"){var Ku=h.session;localStorage.removeItem($n),localStorage.setItem($n,JSON.stringify({session:Ku})),location.reload();return}if(v==="scoreinfo"){Yl();return}if(v==="fb"){submitFeedback();return}}}),document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.querySelector(".drawer"))return ct();if(document.querySelector(".sheet"))return dismissSheet();if(document.querySelector(".adder"))return dismissAdder();document.querySelector(".viewer")&&document.querySelector(".v-top [data-a=close]").click();return}!document.querySelector(".viewer")||document.querySelector(".sheet")||(e.key==="ArrowRight"&&Nn(1),e.key==="ArrowLeft"&&Nn(-1))}),window.addEventListener("resize",function(){document.querySelector(".viewer")&&ba(!1)}),tt&&(window.__ec={ring:Jn,loadEngine:lr,runEngineOn:cr,ENGINE_COMMIT:zt,ENG:V,parseOracleTokens:ir,tkList:on,tkSig:kt,tkEnsure:Ra,loadImg:bn,imgCached:Ps,scryCdn:We,prefetchImgs:Zn,persistSafe:P,canView:di,activeShares:dt,createShare:ui,makePrivate:fi,revokeShares:Er,isPrivate:An,visEnsure:qe,shareUrl:Cr,viewerOf:li,LB:function(){return W},OCR:function(){return Oo},PT:function(){return S},SCN:function(){return j},src:Te,getCard:$,openDeck:vt,PS:B,AD:He,V:L,st:b,SV:h,anState:Ht,lastRun:ue,PK:function(){return O},CD:function(){return q},UP:Y,FEED:function(){return G},fitsFor:De,upFor:pt,deckArt:Rt,total:ke,changes:Dt,validateDeck:ta,by:function(){return F},DK:function(){return E},FAULT:at,cur:M,analyze:$e}),location.hash||history.replaceState(null,"",location.pathname+location.search+"#/home");function lf(){Object.keys(h.decks).forEach(function(e){var t=h.decks[e];if(!(t.kind!=="sample"||t.runs&&t.runs.length)){var n=de(t.cards,t);if(n.ok){var a=$e(t.cards,t);!a||a.valid===!1||(t.runs=t.runs||[],t.runs.push({at:X(),key:it(t),from:"sample",score:a.score,bracket:a.bracket,plan:a.plan,count:n.count,list:Object.assign({},t.cards),incomplete:a.incomplete,swing:null}))}}}),P()}var At="IntersectionObserver"in window?new IntersectionObserver(function(e){e.forEach(function(t){t.isIntersecting&&(At.unobserve(t.target),ys(t.target))})},{rootMargin:"400px 0px"}):null;function ys(e){e.dataset.src&&(e.dataset.srcset&&(e.srcset=e.dataset.srcset),e.src=e.dataset.src,e.removeAttribute("data-src"),e.removeAttribute("data-srcset"))}function el(){Bt.querySelectorAll("img[data-src]").forEach(function(e){At?At.observe(e):ys(e)})}new MutationObserver(el).observe(Bt,{childList:!0,subtree:!0}),addEventListener("load",function(){setTimeout(function(){At&&(At.disconnect(),At=new IntersectionObserver(function(e){e.forEach(function(t){t.isIntersecting&&(At.unobserve(t.target),ys(t.target))})},{rootMargin:"2000px 0px"}),el())},1200)});Gn(),markLocalShell(),refreshInboxBell(),la()&&Aa()})();
