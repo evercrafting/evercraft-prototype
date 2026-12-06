@@ -72,12 +72,19 @@ test('signed-in profile, friends, and empty conversation states stay distinct',a
   assert.equal(s.find(s.content,e=>e.textContent==='Test profile').length,1);
   s.select('friends');await settle();
   assert.equal(s.find(s.content,e=>e.textContent==='Friend test').length,1);
-  assert(s.calls.includes('own-code'));
+  assert(!s.calls.includes('own-code'));
+  assert.equal(s.find(s.content,e=>e.textContent==='Accept').length,0);
+  s.find(s.content,e=>e.textContent==='Requests')[0].handlers.click();await settle();
+  assert.equal(s.title.textContent,'Requests');
+  assert.equal(s.find(s.content,e=>e.textContent==='Friend test').length,0);
   s.find(s.content,e=>e.textContent==='Accept')[0].handlers.click();
   await settle();
   assert.equal(s.writes.at(-1).operation,'friend');
   assert.equal(s.writes.at(-1).action,'accept');
   assert.equal(s.writes.at(-1).peer,'incoming');
+  assert.equal(s.title.textContent,'Requests');
+  s.exit.handlers.click();await settle();await settle();
+  assert.equal(s.title.textContent,'Social');
   s.select('messages');await settle();
   assert.equal(s.find(s.content,e=>e.textContent==='No conversations yet.').length,1);
   assert.deepEqual(s.nav.children.map(e=>e.dataset.view),['friends','messages']);
@@ -118,6 +125,8 @@ test('Messages shows a conversation preview and New message opens the eligible F
   assert.equal(s.find(s.content,e=>e.textContent==='2 unread').length,1);
   s.find(s.content,e=>e.textContent==='New message')[0].handlers.click();
   await settle();
+  assert.equal(s.title.textContent,'New message');
+  assert.equal(s.nav.hidden,true);
   assert.equal(s.find(s.content,e=>e.textContent==='Choose a friend').length,1);
   assert(s.calls.includes('friends'));
   assert.equal(s.find(s.content,e=>e.textContent==='Incoming test').length,0);
@@ -243,4 +252,49 @@ test('account changes discard pending friend reads and do not reveal the old acc
   assert.equal(s.find(s.content,e=>e.textContent==='Old account private contact').length,0);
   assert.equal(s.find(s.content,e=>e.attrs['data-state']==='signed-out').length,1);
   assert.equal(s.writes.length,0);
+});
+
+test('Add a friend opens independently and Back restores the Friends search and opener',async()=>{
+  const s=await fixture(200);
+  s.select('friends');await settle();
+  const filter=s.find(s.content,e=>e.attrs['aria-label']==='Search friends')[0];
+  filter.value='Friend';s.scrollbox.scrollTop=64;
+  s.find(s.content,e=>e.textContent==='Add a friend')[0].handlers.click();await settle();
+  assert.equal(s.title.textContent,'Add a friend');
+  assert.equal(s.nav.hidden,true);
+  assert.equal(s.find(s.content,e=>e.textContent==='Friend test').length,0);
+  assert(s.calls.includes('own-code'));
+  assert.equal(s.exit.attrs['aria-label'],'Back to Friends');
+  s.history.back();await settle();await settle();
+  assert.equal(s.title.textContent,'Social');
+  assert.equal(s.nav.hidden,false);
+  assert.equal(s.find(s.content,e=>e.attrs['aria-label']==='Search friends')[0].value,'Friend');
+  assert.equal(s.scrollbox.scrollTop,64);
+  assert.equal(s.find(s.content,e=>e.textContent==='Add a friend')[0].focused,true);
+  assert.equal(s.store.get('ec5'),'saved deck sentinel');
+});
+
+test('thread draft survives Back within the verified account and clears on account switch',async()=>{
+  const s=await fixture(200,'#/account-messages',{
+    conversations:[{peer:'friend',display_name:'Friend test',body:'',unread_messages:0}],
+    peerProfile:{id:'friend',display_name:'Friend test',relationship:'friend'},
+    threadRead:()=>({items:[],more:false}),
+  });
+  const choose=()=>s.find(s.content,e=>e.attrs.class?.includes('social-conversation-row'))[0].handlers.click();
+  const composer=()=>s.find(s.content,e=>e.tagName==='textarea')[0];
+  s.pageshow();await settle();
+  choose();await settle();
+  assert.equal(s.title.textContent,'Friend test');
+  assert.equal(s.exit.attrs['aria-label'],'Back to Messages');
+  composer().value='An unsent draft';composer().handlers.input();
+  assert.equal(s.writes.length,0);
+  s.exit.handlers.click();await settle();await settle();
+  choose();await settle();
+  assert.equal(composer().value,'An unsent draft');
+  s.exit.handlers.click();await settle();await settle();
+  s.setAccount({state:'signed-in',generation:2});await settle();
+  choose();await settle();
+  assert.notEqual(composer().value,'An unsent draft');
+  assert.equal(s.writes.length,0);
+  assert.equal(s.store.get('ec5'),'saved deck sentinel');
 });

@@ -29,10 +29,23 @@ test('cache versions and the installed theme agree without changing app identity
  assert.equal(manifest.start_url,'./#/home');
  assert.deepEqual(manifest.icons.map(icon=>icon.src),['icon-192.png','icon-512.png','icon-maskable-512.png']);
  assert.match(index,/<link rel="apple-touch-icon" href="apple-touch-icon.png">/);
- for(const asset of ['app.js?v=5.0.charcoal1','styles.css?v=5.0.charcoal1','installed-social/installed-ui/friends.css?v=charcoal1','brand/evercraft-logo-ivory.svg','brand/evercraft-icon-small-ivory.svg']){
+ const appAsset=index.match(/app\.js\?v=[\w.-]+/)?.[0];
+ const cssAsset=index.match(/styles\.css\?v=[\w.-]+/)?.[0];
+ const friendsAsset=index.match(/installed-social\/installed-ui\/friends\.css\?v=[\w.-]+/)?.[0];
+ for(const asset of [appAsset,cssAsset,friendsAsset,'brand/evercraft-logo-ivory.svg','brand/evercraft-icon-small-ivory.svg']){
+  assert(asset,'missing release asset');
   assert(index.includes(asset),'`'+asset+'` missing in index');
   assert(sw.includes(asset),'`'+asset+'` missing in SW');
  }
- assert(sw.includes("var V='ec5.0.charcoal1'"));
+ assert(sw.includes("var V='ec"+appAsset.split('=')[1]+"'"));
  assert(sw.includes('installed-social/auth/bootstrap.mjs?v=account-entry1'));
+});
+
+
+test('charcoal chrome does not override the existing art-derived deck title color',()=>{
+ const app=read('app.js'),css=read('styles.css');
+ assert.match(app,/function Ja\(e\)\{return"--deck:"\+e\.col/);
+ assert.match(app,/function Rt\(e\).*col:t\.col/);
+ assert.match(app,/function qs\(e\).*Ds\(deckTileImage/);
+ assert.match(css,/\.eyebrow\.dc\{color:var\(--deck[-\w]*(?:,var\(--deck\))?\)/);
 });

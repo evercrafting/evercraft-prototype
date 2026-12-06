@@ -1,4 +1,4 @@
-import { observeAccountProfile } from './profile-account.mjs?v=account-entry1';
+import { observeAccountProfile } from './profile-account.mjs?v=social-v2-1';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
 import { pagesClient } from '../pages-client.mjs?v=account-entry1';
@@ -43,7 +43,6 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     <header class="social-header"><div class="social-header-inner">
       <button type="button" class="social-exit btn" data-social-exit aria-label="Back to Evercraft"><span aria-hidden="true">‹</span> <span>Evercraft</span></button>
       <div class="social-heading"><p class="social-kicker">Evercraft</p><h2 id="staging-friends-title" tabindex="-1">Social</h2></div>
-      <button class="btn social-threads-back" type="button" data-social-threads-back hidden>All messages</button>
     </div><nav aria-label="Social sections"></nav></header>
     <div class="social-scrollbox"><main class="social-reading-column">
       <p role="status" class="social-status"></p><div class="account-body"></div>
@@ -56,11 +55,17 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   const content = dialog.querySelector('.account-body');
   const scrollbox = dialog.querySelector('.social-scrollbox');
   const exitButton = dialog.querySelector('[data-social-exit]');
-  const threadsBack = dialog.querySelector('[data-social-threads-back]');
   let request, currentView, currentDetail, priorHash, originFocus, writeBusy = false;
   let preserveRouteOnClose = false;
   let lastEntry = null;
   const entryMarker = 'evercraftSocialEntry';
+  const friendPanelMarker = 'evercraftFriendPanel';
+  const messagePanelMarker = 'evercraftMessagePanel';
+  const messageDrafts = new Map();
+  let linkedMessageTrail=false, messageNextView=null;
+  let friendReturn = null;
+  const panelFor = detail => detail?.fromAlert || detail?.panel==='requests' ? 'requests' :
+    detail?.panel==='add' || typeof detail==='string' ? 'add' : null;
   const socialRoute = /^#\/account-(profile|friends|messages|inbox)(?:\/sign-in-failed)?$/;
   const safeRoute = route => /^#\/[\w][^\s]*$/.test(route||'')&&!route.startsWith('#/account-') ? route : '#/home';
   let conversationScroll = 0, conversationAnchor = null, conversationFilter = '', restoreConversationFocus = false;
@@ -82,6 +87,9 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       conversationScroll = 0;
       conversationAnchor = null;
       conversationFilter = '';
+      friendReturn = null;
+      messageNextView = null;
+      messageDrafts.clear();
       restoreConversationFocus = false;
       if(dialog.open && currentView) {
         request?.abort();
@@ -196,7 +204,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
             return;
           }
           confirmed({accept:'Accepted',decline:'Declined',cancel:'Canceled',remove:'Removed'}[action]||'Saved','Friend list updated.');
-          await open(currentView);
+          await open(currentView, currentView==='friends' && panelFor(currentDetail)==='requests' ? {...currentDetail, panel:'requests',peer:undefined} : undefined);
         } catch (error) {
           if (request!==started||started?.signal.aborted) return;
           // A response can be lost after the server creates the request. Verify
@@ -251,18 +259,20 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       void write({ operation: 'profile', name: name.value, handle: handle.value, bio: bio.value, theme: theme.value, discoverable: discoverable.checked, requests: accept.checked }, () => open('profile'));
     });
   }
-  async function showFriends(invite) {
+  function openFriendPanel(panel, filter) {
+    friendReturn = {panel, y:scrollbox.scrollTop, filter:filter?.value || '', generation:accountSnapshot()?.generation};
+    history.pushState({...history.state,[friendPanelMarker]:panel},'',hash('friends'));
+    void open('friends',{panel, focus:true});
+  }
+  async function showAddFriend(invite) {
     const viewing = request;
-    const peopleRead = query('friends');
+    const socialInvite = typeof invite==='string' ? formatFriendCode(invite) : pendingInvite();
     const codeRead = coverage.friendCode ? query('own-code').catch(() => null) : null;
-    const people = await peopleRead;
-    viewing.signal.throwIfAborted();
-    const alert = invite && typeof invite==='object' && invite.fromAlert===true ? invite : null;
-    const socialInvite = alert ? null : formatFriendCode(invite) || pendingInvite();
-    const add = node('details', null, content, { class: 'social-card social-add' });
-    node('summary', 'Add a friend', add);
+    const add = node('section', null, content, { class: 'social-card social-add social-add-page' });
     const friendState = node('p', '', add, { class: 'social-copy', role: 'status' });
-    const sharePanel = node('section', null, add, { class:'social-share-panel', hidden:'' });
+    const sharePanel = document.createElement('section');
+    sharePanel.classList.add('social-share-panel');
+    sharePanel.hidden=true;
     if(codeRead) void codeRead.then(code=>{
       if(viewing.signal.aborted || request!==viewing) return;
       const ownerCode = formatFriendCode(code);
@@ -338,7 +348,6 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       viewing.signal.addEventListener('abort', stopCamera, { once:true });
       window.addEventListener('pagehide', stopCamera, { signal:viewing.signal });
       document.addEventListener('visibilitychange', () => { if (document.hidden) stopCamera(); }, { signal:viewing.signal });
-      add.addEventListener('toggle', () => { if (!add.open) stopCamera(); });
       const match = node('div', null, add, { class: 'social-friend-match', 'aria-live': 'polite' });
       form.addEventListener('submit', async event => {
         event.preventDefault();
@@ -359,17 +368,42 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
           if (request === viewing && !viewing.signal.aborted) { match.replaceChildren(); node('p', 'Couldn’t look up this friend. Try again.', match); }
         }
       });
-      if (socialInvite) { add.open = true; lookup.value = socialInvite; form.requestSubmit(); }
+      if (socialInvite) { lookup.value = socialInvite; form.requestSubmit(); }
     } else {
       node('p', 'Friend lookup is not available in this build.', add);
     }
-    for (const [state, heading, empty] of [['incoming', 'Incoming requests', 'No incoming requests.'], ['friend', 'Your friends', 'No friends yet.'], ['outgoing', 'Sent requests', 'No pending sent requests.']]) {
+    // Put the lookup first even if a code resolves before the view has finished painting.
+    add.append(sharePanel);
+  }
+  async function showFriends(detail) {
+    const viewing = request;
+    const panel = panelFor(detail);
+    if(panel==='add')return showAddFriend(detail);
+    const people = await query('friends');
+    viewing.signal.throwIfAborted();
+    const alert = detail?.fromAlert===true ? detail : null;
+    const groups = panel==='requests'
+      ? [['incoming', 'Incoming requests', 'No incoming requests.'], ['outgoing', 'Sent requests', 'No pending sent requests.']]
+      : [['friend', 'Your friends', 'No friends yet.']];
+    const restored = !panel && friendReturn?.generation===accountSnapshot()?.generation ? friendReturn : null;
+    if(!panel)friendReturn=null;
+    let friendFilter, addButton, requestsButton;
+    if(!panel){
+      const links=node('div',null,content,{class:'social-friend-destinations'});
+      if(coverage.friendLookup || coverage.friendCode)
+        addButton=button('Add a friend',links,()=>openFriendPanel('add',friendFilter));
+      requestsButton=button('Requests',links,()=>openFriendPanel('requests',friendFilter));
+      const incoming=(people || []).filter(person=>person.relationship==='incoming').length;
+      if(incoming)node('span',String(incoming),requestsButton,{class:'social-count','aria-label':incoming+' incoming requests'});
+    }
+    for (const [state, heading, empty] of groups) {
       const group = node('section', null, content, { class: 'social-card social-friend-group' });
       const members = (people || []).filter(person => person.relationship === state);
       const groupTitle = node('h3', heading, group, state==='incoming' ? {tabindex:'-1'} : {});
       let focus = groupTitle;
       node('span', String(members.length), groupTitle, { class: 'social-count', 'aria-label': members.length + ' entries' });
       const filter = state==='friend' && members.length ? search(group, 'Search friends') : null;
+      if(filter){friendFilter=filter;filter.value=restored?.filter||'';}
       const entries = node('div', null, group);
       const renderFriends = () => {
         entries.replaceChildren();
@@ -391,8 +425,61 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         focus.scrollIntoView({block:'nearest',inline:'nearest'});
       });
     }
+    if(restored){
+      const target=restored.panel==='add' ? addButton : requestsButton;
+      requestAnimationFrame(()=>{
+        if(viewing.signal.aborted || !dialog.open || !target?.isConnected)return;
+        scrollbox.scrollTop=restored.y;
+        target.focus({preventScroll:true});
+      });
+    }
+  }
+  function markMessagePanel(panel, {replace=false}={}) {
+    const next={...history.state,[messagePanelMarker]:panel};
+    if(replace)history.replaceState(next,'',hash('messages'));
+    else history.pushState(next,'',hash('messages'));
+  }
+  async function showNewMessage(){
+    const started=request;
+    const view=node('section',null,content,{class:'social-message-picker','aria-label':'Choose a friend for a new message'});
+    node('h3','Choose a friend',view);
+    const find=search(view,'Find a friend');
+    const results=node('div',null,view);
+    node('p','Loading friends…',results,{role:'status'});
+    try {
+      const people=await query('friends');
+      started.signal.throwIfAborted();
+      const eligible=(people || []).filter(person=>person.relationship==='friend');
+      const render=()=>{
+        results.replaceChildren();
+        list(eligible.filter(person=>matchesSearch(find.value,person.display_name,person.handle)),results,(person,row)=>{
+          const choice=button('',row,()=>{
+            markMessagePanel('thread',{replace:true});
+            void open('messages',person.id);
+          });
+          choice.classList.add('social-picker-person');
+          node('span',initials(person.display_name),choice,{class:'social-avatar social-avatar-small','aria-hidden':'true'});
+          node('span',person.display_name,choice);
+        },eligible.length?'No matching friends.':'Add a friend to start a conversation.');
+        if(!eligible.length)button('Go to Friends',results,()=>{
+          if(history.state?.[messagePanelMarker]){
+            messageNextView='friends';
+            history.back();
+          }else void open('friends');
+        });
+      };
+      find.addEventListener('input',render);
+      render();
+    }catch(error){
+      if(started.signal.aborted)return;
+      if(error.status===401||error.status===403)throw error;
+      results.replaceChildren();
+      node('p','Couldn’t load your friends.',results,{role:'status'});
+      button('Try again',results,()=>void open('messages',{picker:true,focus:true}));
+    }
   }
   async function showMessages(peer) {
+    if(peer?.picker===true)return showNewMessage();
     const started = request;
     const auth = accountSnapshot();
     const validCache = () => {
@@ -404,55 +491,13 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       const toolbar = node('div',null,view,{class:'social-toolbar'});
       const filter = search(toolbar,'Search conversations',conversationFilter);
       const rows = node('div', null, view);
-      const picker = node('section', null, view, { class: 'social-message-picker', hidden: '', 'aria-label':'New message' });
-      let displayed = [], pickerScroll = 0, pickerVersion = 0;
-      const closePicker = () => {
-        pickerVersion++;
-        picker.hidden = true;
-        picker.replaceChildren();
-        toolbar.hidden = rows.hidden = false;
-        scrollbox.scrollTop = pickerScroll;
-        newMessage.focus({preventScroll:true});
-      };
-      const newMessage = button('New message',toolbar,async () => {
-        const version = ++pickerVersion;
-        pickerScroll = scrollbox.scrollTop;
-        picker.replaceChildren();
-        toolbar.hidden = rows.hidden = true;
-        picker.hidden = false;
-        const head = node('div',null,picker,{class:'social-picker-heading'});
-        node('h3','Choose a friend',head);
-        const cancel = button('Cancel',head,closePicker);
-        cancel.focus({preventScroll:true});
-        const find = search(picker,'Find a friend');
-        const results = node('div',null,picker);
-        node('p','Loading friends…',results,{role:'status'});
-        try {
-          const people = await query('friends');
-          if(started.signal.aborted||version!==pickerVersion) return;
-          const eligible = people.filter(person=>person.relationship==='friend');
-          const render = () => {
-            results.replaceChildren();
-            list(eligible.filter(person=>matchesSearch(find.value,person.display_name,person.handle)),results,(person,row)=>{
-              const choice=button('',row,()=>{
-                conversationScroll=pickerScroll;
-                conversationAnchor=null;
-                restoreConversationFocus=true;
-                void open('messages',person.id);
-              });
-              choice.classList.add('social-picker-person');
-              node('span',initials(person.display_name),choice,{class:'social-avatar social-avatar-small','aria-hidden':'true'});
-              node('span',person.display_name,choice);
-            },eligible.length?'No matching friends.':'Add a friend to start a conversation.');
-            if(!eligible.length) button('Go to Friends',results,()=>void open('friends'));
-          };
-          find.addEventListener('input',render);
-          render();
-        } catch(error) {
-          if(started.signal.aborted||version!==pickerVersion) return;
-          results.replaceChildren();
-          node('p',error.status===401?'Sign back in to resume.':'Couldn’t load your friends.',results,{role:'status'});
-        }
+      let displayed = [];
+      const newMessage=button('New message',toolbar,()=>{
+        conversationScroll=scrollbox.scrollTop;
+        conversationAnchor=null;
+        restoreConversationFocus=true;
+        markMessagePanel('picker');
+        void open('messages',{picker:true,focus:true});
       });
       newMessage.classList.add('social-primary');
       const renderList = data => {
@@ -471,10 +516,12 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
             conversationScroll = scrollbox.scrollTop;
             restoreConversationFocus=true;
             conversationAnchor = { peer:thread.peer, top:openThread.getBoundingClientRect().top-scrollbox.getBoundingClientRect().top };
+            markMessagePanel('thread');
             void open('messages',thread.peer);
           });
           openThread.dataset.socialPeer = thread.peer;
           openThread.classList.add('social-conversation-row');
+          openThread.dataset.unread=String(count>0);
           node('span', initials(thread.display_name), openThread, { class:'social-avatar social-avatar-small','aria-hidden':'true' });
           const main = node('span', null, openThread, { class:'social-conversation-label' });
           node('strong', thread.display_name, main);
@@ -558,10 +605,8 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     const mount = () => {
       if (mounted) return;
       mounted = true;
-      const heading = node('section', null, content, { class: 'social-card social-thread-heading' });
-
-      node('span',initials(profile.display_name),heading,{class:'social-avatar social-avatar-small','aria-hidden':'true'});
-      node('h3', profile.display_name, heading);
+      const name=profile.display_name || 'Conversation';
+      title.textContent=name;
       localStatus = node('p', '', content, { role:'status',class:'social-thread-status' });
       older = button('Older messages', content, async () => {
         const first=items[0];
@@ -579,9 +624,17 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         } catch { if (!started.signal.aborted) localStatus.textContent='Couldn’t load older messages. Try again.'; }
         finally { older.disabled=false; }
       });
+      const refreshButton=button('Refresh messages',content,()=>void refresh({stickToBottom:false}).catch(()=>{if(!started.signal.aborted)localStatus.textContent='Couldn’t refresh. Try again.';}));
+      refreshButton.classList.add('social-thread-refresh');
       timeline=node('section',null,content,{class:'social-thread','aria-label':'Message history'});
       const form=node('form',null,content,{class:'social-card social-composer'});
-      input=field(form,'Message',{maxlength:2000,required:'',rows:2},null,'textarea');
+      input=field(form,'Message',{maxlength:2000,required:'',rows:2,placeholder:'Message '+name},validCache()?messageDrafts.get(peer):null,'textarea');
+      input.addEventListener('input',()=>{
+        if(!validCache()||started.signal.aborted)return;
+        messageDrafts.delete(peer);
+        if(input.value){messageDrafts.set(peer,input.value.slice(0,2000));}
+        if(messageDrafts.size>8)messageDrafts.delete(messageDrafts.keys().next().value);
+      });
       send=node('button','Send',form,{type:'submit',class:'btn pri'});
       form.addEventListener('submit',event=>{
         event.preventDefault();
@@ -590,10 +643,10 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         const optimistic=box.add(input.value);
         if(!optimistic){localStatus.textContent='Resolve pending messages before adding more.';return;}
         input.value='';
+        if(validCache())messageDrafts.delete(peer);
         input.focus({preventScroll:true});
         void sendItem(optimistic);
       });
-      button('Refresh messages',heading,()=>void refresh({stickToBottom:false}).catch(()=>{if(!started.signal.aborted)localStatus.textContent='Couldn’t refresh. Try again.';}));
       window.addEventListener('offline',()=>{localStatus.textContent='Offline. Reconnect to send or refresh.';},{signal:started.signal});
       window.addEventListener('online',()=>{
         localStatus.textContent='Connection restored. Refreshing…';
@@ -628,6 +681,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         if (started.signal.aborted) return;
         if (error.status===401||error.status===403) {
           messageMemory.clear();
+          if(validCache())messageDrafts.delete(peer);
           box.clear();items=[];
           void open('messages',peer);
           return;
@@ -648,7 +702,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       const [freshProfile,thread]=await Promise.all([(coverage.peerProfile?query('profile',{peer}):query('friends').then(people=>people.find(person=>person.id===peer))),threadApi()]);
       started.signal.throwIfAborted();
       if(freshProfile?.relationship!=='friend'){
-        messageMemory.drop(auth,peer);box.clear();content.replaceChildren();
+        messageMemory.drop(auth,peer);if(validCache())messageDrafts.delete(peer);box.clear();content.replaceChildren();
         intro('messages','restricted','This conversation isn’t available. You can message people on your Friends list.');return;
       }
       profile=freshProfile;
@@ -660,7 +714,11 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       const unread=items.filter(item=>item.sender===peer&&!item.read_at).map(item=>item.id);
       if(unread.length)void api('/api/home-screen/social?view=thread',{operation:'read',peer,ids:unread},started.signal).catch(()=>{});
     } catch(error) {
-      if (!cached || error.status===401||error.status===403||!validCache()){messageMemory.drop(auth,peer);box.clear();throw error;}
+      if (!cached || error.status===401||error.status===403||!validCache()){
+        messageMemory.drop(auth,peer);box.clear();
+        if(validCache()&&(error.status===401||error.status===403))messageDrafts.delete(peer);
+        throw error;
+      }
       localStatus.textContent='Offline or unavailable. Showing recent messages.';
     }
   }
@@ -796,9 +854,11 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     request?.abort();
     const started = new AbortController();
     request = started;
+    if(view==='friends' && detail===undefined && pendingInvite())detail=pendingInvite();
     currentView = view;
     currentDetail = detail;
     if (view === 'friends' && typeof detail==='string' && formatFriendCode(detail)) rememberInvite(detail);
+    const friendPanel=view==='friends' ? panelFor(detail) : null;
     const starting = !dialog.open;
     const failed = location.hash === hash(view) + '/sign-in-failed';
     const to = failed ? hash(view) + '/sign-in-failed' : hash(view);
@@ -816,14 +876,22 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     } else if (location.hash!==to) {
       history.replaceState(history.state,'',to);
     }
-    title.textContent = view === 'profile' ? 'Profile' : 'Social';
+    const messagePanel=view==='messages' ? (detail?.picker===true ? 'picker' : typeof detail==='string' ? 'thread' : null) : null;
+    linkedMessageTrail=Boolean(messagePanel && history.state?.[messagePanelMarker]);
+    title.textContent = friendPanel==='add' ? 'Add a friend' : friendPanel==='requests' ? 'Requests'
+      : messagePanel==='picker' ? 'New message' : messagePanel==='thread' ? 'Conversation' : view==='profile' ? 'Profile' : 'Social';
+    exitButton.setAttribute('aria-label',friendPanel ? 'Back to Friends' : messagePanel ? 'Back to Messages' : 'Back to Evercraft');
+    const exitText=exitButton.querySelector('span:last-child');
+    if(exitText)exitText.textContent = friendPanel ? 'Friends' : messagePanel ? 'Messages' : 'Evercraft';
     dialog.dataset.view = view;
-    dialog.dataset.thread = String(view==='messages' && Boolean(detail));
-    nav.hidden = view === 'profile' || dialog.dataset.thread==='true';
-    threadsBack.hidden = dialog.dataset.thread!=='true';
+    dialog.dataset.friendPanel = friendPanel || '';
+    dialog.dataset.messagePanel = messagePanel || '';
+    dialog.dataset.thread = String(messagePanel==='thread');
+    nav.hidden = Boolean(friendPanel || messagePanel) || view === 'profile';
     for (const item of nav.querySelectorAll('button')) item.setAttribute('aria-current', String(item.dataset.view === view));
     content.replaceChildren();
     if (!dialog.open) { dialog.showModal(); title.focus({ preventScroll: true }); }
+    else if(detail?.focus || messagePanel==='thread')title.focus({preventScroll:true});
     syncViewport();
     scrollbox.scrollTop = 0;
     content.setAttribute('aria-busy', 'true');
@@ -899,13 +967,23 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     });
   }
   const closeSocial = () => { if(dialog.open)dialog.close(); };
-  exitButton.addEventListener('click',closeSocial);
-  threadsBack.addEventListener('click',()=>{ title.focus({preventScroll:true}); void open('messages'); });
-  dialog.addEventListener('cancel',event=>{event.preventDefault();closeSocial();});
+  function exitCurrent(){
+    if(currentView==='friends' && panelFor(currentDetail)){
+      forgetInvite();
+      if(history.state?.[friendPanelMarker])history.back();
+      else void open('friends',null);
+    }else if(currentView==='messages' && currentDetail){
+      if(history.state?.[messagePanelMarker])history.back();
+      else {title.focus({preventScroll:true});void open('messages');}
+    }else closeSocial();
+  }
+  exitButton.addEventListener('click',exitCurrent);
+  dialog.addEventListener('cancel',event=>{event.preventDefault();exitCurrent();});
   dialog.addEventListener('close', () => {
     request?.abort();
     content.replaceChildren();
     conversationFilter=''; conversationScroll=0; conversationAnchor=null; restoreConversationFocus=false;
+    friendReturn=null;
     try { localStorage.removeItem(resumeKey); } catch {}
     forgetInvite();
     const back = priorHash || '#/home';
@@ -915,10 +993,11 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       // A browser Back also returns to the existing entry, rather than a
       // replacement or another copy of the Home page.
       window.addEventListener('popstate', restoreFocus, {once:true});
-      history.back();
+      if(history.state?.[friendPanelMarker] || history.state?.[messagePanelMarker])history.go(-2);
+      else history.back();
     } else {
       if(!preserveRouteOnClose && location.hash.startsWith('#/account-')){
-        const rest={...history.state};delete rest[entryMarker];history.replaceState(rest,'',safeRoute(back));
+        const rest={...history.state};delete rest[entryMarker];delete rest[friendPanelMarker];delete rest[messagePanelMarker];history.replaceState(rest,'',safeRoute(back));
       }
       restoreFocus();
     }
@@ -949,7 +1028,19 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       } catch {}
       location.hash=accountSettings?'#/profile/account':'#/profile';
     } else if (views.has(view)) {
-      if(!dialog.open||view!==currentView)void open(view);
+      const recorded = view==='friends' && ['add','requests'].includes(history.state?.[friendPanelMarker]) ? history.state[friendPanelMarker] : null;
+      if(!dialog.open||view!==currentView)void open(view,recorded ? {panel:recorded,focus:true} : undefined);
+      else if(view==='friends' && !currentDetail?.fromAlert && typeof currentDetail!=='string' && recorded!==panelFor(currentDetail))
+        void open(view,recorded ? {panel:recorded,focus:true} : null);
+      else if(view==='messages'){
+        const marker = history.state?.[messagePanelMarker];
+        if(marker==='picker' && currentDetail?.picker!==true)void open(view,{picker:true,focus:true});
+        else if(!marker && currentDetail && linkedMessageTrail){
+          const back=messageNextView || view;
+          messageNextView=null;
+          void open(back);
+        } else if(marker==='thread' && typeof currentDetail!=='string')history.back();
+      }
     } else if(dialog.open) {
       preserveRouteOnClose=true;
       closeSocial();
