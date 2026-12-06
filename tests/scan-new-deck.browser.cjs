@@ -61,7 +61,7 @@ const cards=require("./fixtures/viewer-printings.json");
     async function clearFrame(){
       const earlier=await page.evaluate(()=>window.blankReads||0);
       await present("");
-      await page.waitForFunction(previous=>window.blankReads>=previous+10,earlier);
+      await page.waitForFunction(previous=>window.blankReads>=previous+12,earlier);
     }
     async function next(name){
       await present(name);

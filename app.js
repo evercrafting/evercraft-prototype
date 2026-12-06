@@ -4331,26 +4331,27 @@ async function storePrintings(oracle,record){
     await Promise.all(entries.slice(0,Math.max(0,entries.length-48)).map(entry=>cache.delete(entry)));
   }catch(error){}
 }
-function Ur(card,onCached){
+function Ur(card,onCached,{fresh=false}={}){
   if(!card.oid)return Io(card.n).then(resolved=>{
     if(!resolved.oid)throw new Error("Missing Oracle ID");
-    return Ur(resolved,onCached);
+    return Ur(resolved,onCached,{fresh});
   });
   const oracle=card.oid;
   const memory=printingRecords.get(oracle);
   if(memory)onCached?.(memory.rows);
   else if(onCached)cachedPrintings(oracle).then(record=>record&&onCached(record.rows));
-  if(memory&&Date.now()-memory.checkedAt<printingFreshness)return Promise.resolve(memory.rows);
-  if(printingRequests.has(oracle))return printingRequests.get(oracle);
+  if(!fresh&&memory&&Date.now()-memory.checkedAt<printingFreshness)return Promise.resolve(memory.rows);
+  const requestKey=fresh?oracle+":live":oracle;
+  if(printingRequests.has(requestKey))return printingRequests.get(requestKey);
   const request=(async()=>{
-    const cached=memory||await cachedPrintings(oracle);
+    const cached=fresh?null:memory||await cachedPrintings(oracle);
     if(cached&&Date.now()-cached.checkedAt<printingFreshness)return cached.rows;
     const rows=new Map(),pages=new Set();
     let url="https://api.scryfall.com/cards/search?order=released&dir=desc&unique=prints&q="+encodeURIComponent("oracleid:"+oracle+" game:paper");
     try{
       while(url&&!pages.has(url)){
         pages.add(url);
-        const page=await Ee(url);
+        const page=await Ee(url,fresh?{cache:"no-cache"}:undefined);
         for(const item of page.data||[])if(item.id)rows.set(item.id,item);
         url=page.has_more?page.next_page:null;
       }
@@ -4362,8 +4363,8 @@ function Ur(card,onCached){
       if(cached)return cached.rows;
       throw error;
     }
-  })().finally(()=>printingRequests.delete(oracle));
-  printingRequests.set(oracle,request);
+  })().finally(()=>printingRequests.delete(requestKey));
+  printingRequests.set(requestKey,request);
   return request;
 }function Xi(e,t){var n=ge(e);if(n)return n.id;var a=t.filter(function(r){return r.set.toUpperCase()===e.set&&r.collector_number===e.cn})[0];return a?a.id:null}function Zi(e,t){var n=Xi(e,t);if(!n)return t;var a=t.filter(function(r){return r.id===n});return a.concat(t.filter(function(r){return r.id!==n}))}
 function printingThumbnail(printing){
@@ -6387,7 +6388,7 @@ function startCardScanner(session){
   session.showedGuide=false;
   session.priceResult=null;
   session.pricePicker=null;
-  session.previousPriceRead=null;
+  session.priceRead=null;
   session.replacementRead=null;
   session.pendingPrinting=null;
   session.matchedPrinting=null;
@@ -6693,7 +6694,8 @@ function gu(video,session){
 }
 var Ao=[[.05,.035,.74,.085],[.05,.06,.74,.085],[.04,.03,.76,.12],[.075,.052,.45,.043]];
 // Retry the title strip at likely offsets before asking the player to reposition.
-const cardScanRegions=[Ao[0],Ao[3],[.01,-.08,.85,.14],[.02,.10,.85,.15],...Ao.slice(1,3),
+const cardScanRegions=[[.07,.035,.66,.069],[.07,.045,.66,.057],Ao[0],Ao[3],
+  [.01,-.08,.85,.14],[.02,.10,.85,.15],...Ao.slice(1,3),
   [.18,.052,.55,.045],[.075,.115,.55,.052],[.075,.006,.55,.047],[.15,.14,.55,.052]];
 function scanGuideFrame(video,canvas){
   const guide=document.getElementById("scguide"),box=video.parentElement.getBoundingClientRect();
@@ -6769,11 +6771,14 @@ function scanArtworkScore(captured,reference){
   for(let i=0;i<reference.chroma.length;i++)colorError+=Math.abs(captured.chroma[i]-reference.chroma[i]);
   return correlation/reference.light.length-colorError/reference.chroma.length/200;
 }
+function scanPrintingImage(printing,name){
+  return printing.card_faces?.find(face=>Ie(face.name)===Ie(name))?.image_uris||Ke(printing);
+}
 async function scanArtworkPrinting(frame,name,loadPrintings,isCurrent){
   const rows=await (loadPrintings?loadPrintings():Io(name).then(card=>Ur(card)));
   if(!isCurrent()||!rows.length||rows.length>36)return null;
   const entries=rows.map(printing=>{
-    const image=printing.card_faces?.find(face=>Ie(face.name)===Ie(name))?.image_uris||Ke(printing);
+    const image=scanPrintingImage(printing,name);
     return {printing,url:image.small||image.normal};
   });
   const samples=await Promise.all(entries.map(({url})=>url?scanPrintingArtSample(url):null));
@@ -6802,7 +6807,7 @@ async function scanArtworkPrinting(frame,name,loadPrintings,isCurrent){
   const [best,second]=ranked;
   return best.score>=.72&&(!second||best.score-second.score>=.18)?best.printing:null;
 }
-async function scanPrintingFromFrame(frame,name,loadPrintings,isCurrent=()=>true){
+async function scanPrintingMatch(frame,name,loadPrintings,isCurrent=()=>true){
   if(!frame)return null;
   const identity=await queueScanRead(async()=>{
     if(!isCurrent())return null;
@@ -6815,19 +6820,19 @@ async function scanPrintingFromFrame(frame,name,loadPrintings,isCurrent=()=>true
   }).catch(()=>null);
   if(!isCurrent())return null;
   if(identity){
-    const printing=await Ee(printingApi(identity.set,identity.number)).catch(()=>null);
+    const printing=await Ee(printingApi(identity.set,identity.number),{cache:"no-cache"}).catch(()=>null);
     if(printing?.id&&printing.set===identity.set&&String(printing.collector_number).toLowerCase()===identity.number.toLowerCase()&&
       printing.games?.includes("paper")&&[printing.name,...(printing.card_faces||[]).map(face=>face.name)].some(candidate=>candidate&&Ie(candidate)===Ie(name))&&
-      Ke(printing).normal)return printing;
+      scanPrintingImage(printing,name).normal)return {printing,collector:true};
   }
-  return scanArtworkPrinting(frame,name,loadPrintings,isCurrent).catch(()=>null);
+  const printing=await scanArtworkPrinting(frame,name,loadPrintings,isCurrent).catch(()=>null);
+  return printing?{printing,collector:false}:null;
+}
+async function scanPrintingFromFrame(frame,name){
+  return (await scanPrintingMatch(frame,name))?.printing??null;
 }
 function scanReferenceMarkup(source){
   return source?'<img class="scan-confirm-art" width="34" height="47" src="'+o(source)+'" alt="Captured card">':"";
-}
-function scanPriceFinish(printing){
-  const finishes=printing.finishes.filter(finish=>Ne[finish]);
-  return finishes.find(finish=>Mr(printing,finish)!=null)||finishes[0];
 }
 function scanPriceLabel(printing,finish){
   return finish?xe(Mr(printing,finish)):"Price unavailable";
@@ -6836,19 +6841,21 @@ function renderScanPrice(session){
   const {name,printing,finish,source,reference}=session.priceResult;
   const status=session.el.querySelector("#scst");
   const output=session.el.querySelector("#sccand");
-  const label={matched:"Matched printing",selected:"Selected printing",reference:"Reference printing · check your artwork"}[source];
-  status.textContent=label||(session.priceResult.loading?"Looking up price…":"Price unavailable");
-  const art=source!=="reference"&&printing&&(Ke(printing).small||Ke(printing).normal);
+  const label=source==="matched"?(finish?"Matched printing":"Matched printing · choose a finish"):
+    source==="selected"?"Selected printing":source==="artwork"?"Possible artwork match · confirm printing and finish":"";
+  status.textContent=label||(session.priceResult.loading?"Checking printing…":"Choose the matching printing to see its price.");
+  const images=printing?scanPrintingImage(printing,name):null;
+  const art=source!=="artwork"&&(images?.small||images?.normal);
   output.innerHTML='<div class="scan-price-result">'+
     (art?'<img class="scan-confirm-art" width="34" height="47" src="'+o(art)+'" alt="">':scanReferenceMarkup(reference))+
     '<div class="scan-match-label"><b>'+o(name)+'</b>'+
     (printing?'<small>'+o(printing.set.toUpperCase()+" #"+printing.collector_number+(finish?" · "+Ne[finish]:""))+'</small>':"")+'</div>'+
-    (printing?'<strong>'+o(scanPriceLabel(printing,finish))+'</strong>':"")+'</div>'+
+    (printing&&finish?'<strong>'+o(scanPriceLabel(printing,finish))+'</strong>':"")+'</div>'+
     '<div class="scan-price-buttons">'+
-    '<button class="btn sm" data-a="scan-price-printings">'+(source==="reference"||!printing?"View printings":"Change printing")+'</button>'+
+    '<button class="btn sm" data-a="scan-price-printings">'+(source==="matched"&&!finish?"Choose finish":!finish?"View printings":"Change printing")+'</button>'+
     (session.live?'<button class="btn sm" data-a="scanresume">Scan next</button>':'<button class="btn sm" data-a="scan-retry">Use camera</button>')+
     '</div>'+
-    (printing&&finish&&source!=="reference"?'<button class="link scan-resume" data-a="scan-price-save">Save price check</button>':"");
+    (printing&&finish&&Mr(printing,finish)!=null?'<button class="link scan-resume" data-a="scan-price-save">Save price check</button>':"");
 }
 const recentScanPrintings=new Map();
 function findScanReference(name){
@@ -6872,37 +6879,34 @@ function startScanPrice(session,name,frame){
   session.scanReady=!session.live;
   const result={name,reference:scanFrameThumbnail(frame),loading:true};
   session.priceResult=result;
-  session.previousPriceRead=null;
+  session.priceRead=null;
   session.priceGapReads=0;
+  session.cropIndex=0;
   const current=()=>j===session&&session.priceResult===result;
-  const named=findScanReference(name);
-  let catalog;
-  result.loadPrintings=()=>catalog??=named.then(printing=>Ur(Wt(printing))).catch(()=>[]);
+  const named=findScanReference(name).catch(()=>null);
+  result.loadPrintings=async ()=>{
+    const printing=await named;
+    if(!printing?.oracle_id)return [];
+    const rows=await Ur(Wt(printing),null,{fresh:true}).catch(()=>[]);
+    return rows.filter(row=>row.oracle_id===printing.oracle_id&&row.games?.includes("paper")&&row.finishes?.length);
+  };
   renderScanPrice(session);
-  // Exact printing and reference pricing update independently. Neither blocks the next card.
-  const matched=scanPrintingFromFrame(frame,name,result.loadPrintings,current).catch(()=>null).then(printing=>{
-    if(!current()||!printing||result.source==="selected")return;
-    result.printing=printing;
-    result.finish=scanPriceFinish(printing);
-    result.source="matched";
-    if(!session.pricePicker)renderScanPrice(session);
-  });
-  const reference=named.catch(()=>null).then(reference=>{
-    if(!current())return;
-    if(reference&&!result.source){
-      result.printing=reference;
-      result.finish=scanPriceFinish(reference);
-      result.source="reference";
-      if(!session.pricePicker)renderScanPrice(session);
-    }
-  });
-  if(session.live&&!session.busy)session.tm=setTimeout(Oa,120);
-  return Promise.all([matched,reference]).then(()=>{
-    if(current()){
+  // Let the title reader see the next frame before putting collector OCR on the same worker.
+  const printingTurn=session.live?new Promise(resolve=>setTimeout(resolve,180)):Promise.resolve();
+  if(session.live&&!session.busy)session.tm=setTimeout(Oa,30);
+  return printingTurn.then(()=>current()?scanPrintingMatch(frame,name,result.loadPrintings,current):null)
+    .catch(()=>null).then(match=>{
+      if(!current()||result.source==="selected")return;
       result.loading=false;
-      if(!result.source&&!session.pricePicker)renderScanPrice(session);
-    }
-  });
+      if(match){
+        const {printing,collector}=match;
+        const finishes=printing.finishes?.filter(finish=>Ne[finish])||[];
+        result.printing=printing;
+        result.finish=collector&&finishes.length===1?finishes[0]:null;
+        result.source=collector?"matched":"artwork";
+      }
+      if(!session.pricePicker)renderScanPrice(session);
+    });
 }
 function renderScanPricePrintings(session){
   const result=session.priceResult,picker=session.pricePicker;
@@ -6911,13 +6915,15 @@ function renderScanPricePrintings(session){
   status.textContent=picker.loading?"Loading printings…":rows.length?"Printings and prices":"Printings unavailable";
   session.el.querySelector("#sccand").innerHTML=
     '<button class="link scan-resume" data-a="scan-price-back">Back to price</button>'+
-    (rows.length?'<div class="scan-print-grid">'+rows.slice(0,picker.limit).map(printing=>
-      '<div class="scan-priced-printing"><img src="'+o(Ke(printing).small||Ke(printing).normal||"")+'" width="54" height="75" loading="lazy" alt="">'+
+    (rows.length?'<div class="scan-print-grid">'+rows.slice(0,picker.limit).map(printing=>{
+      const images=scanPrintingImage(printing,result.name);
+      return '<div class="scan-priced-printing"><img src="'+o(images.small||images.normal||"")+'" width="54" height="75" loading="lazy" alt="">'+
       '<b>'+o(printing.set.toUpperCase()+" #"+printing.collector_number)+'</b>'+
       printing.finishes.filter(finish=>Ne[finish]).map(finish=>
         '<button class="btn sm" data-a="scan-price-edition" data-id="'+o(printing.id)+'" data-finish="'+o(finish)+'" aria-pressed="'+
-        (result.source!=="reference"&&result.printing?.id===printing.id&&result.finish===finish)+'">'+o(Ne[finish]+" · "+scanPriceLabel(printing,finish))+'</button>'
-      ).join("")+'</div>').join("")+'</div>':"")+
+        (result.printing?.id===printing.id&&result.finish===finish)+'">'+o(Ne[finish]+" · "+scanPriceLabel(printing,finish))+'</button>'
+      ).join("")+'</div>';
+    }).join("")+'</div>':"")+
     (rows.length>picker.limit?'<button class="btn sm" data-a="scan-price-more">Show more printings</button>':"");
 }
 I["scan-price-printings"]=async function(){
@@ -6930,7 +6936,8 @@ I["scan-price-printings"]=async function(){
   renderScanPricePrintings(session);
   const rows=await result.loadPrintings();
   if(j!==session||session.pricePicker!==picker)return;
-  picker.rows=[...new Map([result.printing,...rows].filter(printing=>printing?.id&&printing.finishes?.length).map(printing=>[printing.id,printing])).values()];
+  const matched=rows.find(printing=>printing.id===result.printing?.id);
+  picker.rows=matched?[matched,...rows.filter(printing=>printing!==matched)]:rows;
   picker.loading=false;
   renderScanPricePrintings(session);
 };
@@ -6957,7 +6964,7 @@ I["scan-price-edition"]=function({id,finish}){
 };
 I["scan-price-save"]=function(){
   const result=j?.priceResult;
-  if(!result?.printing||!result.finish||result.source==="reference")return;
+  if(!result?.printing||!result.finish||Mr(result.printing,result.finish)==null)return;
   j.el.querySelector("#scst").textContent=savePriceCheck(Wt(result.printing),result.printing,result.finish)
     ?"Saved to recent price checks.":"Price check couldn’t be saved.";
 };
@@ -7014,9 +7021,8 @@ function Oa(){
     if(!current())return;
     session.busy=false;
     if(canReadLiveScan(session)){
-      const confirming=session.replacementRead||
-        session.previousPriceRead&&session.previousPriceRead!==Ie(session.priceResult?.name||"");
-      session.tm=setTimeout(Oa,confirming?0:session.priceResult?120:session.mode==="deck"?30:65);
+      const confirming=session.replacementRead||session.priceRead;
+      session.tm=setTimeout(Oa,confirming?0:session.mode==="deck"||session.priceResult?30:65);
     }
   });
 }
@@ -7024,28 +7030,34 @@ function showScanMatches(session,text,matches,confidence,frame){
   const best=matches[0],status=document.getElementById("scst"),result=document.getElementById("sccand");
   const exact=best?.s===1&&mt.exact.get(Ie(text))?.size===1;
   if(session.mode==="detail"){
-    const name=exact&&confidence>=80?Ie(best.n):null;
-    const repeated=name&&session.previousPriceRead===name;
-    session.previousPriceRead=name;
-    if(name&&!repeated&&name!==Ie(session.priceResult?.name||""))session.cropIndex--;
-    if(session.priceResult){
-      if(!name){
-        if(!best||best.s<.72)session.priceGapReads++;
-        return;
-      }
-      if(repeated&&(name!==Ie(session.priceResult.name)||session.priceGapReads>=cardScanRegions.length)){
-        startScanPrice(session,best.n,frame);
-      }else if(name===Ie(session.priceResult.name)&&session.priceGapReads<cardScanRegions.length){
-        session.priceGapReads=0;
-      }
-      return;
-    }
-    if(name&&(confidence>=92||repeated)){
+    const active=Ie(session.priceResult?.name||"");
+    const strong=exact&&confidence>=92;
+    const distinct=best&&confidence>=65&&
+      (exact||best.s>=.86&&best.s-(matches[1]?.s??0)>=.07);
+    const name=distinct?Ie(best.n):null;
+    const previous=session.priceRead;
+    const repeated=name&&previous?.name===name;
+    const verified=repeated&&(exact||previous.exact);
+    const refreshSame=name===active&&session.priceGapReads>=cardScanRegions.length;
+    if(name&&(name!==active&&(strong||verified)||refreshSame&&verified)){
       startScanPrice(session,best.n,frame);
       return;
     }
-    // Readable exact titles below the auto-match threshold still offer manual review.
-    if(exact&&(confidence<65||name))return;
+    if(!name){
+      if(previous&&++previous.misses>1)session.priceRead=null;
+      if(session.priceResult&&(!best||best.s<.72))session.priceGapReads++;
+    }else if(name===active&&session.priceGapReads<cardScanRegions.length){
+      session.priceGapReads=0;
+      session.priceRead=null;
+      if(strong)session.cropIndex=0;
+    }else if(!repeated){
+      session.priceRead={name,exact,misses:0};
+      // Try the same alignment once before continuing through the remaining crops.
+      session.cropIndex--;
+    }
+    if(session.priceResult)return;
+    // Keep a manual review available while the next frame is checked.
+    if(exact&&confidence<65)return;
   }
   if(session.heldScanName){
     if(best&&Ie(best.n)===session.heldScanName){
@@ -7231,7 +7243,7 @@ function resumeScan(session,message="Looking for a card name…"){
   session.lastUnreadName=null;
   session.priceResult=null;
   session.pricePicker=null;
-  session.previousPriceRead=null;
+  session.priceRead=null;
   session.scanChoices=null;
   session.suggestedFrame=null;
   session.matchedPrinting=null;
