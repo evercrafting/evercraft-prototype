@@ -1,0 +1,55 @@
+name: Prepare verified Home Screen release candidate
+on:
+  push:
+    branches: [work/prepare-installed-settings-feedback]
+    paths: ['.github/workflows/prepare-installed-settings-feedback.yml']
+permissions:
+  contents: write
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: evercrafting/evercraft-prototype
+          ref: cbdc9e45bf2610b5ee782db30003bc58052c5a83
+          path: client
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Combine the two pinned client changes
+        working-directory: client
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin 16eaf4f1014f79579de6d39b3a7918280c552947 284b67ea082a4de3dfea756b2e1d91cab36a9130
+          git cherry-pick --no-commit 16eaf4f1014f79579de6d39b3a7918280c552947
+          if ! git cherry-pick --no-commit 284b67ea082a4de3dfea756b2e1d91cab36a9130; then
+            test "$(git diff --name-only --diff-filter=U | paste -sd ' ' -)" = 'index.html sw.js'
+            git checkout --ours index.html sw.js
+            sed -i -e 's/app.js?v=5.0.inline-account1/app.js?v=5.0.settings-feedback1/g' -e 's/bootstrap.mjs?v=inline-account1/bootstrap.mjs?v=settings-feedback1/g' index.html sw.js
+            sed -i -e 's/ec5.0.inline-account1/ec5.0.settings-feedback1/' -e "s|'installed-social/pages-client.mjs?v=account-entry1',|'installed-social/pages-client.mjs?v=account-entry1','installed-social/pages-client.mjs?v=installed-feedback3','installed-social/feedback-form.mjs?v=installed-feedback3',|" sw.js
+            git add index.html sw.js
+          fi
+          git diff --cached --check
+          node --check app.js
+          node --check sw.js
+      - name: Install Chromium and run the phone browser fixtures
+        working-directory: client
+        run: |
+          set -euo pipefail
+          npm install --prefix "${RUNNER_TEMP}/evercraft-browser" --no-audit --no-fund playwright@1.57.0
+          "${RUNNER_TEMP}/evercraft-browser/node_modules/.bin/playwright" install --with-deps chromium
+          export EVERCRAFT_PLAYWRIGHT="${RUNNER_TEMP}/evercraft-browser/node_modules/playwright"
+          python3 -m http.server 8174 --bind 127.0.0.1 >"${RUNNER_TEMP}/evercraft-http.log" 2>&1 &
+          trap 'kill "$!"' EXIT
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8174/ >/dev/null
+          node tests/settings-hub.browser.cjs
+          node tests/installed-feedback.browser.cjs
+      - name: Save the tested commit to the candidate branch
+        working-directory: client
+        run: |
+          set -euo pipefail
+          git -c user.name=evercraft-release -c user.email=evercraft-release@users.noreply.github.com commit -m 'Connect installed Settings and private Feedback'
+          git push origin HEAD:refs/heads/work/installed-settings-feedback-client-candidate
