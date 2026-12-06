@@ -8,6 +8,8 @@ ring.image_uris={normal:ringImage,small:ringImage};
 const witness={...ring,name:"Eternal Witness",id:"fixture-witness",type_line:"Creature — Human Shaman",
   mana_cost:"{1}{G}{G}",oracle_text:"When this creature enters, you may return target card from your graveyard to your hand."};
 cards.push(witness);
+const crypt={...witness,id:"fixture-crypt",name:"Crowded Crypt"};
+cards.push(crypt);
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
  try {
@@ -49,14 +51,20 @@ cards.push(witness);
     return stream;
    };
   });
-  await c.route(u=>u.hostname!=="127.0.0.1",r=>{
+  let releaseCrypt;
+  const cryptGate=new Promise(resolve=>{releaseCrypt=resolve});
+  await c.route(u=>u.hostname!=="127.0.0.1",async r=>{
    const u=new URL(r.request().url());
    if(u.hostname==="cards.scryfall.io"&&u.pathname.startsWith("/qa/")&&[ringImage,otherImage].includes(u.href)){
     return r.fulfill({path:"img/"+u.pathname.split("/").pop(),headers:{"access-control-allow-origin":"*","content-type":"image/webp"}});
    }
    if(u.hostname!=="api.scryfall.com")return r.abort();
    if(u.pathname==="/cards/fic/359")return r.fulfill({json:cards.find(x=>x.name==="Sol Ring")});
-   if(u.pathname==="/cards/named")return r.fulfill({json:cards.find(x=>x.name===u.searchParams.get("exact"))||{}});
+   if(u.pathname==="/cards/named"){
+    const name=u.searchParams.get("exact");
+    if(name==="Crowded Crypt")await cryptGate;
+    return r.fulfill({json:cards.find(x=>x.name===name)||{}});
+   }
    if(u.pathname==="/cards/search")return r.fulfill({json:{data:[ring,{...ring,id:"sol-ring-second-printing",
      set:"2x2",collector_number:"421",image_uris:{normal:otherImage,small:otherImage},prices:{usd:"4.23",usd_foil:"8.50"}}]}});
    return r.abort();
@@ -158,6 +166,14 @@ cards.push(witness);
   assert.equal(await p.evaluate(()=>window.cameraStarts),cameraStarts,"successive cards use the same camera stream");
   assert.equal(await p.evaluate(()=>window.testTrack.readyState),"live");
   assert.equal(await p.getByRole("button",{name:"Save price check"}).count(),0);
+  await p.evaluate(()=>window.scanReads=Array.from({length:3},()=>({text:"Crowded Crypt",confidence:98})));
+  await price.getByText("Crowded Crypt",{exact:true}).waitFor();
+  await p.evaluate(()=>window.scanReads=Array.from({length:3},()=>({text:"Sol Ring",confidence:98})));
+  await price.getByText("Sol Ring",{exact:true}).waitFor();
+  releaseCrypt();
+  await p.getByText("Reference printing · check your artwork",{exact:true}).waitFor();
+  assert.match(await price.innerText(),/Sol Ring/);
+  assert.equal(await p.evaluate(()=>window.cameraStarts),cameraStarts);
   await p.getByRole("button",{name:"Scan next"}).tap();
   await p.getByText("Looking for a card name…").waitFor();
   await p.getByRole("button",{name:"Close scanner"}).tap();
