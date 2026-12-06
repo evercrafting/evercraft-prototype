@@ -5,12 +5,19 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
  try {
   const context=await browser.newContext({...devices["iPhone 13"],reducedMotion:"reduce",viewport:{width:390,height:844},serviceWorkers:"block"});
   await context.addInitScript(()=>{
+   window.EvercraftAccount={localAccess:()=>true};
    localStorage.setItem("ec5",localStorage.getItem("ec5")||JSON.stringify({session:{name:"QA"}}));
    navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException("Permission denied","NotAllowedError"));
   });
   const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/";
   const cards=require("./fixtures/viewer-printings.json");
-  await context.route("https://api.scryfall.com/cards/**",route=>{const u=new URL(route.request().url());const q=u.searchParams.get("q")||"";return route.fulfill({json:{data:u.pathname.endsWith("/search")?cards.filter(c=>q.startsWith(c.name+" ")):[]}})});
+  await context.route(url=>url.origin!==new URL(base).origin&&url.hostname!=="api.scryfall.com",route=>route.abort());
+  await context.route("https://api.scryfall.com/cards/**",route=>{
+   const u=new URL(route.request().url()),q=u.searchParams.get("q")||"";
+   if(u.pathname.endsWith("/search"))return route.fulfill({json:{data:cards.filter(c=>q.startsWith(c.name+" "))}});
+   const exact=cards.find(card=>u.pathname.endsWith("/"+card.id));
+   return exact?route.fulfill({json:{...exact,oracle_text:exact.oracle_text+"\n{2}: Draw a card."}}):route.abort();
+  });
   const page=await context.newPage();
   page.setDefaultTimeout(6500);
   const errors=[]; page.on("pageerror",e=>errors.push(e.message));
@@ -24,6 +31,7 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
   }
   const rows=page.locator("ol.stkl > li");
   assert.equal(await rows.count(),2);
+  await rows.first().locator("option").filter({hasText:"{2}: Draw a card."}).waitFor({state:"attached"});
   async function order(){return rows.evaluateAll(items=>items.map(row=>row.innerText.includes("Arcane Signet")?"Arcane Signet":"Sol Ring"))}
   assert.deepEqual(await order(),["Arcane Signet","Sol Ring"]);
   const cdp=await context.newCDPSession(page);
@@ -55,8 +63,10 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
    localStorage.ec5=JSON.stringify(saved);
   });
   await page.reload();
-  await page.getByRole("button",{name:"Use",exact:true}).tap();
-  assert.deepEqual(await rows.evaluateAll(items=>items.map(row=>row.dataset.sid)),["top","late","early","bottom"]);
+  const applyOrder=page.getByRole("button",{name:"Use",exact:true});
+  await applyOrder.evaluate(button=>button.scrollIntoView({block:"center",behavior:"instant"}));
+  await applyOrder.click();
+  await page.waitForFunction(()=>[...document.querySelectorAll("ol.stkl > li")].map(row=>row.dataset.sid).join(",")==="top,late,early,bottom");
   await page.getByText("Will it pass the target check?",{exact:true}).tap();
   await page.locator("#ri-target-kind").selectOption("instant-sorcery-ability");
   await page.locator("#ri-target-total").fill("2");
