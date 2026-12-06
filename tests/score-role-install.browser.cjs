@@ -6,17 +6,13 @@ const endpoint="https://test.supabase.co/functions/v1/score-role-stage";
 const fixture=`(() => {
   const seed=JSON.parse(localStorage.ec5||"{}");
   const ec=window.EC5;
-  const cards={};
-  for(const [i,[key,qty]] of Object.entries(ec.sample).entries()){
+  const cards={...ec.sample};
+  for(const [i,key] of Object.keys(cards).entries()){
     const card=ec.cards[key];
     if(!card)continue;
-    const slug="qa-role-"+i;
-    cards[slug]=qty;
-    ec.cards[slug]={...card,s:slug,oid:"00000000-0000-4000-a000-"+String(i+1).padStart(12,"0"),
+    ec.cards[key]={...card,oid:"00000000-0000-4000-a000-"+String(i+1).padStart(12,"0"),
       oracle_id:undefined,jobs:["draw"]};
   }
-  const cmd=Object.keys(cards).find(k=>ec.cards[k]?.n==="Gandalf the White");
-  if(cmd){delete cards[cmd];}
   seed.decks={"qa-role-deck":{id:"qa-role-deck",name:"Synthetic role deck",kind:"personal",
     cmd:["gandalf-the-white"],cards,pr:{},cover:null,runs:[],notes:[],tests:[],status:"complete",target:4,
     newAt:{},plan:null,tag:"",created:1,opened:1,edited:1}};
@@ -67,6 +63,7 @@ const fixture=`(() => {
       const analyze=page.getByRole("button",{name:"Analyze deck",exact:true});
       await analyze.waitFor();
       assert.equal(configReads,0);
+      if(!(await analyze.isEnabled())) throw Error(await page.locator('#anfix').innerText());
       await analyze.click();
       await page.getByRole("button",{name:"Give analysis feedback"}).waitFor();
       const saved=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks["qa-role-deck"].runs[0]);
@@ -80,13 +77,16 @@ const fixture=`(() => {
         assert.match(received[0].body.card,/^00000000-0000-4000-a000-/);
         assert.equal(received[0].body.role,"draw");
         for(const header of ["authorization","cookie","referer"])assert.equal(received[0].headers[header],undefined);
-        await page.getByRole("button",{name:/^(Re-?analyze|Analyze deck)$/i}).first().click();
+        await page.getByRole("button",{name:/^(Run again|Re-?analyze|Analyze deck)$/i}).first().click();
         await page.waitForFunction(()=>window.roleLocks>=2);
         assert.equal(received.length,1);
       }else{
         assert.equal(received.length,0);
         if(mode==="gpc")assert.equal(configReads,0);
-        else assert.equal(configReads,1);
+        else {
+          await page.waitForFunction(()=>performance.getEntriesByType("resource").some(x=>x.name.endsWith("/score-role-stage-config.json")));
+          assert.equal(configReads,1);
+        }
       }
       await context.close();
     }
