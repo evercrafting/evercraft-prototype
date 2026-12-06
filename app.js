@@ -1016,6 +1016,19 @@ function oa(){var e=re();requestAnimationFrame(function(){ve(e),Tn(!0)}),setTime
 }
 function tc(){return'<a class="brand" href="#/home" aria-label="Evercraft home"><img class="i" src="brand/evercraft-icon-small-ivory.svg" alt="" width="28" height="28"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="Evercraft" width="88" height="17"></a>'}function ai(){return'<button class="ib" data-a="drawer" aria-label="Open menu" aria-haspopup="dialog">'+m.menu+"</button>"}Bt.addEventListener("change",event=>{
   const input=event.target,id=input.dataset?.alert;
+  if(input.matches('[data-release-reminders-setting]')){
+    const previous=h.feed.releaseRemindersPaused;
+    h.feed.releaseRemindersPaused=!input.checked;
+    if(!P()){
+      h.feed.releaseRemindersPaused=previous;
+      input.checked=previous!==true;
+      A("Couldn’t save your notification setting.",false);
+      return;
+    }
+    if(input.checked&&!G)Xr();
+    syncSecretLairReminders();
+    return;
+  }
   if(!id)return;
   const isLair=input.dataset.alertKind==="sl";
   if(isLair&&input.checked){
@@ -1041,7 +1054,7 @@ function inboxItems(){
   const previous=h.feed.inboxReleases||{};
   let saved={...previous};
   let changed=false;
-  if(G&&!G.error){
+  if(h.feed.releaseRemindersPaused!==true&&G&&!G.error){
     for(const [group,list] of [["previews",G.previews],["precons",G.precons],["sl",G.sl]]){
       for(const item of list||[]){
         const lair=group==="sl";
@@ -2491,6 +2504,7 @@ function Kc(){
       '</div>'+
       '<h2 class="h3">Notifications</h2><div class="box">'+
       settingsRow("Notification Inbox","See release reminders and recent alerts","open-inbox",true)+
+      '<label class="tog"><span><b>Magic release reminders</b><small>In-app inbox only on this device. Turning this off pauses new reminders without removing your saved choices or past alerts.</small></span><input type="checkbox" aria-label="Magic release reminders" data-release-reminders-setting'+(h.feed.releaseRemindersPaused!==true?' checked':'')+'><i></i></label>'+
       '</div>'+
       '<h2 class="h3">Deck Preferences</h2><div class="box">'+
       '<label class="tog"><span><b>No infinite combos</b><small>Exclude known infinite combos from verified recommendations</small></span><input type="checkbox" data-pref="noInfinite"'+(prefs.noInfinite?' checked':'')+'><i></i></label>'+
