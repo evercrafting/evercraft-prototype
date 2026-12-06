@@ -34,7 +34,18 @@ export function addAccountSettingsUI({window,account,settings}){
     const pick=k=>el.querySelector('[data-account-setting="'+k+'"]');
     const status=pick('status'), controls=pick('controls'), deletion=pick('deletion'), confirmation=pick('confirmation');
     const tell=t=>{if(alive())status.textContent=t};
-    if(s.state!=='signed-in'){tell(s.state==='checking'?'Checking your account…':'Sign in to manage your account settings.');return}
+    const section=el.closest('[data-account-settings-section]');
+    section.hidden=s.state!=='signed-in'&&s.state!=='unavailable';
+    controls.hidden=true;
+    deletion.hidden=true;
+    confirmation.hidden=true;
+    pick('confirm').checked=false;
+    pick('submit').disabled=true;
+    if(s.state!=='signed-in'){
+      tell(s.state==='unavailable'?'Account settings are temporarily unavailable.':'');
+      return;
+    }
+    tell('Loading account settings…');
     const read=async()=>{
       try{
         const value=await settings.read();
@@ -58,10 +69,9 @@ export function addAccountSettingsUI({window,account,settings}){
     save.onclick=()=>void perform(save,()=>settings.saveAlerts(pick('friendRequests').checked,pick('directMessages').checked),
       ()=>tell('Saved notification preferences.'),'Couldn’t confirm that your preferences were saved. Try again.');
     pick('openDeletion').onclick=()=>{confirmation.hidden=false;pick('confirm').focus()};
-    pick('cancel').onclick=()=>{confirmation.hidden=true;pick('confirm').checked=false;pick('openDeletion').focus()};
     const submit=pick('submit');
+    pick('cancel').onclick=()=>{confirmation.hidden=true;pick('confirm').checked=false;submit.disabled=true;pick('openDeletion').focus()};
     pick('confirm').onchange=()=>{submit.disabled=!pick('confirm').checked};
-    pick('cancel').addEventListener('click',()=>{submit.disabled=true});
     submit.onclick=()=>void perform(submit,()=>settings.requestDeletion(pick('confirm').checked),
       ()=>{deletion.hidden=true;status.scrollIntoView({block:'nearest'});tell('Deletion request submitted. No account or device data was erased.');},
       'Couldn’t verify submission. Check back before submitting another request.');

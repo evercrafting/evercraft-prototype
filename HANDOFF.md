@@ -1113,3 +1113,7 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 - The ordered registry is in [docs/BACKLOG-QUEUE.json](docs/BACKLOG-QUEUE.json). The first approved tasks are a featured-swap evidence audit and additional named/double-faced token regressions. Production application rows are tracked without eligibility for this pilot.
 - A secret-free local dry run skipped the physical-phone control, passed dummy one, automatically started and passed its dependent dummy two, then stopped at the two-item limit. Coordinator tests cover ordering, blocked and failed dependencies, and repo isolation. See [docs/BACKLOG-PILOT.md](docs/BACKLOG-PILOT.md) for activation and the manual stop control.
 - Next activation gate is explicit approval to land the setup workflow on the default branch and configure the API secret and opt-in variable in GitHub. No real Codex run or deployment was started.
+
+### Settings account session display
+
+Account Management loads from the installed app's verified session. Local-only and signed-out sessions hide the section, and a temporary account verification failure shows an availability message. Signed-in preferences and deletion request controls remain scoped to the verified account. Browser fixtures exercise all three states and the sign-out transition.
