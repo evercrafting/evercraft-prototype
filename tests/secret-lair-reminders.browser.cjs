@@ -8,7 +8,7 @@ const sample={source:"https://example.invalid/official-drop",superdrop:"Fixture 
 const future={...sample,id:"secret_lair:timed",title:"Timed fixture",start:"2026-12-18T09:30:00-08:00"};
 const dateOnly={...sample,id:"secret_lair:date_only",title:"Date only fixture",start:"2026-12-19"};
 const past={...sample,id:"secret_lair:past",title:"Past fixture",start:"2026-12-17T09:30:00-08:00"};
-const feed={...JSON.parse(fs.readFileSync("feed5.json","utf8")),sl:[future,dateOnly,past]};
+const feed={...JSON.parse(fs.readFileSync("feed5.json","utf8")),sl:[past,dateOnly,future]};
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
   try{
@@ -39,6 +39,8 @@ const feed={...JSON.parse(fs.readFileSync("feed5.json","utf8")),sl:[future,dateO
       const checkbox=drop=>tile(drop).getByRole("checkbox");
       await checkbox(future).waitFor();
       await tile(past).waitFor();
+      assert.deepEqual(await page.locator('article[data-release-id]').evaluateAll(rows=>rows.map(row=>row.dataset.releaseId)),
+        [future.id,dateOnly.id,past.id]);
       assert.equal(await checkbox(past).count(),0);
       await checkbox(future).check();
       await checkbox(dateOnly).check();

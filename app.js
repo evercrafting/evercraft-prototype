@@ -5563,7 +5563,11 @@ function nu(){
 }
 function au(){
   var matches=Qr();
-  return visibleSecretDrops().map(function(item,index){
+  // Upcoming drops get the first slots; preserve recent-drop order below them.
+  const drops=visibleSecretDrops();
+  const upcoming=drops.filter(item=>secretLairCanRemind(item))
+    .sort((a,b)=>releaseDay(a.start)-releaseDay(b.start)||Date.parse(a.start)-Date.parse(b.start));
+  return [...upcoming,...drops.filter(item=>!upcoming.includes(item))].map(function(item,index){
     var list=item.cards||[], match=matches.find(row=>row.sl===item);
     var start=Date.parse(item.start),end=Date.parse(item.end||"");
     var status=(item.start.includes("T")?start>Date.now():releaseDay(item.start)>todayReleaseDay())?"Upcoming":
