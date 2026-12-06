@@ -6290,9 +6290,9 @@ I["scan-deck"]=function(){
 function isMainRearCamera(label){
   return /^(?:main (?:back|rear)|(?:back|rear)(?: (?:main|wide(?: angle)?))?) camera$/i.test(label.trim());
 }
-async function openCardCamera(camera,session){
+async function openCardCamera(camera,isCurrent){
   const video={width:{ideal:1280},frameRate:{ideal:30}};
-  const active=()=>j===session&&!session.photoMode&&document.visibilityState!=="hidden";
+  const active=()=>isCurrent()&&document.visibilityState!=="hidden";
   const inputs=async()=>(await Promise.race([
     camera.enumerateDevices?.().catch(()=>[])||[],
     new Promise(resolve=>setTimeout(resolve,250,[]))
@@ -6315,7 +6315,15 @@ async function openCardCamera(camera,session){
 
   // Some browsers hide hardware labels until camera permission is granted.
   // Keep the permission stream out of the preview unless it is the verified main lens.
-  const permissionStream=await camera.getUserMedia({video:{...video,facingMode:{exact:"environment"}},audio:false});
+  let permissionStream;
+  try{
+    permissionStream=await camera.getUserMedia({video:{...video,facingMode:{exact:"environment"}},audio:false});
+  }catch(error){
+    if(error.name!=="OverconstrainedError"&&error.name!=="NotFoundError")throw error;
+    if(!active())return null;
+    // Some browsers reject a strict facing-mode constraint before camera labels are exposed.
+    permissionStream=await camera.getUserMedia({video:{...video,facingMode:{ideal:"environment"}},audio:false});
+  }
   let verified=false,identified;
   try{
     if(!active())return null;
@@ -6340,82 +6348,117 @@ function ds(mode,photo){
   dialog.setAttribute("role","dialog");
   dialog.setAttribute("aria-modal","true");
   dialog.setAttribute("aria-label","Scan a card");
-  dialog.innerHTML='<div class="sc-top"><button class="ib" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":mode==="deck"||mode==="adder"?"Scan cards":mode==="commander"?"Scan commander":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">'+(mode==="deck"?"Review deck":"Done")+'</button></div><div class="sc-cam"><video id="scvid" playsinline webkit-playsinline muted autoplay disablepictureinpicture disableremoteplayback aria-hidden="true"></video><canvas class="sc-surface" aria-hidden="true"></canvas><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel">'+(mode==="deck"?'<div class="deck-scan-progress"><p class="deck-scan-count" id="scan-deck-count">'+ke()+' / 100 cards saved</p><button class="btn sm" type="button" data-a="scan-undo" hidden>Undo last add</button></div>':"")+'<p class="sc-st" id="scst" aria-live="polite">Opening camera\u2026</p><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+'<label class="btn sm scan-upload-label">Upload Photo<input type="file" accept="image/*" data-scan-upload aria-label="Upload a card photo"></label>'+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
+  dialog.innerHTML='<div class="sc-top"><button class="ib" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":mode==="deck"||mode==="adder"?"Scan cards":mode==="commander"?"Scan commander":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">'+(mode==="deck"?"Review deck":"Done")+'</button></div><div class="sc-cam"><video id="scvid" playsinline webkit-playsinline muted autoplay disablepictureinpicture disableremoteplayback aria-hidden="true"></video><canvas class="sc-surface" aria-hidden="true"></canvas><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel">'+(mode==="deck"?'<div class="deck-scan-progress"><p class="deck-scan-count" id="scan-deck-count">'+ke()+' / 100 cards saved</p><button class="btn sm" type="button" data-a="scan-undo" hidden>Undo last add</button></div>':"")+'<p class="sc-st" id="scst" aria-live="polite">Opening camera\u2026</p><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+'<label class="btn sm scan-upload-label sc-native-photo" hidden>Take a photo<input type="file" accept="image/*" capture="environment" data-scan-upload aria-label="Take a card photo"></label><label class="btn sm scan-upload-label">Upload Photo<input type="file" accept="image/*" data-scan-upload aria-label="Upload a card photo"></label>'+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
   const session={mode,el:dialog,deck:mode==="deck"||mode==="adder"?E:null,route:location.hash,overflow:document.documentElement.style.overflow,cropIndex:0};
   document.body.appendChild(dialog);
   document.documentElement.style.overflow="hidden";
   j=session;
-  dialog.querySelector("[data-scan-upload]")?.addEventListener("change",event=>{
+  for(const input of dialog.querySelectorAll("[data-scan-upload]"))input.addEventListener("change",event=>{
     const file=event.target.files[0];
     event.target.value="";
     if(file&&!session.lookup&&!session.photoBusy)scanDeckPhoto(session,file);
   });
   if(photo){scanDeckPhoto(session,photo);return}
-  const status=dialog.querySelector("#scst"), video=dialog.querySelector("video");
+  startCardScanner(session);
+}
+function scanRecoveryMessage(){
+  const appleMobile=/iPhone|iPod|iPad/.test(navigator.userAgent)||
+    navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1;
+  return appleMobile
+    ?"In Safari, open EverCraft, then use the page menu → Website Settings → Camera → Allow. Return here and tap Retry camera."
+    :"Open your browser’s site settings, allow Camera for EverCraft, then tap Retry camera.";
+}
+function startCardScanner(session){
+  if(session.cameraAttempt||session.photoBusy||session.lookup)return;
+  const dialog=session.el;
+  const status=dialog.querySelector("#scst"),video=dialog.querySelector("video");
   const camera=navigator.mediaDevices;
+  const attempt={};
+  session.cameraAttempt=attempt;
+  session.photoMode=false;
+  session.photoReady=false;
+  session.scanReady=false;
+  session.scanChoices=null;
+  session.lastScanChoices=null;
+  session.scanFrame=null;
+  session.scanReference=null;
+  session.lastReadFrame=null;
+  session.readStarted=null;
+  session.showedGuide=false;
+  session.priceResult=null;
+  session.pricePicker=null;
+  session.previousPriceRead=null;
+  session.pendingPrinting=null;
+  session.matchedPrinting=null;
+  session.cropIndex=0;
+  dialog.querySelector("#sccand").replaceChildren();
+  status.textContent="Opening camera…";
+  const current=()=>j===session&&session.cameraAttempt===attempt&&!session.photoMode;
   if(!camera?.getUserMedia){
-    status.textContent="Camera access is unavailable. Upload a photo or search by name.";
+    showCameraRetry(session,"Camera access is unavailable in this browser.");
     return;
   }
-  const streamRequest=openCardCamera(camera,session);
-  const reader=Promise.all([os(),cs()]).catch(()=>{
-    if(j===session){
-      session.readerFailed=true;
-      status.textContent="The card reader couldn’t load. Retry the camera or search by name.";
-      showCameraRetry(session);
+  const reader=Promise.all([os(),cs()]).then(()=>true,()=>false);
+  openCardCamera(camera,current).then(stream=>{
+    if(!stream){
+      if(current())showCameraRetry(session,"The camera was interrupted. Tap Retry camera when you’re back.");
+      return;
     }
-  });
-  streamRequest.then(stream=>{
-    if(!stream)return;
-    if(j!==session||session.readerFailed||session.photoMode){stream.getTracks().forEach(track=>track.stop());return}
+    if(!current()){stream.getTracks().forEach(track=>track.stop());return}
     session.stream=stream;
     const track=stream.getVideoTracks()[0];
-    if(!track||track.readyState==="ended"){showCameraRetry(session);return}
+    if(!track||track.readyState==="ended"){
+      showCameraRetry(session,"The camera disconnected. Retry or take a photo.");
+      return;
+    }
     track.addEventListener("ended",()=>{
-      if(j!==session)return;
-      status.textContent="The camera disconnected. Retry or upload a photo.";
-      showCameraRetry(session);
+      if(current())showCameraRetry(session,"The camera disconnected. Retry or take a photo.");
     },{once:true});
-    dialog.querySelector('[data-a="scan-torch"]').hidden=!track.getCapabilities?.().torch;
+    const torch=dialog.querySelector('[data-a="scan-torch"]');
+    torch.setAttribute("aria-pressed","false");
+    torch.textContent="Turn light on";
+    torch.hidden=!track.getCapabilities?.().torch;
     session.live=true;
     let readerReady=false;
     const beginReading=()=>{
-      if(!readerReady||!dialog.classList.contains("scan-preview-ready")||j!==session||!session.live)return;
+      if(!readerReady||!dialog.classList.contains("scan-preview-ready")||!current()||!session.live)return;
       status.textContent="Looking for a card name…";
       Oa();
     };
     if(!prepareScanPreview(session,video,()=>{
+      dialog.classList.remove("scan-camera-unavailable");
+      dialog.querySelector(".sc-native-photo").hidden=true;
       if(!readerReady)status.textContent="Loading the on-device reader…";
       beginReading();
     })){
-      status.textContent="The camera preview couldn’t start. Retry or upload a photo.";
-      showCameraRetry(session);
+      showCameraRetry(session,"The camera preview couldn’t start. Retry or take a photo.");
       return;
     }
     video.srcObject=stream;
     video.play().catch(()=>{
-      if(j!==session||!session.live)return;
-      status.textContent="The camera couldn’t play. Retry or upload a photo.";
-      showCameraRetry(session);
+      if(current()&&session.live)showCameraRetry(session,"The camera couldn’t play. Retry or take a photo.");
     });
     session.startup=setTimeout(()=>{
-      if(j!==session||session.readyToRead)return;
-      status.textContent="The scanner is taking too long. Retry or upload a photo.";
-      showCameraRetry(session);
+      if(current()&&!session.readyToRead)showCameraRetry(session,"The scanner is taking too long. Retry or take a photo.");
     },8000);
-    reader.then(()=>{
-      if(j!==session||!session.live)return;
+    reader.then(ready=>{
+      if(!current()||!session.live)return;
+      if(!ready){
+        showCameraRetry(session,"The card reader couldn’t load. Retry or search by name.");
+        return;
+      }
       readerReady=true;
       beginReading();
     });
   }).catch(error=>{
-    if(j!==session||session.photoMode)return;
-    status.textContent=error?.name==="NotAllowedError"
-      ?"Camera access was blocked. You can upload a photo or allow camera access and retry."
-      :error?.name==="NotFoundError"||error?.name==="OverconstrainedError"
-        ?"The main back camera isn’t available. Retry or upload a photo."
-        :"The camera didn’t start. Retry or upload a photo.";
-    showCameraRetry(session);
+    if(!current())return;
+    if(error?.name==="NotAllowedError"||error?.name==="SecurityError"){
+      showCameraRetry(session,"Camera access was blocked.",true);
+    }else if(error?.name==="NotFoundError"||error?.name==="OverconstrainedError"){
+      showCameraRetry(session,"The main back camera isn’t available. Retry or take a photo.");
+    }else{
+      showCameraRetry(session,"The camera didn’t start. Retry or take a photo.");
+    }
   });
 }
 function scanPreviewCrop(video,width,height){
@@ -6496,6 +6539,8 @@ function prepareScanPreview(session,video,onReady){
 }
 function stopScanStream(session){
   session.live=false;
+  session.cameraAttempt=null;
+  session.busy=false;
   clearTimeout(session.tm);
   clearTimeout(session.startup);
   const video=session.el.querySelector("video");
@@ -6503,18 +6548,24 @@ function stopScanStream(session){
   session.cancelPreview=null;
   session.el.classList.remove("scan-preview-ready");
   session.stream?.getTracks().forEach(track=>track.stop());
+  session.stream=null;
+  session.readyToRead=false;
   video.srcObject=null;
 }
-function showCameraRetry(session){
+function showCameraRetry(session,message,permissionBlocked=false){
   stopScanStream(session);
   session.priceResult=null;
   session.pricePicker=null;
   session.pendingPrinting=null;
   session.scanReady=false;
   session.el.querySelector('[data-a="scan-torch"]').hidden=true;
-  session.el.querySelector("#sccand").innerHTML='<button class="btn sm" data-a="scan-retry">Retry camera</button>';
+  session.el.classList.add("scan-camera-unavailable");
+  session.el.querySelector(".sc-native-photo").hidden=false;
+  session.el.querySelector("#scst").textContent=message;
+  session.el.querySelector("#sccand").innerHTML='<button class="btn sm pri" data-a="scan-retry">Retry camera</button>'+
+    (permissionBlocked?'<details class="scan-permission-help"><summary>How to allow camera access</summary><p>'+o(scanRecoveryMessage())+'</p></details>':"");
 }
-I["scan-retry"]=function(){if(j)ds(j.mode)};
+I["scan-retry"]=function(){if(j)startCardScanner(j)};
 I["scan-torch"]=async function(_,button){
   const session=j, track=session?.stream?.getVideoTracks()[0];
   if(!session?.live||!track||button.disabled)return;
@@ -6930,8 +6981,10 @@ function Oa(){
   clearTimeout(session.startup);
   session.readStarted??=performance.now();
   session.busy=true;
+  const attempt=session.cameraAttempt;
+  const current=()=>j===session&&session.cameraAttempt===attempt;
   queueScanRead(()=>{
-    if(j!==session||!session.live)return null;
+    if(!current()||!session.live)return null;
     session.lastReadFrame=video.currentTime;
     session.readCanvas??=document.createElement("canvas");
     session.frameCanvas??=document.createElement("canvas");
@@ -6940,7 +6993,7 @@ function Oa(){
     if(tt)window.__crop=canvas.toDataURL();
     return Mt.recognize(canvas,{}, {text:true,blocks:false,hocr:false,tsv:false});
   }).then(result=>{
-    if(j!==session||!session.live||!result)return;
+    if(!current()||!session.live||!result)return;
     const text=Lo(result.data.text),matches=To(text);
     showScanMatches(session,text,matches,result.data.confidence);
     if(!session.scanReady&&!session.priceResult&&!session.showedGuide&&performance.now()-session.readStarted>=3200){
@@ -6948,7 +7001,7 @@ function Oa(){
       session.el.querySelector("#scst").textContent="Keep the name inside the bar. Move closer or tilt to reduce glare.";
     }
   }).catch(()=>{}).finally(()=>{
-    if(j!==session)return;
+    if(!current())return;
     session.busy=false;
     if(session.live&&!session.scanReady){
       const confirming=session.previousPriceRead&&session.previousPriceRead!==Ie(session.priceResult?.name||"");

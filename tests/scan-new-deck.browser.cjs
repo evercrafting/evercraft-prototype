@@ -20,6 +20,7 @@ const cards=require("./fixtures/viewer-printings.json");
         {kind:"videoinput",deviceId:"main",label:"Back Camera"}
       ];
       navigator.mediaDevices.getUserMedia=async()=>{
+        if(window.denyDeckCamera)throw new DOMException("No access","NotAllowedError");
         const canvas=document.createElement("canvas");
         canvas.width=640;
         canvas.height=480;
@@ -76,7 +77,12 @@ const cards=require("./fixtures/viewer-printings.json");
     await confirm("Gandalf the White");
     await dialog.waitFor({state:"detached"});
     await present("Sol Ring");
+    await page.evaluate(()=>window.denyDeckCamera=true);
     await page.getByRole("button",{name:"Start scanning"}).tap();
+    await dialog.getByText("Camera access was blocked.",{exact:true}).waitFor();
+    await dialog.getByText("1 / 100 cards saved").waitFor();
+    await page.evaluate(()=>window.denyDeckCamera=false);
+    await dialog.getByRole("button",{name:"Retry camera"}).tap();
     await assertViewport();
     await dialog.getByText("1 / 100 cards saved").waitFor();
     const saved=()=>page.evaluate(()=>Object.values(JSON.parse(localStorage.getItem("ec5")).decks).find(deck=>deck.name==="Camera draft"));
