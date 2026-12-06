@@ -1,0 +1,41 @@
+name: Verify the installed shared account update
+on:
+  push:
+    branches: [work/prepare-shared-installed-account]
+    paths: ['.github/workflows/verify-shared-installed-account.yml', '.github/shared-installed-account.patch.b64']
+permissions:
+  contents: write
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a9e37206aab6a06e51ae7ca256aad6ec27cc6420
+          path: client
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply and verify the exact app change
+        working-directory: client
+        run: |
+          set -euo pipefail
+          base64 --decode ../source/.github/shared-installed-account.patch.b64 | git apply --index
+          git diff --cached --check
+          node --test tests/installed-social-layout.cjs tests/installed-social-renewal.mjs
+          npm install --prefix "${RUNNER_TEMP}/evercraft-browser" --no-audit --no-fund playwright@1.57.0
+          "${RUNNER_TEMP}/evercraft-browser/node_modules/.bin/playwright" install --with-deps chromium
+          export EVERCRAFT_PLAYWRIGHT="${RUNNER_TEMP}/evercraft-browser/node_modules/playwright"
+          python3 -m http.server 8174 --bind 127.0.0.1 >"${RUNNER_TEMP}/evercraft-http.log" 2>&1 &
+          trap 'kill "$!"' EXIT
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8174/ >/dev/null
+          node tests/auth-cold-start.browser.cjs
+          node tests/settings-hub.browser.cjs
+          node tests/installed-feedback.browser.cjs
+          git -c user.name=evercraft-release -c user.email=evercraft-release@users.noreply.github.com commit -m 'Reuse the EverCraft account in installed Social and Settings'
+          git push origin HEAD:refs/heads/work/shared-installed-account-verified
