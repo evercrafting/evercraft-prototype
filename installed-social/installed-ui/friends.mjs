@@ -574,8 +574,84 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     const cached = messageMemory.get(auth,peer);
     const box = messageMemory.outbox(auth,peer);
     let profile, items=[], more=false, mounted=false, working=false, refreshAfterAck=false, mutationVersion=0;
-    let timeline, older, input, send, localStatus;
+    let timeline, older, input, send, localStatus, actionSheet, activeMessage, activeTrigger, pressTimer;
+    const emojis=[
+      ['😀','grin happy'],['😂','laugh tears'],['❤️','red heart love'],['🔥','fire'],['👍','thumbs up yes'],
+      ['👎','thumbs down no'],['🎉','celebration party'],['🙏','thanks pray'],['🤔','thinking'],['😮','surprised wow'],
+      ['😊','smile'],['💀','skull'],['⚔️','swords combat'],['🛡️','shield protection'],['✨','sparkles magic'],
+      ['🎲','dice roll'],['🧙','mage wizard'],['🐉','dragon'],['🌿','leaf nature'],['💧','water blue'],
+      ['☀️','sun white'],['🌙','moon night'],['💬','speech chat'],['👋','wave hello'],['🤝','handshake'],
+      ['👀','eyes look'],['🙌','hands celebrate'],['😅','sweat smile'],['😢','sad cry'],['🙃','upside down']
+    ];
+    const cancelHold=()=>{if(pressTimer!==undefined)clearTimeout(pressTimer);pressTimer=undefined;};
+    function closeMessageActions(restoreFocus=true){
+      cancelHold();
+      if(!actionSheet?.open)return;
+      const trigger=activeTrigger;
+      activeTrigger=null;
+      activeMessage=null;
+      actionSheet.close();
+      actionSheet.replaceChildren();
+      if(restoreFocus && trigger?.isConnected)trigger.focus({preventScroll:true});
+    }
+    function openMessageActions(body,trigger){
+      if(started.signal.aborted||actionSheet.open||typeof body!=='string'||!body.trim())return;
+      activeMessage=body;
+      activeTrigger=trigger;
+      actionSheet.replaceChildren();
+      const panel=node('div',null,actionSheet,{class:'social-message-actions-panel'});
+      node('h3','Message actions',panel,{id:'social-message-actions-title'});
+      const fallback=node('div',null,panel,{class:'social-message-copy-fallback',hidden:''});
+      const copy=button('Copy text',panel,async()=>{
+        const value=activeMessage;
+        if(!value)return;
+        try{
+          if(!navigator.clipboard?.writeText)throw Error('Clipboard unavailable');
+          await navigator.clipboard.writeText(value);
+          if(started.signal.aborted||activeMessage!==value)return;
+          closeMessageActions();
+          localStatus.textContent='Message copied.';
+        } catch {
+          if(started.signal.aborted||activeMessage!==value)return;
+          fallback.replaceChildren();
+          const selection=field(fallback,'Select text to copy',{readonly:'',rows:3},value,'textarea');
+          fallback.hidden=false;
+          selection.focus();
+          selection.select?.();
+        }
+      });
+      button('Cancel',panel,()=>closeMessageActions());
+      actionSheet.showModal();
+      copy.focus({preventScroll:true});
+    }
+    function addPressEvents(body,trigger,value){
+      let start=null;
+      body.addEventListener('pointerdown',event=>{
+        if(event.pointerType!=='touch'&&event.pointerType!=='pen')return;
+        cancelHold();
+        start={id:event.pointerId,x:event.clientX,y:event.clientY};
+        pressTimer=setTimeout(()=>{
+          pressTimer=undefined;
+          if(start)openMessageActions(value,trigger);
+        },500);
+      });
+      body.addEventListener('pointermove',event=>{
+        if(start?.id===event.pointerId && Math.hypot(event.clientX-start.x,event.clientY-start.y)>10){
+          start=null;cancelHold();
+        }
+      });
+      for(const type of ['pointerup','pointercancel','pointerleave'])body.addEventListener(type,()=>{
+        start=null;cancelHold();
+      });
+      body.addEventListener('contextmenu',event=>{
+        if(!start&&!actionSheet?.open)return;
+        event.preventDefault();
+        cancelHold();
+        if(start){start=null;openMessageActions(value,trigger);}
+      });
+    }
     const renderThread = ({ stickToBottom=false }={}) => {
+      closeMessageActions(false);
       timeline.replaceChildren();
       const pending = box.visible(items);
       const rows = [...items,...pending.map(row=>({...row, optimistic:true}))];
@@ -593,8 +669,15 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         node('strong', item.sender === peer ? profile.display_name : 'You', row, grouped ? {class:'vh'} : {});
         const time = timeLabel(item.sent_at);
         if (time && !grouped) node('time', time, row, { datetime:item.sent_at });
-        node('p', item.body, row);
+        const body=node('p', item.body, row,{class:'social-message-body'});
         previous = item;
+        if(typeof item.body==='string' && item.body.trim()){
+          const trigger=button('⋯',row,()=>openMessageActions(item.body,trigger));
+          trigger.classList.add('social-message-action-trigger');
+          trigger.setAttribute('aria-label','Message actions');
+          trigger.setAttribute('aria-haspopup','dialog');
+          addPressEvents(body,trigger,item.body);
+        }
         if (item.optimistic) {
           node('small', item.state==='pending' ? 'Sending…' : item.state==='sent' ? 'Sent' : 'Not sent', row, { class:'social-delivery', role:'status' });
           if (item.state==='error') button('Retry',row,()=>{const original=pending.find(x=>x.key===item.key);if(!working&&box.pending(original))void sendItem(original);});
@@ -629,13 +712,71 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       timeline=node('section',null,content,{class:'social-thread','aria-label':'Message history'});
       const form=node('form',null,content,{class:'social-card social-composer'});
       input=field(form,'Message',{maxlength:2000,required:'',rows:2,placeholder:'Message '+name},validCache()?messageDrafts.get(peer):null,'textarea');
-      input.addEventListener('input',()=>{
+      function rememberDraft(){
         if(!validCache()||started.signal.aborted)return;
         messageDrafts.delete(peer);
         if(input.value){messageDrafts.set(peer,input.value.slice(0,2000));}
         if(messageDrafts.size>8)messageDrafts.delete(messageDrafts.keys().next().value);
+      }
+      input.addEventListener('input',rememberDraft);
+      const controls=node('div',null,form,{class:'social-composer-controls'});
+      const emojiToggle=button('☺',controls,()=>setEmojiTray(emojiTray.hidden));
+      emojiToggle.setAttribute('aria-label','Emoji');
+      emojiToggle.setAttribute('aria-expanded','false');
+      emojiToggle.setAttribute('aria-controls','social-emoji-tray');
+      send=node('button','Send',controls,{type:'submit',class:'btn pri'});
+      const emojiTray=node('section',null,form,{id:'social-emoji-tray',class:'social-emoji-tray',hidden:'','aria-labelledby':'social-emoji-title'});
+      emojiTray.hidden=true;
+      const emojiHeading=node('h3','Emoji',emojiTray,{id:'social-emoji-title',tabindex:'-1'});
+      const find=search(emojiTray,'Search emoji');
+      const emojiGrid=node('div',null,emojiTray,{class:'social-emoji-grid'});
+      const emojiStatus=node('p','',emojiTray,{role:'status',class:'social-emoji-status'});
+      let caretStart=0,caretEnd=0;
+      function setEmojiTray(visible,{restoreFocus=true}={}){
+        emojiTray.hidden=!visible;
+        emojiToggle.setAttribute('aria-expanded',String(visible));
+        if(visible){
+          caretStart=input.selectionStart??input.value.length;
+          caretEnd=input.selectionEnd??caretStart;
+          find.value='';
+          emojiStatus.textContent='';
+          renderEmoji();
+          emojiHeading.focus({preventScroll:true});
+        }else if(restoreFocus)emojiToggle.focus({preventScroll:true});
+      }
+      function renderEmoji(){
+        emojiGrid.replaceChildren();
+        const found=emojis.filter(([glyph,name])=>matchesSearch(find.value,name,glyph));
+        for(const [glyph,name] of found){
+          const pick=button(glyph,emojiGrid,()=>{
+            const next=input.value.slice(0,caretStart)+glyph+input.value.slice(caretEnd);
+            if(next.length>2000){emojiStatus.textContent='This message is already at the 2,000-character limit.';return;}
+            input.value=next;
+            rememberDraft();
+            setEmojiTray(false,{restoreFocus:false});
+            input.focus({preventScroll:true});
+            input.setSelectionRange?.(caretStart+glyph.length,caretStart+glyph.length);
+          });
+          pick.setAttribute('aria-label',name);
+          pick.setAttribute('title',name);
+        }
+        emojiStatus.textContent=found.length?'':'No matching emoji.';
+      }
+      find.addEventListener('input',renderEmoji);
+      find.addEventListener('keydown',event=>{if(event.key==='Enter')event.preventDefault();});
+      emojiTray.addEventListener('keydown',event=>{
+        if(event.key!=='Escape')return;
+        event.preventDefault();
+        event.stopPropagation();
+        setEmojiTray(false);
       });
-      send=node('button','Send',form,{type:'submit',class:'btn pri'});
+      actionSheet=node('dialog',null,content,{class:'social-message-actions','aria-labelledby':'social-message-actions-title'});
+      actionSheet.addEventListener('click',event=>{if(event.target===actionSheet)closeMessageActions();});
+      actionSheet.addEventListener('cancel',event=>{
+        event.preventDefault();event.stopPropagation();closeMessageActions();
+      });
+      scrollbox.addEventListener('scroll',cancelHold,{signal:started.signal,passive:true});
+      started.signal.addEventListener('abort',()=>closeMessageActions(false),{once:true});
       form.addEventListener('submit',event=>{
         event.preventDefault();
         if(working)return;
@@ -643,6 +784,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         const optimistic=box.add(input.value);
         if(!optimistic){localStatus.textContent='Resolve pending messages before adding more.';return;}
         input.value='';
+        if(!emojiTray.hidden)setEmojiTray(false,{restoreFocus:false});
         if(validCache())messageDrafts.delete(peer);
         input.focus({preventScroll:true});
         void sendItem(optimistic);
