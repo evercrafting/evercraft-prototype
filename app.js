@@ -6387,7 +6387,7 @@ function startCardScanner(session){
   session.showedGuide=false;
   session.priceResult=null;
   session.pricePicker=null;
-  session.previousPriceRead=null;
+  session.priceRead=null;
   session.replacementRead=null;
   session.pendingPrinting=null;
   session.matchedPrinting=null;
@@ -6693,7 +6693,8 @@ function gu(video,session){
 }
 var Ao=[[.05,.035,.74,.085],[.05,.06,.74,.085],[.04,.03,.76,.12],[.075,.052,.45,.043]];
 // Retry the title strip at likely offsets before asking the player to reposition.
-const cardScanRegions=[Ao[0],Ao[3],[.01,-.08,.85,.14],[.02,.10,.85,.15],...Ao.slice(1,3),
+const cardScanRegions=[[.07,.035,.66,.069],[.07,.045,.66,.057],Ao[0],Ao[3],
+  [.01,-.08,.85,.14],[.02,.10,.85,.15],...Ao.slice(1,3),
   [.18,.052,.55,.045],[.075,.115,.55,.052],[.075,.006,.55,.047],[.15,.14,.55,.052]];
 function scanGuideFrame(video,canvas){
   const guide=document.getElementById("scguide"),box=video.parentElement.getBoundingClientRect();
@@ -6872,15 +6873,18 @@ function startScanPrice(session,name,frame){
   session.scanReady=!session.live;
   const result={name,reference:scanFrameThumbnail(frame),loading:true};
   session.priceResult=result;
-  session.previousPriceRead=null;
+  session.priceRead=null;
   session.priceGapReads=0;
+  session.cropIndex=0;
   const current=()=>j===session&&session.priceResult===result;
   const named=findScanReference(name);
   let catalog;
   result.loadPrintings=()=>catalog??=named.then(printing=>Ur(Wt(printing))).catch(()=>[]);
   renderScanPrice(session);
   // Exact printing and reference pricing update independently. Neither blocks the next card.
-  const matched=scanPrintingFromFrame(frame,name,result.loadPrintings,current).catch(()=>null).then(printing=>{
+  // Let the title reader see the next frame before putting collector OCR on the same worker.
+  const printingTurn=session.live?new Promise(resolve=>setTimeout(resolve,180)):Promise.resolve();
+  const matched=printingTurn.then(()=>current()?scanPrintingFromFrame(frame,name,result.loadPrintings,current):null).catch(()=>null).then(printing=>{
     if(!current()||!printing||result.source==="selected")return;
     result.printing=printing;
     result.finish=scanPriceFinish(printing);
@@ -7014,9 +7018,8 @@ function Oa(){
     if(!current())return;
     session.busy=false;
     if(canReadLiveScan(session)){
-      const confirming=session.replacementRead||
-        session.previousPriceRead&&session.previousPriceRead!==Ie(session.priceResult?.name||"");
-      session.tm=setTimeout(Oa,confirming?0:session.priceResult?120:session.mode==="deck"?30:65);
+      const confirming=session.replacementRead||session.priceRead;
+      session.tm=setTimeout(Oa,confirming?0:session.mode==="deck"||session.priceResult?30:65);
     }
   });
 }
@@ -7024,28 +7027,34 @@ function showScanMatches(session,text,matches,confidence,frame){
   const best=matches[0],status=document.getElementById("scst"),result=document.getElementById("sccand");
   const exact=best?.s===1&&mt.exact.get(Ie(text))?.size===1;
   if(session.mode==="detail"){
-    const name=exact&&confidence>=80?Ie(best.n):null;
-    const repeated=name&&session.previousPriceRead===name;
-    session.previousPriceRead=name;
-    if(name&&!repeated&&name!==Ie(session.priceResult?.name||""))session.cropIndex--;
-    if(session.priceResult){
-      if(!name){
-        if(!best||best.s<.72)session.priceGapReads++;
-        return;
-      }
-      if(repeated&&(name!==Ie(session.priceResult.name)||session.priceGapReads>=cardScanRegions.length)){
-        startScanPrice(session,best.n,frame);
-      }else if(name===Ie(session.priceResult.name)&&session.priceGapReads<cardScanRegions.length){
-        session.priceGapReads=0;
-      }
-      return;
-    }
-    if(name&&(confidence>=92||repeated)){
+    const active=Ie(session.priceResult?.name||"");
+    const strong=exact&&confidence>=92;
+    const distinct=best&&confidence>=65&&
+      (exact||best.s>=.86&&best.s-(matches[1]?.s??0)>=.07);
+    const name=distinct?Ie(best.n):null;
+    const previous=session.priceRead;
+    const repeated=name&&previous?.name===name;
+    const verified=repeated&&(exact||previous.exact);
+    const refreshSame=name===active&&session.priceGapReads>=cardScanRegions.length;
+    if(name&&(name!==active&&(strong||verified)||refreshSame&&verified)){
       startScanPrice(session,best.n,frame);
       return;
     }
-    // Readable exact titles below the auto-match threshold still offer manual review.
-    if(exact&&(confidence<65||name))return;
+    if(!name){
+      if(previous&&++previous.misses>1)session.priceRead=null;
+      if(session.priceResult&&(!best||best.s<.72))session.priceGapReads++;
+    }else if(name===active&&session.priceGapReads<cardScanRegions.length){
+      session.priceGapReads=0;
+      session.priceRead=null;
+      if(strong)session.cropIndex=0;
+    }else if(!repeated){
+      session.priceRead={name,exact,misses:0};
+      // Try the same alignment once before continuing through the remaining crops.
+      session.cropIndex--;
+    }
+    if(session.priceResult)return;
+    // Keep a manual review available while the next frame is checked.
+    if(exact&&confidence<65)return;
   }
   if(session.heldScanName){
     if(best&&Ie(best.n)===session.heldScanName){
@@ -7231,7 +7240,7 @@ function resumeScan(session,message="Looking for a card name…"){
   session.lastUnreadName=null;
   session.priceResult=null;
   session.pricePicker=null;
-  session.previousPriceRead=null;
+  session.priceRead=null;
   session.scanChoices=null;
   session.suggestedFrame=null;
   session.matchedPrinting=null;

@@ -9,7 +9,8 @@ const witness={...ring,name:"Eternal Witness",id:"fixture-witness",type_line:"Cr
   mana_cost:"{1}{G}{G}",oracle_text:"When this creature enters, you may return target card from your graveyard to your hand."};
 cards.push(witness);
 const crypt={...witness,id:"fixture-crypt",name:"Crowded Crypt"};
-cards.push(crypt);
+const offer={...ring,id:"fixture-offer",name:"An Offer You Can't Refuse"};
+cards.push(crypt,offer);
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
  try {
@@ -30,7 +31,18 @@ cards.push(crypt);
      else callback(...args);
     });
    };
-   window.Tesseract={createWorker:async()=>{window.readerStarts=(window.readerStarts||0)+1;return {setParameters:async()=>{},recognize:async()=>{window.scanFrames++;return {data:window.scanReads.shift()||{text:"",confidence:0}}}}}};
+   window.Tesseract={createWorker:async()=>{
+    window.readerStarts=(window.readerStarts||0)+1;
+    let mode;
+    return {
+     setParameters:async options=>{mode=options.tessedit_pageseg_mode},
+     recognize:async()=>{
+      window.scanFrames++;
+      const next=mode==="6"?window.scanFooter?.shift():window.scanReads.shift();
+      return {data:next||{text:"",confidence:0}};
+     }
+    };
+   }};
    navigator.mediaDevices.getUserMedia=async constraints=>{
     window.cameraStarts=(window.cameraStarts||0)+1;
     window.lastCameraConstraints=constraints.video;
@@ -189,7 +201,10 @@ cards.push(crypt);
   await p.evaluate(()=>window.scanReads=[{text:"Crowded Crypt",confidence:68}]);
   await p.getByRole("button",{name:"Crowded Crypt",exact:true}).waitFor();
   assert.equal(await price.count(),0,"a lower-confidence exact title requires confirmation");
-  await p.evaluate(()=>window.scanReads=[{text:"Sol Ring",confidence:98},{text:"U 0359\nFIC • EN",confidence:98}]);
+  await p.evaluate(()=>{
+    window.scanReads=[{text:"Sol Ring",confidence:98}];
+    window.scanFooter=[{text:"U 0359\nFIC • EN",confidence:98}];
+  });
   await p.getByText("Matched printing",{exact:true}).waitFor();
   assert.match(await price.innerText(),/Sol Ring[\s\S]*FIC #359[\s\S]*\$1\.48/);
   assert.deepEqual(await framing(),startupFrame,"repricing must not recrop the preview");
@@ -205,9 +220,23 @@ cards.push(crypt);
   assert.equal(await p.evaluate(()=>window.cameraStarts),cameraStarts,"successive cards use the same camera stream");
   assert.equal(await p.evaluate(()=>window.testTrack.readyState),"live");
   assert.equal(await p.getByRole("button",{name:"Save price check"}).count(),0);
-  await p.evaluate(()=>window.scanReads=Array.from({length:3},()=>({text:"Crowded Crypt",confidence:98})));
-  await price.getByText("Crowded Crypt",{exact:true}).waitFor();
-  await p.evaluate(()=>window.scanReads=Array.from({length:3},()=>({text:"Sol Ring",confidence:98})));
+  const cryptResult=price.getByText("Crowded Crypt",{exact:true});
+  const offerResult=price.getByText(offer.name,{exact:true});
+  await p.evaluate(()=>window.scanReads=[{text:"Crowded Crypt",confidence:98}]);
+  await cryptResult.waitFor();
+  await p.evaluate(text=>window.scanReads=[{text,confidence:96}],offer.name);
+  await offerResult.waitFor();
+  await p.evaluate(()=>window.scanReads=[{text:"Crowded Crypt",confidence:73}]);
+  await p.waitForFunction(()=>window.scanReads.length===0);
+  await offerResult.waitFor();
+  assert.equal(await cryptResult.count(),0,"one moderate read must not overwrite the current price");
+  await p.evaluate(()=>window.scanReads=[
+    {text:"Crowded Crypl",confidence:74},{text:"",confidence:0},{text:"Crowded Crypt",confidence:75}
+  ]);
+  await cryptResult.waitFor();
+  await p.evaluate(text=>window.scanReads=[{text,confidence:98}],offer.name);
+  await offerResult.waitFor();
+  await p.evaluate(()=>window.scanReads=[{text:"Sol Ring",confidence:98}]);
   await price.getByText("Sol Ring",{exact:true}).waitFor();
   releaseCrypt();
   await p.getByText("Reference printing · check your artwork",{exact:true}).waitFor();

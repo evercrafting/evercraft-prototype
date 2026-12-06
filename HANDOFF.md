@@ -5,6 +5,10 @@ For work across chats, start with the [shared release workflow](docs/RELEASE-WOR
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Price Scanner card switching · December 6, 2026 CT
+
+- Price Scanner switches in both directions on a clear title, prioritizes tighter title crops, corroborates weaker readings across fresh frames, and continues reading before collector-number OCR. Reference and exact-printing prices still update asynchronously and remain bound to the selected physical card. Browser regression covers both directions, an interrupted lower-confidence read, delayed price responses, and keeping the same camera stream. Phone latency and lighting performance need hardware verification.
+
 ## Continuous card recognition · December 6, 2026 CT
 
 - Live scanning keeps reading while a match awaits confirmation. A clear new title replaces the previous match, and less certain replacements require a second camera frame. Match artwork and printing lookup stay tied to the accepted frame. Confirmation and printing selection pause replacement. Saved deck cards still require a tap, and holding the same card after saving does not offer it again immediately. Tested in phone-sized Chromium with simulated camera frames. Physical-device checks remain open.
