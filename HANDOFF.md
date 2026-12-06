@@ -5,6 +5,10 @@ For work across chats, start with the [shared release workflow](docs/RELEASE-WOR
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Card scanner recovery · December 6, 2026 CT
+
+- Permission denial, unavailable cameras and startup failures use the same centered recovery controls in all card scanner modes. Retry reuses the current scanner and preserves deck progress. A device camera photo and gallery upload both use the existing photo reader. A failed exact-facing permission probe may use an ideal rear-facing probe. Only a verified main rear camera can become the live preview. The recovery screen explains how to grant the missing browser permission.
+
 ## Analysis feedback prompt · December 5, 2026 CT
 
 - Feedback appears beside the score, with a dismissible invitation once the score reveal finishes for a list. The smaller sheet leads with note entry, keeps the report preview collapsed, and copies the report while opening the authenticated feedback form. If clipboard access fails, users can select the report and continue manually. The separate account form still performs submission.
