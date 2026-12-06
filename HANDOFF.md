@@ -5,10 +5,10 @@ For work across chats, start with the [shared release workflow](docs/RELEASE-WOR
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
-## Score calibration candidate · December 5, 2026 CT
+## Score calibration live · December 5, 2026 CT
 
 - Branch `codex/score-calibration`. Versioned component scoring adds early actions across plans, different scores for repeat pieces and recovery, and explicit closing evidence. Counterspells count as interaction, land-only search stays out of general tutor credit, and a hybrid cost only counts a dual once. The Aura precon's commander is detected as Enchantress. The same arithmetic serves full analysis and swap previews.
-- Eleven frozen lists retained bracket and opening odds. Synthetic regressions verify component changes and swap parity. Scores from previous runs remain in History. See the [score audit](docs/SCORE-EVIDENCE-AUDIT.md) for observed shifts and the independent calibration still needed before replacing the live score. The candidate also schedules a daily synthetic audit with a revision and pass/fail summary. It adds no player data collection.
+- Eleven frozen lists retained bracket and opening odds. Synthetic regressions verify component changes and swap parity. Scores from previous runs remain in History. See the [score audit](docs/SCORE-EVIDENCE-AUDIT.md) for observed shifts and the independent calibration needed before making comparative accuracy claims. The daily synthetic audit is active on main and publishes its revision and pass/fail summary. Scoring runs on-device, with Scryfall queries for card data. The Analysis feedback sheet prepares an opt-in report with the model version, detected plan and component scores. Players preview, copy and submit it through the separate authenticated account feedback flow. It does not attach the decklist or submit anything in the background.
 
 ## Rapid full-screen swipes · December 5, 2026 CT
 
