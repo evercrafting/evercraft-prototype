@@ -5,6 +5,11 @@ For work across chats, start with the [shared release workflow](docs/RELEASE-WOR
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Score calibration candidate · December 5, 2026 CT
+
+- Branch `codex/score-calibration`. Versioned component scoring adds early actions across plans, different scores for repeat pieces and recovery, and explicit closing evidence. Counterspells count as interaction, land-only search stays out of general tutor credit, and a hybrid cost only counts a dual once. The Aura precon's commander is detected as Enchantress. The same arithmetic serves full analysis and swap previews.
+- Eleven frozen lists retained bracket and opening odds. Synthetic regressions verify component changes and swap parity. Scores from previous runs remain in History. See the [score audit](docs/SCORE-EVIDENCE-AUDIT.md) for observed shifts and the independent calibration still needed before replacing the live score. The candidate also schedules a daily synthetic audit with a revision and pass/fail summary. It adds no player data collection.
+
 ## Rapid full-screen swipes · December 5, 2026 CT
 
 - The enlarged viewer keeps rapid swipe directions in order while a slide or exact artwork load finishes. If the previous slide settles during the next drag, the card resumes tracking from the last finger position. Release continues from the last painted frame, and a missing image promotes its exact artwork request.

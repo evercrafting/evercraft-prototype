@@ -8,8 +8,9 @@ async function main() {
     args: ["--no-sandbox"],
   });
   try {
-    const context = await browser.newContext({ ...devices["iPhone 13"], viewport: { width: 390, height: 844 }, serviceWorkers: "block", reducedMotion: "reduce" });
+    const context = await browser.newContext({ ...devices[process.env.EVERCRAFT_ANALYSIS_DEVICE || "iPhone 13"], viewport: { width: 390, height: 844 }, serviceWorkers: "block", reducedMotion: "reduce" });
     await context.addInitScript(() => {
+      window.EvercraftAccount = {localAccess:()=>true};
       if (!localStorage.getItem("ec5")) localStorage.setItem("ec5", JSON.stringify({ session: { name: "QA" }, profile: { name: "QA" } }));
     });
     let engineMode = "normal";
@@ -72,6 +73,25 @@ async function main() {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
       const cold = Math.round(performance.now() - start);
       const first = await run(id);
+      assert.equal(first.engine.scoreEvidence.version,"plan-3.0.0");
+      if (id === "gisa") {
+        await page.evaluate(() => {
+          const state = JSON.parse(localStorage.ec5);
+          const deck = state.decks.gisa;
+          const older = structuredClone(deck.runs.at(-1));
+          older.engine.scoreEvidence.version = "plan-2.1.0";
+          older.at -= 2000;
+          deck.runs.push(older);
+          localStorage.ec5 = JSON.stringify(state);
+        });
+        await open("#/analysis/gisa");
+        await page.getByText(/Run analysis to score this deck/).waitFor();
+        assert.equal(await score.count(),0);
+        await page.getByRole("button",{name:"Reanalyze with updated model"}).click();
+        await status("Analysis ready");
+        await page.getByText("Earlier analyses", {exact:true}).click();
+        await page.getByText(/Earlier score model/).waitFor();
+      }
       assert.equal(await score.getAttribute("data-score"), String(first.score));
       const scoreParts = page.locator("#analysis-scores");
       assert.equal(await scoreParts.locator("meter").count(), 6);
