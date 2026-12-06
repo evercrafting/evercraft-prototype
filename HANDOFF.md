@@ -6,7 +6,7 @@ Production configuration uses a publishable client key after verification of the
 
 ## Card-role evidence verification · December 6, 2026
 
-[PR #240](https://github.com/evercrafting/evercraft-prototype/pull/240) routes completed personal-deck Analyze runs to a local-only verification adapter. The checked-in configuration is disabled, and hosted builds cannot call it. Coarse reporting remains unchanged. No production card-role intake or scoring change is included. Before enabling a hosted pilot, verify the private aggregate destination, whether operational logs retain report payloads, the disclosure and sampling limits, and the protected release route.
+[PR #240](https://github.com/evercrafting/evercraft-prototype/pull/240) routes completed personal-deck Analyze runs to a verification adapter. Its checked-in configuration is disabled; the exact hosted route cannot use the synthetic collector. Coarse reporting remains unchanged. No production card-role intake or scoring change is included. Before enabling a hosted pilot, verify the private aggregate destination, whether operational logs retain report payloads, the disclosure and sampling limits, and the protected release route.
 
 # EverCraft handoff
 
