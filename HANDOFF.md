@@ -5,6 +5,11 @@ For work across chats, start with the [shared release workflow](docs/RELEASE-WOR
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Installed Settings: Magic release reminders · December 6, 2026 CT
+
+- Settings → Notifications can pause new Magic release reminders in the local inbox. The setting defaults on, never changes browser push, and keeps per-release subscriptions and history; reminders that became due while paused can appear when turned back on.
+- Mobile Chromium verified persistence, preservation and catch-up without duplicates. Physical phone and deployed-build checks remain for the release owner.
+
 ## Installed Settings: removal and account management · December 6, 2026 CT
 
 - Removes the local sample reset control and action handlers; no migration or deletion is performed.
