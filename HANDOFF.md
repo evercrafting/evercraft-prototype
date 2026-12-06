@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Rapid full-screen swipes · December 5, 2026 CT
+
+- The enlarged viewer keeps rapid swipe directions in order while a slide or exact artwork load finishes. If the previous slide settles during the next drag, the card resumes tracking from the last finger position. Release continues from the last painted frame, and a missing image promotes its exact artwork request.
+- The phone-sized Chromium regression holds one slide open, verifies that three quick swipes produce three transitions, and keeps a finger down across a slide to check live tracking. Physical phone verification remains open.
+
 ## Official product and Rules refresh · December 5, 2026 CT
 
 - The independent product workflow checks official Wizards discovery pages and validates supported precon and Secret Lair announcements. It publishes a separate snapshot to `product-data`, updates known product IDs, and retains good data if a source fails. An undated precon stays out of the dated release feed, a partial list stays pending, and a dated Secret Lair without a verified time stays date-only. The publisher does not rely on a chat or an AI process. The Scryfall previews, releases, printings and recommendation catalog keep their own refresh workflow. The scanner extends its bundled title index with confirmed names from the live card feed without waiting for another app build.
