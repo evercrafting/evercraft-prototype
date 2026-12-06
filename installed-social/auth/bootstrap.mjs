@@ -26,17 +26,19 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   window.EvercraftAccount=account;
   addAccountSettingsUI({window,account,settings:createInstalledSettings(client)});
   function status(message){const box=document.querySelector('[data-auth-status]');if(box)box.textContent=message||'';}
-  let providersCheck;
-  function showSupportedProviders(){
-    const discord=document.querySelector('[data-oauth-provider="discord"]');
-    if(!discord)return;
-    providersCheck??=client.supportedProviders().catch(()=>['google']);
-    void providersCheck.then(providers=>{
-      discord.hidden=!providers.includes('discord');
-      discord.disabled=discord.hidden;
-    });
+  let discordEnabled=false;
+  function unveil(){
+    for(const button of document.querySelectorAll('[data-a="google"][data-verified-auth],[data-evercraft-local]')){
+      const discord=button.dataset.oauthProvider==='discord';
+      if(discord)button.hidden=!discordEnabled;
+      button.disabled=discord&&!discordEnabled;
+    }
   }
-  function unveil(){showSupportedProviders();for(const b of document.querySelectorAll('[data-a="google"][data-verified-auth],[data-evercraft-local]'))b.disabled=false;}
+  new MutationObserver(unveil).observe(document.getElementById('app'),{childList:true,subtree:true});
+  void client.supportedProviders().then(providers=>{
+    discordEnabled=providers.includes('discord');
+    unveil();
+  }).catch(()=>{});
   const refresh=async()=>{
     const current=await account.getStatus({force:true});
     unveil();
@@ -52,7 +54,7 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
     rememberSettingsReturn(route==='#/profile/account');
     const result=await account.signIn(route,provider);
     if(result.state!=='redirecting')rememberSettingsReturn(false);
-    if(result.state==='redirecting')status('Continuing to Google…');
+    if(result.state==='redirecting')status(provider==='discord'?'Continuing to Discord…':'Continuing to Google…');
     else status(result.issue);
   }
   window.addEventListener('evercraft:app-sign-in-request',event=>{
