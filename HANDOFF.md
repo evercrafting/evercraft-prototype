@@ -5,6 +5,10 @@ For work across chats, start with the [shared release workflow](docs/RELEASE-WOR
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Continuous card recognition · December 6, 2026 CT
+
+- Live scanning keeps reading while a match awaits confirmation. A clear new title replaces the previous match, and less certain replacements require a second camera frame. Match artwork and printing lookup stay tied to the accepted frame. Confirmation and printing selection pause replacement. Saved deck cards still require a tap, and holding the same card after saving does not offer it again immediately. Tested in phone-sized Chromium with simulated camera frames. Physical-device checks remain open.
+
 ## Card scanner recovery · December 6, 2026 CT
 
 - Permission denial, unavailable cameras and startup failures use the same centered recovery controls in all card scanner modes. Retry reuses the current scanner and preserves deck progress. A device camera photo and gallery upload both use the existing photo reader. A failed exact-facing permission probe may use an ideal rear-facing probe. Only a verified main rear camera can become the live preview. The recovery screen explains how to grant the missing browser permission.

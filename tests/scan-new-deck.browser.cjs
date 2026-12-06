@@ -13,7 +13,7 @@ const cards=require("./fixtures/viewer-printings.json");
         setParameters:async()=>{},
         recognize:async()=>{
           if(!window.visibleCard)window.blankReads=(window.blankReads||0)+1;
-          return {data:{text:window.visibleCard||"",confidence:98}};
+          return {data:window.oneScanRead?.shift()||{text:window.visibleCard||"",confidence:98}};
         }
       })};
       navigator.mediaDevices.enumerateDevices=async()=>[
@@ -87,8 +87,19 @@ const cards=require("./fixtures/viewer-printings.json");
     await dialog.getByText("1 / 100 cards saved").waitFor();
     const saved=()=>page.evaluate(()=>Object.values(JSON.parse(localStorage.getItem("ec5")).decks).find(deck=>deck.name==="Camera draft"));
     assert.equal((await saved()).cards["sol-ring"],undefined);
-    await dialog.getByRole("button",{name:"Skip card",exact:true}).tap();
-    await next("Plains");
+    const ringMatch=dialog.getByRole("button",{name:"Sol Ring",exact:true});
+    await ringMatch.waitFor();
+    const replacement=dialog.getByRole("button",{name:"Plains",exact:true});
+    await page.evaluate(()=>window.oneScanRead=[{text:"Plains",confidence:76}]);
+    await page.waitForFunction(()=>window.oneScanRead.length===0);
+    await page.waitForTimeout(250);
+    assert.equal(await replacement.count(),0,"one uncertain frame does not replace the current match");
+    await ringMatch.waitFor();
+    await present("Plains");
+    await replacement.waitFor();
+    assert.equal(await ringMatch.count(),0,"a different card replaces an unconfirmed match");
+    assert.equal((await saved()).cards.plains,undefined,"recognition does not save the replacement");
+    await replacement.tap();
     await dialog.getByText("2 / 100 cards saved").waitFor();
     await dialog.getByRole("button",{name:"Undo last add"}).tap();
     await dialog.getByText("1 / 100 cards saved").waitFor();
@@ -177,9 +188,11 @@ const cards=require("./fixtures/viewer-printings.json");
     await identified.waitFor();
     assert.equal(await identified.isDisabled(),true);
     await dialog.getByText(/Deck full/).waitFor();
-    await dialog.getByRole("button",{name:"Scan another card"}).tap();
-    await present("Sol Ring");
-    await dialog.getByRole("button",{name:"Sol Ring",exact:true}).waitFor();
+    await present("An Offer You Can't Refuse");
+    const offer=dialog.getByRole("button",{name:"An Offer You Can't Refuse",exact:true});
+    await offer.waitFor();
+    assert.equal(await offer.isDisabled(),true);
+    assert.equal(await identified.count(),0);
     await dialog.getByRole("button",{name:"Review deck"}).tap();
     await dialog.waitFor({state:"detached"});
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gandalf.cards),original);
