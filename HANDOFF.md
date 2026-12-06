@@ -5,6 +5,10 @@ For work across chats, start with the [shared release workflow](docs/RELEASE-WOR
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Analysis feedback prompt · December 5, 2026 CT
+
+- Feedback appears beside the score, with a dismissible invitation once the score reveal finishes for a list. The smaller sheet leads with note entry, keeps the report preview collapsed, and copies the report while opening the authenticated feedback form. If clipboard access fails, users can select the report and continue manually. The separate account form still performs submission.
+
 ## Best Synergies viewer · December 5, 2026 CT
 
 - Both viewer sizes use the complete filtered Best Synergies ranking. The first 24 rows remain a list-rendering limit only. Swiping stops at the actual first and last matches. Neighbor artwork is warmed around the viewed card, and the list keeps its original Show more state.
