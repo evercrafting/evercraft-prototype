@@ -855,6 +855,18 @@ function Vl(e,t){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F[a]||ee(a
     ot.entryDeck=null;
     if(E===deck)Y.batch=[];
     contributeAnalysis(deck,run);
+    // This verification adapter cannot run on a hosted or installed production origin.
+    if(location.protocol==="http:"&&["localhost","127.0.0.1"].includes(location.hostname)&&
+       navigator.globalPrivacyControl!==true&&run.manual&&!run.incomplete&&
+       !["sample","showcase","test"].includes(deck.kind)){
+      void import("./score-lab/role-stage-browser.mjs?v=1").then(({observeStageRole})=>
+        observeStageRole({deck,run,oracleCardLookup:key=>{
+          const card=ee(key);
+          if(!card)return null;
+          const name=(card.n||card.name||"").toLowerCase();
+          return (card.oracle_id||card.oid)?card:(V.oracle?.[name]||V.oracle?.[name.split(" // ")[0]]||null);
+        }})).catch(()=>{});
+    }
     var message="Analysis ready · EverCraft Score "+run.score.toFixed(1)+" · Bracket "+run.bracket;
     var samePage=location.hash===origin;
     var showReveal=samePage&&(openResults||M.base==="analysis");

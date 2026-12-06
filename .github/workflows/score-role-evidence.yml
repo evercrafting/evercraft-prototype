@@ -1,0 +1,22 @@
+name: Test score role evidence
+on:
+  pull_request:
+    paths: ['app.js', 'index.html', 'sw.js', 'score-role-stage-config.json', 'tests/score-role-install.browser.cjs', 'score-lab/**', 'tests/score-role-evidence.test.mjs', '.github/workflows/score-role-evidence.yml', 'supabase/functions/score-role-stage/**', 'tests/score-role-staging.test.mjs']
+permissions:
+  contents: read
+jobs:
+  role-sampling:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          cmp score-lab/role-evidence.mjs supabase/functions/score-role-stage/role-evidence.mjs
+          node --test tests/score-role-evidence.test.mjs tests/score-role-staging.test.mjs
+      - name: Test the installed Analyze entry point with a synthetic deck
+        run: |
+          npm install --prefix /tmp/ec-role-playwright --no-audit --no-fund playwright@1.56.1
+          python3 -m http.server 8177 &
+          EVERCRAFT_PLAYWRIGHT=/tmp/ec-role-playwright/node_modules/playwright EVERCRAFT_QA_CHROMIUM="$(which google-chrome)" node tests/score-role-install.browser.cjs
