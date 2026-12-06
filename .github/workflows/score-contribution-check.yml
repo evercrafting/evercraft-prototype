@@ -1,0 +1,31 @@
+name: Test manual Analyze score contributions
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/score-contribution-check.yml'
+      - 'tests/analysis-contributions*'
+      - 'supabase/functions/analysis-contributions/**'
+      - 'app.js'
+permissions:
+  contents: read
+jobs:
+  score-contributions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/analysis-contributions.test.cjs tests/score-calibration.test.cjs
+      - name: Verify the app’s manual Analyze path in a phone browser profile
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/score-browser" --no-audit --no-fund playwright@1.56.1
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/score-browser/node_modules/playwright"
+          export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
+          python3 -m http.server 8177 >"$RUNNER_TEMP/score-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl -fsS --retry 12 --retry-connrefused http://127.0.0.1:8177/ -o /dev/null
+          node tests/analysis-contributions.browser.cjs

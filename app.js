@@ -854,6 +854,7 @@ function Vl(e,t){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F[a]||ee(a
     ot.running=false;
     ot.entryDeck=null;
     if(E===deck)Y.batch=[];
+    contributeAnalysis(deck,run);
     var message="Analysis ready · EverCraft Score "+run.score.toFixed(1)+" · Bracket "+run.bracket;
     var samePage=location.hash===origin;
     var showReveal=samePage&&(openResults||M.base==="analysis");
@@ -2519,6 +2520,7 @@ function Kc(){
       '</div>'+
       '<h2 class="h3">Support</h2><div class="box">'+
       settingsRow("Help &amp; Feedback","Get help or report a problem","#/help")+
+      settingsRow("Privacy","How EverCraft handles data","privacy.html")+
       '</div></section>'+se+'</main>';
 }
 function Jc(){return ae({back:"#/home",backLabel:"Home",title:"Help & Feedback"})+'<main class="screen"><section class="sec"><ul class="faq box">'+[["Where are my decks saved?","In this concept, in this browser only. They don\u2019t sync to your other devices yet; that comes with real accounts."],["Why won\u2019t Analyze run?","Analysis needs a legal Commander deck: exactly 100 cards including the commander, a valid commander, singleton, color identity and every card recognized. The message beside Analyze says exactly what to fix."],["Why does a printing change not move the score?","The score and bracket read which cards are in the list. Art, set and finish don\u2019t change how a deck plays."],["What does Sample mean?","The value comes from a rules-based prototype engine. It is never presented as a final number."]].map(function(e){return"<li><b>"+e[0]+"</b><p>"+e[1]+"</p></li>"}).join("")+'</ul><h2 class="h3" style="margin-top:22px">Feedback</h2><textarea class="ptext" rows="4" placeholder="What should change?" id="fb"></textarea><div class="prow"><button type="button" class="btn sm pri feedback-submit" data-a="fb">Submit</button></div><p class="credit feedback-status" id="feedback-status" role="status"></p><p class="credit" style="margin-top:8px">Feedback is saved on this device.</p></section>'+se+"</main>"}function submitFeedback(){
@@ -3430,6 +3432,51 @@ function analysisInsights(run,report){
     (proof.tensionPenalty?'<p class="analysis-deduction">Deck tension deduction <strong>−'+proof.tensionPenalty.toFixed(1)+'</strong></p>':"")+
     '<button type="button" class="analysis-evidence-button link" data-a="scoreinfo">See what contributed <span aria-hidden="true">›</span></button>'+analysisPlanSignals(report)+'</div></section>';
 }
+const contributionPlanGroups=new Map([
+  ["flash-tokens","tokens"],["tokens","tokens"],["go-wide","tokens"],
+  ["zombie-aristocrats","aristocrats"],["aristocrats","aristocrats"],
+  ["cheat-attack","combat"],["attack","combat"],["voltron","combat"],
+  ["spellslinger","spells"],["landfall","lands"],["enchantress","enchantments"],
+  ["artifacts","artifacts"],["reanimator","graveyard"],["unclear","unclear"]
+]);
+let contributionConfigRequest;
+const contributedDeckRuns=new WeakMap();
+
+function readContributionConfig(){
+  return contributionConfigRequest??=fetch("analysis-contribution-config.json",{cache:"no-store",credentials:"omit"})
+    .then(response=>response.ok?response.json():null)
+    .then(config=>{
+      if(!config||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.key))return null;
+      const endpoint=new URL(config.url);
+      return /^https:\/\/[a-z0-9]+\.supabase\.co\/functions\/v1\/analysis-contributions$/.test(endpoint.href)?
+        {url:endpoint.href,key:config.key}:null;
+    }).catch(()=>null);
+}
+function contributionsAllowed(){
+  return navigator.globalPrivacyControl!==true;
+}
+function queueContribution(signal){
+  void readContributionConfig().then(config=>{
+    if(!config||!contributionsAllowed())return;
+    return fetch(config.url,{method:"POST",mode:"cors",credentials:"omit",redirect:"error",
+      referrerPolicy:"no-referrer",cache:"no-store",headers:{"Content-Type":"application/json",apikey:config.key},
+      body:JSON.stringify(signal)});
+  }).catch(()=>{});
+}
+function contributeAnalysis(deck,run){
+  if(!contributionsAllowed())return;
+  const day=new Date().toISOString().slice(0,10);
+  const key=day+"|"+run.inputsKey;
+  const previous=contributedDeckRuns.get(deck);
+  if(previous?.day===day&&previous.keys.has(key))return;
+  const keys=previous?.day===day?previous.keys:new Set();
+  if(keys.size>=20)return;
+  keys.add(key);
+  contributedDeckRuns.set(deck,{day,keys});
+  queueContribution({event:"deck-analysis",plan:contributionPlanGroups.get(run.engine.plan?.id)||"other",
+    outcome:run.incomplete?"incomplete":"complete",scoreBand:Math.max(0,Math.min(10,Math.floor(run.score/10)))});
+}
+
 const analysisFeedbackOptions=[
   "The analysis fits my deck",
   "The game plan is wrong",
