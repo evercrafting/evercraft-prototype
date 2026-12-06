@@ -5,6 +5,11 @@ For work across chats, start with the [shared release workflow](docs/RELEASE-WOR
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Installed Settings: in-app account management · December 6, 2026 CT
+
+- Candidate replaces the external Settings detour with connected sign-in status, social alerts, and an explicit deletion-request confirmation in the installed Settings screen. Existing Edit Profile and local exports are unchanged.
+- Do not publish until the installed account service supports and verifies `settings.read`, `settings.saveAlerts`, and `settings.requestDeletion` with the existing session, using only the verified account and returning no private identity data. No direct database access, browser-side credential handling, or simulated success. Provider linking still needs a verified provider authorization and safe return flow.
+
 ## Installed Settings: Magic release reminders · December 6, 2026 CT
 
 - Settings → Notifications can pause new Magic release reminders in the local inbox. The setting defaults on, never changes browser push, and keeps per-release subscriptions and history; reminders that became due while paused can appear when turned back on.

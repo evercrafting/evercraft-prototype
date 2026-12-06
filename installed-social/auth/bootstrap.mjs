@@ -1,3 +1,4 @@
+import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=inline-account1';
 import {createAppAccount,routes} from './app-account.mjs?v=account-entry1';
 import {pagesClient} from '../pages-client.mjs?v=account-entry1';
 const appURL='https://evercrafting.github.io/evercraft-prototype/';
@@ -21,6 +22,7 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
     else if(/^#\/account-/.test(hash))window.dispatchEvent(new HashChangeEvent('hashchange'));
   }});
   window.EvercraftAccount=account;
+  addAccountSettingsUI({window,account,settings:createInstalledSettings(client)});
   function status(message){const box=document.querySelector('[data-auth-status]');if(box)box.textContent=message||'';}
   function unveil(){for(const b of document.querySelectorAll('[data-a="google"][data-verified-auth],[data-evercraft-local]'))b.disabled=false;}
   const refresh=async()=>{
