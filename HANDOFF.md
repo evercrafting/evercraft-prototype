@@ -3,6 +3,10 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Main rear camera · December 5, 2026 CT
+
+- The shared scanner pins the identified main rear camera by exact device ID. It does not display or read from a virtual, ultrawide, telephoto or front camera. On first permission, browsers may open a rear stream to reveal device labels. The scanner verifies that stream before attaching it, or stops it before requesting the identified main lens. If the browser cannot identify the lens, photo upload and search remain available. Physical autofocus remains unverified.
+
 ## First camera read · December 5, 2026 CT
 
 - Direct Price Scanner, Rules and Stack entry warm the on-device title reader before camera access is requested. When an exact title needs confirmation, the scanner retries the same crop on a fresh video frame without the normal between-read delay. The existing confidence and printing safeguards still apply. Physical autofocus, glare, low-light accuracy and elapsed scan time remain open.
