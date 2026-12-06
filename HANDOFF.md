@@ -1,8 +1,8 @@
-## EverCraft Score contributions (not enabled) · December 6, 2026
+## EverCraft Score contributions (release candidate) · December 6, 2026
 
 Supersedes the score portion of #224 on current main; camera and scoring logic are unchanged. The app covers collection in the Privacy notice accessible from Settings and, only after a manual Analyze, sends only a score band, broad strategy and analysis outcome. No decklists, names, identifiers, notes, or photos are part of the payload. Reports are for diagnostics, not training labels or automatic score updates.
 
-Public configuration stays null until the isolated collector passes real end-to-end checks and production enablement is reviewed. Keep reporting private; use minimum cohorts and validate proposed model changes independently before release.
+Production configuration uses a publishable client key after verification of the private database migration and collector. The QA collector stored one synthetic contribution and rejected extra fields and other origins. The production smoke verified preflight and rejection plus a rolled-back database insert. Keep reporting private; use minimum cohorts and validate proposed model changes independently before release.
 
 # EverCraft handoff
 
