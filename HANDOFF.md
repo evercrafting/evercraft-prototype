@@ -3,6 +3,11 @@
 Updated December 3, 2026. Work on `evercrafting/evercraft-prototype`, branch `main`. Preview: https://evercrafting.github.io/evercraft-prototype/#/home. The separate application repository has its own release path.
 
 
+## Charcoal and warm-white palette · December 6, 2026 UTC
+
+- Replaces the default violet UI accents with warm white on graphite surfaces, with slate dividers and a neutral version of the existing in-app mark. Includes tabs, controls, sheets, notifications, Social, Profile account panels, and the fallback Friends/Pods page. Retains pink for the EverCraft Score, semantic status colors, original install icon, and all card/commander and user artwork.
+- Exact base #205. Same origin, saved-deck storage, auth modules, and manifest identity. Local iPhone 13 and Pixel 7 Chromium fixtures exercised Home, Tools, and Social with the same fixture deck intact. Contrast and version/cache checks passed. Real devices and the separate hosted account application are not claimed.
+
 ## Verified account entry · December 6, 2026 UTC
 
 - Social waits for the shared account check before making private requests. A temporary verification failure offers Retry instead of a sign-in prompt. Account & Privacy uses the existing verified session and has a specific return after a user-initiated sign-in.
