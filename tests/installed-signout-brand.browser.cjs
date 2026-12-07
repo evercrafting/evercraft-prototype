@@ -11,8 +11,17 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
   for(const device of ['iPhone 13','Pixel 7']){
    const context=await browser.newContext({...devices[device],serviceWorkers:'block',reducedMotion:'reduce'});
    const calls=[];
+   let brandedImageRequests=0, callbackScriptRequests=0;
    await context.addInitScript(({device,key})=>{
     if(location.origin!=='https://evercrafting.github.io')return;
+    window.visibleSignInMissingMark=[];
+    function watch(){
+      const form=document.querySelector('.signin'),button=form?.querySelector('[data-verified-auth]');
+      if(form?.getClientRects().length&&button?.getClientRects().length&&
+         !form.querySelector('svg.si-logo use[href="#evercraft-signin-art"]'))window.visibleSignInMissingMark.push(location.hash);
+      requestAnimationFrame(watch);
+    }
+    requestAnimationFrame(watch);
     if(device==='iPhone 13')Object.defineProperty(navigator,'standalone',{value:true});
     else{
       const old=matchMedia.bind(window);
@@ -40,6 +49,8 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
      return route.fulfill({status:404,headers});
     }
     if(u.origin!==app.origin || !u.pathname.startsWith(app.pathname))return route.abort();
+    if(u.pathname.endsWith('/installed-social/installed-ui/callback.mjs')){callbackScriptRequests++;return route.abort();}
+    if(/(?:discord-mark|evercraft-logo-red)\.svg$|sign-in\.css$/.test(u.pathname)){brandedImageRequests++;return route.abort();}
     const file=path.resolve(root,u.pathname.slice(app.pathname.length)||'index.html');
     if(!file.startsWith(root+'/')||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404});
     return route.fulfill({status:200,path:file,contentType:mime[path.extname(file)]||'application/octet-stream'});
@@ -55,11 +66,13 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    const discord=page.getByRole('button',{name:'Continue with Discord'});
    await google.waitFor();await discord.waitFor();
    assert.equal(await google.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 255, 255)');
+   assert.match(await google.evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/data:image\/png;base64,/);
    assert.equal(await discord.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(88, 101, 242)');
-   assert.match(await discord.evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/discord-mark\.svg/);
-   await page.waitForFunction(()=>document.querySelector('.signin .si-logo')?.getAttribute('src')==='brand/evercraft-logo-red.svg');
+   assert.match(await discord.evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/data:image\/svg\+xml;base64,/);
+   await page.waitForFunction(()=>document.querySelector('.signin svg.si-logo use')?.getAttribute('href')==='#evercraft-signin-art');
    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gandalf),saved);
+   assert.deepEqual(await page.evaluate(()=>window.visibleSignInMissingMark),[]);
    await page.reload({waitUntil:'commit'});
    await discord.waitFor();
    assert.equal(new URL(page.url()).hash,'#/signin');
@@ -69,6 +82,15 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gandalf.name),'Sign-out keeps this fixture');
    assert.equal(calls.filter(x=>x==='revoke').length,1);
    assert.equal(calls.includes('oauth'),false);
+   assert.equal(brandedImageRequests,0);
+   assert.deepEqual(await page.evaluate(()=>window.visibleSignInMissingMark),[]);
+   const callback=await context.newPage();
+   await callback.goto(pageURL+'account-social-callback.html',{waitUntil:'domcontentloaded'});
+   await callback.getByRole('heading',{name:'Finishing EverCraft sign-in'}).waitFor();
+   assert.equal(await callback.locator('html').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 18, 20)');
+   assert.equal(await callback.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 18, 20)');
+   assert.equal(callbackScriptRequests,1,'callback should be dark even with its module blocked');
+   await callback.close();
    console.log(device+': intentional sign-out opens the branded sign-in and local decks still work.');
    await context.close();
   }

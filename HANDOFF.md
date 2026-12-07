@@ -1,3 +1,7 @@
+## Installed sign-in first paint
+
+- The Pages account return screen starts charcoal, without waiting for its script. The red mark and both provider icons are available in the initial HTML, including when signing out back to the main form. No provider, callback URL, session, install or deck storage changes.
+
 ## Installed sign-in branding and sign-out
 
 - The Pages Home Screen uses the red EverCraft mark; Google keeps its light branded button and Discord uses its own mark and color. Explicit Sign out opens the main sign-in screen while leaving local decks intact. No change to provider configuration, account identity, or install scope.

@@ -28,8 +28,9 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   function status(message){const box=document.querySelector('[data-auth-status]');if(box)box.textContent=message||'';}
   let discordEnabled=false;
   function unveil(){
-    for(const logo of document.querySelectorAll('.signin .si-logo')){
-      if(logo.getAttribute('src')!=='brand/evercraft-logo-red.svg')logo.setAttribute('src','brand/evercraft-logo-red.svg');
+    const localMark=document.getElementById('evercraft-signin-mark-template')?.content.firstElementChild;
+    if(localMark){
+      for(const logo of document.querySelectorAll('.signin img.si-logo'))logo.replaceWith(localMark.cloneNode(true));
     }
     for(const button of document.querySelectorAll('[data-a="google"][data-verified-auth],[data-evercraft-local]')){
       const discord=button.dataset.oauthProvider==='discord';
