@@ -2588,6 +2588,11 @@ async function saveEditedProfile(button){
   if(button.disabled)return;
   if(dn.pending.size){A("Wait for your image to finish loading.",!1);return}
   const social=document.querySelector("[data-evercraft-profile-account]");
+  const signedIn=window.EvercraftAccount?.snapshot?.().state==="signed-in";
+  if(signedIn&&!social.querySelector("input")){
+    A("Account settings aren’t ready. Your edits are still here.",false);
+    return;
+  }
   if([...document.querySelectorAll("[data-evercraft-profile-username] input, [data-evercraft-profile-account] input")].some(input=>!input.reportValidity()))return;
   const name=document.getElementById("pfname");
   const bio=document.getElementById("pfbio");
@@ -2616,6 +2621,7 @@ async function saveEditedProfile(button){
   button.disabled=true;
   try{
     social.dispatchEvent(new CustomEvent("evercraft:save-profile",{detail:details}));
+    if(signedIn&&!details.save)throw Error("Social profile unavailable");
     const saved=await details.save;
     if(!button.isConnected)return;
     location.hash="#/profile";
@@ -2703,7 +2709,29 @@ function Kc(){
       settingsRow("Privacy","How EverCraft handles data","privacy.html")+
       '</div></section>'+se+'</main>';
 }
-function Jc(){return ae({back:"#/home",backLabel:"Home",title:"Help & Feedback"})+'<main class="screen"><section class="sec"><ul class="faq box">'+[["Where are my decks saved?","In this concept, in this browser only. They don\u2019t sync to your other devices yet; that comes with real accounts."],["Why won\u2019t Analyze run?","Analysis needs a legal Commander deck: exactly 100 cards including the commander, a valid commander, singleton, color identity and every card recognized. The message beside Analyze says exactly what to fix."],["Why does a printing change not move the score?","The score and bracket read which cards are in the list. Art, set and finish don\u2019t change how a deck plays."],["What does Sample mean?","The value comes from a rules-based prototype engine. It is never presented as a final number."]].map(function(e){return"<li><b>"+e[0]+"</b><p>"+e[1]+"</p></li>"}).join("")+'</ul><h2 class="h3" style="margin-top:22px">Feedback</h2><form data-installed-feedback><label for="feedback-category">Category</label><select id="feedback-category" class="ptext"><option value="bug">Bug</option><option value="idea">Idea</option><option value="data">Wrong data or score</option><option value="price">Price</option><option value="other">Other</option></select><label for="fb">What should change?</label><textarea class="ptext" required maxlength="4000" rows="4" id="fb"></textarea><label for="feedback-shots">Screenshots (optional)</label><input class="ptext" id="feedback-shots" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple><div class="prow"><button type="submit" class="btn sm pri feedback-submit">Submit</button></div><p class="credit feedback-status" role="status" aria-live="polite"></p></form></section>'+se+"</main>"}
+function installedFeedbackForm(){
+  return '<form data-installed-feedback><label for="feedback-category">Category</label><select id="feedback-category" class="ptext"><option value="bug">Bug</option><option value="idea">Idea</option><option value="data">Wrong data or score</option><option value="price">Price</option><option value="other">Other</option></select><label for="fb">What should change?</label><textarea class="ptext" required maxlength="4000" rows="4" id="fb"></textarea><label for="feedback-shots">Screenshots (optional)</label><input class="ptext" id="feedback-shots" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple><div class="prow"><button type="submit" class="btn sm pri feedback-submit">Submit</button></div><p class="credit feedback-status" role="status" aria-live="polite"></p></form>';
+}
+function openFeedbackReview(category,description){
+  if(document.querySelector(".feedback-review"))return;
+  const dialog=document.createElement("dialog");
+  dialog.className="feedback-review";
+  dialog.setAttribute("aria-labelledby","feedback-review-title");
+  dialog.innerHTML='<header class="pk-head"><h2 id="feedback-review-title">Help &amp; Feedback</h2>'+
+    '<button class="ib" type="button" aria-label="Close" autofocus>'+m.x+'</button></header>'+
+    '<p class="credit">Review your report, then submit it to EverCraft.</p>'+installedFeedbackForm();
+  dialog.querySelector("select").value=category;
+  dialog.querySelector("textarea").value=description;
+  const form=dialog.querySelector("form");
+  const isSending=()=>form.querySelector('button[type="submit"]').disabled;
+  dialog.querySelector("header button").onclick=()=>{if(!isSending())dialog.close()};
+  dialog.addEventListener("cancel",event=>{if(isSending())event.preventDefault()});
+  dialog.addEventListener("keydown",event=>{if(event.key==="Escape")event.stopPropagation()});
+  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+}
+function Jc(){return ae({back:"#/home",backLabel:"Home",title:"Help & Feedback"})+'<main class="screen"><section class="sec"><ul class="faq box">'+[["Where are my decks saved?","In this concept, in this browser only. They don\u2019t sync to your other devices yet; that comes with real accounts."],["Why won\u2019t Analyze run?","Analysis needs a legal Commander deck: exactly 100 cards including the commander, a valid commander, singleton, color identity and every card recognized. The message beside Analyze says exactly what to fix."],["Why does a printing change not move the score?","The score and bracket read which cards are in the list. Art, set and finish don\u2019t change how a deck plays."],["What does Sample mean?","The value comes from a rules-based prototype engine. It is never presented as a final number."]].map(function(e){return"<li><b>"+e[0]+"</b><p>"+e[1]+"</p></li>"}).join("")+'</ul><h2 class="h3" style="margin-top:22px">Feedback</h2>'+installedFeedbackForm()+'</section>'+se+"</main>"}
 function Xc(e){var t=["Commander"];return e.cmd.forEach(function(n){var a=ee(n);a&&t.push("1 "+a.n)}),t.push("","Deck"),Object.keys(e.cards).filter(function(n){return e.cmd.indexOf(n)<0&&e.cards[n]>0}).map(function(n){return ee(n)}).filter(Boolean).sort(function(n,a){return n.n<a.n?-1:1}).forEach(function(n){var a=e.pr[n.s];t.push(e.cards[n.s]+" "+n.n+(a?" ("+a.set.toUpperCase()+") "+a.cn+(a.finish==="foil"?" *F*":a.finish==="etched"?" *E*":""):n.set?" ("+n.set+") "+n.cn:""))}),t.join(`
 `)}function Zc(e){var t=h.decks[e],n=Xc(t);le('<div class="pk-head"><div><h3>Export decklist</h3><small>'+o(t.name)+" \xB7 "+br(t)+' cards \xB7 saved list</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><textarea class="ptext" id="extext" rows="12" readonly>'+o(n)+'</textarea><div class="pk-foot"><button class="btn" data-a="excopy">Copy</button>'+(navigator.share?'<button class="btn pri" data-a="exshare">Share</button>':"")+'</div><p class="credit">Plain text with set and collector number, which Moxfield and Archidekt import.</p>',"picker")}function Qc(e){var t={W:"white",U:"blue",B:"black",R:"red",G:"green"};return e.length?e.length===1?"Mono-"+t[e[0]]:e.map(function(n){return t[n]}).join("-"):"Colorless"}function ed(e){return un(e.length?e.map(function(t){return"{"+t+"}"}).join(""):"{C}")}function Li(){var e=de(E.cards);return e.ok?$e(E.cards):null}function jr(e,t,compact){return'<div class="lands" id="'+t+'"><b class="n">'+e.eff+"</b> effective lands<small>"+o(compact?e.lands+" lands + "+e.mdfc+" land-face MDFC"+(e.mdfc===1?"":"s"):na(e))+"</small>"+(e.transform.length?'<small class="mut">Not counted: '+o(e.transform.map(function(n){return n.split(" // ")[0]}).join(", "))+" (transform into lands, so they count as spells)</small>":"")+(e.tapped?'<small class="mut">'+e.tapped+" enter tapped"+(e.cond?", "+e.cond+" only sometimes":"")+"</small>":"")+"</div>"}function Vt(){var e=Ht(),t=de(E.cards),n=ue(),a=Dt(),r=ot.running?'<a class="btn glassbtn" href="#/analysis/'+b.id+'" id="ovan"><span class="dot"></span>Analyzing\u2026</a>':e==="invalid"?'<button class="btn glassbtn" id="ovan" disabled aria-describedby="anfix">'+m.chart+"Analyze deck</button>":e==="none"?'<button class="btn glassbtn" data-a="analyze" id="ovan">'+m.chart+"Analyze deck</button>":e==="stale"?'<button class="btn glassbtn stale" data-a="analyze" id="ovan">'+m.warn+(n?.engine?.scoreEvidence?.version!==currentScoreModel?"Reanalyze with updated model":"Deck changed \xB7 Reanalyze")+"</button>":'<button class="btn glassbtn" data-a="analyze" data-go="1" id="ovan">'+m.chart+"Analyze deck</button>",s=e==="invalid"?'<p class="fixmsg" id="anfix" role="status">'+o(t.fix)+(t.issues[0].detail?"<small>"+o(t.issues[0].detail)+"</small>":"")+(n?"<small>Previous analysis from "+Oe(n.at)+" is kept.</small>":"")+"</p>":'<p class="astl '+e+(ot.running?" run":"")+'" id="astl">'+(ot.running?"Analyzing \xB7 previous results stay available":e==="none"?"Exactly 100 and Commander-legal \xB7 ready to analyze":e==="stale"?n?.engine?.scoreEvidence?.version!==currentScoreModel?"Score model updated · earlier analysis kept":gameChangerCatalogChanged(n)?"Game Changers list updated · Reanalyze":"Saved edits since "+Oe(n.at):"Analysis current \xB7 "+Oe(n.at))+"</p>";return'<div id="anbox" class="anbox">'+r+s+(a?'<p class="credit">Analysis reads the saved list. Save your '+a+" pending change"+(a>1?"s":"")+" first.</p>":"")+"</div>"}function td(){var e=E,t=F[Kn],n=Ka(),a=ue(),r=Ht(),s=r==="current"?ia():null,i=kn(Ve(b.base)),l=ar(Ve(b.base)),c=e.cmd.map(function(y){return F[y]}).filter(Boolean),u=Ft(c),d=Ai(b.base),f=s?.planLabel,p=a&&r==="current";return ae({back:"#/decks",backLabel:"Decks",title:"",right:'<a class="ib" href="#/list/'+e.id+'" aria-label="Decklist">'+m.grid+"</a>"})+'<main class="screen deck-overview"><section class="lay" style="'+Ja(n)+'">'+(n.art?'<div class="lay-art'+(n.cover?'':' lay-art-commander')+'" aria-hidden="true"><img id="heroart" src="'+o(n.art)+'" alt="" width="626" height="457" fetchpriority="high"></div>':"")+'<div class="lay-glow" aria-hidden="true"></div><div class="lay-in"><div class="lay-head">'+c.map(function(y,v){return'<button class="lay-card'+(v?" second":"")+'" data-card="'+y.s+'" aria-label="Open '+o(y.n)+(isDeckGameChanger(y,e)?", Game Changer":"")+'">'+be(y,{eager:!0,saved:!0}).replace("<img ",v?"<img ":'<img id="herocard" ')+(isDeckGameChanger(y,e)?gameChangerBadge():"")+"</button>"}).join("")+'<div class="lay-side"><span class="credit-chip" id="herocredit">'+(n.artist?"Art by "+o(n.artist):"Art")+'</span><button class="cover-btn" data-a="cover">'+m.image+(n.cover?"Cover: "+o(n.label):"Deck cover")+'</button></div></div><p class="eyebrow dc">Commander \xB7 '+Qc(u)+" "+ed(u)+"</p><h1>"+o(e.name)+'</h1><p class="by">'+o(c.map(function(y){return y.n}).join(" + "))+(f?" \xB7 "+o(f):e.tag?" \xB7 "+o(e.tag):"")+'</p><div class="chips"><span class="chip"><b class="n" id="ov-total">'+d+"</b> / 100 "+(r!=="invalid"?'<span class="pos">'+m.check+"legal</span>":'<span class="neg">not yet</span>')+'</span><span class="chip"><b class="n">'+l.avg.toFixed(2)+'</b> avg MV</span><span class="chip gcchip"><b class="n">'+(p&&a.engine?analyzedGameChangers(e).length:Ve(b.base,e).filter(row=>isDeckGameChanger(row.c,e)).length)+'</b> Game Changers</span>'+infiniteComboBadge(e)+'<span class="chip"><b class="n">$'+Math.round(Ls(Ve(b.base).map(function(y){return y.c})))+"</b></span></div>"+(Number.isFinite(a?.score)?'<div class="duo overview-ratings"><a class="glass sc" href="#/analysis/'+e.id+'"><div class="k score-wordmark">'+scoreWordmark()+'</div><div class="row">'+overviewScoreDial(a.score)+'</div></a>'+(p?'<a class="glass br" href="#/analysis/'+e.id+'?section=bracket"><div class="k">Commander Bracket</div><div class="row"><span class="bn n" id="ovbracket">'+(p?a.bracket:"\u2014")+'</span><span class="brs"><span class="why">Why this bracket?</span></span></div></a>':"")+'</div>':"")+Vt()+overviewQuickView(e,i,l)+"</div></section>"+
     '<div class="overview-details">'+Ii(s)+(p&&(e.id==="gandalf"||e.id==="mdfc")?nd(l):"")+cd()+id()+"</div>"+se+"</main>";
@@ -2910,27 +2938,25 @@ function caesarAnswerMarkup(review){
 function caesarFeedbackMarkup(topic){
   return '<details class="caesar-feedback" data-topic="'+o(topic)+'"><summary>Report an answer</summary>'+
     '<label>What should Caesar get right?<textarea rows="2" maxlength="1000" placeholder="Write your feedback"></textarea></label>'+
-    '<p>Only the note you write and the answer category are copied. You can review and send it in Help &amp; Feedback.</p>'+
-    '<button type="button" class="btn sm" data-caesar-copy>Copy feedback</button> '+
-    '<a class="link" href="'+accountFeedbackUrl+'" target="_blank" rel="noopener noreferrer">Open feedback form</a>'+
+    '<p>Your report includes your note, the answer category, and the Caesar version.</p>'+
+    '<button type="button" class="btn sm" data-a="caesar-review-feedback">Open feedback form</button>'+
     '<p role="status"></p></details>';
 }
 
-document.addEventListener("click",async event=>{
-  const button=event.target.closest("[data-caesar-copy]");
-  if(!button)return;
+I["caesar-review-feedback"]=(_data,button)=>{
   const report=button.closest(".caesar-feedback");
-  const note=report.querySelector("textarea").value.trim();
+  const input=report.querySelector("textarea");
+  const note=input.value.trim();
   const status=report.querySelector("[role=status]");
-  if(!note){status.textContent="Write a note first.";return}
-  try{
-    await navigator.clipboard.writeText("Ask Caesar feedback · version "+EvercraftGameNight.version+
-      "\nAnswer category: "+report.dataset.topic+"\n"+note);
-    status.textContent="Copied. Paste it in the feedback form when you’re ready.";
-  }catch{
-    status.textContent="Copy your note manually and paste it in the feedback form.";
+  if(!note){
+    status.textContent="Write a note first.";
+    input.focus();
+    return;
   }
-});
+  status.textContent="";
+  openFeedbackReview("bug","Ask Caesar feedback · version "+EvercraftGameNight.version+
+    "\nAnswer category: "+report.dataset.topic+"\n"+note);
+};
 
 function refreshCaesar(){
   const chat=caesarChat;
@@ -3928,7 +3954,6 @@ function analysisFeedbackReport(run,observation,comment){
 }
 const analysisFeedbackPrompted=new WeakMap();
 const analysisFeedbackDrafts=new WeakMap();
-const accountFeedbackUrl="https://evercraft.evercraft-app.workers.dev/settings";
 function showAnalysisFeedbackPrompt(deck,run){
   if(!deck||!run?.engine?.scoreEvidence?.parts?.length||document.hidden||
      analysisFeedbackPrompted.get(deck)===run.inputsKey)return;
@@ -3965,17 +3990,14 @@ I.analysisfeedback=()=>{
     '<label for="analysis-feedback-report">Report preview</label>'+
     '<textarea class="ptext" id="analysis-feedback-report" rows="5" readonly></textarea></details></div>'+
     '<div class="pk-foot analysis-feedback-footer">'+
-    '<p class="credit">Paste the copied report into the account feedback form.</p>'+
-    '<button type="button" class="btn pri" id="analysis-feedback-copy">Copy &amp; open feedback</button>'+
-    '<a class="link analysis-feedback-handoff" href="'+accountFeedbackUrl+'" target="_blank" rel="noopener noreferrer" hidden>Open account feedback</a>'+
+    '<button type="button" class="btn pri" id="analysis-feedback-review">Open feedback form</button>'+
     '<p class="credit" id="analysis-feedback-status" role="status"></p></div>',"analysis-feedback-sheet");
   sheet.setAttribute("aria-labelledby","analysis-feedback-title");
   const observation=sheet.querySelector("#analysis-feedback-observation");
   const notes=sheet.querySelector("#analysis-feedback-notes");
   const preview=sheet.querySelector("#analysis-feedback-report");
   const status=sheet.querySelector("#analysis-feedback-status");
-  const copy=sheet.querySelector("#analysis-feedback-copy");
-  const handoff=sheet.querySelector(".analysis-feedback-handoff");
+  const review=sheet.querySelector("#analysis-feedback-review");
   observation.value=draft.observation;
   notes.value=draft.notes;
   function refresh(){
@@ -3985,35 +4007,13 @@ I.analysisfeedback=()=>{
   }
   observation.addEventListener("change",refresh);
   notes.addEventListener("input",refresh);
-  copy.addEventListener("click",async ()=>{
+  review.addEventListener("click",()=>{
     if(!observation.value&&!notes.value.trim()){
       status.textContent="Choose a topic or write a note.";
       notes.focus();
       return;
     }
-    copy.disabled=true;
-    let tab=null;
-    try{
-      const writing=navigator.clipboard.writeText(preview.value);
-      try{
-        tab=window.open("about:blank","_blank");
-        if(tab)tab.opener=null;
-      }catch{}
-      await writing;
-      if(tab&&!tab.closed){
-        try{tab.location.replace(accountFeedbackUrl)}catch{tab.close()}
-      }
-      status.textContent="Report copied. Paste it into Report a problem or idea.";
-    }catch{
-      if(tab&&!tab.closed)tab.close();
-      preview.closest("details").open=true;
-      preview.focus();
-      preview.select();
-      status.textContent="Copy the report from the preview, then open account feedback.";
-    }finally{
-      handoff.hidden=false;
-      copy.disabled=false;
-    }
+    openFeedbackReview("data",preview.value);
   });
   refresh();
 };

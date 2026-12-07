@@ -1,3 +1,7 @@
+## In-app feedback and confirmed profile saves
+
+- Branch `fix/in-app-feedback` opens the shared Help & Feedback form inside Caesar and Analysis with a reviewable draft. Installed Chromium fixtures covered submission, receipt retry and returning to Caesar on iPhone 13 and Pixel 7. Edit Profile preserves drafts across same-account refreshes and checks the server read-back before confirming changes. The iPhone 13 fixture covered a success response with unchanged server values and a successful retry that persisted both unchecked toggles. Searchable names with friends-only details still requires verification and enforcement in the authoritative account backend. Physical-device verification remains open.
+
 ## Overview score wordmark
 
 - Branch `polish/token-grid-copies` shares the Analysis wordmark with the Overview score card. Chromium at 320 and 390 pixels verified the label fits and the card opens Analysis.
