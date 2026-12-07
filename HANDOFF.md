@@ -1,3 +1,7 @@
+## Token grid copy entries
+
+- Branch `polish/token-grid-copies` filters generic copy markers out of the token grid and count. Specific printed copies still resolve through the token catalog. Nine token tests passed. At the iPhone 13 viewport the Gandalf list kept Cat and an illustrated Embalm token while omitting variable copies. Physical-device verification remains open.
+
 ## Score explanation grab handle
 
 - Branch `polish/score-sheet-handle` centers the handle on its own row above the score explanation heading. Chromium at the iPhone 13 viewport verified alignment, content scrolling, drag dismissal and the Close button. Physical-device verification remains open.

@@ -8458,6 +8458,8 @@ function tokenCopyForCatalog(token){
 function on(){
   const entries=new Map();
   function add(token,producer){
+    // A variable copy has no specific token for the player to bring.
+    if(token.copy)return;
     const key=kt(token);
     if(!entries.has(key))entries.set(key,{id:token.id||"ot:"+key,info:token,by:[]});
     else if((token.normal||token.small)&&!entries.get(key).info.normal&&!entries.get(key).info.small){
