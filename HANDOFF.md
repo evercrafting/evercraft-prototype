@@ -1,3 +1,7 @@
+## Library entrance sequence
+
+- The display name enters from the left, followed 140 ms later by the Library label moving down into place. The Decks label uses the shared page-title rise.
+
 ## Main title motion
 
 - The Decks section label uses the same fade and gentle rise as Home, Tools, and Card Directory.
