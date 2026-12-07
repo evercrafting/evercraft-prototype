@@ -37,7 +37,7 @@ export function sharedWallpaperSession({enabled=false,peer,group,request,show,si
   if(enabled!==true||signal?.aborted)return null;
   if(typeof request!=='function'||typeof show!=='function')throw TypeError('Verified wallpaper broker required.');
   const path=pathFor(peer,group), lifetime=new AbortController(), at=lifetime.signal;
-  let sequence=0, applied=-1n, writing=false;
+  let sequence=0, applied=-1n, minimum=-1n, writing=false;
   const close=()=>{lifetime.abort();sequence++;show(null);signal?.removeEventListener('abort',close);};
   signal?.addEventListener('abort',close,{once:true});
   const call=async(method,init={})=>{
@@ -51,15 +51,19 @@ export function sharedWallpaperSession({enabled=false,peer,group,request,show,si
   async function refresh(){
     const order=++sequence;
     try{
+      const probe=await call('HEAD');
+      if(probe.status!==204)throw error(502);
+      const observed=revision(probe);
+      if(at.aborted||order!==sequence||observed===applied||observed<minimum)return;
       const r=await call('GET');
       if(r.status!==200&&r.status!==204)throw error(502);
       const v=revision(r);
       const next=r.status===204?null:await photo(r,at);
-      if(at.aborted||order!==sequence||v<applied)return;
+      if(at.aborted||order!==sequence||v<applied||v<minimum||v<observed)return;
       applied=v;show(next);
     }catch(e){
       if(at.aborted||order!==sequence)return;
-      if(e.status===401||e.status===403||e.status===404){sequence++;applied=-1n;show(null);}
+      if(e.status===401||e.status===403||e.status===404){sequence++;applied=-1n;minimum=-1n;show(null);}
       throw e;
     }
   }
@@ -70,10 +74,10 @@ export function sharedWallpaperSession({enabled=false,peer,group,request,show,si
     try{
       const response=await call(method,{headers:{[shareHeader]:'yes',...(blob&&{'Content-Type':'image/jpeg'})},...(blob&&{body:blob})});
       if(response.status!==204)throw error(502);
-      const v=revision(response);if(v>applied)applied=v;
+      const v=revision(response);if(v>minimum)minimum=v;
       await refresh();
     }catch(e){
-      if(!at.aborted&&(e.status===401||e.status===403||e.status===404)){sequence++;applied=-1n;show(null);}
+      if(!at.aborted&&(e.status===401||e.status===403||e.status===404)){sequence++;applied=-1n;minimum=-1n;show(null);}
       throw e;
     }
     finally{writing=false;}
@@ -81,7 +85,7 @@ export function sharedWallpaperSession({enabled=false,peer,group,request,show,si
   return {refresh,share:(blob,{confirmed}={})=>change('PUT',blob,confirmed),clear:({confirmed}={})=>change('DELETE',null,confirmed),close};
 }
 
-export function mountSharedWallpaper({menu,canvas,peer,group,request,signal,enabled=false}={}){
+export function mountSharedWallpaper({menu,canvas,peer,group,request,signal,enabled=false,refreshMs=4000}={}){
   if(enabled!==true||signal?.aborted)return null;
   const doc=menu.ownerDocument, env=doc.defaultView, life=new AbortController(), at=life.signal;
   let previewUrl, appliedUrl, selection, generation=0;
@@ -100,7 +104,18 @@ export function mountSharedWallpaper({menu,canvas,peer,group,request,signal,enab
   const clear=node('button',section,'Clear shared background');clear.type='button';
   const state=node('p',section);state.setAttribute('role','status');
   const reset=()=>{selection=null;release(previewUrl);previewUrl=undefined;image.removeAttribute('src');image.hidden=true;share.disabled=true;};
-  const close=()=>{life.abort();reset();section.remove();signal?.removeEventListener('abort',close);};
+  let pending=false;
+  const refresh=async()=>{
+    if(at.aborted||pending)return;
+    pending=true;
+    try{await session.refresh();}finally{pending=false;}
+  };
+  const foreground=()=>{
+    if(doc.visibilityState!=='hidden'&&env.navigator.onLine!==false)void refresh().catch(()=>{});
+  };
+  const timer=env.setInterval(foreground,Math.max(3000,refreshMs));
+  doc.addEventListener('visibilitychange',foreground,{signal:at});
+  const close=()=>{life.abort();env.clearInterval(timer);reset();section.remove();signal?.removeEventListener('abort',close);};
   signal?.addEventListener('abort',close,{once:true});
   pick.addEventListener('click',()=>input.click(),{signal:at});
   input.addEventListener('change',async()=>{
@@ -121,5 +136,6 @@ export function mountSharedWallpaper({menu,canvas,peer,group,request,signal,enab
   };
   share.addEventListener('click',()=>{if(selection)void run(()=>session.share(selection,{confirmed:true}),'Shared with this chat.');},{signal:at});
   clear.addEventListener('click',()=>void run(()=>session.clear({confirmed:true}),'Shared wallpaper cleared.'),{signal:at});
-  return {refresh:session.refresh,close};
+  foreground();
+  return {refresh,close};
 }

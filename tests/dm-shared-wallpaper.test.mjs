@@ -13,14 +13,15 @@ test('feature is not mounted by default or with an invalid peer',()=>{
 });
 
 test('the same current wallpaper reaches both participants, only after explicit sharing',async()=>{
- let v=0,p=null,writes=0;
+ let v=0,p=null,writes=0,gets=0;
  const seen=[[],[]];
  const make=(peer,n)=>sharedWallpaperSession({enabled:true,peer,show:x=>seen[n].push(x),request:async(path,options)=>{
   assert.equal(path,'/account/social/wallpaper/'+peer);
   assert.equal(options.credentials,'omit');
   assert.equal(options.cache,'no-store');
   assert.equal(options.redirect,'error');
-  if(options.method==='GET')return p?selected(v,p):blank(v);
+  if(options.method==='HEAD')return blank(v);
+  if(options.method==='GET'){gets++;return p?selected(v,p):blank(v);}
   assert.equal(options.headers['X-Evercraft-Share-Wallpaper'],'yes');
   v++;writes++;
   p=options.method==='PUT'?options.body:null;
@@ -33,6 +34,7 @@ test('the same current wallpaper reaches both participants, only after explicit 
  await one.share(sample,{confirmed:true});
  await two.refresh();
  assert.equal(seen[0].at(-1).size,sample.size);assert.equal(seen[1].at(-1).size,sample.size);
+ const before=gets;await one.refresh();await two.refresh();assert.equal(gets,before);
  await two.clear({confirmed:true});await one.refresh();
  assert.equal(seen[0].at(-1),null);assert.equal(seen[1].at(-1),null);
  assert.equal(writes,2);
@@ -42,13 +44,14 @@ test('late older media cannot reappear after clear or access loss',async()=>{
  let settle;const log=[];let first=true;
  const c=sharedWallpaperSession({enabled:true,peer:b,show:x=>log.push(x),request:async(_,q)=>{
   if(q.method==='DELETE')return blank(2);
+  if(q.method==='HEAD')return blank(first?1:2);
   if(first){first=false;return new Promise(resolve=>{settle=resolve;});}
   return blank(2);
  }});
- const old=c.refresh();await c.clear({confirmed:true});
+ const old=c.refresh();while(!settle)await Promise.resolve();await c.clear({confirmed:true});
  settle(selected(1));await old;assert.deepEqual(log,[null]);
  let revoked=false;
- const d=sharedWallpaperSession({enabled:true,peer:b,show:x=>log.push(x),request:async()=>revoked?new Response(null,{status:404}):selected(3)});
+ const d=sharedWallpaperSession({enabled:true,peer:b,show:x=>log.push(x),request:async(_path,q)=>revoked?new Response(null,{status:404}):q.method==='HEAD'?blank(3):selected(3)});
  await d.refresh();revoked=true;
  await assert.rejects(d.refresh(),{status:404});assert.equal(log.at(-1),null);
 });

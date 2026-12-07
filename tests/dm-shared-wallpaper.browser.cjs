@@ -4,7 +4,7 @@ const path=require('node:path');
 const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=','base64');
 (async()=>{
- let value=null,rev=0,writes=0;
+ let value=null,rev=0,writes=0;const downloads=[0,0,0];
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
  try{
   async function actor(viewer){
@@ -14,6 +14,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     const u=new URL(route.request().url());
     if(u.pathname.startsWith('/account/social/wallpaper/')){
       assert.equal(u.pathname,'/account/social/wallpaper/'+id(3-viewer));
+      if(route.request().method()==='HEAD')return route.fulfill({status:204,headers:{'Cache-Control':'private, no-store','X-Evercraft-Wallpaper-Revision':String(rev)}});
       if(route.request().method()!=='GET'){
        assert.equal(route.request().headers()['x-evercraft-share-wallpaper'],'yes');
        if(route.request().method()==='PUT'){
@@ -24,6 +25,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
        writes++;rev++;
        return route.fulfill({status:204,headers:{'Cache-Control':'private, no-store','X-Evercraft-Wallpaper-Revision':String(rev)}});
       }
+      if(value)downloads[viewer]++;
       return route.fulfill({status:value?200:204,headers:{'Cache-Control':'private, no-store','X-Evercraft-Wallpaper-Revision':String(rev),...(value&&{'Content-Type':'image/jpeg'})},...(value&&{body:value})});
     }
     if(/\.(mjs|css)$/.test(u.pathname))return route.fulfill({contentType:u.pathname.endsWith('.css')?'text/css':'application/javascript',body:await fs.readFile(path.join(__dirname,'../installed-social/installed-ui',u.pathname.slice(1)),'utf8')});
@@ -47,7 +49,8 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   assert.equal(await b.locator('.social-scrollbox').evaluate(el=>getComputedStyle(el).backgroundImage),'none');
   await a.getByRole('button',{name:'Set for everyone'}).tap();
   await a.getByText('Shared with this chat.',{exact:true}).waitFor();
-  await b.evaluate(()=>shared.refresh());
+  await b.waitForFunction(()=>getComputedStyle(document.querySelector('.social-scrollbox')).backgroundImage.includes('blob:'),{timeout:10000});
+  const down=downloads[2];await b.evaluate(()=>shared.refresh());assert.equal(downloads[2],down);
   assert.match(await b.locator('.social-scrollbox').evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient.*blob:/);
   await b.getByRole('button',{name:'Clear shared background'}).tap();
   await b.getByText('Shared wallpaper cleared.',{exact:true}).waitFor();
