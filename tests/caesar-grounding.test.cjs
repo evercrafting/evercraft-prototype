@@ -13,7 +13,7 @@ assert.equal(coach.cardNameMatches("Virtue of Persistence // Locthwain Scorn","L
 assert.equal(coach.namedDeckCards("Should I cut Dark Prophecy?",[{n:"Dark Prophecy"},{n:"Dark Prophecy II"}]).length,1);
 assert.deepEqual(coach.roleGaps({draw:4,ramp:8},{draw:10,ramp:10}).map(gap=>gap.label),["Card draw","Ramp"]);
 
-const cut={n:"Dark Prophecy",s:"dark-prophecy"};
+const cut={n:"Dark Prophecy",s:"dark-prophecy",mv:3,tl:"Enchantment",ot:"Whenever a creature you control dies, you draw a card and you lose 1 life."};
 const swaps=[
   {add:"Legal replacement",cut:cut.n,delta:1,afterBracket:3,evidence:"Keeps the draw role."},
   {add:"Bracket increase",cut:cut.n,delta:3,afterBracket:4},
@@ -24,9 +24,11 @@ const deck={cards:{[cut.s]:1},cmd:[]};
 const run={manual:true,bracket:3,engine:{}};
 const context=vm.createContext({
   EvercraftGameNight:coach, Ht:()=>"current", ue:()=>run, Ve:()=>[{c:cut}],
-  upgradeEvidenceRows:()=>swaps, upgradeEvidenceCard:()=>({}), upgradeRoleEvidence:()=>["card draw"],
+  upgradeEvidenceRows:()=>swaps, upgradeEvidenceCard:()=>({usd:4,mv:2}), upgradeRoleEvidence:()=>["card draw"],
+  upgradeSwapTrade:()=>"Keeps one draw source.", ne:items=>items.join(", "), xe:price=>"$"+price.toFixed(2),
 });
 const app=readFileSync("app.js","utf8");
+vm.runInContext(app.slice(app.indexOf("function matchesUpgradeFilters("),app.indexOf('I["upgrade-page"]')),context);
 vm.runInContext(app.slice(app.indexOf("function caesarDeckStep"),app.indexOf("function askCaesar")),context);
 
 (async()=>{
@@ -34,6 +36,14 @@ vm.runInContext(app.slice(app.indexOf("function caesarDeckStep"),app.indexOf("fu
   assert.match(result.advice[0].title,/Legal replacement/);
   assert.equal(result.advice.length,2);
   assert.match(result.advice[0].body,/draw role/);
+  result=await context.caesarGroundedReview({text:"Under $3."},deck,["What should I cut for Dark Prophecy?"]);
+  assert.match(result.advice[0].title,/No checked swap/);
+  result=await context.caesarGroundedReview({text:"Under $5."},deck,["What should I cut for Dark Prophecy?"]);
+  assert.match(result.advice[0].body,/Estimated purchase price: \$4.00/);
+  result=await context.caesarGroundedReview({text:"Lower mana value"},deck,["What should I cut for Dark Prophecy?"]);
+  assert.match(result.advice[0].title,/Legal replacement/);
+  result=await context.caesarGroundedReview({text:"What does Dark Prophecy do?"},deck,[]);
+  assert.match(result.advice[0].evidence[0].oracle,/creature you control dies/);
   context.Ht=()=>"stale";
   result=await context.caesarGroundedReview({text:"What cards should I add or cut?"},deck,[]);
   assert.match(result.advice[0].title,/Analyze the saved deck/);

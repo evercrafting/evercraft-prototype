@@ -16,6 +16,11 @@ const note = "Couldn’t protect my commander; kept getting hard targeted remova
 const defense = { s: "fixture-defense", n: "Fixture Defense", tl: "Instant", ot: "Target creature you control gains hexproof until end of turn." };
 
 async function main() {
+  assert.equal(coach.swapBudget("Under $5. Please."),5);
+  assert.equal(coach.swapBudget("budget: $12.50"),12.50);
+  assert.equal(coach.swapBudget("under $1,000"),null);
+  assert.equal(coach.deckIntent("Under $5.",["What should I swap for draw?"]),"swaps");
+  assert.equal(coach.deckIntent("What does Locthwain Scorn do?"),"card");
   const result = coach.review(note, [virtue, defense], mana);
   assert.deepEqual(result.topics, ["commander"]);
   assert.ok(result.advice.some(item => item.evidence.some(card => card.name === "Fixture Defense")));
@@ -150,10 +155,41 @@ async function main() {
     await send.tap();
     await chat.getByRole("heading",{name:"Your mana and early setup"}).waitFor();
     await chat.getByText(/land-face MDFCs = \d+ effective lands/).waitFor();
+    await composer.fill("What does Locthwain Scorn do?");
+    await send.tap();
+    await chat.getByRole("heading",{name:/Virtue of Persistence/}).waitFor();
+    const answer=chat.locator(".caesar-answer").last();
+    await answer.getByText("Locthwain Scorn",{exact:true}).click();
+    await answer.getByText(/Target creature gets -3\/-3/).waitFor();
+    await answer.getByText("Report an answer",{exact:true}).click();
+    await page.evaluate(()=>{
+      Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async text=>{window.caesarCopied=text}}});
+    });
+    await answer.getByRole("textbox",{name:"What should Caesar get right?"}).fill("Explain the Adventure face first.");
+    await answer.getByRole("button",{name:"Copy feedback"}).click();
+    const reportText=await page.evaluate(()=>window.caesarCopied);
+    assert.match(reportText,/Answer category: card/);
+    assert.match(reportText,/Explain the Adventure face first/);
+    assert.doesNotMatch(reportText,/Locthwain Scorn|Virtue of Persistence/);
     await composer.fill("What is commander tax?");
     await send.tap();
     await chat.getByRole("heading",{name:"CR 903.8"}).waitFor();
     await chat.getByRole("link",{name:"Wizards Comprehensive Rules"}).waitFor();
+    await chat.getByRole("button",{name:"Close chat"}).click();
+    await page.goto(base+"#/analysis/gisa");
+    await page.getByRole("button",{name:"Analyze deck",exact:true}).click();
+    await page.getByRole("status").filter({hasText:"Analysis ready"}).first().waitFor({timeout:60000});
+    await page.goto(base+"#/deck/gisa");
+    await launch.click();
+    await chat.getByRole("button",{name:"What cards should I add or cut?"}).click();
+    await chat.getByRole("heading",{name:/^Add .* Cut /}).first().waitFor({timeout:12000});
+    await composer.fill("Under $5.");
+    await send.click();
+    const budgetReply=chat.locator(".caesar-answer").filter({hasText:/Estimated purchase price|No checked matches/}).last();
+    await chat.locator(".caesar-answer").nth(1).waitFor();
+    const prices=[...(await budgetReply.textContent()).matchAll(/Estimated purchase price: \$([0-9.]+)/g)];
+    assert.ok(prices.length>0);
+    assert.ok(prices.every(match=>Number(match[1].replace(/\.$/,""))<=5));
     const saved=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa);
     assert.equal(saved.notes.length,1);
     assert.equal(saved.notes[0].replies.length,2);

@@ -2,6 +2,12 @@
 
 Ask Caesar shows three animated typing dots while preparing a reply. Replies with an immediate result wait roughly one to three seconds depending on length. Actual rules lookups may take longer and keep the indicator visible.
 
+## Ask Caesar deck evidence and feedback
+
+- Caesar can explain named cards and both Oracle faces from the saved deck, apply a price cap or lower mana-value constraint to checked swaps, and explain the gain and the cut using current analysis tradeoffs.
+- Report an answer copies a player-written note plus the answer category and coach version. The player then chooses whether to submit it through account feedback. Chat turns remain in memory for the open chat.
+
+
 ## Social chat rhythm and stable scrolling · December 6, 2026 CT
 
 - In installed 1:1 Social DMs, separate dates and sender identity from the message bubbles, use compact readable spacing, and keep the composer pinned. Existing rows stay mounted as new replies arrive or older messages load, avoiding whole-thread redraws. Retain existing account/session and private message behavior.
