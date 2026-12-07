@@ -1,3 +1,7 @@
+## Installed DM send animation continuity · December 6, 2026 CT
+
+- A confirmed send updates the same bubble animation instead of removing it mid-entrance. Pending and confirmed labels remain accessible without moving the message height, while failed sends still show Retry. Incoming entries and reading anchors are unchanged.
+
 ## Compact installed DMs and local photo backgrounds · December 6, 2026 CT
 
 - Smaller thread chrome leaves more room for messages without resizing the composer text below iPhone-safe size. Only live arrivals that the reader is already following animate, and Reduced Motion removes that entry.
