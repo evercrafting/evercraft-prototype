@@ -1096,6 +1096,15 @@ function oa(){var e=re();requestAnimationFrame(function(){ve(e),Tn(!0)}),setTime
   return '<span class="avatar'+(variant?" "+variant:"")+'" aria-hidden="true">'+
     (profileGiphyPicture("avatar",giphyId)||image||o(lt().charAt(0).toUpperCase()))+'</span>';
 }
+window.EvercraftLocalChatAvatar=function(){
+  if(!h.profile.avatar&&!h.profile.avatarGiphyId)return null;
+  // Reuse the local profile renderer, including its reduced-motion poster.
+  // No profile image is sent through the messaging transport.
+  const template=document.createElement("template");
+  template.innerHTML=Gt("dm-local-avatar");
+  return template.content.firstElementChild;
+};
+
 function tc(){return'<a class="brand" href="#/home" aria-label="Evercraft home"><img class="i" src="brand/evercraft-icon-small-ivory.svg" alt="" width="28" height="28"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="Evercraft" width="88" height="17"></a>'}function ai(){return'<button class="ib" data-a="drawer" aria-label="Open menu" aria-haspopup="dialog">'+m.menu+"</button>"}Bt.addEventListener("change",event=>{
   const input=event.target,id=input.dataset?.alert;
   if(input.matches('[data-release-reminders-setting]')){

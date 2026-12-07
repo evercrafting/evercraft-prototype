@@ -30,11 +30,12 @@ const results=[];
   const writes=[],calls=[];let lastMessage,incomingPending=true;const arriving=[];
   let allowShareCode;
   const shareCodeReady=new Promise(resolve=>{allowShareCode=resolve;});
-  await ctx.addInitScript(({key})=>{
+  const motionTest=process.env.EVERCRAFT_AVATAR_POSTER==='1';
+  await ctx.addInitScript(({key,motionTest})=>{
    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({access:'a'.repeat(43),expires:Date.now()+60*60*1000}));
-   if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'},decks:{fixture:{id:'fixture',name:'Disposable saved deck',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:10},pr:{},runs:[],status:'complete',newAt:{},created:1,edited:1,opened:1,visibility:'private',audiences:{friends:false,pods:[],discover:false}}}});
+   if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'},profile:{avatar:motionTest?'data:image/gif;base64,R0lGODlhBQAFAIEAADl0cgAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAEgAAACwAAAAABQAFAAAICwABCBxIsKBBggEBACH5BAESAAEALAAAAAAFAAUAgda15gAAAAAAAAAAAAgLAAEIHEiwoEGCAQEAOw==':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=',...(motionTest&&{avatarPoster:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII='})},decks:{fixture:{id:'fixture',name:'Disposable saved deck',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:10},pr:{},runs:[],status:'complete',newAt:{},created:1,edited:1,opened:1,visibility:'private',audiences:{friends:false,pods:[],discover:false}}}});
    Object.defineProperty(navigator,'mediaDevices',{value:{async getUserMedia(){throw new Error('fixture denies camera');}}});
-  },{key});
+  },{key,motionTest});
   await ctx.route('**/*',async route=>{
    const req=route.request(),u=new URL(req.url());
    if(u.origin===new URL(home).origin&&u.pathname.startsWith('/evercraft-prototype/')){
@@ -70,6 +71,7 @@ const results=[];
    return route.abort();
   });
   const page=await ctx.newPage();
+  if(motionTest)await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto(home+'#/home');
   const stored=async()=>page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.ec5).decks.fixture));
   const deck=await stored();
@@ -157,6 +159,12 @@ const results=[];
   await target.click();
   await send.waitFor();
   assert.equal(await send.inputValue(),'Unsent draft for Fixture friend 24');
+  await screen.locator('.social-self-composer img').waitFor();
+  if(motionTest)await page.waitForFunction(()=>{
+   const img=document.querySelector('.social-self-composer img');
+   return img?.src.startsWith('data:image/gif;')&&img.currentSrc.startsWith('data:image/png;');
+  });
+
   await send.focus();
   await page.setViewportSize({width:size.width,height:Math.round(size.height*.62)});
   await page.waitForFunction(()=>{
@@ -176,7 +184,8 @@ const results=[];
   await committed.waitFor();
   const originalBubble=await committed.elementHandle();
   assert.equal(await screen.locator('.social-header-avatar').textContent(),'FF');
-  assert(await screen.locator('.social-thread li[data-sender=self] .social-message-bubble').last().evaluate(bubble=>{
+  assert.equal(await screen.locator('.social-thread li[data-sender=self] .social-self-bubble img').count(),1);
+  assert(await screen.locator('.social-thread li[data-sender=self] .social-self-bubble').last().evaluate(bubble=>{
    const edge=bubble.closest('.social-thread').getBoundingClientRect().right;
    return edge-bubble.getBoundingClientRect().right<4;
   }),'own bubble aligns to the right edge on mobile');

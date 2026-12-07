@@ -1,3 +1,7 @@
+## Installed DM local profile avatars · December 6, 2026 CT
+
+- The typing area and outgoing groups reuse the current device’s saved EverCraft profile photo or GIF and its reduced-motion poster. An initial is the fallback. Existing profile media stays local; no peer or server avatar sharing is enabled by this change.
+
 ## Ask Caesar reply pacing · December 6, 2026 CT
 
 Ask Caesar shows three animated typing dots while preparing a reply. Replies with an immediate result wait roughly one to three seconds depending on length. Actual rules lookups may take longer and keep the indicator visible.

@@ -603,6 +603,14 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       },Math.min(25000,4000*2**Math.min(refreshFailures,3)));
     };
     started.signal.addEventListener('abort',()=>clearTimeout(refreshTimer),{once:true});
+    const selfAvatar=(parent,variant)=>{
+      const avatar=node('span',null,parent,{class:'social-self-avatar '+variant,'aria-hidden':'true'});
+      let image=null;
+      try{image=window.EvercraftLocalChatAvatar?.();}catch{}
+      if(image instanceof Element){avatar.append(image);}
+      else avatar.textContent=initials(auth?.name||'You');
+      return avatar;
+    };
     const bubbleNodes=new Map();
     let threadRows, emptyThread;
     const renderThread = ({ stickToBottom=false }={}) => {
@@ -645,6 +653,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
               if(!working&&box.pending(original))void sendItem(original);
             });
           }
+          if(!friend)selfAvatar(line,'social-self-bubble');
           if(record?.row.parentNode===threadRows){
             if(cursor===record.row)cursor=row;
             record.row.replaceWith(row);
@@ -699,6 +708,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       });
       latest.classList.add('social-latest');
       latest.hidden=true;
+      selfAvatar(form,'social-self-composer');
       input=node('textarea',null,form,{'aria-label':'Message',maxlength:2000,required:'',rows:1,placeholder:'Message '+name});
       input.value=validCache()?messageDrafts.get(peer)||'':'';
       const fitInput=()=>{
