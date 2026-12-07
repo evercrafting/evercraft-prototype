@@ -154,6 +154,9 @@ async function main() {
     await send.tap();
     await chat.getByRole("heading",{name:"CR 903.8"}).waitFor();
     await chat.getByRole("link",{name:"Wizards Comprehensive Rules"}).waitFor();
+    await composer.fill("How does trample work?");
+    await send.tap();
+    await chat.getByRole("heading",{name:"CR 702.19b"}).waitFor();
     const saved=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa);
     assert.equal(saved.notes.length,1);
     assert.equal(saved.notes[0].replies.length,2);

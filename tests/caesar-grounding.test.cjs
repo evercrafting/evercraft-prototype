@@ -5,6 +5,11 @@ const coach = require("../game-night-coach.js");
 
 assert.equal(coach.deckIntent("What is commander tax?"), "rules");
 assert.equal(coach.deckIntent("CR 903.8"), "rules");
+assert.equal(coach.deckIntent("903.8"), "rules");
+assert.equal(coach.deckIntent("How does trample work?"), "rules");
+assert.deepEqual(coach.ruleReferences("How does trample work?"),["702.19b"]);
+assert.deepEqual(coach.swapRequest("Should I add more ramp?"),{});
+assert.deepEqual(coach.swapRequest("Should I add Sol Ring?"),{add:"Sol Ring"});
 assert.equal(coach.deckIntent("What infinite combos are in this deck?"), "combos");
 assert.equal(coach.deckIntent("How do I stop an opponent's combo?"), "play");
 assert.equal(coach.deckIntent("Are there any alternatives?", ["What should I cut?"]), "swaps");
@@ -24,16 +29,22 @@ const deck={cards:{[cut.s]:1},cmd:[]};
 const run={manual:true,bracket:3,engine:{}};
 const context=vm.createContext({
   EvercraftGameNight:coach, Ht:()=>"current", ue:()=>run, Ve:()=>[{c:cut}],
-  upgradeEvidenceRows:()=>swaps, upgradeEvidenceCard:()=>({}), upgradeRoleEvidence:()=>["card draw"],
+  Cn:()=>null, upgradeEvidenceRows:()=>swaps, upgradeEvidenceCard:()=>({}), upgradeRoleEvidence:()=>["card draw"],
 });
 const app=readFileSync("app.js","utf8");
 vm.runInContext(app.slice(app.indexOf("function caesarDeckStep"),app.indexOf("function askCaesar")),context);
 
 (async()=>{
-  let result=await context.caesarGroundedReview({text:"What should I cut for Dark Prophecy?"},deck,[]);
+  let result=await context.caesarGroundedReview({text:"What should I cut for Legal replacement?"},deck,[]);
   assert.match(result.advice[0].title,/Legal replacement/);
   assert.equal(result.advice.length,2);
   assert.match(result.advice[0].body,/draw role/);
+  result=await context.caesarGroundedReview({text:"Replace Dark Prophecy with Bracket increase?"},deck,[]);
+  assert.match(result.advice[0].title,/No checked swap/);
+  result=await context.caesarGroundedReview({text:"Should I add Sol Ring?"},deck,[]);
+  assert.match(result.advice[0].title,/No checked swap/);
+  result=await context.caesarGroundedReview({text:"Replace Dark Prophecy with Legal replacement?"},deck,[]);
+  assert.match(result.advice[0].title,/Legal replacement.*Dark Prophecy/);
   context.Ht=()=>"stale";
   result=await context.caesarGroundedReview({text:"What cards should I add or cut?"},deck,[]);
   assert.match(result.advice[0].title,/Analyze the saved deck/);

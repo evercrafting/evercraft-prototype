@@ -2856,7 +2856,9 @@ async function caesarGroundedReview(turn,deck,context){
     const rules=await as().catch(()=>null);
     if(!rules)return reply(caesarDeckStep("Official rules are unavailable","I can’t verify this ruling right now. For a card interaction, send the exact card names and describe what is on the stack."));
     const exact=query.match(/\b(?:[1-9]\d{2})\.\d{1,3}[a-z]{0,2}\b/gi)||[];
-    const references=(exact.length?exact:fu(query.toLowerCase())).filter(id=>rules.by[id]).slice(0,3);
+    const references=[...new Set(exact.length?exact.map(id=>id.toLowerCase()):[
+      ...fu(query.toLowerCase()),...coach.ruleReferences(query)
+    ])].filter(id=>rules.by[id]).slice(0,4);
     const advice=references.map(id=>caesarDeckStep("CR "+id,uu(id)));
     if(!advice.length)advice.push(caesarDeckStep("Tell me the exact play","Which cards are involved, whose turn is it, and which spell or ability is on the stack? I need those details to check an interaction."));
     return {...reply(...advice),rulesDate:rules.R.effective||rules.R.date};
@@ -2875,10 +2877,15 @@ async function caesarGroundedReview(turn,deck,context){
   if(intent==="swaps"){
     if(/\bcheaper\b/i.test(query))return reply(caesarDeckStep("Which cost should come down?","Do you mean a lower mana value or a lower purchase price? Tell me the card or role and, for price, your budget."));
     if(!manualRun)return reply(caesarDeckStep("Analyze the saved deck first","A current analysis is needed to compare adds and cuts against your plan, Commander legality, and bracket. Once it completes, ask again or try naming a card you’re considering."));
-    const named=coach.namedDeckCards(query,cards);
-    const scope=coach.swapRole(query);
-    const picks=upgradeEvidenceRows(deck,manualRun).filter(row=>{
+    const {cut,add}=coach.swapRequest(query);
+    const candidates=upgradeEvidenceRows(deck,manualRun);
+    const addName=add||coach.namedDeckCards(query,candidates.map(row=>({n:row.add})))[0]?.n;
+    const named=cut||addName?[]:coach.namedDeckCards(query,cards);
+    const scope=addName?null:coach.swapRole(query);
+    const picks=candidates.filter(row=>{
       if(!Number.isFinite(row.delta)||row.delta<=0||!Number.isFinite(row.afterBracket)||row.afterBracket>manualRun.bracket)return false;
+      if(addName&&!coach.cardNameMatches(row.add,addName))return false;
+      if(cut&&!coach.cardNameMatches(row.cut,cut))return false;
       if(named.length&&!named.some(card=>coach.cardNameMatches(row.cut,card.n)))return false;
       if(!scope)return true;
       const candidate=upgradeEvidenceCard(row.candidate||{name:row.add});
@@ -2889,7 +2896,10 @@ async function caesarGroundedReview(turn,deck,context){
     return reply(...unique.map(row=>{
       const add=upgradeEvidenceCard(row.candidate||{name:row.add});
       const modes=coach.modesOf(add||{});
-      return caesarDeckStep("Add "+row.add+" · Cut "+row.cut,row.evidence||row.reason||"The current analysis found this swap improves the deck’s estimated fit.",
+      const outgoing=Cn(row.cut);
+      const trade=outgoing?.tl&&add?.tl?upgradeSwapTrade({out:outgoing,inC:add},manualRun,deck):"";
+      const reason=row.evidence||row.reason||"The current analysis found this swap improves the deck’s estimated fit.";
+      return caesarDeckStep("Add "+row.add+" · Cut "+row.cut,[reason,trade].filter(Boolean).join("\n\n"),
         modes.slice(0,1).map(mode=>({name:mode.n,type:mode.tl,slug:mode.slug,oracle:mode.ot})));
     }),caesarDeckStep("Test one at a time","These are individual alternatives from your current analysis. Recheck the full batch in Upgrades before applying multiple swaps."));
   }

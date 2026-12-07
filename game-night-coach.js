@@ -127,13 +127,44 @@
     return { version, topics: selected, advice };
   }
 
+  const ruleTopics = [
+    [/\bdouble strike\b/i, ["702.4b","510.4"]],
+    [/\bfirst strike\b/i, ["702.7b","510.4"]],
+    [/\btrample\b/i, ["702.19b"]],
+    [/\bdeathtouch\b/i, ["702.2b","702.2c"]],
+    [/\bindestructible\b/i, ["702.12b"]],
+    [/\b(?:haste|summoning sickness)\b/i, ["302.6","702.10b"]],
+    [/\bmulligan\b/i, ["103.5","103.5c"]],
+  ];
+
+  function ruleReferences(query) {
+    return ruleTopics.flatMap(([pattern,ids])=>pattern.test(query)?ids:[]);
+  }
+
+  function swapRequest(query) {
+    const clean=query.trim().replace(/[?!]+$/,"").trim();
+    const replace=/\breplace\s+(.+?)\s+with\s+(.+)$/i.exec(clean);
+    if(replace)return {cut:replace[1],add:replace[2]};
+    const addFor=/\b(?:cut|remove|take out)(?:\s+(?:a card|something|a creature))?\s+for\s+(.+)$/i.exec(clean);
+    if(addFor)return {add:addFor[1]};
+    const swap=/\bswap\s+(.+?)\s+for\s+(.+)$/i.exec(clean);
+    if(swap)return {cut:swap[1],add:swap[2]};
+    const direct=/\bshould i (add|cut|remove)\s+(.+)$/i.exec(clean);
+    if(direct&&!/^(?:more|less|some|another|a|an)\s|^(?:ramp|draw|interaction|removal|protection|recursion|lands?)$/i.test(direct[2])){
+      return direct[1].toLowerCase()==="add"?{add:direct[2]}:{cut:direct[2]};
+    }
+    return {};
+  }
+
   function deckIntent(question, context = []) {
     const query = question.toLowerCase();
     if (/\b(?:is my deck legal|check (?:my )?deck legality|why (?:isn.t|is not) my deck legal|why can.t i analyze)\b/.test(query)) return "legality";
+    if(/\b[1-9]\d{2}\.\d{1,3}[a-z]{0,2}\b/.test(query)||
+       /\b(?:how (?:does|do)|what (?:is|does)|explain)\b/.test(query)&&ruleReferences(query).length)return "rules";
     if (/\b(?:cr\s+\d{3}(?:\.\d+[a-z]{0,2})?|rules?\s+(?:for|about|say|question)|what (?:is|does) (?:ward|hexproof|commander tax|commander damage|priority)|how does (?:ward|hexproof|priority|commander tax|commander damage) work)\b/.test(query)) return "rules";
     if (/\b(?:does|do|what|which|show|find|check)\b.{0,55}\b(?:infinite|combos?|loops?)\b/.test(query) &&
         !/\b(?:stop|opponent|answer|interact)\b/.test(query)) return "combos";
-    if (/\b(?:upgrade|upgrades|swaps?|replace|replacement|cuts?)\b|\b(?:what|which)\b.{0,35}\b(?:add|remove)\b/.test(query)) return "swaps";
+    if (/\b(?:upgrade|upgrades|swaps?|replace|replacement|cuts?)\b|\b(?:what|which)\b.{0,35}\b(?:add|remove)\b|\bshould i (?:add|remove|cut)\b/.test(query)) return "swaps";
     if (/\b(?:weakness(?:es)?|weak spots?|deck health|deck check|game plan|improve my deck|what (?:does|should) my deck)\b/.test(query)) return "overview";
     if (/\b(?:cheaper|instead|any alternatives?)\b/.test(query) && context.at(-1) && deckIntent(context.at(-1))==="swaps") return "swaps";
     return "play";
@@ -187,6 +218,6 @@
     }).sort((a,b)=>(b.target-b.count)-(a.target-a.count)).slice(0,3);
   }
 
-  root.EvercraftGameNight = { version, review, deckIntent, namedDeckCards, cardNameMatches, swapRole, distinctSwaps, roleGaps, protectsTarget, preventsDestroy, answersSpell, deathRecovery, rebuilds, drawSpell, modesOf };
+  root.EvercraftGameNight = { version, review, deckIntent, swapRequest, ruleReferences, namedDeckCards, cardNameMatches, swapRole, distinctSwaps, roleGaps, protectsTarget, preventsDestroy, answersSpell, deathRecovery, rebuilds, drawSpell, modesOf };
   if (typeof module !== "undefined") module.exports = root.EvercraftGameNight;
 })(globalThis);
