@@ -172,8 +172,17 @@ const results=[];
   assert.equal(writes.length,1);
   // A new reply arrives without a manual refresh; a draft stays intact.
   await send.fill('I am still typing this');
+  const committed=screen.locator('[data-message-id="'+id(901)+'"]').getByText('Fixture outgoing message',{exact:true});
+  await committed.waitFor();
+  const originalBubble=await committed.elementHandle();
+  assert.equal(await screen.locator('.social-header-avatar').textContent(),'FF');
+  assert(await screen.locator('.social-thread li[data-sender=self] .social-message-bubble').last().evaluate(bubble=>{
+   const edge=bubble.closest('.social-thread').getBoundingClientRect().right;
+   return edge-bubble.getBoundingClientRect().right<4;
+  }),'own bubble aligns to the right edge on mobile');
   arriving.push({id:id(931),sender:peers[23].id,body:'Reply while at the bottom',sent_at:new Date(time+120000).toISOString()});
   await screen.getByText('Reply while at the bottom',{exact:true}).waitFor({timeout:12000});
+  assert(await originalBubble.evaluate(el=>el.isConnected),'existing message bubble must stay mounted');
   await page.waitForFunction(()=>{const sc=document.querySelector('#staging-friends .social-scrollbox');return sc.scrollHeight-sc.scrollTop-sc.clientHeight<=36;});
   assert.equal(await send.inputValue(),'I am still typing this');
   await send.blur();

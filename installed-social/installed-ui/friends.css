@@ -307,3 +307,77 @@
 #staging-friends .social-composer .social-latest{position:absolute;bottom:calc(100% + .5rem);left:50%;transform:translateX(-50%);white-space:nowrap;min-height:36px;background:#e3edf2;color:#18232a;border:0;border-radius:999px;box-shadow:0 .3rem 1.2rem #080b10aa}
 #staging-friends .social-composer .social-latest[hidden]{display:none}
 #staging-friends .social-thread-refresh.social-quiet-action{font-size:.74rem;padding:.15rem .45rem;color:#c7d1da;border-color:transparent;min-height:34px}
+
+/* Installed DM: full-width rows keep dates and avatars outside the messages. */
+#staging-friends[data-thread=true] .social-scrollbox {
+  background:radial-gradient(ellipse at 100% 12%,#1a2931 0%,transparent 58%),#121619;
+}
+#staging-friends[data-thread=true] .social-header {
+  background:#171d22;border-bottom:1px solid #313d46;
+}
+#staging-friends[data-thread=true] .social-heading h2 {
+  display:flex;align-items:center;justify-content:center;gap:.58rem;font-size:1.09rem;
+}
+#staging-friends[data-thread=true] .social-thread-name {
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;
+}
+#staging-friends .social-header-avatar {
+  display:grid;place-items:center;flex:0 0 1.9rem;height:1.9rem;border-radius:50%;
+  color:#eaf5f4;background:#324b50;font-size:.7rem;font-weight:750;
+}
+#staging-friends .social-thread {padding:0}
+#staging-friends .social-thread ul {gap:.72rem;margin:0}
+#staging-friends .social-thread li[data-sender] {
+  display:block;width:100%;max-width:none;justify-self:stretch;border:0;border-radius:0;padding:0;background:none;
+}
+#staging-friends .social-thread li[data-grouped=true] {margin-top:-.51rem}
+#staging-friends .social-message-line {display:flex;width:100%;align-items:end;gap:.38rem}
+#staging-friends li[data-sender=self] .social-message-line {justify-content:flex-end}
+#staging-friends .social-message-line>.social-bubble-avatar {
+  flex:0 0 1.5rem;min-width:0;height:1.5rem;padding:0;margin-bottom:.13rem;background:#31444a;
+}
+#staging-friends li[data-grouped=true] .social-message-line>.social-bubble-avatar {visibility:hidden}
+#staging-friends .social-message-bubble {
+  min-width:0;max-width:calc(89% - 1rem);padding:.49rem .71rem;
+  background:#242d35;color:#f3f5f6;border-radius:1.06rem 1.06rem 1.06rem .33rem;
+}
+#staging-friends li[data-sender=self] .social-message-bubble {
+  max-width:89%;background:#31525c;color:#f8fcfe;border-radius:1.06rem 1.06rem .33rem 1.06rem;
+}
+#staging-friends .social-message-bubble p {
+  margin:0;font-size:1rem;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;
+}
+#staging-friends .social-bubble-meta {gap:.34rem;line-height:1.15;margin-bottom:.17rem}
+#staging-friends .social-bubble-meta strong {color:#f0f5fa;font-size:.75rem}
+#staging-friends .social-bubble-meta time {color:#c8d9dd;font-size:.67rem}
+#staging-friends li[data-sender=self] .social-bubble-meta {justify-content:flex-end}
+#staging-friends .social-thread li>.social-day {
+  display:flex;align-items:center;justify-content:center;gap:.55rem;
+  margin:.12rem 0 .78rem;color:#b9c8d2;font-weight:600;font-size:.72rem;
+}
+#staging-friends .social-day::before,#staging-friends .social-day::after {
+  content:"";height:1px;width:min(22%,5rem);background:#38434c;
+}
+#staging-friends .social-thread-empty {color:#becbd4;text-align:center;padding:2rem .5rem}
+#staging-friends[data-thread=true] .social-composer {
+  box-shadow:0 -.55rem 1.6rem #101416cf;background:#171e23;border-color:#445760;
+}
+#staging-friends[data-thread=true] .social-composer .pri {
+  background:#d3e4e5;color:#17272c;border-color:#d3e4e5;
+}
+#staging-friends[data-thread=true] .social-reading-column {
+  min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;
+}
+#staging-friends[data-thread=true] .account-body {
+  flex:1;display:flex;flex-direction:column;
+}
+#staging-friends[data-thread=true] .social-thread {
+  flex:1;display:flex;flex-direction:column;justify-content:flex-end;
+}
+#staging-friends[data-thread=true] .social-thread-refresh {
+  align-self:flex-end;font-size:0;min-width:38px;min-height:38px;
+}
+#staging-friends[data-thread=true] .social-thread-refresh::after {
+  content:"";display:block;width:16px;height:16px;background:currentColor;
+  mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10a8 8 0 1 0-1.4 6.5M20 4v6h-6'/%3E%3C/svg%3E");
+}
