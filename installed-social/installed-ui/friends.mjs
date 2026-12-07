@@ -564,7 +564,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     const box = messageMemory.outbox(auth,peer);
     let profile, items=[], more=false, mounted=false, working=false, refreshAfterAck=false, mutationVersion=0;
     let timeline, older, input, send, localStatus, latest, refreshTimer;
-    let checking=false, paging=false, refreshFailures=0, unseen=0;
+    let checking=false, paging=false, refreshFailures=0, unseen=0, jumpFrame=0;
     const readIds=new Set();
     const atLatest=()=>scrollbox.scrollHeight-scrollbox.clientHeight-scrollbox.scrollTop<=36;
     const dismissLatest=()=>{
@@ -604,11 +604,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       },Math.min(25000,4000*2**Math.min(refreshFailures,3)));
     };
     started.signal.addEventListener('abort',()=>{
-      clearTimeout(refreshTimer);
-      // The Social views share a scroller. Do not let a thread's in-flight
-      // jump animate the conversation list after its anchor is restored.
-      try{scrollbox.scrollTo({top:scrollbox.scrollTop,behavior:'instant'});}
-      catch{scrollbox.scrollTop=scrollbox.scrollTop;}
+      clearTimeout(refreshTimer);cancelAnimationFrame(jumpFrame);
     },{once:true});
     const selfAvatar=(parent,variant)=>{
       const avatar=node('span',null,parent,{class:'social-self-avatar '+variant,'aria-hidden':'true'});
@@ -762,8 +758,20 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       const form=node('form',null,content,{class:'social-card social-composer'});
       latest=button('New messages ↓',form,()=>{
         dismissLatest();timeline.focus({preventScroll:true});
+        cancelAnimationFrame(jumpFrame);
+        const from=scrollbox.scrollTop;
         if(matchMedia('(prefers-reduced-motion: reduce)').matches)scrollbox.scrollTop=scrollbox.scrollHeight;
-        else scrollbox.scrollTo({top:scrollbox.scrollHeight,behavior:'smooth'});
+        else{
+          const t0=performance.now();
+          const move=timestamp=>{
+            if(started.signal.aborted)return;
+            const t=Math.min(1,(timestamp-t0)/190);
+            const bottom=scrollbox.scrollHeight-scrollbox.clientHeight;
+            scrollbox.scrollTop=from+(bottom-from)*(1-(1-t)**3);
+            if(t<1)jumpFrame=requestAnimationFrame(move);
+          };
+          jumpFrame=requestAnimationFrame(move);
+        }
       });
       latest.classList.add('social-latest');
       latest.hidden=true;
