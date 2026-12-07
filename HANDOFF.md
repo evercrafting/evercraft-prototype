@@ -1,3 +1,7 @@
+## Installed Social header
+
+- The header uses a solid background, one Social title, and an icon-only back control with route-specific accessible labels. Rightward swipes from the left edge use the same back action.
+
 ## Library heading size
 
 - The personalized Decks heading is about 7–9% smaller across viewport sizes. The existing shadow, weight, and wrapping are preserved.
