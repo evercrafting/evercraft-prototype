@@ -5,7 +5,7 @@ const card={id:"12345678-1234-1234-1234-123456789012",oracle_id:"correct",name:"
 const input=()=>({format:"evercraft-browser-backup",version:1,data:{decks:{old:{name:"Old",cmd:["arcane-signet"],cards:{"arcane-signet":1},pr:{"arcane-signet":{set:"CMM",collector_number:367,finish:"foil"}}}},cards:{}}});
 function harness(result=[card]){
  const fetched=[];
- const vmctx={ nt:s=>s.toLowerCase().replaceAll(' ','-'), ce:{tokens:{},stax:{}}, ee:()=>({n:"Arcane Signet",oid:"correct"}),
+ const vmctx={ N:{cards:{"arcane-signet":{n:"Arcane Signet",oid:"correct"}}},h:{cardDB:{}}, nt:s=>s.toLowerCase().replaceAll(' ','-'), ce:{tokens:{},stax:{}}, ee:()=>({n:"Arcane Signet",oid:"correct"}),
   Ee:async(url,req)=>{assert.equal(url,"https://api.scryfall.com/cards/collection");fetched.push(JSON.parse(req.body));return {data:result}},
   Wr:(row,finish)=>({id:row.id,cn:row.collector_number,finish})};
  const f=vm.runInNewContext(unit+"\n({parseBackupDecks,prepareRestoredDeck})",vmctx);
@@ -59,4 +59,27 @@ test('legacy player-written follow-ups and observations are retained without gen
  assert.equal(result.notes[0].review,undefined); assert.equal(result.notes[0].replies[0].review,undefined);
  assert.equal(result.playtestNotes.length,1); assert.equal(result.playtestNotes[0].trial,"A for B");
  assert.equal(result.playtestNotes[0].other,undefined);
+});
+test("a transient search result is materialized from a verified legacy printing",async()=>{
+ const obj=input(), calls=[], memory={n:"Arcane Signet",oid:"correct"};
+ const c=vm.createContext({N:{cards:{}},h:{cardDB:{}},nt:s=>s.toLowerCase().replaceAll(' ','-'),
+  ee:()=>memory,ce:{},Wt:row=>({s:"arcane-signet",n:row.name,oid:row.oracle_id}),Wr:(row,finish)=>({id:row.id,finish}),
+  Ee:async(url,req)=>{calls.push(JSON.parse(req.body));return {data:[card]}}});
+ const f=vm.runInContext(unit+"\n({parseBackupDecks,prepareRestoredDeck})",c);
+ const p=await f.prepareRestoredDeck(f.parseBackupDecks(obj)[0]);
+ assert.equal(p.records[0].sid,card.id); assert.equal(p.records[0].oid,"correct");
+ assert.deepEqual(calls,[{identifiers:[{set:"cmm",collector_number:"367"}]}]);
+});
+test("bundled cover resolves from exact public card identity and preserves a valid tint",async()=>{
+ const code=source.slice(source.indexOf("async function resolveRestoredCover("),source.indexOf("function verifyRestoreDestination("));
+ const art="https://cards.scryfall.io/art_crop/example.jpg",requests=[];
+ const base={s:"arcane-signet",n:"Arcane Signet",set:"CMM",cn:"367",oid:"correct"};
+ const deps={persistedBackupCard:()=>base,nt:s=>s.toLowerCase().replaceAll(' ','-'),ye:"#C9A45C",Ke:row=>row.image_uris,
+  Ee:async url=>{requests.push(url);return {...card,artist:"Artist",image_uris:{art_crop:art}}}};
+ const call=vm.runInNewContext(code+"\nresolveRestoredCover",deps);
+ const result=await call({cover:"arcane-signet",coverColor:"#AABBCC"},{records:[],printings:{}});
+ assert.equal(result.art,art);assert.equal(result.col,"#AABBCC");
+ assert.deepEqual(requests,["https://api.scryfall.com/cards/cmm/367"]);
+ const wrong=vm.runInNewContext(code+"\nresolveRestoredCover",{...deps,Ee:async()=>({...card,oracle_id:"wrong",image_uris:{art_crop:art}})});
+ assert.equal(await wrong({cover:"arcane-signet"},{records:[],printings:{}}),null);
 });

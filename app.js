@@ -7,7 +7,8 @@
       ?'<svg aria-hidden="true" width="16" height="16"><use href="#'+o(id)+'"></use></svg>'
       :'<i class="ms">'+o(code)+'</i>';
   }).join("")+'</span>';
-}var $n="ec5";function dl(){try{return JSON.parse(localStorage.getItem($n))||{}}catch(e){return{}}}var h=dl(),at={save:Cs("fault")==="save",suggest:Cs("fault")==="suggest"};// Quick analysis is derived from the deck. Keep it out of the saved library.
+}var $n="ec5";let lastPersistedLibrary;
+function dl(){try{lastPersistedLibrary=localStorage.getItem($n);return JSON.parse(lastPersistedLibrary)||{}}catch(e){return{}}}var h=dl(),at={save:Cs("fault")==="save",suggest:Cs("fault")==="suggest"};// Quick analysis is derived from the deck. Keep it out of the saved library.
 delete h.cache;
 const quickAnalysisCache = new Map();
 
@@ -26,6 +27,7 @@ function xs() {
     }
     localStorage.setItem($n, snapshot);
   }
+  lastPersistedLibrary=snapshot;
 }
 function P(){try{return xs(),!0}catch(e){return!1}}h.decks=h.decks||{},h.pins=h.pins||[],h.cardDB=h.cardDB||{},h.prefs=h.prefs||{noInfinite:!0,target:4,budget:null},h.profile=h.profile||{},h.feed=h.feed||{alerts:{},tests:{}},h.prefs.target=h.prefs.target||4,h.shares=h.shares||{},h.social=h.social||{};var X=function(){return Date.now()};function ul(){var e=X();h.decks.gandalf||(h.decks.gandalf={id:"gandalf",name:"Gandalf: Kingmaking and Betrayal",kind:"sample",cmd:["gandalf-the-white"],cards:JSON.parse(JSON.stringify(N.sample)),pr:{},cover:null,runs:[],plan:null,status:"complete",newAt:{},opened:e-36e5,created:e-864e6,edited:e-36e5,notes:[],tests:[],target:4,tag:"Tokens, lifegain, light stax"}),h.decks.mdfc||(h.decks.mdfc={id:"mdfc",name:"Gandalf: MDFC Land Test",kind:"test",cmd:["gandalf-the-white"],cards:JSON.parse(JSON.stringify(N.mdfcTest.cards)),pr:{},cover:null,runs:[],plan:null,status:"complete",newAt:{},opened:e-2592e5,created:e-2592e5,edited:e-2592e5,notes:[],tests:[],target:4,tag:"Test list: 36 lands + 2 land-face MDFCs"}),Ts("kaalia",{name:"Kaalia, Destroyer of Worlds: Extinction Event",cmdName:"Kaalia of the Vast",mc:"{R}{W}{B}",ci:["W","B","R"],art:"img/kaalia-of-the-vast-art.webp",artist:(N.other["Kaalia of the Vast"]||{}).artist,col:N.colors["kaalia-of-the-vast"],tag:"Angels, Demons and Dragons",opened:e-72e6,created:e-1e9}),Ts("gisa",{name:"Ghoulcaller Gisa: The Endless Horde",cmdName:"Ghoulcaller Gisa",mc:"{B}",ci:["B"],art:"img/ghoulcaller-gisa-art.webp",artist:(N.other["Ghoulcaller Gisa"]||{}).artist,col:N.colors["ghoulcaller-gisa"],tag:"Zombie tokens and sacrifice",opened:e-792e5,created:e-11e8})}function Ts(e,t){var n=N.lists&&N.lists[e];if(!(!n||!n.cards)){var a=h.decks[e],r=0;if(a&&a.cards)for(var s in a.cards)r+=a.cards[s];var i=!a||a.kind==="showcase"||!r||e==="kaalia"&&(r!==100||(a.cards.mountain||0)>2);i&&(h.decks[e]={id:e,name:t.name,kind:"sample",cmd:(n.cmd||[]).slice(),cmdName:t.cmdName,mc:t.mc,ci:t.ci,cards:JSON.parse(JSON.stringify(n.cards)),pr:a&&a.pr||{},cover:null,runs:[],plan:null,status:"complete",newAt:{},opened:a&&a.opened||t.opened,created:a&&a.created||t.created,edited:X(),notes:a&&a.notes||[],tests:a&&a.tests||[],target:4,tag:t.tag,art:t.art,artist:t.artist,col:t.col,protect:e==="kaalia"?["Windcrag Siege"]:a&&a.protect||[]})}}function fl(){var e=h.decks&&h.decks.kaalia;if(!(!e||e.kind==="showcase")){var t=e.protect||[];t.indexOf("Windcrag Siege")<0&&(e.protect=t.concat(["Windcrag Siege"]))}}ul(),fl();function ee(e){return N.cards[e]||h.cardDB[e]||te[e]||null}function qt(e){if(!(!e||N.cards[e.s])){var t={};["s","sid","n","tl","mc","mv","usd","set","setName","cn","artist","gc","uri","oid","any","fin","remote","remoteBack","ci","legal","sec","mdfcLand","ot","faces","kw","layout","produced","tcg","tcgE","pt","released","preview"].forEach(function(n){e[n]!==void 0&&(t[n]=e[n])}),h.cardDB[e.s]=t}}var te={},E=null,Kn="gandalf-the-white",Ha="",rt=[],F={},Ua={},b={id:null,qty:{},base:{},hist:[],pr:{},preview:null,closed:{},scroll:{},q:""},fn=["Commander","Planeswalker","Creature","Sorcery","Instant","Artifact","Enchantment","Battle","Land"];function Ms(e){if(E&&E.cmd.indexOf(e.s)>-1)return"Commander";if(N.cards[e.s]&&N.cards[e.s].sec&&E&&(E.kind==="sample"||E.kind==="test"))return N.cards[e.s].sec;for(var t=String(e.tl||"").split("//")[0],n=1;n<fn.length;n++)if(new RegExp(fn[n]).test(t))return fn[n];return"Enchantment"}function vt(e,t){var n=h.decks[e];if(!n||n.kind==="showcase")return!1;if(b.id===e&&!t)return!0;b.id&&Dt()&&(Ua[b.id]={qty:b.qty,base:b.base,hist:b.hist,pr:b.pr}),E=n,Kn=n.cmd[0],Ha=n.name,rt=[],F={};var a=Ua[e];delete Ua[e],b.id=e,b.base={},b.preview=null,b.closed={},b.q="";for(var r in n.cards)b.base[r]=n.cards[r];if(a)b.qty=a.qty,b.hist=a.hist,b.pr=a.pr;else{b.qty={};for(var s in b.base)b.qty[s]=b.base[s];b.hist=[],b.pr={}}Object.keys(b.qty).concat(Object.keys(b.base)).forEach(function(l){if(!F[l]){var c=ee(l);c&&(c=Object.assign({},c),c.sec=Ms(c),F[l]=c,rt.push(c))}});var i=N.order;return rt.sort(function(l,c){var u=i.indexOf(l.s),d=i.indexOf(c.s);return u>-1&&d>-1?u-d:u>-1?-1:d>-1?1:l.n<c.n?-1:1}),!0}function Ga(e){if(!F[e.s]){var t=Object.assign({},e);t.sec=Ms(t),F[e.s]=t,rt.push(t),qt(e)}return F[e.s]}function ke(){var e=0;for(var t in b.qty)e+=b.qty[t];return e}function Dt(){var e=0,t={};for(var n in b.qty)t[n]=1;for(var a in b.base)t[a]=1;for(var r in t)(b.qty[r]||0)!==(b.base[r]||0)&&e++;return e+Object.keys(b.pr).length}function pl(e){return/Basic/.test(String(e.tl).split("//")[0])&&/Land/.test(e.tl)||e.any}function jt(e){return rt.filter(function(t){return t.sec===e&&((b.qty[t.s]||0)>0||(b.base[t.s]||0)>0)})}function Pt(){var e=[];return fn.forEach(function(t){jt(t).forEach(function(n){e.push(n)})}),e}function ge(e){return b.pr[e.s]||E&&E.pr[e.s]||null}function pn(e){var t=ge(e);return t?t.usd:e.usd}function Ls(e){return e.reduce(function(t,n){return t+(pn(n)||0)*(b.qty[n.s]||0)},0)}function Wa(e){return e.reduce(function(t,n){return t+(b.qty[n.s]||0)},0)}function ml(){return Ls(Pt())}function Zu(e){return!!N.cards[e.s]&&!N.cards[e.s].remote}function We(e,t,n){return e?(t=t||"normal",n=n||"front","https://cards.scryfall.io/"+t+"/"+n+"/"+e.charAt(0)+"/"+e.charAt(1)+"/"+e+".jpg"):""}function mn(e,t){return We(e,t)}function Te(e,t,deck){var n=deck===null?null:deck&&deck!==E?deck.pr?.[e.s]:ge(e);if(n&&(t?n.large:n.normal))return t?n.large:n.normal;if(e.remote){var a=t&&e.remote.large||e.remote.normal;if(a&&a.indexOf("api.scryfall.com")>-1&&e.sid)return We(e.sid,t?"large":"normal");if(a)return a}return e.sid?We(e.sid,t?"large":"normal"):"img/"+e.s+(t?"-lg":"")+".webp"}function As(e,t){var n=E&&E.pr[e.s];return n&&(t?n.large:n.normal)?t?n.large:n.normal:Te(e,t)}function Is(e){return/^img\/[^\/]+\.webp$/.test(e)&&!/-(lg|art)\.webp$/.test(e)&&!/-back/.test(e)?e.replace("img/","img/t/"):e}var Ya=0;
 function bundledUpgradeArtwork(card,deck){
@@ -2773,18 +2775,26 @@ function parseBackupDecks(backup){
       .filter(slug=>Object.hasOwn(cards,slug));
     const cover=deck.cover?.s;
     return {name:deck.name.trim().slice(0,120),cmd:[...deck.cmd],cards,printings,ids,notes,protect,
-      cover:isSlug(cover)&&Object.hasOwn(cards,cover)?cover:null,pinned:pinned.has(id),
+      cover:isSlug(cover)&&Object.hasOwn(cards,cover)?cover:null,coverColor:/^#[0-9a-f]{6}$/i.test(deck.cover?.col||"")?deck.cover.col:null,pinned:pinned.has(id),
       analysisHistory:readBackupAnalysisHistory(deck),playtestHistory:readBackupPlaytests(deck),playtestNotes:readBackupPlaytestNotes(deck),
       plan:deck.planOk===true&&typeof deck.plan==="string"&&Object.hasOwn(ce,deck.plan)?deck.plan:null};
   });
 }
+function persistedBackupCard(slug){
+  return Object.hasOwn(N.cards,slug)?N.cards[slug]:Object.hasOwn(h.cardDB,slug)?h.cardDB[slug]:null;
+}
 async function prepareRestoredDeck(backup){
   const byId=new Map();
-  const missing=Object.keys(backup.cards).filter(slug=>!ee(slug)?.n);
-  if(missing.some(slug=>!backup.ids[slug]))throw new Error("A missing card has no printing ID. Try this backup in its original browser.");
+  const missing=Object.keys(backup.cards).filter(slug=>!persistedBackupCard(slug)?.n);
   const byCoordinates=new Map();
   const printKey=(set,cn)=>set+":"+cn.toLowerCase();
-  const references=new Map(missing.map(slug=>[backup.ids[slug],{id:backup.ids[slug]}]));
+  const resolveReference=printing=>printing.id?byId.get(printing.id):byCoordinates.get(printKey(printing.set,printing.cn));
+  const references=new Map();
+  for(const slug of missing){
+    const id=backup.ids[slug];
+    if(id)references.set(id,{id});
+    else if(!backup.printings[slug])throw new Error("A missing card has no verifiable printing reference. No deck was restored.");
+  }
   for(const {id,set,cn} of Object.values(backup.printings)){
     references.set(id||printKey(set,cn),id?{id}:{set,collector_number:cn});
   }
@@ -2800,14 +2810,17 @@ async function prepareRestoredDeck(backup){
     }
   }
   const records=missing.map(slug=>{
-    const row=byId.get(backup.ids[slug]);
-    if(!row||nt(row.name)!==slug)throw new Error("A missing card could not be verified. No deck was restored.");
+    const id=backup.ids[slug];
+    const row=id?byId.get(id):resolveReference(backup.printings[slug]);
+    const knownOracle=ee(slug)?.oid;
+    if(!row||nt(row.name)!==slug||(knownOracle&&row.oracle_id!==knownOracle))
+      throw new Error("A missing card could not be verified. No deck was restored.");
     return {...Wt(row),sid:row.id};
   });
   const restoredCards=new Map(records.map(card=>[card.s,card]));
   const printings=Object.fromEntries(Object.entries(backup.printings).map(([slug,printing])=>{
-    const row=printing.id?byId.get(printing.id):byCoordinates.get(printKey(printing.set,printing.cn));
-    const card=restoredCards.get(slug)||ee(slug);
+    const row=resolveReference(printing);
+    const card=restoredCards.get(slug)||persistedBackupCard(slug);
     if(!row||nt(row.name)!==slug||(card?.oid&&row.oracle_id!==card.oid)||
       (printing.set&&printKey(row.set,row.collector_number)!==printKey(printing.set,printing.cn))||
       !row.finishes?.includes(printing.finish)){
@@ -2843,6 +2856,28 @@ document.addEventListener("change",async event=>{
     if(read===backupRead&&input.isConnected)A(error instanceof SyntaxError?"This file is not valid JSON.":o(error.message),false);
   }
 });
+async function resolveRestoredCover(backup,prepared){
+  if(!backup.cover)return null;
+  const card=prepared.records.find(card=>card.s===backup.cover)||persistedBackupCard(backup.cover);
+  if(!card)return null;
+  const printing=prepared.printings[backup.cover];
+  let art=printing?.art||card.remote?.art||"";
+  let artist=printing?.artist||card.artist;
+  const set=typeof card.set==="string"?card.set.toLowerCase():"",cn=String(card.cn??"");
+  if(!art&&/^[a-z0-9]{2,10}$/.test(set)&&/^[0-9][a-z0-9★*.-]{0,19}$/i.test(cn)){
+    try{
+      const row=await Ee("https://api.scryfall.com/cards/"+set+"/"+encodeURIComponent(cn));
+      if(row.set===set&&row.collector_number?.toLowerCase()===cn.toLowerCase()&&nt(row.name)===backup.cover&&
+        (!card.oid||row.oracle_id===card.oid)){art=Ke(row).art_crop;artist=row.artist;}
+    }catch{}
+  }
+  return /^https:\/\/cards\.scryfall\.io\//.test(art)?
+    {s:card.s,n:card.n,art,artist,col:backup.coverColor||ye}:null;
+}
+function verifyRestoreDestination(){
+  if(localStorage.getItem($n)!==lastPersistedLibrary)
+    throw new Error("Saved decks changed in another tab. Close other EverCraft tabs, reopen Settings, and try again. No deck was restored.");
+}
 I["restore-backup-deck"]=async function(data,button){
   const backup=backupDecks[Number(data.index)];
   const sheet=button?.closest(".sheet");
@@ -2851,17 +2886,15 @@ I["restore-backup-deck"]=async function(data,button){
   button.disabled=true;
   button.setAttribute("aria-busy","true");
   try{
+    verifyRestoreDestination();
     const prepared=await prepareRestoredDeck(backup);
+    const cover=await resolveRestoredCover(backup,prepared);
     if(!sheet.isConnected||sheet.dataset.backupRead!==String(backupRead))return;
+    verifyRestoreDestination();
     const before={decks:h.decks,cardDB:h.cardDB,pins:h.pins};
     const now=X();
     let id="i"+now.toString(36);
     while(Object.hasOwn(h.decks,id))id+="x";
-    const coverCard=backup.cover&&(prepared.records.find(card=>card.s===backup.cover)||ee(backup.cover));
-    const coverPrinting=backup.cover&&prepared.printings[backup.cover];
-    const art=coverPrinting?.art||coverCard?.remote?.art||"";
-    const cover=coverCard&&/^https:\/\/cards\.scryfall\.io\//.test(art)?
-      {s:coverCard.s,n:coverCard.n,art,artist:coverPrinting?.artist||coverCard.artist,col:ye}:null;
     const restored={
       id,name:backup.name,kind:"import",cmd:backup.cmd,cards:backup.cards,pr:prepared.printings,
       cover,runs:[],restoredAnalysisHistory:backup.analysisHistory,restoredPlaytestHistory:backup.playtestHistory,plan:backup.plan,planOk:!!backup.plan,status:"draft",newAt:{},opened:now,created:now,edited:now,
@@ -2871,7 +2904,7 @@ I["restore-backup-deck"]=async function(data,button){
     h.cardDB={...before.cardDB};
     if(backup.pinned)h.pins=[...before.pins,id];
     try{
-      prepared.records.filter(card=>!ee(card.s)).forEach(qt);
+      prepared.records.filter(card=>!persistedBackupCard(card.s)?.n).forEach(qt);
       if(!P())throw new Error("Browser storage is full or unavailable. No deck was restored.");
     }catch(error){
       Object.assign(h,before);
@@ -2880,7 +2913,7 @@ I["restore-backup-deck"]=async function(data,button){
     backupDecks=[];
     K();
     location.hash="#/deck/"+id;
-    A("Private deck copy restored.",false);
+    A(backup.cover&&!cover?"Private deck copy restored. The saved cover couldn’t be verified.":"Private deck copy restored.",false);
   }catch(error){
     if(sheet.isConnected)A(o(error.message||"The deck could not be restored."),false);
   }finally{
