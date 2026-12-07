@@ -43,9 +43,10 @@ function dimensions(bytes){
   return null;
 }
 
-export async function normalizeDmWallpaper(file,{signal,env=globalThis,maxOutputBytes=dmWallpaperLimits.output}={}){
+export async function normalizeDmWallpaper(file,{signal,env=globalThis,maxOutputBytes=dmWallpaperLimits.output,maxOutputPixels}={}){
   check(signal);
   if(!Number.isSafeInteger(maxOutputBytes)||maxOutputBytes<1||maxOutputBytes>dmWallpaperLimits.output)throw new TypeError('Invalid photo size limit.');
+  if(maxOutputPixels!==undefined&&(!Number.isSafeInteger(maxOutputPixels)||maxOutputPixels<1||maxOutputPixels>dmWallpaperLimits.pixels))throw new TypeError('Invalid photo pixel limit.');
   if(!file||!Number.isSafeInteger(file.size)||file.size<8||file.size>dmWallpaperLimits.input)throw new TypeError('Choose a photo under 12 MB.');
   const bytes=await file.arrayBuffer();
   check(signal);
@@ -66,20 +67,28 @@ export async function normalizeDmWallpaper(file,{signal,env=globalThis,maxOutput
     check(signal);
     const w=image.naturalWidth,h=image.naturalHeight;
     if(w<1||h<1||w*h>dmWallpaperLimits.pixels)throw new TypeError('This photo is too large.');
-    const factor=Math.min(1,dmWallpaperLimits.edge/Math.max(w,h));
+    const factor=Math.min(1,dmWallpaperLimits.edge/Math.max(w,h),
+      maxOutputPixels===undefined?1:Math.sqrt(maxOutputPixels/(w*h)));
+    const round=maxOutputPixels===undefined?Math.round:Math.floor;
     const canvas=env.document.createElement('canvas');
-    canvas.width=Math.max(1,Math.round(w*factor));
-    canvas.height=Math.max(1,Math.round(h*factor));
-    const ctx=canvas.getContext('2d',{alpha:false});
-    if(!ctx)throw new Error('Unable to prepare this photo.');
-    ctx.fillStyle='#151a20';ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.drawImage(image,0,0,canvas.width,canvas.height);
-    for(const quality of [.8,.64,.48]){
-      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
-      check(signal);
-      if(blob?.type==='image/jpeg'&&blob.size>0&&blob.size<=maxOutputBytes)return blob;
-    }
-    throw new Error('This photo could not be saved. Try a smaller one.');
+    try{
+      // Only shared uploads use the smaller second pass; local photos stay unchanged.
+      for(const scale of maxOutputPixels===undefined?[1]:[1,.5]){
+        canvas.width=Math.max(1,round(w*factor*scale));
+        canvas.height=Math.max(1,round(h*factor*scale));
+        if(maxOutputPixels!==undefined&&canvas.width*canvas.height>maxOutputPixels)continue;
+        const ctx=canvas.getContext('2d',{alpha:false});
+        if(!ctx)throw new Error('Unable to prepare this photo.');
+        ctx.fillStyle='#151a20';ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(image,0,0,canvas.width,canvas.height);
+        for(const quality of [.8,.64,.48]){
+          const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+          check(signal);
+          if(blob?.type==='image/jpeg'&&blob.size>0&&blob.size<=maxOutputBytes)return blob;
+        }
+      }
+      throw new Error('This photo could not be saved. Try a smaller one.');
+    }finally{canvas.width=0;canvas.height=0;}
   }finally{ image.removeAttribute('src');env.URL.revokeObjectURL(source); }
 }
 
@@ -170,3 +179,4 @@ export function mountDmWallpaper(container,{ownerId,peerId,signal,env=globalThis
     close
   };
 }
+
