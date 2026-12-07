@@ -5,7 +5,7 @@ const { createContext, runInContext } = require("node:vm");
 const app = readFileSync("app.js", "utf8");
 const cards = new Map();
 const vm = createContext({
-  h: { prefs: {} }, ee: id => cards.get(id), Wi: () => [], _r: () => true,
+  h: { prefs: {} }, ue: () => null, Ve: quantities => [...cards.values()].filter(c=>quantities[c.s]).map(c=>({c})), ee: id => cards.get(id), Wi: () => [], _r: () => true,
 });
 runInContext(readFileSync("combo-snapshot.js", "utf8"), vm);
 const { snapshot, matchComboVariants, introducedComboVariants } = vm.EvercraftComboCheck;
@@ -14,7 +14,7 @@ const start = app.indexOf("function Ld(");
 runInContext(app.slice(start, app.indexOf("function Wi(", start)), vm);
 runInContext(app.slice(app.indexOf("function upgradeDeathDraw("), app.indexOf("function upgradePairEvidence(")), vm);
 runInContext(app.slice(app.indexOf("function upgradeRecursionAbility("), app.indexOf("function upgradeCandidateEvidence(")), vm);
-runInContext(app.slice(app.indexOf("function upgradeDraftIssues("), app.indexOf("function Ad(")), vm);
+runInContext(app.slice(app.indexOf("function upgradeBatchCoverageIssues("), app.indexOf("function Ad(")), vm);
 
 function entries(id) {
   const variant = snapshot.variants.find(combo => combo.id === id);

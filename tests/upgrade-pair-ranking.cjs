@@ -17,7 +17,7 @@ const database = [prophecy, liliana, otherCut, commander];
 const deck = { cmd: [commander.s], cards: { [commander.s]: 1, [prophecy.s]: 1, [otherCut.s]: 1 } };
 const context = vm.createContext({
   Ce: value => value.roles || [], _e: { draw: "Card draw" }, ne: values => values.join(", "),
-  V: {}, h: { prefs: { noInfinite: true } }, te: {},
+  V: {}, ue: () => null, h: { prefs: { noInfinite: true } }, te: {},
   ee: id => database.find(value => value.s === id),
   Cn: name => database.find(value => value.n === name),
   Ve: cards => database.filter(value => cards[value.s]).map(c => ({c})),
@@ -67,7 +67,7 @@ context.Ld = swaps => {
   }
   return draft;
 };
-load("function upgradeDraftIssues(", "function Ad(");
+load("function upgradeBatchCoverageIssues(", "function Ad(");
 const one = { out: prophecy, inC: liliana };
 const two = { out: earlyDraw, inC: secondLateDraw };
 assert.equal(context.upgradeDraftIssues([one]).length, 0);
@@ -139,3 +139,44 @@ load("function matchesUpgradeFilters(", 'I["upgrade-page"]');
 const budget = price => context.matchesUpgradeFilters({inC:{usd:price}},{budget:5,goal:"all"});
 assert.equal(budget(5),true);
 for(const price of [5.01,null,"",-1,Infinity])assert.equal(budget(price),false);
+
+
+const firstRamp=card("first-ramp","First ramp",2,"",{roles:["ramp"]});
+const secondRamp=card("second-ramp","Second ramp",2,"",{roles:["ramp"]});
+const plain=card("plain","Plain replacement",3,"");
+const extraPlain=card("extra-plain","Extra replacement",3,"");
+database.push(firstRamp,secondRamp,plain,extraPlain);
+context._e.ramp="Ramp";
+const rampDeck={cmd:[],cards:{[firstRamp.s]:1,[secondRamp.s]:1}};
+const rampRun={bracket:3,engine:{roleCounts:{ramp:2},roleTargets:{ramp:8},synergyEvidenceVersion:2,
+  synergyCandidates:[{name:plain.n,cut:firstRamp.n,afterBracket:3,delta:2}]}};
+const rampSwaps=[{out:firstRamp,inC:plain},{out:secondRamp,inC:extraPlain}];
+assert.equal(context.upgradeBatchCoverageIssues(rampSwaps.slice(0,1),rampDeck,rampDeck.cards,rampRun).length,0);
+assert.match(context.upgradeBatchCoverageIssues(rampSwaps,rampDeck,rampDeck.cards,rampRun).join(" "),/one ramp source/);
+assert.match(upgradeSwapTrade(rampSwaps[0],rampRun,rampDeck),/ramp \(2 → 1, plan target 8\)/);
+rampRun.engine.roleCounts.ramp=1;
+assert.equal(upgradeEvidenceRows({...rampDeck,cards:{[firstRamp.s]:1}},rampRun).length,0);
+context.E={cmd:[],cards:{[thrall.s]:1,[dragon.s]:1}};
+context.b={qty:context.E.cards};
+assert.match(context.upgradeDraftIssues([{out:dragon,inC:plain}]).join(" "),/needs a Dragon source/);
+console.log("Deck role targets, last-source swaps, combined cuts, and existing enablers verified.");
+
+const priceStart=app.indexOf("function Fr(swap)");
+vm.runInContext(app.slice(priceStart,app.indexOf("\n}",priceStart)+2),context);
+context.pn=card=>card.printingPrice;
+assert.equal(context.Fr({out:{},inC:{usd:2}}),null);
+assert.equal(context.Fr({out:{printingPrice:0,usd:8},inC:{usd:2}}),2);
+load("function Ad()", "function Id(");
+const before={};
+const after={};
+const liveSwap={out:firstRamp,inC:plain};
+Object.assign(context,{Y:{batch:["old","live"]},b:{qty:before},ga:key=>key==="live"?liveSwap:null,
+  upgradeDraftIssues:()=>[],Ld:()=>after,$e:qty=>({valid:true,score:qty===before?40:42,bracket:2}),
+  Ge:()=>({trade:""}),o:String,xe:String});
+assert.match(context.Ad(),/no longer available/);
+assert.match(context.Ad(),/disabled/);
+context.Y.batch=["live"];
+const preview=context.Ad();
+assert.match(preview,/42\.0.*\+2\.0/);
+assert.match(preview,/Draft score estimate/);
+assert.match(preview,/>—<\/div><div class="l">Price/);
