@@ -2923,6 +2923,7 @@ function askCaesar(text){
   status.innerHTML='<span class="caesar-sr">Caesar is typing…</span>'+caesarMessageRow('<span class="caesar-typing" aria-hidden="true"><i></i><i></i><i></i></span>');
   refreshCaesar();
   log.scrollTop=log.scrollHeight;
+  const started=performance.now();
   setTimeout(async()=>{
     if(caesarChat!==chat||!chat.pending||chat.turns.at(-1)!==turn)return;
     try{
@@ -2930,6 +2931,9 @@ function askCaesar(text){
       const markup=/^(?:hi|hello|hey|hiya|yo)(?:\s+caesar)?[.!?\s]*$/i.test(text)
         ? '<p>Hey! What are we working on today? Tell me what happened in a game or ask me about your deck.</p>'
         : caesarAnswerMarkup(await caesarGroundedReview(turn,deck,context));
+      const pause=Math.min(2800,1200+markup.length);
+      const remaining=pause-(performance.now()-started);
+      if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));
       if(caesarChat!==chat||chat.turns.at(-1)!==turn)return;
       const follow=log.scrollHeight-log.scrollTop-log.clientHeight<80;
       thread.insertAdjacentHTML("beforeend",caesarMessageRow('<article class="caesar-answer"><b>Caesar</b>'+markup+'</article>'));
@@ -2944,7 +2948,7 @@ function askCaesar(text){
     }
     chat.pending=false;
     refreshCaesar();
-  },320);
+  },0);
 }
 
 document.addEventListener("input",event=>{
