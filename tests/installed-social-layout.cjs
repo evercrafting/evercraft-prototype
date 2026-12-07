@@ -57,7 +57,7 @@ test('signed-out Social screens return to the in-app Home sign-in',async()=>{
     assert.equal(intro.children.find(e=>e.tagName==='h3').textContent,heading);
     const go=intro.children.find(e=>e.textContent==='Sign in on Home'); assert(go);
     go.handlers.click();
-    assert.equal(s.loc.hash,'#/signin');
+    assert.equal(s.loc.hash,'#/signin?next='+view);
     assert.equal(s.events.filter(event=>event.type==='evercraft:app-sign-in-request').length,0);
     texts.push(intro.children.find(e=>e.attrs.class==='social-copy').textContent);
     assert.equal(s.store.get('ec5'),'saved deck sentinel');
@@ -296,4 +296,15 @@ test('thread draft survives Back within the verified account and clears on accou
   assert.notEqual(composer().value,'An unsent draft');
   assert.equal(s.writes.length,0);
   assert.equal(s.store.get('ec5'),'saved deck sentinel');
+});
+
+test('installed local decks do not swallow the explicit Home sign-in route',()=>{
+  const app=fs.readFileSync('app.js','utf8');
+  const route=app.slice(app.indexOf('function ju(){'),app.indexOf('function H(e){',app.indexOf('function ju(){')));
+  const location={hash:'#/signin?next=friends'};
+  let state='signed-out';
+  const context={location,window:{EvercraftAccount:{snapshot:()=>({state})}},gs:{home:true,signin:true},et:{},la:()=>true,Du:()=>({})};
+  assert.equal(vm.runInNewContext(route+';ju().base',context),'signin');
+  state='signed-in';
+  assert.equal(vm.runInNewContext(route+';ju().base',context),'home');
 });
