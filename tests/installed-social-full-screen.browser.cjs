@@ -91,7 +91,7 @@ const results=[];
   await setup.getByRole('button',{name:'Create profile'}).click();
   await setup.waitFor({state:'hidden'});
   assert.equal(who.handle,'seto_jon_kaiba');
-  assert.equal(who.display_name,'Seto Jon Kaiba');
+  assert.equal(who.display_name,'Fixture owner');
   assert.equal(who.discoverable,!startPrivate);
   assert.equal(await stored(),deck);
 
@@ -367,6 +367,17 @@ const results=[];
   await page.waitForURL(url=>url.hash==='#/profile');
   await page.getByText('Updated profile',{exact:true}).waitFor();
   assert(calls.some(packet=>packet.action==='profile.update'&&packet.name==='Updated profile'&&packet.handle==='updated_profile'&&packet.requests===true&&packet.discoverable===false));
+  await page.goto(home+'#/decks');
+  const library=page.getByRole('heading',{name:'Updated profile Library'});
+  await library.waitFor();
+  assert.equal(await library.locator('.deck-library-display-name').textContent(),'Updated profile');
+  const layout=await library.evaluate(el=>{
+   const name=el.querySelector('.deck-library-display-name'), label=el.querySelector('.deck-library-label');
+   return label.getBoundingClientRect().top>=name.getBoundingClientRect().bottom&&
+     parseFloat(getComputedStyle(label).fontSize)<parseFloat(getComputedStyle(name).fontSize);
+  });
+  assert.equal(layout,true);
+  await page.goto(home+'#/profile');
   await page.getByRole('link',{name:'Edit Profile'}).click();
   await username.waitFor();
   assert.equal(await username.inputValue(),'updated_profile');

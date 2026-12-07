@@ -1,3 +1,7 @@
+## Decks display name
+
+- Decks shows the profile display name above a smaller Library label. Creating a Social username preserves the existing display name.
+
 ## Installed Social header
 
 - The header uses a solid background, one Social title, and an icon-only back control with route-specific accessible labels. Rightward swipes from the left edge use the same back action.

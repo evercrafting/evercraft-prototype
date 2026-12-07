@@ -435,6 +435,10 @@
   overflow-wrap:anywhere;
   text-shadow:0 2px 14px var(--bg),0 1px 4px var(--bg);
 }
+.deck-library-label{
+  display:block;margin-top:.35rem;font-size:clamp(17px,4.6vw,24px);
+  font-weight:650;letter-spacing:-.02em;line-height:1.15;
+}
 .deck-masthead-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding:0 3px}
 .deck-library-count{font-size:22px;font-weight:700;line-height:1.2}
 .deck-library-count .cnt{margin-left:3px;font-size:15px;color:var(--soft)}

@@ -1085,7 +1085,16 @@ function ec(sheet){
   sheet.addEventListener("pointercancel",event=>{if(event.pointerType!=="touch")end(event,event,true)});
   sheet.addEventListener("lostpointercapture",event=>{if(event.target===sheet&&event.pointerType!=="touch")end(event,event,true)});
 }
-function oa(){var e=re();requestAnimationFrame(function(){ve(e),Tn(!0)}),setTimeout(function(){Tn(!0)},350)}function la(){return !!window.EvercraftAccount?.localAccess()||(!window.EvercraftAccount&&window.__EC5_LOCAL_DECK_MODE===true)}function markLocalShell(){if(la()&&!document.querySelector("#app .signin"))document.documentElement.classList.add("evercraft-shell-ready")}window.addEventListener("evercraft:account-changed",function(){ct();Gn();markLocalShell()});window.addEventListener("evercraft:local-decks-ready",function(){Gn();markLocalShell()});function ni(){return h.profile.name==null?"Jonathan":String(h.profile.name).trim()}function lt(){return ni()||"Jonathan"}function Gt(variant,avatar,poster,giphyId){
+function oa(){var e=re();requestAnimationFrame(function(){ve(e),Tn(!0)}),setTimeout(function(){Tn(!0)},350)}function la(){return !!window.EvercraftAccount?.localAccess()||(!window.EvercraftAccount&&window.__EC5_LOCAL_DECK_MODE===true)}function markLocalShell(){if(la()&&!document.querySelector("#app .signin"))document.documentElement.classList.add("evercraft-shell-ready")}window.addEventListener("evercraft:account-changed",function(){
+  ct();Gn();markLocalShell();
+  const heading=document.querySelector("#deck-library-title .deck-library-display-name");
+  if(heading)heading.textContent=lt();
+});window.addEventListener("evercraft:local-decks-ready",function(){Gn();markLocalShell()});function ni(){
+  const local=String(h.profile.name??"").trim();
+  if(local)return local;
+  const account=window.EvercraftAccount?.snapshot?.();
+  return account?.state==="signed-in"?account.name||"Player":"Jonathan";
+}function lt(){return ni()||"Jonathan"}function Gt(variant,avatar,poster,giphyId){
   if(avatar===undefined){
     avatar=h.profile.avatar;
     poster=h.profile.avatarPoster;
@@ -1574,7 +1583,7 @@ document.addEventListener("pointerdown",event=>{
 function bc(){
   var options=[["opened","Last opened"],["name","Name"],["price","Price"],["bracket","Bracket"]];
   return ae({})+'<main class="screen decks-screen"><section class="deck-masthead" aria-labelledby="deck-library-title">'+
-    '<h1 id="deck-library-title" class="deck-library-name">'+o(lt())+'’s Library</h1>'+
+    '<h1 id="deck-library-title" class="deck-library-name"><span class="deck-library-display-name">'+o(lt())+'</span> <span class="deck-library-label">Library</span></h1>'+
     '<div class="deck-masthead-row"><div class="deck-library-count">Decks <span class="n cnt">'+Object.keys(h.decks).length+'</span></div>'+
     '<button class="btn deck-create" data-a="newdeck">'+m.plus+'<span>New Deck</span></button></div>'+
     '<div class="libtools">'+deckSearch("dq","Search decks","Search decks",wt.q)+
@@ -2465,13 +2474,7 @@ function Mi(){var e=Wc();if(!e)return null;var t=$e(e.cards,e);return B.draft=e,
     '<a class="btn profile-edit-link" href="#/profile/edit">'+m.pencil+'Edit Profile</a></section>'+se+'</main>';
 }
 var profileEditIcon=D+'<path d="m15 5 4 4M4 20l1-5L16 4a2.8 2.8 0 0 1 4 4L9 19l-5 1Z"/></svg>';
-window.addEventListener("evercraft:username-created",event=>{
-  const name=event.detail?.name;
-  if(typeof name!=="string"||!name.trim())return;
-  h.profile.name=name.trim();
-  P();
-  Gn();
-});
+
 function profileCrop(profile){
   var crop=profile.bannerCrop||{};
   function clamp(value,min,max,fallback){
