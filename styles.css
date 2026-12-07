@@ -2147,3 +2147,9 @@ body.caesar-open{overflow:hidden}
 .caesar-row>:is(.caesar-answer,.caesar-message){min-width:0;max-width:min(calc(100% - 36px),560px)}
 .caesar-answer .caesar-source{margin-top:10px;font-size:13px;color:var(--caesar-muted)}
 .caesar-source a{color:#d8e8fd;text-decoration:underline}
+
+
+.caesar-feedback label{display:grid;gap:6px}
+.caesar-feedback textarea{width:100%;box-sizing:border-box;border:1px solid #596574;border-radius:10px;background:#161b21;color:var(--caesar-fg);font:inherit;font-size:16px;padding:8px}
+.caesar-answer .caesar-feedback p{margin:8px 0;font-size:13px;color:var(--caesar-muted)}
+.caesar-feedback .link{display:inline-flex;align-items:center;min-height:44px}
