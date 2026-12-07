@@ -1,0 +1,31 @@
+name: Installed username onboarding
+on:
+  pull_request:
+    paths:
+      - 'installed-social/**'
+      - 'tests/installed-social-full-screen.browser.cjs'
+      - '.github/workflows/installed-username-onboarding.yml'
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      matrix:
+        device: ['iPhone 13', 'Pixel 7']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify username onboarding and installed Social
+        env:
+          EVERCRAFT_SOCIAL_DEVICE: ${{ matrix.device }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/username-browser" --no-audit --no-fund playwright@1.56.1
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/username-browser/node_modules/playwright"
+          export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
+          node tests/installed-social-full-screen.browser.cjs

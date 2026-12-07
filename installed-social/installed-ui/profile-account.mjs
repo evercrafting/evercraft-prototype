@@ -27,10 +27,10 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
    const live=()=>!guard.signal.aborted&&target.isConnected&&snapshot()?.state==='signed-in'&&snapshot()?.generation===state.generation;
    const status=make(target,'p','Loading Social settings…',{class:'mut',role:'status'});
    const profile=api(selfPath,null,guard.signal).then(({data})=>data?.relationship==='self'?data:null,()=>null);
-   let handle,discoverable,accepting;
+   let handle,privateProfile,accepting;
    target.addEventListener('evercraft:save-profile',event=>{
      const {name,bio}=event.detail;
-     const username=handle?.value.trim(),discovery=discoverable?.checked,requests=accepting?.checked;
+     const username=handle?.value.trim(),discovery=privateProfile? !privateProfile.checked:undefined,requests=accepting?.checked;
      event.detail.save=(async()=>{
        const data=await profile;
        if(!live())throw Error('Account changed');
@@ -62,16 +62,17 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
    status.textContent='';
    const username=make(target,'label','',{class:'fld'});
    make(username,'span','Username');
-   handle=make(username,'input','',{autocomplete:'off',autocapitalize:'none',pattern:'[A-Za-z0-9_]{3,24}',maxlength:'24'});
+   handle=make(username,'input','',{autocomplete:'off',autocapitalize:'none',pattern:'[A-Za-z0-9_]{3,24}',maxlength:'24',required:''});
    handle.value=data.handle||'';
-   const preference=(caption,checked)=>{
+   const preference=(caption,checked,hint)=>{
      const row=make(target,'label','',{class:'profile-requests'});
      const checkbox=make(row,'input','',{type:'checkbox'});
      checkbox.checked=Boolean(checked);
-     make(row,'span',caption);
+     const copy=make(row,'span',caption);
+     if(hint)make(copy,'small',hint,{class:'mut'});
      return checkbox;
    };
-   discoverable=preference('Let players find my username and see my bio',data.discoverable);
+   privateProfile=preference('Private profile',!data.discoverable,'Only friends can view your profile. You’ll stay out of search.');
    accepting=preference('Allow friend requests',data.accepts_requests);
  }
  const observer=typeof MutationObserver==='function'?new MutationObserver(()=>void render()):null;

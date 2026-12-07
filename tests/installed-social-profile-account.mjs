@@ -46,6 +46,7 @@ test('one profile save updates Social fields and preserves accent and discovery'
   await settle();
   assert(find(s.target,'Username'));
   assert(find(s.target,'Allow friend requests'));
+  assert(find(s.target,'Private profile'));
   assert(!find(s.target,own.email));
   assert(!walk(s.target,node=>node.tag==='select').length);
   assert.equal(await s.save(),true);
