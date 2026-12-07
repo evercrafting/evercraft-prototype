@@ -562,7 +562,47 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     const cached = messageMemory.get(auth,peer);
     const box = messageMemory.outbox(auth,peer);
     let profile, items=[], more=false, mounted=false, working=false, refreshAfterAck=false, mutationVersion=0;
-    let timeline, older, input, send, localStatus;
+    let timeline, older, input, send, localStatus, latest, refreshTimer;
+    let checking=false, paging=false, refreshFailures=0, unseen=0;
+    const readIds=new Set();
+    const atLatest=()=>scrollbox.scrollHeight-scrollbox.clientHeight-scrollbox.scrollTop<=36;
+    const dismissLatest=()=>{
+      unseen=0;
+      if(latest)latest.hidden=true;
+    };
+    const markVisibleRead=()=>{
+      if(!validCache()||!atLatest()||document.hidden)return;
+      const unread=items.filter(item=>item.sender===peer&&!item.read_at&&!readIds.has(item.id)).map(item=>item.id);
+      if(!unread.length)return;
+      if(readIds.size>=500)readIds.clear();
+      unread.forEach(id=>readIds.add(id));
+      void api('/api/home-screen/social?view=thread',{operation:'read',peer,ids:unread},started.signal)
+        .catch(()=>unread.forEach(id=>readIds.delete(id)));
+    };
+    const receive=async()=>{
+      if(started.signal.aborted||document.hidden||navigator.onLine===false||!validCache()||working||checking||paging)return;
+      checking=true;
+      try{
+        await refresh({incoming:true});
+        refreshFailures=0;
+      }catch(error){
+        if(started.signal.aborted)return;
+        if(error.status===401||error.status===403){
+          messageMemory.drop(auth,peer); messageDrafts.delete(peer); box.clear();
+          content.replaceChildren();
+          void open('messages',peer);
+        } else refreshFailures++;
+      }finally{checking=false;}
+    };
+    const scheduleRefresh=()=>{
+      clearTimeout(refreshTimer);
+      if(document.hidden||started.signal.aborted)return;
+      refreshTimer=setTimeout(async()=>{
+        await receive();
+        scheduleRefresh();
+      },Math.min(25000,4000*2**Math.min(refreshFailures,3)));
+    };
+    started.signal.addEventListener('abort',()=>clearTimeout(refreshTimer),{once:true});
     const renderThread = ({ stickToBottom=false }={}) => {
       timeline.replaceChildren();
       const pending = box.visible(items);
@@ -570,6 +610,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       let previous;
       list(rows,timeline,(item,row)=>{
         row.dataset.sender = item.sender === peer ? 'friend' : 'self';
+        if (item.id) row.dataset.messageId=item.id;
         const now = new Date(item.sent_at);
         const prior = previous ? new Date(previous.sent_at) : null;
         const dated = Number.isFinite(now.getTime());
@@ -578,9 +619,11 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         const grouped = !newDate && gap>=0 && gap<=300000 && previous?.sender===item.sender && !previous?.optimistic && !item.optimistic;
         row.dataset.grouped = String(grouped);
         if(newDate) node('time',now.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}),row,{class:'social-day',datetime:item.sent_at});
-        node('strong', item.sender === peer ? profile.display_name : 'You', row, grouped ? {class:'vh'} : {});
+        const meta=node('div',null,row,{class:grouped?'vh':'social-bubble-meta'});
+        if(item.sender===peer&&!grouped) node('span',initials(profile.display_name),meta,{class:'social-bubble-avatar','aria-hidden':'true'});
+        node('strong', item.sender === peer ? profile.display_name : 'You', meta);
         const time = timeLabel(item.sent_at);
-        if (time && !grouped) node('time', time, row, { datetime:item.sent_at });
+        if (time && !grouped) node('time', time, meta, { datetime:item.sent_at });
         node('p', item.body, row);
         previous = item;
         if (item.optimistic) {
@@ -588,7 +631,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
           if (item.state==='error') button('Retry',row,()=>{const original=pending.find(x=>x.key===item.key);if(!working&&box.pending(original))void sendItem(original);});
         }
       },'Start the conversation.');
-      if (stickToBottom) scrollbox.scrollTop = scrollbox.scrollHeight;
+      if (stickToBottom) { scrollbox.scrollTop=scrollbox.scrollHeight; dismissLatest(); }
     };
     const mount = () => {
       if (mounted) return;
@@ -598,7 +641,8 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       localStatus = node('p', '', content, { role:'status',class:'social-thread-status' });
       older = button('Older messages', content, async () => {
         const first=items[0];
-        if (!first||!more) return;
+        if (!first||!more||paging) return;
+        paging=true;
         const height=scrollbox.scrollHeight,y=scrollbox.scrollTop;
         older.disabled=true;
         try {
@@ -610,14 +654,37 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
           renderThread();
           scrollbox.scrollTop=y+Math.max(0,scrollbox.scrollHeight-height);
         } catch { if (!started.signal.aborted) localStatus.textContent='Couldn’t load older messages. Try again.'; }
-        finally { older.disabled=false; }
+        finally { paging=false; older.disabled=false; }
       });
-      const refreshButton=button('Refresh messages',content,()=>void refresh({stickToBottom:false}).catch(()=>{if(!started.signal.aborted)localStatus.textContent='Couldn’t refresh. Try again.';}));
+      const refreshButton=button('Refresh messages',content,()=>void receive());
+      refreshButton.classList.add('social-quiet-action');
       refreshButton.classList.add('social-thread-refresh');
-      timeline=node('section',null,content,{class:'social-thread','aria-label':'Message history'});
+      timeline=node('section',null,content,{class:'social-thread',tabindex:'-1','aria-label':'Message history'});
       const form=node('form',null,content,{class:'social-card social-composer'});
-      input=field(form,'Message',{maxlength:2000,required:'',rows:2,placeholder:'Message '+name},validCache()?messageDrafts.get(peer):null,'textarea');
+      latest=button('New messages ↓',form,()=>{
+        scrollbox.scrollTop=scrollbox.scrollHeight;
+        dismissLatest();markVisibleRead();timeline.focus({preventScroll:true});
+      });
+      latest.classList.add('social-latest');
+      latest.hidden=true;
+      input=node('textarea',null,form,{'aria-label':'Message',maxlength:2000,required:'',rows:1,placeholder:'Message '+name});
+      input.value=validCache()?messageDrafts.get(peer)||'':'';
+      const fitInput=()=>{
+        const pinned=atLatest();
+        input.style.height='auto';
+        input.style.height=Math.min(input.scrollHeight+2,112)+'px';
+        if(pinned)scrollbox.scrollTop=scrollbox.scrollHeight;
+      };
+      fitInput();
+      scrollbox.addEventListener('scroll',()=>{
+        if(atLatest()){dismissLatest();markVisibleRead();}
+      },{passive:true,signal:started.signal});
+      document.addEventListener('visibilitychange',()=>{
+        if(document.hidden)clearTimeout(refreshTimer);
+        else {void receive();scheduleRefresh();}
+      },{signal:started.signal});
       input.addEventListener('input',()=>{
+        fitInput();
         if(!validCache()||started.signal.aborted)return;
         messageDrafts.delete(peer);
         if(input.value){messageDrafts.set(peer,input.value.slice(0,2000));}
@@ -631,6 +698,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         const optimistic=box.add(input.value);
         if(!optimistic){localStatus.textContent='Resolve pending messages before adding more.';return;}
         input.value='';
+        fitInput();
         if(validCache())messageDrafts.delete(peer);
         input.focus({preventScroll:true});
         void sendItem(optimistic);
@@ -638,18 +706,40 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       window.addEventListener('offline',()=>{localStatus.textContent='Offline. Reconnect to send or refresh.';},{signal:started.signal});
       window.addEventListener('online',()=>{
         localStatus.textContent='Connection restored. Refreshing…';
-        if(!working) void refresh().then(()=>{if(!started.signal.aborted)localStatus.textContent='';}).catch(()=>{if(!started.signal.aborted)localStatus.textContent='Couldn’t refresh. Try again.';});
+        void receive().then(()=>{if(!started.signal.aborted)localStatus.textContent='';});
+        scheduleRefresh();
       },{signal:started.signal});
     };
-    async function refresh({stickToBottom=false}={}){
+    async function refresh({stickToBottom=false,incoming=false}={}){
+      const beforeWrite=mutationVersion;
       const thread=await threadApi();
       started.signal.throwIfAborted();
+      if(incoming&&(working||paging||beforeWrite!==mutationVersion||!validCache()))return;
       const knownFirst=items.findIndex(item=>item.id===thread.items[0]?.id);
-      items=(knownFirst>0?[...items.slice(0,knownFirst),...thread.items]:thread.items);
+      const next=knownFirst>0?[...items.slice(0,knownFirst),...thread.items]:thread.items;
       if(knownFirst<=0)more=thread.more;
       if (validCache()) messageMemory.put(auth,peer,{profile,thread});
       older.hidden=!more;
-      renderThread({stickToBottom});
+      const follow=stickToBottom||atLatest();
+      const oldY=scrollbox.scrollTop;
+      const viewportTop=scrollbox.getBoundingClientRect().top;
+      const anchor=!follow&&[...timeline.querySelectorAll('[data-message-id]')]
+        .find(row=>row.getBoundingClientRect().bottom>viewportTop);
+      const top=anchor&&anchor.getBoundingClientRect().top;
+      const previous=new Set(items.map(row=>row.id));
+      const additions=incoming?next.filter(row=>row.sender===peer&&!previous.has(row.id)).length:0;
+      const changed=JSON.stringify(next)!==JSON.stringify(items);
+      items=next;
+      if(!incoming||changed) {
+        renderThread({stickToBottom:follow});
+        if(!follow){
+          const same=anchor&&[...timeline.querySelectorAll('[data-message-id]')]
+            .find(row=>row.dataset.messageId===anchor.dataset.messageId);
+          scrollbox.scrollTop=same?scrollbox.scrollTop+same.getBoundingClientRect().top-top:oldY;
+          if(additions){unseen+=additions;latest.textContent=unseen+(unseen===1?' new message ↓':' new messages ↓');latest.hidden=false;}
+        }
+      }
+      markVisibleRead();
     }
     async function sendItem(item) {
       working = true;
@@ -699,8 +789,8 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       if(validCache()&&mutationVersion===0)messageMemory.put(auth,peer,{profile,thread});
       older.hidden=!more;
       renderThread({stickToBottom:!cached||refreshAfterAck});
-      const unread=items.filter(item=>item.sender===peer&&!item.read_at).map(item=>item.id);
-      if(unread.length)void api('/api/home-screen/social?view=thread',{operation:'read',peer,ids:unread},started.signal).catch(()=>{});
+      markVisibleRead();
+      scheduleRefresh();
     } catch(error) {
       if (!cached || error.status===401||error.status===403||!validCache()){
         messageMemory.drop(auth,peer);box.clear();
@@ -708,6 +798,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         throw error;
       }
       localStatus.textContent='Offline or unavailable. Showing recent messages.';
+      scheduleRefresh();
     }
   }
   // Notifications are mounted in the regular app bell. Broker data stays in memory
