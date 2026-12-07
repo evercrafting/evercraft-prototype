@@ -41,9 +41,10 @@ async function main() {
       {target:"deck-library-label", start:{opacity:.15}, delay:120}
     ]);
     const label = page.locator(".deck-library-count");
-    const initialBox = await label.boundingBox();
+    const layoutBox = () => label.evaluate(el=>[el.offsetLeft,el.offsetTop,el.offsetWidth,el.offsetHeight]);
+    const initialBox = await layoutBox();
     await label.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
-    assert.deepEqual(await label.boundingBox(), initialBox);
+    assert.deepEqual(await layoutBox(), initialBox);
     if (await page.locator(".deck-search-toggle").count()) {
       await page.locator(".deck-search-toggle").click();
       await page.locator(".deck-search input").fill("Gisa");
@@ -69,6 +70,17 @@ async function main() {
 
     assert.equal(reveals[0].frames[0].transform, "translateY(5px)");
     assert.equal(reveals[1].frames[0].transform, "translateY(5px)");
+
+    const titleAnimations = await page.evaluate(() => {
+      const selectors=["#home-title",".deck-library-count",".cards-page:not(.magic-screen) h1",".tools-hero h1"];
+      return selectors.map(selector=>{
+        const {frames,options}=window.textReveals.find(({target})=>target.matches(selector));
+        return {frames,options};
+      });
+    });
+    assert.equal(titleAnimations[0].options.duration,440);
+    assert.equal(titleAnimations[0].options.delay,0);
+    for(const animation of titleAnimations.slice(1)) assert.deepEqual(animation,titleAnimations[0]);
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.waitForFunction(() => document.getAnimations().every(animation => animation.id !== "evercraft-text-reveal"));

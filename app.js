@@ -6517,7 +6517,7 @@ function au(){
 function animateSectionTitle(){
   if(M.base==="decks"){
     revealLibraryTitle(Bt.querySelector("#deck-library-title"));
-    revealText(Bt.querySelector(".deck-library-count"),{delay:40});
+    revealText(Bt.querySelector(".deck-library-count"),{rise:true});
     return;
   }
   const title=Bt.querySelector(".cards-page .cards-masthead h1, .tools-hub .tools-hero h1, .bar:has(+ .tool-workspace) .bar-title");

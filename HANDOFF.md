@@ -1,3 +1,7 @@
+## Main title motion
+
+- The Decks section label uses the same fade and gentle rise as Home, Tools, and Card Directory.
+
 ## Library label motion
 
 - The display name rises gently while Library fades in place 120 ms later. Both use the existing title replay and Reduce Motion settings.
