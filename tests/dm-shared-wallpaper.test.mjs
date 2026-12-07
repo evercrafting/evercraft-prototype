@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {sharedWallpaperSession} from '../installed-social/installed-ui/dm-shared-wallpaper.mjs';
+import {normalizeDmWallpaper} from '../installed-social/installed-ui/dm-wallpaper.mjs';
 const a='40000000-0000-4000-8000-000000000001',b='40000000-0000-4000-8000-000000000002';
 const sample=new Blob([new Uint8Array(18)],{type:'image/jpeg'});
 const h=v=>({'Cache-Control':'private, no-store','X-Evercraft-Wallpaper-Revision':String(v)});
@@ -69,4 +70,40 @@ test('uses a separate group route; never accepts mixed peer/group identifiers',a
  await c.refresh();
  assert.equal(seen,'/account/social/group-wallpaper/'+a);
  assert.throws(()=>sharedWallpaperSession({...create,peer:b}),/Verified conversation/);
+});
+
+
+test('large square photos fit the shared server pixel cap and retry at half size if needed',async()=>{
+ const size=2400, pixels=1024*1024, maxBytes=512*1024;
+ const header=new Uint8Array(24);
+ header.set([137,80,78,71,13,10,26,10],0);
+ header.set([73,72,68,82],12);
+ const view=new DataView(header.buffer);
+ view.setUint32(16,size);
+ view.setUint32(20,size);
+ const photo=new Blob([header],{type:'image/png'});
+ const attempts=[],revoked=[];
+ const canvas={getContext:()=>({fillRect(){},drawImage(){}}),toBlob(done,type){
+  attempts.push([this.width,this.height]);
+  const n=this.width>=1024?maxBytes+1:32;
+  done(new Blob([new Uint8Array(n)],{type}));
+ }};
+ const env={
+  URL:{createObjectURL:()=> 'blob:fixture',revokeObjectURL:u=>revoked.push(u)},
+  Image:class{
+   naturalWidth=size;
+   naturalHeight=size;
+   set src(_){queueMicrotask(()=>this.onload?.());}
+   removeAttribute(){}
+  },
+  document:{createElement:()=>canvas}
+ };
+ const output=await normalizeDmWallpaper(photo,{env,maxOutputBytes:maxBytes,maxOutputPixels:pixels});
+ assert.equal(output.size,32);
+ assert.deepEqual(attempts,[[1024,1024],[1024,1024],[1024,1024],[512,512]]);
+ assert.deepEqual([canvas.width,canvas.height],[0,0]);
+ assert.deepEqual(revoked,['blob:fixture']);
+ attempts.length=0;
+ await normalizeDmWallpaper(photo,{env});
+ assert.deepEqual(attempts,[[1280,1280]]);
 });
