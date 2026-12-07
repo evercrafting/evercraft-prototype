@@ -1,6 +1,8 @@
 // Candidate toolbar option only. Do not import until the private Worker is verified.
 import {normalizeDmWallpaper} from './dm-wallpaper.mjs';
 const max=512*1024;
+// Match the private server's decoded JPEG area limit, not just its byte/edge limits.
+const maxOutputPixels=1024*1024;
 const pathFor=(peer,group)=>{
   const id=group??peer;
   if(Boolean(group)===Boolean(peer)||typeof id!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id))throw TypeError('Verified conversation required.');
@@ -122,7 +124,7 @@ export function mountSharedWallpaper({menu,canvas,peer,group,request,signal,enab
     const f=input.files?.[0];input.value='';if(!f)return;
     const seq=++generation;reset();state.textContent='Preparing photo…';
     try{
-      const blob=await normalizeDmWallpaper(f,{env,signal:at,maxOutputBytes:max});
+      const blob=await normalizeDmWallpaper(f,{env,signal:at,maxOutputBytes:max,maxOutputPixels});
       if(at.aborted||seq!==generation)return;
       selection=blob;previewUrl=env.URL.createObjectURL(blob);image.src=previewUrl;image.hidden=false;share.disabled=false;
       state.textContent='Only you see this preview until you set it for everyone.';
@@ -139,3 +141,4 @@ export function mountSharedWallpaper({menu,canvas,peer,group,request,signal,enab
   foreground();
   return {refresh,close};
 }
+
