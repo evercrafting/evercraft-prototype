@@ -1,3 +1,7 @@
+## Installed sign-in branding and sign-out
+
+- The Pages Home Screen uses the red EverCraft mark; Google keeps its light branded button and Discord uses its own mark and color. Explicit Sign out opens the main sign-in screen while leaving local decks intact. No change to provider configuration, account identity, or install scope.
+
 ## Analysis score spacing
 
 - Branch `polish/score-title-spacing` adds 10 CSS pixels above the score dial. Chromium at the iPhone 13 viewport verified the spacing, horizontal fit and repeated opening of the scoring explanation. Physical-device verification remains open.
