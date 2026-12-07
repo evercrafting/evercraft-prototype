@@ -1,3 +1,7 @@
+## Ask Caesar message avatars · December 6, 2026 CT
+
+Caesar’s portrait appears with his replies and typing indicator. Outgoing messages use the current EverCraft profile photo or animated avatar, with an initial when no avatar is set. See the release PR for verification.
+
 ## Ask Caesar chat polish · December 6, 2026 CT
 
 - Ask Caesar opens a dedicated conversation from Deck Overview, with readable message bubbles, a bottom-aligned thread, and a composer that follows the visual viewport. New replies appear at the bottom. Reading older messages keeps the current scroll position.
