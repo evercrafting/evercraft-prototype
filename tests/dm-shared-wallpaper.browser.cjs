@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
-const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=','base64');
+
 (async()=>{
  let value=null,rev=0,writes=0;const downloads=[0,0,0];
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
@@ -43,8 +43,19 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    return p;
   }
   const a=await actor(1),b=await actor(2);
+  const png=Buffer.from(await a.evaluate(()=>{
+    const canvas=document.createElement('canvas');canvas.width=2400;canvas.height=2400;
+    const ctx=canvas.getContext('2d');
+    const gradient=ctx.createLinearGradient(0,0,2400,2400);
+    gradient.addColorStop(0,'orange');gradient.addColorStop(1,'purple');
+    ctx.fillStyle=gradient;ctx.fillRect(0,0,2400,2400);
+    return canvas.toDataURL('image/png').split(',')[1];
+  }),'base64');
   await a.locator('input[type=file]').setInputFiles({name:'camera-private.png',mimeType:'image/png',buffer:png});
   await a.getByRole('img',{name:'Shared wallpaper preview'}).waitFor();
+  assert.deepEqual(await a.getByRole('img',{name:'Shared wallpaper preview'}).evaluate(async img=>{
+    await img.decode();return [img.naturalWidth,img.naturalHeight];
+  }),[1024,1024]);
   assert.equal(writes,0);
   assert.equal(await b.locator('.social-scrollbox').evaluate(el=>getComputedStyle(el).backgroundImage),'none');
   await a.getByRole('button',{name:'Set for everyone'}).tap();
@@ -63,3 +74,4 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   console.log('Two dummy mobile contexts: preview does not share; explicit Set for everyone, dim layer, other participant clear, and independent local background.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
+
