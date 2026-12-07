@@ -1,3 +1,7 @@
+## Installed DM paper-plane composer · December 6, 2026 CT
+
+- The composer uses a black pill and a small, right-facing send plane inside its existing 44 px hit target. Existing draft, send, and arrival animations remain unchanged; no new actions or media controls.
+
 ## Installed DM composer polish · December 6, 2026 CT
 
 - Icon-only Send keeps its accessible name and tap target. The 16px input is centered on one line and grows for multiline drafts without replacing the input or losing its selection. A quiet focus border and restrained button feedback respect Reduced Motion. No new media controls or messaging changes.

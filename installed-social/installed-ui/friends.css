@@ -472,40 +472,51 @@
 #staging-friends .social-wallpaper-menu p:empty{display:none}
 #staging-friends .social-wallpaper-menu button{min-height:44px;font-size:.82rem}
 
-/* The text baseline and controls stay aligned as the DM draft grows. */
+/* Keep the composer a dark pill with a compact, recognizable send plane. */
 #staging-friends[data-thread=true] .social-composer {
-  padding:.24rem .25rem .24rem .34rem;gap:.38rem;
-  border-radius:1.6rem;align-items:end;
-  background:#141c22;border-color:#394a55;
+  padding:.11rem .17rem .11rem .39rem;gap:.34rem;
+  border-radius:1.65rem;align-items:end;
+  background:#090a0f;border-color:#181b24;
+  box-shadow:0 -.25rem .75rem #0b101477;
 }
 #staging-friends[data-thread=true] .social-composer:focus-within {
-  border-color:#6b929b;
+  border-color:#35384a;
 }
 #staging-friends[data-thread=true] .social-composer textarea {
   box-sizing:border-box;padding:11px .16rem;margin:0;font-size:16px;line-height:22px;
   min-height:44px;max-height:112px;min-width:0;text-size-adjust:100%;
-  overscroll-behavior-y:contain;
+  overscroll-behavior-y:contain;color:#f0f1f6;
 }
+#staging-friends[data-thread=true] .social-composer textarea::placeholder{color:#a2a8bb}
 #staging-friends[data-thread=true] .social-composer textarea:focus {
   outline:none;box-shadow:none;
 }
 #staging-friends[data-thread=true] .social-composer .social-self-composer {
-  margin:0 .08rem 7px .06rem;
+  width:1.62rem;height:1.62rem;margin:0 .1rem 9px .06rem;
 }
 #staging-friends[data-thread=true] .social-composer .social-send-icon {
-  display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;
-  border:0;padding:0;margin:0;color:#122428;background:#d4e8e8;border-radius:50%;
+  display:grid;place-items:center;isolation:isolate;position:relative;
+  width:44px;height:44px;min-width:44px;min-height:44px;
+  border:0;padding:0;margin:0;color:#fff;background:transparent;border-radius:50%;
+  box-shadow:none;
 }
+#staging-friends[data-thread=true] .social-composer .social-send-icon::before {
+  content:"";position:absolute;inset:5px;z-index:-1;border-radius:50%;background:#505bd6;
+}
+#staging-friends[data-thread=true] .social-composer .social-send-icon svg {margin-left:2px}
 #staging-friends[data-thread=true] .social-composer .social-send-icon:disabled {
-  opacity:1;background:#28373e;color:#b0c1c7;
+  opacity:1;color:#a2a8bb;
+}
+#staging-friends[data-thread=true] .social-composer .social-send-icon:disabled::before {
+  background:#262a38;
 }
 #staging-friends[data-thread=true] .social-composer .social-send-icon:focus-visible {
-  outline:2px solid #f0f7f8;outline-offset:2px;
+  outline:2px solid #f0f2ff;outline-offset:-1px;
 }
 @media(prefers-reduced-motion:no-preference) {
   #staging-friends[data-thread=true] .social-composer{transition:border-color 150ms ease-out}
-  #staging-friends[data-thread=true] .social-composer .social-send-icon{
-    transition:background-color 140ms ease-out,color 140ms ease-out,transform 100ms ease-out;
+  #staging-friends[data-thread=true] .social-composer .social-send-icon::before{
+    transition:background-color 140ms ease-out,transform 100ms ease-out;
   }
-  #staging-friends[data-thread=true] .social-composer .social-send-icon:active:not(:disabled){transform:scale(.94)}
+  #staging-friends[data-thread=true] .social-composer .social-send-icon:active:not(:disabled)::before{transform:scale(.9)}
 }
