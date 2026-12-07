@@ -1,3 +1,7 @@
+## Printing batch save under storage pressure
+
+- Branch `fix/printing-save-storage` keeps derived quick analysis in memory and retries quota-limited library writes after removing rebuildable caches. Failed saves restore the committed deck state and leave the pending edit batch intact. A signed-in iPhone 13 Chromium fixture staged 49 printing selections, forced a quota failure, retried, and verified all printings, card counts and analysis history after reload. Physical iPhone storage behavior remains unverified.
+
 ## Red side menu logo
 
 - Branch `polish/red-menu-logo` matches the side menu mark to the red main header. Signed-in iPhone 13 Chromium verified the logo loaded on two consecutive menu opens. Physical-phone verification remains open.
