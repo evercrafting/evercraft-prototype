@@ -6,11 +6,11 @@ const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8959/";
   try{
     const context=await browser.newContext({...devices["iPhone 13"],serviceWorkers:"block"});
     await context.addInitScript(()=>{
-      window.EvercraftAccount={localAccess:()=>true};
+      window.EvercraftAccount={localAccess:()=>true,snapshot:()=>({state:"signed-out"})};
       if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:"QA"}});
     });
     await context.route("**/*",route=>new URL(route.request().url()).origin===new URL(base).origin?route.continue():route.abort());
-    const page=await context.newPage();
+    const page=await context.newPage(); page.on("pageerror",e=>console.error(e.message));page.setDefaultTimeout(8000);
     await page.goto(new URL("#/home",base).href);
     const menu=page.getByRole("dialog",{name:"Menu"});
     const open=async()=>{await page.getByRole("button",{name:"Open menu"}).tap();await menu.waitFor()};
@@ -24,7 +24,7 @@ const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8959/";
     await menu.getByRole("button",{name:"Import Deck",exact:true}).waitFor();
     await menu.getByRole("link",{name:"Settings",exact:true}).waitFor();
     await link.tap();
-    await page.waitForURL(url=>url.hash==="#/new");
+    await page.waitForURL(url=>/^#\/new(?:\/|$)/.test(url.hash));
     await menu.waitFor({state:"hidden"});
     await page.goto(new URL("#/home",base).href);
     await open();

@@ -1,6 +1,6 @@
 ## New in Magic menu position · December 6, 2026 CT
 
-New in Magic is the first navigation row below the profile. Social, deck actions and the install shortcut retain their behavior. The installed shell and service worker use the same updated app version. Verify the installed Pages release before calling it live.
+New in Magic is the first navigation row below the profile. Social, deck actions and the install shortcut retain their behavior. The installed shell and service worker use the same updated app version. Chromium at iPhone 13 width verified that the first row opens New in Magic and closes the menu, and that the existing deck and Settings shortcuts are still present. Verify the installed Pages release before calling it live.
 
 ## Plain-language Analyze privacy notice · December 6, 2026
 
