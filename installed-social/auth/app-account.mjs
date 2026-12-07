@@ -63,9 +63,12 @@ export function createAppAccount({client,storage,localByDefault=false,notify=()=
     async signOut(){
       ++epoch;checking=undefined;starting=undefined;local=false;set({state:'signed-out'});
       try{storage.removeItem(guestKey);}catch{}
+      // Explicit sign-out returns to the main sign-in on installed phones too.
+      // Changing the route does not remove local decks or disable offline boot.
+      navigate('#/signin');
       try{await client.logout();set({state:'signed-out'});}
       catch{set({state:'signed-out',issue:'Signed out on this device. The server could not confirm revocation yet.'});}
-      navigate(localByDefault?'#/home':'#/signin');notify(state);return state;
+      notify(state);return state;
     },
   };
 }
