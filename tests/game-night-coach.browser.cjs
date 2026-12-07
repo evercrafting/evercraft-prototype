@@ -80,11 +80,15 @@ async function main() {
     await chat.getByRole("heading",{name:"Ask Caesar"}).waitFor();
     assert.equal(await composer.evaluate(el=>getComputedStyle(el).fontSize),"16px");
     await composer.fill("Hi");
+    await page.evaluate(()=>document.addEventListener("keydown",()=>{window.caesarSentAt=performance.now()},{capture:true,once:true}));
     await composer.press("Enter");
     await chat.getByText("Caesar is typing…",{exact:true}).waitFor({state:"attached"});
     await chat.locator(".caesar-status .caesar-avatar").waitFor();
     assert.match(await chat.locator(".caesar-outgoing .caesar-profile-avatar").innerText(),/^[A-Z]$/);
+    assert.equal(await chat.getByText(/Hey! What are we working on today/).count(),0);
+    assert.equal(await chat.locator(".caesar-typing i").count(),3);
     await chat.getByText(/Hey! What are we working on today/).waitFor();
+    assert.ok(await page.evaluate(()=>performance.now()-window.caesarSentAt>=1150));
     await chat.locator(".caesar-row:has(.caesar-answer) > .caesar-avatar").waitFor();
     assert.equal(await composer.evaluate(el=>el===document.activeElement),true);
     await chat.getByRole("button",{name:"Start over"}).tap();
