@@ -100,3 +100,42 @@ const shortlist = roles => shortlistContext.recommendationShortlist([...popular,
 assert.equal([...shortlist([])].filter(item => needed.includes(item)).length, 0);
 assert.equal([...shortlist(["ramp"])].filter(item => needed.includes(item)).length, 4);
 console.log("A scarce role earns shortlist slots even when stronger generic cards fill the budget and focus slots.");
+
+
+const { gunzipSync } = require("node:zlib");
+const bundledOracle = Array.from({length:6}, (_, index)=>
+  JSON.parse(gunzipSync(readFileSync("upgrade-catalog-"+index+".bin")))).flat();
+const fromCatalog = name => {
+  const row = bundledOracle.find(row => row.name === name);
+  return card(name.toLowerCase().replace(/[^a-z]+/g,"-"),name,row.cmc,row.oracle_text,{tl:row.type_line,kw:row.keywords});
+};
+const thrall = fromCatalog("Bladewing's Thrall");
+const scourge = fromCatalog("Boneyard Scourge");
+const dragon = fromCatalog("Kokusho, the Evening Star");
+const tokenMaker = fromCatalog("Dragon Egg");
+const falseMatch = card("dragon-spell","Dragon spell",2,"Draw a card.");
+database.push(thrall,scourge,dragon,tokenMaker,falseMatch);
+assert.equal(context.upgradeRecursionRequirement(thrall),"Dragon");
+assert.equal(context.upgradeRecursionRequirement(scourge),"Dragon");
+assert.equal(context.supportsUpgradeRecursion(thrall,[falseMatch]),false);
+assert.equal(context.supportsUpgradeRecursion(thrall,[dragon]),true);
+assert.equal(context.supportsUpgradeRecursion(scourge,[tokenMaker]),true);
+assert.equal(context.supportsUpgradeRecursion(thrall,[dragon],dragon.s),false);
+const recursionRun = {bracket:3,engine:{synergyEvidenceVersion:2,synergyCandidates:[{
+  name:thrall.n,cut:dragon.n,delta:2,afterBracket:3,
+  alternatives:[{cut:otherCut.n,delta:1,afterBracket:3}]
+}]}};
+assert.equal(upgradeEvidenceRows(deck,recursionRun).length,0);
+const withDragon={...deck,cards:{...deck.cards,[dragon.s]:1}};
+assert.deepEqual(Array.from(upgradeEvidenceRows(withDragon,recursionRun), row=>row.cut),[otherCut.n]);
+context.E=withDragon;
+context.b={qty:withDragon.cards};
+assert.match(context.upgradeDraftIssues([{out:otherCut,inC:thrall},{out:dragon,inC:flexibleDraw}]).join(" "),/needs a Dragon source/);
+assert.equal(context.upgradeDraftIssues([{out:otherCut,inC:thrall},{out:dragon,inC:tokenMaker}]).length,0);
+assert.match(upgradeSwapTrade({out:otherCut,inC:earlyDraw},run,deck),/Mana value 5 → 2/);
+console.log("Actual catalog text gates Dragon-dependent recursion, preserves enablers in a batch, and explains mana changes.");
+
+load("function matchesUpgradeFilters(", 'I["upgrade-page"]');
+const budget = price => context.matchesUpgradeFilters({inC:{usd:price}},{budget:5,goal:"all"});
+assert.equal(budget(5),true);
+for(const price of [5.01,null,"",-1,Infinity])assert.equal(budget(price),false);

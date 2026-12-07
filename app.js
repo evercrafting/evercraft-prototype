@@ -563,24 +563,48 @@ function upgradePairEvidence(out,incoming,deck,run){
   const outRoles=rolesFor(out),inRoles=rolesFor(incoming);
   const retained=[...outRoles].filter(role=>inRoles.has(role));
   const lost=[...outRoles].filter(role=>!inRoles.has(role));
+  const gained=[...inRoles].filter(role=>!outRoles.has(role));
   const bothDeathDraw=retained.includes("card draw on creature deaths");
-  const slower=Number.isFinite(out.mv)&&Number.isFinite(incoming.mv)&&incoming.mv-out.mv>=2;
   const earlyDeathDrawLoss=earlyUpgradeDeathDraw(out)&&!earlyUpgradeDeathDraw(incoming);
-  return {outRoles,retained,lost,bothDeathDraw,slower,earlyDeathDrawLoss};
+  return {outRoles,retained,lost,gained,bothDeathDraw,earlyDeathDrawLoss};
 }
 function upgradeSwapTrade(swap,run,deck){
-  const {outRoles,retained,lost,bothDeathDraw,slower}=upgradePairEvidence(swap.out,swap.inC,deck,run);
+  const {outRoles,retained,lost,gained,bothDeathDraw}=upgradePairEvidence(swap.out,swap.inC,deck,run);
   const otherRetained=retained.filter(role=>!bothDeathDraw||!["card draw","card draw on creature deaths"].includes(role));
-  const mana=slower?"Mana value "+swap.out.mv+" → "+swap.inC.mv+".":"";
+  const mana=Number.isFinite(swap.out.mv)&&Number.isFinite(swap.inC.mv)&&swap.out.mv!==swap.inC.mv?
+    "Mana value "+swap.out.mv+" → "+swap.inC.mv+".":"";
   const costsLife=card=>/\b(?:you )?lose (?:1|one) life/i.test(card.ot||"");
   const draw=bothDeathDraw?"Both draw on creature deaths."+
     (costsLife(swap.out)&&!costsLife(swap.inC)?" The incoming draw trigger has no life cost.":""):"";
   return [
     draw,mana,
+    gained.length?"Adds "+ne(gained)+".":"",
     lost.length?"The addition has no matching tag for "+ne(lost)+".":"",
     otherRetained.length?"Both cards are tagged for "+ne(otherRetained)+".":"",
     !outRoles.size?"No checked role was identified for the cut.":""
   ].filter(Boolean).join(" ");
+}
+function upgradeRecursionAbility(card){
+  return (card.ot||"").split("\n").find(line=>/return this card from your graveyard to the battlefield/i.test(line));
+}
+function upgradeRecursionRequirement(card){
+  return /^[Ww]hen(?:ever)? an? ([A-Z][a-z]+) (?:enters|you control dies)\b/.exec(
+    upgradeRecursionAbility(card)||"")?.[1];
+}
+function supportsUpgradeRecursion(card,cards,cut){
+  const type=upgradeRecursionRequirement(card);
+  if(!type)return true;
+  const subtype=new RegExp("\\b"+type+"\\b");
+  const token=new RegExp("\\bcreate\\b[^.\\n]*\\b"+type+"\\b[^.\\n]*\\btokens?\\b","i");
+  return cards.some(existing=>existing.s!==card.s&&existing.s!==cut&&(
+    existing.tl?.split(" — ").slice(1).some(part=>subtype.test(part))||
+    existing.kw?.some(keyword=>keyword==="Changeling")||
+    token.test((existing.ot||"").replace(/\([^)]*\)/g,""))
+  ));
+}
+function upgradeCandidateEvidence(card,deck,cards,saved){
+  return upgradeRecursionAbility(card)?upgradeDeckEvidence(card,deck,cards):
+    saved??upgradeDeckEvidence(card,deck,cards);
 }
 function cardsDoubleCommanderDeaths(rule){
   return /creature dying causes a triggered ability[^.]+an additional time/i.test(rule);
@@ -608,9 +632,11 @@ function upgradeDeckEvidence(card,deck,cards){
   if(zombies.length>=8&&/\b(?:other Zombie(?: creatures|s) you control|another Zombie you control dies|for each Zombie on the battlefield|you cast a Zombie spell|another Zombie enters)\b/i.test(rule)){
     return "Its Zombie payoff works with "+ne(zombies.slice(0,2).map(item=>item.n))+" and the rest of this deck’s Zombie package.";
   }
-  if(/return this card from your graveyard to the battlefield/i.test(rule)){
-    var outlets=cards.filter(item=>/sacrifice (?:a|another) creature:/i.test(item.ot||""));
-    if(outlets.length>=2)return "Returns from the graveyard to feed "+ne(outlets.slice(0,2).map(item=>item.n))+" again.";
+  const returnAbility=upgradeRecursionAbility(card);
+  if(returnAbility){
+    if(!supportsUpgradeRecursion(card,cards))return "";
+    const outlets=cards.filter(item=>item.s!==card.s&&/sacrifice (?:a|another) creature:/i.test(item.ot||""));
+    if(outlets.length)return returnAbility+" Once it returns, "+outlets[0].n+" can sacrifice it.";
   }
   if(/\bsacrifice (?:a|another) creature:/i.test(rule)){
     var payoffs=cards.filter(item=>/whenever (?:another|a|one or more) (?:creatures?|Zombies?)(?: you control)? die(?:s)?/i.test(item.ot||""));
@@ -686,6 +712,7 @@ function upgradeEvidenceRows(deck,run){
     if(!cut?.tl||!(deck.cards[cut.s]>0)||deck.cmd.includes(cut.s)||
       protectedCards.has(cut.s)||protectedCards.has(cut.n)||
       !allowedUpgradeCandidate(option,add,deck,colors)||
+      !supportsUpgradeRecursion(add,cards,deck.cards[cut.s]===1?cut.s:null)||
       Number.isFinite(option.afterBracket)&&option.afterBracket>run.bracket)return false;
     const cutRoles=upgradePlanRoles(cut,deck,upgradeRoleEvidence(cut,run.evidence?.cards?.[cut.s]?.roles));
     const addRoles=upgradePlanRoles(add,deck,upgradeRoleEvidence(add));
@@ -696,12 +723,13 @@ function upgradeEvidenceRows(deck,run){
   return (run.engine.synergyCandidates||[]).flatMap(function(candidate){
     var add=upgradeEvidenceCard(candidate);
     if(!allowedUpgradeCandidate(candidate,add,deck,colors))return [];
-    var evidence=run.evidence?.candidates?.[candidate.name]??upgradeDeckEvidence(add,deck,cards);
+    const deckEvidence=upgradeCandidateEvidence(add,deck,cards,run.evidence?.candidates?.[candidate.name]);
     return [candidate,...(candidate.alternatives||[])].flatMap(function(option){
       var cut=Cn(option.cut);
       if(!cut?.tl||!deck.cards[cut.s]||deck.cmd.includes(cut.s)||protectedCards.has(cut.s)||
         protectedCards.has(cut.n)||!Number.isFinite(option.afterBracket)||option.afterBracket>run.bracket||
-        !Number.isFinite(option.delta)||option.delta<=0)return [];
+        !Number.isFinite(option.delta)||option.delta<=0||
+        !supportsUpgradeRecursion(add,cards,deck.cards[cut.s]===1?cut.s:null))return [];
       const cutRoles=upgradeRoleEvidence(cut,run.evidence?.cards?.[cut.s]?.roles);
       const addRoles=upgradeRoleEvidence(add);
       if((deck.cmd.includes("gandalf-the-white")||deck.plan==="stax")&&cutRoles.some(role=>
@@ -715,6 +743,8 @@ function upgradeEvidenceRows(deck,run){
       var after={...deck.cards,[cut.s]:deck.cards[cut.s]-1,[add.s]:1};
       if(upgradeComboIssues(deck,deck.cards,after,add).length)return [];
       if(!te[add.s]||!te[add.s].tl)te[add.s]=add;
+      const evidence=deckEvidence.includes(cut.n)&&deck.cards[cut.s]===1?
+        upgradeDeckEvidence(add,deck,cards.filter(card=>card.s!==cut.s)):deckEvidence;
       return [{add:add.n,cut:cut.n,delta:option.delta,rank,afterScore:option.afterScore,
         afterBracket:option.afterBracket,reason:candidate.oracle,
         evidence:evidence||"Score-based suggestion: "+candidate.oracle,hasDeckEvidence:!!evidence,planFit:!!(candidate.planFit||evidence),primary:option===candidate,candidate:candidate}];
@@ -735,12 +765,12 @@ function analysisSynergyFits(deck,run){
   var pool=[...directFits,...(run.engine?.synergyCandidates||[])];
   for(var candidate of pool){
     var add=upgradeEvidenceCard(candidate);
-    if(!allowedUpgradeCandidate(candidate,add,deck,colors)||seen.has(add.s)||
+    if(!allowedUpgradeCandidate(candidate,add,deck,colors)||seen.has(add.s)||!supportsUpgradeRecursion(add,cards)||
       upgradeComboIssues(deck,deck.cards,{...deck.cards,[add.s]:1},add).length)continue;
     var roles=Ce(add);
     if(run.bracket<4&&(roles.includes("mld")||roles.includes("extra")&&cards.some(card=>Ce(card).includes("extra"))))continue;
     if(isDeckGameChanger(add,deck)&&(run.bracket<3||run.bracket===3&&run.engine?.gcCount>=3))continue;
-    var evidence=run.evidence?.candidates?.[candidate.name]??upgradeDeckEvidence(add,deck,cards);
+    const evidence=upgradeCandidateEvidence(add,deck,cards,run.evidence?.candidates?.[candidate.name]);
     if(!evidence&&!directFits.has(candidate))continue;
     if(!te[add.s]||!te[add.s].tl)te[add.s]=add;
     results.push({...candidate,filterCard:add,planFit:!!(candidate.planFit||evidence||directFits.has(candidate)),oracle:evidence||"Estimated plan fit: "+(candidate.oracle||add.ot?.split("\n").find(Boolean)||add.faces?.find(face=>face.ot)?.ot||add.tl)});
@@ -3941,6 +3971,7 @@ function Td(){
   if(more&&!navigator.connection?.saveData)warmUpgradeArt(upgradeSwapPage(t,Y,page+1).swaps,e,false);
   const pageHeading=page?"Swaps "+(page*5+1)+"–"+(page*5+featured.length):featured.length===5?"Top 5 swaps":"Suggested swaps";
   const pageControls='<div class="racts" style="margin-bottom:10px">'+
+    (page>1?'<button class="btn sm" data-a="upgrade-page" data-page="'+(page-1)+'">Previous 5</button>':"")+
     (page?'<button class="btn sm" data-a="upgrade-page" data-page="0">Back to top 5</button>':"")+
     (more?'<button class="btn sm" data-a="upgrade-page" data-page="'+(page+1)+'">Show next 5</button>':"")+'</div>';
   function renderSwap(swap,index){return va(swap,index,t.base.bracket)}
@@ -4001,6 +4032,15 @@ function ga(e){var t=pt(),n=e.split(">"),a=(t.feed||[]).concat(t.list).filter(fu
       const before=earlyUpgradeDeathDrawCount(E,b.qty);
       const after=earlyUpgradeDeathDrawCount(E,draft);
       if(after<Math.min(2,before))problems.push("Keep more early death-draw engines. This batch leaves "+after+".");
+    }
+    const additions=swaps.map(({inC})=>inC);
+    if(additions.some(upgradeRecursionRequirement)){
+      const cards=[...Ve(draft,E).map(({c})=>c),...additions];
+      for(const card of additions){
+        if(!supportsUpgradeRecursion(card,cards)){
+          problems.push(card.n+" needs a "+upgradeRecursionRequirement(card)+" source in the deck for its return ability.");
+        }
+      }
     }
     problems.push(...upgradeComboIssues(E,b.qty,draft));
   }

@@ -2,6 +2,12 @@
 
 The `work/analyze-privacy-copy` branch updates the notice linked from installed Settings. It explains the two types of reporting, browser privacy signals, and retention, with a link to account privacy. Reporting behavior, Settings, and browser storage are unchanged. Verify the published notice before calling the copy live.
 
+## Upgrade recommendation evidence
+
+- The installed Upgrades screen checks creature-type requirements for self-recursion against the saved list, the proposed cut, and the complete draft batch. A Dragon-dependent card needs a Dragon source in the resulting deck. The explanation keeps the return ability’s actual timing and cost visible.
+- Swap tradeoffs name the detected jobs gained and lost and show mana changes in both directions. Later swap pages can move back one page without returning to the top. The EverCraft Score calculation is unchanged.
+
+
 ## Card artwork on open
 
 - The installed card viewer carries artwork from the tapped tile into the first viewer frame, including both cards in an Upgrades swap. It keeps that artwork visible while an exact higher-resolution source becomes available. Card Directory details also reuse a loaded tile when available.

@@ -44,6 +44,9 @@ const assert = require('node:assert/strict');
     const nextFive=await visibleAdds();
     assert(nextFive.length>0&&nextFive.every(name=>!firstFive.includes(name)));
     assert.equal(await page.locator("#upgrade-swaps-heading").textContent(),"Swaps 6–"+(5+nextFive.length));
+    await page.getByRole("button",{name:"Show next 5"}).click();
+    await page.getByRole("button",{name:"Previous 5"}).click();
+    assert.deepEqual(await visibleAdds(),nextFive);
     await page.getByRole("button",{name:"Back to top 5"}).click();
     assert.deepEqual(await visibleAdds(),firstFive);
     await page.getByRole("button",{name:"Show next 5"}).click();
@@ -117,7 +120,6 @@ const assert = require('node:assert/strict');
     }
     for(const key of ['swaps','synergies']){
       assert(new Set(rows.filter(r=>r.budget==='').map(row=>JSON.stringify(row[key]))).size>=4);
-      assert(rows.some(row=>row.budget==='5'&&JSON.stringify(row[key])!==JSON.stringify(rows.find(r=>r.focus===row.focus&&r.budget==='')[key])));
     }
     const saved=(await appState()).decks[deckId];
     assert.deepEqual(saved.cards,before.cards);

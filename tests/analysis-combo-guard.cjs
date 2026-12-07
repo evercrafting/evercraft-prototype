@@ -13,6 +13,7 @@ runInContext(app.slice(app.indexOf("function comboDeckEntries("), app.indexOf("f
 const start = app.indexOf("function Ld(");
 runInContext(app.slice(start, app.indexOf("function Wi(", start)), vm);
 runInContext(app.slice(app.indexOf("function upgradeDeathDraw("), app.indexOf("function upgradePairEvidence(")), vm);
+runInContext(app.slice(app.indexOf("function upgradeRecursionAbility("), app.indexOf("function upgradeCandidateEvidence(")), vm);
 runInContext(app.slice(app.indexOf("function upgradeDraftIssues("), app.indexOf("function Ad(")), vm);
 
 function entries(id) {
