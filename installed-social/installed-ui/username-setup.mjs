@@ -52,7 +52,6 @@ export function installUsernameSetup({api,snapshot,refresh}){
   form.addEventListener('submit',async event=>{
     event.preventDefault();
     if(submit.disabled||!dialog.open)return;
-    const name=username.value.trim().replace(/^@/,'').replace(/\s+/g,' ');
     const handle=usernameHandle(username.value);
     if(!handle){status.textContent='Enter a username with 3–24 letters, numbers, or underscores.';username.focus();return;}
     const isPublic=!privateProfile.checked;
@@ -65,13 +64,13 @@ export function installUsernameSetup({api,snapshot,refresh}){
       if(!current())return;
       if(data?.relationship!=='self')throw Error('Profile unavailable');
       if(!data.handle){
-        await api('/api/home-screen/social',{operation:'profile',name,handle,bio:data.bio||'',theme:data.theme||'violet',
+        await api('/api/home-screen/social',{operation:'profile',name:data.display_name||'Player',handle,bio:data.bio||'',theme:data.theme||'violet',
           discoverable:isPublic,requests:Boolean(data.accepts_requests)},request.signal);
         if(!current())return;
       }
       const verified=await refresh();
       if(verified?.state==='signed-in'&&verified.generation===started&&verified.handle){
-        window.dispatchEvent(new CustomEvent('evercraft:username-created',{detail:{name:verified.name}}));
+        window.dispatchEvent(new CustomEvent('evercraft:username-created'));
         update();
       }else if(current())status.textContent='Couldn’t confirm your profile. Try again.';
     }catch(error){
