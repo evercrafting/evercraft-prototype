@@ -8,7 +8,7 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking']});
  try{
-  for(const device of ['iPhone 13','Pixel 7']){
+  for(const device of process.env.EVERCRAFT_SIGNIN_DEVICE?[process.env.EVERCRAFT_SIGNIN_DEVICE]:['iPhone 13','Pixel 7']){
    const context=await browser.newContext({...devices[device],serviceWorkers:'block',reducedMotion:'reduce'});
    const calls=[];
    let brandedImageRequests=0, callbackScriptRequests=0;
