@@ -564,7 +564,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     const box = messageMemory.outbox(auth,peer);
     let profile, items=[], more=false, mounted=false, working=false, refreshAfterAck=false, mutationVersion=0;
     let timeline, older, input, send, localStatus, latest, refreshTimer;
-    let checking=false, paging=false, refreshFailures=0, unseen=0, jumpFrame=0;
+    let checking=false, paging=false, refreshFailures=0, unseen=0, jumpFrame=0, composerFrame=0;
     const readIds=new Set();
     const atLatest=()=>scrollbox.scrollHeight-scrollbox.clientHeight-scrollbox.scrollTop<=36;
     const dismissLatest=()=>{
@@ -604,7 +604,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       },Math.min(25000,4000*2**Math.min(refreshFailures,3)));
     };
     started.signal.addEventListener('abort',()=>{
-      clearTimeout(refreshTimer);cancelAnimationFrame(jumpFrame);
+      clearTimeout(refreshTimer);cancelAnimationFrame(jumpFrame);cancelAnimationFrame(composerFrame);
     },{once:true});
     const selfAvatar=(parent,variant)=>{
       const avatar=node('span',null,parent,{class:'social-self-avatar '+variant,'aria-hidden':'true'});
@@ -783,13 +783,22 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       latest.classList.add('social-latest');
       latest.hidden=true;
       selfAvatar(form,'social-self-composer');
-      input=node('textarea',null,form,{'aria-label':'Message',maxlength:2000,required:'',rows:1,placeholder:'Message '+name});
+      input=node('textarea',null,form,{'aria-label':'Message',maxlength:2000,required:'',rows:1,placeholder:'Message '+name,autocapitalize:'sentences'});
       input.value=validCache()?messageDrafts.get(peer)||'':'';
+      send=node('button',null,form,{type:'submit',class:'btn pri social-send-icon','aria-label':'Send'});
+      send.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" aria-hidden="true"><path d="m21 3-1 1-14 9 6 1 2 6 7-17Z" fill="currentColor"/><path d="M12 14 21 3M8 17l-3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      syncSend();
       const fitInput=()=>{
-        const pinned=atLatest();
-        input.style.height='auto';
-        input.style.height=Math.min(input.scrollHeight+2,112)+'px';
-        if(pinned)scrollbox.scrollTop=scrollbox.scrollHeight;
+        if(composerFrame)return;
+        composerFrame=requestAnimationFrame(()=>{
+          composerFrame=0;
+          if(started.signal.aborted)return;
+          const pinned=atLatest(), prior=input.style.height;
+          input.style.height='auto';
+          const height=Math.max(44,Math.min(input.scrollHeight,112))+'px';
+          input.style.height=height;
+          if(pinned&&prior!==height)scrollbox.scrollTop=scrollbox.scrollHeight;
+        });
       };
       fitInput();
       scrollbox.addEventListener('scroll',()=>{
@@ -801,15 +810,15 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       },{signal:started.signal});
       input.addEventListener('input',()=>{
         fitInput();
+        syncSend();
         if(!validCache()||started.signal.aborted)return;
         messageDrafts.delete(peer);
         if(input.value){messageDrafts.set(peer,input.value.slice(0,2000));}
         if(messageDrafts.size>8)messageDrafts.delete(messageDrafts.keys().next().value);
       });
-      send=node('button','Send',form,{type:'submit',class:'btn pri'});
       form.addEventListener('submit',event=>{
         event.preventDefault();
-        if(working)return;
+        if(working||!input.value.trim())return;
         if(navigator.onLine===false){localStatus.textContent='Offline. Reconnect to send.';return;}
         const optimistic=box.add(input.value);
         if(!optimistic){localStatus.textContent='Resolve pending messages before adding more.';return;}
@@ -826,6 +835,9 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         scheduleRefresh();
       },{signal:started.signal});
     };
+    function syncSend(){
+      if(send)send.disabled=working||!input.value.trim();
+    }
     async function refresh({stickToBottom=false,incoming=false}={}){
       const beforeWrite=mutationVersion;
       const thread=await threadApi();
@@ -860,7 +872,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     async function sendItem(item) {
       working = true;
       mutationVersion++;
-      send.disabled = true;
+      syncSend();
       localStatus.textContent = '';
       renderThread({stickToBottom:true,animateNew:true});
       try {
@@ -888,7 +900,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         renderThread({stickToBottom:true});
       } finally {
         working=false;
-        send.disabled=false;
+        syncSend();
       }
     }
     if (cached) {

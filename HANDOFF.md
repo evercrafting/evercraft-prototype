@@ -1,3 +1,7 @@
+## Installed DM composer polish · December 6, 2026 CT
+
+- Icon-only Send keeps its accessible name and tap target. The 16px input is centered on one line and grows for multiline drafts without replacing the input or losing its selection. A quiet focus border and restrained button feedback respect Reduced Motion. No new media controls or messaging changes.
+
 ## Installed DM send animation continuity · December 6, 2026 CT
 
 - A confirmed send updates the same bubble animation instead of removing it mid-entrance. Pending and confirmed labels remain accessible without moving the message height, while failed sends still show Retry. Incoming entries and reading anchors are unchanged.
