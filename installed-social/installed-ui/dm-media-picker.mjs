@@ -42,7 +42,10 @@ export function dmMediaFormData(peer,draft,caption=''){
   form.set('clientId',draft.clientId);
   if(caption.trim())form.set('caption',caption.trim());
   // The server owns normalization. Local preview does not certify uploaded bytes.
-  form.set('file',draft.file,draft.file.name);
+  const ext={'image/jpeg':'jpg','image/png':'png','image/gif':'gif'}[draft.type];
+  if(!ext)throw new TypeError('This attachment cannot be sent.');
+  // Match validated bytes to the server MIME and never send a phone filename.
+  form.set('file',draft.file.slice(0,draft.file.size,draft.type),'attachment.'+ext);
   return form;
 }
 export function mountDmMediaPicker(form,{signal,onChange=()=>{},allow=false}={}){

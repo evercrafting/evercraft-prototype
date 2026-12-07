@@ -30,13 +30,14 @@ test('keeps selection and id for retry, revokes replaced or cleared previews, an
 test('the planned request uploads the selected file and reuses its id',()=>{
   const peer='30000000-0000-4000-8000-000000000001';
   const clientId='30000000-0000-4000-8000-000000000002';
-  const draft={clientId,file:gif};
+  const draft={clientId,file:gif,type:'image/gif'};
   const one=dmMediaFormData(peer,draft,' Hello ');
   const two=dmMediaFormData(peer,draft);
   assert.equal(one.get('peer'),peer);
   assert.equal(one.get('clientId'),two.get('clientId'));
   assert.equal(one.get('caption'),'Hello');
-  assert.equal(one.get('file').name,'demo.gif');
+  assert.equal(one.get('file').name,'attachment.gif');
+  assert.equal(one.get('file').type,'image/gif');
   assert.throws(()=>dmMediaFormData('not-a-user',draft));
   assert.throws(()=>dmMediaFormData(peer,draft,'x'.repeat(2001)));
 });
