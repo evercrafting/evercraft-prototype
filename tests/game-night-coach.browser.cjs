@@ -111,6 +111,7 @@ async function main() {
     });
     assert.ok(contrast.every(ratio=>ratio>=4.5),JSON.stringify(contrast));
     await page.setViewportSize({width:320,height:430});
+    assert.ok(await send.evaluate(el=>el.getBoundingClientRect().right<=window.visualViewport.width));
     await page.waitForFunction(()=>document.querySelector(".caesar-form textarea").getBoundingClientRect().bottom<=window.visualViewport.offsetTop+window.visualViewport.height);
     await chat.getByRole("button",{name:"Close chat"}).tap();
     assert.equal(await chat.count(),0);

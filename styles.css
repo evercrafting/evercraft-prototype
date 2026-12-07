@@ -2097,7 +2097,7 @@ html:has(.adder){overscroll-behavior-x:none}
 body.caesar-open{overflow:hidden}
 .caesar-dm{position:fixed;inset:var(--caesar-top,0px) 0 auto;width:100%;height:var(--caesar-height,100dvh);max-width:none;max-height:none;margin:0;padding:0;border:0;background:#13171c;color-scheme:dark;overflow:hidden}
 .caesar-dm::backdrop{background:#13171c}
-.caesar-layout{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-width:760px;margin-inline:auto}
+.caesar-layout{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);max-width:760px;margin-inline:auto}
 .caesar-header{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;border-bottom:1px solid #333b45;background:#1b2027}
 .caesar-header>div{flex:1;min-width:0}
 .caesar-header h2,.caesar-header p{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
