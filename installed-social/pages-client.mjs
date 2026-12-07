@@ -2,12 +2,14 @@ import {deviceRenewal,indexedDeviceKeys} from './device-renewal.mjs';
 
 const renewals=new WeakMap();
 const recoverableReads=new Set(['profile.read','friends.read','messages.list','messages.thread','inbox.read']);
+const groupActions=new Set(['group.create','group.list','group.members','group.invite','group.pending','group.accept','group.send','group.read','group.leave','group.transfer']);
+const groupReads=new Set(['group.list','group.members','group.pending','group.read']);
 const scopes=new Set(['home','profile','friends','messages','inbox']);
 const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
 const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 const token=/^[A-Za-z0-9_-]{43}$/;
 const pendingKey='evercraft:installed-pilot:v1:pending', sessionKey='evercraft:installed-pilot:v1:session';
-export function pagesClient({browser, appURL, brokerURL, authorizationURL=brokerURL, authorizationPath='/account/social/authorize', transport=fetch, now=Date.now, enrollRenewal=false, keys=indexedDeviceKeys(browser)}){
+export function pagesClient({browser, appURL, brokerURL, authorizationURL=brokerURL, authorizationPath='/account/social/authorize', transport=fetch, now=Date.now, enrollRenewal=false, enableGroupDm=false, keys=indexedDeviceKeys(browser)}){
   const app=new URL(appURL), api=new URL(brokerURL), authorization=new URL(authorizationURL), callback=new URL('account-social-callback.html',app);
   const here=new URL(browser.location.href);
   const serviceOriginOK=url=>url.protocol==='https:'&&url.origin!==app.origin&&url.href===url.origin+'/';
@@ -19,9 +21,9 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
     if(had&&typeof browser.dispatchEvent==='function'&&typeof CustomEvent==='function')
       browser.dispatchEvent(new CustomEvent('evercraft:account-session-cleared',{detail:{reason}}));
   }
-  async function post(path,payload,bearer){
+  async function post(path,payload,bearer,signal){
     return transport(new URL('/account/social/'+path,api),{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
-      headers:{'Content-Type':'application/json',...(bearer?{Authorization:'Bearer '+bearer}:{})},body:JSON.stringify(payload)});
+      headers:{'Content-Type':'application/json',...(bearer?{Authorization:'Bearer '+bearer}:{})},body:JSON.stringify(payload),...(signal&&{signal})});
   }
   const renewal=deviceRenewal({keys,origin:app.origin,post,now});
   function current(session){return read(sessionKey)?.access===session?.access;}
@@ -71,6 +73,38 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
     const latest=read(sessionKey);
     return latest&&(active.device?active.device===latest.device:active.access===latest.access);
   }
+  async function actionRequest(action,params={},signal,group=false){
+      signal?.throwIfAborted();
+      let active=await verifiedSession();
+      signal?.throwIfAborted();
+      const send=session=>post('action',{...params,action,...session.device&&{device:session.device}},session.access,signal);
+      let response=await send(active);
+      signal?.throwIfAborted();
+      if(response.status===401&&active.device&&(group?groupReads:recoverableReads).has(action)&&sameSession(active)){
+        try{
+          active=await refreshSession(active,active.access);
+          signal?.throwIfAborted();
+          response=await send(active);
+        }catch(error){
+          if(error.status!==401||!current(active))throw error;
+          // A rejected renewal falls through to the shared session expiry handling.
+        }
+      }
+      signal?.throwIfAborted();
+      if(!response.ok){
+        if(response.status===401&&current(active)){
+          removeSession('expired');
+          if(active.keyId)await renewal.forget(active.keyId).catch(()=>{});
+        }
+        throw Object.assign(Error('Social unavailable'),{status:response.status});
+      }
+      const {data}=await response.json();
+      signal?.throwIfAborted();
+      // Ignore a response belonging to a signed-out or switched account.
+      if(!sameSession(active))
+        throw Object.assign(Error('Account changed'),{status:401});
+      return data;
+  }
   return {
     async supportedProviders(){
       const response=await transport(new URL('/auth/providers',api),{
@@ -117,32 +151,16 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
       browser.location.replace(safe.href);
       return safe.href;
     },
-    async action(action,params={}){
-      let active=await verifiedSession();
-      const send=session=>post('action',{...params,action,...session.device&&{device:session.device}},session.access);
-      let response=await send(active);
-      if(response.status===401&&active.device&&recoverableReads.has(action)&&sameSession(active)){
-        try{
-          active=await refreshSession(active,active.access);
-          response=await send(active);
-        }catch(error){
-          if(error.status!==401||!current(active))throw error;
-          // A rejected renewal falls through to the shared session expiry handling.
-        }
-      }
-      if(!response.ok){
-        if(response.status===401&&current(active)){
-          removeSession('expired');
-          if(active.keyId)await renewal.forget(active.keyId).catch(()=>{});
-        }
-        throw Object.assign(Error('Social unavailable'),{status:response.status});
-      }
-      const {data}=await response.json();
-      // Ignore a response belonging to a signed-out or switched account.
-      if(!sameSession(active))
-        throw Object.assign(Error('Account changed'),{status:401});
-      return data;
+    action: (action,params={}) => {
+      if(typeof action==='string'&&action.startsWith('group.'))
+        throw Object.assign(Error('Group chat is unavailable'),{status:404});
+      return actionRequest(action,params);
     },
+    ...(enableGroupDm===true&&{groupAction:async(action,params,{signal}={})=>{
+      if(!groupActions.has(action))
+        throw Object.assign(Error('Unknown group action'),{status:404});
+      return actionRequest(action,params,signal,true);
+    }}),
     async submitFeedback(form){
       let active;
       try{active=await verifiedSession();}
