@@ -1,6 +1,7 @@
 import {deviceRenewal,indexedDeviceKeys} from './device-renewal.mjs';
 
 const renewals=new WeakMap();
+const recoverableReads=new Set(['profile.read','friends.read','messages.list','messages.thread','inbox.read']);
 const scopes=new Set(['home','profile','friends','messages','inbox']);
 const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
 const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
@@ -24,13 +25,13 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
   }
   const renewal=deviceRenewal({keys,origin:app.origin,post,now});
   function current(session){return read(sessionKey)?.access===session?.access;}
-  async function refreshSession(session){
-    if(!session.device||session.expires>now()+30000)return session;
+  async function refreshSession(session, rejectedAccess){
+    if(!session.device||(!rejectedAccess&&session.expires>now()+30000))return session;
     if(!renewals.has(browser)){
       const refresh=async()=>{
         const latest=read(sessionKey);
         if(!latest||latest.device!==session.device)throw Object.assign(Error('Account changed'),{status:401});
-        if(latest.expires>now()+30000)return latest;
+        if(latest.access!==rejectedAccess&&latest.expires>now()+30000)return latest;
         const {access,expires}=await renewal.use(latest,'renew');
         if(!current(latest))throw Object.assign(Error('Account changed'),{status:401});
         if(!token.test(access||'')||!Number.isFinite(expires)||expires<=now())throw Error('Invalid renewed session');
@@ -117,8 +118,18 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
       return safe.href;
     },
     async action(action,params={}){
-      const active=await verifiedSession();
-      const response=await post('action',{...params,action,...active.device&&{device:active.device}},active.access);
+      let active=await verifiedSession();
+      const send=session=>post('action',{...params,action,...session.device&&{device:session.device}},session.access);
+      let response=await send(active);
+      if(response.status===401&&active.device&&recoverableReads.has(action)&&sameSession(active)){
+        try{
+          active=await refreshSession(active,active.access);
+          response=await send(active);
+        }catch(error){
+          if(error.status!==401||!current(active))throw error;
+          // A rejected renewal falls through to the shared session expiry handling.
+        }
+      }
       if(!response.ok){
         if(response.status===401&&current(active)){
           removeSession('expired');

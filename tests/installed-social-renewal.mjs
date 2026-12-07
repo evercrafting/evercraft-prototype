@@ -132,3 +132,17 @@ test('revoked device fails closed on reopen', async () => {
   assert.equal(fixture.keyStore.size,0);
   assert.equal(fixture.navigations.length,2);
 });
+
+test('Social renews when the server rejects a bearer that still looks valid locally', async () => {
+  const fixture = installedFixture();
+  const deck = fixture.values.get('ec5');
+  await fixture.signIn();
+  const original = JSON.parse(fixture.values.get(sessionKey));
+  fixture.values.set(sessionKey, JSON.stringify({...original,expires:original.expires+hour}));
+  fixture.tick(hour+1);
+  assert.equal(await fixture.client().action('friends.read'),'friends.read');
+  assert.notEqual(JSON.parse(fixture.values.get(sessionKey)).access,original.access);
+  assert.deepEqual(fixture.actions,['friends.read']);
+  assert.equal(fixture.navigations.length,2);
+  assert.equal(fixture.values.get('ec5'),deck);
+});
