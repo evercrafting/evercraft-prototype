@@ -1,3 +1,7 @@
+## Neutral installed DM background · December 6, 2026 CT
+
+- The default message canvas is flat charcoal instead of a right-side teal wash. Optional conversation wallpaper, bubble colors and typography are unchanged.
+
 ## Installed DM reading rhythm · December 6, 2026 CT
 
 - Keep the same chat type size and give wrapped message lines more room. A slightly wider, padded bubble uses the same width limit for sent and received messages. Original line breaks, composer, send animation and behavior are unchanged. Checked on iPhone- and Pixel-sized browser profiles.

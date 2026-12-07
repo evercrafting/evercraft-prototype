@@ -310,7 +310,7 @@
 
 /* Installed DM: full-width rows keep dates and avatars outside the messages. */
 #staging-friends[data-thread=true] .social-scrollbox {
-  background:radial-gradient(ellipse at 100% 12%,#1a2931 0%,transparent 58%),#121619;
+  background:#151619;
 }
 #staging-friends[data-thread=true] .social-header {
   background:#171d22;border-bottom:1px solid #313d46;
