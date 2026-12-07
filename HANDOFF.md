@@ -1,3 +1,8 @@
+## Ask Caesar · December 6, 2026
+
+- Candidate `work/ask-caesar` adds the approved portrait and an on-device chat in Deck Overview. It uses the saved deck and existing game-night coach for supported questions. Starting over or leaving Overview clears the conversation. Existing saved notes remain accessible and saved decks use the same storage.
+- Verify the phone-width conversation, existing notes, and Pages revision before confirming release. General-purpose model answers are outside this candidate.
+
 ## Plain-language Analyze privacy notice · December 6, 2026
 
 The `work/analyze-privacy-copy` branch updates the notice linked from installed Settings. It explains the two types of reporting, browser privacy signals, and retention, with a link to account privacy. Reporting behavior, Settings, and browser storage are unchanged. Verify the published notice before calling the copy live.
