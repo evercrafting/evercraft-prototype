@@ -44,7 +44,7 @@ async function fixture(mode, start='#/home', options={}){
   return {setAccount(next){snapshot=next;w.emit('evercraft:account-changed');},select,find,content,title,nav,loc,store,calls,writes,events,scrollbox,exit,threadsBack,menu,dialog,history,stack,get bellOpens(){return bellOpens;},pageshow:()=>w.emit('pageshow')};
 }
 const settle=()=>new Promise(r=>setImmediate(r));
-test('signed-out Social screens open the shared EverCraft account',async()=>{
+test('signed-out Social screens return to the in-app Home sign-in',async()=>{
   const texts=[];
   for(const [view,heading] of Object.entries(copy)){
     const s=await fixture(401);
@@ -55,14 +55,14 @@ test('signed-out Social screens open the shared EverCraft account',async()=>{
     const intro=s.find(s.content,e=>e.attrs['data-state']==='signed-out')[0];
     assert(intro);
     assert.equal(intro.children.find(e=>e.tagName==='h3').textContent,heading);
-    const go=intro.children.find(e=>e.textContent==='Open EverCraft account'); assert(go);
+    const go=intro.children.find(e=>e.textContent==='Sign in on Home'); assert(go);
     go.handlers.click();
     assert.equal(s.loc.hash,'#/signin');
     assert.equal(s.events.filter(event=>event.type==='evercraft:app-sign-in-request').length,0);
     texts.push(intro.children.find(e=>e.attrs.class==='social-copy').textContent);
     assert.equal(s.store.get('ec5'),'saved deck sentinel');
   }
-  assert.equal(new Set(texts).size,3);
+  assert.deepEqual([...new Set(texts)],['Sign in from EverCraft Home to use Social.']);
 });
 test('signed-in profile, friends, and empty conversation states stay distinct',async()=>{
   const s=await fixture(200);

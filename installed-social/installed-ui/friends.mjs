@@ -1,7 +1,7 @@
 import { observeAccountProfile } from './profile-account.mjs?v=profile-editor1';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
-import { pagesClient } from '../pages-client.mjs?v=shared-provider3';
+import { pagesClient } from '../pages-client.mjs?v=social-session-recovery1';
 import { installedSocialTransport, targetCoverage } from './installed-transport.mjs';
 (() => {
   const appURL = 'https://evercrafting.github.io/evercraft-prototype/';
@@ -902,8 +902,8 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       content.replaceChildren();
       if (error.status === 401) {
         status.textContent = failed ? 'EverCraft sign-in didn’t finish.' : '';
-        const panel = intro(view, 'signed-out', presentation[view].copy);
-        const account = button('Open EverCraft account', panel, () => {
+        const panel = intro(view, 'signed-out', 'Sign in from EverCraft Home to use Social.');
+        const account = button('Sign in on Home', panel, () => {
           location.hash = '#/signin';
           closeSocial();
         });
