@@ -70,7 +70,7 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
    handle=make(username,'input','',{autocomplete:'off',autocapitalize:'none',pattern:'[a-z0-9_]{3,24}',maxlength:'24',required:'','aria-describedby':'profile-username-help'});
    handle.value=(data.handle||'').toLowerCase();
    lowercaseUsernameInput(handle);
-   make(usernameField,'p','You can change your username twice every seven days.',{class:'mut',id:'profile-username-help'});
+   make(usernameField,'p','You can change your username twice every 7 days.',{class:'mut',id:'profile-username-help'});
    const preference=(caption,checked,hint)=>{
      const row=make(target,'label','',{class:'profile-requests'});
      const checkbox=make(row,'input','',{type:'checkbox'});

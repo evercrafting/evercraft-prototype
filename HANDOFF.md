@@ -1,3 +1,7 @@
+## Username helper text
+
+- Edit Profile uses “7 days” in the username help text.
+
 ## Score wordmark and profile layout
 
 - The Analysis score card pairs the EverCraft wordmark with the existing Score label. Edit Profile places Username beneath Display name and aligns privacy controls. The Profile card shows the verified handle below the name.
