@@ -1,3 +1,4 @@
+import {lowercaseUsernameInput} from './username-setup.mjs?v=username-lowercase1';
 // Add account-backed controls to the regular profile editor.
 const path='/api/home-screen/social';
 const selfPath=path+'?view=profile';
@@ -30,7 +31,7 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
    let handle,privateProfile,accepting;
    target.addEventListener('evercraft:save-profile',event=>{
      const {name,bio}=event.detail;
-     const username=handle?.value.trim(),discovery=privateProfile? !privateProfile.checked:undefined,requests=accepting?.checked;
+     const username=handle?.value.trim().toLowerCase(),discovery=privateProfile? !privateProfile.checked:undefined,requests=accepting?.checked;
      event.detail.save=(async()=>{
        const data=await profile;
        if(!live())throw Error('Account changed');
@@ -62,8 +63,10 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
    status.textContent='';
    const username=make(target,'label','',{class:'fld'});
    make(username,'span','Username');
-   handle=make(username,'input','',{autocomplete:'off',autocapitalize:'none',pattern:'[A-Za-z0-9_]{3,24}',maxlength:'24',required:''});
-   handle.value=data.handle||'';
+   handle=make(username,'input','',{autocomplete:'off',autocapitalize:'none',pattern:'[a-z0-9_]{3,24}',maxlength:'24',required:''});
+   handle.value=(data.handle||'').toLowerCase();
+   lowercaseUsernameInput(handle);
+   make(username,'small','You can change your username twice every seven days.',{class:'mut'});
    const preference=(caption,checked,hint)=>{
      const row=make(target,'label','',{class:'profile-requests'});
      const checkbox=make(row,'input','',{type:'checkbox'});
