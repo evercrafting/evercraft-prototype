@@ -16,6 +16,12 @@ New in Magic is the first navigation row below the profile. Social, deck actions
 
 The `work/analyze-privacy-copy` branch updates the notice linked from installed Settings. It explains the two types of reporting, browser privacy signals, and retention, with a link to account privacy. Reporting behavior, Settings, and browser storage are unchanged. Verify the published notice before calling the copy live.
 
+## Recommendation catalog and batch checks
+
+- Keep the previous usable card catalog when any downloaded shard is incomplete or the assembled catalog contains duplicate names. Recommendation details take rules and identity from the analysis evidence or its catalog record while preserving the card’s existing artwork.
+- Identify duplicates by Oracle ID across owned cards, suggestion pages, and batch additions. Verify the combined Game Changer count before applying swaps in lower brackets.
+
+
 ## Deck-fit upgrade review
 
 - Swap explanations reference role coverage against the analyzed plan’s targets. Current analysis protects the last detected source of a role with a plan target. Batch checks also protect existing recursion enablers and hold the entire batch if a selected swap becomes unavailable.

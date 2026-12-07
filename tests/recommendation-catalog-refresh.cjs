@@ -13,10 +13,10 @@ test("manual analysis can switch a warm recommendation catalog to a newer revisi
   const first="20261206120000";
   const next="20261207120000";
   const newer="20261208120000";
-  let published=first,offline=false,brokenShard=false;
+  let published=first,offline=false,brokenShard=false,emptyShard=false;
   const requests=[];
-  const bodyFor=revision=>gzipSync(JSON.stringify(Array.from({length:3400},(_,i)=>({name:revision+"-"+i}))));
-  const bodies=new Map([first,next,newer].map(revision=>[revision,bodyFor(revision)]));
+  const bodyFor=revision=>gzipSync(JSON.stringify(Array.from({length:4200},(_,i)=>({name:revision+"-"+i}))));
+  const bodies=new Map([first,next,newer].map(revision=>[revision,Array.from({length:6},(_,index)=>bodyFor(index===0?revision:revision+"-shard-"+index))]));
   const context=vm.createContext({
     AbortController,Response,DecompressionStream,clearTimeout,setTimeout,or:name=>name,
     fetch:async url=>{
@@ -25,7 +25,8 @@ test("manual analysis can switch a warm recommendation catalog to a newer revisi
       if(url.endsWith("catalog.json"))return Response.json({schema:1,revision:published});
       const revision=url.split("/").at(-2);
       if(brokenShard&&url.endsWith("upgrade-catalog-0.bin"))return new Response(null,{status:503});
-      return new Response(bodies.get(revision));
+      if(emptyShard&&url.endsWith("upgrade-catalog-0.bin"))return new Response(gzipSync("[]"));
+      return new Response(bodies.get(revision)[Number(/-(\d)\.bin$/.exec(url)[1])]);
     }
   });
   vm.runInContext(source.slice(start,end),context);
@@ -61,6 +62,10 @@ test("manual analysis can switch a warm recommendation catalog to a newer revisi
   assert.equal(context.EvercraftRecommendationCatalog,refreshed,"a partial catalog cannot replace good data");
 
   brokenShard=false;
+  emptyShard=true;
+  await context.loadRecommendationCatalog({refresh:true});
+  assert.equal(context.EvercraftRecommendationCatalog,refreshed,"a successful HTTP response with an empty shard cannot replace good data");
+  emptyShard=false;
   await context.loadRecommendationCatalog({refresh:true});
   assert.equal(context.EvercraftRecommendationCatalog[0].name,newer+"-0");
 });

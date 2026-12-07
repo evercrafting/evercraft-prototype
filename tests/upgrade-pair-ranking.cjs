@@ -180,3 +180,29 @@ const preview=context.Ad();
 assert.match(preview,/42\.0.*\+2\.0/);
 assert.match(preview,/Draft score estimate/);
 assert.match(preview,/>—<\/div><div class="l">Price/);
+
+load("function upgradeBatchCoverageIssues(", "function Ad(");
+load("function Ld(", "function Wi(");
+const alternate={...plain,s:"alternate",oid:"oracle-same"};
+const namesake={...firstRamp,oid:"oracle-same"};
+assert.equal(context.allowedUpgradeCandidate({},alternate,{cards:{}},["B"],new Set([namesake.oid])),false);
+context.E={cmd:[],cards:{[firstRamp.s]:1,[secondRamp.s]:1,[dragon.s]:1,[thrall.s]:1}};
+context.b={qty:context.E.cards};
+context.ue=()=>({bracket:3});
+context.isDeckGameChanger=entry=>[dragon.s,thrall.s,plain.s,extraPlain.s].includes(entry.s);
+assert.equal(context.upgradeDraftIssues([{out:firstRamp,inC:plain}]).length,0);
+assert.match(context.upgradeDraftIssues([{out:firstRamp,inC:plain},{out:secondRamp,inC:extraPlain}]).join(" "),/4 total Game Changers/);
+assert.match(context.upgradeDraftIssues([{out:firstRamp,inC:alternate},{out:secondRamp,inC:{...alternate,s:"duplicate-alias"}}]).join(" "),/already appears/);
+const catalogContext=vm.createContext({
+  ee:()=>({s:"existing",tl:"Creature",ot:"Old text",legal:"legal",remote:{normal:"saved-art"}}),
+  nt:name=>name.toLowerCase(),Cn:()=>null,
+  recommendationCardMap:new Map([["Existing",{type_line:"Creature",oracle_text:"New text",oracle_id:"published-id"}]])
+});
+vm.runInContext(app.slice(app.indexOf("function upgradeEvidenceCard("), app.indexOf("// Wizards’ October")),catalogContext);
+const compact=catalogContext.upgradeEvidenceCard({name:"Existing",catalog:true,price:0});
+assert.equal(compact.ot,"New text");
+assert.equal(compact.oid,"published-id");
+assert.equal(compact.remote.normal,"saved-art");
+assert.equal(compact.usd,0);
+assert.equal(catalogContext.upgradeEvidenceCard({name:"Existing",card:{tl:"Creature",ot:"Analyzed text"}}).ot,"Analyzed text");
+console.log("Catalog facts override stale rules text, aliases are rejected, and batches respect the Game Changer cap.");
