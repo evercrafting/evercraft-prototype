@@ -1,3 +1,7 @@
+## Red side menu logo
+
+- Branch `polish/red-menu-logo` matches the side menu mark to the red main header. Signed-in iPhone 13 Chromium verified the logo loaded on two consecutive menu opens. Physical-phone verification remains open.
+
 ## Red header logo
 
 - Branch `polish/red-header-logo` uses the red EverCraft mark in the main navigation header. A signed-in iPhone 13 Chromium fixture verified Home, Decks, Cards and the logo link. Physical-phone verification remains open.
