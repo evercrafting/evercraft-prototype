@@ -1,3 +1,7 @@
+## Analysis score spacing
+
+- Branch `polish/score-title-spacing` adds 10 CSS pixels above the score dial. Chromium at the iPhone 13 viewport verified the spacing, horizontal fit and repeated opening of the scoring explanation. Physical-device verification remains open.
+
 ## Username helper text
 
 - Edit Profile uses “7 days” in the username help text.
