@@ -40,7 +40,7 @@ async function main() {
     const page=await context.newPage();
     page.setDefaultTimeout(8000);
     await page.goto(base+"#/deck/gisa");
-    await page.getByRole("heading",{name:"Ask Caesar"}).waitFor();
+    await page.getByRole("button",{name:/Ask Caesar/}).waitFor();
     await page.evaluate(({virtue,note})=>{
       const state=JSON.parse(localStorage.ec5);
       state.cardDB ||= {};
@@ -60,7 +60,6 @@ async function main() {
     const review=page.locator(".note-history-entry");
     await review.getByText(/sorcery Adventure/).waitFor();
     assert.equal(await review.getByText(/Your instant-speed answers/).count(),0);
-    assert.equal(await page.locator("#ntext").evaluate(el=>getComputedStyle(el).fontSize),"16px");
     await review.getByRole("button",{name:"Reply to review"}).tap();
     const reply=review.getByRole("textbox",{name:"Follow-up"});
     assert.equal(await reply.evaluate(el=>el===document.activeElement),true);
@@ -73,24 +72,57 @@ async function main() {
     await review.getByRole("button",{name:"Send reply"}).tap();
     assert.equal(await review.locator(".note-thread-turn").count(),2);
     await review.getByRole("heading",{name:"When your commander is bounced"}).waitFor();
-    const composer=page.getByRole("textbox",{name:"Ask Caesar"});
-    const send=page.getByRole("button",{name:"Send",exact:true});
-    await page.getByRole("button",{name:"How do I protect my commander?"}).tap();
-    await page.getByText("Caesar is typing…",{exact:true}).waitFor();
-    await page.locator(".caesar-answer").getByRole("heading",{name:"Identify what took your commander out"}).waitFor();
+    const launch=page.getByRole("button",{name:/Ask Caesar/});
+    const chat=page.getByRole("dialog",{name:"Ask Caesar"});
+    const composer=chat.getByRole("textbox",{name:"Ask Caesar"});
+    const send=chat.getByRole("button",{name:"Send",exact:true});
+    await launch.tap();
+    await chat.getByRole("heading",{name:"Ask Caesar"}).waitFor();
+    assert.equal(await composer.evaluate(el=>getComputedStyle(el).fontSize),"16px");
+    await composer.fill("Hi");
+    await composer.press("Enter");
+    await chat.getByText("Caesar is typing…",{exact:true}).waitFor({state:"attached"});
+    await chat.getByText(/Hey! What are we working on today/).waitFor();
+    assert.equal(await composer.evaluate(el=>el===document.activeElement),true);
+    await chat.getByRole("button",{name:"Start over"}).tap();
+    await chat.getByRole("button",{name:"How do I protect my commander?"}).tap();
+    await chat.getByRole("heading",{name:"Identify what took your commander out"}).waitFor();
     await composer.fill("It was exile.");
     await send.tap();
-    await page.locator(".caesar-answer").getByRole("heading",{name:"For exile removal"}).waitFor();
-    assert.equal(await page.locator(".caesar-answer details:not([open])").count()>=1,true);
-    await page.getByRole("navigation",{name:"Navigation"}).getByRole("link",{name:"Decklist",exact:true}).tap();
-    await page.getByRole("navigation",{name:"Navigation"}).getByRole("link",{name:"Overview",exact:true}).tap();
-    assert.equal(await page.locator(".caesar-turn").count(),0);
+    await chat.getByRole("heading",{name:"For exile removal"}).waitFor();
+    await page.waitForFunction(()=>{
+      const log=document.querySelector(".caesar-log");
+      return log.scrollHeight-log.clientHeight-log.scrollTop<=2;
+    });
+    const contrast=await chat.evaluate(dialog=>{
+      const luminance=color=>{
+        const rgb=color.match(/[\d.]+/g).slice(0,3).map(Number).map(n=>n/255).map(n=>n<=0.04045?n/12.92:((n+0.055)/1.055)**2.4);
+        return rgb[0]*0.2126+rgb[1]*0.7152+rgb[2]*0.0722;
+      };
+      return [
+        ["h2",".caesar-header"],[".caesar-message",".caesar-message"],
+        [".caesar-answer p",".caesar-answer"],[".caesar-answer h3",".caesar-answer"],
+        [".caesar-answer b",".caesar-answer"],["textarea","textarea"],
+      ].map(([foreground,background])=>{
+        const levels=[luminance(getComputedStyle(dialog.querySelector(foreground)).color),
+          luminance(getComputedStyle(dialog.querySelector(background)).backgroundColor)].sort((a,b)=>b-a);
+        return (levels[0]+0.05)/(levels[1]+0.05);
+      });
+    });
+    assert.ok(contrast.every(ratio=>ratio>=4.5),JSON.stringify(contrast));
+    await page.setViewportSize({width:320,height:430});
+    await page.waitForFunction(()=>document.querySelector(".caesar-form textarea").getBoundingClientRect().bottom<=window.visualViewport.offsetTop+window.visualViewport.height);
+    await chat.getByRole("button",{name:"Close chat"}).tap();
+    assert.equal(await chat.count(),0);
+    assert.equal(await launch.evaluate(el=>el===document.activeElement),true);
+    await launch.tap();
+    assert.equal(await chat.locator(".caesar-message").count(),0);
     await composer.fill("I missed land drops and ran out of cards.");
     await send.tap();
-    await page.locator(".caesar-answer").getByRole("heading",{name:"Find the first missed land drop"}).waitFor();
+    await chat.getByRole("heading",{name:"Find the first missed land drop"}).waitFor();
     await page.reload();
-    await composer.waitFor();
-    assert.equal(await page.locator(".caesar-turn").count(),0);
+    await launch.tap();
+    assert.equal(await chat.locator(".caesar-message").count(),0);
     const saved=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa);
     assert.equal(saved.notes.length,1);
     assert.equal(saved.notes[0].replies.length,2);

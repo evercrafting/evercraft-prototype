@@ -1,3 +1,8 @@
+## Ask Caesar chat polish · December 6, 2026 CT
+
+- Ask Caesar opens a dedicated conversation from Deck Overview, with readable message bubbles, a bottom-aligned thread, and a composer that follows the visual viewport. New replies appear at the bottom. Reading older messages keeps the current scroll position.
+- Existing game-night notes remain accessible on Overview. The chat clears on close and leaves the saved deck intact. See the release PR for browser verification.
+
 ## Ask Caesar · December 6, 2026
 
 - Candidate `work/ask-caesar` adds the approved portrait and an on-device chat in Deck Overview. It uses the saved deck and existing game-night coach for supported questions. Starting over or leaving Overview clears the conversation. Existing saved notes remain accessible and saved decks use the same storage.
