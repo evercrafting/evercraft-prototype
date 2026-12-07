@@ -365,3 +365,19 @@
 #staging-friends[data-thread=true] .social-composer .pri {
   background:#d3e4e5;color:#17272c;border-color:#d3e4e5;
 }
+#staging-friends[data-thread=true] .social-reading-column {
+  min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;
+}
+#staging-friends[data-thread=true] .account-body {
+  flex:1;display:flex;flex-direction:column;
+}
+#staging-friends[data-thread=true] .social-thread {
+  flex:1;display:flex;flex-direction:column;justify-content:flex-end;
+}
+#staging-friends[data-thread=true] .social-thread-refresh {
+  align-self:flex-end;font-size:0;min-width:38px;min-height:38px;
+}
+#staging-friends[data-thread=true] .social-thread-refresh::after {
+  content:"";display:block;width:16px;height:16px;background:currentColor;
+  mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10a8 8 0 1 0-1.4 6.5M20 4v6h-6'/%3E%3C/svg%3E");
+}
