@@ -1808,6 +1808,21 @@ html:has(.adder){overscroll-behavior-x:none}
 .rules-target-check input{display:block;width:100%}
 .rules-target-check > summary{min-height:44px;align-content:center;cursor:pointer;font-weight:650}
 
+.score-proof-sheet .sheet-chrome {
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 9px;
+}
+.score-proof-sheet .sheet-chrome .pk-head {
+  width: 100%;
+  padding-right: 0;
+  align-items: center;
+  justify-content: space-between;
+}
+.score-proof-sheet .pk-head .ib {
+  flex: 0 0 44px;
+  min-height: 44px;
+}
 .score-proof-summary { margin: 20px 0 8px; }
 .score-proof-list { list-style: none; margin: 8px 0 16px; padding: 0; }
 .score-proof-list li { padding: 12px 0; border-bottom: 1px solid rgba(150, 155, 186, .22); }
