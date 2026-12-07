@@ -614,7 +614,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       else avatar.textContent=initials(auth?.name||'You');
       return avatar;
     };
-    const bubbleNodes=new Map();
+    const bubbleNodes=new Map(), sentKeys=new Map();
     let threadRows, emptyThread;
     const renderThread = ({ stickToBottom=false,animateNew=false }={}) => {
       if(!threadRows){
@@ -632,18 +632,28 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         const date=Number.isFinite(+timestamp)&&(!prior||timestamp.toDateString()!==prior.toDateString());
         const gap=prior?+timestamp-Number(prior):Infinity;
         const grouped=!date&&gap>=0&&gap<=300000&&previous?.sender===item.sender&&!previous?.optimistic&&!item.optimistic;
-        const key=item.id||item.key||('row-'+index);
+        const sendKey=!friend&&(item.key||item.client_id||sentKeys.get(item.id));
+        const key=sendKey?'out:'+sendKey:'server:'+(item.id||index);
         const stamp=JSON.stringify([friend,date,grouped,item.body,item.sent_at,item.state,item.optimistic,profile.display_name]);
         let record=bubbleNodes.get(key);
         if(!record||record.stamp!==stamp){
-          const row=document.createElement('li');
-          if(animateNew&&!record)row.dataset.entering='true';
+          const row=record?.row||document.createElement('li');
           row.dataset.sender=friend?'friend':'self';
           row.dataset.grouped=String(grouped);
           if(item.id)row.dataset.messageId=item.id;
-          if(date)node('time',timestamp.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}),row,{class:'social-day',datetime:item.sent_at});
-          const line=node('div',null,row,{class:'social-message-line'});
-          if(row.dataset.entering)line.addEventListener('animationend',()=>{delete row.dataset.entering;},{once:true});
+          row.querySelector(':scope > .social-day')?.remove();
+          if(date){
+            const day=node('time',timestamp.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}),row,{class:'social-day',datetime:item.sent_at});
+            row.prepend(day);
+          }
+          // A server acknowledgement updates the contents of the same animated
+          // line rather than replacing it halfway through its entrance.
+          const line=record?.line||node('div',null,row,{class:'social-message-line'});
+          line.replaceChildren();
+          if(animateNew&&!record&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+            row.dataset.entering='true';
+            line.addEventListener('animationend',()=>{delete row.dataset.entering;},{once:true});
+          }
 
           if(friend)node('span',initials(profile.display_name),line,{class:'social-bubble-avatar','aria-hidden':'true'});
           const bubble=node('div',null,line,{class:'social-message-bubble'});
@@ -653,18 +663,15 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
           if(time&&!grouped)node('time',time,meta,{datetime:item.sent_at});
           node('p',item.body,bubble);
           if(item.optimistic){
-            node('small',item.state==='pending'?'Sending…':item.state==='sent'?'Sent':'Not sent',bubble,{class:'social-delivery',role:'status'});
+            node('small',item.state==='pending'?'Sending…':item.state==='sent'?'Sent':'Not sent',bubble,
+              {class:item.state==='error'?'social-delivery':'vh',role:'status'});
             if(item.state==='error')button('Retry',bubble,()=>{
               const original=box.visible(items).find(x=>x.key===item.key);
               if(!working&&box.pending(original))void sendItem(original);
             });
           }
           if(!friend)selfAvatar(line,'social-self-bubble');
-          if(record?.row.parentNode===threadRows){
-            if(cursor===record.row)cursor=row;
-            record.row.replaceWith(row);
-          }
-          record={row,stamp};
+          record={row,line,stamp};
           bubbleNodes.set(key,record);
         }
         active.add(key);
@@ -858,6 +865,10 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       renderThread({stickToBottom:true,animateNew:true});
       try {
         const result = await api('/api/home-screen/social?view=thread',{operation:'send',peer,body:item.body,id:item.key},started.signal);
+        if(typeof result.data==='string'){
+          sentKeys.set(result.data,item.key);
+          if(sentKeys.size>40)sentKeys.delete(sentKeys.keys().next().value);
+        }
         box.complete(item,result.data);
         if(started.signal.aborted)return;
         renderThread({stickToBottom:true});

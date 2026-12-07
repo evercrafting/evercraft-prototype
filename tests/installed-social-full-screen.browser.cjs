@@ -27,7 +27,7 @@ const results=[];
   const device=process.env.EVERCRAFT_SOCIAL_DEVICE||'iPhone 13';
   const size=devices[device].viewport;
   const ctx=await browser.newContext({...devices[device],serviceWorkers:'block'});
-  const writes=[],calls=[];let lastMessage,incomingPending=true;const arriving=[];
+  const writes=[],calls=[];let releaseSend;const sendReady=new Promise(resolve=>{releaseSend=resolve;});let lastMessage,incomingPending=true;const arriving=[];
   let allowShareCode;
   const shareCodeReady=new Promise(resolve=>{allowShareCode=resolve;});
   const motionTest=process.env.EVERCRAFT_AVATAR_POSTER==='1';
@@ -60,7 +60,7 @@ const results=[];
       const rows=Array.from({length:25},(_,i)=>({id:id(300+i),sender:packet.peer,body:'Previously loaded message '+(i+1),sent_at:new Date(time-i*60000).toISOString(),read_at:sentAt}));
       data=[...arriving.slice().reverse(),...(lastMessage?[lastMessage]:[]),...rows];break;
      }
-     case 'messages.send':lastMessage={id:id(901),client_id:packet.id,sender:who.id,body:packet.body,sent_at:new Date(time+60000).toISOString()};data=lastMessage.id;writes.push(packet);break;
+     case 'messages.send':await sendReady;lastMessage={id:id(901),client_id:packet.id,sender:who.id,body:packet.body,sent_at:new Date(time+60000).toISOString()};data=lastMessage.id;writes.push(packet);break;
      case 'messages.read':data=null;break;
      case 'inbox.read':data=notifications;break;
      case 'inbox.mark':for(const item of notifications)if(!packet.subject||item.subject_id===packet.subject)item.read_at=sentAt;data=null;break;
@@ -187,9 +187,19 @@ const results=[];
     return composer.getBoundingClientRect().bottom <= dialog.getBoundingClientRect().bottom+2;
   });
   await page.setViewportSize(size);
+  await page.evaluate(()=>{window.sendEntries=0;document.addEventListener('animationstart',event=>{
+    if(event.animationName==='evercraft-dm-arrive'&&event.target.closest('[data-sender=self]'))window.sendEntries++;
+  });});
   await send.fill('Fixture outgoing message');
   await screen.getByRole('button',{name:'Send',exact:true}).click();
   await screen.getByText('Fixture outgoing message',{exact:true}).waitFor();
+  const pendingLine=await screen.getByText('Fixture outgoing message',{exact:true}).evaluateHandle(el=>el.closest('.social-message-line'));
+  if(!motionTest)await page.waitForFunction(()=>window.sendEntries===1);
+  releaseSend();
+  await screen.locator('[data-message-id="'+id(901)+'"]').waitFor();
+  assert(await pendingLine.evaluate(el=>el.isConnected&&el.closest('li').dataset.messageId),'send confirmation keeps the original animated line');
+  assert.equal(await page.evaluate(()=>window.sendEntries),motionTest?0:1);
+
   await page.waitForFunction(()=>document.querySelectorAll('.social-thread li').length===26);
   assert.equal(writes.length,1);
   // A new reply arrives without a manual refresh; a draft stays intact.
