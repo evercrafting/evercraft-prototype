@@ -1,3 +1,7 @@
+## Ask Caesar deck and rules grounding · December 6, 2026 CT
+
+Caesar can use the saved list, current manual analysis, the screened upgrade engine, reviewed Commander Spellbook results, and the official Wizards rules snapshot. Chat shows the rule number and snapshot date for supported rules questions. It requests a current analysis before suggesting a cut and add, and will ask for the exact play when a ruling or combo is unresolved. Rules and card snapshots use the existing refresh jobs.
+
 ## Ask Caesar message avatars · December 6, 2026 CT
 
 Caesar’s portrait appears with his replies and typing indicator. Outgoing messages use the current EverCraft profile photo or animated avatar, with an initial when no avatar is set. See the release PR for verification.

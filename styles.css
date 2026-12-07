@@ -2145,3 +2145,5 @@ body.caesar-open{overflow:hidden}
 .caesar-profile-avatar{display:grid;place-items:center;background:#45576d;color:#fff;font-size:13px;font-weight:700}
 .caesar-profile-avatar picture,.caesar-profile-avatar img{display:block;width:100%;height:100%;object-fit:cover}
 .caesar-row>:is(.caesar-answer,.caesar-message){min-width:0;max-width:min(calc(100% - 36px),560px)}
+.caesar-answer .caesar-source{margin-top:10px;font-size:13px;color:var(--caesar-muted)}
+.caesar-source a{color:#d8e8fd;text-decoration:underline}
