@@ -1089,6 +1089,12 @@ function oa(){var e=re();requestAnimationFrame(function(){ve(e),Tn(!0)}),setTime
   ct();Gn();markLocalShell();
   const heading=document.querySelector("#deck-library-title .deck-library-display-name");
   if(heading)heading.textContent=lt();
+  const handle=document.querySelector(".profile-handle");
+  if(handle){
+    const value=profileUsername();
+    handle.textContent=value;
+    handle.hidden=!value;
+  }
   updateHomeGreeting();
 });window.addEventListener("evercraft:local-decks-ready",function(){Gn();markLocalShell()});function ni(){
   const local=String(h.profile.name??"").trim();
@@ -2473,11 +2479,16 @@ function Wc(){
   }
   return {name:result.cmds.map(card=>card.n.split(",")[0]).join(" & ")+" (imported)",kind:"import",cmd:result.cmds.map(card=>card.s),cards,pr,cover:null,runs:[],plan:null,status:result.ok?"complete":"draft",target:h.prefs.target};
 }
-function Mi(){var e=Wc();if(!e)return null;var t=$e(e.cards,e);return B.draft=e,B.run=t,t}function af(e){var t=Ht(e),n=ue(e);return e.kind==="showcase"?["none","Showcase tile \xB7 list not loaded"]:t==="invalid"?["invalid",de(e.cards,e).fix]:t==="none"?["none","No analysis yet"]:t==="stale"?["stale","Deck changed \xB7 Reanalyze"]:["current","Sample score "+n.score.toFixed(1)+" \xB7 Bracket "+n.bracket]}function Yc(e){var t=e==="brackets",n=t?'<section class="sec guide bracket-guide"><h1>Commander Brackets Guide</h1><p class="prose">Commander Brackets are Wizards of the Coast\u2019s optional guide for the conversation before a game. There are five. Each bracket describes an intent; the Game Changers count is the one hard card rule.</p>'+[["1","Exhibition","Theme over power. No Game Changers, no intentional two-card infinite combos, no mass land denial, no extra-turn cards. Expect at least nine turns."],["2","Core","Unoptimized and straightforward. No Game Changers, no intentional two-card infinite combos, no mass land denial. Extra turns only in low numbers, never chained. Expect at least eight turns."],["3","Upgraded","Strong synergy and card quality. Up to three Game Changers. No mass land denial, no chained extra turns, and no two-card infinite combos that tend to end games early. Expect at least six turns."],["4","Optimized","Lethal, consistent and fast. Any number of Game Changers; only the banned list applies. Expect at least four turns."],["5","cEDH","Built for the competitive metagame. Any number of Game Changers. Games can end on any turn."]].map(function(a){return'<div class="gb"><span class="num n">'+a[0]+"</span><div><b>"+a[1]+"</b><p>"+a[2]+"</p></div></div>"}).join("")+'<h2 class="h3" style="margin-top:22px">How Evercraft assesses a bracket</h2><p class="prose">Evercraft assigns an <b>assessed bracket</b> after you analyze the deck and lists the factors that affect it. Four or more Game Changers, mass land denial or chained extra turns put a deck at Bracket 4. One to three Game Changers allow Bracket 3. Two-card combos come from Commander Spellbook; when they haven\u2019t been checked for a list, the result says <b>Incomplete</b>. Evercraft never assigns Bracket 1 or 5 on its own: those describe intent and the competitive metagame.</p><p class="credit" style="margin-top:14px">Sources: <a class="link" href="https://magic.wizards.com/en/formats/commander" target="_blank" rel="noopener">Commander format page</a>, <a class="link" href="https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-october-21-2025" target="_blank" rel="noopener">October 21, 2025 update</a>, <a class="link" href="https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-february-9-2026" target="_blank" rel="noopener">February 9, 2026 update</a>. Brackets are still in beta.</p></section>':'<section class="sec guide"><p class="prose"><b>EverCraft Score</b> (0\u2013100) measures how well a list does the jobs its own game plan needs. It is separate from the bracket: a tight Bracket 3 deck can outscore a loose Bracket 4 deck.</p><ul class="rows box pad" style="margin-top:14px">'+[["Mana & Card Flow","Effective lands (lands plus MDFCs with a land face) against the curve, ramp, card draw and tutors. Enters-tapped lands cost a little."],["Game Plan","The detected plan\u2019s own jobs, such as token makers, doublers and payoffs for go-wide, plus any support themes."],["Ways to Win","Finishers, anthems, drain and alternate wins, and how many different routes the deck has."],["Interaction","Targeted answers (weighted for instant speed), wipes read against your own board, and taxes or locks."],["Resilience","Protection, recursion and instant-speed rebuilding after a wipe."]].map(function(a){return"<li><span>"+a[0]+"</span><b>up to 20</b><small>"+a[1]+"</small></li>"}).join("")+'</ul><p class="prose" style="margin-top:14px">Each job has diminishing returns: the tenth ramp spell is worth less than the third. The score is deterministic and cached by the list, the plan and the scoring version, so reordering cards or changing a printing never moves it. A saved edit triggers one recalculation, and the previous result stays in history. Large swings name the cards that caused them.</p><p class="prose" style="margin-top:10px">Analysis only runs on a legal list: exactly 100 cards including the commander (CR 903.5a), a valid commander or partner pair (CR 903.3, 702.124), singleton (903.5b), color identity (903.5c) and Commander legality, with every card identified on Scryfall.</p><p class="callout" style="margin:14px 0 0">In this concept every score is a <b>sample</b> from rules-based engine '+gt+". Roles are read from Scryfall oracle text; the Gandalf list\u2019s roles were checked by hand.</p></section>";return ae({back:"#/home",backLabel:"Home",title:t?"":"How EverCraft Score Works"})+'<main class="screen">'+n+se+"</main>"}function Vc(){
-  const profile=h.profile;
+function Mi(){var e=Wc();if(!e)return null;var t=$e(e.cards,e);return B.draft=e,B.run=t,t}function af(e){var t=Ht(e),n=ue(e);return e.kind==="showcase"?["none","Showcase tile \xB7 list not loaded"]:t==="invalid"?["invalid",de(e.cards,e).fix]:t==="none"?["none","No analysis yet"]:t==="stale"?["stale","Deck changed \xB7 Reanalyze"]:["current","Sample score "+n.score.toFixed(1)+" \xB7 Bracket "+n.bracket]}function Yc(e){var t=e==="brackets",n=t?'<section class="sec guide bracket-guide"><h1>Commander Brackets Guide</h1><p class="prose">Commander Brackets are Wizards of the Coast\u2019s optional guide for the conversation before a game. There are five. Each bracket describes an intent; the Game Changers count is the one hard card rule.</p>'+[["1","Exhibition","Theme over power. No Game Changers, no intentional two-card infinite combos, no mass land denial, no extra-turn cards. Expect at least nine turns."],["2","Core","Unoptimized and straightforward. No Game Changers, no intentional two-card infinite combos, no mass land denial. Extra turns only in low numbers, never chained. Expect at least eight turns."],["3","Upgraded","Strong synergy and card quality. Up to three Game Changers. No mass land denial, no chained extra turns, and no two-card infinite combos that tend to end games early. Expect at least six turns."],["4","Optimized","Lethal, consistent and fast. Any number of Game Changers; only the banned list applies. Expect at least four turns."],["5","cEDH","Built for the competitive metagame. Any number of Game Changers. Games can end on any turn."]].map(function(a){return'<div class="gb"><span class="num n">'+a[0]+"</span><div><b>"+a[1]+"</b><p>"+a[2]+"</p></div></div>"}).join("")+'<h2 class="h3" style="margin-top:22px">How Evercraft assesses a bracket</h2><p class="prose">Evercraft assigns an <b>assessed bracket</b> after you analyze the deck and lists the factors that affect it. Four or more Game Changers, mass land denial or chained extra turns put a deck at Bracket 4. One to three Game Changers allow Bracket 3. Two-card combos come from Commander Spellbook; when they haven\u2019t been checked for a list, the result says <b>Incomplete</b>. Evercraft never assigns Bracket 1 or 5 on its own: those describe intent and the competitive metagame.</p><p class="credit" style="margin-top:14px">Sources: <a class="link" href="https://magic.wizards.com/en/formats/commander" target="_blank" rel="noopener">Commander format page</a>, <a class="link" href="https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-october-21-2025" target="_blank" rel="noopener">October 21, 2025 update</a>, <a class="link" href="https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-february-9-2026" target="_blank" rel="noopener">February 9, 2026 update</a>. Brackets are still in beta.</p></section>':'<section class="sec guide"><p class="prose"><b>EverCraft Score</b> (0\u2013100) measures how well a list does the jobs its own game plan needs. It is separate from the bracket: a tight Bracket 3 deck can outscore a loose Bracket 4 deck.</p><ul class="rows box pad" style="margin-top:14px">'+[["Mana & Card Flow","Effective lands (lands plus MDFCs with a land face) against the curve, ramp, card draw and tutors. Enters-tapped lands cost a little."],["Game Plan","The detected plan\u2019s own jobs, such as token makers, doublers and payoffs for go-wide, plus any support themes."],["Ways to Win","Finishers, anthems, drain and alternate wins, and how many different routes the deck has."],["Interaction","Targeted answers (weighted for instant speed), wipes read against your own board, and taxes or locks."],["Resilience","Protection, recursion and instant-speed rebuilding after a wipe."]].map(function(a){return"<li><span>"+a[0]+"</span><b>up to 20</b><small>"+a[1]+"</small></li>"}).join("")+'</ul><p class="prose" style="margin-top:14px">Each job has diminishing returns: the tenth ramp spell is worth less than the third. The score is deterministic and cached by the list, the plan and the scoring version, so reordering cards or changing a printing never moves it. A saved edit triggers one recalculation, and the previous result stays in history. Large swings name the cards that caused them.</p><p class="prose" style="margin-top:10px">Analysis only runs on a legal list: exactly 100 cards including the commander (CR 903.5a), a valid commander or partner pair (CR 903.3, 702.124), singleton (903.5b), color identity (903.5c) and Commander legality, with every card identified on Scryfall.</p><p class="callout" style="margin:14px 0 0">In this concept every score is a <b>sample</b> from rules-based engine '+gt+". Roles are read from Scryfall oracle text; the Gandalf list\u2019s roles were checked by hand.</p></section>";return ae({back:"#/home",backLabel:"Home",title:t?"":"How EverCraft Score Works"})+'<main class="screen">'+n+se+"</main>"}function profileUsername(){
+  const account=window.EvercraftAccount?.snapshot?.();
+  return account?.state==="signed-in"&&account.handle?"@"+account.handle:"";
+}
+function Vc(){
+  const profile=h.profile,username=profileUsername();
   return ae({back:"#/home",backLabel:"Home",title:"Profile"})+
     '<main class="screen"><section class="sec"><div class="profile-card box">'+profileMedia(profile)+
     '<div class="profile-copy"><b class="pn">'+o(lt())+'</b>'+
+    '<p class="profile-handle"'+(username?'':' hidden')+'>'+o(username)+'</p>'+
     (profile.bio?'<p class="bio">'+o(profile.bio)+'</p>':'')+'</div></div>'+
     '<a class="btn profile-edit-link" href="#/profile/edit">'+m.pencil+'Edit Profile</a></section>'+se+'</main>';
 }
@@ -2516,6 +2527,7 @@ function $c(){
        '<div class="prow"><button class="btn sm grow" data-a="pfcropreset">Reset crop</button><button class="btn pri sm grow" data-a="pfcropdone">Done</button></div>'+
     '</div>'+
     '<label class="fld"><span>Display name <small class="mut">optional</small></span><input id="pfname" type="text" maxlength="80" value="'+o(lt())+'"></label>'+
+    '<div class="profile-username-field" data-evercraft-profile-username hidden></div>'+
     '<label class="fld"><span>Bio <small class="mut" id="biocnt">'+(profile.bio||"").length+'/280</small></span>'+
     '<textarea id="pfbio" class="ptext" rows="3" maxlength="280" placeholder="What do you like to build?">'+String.fromCharCode(10)+o(profile.bio||"")+'</textarea></label>'+
     '<section class="profile-social-fields" data-evercraft-profile-account aria-label="Social settings" hidden></section>'+
@@ -2526,7 +2538,7 @@ async function saveEditedProfile(button){
   if(button.disabled)return;
   if(dn.pending.size){A("Wait for your image to finish loading.",!1);return}
   const social=document.querySelector("[data-evercraft-profile-account]");
-  if([...social.querySelectorAll("input")].some(input=>!input.reportValidity()))return;
+  if([...document.querySelectorAll("[data-evercraft-profile-username] input, [data-evercraft-profile-account] input")].some(input=>!input.reportValidity()))return;
   const name=document.getElementById("pfname");
   const bio=document.getElementById("pfbio");
   const previous=h.profile;
@@ -2557,6 +2569,7 @@ async function saveEditedProfile(button){
     const saved=await details.save;
     if(!button.isConnected)return;
     location.hash="#/profile";
+    if(saved)void window.EvercraftAccount?.getStatus?.({force:true});
     A(saved?"Profile saved.":"Profile saved in this browser.",!1);
   }catch{
     if(button.isConnected)A("Saved on this device. Your Social changes couldn’t be confirmed. Try again.",!1);
@@ -3979,6 +3992,9 @@ function analysisSnapshot(report,run,deck){
     (planDetail?'<p class="analysis-plan-evidence">'+o(planDetail)+'</p>':"")+'</div></div>'+
     '<div class="analysis-mana">'+jr(lands,"anlands",true)+(odds?'<p class="analysis-opening"><strong>'+odds+'</strong> chance of 0 or 1 land option in seven cards before mulligans.</p>':"")+'</div></div></section>';
 }
+function analysisScoreTitle(){
+  return '<h1 id="analysis-score-title"><img src="brand/evercraft-wordmark-ivory.svg" width="1203" height="231" alt="EverCraft"> <span>Score</span></h1>';
+}
 function yd(){
   const deck=E;
   const header=ae({back:"#/deck/"+deck.id,backLabel:"Overview",title:"Analysis",sub:o(deck.name)});
@@ -3987,7 +4003,7 @@ function yd(){
   const a=state==="current"&&run?ia():null;
   if(entering&&!a){
     return header+'<main class="screen analysis-screen" aria-busy="true"><section class="sec dial analysis-summary analysis-entering">'+
-      '<div class="analysis-summary-head"><h1>EverCraft Score</h1></div><div class="analysis-hero-body">'+
+      '<div class="analysis-summary-head">'+analysisScoreTitle()+'</div><div class="analysis-hero-body">'+
       '<div class="analysis-score-stage"><span class="analysis-score-placeholder" aria-hidden="true"></span></div>'+
       '<div class="analysis-result"><div class="analysis-bracket"><span class="analysis-bracket-number n">—</span>'+
       '<span class="analysis-bracket-copy"><b>Assessed bracket</b></span></div></div></div>'+
@@ -4010,7 +4026,7 @@ function yd(){
     primaryBracketReason?.label||"See the assessment";
   const method=a.engine?'<button type="button" class="link analysis-method" data-a="scoreinfo">How it’s scored</button>':dr(run);
   const hero='<section class="sec dial analysis-summary'+(entering?' analysis-entering':'')+'" aria-labelledby="analysis-score-title">'+
-    '<div class="analysis-summary-head"><h1 id="analysis-score-title">EverCraft Score</h1>'+method+'</div>'+
+    '<div class="analysis-summary-head">'+analysisScoreTitle()+method+'</div>'+
     '<div class="analysis-hero-body"><div class="analysis-score-stage">'+analysisDial(a.score,deck,ot.running)+'</div>'+
     '<div class="analysis-result"><button type="button" class="analysis-bracket" data-a="analysisbracket">'+
     '<span class="analysis-bracket-number n" id="anbracket">'+a.bracket+'</span>'+

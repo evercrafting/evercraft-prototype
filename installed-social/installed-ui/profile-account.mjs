@@ -15,13 +15,16 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
  };
  async function render(force=false){
    const target=root.querySelector(mountSelector);
+   const usernameField=root.querySelector('[data-evercraft-profile-username]');
    if(!force&&target===mount)return;
    active?.abort();
    mount=target;
-   if(!target)return;
+   if(!target||!usernameField)return;
    const guard=active=new AbortController();
    const state=snapshot();
    target.replaceChildren();
+   usernameField.replaceChildren();
+   usernameField.hidden=true;
    target.hidden=state?.state!=='signed-in';
    if(target.hidden)return;
 
@@ -61,17 +64,19 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
      return;
    }
    status.textContent='';
-   const username=make(target,'label','',{class:'fld'});
+   usernameField.hidden=false;
+   const username=make(usernameField,'label','',{class:'fld'});
    make(username,'span','Username');
-   handle=make(username,'input','',{autocomplete:'off',autocapitalize:'none',pattern:'[a-z0-9_]{3,24}',maxlength:'24',required:''});
+   handle=make(username,'input','',{autocomplete:'off',autocapitalize:'none',pattern:'[a-z0-9_]{3,24}',maxlength:'24',required:'','aria-describedby':'profile-username-help'});
    handle.value=(data.handle||'').toLowerCase();
    lowercaseUsernameInput(handle);
-   make(username,'small','You can change your username twice every seven days.',{class:'mut'});
+   make(usernameField,'p','You can change your username twice every seven days.',{class:'mut',id:'profile-username-help'});
    const preference=(caption,checked,hint)=>{
      const row=make(target,'label','',{class:'profile-requests'});
      const checkbox=make(row,'input','',{type:'checkbox'});
      checkbox.checked=Boolean(checked);
-     const copy=make(row,'span',caption);
+     const copy=make(row,'span','',{class:'profile-preference-copy'});
+     make(copy,'span',caption);
      if(hint)make(copy,'small',hint,{class:'mut'});
      return checkbox;
    };
