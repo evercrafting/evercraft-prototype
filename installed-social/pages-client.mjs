@@ -71,13 +71,21 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
     return latest&&(active.device?active.device===latest.device:active.access===latest.access);
   }
   return {
-    async login(view){
-      if(here.pathname!==app.pathname||!scopes.has(view))throw Error('Unexpected sign-in route');
+    async supportedProviders(){
+      const response=await transport(new URL('/auth/providers',api),{
+        credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
+      });
+      if(!response.ok)return ['google'];
+      const {providers}=await response.json();
+      return Array.isArray(providers)&&providers.includes('discord')?['google','discord']:['google'];
+    },
+    async login(view,provider='google'){
+      if(here.pathname!==app.pathname||!scopes.has(view)||!['google','discord'].includes(provider))throw Error('Unexpected sign-in route');
       const verifier=random(), state=random();
       const challenge=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
       browser.localStorage.setItem(pendingKey,JSON.stringify({state,verifier,expires:now()+10*60*1000}));
       const authorize=new URL(authorizationPath,authorization);
-      authorize.search=new URLSearchParams({state,challenge,view});
+      authorize.search=new URLSearchParams({state,challenge,view,...provider!=='google'&&{provider}});
       browser.location.assign(authorize.href);
     },
     async finish(){

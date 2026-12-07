@@ -2114,3 +2114,5 @@ html:has(.adder){overscroll-behavior-x:none}
 .caesar-typing i:nth-child(3){animation-delay:.24s}
 @keyframes caesar-type{from{opacity:.35;transform:translateY(0)}to{opacity:1;transform:translateY(-4px)}}
 @media(prefers-reduced-motion:reduce){.caesar-typing i{animation:none}}
+
+.gbtn[hidden] { display: none; }

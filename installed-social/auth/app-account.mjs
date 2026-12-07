@@ -37,7 +37,7 @@ export function createAppAccount({client,storage,localByDefault=false,notify=()=
     checking=p;
     try{return await p;}finally{if(checking===p)checking=undefined;}
   }
-  async function signIn(route='#/home'){
+  async function signIn(route='#/home',provider='google'){
     if(!Object.hasOwn(routes,route))throw Error('Unsupported return screen');
     if(starting)return starting;
     const rev=epoch;
@@ -46,8 +46,8 @@ export function createAppAccount({client,storage,localByDefault=false,notify=()=
       if(rev!==epoch)return state;
       if(status.state==='signed-in'){navigate(route);return status;}
       if(status.state!=='signed-out')return status;
-      try{await client.login(routes[route]);return{state:'redirecting'};}
-      catch{set({state:'unavailable',issue:'Google sign-in could not start.'});return state;}
+      try{await client.login(routes[route],provider);return{state:'redirecting'};}
+      catch{set({state:'unavailable',issue:'EverCraft sign-in could not start.'});return state;}
     })();
     starting=p;
     try{return await p;}finally{if(starting===p)starting=undefined;}
