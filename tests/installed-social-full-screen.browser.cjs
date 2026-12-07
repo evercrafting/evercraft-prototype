@@ -172,7 +172,9 @@ const results=[];
   assert.equal(writes.length,1);
   // A new reply arrives without a manual refresh; a draft stays intact.
   await send.fill('I am still typing this');
-  const originalBubble=await screen.getByText('Fixture outgoing message',{exact:true}).elementHandle();
+  const committed=screen.locator('[data-message-id="'+id(901)+'"]').getByText('Fixture outgoing message',{exact:true});
+  await committed.waitFor();
+  const originalBubble=await committed.elementHandle();
   assert.equal(await screen.locator('.social-header-avatar').textContent(),'FF');
   assert(await screen.locator('.social-thread li[data-sender=self] .social-message-bubble').last().evaluate(bubble=>{
    const edge=bubble.closest('.social-thread').getBoundingClientRect().right;
