@@ -1,6 +1,6 @@
 // Inert candidate. Called only by a verified installed Social capability.
 // Uses the parent's account lifetime and never reads profiles or local media.
-export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId=()=>crypto.randomUUID(),enabled=false}={}){
+export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId=()=>crypto.randomUUID(),enabled=false,refreshMs=4000}={}){
   if(enabled!==true||signal?.aborted)return null;
   if(!api||typeof viewer!=='string')throw TypeError('A verified group session is required.');
   const doc=root.ownerDocument, life=new AbortController();
@@ -88,7 +88,16 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
     button(root,'All group chats',showList,at);
     node('h2',root,g.title);
     msg=node('p',root);msg.setAttribute('role','status');
-    const messages=node('ol',root);messages.setAttribute('aria-label','Group messages');
+    const logViewport=node('div',root);logViewport.className='social-group-log';logViewport.tabIndex=0;
+    const messages=node('ol',logViewport);messages.setAttribute('aria-label','Group messages');
+    const jump=button(root,'New messages ↓',()=>{
+      logViewport.scrollTop=logViewport.scrollHeight;jump.hidden=true;
+    },at);
+    jump.className='social-group-latest';jump.hidden=true;
+    const env=doc.defaultView;
+    const rowsBySeq=new Map();
+    let timer,revision=0,readInFlight,previousNewest=0;
+    at.addEventListener('abort',()=>env.clearInterval(timer),{once:true});
     try{
       const members=await api.members(g.id,{signal:at});
       if(at.aborted)return;
@@ -96,22 +105,54 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
       if(!names.has(viewer))throw Object.assign(new Error('Not a member'),{status:403});
       const render=page=>{
         if(at.aborted)return;
-        messages.replaceChildren();
+        const following=logViewport.scrollHeight-logViewport.clientHeight-logViewport.scrollTop<28;
+        const top=logViewport.getBoundingClientRect().top;
+        const anchor=!following&&[...messages.children].find(row=>row.getBoundingClientRect().bottom>top);
+        const y=anchor?anchor.getBoundingClientRect().top:0;
+        const kept=new Set(page.messages.map(entry=>entry.seq));
+        for(const [seq,row] of rowsBySeq)if(!kept.has(seq)){row.remove();rowsBySeq.delete(seq);}
+        let cursor=messages.firstChild;
         for(const entry of page.messages){
-          const row=node('li',messages);row.dataset.mine=String(entry.author===viewer);
-          node('strong',row,entry.author===null?'Deleted player':names.get(entry.author)||'Former member');
-          const p=node('p',row,entry.body);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';
+          let row=rowsBySeq.get(entry.seq);
+          if(!row){
+            row=doc.createElement('li');row.dataset.mine=String(entry.author===viewer);
+            node('strong',row,entry.author===null?'Deleted player':names.get(entry.author)||'Group member');
+            const p=node('p',row,entry.body);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';
+            rowsBySeq.set(entry.seq,row);
+          }
+          if(row===cursor)cursor=cursor.nextSibling;
+          else messages.insertBefore(row,cursor);
         }
+        const latest=page.messages.at(-1)?.seq??0;
+        if(following){logViewport.scrollTop=logViewport.scrollHeight;jump.hidden=true;}
+        else{
+          if(anchor?.isConnected)logViewport.scrollTop+=anchor.getBoundingClientRect().top-y;
+          if(latest>previousNewest)jump.hidden=false;
+        }
+        previousNewest=latest;
       };
-      refreshThread=async()=>{
-        try{render(await api.read(g.id,{signal:at}));}
-        catch(e){
-          if(at.aborted)return;
-          if(e.status===403||e.status===404){await showList();status('This group is no longer available.');return;}
-          throw e;
-        }
+      refreshThread=async({force=false}={})=>{
+        if(at.aborted)return;
+        if(readInFlight&&!force)return readInFlight;
+        const requestNo=++revision;
+        const request=(async()=>{
+          try{
+            const page=await api.read(g.id,{signal:at});
+            if(requestNo===revision)render(page);
+          }catch(e){
+            if(at.aborted||requestNo!==revision)return;
+            if(e.status===401||e.status===403||e.status===404){await showList();status('This group is no longer available.');return;}
+            throw e;
+          }
+        })();
+        readInFlight=request;
+        try{await request;}finally{if(readInFlight===request)readInFlight=null;}
       };
       await refreshThread();if(at.aborted)return;
+      timer=env.setInterval(()=>{
+        if(at.aborted||doc.visibilityState==='hidden'||env.navigator.onLine===false)return;
+        void refreshThread().catch(()=>{});
+      },Math.max(3000,refreshMs));
       const {f,submit}=form(root,'Send',async()=>{
         const body=draft.value.trim();if(!body)return;
         if(lastSend&&lastSend.body!==body){status('Retry the original message before sending a different one.');return;}
@@ -119,7 +160,7 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
         try{await api.send(g.id,send.id,send.body,{signal:at});}
         catch(e){if(!at.aborted)draft.readOnly=false;throw e;}
         if(at.aborted)return;
-        lastSend=null;draft.value='';draft.readOnly=false;await refreshThread();
+        lastSend=null;draft.value='';draft.readOnly=false;await refreshThread({force:true});
       },at);
       const draft=labelInput(f,'Message','textarea',2000);f.append(submit);
       if(activeOwner===viewer){

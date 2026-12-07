@@ -38,3 +38,6 @@
 }
 #staging-friends .social-group-pane ol li[data-mine=true] {justify-self:end}
 #staging-friends .social-group-pane ol li[data-mine=true] p {background:#3d49a4}
+
+#staging-friends .social-group-log{max-height:min(54dvh,36rem);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#staging-friends .social-group-pane .social-group-latest[hidden]{display:none}
