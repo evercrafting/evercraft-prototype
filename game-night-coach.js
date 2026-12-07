@@ -127,6 +127,66 @@
     return { version, topics: selected, advice };
   }
 
-  root.EvercraftGameNight = { version, review, protectsTarget, preventsDestroy, answersSpell, deathRecovery, rebuilds, drawSpell, modesOf };
+  function deckIntent(question, context = []) {
+    const query = question.toLowerCase();
+    if (/\b(?:is my deck legal|check (?:my )?deck legality|why (?:isn.t|is not) my deck legal|why can.t i analyze)\b/.test(query)) return "legality";
+    if (/\b(?:cr\s+\d{3}(?:\.\d+[a-z]{0,2})?|rules?\s+(?:for|about|say|question)|what (?:is|does) (?:ward|hexproof|commander tax|commander damage|priority)|how does (?:ward|hexproof|priority|commander tax|commander damage) work)\b/.test(query)) return "rules";
+    if (/\b(?:does|do|what|which|show|find|check)\b.{0,55}\b(?:infinite|combos?|loops?)\b/.test(query) &&
+        !/\b(?:stop|opponent|answer|interact)\b/.test(query)) return "combos";
+    if (/\b(?:upgrade|upgrades|swaps?|replace|replacement|cuts?)\b|\b(?:what|which)\b.{0,35}\b(?:add|remove)\b/.test(query)) return "swaps";
+    if (/\b(?:weakness(?:es)?|weak spots?|deck health|deck check|game plan|improve my deck|what (?:does|should) my deck)\b/.test(query)) return "overview";
+    if (/\b(?:cheaper|instead|any alternatives?)\b/.test(query) && context.at(-1) && deckIntent(context.at(-1))==="swaps") return "swaps";
+    return "play";
+  }
+
+  function normalizedCardName(text) {
+    return String(text||"").toLowerCase().normalize("NFKD").replace(/\p{M}/gu,"").replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  }
+
+  function cardNameMatches(left,right) {
+    return String(left||"").split(" // ").some(part=>String(right||"").split(" // ")
+      .some(other=>normalizedCardName(part)===normalizedCardName(other)));
+  }
+
+  function namedDeckCards(query,cards) {
+    const words=" "+normalizedCardName(query)+" ";
+    return cards.filter(card=>String(card.n||"").split(" // ").some(part=>{
+      const name=normalizedCardName(part);
+      return name.length>=4&&words.includes(" "+name+" ");
+    }));
+  }
+
+  function swapRole(query) {
+    if (/\b(?:draw|card advantage)\b/i.test(query)) return ["card draw"];
+    if (/\b(?:ramp|mana rocks?)\b/i.test(query)) return ["ramp"];
+    if (/\b(?:board wipes?|sweepers?)\b/i.test(query)) return ["board wipe"];
+    if (/\b(?:removal|interaction)\b/i.test(query)) return ["removal","counterspell"];
+    if (/\b(?:protection|protect)\b/i.test(query)) return ["protection"];
+    if (/\b(?:recursion|reanimation)\b/i.test(query)) return ["recursion"];
+    return null;
+  }
+
+  function distinctSwaps(rows, limit) {
+    const adds=new Set(),cuts=new Set(),result=[];
+    for(const row of rows){
+      const add=normalizedCardName(row.add),cut=normalizedCardName(row.cut);
+      if(!add||!cut||adds.has(add)||cuts.has(cut))continue;
+      result.push(row);
+      adds.add(add);
+      cuts.add(cut);
+      if(result.length===limit)break;
+    }
+    return result;
+  }
+
+  function roleGaps(counts={},targets={}) {
+    const labels={ramp:"Ramp",draw:"Card draw",removal:"Removal",wipe:"Board wipes",protection:"Protection",recursion:"Recursion",counter:"Counterspells"};
+    return Object.entries(labels).flatMap(([role,label])=>{
+      const count=counts[role],target=targets[role];
+      return Number.isFinite(count)&&Number.isFinite(target)&&count<target?[{label,count,target}]:[];
+    }).sort((a,b)=>(b.target-b.count)-(a.target-a.count)).slice(0,3);
+  }
+
+  root.EvercraftGameNight = { version, review, deckIntent, namedDeckCards, cardNameMatches, swapRole, distinctSwaps, roleGaps, protectsTarget, preventsDestroy, answersSpell, deathRecovery, rebuilds, drawSpell, modesOf };
   if (typeof module !== "undefined") module.exports = root.EvercraftGameNight;
 })(globalThis);

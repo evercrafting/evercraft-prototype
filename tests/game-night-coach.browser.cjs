@@ -139,6 +139,17 @@ async function main() {
     const profileAvatar=chat.locator(".caesar-outgoing .caesar-profile-avatar img");
     await profileAvatar.waitFor();
     assert.match(await profileAvatar.getAttribute("src"),/^data:image\/gif/);
+    await chat.getByRole("button",{name:"Start over"}).tap();
+    await chat.getByRole("button",{name:"What cards should I add or cut?"}).tap();
+    await chat.getByRole("heading",{name:"Analyze the saved deck first"}).waitFor();
+    await composer.fill("What are my deck’s biggest weaknesses?");
+    await send.tap();
+    await chat.getByRole("heading",{name:"Your mana and early setup"}).waitFor();
+    await chat.getByText(/land-face MDFCs = \d+ effective lands/).waitFor();
+    await composer.fill("What is commander tax?");
+    await send.tap();
+    await chat.getByRole("heading",{name:"CR 903.8"}).waitFor();
+    await chat.getByRole("link",{name:"Wizards Comprehensive Rules"}).waitFor();
     const saved=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa);
     assert.equal(saved.notes.length,1);
     assert.equal(saved.notes[0].replies.length,2);
