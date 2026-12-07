@@ -1,7 +1,11 @@
 ## Ask Caesar · December 6, 2026
 
 - Candidate `work/ask-caesar` adds the approved portrait and an on-device chat in Deck Overview. It uses the saved deck and existing game-night coach for supported questions. Starting over or leaving Overview clears the conversation. Existing saved notes remain accessible and saved decks use the same storage.
-- Verify the phone-width conversation, existing notes, and Pages revision before confirming release. General-purpose model answers are outside this candidate.
+- Phone-width Chromium verified typing, follow-up, reset and legacy notes. Confirm the served Pages revision before calling it live. General-purpose model answers are outside this candidate.
+
+## New in Magic menu position · December 6, 2026 CT
+
+New in Magic is the first navigation row below the profile. Social, deck actions and the install shortcut retain their behavior. The installed shell and service worker use the same updated app version. Chromium at iPhone 13 width verified that the first row opens New in Magic and closes the menu, and that the existing deck and Settings shortcuts are still present. Verify the installed Pages release before calling it live.
 
 ## Plain-language Analyze privacy notice · December 6, 2026
 
