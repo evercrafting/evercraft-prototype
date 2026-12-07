@@ -1320,7 +1320,7 @@ details.synergy-candidates{
 }
 .tools-hub .tools-hero h1{
   margin:0;
-  font-size:clamp(40px,12vw,62px);
+  font-size:clamp(36.5px,11vw,56.5px);
   line-height:1;
   letter-spacing:-.055em;
 }
