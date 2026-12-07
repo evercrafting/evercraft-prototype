@@ -1445,9 +1445,13 @@ Me.home=function(){
   updateHomeCardFeed();
   refreshHomeReleases();
 };
+function revealLibraryTitle(title){
+  revealText(title?.querySelector(".deck-library-display-name"),{rise:true});
+  revealText(title?.querySelector(".deck-library-label"),{delay:120});
+}
 Me.decks=function(){
   const title=Bt.querySelector("#deck-library-title");
-  replayGreetingOnReturn(title,()=>revealText(title,{rise:true}));
+  replayGreetingOnReturn(title,()=>revealLibraryTitle(title));
 };
 function renderRecentDeck(deck) {
   var cover = deckTileImage(Rt(deck).art,true,deck.cmd?.[0]);
@@ -6511,9 +6515,13 @@ function au(){
   }).join("");
 }
 function animateSectionTitle(){
-  const title=Bt.querySelector("#deck-library-title, .cards-page .cards-masthead h1, .tools-hub .tools-hero h1, .bar:has(+ .tool-workspace) .bar-title");
+  if(M.base==="decks"){
+    revealLibraryTitle(Bt.querySelector("#deck-library-title"));
+    revealText(Bt.querySelector(".deck-library-count"),{delay:40});
+    return;
+  }
+  const title=Bt.querySelector(".cards-page .cards-masthead h1, .tools-hub .tools-hero h1, .bar:has(+ .tool-workspace) .bar-title");
   revealText(title,{rise:true});
-  if(M.base==="decks")revealText(Bt.querySelector(".deck-library-count"),{delay:40});
 }
 Me.new=function(){
   warmMagicThumbnails();
