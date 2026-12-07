@@ -84,7 +84,7 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
         messages.replaceChildren();
         for(const entry of page.messages){
           const row=node('li',messages);
-          node('strong',row,names.get(entry.author)||'Former member');
+          node('strong',row,entry.author===null?'Deleted player':names.get(entry.author)||'Former member');
           const p=node('p',row,entry.body);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';
         }
       };

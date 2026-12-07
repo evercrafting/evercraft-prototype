@@ -54,3 +54,7 @@ test('an obsolete account/thread cannot receive an async invite or group result'
   }});
   await assert.rejects(g.accept(id(4),{signal:scope.signal}),{name:'AbortError'});
 });
+test('deleted senders do not prevent active members from opening the group',async()=>{
+  const g=groupDmTransport({enabled:true,action:async()=>[{...msg(2),author:null}]});
+  assert.equal((await g.read(id(1))).messages[0].author,null);
+});

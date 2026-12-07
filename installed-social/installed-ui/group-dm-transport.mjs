@@ -48,7 +48,7 @@ export function groupDmTransport({enabled=false,action}={}){
     read:async(group,{before,signal}={})=>{
       const params={group_id:id(group),...(before===undefined?{}:{before:seq(before)})};
       const messages=rows(await get('read',params,signal),41,r=>({
-        seq:seq(r.seq,true),author:id(r.author,true),body:text(r.body,2000,true),sentAt:date(r.sent_at)
+        seq:seq(r.seq,true),author:r.author===null?null:id(r.author,true),body:text(r.body,2000,true),sentAt:date(r.sent_at)
       }));
       let prior=before===undefined?Infinity:seq(before);
       for(const row of messages){if(row.seq>=prior)throw responseError();prior=row.seq;}
