@@ -1,3 +1,7 @@
+## Home greeting layout
+
+- Home puts the time-of-day greeting above the profile name. Long names wrap on their own line, and the greeting animation runs on both lines together.
+
 ## Tools heading size
 
 - Reduced the Tools page heading by about 9%.
