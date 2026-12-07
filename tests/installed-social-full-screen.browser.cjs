@@ -358,6 +358,18 @@ const results=[];
   await page.waitForURL(url=>url.hash==='#/profile/edit');
   const username=page.getByRole('textbox',{name:'Username'});
   await username.waitFor();
+  const fields=await page.evaluate(()=>{
+   const field=document.querySelector('[data-evercraft-profile-username] input');
+   const display=document.querySelector('#pfname').getBoundingClientRect();
+   const handle=field.getBoundingClientRect();
+   const help=document.querySelector('#profile-username-help').getBoundingClientRect();
+   const bio=document.querySelector('#pfbio').getBoundingClientRect();
+   const checkbox=document.querySelector('.profile-requests input').getBoundingClientRect();
+   const title=document.querySelector('.profile-preference-copy > span').getBoundingClientRect();
+   return {order:handle.top>display.bottom&&help.top>=handle.bottom&&bio.top>help.bottom,
+     width:Math.abs(display.width-handle.width), alignment:Math.abs(checkbox.top-title.top)};
+  });
+  assert(fields.order&&fields.width<1&&fields.alignment<3,JSON.stringify(fields));
   assert.equal(await page.getByText('Email',{exact:true}).count(),0);
   assert.equal(await page.getByRole('combobox',{name:'Social accent'}).count(),0);
   await page.getByRole('textbox',{name:/^Display name/}).fill('Updated profile');
@@ -368,6 +380,7 @@ const results=[];
   await page.getByRole('button',{name:'Save',exact:true}).click();
   await page.waitForURL(url=>url.hash==='#/profile');
   await page.getByText('Updated profile',{exact:true}).waitFor();
+  await page.locator('.profile-handle').getByText('@updated_profile',{exact:true}).waitFor();
   assert(calls.some(packet=>packet.action==='profile.update'&&packet.name==='Updated profile'&&packet.handle==='updated_profile'&&packet.requests===true&&packet.discoverable===false));
   await page.goto(home+'#/decks');
   const library=page.getByRole('heading',{name:'Updated profile Library'});

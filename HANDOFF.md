@@ -1,3 +1,7 @@
+## Score wordmark and profile layout
+
+- The Analysis score card pairs the EverCraft wordmark with the existing Score label. Edit Profile places Username beneath Display name and aligns privacy controls. The Profile card shows the verified handle below the name.
+
 ## Library entrance sequence
 
 - The display name enters from the left, followed 140 ms later by the Library label fading in place. The Decks label uses the shared page-title rise.
