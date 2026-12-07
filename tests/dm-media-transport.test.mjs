@@ -54,3 +54,16 @@ test('an account/view invalidation aborts a response without constructing an att
   const c=privateDmMediaTransport({enabled:true,request:async()=>{a.abort();return gif();}});
   await assert.rejects(c.read(id(2),{signal:a.signal}),{name:'AbortError'});
 });
+
+test('throttled uploads wait for an explicit retry and retain the same attachment ID',async()=>{
+  const ids=[];
+  const c=privateDmMediaTransport({enabled:true,request:async(_path,{body})=>{
+    ids.push(body.get('clientId'));
+    return ids.length===1?new Response(null,{status:429}):receipt();
+  }});
+  await assert.rejects(c.send(id(1),draft,'Caption'),{status:429,message:'Too many uploads. Wait a moment, then try again.'});
+  assert.deepEqual(ids,[id(3)]);
+  assert.equal(await c.send(id(1),draft,'Caption'),id(2));
+  assert.deepEqual(ids,[id(3),id(3)]);
+});
+
