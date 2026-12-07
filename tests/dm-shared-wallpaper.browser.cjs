@@ -1,0 +1,62 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=','base64');
+(async()=>{
+ let value=null,rev=0,writes=0;
+ const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
+ try{
+  async function actor(viewer){
+   const ctx=await browser.newContext({...devices['iPhone 13']});
+   const id=n=>'40000000-0000-4000-8000-'+String(n).padStart(12,'0');
+   await ctx.route('https://wall-fixture.invalid/**',async route=>{
+    const u=new URL(route.request().url());
+    if(u.pathname.startsWith('/account/social/wallpaper/')){
+      assert.equal(u.pathname,'/account/social/wallpaper/'+id(3-viewer));
+      if(route.request().method()!=='GET'){
+       assert.equal(route.request().headers()['x-evercraft-share-wallpaper'],'yes');
+       if(route.request().method()==='PUT'){
+        value=route.request().postDataBuffer();
+        assert.equal(route.request().headers()['content-type'],'image/jpeg');
+        assert.equal(value.readUInt16BE(0),0xffd8);
+       }else value=null;
+       writes++;rev++;
+       return route.fulfill({status:204,headers:{'Cache-Control':'private, no-store','X-Evercraft-Wallpaper-Revision':String(rev)}});
+      }
+      return route.fulfill({status:value?200:204,headers:{'Cache-Control':'private, no-store','X-Evercraft-Wallpaper-Revision':String(rev),...(value&&{'Content-Type':'image/jpeg'})},...(value&&{body:value})});
+    }
+    if(/\.(mjs|css)$/.test(u.pathname))return route.fulfill({contentType:u.pathname.endsWith('.css')?'text/css':'application/javascript',body:await fs.readFile(path.join(__dirname,'../installed-social/installed-ui',u.pathname.slice(1)),'utf8')});
+    return route.fulfill({contentType:'text/html',body:`<style>.social-scrollbox{height:200px;background-color:#151619}</style><link rel="stylesheet" href="/dm-shared-wallpaper.css"><main id="staging-friends" data-thread="true"><section class="social-scrollbox" style="--dm-wallpaper: none"></section><div class="social-wallpaper-menu"></div></main>
+      <script type="module">
+      import {mountSharedWallpaper} from './dm-shared-wallpaper.mjs';
+      const canvas=document.querySelector('.social-scrollbox'),menu=document.querySelector('.social-wallpaper-menu');
+      window.lifetime=new AbortController();
+      window.shared=mountSharedWallpaper({enabled:true,canvas,menu,peer:'${id(3-viewer)}',request:fetch,signal:lifetime.signal});
+      shared.refresh();
+      </script>`});
+   });
+   const p=await ctx.newPage();await p.goto('https://wall-fixture.invalid/');
+   await p.getByText('Shared wallpaper',{exact:true}).waitFor();
+   return p;
+  }
+  const a=await actor(1),b=await actor(2);
+  await a.locator('input[type=file]').setInputFiles({name:'camera-private.png',mimeType:'image/png',buffer:png});
+  await a.getByRole('img',{name:'Shared wallpaper preview'}).waitFor();
+  assert.equal(writes,0);
+  assert.equal(await b.locator('.social-scrollbox').evaluate(el=>getComputedStyle(el).backgroundImage),'none');
+  await a.getByRole('button',{name:'Set for everyone'}).tap();
+  await a.getByText('Shared with this chat.',{exact:true}).waitFor();
+  await b.evaluate(()=>shared.refresh());
+  assert.match(await b.locator('.social-scrollbox').evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient.*blob:/);
+  await b.getByRole('button',{name:'Clear shared background'}).tap();
+  await b.getByText('Shared wallpaper cleared.',{exact:true}).waitFor();
+  await a.evaluate(()=>shared.refresh());
+  assert.equal(await a.locator('.social-scrollbox').evaluate(el=>getComputedStyle(el).backgroundImage),'none');
+  assert.equal(await a.locator('.social-scrollbox').evaluate(el=>el.style.getPropertyValue('--dm-wallpaper').trim()),'none');
+  assert.equal(writes,2);
+  await a.evaluate(()=>lifetime.abort());
+  assert.equal(await a.locator('input[type=file]').count(),0);
+  console.log('Two dummy mobile contexts: preview does not share; explicit Set for everyone, dim layer, other participant clear, and independent local background.');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});

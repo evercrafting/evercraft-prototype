@@ -43,8 +43,9 @@ function dimensions(bytes){
   return null;
 }
 
-export async function normalizeDmWallpaper(file,{signal,env=globalThis}={}){
+export async function normalizeDmWallpaper(file,{signal,env=globalThis,maxOutputBytes=dmWallpaperLimits.output}={}){
   check(signal);
+  if(!Number.isSafeInteger(maxOutputBytes)||maxOutputBytes<1||maxOutputBytes>dmWallpaperLimits.output)throw new TypeError('Invalid photo size limit.');
   if(!file||!Number.isSafeInteger(file.size)||file.size<8||file.size>dmWallpaperLimits.input)throw new TypeError('Choose a photo under 12 MB.');
   const bytes=await file.arrayBuffer();
   check(signal);
@@ -76,7 +77,7 @@ export async function normalizeDmWallpaper(file,{signal,env=globalThis}={}){
     for(const quality of [.8,.64,.48]){
       const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
       check(signal);
-      if(blob?.type==='image/jpeg'&&blob.size>0&&blob.size<=dmWallpaperLimits.output)return blob;
+      if(blob?.type==='image/jpeg'&&blob.size>0&&blob.size<=maxOutputBytes)return blob;
     }
     throw new Error('This photo could not be saved. Try a smaller one.');
   }finally{ image.removeAttribute('src');env.URL.revokeObjectURL(source); }
