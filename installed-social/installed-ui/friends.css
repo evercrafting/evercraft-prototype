@@ -293,3 +293,17 @@
 #staging-friends .social-friend-group .social-contact-actions .btn {
   color:#d1d8df;background:transparent;border-color:#414955;
 }
+
+/* Keep the conversation, not a large input card, as the focus of a DM. */
+#staging-friends .social-thread li{border-radius:1.05rem;padding:.5rem .72rem;max-width:88%;overflow-wrap:anywhere}
+#staging-friends .social-thread li[data-sender=self]{background:#2b3944;border-color:#415564;border-bottom-right-radius:.38rem}
+#staging-friends .social-thread li[data-sender=friend]{background:#232930;border-bottom-left-radius:.38rem}
+#staging-friends .social-bubble-meta{display:flex;align-items:center;gap:.42rem;min-width:0}
+#staging-friends .social-bubble-meta time{font-size:.67rem;color:#bec9d2}
+#staging-friends .social-bubble-avatar{display:grid;place-items:center;min-width:1.36rem;height:1.36rem;padding:0 .16rem;background:#3a4650;color:#f3f6f7;border-radius:50%;font-size:.62rem;font-weight:700}
+#staging-friends .social-composer{grid-template-columns:minmax(0,1fr) auto;gap:.45rem;padding:.32rem .38rem;border-radius:1.5rem;background:#1b2127;border-color:#455261}
+#staging-friends .social-composer textarea{resize:none;height:44px;min-height:44px;max-height:112px;width:100%;background:transparent;border:0;border-radius:1.25rem;padding:.65rem .72rem;line-height:1.35;font-size:16px}
+#staging-friends .social-composer .pri{min-height:44px;border-radius:999px;background:#dce9ee;border-color:#dce9ee;color:#18232a;padding-inline:.95rem}
+#staging-friends .social-composer .social-latest{position:absolute;bottom:calc(100% + .5rem);left:50%;transform:translateX(-50%);white-space:nowrap;min-height:36px;background:#e3edf2;color:#18232a;border:0;border-radius:999px;box-shadow:0 .3rem 1.2rem #080b10aa}
+#staging-friends .social-composer .social-latest[hidden]{display:none}
+#staging-friends .social-thread-refresh.social-quiet-action{font-size:.74rem;padding:.15rem .45rem;color:#c7d1da;border-color:transparent;min-height:34px}

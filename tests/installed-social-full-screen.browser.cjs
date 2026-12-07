@@ -27,7 +27,7 @@ const results=[];
   const device=process.env.EVERCRAFT_SOCIAL_DEVICE||'iPhone 13';
   const size=devices[device].viewport;
   const ctx=await browser.newContext({...devices[device],serviceWorkers:'block'});
-  const writes=[],calls=[];let lastMessage,incomingPending=true;
+  const writes=[],calls=[];let lastMessage,incomingPending=true;const arriving=[];
   let allowShareCode;
   const shareCodeReady=new Promise(resolve=>{allowShareCode=resolve;});
   await ctx.addInitScript(({key})=>{
@@ -57,7 +57,7 @@ const results=[];
      case 'messages.list':data=peers.map((x,i)=>({peer:x.id,display_name:x.display_name,body:'Fixture message snippet',sent_at:sentAt,mine:i===2,unread_messages:i===1?2:0}));break;
      case 'messages.thread':{
       const rows=Array.from({length:25},(_,i)=>({id:id(300+i),sender:packet.peer,body:'Previously loaded message '+(i+1),sent_at:new Date(time-i*60000).toISOString(),read_at:sentAt}));
-      data=lastMessage?[lastMessage,...rows]:rows;break;
+      data=[...arriving.slice().reverse(),...(lastMessage?[lastMessage]:[]),...rows];break;
      }
      case 'messages.send':lastMessage={id:id(901),client_id:packet.id,sender:who.id,body:packet.body,sent_at:new Date(time+60000).toISOString()};data=lastMessage.id;writes.push(packet);break;
      case 'messages.read':data=null;break;
@@ -170,6 +170,26 @@ const results=[];
   await screen.getByText('Fixture outgoing message',{exact:true}).waitFor();
   await page.waitForFunction(()=>document.querySelectorAll('.social-thread li').length===26);
   assert.equal(writes.length,1);
+  // A new reply arrives without a manual refresh; a draft stays intact.
+  await send.fill('I am still typing this');
+  arriving.push({id:id(931),sender:peers[23].id,body:'Reply while at the bottom',sent_at:new Date(time+120000).toISOString()});
+  await screen.getByText('Reply while at the bottom',{exact:true}).waitFor({timeout:12000});
+  await page.waitForFunction(()=>{const sc=document.querySelector('#staging-friends .social-scrollbox');return sc.scrollHeight-sc.scrollTop-sc.clientHeight<=36;});
+  assert.equal(await send.inputValue(),'I am still typing this');
+  await send.blur();
+  await box.evaluate(e=>e.scrollTop=400);
+  const reading=await box.evaluate(e=>e.scrollTop);
+  assert.equal(reading,400);
+  arriving.push({id:id(932),sender:peers[23].id,body:'Reply while reading history',sent_at:new Date(time+180000).toISOString()});
+  const jump=screen.getByRole('button',{name:'1 new message ↓'});
+  await jump.waitFor({timeout:12000});
+  assert(Math.abs(await box.evaluate(e=>e.scrollTop)-reading)<=3);
+  await jump.click();
+  await jump.waitFor({state:'hidden'});
+  assert.equal(await send.inputValue(),'I am still typing this');
+  await page.waitForFunction(()=>{const sc=document.querySelector('#staging-friends .social-scrollbox');return sc.scrollHeight-sc.scrollTop-sc.clientHeight<=36;});
+  assert.equal(writes.length,1);
+
   if(folder)await page.screenshot({path:path.join(folder,'social-thread.png')});
   await screen.getByRole('button',{name:'Back to Messages'}).click();
   await screen.getByText('Fixture friend 24',{exact:true}).waitFor();
