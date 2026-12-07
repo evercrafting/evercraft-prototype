@@ -1,6 +1,6 @@
 ## Library entrance sequence
 
-- The display name enters from the left, followed 140 ms later by the Library label moving down into place. The Decks label uses the shared page-title rise.
+- The display name enters from the left, followed 140 ms later by the Library label fading in place. The Decks label uses the shared page-title rise.
 
 ## Main title motion
 
