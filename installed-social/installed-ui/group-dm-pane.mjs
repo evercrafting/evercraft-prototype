@@ -98,7 +98,7 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
         if(at.aborted)return;
         messages.replaceChildren();
         for(const entry of page.messages){
-          const row=node('li',messages);
+          const row=node('li',messages);row.dataset.mine=String(entry.author===viewer);
           node('strong',row,entry.author===null?'Deleted player':names.get(entry.author)||'Former member');
           const p=node('p',row,entry.body);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';
         }

@@ -3,12 +3,13 @@ import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=use
 import { observeAccountProfile } from './profile-account.mjs?v=username2';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
-import { pagesClient } from '../pages-client.mjs?v=social-session-recovery1';
+import { pagesClient } from '../pages-client.mjs?v=social-session-recovery1-groups1';
 import { installedSocialTransport, targetCoverage } from './installed-transport.mjs';
+import { installedGroupDmReleased } from './group-dm-release.mjs?v=groups1';
 (() => {
   const appURL = 'https://evercrafting.github.io/evercraft-prototype/';
   if (location.origin !== 'https://evercrafting.github.io' || location.pathname !== '/evercraft-prototype/') return;
-  const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social'});
+  const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social',enableGroupDm:installedGroupDmReleased});
   const {api, coverage} = installedSocialTransport({client:broker,coverage:targetCoverage});
   const views = new Map([['profile', 'Profile'], ['friends', 'Friends'], ['messages', 'Messages']]);
   const presentation = {
@@ -43,8 +44,8 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   dialog.setAttribute('aria-labelledby', 'staging-friends-title');
   dialog.innerHTML = `<div class="social-shell">
     <header class="social-header"><div class="social-header-inner">
-      <button type="button" class="social-exit btn" data-social-exit aria-label="Back to Evercraft"><span aria-hidden="true">‹</span> <span>Evercraft</span></button>
-      <div class="social-heading"><p class="social-kicker">Evercraft</p><h2 id="staging-friends-title" tabindex="-1">Social</h2></div>
+      <button type="button" class="social-exit btn" data-social-exit aria-label="Back to Evercraft"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+      <div class="social-heading"><h2 id="staging-friends-title" tabindex="-1">Social</h2></div>
     </div><nav aria-label="Social sections"></nav></header>
     <div class="social-scrollbox"><main class="social-reading-column">
       <p role="status" class="social-status"></p><div class="account-body"></div>
@@ -505,7 +506,29 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       button('Try again',results,()=>void open('messages',{picker:true,focus:true}));
     }
   }
+  async function showGroups() {
+    if(!installedGroupDmReleased||typeof broker.groupAction!=='function')return;
+    const started=request;
+    const [self,people,pane,transport]=await Promise.all([
+      query('profile'),readOverview('friends'),import('./group-dm-pane.mjs?v=groups1'),import('./group-dm-transport.mjs?v=groups1')
+    ]);
+    started.signal.throwIfAborted();
+    if(self?.relationship!=='self'||typeof self.id!=='string'||!Array.isArray(people))throw Object.assign(Error('No verified account'),{status:401});
+    const styleId='installed-group-dm-styles';
+    if(!document.getElementById(styleId)){
+      const link=document.createElement('link');link.id=styleId;link.rel='stylesheet';
+      link.href=new URL('installed-social/installed-ui/group-dm-pane.css?v=groups1',appURL).href;
+      document.head.append(link);
+    }
+    const groupRoot=node('section',null,content,{class:'social-group-pane','aria-label':'Group chats'});
+    const friendChoices=people.filter(p=>p.relationship==='friend').map(p=>({id:p.id,name:p.display_name}));
+    pane.mountGroupDmPane(groupRoot,{
+      enabled:true,viewer:self.id,friendChoices,signal:started.signal,
+      api:transport.groupDmTransport({enabled:true,action:broker.groupAction}),
+    });
+  }
   async function showMessages(peer) {
+    if(peer?.groups===true&&installedGroupDmReleased)return showGroups();
     if(peer?.picker===true)return showNewMessage();
     const started = request;
     const auth = accountSnapshot();
@@ -527,6 +550,12 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         void open('messages',{picker:true,focus:true});
       });
       newMessage.classList.add('social-primary');
+      if(installedGroupDmReleased)button('Group chats',toolbar,()=>{
+        conversationScroll=scrollbox.scrollTop;
+        restoreConversationFocus=true;
+        markMessagePanel('groups');
+        void open('messages',{groups:true,focus:true});
+      });
       const renderList = data => {
         displayed = data;
         rows.replaceChildren();
@@ -1135,13 +1164,11 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     } else if (location.hash!==to) {
       history.replaceState(history.state,'',to);
     }
-    const messagePanel=view==='messages' ? (detail?.picker===true ? 'picker' : typeof detail==='string' ? 'thread' : null) : null;
+    const messagePanel=view==='messages' ? (detail?.picker===true ? 'picker' : detail?.groups===true&&installedGroupDmReleased ? 'groups' : typeof detail==='string' ? 'thread' : null) : null;
     linkedMessageTrail=Boolean(messagePanel && history.state?.[messagePanelMarker]);
     title.textContent = friendPanel==='add' ? 'Add a friend' : friendPanel==='requests' ? 'Requests'
-      : messagePanel==='picker' ? 'New message' : messagePanel==='thread' ? 'Conversation' : view==='profile' ? 'Profile' : 'Social';
+      : messagePanel==='picker' ? 'New message' : messagePanel==='groups' ? 'Group chats' : messagePanel==='thread' ? 'Conversation' : view==='profile' ? 'Profile' : 'Social';
     exitButton.setAttribute('aria-label',friendPanel ? 'Back to Friends' : messagePanel ? 'Back to Messages' : 'Back to Evercraft');
-    const exitText=exitButton.querySelector('span:last-child');
-    if(exitText)exitText.textContent = friendPanel ? 'Friends' : messagePanel ? 'Messages' : 'Evercraft';
     dialog.dataset.view = view;
     dialog.dataset.friendPanel = friendPanel || '';
     dialog.dataset.messagePanel = messagePanel || '';
@@ -1227,6 +1254,25 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     }else closeSocial();
   }
   exitButton.addEventListener('click',exitCurrent);
+  let edgeTouch=null;
+  dialog.addEventListener('touchstart',event=>{
+    const touch=event.touches[0];
+    edgeTouch=event.touches.length===1&&touch.clientX<=24&&
+      !event.target.closest('input,textarea,[contenteditable],button,a,select')?
+      {id:touch.identifier,x:touch.clientX,y:touch.clientY}:null;
+  },{passive:true});
+  dialog.addEventListener('touchcancel',()=>{edgeTouch=null},{passive:true});
+  dialog.addEventListener('touchend',event=>{
+    const start=edgeTouch;
+    edgeTouch=null;
+    if(!start||event.touches.length||!dialog.open)return;
+    const touch=Array.from(event.changedTouches).find(touch=>touch.identifier===start.id);
+    if(!touch)return;
+    const dx=touch.clientX-start.x,dy=touch.clientY-start.y;
+    if(dx<72||Math.abs(dy)>dx*.45)return;
+    if(event.cancelable)event.preventDefault();
+    exitCurrent();
+  },{passive:false});
   dialog.addEventListener('cancel',event=>{event.preventDefault();exitCurrent();});
   dialog.addEventListener('close', () => {
     request?.abort();
@@ -1284,6 +1330,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       else if(view==='messages'){
         const marker = history.state?.[messagePanelMarker];
         if(marker==='picker' && currentDetail?.picker!==true)void open(view,{picker:true,focus:true});
+        else if(marker==='groups' && installedGroupDmReleased && currentDetail?.groups!==true)void open(view,{groups:true,focus:true});
         else if(!marker && currentDetail && linkedMessageTrail){
           const back=messageNextView || view;
           messageNextView=null;

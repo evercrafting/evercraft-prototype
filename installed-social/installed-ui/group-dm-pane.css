@@ -1,0 +1,40 @@
+#staging-friends .social-group-pane {
+  display:grid; gap:.7rem; min-width:0; color:#f2f3f6;
+}
+#staging-friends .social-group-pane :is(h2,h3,h4,p) {margin:0}
+#staging-friends .social-group-pane form {
+  display:grid; gap:.65rem; padding:.75rem; border:1px solid #343744;
+  border-radius:.9rem; background:#202127;
+}
+#staging-friends .social-group-pane label {display:grid; gap:.28rem}
+#staging-friends .social-group-pane input:not([type=checkbox]),
+#staging-friends .social-group-pane :is(textarea,select) {
+  min-width:0; min-height:44px; font:inherit; font-size:16px; line-height:1.4;
+  color:inherit; background:#151619; border:1px solid #444757; border-radius:.65rem; padding:.52rem;
+}
+#staging-friends .social-group-pane button,#staging-friends .social-group-pane summary {
+  min-height:44px; width:fit-content; min-width:44px; padding:.45rem .72rem;
+  display:grid; align-items:center; color:#f2f3fa; background:#242936;
+  border:1px solid #444757; border-radius:.62rem; cursor:pointer;
+}
+#staging-friends .social-group-pane button[type=submit] {background:#3d49a4}
+#staging-friends .social-group-pane button:disabled {opacity:.6}
+#staging-friends .social-group-pane fieldset {
+  min-width:0; max-height:165px; overflow-y:auto; border:1px solid #444757; border-radius:.65rem;
+}
+#staging-friends .social-group-pane fieldset label {
+  display:flex; min-height:44px; align-items:center; gap:.55rem;
+}
+#staging-friends .social-group-pane ol {
+  display:grid; gap:.45rem; margin:0; padding:0; list-style:none;
+}
+#staging-friends .social-group-pane ol li {
+  display:grid; gap:.15rem; border:0; padding:0; max-width:min(86%,31rem);
+}
+#staging-friends .social-group-pane ol li strong {font-size:.73rem;padding-inline:.6rem;color:#dfe2ed}
+#staging-friends .social-group-pane ol li p {
+  background:#242936; color:#f5f6fa; line-height:1.47;
+  padding:.42rem .72rem; border-radius:1rem; font-size:.94rem;
+}
+#staging-friends .social-group-pane ol li[data-mine=true] {justify-self:end}
+#staging-friends .social-group-pane ol li[data-mine=true] p {background:#3d49a4}

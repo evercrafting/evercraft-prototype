@@ -1,0 +1,96 @@
+/* Installed shell journey; all account and Worker requests intercepted. */
+const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
+const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const HOME='https://evercrafting.github.io/evercraft-prototype/';
+const BROKER='https://evercraft-owner-social.evercraft-app.workers.dev';
+const key='evercraft:installed-pilot:v1:session',root=process.cwd();
+const id=n=>'40000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const owner=id(1),friend=id(2),group=id(3),invite=id(4);
+const names={[owner]:'Mira',[friend]:'Rowan'};
+let created=false,active=false, messages=[],calls=[];
+const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
+ try{
+  async function enter(viewer,enable,device){
+   const ctx=await browser.newContext({...devices[device],serviceWorkers:'block'});
+   const token=(viewer===owner?'a':'b').repeat(43);
+   await ctx.addInitScript(({key,token})=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({access:token,expires:Date.now()+3600000}));
+    if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'}});
+   },{key,token});
+   await ctx.route('**/*',async route=>{
+    const req=route.request(),u=new URL(req.url());
+    if(u.origin===new URL(HOME).origin&&u.pathname.startsWith('/evercraft-prototype/')){
+     const file=path.resolve(root,u.pathname.slice('/evercraft-prototype/'.length)||'index.html');
+     if(!file.startsWith(root+path.sep))return route.abort();
+     if(enable&&file.endsWith('/group-dm-release.mjs'))
+       return route.fulfill({contentType:'application/javascript',body:'export const installedGroupDmReleased = true;'});
+     try{return route.fulfill({body:await fs.readFile(file),contentType:types[path.extname(file)]||'application/octet-stream'});}
+     catch{return route.fulfill({status:404,body:'Fixture asset missing'});}
+    }
+    if(u.origin!==BROKER||u.pathname!=='/account/social/action')return route.abort();
+    const headers={'Access-Control-Allow-Origin':new URL(HOME).origin,'Access-Control-Allow-Methods':'POST,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type','Cache-Control':'no-store'};
+    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+    assert.equal(req.headers().authorization,'Bearer '+token);
+    const p=req.postDataJSON(), groupRead=p.action.startsWith('group.');
+    if(groupRead){assert(enable);calls.push(p.action);}
+    const peer=viewer===owner?friend:owner;
+    const person={id:peer,display_name:names[peer],relationship:'friend',handle:names[peer].toLowerCase()};
+    const list={group_id:group,title:'Friday Pod',owner_id:owner};
+    const current=created&&(viewer===owner||active);
+    const unavailable=()=>route.fulfill({status:404,headers,json:{data:null}});
+    let data;
+    switch(p.action){
+    case 'profile.read':data=p.peer?[person]:[{id:viewer,display_name:names[viewer],relationship:'self',handle:names[viewer].toLowerCase()}];break;
+    case 'friends.read':data=[person];break;
+    case 'messages.list':case 'inbox.read':data=[];break;
+    case 'group.list':data=current?[list]:[];break;
+    case 'group.pending':data=created&&!active&&viewer===friend?[{invite_id:invite,group_id:group,inviter:owner,expires_at:'2026-12-07T10:00:00.000Z',title:list.title,inviter_display_name:names[owner]}]:[];break;
+    case 'group.create':assert.equal(viewer,owner);assert.deepEqual(p.peers,[friend]);assert.equal(p.title,list.title);created=true;data=group;break;
+    case 'group.accept':assert.equal(viewer,friend);assert.equal(p.invite_id,invite);active=true;data=group;break;
+    case 'group.members':if(!current)return unavailable();data=[owner,...(active?[friend]:[])].map(user_id=>({user_id,display_name:names[user_id]}));break;
+    case 'group.read':if(!current)return unavailable();data=messages;break;
+    case 'group.send':if(!current)return unavailable();data=messages.length+1;messages.unshift({seq:data,author:viewer,body:p.body,sent_at:'2026-12-07T04:00:00.000Z'});break;
+    case 'group.leave':assert.equal(viewer,friend);active=false;data=null;break;
+    default:return route.fulfill({status:400,headers,json:{data:null}});
+    }
+    return route.fulfill({status:200,headers,json:{data}});
+   });
+   const p=await ctx.newPage();await p.goto(HOME+'#/home');
+   await p.getByRole('button',{name:'Open menu'}).first().click();
+   await p.getByRole('link',{name:'Social',exact:true}).click();
+   const screen=p.locator('#staging-friends');
+   await screen.getByRole('button',{name:'Messages',exact:true}).click();
+   await screen.getByRole('button',{name:'New message',exact:true}).waitFor();
+   if(enable)await screen.getByRole('button',{name:'Group chats',exact:true}).click();
+   return {ctx,p,screen};
+  }
+  const off=await enter(owner,false,'iPhone 13');
+  assert.equal(await off.screen.getByRole('button',{name:'Group chats',exact:true}).count(),0);
+  assert.equal(calls.length,0);await off.ctx.close();
+  const a=await enter(owner,true,'iPhone 13');
+  await a.screen.getByText('New group chat',{exact:true}).tap();
+  await a.screen.getByLabel('Group name').fill('Friday Pod');
+  await a.screen.getByRole('checkbox',{name:'Rowan'}).check();
+  await a.screen.getByRole('button',{name:'Create group'}).tap();
+  await a.screen.getByText('1 invitation sent.',{exact:true}).waitFor();
+  assert.equal(active,false);
+  const b=await enter(friend,true,'Pixel 7');
+  await b.screen.getByRole('button',{name:'Accept invitation'}).tap();
+  await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
+  await b.screen.getByRole('textbox',{name:'Message',exact:true}).fill('See you Friday.');
+  await b.screen.getByRole('button',{name:'Send',exact:true}).tap();
+  await b.screen.getByText('See you Friday.',{exact:true}).waitFor();
+  await a.screen.getByRole('button',{name:'Refresh messages'}).tap();
+  await a.screen.getByText('See you Friday.',{exact:true}).waitFor();
+  await b.screen.getByText('Leave group',{exact:true}).tap();
+  await b.screen.getByRole('button',{name:'Confirm leave group'}).tap();
+  await b.screen.getByText('No group chats yet.',{exact:true}).waitFor();
+  assert.equal(await b.screen.getByText('See you Friday.',{exact:true}).count(),0);
+  assert.equal(messages.length,1);
+  await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+  await a.screen.getByRole('button',{name:'New message',exact:true}).waitFor();
+  console.log('Installed Home→Social→Messages: no group control or requests by default; gated iPhone/Pixel fixtures created group, accepted invite, exchanged message, left, and returned to existing DMs.');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
