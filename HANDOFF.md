@@ -1,6 +1,6 @@
 ## Installed sign-in first paint
 
-- The Pages account return screen starts charcoal, without waiting for its script. The red mark and both provider icons are available in the initial HTML, including when signing out back to the main form. No provider, callback URL, session, install or deck storage changes.
+- The Pages account return screen starts charcoal, without waiting for its script. Fast verified returns show no status text; only a slower return reveals “Finishing EverCraft sign-in.” Errors still appear immediately. The red mark and both provider icons are available in the initial HTML, including when signing out back to the main form. No provider, callback URL, session, install or deck storage changes.
 
 ## Installed sign-in branding and sign-out
 
