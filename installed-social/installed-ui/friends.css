@@ -381,3 +381,24 @@
   content:"";display:block;width:16px;height:16px;background:currentColor;
   mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10a8 8 0 1 0-1.4 6.5M20 4v6h-6'/%3E%3C/svg%3E");
 }
+
+/* The account holder’s local profile avatar stays next to their draft and sends. */
+#staging-friends .social-self-avatar{
+  display:grid;place-items:center;flex:0 0 1.5rem;width:1.5rem;height:1.5rem;overflow:hidden;
+  border-radius:50%;color:#eaf5f4;background:#31494e;font-size:.62rem;font-weight:700;
+}
+#staging-friends .social-self-avatar .dm-local-avatar,
+#staging-friends .social-self-avatar .dm-local-avatar :is(img,picture,[data-profile-giphy]){
+  display:block;width:100%;height:100%;border-radius:inherit;object-fit:cover;border:0;
+}
+#staging-friends .social-self-avatar .dm-local-avatar{display:grid;place-items:center;background:transparent}
+#staging-friends .social-self-avatar .dm-local-avatar [data-profile-giphy]{display:grid;place-items:center}
+#staging-friends .social-self-bubble{margin-bottom:.13rem}
+#staging-friends li[data-grouped=true] .social-self-bubble{visibility:hidden}
+#staging-friends[data-thread=true] .social-composer{
+  grid-template-columns:auto minmax(0,1fr) auto;
+}
+#staging-friends .social-self-composer{
+  width:1.9rem;height:1.9rem;align-self:end;margin:.25rem 0 .39rem .15rem;
+}
+#staging-friends .social-composer textarea{min-width:0;padding-inline:.31rem}
