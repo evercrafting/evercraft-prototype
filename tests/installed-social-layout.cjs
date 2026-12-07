@@ -6,7 +6,7 @@ const copy={profile:'Make it yours',friends:'Find your people',messages:'Keep th
 async function fixture(mode, start='#/home', options={}){
   const invites=await inviteModule,dm=await dmModule;
   class Element {
-    constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attrs={};this.textContent='';this.handlers={};this.isConnected=true;this.scrollTop=0;this.classList={add:(s)=>this.attrs.class=[this.attrs.class,s].filter(Boolean).join(' ')};}
+    constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attrs={};this.textContent='';this.handlers={};this.isConnected=true;this.scrollTop=0;this.scrollHeight=0;this.clientHeight=0;this.style={};this.classList={add:(s)=>this.attrs.class=[this.attrs.class,s].filter(Boolean).join(' ')};}
     append(...es){this.children.push(...es);} contains(x){return !!x&&(this===x||this.children.some(e=>e.contains(x)));} requestSubmit(){const callback=this.handlers.submit;if(callback)callback({preventDefault(){}});} prepend(e){this.children.unshift(e);}
     replaceChildren(...es){this.children=es;} setAttribute(k,v){this.attrs[k]=v;} removeAttribute(k){delete this.attrs[k];}
     addEventListener(k,f){this.handlers[k]=f;} focus(){this.focused=true;} showModal(){this.open=true;} close(){this.open=false;setImmediate(()=>this.handlers.close?.());}
@@ -38,7 +38,7 @@ async function fixture(mode, start='#/home', options={}){
     if(view==='thread'&&options.threadRead)return options.threadRead();
     if(view==='friends'&&options.friendsRead)return options.friendsRead();
     if(view==='profile'&&q.get('peer')&&options.peerProfile)return {data:options.peerProfile};if(mode!==200)throw Object.assign(Error('test'),{status:mode});return {data:data[view]};};
-  vm.runInNewContext(modal,{document:d,window:w,CustomEvent,Event:CustomEvent,Element,location:loc,history,requestAnimationFrame:fn=>setImmediate(fn),navigator:{},...dm,sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},...invites,localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},URL,URLSearchParams,AbortController,crypto:require('node:crypto'),pagesClient:()=>{},observeAccountProfile:()=>{},targetCoverage:{},installedSocialTransport:()=>({api,login:async()=>{},logout:async()=>{},coverage:{friendCode:true,friendLookup:true,peerProfile:true}})});
+  vm.runInNewContext(modal,{document:d,window:w,CustomEvent,Event:CustomEvent,Element,location:loc,history,requestAnimationFrame:fn=>setImmediate(fn),navigator:{},...dm,sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},...invites,localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},URL,URLSearchParams,AbortController,crypto:require('node:crypto'),setTimeout:()=>0,clearTimeout:()=>{},pagesClient:()=>{},observeAccountProfile:()=>{},targetCoverage:{},installedSocialTransport:()=>({api,login:async()=>{},logout:async()=>{},coverage:{friendCode:true,friendLookup:true,peerProfile:true}})});
   const select=view=>{const e=new Element('button');e.dataset.stagingSocial=view;d.click({target:e,preventDefault(){},stopImmediatePropagation(){}});return e;};
   const find=(e,p)=>[...(p(e)?[e]:[]),...e.children.flatMap(c=>find(c,p))];
   return {setAccount(next){snapshot=next;w.emit('evercraft:account-changed');},select,find,content,title,nav,loc,store,calls,writes,events,scrollbox,exit,threadsBack,menu,dialog,history,stack,get bellOpens(){return bellOpens;},pageshow:()=>w.emit('pageshow')};
@@ -57,7 +57,7 @@ test('signed-out Social screens return to the in-app Home sign-in',async()=>{
     assert.equal(intro.children.find(e=>e.tagName==='h3').textContent,heading);
     const go=intro.children.find(e=>e.textContent==='Sign in on Home'); assert(go);
     go.handlers.click();
-    assert.equal(s.loc.hash,'#/signin');
+    assert.equal(s.loc.hash,'#/signin?next='+view);
     assert.equal(s.events.filter(event=>event.type==='evercraft:app-sign-in-request').length,0);
     texts.push(intro.children.find(e=>e.attrs.class==='social-copy').textContent);
     assert.equal(s.store.get('ec5'),'saved deck sentinel');
@@ -296,4 +296,15 @@ test('thread draft survives Back within the verified account and clears on accou
   assert.notEqual(composer().value,'An unsent draft');
   assert.equal(s.writes.length,0);
   assert.equal(s.store.get('ec5'),'saved deck sentinel');
+});
+
+test('installed local decks do not swallow the explicit Home sign-in route',()=>{
+  const app=fs.readFileSync('app.js','utf8');
+  const route=app.slice(app.indexOf('function ju(){'),app.indexOf('function H(e){',app.indexOf('function ju(){')));
+  const location={hash:'#/signin?next=friends'};
+  let state='signed-out';
+  const context={location,window:{EvercraftAccount:{snapshot:()=>({state})}},gs:{home:true,signin:true},et:{},la:()=>true,Du:()=>({})};
+  assert.equal(vm.runInNewContext(route+';ju().base',context),'signin');
+  state='signed-in';
+  assert.equal(vm.runInNewContext(route+';ju().base',context),'home');
 });

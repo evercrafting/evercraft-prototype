@@ -995,7 +995,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         status.textContent = failed ? 'EverCraft sign-in didn’t finish.' : '';
         const panel = intro(view, 'signed-out', 'Sign in from EverCraft Home to use Social.');
         const account = button('Sign in on Home', panel, () => {
-          location.hash = '#/signin';
+          location.hash = '#/signin?next=' + view;
           closeSocial();
         });
         account.classList.add('social-primary');
