@@ -2582,6 +2582,7 @@ function $c(){
     '<textarea id="pfbio" class="ptext" rows="3" maxlength="280" placeholder="What do you like to build?">'+String.fromCharCode(10)+o(profile.bio||"")+'</textarea></label>'+
     '<section class="profile-social-fields" data-evercraft-profile-account aria-label="Social settings" hidden></section>'+
     '<div class="prow"><a class="btn grow" href="#/profile">Cancel</a><button class="btn pri grow" data-a="pfsave">Save</button></div>'+
+    '<p id="profile-save-status" class="credit" role="status"></p>'+
     '</section>'+se+'</main>';
 }
 async function saveEditedProfile(button){
@@ -2618,7 +2619,9 @@ async function saveEditedProfile(button){
     if(media)persistProfileGiphy(key,id,media);
     else if(!id)try{localStorage.removeItem("evercraft.giphy-rendition."+key)}catch{}
   }
+  const status=document.getElementById("profile-save-status");
   button.disabled=true;
+  status.textContent="Saving your profile…";
   try{
     social.dispatchEvent(new CustomEvent("evercraft:save-profile",{detail:details}));
     if(signedIn&&!details.save)throw Error("Social profile unavailable");
@@ -2627,8 +2630,13 @@ async function saveEditedProfile(button){
     location.hash="#/profile";
     if(saved)void window.EvercraftAccount?.getStatus?.({force:true});
     A(saved?"Profile saved.":"Profile saved in this browser.",!1);
-  }catch{
-    if(button.isConnected)A("Saved on this device. Your Social changes couldn’t be confirmed. Try again.",!1);
+  }catch(error){
+    if(!button.isConnected)return;
+    status.textContent=error?.status===401
+      ?"Your sign-in expired. Sign in again to save your account settings."
+      :error?.status===409
+        ?"The account couldn’t accept this change. Check your username and try again."
+        :"We couldn’t confirm your account settings. Your choices are still here. Tap Save to retry.";
   }finally{
     button.disabled=false;
   }
