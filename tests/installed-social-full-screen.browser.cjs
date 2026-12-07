@@ -179,6 +179,23 @@ const results=[];
    return img?.src.startsWith('data:image/gif;')&&img.currentSrc.startsWith('data:image/png;');
   });
 
+  const sendIcon=screen.getByRole('button',{name:'Send',exact:true});
+  const originalDraft=await send.inputValue();
+  assert.equal((await sendIcon.textContent()).trim(),'');
+  assert.equal(await sendIcon.locator('svg').count(),1);
+  const iconSize=await sendIcon.boundingBox();
+  assert(iconSize.width>=44&&iconSize.height>=44);
+  assert.equal(await send.evaluate(el=>getComputedStyle(el).fontSize),'16px');
+  await send.fill('   ');
+  assert(await sendIcon.isDisabled());
+  const multiline='First line\nSecond line\nThird line';
+  await send.fill(multiline);
+  await send.evaluate(el=>el.setSelectionRange(5,12));
+  await page.waitForFunction(()=>document.querySelector('.social-composer textarea').getBoundingClientRect().height>44);
+  assert.equal(await send.inputValue(),multiline);
+  assert.deepEqual(await send.evaluate(el=>[el.selectionStart,el.selectionEnd]),[5,12]);
+  assert(await sendIcon.isEnabled());
+  await send.fill(originalDraft);
   await send.focus();
   await page.setViewportSize({width:size.width,height:Math.round(size.height*.62)});
   await page.waitForFunction(()=>{
