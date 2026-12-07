@@ -1,3 +1,8 @@
+## Compact installed DMs and local photo backgrounds · December 6, 2026 CT
+
+- Smaller thread chrome leaves more room for messages without resizing the composer text below iPhone-safe size. Only live arrivals that the reader is already following animate, and Reduced Motion removes that entry.
+- Each verified account and conversation can choose/remove a local photo background. It is resized and stored only on that device; it changes neither the other participant’s chat nor any message or profile media. The dim layer keeps messages readable.
+
 ## Installed DM local profile avatars · December 6, 2026 CT
 
 - The typing area and outgoing groups reuse the current device’s saved EverCraft profile photo or GIF and its reduced-motion poster. An initial is the fallback. Existing profile media stays local; no peer or server avatar sharing is enabled by this change.
