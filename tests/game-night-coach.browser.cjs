@@ -82,7 +82,10 @@ async function main() {
     await composer.fill("Hi");
     await composer.press("Enter");
     await chat.getByText("Caesar is typing…",{exact:true}).waitFor({state:"attached"});
+    await chat.locator(".caesar-status .caesar-avatar").waitFor();
+    assert.match(await chat.locator(".caesar-outgoing .caesar-profile-avatar").innerText(),/^[A-Z]$/);
     await chat.getByText(/Hey! What are we working on today/).waitFor();
+    await chat.locator(".caesar-row:has(.caesar-answer) > .caesar-avatar").waitFor();
     assert.equal(await composer.evaluate(el=>el===document.activeElement),true);
     await chat.getByRole("button",{name:"Start over"}).tap();
     await chat.getByRole("button",{name:"How do I protect my commander?"}).tap();
@@ -124,6 +127,18 @@ async function main() {
     await page.reload();
     await launch.tap();
     assert.equal(await chat.locator(".caesar-message").count(),0);
+    await page.evaluate(()=>{
+      const state=JSON.parse(localStorage.ec5);
+      state.profile.avatar="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+      localStorage.ec5=JSON.stringify(state);
+    });
+    await page.reload();
+    await launch.tap();
+    await composer.fill("Hi");
+    await send.tap();
+    const profileAvatar=chat.locator(".caesar-outgoing .caesar-profile-avatar img");
+    await profileAvatar.waitFor();
+    assert.match(await profileAvatar.getAttribute("src"),/^data:image\/gif/);
     const saved=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa);
     assert.equal(saved.notes.length,1);
     assert.equal(saved.notes[0].replies.length,2);

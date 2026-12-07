@@ -1,3 +1,7 @@
+## Ask Caesar message avatars · December 6, 2026 CT
+
+Caesar’s portrait appears with his replies and typing indicator. Outgoing messages use the current EverCraft profile photo or animated avatar, with an initial when no avatar is set. See the release PR for verification.
+
 ## Social DM polish · December 6, 2026 CT
 
 - Installed Social now checks for incoming replies about every four seconds while a verified conversation is visible and online, backs off on failures, and stops when leaving it. Replies follow the bottom only if the reader was already there. While reading history, they keep their place and get a New messages jump button. The slim composer grows with the draft; existing send/receipt/retry and per-account isolation remain.

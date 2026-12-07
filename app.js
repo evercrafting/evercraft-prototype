@@ -2751,6 +2751,11 @@ function id(){
         '<details class="note-history-entry"><summary>'+o(Oe(note.at))+' · '+o(note.text.slice(0,65))+'</summary>'+od(note,index)+'</details>').join("")+'</details>':"")+'</section>';
 }
 
+function caesarMessageRow(content, outgoing=false){
+  return '<div class="caesar-row'+(outgoing?' caesar-outgoing':'')+'">'+
+    (outgoing?Gt("caesar-profile-avatar"):caesarAvatar())+content+'</div>';
+}
+
 function openCaesar(button){
   if(caesarChat)return;
   const dialog=document.createElement("dialog");
@@ -2814,7 +2819,7 @@ function refreshCaesar(){
   if(!chat)return;
   const thread=chat.dialog.querySelector(".caesar-thread");
   if(!chat.turns.length&&!thread.firstElementChild){
-    thread.innerHTML='<article class="caesar-answer"><b>Caesar</b><p>What are we working on today? Ask about your deck or tell me what happened in a game.</p></article>'+
+    thread.innerHTML=caesarMessageRow('<article class="caesar-answer"><b>Caesar</b><p>What are we working on today? Ask about your deck or tell me what happened in a game.</p></article>')+
       '<div class="caesar-prompts">'+caesarPrompts.map((prompt,index)=>
         '<button type="button" data-a="caesar-prompt" data-i="'+index+'">'+o(prompt)+'</button>').join("")+'</div>';
   }
@@ -2840,9 +2845,9 @@ function askCaesar(text){
   chat.turns.push(turn);
   chat.pending=true;
   input.value="";
-  thread.insertAdjacentHTML("beforeend",'<p class="caesar-message">'+o(text)+'</p>');
+  thread.insertAdjacentHTML("beforeend",caesarMessageRow('<p class="caesar-message"><span class="caesar-sr">You: </span>'+o(text)+'</p>',true));
   const message=thread.lastElementChild;
-  status.innerHTML='<span class="caesar-sr">Caesar is typing…</span><span class="caesar-typing" aria-hidden="true"><i></i><i></i><i></i></span>';
+  status.innerHTML='<span class="caesar-sr">Caesar is typing…</span>'+caesarMessageRow('<span class="caesar-typing" aria-hidden="true"><i></i><i></i><i></i></span>');
   refreshCaesar();
   log.scrollTop=log.scrollHeight;
   setTimeout(()=>{
@@ -2853,7 +2858,7 @@ function askCaesar(text){
         ? '<p>Hey! What are we working on today? Tell me what happened in a game or ask me about your deck.</p>'
         : caesarAnswerMarkup(reviewGameNightNote(turn,deck,context));
       const follow=log.scrollHeight-log.scrollTop-log.clientHeight<80;
-      thread.insertAdjacentHTML("beforeend",'<article class="caesar-answer"><b>Caesar</b>'+markup+'</article>');
+      thread.insertAdjacentHTML("beforeend",caesarMessageRow('<article class="caesar-answer"><b>Caesar</b>'+markup+'</article>'));
       status.innerHTML='<span class="caesar-sr">Caesar replied.</span>';
       if(follow)log.scrollTo({top:log.scrollHeight,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
     }catch(error){
