@@ -29,13 +29,18 @@ async function main() {
   const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"] });
   try {
     const context = await browser.newContext({...devices["iPhone 13"],viewport:{width:320,height:740},serviceWorkers:"block"});
-    await context.route("**/*", route => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort());
+    await context.route("**/*", route => {
+      const url=new URL(route.request().url());
+      return url.origin===new URL(base).origin && !url.pathname.endsWith("/auth/bootstrap.mjs") ? route.continue() : route.abort();
+    });
     await context.addInitScript(() => {
       localStorage.ec5 ||= JSON.stringify({session:{name:"QA"}});
+      window.EvercraftAccount={localAccess:()=>true};
     });
     const page=await context.newPage();
+    page.setDefaultTimeout(8000);
     await page.goto(base+"#/deck/gisa");
-    await page.getByRole("button",{name:"Save note"}).waitFor();
+    await page.getByRole("heading",{name:"Ask Caesar"}).waitFor();
     await page.evaluate(({virtue,note})=>{
       const state=JSON.parse(localStorage.ec5);
       state.cardDB ||= {};
@@ -47,8 +52,12 @@ async function main() {
       localStorage.ec5=JSON.stringify(state);
     },{virtue,note});
     await page.reload();
+    await page.getByText("Saved game night notes (1)",{exact:true}).tap();
+    await page.locator(".note-history-entry summary").tap();
     await page.getByRole("button",{name:"Review with current deck"}).tap();
-    const review=page.locator("#nres");
+    await page.getByText("Saved game night notes (1)",{exact:true}).tap();
+    await page.locator(".note-history-entry summary").tap();
+    const review=page.locator(".note-history-entry");
     await review.getByText(/sorcery Adventure/).waitFor();
     assert.equal(await review.getByText(/Your instant-speed answers/).count(),0);
     assert.equal(await page.locator("#ntext").evaluate(el=>getComputedStyle(el).fontSize),"16px");
@@ -64,18 +73,29 @@ async function main() {
     await review.getByRole("button",{name:"Send reply"}).tap();
     assert.equal(await review.locator(".note-thread-turn").count(),2);
     await review.getByRole("heading",{name:"When your commander is bounced"}).waitFor();
+    const composer=page.getByRole("textbox",{name:"Ask Caesar"});
+    const send=page.getByRole("button",{name:"Send",exact:true});
+    await page.getByRole("button",{name:"How do I protect my commander?"}).tap();
+    await page.getByText("Caesar is typing…",{exact:true}).waitFor();
+    await page.locator(".caesar-answer").getByRole("heading",{name:"Identify what took your commander out"}).waitFor();
+    await composer.fill("It was exile.");
+    await send.tap();
+    await page.locator(".caesar-answer").getByRole("heading",{name:"For exile removal"}).waitFor();
+    assert.equal(await page.locator(".caesar-answer details:not([open])").count()>=1,true);
+    await page.getByRole("navigation",{name:"Navigation"}).getByRole("link",{name:"Decklist",exact:true}).tap();
+    await page.getByRole("navigation",{name:"Navigation"}).getByRole("link",{name:"Overview",exact:true}).tap();
+    assert.equal(await page.locator(".caesar-turn").count(),0);
+    await composer.fill("I missed land drops and ran out of cards.");
+    await send.tap();
+    await page.locator(".caesar-answer").getByRole("heading",{name:"Find the first missed land drop"}).waitFor();
     await page.reload();
-    assert.equal(await review.locator(".note-thread-turn").count(),2);
-    await page.getByRole("textbox",{name:"Game night note"}).fill("I missed land drops and ran out of cards.");
-    await page.getByRole("button",{name:"Save note"}).tap();
-    await review.getByRole("heading",{name:"Find the first missed land drop"}).waitFor();
-    await review.getByRole("heading",{name:"Plan your next refill"}).waitFor();
-    await page.reload();
-    await review.getByRole("heading",{name:"Plan your next refill"}).waitFor();
-    await page.getByText("Earlier notes (1)",{exact:true}).tap();
-    await page.locator(".note-history-entry summary").tap();
-    await page.locator(".note-history-entry").getByText(/sorcery Adventure/).first().waitFor();
-    console.log("Rules modes, note routing, legacy review, and local note history passed at 320px.");
+    await composer.waitFor();
+    assert.equal(await page.locator(".caesar-turn").count(),0);
+    const saved=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa);
+    assert.equal(saved.notes.length,1);
+    assert.equal(saved.notes[0].replies.length,2);
+    assert.equal(saved.cards["virtue-of-persistence"],1);
+    console.log("Ask Caesar, contextual replies, typing, reset, and legacy notes passed at 320px.");
   } finally { await browser.close(); }
 }
 main().catch(error=>{console.error(error);process.exitCode=1});

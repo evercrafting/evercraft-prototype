@@ -1,3 +1,34 @@
+## Ask Caesar · December 6, 2026
+
+- Candidate `work/ask-caesar` adds the approved portrait and an on-device chat in Deck Overview. It uses the saved deck and existing game-night coach for supported questions. Starting over or leaving Overview clears the conversation. Existing saved notes remain accessible and saved decks use the same storage.
+- Phone-width Chromium verified typing, follow-up, reset and legacy notes. Confirm the served Pages revision before calling it live. General-purpose model answers are outside this candidate.
+
+## New in Magic menu position · December 6, 2026 CT
+
+New in Magic is the first navigation row below the profile. Social, deck actions and the install shortcut retain their behavior. The installed shell and service worker use the same updated app version. Chromium at iPhone 13 width verified that the first row opens New in Magic and closes the menu, and that the existing deck and Settings shortcuts are still present. Verify the installed Pages release before calling it live.
+
+## Plain-language Analyze privacy notice · December 6, 2026
+
+The `work/analyze-privacy-copy` branch updates the notice linked from installed Settings. It explains the two types of reporting, browser privacy signals, and retention, with a link to account privacy. Reporting behavior, Settings, and browser storage are unchanged. Verify the published notice before calling the copy live.
+
+## Deck-fit upgrade review
+
+- Swap explanations reference role coverage against the analyzed plan’s targets. Current analysis protects the last detected source of a role with a plan target. Batch checks also protect existing recursion enablers and hold the entire batch if a selected swap becomes unavailable.
+- Draft score comparisons run the same estimator before and after the batch. Price deltas require prices for both cards.
+
+
+## Upgrade recommendation evidence
+
+- The installed Upgrades screen checks creature-type requirements for self-recursion against the saved list, the proposed cut, and the complete draft batch. A Dragon-dependent card needs a Dragon source in the resulting deck. The explanation keeps the return ability’s actual timing and cost visible.
+- Swap tradeoffs name the detected jobs gained and lost and show mana changes in both directions. Later swap pages can move back one page without returning to the top. The EverCraft Score calculation is unchanged.
+
+
+## Card artwork on open
+
+- The installed card viewer carries artwork from the tapped tile into the first viewer frame, including both cards in an Upgrades swap. It keeps that artwork visible while an exact higher-resolution source becomes available. Card Directory details also reuse a loaded tile when available.
+- See the card artwork PR for browser verification and release status.
+
+
 ## EverCraft card-role evidence · December 6, 2026
 
 [PR #240](https://github.com/evercrafting/evercraft-prototype/pull/240) enables the hosted collector for eligible manual Analyze runs. Private retention, access restrictions, rejection of invalid origins and payloads, and Global Privacy Control were verified before enabling the app candidate. The installed shell and service worker versions match. Coarse reporting and the scoring formula are unchanged. Confirm the Pages deployment and served assets before calling the client live.

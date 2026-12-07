@@ -2085,4 +2085,34 @@ html:has(.adder){overscroll-behavior-x:none}
 .settings-deletion-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
 [data-account-setting="openDeletion"] b, [data-account-setting="submit"] { color: #ff9696; }
 
+/* Ask Caesar */
+.caesar{color:var(--ink);display:grid;gap:14px}
+.caesar-hero{display:flex;gap:16px;align-items:center;padding:14px;border:1px solid #373b3e;border-radius:18px;background:#1b1d20}
+.caesar-hero img{width:88px;height:108px;object-fit:cover;object-position:center 23%;border-radius:10px}
+.caesar-hero h2{font-size:22px;margin:0 0 4px}
+.caesar-hero p,.caesar-answer p,.caesar-message{margin:0;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
+.caesar-hero p,.caesar-status{color:#bcb8b1}
+.caesar-prompts,.caesar-evidence{display:flex;gap:8px;flex-wrap:wrap}
+.caesar .btn.sm{min-height:44px;text-align:left;white-space:normal}
+.caesar-reset{justify-self:end}
+.caesar-log,.caesar-turn{display:grid;gap:10px;min-width:0}
+.caesar-message{justify-self:end;max-width:88%;background:#33302c;border-radius:16px 16px 4px 16px;padding:10px 14px}
+.caesar-answer{justify-self:start;width:min(100%,580px);padding:14px;background:#191d20;border:1px solid #373b3e;border-radius:4px 16px 16px}
+.caesar-answer>b{color:#e3bf8b}
+.caesar-answer summary,.caesar .nhist summary{min-height:44px;align-content:center;cursor:pointer}
+.caesar-answer .note-review-step{margin-top:10px}
+.caesar-evidence{margin-top:8px}
+.caesar-form{display:flex;gap:8px;align-items:flex-end}
+.caesar-form textarea{flex:1;min-width:0;font-size:16px;resize:vertical;max-height:160px}
+.caesar-form button{min-height:44px}
+.caesar .credit,.caesar-status{margin:0}
+.caesar-status{font-size:.8rem}
+.caesar-status:empty,.caesar-log:empty{display:none}
+.caesar-typing{display:flex;gap:5px;padding:12px 14px;background:#191d20;border-radius:12px;justify-self:start}
+.caesar-typing i{width:6px;height:6px;border-radius:50%;background:#e3bf8b;animation:caesar-type .85s ease-in-out infinite alternate}
+.caesar-typing i:nth-child(2){animation-delay:.12s}
+.caesar-typing i:nth-child(3){animation-delay:.24s}
+@keyframes caesar-type{from{opacity:.35;transform:translateY(0)}to{opacity:1;transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){.caesar-typing i{animation:none}}
+
 .gbtn[hidden] { display: none; }

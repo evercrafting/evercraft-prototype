@@ -8,6 +8,7 @@ async function main() {
   try {
     const context = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "block" });
     await context.addInitScript(() => {
+      window.EvercraftAccount={localAccess:()=>true};
       if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
       const animate = Element.prototype.animate;
       window.faceTransitions = [];

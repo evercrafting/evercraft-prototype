@@ -30,7 +30,7 @@ const endpoint="https://test.supabase.co/functions/v1/analysis-contributions";
       const privacy=page.getByRole("link",{name:/Privacy.*How EverCraft handles data/});
       assert.equal(await privacy.getAttribute("href"),"privacy.html");
       await privacy.click();
-      await page.getByRole("heading", {name:"What Analyze shares", exact:true}).waitFor();
+      await page.getByRole("heading",{name:"What Analyze shares",exact:true}).waitFor();
       assert.equal(received.length,0);
       await page.goto(base+"#/analysis/gandalf");
       await page.getByRole("button",{name:"Analyze deck",exact:true}).waitFor();

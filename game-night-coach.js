@@ -112,7 +112,16 @@
           modes.map(({ n, tl, slug })=>({name:n,type:tl,slug})));
       }
     }
-    if (!selected.length) add("Add one detail from the game", "What card or ability resolved, what were you trying to do, and what mana or cards did you have available? That gives the next review a specific play to examine.");
+    if (!selected.length && /\b(?:weakness(?:es)?|weak spots?|improve|upgrade)\b/i.test(note)) {
+      add("Check the deck’s setup", mana.eff+" effective lands in the saved list, including "+mana.mdfc+" land-face MDFCs. Look at the turn you fell behind. Did you miss mana, run out of cards, or lose a key permanent?");
+      add("Check your recovery options", "These spells are a starting point for rebuilding after a creature dies. Read the targeting, timing, and cost on each one.", examples(cards, rebuilds));
+    }
+    const namedModes=cards.flatMap(modesOf).filter(mode=>mode.n.length>=5 && lower.includes(mode.n.toLowerCase())).slice(0,3);
+    if (!selected.length && namedModes.length) {
+      for (const mode of namedModes) add(mode.n, mode.ot, [{name:mode.n,type:mode.tl,slug:mode.slug}]);
+      add("Walk through the play", "What was on the battlefield or stack, and whose turn was it? If you’re checking a combo, include each card and what you expect to repeat.");
+    }
+    if (!advice.length) add("Add one detail from the game", "What card or ability resolved, what were you trying to do, and what mana or cards did you have available? That gives the next review a specific play to examine.");
     else if (selected.includes("commander") && !/exil|destroy|sacrifice|counter|bounc|-\d/i.test(lower))
       add("One detail would narrow this down", "Which card removed your commander? The answer changes if it destroyed, exiled, bounced, or forced a sacrifice.");
     return { version, topics: selected, advice };
