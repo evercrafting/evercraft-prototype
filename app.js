@@ -5498,7 +5498,7 @@ function applyReleaseFeed(e,background=false){
 if(G=e,Se={},e.previews.forEach(function(a){var r=a.card,s=a.rel_state==="confirmed"&&releaseDay(a.released)<=todayReleaseDay(),i={s:r.s,n:r.n,tl:r.tl,mc:r.mc,mv:r.mv,ot:r.ot,ci:r.ci,kw:r.kw,gc:r.gc,uri:r.uri,oid:r.oid,sid:r.sid,set:(a.set.code||"").toUpperCase(),setName:a.set.name,cn:r.cn,legal:s?r.legal||"legal":r.legal||"pending_release",faces:r.faces?.length?r.faces:[{n:r.n,tl:r.tl,mc:r.mc,ot:r.ot}],layout:r.layout||"normal",produced:[],usd:null,fin:["nonfoil"],remote:r.sid?{small:mn(r.sid,"small"),normal:mn(r.sid,"normal"),large:mn(r.sid,"large"),art:mn(r.sid,"art_crop")}:null,preview:!s,status:s?"released":"preview",statusLabel:s?"New release":"Preview",released:a.released,relState:a.rel_state,source:a.source?{url:a.source,label:"Official source"}:null,pv:a.pv,feedId:a.id,reprint:r.reprint};Se[r.s]=i,te[r.s]||(te[r.s]=i)}),e.fitsG.forEach(function(a){var r=Se[nt(a.n)];r&&a.usd!=null&&r.usd==null&&(r.usd=a.usd)}),warmCardFeedArt(),syncSecretLairReminders(),M.base==="cards"){var t=document.getElementById("cres"),n=document.getElementById("cq");t&&n&&n.value.trim().length<2&&(t.innerHTML=Br())}else if(M.base==="new")refreshMagicFeed();
 else if(M.base==="home"){updateHomeCardFeed();refreshHomeReleases()}else if(!background&&M.base==="upgrades")H(!0);return e
 }
-const bundledReleaseUrl="feed5.json?v=55753a33";
+const bundledReleaseUrl="feed5.json?v=zeta-sale-details1";
 let lastReleaseCheck=0,bundledReleaseFeed,sharedReleaseFeed,sharedReleaseSignature,printingArt={};
 function readReleaseJson(url,signal){
   return fetch(url,{cache:"no-cache",signal}).then(response=>{
@@ -5789,10 +5789,9 @@ function Qr(){
       if(!set||!cn)continue;
       const linked=drops.get(set.toLowerCase()+"/"+cn);
       if(linked?.print.new)continue;
-      add(oid,set,cn,linked?.drop.start||released,finishes,promo,uri,linked?.drop,sid,illustration);
-    }
-    for(const {drop,print} of drops.values()){
-      if(!print.new)add(print.oid,print.set,print.cn,drop.start,print.finishes,["secret lair"],print.uri,drop);
+      // A sale can repeat; only the printing feed establishes a printing's release date.
+      // Drop-only cards remain in the product list until a dated printing is available.
+      add(oid,set,cn,released,finishes,promo,uri,linked?.drop,sid,illustration);
     }
   }
   const byArt=new Map();
@@ -6584,11 +6583,14 @@ function au(){
     var meta=[item.start?mo(item.start):"",prices[0]?(prices.length>1?"From ":"")+prices[0]:""].filter(Boolean).join(" · ");
     var details=(item.price||[]).map(edition=>'<p><strong>'+o(edition.edition)+'</strong> '+releaseMoney(edition.usd)+'</p>').join("")+
       (item.end?'<p><strong>Sale ends</strong> '+o(mo(item.end))+'</p>':"")+
+      (item.packSummary?'<p>'+o(item.packSummary)+'</p>':"")+
+      (item.saleNote?'<p>'+o(item.saleNote)+'</p>':"")+
+      (/^https:\/\/(?:www\.)?magic\.wizards\.com\/en\/news\//.test(item.updateSource||"")?releaseSource(item.updateSource,"Official sale update"):"")+
       (list.length?'<ul class="release-cardlist">'+list.map(card=>'<li>'+o(card.listed||card.n)+(card.new?'<small>New to Magic</small>':"")+'</li>').join("")+'</ul>':"")+
       (match?'<p class="match">'+m.spark+"New printing of "+o(match.card.n)+' in your deck. <a class="link" href="#/list/'+o(match.deck.id)+"/c/"+o(match.card.s)+'?print=1">See printings</a></p>':"")+
       (reminder?releaseSource(item.url||item.source,"Official drop"):"");
     return releaseCard(item,index,"sl",title,item.superdrop,meta,status,
-      releaseDetails(item,list.length?list.length+" cards · Details":"Details",details)+
+      releaseDetails(item,item.packSummary?"Pack and sale details":list.length?list.length+" cards · Details":"Details",details)+
       (reminder||releaseSource(item.url||item.source,"Check official availability")));
   }).join("");
 }
