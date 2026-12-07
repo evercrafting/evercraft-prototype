@@ -1,0 +1,144 @@
+// Inert candidate. Called only by a verified installed Social capability.
+// Uses the parent's account lifetime and never reads profiles or local media.
+export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId=()=>crypto.randomUUID(),enabled=false}={}){
+  if(enabled!==true||signal?.aborted)return null;
+  if(!api||typeof viewer!=='string')throw TypeError('A verified group session is required.');
+  const doc=root.ownerDocument, life=new AbortController();
+  let view=new AbortController(), selected=null, activeOwner=null, lastSend=null;
+  let msg,panel,refreshThread=()=>{};
+  const lost=()=>life.signal.aborted||signal?.aborted;
+  const node=(tag,parent,words='')=>{
+    const e=doc.createElement(tag);e.textContent=words;parent.append(e);return e;
+  };
+  const button=(parent,name,fn,abort)=>{
+    const b=node('button',parent,name);b.type='button';
+    b.addEventListener('click',()=>{if(!abort.aborted)void fn(b);},{signal:abort});return b;
+  };
+  const labelInput=(parent,name,tag,max)=>{
+    const label=node('label',parent,name+' ');
+    const input=node(tag,label);input.maxLength=max;input.required=true;return input;
+  };
+  const form=(parent,label,work,abort)=>{
+    const f=node('form',parent), submit=node('button',f,label);submit.type='submit';
+    f.addEventListener('submit',async event=>{
+      event.preventDefault();if(submit.disabled||abort.aborted)return;
+      submit.disabled=true;status('');
+      try{await work();}catch(e){if(!abort.aborted)report(e);}
+      finally{submit.disabled=false;}
+    },{signal:abort});return {f,submit};
+  };
+  const status=value=>{if(!lost()&&msg)msg.textContent=value;};
+  const report=e=>status(e?.status===403||e?.status===404?'This group is no longer available.':'Couldn’t complete that. Try again.');
+  const close=()=>{view.abort();life.abort();root.replaceChildren();signal?.removeEventListener('abort',close);};
+  signal?.addEventListener('abort',close,{once:true});
+
+  async function showList(){
+    if(lost())return;
+    view.abort(); view=new AbortController(); const {signal:at}=view;
+    selected=null;activeOwner=null;lastSend=null;
+    root.replaceChildren(); node('h2',root,'Group chats');
+    panel=node('div',root);msg=node('p',root);msg.setAttribute('role','status');
+    try{
+      const [groups,invites]=await Promise.all([api.list({signal:at}),api.pending({signal:at})]);
+      if(at.aborted||lost())return;
+      const {f,submit}=form(panel,'Create group',async()=>{
+        const key=await api.create(title.value,{signal:at});
+        if(!at.aborted)await showThread({id:key,title:title.value.trim(),owner:viewer});
+      },at);
+      const title=labelInput(f,'Group name','input',80);f.append(submit);
+      const list=node('ul',panel);
+      for(const g of groups)button(node('li',list),g.title,()=>showThread(g),at);
+      if(!groups.length)node('p',panel,'No group chats yet.');
+      if(invites.length){
+        node('h3',panel,'Invitations');
+        for(const invite of invites){
+          const card=node('article',panel);
+          node('h4',card,invite.title||'Group invitation');
+          if(invite.inviterName)node('p',card,'Invited by '+invite.inviterName);
+          button(card,'Accept invitation',async b=>{
+          b.disabled=true;
+          try{await api.accept(invite.id,{signal:at});if(!at.aborted)await showList();}
+          catch(e){if(!at.aborted)report(e);}finally{b.disabled=false;}
+          },at);
+        }
+      }
+    }catch(e){if(!at.aborted)report(e);}
+  }
+
+  async function showThread(g){
+    if(lost())return;
+    view.abort();view=new AbortController();const {signal:at}=view;
+    selected=g.id;activeOwner=g.owner;lastSend=null;
+    root.replaceChildren();
+    button(root,'All group chats',showList,at);
+    node('h2',root,g.title);
+    msg=node('p',root);msg.setAttribute('role','status');
+    const messages=node('ol',root);messages.setAttribute('aria-label','Group messages');
+    try{
+      const members=await api.members(g.id,{signal:at});
+      if(at.aborted)return;
+      const names=new Map(members.map(m=>[m.id,m.name]));
+      if(!names.has(viewer))throw Object.assign(new Error('Not a member'),{status:403});
+      const render=page=>{
+        if(at.aborted)return;
+        messages.replaceChildren();
+        for(const entry of page.messages){
+          const row=node('li',messages);
+          node('strong',row,names.get(entry.author)||'Former member');
+          const p=node('p',row,entry.body);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';
+        }
+      };
+      refreshThread=async()=>{
+        try{render(await api.read(g.id,{signal:at}));}
+        catch(e){
+          if(at.aborted)return;
+          if(e.status===403||e.status===404){await showList();status('This group is no longer available.');return;}
+          throw e;
+        }
+      };
+      await refreshThread();if(at.aborted)return;
+      const {f,submit}=form(root,'Send',async()=>{
+        const body=draft.value.trim();if(!body)return;
+        if(lastSend&&lastSend.body!==body){status('Retry the original message before sending a different one.');return;}
+        const send=lastSend??={id:makeId(),body};draft.readOnly=true;
+        try{await api.send(g.id,send.id,send.body,{signal:at});}
+        catch(e){if(!at.aborted)draft.readOnly=false;throw e;}
+        if(at.aborted)return;
+        lastSend=null;draft.value='';draft.readOnly=false;await refreshThread();
+      },at);
+      const draft=labelInput(f,'Message','textarea',2000);f.append(submit);
+      if(activeOwner===viewer){
+        const choices=friendChoices.filter(person=>!names.has(person.id));
+        if(choices.length){
+          const {f:inviteForm,submit:inviteSubmit}=form(root,'Send invitation',async()=>{
+            await api.invite(g.id,select.value,{signal:at});status('Invitation sent.');
+          },at);
+          const label=node('label',inviteForm,'Invite a friend ');
+          const select=node('select',label);for(const p of choices){const o=node('option',select,p.name);o.value=p.id;}
+          inviteForm.append(inviteSubmit);
+        }
+        const successors=members.filter(person=>person.id!==viewer);
+        if(successors.length){
+          const {f:transferForm,submit:transferSubmit}=form(root,'Transfer ownership',async()=>{
+            await api.transfer(g.id,nextOwner.value,{signal:at});
+            if(!at.aborted)await showList();
+          },at);
+          const label=node('label',transferForm,'New group owner ');
+          const nextOwner=node('select',label);
+          const blank=node('option',nextOwner,'Choose a member');blank.value='';nextOwner.required=true;
+          for(const p of successors){const o=node('option',nextOwner,p.name);o.value=p.id;}
+          transferForm.append(transferSubmit);
+        }
+      }
+      button(root,'Refresh messages',async()=>{try{await refreshThread();}catch(e){if(!at.aborted)report(e);}},at);
+      const leaveBox=node('details',root);node('summary',leaveBox,'Leave group');
+      button(leaveBox,'Confirm leave group',async b=>{
+        b.disabled=true;
+        try{await api.leave(g.id,{signal:at});if(!at.aborted)await showList();}
+        catch(e){if(!at.aborted)report(e);}finally{b.disabled=false;}
+      },at);
+    }catch(e){if(!at.aborted){messages.replaceChildren();report(e);}}
+  }
+  void showList();
+  return {close,refresh:()=>selected?refreshThread():showList()};
+}
