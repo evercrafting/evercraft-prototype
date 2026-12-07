@@ -5,7 +5,7 @@ const endpoint='/account/social/media';
 const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const supported=new Set(['image/jpeg','image/png','image/gif']);
 const error=(status,message)=>Object.assign(new Error(message),{status});
-const fail=status=>error(status,({401:'Sign in to EverCraft again.',403:'This attachment is unavailable.',404:'This attachment is unavailable.',409:'Remove and re-add this attachment before trying again.',413:'Pick a photo or GIF under 4 MB.',415:'Pick a supported JPEG, PNG, or GIF.'})[status]||'Attachment unavailable. Try again.');
+const fail=status=>error(status,({401:'Sign in to EverCraft again.',403:'This attachment is unavailable.',404:'This attachment is unavailable.',409:'Remove and re-add this attachment before trying again.',413:'Pick a photo or GIF under 4 MB.',415:'Pick a supported JPEG, PNG, or GIF.',429:'Too many uploads. Wait a moment, then try again.'})[status]||'Attachment unavailable. Try again.');
 
 async function bounded(response,max,signal){
   const declared=response.headers.get('Content-Length');
@@ -71,3 +71,4 @@ export function privateDmMediaTransport({enabled=false,request}={}){
     },
   };
 }
+
