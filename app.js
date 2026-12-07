@@ -1356,12 +1356,12 @@ textMotionPreference.addEventListener("change",event=>{
     if(animation.id==="evercraft-text-reveal")animation.cancel();
   });
 });
-function revealText(element,{from=.15,delay=0,rise=false,offsetX=0,offsetY=rise?5:0}={}){
+function revealText(element,{from=.15,delay=0,rise=false,offsetX=0}={}){
   if(!element?.animate||textMotionPreference.matches||document.hidden)return;
   textReveals.get(element)?.cancel();
-  const transform=offsetX?"translateX":offsetY?"translateY":null;
+  const transform=offsetX?"translateX":rise?"translateY":null;
   const frames=transform
-    ?[{opacity:from,transform:transform+"("+(offsetX||offsetY)+"px)"},{opacity:1,transform:transform+"(0)"}]
+    ?[{opacity:from,transform:transform+"("+(offsetX||5)+"px)"},{opacity:1,transform:transform+"(0)"}]
     :[{opacity:from},{opacity:1}];
   const animation=element.animate(frames,{
     duration:440,delay,easing:"cubic-bezier(.25,.55,.3,1)",fill:delay?"backwards":"none"
@@ -1448,7 +1448,7 @@ Me.home=function(){
 };
 function revealLibraryTitle(title){
   revealText(title?.querySelector(".deck-library-display-name"),{offsetX:-12});
-  revealText(title?.querySelector(".deck-library-label"),{from:0,offsetY:-5,delay:140});
+  revealText(title?.querySelector(".deck-library-label"),{from:0,delay:140});
 }
 Me.decks=function(){
   const title=Bt.querySelector("#deck-library-title");

@@ -38,7 +38,7 @@ async function main() {
     })));
     assert.deepEqual(libraryMotion, [
       {target:"deck-library-display-name", start:{opacity:.15,transform:"translateX(-12px)"}, delay:0},
-      {target:"deck-library-label", start:{opacity:0,transform:"translateY(-5px)"}, delay:140}
+      {target:"deck-library-label", start:{opacity:0}, delay:140}
     ]);
     const label = page.locator(".deck-library-count");
     const layoutBox = () => label.evaluate(el=>[el.offsetLeft,el.offsetTop,el.offsetWidth,el.offsetHeight]);
