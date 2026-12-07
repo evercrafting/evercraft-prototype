@@ -428,7 +428,7 @@
 #staging-friends .social-thread li[data-grouped=true]{margin-top:-.38rem}
 #staging-friends .social-message-bubble{padding:.37rem .6rem;max-width:calc(87% - 1rem)}
 #staging-friends li[data-sender=self] .social-message-bubble{max-width:82%}
-#staging-friends .social-message-bubble p{font-size:.94rem;line-height:1.32}
+#staging-friends .social-message-bubble p{font-size:.94rem;line-height:1.47;letter-spacing:normal}
 #staging-friends .social-bubble-meta{margin-bottom:.14rem}
 #staging-friends .social-bubble-meta strong{font-size:.68rem}
 #staging-friends .social-bubble-meta time{font-size:.62rem}
@@ -524,16 +524,16 @@
 /* Keep sender details out of the bubble and connect consecutive messages. */
 #staging-friends .social-message-stack{
   display:flex;flex-direction:column;align-items:flex-start;
-  min-width:0;max-width:calc(86% - .75rem);
+  min-width:0;max-width:min(84%, 31rem);
 }
-#staging-friends li[data-sender=self] .social-message-stack{align-items:flex-end;max-width:82%}
+#staging-friends li[data-sender=self] .social-message-stack{align-items:flex-end;max-width:min(84%, 31rem)}
 #staging-friends .social-message-stack .social-bubble-meta{
   margin:0 0 .22rem .56rem;gap:.35rem;
 }
 #staging-friends .social-bubble-meta strong{color:#e1e5ef;font-weight:650}
 #staging-friends .social-bubble-meta time{color:#c3c9d8}
 #staging-friends .social-message-stack .social-message-bubble{
-  max-width:100%;padding:.42rem .66rem .46rem;border-radius:1.12rem;
+  max-width:100%;padding:.45rem .74rem .49rem;border-radius:1.12rem;
   background:#242936;color:#f5f6fa;
 }
 #staging-friends li[data-sender=self] .social-message-stack .social-message-bubble{

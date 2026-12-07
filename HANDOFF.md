@@ -1,3 +1,7 @@
+## Installed DM reading rhythm · December 6, 2026 CT
+
+- Keep the same chat type size and give wrapped message lines more room. A slightly wider, padded bubble uses the same width limit for sent and received messages. Original line breaks, composer, send animation and behavior are unchanged. Checked on iPhone- and Pixel-sized browser profiles.
+
 ## Installed DM paper-plane composer · December 6, 2026 CT
 
 - The composer uses a black pill and a small, right-facing send plane inside its existing 44 px hit target. Sender details sit above incoming bubbles, outgoing bubbles use a muted indigo, and adjoining corners link consecutive messages. Existing draft, send, and arrival animations and warmed lists remain unchanged; no new actions or media controls.
