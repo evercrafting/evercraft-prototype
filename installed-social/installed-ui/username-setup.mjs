@@ -1,3 +1,18 @@
+export function lowercaseUsernameInput(input) {
+  const normalize = event => {
+    if (event.isComposing) return;
+    const {value,selectionStart,selectionEnd,selectionDirection}=input;
+    const lowercase=value.toLowerCase();
+    if (value === lowercase) return;
+    input.value=lowercase;
+    if (selectionStart != null && selectionEnd != null)
+      input.setSelectionRange(value.slice(0,selectionStart).toLowerCase().length,
+        value.slice(0,selectionEnd).toLowerCase().length,selectionDirection);
+  };
+  input.addEventListener('input',normalize);
+  input.addEventListener('compositionend',normalize);
+}
+
 export function usernameHandle(value){
   const handle=value.trim().replace(/^@/,'').replace(/\s+/g,'_').toLowerCase();
   return /^[a-z0-9_]{3,24}$/.test(handle)?handle:null;
@@ -42,12 +57,13 @@ export function installUsernameSetup({api,snapshot,refresh}){
       status.textContent='';
       submit.disabled=false;
       const suggested=account.name!=='Player'&&usernameHandle(account.name);
-      if(suggested)username.value=account.name;
+      if(suggested)username.value=account.name.toLowerCase();
       showPreview();
     }
     if(!dialog.open)dialog.showModal();
   }
-  username.addEventListener('input',()=>{status.textContent='';showPreview();});
+  lowercaseUsernameInput(username);
+  for (const event of ['input','compositionend']) username.addEventListener(event,()=>{status.textContent='';showPreview();});
   dialog.addEventListener('cancel',event=>event.preventDefault());
   form.addEventListener('submit',async event=>{
     event.preventDefault();
