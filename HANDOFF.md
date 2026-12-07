@@ -11,6 +11,12 @@ New in Magic is the first navigation row below the profile. Social, deck actions
 
 The `work/analyze-privacy-copy` branch updates the notice linked from installed Settings. It explains the two types of reporting, browser privacy signals, and retention, with a link to account privacy. Reporting behavior, Settings, and browser storage are unchanged. Verify the published notice before calling the copy live.
 
+## Deck-fit upgrade review
+
+- Swap explanations reference role coverage against the analyzed plan’s targets. Current analysis protects the last detected source of a role with a plan target. Batch checks also protect existing recursion enablers and hold the entire batch if a selected swap becomes unavailable.
+- Draft score comparisons run the same estimator before and after the batch. Price deltas require prices for both cards.
+
+
 ## Upgrade recommendation evidence
 
 - The installed Upgrades screen checks creature-type requirements for self-recursion against the saved list, the proposed cut, and the complete draft batch. A Dragon-dependent card needs a Dragon source in the resulting deck. The explanation keeps the return ability’s actual timing and cost visible.
