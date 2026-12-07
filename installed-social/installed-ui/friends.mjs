@@ -1,6 +1,6 @@
 import { mountDmWallpaper } from './dm-wallpaper.mjs?v=dm-wallpaper1';
 import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=username-lowercase1';
-import { observeAccountProfile } from './profile-account.mjs?v=profile-layout1';
+import { observeAccountProfile } from './profile-account.mjs?v=username-help1';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
 import { pagesClient } from '../pages-client.mjs?v=social-session-recovery1';
