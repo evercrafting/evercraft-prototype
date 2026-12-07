@@ -1,3 +1,7 @@
+## New in Magic menu position · December 6, 2026 CT
+
+New in Magic is the first navigation row below the profile. Social, deck actions and the install shortcut retain their behavior. The installed shell and service worker use the same updated app version. Verify the installed Pages release before calling it live.
+
 ## Plain-language Analyze privacy notice · December 6, 2026
 
 The `work/analyze-privacy-copy` branch updates the notice linked from installed Settings. It explains the two types of reporting, browser privacy signals, and retention, with a link to account privacy. Reporting behavior, Settings, and browser storage are unchanged. Verify the published notice before calling the copy live.
