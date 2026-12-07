@@ -59,3 +59,11 @@ test('account invalidation suppresses an in-flight wallpaper response',async()=>
  const p=s.refresh();a.abort();resolve(selected(3));
  await p;assert.deepEqual(seen,[null]);
 });
+test('uses a separate group route; never accepts mixed peer/group identifiers',async()=>{
+ let seen;
+ const create={enabled:true,group:a,show(){},request:async path=>{seen=path;return blank(0);}};
+ const c=sharedWallpaperSession(create);
+ await c.refresh();
+ assert.equal(seen,'/account/social/group-wallpaper/'+a);
+ assert.throws(()=>sharedWallpaperSession({...create,peer:b}),/Verified conversation/);
+});

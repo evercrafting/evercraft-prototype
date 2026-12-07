@@ -1,9 +1,10 @@
 // Candidate toolbar option only. Do not import until the private Worker is verified.
 import {normalizeDmWallpaper} from './dm-wallpaper.mjs';
 const max=512*1024;
-const pathFor=peer=>{
-  if(typeof peer!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(peer))throw TypeError('Verified conversation required.');
-  return '/account/social/wallpaper/'+peer;
+const pathFor=(peer,group)=>{
+  const id=group??peer;
+  if(Boolean(group)===Boolean(peer)||typeof id!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id))throw TypeError('Verified conversation required.');
+  return group?'/account/social/group-wallpaper/'+group:'/account/social/wallpaper/'+peer;
 };
 const error=status=>Object.assign(Error('Could not open the shared wallpaper.'),{status});
 const revisionKey='X-Evercraft-Wallpaper-Revision';
@@ -32,10 +33,10 @@ async function photo(response,signal){
   }catch(e){await abort();throw e;}
   finally{signal?.removeEventListener('abort',abort);b.releaseLock();}
 }
-export function sharedWallpaperSession({enabled=false,peer,request,show,signal}={}){
+export function sharedWallpaperSession({enabled=false,peer,group,request,show,signal}={}){
   if(enabled!==true||signal?.aborted)return null;
   if(typeof request!=='function'||typeof show!=='function')throw TypeError('Verified wallpaper broker required.');
-  const path=pathFor(peer), lifetime=new AbortController(), at=lifetime.signal;
+  const path=pathFor(peer,group), lifetime=new AbortController(), at=lifetime.signal;
   let sequence=0, applied=-1n, writing=false;
   const close=()=>{lifetime.abort();sequence++;show(null);signal?.removeEventListener('abort',close);};
   signal?.addEventListener('abort',close,{once:true});
@@ -80,12 +81,12 @@ export function sharedWallpaperSession({enabled=false,peer,request,show,signal}=
   return {refresh,share:(blob,{confirmed}={})=>change('PUT',blob,confirmed),clear:({confirmed}={})=>change('DELETE',null,confirmed),close};
 }
 
-export function mountSharedWallpaper({menu,canvas,peer,request,signal,enabled=false}={}){
+export function mountSharedWallpaper({menu,canvas,peer,group,request,signal,enabled=false}={}){
   if(enabled!==true||signal?.aborted)return null;
   const doc=menu.ownerDocument, env=doc.defaultView, life=new AbortController(), at=life.signal;
   let previewUrl, appliedUrl, selection, generation=0;
   const release=key=>{if(key)env.URL.revokeObjectURL(key);};
-  const session=sharedWallpaperSession({enabled,peer,request,signal:at,show:blob=>{
+  const session=sharedWallpaperSession({enabled,peer,group,request,signal:at,show:blob=>{
     release(appliedUrl);appliedUrl=blob?env.URL.createObjectURL(blob):undefined;
     if(appliedUrl)canvas.style.setProperty('--dm-shared-wallpaper','url("'+appliedUrl+'")');
     else canvas.style.removeProperty('--dm-shared-wallpaper');
