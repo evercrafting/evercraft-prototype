@@ -1,3 +1,7 @@
+## Tools heading size
+
+- Reduced the Tools page heading by about 9%.
+
 ## Decks display name
 
 - Decks shows the profile display name above a smaller Library label. Creating a Social username preserves the existing display name.
