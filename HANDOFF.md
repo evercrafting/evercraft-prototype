@@ -1,3 +1,7 @@
+## Library label motion
+
+- The display name rises gently while Library fades in place 120 ms later. Both use the existing title replay and Reduce Motion settings.
+
 ## Main heading sizes
 
 - Home, Tools, Card Directory, and the Decks label beside the count use the same responsive title size.

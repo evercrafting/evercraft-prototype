@@ -14,7 +14,7 @@ async function main() {
       const animate = Element.prototype.animate;
       Element.prototype.animate = function (frames, options) {
         const animation = animate.call(this, frames, options);
-        if (this.matches("#home-title, #deck-library-title, .deck-library-count, .cards-masthead h1, .tools-hero h1, .bar-title")) {
+        if (this.matches("#home-title, .deck-library-display-name, .deck-library-label, .deck-library-count, .cards-masthead h1, .tools-hero h1, .bar-title")) {
           window.textReveals.push({ target: this, frames, options, animation });
         }
         return animation;
@@ -32,7 +32,14 @@ async function main() {
 
     await page.goto(base + "#/home");
     await page.waitForFunction(() => window.textReveals?.length === 1);
-    await navigate("decks", "#deck-library-title", 2);
+    await navigate("decks", "#deck-library-title", 3);
+    const libraryMotion = await page.evaluate(() => window.textReveals.slice(1, 3).map(({target,frames,options}) => ({
+      target: target.className, start: frames[0], delay: options.delay
+    })));
+    assert.deepEqual(libraryMotion, [
+      {target:"deck-library-display-name", start:{opacity:.15,transform:"translateY(5px)"}, delay:0},
+      {target:"deck-library-label", start:{opacity:.15}, delay:120}
+    ]);
     const label = page.locator(".deck-library-count");
     const initialBox = await label.boundingBox();
     await label.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
@@ -41,13 +48,13 @@ async function main() {
       await page.locator(".deck-search-toggle").click();
       await page.locator(".deck-search input").fill("Gisa");
       await page.locator(".deck-search input").clear();
-      assert.equal(await count(), 3);
+      assert.equal(await count(), 4);
     }
     const screen = page.locator("main.screen");
-    await screen.evaluate(el => { el.scrollTop = 1000; });
+    await screen.evaluate(el => el.scrollTo({top:1000,behavior:"instant"}));
     await page.waitForFunction(() => document.querySelector("#deck-library-title").getBoundingClientRect().bottom < 50);
-    await screen.evaluate(el => { el.scrollTop = 0; });
-    await page.waitForFunction(() => window.textReveals.length === 4);
+    await screen.evaluate(el => el.scrollTo({top:0,behavior:"instant"}));
+    await page.waitForFunction(() => window.textReveals.length === 6);
     await navigate("cards", ".cards-masthead h1", 1);
     await navigate("new", ".magic-screen .cards-masthead h1", 1);
     await navigate("tools", ".tools-hero h1", 1);
