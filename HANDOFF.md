@@ -1,3 +1,8 @@
+## Social chat rhythm and stable scrolling · December 6, 2026 CT
+
+- In installed 1:1 Social DMs, separate dates and sender identity from the message bubbles, use compact readable spacing, and keep the composer pinned. Existing rows stay mounted as new replies arrive or older messages load, avoiding whole-thread redraws. Retain existing account/session and private message behavior.
+- No attachment controls are displayed until the participant-only photo/GIF transport is tested through the installed backend.
+
 ## Ask Caesar message avatars · December 6, 2026 CT
 
 Caesar’s portrait appears with his replies and typing indicator. Outgoing messages use the current EverCraft profile photo or animated avatar, with an initial when no avatar is set. See the release PR for verification.

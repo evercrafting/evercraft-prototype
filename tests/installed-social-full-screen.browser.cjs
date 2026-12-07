@@ -172,8 +172,11 @@ const results=[];
   assert.equal(writes.length,1);
   // A new reply arrives without a manual refresh; a draft stays intact.
   await send.fill('I am still typing this');
+  const originalBubble=await screen.getByText('Fixture outgoing message',{exact:true}).elementHandle();
+  assert.equal(await screen.locator('.social-header-avatar').textContent(),'FF');
   arriving.push({id:id(931),sender:peers[23].id,body:'Reply while at the bottom',sent_at:new Date(time+120000).toISOString()});
   await screen.getByText('Reply while at the bottom',{exact:true}).waitFor({timeout:12000});
+  assert(await originalBubble.evaluate(el=>el.isConnected),'existing message bubble must stay mounted');
   await page.waitForFunction(()=>{const sc=document.querySelector('#staging-friends .social-scrollbox');return sc.scrollHeight-sc.scrollTop-sc.clientHeight<=36;});
   assert.equal(await send.inputValue(),'I am still typing this');
   await send.blur();

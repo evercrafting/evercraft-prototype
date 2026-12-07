@@ -603,41 +603,73 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       },Math.min(25000,4000*2**Math.min(refreshFailures,3)));
     };
     started.signal.addEventListener('abort',()=>clearTimeout(refreshTimer),{once:true});
+    const bubbleNodes=new Map();
+    let threadRows, emptyThread;
     const renderThread = ({ stickToBottom=false }={}) => {
-      timeline.replaceChildren();
-      const pending = box.visible(items);
-      const rows = [...items,...pending.map(row=>({...row, optimistic:true}))];
-      let previous;
-      list(rows,timeline,(item,row)=>{
-        row.dataset.sender = item.sender === peer ? 'friend' : 'self';
-        if (item.id) row.dataset.messageId=item.id;
-        const now = new Date(item.sent_at);
-        const prior = previous ? new Date(previous.sent_at) : null;
-        const dated = Number.isFinite(now.getTime());
-        const newDate = dated && (!prior || now.toDateString()!==prior.toDateString());
-        const gap = prior ? now-prior : Infinity;
-        const grouped = !newDate && gap>=0 && gap<=300000 && previous?.sender===item.sender && !previous?.optimistic && !item.optimistic;
-        row.dataset.grouped = String(grouped);
-        if(newDate) node('time',now.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}),row,{class:'social-day',datetime:item.sent_at});
-        const meta=node('div',null,row,{class:grouped?'vh':'social-bubble-meta'});
-        if(item.sender===peer&&!grouped) node('span',initials(profile.display_name),meta,{class:'social-bubble-avatar','aria-hidden':'true'});
-        node('strong', item.sender === peer ? profile.display_name : 'You', meta);
-        const time = timeLabel(item.sent_at);
-        if (time && !grouped) node('time', time, meta, { datetime:item.sent_at });
-        node('p', item.body, row);
-        previous = item;
-        if (item.optimistic) {
-          node('small', item.state==='pending' ? 'Sending…' : item.state==='sent' ? 'Sent' : 'Not sent', row, { class:'social-delivery', role:'status' });
-          if (item.state==='error') button('Retry',row,()=>{const original=pending.find(x=>x.key===item.key);if(!working&&box.pending(original))void sendItem(original);});
+      if(!threadRows){
+        emptyThread=node('p','Start the conversation.',timeline,{class:'social-thread-empty'});
+        threadRows=node('ul',null,timeline);
+      }
+      const pending=box.visible(items);
+      const rows=[...items,...pending.map(row=>({...row,optimistic:true}))];
+      const active=new Set();
+      emptyThread.hidden=rows.length>0;
+      let previous, cursor=threadRows.firstChild;
+      for(const [index,item] of rows.entries()){
+        const friend=item.sender===peer;
+        const timestamp=new Date(item.sent_at), prior=previous&&new Date(previous.sent_at);
+        const date=Number.isFinite(+timestamp)&&(!prior||timestamp.toDateString()!==prior.toDateString());
+        const gap=prior?+timestamp-Number(prior):Infinity;
+        const grouped=!date&&gap>=0&&gap<=300000&&previous?.sender===item.sender&&!previous?.optimistic&&!item.optimistic;
+        const key=item.id||item.key||('row-'+index);
+        const stamp=JSON.stringify([friend,date,grouped,item.body,item.sent_at,item.state,item.optimistic,profile.display_name]);
+        let record=bubbleNodes.get(key);
+        if(!record||record.stamp!==stamp){
+          const row=document.createElement('li');
+          row.dataset.sender=friend?'friend':'self';
+          row.dataset.grouped=String(grouped);
+          if(item.id)row.dataset.messageId=item.id;
+          if(date)node('time',timestamp.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}),row,{class:'social-day',datetime:item.sent_at});
+          const line=node('div',null,row,{class:'social-message-line'});
+          if(friend)node('span',initials(profile.display_name),line,{class:'social-bubble-avatar','aria-hidden':'true'});
+          const bubble=node('div',null,line,{class:'social-message-bubble'});
+          const meta=node('div',null,bubble,{class:grouped?'vh':'social-bubble-meta'});
+          node('strong',friend?profile.display_name:'You',meta,{class:friend?'':'vh'});
+          const time=timeLabel(item.sent_at);
+          if(time&&!grouped)node('time',time,meta,{datetime:item.sent_at});
+          node('p',item.body,bubble);
+          if(item.optimistic){
+            node('small',item.state==='pending'?'Sending…':item.state==='sent'?'Sent':'Not sent',bubble,{class:'social-delivery',role:'status'});
+            if(item.state==='error')button('Retry',bubble,()=>{
+              const original=box.visible(items).find(x=>x.key===item.key);
+              if(!working&&box.pending(original))void sendItem(original);
+            });
+          }
+          if(record?.row.parentNode===threadRows){
+            if(cursor===record.row)cursor=row;
+            record.row.replaceWith(row);
+          }
+          record={row,stamp};
+          bubbleNodes.set(key,record);
         }
-      },'Start the conversation.');
-      if (stickToBottom) { scrollbox.scrollTop=scrollbox.scrollHeight; dismissLatest(); }
+        active.add(key);
+        if(record.row!==cursor)threadRows.insertBefore(record.row,cursor);
+        cursor=record.row.nextSibling;
+        previous=item;
+      }
+      for(const [key,record] of bubbleNodes)if(!active.has(key)){
+        record.row.remove();
+        bubbleNodes.delete(key);
+      }
+      if(stickToBottom){scrollbox.scrollTop=scrollbox.scrollHeight;dismissLatest();}
     };
     const mount = () => {
       if (mounted) return;
       mounted = true;
       const name=profile.display_name || 'Conversation';
-      title.textContent=name;
+      title.replaceChildren();
+      node('span',initials(name),title,{class:'social-header-avatar','aria-hidden':'true'});
+      node('span',name,title,{class:'social-thread-name'});
       localStatus = node('p', '', content, { role:'status',class:'social-thread-status' });
       older = button('Older messages', content, async () => {
         const first=items[0];
