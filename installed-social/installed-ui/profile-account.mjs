@@ -5,7 +5,7 @@ const selfPath=path+'?view=profile';
 const mountSelector='[data-evercraft-profile-account]';
 
 export function observeAccountProfile({api,snapshot,root=document,app=window}){
- let mount,active;
+ let mount,active,mountedAccount;
  const make=(parent,type,value,attributes={})=>{
    const node=root.createElement(type);
    if(value)node.textContent=value;
@@ -16,12 +16,14 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
  async function render(force=false){
    const target=root.querySelector(mountSelector);
    const usernameField=root.querySelector('[data-evercraft-profile-username]');
-   if(!force&&target===mount)return;
+   const state=snapshot();
+   const accountKey=state?.state+":"+state?.generation;
+   if(target===mount&&accountKey===mountedAccount&&(!force||target?.querySelector('.profile-requests')))return;
    active?.abort();
    mount=target;
+   mountedAccount=accountKey;
    if(!target||!usernameField)return;
    const guard=active=new AbortController();
-   const state=snapshot();
    target.replaceChildren();
    usernameField.replaceChildren();
    usernameField.hidden=true;
@@ -36,12 +38,9 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
      const {name,bio}=event.detail;
      const username=handle?.value.trim().toLowerCase(),discovery=privateProfile? !privateProfile.checked:undefined,requests=accepting?.checked;
      event.detail.save=(async()=>{
-       const data=await profile;
+       const {data}=await api(selfPath,null,guard.signal);
        if(!live())throw Error('Account changed');
-       if(!data){
-         if(name!==undefined||bio!==undefined)throw Error('Social profile unavailable');
-         return false;
-       }
+       if(data?.relationship!=='self'||!handle||!privateProfile||!accepting)throw Error('Social profile unavailable');
        const settings={
          operation:'profile',name:name??data.display_name,bio:bio??(data.bio||''),
          handle:username??(data.handle||''),requests:requests??Boolean(data.accepts_requests),
@@ -51,7 +50,13 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
          settings.handle!==(data.handle||'')||settings.discoverable!==Boolean(data.discoverable)||
          settings.requests!==Boolean(data.accepts_requests)){
          await api(path,settings,guard.signal);
+         const {data:saved}=await api(selfPath,null,guard.signal);
          if(!live())throw Error('Account changed');
+         if(saved?.relationship!=='self'||saved.id!==data.id||saved.discoverable!==settings.discoverable||
+           saved.accepts_requests!==settings.requests||saved.display_name!==settings.name.trim()||
+           (saved.handle||'')!==settings.handle||(saved.bio||'')!==settings.bio.trim()){
+           throw Error('Social settings were not confirmed');
+         }
        }
        return true;
      })();
