@@ -7,7 +7,11 @@ async function fixture(mode, start='#/home', options={}){
   const invites=await inviteModule,dm=await dmModule;
   class Element {
     constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attrs={};this.textContent='';this.handlers={};this.isConnected=true;this.scrollTop=0;this.scrollHeight=0;this.clientHeight=0;this.style={};this.classList={add:(s)=>this.attrs.class=[this.attrs.class,s].filter(Boolean).join(' ')};}
-    append(...es){this.children.push(...es);} contains(x){return !!x&&(this===x||this.children.some(e=>e.contains(x)));} requestSubmit(){const callback=this.handlers.submit;if(callback)callback({preventDefault(){}});} prepend(e){this.children.unshift(e);}
+    get firstChild(){return this.children[0]??null;}
+    get nextSibling(){return this.parent?.children[this.parent.children.indexOf(this)+1]??null;}
+    remove(){if(this.parent)this.parent.children.splice(this.parent.children.indexOf(this),1);this.parent=null;}
+    insertBefore(e,ref){e.remove();e.parent=this;this.children.splice(ref?this.children.indexOf(ref):this.children.length,0,e);}
+    append(...es){for(const e of es)this.insertBefore(e,null);} contains(x){return !!x&&(this===x||this.children.some(e=>e.contains(x)));} requestSubmit(){const callback=this.handlers.submit;if(callback)callback({preventDefault(){}});} prepend(e){this.children.unshift(e);}
     replaceChildren(...es){this.children=es;} setAttribute(k,v){this.attrs[k]=v;} removeAttribute(k){delete this.attrs[k];}
     addEventListener(k,f){this.handlers[k]=f;} focus(){this.focused=true;} showModal(){this.open=true;} close(){this.open=false;setImmediate(()=>this.handlers.close?.());}
     getBoundingClientRect(){return {top:0};}
@@ -38,10 +42,10 @@ async function fixture(mode, start='#/home', options={}){
     if(view==='thread'&&options.threadRead)return options.threadRead();
     if(view==='friends'&&options.friendsRead)return options.friendsRead();
     if(view==='profile'&&q.get('peer')&&options.peerProfile)return {data:options.peerProfile};if(mode!==200)throw Object.assign(Error('test'),{status:mode});return {data:data[view]};};
-  vm.runInNewContext(modal,{document:d,window:w,CustomEvent,Event:CustomEvent,Element,location:loc,history,requestAnimationFrame:fn=>setImmediate(fn),navigator:{},...dm,sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},...invites,localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},URL,URLSearchParams,AbortController,crypto:require('node:crypto'),setTimeout:()=>0,clearTimeout:()=>{},pagesClient:()=>{},observeAccountProfile:()=>{},targetCoverage:{},installedSocialTransport:()=>({api,login:async()=>{},logout:async()=>{},coverage:{friendCode:true,friendLookup:true,peerProfile:true}})});
+  vm.runInNewContext(modal,{document:d,window:w,CustomEvent,Event:CustomEvent,Element,location:loc,history,requestAnimationFrame:fn=>setImmediate(fn),cancelAnimationFrame:clearImmediate,matchMedia:()=>({matches:true}),DOMException,navigator:{},...dm,sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},...invites,localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},URL,URLSearchParams,AbortController,crypto:require('node:crypto'),setTimeout:()=>0,clearTimeout:()=>{},pagesClient:()=>{},observeAccountProfile:()=>{},targetCoverage:{},installedSocialTransport:()=>({api,login:async()=>{},logout:async()=>{},coverage:{friendCode:true,friendLookup:true,peerProfile:true}})});
   const select=view=>{const e=new Element('button');e.dataset.stagingSocial=view;d.click({target:e,preventDefault(){},stopImmediatePropagation(){}});return e;};
   const find=(e,p)=>[...(p(e)?[e]:[]),...e.children.flatMap(c=>find(c,p))];
-  return {setAccount(next){snapshot=next;w.emit('evercraft:account-changed');},select,find,content,title,nav,loc,store,calls,writes,events,scrollbox,exit,threadsBack,menu,dialog,history,stack,get bellOpens(){return bellOpens;},pageshow:()=>w.emit('pageshow')};
+  return {setAccount(next){snapshot=next;w.emit('evercraft:account-changed');},select,find,content,title,nav,loc,store,calls,writes,events,scrollbox,exit,threadsBack,menu,dialog,history,stack,get bellOpens(){return bellOpens;},pageshow:()=>w.emit('pageshow'),load:()=>w.emit('load')};
 }
 const settle=()=>new Promise(r=>setImmediate(r));
 test('Social sends signed-out users directly to the one app sign-in screen',async()=>{
@@ -282,7 +286,7 @@ test('thread draft survives Back within the verified account and clears on accou
   const composer=()=>s.find(s.content,e=>e.tagName==='textarea')[0];
   s.pageshow();await settle();
   choose();await settle();
-  assert.equal(s.title.textContent,'Friend test');
+  assert.equal(s.find(s.title,e=>e.attrs.class==='social-thread-name')[0]?.textContent,'Friend test');
   assert.equal(s.exit.attrs['aria-label'],'Back to Messages');
   composer().value='An unsent draft';composer().handlers.input();
   assert.equal(s.writes.length,0);
@@ -306,4 +310,18 @@ test('installed local decks do not swallow the explicit Home sign-in route',()=>
   assert.equal(vm.runInNewContext(route+';ju().base',context),'signin');
   state='signed-in';
   assert.equal(vm.runInNewContext(route+';ju().base',context),'home');
+});
+
+test('Home warms Friends and Messages and both tabs reuse those reads',async()=>{
+  const s=await fixture(200);
+  s.load();
+  await settle();
+  assert.equal(s.calls.filter(view=>view==='friends').length,1);
+  assert.equal(s.calls.filter(view=>view==='messages').length,1);
+  s.select('friends');await settle();
+  assert.equal(s.find(s.content,e=>e.textContent==='Friend test').length,1);
+  s.select('messages');await settle();
+  assert.equal(s.calls.filter(view=>view==='friends').length,1);
+  assert.equal(s.calls.filter(view=>view==='messages').length,1);
+  assert.equal(s.store.get('ec5'),'saved deck sentinel');
 });
