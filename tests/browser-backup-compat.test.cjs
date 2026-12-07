@@ -1,0 +1,62 @@
+const test=require('node:test'), assert=require('node:assert/strict'), fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync(process.env.EVERCRAFT_APP||require('node:path').resolve(__dirname,'../app.js'),'utf8');
+const unit=source.slice(source.indexOf('function readBackupAnalysisHistory('),source.indexOf('I["choose-browser-backup"]'));
+const card={id:"12345678-1234-1234-1234-123456789012",oracle_id:"correct",name:"Arcane Signet",set:"cmm",collector_number:"367",finishes:["nonfoil","foil"]};
+const input=()=>({format:"evercraft-browser-backup",version:1,data:{decks:{old:{name:"Old",cmd:["arcane-signet"],cards:{"arcane-signet":1},pr:{"arcane-signet":{set:"CMM",collector_number:367,finish:"foil"}}}},cards:{}}});
+function harness(result=[card]){
+ const fetched=[];
+ const vmctx={ nt:s=>s.toLowerCase().replaceAll(' ','-'), ce:{tokens:{},stax:{}}, ee:()=>({n:"Arcane Signet",oid:"correct"}),
+  Ee:async(url,req)=>{assert.equal(url,"https://api.scryfall.com/cards/collection");fetched.push(JSON.parse(req.body));return {data:result}},
+  Wr:(row,finish)=>({id:row.id,cn:row.collector_number,finish})};
+ const f=vm.runInNewContext(unit+"\n({parseBackupDecks,prepareRestoredDeck})",vmctx);
+ return {parse:obj=>f.parseBackupDecks(obj)[0],prepare:f.prepareRestoredDeck,fetched};
+}
+test('legacy exact position is verified and canonical ID is restored',async()=>{
+ const {parse,prepare,fetched}=harness();
+ const out=await prepare(parse(input()));
+ assert.deepEqual(fetched,[{identifiers:[{set:"cmm",collector_number:"367"}]}]);
+ assert.deepEqual(out.printings["arcane-signet"],{id:card.id,cn:"367",finish:"foil"});
+});
+test('canonical UUID is accepted without older coordinates',async()=>{
+ const {parse,prepare,fetched}=harness(), obj=input();
+ obj.data.decks.old.pr["arcane-signet"]={id:card.id,finish:"nonfoil"};
+ assert.equal((await prepare(parse(obj))).printings["arcane-signet"].finish,"nonfoil");
+ assert.deepEqual(fetched,[{identifiers:[{id:card.id}]}]);
+});
+test('mismatched finish, different card, or wrong collector fails closed',async()=>{
+ for(const invalid of [{...card,finishes:["etched"]},{...card,oracle_id:"different"},{...card,collector_number:"267"}]){
+   const {parse,prepare}=harness([invalid]); await assert.rejects(prepare(parse(input())),/could not be verified/);
+ }
+});
+test('supplied UUID must match consistent coordinates and an invalid UUID is not silently ignored',async()=>{
+ const {parse,prepare}=harness(), obj=input();
+ obj.data.decks.old.pr["arcane-signet"]={id:card.id,set:"cmm",cn:"101",finish:"foil"};
+ await assert.rejects(prepare(parse(obj)),/could not be verified/);
+ obj.data.decks.old.pr["arcane-signet"]={...obj.data.decks.old.pr["arcane-signet"],id:"wrong"};
+ assert.throws(()=>parse(obj),/invalid printing/);
+});
+test('known confirmed plans only; allow old decks without explicit printings',()=>{
+ const {parse}=harness(), obj=input(), deck=obj.data.decks.old;
+ delete deck.pr; deck.plan="tokens";
+ assert.equal(parse(obj).plan,null);
+ deck.planOk=true; assert.equal(parse(obj).plan,"tokens");
+ deck.plan="constructor"; assert.equal(parse(obj).plan,null);
+ assert.equal(Object.keys(parse(obj).printings).length,0);
+});
+test('playtest history is bounded and retains no private source fields',()=>{
+ const {parse}=harness(), obj=input(), deck=obj.data.decks.old;
+ const row={inn:"Arcane Signet",out:"",why:"Only a saved note",status:"testing",at:1700000000000,src:"omit"};
+ deck.tests=Array.from({length:44},()=>row);
+ const testHistory=parse(obj).playtestHistory;
+ assert.equal(testHistory.length,40); assert.equal(testHistory[0].src,undefined);
+});
+test('legacy player-written follow-ups and observations are retained without generated review',()=>{
+ const {parse}=harness(), obj=input(), deck=obj.data.decks.old;
+ deck.notes=[{at:1700000000000,text:"Original",review:{omit:true},replies:[{at:1700000000001,text:"Follow-up",review:{omit:true}}]}];
+ deck.ptnotes=[{at:1700000000002,text:"Observation",turn:4,mull:1,trial:"A for B",other:"omit"},{at:1700000000003,text:"Invalid",turn:"<text>",mull:1}];
+ const result=parse(obj);
+ assert.equal(result.notes[0].replies[0].text,"Follow-up");
+ assert.equal(result.notes[0].review,undefined); assert.equal(result.notes[0].replies[0].review,undefined);
+ assert.equal(result.playtestNotes.length,1); assert.equal(result.playtestNotes[0].trial,"A for B");
+ assert.equal(result.playtestNotes[0].other,undefined);
+});
