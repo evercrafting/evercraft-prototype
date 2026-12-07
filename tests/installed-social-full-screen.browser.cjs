@@ -153,12 +153,26 @@ const results=[];
   await screen.locator('.social-day').waitFor();
   const send=screen.getByRole('textbox',{name:'Message',exact:true});
   await screen.getByRole('heading',{name:'Fixture friend 24',exact:true}).waitFor();
+  const background=screen.getByLabel('Chat background',{exact:true});
+  await background.click();
+  await screen.getByText('Only you can see this photo, on this device.',{exact:true}).waitFor();
+  await screen.locator('.social-wallpaper-menu input[type=file]').setInputFiles({name:'test-wallpaper.png',mimeType:'image/png',
+    buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=','base64')});
+  await page.waitForFunction(()=>!!document.querySelector('.social-scrollbox')?.style.getPropertyValue('--dm-wallpaper'));
+  assert.equal(writes.length,0);
+
   await send.fill('Unsent draft for Fixture friend 24');
   await page.goBack();
   await target.waitFor();
   await target.click();
   await send.waitFor();
   assert.equal(await send.inputValue(),'Unsent draft for Fixture friend 24');
+  await page.waitForFunction(()=>!!document.querySelector('.social-scrollbox')?.style.getPropertyValue('--dm-wallpaper'));
+  await background.click();
+  await screen.getByRole('button',{name:'Remove background',exact:true}).click();
+  await page.waitForFunction(()=>!document.querySelector('.social-scrollbox')?.style.getPropertyValue('--dm-wallpaper'));
+  assert.equal(writes.length,0);
+
   await screen.locator('.social-self-composer img').waitFor();
   if(motionTest)await page.waitForFunction(()=>{
    const img=document.querySelector('.social-self-composer img');
@@ -184,20 +198,24 @@ const results=[];
   await committed.waitFor();
   const originalBubble=await committed.elementHandle();
   assert.equal(await screen.locator('.social-header-avatar').textContent(),'FF');
+  assert((await screen.locator('.social-header-inner').boundingBox()).height<=57);
   assert.equal(await screen.locator('.social-thread li[data-sender=self] .social-self-bubble img').count(),1);
   assert(await screen.locator('.social-thread li[data-sender=self] .social-self-bubble').last().evaluate(bubble=>{
    const edge=bubble.closest('.social-thread').getBoundingClientRect().right;
    return edge-bubble.getBoundingClientRect().right<4;
   }),'own bubble aligns to the right edge on mobile');
+  await page.evaluate(()=>{window.entryAnimations=0;document.addEventListener('animationstart',e=>{if(e.animationName==='evercraft-dm-arrive')window.entryAnimations++});});
   arriving.push({id:id(931),sender:peers[23].id,body:'Reply while at the bottom',sent_at:new Date(time+120000).toISOString()});
   await screen.getByText('Reply while at the bottom',{exact:true}).waitFor({timeout:12000});
   assert(await originalBubble.evaluate(el=>el.isConnected),'existing message bubble must stay mounted');
+  if(!motionTest) await page.waitForFunction(()=>window.entryAnimations>0);
+  else assert.equal(await page.evaluate(()=>window.entryAnimations),0);
+
   await page.waitForFunction(()=>{const sc=document.querySelector('#staging-friends .social-scrollbox');return sc.scrollHeight-sc.scrollTop-sc.clientHeight<=36;});
   assert.equal(await send.inputValue(),'I am still typing this');
   await send.blur();
-  await box.evaluate(e=>e.scrollTop=400);
-  const reading=await box.evaluate(e=>e.scrollTop);
-  assert.equal(reading,400);
+  const reading=await box.evaluate(e=>{e.scrollTop=Math.round((e.scrollHeight-e.clientHeight)*.26);return e.scrollTop});
+  assert(await box.evaluate(e=>e.scrollHeight-e.clientHeight-e.scrollTop)>50);
   arriving.push({id:id(932),sender:peers[23].id,body:'Reply while reading history',sent_at:new Date(time+180000).toISOString()});
   const jump=screen.getByRole('button',{name:'1 new message ↓'});
   await jump.waitFor({timeout:12000});

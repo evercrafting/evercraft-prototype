@@ -1,3 +1,4 @@
+import { mountDmWallpaper } from './dm-wallpaper.mjs?v=dm-wallpaper1';
 import { observeAccountProfile } from './profile-account.mjs?v=profile-editor1';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
@@ -602,7 +603,13 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         scheduleRefresh();
       },Math.min(25000,4000*2**Math.min(refreshFailures,3)));
     };
-    started.signal.addEventListener('abort',()=>clearTimeout(refreshTimer),{once:true});
+    started.signal.addEventListener('abort',()=>{
+      clearTimeout(refreshTimer);
+      // The Social views share a scroller. Do not let a thread's in-flight
+      // jump animate the conversation list after its anchor is restored.
+      try{scrollbox.scrollTo({top:scrollbox.scrollTop,behavior:'instant'});}
+      catch{scrollbox.scrollTop=scrollbox.scrollTop;}
+    },{once:true});
     const selfAvatar=(parent,variant)=>{
       const avatar=node('span',null,parent,{class:'social-self-avatar '+variant,'aria-hidden':'true'});
       let image=null;
@@ -613,7 +620,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     };
     const bubbleNodes=new Map();
     let threadRows, emptyThread;
-    const renderThread = ({ stickToBottom=false }={}) => {
+    const renderThread = ({ stickToBottom=false,animateNew=false }={}) => {
       if(!threadRows){
         emptyThread=node('p','Start the conversation.',timeline,{class:'social-thread-empty'});
         threadRows=node('ul',null,timeline);
@@ -634,11 +641,14 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         let record=bubbleNodes.get(key);
         if(!record||record.stamp!==stamp){
           const row=document.createElement('li');
+          if(animateNew&&!record)row.dataset.entering='true';
           row.dataset.sender=friend?'friend':'self';
           row.dataset.grouped=String(grouped);
           if(item.id)row.dataset.messageId=item.id;
           if(date)node('time',timestamp.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}),row,{class:'social-day',datetime:item.sent_at});
           const line=node('div',null,row,{class:'social-message-line'});
+          if(row.dataset.entering)line.addEventListener('animationend',()=>{delete row.dataset.entering;},{once:true});
+
           if(friend)node('span',initials(profile.display_name),line,{class:'social-bubble-avatar','aria-hidden':'true'});
           const bubble=node('div',null,line,{class:'social-message-bubble'});
           const meta=node('div',null,bubble,{class:grouped?'vh':'social-bubble-meta'});
@@ -672,6 +682,53 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       }
       if(stickToBottom){scrollbox.scrollTop=scrollbox.scrollHeight;dismissLatest();}
     };
+    async function mountBackground(){
+      try{
+        const owner=await query('profile');
+        if(started.signal.aborted||!validCache()||owner?.relationship!=='self')return;
+        const skin=mountDmWallpaper(scrollbox,{ownerId:owner.id,peerId:peer,signal:started.signal});
+        const hasWall=await skin.ready;
+        if(started.signal.aborted||!validCache())return;
+        const head=title.closest('.social-header-inner');
+        const settings=node('details',null,head,{class:'social-wallpaper-settings'});
+        const toggle=node('summary',null,settings,{'aria-label':'Chat background',title:'Chat background'});
+        node('span',null,toggle,{'aria-hidden':'true'});
+        // A landscape icon identifies the photo control independently of the text label.
+        toggle.firstElementChild.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.3"/><path d="m4 17 4-4 3 3 4-5 5 6"/></svg>';
+        const panel=node('section',null,settings,{class:'social-wallpaper-menu','aria-label':'Chat background options'});
+        node('strong','Chat background',panel);
+        node('p','Only you can see this photo, on this device.',panel);
+        const input=node('input',null,panel,{type:'file',accept:'image/jpeg,image/png,image/webp,image/gif',hidden:''});
+        const pick=button('Choose photo',panel,()=>input.click());
+        const status=node('p','',panel,{role:'status'});
+        const remove=button('Remove background',panel,()=>void update(()=>skin.clear()));
+        remove.disabled=!hasWall;
+        async function update(save){
+          pick.disabled=remove.disabled=true;
+          status.textContent='Updating background…';
+          try{
+            const selected=await save();
+            if(started.signal.aborted)return;
+            remove.disabled=!selected;
+            status.textContent=selected?'Background saved on this device.':'Background removed.';
+            settings.open=false;
+            toggle.focus({preventScroll:true});
+          }catch(error){
+            if(started.signal.aborted)return;
+            remove.disabled=!scrollbox.style.getPropertyValue('--dm-wallpaper');
+            status.textContent=error instanceof TypeError?error.message:'Couldn’t change the background.';
+          }finally{if(!started.signal.aborted)pick.disabled=false;}
+        }
+        input.addEventListener('change',()=>{
+          const photo=input.files?.[0];
+          input.value='';
+          if(photo)void update(()=>skin.choose(photo));
+        },{signal:started.signal});
+        started.signal.addEventListener('abort',()=>settings.remove(),{once:true});
+      }catch{
+        // A missing session, IndexedDB, or image codec must not stop text chat.
+      }
+    }
     const mount = () => {
       if (mounted) return;
       mounted = true;
@@ -679,6 +736,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       title.replaceChildren();
       node('span',initials(name),title,{class:'social-header-avatar','aria-hidden':'true'});
       node('span',name,title,{class:'social-thread-name'});
+      void mountBackground();
       localStatus = node('p', '', content, { role:'status',class:'social-thread-status' });
       older = button('Older messages', content, async () => {
         const first=items[0];
@@ -703,8 +761,9 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       timeline=node('section',null,content,{class:'social-thread',tabindex:'-1','aria-label':'Message history'});
       const form=node('form',null,content,{class:'social-card social-composer'});
       latest=button('New messages ↓',form,()=>{
-        scrollbox.scrollTop=scrollbox.scrollHeight;
-        dismissLatest();markVisibleRead();timeline.focus({preventScroll:true});
+        dismissLatest();timeline.focus({preventScroll:true});
+        if(matchMedia('(prefers-reduced-motion: reduce)').matches)scrollbox.scrollTop=scrollbox.scrollHeight;
+        else scrollbox.scrollTo({top:scrollbox.scrollHeight,behavior:'smooth'});
       });
       latest.classList.add('social-latest');
       latest.hidden=true;
@@ -773,7 +832,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       const changed=JSON.stringify(next)!==JSON.stringify(items);
       items=next;
       if(!incoming||changed) {
-        renderThread({stickToBottom:follow});
+        renderThread({stickToBottom:follow,animateNew:incoming&&follow});
         if(!follow){
           const same=anchor&&[...timeline.querySelectorAll('[data-message-id]')]
             .find(row=>row.dataset.messageId===anchor.dataset.messageId);
@@ -788,7 +847,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       mutationVersion++;
       send.disabled = true;
       localStatus.textContent = '';
-      renderThread({stickToBottom:true});
+      renderThread({stickToBottom:true,animateNew:true});
       try {
         const result = await api('/api/home-screen/social?view=thread',{operation:'send',peer,body:item.body,id:item.key},started.signal);
         box.complete(item,result.data);

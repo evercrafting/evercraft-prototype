@@ -402,3 +402,72 @@
   width:1.9rem;height:1.9rem;align-self:end;margin:.25rem 0 .39rem .15rem;
 }
 #staging-friends .social-composer textarea{min-width:0;padding-inline:.31rem}
+
+/* Compact conversation chrome and composited entry, without changing page zoom. */
+#staging-friends[data-thread=true] .social-header{
+  padding-top:env(safe-area-inset-top);backdrop-filter:none;
+}
+#staging-friends[data-thread=true] .social-header-inner{
+  display:flex;min-height:3.25rem;gap:.45rem;padding-bottom:0;
+  padding-inline:max(.52rem,env(safe-area-inset-left)) max(.55rem,env(safe-area-inset-right));
+}
+#staging-friends[data-thread=true] .social-heading{flex:1;min-width:0;text-align:left}
+#staging-friends[data-thread=true] .social-heading .social-kicker{display:none}
+#staging-friends[data-thread=true] .social-heading h2{justify-content:flex-start;gap:.46rem;font-size:1rem}
+#staging-friends[data-thread=true] .social-header-avatar{flex-basis:1.73rem;height:1.73rem;font-size:.62rem}
+#staging-friends[data-thread=true] .social-exit{
+  flex:0 0 44px;width:44px;min-height:44px;border:0;background:transparent;padding:0;
+}
+#staging-friends[data-thread=true] .social-exit > span:last-child{display:none}
+#staging-friends[data-thread=true] .social-exit > span:first-child{font-size:1.75rem;line-height:1}
+#staging-friends[data-thread=true] .social-reading-column{
+  padding-top:.45rem;padding-inline:max(.65rem,env(safe-area-inset-left)) max(.65rem,env(safe-area-inset-right));
+}
+#staging-friends[data-thread=true] .account-body{gap:.43rem}
+#staging-friends .social-thread ul{gap:.5rem}
+#staging-friends .social-thread li[data-grouped=true]{margin-top:-.38rem}
+#staging-friends .social-message-bubble{padding:.37rem .6rem;max-width:calc(87% - 1rem)}
+#staging-friends li[data-sender=self] .social-message-bubble{max-width:82%}
+#staging-friends .social-message-bubble p{font-size:.94rem;line-height:1.32}
+#staging-friends .social-bubble-meta{margin-bottom:.14rem}
+#staging-friends .social-bubble-meta strong{font-size:.68rem}
+#staging-friends .social-bubble-meta time{font-size:.62rem}
+#staging-friends li[data-sender=self] .social-bubble-meta{
+  position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+#staging-friends .social-thread li>.social-day{margin:.08rem 0 .48rem;font-size:.665rem}
+#staging-friends[data-thread=true] .social-composer{
+  padding:.2rem .3rem;gap:.32rem;box-shadow:0 -.35rem .9rem #101416ae;
+}
+#staging-friends[data-thread=true] .social-composer .pri{padding-inline:.75rem}
+#staging-friends .social-scrollbox{
+  overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;
+}
+@keyframes evercraft-dm-arrive{
+  from{opacity:.0;transform:translate3d(0,6px,0) scale(.991)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+@media (prefers-reduced-motion:no-preference){
+  #staging-friends .social-thread li[data-entering=true] .social-message-line{
+    animation:evercraft-dm-arrive 190ms cubic-bezier(.2,.72,.28,1) both;
+  }
+}
+
+#staging-friends .social-scrollbox[style*="--dm-wallpaper"] {
+  background-image:linear-gradient(#10172385,#101723a8),var(--dm-wallpaper);
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+}
+#staging-friends .social-wallpaper-settings{flex:0 0 auto;position:relative;z-index:3}
+#staging-friends .social-wallpaper-settings summary{
+  list-style:none;cursor:pointer;display:grid;place-items:center;width:44px;height:44px;color:#d6e3e9;
+}
+#staging-friends .social-wallpaper-settings summary::-webkit-details-marker{display:none}
+#staging-friends .social-wallpaper-settings summary span{display:grid;place-items:center}
+#staging-friends .social-wallpaper-menu{
+  position:absolute;right:0;top:100%;width:min(16rem,75vw);display:grid;gap:.4rem;
+  padding:.7rem;border:1px solid #485763;border-radius:.8rem;color:#eff5fa;background:#1c252c;
+  box-shadow:0 .5rem 1.4rem #080a10ba;
+}
+#staging-friends .social-wallpaper-menu p{font-size:.77rem;color:#d4dde2;margin:0}
+#staging-friends .social-wallpaper-menu p:empty{display:none}
+#staging-friends .social-wallpaper-menu button{min-height:44px;font-size:.82rem}
