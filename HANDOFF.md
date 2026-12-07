@@ -1,3 +1,7 @@
+## Score explanation grab handle
+
+- Branch `polish/score-sheet-handle` centers the handle on its own row above the score explanation heading. Chromium at the iPhone 13 viewport verified alignment, content scrolling, drag dismissal and the Close button. Physical-device verification remains open.
+
 ## Printing batch save under storage pressure
 
 - Branch `fix/printing-save-storage` keeps derived quick analysis in memory and retries quota-limited library writes after removing rebuildable caches. Failed saves restore the committed deck state and leave the pending edit batch intact. A signed-in iPhone 13 Chromium fixture staged 49 printing selections, forced a quota failure, retried, and verified all printings, card counts and analysis history after reload. Physical iPhone storage behavior remains unverified.
