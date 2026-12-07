@@ -2,6 +2,12 @@
 
 The `work/analyze-privacy-copy` branch updates the notice linked from installed Settings. It explains the two types of reporting, browser privacy signals, and retention, with a link to account privacy. Reporting behavior, Settings, and browser storage are unchanged. Verify the published notice before calling the copy live.
 
+## Card artwork on open
+
+- The installed card viewer carries artwork from the tapped tile into the first viewer frame, including both cards in an Upgrades swap. It keeps that artwork visible while an exact higher-resolution source becomes available. Card Directory details also reuse a loaded tile when available.
+- See the card artwork PR for browser verification and release status.
+
+
 ## EverCraft card-role evidence · December 6, 2026
 
 [PR #240](https://github.com/evercrafting/evercraft-prototype/pull/240) enables the hosted collector for eligible manual Analyze runs. Private retention, access restrictions, rejection of invalid origins and payloads, and Global Privacy Control were verified before enabling the app candidate. The installed shell and service worker versions match. Coarse reporting and the scoring formula are unchanged. Confirm the Pages deployment and served assets before calling the client live.

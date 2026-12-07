@@ -19,7 +19,10 @@ const sphereMetadata=new Promise(resolve=>{releaseSphere=resolve});
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']})
  try {
  const context=await browser.newContext({...devices['iPhone 13'],serviceWorkers:'block'})
- await context.addInitScript(()=>localStorage.getItem('ec5')||localStorage.setItem('ec5',JSON.stringify({session:{name:'Preview',at:Date.now()}})))
+ await context.addInitScript(()=>{
+   window.EvercraftAccount={localAccess:()=>true};
+   if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Preview',at:Date.now()}});
+ });
  const warmed=[];
  await context.route(url=>url.origin!==new URL(base).origin,async route=>{
    const url=new URL(route.request().url());
@@ -46,6 +49,42 @@ const sphereMetadata=new Promise(resolve=>{releaseSphere=resolve});
  const analysis=page.getByRole('button',{name:'Analyze deck'}); await analysis.waitFor(); const initial=Date.now()-t0; const t1=Date.now(); await analysis.click()
  await page.locator('#anrating').waitFor({timeout:35000})
  const scoreVisible=Date.now()-t1; await page.getByRole('status').filter({hasText:'Analysis ready'}).first().waitFor({timeout:30000}); const analysisDone=Date.now()-t1; const beforeUpgrades=warmed.length; assert(beforeUpgrades>0,"art should start while Analysis is open"); await page.getByRole('link',{name:'Find Upgrades'}).click(); console.log({initial,scoreVisible,analysisDone,beforeUpgrades})
+ async function checkSwapFirstFrame(){
+  const cut=await page.locator(".swap-remove figcaption b").first().innerText();
+  await page.evaluate(({sphere,cut})=>{
+    const state=JSON.parse(localStorage.ec5);
+    const run=state.decks.gisa.runs.at(-1);
+    run.engine.synergyCandidates=[{name:sphere.name,cut,delta:1,afterScore:run.score+1,afterBracket:run.bracket,
+      oracle:sphere.oracle_text,card:{tl:sphere.type_line,mc:sphere.mana_cost,mv:sphere.cmc,ot:sphere.oracle_text,ci:[]}}];
+    localStorage.ec5=JSON.stringify(state);
+  },{sphere,cut});
+  await page.reload();
+  const swapCard=page.locator(".swap-add").getByRole("button",{name:"Open "+sphere.name,exact:true});
+  const tileUrl=await swapCard.evaluate(async (button,name)=>{
+    // The recommendation tile has already painted a thumbnail, but the matching
+    // full artwork is still waiting for printing metadata.
+    const thumbnail=new Image();
+    thumbnail.className="cardimg";
+    thumbnail.alt=name;
+    thumbnail.src="img/sol-ring.webp";
+    await thumbnail.decode();
+    button.replaceChildren(thumbnail);
+    return thumbnail.currentSrc;
+  },sphere.name);
+  await swapCard.tap();
+  await page.getByRole("dialog",{name:"Card viewer"}).waitFor();
+  const opened=await page.locator(".viewer .slot:not(.side) .hi").evaluate(photo=>({
+    src:photo.currentSrc, painted:photo.complete&&photo.naturalWidth>0&&photo.classList.contains("on")
+  }));
+  assert.deepEqual(opened,{src:tileUrl,painted:true},"the first viewer frame should reuse the visible tile");
+  releaseSphere();
+  await page.waitForFunction(id=>{
+    const photo=document.querySelector(".viewer .slot:not(.side) .hi");
+    return photo?.naturalWidth===672&&photo.src.includes(id)&&photo.classList.contains("on");
+  },sphereId,{timeout:10000});
+  console.log("An already-open swap viewer recovers exact art after delayed metadata.");
+ }
+ if(process.argv.includes("--first-frame")){await checkSwapFirstFrame();return}
  await page.locator('.synergy-candidates summary').tap()
  const rows=page.locator('.synergy-candidates [data-synergy-name]')
  const more=page.getByRole("button",{name:/Show more/});
@@ -118,22 +157,6 @@ const sphereMetadata=new Promise(resolve=>{releaseSphere=resolve});
   assert.equal(await page.locator('.synergy-candidates').getAttribute('open'),''); console.log('return', scroll, await page.evaluate(()=>document.querySelector('#app > main.screen').scrollTop)); assert(Math.abs(await page.evaluate(()=>document.querySelector('#app > main.screen').scrollTop)-scroll)<5)
  }
  assert(injected>0,'fixture must inject an image failure');
- const cut=await page.locator(".swap-remove figcaption b").first().innerText();
- await page.evaluate(({sphere,cut})=>{
-   const state=JSON.parse(localStorage.ec5);
-   const run=state.decks.gisa.runs.at(-1);
-   run.engine.synergyCandidates=[{name:sphere.name,cut,delta:1,afterScore:run.score+1,afterBracket:run.bracket,
-     oracle:sphere.oracle_text,card:{tl:sphere.type_line,mc:sphere.mana_cost,mv:sphere.cmc,ot:sphere.oracle_text,ci:[]}}];
-   localStorage.ec5=JSON.stringify(state);
- },{sphere,cut});
- await page.reload();
- await page.locator(".swap-add").getByRole("button",{name:"Open "+sphere.name,exact:true}).tap();
- await page.getByRole("dialog",{name:"Card viewer"}).waitFor();
- releaseSphere();
- await page.waitForFunction(id=>{
-   const photo=document.querySelector(".viewer .slot:not(.side) .hi");
-   return photo?.naturalWidth===672&&photo.src.includes(id)&&photo.classList.contains("on");
- },sphereId,{timeout:10000});
- console.log("An already-open swap viewer recovers exact art after delayed metadata.");
+ await checkSwapFirstFrame();
  } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
