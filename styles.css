@@ -2086,32 +2086,54 @@ html:has(.adder){overscroll-behavior-x:none}
 [data-account-setting="openDeletion"] b, [data-account-setting="submit"] { color: #ff9696; }
 
 /* Ask Caesar */
-.caesar{color:var(--ink);display:grid;gap:14px}
-.caesar-hero{display:flex;gap:16px;align-items:center;padding:14px;border:1px solid #373b3e;border-radius:18px;background:#1b1d20}
-.caesar-hero img{width:88px;height:108px;object-fit:cover;object-position:center 23%;border-radius:10px}
-.caesar-hero h2{font-size:22px;margin:0 0 4px}
-.caesar-hero p,.caesar-answer p,.caesar-message{margin:0;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
-.caesar-hero p,.caesar-status{color:#bcb8b1}
-.caesar-prompts,.caesar-evidence{display:flex;gap:8px;flex-wrap:wrap}
-.caesar .btn.sm{min-height:44px;text-align:left;white-space:normal}
-.caesar-reset{justify-self:end}
-.caesar-log,.caesar-turn{display:grid;gap:10px;min-width:0}
-.caesar-message{justify-self:end;max-width:88%;background:#33302c;border-radius:16px 16px 4px 16px;padding:10px 14px}
-.caesar-answer{justify-self:start;width:min(100%,580px);padding:14px;background:#191d20;border:1px solid #373b3e;border-radius:4px 16px 16px}
-.caesar-answer>b{color:#e3bf8b}
-.caesar-answer summary,.caesar .nhist summary{min-height:44px;align-content:center;cursor:pointer}
-.caesar-answer .note-review-step{margin-top:10px}
-.caesar-evidence{margin-top:8px}
-.caesar-form{display:flex;gap:8px;align-items:flex-end}
-.caesar-form textarea{flex:1;min-width:0;font-size:16px;resize:vertical;max-height:160px}
-.caesar-form button{min-height:44px}
-.caesar .credit,.caesar-status{margin:0}
-.caesar-status{font-size:.8rem}
-.caesar-status:empty,.caesar-log:empty{display:none}
-.caesar-typing{display:flex;gap:5px;padding:12px 14px;background:#191d20;border-radius:12px;justify-self:start}
-.caesar-typing i{width:6px;height:6px;border-radius:50%;background:#e3bf8b;animation:caesar-type .85s ease-in-out infinite alternate}
+.caesar-launch,.caesar-dm{--caesar-fg:#f6f3ee;--caesar-muted:#c1c7cf;color:var(--caesar-fg)}
+.caesar-launch{display:flex;width:100%;align-items:center;gap:12px;text-align:start;background:#1d2329;border:1px solid #414a54;border-radius:18px;padding:12px}
+.caesar-launch span{flex:1;min-width:0}
+.caesar-launch strong,.caesar-launch small{display:block}
+.caesar-launch small{color:var(--caesar-muted);margin-top:3px}
+.caesar-launch svg{width:20px;height:20px}
+.caesar-avatar{flex:none;object-fit:cover;object-position:center 23%;border-radius:50%;background:#323840}
+.caesar .nhist{margin-top:12px}
+body.caesar-open{overflow:hidden}
+.caesar-dm{position:fixed;inset:var(--caesar-top,0px) 0 auto;width:100%;height:var(--caesar-height,100dvh);max-width:none;max-height:none;margin:0;padding:0;border:0;background:#13171c;color-scheme:dark;overflow:hidden}
+.caesar-dm::backdrop{background:#13171c}
+.caesar-layout{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);max-width:760px;margin-inline:auto}
+.caesar-header{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;border-bottom:1px solid #333b45;background:#1b2027}
+.caesar-header>div{flex:1;min-width:0}
+.caesar-header h2,.caesar-header p{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.caesar-header h2{font-size:18px;line-height:1.25}
+.caesar-header p{color:var(--caesar-muted);font-size:13px;margin-top:3px}
+.caesar-icon{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;color:var(--caesar-fg)}
+.caesar-icon[hidden]{display:none}
+.caesar-icon svg{width:22px;height:22px}
+.caesar-log{display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;padding:16px clamp(12px,4vw,24px);scroll-padding-block:12px}
+.caesar-thread{display:grid;gap:12px;min-width:0;flex:none;margin-top:auto}
+.caesar-message,.caesar-answer{margin:0;max-width:min(92%,560px);border-radius:18px;padding:11px 14px;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.caesar-message{justify-self:end;background:#38526f;color:#fff;border-end-end-radius:5px;white-space:pre-wrap}
+.caesar-answer{justify-self:start;background:#262d36;color:var(--caesar-fg);border-end-start-radius:5px}
+.caesar-answer>b{display:block;font-size:13px;color:#f4cc98;margin-bottom:3px}
+.caesar-answer p{margin:0;white-space:pre-wrap}
+.caesar-step h3{font-size:16px;line-height:1.35;margin:0 0 5px}
+.caesar-step+.caesar-step,.caesar-answer details+.caesar-step{margin-top:12px}
+.caesar-answer details{margin-top:6px}
+.caesar-answer summary{min-height:44px;align-content:center;color:#d8e8fd;cursor:pointer}
+.caesar-answer details[open]>summary{margin-bottom:6px}
+.caesar-prompts{display:grid;justify-items:start;gap:8px}
+.caesar-prompts button{min-height:44px;border:1px solid #526276;border-radius:16px;color:#e2edfc;background:#202833;padding:8px 12px;text-align:start}
+.caesar-form{display:flex;gap:8px;align-items:flex-end;padding:8px 12px max(8px,env(safe-area-inset-bottom));background:#1b2027;border-top:1px solid #333b45}
+.caesar-form textarea{flex:1;min-width:0;min-height:44px;box-sizing:border-box;resize:none;border:1px solid #596574;border-radius:22px;background:#161b21;color:var(--caesar-fg);font:inherit;font-size:16px;line-height:22px;padding:10px 14px}
+.caesar-form textarea::placeholder{color:var(--caesar-muted)}
+.caesar-send{background:#b9d5f7;color:#122238}
+.caesar-send:disabled{background:#303944;color:#b2bdcb}
+.caesar-dm :is(button,summary,textarea):focus-visible,.caesar-launch:focus-visible{outline:2px solid #b9d5f7;outline-offset:2px}
+.caesar-status{font-size:14px;color:#f6c7ad}
+.caesar-status{flex:none}
+.caesar-status:not(:empty):not(:has(.caesar-sr)),.caesar-status:has(.caesar-typing){margin-top:8px}
+.caesar-typing{display:inline-flex;gap:5px;padding:12px 14px;background:#262d36;border-radius:14px}
+.caesar-typing i{width:6px;height:6px;border-radius:50%;background:#f4cc98;animation:caesar-type .85s ease-in-out infinite alternate}
 .caesar-typing i:nth-child(2){animation-delay:.12s}
 .caesar-typing i:nth-child(3){animation-delay:.24s}
+.caesar-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @keyframes caesar-type{from{opacity:.35;transform:translateY(0)}to{opacity:1;transform:translateY(-4px)}}
 @media(prefers-reduced-motion:reduce){.caesar-typing i{animation:none}}
 
