@@ -1,5 +1,6 @@
 import { mountDmWallpaper } from './dm-wallpaper.mjs?v=dm-wallpaper1';
-import { observeAccountProfile } from './profile-account.mjs?v=profile-editor1';
+import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=username2';
+import { observeAccountProfile } from './profile-account.mjs?v=username2';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
 import { pagesClient } from '../pages-client.mjs?v=social-session-recovery1';
@@ -73,6 +74,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   const messageMemory = privateThreadMemory();
   const accountSnapshot = () => window.EvercraftAccount?.snapshot?.();
   observeAccountProfile({api,snapshot:accountSnapshot});
+  const usernameSetup=installUsernameSetup({api,snapshot:accountSnapshot,refresh:()=>window.EvercraftAccount?.getStatus({force:true})});
   let lastAccount = accountSnapshot();
   const syncViewport = () => {
     if (dialog.open && window.visualViewport?.height) dialog.style.setProperty('--social-safe-height', Math.floor(window.visualViewport.height)+'px');
@@ -379,7 +381,8 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         node('p', 'Looking…', match);
         const value = lookup.value.trim();
         const exactCode = parseFriendInvite(value);
-        const term = exactCode || (/^@?[a-z0-9_]{3,24}$/i.test(value) ? value : null);
+        const handle = usernameHandle(value);
+        const term = exactCode || (handle && "@"+handle);
         if (!term) { match.replaceChildren(); node('p', 'Enter an Evercraft friend code, link, or username.', match); return; }
         try {
           const person = await query('find', { q: term });
@@ -1096,12 +1099,17 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     if(activity?.generation!==currentSession() || currentSession()===null) clearActivity();
     if(currentSession()!==null) void refreshActivity();
   });
+  window.addEventListener('evercraft:username-created',()=>{
+    if(dialog.open&&currentView)void open(currentView,currentDetail);
+    else followBrowserRoute();
+  });
   window.addEventListener('focus',()=>void refreshActivity());
   window.addEventListener('pageshow',()=>{ if(currentSession()!==null)void refreshActivity(); });
   window.addEventListener('load',()=>{ if(currentSession()!==null) { void refreshActivity(); warmOverview(); } },{once:true});
   window.addEventListener('evercraft:social-action-saved',()=>{ clearOverview(); if(currentSession()!==null)void refreshActivity(true); });
   async function open(view, detail) {
     if (!views.has(view)) return;
+    if(usernameSetup.required()){usernameSetup.show();return;}
     request?.abort();
     const started = new AbortController();
     request = started;

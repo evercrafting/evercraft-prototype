@@ -1,5 +1,5 @@
 import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=account-settings-session1';
-import {createAppAccount,routes} from './app-account.mjs?v=social-session-recovery1';
+import {createAppAccount,routes} from './app-account.mjs?v=username2';
 import {pagesClient} from '../pages-client.mjs?v=social-session-recovery1';
 import {bindInstalledFeedback} from '../feedback-form.mjs?v=installed-feedback3';
 const appURL='https://evercrafting.github.io/evercraft-prototype/';
