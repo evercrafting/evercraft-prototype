@@ -692,11 +692,12 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
           }
 
           if(friend)node('span',initials(profile.display_name),line,{class:'social-bubble-avatar','aria-hidden':'true'});
-          const bubble=node('div',null,line,{class:'social-message-bubble'});
-          const meta=node('div',null,bubble,{class:grouped?'vh':'social-bubble-meta'});
+          const stack=node('div',null,line,{class:'social-message-stack'});
+          const meta=node('div',null,stack,{class:grouped?'vh':'social-bubble-meta'});
           node('strong',friend?profile.display_name:'You',meta,{class:friend?'':'vh'});
           const time=timeLabel(item.sent_at);
           if(time&&!grouped)node('time',time,meta,{datetime:item.sent_at});
+          const bubble=node('div',null,stack,{class:'social-message-bubble'});
           node('p',item.body,bubble);
           if(item.optimistic){
             node('small',item.state==='pending'?'Sending…':item.state==='sent'?'Sent':'Not sent',bubble,
@@ -822,7 +823,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       input=node('textarea',null,form,{'aria-label':'Message',maxlength:2000,required:'',rows:1,placeholder:'Message '+name,autocapitalize:'sentences'});
       input.value=validCache()?messageDrafts.get(peer)||'':'';
       send=node('button',null,form,{type:'submit',class:'btn pri social-send-icon','aria-label':'Send'});
-      send.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" aria-hidden="true"><path d="m21 3-1 1-14 9 6 1 2 6 7-17Z" fill="currentColor"/><path d="M12 14 21 3M8 17l-3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      send.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3.7 4.2a.7.7 0 0 1 .95-.69l16.56 7.85a.7.7 0 0 1 0 1.28L4.65 20.49a.7.7 0 0 1-.95-.69l.78-6.27L13.2 12l-8.72-1.53-.78-6.27Z"/></svg>';
       syncSend();
       const fitInput=()=>{
         if(composerFrame)return;
