@@ -37,8 +37,8 @@ async function main() {
       target: target.className, start: frames[0], delay: options.delay
     })));
     assert.deepEqual(libraryMotion, [
-      {target:"deck-library-display-name", start:{opacity:.15,transform:"translateY(5px)"}, delay:0},
-      {target:"deck-library-label", start:{opacity:.15}, delay:120}
+      {target:"deck-library-display-name", start:{opacity:.15,transform:"translateX(-12px)"}, delay:0},
+      {target:"deck-library-label", start:{opacity:0,transform:"translateY(-5px)"}, delay:140}
     ]);
     const label = page.locator(".deck-library-count");
     const layoutBox = () => label.evaluate(el=>[el.offsetLeft,el.offsetTop,el.offsetWidth,el.offsetHeight]);
@@ -69,7 +69,7 @@ async function main() {
       reveal.duration >= 400 && reveal.frames[0].opacity <= .2 && reveal.frames[1].opacity === 1));
 
     assert.equal(reveals[0].frames[0].transform, "translateY(5px)");
-    assert.equal(reveals[1].frames[0].transform, "translateY(5px)");
+    assert.equal(reveals[1].frames[0].transform, "translateX(-12px)");
 
     const titleAnimations = await page.evaluate(() => {
       const selectors=["#home-title",".deck-library-count",".cards-page:not(.magic-screen) h1",".tools-hero h1"];
