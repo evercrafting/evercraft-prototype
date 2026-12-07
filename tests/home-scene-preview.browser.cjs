@@ -22,7 +22,7 @@ async function main() {
         };
         // The installed account bootstrap is bound to the live Pages origin.
         window.EvercraftAccount = { localAccess: () => true };
-        if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ profile: { name: "QA" } });
+        if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ profile: { name: "AnExtraLongEverCraftProfileName" } });
         window.launchHidden = location.search.includes("hidden-launch");
         Object.defineProperty(document, "hidden", { get: () => window.launchHidden });
       });
@@ -39,7 +39,14 @@ async function main() {
       assert.equal(await photo.getAttribute("src"), "img/home-citadel.webp");
       assert.equal(await page.locator(".home-masthead video").count(), 0);
       const originalBounds = await photo.boundingBox();
-      await page.locator("#greet").evaluate(el => { el.textContent = "Good morning, AnExtraLongEverCraftProfileName"; });
+      const greetingStacked = await page.locator("#greet").evaluate(el => {
+        const salutation = el.querySelector("#home-greeting-time");
+        const name = el.querySelector("#home-greeting-name");
+        return /^Good (morning|afternoon|evening)$/.test(salutation.textContent) &&
+          name.textContent === "AnExtraLongEverCraftProfileName" &&
+          name.getBoundingClientRect().top >= salutation.getBoundingClientRect().bottom;
+      });
+      assert.equal(greetingStacked, true, "the full profile name is below the salutation");
       const greetingBounds = await page.locator(".home-masthead .hello").boundingBox();
       assert.ok(greetingBounds.x + greetingBounds.width <= originalBounds.x + originalBounds.width * .69);
       assert.ok(Math.abs(originalBounds.height - originalBounds.width * 941 / 1672) < 1);
@@ -99,7 +106,7 @@ async function main() {
         await page.waitForFunction(() => window.homeGreetingReveals.length === 6);
         const reveals = await page.evaluate(() => window.homeGreetingReveals);
         assert.ok(reveals.every(reveal => reveal.heading === "Home" && reveal.frames.at(-1).opacity === 1));
-        assert.match(reveals[0].greeting, /, QA$/);
+        assert.match(reveals[0].greeting, /^Good (morning|afternoon|evening) AnExtraLongEverCraftProfileName$/);
         assert.equal(reveals[0].frames[0].opacity, .15);
         assert.equal(reveals[0].delay, 0);
         const rolls=await page.evaluate(()=>window.homeRolls);
