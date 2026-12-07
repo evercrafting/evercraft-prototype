@@ -86,7 +86,25 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    assert.deepEqual(await page.evaluate(()=>window.visibleSignInMissingMark),[]);
    const callback=await context.newPage();
    await callback.goto(pageURL+'account-social-callback.html',{waitUntil:'domcontentloaded'});
-   await callback.getByRole('heading',{name:'Finishing EverCraft sign-in'}).waitFor();
+   const heading=callback.locator('h1');
+   await heading.waitFor({state:'attached'});
+   const progress=await heading.evaluate(el=>{
+     const visibility=()=>getComputedStyle(el).visibility;
+     const timing=getComputedStyle(el).animationDelay;
+     const animation=el.getAnimations()[0];
+     if(!animation)return {timing};
+     animation.pause();
+     animation.currentTime=0;
+     const before=visibility();
+     animation.currentTime=800;
+     return {timing,before,after:visibility()};
+   });
+   assert.deepEqual(progress,{timing:'0.7s',before:'hidden',after:'visible'});
+   const failure=await callback.locator('[role=status]').evaluate(el=>{
+     el.textContent='Fixture return failure';
+     return el.getClientRects().length&&getComputedStyle(el).visibility==='visible';
+   });
+   assert.equal(failure,true,'errors should not wait for progress text');
    assert.equal(await callback.locator('html').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 18, 20)');
    assert.equal(await callback.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 18, 20)');
    assert.equal(callbackScriptRequests,1,'callback should be dark even with its module blocked');
