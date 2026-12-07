@@ -39,10 +39,16 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
     discordEnabled=providers.includes('discord');
     unveil();
   }).catch(()=>{});
+  function signInReturn(){
+    const [,query]=location.hash.split('?');
+    const view=new URLSearchParams(query).get('next');
+    const route='#/account-'+view;
+    return /^#\/signin(?:\?|$)/.test(location.hash)&&Object.hasOwn(routes,route)?route:'#/home';
+  }
   const refresh=async()=>{
     const current=await account.getStatus({force:true});
     unveil();
-    if(current.state==='signed-in'&&(!location.hash||location.hash==='#/signin'))location.hash='#/home';
+    if(current.state==='signed-in'&&(!location.hash||/^#\/signin(?:\?|$)/.test(location.hash)))location.hash=signInReturn();
     if(current.issue)status(current.issue);
   };
   const accountReturn='evercraft:installed-pilot:v1:account-settings-return';
@@ -71,7 +77,7 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
     if(target.hasAttribute('data-evercraft-local'))account.useLocal();
     else if(target.hasAttribute('data-evercraft-retry')){status('Checking your account…');void refresh();}
     else if(target.dataset.a==='signout')void account.signOut().then(a=>status(a.issue));
-    else void signIn('#/home',target.dataset.oauthProvider||'google');
+    else void signIn(signInReturn(),target.dataset.oauthProvider||'google');
   },true);
   window.addEventListener('pageshow',()=>void refresh());
   window.addEventListener('online',()=>void refresh());
