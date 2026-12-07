@@ -6,7 +6,7 @@ const copy={profile:'Make it yours',friends:'Find your people',messages:'Keep th
 async function fixture(mode, start='#/home', options={}){
   const invites=await inviteModule,dm=await dmModule;
   class Element {
-    constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attrs={};this.textContent='';this.handlers={};this.isConnected=true;this.scrollTop=0;this.classList={add:(s)=>this.attrs.class=[this.attrs.class,s].filter(Boolean).join(' ')};}
+    constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attrs={};this.textContent='';this.handlers={};this.isConnected=true;this.scrollTop=0;this.scrollHeight=0;this.clientHeight=0;this.style={};this.classList={add:(s)=>this.attrs.class=[this.attrs.class,s].filter(Boolean).join(' ')};}
     append(...es){this.children.push(...es);} contains(x){return !!x&&(this===x||this.children.some(e=>e.contains(x)));} requestSubmit(){const callback=this.handlers.submit;if(callback)callback({preventDefault(){}});} prepend(e){this.children.unshift(e);}
     replaceChildren(...es){this.children=es;} setAttribute(k,v){this.attrs[k]=v;} removeAttribute(k){delete this.attrs[k];}
     addEventListener(k,f){this.handlers[k]=f;} focus(){this.focused=true;} showModal(){this.open=true;} close(){this.open=false;setImmediate(()=>this.handlers.close?.());}
@@ -38,7 +38,7 @@ async function fixture(mode, start='#/home', options={}){
     if(view==='thread'&&options.threadRead)return options.threadRead();
     if(view==='friends'&&options.friendsRead)return options.friendsRead();
     if(view==='profile'&&q.get('peer')&&options.peerProfile)return {data:options.peerProfile};if(mode!==200)throw Object.assign(Error('test'),{status:mode});return {data:data[view]};};
-  vm.runInNewContext(modal,{document:d,window:w,CustomEvent,Event:CustomEvent,Element,location:loc,history,requestAnimationFrame:fn=>setImmediate(fn),navigator:{},...dm,sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},...invites,localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},URL,URLSearchParams,AbortController,crypto:require('node:crypto'),pagesClient:()=>{},observeAccountProfile:()=>{},targetCoverage:{},installedSocialTransport:()=>({api,login:async()=>{},logout:async()=>{},coverage:{friendCode:true,friendLookup:true,peerProfile:true}})});
+  vm.runInNewContext(modal,{document:d,window:w,CustomEvent,Event:CustomEvent,Element,location:loc,history,requestAnimationFrame:fn=>setImmediate(fn),navigator:{},...dm,sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},...invites,localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},URL,URLSearchParams,AbortController,crypto:require('node:crypto'),setTimeout:()=>0,clearTimeout:()=>{},pagesClient:()=>{},observeAccountProfile:()=>{},targetCoverage:{},installedSocialTransport:()=>({api,login:async()=>{},logout:async()=>{},coverage:{friendCode:true,friendLookup:true,peerProfile:true}})});
   const select=view=>{const e=new Element('button');e.dataset.stagingSocial=view;d.click({target:e,preventDefault(){},stopImmediatePropagation(){}});return e;};
   const find=(e,p)=>[...(p(e)?[e]:[]),...e.children.flatMap(c=>find(c,p))];
   return {setAccount(next){snapshot=next;w.emit('evercraft:account-changed');},select,find,content,title,nav,loc,store,calls,writes,events,scrollbox,exit,threadsBack,menu,dialog,history,stack,get bellOpens(){return bellOpens;},pageshow:()=>w.emit('pageshow')};
