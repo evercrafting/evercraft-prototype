@@ -140,12 +140,27 @@ async function main() {
     await open("#/new/sl","2026-12-03");
     await page.getByText(/The Zeta Set/).first().waitFor();
     assert.equal(await page.getByText(/Lower Decks/).count(),0);
+    const zetaId="secret_lair:chaos-vault:the-zeta-set-dec-9-window";
+    const zeta=page.locator('[data-release-id="'+zetaId+'"]');
+    await zeta.getByText("Pack and sale details",{exact:true}).click();
+    await zeta.getByText(/Seven randomized cards per pack/).waitFor();
+    await zeta.getByText(/second half of 2027/).waitFor();
+    assert.match(await zeta.getByRole("link",{name:/Official sale update/}).getAttribute("href"),/an-update-on-the-zeta-set-sale$/);
+    assert.equal(await zeta.getByText(/19\.92/).count(),0,"September price is not verified for the second window");
+    assert.equal(await zeta.getByRole("checkbox").getAttribute("data-alert"),zetaId);
+    for(const day of ["2026-12-08","2026-12-09","2026-12-31"]){
+      await open("#/new/printings",day);
+      assert.equal(await page.getByText(/SLZ #94/).count(),0,"old Zeta printing remains absent on "+day);
+    }
+    await open("#/new/sl","2026-12-09");
+    await zeta.waitFor();
+
     await open("#/new/printings","2026-12-18");
     const single=page.locator(".printing-row").filter({hasText:"PMEI #2026-26"});
     await single.waitFor();
     assert.equal(await single.count(),1);
     assert.match(await single.getByRole("link").getAttribute("href"),/^#\/list\/gandalf\//);
-    await page.getByText(/SLZ #94/).first().waitFor();
+    assert.equal(await page.getByText(/SLZ #94/).count(),0,"repeat sale must not re-date the September printing");
     await open("#/new/printings","2027-02-01");
     await page.getByRole("heading",{name:/New Printings/i}).waitFor();
     assert.equal(await page.getByText(/PMEI #2026-26/).count(),0);
@@ -155,7 +170,7 @@ async function main() {
       localStorage.ec5=JSON.stringify(state);
     });
     await open("#/new/printings","2026-12-19");
-    await page.getByText(/SLZ #94/).first().waitFor();
+    assert.equal(await page.getByText(/SLZ #94/).count(),0,"repeat sale must not re-date the September printing");
     assert.equal(await page.getByText(/PMEI #2026-26/).count(),0);
     await open("#/new/precons","2027-02-10");
     await page.getByText(/Merfolk Regiment/).first().waitFor();
