@@ -1,0 +1,76 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const pageURL='https://evercrafting.github.io/evercraft-prototype/',broker='https://evercraft-owner-social.evercraft-app.workers.dev';
+const app=new URL(pageURL), root=process.cwd(), key='evercraft:installed-pilot:v1:session';
+const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking']});
+ try{
+  for(const device of ['iPhone 13','Pixel 7']){
+   const context=await browser.newContext({...devices[device],serviceWorkers:'block',reducedMotion:'reduce'});
+   const calls=[];
+   await context.addInitScript(({device,key})=>{
+    if(location.origin!=='https://evercrafting.github.io')return;
+    if(device==='iPhone 13')Object.defineProperty(navigator,'standalone',{value:true});
+    else{
+      const old=matchMedia.bind(window);
+      window.matchMedia=q=>q==='(display-mode: standalone)'?{matches:true}:old(q);
+    }
+    if(!localStorage.fixtureSignout){
+      localStorage.fixtureSignout='1';
+      localStorage.ec5=JSON.stringify({decks:{gandalf:{id:'gandalf',name:'Sign-out keeps this fixture',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:99},pr:{},cover:null,runs:[],plan:null,status:'complete',newAt:{},opened:0,created:0,edited:0,notes:[],tests:[],target:4}}});
+      localStorage.setItem(key,JSON.stringify({access:'a'.repeat(43),expires:Date.now()+120000}));
+    }
+   },{device,key});
+   await context.route('**/*',async route=>{
+    const request=route.request(),u=new URL(request.url());
+    if(u.origin===broker){
+     const headers={'Access-Control-Allow-Origin':app.origin,'Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Allow-Methods':'GET,POST','Cache-Control':'private, no-store'};
+     if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
+     if(u.pathname==='/auth/providers')return route.fulfill({status:200,headers,json:{providers:['google','discord']}});
+     if(u.pathname==='/account/social/revoke'){calls.push('revoke');return route.fulfill({status:200,headers,json:{}});}
+     if(u.pathname==='/account/social/action'){
+       const action=request.postDataJSON().action;
+       if(action==='profile.read')return route.fulfill({status:200,headers,json:{data:[{relationship:'self',id:'60000000-0000-4000-8000-000000000001',display_name:'Test player',handle:'fixture_handle',discoverable:true,accepts_requests:true}]}});
+       return route.fulfill({status:200,headers,json:{data:[]}});
+     }
+     if(u.pathname.startsWith('/auth/'))calls.push('oauth');
+     return route.fulfill({status:404,headers});
+    }
+    if(u.origin!==app.origin || !u.pathname.startsWith(app.pathname))return route.abort();
+    const file=path.resolve(root,u.pathname.slice(app.pathname.length)||'index.html');
+    if(!file.startsWith(root+'/')||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404});
+    return route.fulfill({status:200,path:file,contentType:mime[path.extname(file)]||'application/octet-stream'});
+   });
+   const page=await context.newPage();page.setDefaultTimeout(16000);
+   await page.goto(pageURL+'#/home',{waitUntil:'commit'});
+   await page.waitForFunction(()=>window.EvercraftAccount?.snapshot().state==='signed-in');
+   const saved=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gandalf);
+   await page.locator('[data-a=drawer]').first().click();
+   await page.getByRole('button',{name:/^sign out$/i}).click();
+   await page.waitForURL(u=>u.hash==='#/signin');
+   const google=page.getByRole('button',{name:'Continue with Google'});
+   const discord=page.getByRole('button',{name:'Continue with Discord'});
+   await google.waitFor();await discord.waitFor();
+   assert.equal(await google.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 255, 255)');
+   assert.equal(await discord.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(88, 101, 242)');
+   assert.match(await discord.evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/discord-mark\.svg/);
+   await page.waitForFunction(()=>document.querySelector('.signin .si-logo')?.getAttribute('src')==='brand/evercraft-logo-red.svg');
+   assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
+   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gandalf),saved);
+   await page.reload({waitUntil:'commit'});
+   await discord.waitFor();
+   assert.equal(new URL(page.url()).hash,'#/signin');
+   if(process.env.EVERCRAFT_SIGNIN_PREVIEW&&device==='iPhone 13')await page.screenshot({path:process.env.EVERCRAFT_SIGNIN_PREVIEW,animations:'disabled'});
+   await page.getByRole('button',{name:'Continue with local decks'}).click();
+   await page.waitForURL(u=>u.hash==='#/home');
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gandalf.name),'Sign-out keeps this fixture');
+   assert.equal(calls.filter(x=>x==='revoke').length,1);
+   assert.equal(calls.includes('oauth'),false);
+   console.log(device+': intentional sign-out opens the branded sign-in and local decks still work.');
+   await context.close();
+  }
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
