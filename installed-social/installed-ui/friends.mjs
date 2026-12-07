@@ -991,14 +991,9 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     } catch (error) {
       if (started.signal.aborted) return;
       content.replaceChildren();
-      if (error.status === 401) {
-        status.textContent = failed ? 'EverCraft sign-in didn’t finish.' : '';
-        const panel = intro(view, 'signed-out', 'Sign in from EverCraft Home to use Social.');
-        const account = button('Sign in on Home', panel, () => {
-          location.hash = '#/signin?next=' + view;
-          closeSocial();
-        });
-        account.classList.add('social-primary');
+      if (error.status === 401 && accountSnapshot()?.state === 'signed-out') {
+        location.hash = '#/signin?next=' + view;
+        closeSocial();
       } else {
         status.textContent = '';
         const restricted = error.status === 403;

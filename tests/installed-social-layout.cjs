@@ -44,25 +44,23 @@ async function fixture(mode, start='#/home', options={}){
   return {setAccount(next){snapshot=next;w.emit('evercraft:account-changed');},select,find,content,title,nav,loc,store,calls,writes,events,scrollbox,exit,threadsBack,menu,dialog,history,stack,get bellOpens(){return bellOpens;},pageshow:()=>w.emit('pageshow')};
 }
 const settle=()=>new Promise(r=>setImmediate(r));
-test('signed-out Social screens return to the in-app Home sign-in',async()=>{
-  const texts=[];
-  for(const [view,heading] of Object.entries(copy)){
-    const s=await fixture(401);
-    s.select(view);await settle();
-    assert.equal(s.loc.hash,'#/account-'+view);
-    assert.equal(s.nav.children.filter(e=>e.attrs['aria-current']==='true').length,view==='profile'?0:1);
-    assert.equal(Boolean(s.nav.hidden),view==='profile');
-    const intro=s.find(s.content,e=>e.attrs['data-state']==='signed-out')[0];
-    assert(intro);
-    assert.equal(intro.children.find(e=>e.tagName==='h3').textContent,heading);
-    const go=intro.children.find(e=>e.textContent==='Sign in on Home'); assert(go);
-    go.handlers.click();
+test('Social sends signed-out users directly to the one app sign-in screen',async()=>{
+  for(const view of Object.keys(copy)){
+    const s=await fixture(401,'#/home',{account:{state:'signed-out',generation:0}});
+    s.select(view);await settle();await settle();
     assert.equal(s.loc.hash,'#/signin?next='+view);
+    assert.equal(s.dialog.open,false);
+    assert.equal(s.find(s.content,e=>e.tagName==='button').length,0);
     assert.equal(s.events.filter(event=>event.type==='evercraft:app-sign-in-request').length,0);
-    texts.push(intro.children.find(e=>e.attrs.class==='social-copy').textContent);
     assert.equal(s.store.get('ec5'),'saved deck sentinel');
   }
-  assert.deepEqual([...new Set(texts)],['Sign in from EverCraft Home to use Social.']);
+});
+test('a Social error cannot send a still-verified account back to sign-in',async()=>{
+  const s=await fixture(401);
+  s.select('friends');await settle();
+  assert.equal(s.loc.hash,'#/account-friends');
+  assert.equal(s.find(s.content,e=>e.textContent==='Try again').length,1);
+  assert.equal(s.find(s.content,e=>e.textContent==='Sign in on Home').length,0);
 });
 test('signed-in profile, friends, and empty conversation states stay distinct',async()=>{
   const s=await fixture(200);
@@ -249,7 +247,8 @@ test('account changes discard pending friend reads and do not reveal the old acc
   returnOld({data:[{id:'old',display_name:'Old account private contact',relationship:'friend'}]});
   await settle();
   assert.equal(s.find(s.content,e=>e.textContent==='Old account private contact').length,0);
-  assert.equal(s.find(s.content,e=>e.attrs['data-state']==='signed-out').length,1);
+  assert.equal(s.loc.hash,'#/signin?next=friends');
+  assert.equal(s.dialog.open,false);
   assert.equal(s.writes.length,0);
 });
 
