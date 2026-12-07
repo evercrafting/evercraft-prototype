@@ -35,7 +35,12 @@ export function groupDmTransport({enabled=false,action}={}){
     list:async({signal}={})=>rows(await get('list',{},signal),100,r=>({
       id:id(r.group_id,true),title:text(r.title,80,true),owner:id(r.owner_id,true)
     })),
-    create:async(title,{signal}={})=>id(await get('create',{title:text(title,80)},signal),true),
+    create:async(title,{signal,peers=[]}={})=>{
+      if(!Array.isArray(peers)||peers.length>15||new Set(peers).size!==peers.length)
+        throw bad(400,'Choose up to 15 different friends.');
+      const invites=peers.map(peer=>id(peer));
+      return id(await get('create',{title:text(title,80),...(invites.length&&{peers:invites})},signal),true);
+    },
     members:async(group,{signal}={})=>rows(await get('members',{group_id:id(group)},signal),16,r=>({
       id:id(r.user_id,true),name:text(r.display_name,80,true)
     })),

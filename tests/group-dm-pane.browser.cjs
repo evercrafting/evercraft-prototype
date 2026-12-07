@@ -22,7 +22,7 @@ const root=path.join(__dirname,'../installed-social/installed-ui');
      if(!allowed&&action!=='group.list'&&action!=='group.pending')throw Object.assign(new Error('unavailable'),{status:404});
      if(action==='group.list')return created&&allowed?[{group_id:group,title:'Friday Pod',owner_id:account}]:[];
      if(action==='group.pending')return [];
-     if(action==='group.create'){created=p.title==='Friday Pod';return group;}
+     if(action==='group.create'){created=p.title==='Friday Pod';window.invited=JSON.stringify(p.peers)===JSON.stringify([peer]);return group;}
      if(action==='group.members')return [{user_id:account,display_name:'Mira'}];
      if(action==='group.invite'){window.invited=p.peer===peer;return ids(5);}
      if(action==='group.read')return rows;
@@ -40,11 +40,12 @@ const root=path.join(__dirname,'../installed-social/installed-ui');
   });
   await page.goto('https://groups-fixture.invalid/');
   assert.equal(await page.locator('#disabled *').count(),0);
+  await page.getByText('New group chat',{exact:true}).click();
   await page.getByLabel('Group name').fill('Friday Pod');
+  await page.getByRole('checkbox',{name:'Rowan'}).check();
   await page.getByRole('button',{name:'Create group'}).tap();
   await page.getByRole('heading',{name:'Friday Pod'}).waitFor();
-  await page.getByRole('button',{name:'Send invitation'}).tap();
-  await page.getByText('Invitation sent.',{exact:true}).waitFor();
+  await page.getByText('1 invitation sent.',{exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>invited),true);
   await page.getByRole('textbox',{name:'Message',exact:true}).fill('See you Friday.\n\nBring tokens!');
   const send=page.getByRole('button',{name:'Send',exact:true});

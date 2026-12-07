@@ -58,3 +58,11 @@ test('deleted senders do not prevent active members from opening the group',asyn
   const g=groupDmTransport({enabled:true,action:async()=>[{...msg(2),author:null}]});
   assert.equal((await g.read(id(1))).messages[0].author,null);
 });
+test('group creation submits selected friends exactly once and rejects duplicate selections',async()=>{
+ const calls=[];
+ const g=groupDmTransport({enabled:true,action:async (name,p)=>{calls.push([name,p]);return id(4);}});
+ assert.equal(await g.create('Friday Pod',{peers:[id(2),id(3)]}),id(4));
+ assert.deepEqual(calls,[['group.create',{title:'Friday Pod',peers:[id(2),id(3)]}]]);
+ await assert.rejects(g.create('Friday Pod',{peers:[id(2),id(2)]}),{status:400});
+ assert.equal(calls.length,1);
+});

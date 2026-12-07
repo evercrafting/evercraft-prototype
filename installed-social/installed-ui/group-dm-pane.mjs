@@ -41,11 +41,26 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
     try{
       const [groups,invites]=await Promise.all([api.list({signal:at}),api.pending({signal:at})]);
       if(at.aborted||lost())return;
-      const {f,submit}=form(panel,'Create group',async()=>{
-        const key=await api.create(title.value,{signal:at});
-        if(!at.aborted)await showThread({id:key,title:title.value.trim(),owner:viewer});
+      const newGroup=node('details',panel);node('summary',newGroup,'New group chat');
+      const choices=friendChoices.filter(p=>p?.id!==viewer&&typeof p?.name==='string');
+      const {f,submit}=form(newGroup,'Create group',async()=>{
+        const peers=[...groupPicks.querySelectorAll('input[type="checkbox"]:checked')].map(box=>box.value);
+        if(peers.length>15){status('Choose up to 15 friends.');return;}
+        const key=await api.create(title.value,{signal:at,peers});
+        if(!at.aborted){
+          await showThread({id:key,title:title.value.trim(),owner:viewer});
+          if(peers.length&&selected===key)status(peers.length===1?'1 invitation sent.':peers.length+' invitations sent.');
+        }
       },at);
-      const title=labelInput(f,'Group name','input',80);f.append(submit);
+      const title=labelInput(f,'Group name','input',80);
+      const groupPicks=node('fieldset',f);node('legend',groupPicks,'Friends to invite');
+      if(!choices.length)node('p',groupPicks,'No eligible friends to invite yet.');
+      for(const person of choices){
+        const label=node('label',groupPicks);
+        const cb=node('input',label);cb.type='checkbox';cb.value=person.id;
+        node('span',label,person.name);
+      }
+      f.append(submit);
       const list=node('ul',panel);
       for(const g of groups)button(node('li',list),g.title,()=>showThread(g),at);
       if(!groups.length)node('p',panel,'No group chats yet.');
