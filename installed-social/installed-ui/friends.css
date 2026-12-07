@@ -520,3 +520,27 @@
   }
   #staging-friends[data-thread=true] .social-composer .social-send-icon:active:not(:disabled)::before{transform:scale(.9)}
 }
+
+/* Keep sender details out of the bubble and connect consecutive messages. */
+#staging-friends .social-message-stack{
+  display:flex;flex-direction:column;align-items:flex-start;
+  min-width:0;max-width:calc(86% - .75rem);
+}
+#staging-friends li[data-sender=self] .social-message-stack{align-items:flex-end;max-width:82%}
+#staging-friends .social-message-stack .social-bubble-meta{
+  margin:0 0 .22rem .56rem;gap:.35rem;
+}
+#staging-friends .social-bubble-meta strong{color:#e1e5ef;font-weight:650}
+#staging-friends .social-bubble-meta time{color:#c3c9d8}
+#staging-friends .social-message-stack .social-message-bubble{
+  max-width:100%;padding:.42rem .66rem .46rem;border-radius:1.12rem;
+  background:#242936;color:#f5f6fa;
+}
+#staging-friends li[data-sender=self] .social-message-stack .social-message-bubble{
+  max-width:100%;border-radius:1.12rem;
+  background:linear-gradient(148deg,#3d49a4,#4351b4);color:#fff;
+}
+#staging-friends li[data-sender=friend][data-grouped=true] .social-message-bubble{border-top-left-radius:.38rem}
+#staging-friends li[data-sender=self][data-grouped=true] .social-message-bubble{border-top-right-radius:.38rem}
+#staging-friends li[data-sender=friend]:has(+li[data-grouped=true]) .social-message-bubble{border-bottom-left-radius:.38rem}
+#staging-friends li[data-sender=self]:has(+li[data-grouped=true]) .social-message-bubble{border-bottom-right-radius:.38rem}

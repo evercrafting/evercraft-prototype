@@ -85,6 +85,8 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     lastAccount = next;
     messageMemory.check(next);
     if (changed) {
+      clearOverview();
+      if(next?.state==='signed-in') warmOverview();
       conversationScroll = 0;
       conversationAnchor = null;
       conversationFilter = '';
@@ -150,6 +152,39 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     return String(value || '').trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0] || '').join('').toUpperCase() || '◇';
   }
   function hash(view) { return '#/account-' + view; }
+  const overview = new Map();
+  function clearOverview() {
+    for (const entry of overview.values()) entry.controller.abort();
+    overview.clear();
+  }
+  function readOverview(view) {
+    const auth = accountSnapshot();
+    if (auth?.state !== 'signed-in' || !Number.isSafeInteger(auth.generation)) return query(view);
+    const cached = overview.get(view);
+    if (cached?.generation === auth.generation && Date.now() < cached.expires) return cached.promise;
+    const controller = new AbortController();
+    const entry = {generation:auth.generation, controller, expires:Infinity};
+    overview.set(view,entry);
+    entry.promise = Promise.resolve()
+      .then(() => api('/api/home-screen/social?' + new URLSearchParams({view}),null,controller.signal))
+      .then(({data}) => {
+        controller.signal.throwIfAborted();
+        const current = accountSnapshot();
+        if (current?.state !== 'signed-in' || current.generation !== entry.generation)
+          throw new DOMException('Account changed','AbortError');
+        entry.expires = Date.now() + 10000;
+        return data;
+      })
+      .catch(error => {
+        if (overview.get(view) === entry) overview.delete(view);
+        throw error;
+      });
+    return entry.promise;
+  }
+  function warmOverview() {
+    if (accountSnapshot()?.state !== 'signed-in') return;
+    for (const view of ['friends','messages']) void readOverview(view).catch(()=>{});
+  }
   async function query(view, params = {}) {
     const signal = request?.signal;
     if (accountSnapshot()?.state === 'signed-out') throw Object.assign(Error('Sign in to Evercraft'), {status:401});
@@ -368,7 +403,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     const viewing = request;
     const panel = panelFor(detail);
     if(panel==='add')return showAddFriend(detail);
-    const people = await query('friends');
+    const people = await readOverview('friends');
     viewing.signal.throwIfAborted();
     const alert = detail?.fromAlert===true ? detail : null;
     const groups = panel==='requests'
@@ -541,7 +576,8 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       const cached = messageMemory.list(auth);
       if (cached) { status.textContent = ''; renderList(cached); restoreList(conversationScroll, conversationAnchor); }
       try {
-        const list = await query('messages');
+        const list = await readOverview('messages');
+        started.signal.throwIfAborted();
         if (validCache()) messageMemory.writeList(auth,list);
         const y = cached ? scrollbox.scrollTop : conversationScroll;
         status.textContent = '';
@@ -656,11 +692,12 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
           }
 
           if(friend)node('span',initials(profile.display_name),line,{class:'social-bubble-avatar','aria-hidden':'true'});
-          const bubble=node('div',null,line,{class:'social-message-bubble'});
-          const meta=node('div',null,bubble,{class:grouped?'vh':'social-bubble-meta'});
+          const stack=node('div',null,line,{class:'social-message-stack'});
+          const meta=node('div',null,stack,{class:grouped?'vh':'social-bubble-meta'});
           node('strong',friend?profile.display_name:'You',meta,{class:friend?'':'vh'});
           const time=timeLabel(item.sent_at);
           if(time&&!grouped)node('time',time,meta,{datetime:item.sent_at});
+          const bubble=node('div',null,stack,{class:'social-message-bubble'});
           node('p',item.body,bubble);
           if(item.optimistic){
             node('small',item.state==='pending'?'Sending…':item.state==='sent'?'Sent':'Not sent',bubble,
@@ -883,6 +920,9 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         }
         box.complete(item,result.data);
         if(started.signal.aborted)return;
+        overview.get('messages')?.controller.abort();
+        overview.delete('messages');
+        void readOverview('messages').catch(()=>{});
         renderThread({stickToBottom:true});
         try{await refresh({stickToBottom:true});refreshAfterAck=false;}
         catch {refreshAfterAck=true;if(!started.signal.aborted)localStatus.textContent='Sent. Refresh to update the thread.';}
@@ -1058,8 +1098,8 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   });
   window.addEventListener('focus',()=>void refreshActivity());
   window.addEventListener('pageshow',()=>{ if(currentSession()!==null)void refreshActivity(); });
-  window.addEventListener('load',()=>{ if(currentSession()!==null)void refreshActivity(); },{once:true});
-  window.addEventListener('evercraft:social-action-saved',()=>{ if(currentSession()!==null)void refreshActivity(true); });
+  window.addEventListener('load',()=>{ if(currentSession()!==null) { void refreshActivity(); warmOverview(); } },{once:true});
+  window.addEventListener('evercraft:social-action-saved',()=>{ clearOverview(); if(currentSession()!==null)void refreshActivity(true); });
   async function open(view, detail) {
     if (!views.has(view)) return;
     request?.abort();
@@ -1106,7 +1146,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     syncViewport();
     scrollbox.scrollTop = 0;
     content.setAttribute('aria-busy', 'true');
-    status.textContent = 'Loading ' + views.get(view) + '…';
+    status.textContent = detail || view === 'profile' ? 'Loading ' + views.get(view) + '…' : '';
     try {
       const current=accountSnapshot();
       const session=current?.state==='signed-in' ? current :
