@@ -174,6 +174,10 @@ const results=[];
   await send.fill('I am still typing this');
   const originalBubble=await screen.getByText('Fixture outgoing message',{exact:true}).elementHandle();
   assert.equal(await screen.locator('.social-header-avatar').textContent(),'FF');
+  assert(await screen.locator('.social-thread li[data-sender=self] .social-message-bubble').last().evaluate(bubble=>{
+   const edge=bubble.closest('.social-thread').getBoundingClientRect().right;
+   return edge-bubble.getBoundingClientRect().right<4;
+  }),'own bubble aligns to the right edge on mobile');
   arriving.push({id:id(931),sender:peers[23].id,body:'Reply while at the bottom',sent_at:new Date(time+120000).toISOString()});
   await screen.getByText('Reply while at the bottom',{exact:true}).waitFor({timeout:12000});
   assert(await originalBubble.evaluate(el=>el.isConnected),'existing message bubble must stay mounted');

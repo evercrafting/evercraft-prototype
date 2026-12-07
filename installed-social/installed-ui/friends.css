@@ -328,10 +328,10 @@
 #staging-friends .social-thread {padding:0}
 #staging-friends .social-thread ul {gap:.72rem;margin:0}
 #staging-friends .social-thread li[data-sender] {
-  width:100%;max-width:none;justify-self:stretch;border:0;border-radius:0;padding:0;background:none;
+  display:block;width:100%;max-width:none;justify-self:stretch;border:0;border-radius:0;padding:0;background:none;
 }
 #staging-friends .social-thread li[data-grouped=true] {margin-top:-.51rem}
-#staging-friends .social-message-line {display:flex;align-items:end;gap:.38rem}
+#staging-friends .social-message-line {display:flex;width:100%;align-items:end;gap:.38rem}
 #staging-friends li[data-sender=self] .social-message-line {justify-content:flex-end}
 #staging-friends .social-message-line>.social-bubble-avatar {
   flex:0 0 1.5rem;min-width:0;height:1.5rem;padding:0;margin-bottom:.13rem;background:#31444a;
