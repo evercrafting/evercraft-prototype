@@ -1,3 +1,7 @@
+## Ask Caesar answer reliability · December 6, 2026 CT
+
+Caesar distinguishes the card to add from the card to cut in targeted swap questions. Checked suggestions include the analyzer’s role and mana tradeoffs. More common keyword and numbered rules questions go to the existing official snapshot.
+
 ## Ask Caesar reply pacing · December 6, 2026 CT
 
 Ask Caesar shows three animated typing dots while preparing a reply. Replies with an immediate result wait roughly one to three seconds depending on length. Actual rules lookups may take longer and keep the indicator visible.

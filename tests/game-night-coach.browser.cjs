@@ -175,6 +175,9 @@ async function main() {
     await send.tap();
     await chat.getByRole("heading",{name:"CR 903.8"}).waitFor();
     await chat.getByRole("link",{name:"Wizards Comprehensive Rules"}).waitFor();
+    await composer.fill("How does trample work?");
+    await send.tap();
+    await chat.getByRole("heading",{name:"CR 702.19b"}).waitFor();
     await chat.getByRole("button",{name:"Close chat"}).click();
     await page.goto(base+"#/analysis/gisa");
     await page.getByRole("button",{name:"Analyze deck",exact:true}).click();

@@ -5,6 +5,11 @@ const coach = require("../game-night-coach.js");
 
 assert.equal(coach.deckIntent("What is commander tax?"), "rules");
 assert.equal(coach.deckIntent("CR 903.8"), "rules");
+assert.equal(coach.deckIntent("903.8"), "rules");
+assert.equal(coach.deckIntent("How does trample work?"), "rules");
+assert.deepEqual(coach.ruleReferences("How does trample work?"),["702.19b"]);
+assert.deepEqual(coach.swapRequest("Should I add more ramp?"),{});
+assert.deepEqual(coach.swapRequest("Should I add Sol Ring?"),{add:"Sol Ring"});
 assert.equal(coach.deckIntent("What infinite combos are in this deck?"), "combos");
 assert.equal(coach.deckIntent("How do I stop an opponent's combo?"), "play");
 assert.equal(coach.deckIntent("Are there any alternatives?", ["What should I cut?"]), "swaps");
@@ -32,15 +37,21 @@ vm.runInContext(app.slice(app.indexOf("function matchesUpgradeFilters("),app.ind
 vm.runInContext(app.slice(app.indexOf("function caesarDeckStep"),app.indexOf("function askCaesar")),context);
 
 (async()=>{
-  let result=await context.caesarGroundedReview({text:"What should I cut for Dark Prophecy?"},deck,[]);
+  let result=await context.caesarGroundedReview({text:"What should I cut for Legal replacement?"},deck,[]);
   assert.match(result.advice[0].title,/Legal replacement/);
   assert.equal(result.advice.length,2);
   assert.match(result.advice[0].body,/draw role/);
-  result=await context.caesarGroundedReview({text:"Under $3."},deck,["What should I cut for Dark Prophecy?"]);
+  result=await context.caesarGroundedReview({text:"Replace Dark Prophecy with Bracket increase?"},deck,[]);
   assert.match(result.advice[0].title,/No checked swap/);
-  result=await context.caesarGroundedReview({text:"Under $5."},deck,["What should I cut for Dark Prophecy?"]);
+  result=await context.caesarGroundedReview({text:"Should I add Sol Ring?"},deck,[]);
+  assert.match(result.advice[0].title,/No checked swap/);
+  result=await context.caesarGroundedReview({text:"Replace Dark Prophecy with Legal replacement?"},deck,[]);
+  assert.match(result.advice[0].title,/Legal replacement.*Dark Prophecy/);
+  result=await context.caesarGroundedReview({text:"Under $3."},deck,["What should I cut for Legal replacement?"]);
+  assert.match(result.advice[0].title,/No checked swap/);
+  result=await context.caesarGroundedReview({text:"Under $5."},deck,["What should I cut for Legal replacement?"]);
   assert.match(result.advice[0].body,/Estimated purchase price: \$4.00/);
-  result=await context.caesarGroundedReview({text:"Lower mana value"},deck,["What should I cut for Dark Prophecy?"]);
+  result=await context.caesarGroundedReview({text:"Lower mana value"},deck,["What should I cut for Legal replacement?"]);
   assert.match(result.advice[0].title,/Legal replacement/);
   result=await context.caesarGroundedReview({text:"What does Dark Prophecy do?"},deck,[]);
   assert.match(result.advice[0].evidence[0].oracle,/creature you control dies/);

@@ -2881,7 +2881,9 @@ async function caesarGroundedReview(turn,deck,context){
     const rules=await as().catch(()=>null);
     if(!rules)return reply(caesarDeckStep("Official rules are unavailable","I can’t verify this ruling right now. For a card interaction, send the exact card names and describe what is on the stack."));
     const exact=query.match(/\b(?:[1-9]\d{2})\.\d{1,3}[a-z]{0,2}\b/gi)||[];
-    const references=(exact.length?exact:fu(query.toLowerCase())).filter(id=>rules.by[id]).slice(0,3);
+    const references=[...new Set(exact.length?exact.map(id=>id.toLowerCase()):[
+      ...fu(query.toLowerCase()),...coach.ruleReferences(query)
+    ])].filter(id=>rules.by[id]).slice(0,4);
     const advice=references.map(id=>caesarDeckStep("CR "+id,uu(id)));
     if(!advice.length)advice.push(caesarDeckStep("Tell me the exact play","Which cards are involved, whose turn is it, and which spell or ability is on the stack? I need those details to check an interaction."));
     return {...reply(...advice),rulesDate:rules.R.effective||rules.R.date};
@@ -2918,11 +2920,16 @@ async function caesarGroundedReview(turn,deck,context){
     const lowerMana=/\b(?:lower|less) mana(?: value)?\b/i.test(query);
     if(/\bcheaper\b/i.test(query)&&budget===null&&!lowerMana)return reply(caesarDeckStep("Which cost should come down?","Do you mean lower mana value or a lower purchase price? For price, try “under $5.”"));
     if(!manualRun)return reply(caesarDeckStep("Analyze the saved deck first","A current analysis is needed to compare adds and cuts against your plan, Commander legality, and bracket. Once it completes, ask again or name a card you’re considering."));
-    const requested=coach.namedDeckCards(query,cards);
-    const named=requested.length?requested:coach.namedDeckCards(earlier,cards);
-    const scope=coach.swapRole(query)||coach.swapRole(earlier);
+    const requested=coach.swapRequest(query);
+    const fallback=coach.swapRequest(earlier);
+    const {add,cut}=requested.add||requested.cut?requested:fallback;
+    const namedNow=coach.namedDeckCards(query,cards);
+    const named=add||cut?[]:namedNow.length?namedNow:coach.namedDeckCards(earlier,cards);
+    const scope=add?null:coach.swapRole(query)||coach.swapRole(earlier);
     const picks=upgradeEvidenceRows(deck,manualRun).flatMap(row=>{
       if(!Number.isFinite(row.delta)||row.delta<=0||!Number.isFinite(row.afterBracket)||row.afterBracket>manualRun.bracket)return [];
+      if(add&&!coach.cardNameMatches(row.add,add))return [];
+      if(cut&&!coach.cardNameMatches(row.cut,cut))return [];
       if(named.length&&!named.some(card=>coach.cardNameMatches(row.cut,card.n)))return [];
       const inC=upgradeEvidenceCard(row.candidate||{name:row.add});
       const out=cards.find(card=>coach.cardNameMatches(row.cut,card.n));
