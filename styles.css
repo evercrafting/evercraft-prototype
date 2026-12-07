@@ -846,7 +846,7 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   font-weight: 650;
   color: var(--chrome-accent-h);
 }
-.analysis-score-stage { display: grid; place-items: center; padding: 7px 0 19px; }
+.analysis-score-stage { display: grid; place-items: center; padding: 17px 0 19px; }
 .analysis-dial {
   position: relative;
   width: clamp(148px, 43vw, 188px);
