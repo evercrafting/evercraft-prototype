@@ -837,8 +837,8 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 }
 .analysis-summary-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; position: relative; z-index: 1; }
 .analysis-summary-head h1 { margin: 0; font-size: clamp(16px, 4.7vw, 21px); letter-spacing: -.035em; line-height: 1.2; }
-#analysis-score-title { display: inline-flex; align-items: center; gap: .25em; white-space: nowrap; }
-#analysis-score-title img { width: 5.15em; height: auto; }
+.score-wordmark { display: inline-flex; align-items: center; gap: .25em; white-space: nowrap; }
+.score-wordmark img { width: 5.15em; height: auto; }
 .analysis-summary-head .analysis-method {
   min-height: 44px;
   padding: 4px 0 4px 8px;

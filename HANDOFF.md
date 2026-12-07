@@ -1,3 +1,7 @@
+## Overview score wordmark
+
+- Branch `polish/token-grid-copies` shares the Analysis wordmark with the Overview score card. Chromium at 320 and 390 pixels verified the label fits and the card opens Analysis.
+
 ## Token grid copy entries
 
 - Branch `polish/token-grid-copies` filters generic copy markers out of the token grid and count. Specific printed copies still resolve through the token catalog. Nine token tests passed. At the iPhone 13 viewport the Gandalf list kept Cat and an illustrated Embalm token while omitting variable copies. Physical-device verification remains open.
