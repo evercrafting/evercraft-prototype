@@ -1,7 +1,7 @@
 import { observeAccountProfile } from './profile-account.mjs?v=profile-editor1';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
-import { pagesClient } from '../pages-client.mjs?v=unified-account1';
+import { pagesClient } from '../pages-client.mjs?v=shared-provider3';
 import { installedSocialTransport, targetCoverage } from './installed-transport.mjs';
 (() => {
   const appURL = 'https://evercrafting.github.io/evercraft-prototype/';
