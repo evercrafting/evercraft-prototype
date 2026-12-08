@@ -1,10 +1,11 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const dmModule = import('../installed-social/installed-ui/message-interaction.mjs');
 const inviteModule = import('../installed-social/installed-ui/friend-invite.mjs');
+const mediaModule = import('../installed-social/installed-ui/dm-media-transport.mjs');
 const modal=fs.readFileSync('installed-social/installed-ui/friends.mjs','utf8').replace(/^import.*\n/gm,'');
 const copy={profile:'Make it yours',friends:'Find your people',messages:'Keep the conversation going'};
 async function fixture(mode, start='#/home', options={}){
-  const invites=await inviteModule,dm=await dmModule;
+  const invites=await inviteModule,dm=await dmModule,media=await mediaModule;
   class Element {
     constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attrs={};this.textContent='';this.handlers={};this.isConnected=true;this.scrollTop=0;this.scrollHeight=0;this.clientHeight=0;this.style={};this.classList={add:(s)=>this.attrs.class=[this.attrs.class,s].filter(Boolean).join(' ')};}
     get firstChild(){return this.children[0]??null;}
@@ -42,7 +43,7 @@ async function fixture(mode, start='#/home', options={}){
     if(view==='thread'&&options.threadRead)return options.threadRead();
     if(view==='friends'&&options.friendsRead)return options.friendsRead();
     if(view==='profile'&&q.get('peer')&&options.peerProfile)return {data:options.peerProfile};if(mode!==200)throw Object.assign(Error('test'),{status:mode});return {data:data[view]};};
-  vm.runInNewContext(modal,{document:d,window:w,CustomEvent,Event:CustomEvent,Element,location:loc,history,requestAnimationFrame:fn=>setImmediate(fn),cancelAnimationFrame:clearImmediate,matchMedia:()=>({matches:true}),DOMException,navigator:{},...dm,sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},...invites,localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},URL,URLSearchParams,AbortController,crypto:require('node:crypto'),setTimeout:()=>0,clearTimeout:()=>{},pagesClient:()=>{},observeAccountProfile:()=>{},installUsernameSetup:()=>({required:()=>false}),usernameHandle:value=>value.trim().toLowerCase(),targetCoverage:{},installedGroupDmReleased:false,installedSocialTransport:()=>({api,login:async()=>{},logout:async()=>{},coverage:{friendCode:true,friendLookup:true,peerProfile:true}})});
+  vm.runInNewContext(modal,{document:d,window:w,CustomEvent,Event:CustomEvent,Element,location:loc,history,requestAnimationFrame:fn=>setImmediate(fn),cancelAnimationFrame:clearImmediate,matchMedia:()=>({matches:true}),DOMException,navigator:{},...dm,privateDmMediaTransport:media.privateDmMediaTransport,boundedPrivateBody:media.boundedPrivateBody,sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},...invites,localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},URL,URLSearchParams,AbortController,crypto:require('node:crypto'),setTimeout:()=>0,clearTimeout:()=>{},pagesClient:()=>({}),observeAccountProfile:()=>{},installUsernameSetup:()=>({required:()=>false}),usernameHandle:value=>value.trim().toLowerCase(),targetCoverage:{},installedGroupDmReleased:false,installedDmMediaReleased:false,installedPeerAvatarReleased:false,installedSharedWallpaperReleased:false,installedSocialTransport:()=>({api,login:async()=>{},logout:async()=>{},coverage:{friendCode:true,friendLookup:true,peerProfile:true}})});
   const select=view=>{const e=new Element('button');e.dataset.stagingSocial=view;d.click({target:e,preventDefault(){},stopImmediatePropagation(){}});return e;};
   const find=(e,p)=>[...(p(e)?[e]:[]),...e.children.flatMap(c=>find(c,p))];
   return {setAccount(next){snapshot=next;w.emit('evercraft:account-changed');},select,find,content,title,nav,loc,store,calls,writes,events,scrollbox,exit,threadsBack,menu,dialog,history,stack,get bellOpens(){return bellOpens;},pageshow:()=>w.emit('pageshow'),load:()=>w.emit('load')};
