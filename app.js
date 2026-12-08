@@ -2643,6 +2643,8 @@ async function saveEditedProfile(button){
     button.disabled=false;
   }
 }
+const browserRestoreByteLimit=8*1024*1024;
+const canRestoreBrowserBackup=file=>file.size<=browserRestoreByteLimit;
 function makeBrowserBackup(state,createdAt){
   const decks=Object.fromEntries(Object.entries(state.decks).filter(([,deck])=>deck.kind!=="showcase"));
   const profile=state.profile||{};
@@ -2662,21 +2664,71 @@ function makeBrowserBackup(state,createdAt){
     }
   };
 }
+function makePortableDeckBackup(state,id,createdAt){
+  const deck=Object.hasOwn(state.decks,id)?state.decks[id]:null;
+  if(!deck||deck.kind==="showcase")return null;
+  const fields=["kind","name","cmd","cards","protect","plan","planOk"];
+  const copy=Object.fromEntries(fields.filter(key=>Object.hasOwn(deck,key)).map(key=>[key,deck[key]]));
+  if(deck.pr&&typeof deck.pr==="object"&&!Array.isArray(deck.pr)){
+    copy.pr=Object.fromEntries(Object.entries(deck.pr).filter(([slug])=>Object.hasOwn(deck.cards||{},slug)).map(([slug,row])=>
+      [slug,{id:row?.id,set:row?.set,cn:row?.cn??row?.collector_number,finish:row?.finish}]));
+  }
+  copy.cover=deck.cover?{s:deck.cover.s,col:deck.cover.col}:null;
+  copy.notes=readBackupSavedNotes(deck);
+  copy.ptnotes=readBackupPlaytestNotes(deck);
+  copy.restoredPlaytestHistory=readBackupPlaytests(deck);
+  copy.restoredAnalysisHistory=readBackupAnalysisHistory(deck);
+  const cards=Object.fromEntries(Object.keys(copy.cards||{}).flatMap(slug=>{
+    const sid=Object.hasOwn(state.cardDB,slug)?state.cardDB[slug]?.sid:null;
+    return typeof sid==="string"?[[slug,{sid}]]:[];
+  }));
+  return {format:"evercraft-browser-backup",version:1,createdAt,data:{
+    decks:{[id]:copy},pins:state.pins.includes(id)?[id]:[],cards
+  }};
+}
+function browserBackupBlob(data,pretty=false){
+  return new Blob([JSON.stringify(data,null,pretty?2:undefined)],{type:"application/json"});
+}
+function saveBrowserBackup(blob,date,label){
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download=label+"-"+date.slice(0,19).replace(/:/g,"-")+".json";
+  document.body.appendChild(link);
+  try{link.click()}finally{
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }
+}
 I["download-browser-backup"]=function(){
   try{
     const date=new Date().toISOString();
-    const backup=JSON.stringify(makeBrowserBackup(h,date),null,2);
-    const url=URL.createObjectURL(new Blob([backup],{type:"application/json"}));
-    const link=document.createElement("a");
-    link.href=url;
-    link.download="evercraft-backup-"+date.slice(0,19).replace(/:/g,"-")+".json";
-    document.body.appendChild(link);
-    try{link.click()}finally{
-      link.remove();
-      setTimeout(()=>URL.revokeObjectURL(url),60000);
-    }
+    const blob=browserBackupBlob(makeBrowserBackup(h,date),true);
+    saveBrowserBackup(blob,date,"evercraft-backup");
+    if(!canRestoreBrowserBackup(blob))A("Full backup downloaded. It is too large for the restore picker; use Download one deck for restore.",false);
   }catch{
     A("The backup couldn’t be downloaded. Your saved decks are still in this browser.",false);
+  }
+};
+I["choose-portable-deck-backup"]=function(){
+  const decks=Object.entries(h.decks).filter(([,deck])=>deck.kind!=="showcase");
+  if(!decks.length){A("There are no saved decks to download.",false);return;}
+  le('<div class="pk-head"><div><h3>Download one deck for restore</h3><small>Creates a smaller private file without profile data or other decks.</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
+    '<div class="dmore">'+decks.map(([id,deck])=>'<button type="button" class="printbtn" data-a="download-portable-deck-backup" data-id="'+o(id)+'"><b>'+o(deck.name)+'</b>'+m.next+'</button>').join("")+'</div>');
+};
+I["download-portable-deck-backup"]=function(data){
+  try{
+    const date=new Date().toISOString();
+    const backup=makePortableDeckBackup(h,data.id,date);
+    if(!backup){A("That saved deck is no longer available.",false);return;}
+    const blob=browserBackupBlob(backup);
+    if(!canRestoreBrowserBackup(blob)){
+      A("This deck file is too large to restore on this device. Your deck is unchanged. You can still export its card list as text.",false);
+      return;
+    }
+    saveBrowserBackup(blob,date,"evercraft-deck-backup");
+  }catch{
+    A("The deck backup couldn’t be downloaded. Your saved deck is unchanged.",false);
   }
 };
 function readBackupAnalysisHistory(deck){
@@ -2725,10 +2777,15 @@ function readBackupPlaytests(deck){
     Number.isFinite(test.at)&&Number.isFinite(new Date(test.at).getTime())
   ).slice(-40).map(({inn,out,why,status,at})=>({inn:inn.slice(0,200),out:out.slice(0,200),why:why.slice(0,1000),status,at}));
 }
+function playtestOutcomeLabel(test){
+  return test.status==="testing"?"Saved "+Oe(test.at)+" · not applied":
+    test.status==="helped"?"Tested · helped":
+    test.status==="nohelp"?"Tested · didn’t help":"Dismissed";
+}
 function restoredBackupPlaytests(deck){
   const history=readBackupPlaytests({restoredPlaytestHistory:deck.restoredPlaytestHistory});
   return history.length?'<section class="sec"><h2 class="h3">Restored playtest history</h2><p class="credit">Saved records only. No swap was applied or made active.</p><ul class="tests">'+history.map(test=>
-    '<li class="box"><div><b>'+o(test.out?test.out+" → "+test.inn:test.inn)+'</b><p>'+o(test.why)+'</p><small class="mut">'+o(Oe(test.at))+'</small></div></li>'
+    '<li class="box"><div><b>'+o(test.out?test.out+" → "+test.inn:test.inn)+'</b><p>'+o(test.why)+'</p><small class="mut">'+o(playtestOutcomeLabel(test))+'</small></div></li>'
   ).join("")+'</ul></section>':"";
 }
 function parseBackupDecks(backup){
@@ -2843,7 +2900,7 @@ document.addEventListener("change",async event=>{
   if(!file)return;
   const read=++backupRead;
   try{
-    if(file.size>8*1024*1024)throw new Error("Choose a backup smaller than 8 MB.");
+    if(!canRestoreBrowserBackup(file))throw new Error("This file exceeds the 8 MiB restore limit. On the original device, use Download one deck for restore.");
     const decks=parseBackupDecks(JSON.parse(await file.text()));
     if(read!==backupRead||!input.isConnected)return;
     if(!decks.length)throw new Error("This backup contains no saved decks.");
@@ -2945,6 +3002,7 @@ function Kc(){
       '</select></label></div>'+
       '<h2 class="h3">Data on This Device</h2><div class="box">'+
       settingsRow("Download saved data","Save a private JSON copy of your decks, notes, profile and price checks","download-browser-backup",true)+
+      settingsRow("Download one deck for restore","Save a smaller restore file with only the selected deck","choose-portable-deck-backup",true)+
       settingsRow("Restore a private deck copy","Create one private deck copy from a saved JSON file","choose-browser-backup",true)+
       '<input type="file" id="browser-backup-file" accept=".json,application/json" hidden>'+
       '</div>'+

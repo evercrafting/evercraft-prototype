@@ -83,3 +83,34 @@ test("bundled cover resolves from exact public card identity and preserves a val
  const wrong=vm.runInNewContext(code+"\nresolveRestoredCover",{...deps,Ee:async()=>({...card,oracle_id:"wrong",image_uris:{art_crop:art}})});
  assert.equal(await wrong({cover:"arcane-signet"},{records:[],printings:{}}),null);
 });
+const exportCode=source.slice(source.indexOf("const browserRestoreByteLimit="),source.indexOf("function saveBrowserBackup("));
+const historyCode=source.slice(source.indexOf("function readBackupAnalysisHistory("),source.indexOf("function parseBackupDecks("));
+const exportsApi=vm.runInNewContext(exportCode+historyCode+"\n({makeBrowserBackup,makePortableDeckBackup,browserBackupBlob,canRestoreBrowserBackup,playtestOutcomeLabel,restoredBackupPlaytests})",{Blob,Oe:()=>"time",o:s=>String(s)});
+test("full and portable export share a strict byte budget with the restore picker",()=>{
+ const cap=8*1024*1024,{makeBrowserBackup,makePortableDeckBackup,browserBackupBlob,canRestoreBrowserBackup}=exportsApi;
+ assert.equal(canRestoreBrowserBackup(new Blob(["a".repeat(cap)])),true);
+ assert.equal(canRestoreBrowserBackup(new Blob(["a".repeat(cap-1),"é"])),false);
+ const state={decks:{own:{name:"Small",cmd:["arcane-signet"],cards:{"arcane-signet":1},pr:{"arcane-signet":{id:card.id,finish:"foil",art:"cached"}},
+   tests:[{inn:"Arcane Signet",out:"Plains",why:"Keep",status:"helped",at:1}]},other:{name:"Not selected"}},
+   cardDB:{"arcane-signet":{sid:card.id,remote:{art:"unneeded"}},other:{sid:"other"}},pins:["own","other"],profile:{bio:"🪄".repeat(2200000)},prefs:{},feed:{}};
+ const full=makeBrowserBackup(state,"date");
+ assert.equal(canRestoreBrowserBackup(browserBackupBlob(full,true)),false);
+ assert.equal(full.data.profile.bio,state.profile.bio);
+ const portable=makePortableDeckBackup(state,"own","date");
+ assert.equal(canRestoreBrowserBackup(browserBackupBlob(portable)),true);
+ assert.deepEqual(Object.keys(portable.data),["decks","pins","cards"]);
+ assert.deepEqual(Object.keys(portable.data.decks),["own"]);
+ assert.equal(portable.data.decks.own.pr["arcane-signet"].art,undefined);
+ assert.equal(Object.keys(portable.data.cards).join(),"arcane-signet");
+ assert.equal(portable.data.cards["arcane-signet"].sid,card.id);
+ assert.equal(portable.data.cards["arcane-signet"].remote,undefined);
+ assert.equal(harness().parse(JSON.parse(JSON.stringify(portable))).playtestHistory[0].status,"helped");
+ assert.equal(makePortableDeckBackup(state,"missing","date"),null);
+});
+test("restored rows display all four outcomes without queue controls",()=>{
+ const statuses=["testing","helped","nohelp","dismissed"];
+ const deck={restoredPlaytestHistory:statuses.map((status,i)=>({inn:"Arcane Signet",out:"Plains",why:"Note "+i,status,at:1+i}))};
+ const markup=exportsApi.restoredBackupPlaytests(deck);
+ for(const label of ["Saved time · not applied","Tested · helped","Tested · didn’t help","Dismissed"])assert(markup.includes(label));
+ assert(!markup.includes('data-a=')&&!markup.includes('<button'));
+});
