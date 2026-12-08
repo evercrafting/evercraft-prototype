@@ -139,6 +139,8 @@ test('malformed envelopes are file-wide failures while all-invalid and empty arc
  assert.throws(()=>scan({...input(),version:2}),/version 1/);
  assert.throws(()=>scan({...input(),data:{decks:[],cards:{}}}),/version 1/);
  const obj=input();
+ obj.data.decks.old.cover={s:"arcane-signet",col:{toString:null}};
+ assert.equal(scan(obj).decks[0].coverColor,null);
  obj.data.decks={invalid:null}; assert.equal(scan(obj).skipped,1); assert.equal(scan(obj).decks.length,0);
  obj.data.decks={}; assert.equal(scan(obj).skipped,0); assert.equal(scan(obj).decks.length,0);
 });

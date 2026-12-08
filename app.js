@@ -2845,9 +2845,9 @@ function parseBackupDecks(backup){
     const notes=readBackupSavedNotes(deck);
     const protect=[...new Set((Array.isArray(deck.protect)?deck.protect:[]).filter(value=>typeof value==="string").map(nt))]
       .filter(slug=>Object.hasOwn(cards,slug));
-    const cover=deck.cover?.s;
+    const cover=deck.cover?.s, color=deck.cover?.col;
     return {name:deck.name.trim().slice(0,120),cmd:[...deck.cmd],cards,printings,ids,notes,protect,
-      cover:isSlug(cover)&&Object.hasOwn(cards,cover)?cover:null,coverColor:/^#[0-9a-f]{6}$/i.test(deck.cover?.col||"")?deck.cover.col:null,pinned:pinned.has(id),
+      cover:isSlug(cover)&&Object.hasOwn(cards,cover)?cover:null,coverColor:typeof color==="string"&&/^#[0-9a-f]{6}$/i.test(color)?color:null,pinned:pinned.has(id),
       analysisHistory:readBackupAnalysisHistory(deck),playtestHistory:readBackupPlaytests(deck),playtestNotes:readBackupPlaytestNotes(deck),
       plan:deck.planOk===true&&typeof deck.plan==="string"&&Object.hasOwn(ce,deck.plan)?deck.plan:null};
   }
