@@ -16,6 +16,8 @@ cards.push(crypt,offer,well);
 const token={...ring,id:"fixture-cat-soldier",oracle_id:null,name:"Cat Soldier",layout:"token",
   set:"tfic",collector_number:"9",type_line:"Token Creature — Cat Soldier",finishes:["nonfoil"],prices:{usd:"0.38"}};
 const treasure={...token,id:"fixture-treasure",name:"Treasure",type_line:"Token Artifact — Treasure"};
+const cat={...token,id:"fixture-cat",name:"Cat",set:"tdmr",collector_number:"3",prices:{usd:"0.33"}};
+cards.push(cat);
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
  try {
@@ -218,12 +220,14 @@ const treasure={...token,id:"fixture-treasure",name:"Treasure",type_line:"Token 
   const price=p.locator(".scan-price-result");
   const cameraStarts=await p.evaluate(()=>window.cameraStarts);
   await p.evaluate(()=>window.scanReads=[{text:"Sol Rinq",confidence:71},{text:"Sol Rinq",confidence:71}]);
-  await p.getByText("Check these matches").waitFor();
+  await p.waitForFunction(()=>window.scanReads.length===0);
+  assert.equal(await p.getByText("Check these matches").count(),0,"the live camera must keep reading without asking");
   assert.equal(await price.count(),0,"a fuzzy read cannot attach a price automatically");
   assert.deepEqual(await framing(),startupFrame);
   await p.evaluate(()=>window.scanReads=[{text:"Crowded Crypt",confidence:68}]);
-  await p.getByRole("button",{name:"Crowded Crypt",exact:true}).waitFor();
-  assert.equal(await price.count(),0,"a lower-confidence exact title requires confirmation");
+  await p.waitForFunction(()=>window.scanReads.length===0);
+  assert.equal(await p.getByText("Confirm the card",{exact:true}).count(),0);
+  assert.equal(await price.count(),0,"one lower-confidence title must wait for another read");
   await p.evaluate(()=>{
     window.scanReads=[{text:"Sol Ring",confidence:98}];
     window.scanFooter=[{text:"U 0359\nFIC • EN",confidence:98}];
@@ -298,6 +302,17 @@ const treasure={...token,id:"fixture-treasure",name:"Treasure",type_line:"Token 
   await p.getByRole("button",{name:"View printings"}).tap();
   await p.getByText("Non-foil · $0.38",{exact:true}).waitFor();
   await p.getByRole("button",{name:"Back to price"}).tap();
+  await p.evaluate(()=>window.scanReads=[{text:"Cat",confidence:98},{text:"Cat",confidence:97}]);
+  await price.getByText("Cat",{exact:true}).waitFor();
+  await price.getByText("$0.33",{exact:true}).waitFor();
+  await p.evaluate(()=>window.scanReads=[{text:"Cat Soldier",confidence:97}]);
+  await price.getByText("Cat Soldier",{exact:true}).waitFor();
+  assert.equal(await p.getByText("Confirm the card",{exact:true}).count(),0,"short and long token titles swap without a confirmation");
+  await p.getByRole("button",{name:"Read again",exact:true}).tap();
+  await price.waitFor({state:"detached"});
+  assert.equal(await p.evaluate(()=>window.cameraStarts),cameraStarts,"the optional reset keeps the current camera stream");
+  await p.evaluate(()=>window.scanReads=[{text:"Cat Soldier",confidence:97}]);
+  await price.getByText("Cat Soldier",{exact:true}).waitFor();
   await p.evaluate(()=>window.scanReads=[{text:"Well of Lost Dream",confidence:93}]);
   await p.waitForFunction(()=>window.scanReads.length===0);
   assert.equal(await price.getByText("Well of Lost Dreams",{exact:true}).count(),0,"one near-match cannot replace the price");

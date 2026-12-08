@@ -1,3 +1,8 @@
+## Continuous Price Scanner without title confirmation
+
+- Live Price Scanner keeps reading through uncertain OCR without opening a title confirmation. Clear names price automatically. A wider first crop and tighter centered title crops help on swaps between Cat and Cat Soldier, while a short exact title requires a second distinct crop. Read again clears the current scan without reopening the camera. Photo review and workflows that change a deck or attach cards retain their existing behavior.
+- The screenshot crop recovered Cat Soldier at high confidence in offline OCR. The blurred Cat screenshot yielded the correct word at low confidence, so physical-phone timing and dim-light reliability remain open.
+
 ## Price Scanner card swaps and offset titles
 
 - Branch `fix/price-scan-reacquire` prioritizes title crops below the alignment bar and preserves more footer pixels for edition OCR. Cat Soldier can match from the local title index, a single clipped three-letter title cannot replace the result, and two near-exact long-title reads from different crops can show a provisional estimate. The same-title edition check runs sooner while still requiring two matching footer reads. When the captured artwork changes and the title is unreadable, the previous result is labeled as the last scan.
