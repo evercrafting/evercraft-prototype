@@ -9,7 +9,7 @@ const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
 const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 const token=/^[A-Za-z0-9_-]{43}$/;
 const pendingKey='evercraft:installed-pilot:v1:pending', sessionKey='evercraft:installed-pilot:v1:session';
-export function pagesClient({browser, appURL, brokerURL, authorizationURL=brokerURL, authorizationPath='/account/social/authorize', transport=fetch, now=Date.now, enrollRenewal=false, enableGroupDm=false, keys=indexedDeviceKeys(browser)}){
+export function pagesClient({browser, appURL, brokerURL, authorizationURL=brokerURL, authorizationPath='/account/social/authorize', transport=fetch, now=Date.now, enrollRenewal=false, enableGroupDm=false, enableDmMedia=false, keys=indexedDeviceKeys(browser)}){
   const app=new URL(appURL), api=new URL(brokerURL), authorization=new URL(authorizationURL), callback=new URL('account-social-callback.html',app);
   const here=new URL(browser.location.href);
   const serviceOriginOK=url=>url.protocol==='https:'&&url.origin!==app.origin&&url.href===url.origin+'/';
@@ -105,7 +105,36 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
         throw Object.assign(Error('Account changed'),{status:401});
       return data;
   }
+  const mediaRoot='/account/social/media';
+  const mediaId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+  async function mediaRequest(path,{method,body,signal}={}){
+    const isUpload=path===mediaRoot&&method==='POST'&&body instanceof FormData;
+    const isObject=typeof path==='string'&&path.startsWith(mediaRoot+'/')&&
+      mediaId.test(path.slice(mediaRoot.length+1))&&['GET','DELETE'].includes(method)&&body===undefined;
+    if(!isUpload&&!isObject)throw Object.assign(Error('Invalid attachment request'),{status:400});
+    signal?.throwIfAborted();
+    const active=await verifiedSession();
+    const requireCurrent=()=>{
+      signal?.throwIfAborted();
+      if(!sameSession(active))throw Object.assign(Error('Account changed'),{status:401});
+    };
+    requireCurrent();
+    const response=await transport(new URL(path,api),{
+      method,body,signal,mode:'cors',cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
+      headers:{Authorization:'Bearer '+active.access,...active.device&&{'X-EverCraft-Device':active.device}},
+    });
+    try{requireCurrent();}
+    catch(error){void response.body?.cancel().catch(()=>{});throw error;}
+    if(!response.body)return response;
+    // A sign-out or switch during the download also invalidates the bytes.
+    const stream=response.body.pipeThrough(new TransformStream({
+      transform(chunk,controller){requireCurrent();controller.enqueue(chunk);},
+      flush(){requireCurrent();},
+    }));
+    return new Response(stream,{status:response.status,headers:response.headers});
+  }
   return {
+    ...(enableDmMedia===true&&{mediaRequest}),
     async supportedProviders(){
       const response=await transport(new URL('/auth/providers',api),{
         credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',

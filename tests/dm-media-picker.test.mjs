@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {dmMediaMaxBytes,inspectDmMedia,dmMediaDraft,dmMediaFormData} from '../installed-social/installed-ui/dm-media-picker.mjs';
+const gif=new File(['GIF89a01'],'demo.gif',{type:'image/gif'});
+const jpeg=new File([new Uint8Array([255,216,255,224,0,1,0,0])],'demo.jpg',{type:'image/jpeg'});
+test('checks headers, media type and the byte cap before local preview',async()=>{
+  assert.equal(await inspectDmMedia(gif),'image/gif');
+  assert.equal(await inspectDmMedia(jpeg),'image/jpeg');
+  await assert.rejects(inspectDmMedia(new File(['<svg/>'],'wrong.gif',{type:'image/gif'})),/JPEG, PNG, or GIF/);
+  await assert.rejects(inspectDmMedia(new File(['GIF89a'],'wrong.png',{type:'image/png'})),/JPEG, PNG, or GIF/);
+  await assert.rejects(inspectDmMedia(new File([new Uint8Array(dmMediaMaxBytes+1)],'big.gif',{type:'image/gif'})),/under 4 MB/);
+});
+test('keeps selection and id for retry, revokes replaced or cleared previews, and respects reduced motion',async()=>{
+  let nextId=0;const revoked=[];
+  const draft=dmMediaDraft({objectUrls:{createObjectURL:file=>'blob:'+file.name,revokeObjectURL:url=>revoked.push(url)},makeId:()=>String(++nextId)});
+  await draft.choose(jpeg);
+  assert.equal(draft.current.clientId,'1');
+  assert.equal((await draft.choose(null)).clientId,'1');
+  await assert.rejects(draft.choose(new File(['bad'],'bad.gif')));
+  assert.equal(draft.current.clientId,'1');
+  await draft.choose(gif,{animate:false});
+  assert.equal(draft.current.clientId,'2');
+  assert.equal(draft.current.url,null);
+  assert.deepEqual(revoked,['blob:demo.jpg']);
+  await draft.choose(gif);
+  draft.clear();
+  assert.equal(draft.current,null);
+  assert.deepEqual(revoked,['blob:demo.jpg','blob:demo.gif']);
+});
+test('the planned request uploads the selected file and reuses its id',()=>{
+  const peer='30000000-0000-4000-8000-000000000001';
+  const clientId='30000000-0000-4000-8000-000000000002';
+  const draft={clientId,file:gif,type:'image/gif'};
+  const one=dmMediaFormData(peer,draft,' Hello ');
+  const two=dmMediaFormData(peer,draft);
+  assert.equal(one.get('peer'),peer);
+  assert.equal(one.get('clientId'),two.get('clientId'));
+  assert.equal(one.get('caption'),'Hello');
+  assert.equal(one.get('file').name,'attachment.gif');
+  assert.equal(one.get('file').type,'image/gif');
+  assert.throws(()=>dmMediaFormData('not-a-user',draft));
+  assert.throws(()=>dmMediaFormData(peer,draft,'x'.repeat(2001)));
+});
