@@ -1,3 +1,9 @@
+## Public EverCraft invite
+
+Menu → Discover → Share EverCraft opens the phone’s share sheet or copies the public link. If copying is not available, it shows a selectable URL. Opening the invitation shows a branded link preview and a public landing card; Join EverCraft leads to the existing account flow, with recognized sessions returning directly Home. It carries no inviter information and grants no friend, message, group, or deck access.
+
+iPhone 13 and Pixel 7 Chromium fixtures validated the card and Open Graph image, fresh sign-in through the real client’s authorization request (broker intercepted), existing-session Home routing, share success and cancellation, and both copy fallbacks. Actual device share UI, external-network link unfurling, and hosted release are separate acceptance checks. The shell and service worker use the same invite-enabled app asset key.
+
 ## Printing picker cart spacing
 
 Branch `work/printing-cart-spacing` adds an 8px top margin only to the TCGplayer cart immediately following the finish selector. Static selector verification completed; mobile browser checks and exact Pages release verification remain pending.
