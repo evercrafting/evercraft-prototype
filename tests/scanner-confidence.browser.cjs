@@ -333,13 +333,12 @@ cards.push(cat,treasure,ox);
   await p.evaluate(()=>window.scanReads=[{text:"Well of Lost Dreams",confidence:98}]);
   await p.getByText("Estimated price · edition may vary",{exact:true}).waitFor();
   await p.evaluate(()=>{
-    window.scanReads=[{text:"Sol Ring",confidence:98}];
+    window.heldScanTitle={text:"Sol Ring",confidence:98};
     window.scanFooter=[{text:"U 0359\nFIC • EN",confidence:98}];
   });
   await p.getByText("Estimated price · finish may vary",{exact:true}).waitFor();
   assert.match(await price.innerText(),/FIC #359/);
   await p.evaluate(()=>{
-    window.heldScanTitle={text:"Sol Ring",confidence:98};
     window.scanFooter=[{text:"U 0421\n2X2 • EN",confidence:98}];
   });
   await p.waitForFunction(()=>window.scanFooter.length===0);
@@ -485,7 +484,17 @@ cards.push(cat,treasure,ox);
   await assertViewport();
   await p.getByText(/Camera access was blocked/).waitFor();
   const overlay=p.getByRole("dialog",{name:"Scan a card"});
-  await overlay.getByLabel("Take a card photo").setInputFiles("img/sol-ring.webp");
+  const cameraPhoto=overlay.getByLabel("Take a card photo");
+  const savedScanReads=await p.evaluate(()=>{
+    const reads=window.scanReads;
+    window.scanReads=[{text:"Cat Soldier",confidence:98}];
+    return reads;
+  });
+  await cameraPhoto.setInputFiles("img/sol-ring.webp");
+  await overlay.getByText("Tokens can only be scanned in Price Scanner.",{exact:true}).waitFor();
+  assert.equal(await adder.locator("#adcount").innerText(),initialCount);
+  await p.evaluate(reads=>{window.scanReads=reads},savedScanReads);
+  await cameraPhoto.setInputFiles("img/sol-ring.webp");
   await overlay.getByRole("button",{name:"Sol Ring",exact:true}).waitFor();
   assert.equal(await adder.locator("#adcount").innerText(),initialCount);
   await overlay.getByRole("button",{name:"Change printing",exact:true}).tap();
