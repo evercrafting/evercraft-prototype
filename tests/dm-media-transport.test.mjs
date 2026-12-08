@@ -66,3 +66,18 @@ test('throttled uploads wait for an explicit retry and retain the same attachmen
   assert.equal(await c.send(id(1),draft,'Caption'),id(2));
   assert.deepEqual(ids,[id(3),id(3)]);
 });
+
+test('revokes only an exact message ID and requires a deletion receipt',async()=>{
+  const calls=[];
+  let status=204;
+  const transport=privateDmMediaTransport({enabled:true,request:async(path,options)=>{
+    calls.push([path,options.method,options.cache]);
+    return new Response(null,{status});
+  }});
+  await assert.rejects(transport.revoke('../conversation'),{status:404});
+  assert.equal(calls.length,0);
+  await transport.revoke(id(2));
+  assert.deepEqual(calls,[['/account/social/media/'+id(2),'DELETE','no-store']]);
+  status=200;
+  await assert.rejects(transport.revoke(id(2)),{status:502});
+});

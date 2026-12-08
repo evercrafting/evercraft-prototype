@@ -59,6 +59,11 @@ export function privateDmMediaTransport({enabled=false,request}={}){
       if(typeof packet?.messageId!=='string'||!uuid.test(packet.messageId))throw fail(502);
       return packet.messageId;
     },
+    async revoke(messageId,{signal}={}){
+      if(typeof messageId!=='string'||!uuid.test(messageId))throw fail(404);
+      const response=await invoke(endpoint+'/'+messageId,{method:'DELETE',signal});
+      if(response.status!==204)throw fail(502);
+    },
     async read(messageId,{signal,reducedMotion=false}={}){
       if(typeof messageId!=='string'||!uuid.test(messageId))throw fail(404);
       const response=await invoke(endpoint+'/'+messageId,{method:'GET',signal});
