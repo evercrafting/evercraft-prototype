@@ -90,7 +90,7 @@ async function main() {
     await page.getByText(/Added Spot, Felis catus.*Second token deck/).waitFor();
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gandalf.cards["spot-felis-catus"]),undefined);
     await page.clock.setFixedTime(new Date("2026-12-08T18:00:00Z"));
-    await page.goto(base+"#/analysis/gisa");
+    await page.goto(base+"#/deck/gisa");
     await page.getByRole("button",{name:"Analyze deck",exact:true}).click();
     await page.getByRole("status").filter({hasText:"Analysis ready"}).first().waitFor();
     await page.goto(base+"#/cards");
@@ -111,6 +111,30 @@ async function main() {
     await darkhold.locator(".frow").click();
     await page.getByText(/Conditional draw engine.*lose 1 life for each card in hand/).waitFor();
     await page.getByText(/Preview\. Recheck at release/).waitFor();
+    await page.goto(base+"#/analysis/gisa");
+    const lastRun=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.runs.at(-1));
+    const before=await lastRun();
+    let manifestChecks=0;
+    const revision="20261208180100";
+    await context.route("**/card-data/catalog.json",route=>{
+      manifestChecks++;
+      return route.fulfill({json:{schema:1,revision}});
+    });
+    await context.route("**/catalog/"+revision+"/upgrade-catalog-*.bin",route=>
+      route.fulfill({path:require("node:path").resolve(__dirname,"..",new URL(route.request().url()).pathname.split("/").at(-1))}));
+    await page.locator("#analysis-rerun").click();
+    await page.waitForFunction(revision=>JSON.parse(localStorage.ec5).decks.gisa.runs.at(-1).recommendations.catalog===revision,revision);
+    const published=await lastRun();
+    assert.equal(manifestChecks,1);
+    assert.deepEqual(published.list,before.list);
+    assert.equal(published.score,before.score);
+    assert.equal(published.bracket,before.bracket);
+    assert.deepEqual(published.recommendations.fits,before.recommendations.fits);
+    assert(published.engine.synergyFits.length&&published.engine.synergyCandidates.length);
+    await context.route("**/card-data/catalog.json",route=>route.abort());
+    await page.locator("#analysis-rerun").click();
+    await page.getByRole("status").filter({hasText:"Couldn’t refresh recommendation data"}).waitFor();
+    assert.deepEqual(await lastRun(),published);
     assert.deepEqual(errors,[]);
     console.log("Actual analysis unlocks evidence-based fits, release age expires matches, and stale analysis clears the filter.");
   } finally { await browser.close(); }

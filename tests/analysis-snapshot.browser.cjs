@@ -158,7 +158,7 @@ async function main() {
       await status("Analysis ready");
       const warm = Math.round(performance.now() - repeat);
       const second = await run(id);
-      for (const key of ["key", "inputsKey", "evidence", "engine"]) assert.deepEqual(second[key], first[key]);
+      for (const key of ["key", "inputsKey", "evidence", "engine", "recommendations"]) assert.deepEqual(second[key], first[key]);
       await page.getByRole("link", { name: "Find Upgrades" }).click();
       await page.getByText("Best Synergies", { exact: true }).waitFor();
       assert.match(await page.locator("main").innerText(), /Suggested swaps|Top [1-5] swaps|No swaps match/i);
@@ -256,10 +256,8 @@ async function main() {
     oracleOffline = true;
     await open("#/analysis/gandalf");
     await rerun.click();
-    await status("Analysis ready");
-    assert.equal((await run("gandalf")).incomplete, true);
-    assert.equal(await page.locator(".analysis-priority").count(), 0);
-    await page.getByText("Card data was incomplete for this run.", { exact: true }).waitFor();
+    await status("Card data was incomplete");
+    assert.deepEqual(await run("gandalf"),latest);
     assert.deepEqual(errors, []);
     console.log("Verified stale result rejection, failed load, repeated click, explicit plan, and partial Oracle results.");
   } finally { await browser.close(); }

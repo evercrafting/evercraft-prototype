@@ -204,6 +204,9 @@ const results=[];
   assert.equal(writes.length,0);
 
   await send.fill('Unsent draft for Fixture friend 24');
+  assert.equal(await send.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
+  assert.equal(await send.evaluate(el=>el.matches(':focus-visible')),true);
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('#staging-friends .social-composer')).borderTopColor==='rgb(53, 56, 74)');
   await page.goBack();
   await target.waitFor();
   await target.click();

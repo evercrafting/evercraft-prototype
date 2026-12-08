@@ -1,3 +1,8 @@
+## Manual recommendation refresh on the installed Pages app
+
+- PR #309 integrates main `5f21679` with the Gisa fit and swap fixes. A successful manual Analyze captures Fits My Deck, Best Synergies and Upgrades together. A failed refresh keeps the last saved run. The score and bracket engine is unchanged.
+- The Gisa deck entry, failed catalog refresh, repeated analysis and eleven frozen archetypes were exercised locally. The PR holds the exact candidate, remaining browser checks and release evidence. Physical installed-device acceptance is open.
+
 ## Deck-fit evidence for previews and Gisa swaps
 
 - Branch `fix/evidence-based-deck-fits` adds evidence for Zombie production from life loss and conditional draw with a life-loss downside. Upcoming can show Hela and The Darkhold as preview fits for a supporting Gisa list. Full color identity, analysis freshness, covered combo checks, and release status still govern the recommendation paths.
@@ -1337,3 +1342,11 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 ### Settings account session display
 
 Account Management loads from the installed app's verified session. Local-only and signed-out sessions hide the section, and a temporary account verification failure shows an availability message. Signed-in preferences and deletion request controls remain scoped to the verified account. Browser fixtures exercise all three states and the sign-out transition.
+
+### Ask Caesar: current DM visual treatment
+
+Caesar now mirrors the installed DM chat’s charcoal canvas, compact header, incoming and outgoing bubbles, and black composer with a 44px paper-plane send control. Caesar’s portrait, typing, replies, and deck handling are unchanged. Both Chromium phone profiles passed the complete Ask Caesar browser regression at 320px. This is a Pages-only change; no installed Social backend or new messaging bundle changes. Verify the deployed shell before calling it live and test feel on physical phones separately.
+
+### Chat composer focus and direct Caesar entry
+
+The rounded composer shows focus in both one-to-one DMs and Ask Caesar, without a rectangle inside the textarea. Ask Caesar opens directly to the normal conversation and composer with one greeting; it does not auto-open the keyboard or send anything. No changes to Social access, messages, or scoring. Both phone profiles have regression coverage for first-open layout, focused typing, and sending. Physical-device acceptance is separate.

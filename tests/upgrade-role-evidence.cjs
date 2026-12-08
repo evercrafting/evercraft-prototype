@@ -24,11 +24,17 @@ const context = vm.createContext({
   ee: id => current.testCards.find(c => c.s === id) || context.te[id], Cn: name => current.testCards.find(c => c.n === name) || { s: slug(name), n: name },
   h: { prefs: { noInfinite: true } }, te: {},
 });
+if(process.argv.includes("--full-catalog")){
+  const cards=Array.from({length:6},(_,i)=>
+    JSON.parse(gunzipSync(readFileSync("upgrade-catalog-"+i+".bin")))).flat();
+  context.EvercraftRecommendationCatalog=cards;
+  context.recommendationCardMap=new Map(cards.map(card=>[card.name,card]));
+}
 let current;
 vm.runInContext(readFileSync("evercraft-engine.js", "utf8").replace("prefs:Oe,qualityPrior:!0", "prefs:Object.assign({},Oe,globalThis.EvercraftAnalyzePrefs||{}),qualityPrior:!0"), context);
 vm.runInContext(readFileSync("combo-snapshot.js", "utf8"), context);
 vm.runInContext(section("function homeDeckEvidence(", "function Xd("), context);
-vm.runInContext(section("function upgradeEvidenceCard(", "var upgradeEvidenceRefresh"), context);
+vm.runInContext(section("function recommendationCardFields(", "function topUpgradeSwaps("), context);
 const { upgradeRoleEvidence, upgradeSwapTrade, upgradeDeckEvidence, upgradeEvidenceRows, upgradePlanRoles, analysisSynergyFits } = context;
 const oracleCards = JSON.parse(readFileSync("oracle-decks.json", "utf8")).map(card);
 function deck(name) {
@@ -139,13 +145,19 @@ for (const [fixture, cuts] of Object.entries({
   LimitBreakFinalFantasyVii_FIC: ["Cloud's Limit Break"],
   VelociRampTor_LCC: ["Savage Stomp"],
   VirtueAndValor_WOC: ["Tanglespan Lookout"],
+  ExplorersOfTheDeep_LCC: ["Merfolk Sovereign","Merfolk Mistbinder","Herald of Secret Streams"],
   DivineConvocation_MOC: ["Fallowsage"],
 })) {
   current = deck(fixture);
   const run = { bracket: current.engine.bracket, engine: current.engine };
   for (const name of cuts) {
     assert(upgradePlanRoles(owned(current, name), current).length, name);
-    assert(!upgradeEvidenceRows(current, run).some(row => row.cut === name), name);
+    if(fixture!=="ExplorersOfTheDeep_LCC")assert(!upgradeEvidenceRows(current,run).some(row=>row.cut===name),name);
+    const required=upgradePlanRoles(owned(current,name),current);
+    for(const row of upgradeEvidenceRows(current,run).filter(row=>row.cut===name)){
+      const add=context.upgradeEvidenceCard(row.candidate);
+      assert(required.every(role=>upgradePlanRoles(add,current).includes(role)),name);
+    }
   }
 }
 assert.equal(upgradePlanRoles(owned(current, "Fallowsage"), {...current,cmd:[]}).length, 0);
