@@ -2171,13 +2171,13 @@ body.caesar-open{overflow:hidden}
 .caesar-answer details{margin-top:6px}
 .caesar-answer summary{min-height:44px;align-content:center;color:#d8e8fd;cursor:pointer}
 .caesar-answer details[open]>summary{margin-bottom:6px}
-.caesar-prompts{display:grid;justify-items:start;gap:8px}
-.caesar-prompts button{min-height:44px;border:1px solid #526276;border-radius:16px;color:#e2edfc;background:#202833;padding:8px 12px;text-align:start}
 .caesar-form{display:flex;gap:.34rem;align-items:flex-end;margin:0 max(.65rem,env(safe-area-inset-right)) max(.5rem,env(safe-area-inset-bottom)) max(.65rem,env(safe-area-inset-left));padding:.11rem .17rem .11rem .39rem;border:1px solid #181b24;border-radius:1.65rem;background:#090a0f;box-shadow:0 -.25rem .75rem #0b101477}
 .caesar-form:focus-within{border-color:#35384a}
 .caesar-form>.caesar-profile-avatar{width:1.62rem;height:1.62rem;flex:0 0 1.62rem;margin:0 .1rem 9px .06rem;border-radius:50%;overflow:hidden}
 .caesar-form textarea{flex:1;min-width:0;min-height:44px;max-height:112px;box-sizing:border-box;resize:none;border:0;background:transparent;color:#f0f1f6;font:inherit;font-size:16px;line-height:22px;padding:11px .16rem;text-size-adjust:100%;overscroll-behavior-y:contain}
 .caesar-form textarea::placeholder{color:#a2a8bb}
+/* The rounded composer shows focus; do not draw a second box inside it. */
+.caesar-dm .caesar-form textarea:is(:focus,:focus-visible){outline:none;box-shadow:none;-webkit-tap-highlight-color:transparent}
 .caesar-send{isolation:isolate;position:relative;color:#fff;background:transparent;padding:0;border:0;margin:0}
 .caesar-send::before{content:"";position:absolute;inset:5px;z-index:-1;border-radius:50%;background:#505bd6}
 .caesar-send svg{width:20px;height:20px;margin-left:2px}
