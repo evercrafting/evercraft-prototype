@@ -1,3 +1,7 @@
+## Rules questions and guided stack
+
+PR #312 adds conditional rulings and guided multiplayer priority, target checks and resolution. See [the rules interaction review](docs/RULES-INTERACTION-REVIEW.md) for evaluation scope and limitations.
+
 ## Upgrades swap card preview recovery
 
 Both sides of each Upgrades swap now retry a failed image using the exact printing ID, preferring the full-size image. A saved printing ID without image URLs also resolves to its own artwork instead of the default printing. The old permanent placeholder was reproduced on the prior build. iPhone and Pixel Chromium fixtures recovered full-size exact foil previews after a simulated CDN error, with saved printings, swaps, score and bracket unchanged. Existing import recovery and all 36 Gisa upgrade filter transitions still passed. Physical handset behavior remains separate.
