@@ -2226,3 +2226,5 @@ body.caesar-open{overflow:hidden}
   box-sizing: border-box;
 }
 .guided-stack :is(select, button) { min-height: 44px; }
+
+.pk-prev .meta > .fin + .tcgi{margin-top:8px}
