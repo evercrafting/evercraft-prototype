@@ -283,6 +283,61 @@
   background:#2a333b;
   color:#e6edf2;
 }
+
+/* The one-to-one inbox stays in the existing Social → Messages surface. */
+#staging-friends .social-inbox-heading {
+  display:flex;justify-content:space-between;align-items:center;gap:.75rem;
+  padding:.06rem .18rem .45rem;
+}
+#staging-friends .social-inbox-heading h3 {
+  margin:0;font-size:clamp(1.36rem,5vw,1.75rem);line-height:1.18;letter-spacing:-.035em;
+}
+#staging-friends .social-inbox-compose {
+  display:grid;place-items:center;box-sizing:border-box;
+  width:44px;min-width:44px;min-height:44px;max-height:44px;
+  padding:0;border:1px solid #3b4250;border-radius:14px;background:#222730;color:#f2f4ff;
+}
+#staging-friends .social-inbox-compose>span:first-child {display:grid;place-items:center}
+#staging-friends .social-inbox-search {position:relative;margin:0 .18rem .55rem}
+#staging-friends .social-inbox-search .social-search {
+  box-sizing:border-box;width:100%;min-height:44px;
+  padding-inline-start:2.3rem;border-radius:14px;font-size:1rem;background:#1d2229;
+}
+#staging-friends .social-inbox-search-icon {
+  display:grid;place-items:center;position:absolute;inset-block:0;inset-inline-start:.74rem;
+  color:#b1b8c5;pointer-events:none;
+}
+#staging-friends .social-conversations .social-conversation-row {
+  min-height:70px;gap:.75rem;padding:.45rem .35rem;border-radius:12px;
+}
+#staging-friends .social-conversations .social-conversation-row:is(:hover,:focus-visible) {background:#222731}
+#staging-friends .social-conversations .social-conversation-row[data-unread=true] .social-conversation-label strong::after {content:none}
+#staging-friends .social-inbox-avatar {
+  width:46px;height:46px;align-self:center;font-weight:700;
+  background:#293349;color:#e5ebff;font-size:.86rem;
+}
+#staging-friends .social-conversations .social-conversation-label strong {
+  color:#eef0f5;font-size:.94rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#staging-friends .social-conversations .social-conversation-label .social-snippet {color:#aeb6c3;font-size:.83rem}
+#staging-friends .social-conversations [data-unread=true] .social-conversation-label .social-snippet {color:#f0f2fa;font-weight:650}
+#staging-friends .social-inbox-unread-dot {
+  height:8px;width:8px;border-radius:50%;background:#a6b4ff;justify-self:end;
+}
+#staging-friends .social-inbox-empty {
+  display:grid;justify-items:center;text-align:center;gap:.55rem;
+  padding:clamp(1.55rem,8vw,2.35rem) .8rem 1.45rem;
+}
+#staging-friends .social-inbox-empty-icon {
+  display:grid;place-items:center;width:54px;height:54px;
+  color:#d9e0f7;background:#242a36;border-radius:50%;margin-bottom:.15rem;
+}
+#staging-friends .social-inbox-empty h4 {margin:0;font-size:1.14rem;color:#f2f4fa}
+#staging-friends .social-inbox-empty p {margin:0;max-width:27ch;color:#b6bdca;font-size:.9rem}
+#staging-friends .social-inbox-start {min-height:44px;margin-top:.3rem;padding-inline:1.1rem;border-radius:13px}
+#staging-friends .social-inbox-sr-only {
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
 #staging-friends .social-heading h2 { overflow-wrap:anywhere }
 #staging-friends .social-thread-refresh {
   justify-self:end;

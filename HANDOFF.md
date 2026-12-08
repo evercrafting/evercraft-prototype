@@ -1,3 +1,9 @@
+## Social Messages inbox polish
+
+Branch `work/social-inbox-polish` refreshes the existing Social → Messages inbox against Pages `49a8d009`. It adds a labeled compact compose action, a clearer search field, avatar/preview/time rows with a screen-reader unread count, and an actionable empty state. Existing eligibility, navigation, local drafts, message actions and server permissions are unchanged. The phone shell updates the Social asset versions and service-worker cache marker together.
+
+The focused Social tests passed 20/20. Mobile Chromium fixtures (iPhone 13 and Pixel 7) reached the inbox through the real app controls with only synthetic accounts and conversations, and verified the compose target size, visible unread marker and timestamp, search, existing picker, Back focus and scroll, and ordinary DM flow. This is not real handset verification. Keep separate from the gated group messaging bundle (#273); coordinate the overlapping inbox markup when integrating. Not deployed.
+
 ## Printing picker cart spacing
 
 Branch `work/printing-cart-spacing` adds an 8px top margin only to the TCGplayer cart immediately following the finish selector. Static selector verification completed; mobile browser checks and exact Pages release verification remain pending.

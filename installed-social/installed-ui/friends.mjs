@@ -20,9 +20,11 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     profile:'<circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
     friends:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-2-11a4 4 0 0 1 0 8"/><circle cx="9" cy="8" r="4"/>',
     messages:'<path d="M20 11.5a8 8 0 0 1-8 8H4l1.7-3.4A8 8 0 1 1 20 11.5Z"/>',
+    search:'<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>',
+    compose:'<path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6m-8 1 1-4 6-6a2 2 0 0 1 3 3l-6 6-4 1Z"/>',
   };
   function sectionIcon(holder, view) {
-    holder.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + sectionArt[view] + '</svg>';
+    holder.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + sectionArt[view] + '</svg>';
     return holder;
   }
   const resumeKey = 'evercraft:installed-pilot:v1:resume';
@@ -515,26 +517,36 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     };
     if (!peer) {
       const view = node('section', null, content, { class: 'social-card social-conversations', 'aria-label': 'Conversations' });
-      const toolbar = node('div',null,view,{class:'social-toolbar'});
-      const filter = search(toolbar,'Search conversations',conversationFilter);
+      const heading = node('div',null,view,{class:'social-inbox-heading'});
+      node('h3','Messages',heading);
+      const searchField = node('div',null,view,{class:'social-inbox-search'});
+      sectionIcon(node('span',null,searchField,{class:'social-inbox-search-icon','aria-hidden':'true'}),'search');
+      const filter = search(searchField,'Search conversations',conversationFilter);
       const rows = node('div', null, view);
       let displayed = [];
-      const newMessage=button('New message',toolbar,()=>{
+      const startNewMessage=()=>{
         conversationScroll=scrollbox.scrollTop;
         conversationAnchor=null;
         restoreConversationFocus=true;
         markMessagePanel('picker');
         void open('messages',{picker:true,focus:true});
-      });
-      newMessage.classList.add('social-primary');
+      };
+      const newMessage=button('',heading,startNewMessage);
+      newMessage.classList.add('social-inbox-compose');
+      newMessage.setAttribute('aria-label','New message');
+      sectionIcon(node('span',null,newMessage),'compose');
+      node('span','New message',newMessage,{class:'social-inbox-sr-only'});
       const renderList = data => {
         displayed = data;
         rows.replaceChildren();
         const visible = data.filter(thread=>matchesSearch(filter.value,thread.display_name,thread.body));
         if (!visible.length) {
-          const panel = node('section', null, rows, { class:'social-intro', 'data-state':'empty' });
-          node('h3', filter.value.trim() ? 'No matching conversations.' : 'No conversations yet.', panel);
-          node('p', filter.value.trim() ? 'Try another name or phrase.' : 'Start with someone from your Friends list.', panel, { class:'social-copy' });
+          const filtering=!!filter.value.trim();
+          const panel = node('section', null, rows, { class:'social-inbox-empty', 'data-state':'empty' });
+          sectionIcon(node('span',null,panel,{class:'social-inbox-empty-icon','aria-hidden':'true'}),filtering?'search':'messages');
+          node('h4',filtering ? 'No matching conversations.' : 'No conversations yet.',panel);
+          node('p',filtering ? 'Try another name or phrase.' : 'Start with someone from your Friends list.',panel);
+          if(!filtering)button('Start a conversation',panel,startNewMessage).classList.add('social-inbox-start');
           return;
         }
         list(visible, rows, (thread,row) => {
@@ -549,14 +561,17 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
           openThread.dataset.socialPeer = thread.peer;
           openThread.classList.add('social-conversation-row');
           openThread.dataset.unread=String(count>0);
-          node('span', initials(thread.display_name), openThread, { class:'social-avatar social-avatar-small','aria-hidden':'true' });
+          node('span', initials(thread.display_name), openThread, { class:'social-avatar social-inbox-avatar','aria-hidden':'true' });
           const main = node('span', null, openThread, { class:'social-conversation-label' });
           node('strong', thread.display_name, main);
           node('span', conversationPreview(thread), main, { class:'social-snippet' });
           const meta = node('span', null, openThread, { class:'social-conversation-meta' });
           const time = timeLabel(thread.sent_at);
           if (time) node('time',time,meta,{ datetime:thread.sent_at });
-          if (count > 0) node('span',count+' unread',meta,{ class:'social-count' });
+          if (count > 0) {
+            node('span',count+' unread',meta,{class:'social-inbox-sr-only'});
+            node('span',null,meta,{class:'social-inbox-unread-dot','aria-hidden':'true'});
+          }
         }, '');
       };
       filter.addEventListener('input',()=>{

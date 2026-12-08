@@ -124,13 +124,26 @@ test('Messages shows a conversation preview and New message opens the eligible F
   s.pageshow();await settle();
   assert.equal(s.find(s.content,e=>e.textContent==='You: my last message').length,1);
   assert.equal(s.find(s.content,e=>e.textContent==='2 unread').length,1);
-  s.find(s.content,e=>e.textContent==='New message')[0].handlers.click();
+  const [compose]=s.find(s.content,e=>e.tagName==='button'&&e.attrs['aria-label']==='New message');
+  assert(compose);
+  compose.handlers.click();
   await settle();
   assert.equal(s.title.textContent,'New message');
   assert.equal(s.nav.hidden,true);
   assert.equal(s.find(s.content,e=>e.textContent==='Choose a friend').length,1);
   assert(s.calls.includes('friends'));
   assert.equal(s.find(s.content,e=>e.textContent==='Incoming test').length,0);
+  assert.equal(s.writes.length,0);
+});
+
+test('empty inbox can open the same compose picker without adding or sending anything',async()=>{
+  const s=await fixture(200,'#/account-messages');
+  s.pageshow();await settle();
+  const [cta]=s.find(s.content,e=>e.tagName==='button'&&e.textContent==='Start a conversation');
+  assert(cta);
+  cta.handlers.click();
+  await settle();
+  assert.equal(s.title.textContent,'New message');
   assert.equal(s.writes.length,0);
 });
 
