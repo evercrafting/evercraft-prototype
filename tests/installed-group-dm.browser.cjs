@@ -15,7 +15,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
  try{
-  async function enter(viewer,enable,device){
+  async function enter(viewer,enable,device,{assets=root,serverHasBundle=enable}={}){
    const ctx=await browser.newContext({...devices[device],serviceWorkers:'block'});
    const token=(viewer===owner?'a':'b').repeat(43);
    await ctx.addInitScript(({key,token})=>{
@@ -25,8 +25,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    await ctx.route('**/*',async route=>{
     const req=route.request(),u=new URL(req.url());
     if(u.origin===new URL(HOME).origin&&u.pathname.startsWith('/evercraft-prototype/')){
-     const file=path.resolve(root,u.pathname.slice('/evercraft-prototype/'.length)||'index.html');
-     if(!file.startsWith(root+path.sep))return route.abort();
+     const file=path.resolve(assets,u.pathname.slice('/evercraft-prototype/'.length)||'index.html');
+     if(!file.startsWith(assets+path.sep))return route.abort();
      if(enable&&file.endsWith('/group-dm-release.mjs'))
        return route.fulfill({contentType:'application/javascript',body:(await fs.readFile(file,'utf8')).replaceAll(' = false',' = true')});
      try{return route.fulfill({body:await fs.readFile(file),contentType:types[path.extname(file)]||'application/octet-stream'});}
@@ -37,7 +37,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
     assert.equal(req.headers().authorization,'Bearer '+token);
     if(u.pathname!=='/account/social/action'){
-     assert(enable);privateCalls++;
+     privateCalls++;
+     if(!serverHasBundle)return route.fulfill({status:404,headers});
      if(u.pathname.startsWith('/account/social/peer-avatar/')){
       if(avatarRevoked)return route.fulfill({status:404,headers});
       if(u.pathname.split('/').length===5)return route.fulfill({headers,json:{kind:'uploaded_gif',asset_ref:id(56)}});
@@ -62,7 +63,10 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
      return route.abort();
     }
     const p=req.postDataJSON(), groupRead=p.action.startsWith('group.');
-    if(groupRead){assert(enable);calls.push(p.action);}
+    if(groupRead){
+     calls.push(p.action);
+     if(!serverHasBundle)return route.fulfill({status:404,headers});
+    }
     const peer=viewer===owner?friend:owner;
     const person={id:peer,display_name:names[peer],relationship:'friend',handle:names[peer].toLowerCase()};
     const list={group_id:group,title:'Friday Pod',owner_id:owner};
@@ -73,9 +77,11 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     case 'profile.read':data=p.peer?[person]:[{id:viewer,display_name:names[viewer],relationship:'self',handle:names[viewer].toLowerCase()}];break;
     case 'friends.read':data=[person];break;
     case 'messages.list':data=[{peer,display_name:names[peer],body:'Existing private DM',sent_at:dmRows[0].sent_at}];break;
-    case 'messages.thread':data=dmRows;break;
+    case 'messages.thread':
+      data=serverHasBundle?dmRows.map(row=>({has_attachment:false,...row})):dmRows;
+      break;
     case 'messages.read':data=null;break;
-    case 'messages.send':data=id(58);dmRows.unshift({id:data,sender:viewer,client_id:p.id,body:p.body,sent_at:'2026-12-07T04:02:00.000Z'});break;
+    case 'messages.send':data=id(60+dmRows.length);dmRows.unshift({id:data,sender:viewer,client_id:p.id,body:p.body,sent_at:'2026-12-07T04:02:00.000Z'});break;
     case 'inbox.read':data=[];break;
     case 'group.list':data=current?[backlog?{...list,unread:65,first_unread:101}:list]:[];break;
     case 'group.pending':data=created&&!active&&viewer===friend?[{invite_id:invite,group_id:group,inviter:owner,expires_at:'2026-12-07T10:00:00.000Z',title:list.title,inviter_display_name:names[owner]}]:[];break;
@@ -107,13 +113,32 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    await screen.locator('[data-social-peer]').first().tap();
    await screen.getByText('Existing private DM',{exact:true}).waitFor();
   };
-  const off=await enter(owner,false,'iPhone 13');
-  assert.equal(await off.screen.getByRole('button',{name:'Group chats',exact:true}).count(),0);
-  await openDm(off.screen);
-  assert.equal(await off.screen.getByText('Add photo or GIF',{exact:true}).count(),0);
-  assert.equal(await off.screen.locator('[data-peer-avatar]').count(),0);
-  assert.equal(privateCalls,0);
-  assert.equal(calls.length,0);await off.ctx.close();
+  const verifyGatedDm=async({assets,serverHasBundle,device,label})=>{
+   const off=await enter(owner,false,device,{assets,serverHasBundle});
+   try{
+    assert.equal(await off.screen.getByRole('button',{name:'Group chats',exact:true}).count(),0);
+    await openDm(off.screen);
+    const composer=off.screen.getByRole('textbox',{name:'Message',exact:true});
+    const body='Text DM during '+label;
+    await composer.fill(body);
+    await off.screen.getByRole('button',{name:'Send',exact:true}).tap();
+    await off.p.waitForFunction(text=>Array.from(document.querySelectorAll('[data-message-id]')).some(row=>row.textContent.includes(text)),body);
+    assert(dmRows.some(row=>row.body===body),'Text send reached the Worker fixture');
+    await off.screen.getByLabel('Chat background',{exact:true}).tap();
+    await off.screen.getByRole('button',{name:'Choose photo',exact:true}).waitFor();
+    for(const name of ['Set for everyone','Clear shared background','Add photo or GIF','View attachment']){
+     assert.equal(await off.screen.getByRole('button',{name,exact:true}).count(),0,name);
+    }
+    assert.equal(await off.screen.locator('[data-peer-avatar], .peer-avatar-media').count(),0);
+    assert.equal(privateCalls,0);
+    assert.equal(calls.length,0);
+    console.log(label+': existing text DM received and sent; no new controls or requests.');
+   }finally{await off.ctx.close();}
+  };
+  if(process.env.EVERCRAFT_PRE_BUNDLE_PHONE){
+   await verifyGatedDm({assets:path.resolve(process.env.EVERCRAFT_PRE_BUNDLE_PHONE),serverHasBundle:true,device:'iPhone 13',label:'Old phone / new Worker contract'});
+  }
+  await verifyGatedDm({serverHasBundle:false,device:'Pixel 7',label:'New gated phone / old or rolled-back Worker contract'});
   const a=await enter(owner,true,'iPhone 13');
   await a.screen.getByText('New group chat',{exact:true}).tap();
   await a.screen.getByLabel('Group name').fill('Friday Pod');
