@@ -1,3 +1,7 @@
+## Printing picker cart spacing
+
+Branch `work/printing-cart-spacing` adds an 8px top margin only to the TCGplayer cart immediately following the finish selector. Static selector verification completed; mobile browser checks and exact Pages release verification remain pending.
+
 ## Conversational rules follow-up
 
 Branch `fix/rules-conversational-followup` closes both recorded first-use retrieval misses. Phone-sized Chromium returned CR 113.7a first for the bounced archer and CR 605.1a first for the mana creature. All eight prompts from that set now retrieve an expected citation. Physical hardware and independent judge review remain unverified.
