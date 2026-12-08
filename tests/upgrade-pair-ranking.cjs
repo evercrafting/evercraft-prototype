@@ -233,3 +233,16 @@ context.E={cmd:[gisaCommander.s],cards:{[gisaCommander.s]:1,[professor.s]:1,[oth
 context.b={qty:context.E.cards};
 assert.match(context.upgradeDraftIssues([{out:otherSpell,inC:plain}]).join(" "),/needs an instant or sorcery/);
 console.log("Dark Salvation’s two jobs, real graveyard spell fuel, and Gisa’s alternative cut passed.");
+
+ // Ranking must reject cuts that disable an existing engine, not just new engines.
+const retainedEngineDeck={cmd:[gisaCommander.s],cards:{[gisaCommander.s]:1,[professor.s]:1,[otherSpell.s]:1,[dragon.s]:1}};
+const retainedEngineRun={bracket:3,engine:{synergyEvidenceVersion:2,synergyCandidates:[
+  {name:plain.n,cut:otherSpell.n,delta:2,afterBracket:3,alternatives:[{cut:dragon.n,delta:1,afterBracket:3}]}
+]}};
+assert.deepEqual(Array.from(upgradeEvidenceRows(retainedEngineDeck,retainedEngineRun),row=>row.cut),[dragon.n],
+  "ranking must preserve the sole spell fuel for a retained recursion engine");
+const replacementSpell=card("replacement-spell-fuel","Replacement spell fuel",2,"Draw a card.",{tl:"Instant"});
+database.push(replacementSpell);
+retainedEngineRun.engine.synergyCandidates=[{name:replacementSpell.n,cut:otherSpell.n,delta:1,afterBracket:3}];
+assert.deepEqual(Array.from(upgradeEvidenceRows(retainedEngineDeck,retainedEngineRun),row=>row.cut),[otherSpell.n],
+  "a compatible replacement enabler must remain eligible");
