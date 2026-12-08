@@ -46,3 +46,36 @@ test('a temporary reconnect failure cannot trigger an OAuth loop',async()=>{
   assert.equal((await account.signIn('#/account-friends')).state,'signed-in');
   assert.equal(logins,0);
 });
+
+test('explicit sign out opens the primary sign-in immediately without deleting local decks',async()=>{
+  for(const standalone of [false,true]){
+    const routes=[], values=new Map([['ec5','{"decks":{"fixture":"unchanged"}}']]);
+    values.set('evercraft:installed-pilot:v1:local-use','1');
+    const storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+    let finish, calls=0;
+    const account=createAppAccount({storage,localByDefault:standalone,navigate:r=>routes.push(r),client:{
+      action:async()=>[self],logout:()=>{calls++;return new Promise(resolve=>finish=resolve);},
+    }});
+    await account.getStatus();
+    const result=account.signOut();
+    assert.deepEqual(routes,['#/signin']);
+    assert.equal(account.snapshot().state,'signed-out');
+    assert.equal(calls,1);
+    assert.equal(values.has('evercraft:installed-pilot:v1:local-use'),false);
+    assert.equal(values.get('ec5'),'{"decks":{"fixture":"unchanged"}}');
+    finish();
+    await result;
+    account.useLocal();
+    assert.deepEqual(routes,['#/signin','#/home']);
+  }
+});
+
+test('a failed server revocation does not bounce back to Home',async()=>{
+  const routes=[];
+  const account=createAppAccount({localByDefault:true,navigate:r=>routes.push(r),client:{
+    action:async()=>[self],logout:async()=>{throw Error('test outage');},
+  }});
+  await account.getStatus();
+  assert.match((await account.signOut()).issue,/could not confirm revocation/);
+  assert.deepEqual(routes,['#/signin']);
+});

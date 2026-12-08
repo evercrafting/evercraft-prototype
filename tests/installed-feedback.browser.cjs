@@ -24,9 +24,9 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
      if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
      if(url.pathname==='/account/social/action'){
       const action=req.postDataJSON().action;
-      return route.fulfill({headers,json:{data:action==='profile.read'?[{id:receipt,relationship:'self',display_name:'QA owner'}]:[]}});
+      return route.fulfill({headers,json:{data:action==='profile.read'?[{id:receipt,relationship:'self',display_name:'QA owner',handle:'qa_owner'}]:[]}});
      }
-     if(url.pathname.startsWith('/auth/'))authStarts++;
+     if(url.pathname.startsWith('/auth/')&&url.pathname!=='/auth/providers')authStarts++;
      if(url.pathname!=='/account/feedback/submit')return route.fulfill({status:404,headers});
      assert.equal(req.headers().authorization,'Bearer '+token);
      const body=await new Request(req.url(),{method:'POST',body:req.postDataBuffer(),headers:{'Content-Type':req.headers()['content-type']}}).formData();
@@ -59,6 +59,24 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    await form.getByText('Feedback submitted.',{exact:true}).waitFor();
    assert.deepEqual(attempts[2].slice(1),['idea','QA: idea']);
    assert.notEqual(attempts[1][0],attempts[2][0]);
+   await page.goto(app.href+'#/deck/gandalf');
+   await page.getByRole('button',{name:/Ask Caesar/}).click();
+   const chat=page.getByRole('dialog',{name:'Ask Caesar'});
+   await chat.getByRole('button',{name:'What cards should I add or cut?'}).click();
+   await chat.getByText('Report an answer',{exact:true}).click();
+   await chat.getByLabel('What should Caesar get right?').fill('QA: improve the advice');
+   await chat.getByRole('button',{name:'Open feedback form'}).tap();
+   const review=page.getByRole('dialog',{name:'Help & Feedback'});
+   const report=await review.getByLabel('What should change?').inputValue();
+   assert.match(report,/QA: improve the advice/);
+   assert.equal(attempts.length,3);
+   await review.getByRole('button',{name:'Submit',exact:true}).tap();
+   await review.getByText('Feedback submitted.',{exact:true}).waitFor();
+   assert.equal(attempts[3][1],'bug');
+   assert.equal(attempts[3][2].replaceAll('\r\n','\n'),report);
+   assert.equal(ctx.pages().length,1);
+   await review.getByRole('button',{name:'Close',exact:true}).tap();
+   await chat.waitFor({state:'visible'});
    assert.equal(authStarts,0);
    await ctx.close();
    console.log(device+': actual installed-mode form; signed-in session retained, dropped response keeps draft, retry stable, confirmed bug and idea.');

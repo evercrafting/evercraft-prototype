@@ -1,3 +1,87 @@
+## Group chats draft checkpoint · December 8
+
+- Reconciled the existing group client with phone Pages source `78ee6f4d`. The default-off guard and regular one-to-one routes remain in place. Local Chromium iPhone/Pixel group and iPhone one-to-one fixtures passed, along with 11 transport/session checks and the three-actor SQL adapter fixture. Keep the draft off pending capability-specific hosted signed-in and handset acceptance. Durable unread counts and block/report behavior still need a verified service contract.
+
+## Profile save confirmation
+
+- Branch `fix/profile-save-confirmation` verifies only changed account fields and retries stale reads after one write. Edit Profile keeps the draft and explains save status beside Save. The signed-in iPhone 13 Chromium fixture passed delayed confirmation, an unpersisted write, and retry with both toggles preserved. The reported live account write could not be diagnosed without authoritative backend access.
+
+## In-app feedback and confirmed profile saves
+
+- Branch `fix/in-app-feedback` opens the shared Help & Feedback form inside Caesar and Analysis with a reviewable draft. Installed Chromium fixtures covered submission, receipt retry and returning to Caesar on iPhone 13 and Pixel 7. Edit Profile preserves drafts across same-account refreshes and checks the server read-back before confirming changes. The iPhone 13 fixture covered a success response with unchanged server values and a successful retry that persisted both unchecked toggles. Searchable names with friends-only details still requires verification and enforcement in the authoritative account backend. Physical-device verification remains open.
+
+## Overview score wordmark
+
+- Branch `polish/token-grid-copies` shares the Analysis wordmark with the Overview score card. Chromium at 320 and 390 pixels verified the label fits and the card opens Analysis.
+
+## Token grid copy entries
+
+- Branch `polish/token-grid-copies` filters generic copy markers out of the token grid and count. Specific printed copies still resolve through the token catalog. Nine token tests passed. At the iPhone 13 viewport the Gandalf list kept Cat and an illustrated Embalm token while omitting variable copies. Physical-device verification remains open.
+
+## Score explanation grab handle
+
+- Branch `polish/score-sheet-handle` centers the handle on its own row above the score explanation heading. Chromium at the iPhone 13 viewport verified alignment, content scrolling, drag dismissal and the Close button. Physical-device verification remains open.
+
+## Printing batch save under storage pressure
+
+- Branch `fix/printing-save-storage` keeps derived quick analysis in memory and retries quota-limited library writes after removing rebuildable caches. Failed saves restore the committed deck state and leave the pending edit batch intact. A signed-in iPhone 13 Chromium fixture staged 49 printing selections, forced a quota failure, retried, and verified all printings, card counts and analysis history after reload. Physical iPhone storage behavior remains unverified.
+
+## Red side menu logo
+
+- Branch `polish/red-menu-logo` matches the side menu mark to the red main header. Signed-in iPhone 13 Chromium verified the logo loaded on two consecutive menu opens. Physical-phone verification remains open.
+
+## Red header logo
+
+- Branch `polish/red-header-logo` uses the red EverCraft mark in the main navigation header. A signed-in iPhone 13 Chromium fixture verified Home, Decks, Cards and the logo link. Physical-phone verification remains open.
+
+## Installed sign-in first paint
+
+- The Pages account return screen starts charcoal, without waiting for its script. Fast verified returns show no status text; only a slower return reveals “Finishing EverCraft sign-in.” Errors still appear immediately. The red mark and both provider icons are available in the initial HTML, including when signing out back to the main form. No provider, callback URL, session, install or deck storage changes.
+
+## Installed sign-in branding and sign-out
+
+- The Pages Home Screen uses the red EverCraft mark; Google keeps its light branded button and Discord uses its own mark and color. Explicit Sign out opens the main sign-in screen while leaving local decks intact. No change to provider configuration, account identity, or install scope.
+
+## Analysis score spacing
+
+- Branch `polish/score-title-spacing` adds 10 CSS pixels above the score dial. Chromium at the iPhone 13 viewport verified the spacing, horizontal fit and repeated opening of the scoring explanation. Physical-device verification remains open.
+
+## Username helper text
+
+- Edit Profile uses “7 days” in the username help text.
+
+## Score wordmark and profile layout
+
+- The Analysis score card pairs the EverCraft wordmark with the existing Score label. Edit Profile places Username beneath Display name and aligns privacy controls. The Profile card shows the verified handle below the name.
+
+## Library entrance sequence
+
+- The display name enters from the left, followed 140 ms later by the Library label fading in place. The Decks label uses the shared page-title rise.
+
+## Main title motion
+
+- The Decks section label uses the same fade and gentle rise as Home, Tools, and Card Directory.
+
+## Library label motion
+
+- The display name rises gently while Library fades in place 120 ms later. Both use the existing title replay and Reduce Motion settings.
+
+## Main heading sizes
+
+- Home, Tools, Card Directory, and the Decks label beside the count use the same responsive title size.
+
+## Home greeting layout
+
+- Home puts the time-of-day greeting above the profile name. Long names wrap on their own line, and the greeting animation runs on both lines together.
+
+## Tools heading size
+
+- Reduced the Tools page heading by about 9%.
+
+## Decks display name
+
+- Decks shows the profile display name above a smaller Library label. Creating a Social username preserves the existing display name.
+
 ## Installed Social header
 
 - The header uses a solid background, one Social title, and an icon-only back control with route-specific accessible labels. Rightward swipes from the left edge use the same back action.

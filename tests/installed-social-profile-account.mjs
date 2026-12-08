@@ -15,7 +15,7 @@ const own={relationship:'self',display_name:'Fixture owner',handle:'fixture',bio
   email:'never-show@example.test',theme:'teal',discoverable:true,accepts_requests:true};
 
 function fixture(state,data){
-  const target=new Element('section');
+  const target=new Element('section'),username=new Element('div');
   const calls=[],writes=[];
   let current=state;
   const api=async(path,payload)=>{
@@ -24,9 +24,9 @@ function fixture(state,data){
     return {data};
   };
   const app=new EventTarget();
-  const root={createElement:tag=>new Element(tag),querySelector:()=>target};
+  const root={createElement:tag=>new Element(tag),querySelector:selector=>selector==='[data-evercraft-profile-username]'?username:target};
   const dispose=observeAccountProfile({api,snapshot:()=>current,root,app});
-  return {target,calls,writes,dispose,
+  return {target,username,calls,writes,dispose,
     update(next){current=next;app.dispatchEvent(new Event('evercraft:account-changed'));},
     save(detail={}){target.dispatchEvent(new CustomEvent('evercraft:save-profile',{detail}));return detail.save;}
   };
@@ -44,14 +44,14 @@ test('signed-out editors expose only local settings and make no private requests
 test('one profile save updates Social fields and preserves accent and discovery',async()=>{
   const s=fixture({state:'signed-in',generation:1},own);
   await settle();
-  assert(find(s.target,'Username'));
+  assert(find(s.username,'Username'));
   assert(find(s.target,'Allow friend requests'));
   assert(find(s.target,'Private profile'));
   assert(!find(s.target,own.email));
   assert(!walk(s.target,node=>node.tag==='select').length);
   assert.equal(await s.save(),true);
   assert.equal(s.writes.length,0);
-  const handle=walk(s.target,node=>node.tag==='input'&&node.attrs.type!=='checkbox')[0];
+  const handle=walk(s.username,node=>node.tag==='input'&&node.attrs.type!=='checkbox')[0];
   handle.value='new_handle';
   await s.save({name:'Updated fixture'});
   assert.deepEqual(s.writes,[{operation:'profile',name:'Updated fixture',handle:'new_handle',
@@ -66,7 +66,7 @@ test('a returned peer is never shown or used for writes',async()=>{
   const s=fixture({state:'signed-in',generation:7},{...own,relationship:'friend'});
   await settle();
   assert(find(s.target,'Social settings couldn’t load. Reopen Edit Profile to try again.'));
-  assert(!find(s.target,'Username'));
+  assert(!find(s.username,'Username'));
   await assert.rejects(s.save({name:'Wrong user'}),/unavailable/);
   assert.equal(s.writes.length,0);
   s.dispose();

@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'installed-social/**'
+      - 'account-social-callback.html'
+      - 'tests/installed-signout-brand.browser.cjs'
       - 'tests/installed-social-full-screen.browser.cjs'
       - '.github/workflows/installed-username-onboarding.yml'
 permissions:
@@ -29,3 +31,4 @@ jobs:
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/username-browser/node_modules/playwright"
           export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
           node tests/installed-social-full-screen.browser.cjs
+          EVERCRAFT_SIGNIN_DEVICE="$EVERCRAFT_SOCIAL_DEVICE" node tests/installed-signout-brand.browser.cjs

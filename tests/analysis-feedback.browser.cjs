@@ -12,14 +12,7 @@ const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playw
     await context.addInitScript(() => {
       window.EvercraftAccount={localAccess:()=>true};
       localStorage.setItem("ec5",localStorage.getItem("ec5")||JSON.stringify({session:{name:"QA"}}));
-      window.open=()=>({closed:false,opener:window,location:{replace(url){window.openedFeedback=url}},close(){
-        this.closed=true;
-        window.closedFeedback=true;
-      }});
-      Object.defineProperty(navigator,"clipboard",{value:{async writeText(text){
-        if(window.rejectTestClipboard)throw Error("Clipboard denied");
-        window.copiedReport=text;
-      }}});
+      window.open=()=>{throw Error("Feedback must stay in EverCraft")};
     });
     const outbound=[];
     await context.route(url=>url.origin!==new URL(base).origin,route=>{
@@ -46,7 +39,7 @@ const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playw
     assert.equal(await prompt.count(),0);
     const previewSection=sheet.locator("details");
     assert.equal(await previewSection.getAttribute("open"),null);
-    const submit=sheet.getByRole("button",{name:"Copy & open feedback"});
+    const submit=sheet.getByRole("button",{name:"Open feedback form"});
     await submit.click();
     await sheet.getByText("Choose a topic or write a note.",{exact:true}).waitFor();
     await page.getByLabel("What stood out?").selectOption({label:"The game plan is wrong"});
@@ -67,15 +60,14 @@ const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playw
     assert.match(report,/I win by going wide/);
     assert.doesNotMatch(report,/Gandalf|galadriel|#\/|99 cards/);
     await submit.click();
-    await sheet.getByText(/Report copied/).waitFor();
-    assert.equal(await page.evaluate(()=>window.openedFeedback),"https://evercraft.evercraft-app.workers.dev/settings");
-    assert.equal(await page.evaluate(()=>window.copiedReport),report);
-    await page.evaluate(()=>window.rejectTestClipboard=true);
-    await submit.click();
-    await sheet.getByText("Copy the report from the preview, then open account feedback.",{exact:true}).waitFor();
-    assert(await page.evaluate(()=>window.closedFeedback));
-    assert.equal(await page.getByRole("link",{name:"Open account feedback"}).getAttribute("href"),
-      "https://evercraft.evercraft-app.workers.dev/settings");
+    const review=page.getByRole("dialog",{name:"Help & Feedback"});
+    await review.waitFor();
+    assert.equal(await review.getByLabel("What should change?").inputValue(),report);
+    assert.equal(await review.getByLabel("Category").inputValue(),"data");
+    assert.equal(context.pages().length,1);
+    assert.match(page.url(),/#\/analysis\/gandalf$/);
+    await review.getByRole("button",{name:"Close",exact:true}).click();
+    await review.waitFor({state:"detached"});
     await sheet.getByRole("button",{name:"Close",exact:true}).click();
     await sheet.waitFor({state:"detached"});
     await onScore.click();
@@ -86,10 +78,9 @@ const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playw
     await page.getByRole("button",{name:"Run again",exact:true}).click();
     await page.locator("#analysis-completion").getByText("Analysis ready",{exact:true}).waitFor();
     assert.equal(await prompt.count(),0,"an unchanged deck does not get the prompt twice");
-    assert(outbound.every(({url,method})=>method==="GET"||
-      (url.hostname==="api.scryfall.com"&&url.pathname==="/cards/collection")),
-      "apart from card lookup, the flow should never post");
+    assert(outbound.every(({url})=>!url.pathname.includes("/feedback/submit")),
+      "opening the review never submits a report");
     assert(outbound.every(({body})=>!body?.includes("I win by going wide.")),"player notes stay in the report preview");
-    console.log("Analysis feedback prompt, short sheet, draft restore, copy and handoff, and no automatic submission passed.");
+    console.log("Analysis feedback prompt, short sheet, draft restore, in-app review, and no automatic submission passed.");
   } finally {await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
