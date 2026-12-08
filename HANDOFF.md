@@ -1,7 +1,7 @@
 ## Manual recommendation refresh on the installed Pages app
 
 - PR #309 integrates main `5f21679` with the Gisa fit and swap fixes. A successful manual Analyze captures Fits My Deck, Best Synergies and Upgrades together. A failed refresh keeps the last saved run. The score and bracket engine is unchanged.
-- The Gisa deck entry, failed catalog refresh, repeated analysis and eleven frozen archetypes were exercised locally. The PR holds the exact candidate, remaining browser checks and release evidence. Physical installed-device acceptance is open.
+- The Gisa deck entry, failed catalog refresh, repeated analysis and eleven frozen archetypes were exercised locally. A standalone iPhone-sized Chromium profile upgraded from the prior shell, verified the cached shell and script, retained its fixture list, and reran Gisa at 78.7 / Bracket 3. The PR holds the exact candidate and release evidence. Physical installed-device acceptance is open.
 
 ## Deck-fit evidence for previews and Gisa swaps
 

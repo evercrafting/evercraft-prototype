@@ -198,7 +198,7 @@ const catalogContext=vm.createContext({
   nt:name=>name.toLowerCase(),Cn:()=>null,
   recommendationCardMap:new Map([["Existing",{type_line:"Creature",oracle_text:"New text",oracle_id:"published-id"}]])
 });
-vm.runInContext(app.slice(app.indexOf("function upgradeEvidenceCard("), app.indexOf("// Wizards’ October")),catalogContext);
+vm.runInContext(app.slice(app.indexOf("function recommendationCardFields("), app.indexOf("// Wizards’ October")),catalogContext);
 const compact=catalogContext.upgradeEvidenceCard({name:"Existing",catalog:true,price:0});
 assert.equal(compact.ot,"New text");
 assert.equal(compact.oid,"published-id");
