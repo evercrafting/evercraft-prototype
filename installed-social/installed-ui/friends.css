@@ -487,8 +487,9 @@
   overscroll-behavior-y:contain;color:#f0f1f6;
 }
 #staging-friends[data-thread=true] .social-composer textarea::placeholder{color:#a2a8bb}
-#staging-friends[data-thread=true] .social-composer textarea:focus {
-  outline:none;box-shadow:none;
+/* Focus belongs to the rounded composer, not a second box around the input. */
+#staging-friends[data-thread=true] .social-composer textarea:is(:focus,:focus-visible) {
+  outline:none;box-shadow:none;-webkit-tap-highlight-color:transparent;
 }
 #staging-friends[data-thread=true] .social-composer .social-self-composer {
   width:1.62rem;height:1.62rem;margin:0 .1rem 9px .06rem;
