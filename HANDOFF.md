@@ -1,3 +1,11 @@
+## Public EverCraft invite
+
+Menu → Discover → Share EverCraft opens the phone’s share sheet or copies the public link. If copying is not available, it shows a selectable URL. Opening the invitation shows a branded link preview and a public landing card; Join EverCraft leads to the existing account flow, with recognized sessions returning directly Home. It carries no inviter information and grants no friend, message, group, or deck access.
+
+iPhone 13 and Pixel 7 Chromium fixtures validated the card and Open Graph image, fresh sign-in through the real client’s authorization request (broker intercepted), existing-session Home routing, share success and cancellation, and both copy fallbacks. Actual device share UI, external-network link unfurling, and hosted release are separate acceptance checks. The shell and service worker use the same invite-enabled app asset key.
+
+Reconciled with the published delayed imported-card artwork fix on Pages base `a9023d5`: invite and art share a single app cache token and updated shell revision, without changing import/retry behavior or personal friend invites.
+
 ## Imported card art: delayed retry and reconnect
 
 Branch `work/recover-delayed-deck-art` resolves the follow-up to #314. The old six-and-a-half-second fallback replaced the image element before the bounded loader could finish a slow successful retry. Keep that image mounted until the loader answers; retry visible failed exact printings on reconnection or resume. A selected printing with only its ID now uses that printing’s artwork. Recovery cache entries are scoped to the printing and requested image size, so a shared stale URL cannot substitute another printing. Verified the previous failure and candidate in iPhone 13 and Pixel 7 Chromium with synthetic Gisa card records, matching foil IDs, a delayed response past seven seconds, an outage and reconnect, and unchanged saved decks. Existing import and Upgrades artwork cases passed with the exact Pages archive. No physical iPhone or real deck edits. Coordinate the shell cache revision with other phone release candidates before integration.
