@@ -10,9 +10,12 @@ const witness={...ring,name:"Eternal Witness",id:"fixture-witness",oracle_id:"fi
 cards.push(witness);
 const crypt={...witness,id:"fixture-crypt",oracle_id:"fixture-crypt-oracle",name:"Crowded Crypt"};
 const offer={...ring,id:"fixture-offer",oracle_id:"fixture-offer-oracle",name:"An Offer You Can't Refuse",prices:{}};
-cards.push(crypt,offer);
+const well={...ring,id:"fixture-well",oracle_id:"fixture-well-oracle",name:"Well of Lost Dreams",
+  set:"ltc",collector_number:"291",prices:{usd:"3.35",usd_foil:"7.10"}};
+cards.push(crypt,offer,well);
 const token={...ring,id:"fixture-cat-soldier",oracle_id:null,name:"Cat Soldier",layout:"token",
   set:"tfic",collector_number:"9",type_line:"Token Creature — Cat Soldier",finishes:["nonfoil"],prices:{usd:"0.38"}};
+const treasure={...token,id:"fixture-treasure",name:"Treasure",type_line:"Token Artifact — Treasure"};
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
  try {
@@ -102,6 +105,7 @@ const token={...ring,id:"fixture-cat-soldier",oracle_id:null,name:"Cat Soldier",
    }
    if(u.pathname==="/cards/search"){
     const q=u.searchParams.get("q")||"";
+    if(q==='!"Treasure" game:paper')return r.fulfill({json:{data:[treasure]}});
     if(q==='!"Cat Soldier" game:paper'){
      assert.equal(u.searchParams.get("include_extras"),"true");
      return r.fulfill({json:{data:[token]}});
@@ -279,13 +283,30 @@ const token={...ring,id:"fixture-cat-soldier",oracle_id:null,name:"Cat Soldier",
   assert.match(await price.innerText(),/Sol Ring/);
   assert.equal(await p.evaluate(()=>window.cameraStarts),cameraStarts);
   assert.equal(await p.getByRole("button",{name:"Scan next",exact:true}).count(),0);
-  await p.evaluate(()=>window.scanReads=[{text:"Cat Soldier",confidence:97},{text:"Cat Soldier",confidence:96}]);
+  await p.evaluate(()=>{
+    window.seenScanTitles=[];
+    new MutationObserver(()=>{
+      const title=document.querySelector(".scan-price-result b")?.textContent;
+      if(title)window.seenScanTitles.push(title);
+    }).observe(document.querySelector("#sccand"),{childList:true,subtree:true});
+    window.scanReads=[{text:"Cat",confidence:98},{text:"Cat Soldier",confidence:97}];
+  });
   await price.getByText("Cat Soldier",{exact:true}).waitFor();
   await price.getByText("$0.38",{exact:true}).waitFor();
+  assert.equal(await p.evaluate(()=>window.seenScanTitles.includes("Cat")),false,"one clipped word never replaces the last card");
   assert.equal(await p.evaluate(()=>window.cameraStarts),cameraStarts,"tokens use the same camera stream");
   await p.getByRole("button",{name:"View printings"}).tap();
   await p.getByText("Non-foil · $0.38",{exact:true}).waitFor();
   await p.getByRole("button",{name:"Back to price"}).tap();
+  await p.evaluate(()=>window.scanReads=[{text:"Well of Lost Dream",confidence:93}]);
+  await p.waitForFunction(()=>window.scanReads.length===0);
+  assert.equal(await price.getByText("Well of Lost Dreams",{exact:true}).count(),0,"one near-match cannot replace the price");
+  await p.evaluate(()=>window.scanReads=[{text:"Well of Lost Dream",confidence:93},{text:"Well of Lost Dream",confidence:92}]);
+  await price.getByText("Well of Lost Dreams",{exact:true}).waitFor();
+  await p.getByText("Possible card match · estimated price",{exact:true}).waitFor();
+  assert.equal(await p.getByRole("button",{name:"Save price check"}).count(),0);
+  await p.evaluate(()=>window.scanReads=[{text:"Well of Lost Dreams",confidence:98}]);
+  await p.getByText("Estimated price · edition may vary",{exact:true}).waitFor();
   await p.evaluate(()=>{
     window.scanReads=[{text:"Sol Ring",confidence:98}];
     window.scanFooter=[{text:"U 0359\nFIC • EN",confidence:98}];
@@ -301,6 +322,8 @@ const token={...ring,id:"fixture-cat-soldier",oracle_id:null,name:"Cat Soldier",
   await p.evaluate(()=>window.scanFooter=[{text:"U 0421\n2X2 • EN",confidence:98}]);
   await price.getByText("$4.23",{exact:true}).waitFor();
   assert.match(await price.innerText(),/2X2 #421/);
+  await p.evaluate(()=>{window.heldScanTitle={text:"Treasure",confidence:98}});
+  await price.getByText("Treasure",{exact:true}).waitFor();
   await p.evaluate(()=>{window.heldScanTitle=null});
   assert.equal(await p.evaluate(()=>window.cameraStarts),cameraStarts);
   await p.getByRole("button",{name:"Close scanner"}).tap();
