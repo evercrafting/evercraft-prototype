@@ -1,3 +1,8 @@
+## Disabled manual analysis scoring diagnostic
+
+The draft adapter reads the completed manual engine result in memory. Its source flag is off. The local iPhone 13 Chromium replay passed Gandalf, Kaalia and Gisa manual analysis and repeat analysis, stale result rejection, failed loading and partial Oracle data. Independent holdout calibration and separate Pages and installed-device checks are pending.
+
+Against Pages release 3b31589d (#308), the disabled draft and released app.js followed Home → Gandalf → Analyze on both iPhone 13 and Pixel 7 Chromium profiles. With settled navigation both made the same 162 requests per profile, loaded no diagnostic module, and produced equal complete local and session storage. Initial unsynchronized navigation gave different background image/catalog requests; the retained comparison settles each route. Two synthetic unit tests verify that the in-memory diagnostic carries the existing score and bracket separately and leaves the replacement score and threat profile unavailable. Physical installed behavior and live replacement scoring remain pending.
 ## Manual recommendation refresh on the installed Pages app
 
 - PR #309 integrates main `5f21679` with the Gisa fit and swap fixes. A successful manual Analyze captures Fits My Deck, Best Synergies and Upgrades together. A failed refresh keeps the last saved run. The score and bracket engine is unchanged.
@@ -1350,3 +1355,8 @@ Caesar now mirrors the installed DM chat’s charcoal canvas, compact header, in
 ### Chat composer focus and direct Caesar entry
 
 The rounded composer shows focus in both one-to-one DMs and Ask Caesar, without a rectangle inside the textarea. Ask Caesar opens directly to the normal conversation and composer with one greeting; it does not auto-open the keyboard or send anything. No changes to Social access, messages, or scoring. Both phone profiles have regression coverage for first-open layout, focused typing, and sending. Physical-device acceptance is separate.
+
+### Analyzer beta (#304)
+Home → deck → Analyze retains the stable score and offers an optional plan-specific Analyzer beta. The source switch analyzerBetaEnabled disables the panel. The beta reads the current manual result, stores no additional deck fields and uses the existing feedback and contribution contracts. On iPhone 13 and Pixel 7 Chromium profiles the bundled Gandalf deck gave 61/100 for the tokens plan, including after switching away and back. Storage and outbound writes stayed unchanged while interacting with the panel. The recommendation engine and #309 interfaces are unchanged. Physical handset and exact Pages release acceptance remain open.
+
+After merging the #309 release, its ranking regressions and both Analyzer phone profiles passed together. A fresh local Chromium service worker also served the beta module on its first import while offline. The worker limits this module route to the exact precached shell URL.

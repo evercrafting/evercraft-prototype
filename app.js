@@ -4029,6 +4029,7 @@ function contributeAnalysis(deck,run){
 
 const analysisFeedbackOptions=[
   "The analysis fits my deck",
+  "I have feedback on the Analyzer beta",
   "The game plan is wrong",
   "The score or bracket feels off",
   "The analysis missed an important card or interaction",
@@ -4137,6 +4138,25 @@ function analysisSnapshot(report,run,deck){
 function scoreWordmark(){
   return '<img src="brand/evercraft-wordmark-ivory.svg" width="1203" height="231" alt="EverCraft"> <span>Score</span>';
 }
+const analyzerBetaEnabled=true;
+document.addEventListener("toggle",async event=>{
+  const panel=event.target;
+  if(!analyzerBetaEnabled||panel.id!=="analyzer-beta"||!panel.open||!E)return;
+  const deck=E;
+  const root=panel.querySelector(".analyzer-beta-result");
+  if(!root||root.childElementCount)return;
+  try {
+    const {mountAnalyzerBeta}=await import("./score-lab/analyzer-beta.mjs?v=plan-beta-1");
+    if(!panel.isConnected||!panel.open||deck!==E||Ht(deck)!=="current")return;
+    const run=deck.runs?.at(-1);
+    if(!run?.manual||run.incomplete||run.from!=="engine")return;
+    const commanders=new Set(Ae(deck));
+    const entries=$s(deck.cards,deck).map(card=>({card,qty:1,board:"main",commander:commanders.has(card.name)}));
+    mountAnalyzerBeta(root,entries,run.bracket,deck.planOk?deck.plan:run.engine?.plan?.id||"");
+  }catch{
+    root.textContent="Analyzer beta is unavailable for this run.";
+  }
+},true);
 function analysisScoreTitle(){
   return '<h1 id="analysis-score-title" class="score-wordmark">'+scoreWordmark()+'</h1>';
 }
@@ -4185,7 +4205,8 @@ function yd(){
     (a.engine?.scoreEvidence?.parts?.length?'<button type="button" class="link analysis-feedback-entry" data-a="analysisfeedback"'+(ot.running||analysisReveal?.id===deck.id?' disabled':"")+'>Give analysis feedback</button>':"")+
     (a.incomplete?'<p class="analysis-coverage">Card data was incomplete for this run.</p>':"")+
     (run.swing?'<p class="swing">'+m.warn+o(run.swing.msg)+'</p>':"")+'</section>';
-  return header+'<main class="screen analysis-screen">'+hero+
+  const beta=analyzerBetaEnabled&&run.manual&&run.from==="engine"&&!run.incomplete?'<section class="sec"><details class="analysis-disclosure" id="analyzer-beta"><summary>Explore Analyzer beta</summary><div class="analysis-group analyzer-beta-result"></div></details></section>':"";
+  return header+'<main class="screen analysis-screen">'+hero+beta+
     (a.engine?analysisInsights(run,a)+analysisSnapshot(a,run,deck):Ii(a))+deckSynergyEvidence(run,deck)+
     (a.engine?md(a):'<section class="sec"><h2 class="h3">Five parts of the score</h2>'+aa.map(function(l){var c=a.sections[l[0]];return'<div class="psec box"><div class="ph"><b>'+l[1]+'</b><span class="n">'+c.v.toFixed(1)+'<small>/20</small></span></div><div class="pbar"><i style="width:'+c.v*5+'%"></i></div><p>'+o(c.finding)+"</p><details><summary>Evidence</summary>"+wd(a,l[0])+"</details></div>"}).join("")+'</section><section class="sec"><h2 class="h3">Mana</h2>'+jr(a.lands,"anlands")+'<p class="credit">About '+a.rec+" effective lands suits an average mana value of "+a.avg.toFixed(2)+'.</p></section><section class="sec" id="bracket"><h2 class="h3" tabindex="-1">Why Bracket '+a.bracket+'?</h2><ul class="why2">'+a.bwhy.map(function(l){return"<li>"+o(l)+"</li>"}).join("")+a.missing.map(function(l){return'<li class="warn">'+o(l)+" The bracket is marked Incomplete.</li>"}).join("")+"</ul>"+(a.gc.length?'<div class="gcrow">'+a.gc.map(function(l){var c=rt.filter(function(u){return u.n===l})[0];return c?'<button data-card="'+c.s+'" data-ctx="gc" aria-label="Open '+o(l)+'">'+be(c)+'<span class="gccap">GC \xB7 '+o(l.split(",")[0])+"</span></button>":""}).join("")+"</div>":"")+'<p class="credit"><a class="link bracket-guide-link" href="#/guide/brackets">Commander Brackets Guide</a> \xB7 combos from Commander Spellbook, checked '+o(N.combosChecked)+" for the bundled cards.</p></section>")+analysisHistory(deck)+'<details class="analysis-credits"><summary>Data sources and app information</summary>'+se+'</details></main>';
 }
