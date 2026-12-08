@@ -9,7 +9,7 @@ function harness(result=[card]){
   Ee:async(url,req)=>{assert.equal(url,"https://api.scryfall.com/cards/collection");fetched.push(JSON.parse(req.body));return {data:result}},
   Wr:(row,finish)=>({id:row.id,cn:row.collector_number,finish})};
  const f=vm.runInNewContext(unit+"\n({parseBackupDecks,prepareRestoredDeck})",vmctx);
- return {parse:obj=>f.parseBackupDecks(obj)[0],prepare:f.prepareRestoredDeck,fetched};
+ return {scan:f.parseBackupDecks,parse:obj=>f.parseBackupDecks(obj).decks[0],prepare:f.prepareRestoredDeck,fetched};
 }
 test('legacy exact position is verified and canonical ID is restored',async()=>{
  const {parse,prepare,fetched}=harness();
@@ -29,11 +29,12 @@ test('mismatched finish, different card, or wrong collector fails closed',async(
  }
 });
 test('supplied UUID must match consistent coordinates and an invalid UUID is not silently ignored',async()=>{
- const {parse,prepare}=harness(), obj=input();
+ const {parse,prepare,scan}=harness(), obj=input();
  obj.data.decks.old.pr["arcane-signet"]={id:card.id,set:"cmm",cn:"101",finish:"foil"};
  await assert.rejects(prepare(parse(obj)),/could not be verified/);
  obj.data.decks.old.pr["arcane-signet"]={...obj.data.decks.old.pr["arcane-signet"],id:"wrong"};
- assert.throws(()=>parse(obj),/invalid printing/);
+ assert.equal(scan(obj).skipped,1);
+ assert.equal(parse(obj),undefined);
 });
 test('known confirmed plans only; allow old decks without explicit printings',()=>{
  const {parse}=harness(), obj=input(), deck=obj.data.decks.old;
@@ -66,7 +67,7 @@ test("a transient search result is materialized from a verified legacy printing"
   ee:()=>memory,ce:{},Wt:row=>({s:"arcane-signet",n:row.name,oid:row.oracle_id}),Wr:(row,finish)=>({id:row.id,finish}),
   Ee:async(url,req)=>{calls.push(JSON.parse(req.body));return {data:[card]}}});
  const f=vm.runInContext(unit+"\n({parseBackupDecks,prepareRestoredDeck})",c);
- const p=await f.prepareRestoredDeck(f.parseBackupDecks(obj)[0]);
+ const p=await f.prepareRestoredDeck(f.parseBackupDecks(obj).decks[0]);
  assert.equal(p.records[0].sid,card.id); assert.equal(p.records[0].oid,"correct");
  assert.deepEqual(calls,[{identifiers:[{set:"cmm",collector_number:"367"}]}]);
 });
@@ -113,4 +114,38 @@ test("restored rows display all four outcomes without queue controls",()=>{
  const markup=exportsApi.restoredBackupPlaytests(deck);
  for(const label of ["Saved time · not applied","Tested · helped","Tested · didn’t help","Dismissed"])assert(markup.includes(label));
  assert(!markup.includes('data-a=')&&!markup.includes('<button'));
+});
+
+test('a valid saved deck survives unsupported siblings, in either order',()=>{
+ const {scan}=harness();
+ for(const reverse of [false,true]){
+   const obj=input(), good=obj.data.decks.old;
+   const invalid=[
+     ['oversized',{...good,name:'Oversized draft',cards:{...good.cards,plains:1000}}],
+     ['printing',{...good,pr:{'arcane-signet':{id:'wrong',finish:'foil'}}}],
+     ['not-a-deck',null],
+     ['missing-commander',{...good,cards:{plains:1}}]
+   ];
+   obj.data.decks=Object.fromEntries(reverse?[...invalid,['old',good]]:[['old',good],...invalid]);
+   const report=scan(obj);
+   assert.equal(report.skipped,4);
+   assert.equal(report.decks.length,1);
+   assert.equal(report.decks[0].name,'Old');
+   assert.equal(report.decks[0].cards.plains,undefined);
+ }
+});
+test('malformed envelopes are file-wide failures while all-invalid and empty archives are distinct',()=>{
+ const {scan}=harness();
+ assert.throws(()=>scan({...input(),version:2}),/version 1/);
+ assert.throws(()=>scan({...input(),data:{decks:[],cards:{}}}),/version 1/);
+ const obj=input();
+ obj.data.decks={invalid:null}; assert.equal(scan(obj).skipped,1); assert.equal(scan(obj).decks.length,0);
+ obj.data.decks={}; assert.equal(scan(obj).skipped,0); assert.equal(scan(obj).decks.length,0);
+});
+test('portable export has the same restore compatibility gate',()=>{
+ const {scan}=harness(), {makePortableDeckBackup}=exportsApi;
+ const state={decks:{old:input().data.decks.old},cardDB:{},pins:[]};
+ assert.equal(scan(makePortableDeckBackup(state,'old','date')).skipped,0);
+ state.decks.old.cards.plains=1000;
+ assert.equal(scan(makePortableDeckBackup(state,'old','date')).skipped,1);
 });

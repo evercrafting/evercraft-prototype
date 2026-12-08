@@ -1,3 +1,9 @@
+## Deck backup recovery: mixed archives
+
+- Draft #301 keeps valid choices available when an older backup contains an unsupported deck. A count explains skipped entries; a backup with no valid decks makes no changes. The one-deck backup download rejects records the restore picker cannot read and points to text export instead.
+- Fourteen source checks and iPhone 13/Pixel 7 Chromium profiles passed mixed and all-invalid archives, exact printings, concurrent-edit protection, failed-write rollback, and reopening the selected private copy. No production data or account was used. The phone asset and service worker cache use the same revision.
+- Next: a verified separate HTTPS origin and disposable decks; exercise the mixed archive through native Files or Downloads on iPhone Safari, the installed iPhone app and Android Chrome. Restore only the valid deck, reopen after closing, and verify that both the restored copy and destination deck remain private. Keep this draft off the regular build until hardware acceptance.
+
 ## Profile save confirmation
 
 - Branch `fix/profile-save-confirmation` verifies only changed account fields and retries stale reads after one write. Edit Profile keeps the draft and explains save status beside Save. The signed-in iPhone 13 Chromium fixture passed delayed confirmation, an unpersisted write, and retry with both toggles preserved. The reported live account write could not be diagnosed without authoritative backend access.

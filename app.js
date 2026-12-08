@@ -2726,6 +2726,10 @@ I["download-portable-deck-backup"]=function(data){
       A("This deck file is too large to restore on this device. Your deck is unchanged. You can still export its card list as text.",false);
       return;
     }
+    if(parseBackupDecks(backup).skipped){
+      A("This deck can’t be restored from a backup in its current form. Your deck is unchanged. You can still export its card list as text.",false);
+      return;
+    }
     saveBrowserBackup(blob,date,"evercraft-deck-backup");
   }catch{
     A("The deck backup couldn’t be downloaded. Your saved deck is unchanged.",false);
@@ -2788,6 +2792,7 @@ function restoredBackupPlaytests(deck){
     '<li class="box"><div><b>'+o(test.out?test.out+" → "+test.inn:test.inn)+'</b><p>'+o(test.why)+'</p><small class="mut">'+o(playtestOutcomeLabel(test))+'</small></div></li>'
   ).join("")+'</ul></section>':"";
 }
+class UnsupportedBackupDeck extends Error{}
 function parseBackupDecks(backup){
   const isRecord=value=>value&&typeof value==="object"&&!Array.isArray(value);
   const isSlug=value=>typeof value==="string"&&/^[a-z0-9][a-z0-9-]{0,159}$/.test(value)&&!Object.hasOwn(Object.prototype,value);
@@ -2797,19 +2802,29 @@ function parseBackupDecks(backup){
     throw new Error("Choose a version 1 EverCraft backup.");
   }
   const pinned=new Set(Array.isArray(backup.data.pins)?backup.data.pins:[]);
-  return Object.entries(backup.data.decks).map(([id,deck])=>{
+  const decks=[];
+  let skipped=0;
+  for(const [id,deck] of Object.entries(backup.data.decks)){
+    try{decks.push(parseDeck(id,deck));}
+    catch(error){
+      if(!(error instanceof UnsupportedBackupDeck))throw error;
+      skipped++;
+    }
+  }
+  return {decks,skipped};
+  function parseDeck(id,deck){
     if(!isRecord(deck)||typeof deck.name!=="string"||!deck.name.trim()||!isRecord(deck.cards)||
       !Array.isArray(deck.cmd)||deck.cmd.length<1||deck.cmd.length>2||!deck.cmd.every(isSlug)||(deck.pr!=null&&!isRecord(deck.pr))){
-      throw new Error("The backup contains an invalid deck.");
+      throw new UnsupportedBackupDeck("The backup contains an invalid deck.");
     }
     const cards=Object.fromEntries(Object.entries(deck.cards).map(([slug,quantity])=>{
       if(!isSlug(slug)||!Number.isSafeInteger(quantity)||quantity<0||quantity>999){
-        throw new Error("The backup contains an invalid card quantity.");
+        throw new UnsupportedBackupDeck("The backup contains an invalid card quantity.");
       }
       return [slug,quantity];
     }).filter(([,quantity])=>quantity>0));
     if(Object.keys(cards).length>999||deck.cmd.some(slug=>!Object.hasOwn(cards,slug))){
-      throw new Error("The backup contains an invalid commander or card list.");
+      throw new UnsupportedBackupDeck("The backup contains an invalid commander or card list.");
     }
     const printings=Object.fromEntries(Object.entries(deck.pr||{}).filter(([slug])=>Object.hasOwn(cards,slug)).map(([slug,printing])=>{
       const set=typeof printing?.set==="string"?printing.set.toLowerCase():"";
@@ -2819,7 +2834,7 @@ function parseBackupDecks(backup){
       const coordinates=/^[a-z0-9]{2,10}$/.test(set)&&/^[0-9][a-z0-9★*.-]{0,19}$/i.test(cn);
       if((!id&&(!coordinates||printing?.id!=null&&printing.id!==""))||
         !["nonfoil","foil","etched"].includes(printing?.finish)){
-        throw new Error("The backup contains an invalid printing.");
+        throw new UnsupportedBackupDeck("The backup contains an invalid printing.");
       }
       return [slug,{id,set:coordinates?set:null,cn:coordinates?cn:null,finish:printing.finish}];
     }));
@@ -2835,7 +2850,7 @@ function parseBackupDecks(backup){
       cover:isSlug(cover)&&Object.hasOwn(cards,cover)?cover:null,coverColor:/^#[0-9a-f]{6}$/i.test(deck.cover?.col||"")?deck.cover.col:null,pinned:pinned.has(id),
       analysisHistory:readBackupAnalysisHistory(deck),playtestHistory:readBackupPlaytests(deck),playtestNotes:readBackupPlaytestNotes(deck),
       plan:deck.planOk===true&&typeof deck.plan==="string"&&Object.hasOwn(ce,deck.plan)?deck.plan:null};
-  });
+  }
 }
 function persistedBackupCard(slug){
   return Object.hasOwn(N.cards,slug)?N.cards[slug]:Object.hasOwn(h.cardDB,slug)?h.cardDB[slug]:null;
@@ -2899,14 +2914,19 @@ document.addEventListener("change",async event=>{
   input.value="";
   if(!file)return;
   const read=++backupRead;
+  backupDecks=[];
   try{
     if(!canRestoreBrowserBackup(file))throw new Error("This file exceeds the 8 MiB restore limit. On the original device, use Download one deck for restore.");
-    const decks=parseBackupDecks(JSON.parse(await file.text()));
+    const {decks,skipped}=parseBackupDecks(JSON.parse(await file.text()));
     if(read!==backupRead||!input.isConnected)return;
-    if(!decks.length)throw new Error("This backup contains no saved decks.");
+    if(!decks.length)throw new Error(skipped
+      ?"None of the saved decks in this backup can be restored. Your decks are unchanged."
+      :"This backup contains no saved decks.");
+    const warning=skipped?'<p class="credit" role="status">'+skipped+
+      (skipped===1?' deck couldn’t be restored and isn’t listed.':' decks couldn’t be restored and aren’t listed.')+'</p>':"";
     backupDecks=decks;
     le('<div class="pk-head"><div><h3>Restore a private deck copy</h3><small>Restores cards, printings, saved notes, supported covers and past score summaries. Confirmed plans and playtest history are included. Playtests stay inactive; account data is not restored.</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
-      '<div class="dmore">'+decks.map((deck,index)=>'<button class="printbtn" data-a="restore-backup-deck" data-index="'+index+'"><span><b>'+o(deck.name)+'</b><small>'+Object.values(deck.cards).reduce((sum,quantity)=>sum+quantity,0)+' cards</small></span>'+m.next+'</button>').join("")+'</div>');
+      warning+'<div class="dmore">'+decks.map((deck,index)=>'<button class="printbtn" data-a="restore-backup-deck" data-index="'+index+'"><span><b>'+o(deck.name)+'</b><small>'+Object.values(deck.cards).reduce((sum,quantity)=>sum+quantity,0)+' cards</small></span>'+m.next+'</button>').join("")+'</div>');
     const picker=document.querySelector(".sheet:has([data-a=restore-backup-deck])");
     if(picker)picker.dataset.backupRead=String(read);
   }catch(error){
