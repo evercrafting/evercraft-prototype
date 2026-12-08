@@ -258,6 +258,10 @@ async function main() {
     await rerun.click();
     await status("Card data was incomplete");
     assert.deepEqual(await run("gandalf"),latest);
+    oracleOffline=false;
+    await rerun.click();
+    await status("Analysis ready");
+    assert.equal((await run("gandalf")).incomplete,false);
     assert.deepEqual(errors, []);
     console.log("Verified stale result rejection, failed load, repeated click, explicit plan, and partial Oracle results.");
   } finally { await browser.close(); }

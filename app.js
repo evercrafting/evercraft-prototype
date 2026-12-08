@@ -355,7 +355,7 @@ function loadRecommendationCatalog({refresh=false}={}){
   return recommendationCatalogRequest;
 }
 function lr(){
-  if(V.ready&&globalThis.Evercraft?.analyze)return Promise.resolve();
+  if(V.ready&&!V.oraclePartial&&globalThis.Evercraft?.analyze)return Promise.resolve();
   if(V.loading)return V.loading;
 
   V.err=null;
@@ -398,34 +398,31 @@ function lr(){
     V.loading=null;
     V.err=error;
     throw error;
-  }).finally(function(){clearTimeout(deadline)});
+  }).finally(function(){clearTimeout(deadline);V.loading=null});
   return V.loading;
 }function Pl(e,t){return{name:e&&(e.name||e.n)||t&&(t.n||t.name)||"",mana_cost:e&&(e.mana_cost||e.mc)||"",type_line:e&&(e.type_line||e.tl)||t&&(t.tl||t.type_line)||"",oracle_text:e&&(e.oracle_text||e.ot)||""}}function Vs(e){if(!e)return null;var t=e.faces&&e.faces.length?e.faces.map(function(n){return Pl(n,e)}):null;return{name:e.n||e.name,oracle_text:e.ot||e.oracle_text||"",type_line:e.tl||e.type_line||"",mana_cost:e.mc||e.mana_cost||"",cmc:e.mv!=null?e.mv:e.cmc,keywords:e.kw||e.keywords||[],color_identity:e.ci||e.color_identity||[],colors:e.colors||e.ci||[],layout:e.mdfcLand?"modal_dfc":e.layout||"normal",game_changer:!!(e.gc||e.game_changer),oracle_id:e.oid||e.oracle_id,faces:t,legal_commander:e.legal==="legal"||!!e.legal_commander}}function $s(e,t){t=t||E;var n=[];return Object.keys(e||{}).forEach(function(a){var r=e[a]||0,s=ee(a);if(!(!s||r<=0))for(var i=V.oracle&&(V.oracle[(s.n||"").toLowerCase()]||V.oracle[(s.n||"").split(" // ")[0].toLowerCase()]),l=i?(s.gc||s.game_changer)&&!i.game_changer?{...i,game_changer:true}:i:Vs(s),c=0;c<r;c++)n.push(l)}),n}function Rl(e,t,n,gameChangers){n=n||"engine";var a=de(e.cards,e),r={manual:true,at:X(),key:e.kind==="showcase"?"engine-seed":it(e),inputsKey:analysisInputsKey(e),from:n,score:t.score,bracket:t.bracket,plan:t.plan&&t.plan.label,count:a&&a.count||t.count||0,list:Object.assign({},e.cards||{}),incomplete:!!V.oraclePartial,swing:null,engine:t,engineCommit:t.engineCommit||zt,upgrades:t.upgrades||[],comboFlags:t.comboFlags||[],evidence:recordAnalysisEvidence(e,t),gameChangerCheck:gameChangers?{
   status:gameChangers.status,checkedAt:gameChangers.catalog?.checkedAt??null,key:gameChangers.catalog?.key??null
 }:null};
-  if(!r.incomplete){
-    if(!recommendationCardMap||!G||G.error)throw new Error("Recommendation data is unavailable. Try again.");
-    const fits={};
-    const cards=Ve(e.cards,e).map(row=>row.c);
-    const context={deck:e,run:r,cards,colors:Ft(e.cmd.map(ee).filter(Boolean)),
-      owned:new Set(cards.map(card=>card.oid||card.s)),matches:new WeakMap()};
-    for(const card of xa()){
-      const [match]=De(card,[context]);
-      if(match)fits[card.s]={why:match.why.replace(/ Preview\. Recheck at release\.$/,""),strength:match.strength,score:match.score};
-    }
-    // Catalog-backed rows must still resolve to the analyzed printing data after reload.
-    for(const candidate of [...(t.synergyFits||[]),...(t.synergyCandidates||[])]){
-      if(!candidate.catalog)continue;
-      candidate.card=recommendationCardFields(recommendationCardMap.get(candidate.name));
-      delete candidate.catalog;
-    }
-    r.recommendations={catalog:recommendationCatalogRevision||"bundled",releases:sharedReleaseFeed?.asOf||null,fits};
-    analysisSynergyFits(e,r);
-    const result=analyzedUpgradeResult(e,r);
-    upgradeResultsCache.set(r,{deck:e,source:t.synergyCandidates,evidence:r.evidence,catalog:null,policy:h.prefs.noInfinite,result});
-  }else if(ue(e)&&!ue(e).incomplete){
-    throw new Error("Card data was incomplete. Your last analysis is still available.");
+  if(r.incomplete)throw new Error("Card data was incomplete. Try Analyze again.");
+  if(!recommendationCardMap||!G||G.error)throw new Error("Recommendation data is unavailable. Try again.");
+  const fits={};
+  const cards=Ve(e.cards,e).map(row=>row.c);
+  const context={deck:e,run:r,cards,colors:Ft(e.cmd.map(ee).filter(Boolean)),
+    owned:new Set(cards.map(card=>card.oid||card.s)),matches:new WeakMap()};
+  for(const card of xa()){
+    const [match]=De(card,[context]);
+    if(match)fits[card.s]={why:match.why.replace(/ Preview\. Recheck at release\.$/,""),strength:match.strength,score:match.score};
   }
+  // Catalog-backed rows must still resolve to the analyzed printing data after reload.
+  for(const candidate of [...(t.synergyFits||[]),...(t.synergyCandidates||[])]){
+    if(!candidate.catalog)continue;
+    candidate.card=recommendationCardFields(recommendationCardMap.get(candidate.name));
+    delete candidate.catalog;
+  }
+  r.recommendations={catalog:recommendationCatalogRevision||"bundled",releases:sharedReleaseFeed?.asOf||null,fits};
+  analysisSynergyFits(e,r);
+  const result=analyzedUpgradeResult(e,r);
+  upgradeResultsCache.set(r,{deck:e,source:t.synergyCandidates,evidence:r.evidence,catalog:null,policy:h.prefs.noInfinite,result});
   const previous=e.runs||[],last=previous.at(-1);
   const replace=last?.manual&&last.from==="engine"&&last.engineCommit===r.engineCommit&&
     last.engine?.scoreEvidence?.version===r.engine?.scoreEvidence?.version&&last.score===r.score&&last.key===r.key;
