@@ -27,7 +27,11 @@ cards.push(cat,treasure,ox);
   await c.addInitScript(()=>{
    window.EvercraftAccount={localAccess:()=>true};
    localStorage.setItem("ec5",localStorage.getItem("ec5")||JSON.stringify({session:{name:"QA"}}));
-   window.scanReads=[];window.scanFrames=0;
+   window.scanReads=[];window.scanFrames=0;window.titleReads=0;
+   const setTimeoutNative=window.setTimeout;
+   window.setTimeout=(callback,delay,...args)=>
+     setTimeoutNative(callback,
+       window.fastCameraTimeout&&delay===12000||window.fastReaderTimeout&&delay===10000?600:delay,...args);
    navigator.mediaDevices.enumerateDevices=async()=>window.hideCameraLabels?[{kind:"videoinput",deviceId:"",label:""}]:[
     {kind:"videoinput",deviceId:"virtual",label:"Back Triple Camera"},
     {kind:"videoinput",deviceId:"wide",label:"Back Camera"},
@@ -47,6 +51,10 @@ cards.push(cat,treasure,ox);
      setParameters:async options=>{mode=options.tessedit_pageseg_mode},
      recognize:async()=>{
       window.scanFrames++;
+      if(mode!=="6"){
+       window.titleReads++;
+       if(window.hangTitleReader)return new Promise(()=>{});
+      }
       const next=mode==="6"?window.scanFooter?.shift():window.scanReads.shift()||window.heldScanTitle;
       if(mode==="6"&&window.holdFooter)await new Promise(resolve=>{window.releaseFooter=resolve});
       return {data:next||{text:"",confidence:0}};
@@ -67,7 +75,7 @@ cards.push(cat,treasure,ox);
     const canvas=document.createElement("canvas");canvas.width=1280;canvas.height=720;
     const ctx=canvas.getContext("2d");
     const update=()=>{
-     ctx.fillStyle="#333";ctx.fillRect(0,0,canvas.width,canvas.height);
+     ctx.fillStyle=window.previewTone||"#333";ctx.fillRect(0,0,canvas.width,canvas.height);
      // Isolate the name-only path from incidental matches against synthetic artwork.
      ctx.fillStyle=window.nameOnlyScanFrame?"#343434":"#fff";
      ctx.fillRect(canvas.width/2-14,canvas.height/2-14,28,28);
@@ -83,6 +91,7 @@ cards.push(cat,treasure,ox);
     }else if(window.permissionTrack){
       window.releasedBeforeMain=window.permissionTrack.readyState==="ended";
     }
+    Object.defineProperty(window.testTrack,"muted",{get:()=>Boolean(window.testMuted)});
     window.testTrack.getCapabilities=()=>({torch:true});
     window.testTrack.applyConstraints=async constraints=>{window.testTorch=constraints.advanced[0].torch};
     const timer=setInterval(()=>{if(window.testTrack?.readyState==="ended")clearInterval(timer);else update()},50);
@@ -369,10 +378,54 @@ cards.push(cat,treasure,ox);
   await p.waitForFunction(()=>window.releasePreview);
   await p.locator(".scan-preview-ready").waitFor();
   await assertFullPreview();
-  await p.getByRole("button",{name:"Close scanner"}).tap();
+  await p.evaluate(()=>{window.previewTone="#975757"});
+  await p.waitForFunction(()=>{
+    const surface=document.querySelector(".sc-surface");
+    return surface.getContext("2d").getImageData(2,2,1,1).data[0]>120;
+  });
+  const cameraBeforeMute=await p.evaluate(()=>window.cameraStarts);
+  const readsBeforeMute=await p.evaluate(()=>{
+    window.testMuted=true;
+    window.testTrack.dispatchEvent(new Event("mute"));
+    window.scanReads=[{text:"Sol Ring",confidence:98}];
+    return window.titleReads;
+  });
+  await p.waitForTimeout(300);
+  assert.equal(await p.evaluate(()=>window.titleReads),readsBeforeMute,"paused track stops title OCR");
+  await p.evaluate(()=>{
+    window.testMuted=false;
+    window.testTrack.dispatchEvent(new Event("unmute"));
+  });
+  await p.locator(".scan-price-result").getByText("Sol Ring",{exact:true}).waitFor();
+  assert.equal(await p.evaluate(()=>window.cameraStarts),cameraBeforeMute,"temporary interruption resumes on the same stream");
+  await p.getByRole("button",{name:"Close scanner"}).focus();
+  await p.keyboard.press("Escape");
   assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended");
-  await p.evaluate(()=>{window.holdPreview=false;window.releasePreview();window.releasePreview=null});
-  assert.equal(await p.locator(".scanv").count(),0);
+  await p.evaluate(()=>{window.holdPreview=false;window.releasePreview();window.releasePreview=null;window.previewTone=null});
+  await p.locator(".scanv").waitFor({state:"detached"});
+  await p.evaluate(()=>{window.holdCamera=true;window.releaseCamera=null;window.fastCameraTimeout=true});
+  await start.focus();
+  await start.press("Enter");
+  await p.waitForFunction(()=>window.releaseCamera);
+  await p.getByText(/camera hasn’t responded/).waitFor();
+  await p.evaluate(()=>{
+    window.beforeLateTrack=window.testTrack;
+    window.releaseCamera();
+  });
+  await p.waitForFunction(()=>window.testTrack!==window.beforeLateTrack&&window.testTrack?.readyState==="ended");
+  await p.getByRole("button",{name:"Close scanner"}).focus();
+  await p.keyboard.press("Escape");
+  assert.equal(await start.evaluate(button=>button===document.activeElement),true);
+  await p.evaluate(()=>{window.fastCameraTimeout=false;window.holdCamera=false;window.hangTitleReader=true;window.fastReaderTimeout=true});
+  const beforeReaderHang=await p.evaluate(()=>window.readerStarts);
+  await start.tap();
+  await p.getByText(/card reader stopped responding/).waitFor();
+  assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended");
+  await p.evaluate(()=>{window.hangTitleReader=false;window.fastReaderTimeout=false;window.scanReads=[{text:"Sol Ring",confidence:98}]});
+  await p.getByRole("button",{name:"Retry camera"}).tap();
+  await p.locator(".scan-price-result").getByText("Sol Ring",{exact:true}).waitFor();
+  assert.equal(await p.evaluate(()=>window.readerStarts),beforeReaderHang+1);
+  await p.getByRole("button",{name:"Close scanner"}).tap();
   await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/tools/ask");
   await p.evaluate(()=>{window.nameOnlyScanFrame=true;window.scanReads=[{text:"Sol Ring",confidence:98}]});
   await p.getByRole("button",{name:"Scan Card",exact:true}).tap();
