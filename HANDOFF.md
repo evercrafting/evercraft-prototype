@@ -1,3 +1,8 @@
+## Shared card camera responsiveness and recovery
+
+- Branch `fix/shared-card-camera-recovery` audits Price Scanner, deck scanning, Add Cards, commander selection, Rules and Build the Stack across their camera and photo entrances. The shared preview keeps drawing when video frame callbacks stop, and the reader pauses during a camera interruption or while hidden. The title and printing crops share one geometry calculation at capture time.
+- Camera permission, worker startup, and stalled recognition have recovery deadlines. A late camera stream is closed, an unresponsive worker is replaced on retry, and the scanner supports Escape and returns keyboard focus to its trigger. Camera lens selection, token boundaries, and deck persistence rules follow the existing flows. Real iPhone and Android timing, low light, and finish recognition remain open.
+
 ## Keep tokens out of deck scanning
 
 ## Combined messaging phone candidate · December 8, 2026
