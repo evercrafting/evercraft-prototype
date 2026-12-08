@@ -6945,25 +6945,55 @@ function loadScanOcr(){
   return scanOcrScript??=new Promise((resolve,reject)=>{
     const script=document.createElement("script");
     script.src="vendor/tesseract/tesseract.min.js";
-    script.onload=resolve;
-    script.onerror=()=>reject(new Error("OCR engine didn’t load"));
+    const timer=setTimeout(()=>{
+      script.remove();
+      reject(new Error("OCR engine didn’t load"));
+    },7500);
+    script.onload=()=>{clearTimeout(timer);resolve()};
+    script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error("OCR engine didn’t load"))};
     document.head.appendChild(script);
   }).catch(error=>{scanOcrScript=null;throw error});
 }
 async function createScanWorker(pageMode){
   await loadScanOcr();
-  const worker=await Tesseract.createWorker("eng",1,{
-    workerPath:"vendor/tesseract/worker.min.js",workerBlobURL:false,
-    corePath:"vendor/tesseract/",langPath:"vendor/tesseract/",gzip:true
+  let timer,worker,expired=false;
+  const loading=(async()=>{
+    worker=await Tesseract.createWorker("eng",1,{
+      workerPath:"vendor/tesseract/worker.min.js",workerBlobURL:false,
+      corePath:"vendor/tesseract/",langPath:"vendor/tesseract/",gzip:true
+    });
+    if(expired){await worker.terminate?.();return null}
+    await worker.setParameters({tessedit_pageseg_mode:pageMode,preserve_interword_spaces:"1"});
+    return worker;
+  })();
+  const deadline=new Promise((_,reject)=>{
+    timer=setTimeout(()=>{
+      expired=true;
+      void Promise.resolve().then(()=>worker?.terminate?.()).catch(()=>{});
+      reject(new Error("OCR worker didn’t start"));
+    },9000);
   });
-  await worker.setParameters({tessedit_pageseg_mode:pageMode,preserve_interword_spaces:"1"});
-  return worker;
+  return Promise.race([loading,deadline]).finally(()=>clearTimeout(timer));
 }
 function cs(){
   return rn??=createScanWorker("7").then(worker=>Mt=worker).catch(error=>{rn=null;throw error});
 }
 function getScanFooterWorker(){
   return scanFooterWorker??=createScanWorker("6").catch(error=>{scanFooterWorker=null;throw error});
+}
+function recognizeScanFrame(worker,canvas,footer=false,fullText=false){
+  let timer;
+  const deadline=new Promise((_,reject)=>{
+    timer=setTimeout(()=>{
+      if(footer)scanFooterWorker=null;
+      else if(Mt===worker)Mt=rn=null;
+      void Promise.resolve().then(()=>worker.terminate?.()).catch(()=>{});
+      reject(new DOMException("The card reader stopped responding.","TimeoutError"));
+    },10000);
+  });
+  const recognize=Promise.resolve().then(()=>fullText?worker.recognize(canvas):
+    worker.recognize(canvas,{}, {text:true,blocks:false,hocr:false,tsv:false}));
+  return Promise.race([recognize,deadline]).finally(()=>clearTimeout(timer));
 }
 function Mo(source,x,y,width,height,size,canvas=document.createElement("canvas"),sharpen=false){
   const scaledWidth=Math.max(1,Math.round(width*size/height));
@@ -7074,6 +7104,7 @@ async function openCardCamera(camera,isCurrent){
   return openMain(identified);
 }
 function ds(mode,photo){
+  const trigger=document.activeElement;
   Ba();
   if(mode==="adder")document.getElementById("aq")?.blur();
   const dialog=document.createElement("div");
@@ -7082,10 +7113,26 @@ function ds(mode,photo){
   dialog.setAttribute("aria-modal","true");
   dialog.setAttribute("aria-label","Scan a card");
   dialog.innerHTML='<div class="sc-top"><button class="ib" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":mode==="deck"||mode==="adder"?"Scan cards":mode==="commander"?"Scan commander":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">'+(mode==="deck"?"Review deck":"Done")+'</button></div><div class="sc-cam"><video id="scvid" playsinline webkit-playsinline muted autoplay disablepictureinpicture disableremoteplayback aria-hidden="true"></video><canvas class="sc-surface" aria-hidden="true"></canvas><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel">'+(mode==="deck"?'<div class="deck-scan-progress"><p class="deck-scan-count" id="scan-deck-count">'+ke()+' / 100 cards saved</p><button class="btn sm" type="button" data-a="scan-undo" hidden>Undo last add</button></div>':"")+'<p class="sc-st" id="scst" aria-live="polite">Opening camera\u2026</p><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+'<label class="btn sm scan-upload-label sc-native-photo" hidden>Take a photo<input type="file" accept="image/*" capture="environment" data-scan-upload aria-label="Take a card photo"></label><label class="btn sm scan-upload-label">Upload Photo<input type="file" accept="image/*" data-scan-upload aria-label="Upload a card photo"></label>'+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
-  const session={mode,el:dialog,deck:mode==="deck"||mode==="adder"?E:null,route:location.hash,overflow:document.documentElement.style.overflow,cropIndex:0};
+  const session={mode,el:dialog,trigger,deck:mode==="deck"||mode==="adder"?E:null,route:location.hash,overflow:document.documentElement.style.overflow,cropIndex:0};
   document.body.appendChild(dialog);
   document.documentElement.style.overflow="hidden";
   j=session;
+  dialog.querySelector(".sc-top button").focus({preventScroll:true});
+  dialog.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&!event.isComposing){
+      event.preventDefault();
+      event.stopPropagation();
+      Ba();
+    }else if(event.key==="Tab"){
+      const controls=[...dialog.querySelectorAll("button:not(:disabled),input:not(:disabled),summary")]
+        .filter(control=>control.tabIndex>=0&&control.getClientRects().length);
+      const end=event.shiftKey?controls[0]:controls.at(-1);
+      if(end&&event.target===end){
+        event.preventDefault();
+        (event.shiftKey?controls.at(-1):controls[0]).focus();
+      }
+    }
+  });
   for(const input of dialog.querySelectorAll("[data-scan-upload]"))input.addEventListener("change",event=>{
     const file=event.target.files[0];
     event.target.value="";
@@ -7135,7 +7182,11 @@ function startCardScanner(session){
     return;
   }
   const reader=Promise.all([os(),cs()]).then(()=>true,()=>false);
+  session.startup=setTimeout(()=>{
+    if(current())showCameraRetry(session,"The camera hasn’t responded. Retry or take a photo.");
+  },12000);
   openCardCamera(camera,current).then(stream=>{
+    if(current())clearTimeout(session.startup);
     if(!stream){
       if(current())showCameraRetry(session,"The camera was interrupted. Tap Retry camera when you’re back.");
       return;
@@ -7151,6 +7202,7 @@ function startCardScanner(session){
       if(current())showCameraRetry(session,"The camera disconnected. Retry or take a photo.");
     },{once:true});
     const torch=dialog.querySelector('[data-a="scan-torch"]');
+    torch.disabled=false;
     torch.setAttribute("aria-pressed","false");
     torch.textContent="Turn light on";
     torch.hidden=!track.getCapabilities?.().torch;
@@ -7161,12 +7213,12 @@ function startCardScanner(session){
       status.textContent="Looking for a card name…";
       Oa();
     };
-    if(!prepareScanPreview(session,video,()=>{
+    if(!prepareScanPreview(session,video,track,()=>{
       dialog.classList.remove("scan-camera-unavailable");
       dialog.querySelector(".sc-native-photo").hidden=true;
       if(!readerReady)status.textContent="Loading the on-device reader…";
       beginReading();
-    })){
+    },()=>showCameraRetry(session,"The camera preview stopped. Retry or take a photo."))){
       showCameraRetry(session,"The camera preview couldn’t start. Retry or take a photo.");
       return;
     }
@@ -7203,16 +7255,18 @@ function scanPreviewCrop(video,width,height){
   const w=width/scale,h=height/scale;
   return {scale,w,h,x:(video.videoWidth-w)/2,y:(video.videoHeight-h)/2};
 }
-function prepareScanPreview(session,video,onReady){
+function prepareScanPreview(session,video,track,onReady,onStall){
   const surface=video.parentElement.querySelector(".sc-surface");
   const context=surface.getContext("2d",{alpha:false});
   if(!context)return false;
 
   let frame,animation,watchdog,shown=false,active=true;
-  let lastTime=-1;
+  let lastTime=-1,lastPaint=performance.now();
   let sourceWidth=0,sourceHeight=0,pendingSize="";
   function paint(){
-    if(!active||j!==session||!session.live||video.readyState<2)return;
+    if(!active||j!==session||!session.live||session.scanPaused||video.readyState<2)return;
+    if(video.currentTime===lastTime)return;
+    lastTime=video.currentTime;
     const {clientWidth:width,clientHeight:height}=surface;
     if(!width||!height)return;
     const {videoWidth,videoHeight}=video;
@@ -7232,6 +7286,7 @@ function prepareScanPreview(session,video,onReady){
     try{
       context.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,drawWidth,drawHeight);
     }catch{return}
+    lastPaint=performance.now();
     sourceWidth=videoWidth;
     sourceHeight=videoHeight;
     session.scanSourceWidth=sourceWidth;
@@ -7244,30 +7299,59 @@ function prepareScanPreview(session,video,onReady){
   }
   function present(){
     if(!active)return;
+    if(animation!=null){
+      cancelAnimationFrame(animation);
+      animation=null;
+    }
     paint();
     frame=video.requestVideoFrameCallback(present);
   }
+  function updateActivity(){
+    if(!document.hidden)lastPaint=performance.now();
+    const paused=document.hidden||track.muted;
+    if(session.scanPaused===paused)return;
+    session.scanPaused=paused;
+    if(paused){
+      session.readEpoch={};
+      clearTimeout(session.tm);
+      session.cancelReadFrame?.();
+      return;
+    }
+    session.lastReadFrame=video.currentTime;
+    if(video.paused)void video.play().catch(()=>{});
+    if(shown)scheduleLiveScan(session);
+  }
   function animate(){
     if(!active)return;
-    if(video.currentTime!==lastTime){
-      lastTime=video.currentTime;
-      paint();
-    }
+    paint();
     animation=requestAnimationFrame(animate);
   }
   const playing=()=>{
-    if(video.requestVideoFrameCallback){
-      frame=video.requestVideoFrameCallback(present);
-      // Some browsers delay their first frame callback while the camera starts.
-      watchdog=setTimeout(()=>{if(!shown)paint()},180);
-    }else animation=requestAnimationFrame(animate);
+    if(video.requestVideoFrameCallback)frame=video.requestVideoFrameCallback(present);
+    else animation=requestAnimationFrame(animate);
+    // Keep painting when frame callbacks fail to arrive, including after backgrounding.
+    watchdog=setInterval(()=>{
+      if(document.hidden)return;
+      const elapsed=performance.now()-lastPaint;
+      if(animation==null&&!session.scanPaused&&elapsed>=160&&video.currentTime!==lastTime){
+        animation=requestAnimationFrame(animate);
+      }
+      if(shown&&elapsed>5000)onStall();
+    },180);
   };
+  session.scanPaused=document.hidden||track.muted;
+  document.addEventListener("visibilitychange",updateActivity);
+  track.addEventListener("mute",updateActivity);
+  track.addEventListener("unmute",updateActivity);
   video.addEventListener("playing",playing,{once:true});
   session.cancelPreview=()=>{
     active=false;
-    clearTimeout(watchdog);
+    clearInterval(watchdog);
     if(frame!=null)video.cancelVideoFrameCallback?.(frame);
     if(animation!=null)cancelAnimationFrame(animation);
+    document.removeEventListener("visibilitychange",updateActivity);
+    track.removeEventListener("mute",updateActivity);
+    track.removeEventListener("unmute",updateActivity);
     video.removeEventListener("playing",playing);
     context.clearRect(0,0,surface.width,surface.height);
   };
@@ -7311,12 +7395,14 @@ I["scan-torch"]=async function(_,button){
   button.disabled=true;
   try{
     await track.applyConstraints({advanced:[{torch:on}]});
-    if(j!==session||!session.live)return;
+    if(j!==session||!session.live||!session.stream.getVideoTracks().includes(track))return;
     button.setAttribute("aria-pressed",String(on));
     button.textContent=on?"Turn light off":"Turn light on";
   }catch{
-    button.hidden=true;
-  }finally{button.disabled=false}
+    if(session.stream?.getVideoTracks().includes(track))button.hidden=true;
+  }finally{
+    if(session.stream?.getVideoTracks().includes(track))button.disabled=false;
+  }
 };
 function Ba(refresh=true){
   if(!j)return;
@@ -7325,6 +7411,7 @@ function Ba(refresh=true){
   stopScanStream(session);
   session.el.remove();
   document.documentElement.style.overflow=session.overflow;
+  if(refresh&&session.trigger?.isConnected)session.trigger.focus({preventScroll:true});
   if(refresh&&session.deck===E&&session.changed&&M.base==="list"){H(true);return}
   if(!refresh||!["rules","ask","stack"].includes(M.base))return;
   const cards=document.getElementById("rcards");
@@ -7449,12 +7536,14 @@ function gu(video,session){
   const width=frame.width/crop.scale,height=frame.height/crop.scale;
   const regions=session.mode==="detail"?priceScanRegions:cardScanRegions;
   const region=regions[session.cropIndex++%regions.length];
-  const left=crop.x+(frame.left-box.left)/crop.scale+width*region[0];
-  const top=crop.y+(frame.top-box.top)/crop.scale+height*region[1];
+  const guideX=crop.x+(frame.left-box.left)/crop.scale;
+  const guideY=crop.y+(frame.top-box.top)/crop.scale;
+  const left=guideX+width*region[0];
+  const top=guideY+height*region[1];
   var x=Math.max(0,left),y=Math.max(0,top);
   var w=Math.min(video.videoWidth,left+width*region[2])-x;
   var h=Math.min(video.videoHeight,top+height*region[3])-y;
-  return w>=40&&h>=8?{x,y,w,h,sharpen:region[4]}:null;
+  return w>=40&&h>=8?{x,y,w,h,sharpen:region[4],guide:{x:guideX,y:guideY,width,height}}:null;
 }
 var Ao=[[.05,.035,.74,.085],[.05,.06,.74,.085],[.04,.03,.76,.12],[.075,.052,.45,.043]];
 // Retry the title strip at likely offsets before asking the player to reposition.
@@ -7465,13 +7554,6 @@ const cardScanRegions=[[.07,.035,.66,.069],[.07,.045,.66,.057],Ao[0],Ao[3],
 const priceScanRegions=[[.07,.035,.84,.069],[.360,.075,.429,.041],[.09,.221,.535,.051],
   [.470,.049,.198,.041,true],[.484,.049,.136,.041,true],[.10,.106,.74,.071],[.10,.226,.535,.051],
   ...cardScanRegions.slice(1)];
-function scanGuideFrame(video,canvas,height){
-  const guide=document.getElementById("scguide"),box=video.parentElement.getBoundingClientRect();
-  const crop=scanPreviewCrop(video,box.width,box.height),frame=guide?.getBoundingClientRect();
-  if(!crop||!frame?.width||!frame.height)return null;
-  return rawScanFrame(video,crop.x+(frame.left-box.left)/crop.scale,crop.y+(frame.top-box.top)/crop.scale,
-    frame.width/crop.scale,frame.height/crop.scale,canvas,height);
-}
 function rawScanFrame(source,x,y,width,height,canvas=document.createElement("canvas"),outputHeight=280){
   const w=Math.max(1,Math.round(width/height*outputHeight));
   if(canvas.width!==w)canvas.width=w;
@@ -7582,7 +7664,7 @@ function readScanFooter(frame,isCurrent,detectToken=false){
     const worker=await getScanFooterWorker();
     if(!isCurrent())return null;
     const footer=Mo(frame,0,frame.height*.78,frame.width*.78,frame.height*.22,122);
-    const {data}=await worker.recognize(footer,{}, {text:true,blocks:false,hocr:false,tsv:false});
+    const {data}=await recognizeScanFrame(worker,footer,true);
     if(data.confidence<75)return null;
     if(detectToken&&/(?:^|\n)\s*T\s+\d|\b\d{1,5}(?:\s*\/\s*\d{1,5})?\s+T(?:\s|$)/i.test(data.text)){
       return {token:true};
@@ -7857,7 +7939,7 @@ I["scan-price-save"]=function(){
     ?"Saved to recent price checks.":"Price check couldn’t be saved.";
 };
 function canReadLiveScan(session){
-  return session?.live&&(!session.scanReady||
+  return session?.live&&!session.scanPaused&&(!session.scanReady||
     session.mode!=="detail"&&session.scanChoices?.length);
 }
 function scheduleLiveScan(session){
@@ -7890,17 +7972,16 @@ function Oa(){
   session.cancelReadFrame?.();
   const video=document.getElementById("scvid");
   if(!Mt||!mt||session.lookup||session.choosingPrinting||!video||video.readyState<2){
+    if(!rn)void cs().catch(()=>{});
     session.tm=setTimeout(Oa,90);
     return;
   }
   // A repeated title must come from a new camera frame.
   if(video.currentTime===session.lastReadFrame){scheduleLiveScan(session);return}
-  const crop=video.videoWidth===session.scanSourceWidth&&video.videoHeight===session.scanSourceHeight
-    ?gu(video,session):null;
-  if(!crop){session.tm=setTimeout(Oa,30);return}
-  session.readyToRead=true;
-  clearTimeout(session.startup);
-  session.readStarted??=performance.now();
+  if(video.videoWidth!==session.scanSourceWidth||video.videoHeight!==session.scanSourceHeight){
+    session.tm=setTimeout(Oa,30);
+    return;
+  }
   session.busy=true;
   const attempt=session.cameraAttempt;
   const readEpoch=session.readEpoch;
@@ -7910,13 +7991,20 @@ function Oa(){
   let frame;
   queueScanRead(()=>{
     if(!canUseRead())return null;
+    if(video.readyState<2||video.videoWidth!==session.scanSourceWidth||video.videoHeight!==session.scanSourceHeight)return null;
     session.lastReadFrame=video.currentTime;
+    const crop=gu(video,session);
+    if(!crop)return null;
+    session.readyToRead=true;
+    clearTimeout(session.startup);
+    session.readStarted??=performance.now();
     session.readCanvas??=document.createElement("canvas");
     session.frameCanvas??=document.createElement("canvas");
     const canvas=Mo(video,crop.x,crop.y,crop.w,crop.h,64,session.readCanvas,crop.sharpen);
-    frame=scanGuideFrame(video,session.frameCanvas,session.mode==="detail"?440:280);
+    const guide=crop.guide;
+    frame=rawScanFrame(video,guide.x,guide.y,guide.width,guide.height,session.frameCanvas,session.mode==="detail"?440:280);
     if(tt)window.__crop=canvas.toDataURL();
-    return Mt.recognize(canvas,{}, {text:true,blocks:false,hocr:false,tsv:false});
+    return recognizeScanFrame(Mt,canvas);
   }).then(result=>{
     if(!canUseRead()||!result)return;
     const text=Lo(result.data.text);
@@ -7928,7 +8016,9 @@ function Oa(){
       session.el.querySelector("#scst").textContent="Keep the name inside the bar. Move closer or tilt to reduce glare.";
       if(session.mode==="detail")session.el.querySelector("#sccand").innerHTML=readPriceAgain;
     }
-  }).catch(()=>{}).finally(()=>{
+  }).catch(error=>{
+    if(current()&&error?.name==="TimeoutError")showCameraRetry(session,"The card reader stopped responding. Retry or take a photo.");
+  }).finally(()=>{
     if(!current())return;
     session.busy=false;
     scheduleLiveScan(session);
@@ -8397,7 +8487,7 @@ async function readCardPhoto(source,single,allowExtras=false,blockTokens=false){
     let unindexed;
     for(const width of [.74,.48]){
       const canvas=Mo(source,source.width*.072,source.height*.052,source.width*width,source.height*.051,64);
-      const {data}=await Mt.recognize(canvas,{}, {text:true,blocks:false,hocr:false,tsv:false});
+      const {data}=await recognizeScanFrame(Mt,canvas);
       const text=Lo(data.text);
       const options=scanTitleOptions(Ie(text),allowExtras||blockTokens);
       if(data.confidence>=85&&options?.size===1)return [{n:[...options][0],s:1,raw:text}];
@@ -8415,7 +8505,7 @@ async function readCardPhoto(source,single,allowExtras=false,blockTokens=false){
   for(const top of [.224,.18,.27,.13,.32,.08]){
     for(const width of [.33,.57]){
       const crop=Mo(source,source.width*.19,source.height*top,source.width*width,source.height*.024,64,canvas);
-      const {data}=await Mt.recognize(crop,{}, {text:true,blocks:false,hocr:false,tsv:false});
+      const {data}=await recognizeScanFrame(Mt,crop);
       const text=Lo(data.text);
       const options=scanTitleOptions(Ie(text),allowExtras||blockTokens);
       if(data.confidence>=65&&options?.size===1)return [{n:[...options][0],s:1,raw:text,reviewOnly:true}];
@@ -8440,7 +8530,7 @@ async function decodeScanPhoto(file){
 function ku(file){
   ds(M.base==="scan"?"detail":M.base==="stack"?"stack":"attach",file);
 }
-var Oo=null;function qo(e,t){var n=Math.min(t,Math.max(t*.7,e.width*1.5)),a=Math.min(n/e.width,2800/e.height),r=Math.max(1,Math.round(e.height*a)),s=Mo(e,0,0,e.width,e.height,r);return Mt.setParameters({tessedit_pageseg_mode:"11"}).then(function(){return Mt.recognize(s)}).finally(function(){return Mt.setParameters({tessedit_pageseg_mode:"7"})}).then(function(i){var l=(i.data.lines||[]).map(function(g){return{t:Lo(g.text),b:g.bbox}}).filter(function(g){return g.t.length>=2&&!/wizards of the coast|illus|\btm\b/i.test(g.t)}),c={},u=l.filter(function(g){return g.t.length<48&&/(creature|artifact|enchantment|instant|sorcery|\bland\b|planeswalker|battle|ature\b)/i.test(g.t)});function d(g){return u.length?u.some(function(w){var k=Math.max(160,w.b.x1-w.b.x0),C=Math.max(k,s.width*.22);return w.b.y0>g.b.y0+4&&g.b.x1>w.b.x0-C*.7&&g.b.x0<w.b.x1+C*.2&&w.b.y0-g.b.y0<C*2}):!0}var f=l.filter(function(g){return u.indexOf(g)<0&&d(g)}),p=f.filter(function(g){return g.t.length>=4}).map(function(g){return g.t});f.forEach(function(g){f.forEach(function(w){if(g!==w){var k=Math.abs(g.b.y0-w.b.y0),C=w.b.x0-g.b.x1;k<=26&&C>=-90&&C<=160&&p.push(g.t+" "+w.t)}})});function y(g,w){var k=To(g,1)[0];k&&k.s>=w&&(!c[k.n]||c[k.n].s<k.s)&&(c[k.n]={n:k.n,s:k.s,raw:g})}p.forEach(function(g){y(g,u.length?.8:.86);var w=g.split(" ");if(w.length>2&&w.length<=10)for(var k=2;k<=Math.min(5,w.length-1);k++)for(var C=0;C+k<=w.length;C++){var x=w.slice(C,C+k).join(" ");x.length>=6&&y(x,.9)}}),Oo=p;var v=Object.keys(c).map(function(g){return c[g]});return v=v.filter(function(g){var w=Ie(g.raw);return!v.some(function(k){var C=Ie(k.raw);return k!==g&&(k.s>=g.s-.02&&Ie(k.n).length>w.length&&Ie(k.n).indexOf(w)>-1||C.length>w.length&&C.indexOf(w)>-1&&Ie(k.n).indexOf(w)>-1)})}),{types:u.length,found:v}})}function wu(e){return qo(e,1400).then(function(t){return t.found.length>=Math.max(1,t.types)?t.found:qo(e,2200).then(function(n){var a={};t.found.concat(n.found).forEach(function(s){(!a[s.n]||a[s.n].s<s.s)&&(a[s.n]=s)});var r=Object.keys(a).map(function(s){return a[s]});return r.filter(function(s){var i=Ie(s.raw);return!r.some(function(l){var c=Ie(l.raw);return l!==s&&(l.s>=s.s-.02&&Ie(l.n).length>i.length&&Ie(l.n).indexOf(i)>-1||c.length>i.length&&c.indexOf(i)>-1&&Ie(l.n).indexOf(i)>-1)})})})}).then(function(t){return t.sort(function(n,a){return a.s-n.s}).slice(0,8)})}function je(){return h.stack||(h.stack={items:[],log:[],ap:"You",players:["You","Opponent 1","Opponent 2","Opponent 3"],pend:null}),h.stack}function us(e){var t=[];return (e?.faces?.some(face=>face.ot)?e.faces.map(face=>face.ot||"").join("\n"):String(e?.ot||"")).split(`
+var Oo=null;function qo(e,t){var n=Math.min(t,Math.max(t*.7,e.width*1.5)),a=Math.min(n/e.width,2800/e.height),r=Math.max(1,Math.round(e.height*a)),s=Mo(e,0,0,e.width,e.height,r);var worker=Mt;return worker.setParameters({tessedit_pageseg_mode:"11"}).then(function(){return recognizeScanFrame(worker,s,false,true)}).finally(function(){if(Mt===worker)return worker.setParameters({tessedit_pageseg_mode:"7"})}).then(function(i){var l=(i.data.lines||[]).map(function(g){return{t:Lo(g.text),b:g.bbox}}).filter(function(g){return g.t.length>=2&&!/wizards of the coast|illus|\btm\b/i.test(g.t)}),c={},u=l.filter(function(g){return g.t.length<48&&/(creature|artifact|enchantment|instant|sorcery|\bland\b|planeswalker|battle|ature\b)/i.test(g.t)});function d(g){return u.length?u.some(function(w){var k=Math.max(160,w.b.x1-w.b.x0),C=Math.max(k,s.width*.22);return w.b.y0>g.b.y0+4&&g.b.x1>w.b.x0-C*.7&&g.b.x0<w.b.x1+C*.2&&w.b.y0-g.b.y0<C*2}):!0}var f=l.filter(function(g){return u.indexOf(g)<0&&d(g)}),p=f.filter(function(g){return g.t.length>=4}).map(function(g){return g.t});f.forEach(function(g){f.forEach(function(w){if(g!==w){var k=Math.abs(g.b.y0-w.b.y0),C=w.b.x0-g.b.x1;k<=26&&C>=-90&&C<=160&&p.push(g.t+" "+w.t)}})});function y(g,w){var k=To(g,1)[0];k&&k.s>=w&&(!c[k.n]||c[k.n].s<k.s)&&(c[k.n]={n:k.n,s:k.s,raw:g})}p.forEach(function(g){y(g,u.length?.8:.86);var w=g.split(" ");if(w.length>2&&w.length<=10)for(var k=2;k<=Math.min(5,w.length-1);k++)for(var C=0;C+k<=w.length;C++){var x=w.slice(C,C+k).join(" ");x.length>=6&&y(x,.9)}}),Oo=p;var v=Object.keys(c).map(function(g){return c[g]});return v=v.filter(function(g){var w=Ie(g.raw);return!v.some(function(k){var C=Ie(k.raw);return k!==g&&(k.s>=g.s-.02&&Ie(k.n).length>w.length&&Ie(k.n).indexOf(w)>-1||C.length>w.length&&C.indexOf(w)>-1&&Ie(k.n).indexOf(w)>-1)})}),{types:u.length,found:v}})}function wu(e){return qo(e,1400).then(function(t){return t.found.length>=Math.max(1,t.types)?t.found:qo(e,2200).then(function(n){var a={};t.found.concat(n.found).forEach(function(s){(!a[s.n]||a[s.n].s<s.s)&&(a[s.n]=s)});var r=Object.keys(a).map(function(s){return a[s]});return r.filter(function(s){var i=Ie(s.raw);return!r.some(function(l){var c=Ie(l.raw);return l!==s&&(l.s>=s.s-.02&&Ie(l.n).length>i.length&&Ie(l.n).indexOf(i)>-1||c.length>i.length&&c.indexOf(i)>-1&&Ie(l.n).indexOf(i)>-1)})})})}).then(function(t){return t.sort(function(n,a){return a.s-n.s}).slice(0,8)})}function je(){return h.stack||(h.stack={items:[],log:[],ap:"You",players:["You","Opponent 1","Opponent 2","Opponent 3"],pend:null}),h.stack}function us(e){var t=[];return (e?.faces?.some(face=>face.ot)?e.faces.map(face=>face.ot||"").join("\n"):String(e?.ot||"")).split(`
 `).forEach(function(n){var a=n.replace(/\([^)]*\)/g,"").trim();!a||a==="//"||(/^(When|Whenever|At)\b/.test(a)?t.push({k:"trig",t:a}):/^([+−\-]?\d+|[+−\-]X|0)\s*:|^[^".]{1,80}:\s/.test(a)&&/\{|Sacrifice|Tap|Pay|Discard|Exile|Remove|Return|^[+−\-]?\d|^[+−\-]X|^0/.test(a.split(":")[0])&&t.push({k:"act",t:a}))}),t}var qa={spell:"Spell",trig:"Triggered ability",act:"Activated ability",other:"Other"};function stackAbilities(item){
   const available=item.abilities||us(nn(item.s));
   if((item.kind==="trig"||item.kind==="act")&&!available.some(ability=>ability.k===item.kind&&ability.t===item.txt)){
