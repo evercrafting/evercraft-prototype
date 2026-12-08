@@ -1,3 +1,7 @@
+## Imported deck preview recovery
+
+Import warms the first visible rows before opening the editor, with a 900 ms cap, and warms remaining previews in the background. A failed image can retry the exact Scryfall printing at normal or large resolution without changing the selected printing or finish. No new card data or art is written outside the existing library and artwork caches. The old permanent placeholder was reproduced with temporary image errors. iPhone and Pixel Chromium fixtures recovered Diregraf Colossus, Disciple of Bolas, and Headless Rider; the exact foil, import review/draft, offline Analyzer and ordinary import regressions passed. Physical devices and provider outages are separate.
+
 ## Analyze save recovery under storage pressure
 
 A Gisa analysis can save roughly 696,000 JSON characters, mostly generated fit and swap candidates. With several historical analyses, the previous build reproduced the device-quota failure in an iPhone-shaped Chromium profile. Analyze now retries an otherwise failing save with losslessly packed recommendation arrays, preserving every recommendation, deck list, selected printing, note and analysis history. It keeps using the existing library key and does not change the score, bracket, recommendation logic or submission rules. Already-packed arrays are reused when unchanged. Both iPhone 13 and Pixel 7 profiles passed a real quota-pressure run and reopened the saved recommendations. Physical device verification remains separate.
