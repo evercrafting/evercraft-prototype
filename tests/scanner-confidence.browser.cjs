@@ -10,7 +10,16 @@ const witness={...ring,name:"Eternal Witness",id:"fixture-witness",oracle_id:"fi
 cards.push(witness);
 const crypt={...witness,id:"fixture-crypt",oracle_id:"fixture-crypt-oracle",name:"Crowded Crypt"};
 const offer={...ring,id:"fixture-offer",oracle_id:"fixture-offer-oracle",name:"An Offer You Can't Refuse",prices:{}};
-cards.push(crypt,offer);
+const well={...ring,id:"fixture-well",oracle_id:"fixture-well-oracle",name:"Well of Lost Dreams",
+  set:"ltc",collector_number:"291",prices:{usd:"3.35",usd_foil:"7.10"}};
+cards.push(crypt,offer,well);
+const token={...ring,id:"fixture-cat-soldier",oracle_id:null,name:"Cat Soldier",layout:"token",
+  set:"tfic",collector_number:"9",type_line:"Token Creature — Cat Soldier",finishes:["nonfoil"],prices:{usd:"0.38"}};
+const treasure={...token,id:"fixture-treasure",name:"Treasure",type_line:"Token Artifact — Treasure"};
+const cat={...token,id:"fixture-cat",name:"Cat",set:"tdmr",collector_number:"3",prices:{usd:"0.33"}};
+const ox={...token,id:"fixture-ox",name:"Ox",prices:{usd:"0.41"}};
+const unindexedToken={...token,id:"fixture-new-token",name:"Uncatalogued Test Token"};
+cards.push(cat,treasure,ox);
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
  try {
@@ -38,7 +47,7 @@ cards.push(crypt,offer);
      setParameters:async options=>{mode=options.tessedit_pageseg_mode},
      recognize:async()=>{
       window.scanFrames++;
-      const next=mode==="6"?window.scanFooter?.shift():window.scanReads.shift();
+      const next=mode==="6"?window.scanFooter?.shift():window.scanReads.shift()||window.heldScanTitle;
       if(mode==="6"&&window.holdFooter)await new Promise(resolve=>{window.releaseFooter=resolve});
       return {data:next||{text:"",confidence:0}};
      }
@@ -59,7 +68,9 @@ cards.push(crypt,offer);
     const ctx=canvas.getContext("2d");
     const update=()=>{
      ctx.fillStyle="#333";ctx.fillRect(0,0,canvas.width,canvas.height);
-     ctx.fillStyle="#fff";ctx.fillRect(canvas.width/2-14,canvas.height/2-14,28,28);
+     // Isolate the name-only path from incidental matches against synthetic artwork.
+     ctx.fillStyle=window.nameOnlyScanFrame?"#343434":"#fff";
+     ctx.fillRect(canvas.width/2-14,canvas.height/2-14,28,28);
      ctx.fillText(String(Date.now()),20,30);
     };
     window.resizeTestCamera=(width,height)=>{canvas.width=width;canvas.height=height;update()};
@@ -82,6 +93,9 @@ cards.push(crypt,offer);
   const pricedRing=()=>({...ring,prices:{...ring.prices,usd:freshRingPrice}});
   let releaseCrypt;
   const cryptGate=new Promise(resolve=>{releaseCrypt=resolve});
+  let releaseTreasure;
+  let treasureSearches=0;
+  const treasureGate=new Promise(resolve=>{releaseTreasure=resolve});
   await c.route(u=>u.hostname!=="127.0.0.1",async r=>{
    const u=new URL(r.request().url());
    if(u.hostname==="cards.scryfall.io"&&u.pathname.startsWith("/qa/")&&[ringImage,otherImage].includes(u.href)){
@@ -89,13 +103,25 @@ cards.push(crypt,offer);
    }
    if(u.hostname!=="api.scryfall.com")return r.abort();
    if(u.pathname==="/cards/fic/359")return r.fulfill({json:pricedRing()});
+   if(u.pathname==="/cards/2x2/421")return r.fulfill({json:{...ring,id:"sol-ring-second-printing",
+     set:"2x2",collector_number:"421",finishes:["nonfoil"],prices:{usd:"4.23"}}});
    if(u.pathname==="/cards/named"){
     const name=u.searchParams.get("exact");
     if(name==="Crowded Crypt")await cryptGate;
+    if(name==="Treasure")await treasureGate;
     return r.fulfill({json:cards.find(x=>x.name===name)||{}});
    }
    if(u.pathname==="/cards/search"){
     const q=u.searchParams.get("q")||"";
+    if(q==='!"Treasure" game:paper'){
+      treasureSearches++;
+      return r.fulfill({json:{data:[treasure]}});
+    }
+    if(q==='!"Uncatalogued Test Token" game:paper')return r.fulfill({json:{data:[unindexedToken]}});
+    if(q==='!"Cat Soldier" game:paper'){
+     assert.equal(u.searchParams.get("include_extras"),"true");
+     return r.fulfill({json:{data:[token]}});
+    }
     if(q==="oracleid:"+offer.oracle_id+" game:paper")
      return r.fulfill({json:{data:[offer,{...offer,id:"fixture-offer-priced",set:"snc",collector_number:"51",prices:{usd:"1.25"}}]}});
     if(q!=="oracleid:"+ring.oracle_id+" game:paper")return r.fulfill({json:{data:[]}});
@@ -204,22 +230,24 @@ cards.push(crypt,offer);
   const price=p.locator(".scan-price-result");
   const cameraStarts=await p.evaluate(()=>window.cameraStarts);
   await p.evaluate(()=>window.scanReads=[{text:"Sol Rinq",confidence:71},{text:"Sol Rinq",confidence:71}]);
-  await p.getByText("Check these matches").waitFor();
+  await p.waitForFunction(()=>window.scanReads.length===0);
+  assert.equal(await p.getByText("Check these matches").count(),0,"the live camera must keep reading without asking");
   assert.equal(await price.count(),0,"a fuzzy read cannot attach a price automatically");
   assert.deepEqual(await framing(),startupFrame);
   await p.evaluate(()=>window.scanReads=[{text:"Crowded Crypt",confidence:68}]);
-  await p.getByRole("button",{name:"Crowded Crypt",exact:true}).waitFor();
-  assert.equal(await price.count(),0,"a lower-confidence exact title requires confirmation");
+  await p.waitForFunction(()=>window.scanReads.length===0);
+  assert.equal(await p.getByText("Confirm the card",{exact:true}).count(),0);
+  assert.equal(await price.count(),0,"one lower-confidence title must wait for another read");
   await p.evaluate(()=>{
     window.scanReads=[{text:"Sol Ring",confidence:98}];
     window.scanFooter=[{text:"U 0359\nFIC • EN",confidence:98}];
   });
-  await p.getByText("Matched printing · choose a finish",{exact:true}).waitFor();
+  await p.getByText("Estimated price · finish may vary",{exact:true}).waitFor();
   assert.match(await price.innerText(),/Sol Ring[\s\S]*FIC #359/);
   await price.getByText("$1.48",{exact:true}).waitFor();
   assert.match(await price.innerText(),/FIC #359 · Non-foil/);
   assert.equal(await p.getByRole("button",{name:"Save price check"}).count(),0,"a displayed finish price does not select the finish");
-  await p.getByRole("button",{name:"Choose finish"}).tap();
+  await p.getByRole("button",{name:"View finishes"}).tap();
   await p.getByRole("button",{name:"Non-foil · $1.48",exact:true}).tap();
   await price.getByText("$1.48",{exact:true}).waitFor();
   assert.deepEqual(await framing(),startupFrame,"repricing must not recrop the preview");
@@ -231,7 +259,7 @@ cards.push(crypt,offer);
   await p.getByText("Saved to recent price checks.").waitFor();
   await p.evaluate(()=>window.scanReads=[{text:"Eternal Witness",confidence:98},{text:"Eternal Witness",confidence:97}]);
   await p.getByText("Eternal Witness",{exact:true}).waitFor();
-  await p.getByText("Reference price · printing unconfirmed",{exact:true}).waitFor();
+  await p.getByText("Estimated price · edition may vary",{exact:true}).waitFor();
   await price.getByText("$1.48",{exact:true}).waitFor();
   assert.equal(await p.evaluate(()=>window.cameraStarts),cameraStarts,"successive cards use the same camera stream");
   assert.equal(await p.evaluate(()=>window.testTrack.readyState),"live");
@@ -247,7 +275,7 @@ cards.push(crypt,offer);
   await p.evaluate(text=>window.scanReads=[{text,confidence:96}],offer.name);
   await offerResult.waitFor({timeout:3000});
   await price.getByText("$1.25",{exact:true}).waitFor();
-  await p.getByText("Reference price · printing unconfirmed",{exact:true}).waitFor();
+  await p.getByText("Estimated price · edition may vary",{exact:true}).waitFor();
   await p.evaluate(()=>{
     window.holdFooter=false;
     window.releaseFooter();
@@ -265,11 +293,74 @@ cards.push(crypt,offer);
   await p.evaluate(()=>window.scanReads=[{text:"Sol Ring",confidence:98}]);
   await price.getByText("Sol Ring",{exact:true}).waitFor();
   releaseCrypt();
-  await p.getByText("Reference price · printing unconfirmed",{exact:true}).waitFor();
+  await p.getByText("Estimated price · edition may vary",{exact:true}).waitFor();
   assert.match(await price.innerText(),/Sol Ring/);
   assert.equal(await p.evaluate(()=>window.cameraStarts),cameraStarts);
-  await p.getByRole("button",{name:"Scan next"}).tap();
-  await p.getByText("Looking for a card name…").waitFor();
+  assert.equal(await p.getByRole("button",{name:"Scan next",exact:true}).count(),0);
+  await p.evaluate(()=>{
+    window.seenScanTitles=[];
+    new MutationObserver(()=>{
+      const title=document.querySelector(".scan-price-result b")?.textContent;
+      if(title)window.seenScanTitles.push(title);
+    }).observe(document.querySelector("#sccand"),{childList:true,subtree:true});
+    window.scanReads=[{text:"Cat",confidence:98},{text:"Cat Soldier",confidence:97}];
+  });
+  await price.getByText("Cat Soldier",{exact:true}).waitFor();
+  await price.getByText("$0.38",{exact:true}).waitFor();
+  assert.equal(await p.evaluate(()=>window.seenScanTitles.includes("Cat")),false,"one clipped word never replaces the last card");
+  assert.equal(await p.evaluate(()=>window.cameraStarts),cameraStarts,"tokens use the same camera stream");
+  await p.getByRole("button",{name:"View printings"}).tap();
+  await p.getByText("Non-foil · $0.38",{exact:true}).waitFor();
+  await p.getByRole("button",{name:"Back to price"}).tap();
+  await p.evaluate(()=>window.scanReads=[{text:"Cat",confidence:98},{text:"Cat",confidence:97}]);
+  await price.getByText("Cat",{exact:true}).waitFor();
+  await price.getByText("$0.33",{exact:true}).waitFor();
+  await p.evaluate(()=>window.scanReads=[{text:"Cat Soldier",confidence:97}]);
+  await price.getByText("Cat Soldier",{exact:true}).waitFor();
+  assert.equal(await p.getByText("Confirm the card",{exact:true}).count(),0,"short and long token titles swap without a confirmation");
+  await p.getByRole("button",{name:"Read again",exact:true}).tap();
+  await price.waitFor({state:"detached"});
+  assert.equal(await p.evaluate(()=>window.cameraStarts),cameraStarts,"the optional reset keeps the current camera stream");
+  await p.evaluate(()=>window.scanReads=[{text:"Cat Soldier",confidence:97}]);
+  await price.getByText("Cat Soldier",{exact:true}).waitFor();
+  await p.evaluate(()=>window.scanReads=[{text:"Well of Lost Dream",confidence:93}]);
+  await p.waitForFunction(()=>window.scanReads.length===0);
+  assert.equal(await price.getByText("Well of Lost Dreams",{exact:true}).count(),0,"one near-match cannot replace the price");
+  await p.evaluate(()=>window.scanReads=[{text:"Well of Lost Dream",confidence:93},{text:"Well of Lost Dream",confidence:92}]);
+  await price.getByText("Well of Lost Dreams",{exact:true}).waitFor();
+  await p.getByText("Possible card match · estimated price",{exact:true}).waitFor();
+  assert.equal(await p.getByRole("button",{name:"Save price check"}).count(),0);
+  await p.evaluate(()=>window.scanReads=[{text:"Well of Lost Dreams",confidence:98}]);
+  await p.getByText("Estimated price · edition may vary",{exact:true}).waitFor();
+  await p.evaluate(()=>{
+    window.heldScanTitle={text:"Sol Ring",confidence:98};
+    window.scanFooter=[{text:"U 0359\nFIC • EN",confidence:98}];
+  });
+  await p.getByText("Estimated price · finish may vary",{exact:true}).waitFor();
+  assert.match(await price.innerText(),/FIC #359/);
+  await p.evaluate(()=>{
+    window.scanFooter=[{text:"U 0421\n2X2 • EN",confidence:98}];
+  });
+  await p.waitForFunction(()=>window.scanFooter.length===0);
+  assert.match(await price.innerText(),/FIC #359/,"one alternate footer cannot replace the current edition");
+  await p.evaluate(()=>window.scanFooter=[{text:"U 0421\n2X2 • EN",confidence:98}]);
+  await price.getByText("$4.23",{exact:true}).waitFor();
+  assert.match(await price.innerText(),/2X2 #421/);
+  await p.evaluate(()=>{window.heldScanTitle=null;window.scanReads=[{text:"Treasure",confidence:98}]});
+  await price.getByText("Treasure",{exact:true}).waitFor();
+  assert.equal(treasureSearches,0,"an indexed token can appear before any catalog response or second OCR result");
+  releaseTreasure();
+  await price.getByText("$0.38",{exact:true}).waitFor();
+  await p.evaluate(()=>window.scanReads=[{text:"Ox",confidence:98}]);
+  await p.waitForFunction(()=>window.scanReads.length===0);
+  assert.equal(await price.getByText("Ox",{exact:true}).count(),0,"a first short title is still provisional");
+  await p.evaluate(()=>{window.heldScanTitle={text:"Ox",confidence:98}});
+  await price.getByText("Ox",{exact:true}).waitFor();
+  await price.getByText("$0.41",{exact:true}).waitFor();
+  await p.evaluate(()=>{window.heldScanTitle={text:"Uncatalogued Test Token",confidence:98}});
+  await price.getByText("Uncatalogued Test Token",{exact:true}).waitFor();
+  await p.evaluate(()=>{window.heldScanTitle=null});
+  assert.equal(await p.evaluate(()=>window.cameraStarts),cameraStarts);
   await p.getByRole("button",{name:"Close scanner"}).tap();
   assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended");
   assert.deepEqual(errors,[]);
@@ -283,10 +374,10 @@ cards.push(crypt,offer);
   await p.evaluate(()=>{window.holdPreview=false;window.releasePreview();window.releasePreview=null});
   assert.equal(await p.locator(".scanv").count(),0);
   await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/tools/ask");
-  await p.evaluate(()=>window.scanReads=[{text:"Sol Ring",confidence:98}]);
+  await p.evaluate(()=>{window.nameOnlyScanFrame=true;window.scanReads=[{text:"Sol Ring",confidence:98}]});
   await p.getByRole("button",{name:"Scan Card",exact:true}).tap();
   await assertViewport();
-  await p.getByText("Confirm the card").waitFor();
+  await p.getByRole("dialog",{name:"Scan a card"}).getByRole("button",{name:"Sol Ring",exact:true}).waitFor();
   assert.equal(await p.locator(".rchip").count(),0);
   await p.getByRole("button",{name:"Sol Ring",exact:true}).tap();
   await p.getByRole("button",{name:"Use card name only",exact:true}).tap();
@@ -297,10 +388,10 @@ cards.push(crypt,offer);
   await p.locator('[data-a="rask"]').tap();
   await p.getByText(/702\.131/).first().waitFor();
   await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/tools/stack");
-  await p.evaluate(()=>window.scanReads=[{text:"Eternal Witness",confidence:98}]);
+  await p.evaluate(()=>{window.nameOnlyScanFrame=true;window.scanReads=[{text:"Eternal Witness",confidence:98}]});
   await p.getByRole("button",{name:"Scan to the stack"}).tap();
   await assertViewport();
-  await p.getByText("Confirm the card").waitFor();
+  await p.getByRole("dialog",{name:"Scan a card"}).getByRole("button",{name:"Eternal Witness",exact:true}).waitFor();
   assert.equal(await p.locator("ol.stkl>li").count(),0);
   await p.getByRole("button",{name:"Eternal Witness",exact:true}).tap();
   await p.getByRole("button",{name:"Use card name only",exact:true}).tap();
@@ -351,14 +442,20 @@ cards.push(crypt,offer);
   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem("ec5")).stack.items.map(item=>item.ctrl)),["Opponent 2","You","Opponent 1"]);
   await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/scan");
   await p.evaluate(()=>window.scanReads=[{text:"Sol Ring",confidence:98,lines:[{text:"Sol Ring",bbox:{x0:10,y0:10,x1:120,y1:30}},{text:"Artifact",bbox:{x0:10,y0:90,x1:95,y1:107}}]}]);
+  await p.evaluate(()=>{window.nameOnlyScanFrame=false});
   freshRingPrice="1.79";
   await p.evaluate(()=>window.scanFooter=[{text:"U 0359\nFIC • EN",confidence:98}]);
   await p.locator("#rup").setInputFiles("img/sol-ring.webp");
-  await p.getByText("Matched printing · choose a finish",{exact:true}).waitFor();
+  await p.getByText("Estimated price · finish may vary",{exact:true}).waitFor();
   assert.match(await p.locator(".scan-price-result").innerText(),/FIC #359 · Non-foil[\s\S]*\$1\.79/);
-  await p.getByRole("button",{name:"Choose finish"}).tap();
+  await p.getByRole("button",{name:"View finishes"}).tap();
   await p.getByRole("button",{name:"Non-foil · $1.79",exact:true}).tap();
   await p.locator(".scan-price-result").getByText("$1.79",{exact:true}).waitFor();
+  await p.getByRole("button",{name:"Close scanner"}).tap();
+  await p.evaluate(()=>window.scanReads=[{text:"Cat Soldier",confidence:97},{text:"Cat Soldier",confidence:96}]);
+  await p.locator("#rup").setInputFiles("img/sol-ring.webp");
+  await p.locator(".scan-price-result").getByText("Cat Soldier",{exact:true}).waitFor();
+  await p.locator(".scan-price-result").getByText("$0.38",{exact:true}).waitFor();
   await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/tools/ask");
   await p.getByRole("button",{name:"Scan Card",exact:true}).tap();
   await p.locator("#scvid").evaluate(video=>new Promise(resolve=>{
@@ -387,7 +484,17 @@ cards.push(crypt,offer);
   await assertViewport();
   await p.getByText(/Camera access was blocked/).waitFor();
   const overlay=p.getByRole("dialog",{name:"Scan a card"});
-  await overlay.getByLabel("Take a card photo").setInputFiles("img/sol-ring.webp");
+  const cameraPhoto=overlay.getByLabel("Take a card photo");
+  const savedScanReads=await p.evaluate(()=>{
+    const reads=window.scanReads;
+    window.scanReads=[{text:"Cat Soldier",confidence:98}];
+    return reads;
+  });
+  await cameraPhoto.setInputFiles("img/sol-ring.webp");
+  await overlay.getByText("Tokens can only be scanned in Price Scanner.",{exact:true}).waitFor();
+  assert.equal(await adder.locator("#adcount").innerText(),initialCount);
+  await p.evaluate(reads=>{window.scanReads=reads},savedScanReads);
+  await cameraPhoto.setInputFiles("img/sol-ring.webp");
   await overlay.getByRole("button",{name:"Sol Ring",exact:true}).waitFor();
   assert.equal(await adder.locator("#adcount").innerText(),initialCount);
   await overlay.getByRole("button",{name:"Change printing",exact:true}).tap();

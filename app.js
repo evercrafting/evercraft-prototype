@@ -6922,13 +6922,21 @@ function appendScanNames(index,names){
 }
 function os(){
   if(an)return an;
-  an=readReleaseJson("names5.json?v=1").then(({names})=>{
-    mt={keys:[],full:[],tri:Object.create(null),exact:new Map(),seen:new Set()};
+  an=readReleaseJson("names5.json?v=2").then(({names,tokenNames=[]})=>{
+    mt={keys:[],full:[],tri:Object.create(null),exact:new Map(),tokens:new Map(),seen:new Set()};
     appendScanNames(mt,names);
     appendScanNames(mt,liveScanNames());
+    for(const name of tokenNames){
+      const key=Ie(name);
+      if(!mt.tokens.has(key))mt.tokens.set(key,new Set());
+      mt.tokens.get(key).add(name);
+    }
     return mt;
   }).catch(error=>{an=null;throw error});
   return an;
+}
+function scanTitleOptions(key,allowTokens){
+  return mt.exact.get(key)||(allowTokens?mt.tokens.get(key):undefined);
 }
 function ls(e,t){if(e===t)return 0;var n=e.length,a=t.length,r=new Array(a+1),s,i;for(i=0;i<=a;i++)r[i]=i;for(s=1;s<=n;s++){var l=r[0];for(r[0]=s,i=1;i<=a;i++){var c=r[i];r[i]=Math.min(r[i]+1,r[i-1]+1,l+(e[s-1]===t[i-1]?0:1)),l=c}}return r[a]}function To(e,t){var n=Ie(e),a=n.replace(/ /g,"");if(!mt||n.length<3)return[];var exact=mt.exact.get(n);if(exact)return [...exact].slice(0,4).map(name=>({n:name,s:1,k:n}));for(var r={},s="  "+n+" ",i=0;i<s.length-2;i++){var l=mt.tri[s.substr(i,3)];if(l)for(var c=0;c<l.length;c++)r[l[c]]=(r[l[c]]||0)+1}var u=Object.keys(r).sort(function(y,v){return r[v]-r[y]}).slice(0,60),d={},f=[];u.forEach(function(y){var v=mt.keys[y],g=ls(n,v),w=1-g/Math.max(n.length,v.length);if(!t&&n.length>=6&&v.length>n.length&&n.length>=v.length*.6){var k=ls(n,v.slice(0,n.length));w=Math.max(w,(1-k/n.length)*(.8+.15*n.length/v.length))}if(t){var C=v.replace(/ /g,"");w=Math.max(w,1-ls(a,C)/Math.max(a.length,C.length))}/_/.test(mt.full[y])&&(w-=.2);var x=mt.full[y];(!d[x]||d[x].s<w)&&(d[x]={n:x,s:w,k:v})}),Object.keys(d).forEach(function(y){f.push(d[y])}),f.sort(function(y,v){return v.s-y.s||y.n.length-v.n.length});var p={};return f=f.filter(function(y){return p[y.k]?!1:(p[y.k]=1,!0)}),f.slice(0,4)}var Mt=null,rn=null;
 let scanOcrScript,scanFooterWorker;
@@ -6957,7 +6965,7 @@ function cs(){
 function getScanFooterWorker(){
   return scanFooterWorker??=createScanWorker("6").catch(error=>{scanFooterWorker=null;throw error});
 }
-function Mo(source,x,y,width,height,size,canvas=document.createElement("canvas")){
+function Mo(source,x,y,width,height,size,canvas=document.createElement("canvas"),sharpen=false){
   const scaledWidth=Math.max(1,Math.round(width*size/height));
   if(canvas.width!==scaledWidth)canvas.width=scaledWidth;
   if(canvas.height!==size)canvas.height=size;
@@ -6982,9 +6990,31 @@ function Mo(source,x,y,width,height,size,canvas=document.createElement("canvas")
     const normalized=Math.min(255,Math.max(0,(pixels[i]-low)*255/range));
     pixels[i]=pixels[i+1]=pixels[i+2]=invert?255-normalized:normalized;
   }
+  if(sharpen)sharpenScanTitle(image);
   context.putImageData(image,0,0);
   return canvas;
-}function Lo(e){return String(e||"").replace(/[|_~=<>{}\[\]]/g," ").replace(/[^\p{L}\p{M}\p{N} ,'’\-:!?&.]/gu," ").replace(/\s+/g," ").trim()}var j=null;I.scan=function(e){ds(e.m||"attach")};I["scan-commander"]=function(){if(document.getElementById("nd-scan-commander"))ds("commander")};
+}
+function sharpenScanTitle({data,width,height}){
+  // Small lettering on older tokens benefits from local contrast after normalization.
+  const stride=width+1,totals=new Uint32Array(stride*(height+1));
+  for(let y=1;y<=height;y++){
+    let line=0;
+    for(let x=1;x<=width;x++){
+      line+=data[((y-1)*width+x-1)*4];
+      totals[y*stride+x]=totals[(y-1)*stride+x]+line;
+    }
+  }
+  for(let y=3;y<height-3;y++){
+    const bottom=(y+4)*stride,top=(y-3)*stride;
+    for(let x=3;x<width-3;x++){
+      const right=x+4,left=x-3;
+      const blur=(totals[bottom+right]-totals[bottom+left]-totals[top+right]+totals[top+left])/49;
+      const i=(y*width+x)*4;
+      data[i]=data[i+1]=data[i+2]=data[i]+1.6*(data[i]-blur);
+    }
+  }
+}
+function Lo(e){return String(e||"").replace(/[|_~=<>{}\[\]]/g," ").replace(/[^\p{L}\p{M}\p{N} ,'’\-:!?&.]/gu," ").replace(/\s+/g," ").trim()}var j=null;I.scan=function(e){ds(e.m||"attach")};I["scan-commander"]=function(){if(document.getElementById("nd-scan-commander"))ds("commander")};
 I["scan-deck"]=function(){
   if(M.base!=="list"||!E)return;
   if(Dt()){A("Save your deck edits before scanning more cards.",false);return}
@@ -7089,8 +7119,10 @@ function startCardScanner(session){
   session.readStarted=null;
   session.showedGuide=false;
   session.priceResult=null;
+  session.priceLooking=false;
   session.pricePicker=null;
   session.priceRead=null;
+  session.extraTitle=null;
   session.replacementRead=null;
   session.pendingPrinting=null;
   session.matchedPrinting=null;
@@ -7260,6 +7292,7 @@ function stopScanStream(session){
 function showCameraRetry(session,message,permissionBlocked=false){
   stopScanStream(session);
   session.priceResult=null;
+  session.priceLooking=false;
   session.pricePicker=null;
   session.pendingPrinting=null;
   session.scanReady=false;
@@ -7326,8 +7359,35 @@ function leaveScannerForSearch(text){
   }
 }
 I.scansearch=function(){leaveScannerForSearch()};
+function scansIntoDeck(session){
+  return ["deck","commander","adder"].includes(session.mode);
+}
+const deckTokenMessage="Tokens can only be scanned in Price Scanner.";
+function isTokenOnlyScanTitle(name){
+  const key=Ie(name);
+  return mt.tokens.has(key)&&!mt.exact.has(key);
+}
+function isScannedToken(card){
+  return ["token","double_faced_token"].includes(card?.layout);
+}
+function rejectDeckScan(session,message,heldName){
+  if(session.live){
+    if(heldName){
+      session.heldScanName=Ie(heldName);
+      session.clearScanReads=0;
+    }
+    resumeScan(session,message);
+    session.showedGuide=true;
+  }else{
+    session.photoReady=false;
+    session.scanReady=false;
+    session.scanChoices=null;
+    session.el.querySelector("#scst").textContent=message;
+    session.el.querySelector("#sccand").innerHTML='<button class="link scan-resume" data-a="scan-retry">Use camera</button>';
+  }
+}
 function scanCardLookup(name,session){
-  if(["deck","commander","adder"].includes(session.mode)){
+  if(scansIntoDeck(session)){
     const card=ee(nt(name));
     if(card&&Ie(card.n)===Ie(name)&&card.legal)return Promise.resolve(card);
   }
@@ -7387,30 +7447,35 @@ function gu(video,session){
   const crop=scanPreviewCrop(video,box.width,box.height);
   if(!crop||!frame.width||!frame.height)return null;
   const width=frame.width/crop.scale,height=frame.height/crop.scale;
-  const region=cardScanRegions[session.cropIndex++%cardScanRegions.length];
+  const regions=session.mode==="detail"?priceScanRegions:cardScanRegions;
+  const region=regions[session.cropIndex++%regions.length];
   const left=crop.x+(frame.left-box.left)/crop.scale+width*region[0];
   const top=crop.y+(frame.top-box.top)/crop.scale+height*region[1];
   var x=Math.max(0,left),y=Math.max(0,top);
   var w=Math.min(video.videoWidth,left+width*region[2])-x;
   var h=Math.min(video.videoHeight,top+height*region[3])-y;
-  return w>=40&&h>=8?{x:x,y:y,w:w,h:h}:null;
+  return w>=40&&h>=8?{x,y,w,h,sharpen:region[4]}:null;
 }
 var Ao=[[.05,.035,.74,.085],[.05,.06,.74,.085],[.04,.03,.76,.12],[.075,.052,.45,.043]];
 // Retry the title strip at likely offsets before asking the player to reposition.
 const cardScanRegions=[[.07,.035,.66,.069],[.07,.045,.66,.057],Ao[0],Ao[3],
   [.01,-.08,.85,.14],[.02,.10,.85,.15],...Ao.slice(1,3),
   [.18,.052,.55,.045],[.075,.115,.55,.052],[.075,.006,.55,.047],[.15,.14,.55,.052]];
-function scanGuideFrame(video,canvas){
+// Try wide, centered token, and lower title positions early while cards are moving.
+const priceScanRegions=[[.07,.035,.84,.069],[.360,.075,.429,.041],[.09,.221,.535,.051],
+  [.470,.049,.198,.041,true],[.484,.049,.136,.041,true],[.10,.106,.74,.071],[.10,.226,.535,.051],
+  ...cardScanRegions.slice(1)];
+function scanGuideFrame(video,canvas,height){
   const guide=document.getElementById("scguide"),box=video.parentElement.getBoundingClientRect();
   const crop=scanPreviewCrop(video,box.width,box.height),frame=guide?.getBoundingClientRect();
   if(!crop||!frame?.width||!frame.height)return null;
   return rawScanFrame(video,crop.x+(frame.left-box.left)/crop.scale,crop.y+(frame.top-box.top)/crop.scale,
-    frame.width/crop.scale,frame.height/crop.scale,canvas);
+    frame.width/crop.scale,frame.height/crop.scale,canvas,height);
 }
-function rawScanFrame(source,x,y,width,height,canvas=document.createElement("canvas")){
-  const w=Math.max(1,Math.round(width/height*280));
+function rawScanFrame(source,x,y,width,height,canvas=document.createElement("canvas"),outputHeight=280){
+  const w=Math.max(1,Math.round(width/height*outputHeight));
   if(canvas.width!==w)canvas.width=w;
-  if(canvas.height!==280)canvas.height=280;
+  if(canvas.height!==outputHeight)canvas.height=outputHeight;
   canvas.getContext("2d").drawImage(source,x,y,width,height,0,0,canvas.width,canvas.height);
   return canvas;
 }
@@ -7510,8 +7575,7 @@ async function scanArtworkPrinting(frame,name,loadPrintings,isCurrent){
   const [best,second]=ranked;
   return best.score>=.72&&(!second||best.score-second.score>=.18)?best.printing:null;
 }
-async function scanPrintingMatch(frame,name,loadPrintings,isCurrent=()=>true){
-  if(!frame)return null;
+function readScanFooter(frame,isCurrent,detectToken=false){
   // Printing OCR can take longer than title OCR and must never hold up a new title.
   const read=pendingFooterRead.then(async()=>{
     if(!isCurrent())return null;
@@ -7519,24 +7583,42 @@ async function scanPrintingMatch(frame,name,loadPrintings,isCurrent=()=>true){
     if(!isCurrent())return null;
     const footer=Mo(frame,0,frame.height*.78,frame.width*.78,frame.height*.22,122);
     const {data}=await worker.recognize(footer,{}, {text:true,blocks:false,hocr:false,tsv:false});
-    return data.confidence>=75?scanCollectorIdentity(data.text):null;
+    if(data.confidence<75)return null;
+    if(detectToken&&/(?:^|\n)\s*T\s+\d|\b\d{1,5}(?:\s*\/\s*\d{1,5})?\s+T(?:\s|$)/i.test(data.text)){
+      return {token:true};
+    }
+    return scanCollectorIdentity(data.text);
   }).catch(()=>null);
   pendingFooterRead=read;
-  const identity=await read;
+  return read;
+}
+async function resolveScanCollector(identity,name){
+  const printing=await Ee(printingApi(identity.set,identity.number),{cache:"no-cache"}).catch(()=>null);
+  return exactPaperScanTitle(printing,name)&&printing.set===identity.set&&
+    String(printing.collector_number).toLowerCase()===identity.number.toLowerCase()&&
+    scanPrintingImage(printing,name).normal?printing:null;
+}
+async function scanPrintingMatch(frame,name,loadPrintings,isCurrent=()=>true,requireCollector=false,detectToken=false){
+  if(!frame)return null;
+  const identity=await readScanFooter(frame,isCurrent,detectToken);
   if(!isCurrent())return null;
+  if(identity?.token)return {printing:{name,layout:"token"},collector:true};
   if(identity){
-    const printing=await Ee(printingApi(identity.set,identity.number),{cache:"no-cache"}).catch(()=>null);
-    if(printing?.id&&printing.set===identity.set&&String(printing.collector_number).toLowerCase()===identity.number.toLowerCase()&&
-      printing.games?.includes("paper")&&[printing.name,...(printing.card_faces||[]).map(face=>face.name)].some(candidate=>candidate&&Ie(candidate)===Ie(name))&&
-      scanPrintingImage(printing,name).normal)return {printing,collector:true};
+    const printing=await resolveScanCollector(identity,name);
+    if(!isCurrent())return null;
+    if(printing)return {printing,collector:true};
   }
+  if(requireCollector)return null;
   const printing=await scanArtworkPrinting(frame,name,loadPrintings,isCurrent).catch(()=>null);
   return printing?{printing,collector:false}:null;
 }
 let pendingFooterRead=Promise.resolve();
 async function scanPrintingFromFrame(session,frame,name){
   const current=()=>j===session&&session.scanFrame===frame;
-  return (await scanPrintingMatch(frame,name,null,current))?.printing??null;
+  const deckMode=scansIntoDeck(session);
+  const requireCollector=deckMode&&mt.tokens.has(Ie(name));
+  const match=await scanPrintingMatch(frame,name,null,current,requireCollector,deckMode);
+  return match?.printing??null;
 }
 function scanReferenceMarkup(source){
   return source?'<img class="scan-confirm-art" width="34" height="47" src="'+o(source)+'" alt="Captured card">':"";
@@ -7547,15 +7629,18 @@ function scanPriceLabel(printing,finish){
 function scanPricedFinish(printing){
   return printing?.finishes?.find(finish=>Ne[finish]&&Number.isFinite(Mr(printing,finish)));
 }
+const readPriceAgain='<button class="link scan-resume" data-a="scanresume">Read again</button>';
 function renderScanPrice(session){
   const {name,printing,finish,source,reference,referencePrinting,loading}=session.priceResult;
   const displayPrinting=printing||referencePrinting;
   const displayFinish=finish||scanPricedFinish(displayPrinting);
   const status=session.el.querySelector("#scst");
   const output=session.el.querySelector("#sccand");
-  const label=source==="matched"?(finish?"Matched printing":"Matched printing · choose a finish"):
-    source==="selected"?"Selected printing":source==="artwork"?"Possible artwork match · confirm printing and finish":"";
-  status.textContent=label||(referencePrinting?"Reference price · printing unconfirmed":loading?"Checking price…":"Price unavailable");
+  const label=source==="matched"?(finish?"Matched printing":"Estimated price · finish may vary"):
+    source==="selected"?"Selected printing":source==="artwork"?"Likely printing · estimated price":"";
+  const estimate=session.priceResult.possibleTitle?"Possible card match · estimated price":"Estimated price · edition may vary";
+  status.textContent=session.priceLooking?"Last scan · looking for the next card":
+    label||(referencePrinting?estimate:loading?"Checking price…":"Price unavailable");
   const images=printing?scanPrintingImage(printing,name):null;
   const art=source!=="artwork"&&(images?.small||images?.normal);
   output.innerHTML='<div class="scan-price-result">'+
@@ -7564,34 +7649,115 @@ function renderScanPrice(session){
     (displayPrinting?'<small>'+o(displayPrinting.set.toUpperCase()+" #"+displayPrinting.collector_number+(displayFinish?" · "+Ne[displayFinish]:""))+'</small>':"")+'</div>'+
     (displayPrinting||!loading?'<strong>'+o(scanPriceLabel(displayPrinting,displayFinish))+'</strong>':"")+'</div>'+
     '<div class="scan-price-buttons">'+
-    '<button class="btn sm" data-a="scan-price-printings">'+(source==="matched"&&!finish?"Choose finish":!finish?"View printings":"Change printing")+'</button>'+
-    (session.live?'<button class="btn sm" data-a="scanresume">Scan next</button>':'<button class="btn sm" data-a="scan-retry">Use camera</button>')+
+    '<button class="btn sm" data-a="scan-price-printings">'+(source==="matched"&&!finish?"View finishes":!finish?"View printings":"Change printing")+'</button>'+
+    (session.live?readPriceAgain:'<button class="btn sm" data-a="scan-retry">Use camera</button>')+
     '</div>'+
     (printing&&finish&&Mr(printing,finish)!=null?'<button class="link scan-resume" data-a="scan-price-save">Save price check</button>':"");
 }
 const recentScanPrintings=new Map();
-function findScanReference(name){
+function exactPaperScanTitle(card,name){
+  const key=Ie(name);
+  return card?.id&&card.games?.includes("paper")&&card.finishes?.length&&
+    [card.name,...(card.card_faces||[]).map(face=>face.name)].some(value=>value&&Ie(value)===key);
+}
+async function scanPaperPrintings(name,firstOnly=false){
+  const query=new URLSearchParams({q:"!"+JSON.stringify(name)+" game:paper",include_extras:"true",
+    unique:firstOnly?"cards":"prints"});
+  let url="https://api.scryfall.com/cards/search?"+query;
+  const seen=new Set(),rows=[];
+  while(url&&!seen.has(url)){
+    seen.add(url);
+    const page=await Ee(url);
+    rows.push(...(page.data||[]).filter(row=>exactPaperScanTitle(row,name)));
+    if(firstOnly)return rows;
+    url=page.has_more&&page.next_page?.startsWith("https://api.scryfall.com/cards/search?")?page.next_page:null;
+  }
+  return rows;
+}
+function checkUnindexedScanTitle(session,text,confidence,frame){
+  const title=Ie(text);
+  if(confidence<72||title.length<3||title.length>75||!/[a-z]/.test(title))return;
+  if(session.extraTitle?.title!==title){
+    session.extraTitle={title,checked:false};
+    return;
+  }
+  const candidate=session.extraTitle;
+  if(candidate.checked||Ie(session.priceResult?.name||"")===title)return;
+  if(performance.now()<(session.nextExtraLookup||0))return;
+  session.nextExtraLookup=performance.now()+1000;
+  candidate.checked=true;
+  const currentResult=session.priceResult;
+  const saved=frame&&rawScanFrame(frame,0,0,frame.width,frame.height,undefined,frame.height);
+  void findScanReference(text,true).then(printing=>{
+    if(j===session&&session.live&&!session.pricePicker&&session.extraTitle===candidate&&session.priceResult===currentResult)
+      startScanPrice(session,printing.card_faces?.find(face=>Ie(face.name)===title)?.name||printing.name,saved);
+  }).catch(()=>{});
+}
+
+function findScanReference(name,extrasFirst=false){
   const key=Ie(name),cached=recentScanPrintings.get(key);
   if(cached&&Date.now()-cached.at<300000)return cached.request;
-  const request=Ee("https://api.scryfall.com/cards/named?exact="+encodeURIComponent(name)).then(printing=>{
+  const named=()=>Ee("https://api.scryfall.com/cards/named?exact="+encodeURIComponent(name)).then(printing=>{
     const names=[printing?.name,...(printing?.card_faces||[]).map(face=>face.name)];
     if(!printing?.id||!printing.set||!printing.finishes?.length||!names.some(value=>value&&Ie(value)===key))
       throw new Error("Printing unavailable");
     return printing;
   });
+  const extras=async()=>{
+    const [printing]=await scanPaperPrintings(name,true);
+    if(!printing)throw new Error("Printing unavailable");
+    return printing;
+  };
+  const request=extrasFirst?extras():named().catch(extras);
   if(recentScanPrintings.size>=32)recentScanPrintings.delete(recentScanPrintings.keys().next().value);
   recentScanPrintings.set(key,{at:Date.now(),request});
   request.catch(()=>{if(recentScanPrintings.get(key)?.request===request)recentScanPrintings.delete(key)});
   return request;
 }
-function startScanPrice(session,name,frame){
+function checkSameTitlePrinting(session,frame){
+  const result=session.priceResult;
+  if(!frame||result.footerBusy||performance.now()<result.nextFooterCheck)return;
+  const current=()=>j===session&&session.live&&!session.pricePicker&&session.priceResult===result;
+  result.footerBusy=true;
+  result.nextFooterCheck=performance.now()+850;
+  const saved=rawScanFrame(frame,0,0,frame.width,frame.height,undefined,frame.height);
+  void readScanFooter(saved,current).then(async identity=>{
+    if(!current()||!identity)return;
+    const key=identity.set+":"+identity.number.toLowerCase();
+    if(result.observedFooter===key){
+      result.otherFooter=null;
+      return;
+    }
+    // A same-title swap needs two independent reads of the changed footer.
+    const now=performance.now();
+    if(result.otherFooter?.key!==key||now-result.otherFooter.at>3000){
+      result.otherFooter={key,at:now};
+      result.nextFooterCheck=now+125;
+      return;
+    }
+    result.otherFooter=null;
+    const previousPrinting=result.printing,previousFinish=result.finish;
+    const printing=await resolveScanCollector(identity,result.name);
+    if(!current()||!printing||result.printing!==previousPrinting||result.finish!==previousFinish)return;
+    const finishes=printing.finishes.filter(finish=>Ne[finish]);
+    const source=scanFrameThumbnail(saved);
+    Object.assign(result,{printing,source:"matched",reference:source,observedFooter:key,
+      artSample:scanPriceArtSample(session,saved),finish:finishes.length===1?finishes[0]:null});
+    renderScanPrice(session);
+  }).catch(()=>{}).finally(()=>{result.footerBusy=false});
+}
+function startScanPrice(session,name,frame,possibleTitle=false){
   clearTimeout(session.tm);
   // Subsequent reads reuse the capture canvas. Keep this card's evidence stable.
-  if(frame&&session.live)frame=rawScanFrame(frame,0,0,frame.width,frame.height);
+  if(frame&&session.live)frame=rawScanFrame(frame,0,0,frame.width,frame.height,undefined,frame.height);
   session.scanReady=!session.live;
-  const result={name,reference:scanFrameThumbnail(frame),loading:true};
+  const result={name,reference:scanFrameThumbnail(frame),loading:true,possibleTitle,nextFooterCheck:performance.now()+650};
+  if(frame&&session.live)result.artSample=scanPriceArtSample(session,frame);
   session.priceResult=result;
+  session.priceLooking=false;
   session.priceRead=null;
+  session.extraTitle=null;
+  if(!possibleTitle)session.nextExtraLookup=0;
   session.priceGapReads=0;
   session.cropIndex=0;
   const current=()=>j===session&&session.priceResult===result;
@@ -7599,7 +7765,10 @@ function startScanPrice(session,name,frame){
   let printings;
   result.loadPrintings=()=>printings??=(async()=>{
     const printing=await named;
-    if(!printing?.oracle_id)return [];
+    if(!printing)return [];
+    if(!printing.oracle_id||["token","double_faced_token","emblem","art_series"].includes(printing.layout)){
+      return scanPaperPrintings(name).then(rows=>rows.length?rows:[printing],()=>[printing]);
+    }
     const rows=await Ur(Wt(printing),null,{fresh:true}).catch(()=>[]);
     return rows.filter(row=>row.oracle_id===printing.oracle_id&&row.games?.includes("paper")&&row.finishes?.length);
   })();
@@ -7615,13 +7784,14 @@ function startScanPrice(session,name,frame){
   renderScanPrice(session);
   if(session.live&&!session.busy)scheduleLiveScan(session);
   return scanPrintingMatch(frame,name,result.loadPrintings,current).catch(()=>null).then(match=>{
-    if(!current()||result.source==="selected")return;
+    if(!current()||result.source==="selected"||result.observedFooter)return;
     if(match){
       const {printing,collector}=match;
       const finishes=printing.finishes?.filter(finish=>Ne[finish])||[];
       result.printing=printing;
       result.finish=collector&&finishes.length===1?finishes[0]:null;
       result.source=collector?"matched":"artwork";
+      if(collector)result.observedFooter=printing.set+":"+String(printing.collector_number).toLowerCase();
     }
     if(!session.pricePicker)renderScanPrice(session);
   });
@@ -7743,17 +7913,20 @@ function Oa(){
     session.lastReadFrame=video.currentTime;
     session.readCanvas??=document.createElement("canvas");
     session.frameCanvas??=document.createElement("canvas");
-    const canvas=Mo(video,crop.x,crop.y,crop.w,crop.h,64,session.readCanvas);
-    frame=scanGuideFrame(video,session.frameCanvas);
+    const canvas=Mo(video,crop.x,crop.y,crop.w,crop.h,64,session.readCanvas,crop.sharpen);
+    frame=scanGuideFrame(video,session.frameCanvas,session.mode==="detail"?440:280);
     if(tt)window.__crop=canvas.toDataURL();
     return Mt.recognize(canvas,{}, {text:true,blocks:false,hocr:false,tsv:false});
   }).then(result=>{
     if(!canUseRead()||!result)return;
-    const text=Lo(result.data.text),matches=To(text);
-    showScanMatches(session,text,matches,result.data.confidence,frame);
+    const text=Lo(result.data.text);
+    const options=scanTitleOptions(Ie(text),session.mode==="detail");
+    const matches=options?[...options].slice(0,4).map(name=>({n:name,s:1})):To(text);
+    showScanMatches(session,text,matches,result.data.confidence,frame,options?.size===1);
     if(!session.scanReady&&!session.priceResult&&!session.showedGuide&&performance.now()-session.readStarted>=3200){
       session.showedGuide=true;
       session.el.querySelector("#scst").textContent="Keep the name inside the bar. Move closer or tilt to reduce glare.";
+      if(session.mode==="detail")session.el.querySelector("#sccand").innerHTML=readPriceAgain;
     }
   }).catch(()=>{}).finally(()=>{
     if(!current())return;
@@ -7761,38 +7934,72 @@ function Oa(){
     scheduleLiveScan(session);
   });
 }
-function showScanMatches(session,text,matches,confidence,frame){
+function scanPriceArtSample(session,frame){
+  session.priceSampleContext??=document.createElement("canvas").getContext("2d",{willReadFrequently:true});
+  return scanArtSignature(frame,frame.width*.20,frame.height*.22,frame.width*.60,frame.height*.44,session.priceSampleContext);
+}
+function showScanMatches(session,text,matches,confidence,frame,exact){
   const best=matches[0],status=document.getElementById("scst"),result=document.getElementById("sccand");
-  const exact=best?.s===1&&mt.exact.get(Ie(text))?.size===1;
   if(session.mode==="detail"){
     const active=Ie(session.priceResult?.name||"");
-    const strong=exact&&confidence>=92;
+    const title=Ie(text);
+    // A clipped three-letter title can also be the start of a longer card name.
+    const strong=exact&&confidence>=92&&title.length>3;
+    if(exact)session.extraTitle=null;
+    else checkUnindexedScanTitle(session,text,confidence,frame);
     const distinct=best&&confidence>=65&&
       (exact||best.s>=.86&&best.s-(matches[1]?.s??0)>=.07);
     const name=distinct?Ie(best.n):null;
     const previous=session.priceRead;
     const repeated=name&&previous?.name===name;
-    const verified=repeated&&(exact||previous.exact);
-    const refreshSame=name===active&&session.priceGapReads>=cardScanRegions.length;
+    const nearExact=!exact&&distinct&&confidence>=80&&title.length>=15&&
+      best.s-(matches[1]?.s??0)>=.12&&ls(title,Ie(best.n))===1;
+    const crop=(session.cropIndex-1)%priceScanRegions.length;
+    const anotherCrop=previous?.crop!==crop;
+    const verified=repeated&&(name.length<=3
+      ?exact&&previous.exact&&anotherCrop
+      :exact||previous.exact||nearExact&&previous.nearExact&&anotherCrop);
+    const refreshSame=name===active&&session.priceGapReads>=priceScanRegions.length;
     if(name&&(name!==active&&(strong||verified)||refreshSame&&verified)){
-      startScanPrice(session,best.n,frame);
+      startScanPrice(session,best.n,frame,!exact&&!previous?.exact&&!strong);
       return;
     }
     if(!name){
       if(previous&&++previous.misses>1)session.priceRead=null;
       if(session.priceResult&&(!best||best.s<.72))session.priceGapReads++;
-    }else if(name===active&&session.priceGapReads<cardScanRegions.length){
+      if(session.priceGapReads===2&&!session.priceLooking&&frame&&session.priceResult?.artSample){
+        const sample=scanPriceArtSample(session,frame);
+        if(!sample||scanArtworkScore(sample,session.priceResult.artSample)<.55){
+          session.priceLooking=true;
+          status.textContent="Last scan · looking for the next card";
+        }
+      }
+    }else if(name===active&&session.priceGapReads<priceScanRegions.length){
       session.priceGapReads=0;
+      if(session.priceLooking||exact&&session.priceResult.possibleTitle){
+        session.priceLooking=false;
+        if(exact)session.priceResult.possibleTitle=false;
+        renderScanPrice(session);
+      }
       session.priceRead=null;
-      if(strong)session.cropIndex=0;
+      if(strong||exact&&name.length<=3)checkSameTitlePrinting(session,frame);
     }else if(!repeated){
-      session.priceRead={name,exact,misses:0};
-      // Try the same alignment once before continuing through the remaining crops.
-      session.cropIndex--;
+      session.priceRead={name,exact,nearExact,crop,misses:0};
+      // Start fetching the price while a distinct crop corroborates a short token name.
+      if(exact&&title.length<=3&&mt.tokens.has(title)){
+        if(crop<3||crop>4)session.cropIndex=3;
+        if(confidence>=80&&performance.now()>=(session.nextTokenPrefetch||0)){
+          session.nextTokenPrefetch=performance.now()+1000;
+          void findScanReference(best.n).catch(()=>{});
+        }
+      }else if(title.length>3&&!nearExact)session.cropIndex--;
     }
-    if(session.priceResult)return;
-    // Keep a manual review available while the next frame is checked.
-    if(exact&&confidence<65)return;
+    // Live price scanning never pauses for a title confirmation.
+    return;
+  }
+  if(scansIntoDeck(session)&&confidence>=65&&isTokenOnlyScanTitle(text)){
+    if(session.scanChoices||status.textContent!==deckTokenMessage)rejectDeckScan(session,deckTokenMessage);
+    return;
   }
   if(session.heldScanName){
     if(best&&Ie(best.n)===session.heldScanName){
@@ -7856,6 +8063,10 @@ function showScanMatches(session,text,matches,confidence,frame){
     session.pendingPrinting={name:best.n,match};
     match.then(printing=>{
       if(j!==session||!session.scanReady||session.scanFrame!==frame||session.lastScanChoices!==key||session.lookup||session.choosingPrinting||!printing)return;
+      if(scansIntoDeck(session)&&isScannedToken(printing)){
+        rejectDeckScan(session,deckTokenMessage,printing.name);
+        return;
+      }
       session.matchedPrinting=printing;
       presentScanChoices(session,choices,"Matched printing");
     }).catch(()=>{});
@@ -7868,7 +8079,7 @@ function presentScanChoices(session,choices,label){
     ?(label==="Check these matches"?label+". ":"")+"Deck full. Remove a card in Decklist to add this one."
     :label;
   session.el.querySelector("#sccand").innerHTML=scanChoiceButtons(choices,session,full)+
-    (!full&&choices.length===1&&["deck","adder","commander"].includes(session.mode)
+    (!full&&choices.length===1&&scansIntoDeck(session)&&!mt.tokens.has(Ie(choices[0].n))
       ?'<button class="link scan-resume" data-a="scan-change-printing" data-n="'+o(choices[0].n)+'">Change printing</button>':"")+
     (session.photoMode?'<button class="link scan-resume" data-a="scan-retry">Use camera</button>':'<button class="link scan-resume" data-a="scanresume">'+(full?"Scan another card":session.mode==="deck"?"Skip card":"Scan again")+'</button>');
 }
@@ -7923,6 +8134,7 @@ async function scanDeckPhoto(session,file){
   session.photoReady=false;
   session.scanReady=false;
   session.priceResult=null;
+  session.priceLooking=false;
   session.pricePicker=null;
   session.suggestedFrame=null;
   stopScanStream(session);
@@ -7939,9 +8151,19 @@ async function scanDeckPhoto(session,file){
       const cards=await queueScanRead(async()=>{
         if(j!==session)return [];
         await Promise.all([os(),cs()]);
-        return j===session?readCardPhoto(source,true):[];
+        return j===session?readCardPhoto(source,true,session.mode==="detail",scansIntoDeck(session)):[];
       });
       if(j!==session)return;
+      if(scansIntoDeck(session)&&cards.some(card=>isTokenOnlyScanTitle(card.n))){
+        rejectDeckScan(session,deckTokenMessage);
+        return;
+      }
+      if(cards[0]?.unindexed){
+        const row=await findScanReference(cards[0].raw).catch(()=>null);
+        if(j!==session||!session.photoMode)return;
+        if(row)cards[0]={n:row.card_faces?.find(face=>Ie(face.name)===Ie(cards[0].raw))?.name||row.name,s:1};
+        else cards.shift();
+      }
       session.photoReady=cards.length>0;
       session.scanReady=session.photoReady;
       status.textContent=cards.length?"Confirm the card from your photo":"No readable card name. Try a closer photo or search by name.";
@@ -7955,7 +8177,13 @@ async function scanDeckPhoto(session,file){
           const match=scanPrintingFromFrame(session,session.scanFrame,cards[0].n).catch(()=>null);
           session.pendingPrinting={name:cards[0].n,match};
           const printing=await match;
-          if(j===session&&!session.lookup&&!session.choosingPrinting&&printing){session.matchedPrinting=printing;presentScanChoices(session,cards,"Matched printing")}
+          if(j===session&&!session.lookup&&!session.choosingPrinting&&printing){
+            if(scansIntoDeck(session)&&isScannedToken(printing))rejectDeckScan(session,deckTokenMessage);
+            else{
+              session.matchedPrinting=printing;
+              presentScanChoices(session,cards,"Matched printing");
+            }
+          }
         }
       }else results.innerHTML='<button class="link scan-resume" data-a="scan-retry">Use camera</button>';
     }finally{source.close?.()}
@@ -7977,8 +8205,12 @@ function resumeScan(session,message="Looking for a card name…"){
   session.lastScanChoices=null;
   session.lastUnreadName=null;
   session.priceResult=null;
+  session.priceLooking=false;
   session.pricePicker=null;
   session.priceRead=null;
+  session.extraTitle=null;
+  session.priceGapReads=0;
+  session.nextExtraLookup=0;
   session.scanChoices=null;
   session.suggestedFrame=null;
   session.matchedPrinting=null;
@@ -7994,7 +8226,7 @@ I.scanresume=function(){
     j.heldScanName=Ie(j.scanChoices[0].n);
     j.clearScanReads=0;
   }
-  if(j?.mode==="stack"||j?.mode==="attach")j.heldScanName=null;
+  if(j?.mode==="stack"||j?.mode==="attach"||j&&scansIntoDeck(j)&&!j.scanChoices?.length)j.heldScanName=null;
   resumeScan(j);
 };
 I["scan-name-search"]=function(data){leaveScannerForSearch(data.n)};
@@ -8009,6 +8241,7 @@ function pickScannedCard(data,changePrinting=false){
     return;
   }
   if(!session.scanReady||!session.scanChoices?.some(choice=>choice.n===data.n))return;
+  if(scansIntoDeck(session)&&mt.tokens.has(Ie(data.n)))changePrinting=false;
   session.readEpoch={};
   session.replacementRead=null;
   if(!changePrinting&&(session.matchedPrinting||["deck","adder","commander","card"].includes(session.mode))){
@@ -8016,7 +8249,8 @@ function pickScannedCard(data,changePrinting=false){
     if(!session.matchedPrinting&&candidate?.name===data.n){
       session.lookup=true;
       session.el.querySelector("#scst").textContent="Checking printing…";
-      Promise.race([candidate.match.catch(()=>null),new Promise(resolve=>setTimeout(resolve,850,null))]).then(printing=>{
+      const waitMs=scansIntoDeck(session)&&mt.tokens.has(Ie(data.n))?4000:850;
+      Promise.race([candidate.match.catch(()=>null),new Promise(resolve=>setTimeout(resolve,waitMs,null))]).then(printing=>{
         if(j!==session)return;
         session.lookup=false;
         Bo(data.n,printing);
@@ -8028,10 +8262,17 @@ function pickScannedCard(data,changePrinting=false){
   const status=session.el.querySelector("#scst");
   status.textContent="Finding available printings…";
   scanCardLookup(data.n,session).then(async card=>{
+    if(j!==session)return;
+    if(scansIntoDeck(session)&&isScannedToken(card)){
+      session.lookup=false;
+      rejectDeckScan(session,deckTokenMessage);
+      return;
+    }
     const rows=await Ur(card).catch(()=>[]);
     if(j!==session)return;
     session.choosingPrinting=card;
-    session.printingRows=rows.filter(row=>row.id&&row.set&&row.name&&Ie(row.name)===Ie(card.n)&&Ke(row).normal);
+    session.printingRows=rows.filter(row=>row.id&&row.set&&row.name&&Ie(row.name)===Ie(card.n)&&Ke(row).normal&&
+      (!scansIntoDeck(session)||!isScannedToken(row)));
     session.printingLimit=18;
     status.textContent=session.printingRows.length?"Choose the artwork on your card":"Printings unavailable";
     scanPrintingChoices(session,card,session.printingRows);
@@ -8042,11 +8283,28 @@ function pickScannedCard(data,changePrinting=false){
 var sn={};function Io(e){return sn[e]||(sn[e]=Ee("https://api.scryfall.com/cards/named?exact="+encodeURIComponent(e)).then(function(t){if(!t||!t.name)throw new Error("not found");var n=Wt(t);return n.sid=t.id,te[n.s]=n,n}),sn[e].catch(function(){delete sn[e]})),sn[e]}function Bo(name,printing){
   const session=j;
   if(!session||!(session.live||session.photoReady)||session.lookup)return;
+  const addsToDeck=scansIntoDeck(session);
+  if(addsToDeck){
+    if(isTokenOnlyScanTitle(name)||isScannedToken(printing)){
+      rejectDeckScan(session,deckTokenMessage,name);
+      return;
+    }
+    if(mt.tokens.has(Ie(name))&&!printing){
+      rejectDeckScan(session,"A token shares this name. Show the set code and collector number, or search by name.",name);
+      if(session.live)session.el.querySelector("#sccand").innerHTML='<button class="link scan-resume" data-a="scanresume">Scan again</button>';
+      return;
+    }
+  }
   let nextScanStatus;
+  let tokenRejected=false;
   const deckPrinting=printing?.finishes?.length?Wr(printing,printing.finishes.includes("nonfoil")?"nonfoil":printing.finishes[0]):null;
   session.lookup=true;
   scanCardLookup(name,session).then(card=>{
     if(j!==session||!(session.live||session.photoReady))return;
+    if(addsToDeck&&isScannedToken(card)){
+      tokenRejected=true;
+      return;
+    }
     if(session.mode==="commander"){
       const first=Z.cmd[0];
       if(card.legal==="banned"||!(first?card.s!==first.s&&nr(first,card).ok:yt(card))){
@@ -8118,7 +8376,9 @@ var sn={};function Io(e){return sn[e]||(sn[e]=Ee("https://api.scryfall.com/cards
     document.getElementById("sccand").innerHTML='<button class="btn sm" data-a="scanpick" data-n="'+o(name)+'">Retry '+o(name)+'</button>'+(session.scanReady?'<button class="link scan-resume" data-a="scanresume">Scan again</button>':"");
   }).finally(()=>{
     session.lookup=false;
-    if(nextScanStatus){
+    if(tokenRejected&&j===session){
+      rejectDeckScan(session,deckTokenMessage,name);
+    }else if(nextScanStatus){
       resumeScan(session,nextScanStatus);
       if(j===session&&session.live&&session.mode!=="deck")
         session.el.querySelector("#sccand").innerHTML='<button class="btn sm scan-resume" data-a="scanresume">Scan another card</button>';
@@ -8131,15 +8391,20 @@ function queueScanRead(read){
   pendingScanRead=result.catch(()=>{});
   return result;
 }
-async function readCardPhoto(source,single){
+async function readCardPhoto(source,single,allowExtras=false,blockTokens=false){
   const ratio=source.width/source.height;
   if(single&&ratio>=.57&&ratio<=.84){
+    let unindexed;
     for(const width of [.74,.48]){
       const canvas=Mo(source,source.width*.072,source.height*.052,source.width*width,source.height*.051,64);
       const {data}=await Mt.recognize(canvas,{}, {text:true,blocks:false,hocr:false,tsv:false});
       const text=Lo(data.text);
-      const options=mt.exact.get(Ie(text));
+      const options=scanTitleOptions(Ie(text),allowExtras||blockTokens);
       if(data.confidence>=85&&options?.size===1)return [{n:[...options][0],s:1,raw:text}];
+      if(allowExtras&&data.confidence>=85&&!options&&Ie(text).length>=3&&text.length<=75&&/[a-z]/.test(Ie(text))){
+        if(unindexed&&Ie(text)===Ie(unindexed))return [{raw:text,unindexed:true}];
+        unindexed=text;
+      }
     }
   }
   const cards=await wu(source);
@@ -8152,7 +8417,7 @@ async function readCardPhoto(source,single){
       const crop=Mo(source,source.width*.19,source.height*top,source.width*width,source.height*.024,64,canvas);
       const {data}=await Mt.recognize(crop,{}, {text:true,blocks:false,hocr:false,tsv:false});
       const text=Lo(data.text);
-      const options=mt.exact.get(Ie(text));
+      const options=scanTitleOptions(Ie(text),allowExtras||blockTokens);
       if(data.confidence>=65&&options?.size===1)return [{n:[...options][0],s:1,raw:text,reviewOnly:true}];
     }
   }

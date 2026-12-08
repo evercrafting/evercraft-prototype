@@ -1,14 +1,25 @@
-## First unread in Group chats
+## Keep tokens out of deck scanning
 
-- The gated group pane uses a server-calculated first unread sequence and pages forward from it. Reopening does not acknowledge unseen rows. The 65-message Chromium fixture covered gaps, reopening, a retained compose draft, advancing to the next page and returning to the regular Messages route. Protected signed-in and handset acceptance remain open.
+- Deck camera, commander camera, and Add Cards photo scanning reject token-only titles and token printings. If a printed token and a playable card share a catalog title, deck scanning requires the set code and collector number for a physical non-token printing. Artwork and the name alone are ambiguous in that case. Price Scanner still recognizes and prices tokens.
 
-## Group unread and safety controls
+## Price Scanner paper token title index
 
-- The gated client displays server unread counts, marks the latest visible message and offers in-context group block and report. Synthetic service and browser checks are separate from protected signed-in acceptance. The group flag remains off pending an independently authorized QA target and moderation and account-wide safety integration.
+- Branch `fix/price-scan-token-catalog` adds 458 English paper token names to the bundled Price Scanner index. 377 are absent from the regular card title list. Indexed tokens can show a clear title before the price request returns. Short titles such as Cat and Ox still require two distinct crops, with one rate-limited price request started in parallel. Centered crops use local sharpening for the small type on older tokens. The wide first crop remains available for modern frames, and an exact catalog lookup can recognize tokens missing from the snapshot.
+- The snapshot uses Scryfall search `game:paper lang:en t:token (layout:token or layout:double_faced_token)` with extras enabled and title faces collected separately. Offline OCR of the older Cat screenshot recovered the title from both sharpened crop shapes. Physical-phone timing and reliability still need measurement.
 
-## Group chats draft checkpoint · December 8
+## Continuous Price Scanner without title confirmation
 
-- Reconciled the existing group client with phone Pages source `78ee6f4d`. The default-off guard and regular one-to-one routes remain in place. Local Chromium iPhone/Pixel group and iPhone one-to-one fixtures passed, along with 11 transport/session checks and the three-actor SQL adapter fixture. Keep the draft off pending capability-specific hosted signed-in and handset acceptance. Durable unread counts and block/report behavior still need a verified service contract.
+- Live Price Scanner keeps reading through uncertain OCR without opening a title confirmation. Clear names price automatically. A wider first crop and tighter centered title crops help on swaps between Cat and Cat Soldier, while a short exact title requires a second distinct crop. Read again clears the current scan without reopening the camera. Photo review and workflows that change a deck or attach cards retain their existing behavior.
+- The screenshot crop recovered Cat Soldier at high confidence in offline OCR. The blurred Cat screenshot yielded the correct word at low confidence, so physical-phone timing and dim-light reliability remain open.
+
+## Price Scanner card swaps and offset titles
+
+- Branch `fix/price-scan-reacquire` prioritizes title crops below the alignment bar and preserves more footer pixels for edition OCR. Cat Soldier can match from the local title index, a single clipped three-letter title cannot replace the result, and two near-exact long-title reads from different crops can show a provisional estimate. The same-title edition check runs sooner while still requiring two matching footer reads. When the captured artwork changes and the title is unreadable, the previous result is labeled as the last scan.
+- The reported Well of Lost Dreams screenshot yielded a near-exact title with two tighter crops, including on digitally darkened copies. This is a still-image diagnostic. Real iPhone and Android autofocus, low light, foil versus non-foil, and time-to-result still need physical-device verification.
+
+## Continuous price scanning and paper tokens
+
+- PR #302 checks exact paper titles outside the bundled index, including tokens, and keeps one camera stream running through price results. Two independent footer reads can verify different printings of the same title. Edition and finish options are available from the result, with estimates labeled when details are missing. Confirmed the reported Cat Soldier title returns two paper records in the live Scryfall catalog. iPhone 13 and Pixel 7 Chromium fixtures passed rapid swaps, two-read same-title edition matching, token photo and live pricing, finish selection, and Rules and Stack camera entry. The New Deck fixture passed commander selection, continuous capture, duplicate handling, undo, and reload. GitHub Pages published merge commit `6878a38213c471e61ebbec5e403c91be1ec068e9` and the live shell, worker, and scan script matched it. Physical iPhone and Android low-light, glare, focus and time-to-result measurements remain open.
 
 ## Profile save confirmation
 
