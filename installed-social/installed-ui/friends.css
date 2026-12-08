@@ -670,3 +670,64 @@
 }
 
 #staging-friends .social-request-gear[hidden]{display:none}
+
+/* Add a Friend: separate find, request and share actions in the existing account. */
+#staging-friends .social-friend-connect-heading {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.7rem;align-items:center;
+}
+#staging-friends .social-friend-connect-heading .btn {display:flex;align-items:center;justify-content:center;min-height:44px;gap:.35rem}
+#staging-friends .social-connect-status:empty {display:none}
+#staging-friends .social-connect-card,
+#staging-friends .social-add-page .social-connect-card.social-share-panel:not([hidden]) {
+  display:grid;gap:.65rem;padding:.84rem;border:1px solid #39414d;
+  border-radius:17px;background:#1c222b;margin:.25rem 0 0;min-width:0;
+}
+#staging-friends .social-connect-card h3 {margin:0}
+#staging-friends .social-connect-scan {
+  display:flex;justify-content:center;align-items:center;gap:.6rem;min-height:48px;
+  color:#f2f4ff;background:#343d67;border-color:#626eb1;
+}
+#staging-friends .social-connect-scan span {display:grid;place-items:center}
+#staging-friends .social-connect-lookup {display:grid;gap:.45rem}
+#staging-friends .social-connect-lookup>.btn {justify-self:start;min-height:44px}
+#staging-friends .social-connect-preview {
+  display:flex;align-items:center;gap:.6rem;margin-bottom:.55rem;min-width:0;
+}
+#staging-friends .social-connect-preview>div {min-width:0;overflow-wrap:anywhere}
+#staging-friends .social-connect-preview>div span {display:block}
+#staging-friends .social-connect-code {margin:0}
+#staging-friends .social-connect-code code {font-size:clamp(1.12rem,6vw,1.65rem);color:#f0f3ff;white-space:nowrap}
+#staging-friends .social-share-panel .social-friend-tools {display:flex;flex-wrap:wrap;gap:.45rem}
+#staging-friends .social-share-panel .social-friend-tools .btn {min-height:44px}
+#staging-friends dialog.social-connect-qr {
+  display:none;position:fixed;inset:auto 0 0;margin:0 auto;padding:0;border:0;
+  max-height:min(100dvh - 2rem,100%);width:min(100%,32rem);max-width:100%;
+  background:transparent;color:#f4f6ff;overflow:auto;overscroll-behavior:contain;
+}
+#staging-friends dialog.social-connect-qr[open] {display:block}
+#staging-friends dialog.social-connect-qr::backdrop {background:rgba(4,7,13,.74)}
+#staging-friends .social-connect-qr-card {
+  display:grid;justify-items:center;text-align:center;gap:.72rem;padding:1rem 1rem max(1.2rem,env(safe-area-inset-bottom));
+  border:1px solid #454c60;border-bottom:0;border-radius:25px 25px 0 0;background:#222632;
+}
+#staging-friends .social-connect-qr-card h3,#staging-friends .social-connect-qr-card p {margin:0}
+#staging-friends .social-connect-qr-card>.btn {min-height:44px}
+#staging-friends .social-connect-qr-identity {display:grid;gap:.35rem;justify-items:center;min-width:0;overflow-wrap:anywhere}
+#staging-friends .social-connect-qr-avatar {
+  display:grid;place-items:center;width:48px;height:48px;border-radius:50%;overflow:hidden;
+  background:#33405a;color:#f2f5ff;font-weight:700;
+}
+#staging-friends .social-connect-qr-avatar .avatar,
+#staging-friends .social-connect-qr-avatar img,
+#staging-friends .social-connect-qr-avatar picture {display:block;width:100%;height:100%;margin:0;object-fit:cover;border-radius:inherit}
+#staging-friends .social-connect-qr-frame img {background:white;width:min(12.5rem,69vw);height:auto;display:block;border-radius:7px}
+@keyframes ec-social-qr-rise {from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes ec-social-qr-dismiss {to{transform:translateY(100%)}}
+@keyframes ec-social-qr-fade {from{opacity:0}to{opacity:1}}
+@keyframes ec-social-qr-dim-out {to{opacity:0}}
+@media(prefers-reduced-motion:no-preference) {
+  #staging-friends dialog.social-connect-qr[open] .social-connect-qr-card {animation:ec-social-qr-rise 220ms cubic-bezier(.22,.75,.25,1) both}
+  #staging-friends dialog.social-connect-qr[open]::backdrop {animation:ec-social-qr-fade 180ms ease both}
+  #staging-friends dialog.social-connect-qr.is-closing[open] .social-connect-qr-card {animation:ec-social-qr-dismiss 180ms ease-in both}
+  #staging-friends dialog.social-connect-qr.is-closing[open]::backdrop {animation:ec-social-qr-dim-out 180ms ease both}
+}

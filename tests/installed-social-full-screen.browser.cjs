@@ -36,6 +36,7 @@ const results=[];
   await ctx.addInitScript(({key,motionTest})=>{
    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({access:'a'.repeat(43),expires:Date.now()+60*60*1000}));
    if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'},profile:{avatar:motionTest?'data:image/gif;base64,R0lGODlhBQAFAIEAADl0cgAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAEgAAACwAAAAABQAFAAAICwABCBxIsKBBggEBACH5BAESAAEALAAAAAAFAAUAgda15gAAAAAAAAAAAAgLAAEIHEiwoEGCAQEAOw==':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=',...(motionTest&&{avatarPoster:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII='})},decks:{fixture:{id:'fixture',name:'Disposable saved deck',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:10},pr:{},runs:[],status:'complete',newAt:{},created:1,edited:1,opened:1,visibility:'private',audiences:{friends:false,pods:[],discover:false}}}});
+   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{async writeText(value){window.fixtureFriendClipboard=value;}}});
    Object.defineProperty(navigator,'mediaDevices',{value:{async getUserMedia(){throw new Error('fixture denies camera');}}});
   },{key,motionTest});
   await ctx.route('**/*',async route=>{
@@ -152,7 +153,19 @@ const results=[];
   assert.equal(await tabs.isVisible(),false);
   allowShareCode();
   await screen.getByRole('button',{name:'Show my QR'}).click();
-  await screen.getByRole('img',{name:'Your Evercraft friend invite QR code'}).waitFor();
+  const qr=screen.locator('dialog.social-connect-qr');
+  await qr.getByRole('img',{name:'Your Evercraft friend invite QR code'}).waitFor();
+  await qr.getByRole('heading',{name:'Fixture owner',exact:true}).waitFor();
+  assert.equal(await qr.locator('.social-connect-qr-avatar img').isVisible(),true);
+  assert.equal(await qr.getByRole('button',{name:'Close QR',exact:true}).evaluate(e=>document.activeElement===e),true);
+  await page.keyboard.press('Escape');
+  await qr.waitFor({state:'hidden'});
+  await screen.getByRole('heading',{name:'Add a friend',exact:true}).waitFor();
+  await page.waitForFunction(()=>document.activeElement?.textContent==='Show my QR');
+  await screen.getByRole('button',{name:'Copy code',exact:true}).click();
+  assert.equal(await page.evaluate(()=>window.fixtureFriendClipboard),'AB12CD34EF56');
+  await screen.getByRole('button',{name:'Copy link',exact:true}).click();
+  assert.match(await page.evaluate(()=>window.fixtureFriendClipboard),/AB12CD34EF56/);
   await screen.getByRole('button',{name:'Scan friend QR'}).click();
   await screen.getByText(/Camera unavailable or permission denied/).waitFor();
   await page.goBack();
