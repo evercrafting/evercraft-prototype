@@ -1,3 +1,7 @@
+## Continuous price scanning and paper tokens
+
+- Branch `fix/continuous-price-scan-tokens` checks exact paper titles outside the bundled index, including tokens, and keeps scanning through price results without a Scan next button. The optional edition picker still distinguishes exact matches from estimated pricing. iPhone 13 and Pixel 7 Chromium fixtures passed timed live token reads, switching to a regular card, token photo pricing, edition and finish selection, camera release, and Rules and Stack entry. The New Deck fixture passed commander selection, continuous capture, duplicate handling, undo, and reload. Physical camera accuracy in dim light and back-to-back different printings with the same title still need measurement.
+
 ## Profile save confirmation
 
 - Branch `fix/profile-save-confirmation` verifies only changed account fields and retries stale reads after one write. Edit Profile keeps the draft and explains save status beside Save. The signed-in iPhone 13 Chromium fixture passed delayed confirmation, an unpersisted write, and retry with both toggles preserved. The reported live account write could not be diagnosed without authoritative backend access.

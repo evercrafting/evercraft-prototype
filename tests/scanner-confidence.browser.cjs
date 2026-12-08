@@ -11,6 +11,8 @@ cards.push(witness);
 const crypt={...witness,id:"fixture-crypt",oracle_id:"fixture-crypt-oracle",name:"Crowded Crypt"};
 const offer={...ring,id:"fixture-offer",oracle_id:"fixture-offer-oracle",name:"An Offer You Can't Refuse",prices:{}};
 cards.push(crypt,offer);
+const token={...ring,id:"fixture-cat-soldier",oracle_id:null,name:"Cat Soldier",layout:"token",
+  set:"tfic",collector_number:"9",type_line:"Token Creature — Cat Soldier",finishes:["nonfoil"],prices:{usd:"0.38"}};
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
  try {
@@ -96,6 +98,10 @@ cards.push(crypt,offer);
    }
    if(u.pathname==="/cards/search"){
     const q=u.searchParams.get("q")||"";
+    if(q==='!"Cat Soldier" game:paper'){
+     assert.equal(u.searchParams.get("include_extras"),"true");
+     return r.fulfill({json:{data:[token]}});
+    }
     if(q==="oracleid:"+offer.oracle_id+" game:paper")
      return r.fulfill({json:{data:[offer,{...offer,id:"fixture-offer-priced",set:"snc",collector_number:"51",prices:{usd:"1.25"}}]}});
     if(q!=="oracleid:"+ring.oracle_id+" game:paper")return r.fulfill({json:{data:[]}});
@@ -231,7 +237,7 @@ cards.push(crypt,offer);
   await p.getByText("Saved to recent price checks.").waitFor();
   await p.evaluate(()=>window.scanReads=[{text:"Eternal Witness",confidence:98},{text:"Eternal Witness",confidence:97}]);
   await p.getByText("Eternal Witness",{exact:true}).waitFor();
-  await p.getByText("Reference price · printing unconfirmed",{exact:true}).waitFor();
+  await p.getByText("Estimated price · edition may vary",{exact:true}).waitFor();
   await price.getByText("$1.48",{exact:true}).waitFor();
   assert.equal(await p.evaluate(()=>window.cameraStarts),cameraStarts,"successive cards use the same camera stream");
   assert.equal(await p.evaluate(()=>window.testTrack.readyState),"live");
@@ -247,7 +253,7 @@ cards.push(crypt,offer);
   await p.evaluate(text=>window.scanReads=[{text,confidence:96}],offer.name);
   await offerResult.waitFor({timeout:3000});
   await price.getByText("$1.25",{exact:true}).waitFor();
-  await p.getByText("Reference price · printing unconfirmed",{exact:true}).waitFor();
+  await p.getByText("Estimated price · edition may vary",{exact:true}).waitFor();
   await p.evaluate(()=>{
     window.holdFooter=false;
     window.releaseFooter();
@@ -265,11 +271,19 @@ cards.push(crypt,offer);
   await p.evaluate(()=>window.scanReads=[{text:"Sol Ring",confidence:98}]);
   await price.getByText("Sol Ring",{exact:true}).waitFor();
   releaseCrypt();
-  await p.getByText("Reference price · printing unconfirmed",{exact:true}).waitFor();
+  await p.getByText("Estimated price · edition may vary",{exact:true}).waitFor();
   assert.match(await price.innerText(),/Sol Ring/);
   assert.equal(await p.evaluate(()=>window.cameraStarts),cameraStarts);
-  await p.getByRole("button",{name:"Scan next"}).tap();
-  await p.getByText("Looking for a card name…").waitFor();
+  assert.equal(await p.getByRole("button",{name:"Scan next",exact:true}).count(),0);
+  await p.evaluate(()=>window.scanReads=[{text:"Cat Soldier",confidence:97},{text:"Cat Soldier",confidence:96}]);
+  await price.getByText("Cat Soldier",{exact:true}).waitFor();
+  await price.getByText("$0.38",{exact:true}).waitFor();
+  assert.equal(await p.evaluate(()=>window.cameraStarts),cameraStarts,"tokens use the same camera stream");
+  await p.getByRole("button",{name:"View printings"}).tap();
+  await p.getByText("Non-foil · $0.38",{exact:true}).waitFor();
+  await p.getByRole("button",{name:"Back to price"}).tap();
+  await p.evaluate(()=>window.scanReads=[{text:"Sol Ring",confidence:98}]);
+  await price.getByText("Sol Ring",{exact:true}).waitFor();
   await p.getByRole("button",{name:"Close scanner"}).tap();
   assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended");
   assert.deepEqual(errors,[]);
@@ -359,6 +373,11 @@ cards.push(crypt,offer);
   await p.getByRole("button",{name:"Choose finish"}).tap();
   await p.getByRole("button",{name:"Non-foil · $1.79",exact:true}).tap();
   await p.locator(".scan-price-result").getByText("$1.79",{exact:true}).waitFor();
+  await p.getByRole("button",{name:"Close scanner"}).tap();
+  await p.evaluate(()=>window.scanReads=[{text:"Cat Soldier",confidence:97},{text:"Cat Soldier",confidence:96}]);
+  await p.locator("#rup").setInputFiles("img/sol-ring.webp");
+  await p.locator(".scan-price-result").getByText("Cat Soldier",{exact:true}).waitFor();
+  await p.locator(".scan-price-result").getByText("$0.38",{exact:true}).waitFor();
   await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/tools/ask");
   await p.getByRole("button",{name:"Scan Card",exact:true}).tap();
   await p.locator("#scvid").evaluate(video=>new Promise(resolve=>{
