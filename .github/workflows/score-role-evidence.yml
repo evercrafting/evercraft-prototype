@@ -1,7 +1,7 @@
 name: Test score role evidence
 on:
   pull_request:
-    paths: ['app.js', 'index.html', 'sw.js', 'score-role-stage-config.json', 'tests/score-role-install.browser.cjs', 'score-lab/**', 'tests/score-role-evidence.test.mjs', '.github/workflows/score-role-evidence.yml', 'supabase/functions/score-role-stage/**', 'tests/score-role-staging.test.mjs']
+    paths: ['app.js', 'index.html', 'sw.js', 'score-role-stage-config.json', 'tests/score-role-install.browser.cjs', 'tests/analysis-storage-quota.browser.cjs', 'score-lab/**', 'tests/score-role-evidence.test.mjs', '.github/workflows/score-role-evidence.yml', 'supabase/functions/score-role-stage/**', 'tests/score-role-staging.test.mjs']
 permissions:
   contents: read
 jobs:
@@ -20,3 +20,7 @@ jobs:
           npm install --prefix /tmp/ec-role-playwright --no-audit --no-fund playwright@1.56.1
           python3 -m http.server 8177 &
           EVERCRAFT_PLAYWRIGHT=/tmp/ec-role-playwright/node_modules/playwright EVERCRAFT_QA_CHROMIUM="$(which google-chrome)" node tests/score-role-install.browser.cjs
+      - name: Verify Analyze under device storage pressure
+        run: |
+          python3 -m http.server 8174 &
+          EVERCRAFT_PLAYWRIGHT=/tmp/ec-role-playwright/node_modules/playwright EVERCRAFT_QA_CHROMIUM="$(which google-chrome)" node tests/analysis-storage-quota.browser.cjs

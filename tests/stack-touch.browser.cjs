@@ -10,7 +10,9 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
    navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException("Permission denied","NotAllowedError"));
   });
   const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/";
-  const cards=require("./fixtures/viewer-printings.json");
+  const printings=require("./fixtures/viewer-printings.json");
+  const cards=[...printings,{...printings[0],id:"00000000-0000-4000-8000-000000000001",
+    name:"Swamp",type_line:"Basic Land — Swamp",oracle_text:"({T}: Add {B}.)"}];
   await context.route(url=>url.origin!==new URL(base).origin&&url.hostname!=="api.scryfall.com",route=>route.abort());
   await context.route("https://api.scryfall.com/cards/**",route=>{
    const u=new URL(route.request().url()),q=u.searchParams.get("q")||"";
@@ -21,7 +23,8 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
   const page=await context.newPage();
   page.setDefaultTimeout(6500);
   const errors=[]; page.on("pageerror",e=>errors.push(e.message));
-  await page.goto(base+"#/stack");
+  await page.goto(base+"#/tools");
+  await page.getByRole("link",{name:/Build the Stack/}).tap();
   await page.getByRole("button",{name:"Add by name"}).tap();
   assert.equal(await page.locator("#rq").evaluate(el=>el===document.activeElement),true);
   for(const [query,name] of [["Sol Ring","Sol Ring"],["Arcane Signet","Arcane Signet"]]){
@@ -32,6 +35,10 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
   const rows=page.locator("ol.stkl > li");
   assert.equal(await rows.count(),2);
   await rows.first().locator("option").filter({hasText:"{2}: Draw a card."}).waitFor({state:"attached"});
+  const sol=rows.filter({hasText:"Sol Ring"});
+  const mana=sol.locator("option").filter({hasText:"Mana ability (resolves immediately)"});
+  assert(await mana.isDisabled());
+  assert(await sol.locator("option[value=spell]").isEnabled());
   async function order(){return rows.evaluateAll(items=>items.map(row=>row.innerText.includes("Arcane Signet")?"Arcane Signet":"Sol Ring"))}
   assert.deepEqual(await order(),["Arcane Signet","Sol Ring"]);
   const cdp=await context.newCDPSession(page);
@@ -51,6 +58,12 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
   await page.reload();
   await rows.first().waitFor();
   assert.deepEqual(await order(),["Sol Ring","Arcane Signet"]);
+  await page.locator("#rq").fill("Swamp");
+  await page.locator("#rres [data-a=rpick]").filter({hasText:"Swamp"}).first().tap();
+  await page.getByText(/Playing a land is a special action/).waitFor();
+  assert(await page.locator('[data-a="stkres"]').isDisabled());
+  await rows.first().getByRole("button",{name:"Remove",exact:true}).click();
+  assert.equal(await rows.count(),2);
   await page.evaluate(()=>{
    const saved=JSON.parse(localStorage.ec5);
    const item=(id,n,kind,ctrl,tg)=>({id,n,kind,ctrl,tg,txt:n,det:""});

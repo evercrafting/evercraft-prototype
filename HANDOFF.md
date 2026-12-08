@@ -1,3 +1,19 @@
+## Rules questions and guided stack
+
+PR #312 adds conditional rulings and guided multiplayer priority, target checks and resolution. See [the rules interaction review](docs/RULES-INTERACTION-REVIEW.md) for evaluation scope and limitations.
+
+## Upgrades swap card preview recovery
+
+Both sides of each Upgrades swap now retry a failed image using the exact printing ID, preferring the full-size image. A saved printing ID without image URLs also resolves to its own artwork instead of the default printing. The old permanent placeholder was reproduced on the prior build. iPhone and Pixel Chromium fixtures recovered full-size exact foil previews after a simulated CDN error, with saved printings, swaps, score and bracket unchanged. Existing import recovery and all 36 Gisa upgrade filter transitions still passed. Physical handset behavior remains separate.
+
+## Imported deck preview recovery
+
+Import warms the first visible rows before opening the editor, with a 900 ms cap, and warms remaining previews in the background. A failed image can retry the exact Scryfall printing at normal or large resolution without changing the selected printing or finish. No new card data or art is written outside the existing library and artwork caches. The old permanent placeholder was reproduced with temporary image errors. iPhone and Pixel Chromium fixtures recovered Diregraf Colossus, Disciple of Bolas, and Headless Rider; the exact foil, import review/draft, offline Analyzer and ordinary import regressions passed. Physical devices and provider outages are separate.
+
+## Analyze save recovery under storage pressure
+
+A Gisa analysis can save roughly 696,000 JSON characters, mostly generated fit and swap candidates. With several historical analyses, the previous build reproduced the device-quota failure in an iPhone-shaped Chromium profile. Analyze now retries an otherwise failing save with losslessly packed recommendation arrays, preserving every recommendation, deck list, selected printing, note and analysis history. It keeps using the existing library key and does not change the score, bracket, recommendation logic or submission rules. Already-packed arrays are reused when unchanged. Both iPhone 13 and Pixel 7 profiles passed a real quota-pressure run and reopened the saved recommendations. Physical device verification remains separate.
+
 ## Disabled manual analysis scoring diagnostic
 
 The draft adapter reads the completed manual engine result in memory. Its source flag is off. The local iPhone 13 Chromium replay passed Gandalf, Kaalia and Gisa manual analysis and repeat analysis, stale result rejection, failed loading and partial Oracle data. Independent holdout calibration and separate Pages and installed-device checks are pending.
@@ -21,6 +37,8 @@ Against Pages release 3b31589d (#308), the disabled draft and released app.js fo
 ## Keep tokens out of deck scanning
 
 ## Combined messaging phone candidate · December 8, 2026
+
+**Pages 9f137e7 reconciliation.** Kept the Analyze save fix, deck import and upgrade artwork, guided Stack, and their cache versions. Combined iPhone/Pixel messaging fixtures, existing text-DM rollback compatibility, full-screen Social, and the first offline Analyzer beta import passed. Thirty focused unit tests passed; the private SQL integration test was not run in this phone checkout. All four feature flags are off. Protected service privacy, restore, and real installed-device verification are still release requirements.
 
 **Analyzer and recommendations reconciliation.** The combined candidate includes Pages revision `cf8d4dbe2f3e2c88ebf1db6c62c8437cc6c79f6b`. Its app script and Analyzer modules match that live revision. The new service-worker cache includes both the versioned Analyzer beta and messaging assets. Thirty-two local tests passed and the private-service SQL contract test was skipped in this checkout. Chromium passed the iPhone/Pixel messaging fixtures, both mixed-release orders, the iPhone full-screen Social regression, and the first offline Analyzer import. The four-feature switch is off. This is a draft update only; real multi-account QA and physical acceptance remain open.
 
