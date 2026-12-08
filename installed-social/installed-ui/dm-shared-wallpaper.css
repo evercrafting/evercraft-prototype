@@ -1,0 +1,14 @@
+/* Imported after the regular DM styles only when shared wallpaper is enabled. */
+#staging-friends[data-thread=true] .social-scrollbox[style*="--dm-shared-wallpaper"] {
+  background-image:linear-gradient(#10172385,#101723a8),var(--dm-shared-wallpaper);
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
+}
+#staging-friends .social-wallpaper-menu img[alt="Shared wallpaper preview"] {
+  width:100%;
+  aspect-ratio:4 / 3;
+  object-fit:cover;
+  object-position:center;
+  border-radius:.4rem;
+}
