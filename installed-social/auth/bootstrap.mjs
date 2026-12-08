@@ -1,5 +1,5 @@
 import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=account-settings-session1';
-import {createAppAccount,routes} from './app-account.mjs?v=username2';
+import {createAppAccount,routes} from './app-account.mjs?v=phone-signin1';
 import {pagesClient} from '../pages-client.mjs?v=social-session-recovery1';
 import {bindInstalledFeedback} from '../feedback-form.mjs?v=installed-feedback3';
 const appURL='https://evercrafting.github.io/evercraft-prototype/';
@@ -28,6 +28,10 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   function status(message){const box=document.querySelector('[data-auth-status]');if(box)box.textContent=message||'';}
   let discordEnabled=false;
   function unveil(){
+    const localMark=document.getElementById('evercraft-signin-mark-template')?.content.firstElementChild;
+    if(localMark){
+      for(const logo of document.querySelectorAll('.signin img.si-logo'))logo.replaceWith(localMark.cloneNode(true));
+    }
     for(const button of document.querySelectorAll('[data-a="google"][data-verified-auth],[data-evercraft-local]')){
       const discord=button.dataset.oauthProvider==='discord';
       if(discord)button.hidden=!discordEnabled;

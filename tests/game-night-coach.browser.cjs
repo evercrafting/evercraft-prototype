@@ -162,15 +162,20 @@ async function main() {
     await answer.getByText("Locthwain Scorn",{exact:true}).click();
     await answer.getByText(/Target creature gets -3\/-3/).waitFor();
     await answer.getByText("Report an answer",{exact:true}).click();
-    await page.evaluate(()=>{
-      Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async text=>{window.caesarCopied=text}}});
-    });
+    await answer.getByRole("button",{name:"Open feedback form"}).click();
+    await answer.getByText("Write a note first.").waitFor();
     await answer.getByRole("textbox",{name:"What should Caesar get right?"}).fill("Explain the Adventure face first.");
-    await answer.getByRole("button",{name:"Copy feedback"}).click();
-    const reportText=await page.evaluate(()=>window.caesarCopied);
+    await answer.getByRole("button",{name:"Open feedback form"}).click();
+    const feedback=page.getByRole("dialog",{name:"Help & Feedback"});
+    const reportText=await feedback.getByLabel("What should change?").inputValue();
     assert.match(reportText,/Answer category: card/);
     assert.match(reportText,/Explain the Adventure face first/);
     assert.doesNotMatch(reportText,/Locthwain Scorn|Virtue of Persistence/);
+    assert.equal(await feedback.getByLabel("Category").inputValue(),"bug");
+    assert.equal(context.pages().length,1);
+    await feedback.getByRole("button",{name:"Close",exact:true}).click();
+    await feedback.waitFor({state:"detached"});
+    assert.equal(await answer.getByRole("textbox",{name:"What should Caesar get right?"}).inputValue(),"Explain the Adventure face first.");
     await composer.fill("What is commander tax?");
     await send.tap();
     await chat.getByRole("heading",{name:"CR 903.8"}).waitFor();

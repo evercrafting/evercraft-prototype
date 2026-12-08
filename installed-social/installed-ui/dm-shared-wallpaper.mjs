@@ -141,4 +141,3 @@ export function mountSharedWallpaper({menu,canvas,peer,group,request,signal,enab
   foreground();
   return {refresh,close};
 }
-

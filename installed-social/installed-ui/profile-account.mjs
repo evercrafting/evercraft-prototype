@@ -1,10 +1,11 @@
+import {lowercaseUsernameInput} from './username-setup.mjs?v=username-lowercase1';
 // Add account-backed controls to the regular profile editor.
 const path='/api/home-screen/social';
 const selfPath=path+'?view=profile';
 const mountSelector='[data-evercraft-profile-account]';
 
 export function observeAccountProfile({api,snapshot,root=document,app=window}){
- let mount,active;
+ let mount,active,mountedAccount;
  const make=(parent,type,value,attributes={})=>{
    const node=root.createElement(type);
    if(value)node.textContent=value;
@@ -14,13 +15,18 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
  };
  async function render(force=false){
    const target=root.querySelector(mountSelector);
-   if(!force&&target===mount)return;
+   const usernameField=root.querySelector('[data-evercraft-profile-username]');
+   const state=snapshot();
+   const accountKey=state?.state+":"+state?.generation;
+   if(target===mount&&accountKey===mountedAccount&&(!force||target?.querySelector('.profile-requests')))return;
    active?.abort();
    mount=target;
-   if(!target)return;
+   mountedAccount=accountKey;
+   if(!target||!usernameField)return;
    const guard=active=new AbortController();
-   const state=snapshot();
    target.replaceChildren();
+   usernameField.replaceChildren();
+   usernameField.hidden=true;
    target.hidden=state?.state!=='signed-in';
    if(target.hidden)return;
 
@@ -30,24 +36,38 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
    let handle,privateProfile,accepting;
    target.addEventListener('evercraft:save-profile',event=>{
      const {name,bio}=event.detail;
-     const username=handle?.value.trim(),discovery=privateProfile? !privateProfile.checked:undefined,requests=accepting?.checked;
+     const username=handle?.value.trim().toLowerCase(),discovery=privateProfile? !privateProfile.checked:undefined,requests=accepting?.checked;
      event.detail.save=(async()=>{
-       const data=await profile;
+       const {data}=await api(selfPath,null,guard.signal);
        if(!live())throw Error('Account changed');
-       if(!data){
-         if(name!==undefined||bio!==undefined)throw Error('Social profile unavailable');
-         return false;
-       }
+       if(data?.relationship!=='self'||!handle||!privateProfile||!accepting)throw Error('Social profile unavailable');
        const settings={
          operation:'profile',name:name??data.display_name,bio:bio??(data.bio||''),
          handle:username??(data.handle||''),requests:requests??Boolean(data.accepts_requests),
          theme:data.theme||'violet',discoverable:discovery??Boolean(data.discoverable)
        };
-       if(settings.name!==data.display_name||settings.bio!==(data.bio||'')||
-         settings.handle!==(data.handle||'')||settings.discoverable!==Boolean(data.discoverable)||
-         settings.requests!==Boolean(data.accepts_requests)){
+       const profileValues=profile=>({
+         name:profile.display_name?.trim(),
+         bio:(profile.bio||'').trim(),
+         handle:profile.handle||'',
+         discoverable:profile.discoverable,
+         requests:profile.accepts_requests
+       });
+       const previous=profileValues(data);
+       const expected={...settings,name:settings.name.trim(),bio:settings.bio.trim()};
+       const changed=Object.keys(previous).filter(key=>expected[key]!==previous[key]);
+       if(changed.length){
          await api(path,settings,guard.signal);
-         if(!live())throw Error('Account changed');
+         // The read model can briefly lag the write. Only verify fields this save changed.
+         for(const wait of [0,250,750]){
+           if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
+           if(!live())throw Error('Account changed');
+           const {data:saved}=await api(selfPath,null,guard.signal);
+           if(!live()||saved?.relationship!=='self'||saved.id!==data.id)throw Error('Account changed');
+           const values=profileValues(saved);
+           if(changed.every(key=>values[key]===expected[key]))return true;
+         }
+         throw Error('Social settings were not confirmed');
        }
        return true;
      })();
@@ -60,15 +80,19 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
      return;
    }
    status.textContent='';
-   const username=make(target,'label','',{class:'fld'});
+   usernameField.hidden=false;
+   const username=make(usernameField,'label','',{class:'fld'});
    make(username,'span','Username');
-   handle=make(username,'input','',{autocomplete:'off',autocapitalize:'none',pattern:'[A-Za-z0-9_]{3,24}',maxlength:'24',required:''});
-   handle.value=data.handle||'';
+   handle=make(username,'input','',{autocomplete:'off',autocapitalize:'none',pattern:'[a-z0-9_]{3,24}',maxlength:'24',required:'','aria-describedby':'profile-username-help'});
+   handle.value=(data.handle||'').toLowerCase();
+   lowercaseUsernameInput(handle);
+   make(usernameField,'p','You can change your username twice every 7 days.',{class:'mut',id:'profile-username-help'});
    const preference=(caption,checked,hint)=>{
      const row=make(target,'label','',{class:'profile-requests'});
      const checkbox=make(row,'input','',{type:'checkbox'});
      checkbox.checked=Boolean(checked);
-     const copy=make(row,'span',caption);
+     const copy=make(row,'span','',{class:'profile-preference-copy'});
+     make(copy,'span',caption);
      if(hint)make(copy,'small',hint,{class:'mut'});
      return checkbox;
    };

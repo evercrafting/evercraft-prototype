@@ -1,6 +1,6 @@
 import { mountDmWallpaper } from './dm-wallpaper.mjs?v=dm-wallpaper1';
-import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=username2';
-import { observeAccountProfile } from './profile-account.mjs?v=username2';
+import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=username-lowercase1';
+import { observeAccountProfile } from './profile-account.mjs?v=profile-confirm2';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
 import { pagesClient } from '../pages-client.mjs?v=social-session-recovery1';
@@ -43,8 +43,8 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   dialog.setAttribute('aria-labelledby', 'staging-friends-title');
   dialog.innerHTML = `<div class="social-shell">
     <header class="social-header"><div class="social-header-inner">
-      <button type="button" class="social-exit btn" data-social-exit aria-label="Back to Evercraft"><span aria-hidden="true">‹</span> <span>Evercraft</span></button>
-      <div class="social-heading"><p class="social-kicker">Evercraft</p><h2 id="staging-friends-title" tabindex="-1">Social</h2></div>
+      <button type="button" class="social-exit btn" data-social-exit aria-label="Back to Evercraft"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+      <div class="social-heading"><h2 id="staging-friends-title" tabindex="-1">Social</h2></div>
     </div><nav aria-label="Social sections"></nav></header>
     <div class="social-scrollbox"><main class="social-reading-column">
       <p role="status" class="social-status"></p><div class="account-body"></div>
@@ -1140,8 +1140,6 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     title.textContent = friendPanel==='add' ? 'Add a friend' : friendPanel==='requests' ? 'Requests'
       : messagePanel==='picker' ? 'New message' : messagePanel==='thread' ? 'Conversation' : view==='profile' ? 'Profile' : 'Social';
     exitButton.setAttribute('aria-label',friendPanel ? 'Back to Friends' : messagePanel ? 'Back to Messages' : 'Back to Evercraft');
-    const exitText=exitButton.querySelector('span:last-child');
-    if(exitText)exitText.textContent = friendPanel ? 'Friends' : messagePanel ? 'Messages' : 'Evercraft';
     dialog.dataset.view = view;
     dialog.dataset.friendPanel = friendPanel || '';
     dialog.dataset.messagePanel = messagePanel || '';
@@ -1227,6 +1225,25 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     }else closeSocial();
   }
   exitButton.addEventListener('click',exitCurrent);
+  let edgeTouch=null;
+  dialog.addEventListener('touchstart',event=>{
+    const touch=event.touches[0];
+    edgeTouch=event.touches.length===1&&touch.clientX<=24&&
+      !event.target.closest('input,textarea,[contenteditable],button,a,select')?
+      {id:touch.identifier,x:touch.clientX,y:touch.clientY}:null;
+  },{passive:true});
+  dialog.addEventListener('touchcancel',()=>{edgeTouch=null},{passive:true});
+  dialog.addEventListener('touchend',event=>{
+    const start=edgeTouch;
+    edgeTouch=null;
+    if(!start||event.touches.length||!dialog.open)return;
+    const touch=Array.from(event.changedTouches).find(touch=>touch.identifier===start.id);
+    if(!touch)return;
+    const dx=touch.clientX-start.x,dy=touch.clientY-start.y;
+    if(dx<72||Math.abs(dy)>dx*.45)return;
+    if(event.cancelable)event.preventDefault();
+    exitCurrent();
+  },{passive:false});
   dialog.addEventListener('cancel',event=>{event.preventDefault();exitCurrent();});
   dialog.addEventListener('close', () => {
     request?.abort();

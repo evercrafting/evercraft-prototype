@@ -61,7 +61,11 @@ const assert = require('node:assert/strict');
     // A new document has no decoded image objects from the previous tab.
     await page.waitForFunction(urls=>urls.every(url=>performance.getEntriesByName(url).some(entry=>entry.responseEnd>0)),
       filteredArt,{timeout:15000});
-    assert.equal(await page.getByRole('heading',{name:'EverCraft Score'}).count(),1);
+    const scoreHeading=page.getByRole('heading',{name:'EverCraft Score',exact:true});
+    await scoreHeading.getByRole('img',{name:'EverCraft',exact:true}).evaluate(img=>img.decode());
+    const headerFits=await scoreHeading.evaluate(heading=>heading.getBoundingClientRect().right<
+      heading.parentElement.querySelector('.analysis-method').getBoundingClientRect().left);
+    assert.equal(headerFits,true);
     await page.getByRole('link',{name:'Find Upgrades'}).click();
     assert.equal(await page.locator('#upbudget').inputValue(),'20');
     const images=page.locator('.swap-card .cardimg[src]');

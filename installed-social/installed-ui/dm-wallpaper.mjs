@@ -179,4 +179,3 @@ export function mountDmWallpaper(container,{ownerId,peerId,signal,env=globalThis
     close
   };
 }
-
