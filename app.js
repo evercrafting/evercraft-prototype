@@ -663,6 +663,16 @@ function supportsUpgradeRecursion(card,cards,cut){
     token.test((existing.ot||"").replace(/\([^)]*\)/g,""))
   ));
 }
+function upgradeRecursionLosses(before,after,additions){
+  const added=new Set(additions.map(card=>card.s));
+  return after.filter(card=>
+    !supportsUpgradeRecursion(card,after)&&
+    (added.has(card.s)||supportsUpgradeRecursion(card,before)));
+}
+function preservesSwapRecursion(deck,cards,cut,add){
+  const after=[...cards.filter(card=>card.s!==cut.s||deck.cards[cut.s]>1),add];
+  return upgradeRecursionLosses(cards,after,[add]).length===0;
+}
 function upgradeCandidateEvidence(card,deck,cards,saved){
   return upgradeRecursionAbility(card)?upgradeDeckEvidence(card,deck,cards):
     saved??upgradeDeckEvidence(card,deck,cards);
@@ -791,7 +801,7 @@ function upgradeEvidenceRows(deck,run){
     if(!cut?.tl||!(deck.cards[cut.s]>0)||deck.cmd.includes(cut.s)||
       protectedCards.has(cut.s)||protectedCards.has(cut.n)||
       !allowedUpgradeCandidate(option,add,deck,colors,ownedOracleIds)||
-      !supportsUpgradeRecursion(add,cards,deck.cards[cut.s]===1?cut.s:null)||
+      !preservesSwapRecursion(deck,cards,cut,add)||
       Number.isFinite(option.afterBracket)&&option.afterBracket>run.bracket)return false;
     const cutRoles=upgradePlanRoles(cut,deck,upgradeRoleEvidence(cut,run.evidence?.cards?.[cut.s]?.roles));
     const addRoles=upgradePlanRoles(add,deck,upgradeRoleEvidence(add));
@@ -809,7 +819,7 @@ function upgradeEvidenceRows(deck,run){
       if(!cut?.tl||!deck.cards[cut.s]||deck.cmd.includes(cut.s)||protectedCards.has(cut.s)||
         protectedCards.has(cut.n)||!Number.isFinite(option.afterBracket)||option.afterBracket>run.bracket||
         !Number.isFinite(option.delta)||option.delta<=0||
-        !supportsUpgradeRecursion(add,cards,deck.cards[cut.s]===1?cut.s:null))return [];
+        !preservesSwapRecursion(deck,cards,cut,add))return [];
       const cutRoles=upgradeRoleEvidence(cut,run.evidence?.cards?.[cut.s]?.roles);
       const addRoles=upgradeRoleEvidence(add);
       if((deck.cmd.includes("gandalf-the-white")||deck.plan==="stax")&&cutRoles.some(role=>
@@ -4508,16 +4518,11 @@ function upgradeDraftIssues(swaps){
       if(after<Math.min(2,before))problems.push("Keep more early death-draw engines. This batch leaves "+after+".");
     }
     const additions=swaps.map(({inC})=>inC);
-    const priorRecursion=beforeCards.filter(card=>draft[card.s]>0&&
-      (upgradeRecursionRequirement(card)||graveyardSpellFuel(card,beforeCards)!==null));
     const afterCards=[...beforeCards.filter(card=>draft[card.s]>0),...additions];
-    for(const card of [...priorRecursion,...additions]){
-      if(!supportsUpgradeRecursion(card,afterCards)&&
-        (additions.includes(card)||supportsUpgradeRecursion(card,beforeCards))){
-        const type=upgradeRecursionRequirement(card);
-        problems.push(type?card.n+" needs a "+type+" source in the deck for its return ability.":
-          card.n+" needs an instant or sorcery available to put into your graveyard for its return ability.");
-      }
+    for(const card of upgradeRecursionLosses(beforeCards,afterCards,additions)){
+      const type=upgradeRecursionRequirement(card);
+      problems.push(type?card.n+" needs a "+type+" source in the deck for its return ability.":
+        card.n+" needs an instant or sorcery available to put into your graveyard for its return ability.");
     }
     const bracket=ue(E)?.bracket;
     if(Number.isInteger(bracket)&&bracket<4){
