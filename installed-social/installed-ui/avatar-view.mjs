@@ -111,4 +111,3 @@ export function createPeerAvatarView({
     refresh,
   };
 }
-
