@@ -97,6 +97,7 @@ function bundledUpgradeArtwork(card,deck){
 function upgradeImage(card,deck){
   var printing=deck&&deck!==E?deck.pr?.[card.s]:ge(card);
   if(printing?.large||printing?.normal)return printing.large||printing.normal;
+  if(exactArtworkPrinting(printing?.id))return We(printing.id,"large");
   const known=bundledUpgradeArtwork(card,deck)?.large;
   if(known)return known;
   if(card.remote?.normal||card.remote?.large||card.sid||N.cards[card.s])return Te(card,true,deck);
@@ -110,7 +111,8 @@ function be(card,options){
   var url=options.source||(options.upgrade?upgradeImage(card):options.saved?As(card,options.lg):Te(card,options.lg));
   var imported=options.deckTile&&E?.kind==="import";
   const importPrinting=imported?(ge(card)?.id||card.sid):null;
-  if(imported&&url&&importedArtResolved.has(url))url=importedArtResolved.get(url);
+  const upgradePrinting=options.upgrade?upgradeArtworkPrinting(card,url):null;
+  if(imported||upgradePrinting)url=recoveredPrintingArt.get(url)||url;
   var responsive=!options.upgrade&&options.thumb&&!options.lg&&url==="img/"+card.s+".webp";
   var firstDeckRow=options.deckTile&&Ya++<9;
   var eager=options.eager||options.pri||firstDeckRow||Ps(url)||responsive&&Ps(Is(url));
@@ -120,7 +122,8 @@ function be(card,options){
     (options.pri||firstDeckRow&&Ya<=3?' fetchpriority="high"':"")+
     ' decoding="'+(art||Ps(url)?"sync":"async")+'" data-im="1"'+(options.upgrade?' data-upgrade-card="'+o(card.s)+'"':"")+
     (art?' data-print-art="'+o(art.large)+'"':"")+(card.sid?' data-sid="'+o(card.sid)+'"':"")+
-    (importPrinting?' data-import-printing="'+o(importPrinting)+'"':"")+">";
+    (importPrinting?' data-import-printing="'+o(importPrinting)+'"':"")+
+    (upgradePrinting?' data-upgrade-printing="'+o(upgradePrinting)+'"':"")+">";
 }
 function deckCommanderImage(deck){
   var card=ee(deck.cmd?.[0]);
@@ -152,26 +155,37 @@ var Ne={nonfoil:"Non-foil",foil:"Foil",etched:"Etched"};function Va(e){var t=ge(
   return{url,id:product||"",label:card.set.toUpperCase()+" #"+card.cn,fin};
 }
 function $a(e,t,n){var a=hl(e,t);return a?'<a class="tcgi" '+(n?'id="'+n+'" ':"")+'href="'+o(a.url)+'" target="_blank" rel="noopener" data-tcg="'+o(a.id)+'" title="View this printing on TCGplayer" aria-label="View this printing on TCGplayer">'+m.tcg+"</a>":n?'<span id="'+n+'" hidden></span>':""}function vl(e,t,n,a,r,s){return'<div class="prc"><span class="prc-r">'+$a(e,t,r)+Ss(n,!1,a)+"</span>"+(s?"<small>"+s+"</small>":"")+"</div>"}function Rt(e){if(e=e||E,!e)return{art:"",artist:"",col:ye};if(e.kind==="showcase")return{art:e.art,artist:e.artist,col:e.col};var t=e.cover;if(t)return{art:t.art,artist:t.artist,col:t.col,cover:!0,label:t.n};var n=e.cmd[0],a=e.pr[n];if(a){var r=(N.cmdPrints||{})[a.id];return{art:a.art||r&&r.art,artist:a.artist,col:r&&r.col||a.col||e.col||N.colors[n]||ye}}if(n==="gandalf-the-white")return{art:"img/gandalf-the-white-art.webp",artist:N.gcArtist,col:N.colors[n]||e.col||ye};if(n==="kaalia-of-the-vast")return{art:e.art||"img/kaalia-of-the-vast-art.webp",artist:e.artist||(N.other["Kaalia of the Vast"]||{}).artist,col:e.col||N.colors[n]||ye};if(n==="ghoulcaller-gisa")return{art:e.art||"img/ghoulcaller-gisa-art.webp",artist:e.artist||(N.other["Ghoulcaller Gisa"]||{}).artist,col:e.col||N.colors[n]||ye};if(e.art)return{art:e.art,artist:e.artist,col:e.col||N.colors[n]||ye};var s=ee(n);return{art:s&&s.remote?s.remote.art:"",artist:s?s.artist:"",col:e.col||N.colors[n]||ye}}function Ka(){var e=Rt(E);return{art:e.art,artist:e.artist,col:e.col||ye,cover:e.cover,label:e.label}}function qs(e){var t=Rt(e);return(!t.col||t.col===ye)&&t.art&&!e._colReq&&e.kind!=="showcase"&&(e._colReq=1,Ds(deckTileImage(t.art,true,e.cmd?.[0])).then(function(n){if(h.decks[e.id]!==e||Rt(e).art!==t.art){delete e._colReq;return}e.col=n;P();var tile=document.getElementById("dt-"+e.id);if(tile)tile.style.cssText=Ja({col:n});var dot=M.base==="home"&&e.id===Mn()&&document.querySelector(".resume-l i");if(dot)dot.style.background=n})),t.col||ye}function gl(e){return[1,3,5].map(function(t){return parseInt(e.substr(t,2),16)}).join(",")}function bl(e){return"#"+[1,3,5].map(function(t){var n=parseInt(e.substr(t,2),16);return n=Math.round(n+(255-n)*.5),("0"+n.toString(16)).slice(-2)}).join("")}function Ja(e){return"--deck:"+e.col+";--deck-rgb:"+gl(e.col)+";--deck-ink:"+bl(e.col)}function Jn(e,t,n,a){e=Math.max(0,Math.min(100,Number(e)||0));var r=t/2,s=(t-n)/2,i=n,l='<svg class="ring-svg" width="'+t+'" height="'+t+'" viewBox="0 0 '+t+" "+t+'" aria-hidden="true"><circle cx="'+r+'" cy="'+r+'" r="'+s+'" fill="none" stroke="#333d47" stroke-width="'+i+'"/>';function c(oe){return[parseInt(oe.slice(1,3),16),parseInt(oe.slice(3,5),16),parseInt(oe.slice(5,7),16)]}function u(oe,Be,It){return It=Math.max(0,Math.min(1,It)),"rgb("+oe.map(function(_a,Wn){return Math.round(_a+(Be[Wn]-_a)*It)}).join(",")+")"}var d=c("#B81A79"),f=c("#F452A2"),p=c("#FF9BC7");function y(oe){return oe<=.58?u(d,f,oe/.58):u(f,p,(oe-.58)/.42)}function v(oe){var Be=oe*2*Math.PI;return[r+s*Math.sin(Be),r-s*Math.cos(Be)]}var g="";if(e>0)for(var w=Math.max(8,Math.round(e*.72)),k=.55/w*(e/100),C=0;C<w;C++){var x=C/w,T=(C+1)/w,z=Math.max(0,x*e/100-(C>0?k:0)),J=Math.min(e/100,T*e/100+(C<w-1?k:0)),fe=v(z),pe=v(J),Pe=J-z>.5?1:0,ht=C===0||C===w-1?"round":"butt";g+='<path d="M '+fe[0].toFixed(3)+" "+fe[1].toFixed(3)+" A "+s+" "+s+" 0 "+Pe+" 1 "+pe[0].toFixed(3)+" "+pe[1].toFixed(3)+'" fill="none" stroke="'+y((x+T)/2)+'" stroke-width="'+i+'" stroke-linecap="'+ht+'"/>'}return'<span class="ring'+(e<=0?" empty":"")+'" style="--sz:'+t+"px;--sw:"+i+"px;width:"+t+"px;height:"+t+'px" aria-hidden="true">'+l+g+"</svg></span>"}function yl(e,t,n){e/=255,t/=255,n/=255;var a=Math.max(e,t,n),r=Math.min(e,t,n),s=(a+r)/2,i=0,l=0;if(a!==r){var c=a-r;l=s>.5?c/(2-a-r):c/(a+r),i=a===e?(t-n)/c+(t<n?6:0):a===t?(n-e)/c+2:(e-t)/c+4,i/=6}return[i,s,l]}function kl(e,t,n){function a(i,l,c){return c<0&&(c+=1),c>1&&(c-=1),c<1/6?i+(l-i)*6*c:c<.5?l:c<2/3?i+(l-i)*(2/3-c)*6:i}var r=t<.5?t*(1+n):t+n-t*n,s=2*t-r;return"#"+[a(s,r,e+1/3),a(s,r,e),a(s,r,e-1/3)].map(function(i){return("0"+Math.round(i*255).toString(16)).slice(-2)}).join("").toUpperCase()}function Ds(e){return new Promise(function(t){var n=new Image;n.crossOrigin="anonymous",n.onload=function(){try{var a=60,r=44,s=document.createElement("canvas");s.width=a,s.height=r;var i=s.getContext("2d");i.drawImage(n,0,0,a,r);for(var l=i.getImageData(0,0,a,r).data,c={},u=0;u<l.length;u+=4){var d=(l[u]>>5)+"-"+(l[u+1]>>5)+"-"+(l[u+2]>>5),f=c[d]||(c[d]=[0,0,0,0]);f[0]+=l[u],f[1]+=l[u+1],f[2]+=l[u+2],f[3]++}var p=null,y=a*r;for(var v in c){var g=c[v];if(!(g[3]/y<.02)){var w=yl(g[0]/g[3],g[1]/g[3],g[2]/g[3]),k=Math.sqrt(g[3]/y)*w[2]*w[2]*(w[1]>.15&&w[1]<.85?1:.2);(!p||k>p[0])&&(p=[k,w])}}t(p?kl(p[1][0],.62,Math.min(Math.max(p[1][2],.45),.72)):ye)}catch(C){t(ye)}},n.onerror=function(){t(ye)},n.src=e})}function Xn(e){[].forEach.call((e||document).querySelectorAll(".fit[data-fit]"),function(t){t.style.fontSize="";for(var n=+t.dataset.fit,a=parseFloat(getComputedStyle(t).fontSize),r=0;t.getBoundingClientRect().width>n&&a>9&&r++<40;)a-=.5,t.style.fontSize=a+"px"})}document.fonts&&document.fonts.ready&&document.fonts.ready.then(function(){Xn()});var I={},st={},Me={},Ye={},Xa=[],vn=0,js=4,gn=null;var readyArtwork=new Map();
-const importedArtResolved=new Map(),importedArtRecovery=new Map();
-function recoverImportedArtwork(url,id){
-  if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id||""))return Promise.resolve(null);
-  const key=url+"|"+id;
-  if(importedArtRecovery.has(key))return importedArtRecovery.get(key);
-  // These URLs all name the identical printing, not a new printing of this card.
-  const normal=We(id,"normal");
-  const candidates=[normal,normal+"?ec-art-retry=1",We(id,"large")].filter(next=>next!==url);
+const recoveredPrintingArt=new Map(),printingArtRecovery=new Map();
+function exactArtworkPrinting(id){
+  return /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id||"");
+}
+function upgradeArtworkPrinting(card,url){
+  const selected=ge(card)?.id;
+  if(exactArtworkPrinting(selected))return selected;
+  const urlId=String(url||"").match(/^https:\/\/cards\.scryfall\.io\/[^?]*\/([a-f0-9-]{36})\.(?:jpg|png)(?:\?|$)/i)?.[1];
+  const id=urlId||card.sid||te[card.s]?.sid||recommendationArt.get(card.s)?.sid;
+  return exactArtworkPrinting(id)?id:null;
+}
+function recoverPrintingArtwork(url,id,quality="normal"){
+  if(!exactArtworkPrinting(id))return Promise.resolve(null);
+  const key=url+"|"+id+"|"+quality;
+  if(printingArtRecovery.has(key))return printingArtRecovery.get(key);
+  // Retry the identical printing. Upgrades prefers the full-size image.
+  const primary=We(id,quality);
+  const alternate=We(id,quality==="large"?"normal":"large");
+  const candidates=[primary,primary+"?ec-art-retry=1",alternate].filter(next=>next!==url);
   const operation=(async()=>{
     for(const next of candidates){
       try{
         await bn(next,true);
-        importedArtResolved.set(url,next);
-        if(importedArtResolved.size>200)importedArtResolved.delete(importedArtResolved.keys().next().value);
+        recoveredPrintingArt.set(url,next);
+        if(recoveredPrintingArt.size>200)recoveredPrintingArt.delete(recoveredPrintingArt.keys().next().value);
         return next;
       }catch(error){}
     }
     return null;
-  })().finally(()=>importedArtRecovery.delete(key));
-  importedArtRecovery.set(key,operation);
+  })().finally(()=>printingArtRecovery.delete(key));
+  printingArtRecovery.set(key,operation);
   return operation;
 }
 function preloadImportedDeckArt(deck){
@@ -190,7 +204,7 @@ function preloadImportedDeckArt(deck){
   }
   const visible=cards.slice(0,9).map(card=>{
     const current=image(card);
-    return bn(current,true).catch(()=>recoverImportedArtwork(current,deck.pr?.[card.s]?.id||card.sid));
+    return bn(current,true).catch(()=>recoverPrintingArtwork(current,deck.pr?.[card.s]?.id||card.sid));
   });
   // The rest can warm progressively without delaying the import or saturating the connection.
   Zn([...new Set(cards.slice(9).map(image))]);
@@ -260,14 +274,14 @@ function Rs(){
   }
 }
 function Zn(e,t){(e||[]).forEach(function(n){n&&bn(n,t).catch(function(){})})}function Qn(e,t){if(e){var n=t||e.getAttribute("data-name")||"Card",a='<div class="ph-card img-fallback" role="img" aria-label="'+o(n)+', image unavailable"><span>'+o(n)+"</span><small>Image unavailable</small></div>",r=e.querySelector("img.cardimg, img");if(r){var s=document.createElement("div");s.innerHTML=a,r.dataset.upgradeCard&&(s.firstChild.dataset.missingUpgradeArt=r.dataset.upgradeCard),r.replaceWith(s.firstChild)}else e.querySelector(".img-fallback")||e.insertAdjacentHTML("afterbegin",a)}}function wl(e){if(e){
-  const printing=e.dataset.importPrinting;
+  const printing=e.dataset.upgradePrinting||e.dataset.importPrinting;
   if(printing&&!e.dataset.importArtRecovered){
     if(e.dataset.importArtRecovering)return;
     e.dataset.importArtRecovering="1";
     e.setAttribute("aria-busy","true");
     const original=e.currentSrc||e.getAttribute("src")||"";
     const timer=setTimeout(()=>{if(e.isConnected&&e.dataset.importArtRecovering)Qn(e.parentElement,e.alt)},6500);
-    recoverImportedArtwork(original,printing).then(url=>{
+    recoverPrintingArtwork(original,printing,e.dataset.upgradePrinting?"large":"normal").then(url=>{
       clearTimeout(timer);
       if(!e.isConnected)return;
       delete e.dataset.importArtRecovering;
