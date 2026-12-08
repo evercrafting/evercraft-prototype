@@ -380,7 +380,7 @@ const results=[];
   await screen.getByRole('heading',{name:/Incoming requests/}).waitFor();
   await page.waitForFunction(()=>document.activeElement?.textContent==='Fixture incoming friend');
   await screen.getByRole('button',{name:'Accept Fixture incoming friend',exact:true}).waitFor();
-  assert.equal(calls.filter(x=>x.action==='friends.change').length,0);
+  assert.deepEqual(calls.filter(x=>x.action==='friends.change').map(x=>x.verb),['cancel']);
   await screen.getByRole('button',{name:'Decline Fixture incoming friend',exact:true}).click();
   await screen.getByText('No incoming requests.',{exact:true}).waitFor();
   await screen.getByRole('button',{name:'Back to Friends'}).click();
