@@ -8998,7 +8998,6 @@ I["guide-toggle"]=()=>{
 };
 I["guide-pass"]=()=>{
   const stack=je();
-  if(stack.drafts?.length){A("Place or discard the pending entries first.",false);return}
   const holder=stack.priority;
   if(!EvercraftRulesInteractions.passPriority(stack))return;
   stack.log.push({at:Date.now(),t:holder+" passed priority."});

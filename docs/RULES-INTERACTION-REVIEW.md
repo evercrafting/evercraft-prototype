@@ -76,3 +76,9 @@ The audit found that the picker offered Sol Ring’s printed tap ability as an o
 4. **Expand only with testable game states.** Next cover triggered mana, choices among replacement effects and their re-evaluation, multiple target clauses, and continuous-effect dependencies. Have an independent rules reviewer label a held-out set with missing-fact and exception cases. Score correct rulings, incorrect confident rulings, appropriate abstention and first useful citation separately. Repeat on physical iOS and Android with a stale cache and offline card data before making an installed-device accuracy claim.
 
 The current design is suitable for source lookup, bounded interactions and table recordkeeping. Reliable general adjudication would require the shared game-state work above. A language model could help interpret a question or propose a clarification, but the rules, Oracle text and recorded facts should determine the result.
+
+## Shipped guided flow and evaluation
+
+The two Tools entries share card, face, spell and ability choices. A supported question offers factual alternatives before showing a conditional answer with rule references. Guided stack mode records players in turn order, priority passes, responses, pending triggers and individual target status. Players supply the actual game state and resolve card instructions. Manual recording remains available for unusual interactions.
+
+In browser checks the expected rule appeared among the first eight results for 10 of 10 original questions, 8 of 8 conversational regression questions and 6 of 8 additional first-use questions. Two misses involved a bounced archer’s ability and a creature tapping for green mana. These measurements cover rule retrieval. Independent adjudication of complete answers and physical handset testing remain open.
