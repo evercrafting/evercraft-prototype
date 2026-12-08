@@ -47,6 +47,21 @@ I opened Tools → Ask a Rules Question in an iPhone-sized Chromium session and 
 
 Exact rule lookup and glossary definitions give direct answers. General play questions return references and sometimes a follow-up. Asking about responding to a mana ability now opens a shared fact checker. Its four conditions include movement to or from a library and distinguish activated mana abilities from ordinary targeted and loyalty abilities. Triggered mana abilities have different criteria. The checker deliberately asks the user to identify an activated ability.
 
+### Fresh table-language questions
+
+After the ranking changes, I ran a separate eight-question set through the same UI with no cards attached. Each question had an expected rule selected before running it. Two of eight surfaced an expected rule among the first eight. This is a small diagnostic set written by the auditor. It is separate from the ten tuning examples and has no independent judge labels. A miss means the expected reference was absent, even if a broader reference appeared. The UI marked these interactions unresolved.
+
+| Typed question | Expected rule(s) | First matching rank |
+| --- | --- | ---: |
+| I bolt their only creature and they blink it. Does my Lightning Bolt hit the creature that came back? | 400.7, 608.2b | Outside first 8 |
+| Can I Stifle the tap ability of Sol Ring? | 605.3b, 605.1a | Outside first 8 |
+| After my opponent's Counterspell finishes, whose chance to act is next? | 117.3b | Outside first 8 |
+| If I kill the pinger while its damage is waiting, will I still take the damage? | 113.7a | Outside first 8 |
+| My creature is a 0/0. Can I pump it before it goes to the graveyard? | 704.5f, 117.5 | 1 |
+| My commander got exiled. When do I get to put it back in its special zone? | 903.9a | 1 |
+| Both my enchantments say instead. Do I pick which one changes the event? | 616.1 | Outside first 8 |
+| Two players get an upkeep trigger together. Which one happens last? | 603.3b | Outside first 8 |
+
 ### What happens when a player builds a stack
 
 The existing tracker supports touch and button ordering, controller selection, bounded previews for simultaneous triggers, a history and a pause between resolutions. Within an uninterrupted batch, it handles both APNAP passes and the controller’s choice within a pass. Tests compare all controller and trigger-condition combinations at a four-player table. Name and camera entry, saved ordering, interrupted drags, success and nonresolution use disposable browser state.
