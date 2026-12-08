@@ -7,6 +7,8 @@
 
 ## Combined messaging phone candidate · December 8, 2026
 
+**Latest deployed phone baseline.** Reconciled with Pages revision `5f21679b3a15808c33fd8b27bf7624da674b11d5` ([Pages run](https://github.com/evercrafting/evercraft-prototype/actions/runs/48005725511)), preserving the Caesar and composer focus changes. The combined messaging and full-screen Social browser fixtures passed. Both phone/Worker update orders passed using this revision as the old phone shell and intercepted Worker contracts. The bundle switch remains off.
+
 **Scanner release reconciliation.** The combined draft now includes the verified phone revision `3b31589d80d9298561fd58584f6b4910c62127dd` ([Pages run](https://github.com/evercrafting/evercraft-prototype/actions/runs/47996397052)). The scanner implementation and its regression fixture match that revision exactly. The shell and service worker both reference `app.js?v=5.0.scan-camera-recovery1`. The scanner browser regression, full-screen one-to-one DM replay, combined messaging journey and both release-order simulations passed with the new baseline. Both release-order simulations used intercepted Worker contracts. The public release was left untouched by this draft update.
 
 Phone PR #273 carries the combined candidate. It includes #260 (media) and #275 (wallpaper) on the successful Pages revision `7f6e3e7620ef8c703df5df747860f72df91a5cf3` ([Pages run](https://github.com/evercrafting/evercraft-prototype/actions/runs/47976224603)). Use this single candidate for combined testing and eventual release. Keep all three PRs in draft. The phone source uses one disabled release switch for group chat, private photos/GIFs, peer avatars and shared wallpaper.
