@@ -7010,7 +7010,7 @@ function bo(e){e=String(e).split(/\nExample:/)[0].replace(/\s+/g," ").trim();var
   }
   return Promise.all([as(),Promise.all(t.map(function(a){return go(a).catch(function(){return null})})),Promise.all(t.map(fetchRulesOracle))]).then(function(a){t=a[2];var r=a[1],s=e.toLowerCase(),i=ns(e),l=[];
 const guides=globalThis.EvercraftRulesInteractions?.guidesFor(e,Q.R)||[];
-const context={guides,snapshot:Q.R,cards:t,missing:t.filter((card,index)=>r[index]===null),fu:ko(e,t),manaQuestion:/\bmana\b/i.test(e)&&/respond|counter|stack/i.test(e)};
+const context={guides,snapshot:Q.R,cards:t,missing:t.filter((card,index)=>r[index]===null),fu:ko(e,t),manaQuestion:guides.some(guide=>guide.id==="mana")||/\bmana\b/i.test(e)&&/respond|counter|stack/i.test(e)};
 const number=s.trim().match(/^(?:cr\s+|rule\s+)?(\d{3}(?:\.\d+[a-z]{0,2})?)\??$/)?.[1];
 if(number&&!Q.by[number])return {...context,missingNumber:number};
 if(number&&Q.by[number])return {...context,exact:{n:number,t:Q.by[number].t}};

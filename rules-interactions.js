@@ -119,7 +119,7 @@
 
   // A phrase selects questions to offer. Only an explicit fact choice selects an explanation.
   const playGuides = [
-    {id:"mana", matches:/\b(?:mana abilit|tap(?:ping)? .*?(?:mana|sol ring)|(?:stifle|counter|respond).*?sol ring)/i,
+    {id:"mana", matches:/\b(?:mana abilit|mana dork\b.*?\b(?:taps?|mana)|taps? for (?:white|blue|black|red|green|colorless)\b|tap(?:ping)? .*?(?:mana|sol ring)|(?:stifle|counter|respond).*?sol ring)/i,
       question:"Which object or action are you asking about?", citations:["605.1a","605.3b","605.1b","605.4a","115.1"],
       choices:[
         ["Casting the artifact spell","The artifact spell goes on the stack. A response must be legal for that spell. An effect that targets only an activated or triggered ability cannot target the spell."],
@@ -134,7 +134,7 @@
       choices:[["A nonmana spell or ability resolved","Check state-based actions and put waiting triggers on the stack. The active player gets priority first."],
         ["The priority holder cast a spell or activated an ability","After required checks, that player gets priority again. They may pass or take another legal action."],
         ["Someone passed","The next player in turn order gets priority unless everyone has now passed in succession. With all passes, resolve one top object or end the step or phase if the stack is empty."]]},
-    {id:"source",matches:/\b(?:kill|destroy|remove|bounce|dies?).*\b(?:source|pinger|activated ability|trigger already|damage is waiting)|\b(?:source|pinger).*\b(?:dies|destroyed|removed)\b/i,
+    {id:"source",matches:/\b(?:kill|destroy|remove|bounce|dies?).*\b(?:source|pinger|activated ability|(?:its|their|that creature.s) (?:triggered |activated )?ability|trigger already|damage is waiting)|\b(?:source|pinger).*\b(?:dies|destroyed|removed)\b/i,
       question:"Was the activated or triggered ability already on the stack?",citations:["113.7a","608.2b"],
       choices:[["Yes, only its source was removed","The ability stays on the stack. Check its targets and instructions at resolution. Some effects need information about the source or direct that source to act."],
         ["No ability was on the stack yet","Check the activation timing or the exact trigger event. Some leaves-the-battlefield triggers look back at the prior game state."]]},

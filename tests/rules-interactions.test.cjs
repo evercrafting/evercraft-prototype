@@ -89,6 +89,12 @@ test("guided priority wraps in turn order and stops after all consecutive passes
   assert.equal(targetState([{state:"returned"},{state:"unchecked"}]),"unchecked");
   assert.deepEqual(guidesFor("I blink it",{sha256:"unreviewed"}),[]);
   assert.deepEqual(guidesFor("How many squirrels?",snapshot),[]);
+  for(const [query,id] of [
+    ["They bounced my archer in response to its ability", "source"],
+    ["If my mana dork taps for green can my opponent do anything?", "mana"],
+    ["My creature taps for colorless. Can they respond?", "mana"]
+  ])assert(guidesFor(query,snapshot).some(guide=>guide.id===id),query);
+  assert(!guidesFor("My opponent bounced my land",snapshot).some(guide=>guide.id==="source"));
   for(const query of ["both enchantments say instead","my pinger dies","when do I get priority","I flicker the creature","do layers matter"]){
     const guides=guidesFor(query,snapshot);
     assert(guides.length,query);
