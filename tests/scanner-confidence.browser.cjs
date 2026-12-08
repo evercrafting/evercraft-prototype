@@ -17,7 +17,9 @@ const token={...ring,id:"fixture-cat-soldier",oracle_id:null,name:"Cat Soldier",
   set:"tfic",collector_number:"9",type_line:"Token Creature — Cat Soldier",finishes:["nonfoil"],prices:{usd:"0.38"}};
 const treasure={...token,id:"fixture-treasure",name:"Treasure",type_line:"Token Artifact — Treasure"};
 const cat={...token,id:"fixture-cat",name:"Cat",set:"tdmr",collector_number:"3",prices:{usd:"0.33"}};
-cards.push(cat);
+const ox={...token,id:"fixture-ox",name:"Ox",prices:{usd:"0.41"}};
+const unindexedToken={...token,id:"fixture-new-token",name:"Uncatalogued Test Token"};
+cards.push(cat,treasure,ox);
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
  try {
@@ -91,6 +93,9 @@ cards.push(cat);
   const pricedRing=()=>({...ring,prices:{...ring.prices,usd:freshRingPrice}});
   let releaseCrypt;
   const cryptGate=new Promise(resolve=>{releaseCrypt=resolve});
+  let releaseTreasure;
+  let treasureSearches=0;
+  const treasureGate=new Promise(resolve=>{releaseTreasure=resolve});
   await c.route(u=>u.hostname!=="127.0.0.1",async r=>{
    const u=new URL(r.request().url());
    if(u.hostname==="cards.scryfall.io"&&u.pathname.startsWith("/qa/")&&[ringImage,otherImage].includes(u.href)){
@@ -103,11 +108,16 @@ cards.push(cat);
    if(u.pathname==="/cards/named"){
     const name=u.searchParams.get("exact");
     if(name==="Crowded Crypt")await cryptGate;
+    if(name==="Treasure")await treasureGate;
     return r.fulfill({json:cards.find(x=>x.name===name)||{}});
    }
    if(u.pathname==="/cards/search"){
     const q=u.searchParams.get("q")||"";
-    if(q==='!"Treasure" game:paper')return r.fulfill({json:{data:[treasure]}});
+    if(q==='!"Treasure" game:paper'){
+      treasureSearches++;
+      return r.fulfill({json:{data:[treasure]}});
+    }
+    if(q==='!"Uncatalogued Test Token" game:paper')return r.fulfill({json:{data:[unindexedToken]}});
     if(q==='!"Cat Soldier" game:paper'){
      assert.equal(u.searchParams.get("include_extras"),"true");
      return r.fulfill({json:{data:[token]}});
@@ -337,8 +347,19 @@ cards.push(cat);
   await p.evaluate(()=>window.scanFooter=[{text:"U 0421\n2X2 • EN",confidence:98}]);
   await price.getByText("$4.23",{exact:true}).waitFor();
   assert.match(await price.innerText(),/2X2 #421/);
-  await p.evaluate(()=>{window.heldScanTitle={text:"Treasure",confidence:98}});
+  await p.evaluate(()=>{window.heldScanTitle=null;window.scanReads=[{text:"Treasure",confidence:98}]});
   await price.getByText("Treasure",{exact:true}).waitFor();
+  assert.equal(treasureSearches,0,"an indexed token can appear before any catalog response or second OCR result");
+  releaseTreasure();
+  await price.getByText("$0.38",{exact:true}).waitFor();
+  await p.evaluate(()=>window.scanReads=[{text:"Ox",confidence:98}]);
+  await p.waitForFunction(()=>window.scanReads.length===0);
+  assert.equal(await price.getByText("Ox",{exact:true}).count(),0,"a first short title is still provisional");
+  await p.evaluate(()=>{window.heldScanTitle={text:"Ox",confidence:98}});
+  await price.getByText("Ox",{exact:true}).waitFor();
+  await price.getByText("$0.41",{exact:true}).waitFor();
+  await p.evaluate(()=>{window.heldScanTitle={text:"Uncatalogued Test Token",confidence:98}});
+  await price.getByText("Uncatalogued Test Token",{exact:true}).waitFor();
   await p.evaluate(()=>{window.heldScanTitle=null});
   assert.equal(await p.evaluate(()=>window.cameraStarts),cameraStarts);
   await p.getByRole("button",{name:"Close scanner"}).tap();

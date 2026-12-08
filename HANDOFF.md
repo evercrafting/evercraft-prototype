@@ -1,3 +1,8 @@
+## Price Scanner paper token title index
+
+- Branch `fix/price-scan-token-catalog` adds 458 English paper token names to the bundled Price Scanner index. 377 are absent from the regular card title list. Indexed tokens can show a clear title before the price request returns. Short titles such as Cat and Ox still require two distinct crops, with one rate-limited price request started in parallel. Centered crops use local sharpening for the small type on older tokens. The wide first crop remains available for modern frames, and an exact catalog lookup can recognize tokens missing from the snapshot.
+- The snapshot uses Scryfall search `game:paper lang:en t:token (layout:token or layout:double_faced_token)` with extras enabled and title faces collected separately. Offline OCR of the older Cat screenshot recovered the title from both sharpened crop shapes. Physical-phone timing and reliability still need measurement.
+
 ## Continuous Price Scanner without title confirmation
 
 - Live Price Scanner keeps reading through uncertain OCR without opening a title confirmation. Clear names price automatically. A wider first crop and tighter centered title crops help on swaps between Cat and Cat Soldier, while a short exact title requires a second distinct crop. Read again clears the current scan without reopening the camera. Photo review and workflows that change a deck or attach cards retain their existing behavior.

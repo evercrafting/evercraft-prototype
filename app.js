@@ -6922,14 +6922,21 @@ function appendScanNames(index,names){
 }
 function os(){
   if(an)return an;
-  an=readReleaseJson("names5.json?v=1").then(({names})=>{
-    mt={keys:[],full:[],tri:Object.create(null),exact:new Map(),seen:new Set()};
+  an=readReleaseJson("names5.json?v=2").then(({names,tokenNames=[]})=>{
+    mt={keys:[],full:[],tri:Object.create(null),exact:new Map(),tokens:new Map(),seen:new Set()};
     appendScanNames(mt,names);
     appendScanNames(mt,liveScanNames());
-    appendScanNames(mt,["Cat","Cat Soldier"]);
+    for(const name of tokenNames){
+      const key=Ie(name);
+      if(!mt.tokens.has(key))mt.tokens.set(key,new Set());
+      mt.tokens.get(key).add(name);
+    }
     return mt;
   }).catch(error=>{an=null;throw error});
   return an;
+}
+function scanTitleOptions(key,allowTokens){
+  return mt.exact.get(key)||(allowTokens?mt.tokens.get(key):undefined);
 }
 function ls(e,t){if(e===t)return 0;var n=e.length,a=t.length,r=new Array(a+1),s,i;for(i=0;i<=a;i++)r[i]=i;for(s=1;s<=n;s++){var l=r[0];for(r[0]=s,i=1;i<=a;i++){var c=r[i];r[i]=Math.min(r[i]+1,r[i-1]+1,l+(e[s-1]===t[i-1]?0:1)),l=c}}return r[a]}function To(e,t){var n=Ie(e),a=n.replace(/ /g,"");if(!mt||n.length<3)return[];var exact=mt.exact.get(n);if(exact)return [...exact].slice(0,4).map(name=>({n:name,s:1,k:n}));for(var r={},s="  "+n+" ",i=0;i<s.length-2;i++){var l=mt.tri[s.substr(i,3)];if(l)for(var c=0;c<l.length;c++)r[l[c]]=(r[l[c]]||0)+1}var u=Object.keys(r).sort(function(y,v){return r[v]-r[y]}).slice(0,60),d={},f=[];u.forEach(function(y){var v=mt.keys[y],g=ls(n,v),w=1-g/Math.max(n.length,v.length);if(!t&&n.length>=6&&v.length>n.length&&n.length>=v.length*.6){var k=ls(n,v.slice(0,n.length));w=Math.max(w,(1-k/n.length)*(.8+.15*n.length/v.length))}if(t){var C=v.replace(/ /g,"");w=Math.max(w,1-ls(a,C)/Math.max(a.length,C.length))}/_/.test(mt.full[y])&&(w-=.2);var x=mt.full[y];(!d[x]||d[x].s<w)&&(d[x]={n:x,s:w,k:v})}),Object.keys(d).forEach(function(y){f.push(d[y])}),f.sort(function(y,v){return v.s-y.s||y.n.length-v.n.length});var p={};return f=f.filter(function(y){return p[y.k]?!1:(p[y.k]=1,!0)}),f.slice(0,4)}var Mt=null,rn=null;
 let scanOcrScript,scanFooterWorker;
@@ -6958,7 +6965,7 @@ function cs(){
 function getScanFooterWorker(){
   return scanFooterWorker??=createScanWorker("6").catch(error=>{scanFooterWorker=null;throw error});
 }
-function Mo(source,x,y,width,height,size,canvas=document.createElement("canvas")){
+function Mo(source,x,y,width,height,size,canvas=document.createElement("canvas"),sharpen=false){
   const scaledWidth=Math.max(1,Math.round(width*size/height));
   if(canvas.width!==scaledWidth)canvas.width=scaledWidth;
   if(canvas.height!==size)canvas.height=size;
@@ -6983,9 +6990,31 @@ function Mo(source,x,y,width,height,size,canvas=document.createElement("canvas")
     const normalized=Math.min(255,Math.max(0,(pixels[i]-low)*255/range));
     pixels[i]=pixels[i+1]=pixels[i+2]=invert?255-normalized:normalized;
   }
+  if(sharpen)sharpenScanTitle(image);
   context.putImageData(image,0,0);
   return canvas;
-}function Lo(e){return String(e||"").replace(/[|_~=<>{}\[\]]/g," ").replace(/[^\p{L}\p{M}\p{N} ,'’\-:!?&.]/gu," ").replace(/\s+/g," ").trim()}var j=null;I.scan=function(e){ds(e.m||"attach")};I["scan-commander"]=function(){if(document.getElementById("nd-scan-commander"))ds("commander")};
+}
+function sharpenScanTitle({data,width,height}){
+  // Small lettering on older tokens benefits from local contrast after normalization.
+  const stride=width+1,totals=new Uint32Array(stride*(height+1));
+  for(let y=1;y<=height;y++){
+    let line=0;
+    for(let x=1;x<=width;x++){
+      line+=data[((y-1)*width+x-1)*4];
+      totals[y*stride+x]=totals[(y-1)*stride+x]+line;
+    }
+  }
+  for(let y=3;y<height-3;y++){
+    const bottom=(y+4)*stride,top=(y-3)*stride;
+    for(let x=3;x<width-3;x++){
+      const right=x+4,left=x-3;
+      const blur=(totals[bottom+right]-totals[bottom+left]-totals[top+right]+totals[top+left])/49;
+      const i=(y*width+x)*4;
+      data[i]=data[i+1]=data[i+2]=data[i]+1.6*(data[i]-blur);
+    }
+  }
+}
+function Lo(e){return String(e||"").replace(/[|_~=<>{}\[\]]/g," ").replace(/[^\p{L}\p{M}\p{N} ,'’\-:!?&.]/gu," ").replace(/\s+/g," ").trim()}var j=null;I.scan=function(e){ds(e.m||"attach")};I["scan-commander"]=function(){if(document.getElementById("nd-scan-commander"))ds("commander")};
 I["scan-deck"]=function(){
   if(M.base!=="list"||!E)return;
   if(Dt()){A("Save your deck edits before scanning more cards.",false);return}
@@ -7398,7 +7427,7 @@ function gu(video,session){
   var x=Math.max(0,left),y=Math.max(0,top);
   var w=Math.min(video.videoWidth,left+width*region[2])-x;
   var h=Math.min(video.videoHeight,top+height*region[3])-y;
-  return w>=40&&h>=8?{x:x,y:y,w:w,h:h}:null;
+  return w>=40&&h>=8?{x,y,w,h,sharpen:region[4]}:null;
 }
 var Ao=[[.05,.035,.74,.085],[.05,.06,.74,.085],[.04,.03,.76,.12],[.075,.052,.45,.043]];
 // Retry the title strip at likely offsets before asking the player to reposition.
@@ -7407,7 +7436,7 @@ const cardScanRegions=[[.07,.035,.66,.069],[.07,.045,.66,.057],Ao[0],Ao[3],
   [.18,.052,.55,.045],[.075,.115,.55,.052],[.075,.006,.55,.047],[.15,.14,.55,.052]];
 // Try wide, centered token, and lower title positions early while cards are moving.
 const priceScanRegions=[[.07,.035,.84,.069],[.360,.075,.429,.041],[.09,.221,.535,.051],
-  [.484,.049,.136,.041],[.494,.054,.136,.041],[.10,.106,.74,.071],[.10,.226,.535,.051],
+  [.470,.049,.198,.041,true],[.484,.049,.136,.041,true],[.10,.106,.74,.071],[.10,.226,.535,.051],
   ...cardScanRegions.slice(1)];
 function scanGuideFrame(video,canvas,height){
   const guide=document.getElementById("scguide"),box=video.parentElement.getBoundingClientRect();
@@ -7848,14 +7877,16 @@ function Oa(){
     session.lastReadFrame=video.currentTime;
     session.readCanvas??=document.createElement("canvas");
     session.frameCanvas??=document.createElement("canvas");
-    const canvas=Mo(video,crop.x,crop.y,crop.w,crop.h,64,session.readCanvas);
+    const canvas=Mo(video,crop.x,crop.y,crop.w,crop.h,64,session.readCanvas,crop.sharpen);
     frame=scanGuideFrame(video,session.frameCanvas,session.mode==="detail"?440:280);
     if(tt)window.__crop=canvas.toDataURL();
     return Mt.recognize(canvas,{}, {text:true,blocks:false,hocr:false,tsv:false});
   }).then(result=>{
     if(!canUseRead()||!result)return;
-    const text=Lo(result.data.text),matches=To(text);
-    showScanMatches(session,text,matches,result.data.confidence,frame);
+    const text=Lo(result.data.text);
+    const options=scanTitleOptions(Ie(text),session.mode==="detail");
+    const matches=options?[...options].slice(0,4).map(name=>({n:name,s:1})):To(text);
+    showScanMatches(session,text,matches,result.data.confidence,frame,options?.size===1);
     if(!session.scanReady&&!session.priceResult&&!session.showedGuide&&performance.now()-session.readStarted>=3200){
       session.showedGuide=true;
       session.el.querySelector("#scst").textContent="Keep the name inside the bar. Move closer or tilt to reduce glare.";
@@ -7871,9 +7902,8 @@ function scanPriceArtSample(session,frame){
   session.priceSampleContext??=document.createElement("canvas").getContext("2d",{willReadFrequently:true});
   return scanArtSignature(frame,frame.width*.20,frame.height*.22,frame.width*.60,frame.height*.44,session.priceSampleContext);
 }
-function showScanMatches(session,text,matches,confidence,frame){
+function showScanMatches(session,text,matches,confidence,frame,exact){
   const best=matches[0],status=document.getElementById("scst"),result=document.getElementById("sccand");
-  const exact=best?.s===1&&mt.exact.get(Ie(text))?.size===1;
   if(session.mode==="detail"){
     const active=Ie(session.priceResult?.name||"");
     const title=Ie(text);
@@ -7919,8 +7949,14 @@ function showScanMatches(session,text,matches,confidence,frame){
       if(strong||exact&&name.length<=3)checkSameTitlePrinting(session,frame);
     }else if(!repeated){
       session.priceRead={name,exact,nearExact,crop,misses:0};
-      // Short titles and near-matches need corroboration from a different crop.
-      if(title.length>3&&!nearExact)session.cropIndex--;
+      // Start fetching the price while a distinct crop corroborates a short token name.
+      if(exact&&title.length<=3&&mt.tokens.has(title)){
+        if(crop<3||crop>4)session.cropIndex=3;
+        if(confidence>=80&&performance.now()>=(session.nextTokenPrefetch||0)){
+          session.nextTokenPrefetch=performance.now()+1000;
+          void findScanReference(best.n).catch(()=>{});
+        }
+      }else if(title.length>3&&!nearExact)session.cropIndex--;
     }
     // Live price scanning never pauses for a title confirmation.
     return;
@@ -8281,7 +8317,7 @@ async function readCardPhoto(source,single,allowExtras=false){
       const canvas=Mo(source,source.width*.072,source.height*.052,source.width*width,source.height*.051,64);
       const {data}=await Mt.recognize(canvas,{}, {text:true,blocks:false,hocr:false,tsv:false});
       const text=Lo(data.text);
-      const options=mt.exact.get(Ie(text));
+      const options=scanTitleOptions(Ie(text),allowExtras);
       if(data.confidence>=85&&options?.size===1)return [{n:[...options][0],s:1,raw:text}];
       if(allowExtras&&data.confidence>=85&&!options&&Ie(text).length>=3&&text.length<=75&&/[a-z]/.test(Ie(text))){
         if(unindexed&&Ie(text)===Ie(unindexed))return [{raw:text,unindexed:true}];
@@ -8299,7 +8335,7 @@ async function readCardPhoto(source,single,allowExtras=false){
       const crop=Mo(source,source.width*.19,source.height*top,source.width*width,source.height*.024,64,canvas);
       const {data}=await Mt.recognize(crop,{}, {text:true,blocks:false,hocr:false,tsv:false});
       const text=Lo(data.text);
-      const options=mt.exact.get(Ie(text));
+      const options=scanTitleOptions(Ie(text),allowExtras);
       if(data.confidence>=65&&options?.size===1)return [{n:[...options][0],s:1,raw:text,reviewOnly:true}];
     }
   }
