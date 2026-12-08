@@ -33,7 +33,7 @@ async function main() {
   const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8174/";
   const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"] });
   try {
-    const context = await browser.newContext({...devices["iPhone 13"],viewport:{width:320,height:740},serviceWorkers:"block"});
+    const context = await browser.newContext({...devices[process.env.EVERCRAFT_CAESAR_PROFILE||"iPhone 13"],viewport:{width:320,height:740},serviceWorkers:"block"});
     await context.route("**/*", route => {
       const url=new URL(route.request().url());
       return url.origin===new URL(base).origin && !url.pathname.endsWith("/auth/bootstrap.mjs") ? route.continue() : route.abort();
@@ -83,8 +83,22 @@ async function main() {
     const send=chat.getByRole("button",{name:"Send",exact:true});
     await launch.tap();
     await chat.getByRole("heading",{name:"Ask Caesar"}).waitFor();
+    await composer.waitFor();
+    assert.equal(await chat.locator(".caesar-prompts").count(),0);
+    assert.equal(await chat.locator(".caesar-outgoing").count(),0);
+    assert.equal(await chat.locator(".caesar-typing").count(),0);
+    assert.equal(await chat.getByRole("heading",{name:"Ask Caesar"}).evaluate(el=>el===document.activeElement),true);
     assert.equal(await composer.evaluate(el=>getComputedStyle(el).fontSize),"16px");
+    assert.equal(await chat.evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(21, 22, 25)");
+    assert.equal(await chat.locator(".caesar-form").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(9, 10, 15)");
+    assert.equal(await send.evaluate(el=>getComputedStyle(el).width),"44px");
+    assert.equal(await send.isDisabled(),true);
+    await chat.locator(".caesar-form>.caesar-profile-avatar").waitFor();
+    assert.equal(await chat.locator(".caesar-answer").first().evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(36, 41, 54)");
     await composer.fill("Hi");
+    assert.equal(await composer.evaluate(el=>getComputedStyle(el).outlineStyle),"none");
+    assert.equal(await composer.evaluate(el=>el.matches(":focus-visible")),true);
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector(".caesar-form")).borderTopColor==="rgb(53, 56, 74)");
     await page.evaluate(()=>document.addEventListener("keydown",()=>{window.caesarSentAt=performance.now()},{capture:true,once:true}));
     await composer.press("Enter");
     await chat.getByText("Caesar is typing…",{exact:true}).waitFor({state:"attached"});
@@ -97,7 +111,8 @@ async function main() {
     await chat.locator(".caesar-row:has(.caesar-answer) > .caesar-avatar").waitFor();
     assert.equal(await composer.evaluate(el=>el===document.activeElement),true);
     await chat.getByRole("button",{name:"Start over"}).tap();
-    await chat.getByRole("button",{name:"How do I protect my commander?"}).tap();
+    await composer.fill("How do I protect my commander?");
+    await send.tap();
     await chat.getByRole("heading",{name:"Identify what took your commander out"}).waitFor();
     await composer.fill("It was exile.");
     await send.tap();
@@ -149,7 +164,8 @@ async function main() {
     await profileAvatar.waitFor();
     assert.match(await profileAvatar.getAttribute("src"),/^data:image\/gif/);
     await chat.getByRole("button",{name:"Start over"}).tap();
-    await chat.getByRole("button",{name:"What cards should I add or cut?"}).tap();
+    await composer.fill("What cards should I add or cut?");
+    await send.tap();
     await chat.getByRole("heading",{name:"Analyze the saved deck first"}).waitFor();
     await composer.fill("What are my deck’s biggest weaknesses?");
     await send.tap();
@@ -186,7 +202,8 @@ async function main() {
     await page.getByRole("status").filter({hasText:"Analysis ready"}).first().waitFor({timeout:60000});
     await page.goto(base+"#/deck/gisa");
     await launch.click();
-    await chat.getByRole("button",{name:"What cards should I add or cut?"}).click();
+    await composer.fill("What cards should I add or cut?");
+    await send.tap();
     await chat.getByRole("heading",{name:/^Add .* Cut /}).first().waitFor({timeout:12000});
     await composer.fill("Under $5.");
     await send.click();

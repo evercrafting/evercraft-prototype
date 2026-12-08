@@ -48,6 +48,15 @@ const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8257/";
         "Interaction not resolved");
       assert.match(await answer.innerText(), /Related references/i);
 
+      if(remote==="valid"){
+        for(const [question,rule] of [
+          ["Two replacement effects apply to my creature. Who chooses which applies first?","616.1"],
+          ["Does a creature die from zero toughness before the next player can respond?","704.5f"]
+        ]){
+          await ask(question,"Interaction not resolved");
+          assert((await answer.locator(".srcs summary").allTextContents()).some(text=>text.startsWith("CR "+rule+" ·")));
+        }
+      }
       await page.locator("#rq").fill(card.name);
       await page.locator('#rres [data-a="rpick"]').filter({hasText:card.name}).tap();
       await ask("What happens when I sacrifice a creature?","Interaction not resolved");

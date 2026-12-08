@@ -151,3 +151,32 @@ test('portable export has the same restore compatibility gate',()=>{
  state.decks.old.cards.plains=1000;
  assert.equal(scan(makePortableDeckBackup(state,'old','date')).skipped,1);
 });
+
+test('restore guard tracks the actual packed library bytes and rejects a newer tab',()=>{
+ const codec=require('../vendor/lz-string-1.5.0.min.js');
+ const state={decks:{old:{runs:[{manual:true,engine:{summary:'kept',synergyFits:Array(100).fill('synthetic fit'),synergyCandidates:Array(100).fill('synthetic swap')}}]}}};
+ let stored=JSON.stringify(state), quota=true;
+ const localStorage={
+  getItem:key=>key==='ec5'?stored:null,
+  removeItem:key=>assert.notEqual(key,'ec5'),
+  setItem:(key,value)=>{
+   assert.equal(key,'ec5');
+   if(quota&&!value.includes('recommendationArchiveLz1'))throw Object.assign(new Error('fixture quota'),{name:'QuotaExceededError'});
+   stored=value;
+  }
+ };
+ const storage=source.slice(source.indexOf('var $n="ec5";'),source.indexOf('function P(){try{return xs()'));
+ const verifier=source.slice(source.indexOf('function verifyRestoreDestination(){'),source.indexOf('I["restore-backup-deck"]='));
+ assert(storage.includes('lastPersistedLibrary')&&verifier.includes('throw new Error'));
+ const api=vm.runInNewContext(storage+verifier+'\n({xs,dl,verifyRestoreDestination})',{localStorage,LZString:codec,Cs:()=>null});
+ assert.doesNotThrow(()=>api.verifyRestoreDestination());
+ api.xs();
+ assert.match(stored,/recommendationArchiveLz1/);
+ assert.doesNotThrow(()=>api.verifyRestoreDestination());
+ const archive=JSON.parse(stored).decks.old.runs[0].engine.recommendationArchiveLz1;
+ assert.deepEqual(JSON.parse(codec.decompressFromUTF16(archive)),[state.decks.old.runs[0].engine.synergyFits,state.decks.old.runs[0].engine.synergyCandidates]);
+ stored=stored.replace('kept','updated elsewhere');
+ assert.throws(()=>api.verifyRestoreDestination(),/another tab/);
+ assert.equal(api.dl().decks.old.runs[0].engine.synergyFits.length,100);
+ assert.doesNotThrow(()=>api.verifyRestoreDestination());
+});

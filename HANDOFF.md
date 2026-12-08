@@ -1,3 +1,43 @@
+## Conversational rules follow-up
+
+Branch `fix/rules-conversational-followup` closes both recorded first-use retrieval misses. Phone-sized Chromium returned CR 113.7a first for the bounced archer and CR 605.1a first for the mana creature. All eight prompts from that set now retrieve an expected citation. Physical hardware and independent judge review remain unverified.
+
+## Rules questions and guided stack
+
+PR #312 adds conditional rulings and guided multiplayer priority, target checks and resolution. See [the rules interaction review](docs/RULES-INTERACTION-REVIEW.md) for evaluation scope and limitations.
+
+## Upgrades swap card preview recovery
+
+Both sides of each Upgrades swap now retry a failed image using the exact printing ID, preferring the full-size image. A saved printing ID without image URLs also resolves to its own artwork instead of the default printing. The old permanent placeholder was reproduced on the prior build. iPhone and Pixel Chromium fixtures recovered full-size exact foil previews after a simulated CDN error, with saved printings, swaps, score and bracket unchanged. Existing import recovery and all 36 Gisa upgrade filter transitions still passed. Physical handset behavior remains separate.
+
+## Imported deck preview recovery
+
+Import warms the first visible rows before opening the editor, with a 900 ms cap, and warms remaining previews in the background. A failed image can retry the exact Scryfall printing at normal or large resolution without changing the selected printing or finish. No new card data or art is written outside the existing library and artwork caches. The old permanent placeholder was reproduced with temporary image errors. iPhone and Pixel Chromium fixtures recovered Diregraf Colossus, Disciple of Bolas, and Headless Rider; the exact foil, import review/draft, offline Analyzer and ordinary import regressions passed. Physical devices and provider outages are separate.
+
+## Analyze save recovery under storage pressure
+
+A Gisa analysis can save roughly 696,000 JSON characters, mostly generated fit and swap candidates. With several historical analyses, the previous build reproduced the device-quota failure in an iPhone-shaped Chromium profile. Analyze now retries an otherwise failing save with losslessly packed recommendation arrays, preserving every recommendation, deck list, selected printing, note and analysis history. It keeps using the existing library key and does not change the score, bracket, recommendation logic or submission rules. Already-packed arrays are reused when unchanged. Both iPhone 13 and Pixel 7 profiles passed a real quota-pressure run and reopened the saved recommendations. Physical device verification remains separate.
+
+## Disabled manual analysis scoring diagnostic
+
+The draft adapter reads the completed manual engine result in memory. Its source flag is off. The local iPhone 13 Chromium replay passed Gandalf, Kaalia and Gisa manual analysis and repeat analysis, stale result rejection, failed loading and partial Oracle data. Independent holdout calibration and separate Pages and installed-device checks are pending.
+
+Against Pages release 3b31589d (#308), the disabled draft and released app.js followed Home → Gandalf → Analyze on both iPhone 13 and Pixel 7 Chromium profiles. With settled navigation both made the same 162 requests per profile, loaded no diagnostic module, and produced equal complete local and session storage. Initial unsynchronized navigation gave different background image/catalog requests; the retained comparison settles each route. Two synthetic unit tests verify that the in-memory diagnostic carries the existing score and bracket separately and leaves the replacement score and threat profile unavailable. Physical installed behavior and live replacement scoring remain pending.
+## Manual recommendation refresh on the installed Pages app
+
+- PR #309 integrates main `5f21679` with the Gisa fit and swap fixes. A successful manual Analyze captures Fits My Deck, Best Synergies and Upgrades together. A failed refresh keeps the last saved run. The score and bracket engine is unchanged.
+- The Gisa deck entry, failed catalog refresh, repeated analysis and eleven frozen archetypes were exercised locally. A standalone iPhone-sized Chromium profile upgraded from the prior shell, verified the cached shell and script, retained its fixture list, and reran Gisa at 78.7 / Bracket 3. The PR holds the exact candidate and release evidence. Physical installed-device acceptance is open.
+
+## Deck-fit evidence for previews and Gisa swaps
+
+- Branch `fix/evidence-based-deck-fits` adds evidence for Zombie production from life loss and conditional draw with a life-loss downside. Upcoming can show Hela and The Darkhold as preview fits for a supporting Gisa list. Full color identity, analysis freshness, covered combo checks, and release status still govern the recommendation paths.
+- Dark Salvation now counts as Zombie production and scaling removal. Gisa swap ranking protects those jobs, and graveyard recurring recommendations check for usable instant or sorcery fuel after the cut and across a batch. Preview fits do not enter the released Upgrades pool. The EverCraft Score formula is outside this change. Independent full-catalog tuning and verification on the owner's current saved deck remain open.
+
+## Shared card camera responsiveness and recovery
+
+- Branch `fix/shared-card-camera-recovery` audits Price Scanner, deck scanning, Add Cards, commander selection, Rules and Build the Stack across their camera and photo entrances. The shared preview keeps drawing when video frame callbacks stop, and the reader pauses during a camera interruption or while hidden. The title and printing crops share one geometry calculation at capture time.
+- Camera permission, worker startup, and stalled recognition have recovery deadlines. A late camera stream is closed, an unresponsive worker is replaced on retry, and the scanner supports Escape and returns keyboard focus to its trigger. Camera lens selection, token boundaries, and deck persistence rules follow the existing flows. Real iPhone and Android timing, low light, and finish recognition remain open.
+
 ## Keep tokens out of deck scanning
 
 - Deck camera, commander camera, and Add Cards photo scanning reject token-only titles and token printings. If a printed token and a playable card share a catalog title, deck scanning requires the set code and collector number for a physical non-token printing. Artwork and the name alone are ambiguous in that case. Price Scanner still recognizes and prices tokens.
@@ -1333,3 +1373,16 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 ### Settings account session display
 
 Account Management loads from the installed app's verified session. Local-only and signed-out sessions hide the section, and a temporary account verification failure shows an availability message. Signed-in preferences and deletion request controls remain scoped to the verified account. Browser fixtures exercise all three states and the sign-out transition.
+
+### Ask Caesar: current DM visual treatment
+
+Caesar now mirrors the installed DM chat’s charcoal canvas, compact header, incoming and outgoing bubbles, and black composer with a 44px paper-plane send control. Caesar’s portrait, typing, replies, and deck handling are unchanged. Both Chromium phone profiles passed the complete Ask Caesar browser regression at 320px. This is a Pages-only change; no installed Social backend or new messaging bundle changes. Verify the deployed shell before calling it live and test feel on physical phones separately.
+
+### Chat composer focus and direct Caesar entry
+
+The rounded composer shows focus in both one-to-one DMs and Ask Caesar, without a rectangle inside the textarea. Ask Caesar opens directly to the normal conversation and composer with one greeting; it does not auto-open the keyboard or send anything. No changes to Social access, messages, or scoring. Both phone profiles have regression coverage for first-open layout, focused typing, and sending. Physical-device acceptance is separate.
+
+### Analyzer beta (#304)
+Home → deck → Analyze retains the stable score and offers an optional plan-specific Analyzer beta. The source switch analyzerBetaEnabled disables the panel. The beta reads the current manual result, stores no additional deck fields and uses the existing feedback and contribution contracts. On iPhone 13 and Pixel 7 Chromium profiles the bundled Gandalf deck gave 61/100 for the tokens plan, including after switching away and back. Storage and outbound writes stayed unchanged while interacting with the panel. The recommendation engine and #309 interfaces are unchanged. Physical handset and exact Pages release acceptance remain open.
+
+After merging the #309 release, its ranking regressions and both Analyzer phone profiles passed together. A fresh local Chromium service worker also served the beta module on its first import while offline. The worker limits this module route to the exact precached shell URL.

@@ -66,3 +66,38 @@ test("An intervening if is checked at the event and again on resolution",()=>{
   assert.match(interveningIf(snapshot,{}).error,/trigger event/);
   assert.match(interveningIf({sha256:"new"},{}).error,/need review/);
 });
+
+test("activated mana abilities require all four conditions under CR 605.1a",()=>{
+  const {activatedMana}=require("../rules-interactions");
+  const facts={mana:"yes",target:"no",loyalty:"no",library:"no"};
+  assert.match(activatedMana(snapshot,facts).title,/resolves immediately/);
+  for(const [key,value] of Object.entries(facts)){
+    assert.match(activatedMana(snapshot,{...facts,[key]:value==="yes"?"no":"yes"}).title,/uses the stack/);
+    assert.match(activatedMana(snapshot,{...facts,[key]:""}).error,/remaining conditions/);
+  }
+  assert.match(activatedMana({sha256:"changed"},facts).error,/review/);
+});
+
+test("guided priority wraps in turn order and stops after all consecutive passes",()=>{
+  const {passPriority,targetState,guidesFor}=require("../rules-interactions");
+  const game={guided:true,players:["A","B","C"],priority:"B",passes:0};
+  for(const holder of ["C","A","B"]){assert(passPriority(game));assert.equal(game.priority,holder)}
+  assert.equal(passPriority(game),false);
+  game.passes=0;game.pend="Check triggers";assert.equal(passPriority(game),false);
+  assert.equal(targetState([{state:"returned"},{state:"legal"}]),"some");
+  assert.equal(targetState([{state:"returned"},{state:"illegal"}]),"all-illegal");
+  assert.equal(targetState([{state:"returned"},{state:"unchecked"}]),"unchecked");
+  assert.deepEqual(guidesFor("I blink it",{sha256:"unreviewed"}),[]);
+  assert.deepEqual(guidesFor("How many squirrels?",snapshot),[]);
+  for(const [query,id] of [
+    ["They bounced my archer in response to its ability", "source"],
+    ["If my mana dork taps for green can my opponent do anything?", "mana"],
+    ["My creature taps for colorless. Can they respond?", "mana"]
+  ])assert(guidesFor(query,snapshot).some(guide=>guide.id===id),query);
+  assert(!guidesFor("My opponent bounced my land",snapshot).some(guide=>guide.id==="source"));
+  for(const query of ["both enchantments say instead","my pinger dies","when do I get priority","I flicker the creature","do layers matter"]){
+    const guides=guidesFor(query,snapshot);
+    assert(guides.length,query);
+    for(const guide of guides)for(const n of guide.citations)assert(new Map(snapshot.rules).has(n),n);
+  }
+});
