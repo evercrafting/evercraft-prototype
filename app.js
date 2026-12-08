@@ -950,8 +950,13 @@ function Vl(e,t){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F[a]||ee(a
     if(E===deck)Y.batch=[];
     const enableScoreShadow = false;
     if (enableScoreShadow && run.manual && !run.incomplete) {
+      const analyzed = V.live;
       void import("./score-lab/manual-run-shadow.mjs")
-        .then(({summarizeManualRun}) => { if (V.live?.id === deck.id && V.live.key === it(deck)) V.live.scoreShadow = summarizeManualRun(run); })
+        .then(({summarizeManualRun}) => {
+          if (analyzed && V.live === analyzed && analysisInputsKey(deck) === inputKey) {
+            analyzed.scoreShadow = summarizeManualRun(run);
+          }
+        })
         .catch(() => {});
     }
     contributeAnalysis(deck,run);
