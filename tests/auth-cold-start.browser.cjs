@@ -53,6 +53,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       if(url.pathname==='/auth/pages-social'){starts++;return route.fulfill({status:500});}
       const headers={'Access-Control-Allow-Origin':new URL(app).origin,'Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Allow-Methods':'POST','Cache-Control':'private, no-store'};
       if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+      if(url.pathname==='/auth/providers')return route.fulfill({status:200,headers,json:{providers:['google','discord']}});
       if(renewable&&url.pathname==='/account/social/renewal/challenge'){
        assert.equal(req.postDataJSON().device,'d'.repeat(43));
        return route.fulfill({status:200,headers,json:{nonce:'n'.repeat(43),expires:Date.now()+60000}});
@@ -85,7 +86,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       let status=resumeStatus??(good?200:denied?401:503);
       responses++;
       if(status===200)profileVerified.add(epoch);
-      return route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(status===200?{data:[{id:owner,relationship:'self',display_name:'Private fixture display name'}]}:{})});
+      return route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(status===200?{data:[{id:owner,relationship:'self',handle:'fixture_handle',display_name:'Private fixture display name'}]}:{})});
      }
      if(url.origin===new URL(app).origin){
       const name=url.pathname.slice(new URL(app).pathname.length)||'index.html';

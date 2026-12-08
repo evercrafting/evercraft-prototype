@@ -7,7 +7,7 @@ const home='https://evercrafting.github.io/evercraft-prototype/';
 const owner='https://evercraft-owner-social.evercraft-app.workers.dev';
 const key='evercraft:installed-pilot:v1:session';
 const id=n=>'40000000-0000-4000-8000-'+String(n).padStart(12,'0');
-const who={id:id(1),display_name:'Fixture owner',relationship:'self'};
+const who={id:id(1),display_name:'Fixture owner',relationship:'self',handle:null,accepts_requests:true,discoverable:false};
 const peers=Array.from({length:36},(_,i)=>({id:id(i+2),display_name:'Fixture friend '+(i+1),relationship:'friend'}));
 const incoming={id:id(60),display_name:'Fixture incoming friend',relationship:'incoming'};
 const notifications=[
@@ -27,14 +27,16 @@ const results=[];
   const device=process.env.EVERCRAFT_SOCIAL_DEVICE||'iPhone 13';
   const size=devices[device].viewport;
   const ctx=await browser.newContext({...devices[device],serviceWorkers:'block'});
-  const writes=[],calls=[];let lastMessage,incomingPending=true;const arriving=[];
+  const writes=[],calls=[];let releaseSend;const sendReady=new Promise(resolve=>{releaseSend=resolve;});let lastMessage,incomingPending=true,ignoreNextProfileWrite=false;
+  let delayProfileReads=false,staleProfile,staleReads=0;const arriving=[];
   let allowShareCode;
   const shareCodeReady=new Promise(resolve=>{allowShareCode=resolve;});
-  await ctx.addInitScript(({key})=>{
+  const motionTest=process.env.EVERCRAFT_AVATAR_POSTER==='1';
+  await ctx.addInitScript(({key,motionTest})=>{
    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({access:'a'.repeat(43),expires:Date.now()+60*60*1000}));
-   if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'},decks:{fixture:{id:'fixture',name:'Disposable saved deck',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:10},pr:{},runs:[],status:'complete',newAt:{},created:1,edited:1,opened:1,visibility:'private',audiences:{friends:false,pods:[],discover:false}}}});
+   if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'},profile:{avatar:motionTest?'data:image/gif;base64,R0lGODlhBQAFAIEAADl0cgAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAEgAAACwAAAAABQAFAAAICwABCBxIsKBBggEBACH5BAESAAEALAAAAAAFAAUAgda15gAAAAAAAAAAAAgLAAEIHEiwoEGCAQEAOw==':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=',...(motionTest&&{avatarPoster:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII='})},decks:{fixture:{id:'fixture',name:'Disposable saved deck',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:10},pr:{},runs:[],status:'complete',newAt:{},created:1,edited:1,opened:1,visibility:'private',audiences:{friends:false,pods:[],discover:false}}}});
    Object.defineProperty(navigator,'mediaDevices',{value:{async getUserMedia(){throw new Error('fixture denies camera');}}});
-  },{key});
+  },{key,motionTest});
   await ctx.route('**/*',async route=>{
    const req=route.request(),u=new URL(req.url());
    if(u.origin===new URL(home).origin&&u.pathname.startsWith('/evercraft-prototype/')){
@@ -48,8 +50,13 @@ const results=[];
     if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
     const packet=req.postDataJSON();calls.push(packet);let data;
     switch(packet.action){
-     case 'profile.read':data=packet.peer?peers.filter(x=>x.id===packet.peer):[who];break;
-     case 'profile.update':data=null;Object.assign(who,{display_name:packet.name,bio:packet.bio,handle:packet.handle,theme:packet.theme,accepts_requests:packet.requests,discoverable:packet.discoverable});break;
+     case 'profile.read':
+      data=packet.peer?peers.filter(x=>x.id===packet.peer):[staleReads>0?staleProfile:who];
+      if(!packet.peer&&staleReads>0)staleReads--;
+      break;
+     case 'profile.update':if(ignoreNextProfileWrite){ignoreNextProfileWrite=false;data=null;break}if(packet.handle==='taken')return route.fulfill({status:409,headers,json:{}});data=null;
+      if(delayProfileReads){delayProfileReads=false;staleProfile={...who};staleReads=2}
+      Object.assign(who,{display_name:packet.name,bio:packet.bio,handle:packet.handle,theme:packet.theme,accepts_requests:packet.requests,discoverable:packet.discoverable});break;
      case 'friends.read':data=incomingPending?[...peers,incoming]:peers;break;
      case 'friends.change':assert.equal(packet.peer,incoming.id);assert.equal(packet.verb,'decline');incomingPending=false;data=null;break;
      case 'friends.ownCode':await shareCodeReady;data='AB12CD34EF56';break;
@@ -59,7 +66,7 @@ const results=[];
       const rows=Array.from({length:25},(_,i)=>({id:id(300+i),sender:packet.peer,body:'Previously loaded message '+(i+1),sent_at:new Date(time-i*60000).toISOString(),read_at:sentAt}));
       data=[...arriving.slice().reverse(),...(lastMessage?[lastMessage]:[]),...rows];break;
      }
-     case 'messages.send':lastMessage={id:id(901),client_id:packet.id,sender:who.id,body:packet.body,sent_at:new Date(time+60000).toISOString()};data=lastMessage.id;writes.push(packet);break;
+     case 'messages.send':await sendReady;lastMessage={id:id(901),client_id:packet.id,sender:who.id,body:packet.body,sent_at:new Date(time+60000).toISOString()};data=lastMessage.id;writes.push(packet);break;
      case 'messages.read':data=null;break;
      case 'inbox.read':data=notifications;break;
      case 'inbox.mark':for(const item of notifications)if(!packet.subject||item.subject_id===packet.subject)item.read_at=sentAt;data=null;break;
@@ -70,10 +77,31 @@ const results=[];
    return route.abort();
   });
   const page=await ctx.newPage();
+  if(motionTest)await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto(home+'#/home');
   const stored=async()=>page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.ec5).decks.fixture));
   const deck=await stored();
   assert(deck?.length>10);
+  const setup=page.getByRole('dialog',{name:'Choose your username'});
+  await setup.waitFor();
+  const setupName=setup.getByRole('textbox',{name:'Username'});
+  await setupName.fill('TAKEN');
+  assert.equal(await setupName.inputValue(),'taken');
+  await setup.getByRole('button',{name:'Create profile'}).click();
+  await setup.getByText('That username is taken. Try another one.').waitFor();
+  await setupName.fill('Seto Jon Kaiba');
+  await setup.getByText('Your handle is @seto_jon_kaiba').waitFor();
+  const startPrivate=device==='Pixel 7';
+  const privacy=setup.getByRole('checkbox',{name:/Private profile/});
+  assert.equal(await privacy.isChecked(),false);
+  if(startPrivate)await privacy.check();
+  await setup.getByRole('button',{name:'Create profile'}).click();
+  await setup.waitFor({state:'hidden'});
+  assert.equal(who.handle,'seto_jon_kaiba');
+  assert.equal(who.display_name,'Fixture owner');
+  assert.equal(who.discoverable,!startPrivate);
+  assert.equal(await stored(),deck);
+
   await page.goto(home+'#/home');
   const navigate=async()=>{
    await page.getByRole('button',{name:'Open menu'}).first().click();
@@ -88,6 +116,22 @@ const results=[];
   const dimensions=await screen.boundingBox();
   assert(dimensions.width>=size.width-1&&dimensions.height>=size.height-1&&dimensions.x<=1&&dimensions.y<=1);
   assert(page.url().endsWith('#/account-friends'));
+  await screen.getByRole('heading',{name:/Your friends/}).waitFor();
+  const socialHeader=screen.locator('.social-header');
+  assert.match((await socialHeader.innerText()).trim(),/^Social[\s\S]*Friends[\s\S]*Messages$/);
+  assert.equal((await exit.innerText()).trim(),'');
+  const headerStyle=await socialHeader.evaluate(el=>{
+   const css=getComputedStyle(el);
+   return {background:css.backgroundColor,filter:css.filter,backdrop:css.backdropFilter};
+  });
+  assert.deepEqual(headerStyle,{background:'rgb(18, 21, 24)',filter:'none',backdrop:'none'});
+  const headerGesture=await ctx.newCDPSession(page);
+  await headerGesture.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:8,y:200}]});
+  for(let x=28;x<=108;x+=20)await headerGesture.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:203}]});
+  await headerGesture.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await page.locator('#staging-friends[open]').waitFor({state:'hidden'});
+  await page.waitForURL(/#\/home$/);
+  await navigate();
   await screen.getByRole('heading',{name:/Your friends/}).waitFor();
   assert.equal(await screen.getByRole('button',{name:'Show my QR'}).count(),0);
   const friendSearch=screen.getByRole('searchbox',{name:'Search friends'});
@@ -151,12 +195,49 @@ const results=[];
   await screen.locator('.social-day').waitFor();
   const send=screen.getByRole('textbox',{name:'Message',exact:true});
   await screen.getByRole('heading',{name:'Fixture friend 24',exact:true}).waitFor();
+  const background=screen.getByLabel('Chat background',{exact:true});
+  await background.click();
+  await screen.getByText('Only you can see this photo, on this device.',{exact:true}).waitFor();
+  await screen.locator('.social-wallpaper-menu input[type=file]').setInputFiles({name:'test-wallpaper.png',mimeType:'image/png',
+    buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=','base64')});
+  await page.waitForFunction(()=>!!document.querySelector('.social-scrollbox')?.style.getPropertyValue('--dm-wallpaper'));
+  assert.equal(writes.length,0);
+
   await send.fill('Unsent draft for Fixture friend 24');
   await page.goBack();
   await target.waitFor();
   await target.click();
   await send.waitFor();
   assert.equal(await send.inputValue(),'Unsent draft for Fixture friend 24');
+  await page.waitForFunction(()=>!!document.querySelector('.social-scrollbox')?.style.getPropertyValue('--dm-wallpaper'));
+  await background.click();
+  await screen.getByRole('button',{name:'Remove background',exact:true}).click();
+  await page.waitForFunction(()=>!document.querySelector('.social-scrollbox')?.style.getPropertyValue('--dm-wallpaper'));
+  assert.equal(writes.length,0);
+
+  await screen.locator('.social-self-composer img').waitFor();
+  if(motionTest)await page.waitForFunction(()=>{
+   const img=document.querySelector('.social-self-composer img');
+   return img?.src.startsWith('data:image/gif;')&&img.currentSrc.startsWith('data:image/png;');
+  });
+
+  const sendIcon=screen.getByRole('button',{name:'Send',exact:true});
+  const originalDraft=await send.inputValue();
+  assert.equal((await sendIcon.textContent()).trim(),'');
+  assert.equal(await sendIcon.locator('svg').count(),1);
+  const iconSize=await sendIcon.boundingBox();
+  assert(iconSize.width>=44&&iconSize.height>=44);
+  assert.equal(await send.evaluate(el=>getComputedStyle(el).fontSize),'16px');
+  await send.fill('   ');
+  assert(await sendIcon.isDisabled());
+  const multiline='First line\nSecond line\nThird line';
+  await send.fill(multiline);
+  await send.evaluate(el=>el.setSelectionRange(5,12));
+  await page.waitForFunction(()=>document.querySelector('.social-composer textarea').getBoundingClientRect().height>44);
+  assert.equal(await send.inputValue(),multiline);
+  assert.deepEqual(await send.evaluate(el=>[el.selectionStart,el.selectionEnd]),[5,12]);
+  assert(await sendIcon.isEnabled());
+  await send.fill(originalDraft);
   await send.focus();
   await page.setViewportSize({width:size.width,height:Math.round(size.height*.62)});
   await page.waitForFunction(()=>{
@@ -165,9 +246,19 @@ const results=[];
     return composer.getBoundingClientRect().bottom <= dialog.getBoundingClientRect().bottom+2;
   });
   await page.setViewportSize(size);
+  await page.evaluate(()=>{window.sendEntries=0;document.addEventListener('animationstart',event=>{
+    if(event.animationName==='evercraft-dm-arrive'&&event.target.closest('[data-sender=self]'))window.sendEntries++;
+  });});
   await send.fill('Fixture outgoing message');
   await screen.getByRole('button',{name:'Send',exact:true}).click();
   await screen.getByText('Fixture outgoing message',{exact:true}).waitFor();
+  const pendingLine=await screen.getByText('Fixture outgoing message',{exact:true}).evaluateHandle(el=>el.closest('.social-message-line'));
+  if(!motionTest)await page.waitForFunction(()=>window.sendEntries===1);
+  releaseSend();
+  await screen.locator('[data-message-id="'+id(901)+'"]').waitFor();
+  assert(await pendingLine.evaluate(el=>el.isConnected&&el.closest('li').dataset.messageId),'send confirmation keeps the original animated line');
+  assert.equal(await page.evaluate(()=>window.sendEntries),motionTest?0:1);
+
   await page.waitForFunction(()=>document.querySelectorAll('.social-thread li').length===26);
   assert.equal(writes.length,1);
   // A new reply arrives without a manual refresh; a draft stays intact.
@@ -176,19 +267,24 @@ const results=[];
   await committed.waitFor();
   const originalBubble=await committed.elementHandle();
   assert.equal(await screen.locator('.social-header-avatar').textContent(),'FF');
-  assert(await screen.locator('.social-thread li[data-sender=self] .social-message-bubble').last().evaluate(bubble=>{
+  assert((await screen.locator('.social-header-inner').boundingBox()).height<=57);
+  assert.equal(await screen.locator('.social-thread li[data-sender=self] .social-self-bubble img').count(),1);
+  assert(await screen.locator('.social-thread li[data-sender=self] .social-self-bubble').last().evaluate(bubble=>{
    const edge=bubble.closest('.social-thread').getBoundingClientRect().right;
    return edge-bubble.getBoundingClientRect().right<4;
   }),'own bubble aligns to the right edge on mobile');
+  await page.evaluate(()=>{window.entryAnimations=0;document.addEventListener('animationstart',e=>{if(e.animationName==='evercraft-dm-arrive')window.entryAnimations++});});
   arriving.push({id:id(931),sender:peers[23].id,body:'Reply while at the bottom',sent_at:new Date(time+120000).toISOString()});
   await screen.getByText('Reply while at the bottom',{exact:true}).waitFor({timeout:12000});
   assert(await originalBubble.evaluate(el=>el.isConnected),'existing message bubble must stay mounted');
+  if(!motionTest) await page.waitForFunction(()=>window.entryAnimations>0);
+  else assert.equal(await page.evaluate(()=>window.entryAnimations),0);
+
   await page.waitForFunction(()=>{const sc=document.querySelector('#staging-friends .social-scrollbox');return sc.scrollHeight-sc.scrollTop-sc.clientHeight<=36;});
   assert.equal(await send.inputValue(),'I am still typing this');
   await send.blur();
-  await box.evaluate(e=>e.scrollTop=400);
-  const reading=await box.evaluate(e=>e.scrollTop);
-  assert.equal(reading,400);
+  const reading=await box.evaluate(e=>{e.scrollTop=Math.round((e.scrollHeight-e.clientHeight)*.26);return e.scrollTop});
+  assert(await box.evaluate(e=>e.scrollHeight-e.clientHeight-e.scrollTop)>50);
   arriving.push({id:id(932),sender:peers[23].id,body:'Reply while reading history',sent_at:new Date(time+180000).toISOString()});
   const jump=screen.getByRole('button',{name:'1 new message ↓'});
   await jump.waitFor({timeout:12000});
@@ -268,20 +364,70 @@ const results=[];
   await page.waitForURL(url=>url.hash==='#/profile/edit');
   const username=page.getByRole('textbox',{name:'Username'});
   await username.waitFor();
+  const fields=await page.evaluate(()=>{
+   const field=document.querySelector('[data-evercraft-profile-username] input');
+   const display=document.querySelector('#pfname').getBoundingClientRect();
+   const handle=field.getBoundingClientRect();
+   const help=document.querySelector('#profile-username-help').getBoundingClientRect();
+   const bio=document.querySelector('#pfbio').getBoundingClientRect();
+   const checkbox=document.querySelector('.profile-requests input').getBoundingClientRect();
+   const title=document.querySelector('.profile-preference-copy > span').getBoundingClientRect();
+   return {order:handle.top>display.bottom&&help.top>=handle.bottom&&bio.top>help.bottom,
+     width:Math.abs(display.width-handle.width), alignment:Math.abs(checkbox.top-title.top)};
+  });
+  assert(fields.order&&fields.width<1&&fields.alignment<3,JSON.stringify(fields));
   assert.equal(await page.getByText('Email',{exact:true}).count(),0);
   assert.equal(await page.getByRole('combobox',{name:'Social accent'}).count(),0);
-  await page.getByRole('textbox',{name:'Display name'}).fill('Updated profile');
-  await username.fill('updated_profile');
-  await page.getByRole('checkbox',{name:/Let players find my username/}).check();
+  await page.getByRole('textbox',{name:/^Display name/}).fill('Updated profile');
+  await username.fill('UPDATED_Profile');
+  assert.equal(await username.inputValue(),'updated_profile');
+  await page.getByRole('checkbox',{name:/Private profile/}).check();
   await page.getByRole('checkbox',{name:'Allow friend requests'}).check();
   await page.getByRole('button',{name:'Save',exact:true}).click();
   await page.waitForURL(url=>url.hash==='#/profile');
   await page.getByText('Updated profile',{exact:true}).waitFor();
-  assert(calls.some(packet=>packet.action==='profile.update'&&packet.name==='Updated profile'&&packet.handle==='updated_profile'&&packet.requests===true&&packet.discoverable===true));
+  await page.locator('.profile-handle').getByText('@updated_profile',{exact:true}).waitFor();
+  assert(calls.some(packet=>packet.action==='profile.update'&&packet.name==='Updated profile'&&packet.handle==='updated_profile'&&packet.requests===true&&packet.discoverable===false));
+  await page.goto(home+'#/decks');
+  const library=page.getByRole('heading',{name:'Updated profile Library'});
+  await library.waitFor();
+  assert.equal(await library.locator('.deck-library-display-name').textContent(),'Updated profile');
+  const layout=await library.evaluate(el=>{
+   const name=el.querySelector('.deck-library-display-name'), label=el.querySelector('.deck-library-label');
+   return label.getBoundingClientRect().top>=name.getBoundingClientRect().bottom&&
+     parseFloat(getComputedStyle(label).fontSize)<parseFloat(getComputedStyle(name).fontSize);
+  });
+  assert.equal(layout,true);
+  await page.goto(home+'#/profile');
   await page.getByRole('link',{name:'Edit Profile'}).click();
   await username.waitFor();
   assert.equal(await username.inputValue(),'updated_profile');
-  assert.equal(await page.getByRole('checkbox',{name:/Let players find my username/}).isChecked(),true);
+  const profilePrivacy=page.getByRole('checkbox',{name:/Private profile/});
+  const allowRequests=page.getByRole('checkbox',{name:'Allow friend requests'});
+  assert.equal(await profilePrivacy.isChecked(),true);
+  await profilePrivacy.uncheck();
+  await allowRequests.uncheck();
+  await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
+  assert.equal(await profilePrivacy.isChecked(),false);
+  assert.equal(await allowRequests.isChecked(),false);
+  ignoreNextProfileWrite=true;
+  await page.getByRole('button',{name:'Save',exact:true}).click();
+  await page.locator('#profile-save-status').getByText(/We couldn’t confirm your account settings/).waitFor();
+  assert.equal(await profilePrivacy.isChecked(),false);
+  assert.equal(await allowRequests.isChecked(),false);
+  assert.match(page.url(),/#\/profile\/edit$/);
+  delayProfileReads=true;
+  const writeCount=calls.filter(packet=>packet.action==='profile.update').length;
+  await page.getByRole('button',{name:'Save',exact:true}).click();
+  await page.waitForURL(url=>url.hash==='#/profile');
+  await page.getByRole('link',{name:'Edit Profile'}).click();
+  await profilePrivacy.waitFor();
+  assert.equal(await profilePrivacy.isChecked(),false);
+  assert.equal(await allowRequests.isChecked(),false);
+  assert.equal(who.discoverable,true);
+  assert.equal(who.accepts_requests,false);
+  assert.equal(staleReads,0);
+  assert.equal(calls.filter(packet=>packet.action==='profile.update').length,writeCount+1);
   assert.equal(await screen.isVisible(),false);
   await page.getByRole('button',{name:'Edit banner'}).waitFor();
   await page.getByRole('button',{name:'Edit banner'}).click();

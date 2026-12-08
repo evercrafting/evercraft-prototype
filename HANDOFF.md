@@ -1,3 +1,130 @@
+## Profile save confirmation
+
+- Branch `fix/profile-save-confirmation` verifies only changed account fields and retries stale reads after one write. Edit Profile keeps the draft and explains save status beside Save. The signed-in iPhone 13 Chromium fixture passed delayed confirmation, an unpersisted write, and retry with both toggles preserved. The reported live account write could not be diagnosed without authoritative backend access.
+
+## In-app feedback and confirmed profile saves
+
+- Branch `fix/in-app-feedback` opens the shared Help & Feedback form inside Caesar and Analysis with a reviewable draft. Installed Chromium fixtures covered submission, receipt retry and returning to Caesar on iPhone 13 and Pixel 7. Edit Profile preserves drafts across same-account refreshes and checks the server read-back before confirming changes. The iPhone 13 fixture covered a success response with unchanged server values and a successful retry that persisted both unchecked toggles. Searchable names with friends-only details still requires verification and enforcement in the authoritative account backend. Physical-device verification remains open.
+
+## Overview score wordmark
+
+- Branch `polish/token-grid-copies` shares the Analysis wordmark with the Overview score card. Chromium at 320 and 390 pixels verified the label fits and the card opens Analysis.
+
+## Token grid copy entries
+
+- Branch `polish/token-grid-copies` filters generic copy markers out of the token grid and count. Specific printed copies still resolve through the token catalog. Nine token tests passed. At the iPhone 13 viewport the Gandalf list kept Cat and an illustrated Embalm token while omitting variable copies. Physical-device verification remains open.
+
+## Score explanation grab handle
+
+- Branch `polish/score-sheet-handle` centers the handle on its own row above the score explanation heading. Chromium at the iPhone 13 viewport verified alignment, content scrolling, drag dismissal and the Close button. Physical-device verification remains open.
+
+## Printing batch save under storage pressure
+
+- Branch `fix/printing-save-storage` keeps derived quick analysis in memory and retries quota-limited library writes after removing rebuildable caches. Failed saves restore the committed deck state and leave the pending edit batch intact. A signed-in iPhone 13 Chromium fixture staged 49 printing selections, forced a quota failure, retried, and verified all printings, card counts and analysis history after reload. Physical iPhone storage behavior remains unverified.
+
+## Red side menu logo
+
+- Branch `polish/red-menu-logo` matches the side menu mark to the red main header. Signed-in iPhone 13 Chromium verified the logo loaded on two consecutive menu opens. Physical-phone verification remains open.
+
+## Red header logo
+
+- Branch `polish/red-header-logo` uses the red EverCraft mark in the main navigation header. A signed-in iPhone 13 Chromium fixture verified Home, Decks, Cards and the logo link. Physical-phone verification remains open.
+
+## Installed sign-in first paint
+
+- The Pages account return screen starts charcoal, without waiting for its script. Fast verified returns show no status text; only a slower return reveals “Finishing EverCraft sign-in.” Errors still appear immediately. The red mark and both provider icons are available in the initial HTML, including when signing out back to the main form. No provider, callback URL, session, install or deck storage changes.
+
+## Installed sign-in branding and sign-out
+
+- The Pages Home Screen uses the red EverCraft mark; Google keeps its light branded button and Discord uses its own mark and color. Explicit Sign out opens the main sign-in screen while leaving local decks intact. No change to provider configuration, account identity, or install scope.
+
+## Analysis score spacing
+
+- Branch `polish/score-title-spacing` adds 10 CSS pixels above the score dial. Chromium at the iPhone 13 viewport verified the spacing, horizontal fit and repeated opening of the scoring explanation. Physical-device verification remains open.
+
+## Username helper text
+
+- Edit Profile uses “7 days” in the username help text.
+
+## Score wordmark and profile layout
+
+- The Analysis score card pairs the EverCraft wordmark with the existing Score label. Edit Profile places Username beneath Display name and aligns privacy controls. The Profile card shows the verified handle below the name.
+
+## Library entrance sequence
+
+- The display name enters from the left, followed 140 ms later by the Library label fading in place. The Decks label uses the shared page-title rise.
+
+## Main title motion
+
+- The Decks section label uses the same fade and gentle rise as Home, Tools, and Card Directory.
+
+## Library label motion
+
+- The display name rises gently while Library fades in place 120 ms later. Both use the existing title replay and Reduce Motion settings.
+
+## Main heading sizes
+
+- Home, Tools, Card Directory, and the Decks label beside the count use the same responsive title size.
+
+## Home greeting layout
+
+- Home puts the time-of-day greeting above the profile name. Long names wrap on their own line, and the greeting animation runs on both lines together.
+
+## Tools heading size
+
+- Reduced the Tools page heading by about 9%.
+
+## Decks display name
+
+- Decks shows the profile display name above a smaller Library label. Creating a Social username preserves the existing display name.
+
+## Installed Social header
+
+- The header uses a solid background, one Social title, and an icon-only back control with route-specific accessible labels. Rightward swipes from the left edge use the same back action.
+
+## Library heading size
+
+- The personalized Decks heading is about 7–9% smaller across viewport sizes. The existing shadow, weight, and wrapping are preserved.
+
+## Neutral installed DM background · December 6, 2026 CT
+
+- The default message canvas is flat charcoal instead of a right-side teal wash. Optional conversation wallpaper, bubble colors and typography are unchanged.
+
+## Installed DM reading rhythm · December 6, 2026 CT
+
+- Keep the same chat type size and give wrapped message lines more room. A slightly wider, padded bubble uses the same width limit for sent and received messages. Original line breaks, composer, send animation and behavior are unchanged. Checked on iPhone- and Pixel-sized browser profiles.
+
+## Installed DM paper-plane composer · December 6, 2026 CT
+
+- The composer uses a black pill and a small, right-facing send plane inside its existing 44 px hit target. Sender details sit above incoming bubbles, outgoing bubbles use a muted indigo, and adjoining corners link consecutive messages. Existing draft, send, and arrival animations and warmed lists remain unchanged; no new actions or media controls.
+
+## Installed DM composer polish · December 6, 2026 CT
+
+- Icon-only Send keeps its accessible name and tap target. The 16px input is centered on one line and grows for multiline drafts without replacing the input or losing its selection. A quiet focus border and restrained button feedback respect Reduced Motion. No new media controls or messaging changes.
+
+## Installed DM send animation continuity · December 6, 2026 CT
+
+- A confirmed send updates the same bubble animation instead of removing it mid-entrance. Pending and confirmed labels remain accessible without moving the message height, while failed sends still show Retry. Incoming entries and reading anchors are unchanged.
+
+## Compact installed DMs and local photo backgrounds · December 6, 2026 CT
+
+- Smaller thread chrome leaves more room for messages without resizing the composer text below iPhone-safe size. Only live arrivals that the reader is already following animate, and Reduced Motion removes that entry.
+- Each verified account and conversation can choose/remove a local photo background. It is resized and stored only on that device; it changes neither the other participant’s chat nor any message or profile media. The dim layer keeps messages readable.
+
+## Installed DM local profile avatars · December 6, 2026 CT
+
+- The typing area and outgoing groups reuse the current device’s saved EverCraft profile photo or GIF and its reduced-motion poster. An initial is the fallback. Existing profile media stays local; no peer or server avatar sharing is enabled by this change.
+
+## Ask Caesar reply pacing · December 6, 2026 CT
+
+Ask Caesar shows three animated typing dots while preparing a reply. Replies with an immediate result wait roughly one to three seconds depending on length. Actual rules lookups may take longer and keep the indicator visible.
+
+## Ask Caesar deck evidence and feedback
+
+- Caesar can explain named cards and both Oracle faces from the saved deck, apply a price cap or lower mana-value constraint to checked swaps, and explain the gain and the cut using current analysis tradeoffs.
+- Report an answer copies a player-written note plus the answer category and coach version. The player then chooses whether to submit it through account feedback. Chat turns remain in memory for the open chat.
+
+
 ## Social chat rhythm and stable scrolling · December 6, 2026 CT
 
 - In installed 1:1 Social DMs, separate dates and sender identity from the message bubbles, use compact readable spacing, and keep the composer pinned. Existing rows stay mounted as new replies arrive or older messages load, avoiding whole-thread redraws. Retain existing account/session and private message behavior.

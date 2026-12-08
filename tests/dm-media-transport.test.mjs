@@ -66,4 +66,3 @@ test('throttled uploads wait for an explicit retry and retain the same attachmen
   assert.equal(await c.send(id(1),draft,'Caption'),id(2));
   assert.deepEqual(ids,[id(3),id(3)]);
 });
-
