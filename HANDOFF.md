@@ -1,3 +1,7 @@
+## Upgrades swap card preview recovery
+
+Both sides of each Upgrades swap now retry a failed image using the exact printing ID, preferring the full-size image. A saved printing ID without image URLs also resolves to its own artwork instead of the default printing. The old permanent placeholder was reproduced on the prior build. iPhone and Pixel Chromium fixtures recovered full-size exact foil previews after a simulated CDN error, with saved printings, swaps, score and bracket unchanged. Existing import recovery and all 36 Gisa upgrade filter transitions still passed. Physical handset behavior remains separate.
+
 ## Imported deck preview recovery
 
 Import warms the first visible rows before opening the editor, with a 900 ms cap, and warms remaining previews in the background. A failed image can retry the exact Scryfall printing at normal or large resolution without changing the selected printing or finish. No new card data or art is written outside the existing library and artwork caches. The old permanent placeholder was reproduced with temporary image errors. iPhone and Pixel Chromium fixtures recovered Diregraf Colossus, Disciple of Bolas, and Headless Rider; the exact foil, import review/draft, offline Analyzer and ordinary import regressions passed. Physical devices and provider outages are separate.
