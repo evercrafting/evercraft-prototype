@@ -1,3 +1,18 @@
+## Disabled manual analysis scoring diagnostic
+
+The draft adapter reads the completed manual engine result in memory. Its source flag is off. The local iPhone 13 Chromium replay passed Gandalf, Kaalia and Gisa manual analysis and repeat analysis, stale result rejection, failed loading and partial Oracle data. Independent holdout calibration and separate Pages and installed-device checks are pending.
+
+Against Pages release 3b31589d (#308), the disabled draft and released app.js followed Home → Gandalf → Analyze on both iPhone 13 and Pixel 7 Chromium profiles. With settled navigation both made the same 162 requests per profile, loaded no diagnostic module, and produced equal complete local and session storage. Initial unsynchronized navigation gave different background image/catalog requests; the retained comparison settles each route. Two synthetic unit tests verify that the in-memory diagnostic carries the existing score and bracket separately and leaves the replacement score and threat profile unavailable. Physical installed behavior and live replacement scoring remain pending.
+## Manual recommendation refresh on the installed Pages app
+
+- PR #309 integrates main `5f21679` with the Gisa fit and swap fixes. A successful manual Analyze captures Fits My Deck, Best Synergies and Upgrades together. A failed refresh keeps the last saved run. The score and bracket engine is unchanged.
+- The Gisa deck entry, failed catalog refresh, repeated analysis and eleven frozen archetypes were exercised locally. A standalone iPhone-sized Chromium profile upgraded from the prior shell, verified the cached shell and script, retained its fixture list, and reran Gisa at 78.7 / Bracket 3. The PR holds the exact candidate and release evidence. Physical installed-device acceptance is open.
+
+## Deck-fit evidence for previews and Gisa swaps
+
+- Branch `fix/evidence-based-deck-fits` adds evidence for Zombie production from life loss and conditional draw with a life-loss downside. Upcoming can show Hela and The Darkhold as preview fits for a supporting Gisa list. Full color identity, analysis freshness, covered combo checks, and release status still govern the recommendation paths.
+- Dark Salvation now counts as Zombie production and scaling removal. Gisa swap ranking protects those jobs, and graveyard recurring recommendations check for usable instant or sorcery fuel after the cut and across a batch. Preview fits do not enter the released Upgrades pool. The EverCraft Score formula is outside this change. Independent full-catalog tuning and verification on the owner's current saved deck remain open.
+
 ## Shared card camera responsiveness and recovery
 
 - Branch `fix/shared-card-camera-recovery` audits Price Scanner, deck scanning, Add Cards, commander selection, Rules and Build the Stack across their camera and photo entrances. The shared preview keeps drawing when video frame callbacks stop, and the reader pauses during a camera interruption or while hidden. The title and printing crops share one geometry calculation at capture time.
@@ -6,6 +21,8 @@
 ## Keep tokens out of deck scanning
 
 ## Combined messaging phone candidate · December 8, 2026
+
+**Analyzer and recommendations reconciliation.** The combined candidate includes Pages revision `cf8d4dbe2f3e2c88ebf1db6c62c8437cc6c79f6b`. Its app script and Analyzer modules match that live revision. The new service-worker cache includes both the versioned Analyzer beta and messaging assets. Thirty-two local tests passed and the private-service SQL contract test was skipped in this checkout. Chromium passed the iPhone/Pixel messaging fixtures, both mixed-release orders, the iPhone full-screen Social regression, and the first offline Analyzer import. The four-feature switch is off. This is a draft update only; real multi-account QA and physical acceptance remain open.
 
 **Latest deployed phone baseline.** Reconciled with Pages revision `5f21679b3a15808c33fd8b27bf7624da674b11d5` ([Pages run](https://github.com/evercrafting/evercraft-prototype/actions/runs/48005725511)), preserving the Caesar and composer focus changes. The combined messaging and full-screen Social browser fixtures passed. Both phone/Worker update orders passed using this revision as the old phone shell and intercepted Worker contracts. The bundle switch remains off.
 
@@ -1354,3 +1371,8 @@ Caesar now mirrors the installed DM chat’s charcoal canvas, compact header, in
 ### Chat composer focus and direct Caesar entry
 
 The rounded composer shows focus in both one-to-one DMs and Ask Caesar, without a rectangle inside the textarea. Ask Caesar opens directly to the normal conversation and composer with one greeting; it does not auto-open the keyboard or send anything. No changes to Social access, messages, or scoring. Both phone profiles have regression coverage for first-open layout, focused typing, and sending. Physical-device acceptance is separate.
+
+### Analyzer beta (#304)
+Home → deck → Analyze retains the stable score and offers an optional plan-specific Analyzer beta. The source switch analyzerBetaEnabled disables the panel. The beta reads the current manual result, stores no additional deck fields and uses the existing feedback and contribution contracts. On iPhone 13 and Pixel 7 Chromium profiles the bundled Gandalf deck gave 61/100 for the tokens plan, including after switching away and back. Storage and outbound writes stayed unchanged while interacting with the panel. The recommendation engine and #309 interfaces are unchanged. Physical handset and exact Pages release acceptance remain open.
+
+After merging the #309 release, its ranking regressions and both Analyzer phone profiles passed together. A fresh local Chromium service worker also served the beta module on its first import while offline. The worker limits this module route to the exact precached shell URL.
