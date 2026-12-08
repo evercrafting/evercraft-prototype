@@ -2,6 +2,27 @@
 
 The draft adapter reads the completed manual engine result in memory. Its source flag is off. The local iPhone 13 Chromium replay passed Gandalf, Kaalia and Gisa manual analysis and repeat analysis, stale result rejection, failed loading and partial Oracle data. Independent holdout calibration and separate Pages and installed-device checks are pending.
 
+Against Pages release 3b31589d (#308), the disabled draft and released app.js followed Home → Gandalf → Analyze on both iPhone 13 and Pixel 7 Chromium profiles. With settled navigation both made the same 162 requests per profile, loaded no diagnostic module, and produced equal complete local and session storage. Initial unsynchronized navigation gave different background image/catalog requests; the retained comparison settles each route. Two synthetic unit tests verify that the in-memory diagnostic carries the existing score and bracket separately and leaves the replacement score and threat profile unavailable. Physical installed behavior and live replacement scoring remain pending.
+
+## Shared card camera responsiveness and recovery
+
+- Branch `fix/shared-card-camera-recovery` audits Price Scanner, deck scanning, Add Cards, commander selection, Rules and Build the Stack across their camera and photo entrances. The shared preview keeps drawing when video frame callbacks stop, and the reader pauses during a camera interruption or while hidden. The title and printing crops share one geometry calculation at capture time.
+- Camera permission, worker startup, and stalled recognition have recovery deadlines. A late camera stream is closed, an unresponsive worker is replaced on retry, and the scanner supports Escape and returns keyboard focus to its trigger. Camera lens selection, token boundaries, and deck persistence rules follow the existing flows. Real iPhone and Android timing, low light, and finish recognition remain open.
+
+## Keep tokens out of deck scanning
+
+- Deck camera, commander camera, and Add Cards photo scanning reject token-only titles and token printings. If a printed token and a playable card share a catalog title, deck scanning requires the set code and collector number for a physical non-token printing. Artwork and the name alone are ambiguous in that case. Price Scanner still recognizes and prices tokens.
+
+## Price Scanner paper token title index
+
+- Branch `fix/price-scan-token-catalog` adds 458 English paper token names to the bundled Price Scanner index. 377 are absent from the regular card title list. Indexed tokens can show a clear title before the price request returns. Short titles such as Cat and Ox still require two distinct crops, with one rate-limited price request started in parallel. Centered crops use local sharpening for the small type on older tokens. The wide first crop remains available for modern frames, and an exact catalog lookup can recognize tokens missing from the snapshot.
+- The snapshot uses Scryfall search `game:paper lang:en t:token (layout:token or layout:double_faced_token)` with extras enabled and title faces collected separately. Offline OCR of the older Cat screenshot recovered the title from both sharpened crop shapes. Physical-phone timing and reliability still need measurement.
+
+## Continuous Price Scanner without title confirmation
+
+- Live Price Scanner keeps reading through uncertain OCR without opening a title confirmation. Clear names price automatically. A wider first crop and tighter centered title crops help on swaps between Cat and Cat Soldier, while a short exact title requires a second distinct crop. Read again clears the current scan without reopening the camera. Photo review and workflows that change a deck or attach cards retain their existing behavior.
+- The screenshot crop recovered Cat Soldier at high confidence in offline OCR. The blurred Cat screenshot yielded the correct word at low confidence, so physical-phone timing and dim-light reliability remain open.
+
 ## Price Scanner card swaps and offset titles
 
 - Branch `fix/price-scan-reacquire` prioritizes title crops below the alignment bar and preserves more footer pixels for edition OCR. Cat Soldier can match from the local title index, a single clipped three-letter title cannot replace the result, and two near-exact long-title reads from different crops can show a provisional estimate. The same-title edition check runs sooner while still requiring two matching footer reads. When the captured artwork changes and the title is unreadable, the previous result is labeled as the last scan.

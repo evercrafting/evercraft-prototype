@@ -1,6 +1,12 @@
 const assert=require("node:assert/strict");
 const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const cards=require("./fixtures/viewer-printings.json");
+const ring=cards.find(card=>card.name==="Sol Ring");
+const pouncer={...ring,name:"Adorned Pouncer",id:"fixture-pouncer",oracle_id:"fixture-pouncer-oracle",
+  set:"hou",collector_number:"2",type_line:"Creature — Cat",mana_cost:"{1}{W}"};
+const token={...pouncer,id:"fixture-pouncer-token",layout:"token",set:"thou",collector_number:"1",
+  type_line:"Token Creature — Zombie Cat",legalities:{commander:"not_legal"}};
+cards.push(pouncer);
 
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
@@ -9,13 +15,17 @@ const cards=require("./fixtures/viewer-printings.json");
     await context.addInitScript(()=>{
       if(!localStorage.getItem("ec5"))localStorage.setItem("ec5",JSON.stringify({session:{name:"QA"}}));
       window.EvercraftAccount={localAccess:()=>true};
-      window.Tesseract={createWorker:async()=>({
-        setParameters:async()=>{},
-        recognize:async()=>{
-          if(!window.visibleCard)window.blankReads=(window.blankReads||0)+1;
-          return {data:window.oneScanRead?.shift()||{text:window.visibleCard||"",confidence:98}};
-        }
-      })};
+      window.Tesseract={createWorker:async()=>{
+        let mode;
+        return {
+          setParameters:async params=>{mode=params.tessedit_pageseg_mode},
+          recognize:async()=>{
+            if(mode==="6")return {data:{text:window.visibleFooter||"",confidence:98}};
+            if(!window.visibleCard)window.blankReads=(window.blankReads||0)+1;
+            return {data:window.oneScanRead?.shift()||{text:window.visibleCard||"",confidence:98}};
+          }
+        };
+      }};
       navigator.mediaDevices.enumerateDevices=async()=>[
         {kind:"videoinput",deviceId:"main",label:"Back Camera"}
       ];
@@ -38,7 +48,10 @@ const cards=require("./fixtures/viewer-printings.json");
       };
     });
     await context.route(u=>u.hostname!=="127.0.0.1",route=>{
-      const name=new URL(route.request().url()).searchParams.get("exact");
+      const url=new URL(route.request().url());
+      if(url.pathname==="/cards/hou/2")return route.fulfill({json:pouncer});
+      if(url.pathname==="/cards/thou/1")return route.fulfill({json:token});
+      const name=url.searchParams.get("exact");
       const card=cards.find(entry=>entry.name===name);
       return card?route.fulfill({json:card}):route.abort();
     });
@@ -54,7 +67,10 @@ const cards=require("./fixtures/viewer-printings.json");
       });
       assert.deepEqual(bounds.actual,bounds.expected,"commander and deck camera fill the viewport on open");
     }
-    const present=name=>page.evaluate(name=>window.visibleCard=name,name);
+    const present=(name,footer="")=>page.evaluate(({name,footer})=>{
+      window.visibleCard=name;
+      window.visibleFooter=footer;
+    },{name,footer});
     async function confirm(name){
       await dialog.getByRole("button",{name,exact:true}).tap();
     }
@@ -71,9 +87,12 @@ const cards=require("./fixtures/viewer-printings.json");
     await page.getByRole("button",{name:"New Deck",exact:true}).tap();
     await page.getByRole("button",{name:/Scan a deck/}).tap();
     await page.getByPlaceholder("Name your deck").fill("Camera draft");
-    await present("Gandalf the White");
+    await present("Cat Soldier");
     await page.getByRole("button",{name:"Scan commander"}).tap();
     await assertViewport();
+    await dialog.getByText("Tokens can only be scanned in Price Scanner.",{exact:true}).waitFor();
+    assert.equal(await dialog.getByRole("button",{name:"Cat Soldier",exact:true}).count(),0);
+    await present("Gandalf the White");
     await confirm("Gandalf the White");
     await dialog.waitFor({state:"detached"});
     await present("Sol Ring");
@@ -177,6 +196,25 @@ const cards=require("./fixtures/viewer-printings.json");
     const fromScratch=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks[location.hash.split("/")[2]]);
     assert.equal(fromScratch.scanBuild,undefined);
     assert.equal(fromScratch.cards["sol-ring"],1);
+    await present("Adorned Pouncer");
+    await confirm("Adorned Pouncer");
+    await dialog.getByText(/A token shares this name/).waitFor();
+    await dialog.getByText("2 / 100 cards saved").waitFor();
+    await clearFrame();
+    await present("Adorned Pouncer","001 THOU EN");
+    await dialog.getByText("Tokens can only be scanned in Price Scanner.",{exact:true}).waitFor();
+    await dialog.getByText("2 / 100 cards saved").waitFor();
+    await clearFrame();
+    await present("Adorned Pouncer","T 002 HOU EN");
+    await dialog.getByText("Tokens can only be scanned in Price Scanner.",{exact:true}).waitFor();
+    await dialog.getByText("2 / 100 cards saved").waitFor();
+    await clearFrame();
+    await present("Adorned Pouncer","002 HOU EN");
+    await dialog.getByText("Matched printing",{exact:true}).waitFor();
+    await confirm("Adorned Pouncer");
+    await dialog.getByText("3 / 100 cards saved").waitFor();
+    const updated=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks[location.hash.split("/")[2]]);
+    assert.equal(updated.cards["adorned-pouncer"],1);
     await dialog.getByRole("button",{name:"Review deck"}).tap();
     await dialog.waitFor({state:"detached"});
     await page.goto(base+"#/list/gandalf");

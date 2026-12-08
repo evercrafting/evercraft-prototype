@@ -4,7 +4,8 @@ export function summarizeManualRun(run) {
       !Number.isFinite(run.score) || run.score < 0 || run.score > 100 ||
       !Number.isInteger(run.bracket) || run.bracket < 1 || run.bracket > 5) return null
   return {
-    version: 1,
+    version: 2,
+    powerProfile: null,
     baselineScore: run.score,
     commanderBracket: run.bracket,
     candidateScore: null,

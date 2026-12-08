@@ -16,6 +16,10 @@ cards.push(crypt,offer,well);
 const token={...ring,id:"fixture-cat-soldier",oracle_id:null,name:"Cat Soldier",layout:"token",
   set:"tfic",collector_number:"9",type_line:"Token Creature — Cat Soldier",finishes:["nonfoil"],prices:{usd:"0.38"}};
 const treasure={...token,id:"fixture-treasure",name:"Treasure",type_line:"Token Artifact — Treasure"};
+const cat={...token,id:"fixture-cat",name:"Cat",set:"tdmr",collector_number:"3",prices:{usd:"0.33"}};
+const ox={...token,id:"fixture-ox",name:"Ox",prices:{usd:"0.41"}};
+const unindexedToken={...token,id:"fixture-new-token",name:"Uncatalogued Test Token"};
+cards.push(cat,treasure,ox);
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
  try {
@@ -23,7 +27,11 @@ const treasure={...token,id:"fixture-treasure",name:"Treasure",type_line:"Token 
   await c.addInitScript(()=>{
    window.EvercraftAccount={localAccess:()=>true};
    localStorage.setItem("ec5",localStorage.getItem("ec5")||JSON.stringify({session:{name:"QA"}}));
-   window.scanReads=[];window.scanFrames=0;
+   window.scanReads=[];window.scanFrames=0;window.titleReads=0;
+   const setTimeoutNative=window.setTimeout;
+   window.setTimeout=(callback,delay,...args)=>
+     setTimeoutNative(callback,
+       window.fastCameraTimeout&&delay===12000||window.fastReaderTimeout&&delay===10000?600:delay,...args);
    navigator.mediaDevices.enumerateDevices=async()=>window.hideCameraLabels?[{kind:"videoinput",deviceId:"",label:""}]:[
     {kind:"videoinput",deviceId:"virtual",label:"Back Triple Camera"},
     {kind:"videoinput",deviceId:"wide",label:"Back Camera"},
@@ -43,6 +51,10 @@ const treasure={...token,id:"fixture-treasure",name:"Treasure",type_line:"Token 
      setParameters:async options=>{mode=options.tessedit_pageseg_mode},
      recognize:async()=>{
       window.scanFrames++;
+      if(mode!=="6"){
+       window.titleReads++;
+       if(window.hangTitleReader)return new Promise(()=>{});
+      }
       const next=mode==="6"?window.scanFooter?.shift():window.scanReads.shift()||window.heldScanTitle;
       if(mode==="6"&&window.holdFooter)await new Promise(resolve=>{window.releaseFooter=resolve});
       return {data:next||{text:"",confidence:0}};
@@ -63,7 +75,7 @@ const treasure={...token,id:"fixture-treasure",name:"Treasure",type_line:"Token 
     const canvas=document.createElement("canvas");canvas.width=1280;canvas.height=720;
     const ctx=canvas.getContext("2d");
     const update=()=>{
-     ctx.fillStyle="#333";ctx.fillRect(0,0,canvas.width,canvas.height);
+     ctx.fillStyle=window.previewTone||"#333";ctx.fillRect(0,0,canvas.width,canvas.height);
      // Isolate the name-only path from incidental matches against synthetic artwork.
      ctx.fillStyle=window.nameOnlyScanFrame?"#343434":"#fff";
      ctx.fillRect(canvas.width/2-14,canvas.height/2-14,28,28);
@@ -79,6 +91,7 @@ const treasure={...token,id:"fixture-treasure",name:"Treasure",type_line:"Token 
     }else if(window.permissionTrack){
       window.releasedBeforeMain=window.permissionTrack.readyState==="ended";
     }
+    Object.defineProperty(window.testTrack,"muted",{get:()=>Boolean(window.testMuted)});
     window.testTrack.getCapabilities=()=>({torch:true});
     window.testTrack.applyConstraints=async constraints=>{window.testTorch=constraints.advanced[0].torch};
     const timer=setInterval(()=>{if(window.testTrack?.readyState==="ended")clearInterval(timer);else update()},50);
@@ -89,6 +102,9 @@ const treasure={...token,id:"fixture-treasure",name:"Treasure",type_line:"Token 
   const pricedRing=()=>({...ring,prices:{...ring.prices,usd:freshRingPrice}});
   let releaseCrypt;
   const cryptGate=new Promise(resolve=>{releaseCrypt=resolve});
+  let releaseTreasure;
+  let treasureSearches=0;
+  const treasureGate=new Promise(resolve=>{releaseTreasure=resolve});
   await c.route(u=>u.hostname!=="127.0.0.1",async r=>{
    const u=new URL(r.request().url());
    if(u.hostname==="cards.scryfall.io"&&u.pathname.startsWith("/qa/")&&[ringImage,otherImage].includes(u.href)){
@@ -101,11 +117,16 @@ const treasure={...token,id:"fixture-treasure",name:"Treasure",type_line:"Token 
    if(u.pathname==="/cards/named"){
     const name=u.searchParams.get("exact");
     if(name==="Crowded Crypt")await cryptGate;
+    if(name==="Treasure")await treasureGate;
     return r.fulfill({json:cards.find(x=>x.name===name)||{}});
    }
    if(u.pathname==="/cards/search"){
     const q=u.searchParams.get("q")||"";
-    if(q==='!"Treasure" game:paper')return r.fulfill({json:{data:[treasure]}});
+    if(q==='!"Treasure" game:paper'){
+      treasureSearches++;
+      return r.fulfill({json:{data:[treasure]}});
+    }
+    if(q==='!"Uncatalogued Test Token" game:paper')return r.fulfill({json:{data:[unindexedToken]}});
     if(q==='!"Cat Soldier" game:paper'){
      assert.equal(u.searchParams.get("include_extras"),"true");
      return r.fulfill({json:{data:[token]}});
@@ -218,12 +239,14 @@ const treasure={...token,id:"fixture-treasure",name:"Treasure",type_line:"Token 
   const price=p.locator(".scan-price-result");
   const cameraStarts=await p.evaluate(()=>window.cameraStarts);
   await p.evaluate(()=>window.scanReads=[{text:"Sol Rinq",confidence:71},{text:"Sol Rinq",confidence:71}]);
-  await p.getByText("Check these matches").waitFor();
+  await p.waitForFunction(()=>window.scanReads.length===0);
+  assert.equal(await p.getByText("Check these matches").count(),0,"the live camera must keep reading without asking");
   assert.equal(await price.count(),0,"a fuzzy read cannot attach a price automatically");
   assert.deepEqual(await framing(),startupFrame);
   await p.evaluate(()=>window.scanReads=[{text:"Crowded Crypt",confidence:68}]);
-  await p.getByRole("button",{name:"Crowded Crypt",exact:true}).waitFor();
-  assert.equal(await price.count(),0,"a lower-confidence exact title requires confirmation");
+  await p.waitForFunction(()=>window.scanReads.length===0);
+  assert.equal(await p.getByText("Confirm the card",{exact:true}).count(),0);
+  assert.equal(await price.count(),0,"one lower-confidence title must wait for another read");
   await p.evaluate(()=>{
     window.scanReads=[{text:"Sol Ring",confidence:98}];
     window.scanFooter=[{text:"U 0359\nFIC • EN",confidence:98}];
@@ -298,6 +321,17 @@ const treasure={...token,id:"fixture-treasure",name:"Treasure",type_line:"Token 
   await p.getByRole("button",{name:"View printings"}).tap();
   await p.getByText("Non-foil · $0.38",{exact:true}).waitFor();
   await p.getByRole("button",{name:"Back to price"}).tap();
+  await p.evaluate(()=>window.scanReads=[{text:"Cat",confidence:98},{text:"Cat",confidence:97}]);
+  await price.getByText("Cat",{exact:true}).waitFor();
+  await price.getByText("$0.33",{exact:true}).waitFor();
+  await p.evaluate(()=>window.scanReads=[{text:"Cat Soldier",confidence:97}]);
+  await price.getByText("Cat Soldier",{exact:true}).waitFor();
+  assert.equal(await p.getByText("Confirm the card",{exact:true}).count(),0,"short and long token titles swap without a confirmation");
+  await p.getByRole("button",{name:"Read again",exact:true}).tap();
+  await price.waitFor({state:"detached"});
+  assert.equal(await p.evaluate(()=>window.cameraStarts),cameraStarts,"the optional reset keeps the current camera stream");
+  await p.evaluate(()=>window.scanReads=[{text:"Cat Soldier",confidence:97}]);
+  await price.getByText("Cat Soldier",{exact:true}).waitFor();
   await p.evaluate(()=>window.scanReads=[{text:"Well of Lost Dream",confidence:93}]);
   await p.waitForFunction(()=>window.scanReads.length===0);
   assert.equal(await price.getByText("Well of Lost Dreams",{exact:true}).count(),0,"one near-match cannot replace the price");
@@ -308,13 +342,12 @@ const treasure={...token,id:"fixture-treasure",name:"Treasure",type_line:"Token 
   await p.evaluate(()=>window.scanReads=[{text:"Well of Lost Dreams",confidence:98}]);
   await p.getByText("Estimated price · edition may vary",{exact:true}).waitFor();
   await p.evaluate(()=>{
-    window.scanReads=[{text:"Sol Ring",confidence:98}];
+    window.heldScanTitle={text:"Sol Ring",confidence:98};
     window.scanFooter=[{text:"U 0359\nFIC • EN",confidence:98}];
   });
   await p.getByText("Estimated price · finish may vary",{exact:true}).waitFor();
   assert.match(await price.innerText(),/FIC #359/);
   await p.evaluate(()=>{
-    window.heldScanTitle={text:"Sol Ring",confidence:98};
     window.scanFooter=[{text:"U 0421\n2X2 • EN",confidence:98}];
   });
   await p.waitForFunction(()=>window.scanFooter.length===0);
@@ -322,8 +355,19 @@ const treasure={...token,id:"fixture-treasure",name:"Treasure",type_line:"Token 
   await p.evaluate(()=>window.scanFooter=[{text:"U 0421\n2X2 • EN",confidence:98}]);
   await price.getByText("$4.23",{exact:true}).waitFor();
   assert.match(await price.innerText(),/2X2 #421/);
-  await p.evaluate(()=>{window.heldScanTitle={text:"Treasure",confidence:98}});
+  await p.evaluate(()=>{window.heldScanTitle=null;window.scanReads=[{text:"Treasure",confidence:98}]});
   await price.getByText("Treasure",{exact:true}).waitFor();
+  assert.equal(treasureSearches,0,"an indexed token can appear before any catalog response or second OCR result");
+  releaseTreasure();
+  await price.getByText("$0.38",{exact:true}).waitFor();
+  await p.evaluate(()=>window.scanReads=[{text:"Ox",confidence:98}]);
+  await p.waitForFunction(()=>window.scanReads.length===0);
+  assert.equal(await price.getByText("Ox",{exact:true}).count(),0,"a first short title is still provisional");
+  await p.evaluate(()=>{window.heldScanTitle={text:"Ox",confidence:98}});
+  await price.getByText("Ox",{exact:true}).waitFor();
+  await price.getByText("$0.41",{exact:true}).waitFor();
+  await p.evaluate(()=>{window.heldScanTitle={text:"Uncatalogued Test Token",confidence:98}});
+  await price.getByText("Uncatalogued Test Token",{exact:true}).waitFor();
   await p.evaluate(()=>{window.heldScanTitle=null});
   assert.equal(await p.evaluate(()=>window.cameraStarts),cameraStarts);
   await p.getByRole("button",{name:"Close scanner"}).tap();
@@ -334,10 +378,54 @@ const treasure={...token,id:"fixture-treasure",name:"Treasure",type_line:"Token 
   await p.waitForFunction(()=>window.releasePreview);
   await p.locator(".scan-preview-ready").waitFor();
   await assertFullPreview();
-  await p.getByRole("button",{name:"Close scanner"}).tap();
+  await p.evaluate(()=>{window.previewTone="#975757"});
+  await p.waitForFunction(()=>{
+    const surface=document.querySelector(".sc-surface");
+    return surface.getContext("2d").getImageData(2,2,1,1).data[0]>120;
+  });
+  const cameraBeforeMute=await p.evaluate(()=>window.cameraStarts);
+  const readsBeforeMute=await p.evaluate(()=>{
+    window.testMuted=true;
+    window.testTrack.dispatchEvent(new Event("mute"));
+    window.scanReads=[{text:"Sol Ring",confidence:98}];
+    return window.titleReads;
+  });
+  await p.waitForTimeout(300);
+  assert.equal(await p.evaluate(()=>window.titleReads),readsBeforeMute,"paused track stops title OCR");
+  await p.evaluate(()=>{
+    window.testMuted=false;
+    window.testTrack.dispatchEvent(new Event("unmute"));
+  });
+  await p.locator(".scan-price-result").getByText("Sol Ring",{exact:true}).waitFor();
+  assert.equal(await p.evaluate(()=>window.cameraStarts),cameraBeforeMute,"temporary interruption resumes on the same stream");
+  await p.getByRole("button",{name:"Close scanner"}).focus();
+  await p.keyboard.press("Escape");
   assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended");
-  await p.evaluate(()=>{window.holdPreview=false;window.releasePreview();window.releasePreview=null});
-  assert.equal(await p.locator(".scanv").count(),0);
+  await p.evaluate(()=>{window.holdPreview=false;window.releasePreview();window.releasePreview=null;window.previewTone=null});
+  await p.locator(".scanv").waitFor({state:"detached"});
+  await p.evaluate(()=>{window.holdCamera=true;window.releaseCamera=null;window.fastCameraTimeout=true});
+  await start.focus();
+  await start.press("Enter");
+  await p.waitForFunction(()=>window.releaseCamera);
+  await p.getByText(/camera hasn’t responded/).waitFor();
+  await p.evaluate(()=>{
+    window.beforeLateTrack=window.testTrack;
+    window.releaseCamera();
+  });
+  await p.waitForFunction(()=>window.testTrack!==window.beforeLateTrack&&window.testTrack?.readyState==="ended");
+  await p.getByRole("button",{name:"Close scanner"}).focus();
+  await p.keyboard.press("Escape");
+  assert.equal(await start.evaluate(button=>button===document.activeElement),true);
+  await p.evaluate(()=>{window.fastCameraTimeout=false;window.holdCamera=false;window.hangTitleReader=true;window.fastReaderTimeout=true});
+  const beforeReaderHang=await p.evaluate(()=>window.readerStarts);
+  await start.tap();
+  await p.getByText(/card reader stopped responding/).waitFor();
+  assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended");
+  await p.evaluate(()=>{window.hangTitleReader=false;window.fastReaderTimeout=false;window.scanReads=[{text:"Sol Ring",confidence:98}]});
+  await p.getByRole("button",{name:"Retry camera"}).tap();
+  await p.locator(".scan-price-result").getByText("Sol Ring",{exact:true}).waitFor();
+  assert.equal(await p.evaluate(()=>window.readerStarts),beforeReaderHang+1);
+  await p.getByRole("button",{name:"Close scanner"}).tap();
   await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/tools/ask");
   await p.evaluate(()=>{window.nameOnlyScanFrame=true;window.scanReads=[{text:"Sol Ring",confidence:98}]});
   await p.getByRole("button",{name:"Scan Card",exact:true}).tap();
@@ -449,7 +537,17 @@ const treasure={...token,id:"fixture-treasure",name:"Treasure",type_line:"Token 
   await assertViewport();
   await p.getByText(/Camera access was blocked/).waitFor();
   const overlay=p.getByRole("dialog",{name:"Scan a card"});
-  await overlay.getByLabel("Take a card photo").setInputFiles("img/sol-ring.webp");
+  const cameraPhoto=overlay.getByLabel("Take a card photo");
+  const savedScanReads=await p.evaluate(()=>{
+    const reads=window.scanReads;
+    window.scanReads=[{text:"Cat Soldier",confidence:98}];
+    return reads;
+  });
+  await cameraPhoto.setInputFiles("img/sol-ring.webp");
+  await overlay.getByText("Tokens can only be scanned in Price Scanner.",{exact:true}).waitFor();
+  assert.equal(await adder.locator("#adcount").innerText(),initialCount);
+  await p.evaluate(reads=>{window.scanReads=reads},savedScanReads);
+  await cameraPhoto.setInputFiles("img/sol-ring.webp");
   await overlay.getByRole("button",{name:"Sol Ring",exact:true}).waitFor();
   assert.equal(await adder.locator("#adcount").innerText(),initialCount);
   await overlay.getByRole("button",{name:"Change printing",exact:true}).tap();
