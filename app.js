@@ -948,6 +948,12 @@ function Vl(e,t){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F[a]||ee(a
     ot.running=false;
     ot.entryDeck=null;
     if(E===deck)Y.batch=[];
+    const enableScoreShadow = false;
+    if (enableScoreShadow && run.manual && !run.incomplete) {
+      void import("./score-lab/manual-run-shadow.mjs")
+        .then(({summarizeManualRun}) => { if (V.live?.id === deck.id && V.live.key === it(deck)) V.live.scoreShadow = summarizeManualRun(run); })
+        .catch(() => {});
+    }
     contributeAnalysis(deck,run);
     const roleLocal=location.protocol==="http:"&&["localhost","127.0.0.1"].includes(location.hostname);
     const roleHosted=location.origin==="https://evercrafting.github.io"&&location.pathname==="/evercraft-prototype/";

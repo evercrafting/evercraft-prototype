@@ -1,3 +1,7 @@
+## Disabled manual analysis scoring diagnostic
+
+The draft adapter reads the completed manual engine result in memory. Its source flag is off. The local iPhone 13 Chromium replay passed Gandalf, Kaalia and Gisa manual analysis and repeat analysis, stale result rejection, failed loading and partial Oracle data. Independent holdout calibration and separate Pages and installed-device checks are pending.
+
 ## Price Scanner card swaps and offset titles
 
 - Branch `fix/price-scan-reacquire` prioritizes title crops below the alignment bar and preserves more footer pixels for edition OCR. Cat Soldier can match from the local title index, a single clipped three-letter title cannot replace the result, and two near-exact long-title reads from different crops can show a provisional estimate. The same-title edition check runs sooner while still requiring two matching footer reads. When the captured artwork changes and the title is unreadable, the previous result is labeled as the last scan.
