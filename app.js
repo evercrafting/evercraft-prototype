@@ -83,7 +83,7 @@ function xs() {
     }
   }
 }
-function P(){try{return xs(),!0}catch(e){return!1}}h.decks=h.decks||{},h.pins=h.pins||[],h.cardDB=h.cardDB||{},h.prefs=h.prefs||{noInfinite:!0,target:4,budget:null},h.profile=h.profile||{},h.feed=h.feed||{alerts:{},tests:{}},h.prefs.target=h.prefs.target||4,h.shares=h.shares||{},h.social=h.social||{};var X=function(){return Date.now()};function ul(){var e=X();h.decks.gandalf||(h.decks.gandalf={id:"gandalf",name:"Gandalf: Kingmaking and Betrayal",kind:"sample",cmd:["gandalf-the-white"],cards:JSON.parse(JSON.stringify(N.sample)),pr:{},cover:null,runs:[],plan:null,status:"complete",newAt:{},opened:e-36e5,created:e-864e6,edited:e-36e5,notes:[],tests:[],target:4,tag:"Tokens, lifegain, light stax"}),h.decks.mdfc||(h.decks.mdfc={id:"mdfc",name:"Gandalf: MDFC Land Test",kind:"test",cmd:["gandalf-the-white"],cards:JSON.parse(JSON.stringify(N.mdfcTest.cards)),pr:{},cover:null,runs:[],plan:null,status:"complete",newAt:{},opened:e-2592e5,created:e-2592e5,edited:e-2592e5,notes:[],tests:[],target:4,tag:"Test list: 36 lands + 2 land-face MDFCs"}),Ts("kaalia",{name:"Kaalia, Destroyer of Worlds: Extinction Event",cmdName:"Kaalia of the Vast",mc:"{R}{W}{B}",ci:["W","B","R"],art:"img/kaalia-of-the-vast-art.webp",artist:(N.other["Kaalia of the Vast"]||{}).artist,col:N.colors["kaalia-of-the-vast"],tag:"Angels, Demons and Dragons",opened:e-72e6,created:e-1e9}),Ts("gisa",{name:"Ghoulcaller Gisa: The Endless Horde",cmdName:"Ghoulcaller Gisa",mc:"{B}",ci:["B"],art:"img/ghoulcaller-gisa-art.webp",artist:(N.other["Ghoulcaller Gisa"]||{}).artist,col:N.colors["ghoulcaller-gisa"],tag:"Zombie tokens and sacrifice",opened:e-792e5,created:e-11e8})}function Ts(e,t){var n=N.lists&&N.lists[e];if(!(!n||!n.cards)){var a=h.decks[e],r=0;if(a&&a.cards)for(var s in a.cards)r+=a.cards[s];var i=!a||a.kind==="showcase"||!r||e==="kaalia"&&(r!==100||(a.cards.mountain||0)>2);i&&(h.decks[e]={id:e,name:t.name,kind:"sample",cmd:(n.cmd||[]).slice(),cmdName:t.cmdName,mc:t.mc,ci:t.ci,cards:JSON.parse(JSON.stringify(n.cards)),pr:a&&a.pr||{},cover:null,runs:[],plan:null,status:"complete",newAt:{},opened:a&&a.opened||t.opened,created:a&&a.created||t.created,edited:X(),notes:a&&a.notes||[],tests:a&&a.tests||[],target:4,tag:t.tag,art:t.art,artist:t.artist,col:t.col,protect:e==="kaalia"?["Windcrag Siege"]:a&&a.protect||[]})}}function fl(){var e=h.decks&&h.decks.kaalia;if(!(!e||e.kind==="showcase")){var t=e.protect||[];t.indexOf("Windcrag Siege")<0&&(e.protect=t.concat(["Windcrag Siege"]))}}ul(),fl();function ee(e){return N.cards[e]||h.cardDB[e]||te[e]||null}function qt(e){if(!(!e||N.cards[e.s])){var t={};["s","sid","n","tl","mc","mv","usd","set","setName","cn","artist","gc","uri","oid","any","fin","remote","remoteBack","ci","legal","sec","mdfcLand","ot","faces","kw","layout","produced","tcg","tcgE","pt","released","preview"].forEach(function(n){e[n]!==void 0&&(t[n]=e[n])}),h.cardDB[e.s]=t}}var te={},E=null,Kn="gandalf-the-white",Ha="",rt=[],F={},Ua={},b={id:null,qty:{},base:{},hist:[],pr:{},preview:null,closed:{},scroll:{},q:""},fn=["Commander","Planeswalker","Creature","Sorcery","Instant","Artifact","Enchantment","Battle","Land"];function Ms(e){if(E&&E.cmd.indexOf(e.s)>-1)return"Commander";if(N.cards[e.s]&&N.cards[e.s].sec&&E&&(E.kind==="sample"||E.kind==="test"))return N.cards[e.s].sec;for(var t=String(e.tl||"").split("//")[0],n=1;n<fn.length;n++)if(new RegExp(fn[n]).test(t))return fn[n];return"Enchantment"}function vt(e,t){var n=h.decks[e];if(!n||n.kind==="showcase")return!1;if(b.id===e&&!t)return!0;b.id&&Dt()&&(Ua[b.id]={qty:b.qty,base:b.base,hist:b.hist,pr:b.pr}),E=n,Kn=n.cmd[0],Ha=n.name,rt=[],F={};var a=Ua[e];delete Ua[e],b.id=e,b.base={},b.preview=null,b.closed={},b.q="";for(var r in n.cards)b.base[r]=n.cards[r];if(a)b.qty=a.qty,b.hist=a.hist,b.pr=a.pr;else{b.qty={};for(var s in b.base)b.qty[s]=b.base[s];b.hist=[],b.pr={}}Object.keys(b.qty).concat(Object.keys(b.base)).forEach(function(l){if(!F[l]){var c=ee(l);c&&(c=Object.assign({},c),c.sec=Ms(c),F[l]=c,rt.push(c))}});var i=N.order;return rt.sort(function(l,c){var u=i.indexOf(l.s),d=i.indexOf(c.s);return u>-1&&d>-1?u-d:u>-1?-1:d>-1?1:l.n<c.n?-1:1}),!0}function Ga(e){if(!F[e.s]){var t=Object.assign({},e);t.sec=Ms(t),F[e.s]=t,rt.push(t),qt(e)}return F[e.s]}function ke(){var e=0;for(var t in b.qty)e+=b.qty[t];return e}function Dt(){var e=0,t={};for(var n in b.qty)t[n]=1;for(var a in b.base)t[a]=1;for(var r in t)(b.qty[r]||0)!==(b.base[r]||0)&&e++;return e+Object.keys(b.pr).length}function pl(e){return/Basic/.test(String(e.tl).split("//")[0])&&/Land/.test(e.tl)||e.any}function jt(e){return rt.filter(function(t){return t.sec===e&&((b.qty[t.s]||0)>0||(b.base[t.s]||0)>0)})}function Pt(){var e=[];return fn.forEach(function(t){jt(t).forEach(function(n){e.push(n)})}),e}function ge(e){return b.pr[e.s]||E&&E.pr[e.s]||null}function pn(e){var t=ge(e);return t?t.usd:e.usd}function Ls(e){return e.reduce(function(t,n){return t+(pn(n)||0)*(b.qty[n.s]||0)},0)}function Wa(e){return e.reduce(function(t,n){return t+(b.qty[n.s]||0)},0)}function ml(){return Ls(Pt())}function Zu(e){return!!N.cards[e.s]&&!N.cards[e.s].remote}function We(e,t,n){return e?(t=t||"normal",n=n||"front","https://cards.scryfall.io/"+t+"/"+n+"/"+e.charAt(0)+"/"+e.charAt(1)+"/"+e+".jpg"):""}function mn(e,t){return We(e,t)}function Te(e,t,deck){var n=deck===null?null:deck&&deck!==E?deck.pr?.[e.s]:ge(e);if(n&&(t?n.large:n.normal))return t?n.large:n.normal;if(e.remote){var a=t&&e.remote.large||e.remote.normal;if(a&&a.indexOf("api.scryfall.com")>-1&&e.sid)return We(e.sid,t?"large":"normal");if(a)return a}return e.sid?We(e.sid,t?"large":"normal"):"img/"+e.s+(t?"-lg":"")+".webp"}function As(e,t){var n=E&&E.pr[e.s];return n&&(t?n.large:n.normal)?t?n.large:n.normal:Te(e,t)}function Is(e){return/^img\/[^\/]+\.webp$/.test(e)&&!/-(lg|art)\.webp$/.test(e)&&!/-back/.test(e)?e.replace("img/","img/t/"):e}var Ya=0;
+function P(){try{return xs(),!0}catch(e){return!1}}h.decks=h.decks||{},h.pins=h.pins||[],h.cardDB=h.cardDB||{},h.prefs=h.prefs||{noInfinite:!0,target:4,budget:null},h.profile=h.profile||{},h.feed=h.feed||{alerts:{},tests:{}},h.prefs.target=h.prefs.target||4,h.shares=h.shares||{},h.social=h.social||{};var X=function(){return Date.now()};function ul(){var e=X();h.decks.gandalf||(h.decks.gandalf={id:"gandalf",name:"Gandalf: Kingmaking and Betrayal",kind:"sample",cmd:["gandalf-the-white"],cards:JSON.parse(JSON.stringify(N.sample)),pr:{},cover:null,runs:[],plan:null,status:"complete",newAt:{},opened:e-36e5,created:e-864e6,edited:e-36e5,notes:[],tests:[],target:4,tag:"Tokens, lifegain, light stax"}),h.decks.mdfc||(h.decks.mdfc={id:"mdfc",name:"Gandalf: MDFC Land Test",kind:"test",cmd:["gandalf-the-white"],cards:JSON.parse(JSON.stringify(N.mdfcTest.cards)),pr:{},cover:null,runs:[],plan:null,status:"complete",newAt:{},opened:e-2592e5,created:e-2592e5,edited:e-2592e5,notes:[],tests:[],target:4,tag:"Test list: 36 lands + 2 land-face MDFCs"}),Ts("kaalia",{name:"Kaalia, Destroyer of Worlds: Extinction Event",cmdName:"Kaalia of the Vast",mc:"{R}{W}{B}",ci:["W","B","R"],art:"img/kaalia-of-the-vast-art.webp",artist:(N.other["Kaalia of the Vast"]||{}).artist,col:N.colors["kaalia-of-the-vast"],tag:"Angels, Demons and Dragons",opened:e-72e6,created:e-1e9}),Ts("gisa",{name:"Ghoulcaller Gisa: The Endless Horde",cmdName:"Ghoulcaller Gisa",mc:"{B}",ci:["B"],art:"img/ghoulcaller-gisa-art.webp",artist:(N.other["Ghoulcaller Gisa"]||{}).artist,col:N.colors["ghoulcaller-gisa"],tag:"Zombie tokens and sacrifice",opened:e-792e5,created:e-11e8})}function Ts(e,t){var n=N.lists&&N.lists[e];if(!(!n||!n.cards)){var a=h.decks[e],r=0;if(a&&a.cards)for(var s in a.cards)r+=a.cards[s];var i=!a||a.kind==="showcase"||!r||e==="kaalia"&&(r!==100||(a.cards.mountain||0)>2);i&&(h.decks[e]={id:e,name:t.name,kind:"sample",cmd:(n.cmd||[]).slice(),cmdName:t.cmdName,mc:t.mc,ci:t.ci,cards:JSON.parse(JSON.stringify(n.cards)),pr:a&&a.pr||{},cover:null,runs:[],plan:null,status:"complete",newAt:{},opened:a&&a.opened||t.opened,created:a&&a.created||t.created,edited:X(),notes:a&&a.notes||[],tests:a&&a.tests||[],target:4,tag:t.tag,art:t.art,artist:t.artist,col:t.col,protect:e==="kaalia"?["Windcrag Siege"]:a&&a.protect||[]})}}function fl(){var e=h.decks&&h.decks.kaalia;if(!(!e||e.kind==="showcase")){var t=e.protect||[];t.indexOf("Windcrag Siege")<0&&(e.protect=t.concat(["Windcrag Siege"]))}}ul(),fl();function ee(e){return N.cards[e]||h.cardDB[e]||te[e]||null}function qt(e){if(!(!e||N.cards[e.s])){var t={};["s","sid","n","tl","mc","mv","usd","set","setName","cn","artist","gc","uri","oid","any","fin","remote","remoteBack","ci","legal","sec","mdfcLand","ot","faces","kw","layout","produced","tcg","tcgE","pt","released","preview"].forEach(function(n){e[n]!==void 0&&(t[n]=e[n])}),h.cardDB[e.s]=t}}var te={},E=null,Kn="gandalf-the-white",Ha="",rt=[],F={},Ua={},b={id:null,qty:{},base:{},hist:[],pr:{},preview:null,closed:{},scroll:{},q:""},fn=["Commander","Planeswalker","Creature","Sorcery","Instant","Artifact","Enchantment","Battle","Land"];function Ms(e){if(E&&E.cmd.indexOf(e.s)>-1)return"Commander";if(N.cards[e.s]&&N.cards[e.s].sec&&E&&(E.kind==="sample"||E.kind==="test"))return N.cards[e.s].sec;for(var t=String(e.tl||"").split("//")[0],n=1;n<fn.length;n++)if(new RegExp(fn[n]).test(t))return fn[n];return"Enchantment"}function vt(e,t){var n=h.decks[e];if(!n||n.kind==="showcase")return!1;if(b.id===e&&!t)return!0;b.id&&Dt()&&(Ua[b.id]={qty:b.qty,base:b.base,hist:b.hist,pr:b.pr}),E=n,Kn=n.cmd[0],Ha=n.name,rt=[],F={};var a=Ua[e];delete Ua[e],b.id=e,b.base={},b.preview=null,b.closed={},b.q="";for(var r in n.cards)b.base[r]=n.cards[r];if(a)b.qty=a.qty,b.hist=a.hist,b.pr=a.pr;else{b.qty={};for(var s in b.base)b.qty[s]=b.base[s];b.hist=[],b.pr={}}Object.keys(b.qty).concat(Object.keys(b.base)).forEach(function(l){if(!F[l]){var c=ee(l);c&&(c=Object.assign({},c),c.sec=Ms(c),F[l]=c,rt.push(c))}});var i=N.order;return rt.sort(function(l,c){var u=i.indexOf(l.s),d=i.indexOf(c.s);return u>-1&&d>-1?u-d:u>-1?-1:d>-1?1:l.n<c.n?-1:1}),!0}function Ga(e){if(!F[e.s]){var t=Object.assign({},e);t.sec=Ms(t),F[e.s]=t,rt.push(t),qt(e)}return F[e.s]}function ke(){var e=0;for(var t in b.qty)e+=b.qty[t];return e}function Dt(){var e=0,t={};for(var n in b.qty)t[n]=1;for(var a in b.base)t[a]=1;for(var r in t)(b.qty[r]||0)!==(b.base[r]||0)&&e++;return e+Object.keys(b.pr).length}function pl(e){return/Basic/.test(String(e.tl).split("//")[0])&&/Land/.test(e.tl)||e.any}function jt(e){return rt.filter(function(t){return t.sec===e&&((b.qty[t.s]||0)>0||(b.base[t.s]||0)>0)})}function Pt(){var e=[];return fn.forEach(function(t){jt(t).forEach(function(n){e.push(n)})}),e}function ge(e){return b.pr[e.s]||E&&E.pr[e.s]||null}function pn(e){var t=ge(e);return t?t.usd:e.usd}function Ls(e){return e.reduce(function(t,n){return t+(pn(n)||0)*(b.qty[n.s]||0)},0)}function Wa(e){return e.reduce(function(t,n){return t+(b.qty[n.s]||0)},0)}function ml(){return Ls(Pt())}function Zu(e){return!!N.cards[e.s]&&!N.cards[e.s].remote}function We(e,t,n){return e?(t=t||"normal",n=n||"front","https://cards.scryfall.io/"+t+"/"+n+"/"+e.charAt(0)+"/"+e.charAt(1)+"/"+e+".jpg"):""}function mn(e,t){return We(e,t)}function Te(e,t,deck){var n=deck===null?null:deck&&deck!==E?deck.pr?.[e.s]:ge(e);if(n&&(t?n.large:n.normal))return t?n.large:n.normal;if(exactArtworkPrinting(n?.id))return We(n.id,t?"large":"normal");if(e.remote){var a=t&&e.remote.large||e.remote.normal;if(a&&a.indexOf("api.scryfall.com")>-1&&e.sid)return We(e.sid,t?"large":"normal");if(a)return a}return e.sid?We(e.sid,t?"large":"normal"):"img/"+e.s+(t?"-lg":"")+".webp"}function As(e,t){var n=E&&E.pr[e.s];return n&&(t?n.large:n.normal)?t?n.large:n.normal:Te(e,t)}function Is(e){return/^img\/[^\/]+\.webp$/.test(e)&&!/-(lg|art)\.webp$/.test(e)&&!/-back/.test(e)?e.replace("img/","img/t/"):e}var Ya=0;
 function bundledUpgradeArtwork(card,deck){
   var printing=deck&&deck!==E?deck.pr?.[card.s]:ge(card);
   var art=window.EC_UPGRADE_ART?.[card.s];
@@ -109,10 +109,13 @@ function be(card,options){
   options=options||{};
   var art=options.upgrade?bundledUpgradeArtwork(card):null;
   var url=options.source||(options.upgrade?upgradeImage(card):options.saved?As(card,options.lg):Te(card,options.lg));
-  var imported=options.deckTile&&E?.kind==="import";
-  const importPrinting=imported?(ge(card)?.id||card.sid):null;
+  const selected=options.deckTile?ge(card):null;
+  const deckPrinting=options.deckTile
+    ?(exactArtworkPrinting(selected?.id)?selected.id:(!selected&&exactArtworkPrinting(card.sid)?card.sid:null))
+    :null;
   const upgradePrinting=options.upgrade?upgradeArtworkPrinting(card,url):null;
-  if(imported||upgradePrinting)url=recoveredPrintingArt.get(url)||url;
+  const recoveryId=upgradePrinting||deckPrinting;
+  if(recoveryId)url=recoveredPrintingArt.get(artworkRecoveryKey(url,recoveryId,options.upgrade?"large":"normal"))||url;
   var responsive=!options.upgrade&&options.thumb&&!options.lg&&url==="img/"+card.s+".webp";
   var firstDeckRow=options.deckTile&&Ya++<9;
   var eager=options.eager||options.pri||firstDeckRow||Ps(url)||responsive&&Ps(Is(url));
@@ -122,7 +125,7 @@ function be(card,options){
     (options.pri||firstDeckRow&&Ya<=3?' fetchpriority="high"':"")+
     ' decoding="'+(art||Ps(url)?"sync":"async")+'" data-im="1"'+(options.upgrade?' data-upgrade-card="'+o(card.s)+'"':"")+
     (art?' data-print-art="'+o(art.large)+'"':"")+(card.sid?' data-sid="'+o(card.sid)+'"':"")+
-    (importPrinting?' data-import-printing="'+o(importPrinting)+'"':"")+
+    (deckPrinting?' data-import-printing="'+o(deckPrinting)+'"':"")+
     (upgradePrinting?' data-upgrade-printing="'+o(upgradePrinting)+'"':"")+">";
 }
 function deckCommanderImage(deck){
@@ -166,9 +169,10 @@ function upgradeArtworkPrinting(card,url){
   const id=urlId||card.sid||te[card.s]?.sid||recommendationArt.get(card.s)?.sid;
   return exactArtworkPrinting(id)?id:null;
 }
+function artworkRecoveryKey(url,id,quality){return (url||"")+"|"+id+"|"+quality;}
 function recoverPrintingArtwork(url,id,quality="normal"){
   if(!exactArtworkPrinting(id))return Promise.resolve(null);
-  const key=url+"|"+id+"|"+quality;
+  const key=artworkRecoveryKey(url,id,quality);
   if(printingArtRecovery.has(key))return printingArtRecovery.get(key);
   // Retry the identical printing. Upgrades prefers the full-size image.
   const primary=We(id,quality);
@@ -178,7 +182,7 @@ function recoverPrintingArtwork(url,id,quality="normal"){
     for(const next of candidates){
       try{
         await bn(next,true);
-        recoveredPrintingArt.set(url,next);
+        recoveredPrintingArt.set(key,next);
         if(recoveredPrintingArt.size>200)recoveredPrintingArt.delete(recoveredPrintingArt.keys().next().value);
         return next;
       }catch(error){}
@@ -273,16 +277,24 @@ function Rs(){
     Xa.splice(urgent<0?0:urgent,1)[0].start();
   }
 }
-function Zn(e,t){(e||[]).forEach(function(n){n&&bn(n,t).catch(function(){})})}function Qn(e,t){if(e){var n=t||e.getAttribute("data-name")||"Card",a='<div class="ph-card img-fallback" role="img" aria-label="'+o(n)+', image unavailable"><span>'+o(n)+"</span><small>Image unavailable</small></div>",r=e.querySelector("img.cardimg, img");if(r){var s=document.createElement("div");s.innerHTML=a,r.dataset.upgradeCard&&(s.firstChild.dataset.missingUpgradeArt=r.dataset.upgradeCard),r.replaceWith(s.firstChild)}else e.querySelector(".img-fallback")||e.insertAdjacentHTML("afterbegin",a)}}function wl(e){if(e){
+function Zn(e,t){(e||[]).forEach(function(n){n&&bn(n,t).catch(function(){})})}function Qn(e,t){if(e){var n=t||e.getAttribute("data-name")||"Card",a='<div class="ph-card img-fallback" role="img" aria-label="'+o(n)+', image unavailable"><span>'+o(n)+"</span><small>Image unavailable</small></div>",r=e.querySelector("img.cardimg, img");if(r){var s=document.createElement("div");s.innerHTML=a;
+  const fallback=s.firstChild;
+  if(r.dataset.upgradeCard)fallback.dataset.missingUpgradeArt=r.dataset.upgradeCard;
+  if(exactArtworkPrinting(r.dataset.importPrinting)){
+    fallback.dataset.retryDeckArtwork="1";
+    fallback.deckArtworkRetry={image:r,id:r.dataset.importPrinting,url:r.currentSrc||r.getAttribute("src")||"",last:0};
+  }
+  r.replaceWith(fallback);
+}else e.querySelector(".img-fallback")||e.insertAdjacentHTML("afterbegin",a)}}function wl(e){if(e){
   const printing=e.dataset.upgradePrinting||e.dataset.importPrinting;
   if(printing&&!e.dataset.importArtRecovered){
     if(e.dataset.importArtRecovering)return;
     e.dataset.importArtRecovering="1";
     e.setAttribute("aria-busy","true");
     const original=e.currentSrc||e.getAttribute("src")||"";
-    const timer=setTimeout(()=>{if(e.isConnected&&e.dataset.importArtRecovering)Qn(e.parentElement,e.alt)},6500);
+    // Keep the original tile mounted while the bounded loader tries the exact art.
+    // Replacing it early makes a successful but slow retry unable to update it.
     recoverPrintingArtwork(original,printing,e.dataset.upgradePrinting?"large":"normal").then(url=>{
-      clearTimeout(timer);
       if(!e.isConnected)return;
       delete e.dataset.importArtRecovering;
       e.removeAttribute("aria-busy");
@@ -293,7 +305,30 @@ function Zn(e,t){(e||[]).forEach(function(n){n&&bn(n,t).catch(function(){})})}fu
     });
     return;
   }
-  if(e.dataset.retried==="1"||e.dataset.importArtRecovered){Qn(e.parentElement,e.alt);return}e.dataset.retried="1";var t=e.getAttribute("data-sid");if(t&&e.src.indexOf("cards.scryfall.io")<0){e.src=We(t,"normal");return}Qn(e.parentElement,e.alt)}}function Za(container,url,name){
+  if(e.dataset.retried==="1"||e.dataset.importArtRecovered){Qn(e.parentElement,e.alt);return}e.dataset.retried="1";var t=e.getAttribute("data-sid");if(t&&e.src.indexOf("cards.scryfall.io")<0){e.src=We(t,"normal");return}Qn(e.parentElement,e.alt)}}
+function refreshMissingDeckArtwork(){
+  if(navigator.onLine===false||document.hidden||navigator.connection?.saveData)return;
+  const now=Date.now(),height=window.visualViewport?.height||innerHeight;
+  let queued=0;
+  for(const fallback of document.querySelectorAll("#listmain [data-retry-deck-artwork]")){
+    const state=fallback.deckArtworkRetry,rect=fallback.getBoundingClientRect();
+    if(!state||state.pending||now-state.last<12000||rect.bottom<0||rect.top>height)continue;
+    state.last=now;
+    state.pending=true;
+    recoverPrintingArtwork(state.url,state.id).then(url=>{
+      if(!url||!fallback.isConnected||fallback.deckArtworkRetry!==state)return;
+      const image=state.image;
+      image.removeAttribute("srcset");
+      image.dataset.importArtRecovered="1";
+      image.src=url;
+      fallback.replaceWith(image);
+    }).finally(()=>{state.pending=false;});
+    if(++queued>=9)break;
+  }
+}
+window.addEventListener("online",refreshMissingDeckArtwork);
+document.addEventListener("visibilitychange",refreshMissingDeckArtwork);
+function Za(container,url,name){
   if(!container)return Promise.resolve();
   container.setAttribute("data-name",name||"");
   var request={};
