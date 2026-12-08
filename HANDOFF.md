@@ -1,3 +1,7 @@
+## Group unread and safety controls
+
+- The gated client displays server unread counts, marks the latest visible message and offers in-context group block and report. Synthetic service and browser checks are separate from protected signed-in acceptance. The group flag remains off pending an independently authorized QA target and moderation and account-wide safety integration.
+
 ## Group chats draft checkpoint · December 8
 
 - Reconciled the existing group client with phone Pages source `78ee6f4d`. The default-off guard and regular one-to-one routes remain in place. Local Chromium iPhone/Pixel group and iPhone one-to-one fixtures passed, along with 11 transport/session checks and the three-actor SQL adapter fixture. Keep the draft off pending capability-specific hosted signed-in and handset acceptance. Durable unread counts and block/report behavior still need a verified service contract.

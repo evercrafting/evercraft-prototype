@@ -14,7 +14,7 @@ const path=process.env.MIRROR_GROUP_DRAFT;
 const integration=path?test:test.skip;
 const id=n=>'10000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const players=[{id:id(1),name:'Owner'},{id:id(2),name:'Member'},{id:id(3),name:'Outsider'}];
-const rpcScalar=new Set(['group_dm_create','group_dm_invite','group_dm_accept','group_dm_send','group_dm_leave','group_dm_transfer']);
+const rpcScalar=new Set(['group_dm_create','group_dm_invite','group_dm_accept','group_dm_send','group_dm_leave','group_dm_transfer','group_dm_mark','group_dm_report','group_dm_block']);
 const rpcNames=new Set([...rpcScalar,'group_dm_list','group_dm_members','group_dm_pending','group_dm_read']);
 const sessionKey='evercraft:installed-pilot:v1:session';
 const fixtureApp='https://fixture.invalid/installed/', fixtureBroker='https://broker.invalid/';
@@ -53,7 +53,7 @@ integration('installed group client, Worker action adapter and actual group SQL 
    try{
     const {rows}=await db.query(sql,args);
     // PostgREST void RPCs are HTTP 204, unlike the raw SQL engine result.
-    if(rpc==="group_dm_leave"||rpc==="group_dm_transfer")return new Response(null,{status:204});
+    if(["group_dm_leave","group_dm_transfer","group_dm_mark","group_dm_block"].includes(rpc))return new Response(null,{status:204});
     return Response.json(rpcScalar.has(rpc)?rows[0].result??null:rows);
    }catch(e){return Response.json({code:e.code},{status:e.code==='42501'?403:400});}
   }});
@@ -83,6 +83,14 @@ integration('installed group client, Worker action adapter and actual group SQL 
   const seq=await owner.send(group,id(12),'Welcome!');
   assert.equal(await owner.send(group,id(12),'Welcome!'),seq);
   assert.deepEqual((await member.read(group)).messages.map(m=>m.body),['Welcome!']);
+  assert.equal((await member.list())[0].unread,1);
+  await member.mark(group,seq);
+  assert.equal((await member.list())[0].unread,0);
+  const report=await member.report(group,seq,'spam');
+  assert.equal(await member.report(group,seq,'spam'),report);
+  await assert.rejects(outsider.report(group,seq,'spam'),{status:404});
+  await member.block(group,players[0].id);
+  assert.deepEqual((await member.read(group)).messages,[]);
   await member.leave(group);
   await assert.rejects(member.read(group),{status:404});
   await owner.leave(group);

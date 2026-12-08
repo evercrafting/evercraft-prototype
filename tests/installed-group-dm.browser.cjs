@@ -54,6 +54,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       break;
     case 'group.members':if(!current)return unavailable();data=[owner,...(active?[friend]:[])].map(user_id=>({user_id,display_name:names[user_id]}));break;
     case 'group.read':if(!current)return unavailable();data=messages;break;
+    case 'group.mark':if(!current)return unavailable();data=null;break;
     case 'group.send':if(!current)return unavailable();data=messages.length+1;messages.unshift({seq:data,author:viewer,body:p.body,sent_at:'2026-12-07T04:00:00.000Z'});break;
     case 'group.leave':assert.equal(viewer,friend);active=false;data=null;break;
     default:return route.fulfill({status:400,headers,json:{data:null}});

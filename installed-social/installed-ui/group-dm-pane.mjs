@@ -62,7 +62,7 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
       }
       f.append(submit);
       const list=node('ul',panel);
-      for(const g of groups)button(node('li',list),g.title,()=>showThread(g),at);
+      for(const g of groups)button(node('li',list),g.title+(g.unread?' · '+g.unread+' unread':''),()=>showThread(g),at);
       if(!groups.length)node('p',panel,'No group chats yet.');
       if(invites.length){
         node('h3',panel,'Invitations');
@@ -90,8 +90,17 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
     msg=node('p',root);msg.setAttribute('role','status');
     const logViewport=node('div',root);logViewport.className='social-group-log';logViewport.tabIndex=0;
     const messages=node('ol',logViewport);messages.setAttribute('aria-label','Group messages');
+    let marked=0,marking=false;
+    async function acknowledge(position){
+      if(!api.mark||at.aborted||doc.visibilityState==='hidden'||marking||position<=marked)return;
+      marking=true;
+      try{await api.mark(g.id,position,{signal:at});marked=position;}
+      catch{/* The next foreground refresh can retry the cursor. */}
+      finally{marking=false;}
+    }
     const jump=button(root,'New messages ↓',()=>{
       logViewport.scrollTop=logViewport.scrollHeight;jump.hidden=true;
+      void acknowledge(previousNewest);
     },at);
     jump.className='social-group-latest';jump.hidden=true;
     const env=doc.defaultView;
@@ -118,13 +127,33 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
             row=doc.createElement('li');row.dataset.mine=String(entry.author===viewer);
             node('strong',row,entry.author===null?'Deleted player':names.get(entry.author)||'Group member');
             const p=node('p',row,entry.body);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';
+            if(entry.author!==viewer&&api.report){
+              const options=node('details',row);
+              node('summary',options,'Message options');
+              const {f,submit}=form(options,'Submit report',async()=>{
+                await api.report(g.id,entry.seq,reason.value,{signal:at});
+                if(!at.aborted){options.open=false;status('Report submitted.');}
+              },at);
+              const label=node('label',f,'Report reason ');
+              const reason=node('select',label);
+              for(const choice of ['harassment','spam','other'])node('option',reason,choice).value=choice;
+              f.append(submit);
+              if(entry.author&&api.block)button(options,'Block in group chats',async b=>{
+                b.disabled=true;
+                try{
+                  await api.block(g.id,entry.author,{signal:at});
+                  await refreshThread({force:true});
+                  if(!at.aborted)status('Player blocked in group chats.');
+                }catch(e){if(!at.aborted)report(e);}finally{b.disabled=false;}
+              },at);
+            }
             rowsBySeq.set(entry.seq,row);
           }
           if(row===cursor)cursor=cursor.nextSibling;
           else messages.insertBefore(row,cursor);
         }
         const latest=page.messages.at(-1)?.seq??0;
-        if(following){logViewport.scrollTop=logViewport.scrollHeight;jump.hidden=true;}
+        if(following){logViewport.scrollTop=logViewport.scrollHeight;jump.hidden=true;void acknowledge(latest);}
         else{
           if(anchor?.isConnected)logViewport.scrollTop+=anchor.getBoundingClientRect().top-y;
           if(latest>previousNewest)jump.hidden=false;
