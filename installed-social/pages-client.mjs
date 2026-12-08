@@ -148,6 +148,10 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
     try{requireCurrent();}
     catch(error){void response.body?.cancel().catch(()=>{});throw error;}
     if(!response.body)return response;
+    if(method==='HEAD'||[204,205,304].includes(response.status)){
+      void response.body.cancel().catch(()=>{});
+      return new Response(null,{status:response.status,headers:response.headers});
+    }
     // A sign-out or switch during the download also invalidates the bytes.
     const stream=response.body.pipeThrough(new TransformStream({
       transform(chunk,controller){requireCurrent();controller.enqueue(chunk);},

@@ -7,7 +7,7 @@ const supported=new Set(['image/jpeg','image/png','image/gif']);
 const error=(status,message)=>Object.assign(new Error(message),{status});
 const fail=status=>error(status,({401:'Sign in to EverCraft again.',403:'This attachment is unavailable.',404:'This attachment is unavailable.',409:'Remove and re-add this attachment before trying again.',413:'Pick a photo or GIF under 4 MB.',415:'Pick a supported JPEG, PNG, or GIF.',429:'Too many uploads. Wait a moment, then try again.'})[status]||'Attachment unavailable. Try again.');
 
-async function bounded(response,max,signal){
+export async function boundedPrivateBody(response,max,signal){
   const declared=response.headers.get('Content-Length');
   if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>max)) throw fail(502);
   if(!response.body)throw fail(502);
@@ -53,7 +53,7 @@ export function privateDmMediaTransport({enabled=false,request}={}){
       const response=await invoke(endpoint,{method:'POST',body,signal});
       if(!/^application\/json\b/i.test(response.headers.get('Content-Type')||''))throw fail(502);
       let packet;
-      try{packet=JSON.parse(await new Blob(await bounded(response,2048,signal)).text());}
+      try{packet=JSON.parse(await new Blob(await boundedPrivateBody(response,2048,signal)).text());}
       catch(reason){signal?.throwIfAborted();throw fail(502);}
       signal?.throwIfAborted();
       if(typeof packet?.messageId!=='string'||!uuid.test(packet.messageId))throw fail(502);
@@ -70,7 +70,7 @@ export function privateDmMediaTransport({enabled=false,request}={}){
       const type=response.headers.get('Content-Type');
       if(!supported.has(type)||!(/(?:^|,|\s)no-store(?:$|,|\s)/i).test(response.headers.get('Cache-Control')||''))throw fail(502);
       if(reducedMotion&&type==='image/gif'){await response.body?.cancel().catch(()=>{});signal?.throwIfAborted();return {type,blob:null,animated:true};}
-      const parts=await bounded(response,dmMediaMaxBytes,signal);
+      const parts=await boundedPrivateBody(response,dmMediaMaxBytes,signal);
       signal?.throwIfAborted();
       return {type,blob:new Blob(parts,{type}),animated:type==='image/gif'};
     },

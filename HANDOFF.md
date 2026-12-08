@@ -1,5 +1,13 @@
 ## Keep tokens out of deck scanning
 
+## Combined messaging phone candidate · December 8, 2026
+
+Phone PR #273 carries the combined candidate. It includes #260 (media) and #275 (wallpaper) on the successful Pages revision `7f6e3e7620ef8c703df5df747860f72df91a5cf3` ([Pages run](https://github.com/evercrafting/evercraft-prototype/actions/runs/47976224603)). Use this single candidate for combined testing and eventual release. Keep all three PRs in draft. The phone source uses one disabled release switch for group chat, private photos/GIFs, peer avatars and shared wallpaper.
+
+Local Chromium replay used iPhone 13 and Pixel 7 viewports with intercepted account and Worker responses. The combined journey covers group invitation and leave, opening a 65-unread backlog without clearing it, one-to-one text send, GIF upload/view/delete, friend avatar rendering in the header and incoming rows, the Reduced Motion still and revocation, and explicit shared wallpaper set and clear seen by a second participant. It checks the unsent draft and the flags-off path. The existing full-screen Social replay also passed. Forty-four local Node tests passed, including the group client/Worker/SQL contract with disposable local data.
+
+Private media requires the Worker to return `has_attachment: true` on authorized message rows. The avatar grant lookup at `GET /account/social/peer-avatar/{peer}` and the corresponding opaque rendition route are candidate contracts. Verify both against deployed authorization before enabling. The protected signed-in checks and moderator approval remain pending. After those pass, ship all four together and check the exact Worker and actual installed Home Screen build, including existing one-to-one DMs. No installed-device verification or live release was performed for this candidate.
+
 - Deck camera, commander camera, and Add Cards photo scanning reject token-only titles and token printings. If a printed token and a playable card share a catalog title, deck scanning requires the set code and collector number for a physical non-token printing. Artwork and the name alone are ambiguous in that case. Price Scanner still recognizes and prices tokens.
 
 ## Price Scanner paper token title index

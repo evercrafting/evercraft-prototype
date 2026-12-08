@@ -3,13 +3,17 @@ import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=use
 import { observeAccountProfile } from './profile-account.mjs?v=profile-confirm2';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
-import { pagesClient } from '../pages-client.mjs?v=social-session-recovery1-groups3';
+import { pagesClient } from '../pages-client.mjs?v=social-session-recovery1-messaging1';
 import { installedSocialTransport, targetCoverage } from './installed-transport.mjs';
-import { installedGroupDmReleased } from './group-dm-release.mjs?v=groups3';
+import { mountSharedWallpaper } from './dm-shared-wallpaper.mjs';
+import { mountDmMediaPicker } from './dm-media-picker.mjs';
+import { boundedPrivateBody, privateDmMediaTransport } from './dm-media-transport.mjs';
+import { bindConversationAvatar } from './conversation-avatar.mjs';
+import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatarReleased, installedSharedWallpaperReleased } from './group-dm-release.mjs?v=messaging1';
 (() => {
   const appURL = 'https://evercrafting.github.io/evercraft-prototype/';
   if (location.origin !== 'https://evercrafting.github.io' || location.pathname !== '/evercraft-prototype/') return;
-  const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social',enableGroupDm:installedGroupDmReleased});
+  const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social',enableGroupDm:installedGroupDmReleased,enableDmMedia:installedDmMediaReleased,enablePeerAvatar:installedPeerAvatarReleased,enableSharedWallpaper:installedSharedWallpaperReleased});
   const {api, coverage} = installedSocialTransport({client:broker,coverage:targetCoverage});
   const views = new Map([['profile', 'Profile'], ['friends', 'Friends'], ['messages', 'Messages']]);
   const presentation = {
@@ -633,6 +637,48 @@ import { installedGroupDmReleased } from './group-dm-release.mjs?v=groups3';
     let profile, items=[], more=false, mounted=false, working=false, refreshAfterAck=false, mutationVersion=0;
     let timeline, older, input, send, localStatus, latest, refreshTimer;
     let checking=false, paging=false, refreshFailures=0, unseen=0, jumpFrame=0, composerFrame=0;
+    const media=privateDmMediaTransport({enabled:installedDmMediaReleased,request:broker.mediaRequest});
+    let picker, avatar, attachmentAttempt;
+    const attachmentUrls=new Set();
+    const clearAttachment=url=>{if(attachmentUrls.delete(url))URL.revokeObjectURL(url);};
+    started.signal.addEventListener('abort',()=>attachmentUrls.forEach(clearAttachment),{once:true});
+    const privateAvatar=async (asset,rendition,{signal})=>{
+      const response=await broker.avatarRequest(peer,asset,rendition,{signal});
+      if(!response.ok||!response.headers.get('Cache-Control')?.includes('no-store'))return null;
+      const type=response.headers.get('Content-Type');
+      if(!asset&&type!=='application/json')return null;
+      if(asset&&!['image/jpeg','image/png','image/webp','image/gif'].includes(type))return null;
+      const chunks=await boundedPrivateBody(response,asset?(rendition==='still'?128:512)*1024:2048,signal);
+      const blob=new Blob(chunks,{type});
+      return asset?blob:JSON.parse(await blob.text());
+    };
+    const peerSlot=(parent,name,className)=>node('span',initials(name),parent,{
+      class:className,'aria-hidden':'true',...(installedPeerAvatarReleased&&{'data-peer-avatar':initials(name)}),
+    });
+    function mountAttachment(bubble,item,friend,record){
+      const show=button('View attachment',bubble,async()=>{
+        show.disabled=true;
+        try{
+          const result=await media.read(item.id,{signal:started.signal,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});
+          if(started.signal.aborted||!show.isConnected)return;
+          if(!result.blob){show.textContent='GIF hidden with Reduced Motion';return;}
+          record.url=URL.createObjectURL(result.blob);
+          attachmentUrls.add(record.url);
+          node('img',null,bubble,{src:record.url,alt:'Message attachment',class:'social-dm-image'});
+          show.remove();
+        }catch{if(show.isConnected){show.textContent='Attachment unavailable. Retry';show.disabled=false;}}
+      });
+      if(!friend)button('Delete attachment',bubble,async()=>{
+        try{
+          await media.revoke(item.id,{signal:started.signal});
+          if(started.signal.aborted)return;
+          clearAttachment(record.url);
+          bubble.querySelector('img')?.remove();
+          show.remove();
+          await refresh();
+        }catch{if(!started.signal.aborted)localStatus.textContent='Couldn’t delete the attachment. Try again.';}
+      });
+    }
     const readIds=new Set();
     const atLatest=()=>scrollbox.scrollHeight-scrollbox.clientHeight-scrollbox.scrollTop<=36;
     const dismissLatest=()=>{
@@ -657,6 +703,7 @@ import { installedGroupDmReleased } from './group-dm-release.mjs?v=groups3';
       }catch(error){
         if(started.signal.aborted)return;
         if(error.status===401||error.status===403){
+          avatar?.clear();
           messageMemory.drop(auth,peer); messageDrafts.delete(peer); box.clear();
           content.replaceChildren();
           void open('messages',peer);
@@ -702,7 +749,7 @@ import { installedGroupDmReleased } from './group-dm-release.mjs?v=groups3';
         const grouped=!date&&gap>=0&&gap<=300000&&previous?.sender===item.sender&&!previous?.optimistic&&!item.optimistic;
         const sendKey=!friend&&(item.key||item.client_id||sentKeys.get(item.id));
         const key=sendKey?'out:'+sendKey:'server:'+(item.id||index);
-        const stamp=JSON.stringify([friend,date,grouped,item.body,item.sent_at,item.state,item.optimistic,profile.display_name]);
+        const stamp=JSON.stringify([friend,date,grouped,item.body,item.sent_at,item.state,item.optimistic,item.has_attachment,profile.display_name]);
         let record=bubbleNodes.get(key);
         if(!record||record.stamp!==stamp){
           const row=record?.row||document.createElement('li');
@@ -717,13 +764,14 @@ import { installedGroupDmReleased } from './group-dm-release.mjs?v=groups3';
           // A server acknowledgement updates the contents of the same animated
           // line rather than replacing it halfway through its entrance.
           const line=record?.line||node('div',null,row,{class:'social-message-line'});
+          clearAttachment(record?.url);
           line.replaceChildren();
           if(animateNew&&!record&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
             row.dataset.entering='true';
             line.addEventListener('animationend',()=>{delete row.dataset.entering;},{once:true});
           }
 
-          if(friend)node('span',initials(profile.display_name),line,{class:'social-bubble-avatar','aria-hidden':'true'});
+          if(friend)peerSlot(line,profile.display_name,'social-bubble-avatar');
           const stack=node('div',null,line,{class:'social-message-stack'});
           const meta=node('div',null,stack,{class:grouped?'vh':'social-bubble-meta'});
           node('strong',friend?profile.display_name:'You',meta,{class:friend?'':'vh'});
@@ -741,6 +789,7 @@ import { installedGroupDmReleased } from './group-dm-release.mjs?v=groups3';
           }
           if(!friend)selfAvatar(line,'social-self-bubble');
           record={row,line,stamp};
+          if(media&&item.has_attachment===true)mountAttachment(bubble,item,friend,record);
           bubbleNodes.set(key,record);
         }
         active.add(key);
@@ -749,6 +798,7 @@ import { installedGroupDmReleased } from './group-dm-release.mjs?v=groups3';
         previous=item;
       }
       for(const [key,record] of bubbleNodes)if(!active.has(key)){
+        clearAttachment(record.url);
         record.row.remove();
         bubbleNodes.delete(key);
       }
@@ -796,6 +846,7 @@ import { installedGroupDmReleased } from './group-dm-release.mjs?v=groups3';
           input.value='';
           if(photo)void update(()=>skin.choose(photo));
         },{signal:started.signal});
+        if(broker.wallpaperRequest)mountSharedWallpaper({menu:panel,canvas:scrollbox,peer,request:broker.wallpaperRequest,signal:started.signal,enabled:true});
         started.signal.addEventListener('abort',()=>settings.remove(),{once:true});
       }catch{
         // A missing session, IndexedDB, or image codec must not stop text chat.
@@ -806,7 +857,13 @@ import { installedGroupDmReleased } from './group-dm-release.mjs?v=groups3';
       mounted = true;
       const name=profile.display_name || 'Conversation';
       title.replaceChildren();
-      node('span',initials(name),title,{class:'social-header-avatar','aria-hidden':'true'});
+      peerSlot(title,name,'social-header-avatar');
+      if(broker.avatarRequest)avatar=bindConversationAvatar({
+        root:dialog,peer,enabled:true,signal:started.signal,
+        getGrant:(_peer,options)=>privateAvatar(undefined,undefined,options),
+        fetchPhoto:(_peer,asset,options)=>privateAvatar(asset,'original',options),
+        fetchUploaded:(_peer,asset,options)=>privateAvatar(asset,options.still?'still':'original',options),
+      });
       node('span',name,title,{class:'social-thread-name'});
       void mountBackground();
       localStatus = node('p', '', content, { role:'status',class:'social-thread-status' });
@@ -853,6 +910,10 @@ import { installedGroupDmReleased } from './group-dm-release.mjs?v=groups3';
       latest.hidden=true;
       selfAvatar(form,'social-self-composer');
       input=node('textarea',null,form,{'aria-label':'Message',maxlength:2000,required:'',rows:1,placeholder:'Message '+name,autocapitalize:'sentences'});
+      if(media)picker=mountDmMediaPicker(form,{allow:true,signal:started.signal,onChange:draft=>{
+        if(attachmentAttempt?.draft!==draft)attachmentAttempt=null;
+        input.required=!draft;syncSend();
+      }});
       input.value=validCache()?messageDrafts.get(peer)||'':'';
       send=node('button',null,form,{type:'submit',class:'btn pri social-send-icon','aria-label':'Send'});
       send.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3.7 4.2a.7.7 0 0 1 .95-.69l16.56 7.85a.7.7 0 0 1 0 1.28L4.65 20.49a.7.7 0 0 1-.95-.69l.78-6.27L13.2 12l-8.72-1.53-.78-6.27Z"/></svg>';
@@ -875,7 +936,7 @@ import { installedGroupDmReleased } from './group-dm-release.mjs?v=groups3';
       },{passive:true,signal:started.signal});
       document.addEventListener('visibilitychange',()=>{
         if(document.hidden)clearTimeout(refreshTimer);
-        else {void receive();scheduleRefresh();}
+        else {void receive();scheduleRefresh();void avatar?.refresh();}
       },{signal:started.signal});
       input.addEventListener('input',()=>{
         fitInput();
@@ -887,8 +948,11 @@ import { installedGroupDmReleased } from './group-dm-release.mjs?v=groups3';
       });
       form.addEventListener('submit',event=>{
         event.preventDefault();
-        if(working||!input.value.trim())return;
+        if(working)return;
+        const draft=picker?.current();
+        if(!draft&&!input.value.trim())return;
         if(navigator.onLine===false){localStatus.textContent='Offline. Reconnect to send.';return;}
+        if(draft){void sendAttachment(draft);return;}
         const optimistic=box.add(input.value);
         if(!optimistic){localStatus.textContent='Resolve pending messages before adding more.';return;}
         input.value='';
@@ -905,7 +969,24 @@ import { installedGroupDmReleased } from './group-dm-release.mjs?v=groups3';
       },{signal:started.signal});
     };
     function syncSend(){
-      if(send)send.disabled=working||!input.value.trim();
+      if(send)send.disabled=working||(!input.value.trim()&&!picker?.current());
+    }
+    async function sendAttachment(draft){
+      const caption=input.value;
+      if(attachmentAttempt?.draft===draft&&attachmentAttempt.caption!==caption){
+        localStatus.textContent='Restore the original caption or re-add the attachment to change it.';
+        return;
+      }
+      attachmentAttempt={draft,caption};
+      working=true;mutationVersion++;syncSend();
+      try{
+        await media.send(peer,draft,caption,{signal:started.signal});
+        if(started.signal.aborted)return;
+        if(picker.current()===draft)picker.clear();
+        if(input.value===caption){input.value='';messageDrafts.delete(peer);}
+        await refresh({stickToBottom:true}).catch(()=>{if(!started.signal.aborted)localStatus.textContent='Sent. Refresh to update the thread.';});
+      }catch(error){if(!started.signal.aborted)localStatus.textContent=error.message;}
+      finally{if(!started.signal.aborted){working=false;syncSend();}}
     }
     async function refresh({stickToBottom=false,incoming=false}={}){
       const beforeWrite=mutationVersion;
@@ -994,8 +1075,10 @@ import { installedGroupDmReleased } from './group-dm-release.mjs?v=groups3';
       older.hidden=!more;
       renderThread({stickToBottom:!cached||refreshAfterAck});
       markVisibleRead();
+      void avatar?.refresh();
       scheduleRefresh();
     } catch(error) {
+      avatar?.clear();
       if (!cached || error.status===401||error.status===403||!validCache()){
         messageMemory.drop(auth,peer);box.clear();
         if(validCache()&&(error.status===401||error.status===403))messageDrafts.delete(peer);
