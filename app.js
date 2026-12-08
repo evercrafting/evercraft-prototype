@@ -8226,7 +8226,7 @@ I.scanresume=function(){
     j.heldScanName=Ie(j.scanChoices[0].n);
     j.clearScanReads=0;
   }
-  if(j?.mode==="stack"||j?.mode==="attach")j.heldScanName=null;
+  if(j?.mode==="stack"||j?.mode==="attach"||j&&scansIntoDeck(j)&&!j.scanChoices?.length)j.heldScanName=null;
   resumeScan(j);
 };
 I["scan-name-search"]=function(data){leaveScannerForSearch(data.n)};
@@ -8290,7 +8290,8 @@ var sn={};function Io(e){return sn[e]||(sn[e]=Ee("https://api.scryfall.com/cards
       return;
     }
     if(mt.tokens.has(Ie(name))&&!printing){
-      rejectDeckScan(session,"A token shares this name. Show the set code and collector number, or search by name.");
+      rejectDeckScan(session,"A token shares this name. Show the set code and collector number, or search by name.",name);
+      if(session.live)session.el.querySelector("#sccand").innerHTML='<button class="link scan-resume" data-a="scanresume">Scan again</button>';
       return;
     }
   }
