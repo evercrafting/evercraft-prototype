@@ -7,7 +7,7 @@ const key='evercraft:installed-pilot:v1:session',root=process.cwd();
 const id=n=>'40000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const owner=id(1),friend=id(2),group=id(3),invite=id(4);
 const names={[owner]:'Mira',[friend]:'Rowan'};
-let created=false,active=false, messages=[],calls=[];
+let created=false,active=false, backlog=false, marked=0, messages=[],calls=[];
 const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
@@ -45,7 +45,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     case 'profile.read':data=p.peer?[person]:[{id:viewer,display_name:names[viewer],relationship:'self',handle:names[viewer].toLowerCase()}];break;
     case 'friends.read':data=[person];break;
     case 'messages.list':case 'inbox.read':data=[];break;
-    case 'group.list':data=current?[list]:[];break;
+    case 'group.list':data=current?[backlog?{...list,unread:65,first_unread:101}:list]:[];break;
     case 'group.pending':data=created&&!active&&viewer===friend?[{invite_id:invite,group_id:group,inviter:owner,expires_at:'2026-12-07T10:00:00.000Z',title:list.title,inviter_display_name:names[owner]}]:[];break;
     case 'group.create':assert.equal(viewer,owner);assert.deepEqual(p.peers,[friend]);assert.equal(p.title,list.title);created=true;data=group;break;
     case 'group.accept':
@@ -53,8 +53,9 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       messages=Array.from({length:24},(_,i)=>({seq:24-i,author:owner,body:'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
       break;
     case 'group.members':if(!current)return unavailable();data=[owner,...(active?[friend]:[])].map(user_id=>({user_id,display_name:names[user_id]}));break;
-    case 'group.read':if(!current)return unavailable();data=messages;break;
-    case 'group.mark':if(!current)return unavailable();data=null;break;
+    case 'group.read':if(!current)return unavailable();data=backlog?messages.filter(row=>p.from===undefined||row.seq>=p.from)
+      .slice(p.from===undefined?0:-41):messages;break;
+    case 'group.mark':if(!current)return unavailable();if(backlog)marked=Math.max(marked,p.seq);data=null;break;
     case 'group.send':if(!current)return unavailable();data=messages.length+1;messages.unshift({seq:data,author:viewer,body:p.body,sent_at:'2026-12-07T04:00:00.000Z'});break;
     case 'group.leave':assert.equal(viewer,friend);active=false;data=null;break;
     default:return route.fulfill({status:400,headers,json:{data:null}});
@@ -108,6 +109,35 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   assert.equal(messages.length,25);
   await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
   await a.screen.getByRole('button',{name:'New message',exact:true}).waitFor();
+  backlog=true;
+  messages=Array.from({length:65},(_,i)=>({
+    seq:229-i*2,author:friend,body:'Unread '+(229-i*2),sent_at:'2026-12-07T04:00:00.000Z'
+  }));
+  await a.screen.getByRole('button',{name:'Group chats',exact:true}).tap();
+  const openUnread=()=>a.screen.getByRole('button',{name:'Friday Pod · 65 unread'}).tap();
+  await openUnread();
+  const firstUnread=a.screen.getByText('Unread 101',{exact:true});
+  await firstUnread.waitFor();
+  assert.equal(await a.screen.getByText('Unread 229',{exact:true}).count(),0);
+  assert.equal(await log.evaluate(el=>el.scrollTop),0);
+  assert.equal(marked,0);
+  const composer=a.screen.getByRole('textbox',{name:'Message',exact:true});
+  await composer.fill('Kept while reopening');
+  await a.screen.getByRole('button',{name:'All group chats'}).tap();
+  await openUnread();
+  await firstUnread.waitFor();
+  assert.equal(await composer.inputValue(),'Kept while reopening');
+  assert.equal(await log.evaluate(el=>el.scrollTop),0);
+  assert.equal(marked,0);
+  await log.evaluate(el=>el.dispatchEvent(new Event('wheel')));
+  await a.p.waitForFunction(()=>document.querySelector('.social-group-log')?.scrollTop===0);
+  for(let i=0;i<60&&!await a.screen.getByRole('button',{name:'Continue reading'}).isVisible();i++){
+    await log.evaluate(el=>{el.scrollTop+=35;el.dispatchEvent(new Event('scroll'));});
+  }
+  await a.screen.getByRole('button',{name:'Continue reading'}).tap();
+  await a.screen.getByText('Unread 181',{exact:true}).waitFor();
+  assert(marked<181);
+  assert.equal(await composer.inputValue(),'Kept while reopening');
   console.log('Installed Home→Social→Messages: no group control or requests by default; gated iPhone/Pixel fixtures created group, accepted invite, exchanged message, left, and returned to existing DMs.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

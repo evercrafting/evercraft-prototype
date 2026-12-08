@@ -47,8 +47,9 @@ integration('installed group client, Worker action adapter and actual group SQL 
    assert(viewer,'only a verified fixture viewer JWT reaches the SQL role');
    const rpc=new URL(url).pathname.split('/').at(-1);
    assert(rpcNames.has(rpc));
-   const args=Object.values(JSON.parse(options.body));
-   const sql=(rpcScalar.has(rpc)?'select public.':'select * from public.')+rpc+'('+args.map((_,i)=>'$'+(i+1)).join(',')+')'+(rpcScalar.has(rpc)?' as result':'');
+   const entries=Object.entries(JSON.parse(options.body));
+   const args=entries.map(([,value])=>value);
+   const sql=(rpcScalar.has(rpc)?'select public.':'select * from public.')+rpc+'('+entries.map(([key],i)=>key+' => $'+(i+1)).join(',')+')'+(rpcScalar.has(rpc)?' as result':'');
    await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[viewer.id]);await db.exec('set role authenticated');
    try{
     const {rows}=await db.query(sql,args);
@@ -89,6 +90,18 @@ integration('installed group client, Worker action adapter and actual group SQL 
   const report=await member.report(group,seq,'spam');
   assert.equal(await member.report(group,seq,'spam'),report);
   await assert.rejects(outsider.report(group,seq,'spam'),{status:404});
+  for(let i=0;i<44;i++)await owner.send(group,id(100+i),'Backlog '+i);
+  const [unread]=await member.list();
+  assert.equal(unread.unread,44);
+  assert.equal(unread.firstUnread,seq+1);
+  const firstPage=await member.read(group,{from:unread.firstUnread});
+  assert.equal(firstPage.messages.length,40);
+  assert.equal(firstPage.messages[0].body,'Backlog 0');
+  assert.equal(firstPage.messages.at(-1).body,'Backlog 39');
+  assert.equal(firstPage.more,true);
+  const lastPage=await member.read(group,{from:firstPage.messages.at(-1).seq+1});
+  assert.equal(lastPage.messages.length,4);
+  assert.equal(lastPage.more,false);
   await member.block(group,players[0].id);
   assert.deepEqual((await member.read(group)).messages,[]);
   await member.leave(group);

@@ -1,3 +1,7 @@
+## First unread in Group chats
+
+- The gated group pane uses a server-calculated first unread sequence and pages forward from it. Reopening does not acknowledge unseen rows. The 65-message Chromium fixture covered gaps, reopening, a retained compose draft, advancing to the next page and returning to the regular Messages route. Protected signed-in and handset acceptance remain open.
+
 ## Group unread and safety controls
 
 - The gated client displays server unread counts, marks the latest visible message and offers in-context group block and report. Synthetic service and browser checks are separate from protected signed-in acceptance. The group flag remains off pending an independently authorized QA target and moderation and account-wide safety integration.

@@ -3,9 +3,9 @@ import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=use
 import { observeAccountProfile } from './profile-account.mjs?v=profile-confirm2';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
-import { pagesClient } from '../pages-client.mjs?v=social-session-recovery1-groups2';
+import { pagesClient } from '../pages-client.mjs?v=social-session-recovery1-groups3';
 import { installedSocialTransport, targetCoverage } from './installed-transport.mjs';
-import { installedGroupDmReleased } from './group-dm-release.mjs?v=groups2';
+import { installedGroupDmReleased } from './group-dm-release.mjs?v=groups3';
 (() => {
   const appURL = 'https://evercrafting.github.io/evercraft-prototype/';
   if (location.origin !== 'https://evercrafting.github.io' || location.pathname !== '/evercraft-prototype/') return;
@@ -510,14 +510,14 @@ import { installedGroupDmReleased } from './group-dm-release.mjs?v=groups2';
     if(!installedGroupDmReleased||typeof broker.groupAction!=='function')return;
     const started=request;
     const [self,people,pane,transport]=await Promise.all([
-      query('profile'),readOverview('friends'),import('./group-dm-pane.mjs?v=groups2'),import('./group-dm-transport.mjs?v=groups2')
+      query('profile'),readOverview('friends'),import('./group-dm-pane.mjs?v=groups3'),import('./group-dm-transport.mjs?v=groups3')
     ]);
     started.signal.throwIfAborted();
     if(self?.relationship!=='self'||typeof self.id!=='string'||!Array.isArray(people))throw Object.assign(Error('No verified account'),{status:401});
     const styleId='installed-group-dm-styles';
     if(!document.getElementById(styleId)){
       const link=document.createElement('link');link.id=styleId;link.rel='stylesheet';
-      link.href=new URL('installed-social/installed-ui/group-dm-pane.css?v=groups2',appURL).href;
+      link.href=new URL('installed-social/installed-ui/group-dm-pane.css?v=groups3',appURL).href;
       document.head.append(link);
     }
     const groupRoot=node('section',null,content,{class:'social-group-pane','aria-label':'Group chats'});

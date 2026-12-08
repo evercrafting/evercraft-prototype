@@ -5,6 +5,7 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
   if(!api||typeof viewer!=='string')throw TypeError('A verified group session is required.');
   const doc=root.ownerDocument, life=new AbortController();
   let view=new AbortController(), selected=null, activeOwner=null, lastSend=null;
+  const drafts=new Map();
   let msg,panel,refreshThread=()=>{};
   const lost=()=>life.signal.aborted||signal?.aborted;
   const node=(tag,parent,words='')=>{
@@ -90,7 +91,26 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
     msg=node('p',root);msg.setAttribute('role','status');
     const logViewport=node('div',root);logViewport.className='social-group-log';logViewport.tabIndex=0;
     const messages=node('ol',logViewport);messages.setAttribute('aria-label','Group messages');
-    let marked=0,marking=false;
+    let marked=0,marking=false,from=g.firstUnread??undefined,firstRender=true,more=false;
+    let seen=0,reading=false;
+    function observeVisible(){
+      if(!reading||at.aborted||doc.visibilityState==='hidden')return;
+      const box=logViewport.getBoundingClientRect();
+      for(const row of messages.children){
+        const position=Number(row.dataset.seq);
+        if(position<=seen)continue;
+        const bounds=row.getBoundingClientRect();
+        // A jump past an unread row cannot move the cumulative cursor.
+        if(bounds.bottom>box.bottom+1||bounds.bottom<=box.top)break;
+        seen=position;
+      }
+      void acknowledge(seen);
+      next.hidden=!(from!==undefined&&more&&seen>=previousNewest);
+    }
+    const readIntent=()=>{reading=true;observeVisible();};
+    for(const event of ['touchstart','wheel','keydown','pointerdown'])
+      logViewport.addEventListener(event,readIntent,{signal:at,passive:true});
+    logViewport.addEventListener('scroll',observeVisible,{signal:at,passive:true});
     async function acknowledge(position){
       if(!api.mark||at.aborted||doc.visibilityState==='hidden'||marking||position<=marked)return;
       marking=true;
@@ -100,9 +120,17 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
     }
     const jump=button(root,'New messages ↓',()=>{
       logViewport.scrollTop=logViewport.scrollHeight;jump.hidden=true;
-      void acknowledge(previousNewest);
+      readIntent();
     },at);
     jump.className='social-group-latest';jump.hidden=true;
+    const next=button(root,'Continue reading',async()=>{
+      next.hidden=true;
+      from=previousNewest+1;
+      firstRender=true;
+      reading=false;
+      try{await refreshThread({force:true});}catch(e){if(!at.aborted)report(e);}
+    },at);
+    next.hidden=true;
     const env=doc.defaultView;
     const rowsBySeq=new Map();
     let timer,revision=0,readInFlight,previousNewest=0;
@@ -114,7 +142,7 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
       if(!names.has(viewer))throw Object.assign(new Error('Not a member'),{status:403});
       const render=page=>{
         if(at.aborted)return;
-        const following=logViewport.scrollHeight-logViewport.clientHeight-logViewport.scrollTop<28;
+        const following=from===undefined&&logViewport.scrollHeight-logViewport.clientHeight-logViewport.scrollTop<28;
         const top=logViewport.getBoundingClientRect().top;
         const anchor=!following&&[...messages.children].find(row=>row.getBoundingClientRect().bottom>top);
         const y=anchor?anchor.getBoundingClientRect().top:0;
@@ -124,7 +152,7 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
         for(const entry of page.messages){
           let row=rowsBySeq.get(entry.seq);
           if(!row){
-            row=doc.createElement('li');row.dataset.mine=String(entry.author===viewer);
+            row=doc.createElement('li');row.dataset.mine=String(entry.author===viewer);row.dataset.seq=String(entry.seq);
             node('strong',row,entry.author===null?'Deleted player':names.get(entry.author)||'Group member');
             const p=node('p',row,entry.body);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';
             if(entry.author!==viewer&&api.report){
@@ -153,12 +181,17 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
           else messages.insertBefore(row,cursor);
         }
         const latest=page.messages.at(-1)?.seq??0;
-        if(following){logViewport.scrollTop=logViewport.scrollHeight;jump.hidden=true;void acknowledge(latest);}
+        if(firstRender){
+          logViewport.scrollTop=from===undefined?logViewport.scrollHeight:0;
+          firstRender=false;
+        }else if(following){logViewport.scrollTop=logViewport.scrollHeight;jump.hidden=true;}
         else{
           if(anchor?.isConnected)logViewport.scrollTop+=anchor.getBoundingClientRect().top-y;
-          if(latest>previousNewest)jump.hidden=false;
+          if(from===undefined&&latest>previousNewest)jump.hidden=false;
         }
         previousNewest=latest;
+        more=page.more;
+        next.hidden=!(from!==undefined&&more&&seen>=latest&&latest>0);
       };
       refreshThread=async({force=false}={})=>{
         if(at.aborted)return;
@@ -166,7 +199,7 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
         const requestNo=++revision;
         const request=(async()=>{
           try{
-            const page=await api.read(g.id,{signal:at});
+            const page=await api.read(g.id,{signal:at,from});
             if(requestNo===revision)render(page);
           }catch(e){
             if(at.aborted||requestNo!==revision)return;
@@ -189,9 +222,12 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
         try{await api.send(g.id,send.id,send.body,{signal:at});}
         catch(e){if(!at.aborted)draft.readOnly=false;throw e;}
         if(at.aborted)return;
-        lastSend=null;draft.value='';draft.readOnly=false;await refreshThread({force:true});
+        lastSend=null;drafts.delete(g.id);draft.value='';draft.readOnly=false;await refreshThread({force:true});
       },at);
-      const draft=labelInput(f,'Message','textarea',2000);f.append(submit);
+      const draft=labelInput(f,'Message','textarea',2000);
+      draft.value=drafts.get(g.id)||'';
+      draft.addEventListener('input',()=>drafts.set(g.id,draft.value),{signal:at});
+      f.append(submit);
       if(activeOwner===viewer){
         const choices=friendChoices.filter(person=>!names.has(person.id));
         if(choices.length){

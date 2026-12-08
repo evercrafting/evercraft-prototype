@@ -33,7 +33,8 @@ export function groupDmTransport({enabled=false,action}={}){
   };
   return Object.freeze({
     list:async({signal}={})=>rows(await get('list',{},signal),100,r=>({
-      id:id(r.group_id,true),title:text(r.title,80,true),owner:id(r.owner_id,true),...(r.unread!==undefined&&{unread:r.unread===0||r.unread==="0"?0:seq(r.unread,true)})
+      id:id(r.group_id,true),title:text(r.title,80,true),owner:id(r.owner_id,true),...(r.unread!==undefined&&{unread:r.unread===0||r.unread==="0"?0:seq(r.unread,true)}),
+      ...(r.first_unread!==undefined&&{firstUnread:r.first_unread===null?null:seq(r.first_unread,true)})
     })),
     create:async(title,{signal,peers=[]}={})=>{
       if(!Array.isArray(peers)||peers.length>15||new Set(peers).size!==peers.length)
@@ -50,14 +51,14 @@ export function groupDmTransport({enabled=false,action}={}){
     })),
     invite:async(group,peer,{signal}={})=>id(await get('invite',{group_id:id(group),peer:id(peer)},signal),true),
     accept:async(invite,{signal}={})=>id(await get('accept',{invite_id:id(invite)},signal),true),
-    read:async(group,{before,signal}={})=>{
-      const params={group_id:id(group),...(before===undefined?{}:{before:seq(before)})};
+    read:async(group,{before,from,signal}={})=>{
+      const params={group_id:id(group),...(before===undefined?{}:{before:seq(before)}),...(from===undefined?{}:{from:seq(from)})};
       const messages=rows(await get('read',params,signal),41,r=>({
         seq:seq(r.seq,true),author:r.author===null?null:id(r.author,true),body:text(r.body,2000,true),sentAt:date(r.sent_at)
       }));
       let prior=before===undefined?Infinity:seq(before);
       for(const row of messages){if(row.seq>=prior)throw responseError();prior=row.seq;}
-      return {messages:messages.slice(0,40).reverse(),more:messages.length===41};
+      return {messages:from===undefined?messages.slice(0,40).reverse():messages.reverse().slice(0,40),more:messages.length===41};
     },
     send:async(group,clientId,body,{signal}={})=>seq(await get('send',{
       group_id:id(group),client_id:id(clientId),body:text(body,2000)
