@@ -1,3 +1,9 @@
+## Friend Request tabs and settings
+
+The Social inbox polish branch now separates incoming and outgoing requests on the existing Friend Requests screen. Received remains the default (including notification entry); Sent uses the existing cancel action. The header gear opens an account-backed Allow friend requests switch with confirmed readback, denial handling, and Back to the previous tab. No new audience modes, model, server endpoint, or permission change.
+
+The focused Social suite passed 22/22 in synthetic tests, including counts and lane selection, cancel acknowledgement and empty state, no write on load, unchanged profile fields, confirmed persistence and denied-save recovery. The iPhone/Pixel browser tests include the new flows and should be replayed before release. The integrated group-chat bundle remains held.
+
 ## Social Messages inbox polish
 
 Branch `work/social-inbox-polish` refreshes the existing Social → Messages inbox against Pages `49a8d009`. It adds a labeled compact compose action, a clearer search field, avatar/preview/time rows with a screen-reader unread count, and an actionable empty state. Existing eligibility, navigation, local drafts, message actions and server permissions are unchanged. The phone shell updates the Social asset versions and service-worker cache marker together.

@@ -1,6 +1,6 @@
 import { mountDmWallpaper } from './dm-wallpaper.mjs?v=dm-wallpaper1';
 import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=username-lowercase1';
-import { observeAccountProfile } from './profile-account.mjs?v=profile-confirm2';
+import { observeAccountProfile, commitVerifiedSocialProfile } from './profile-account.mjs?v=profile-confirm2-request-tabs1';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
 import { pagesClient } from '../pages-client.mjs?v=social-session-recovery1';
@@ -21,6 +21,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     friends:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-2-11a4 4 0 0 1 0 8"/><circle cx="9" cy="8" r="4"/>',
     messages:'<path d="M20 11.5a8 8 0 0 1-8 8H4l1.7-3.4A8 8 0 1 1 20 11.5Z"/>',
     search:'<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>',
+    settings:'<path d="M9.4 3.5 9 6l-2 1.2-2.4-.9L3 9l2 1.7v2.6L3 15l1.6 2.7 2.4-.9L9 18l.4 2.5h3.2L13 18l2-1.2 2.4.9L19 15l-2-1.7v-2.6L19 9l-1.6-2.7-2.4.9L13 6l-.4-2.5z"/><circle cx="11" cy="12" r="2.8"/>',
     compose:'<path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6m-8 1 1-4 6-6a2 2 0 0 1 3 3l-6 6-4 1Z"/>',
   };
   function sectionIcon(holder, view) {
@@ -59,6 +60,15 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   const content = dialog.querySelector('.account-body');
   const scrollbox = dialog.querySelector('.social-scrollbox');
   const exitButton = dialog.querySelector('[data-social-exit]');
+  const requestSettingsButton=button('',dialog.querySelector('.social-header-inner')||document.createElement('div'),()=>{
+    const returnTab=currentDetail?.requestTab;
+    history.pushState({...history.state,[friendPanelMarker]:'request-settings'},'',hash('friends'));
+    void open('friends',{panel:'request-settings',returnTab,focus:true});
+  });
+  requestSettingsButton.classList.add('social-request-gear');
+  requestSettingsButton.setAttribute('aria-label','Friend Request Settings');
+  requestSettingsButton.hidden=true;
+  sectionIcon(requestSettingsButton,'settings');
   let request, currentView, currentDetail, priorHash, originFocus, writeBusy = false;
   let preserveRouteOnClose = false;
   let lastEntry = null;
@@ -69,6 +79,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   let linkedMessageTrail=false, messageNextView=null;
   let friendReturn = null;
   const panelFor = detail => detail?.fromAlert || detail?.panel==='requests' ? 'requests' :
+    detail?.panel==='request-settings' ? 'request-settings' :
     detail?.panel==='add' || typeof detail==='string' ? 'add' : null;
   const socialRoute = /^#\/account-(profile|friends|messages|inbox)(?:\/sign-in-failed)?$/;
   const safeRoute = route => /^#\/[\w][^\s]*$/.test(route||'')&&!route.startsWith('#/account-') ? route : '#/home';
@@ -404,13 +415,68 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     // Put the lookup first even if a code resolves before the view has finished painting.
     add.append(sharePanel);
   }
+  async function showFriendRequestSettings() {
+    const started=request;
+    const account=accountSnapshot();
+    const live=()=>request===started&&!started.signal.aborted&&account?.state==='signed-in'&&
+      accountSnapshot()?.state==='signed-in'&&accountSnapshot().generation===account.generation;
+    const group=node('section',null,content,{class:'social-request-settings'});
+    node('h3','Who can send you a friend request?',group);
+    const label=node('label',null,group,{class:'social-friend-request-preference'});
+    const copy=node('span',null,label);
+    node('strong','Allow friend requests',copy);
+    node('small','Turn off to stop new requests. Existing friends stay connected.',copy);
+    const toggle=node('input',null,label,{type:'checkbox',role:'switch','aria-label':'Allow friend requests'});
+    toggle.disabled=true;
+    const feedback=node('p','Loading setting…',group,{role:'status',class:'social-copy'});
+    const readSelf=async()=>{
+      const profile=await query('profile');
+      if(!live()||profile?.relationship!=='self'||typeof profile.accepts_requests!=='boolean')throw Error('Social settings unavailable');
+      return profile;
+    };
+    let confirmed;
+    try {
+      confirmed=(await readSelf()).accepts_requests;
+      toggle.checked=confirmed;toggle.disabled=false;feedback.textContent='';
+    } catch(error) {
+      if(!live())return;
+      if(error.status===401||error.status===403)throw error;
+      feedback.textContent='Couldn’t load this setting.';
+      button('Try again',group,()=>void open('friends',currentDetail));
+      return;
+    }
+    toggle.addEventListener('change',async()=>{
+      if(!live())return;
+      const next=toggle.checked;
+      // Keep the displayed setting at its last confirmed value until readback succeeds.
+      toggle.checked=confirmed;toggle.disabled=true;
+      feedback.textContent='Saving…';
+      try {
+        const data=await readSelf();
+        const settings={operation:'profile',name:data.display_name,bio:data.bio||'',handle:data.handle||'',
+          requests:next,theme:data.theme||'violet',discoverable:Boolean(data.discoverable)};
+        await commitVerifiedSocialProfile({api,data,settings,live,signal:started.signal});
+        if(!live())return;
+        confirmed=next;toggle.checked=confirmed;
+        feedback.textContent='Saved.';
+      } catch {
+        if(!live())return;
+        feedback.textContent='Couldn’t confirm the change. Reopen settings to check the saved value.';
+      } finally {
+        if(live())toggle.disabled=false;
+      }
+    });
+  }
   async function showFriends(detail) {
     const viewing = request;
     const panel = panelFor(detail);
     if(panel==='add')return showAddFriend(detail);
+    if(panel==='request-settings')return showFriendRequestSettings();
     const people = await readOverview('friends');
     viewing.signal.throwIfAborted();
     const alert = detail?.fromAlert===true ? detail : null;
+    const contacts=Array.isArray(people)?people:[];
+    const buckets=Object.fromEntries(['friend','incoming','outgoing'].map(state=>[state,contacts.filter(person=>person.relationship===state)]));
     const groups = panel==='requests'
       ? [['incoming', 'Incoming requests', 'No incoming requests.'], ['outgoing', 'Sent requests', 'No pending sent requests.']]
       : [['friend', 'Your friends', 'No friends yet.']];
@@ -422,12 +488,50 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       if(coverage.friendLookup || coverage.friendCode)
         addButton=button('Add a friend',links,()=>openFriendPanel('add',friendFilter));
       requestsButton=button('Requests',links,()=>openFriendPanel('requests',friendFilter));
-      const incoming=(people || []).filter(person=>person.relationship==='incoming').length;
+      const incoming=buckets.incoming.length;
       if(incoming)node('span',String(incoming),requestsButton,{class:'social-count','aria-label':incoming+' incoming requests'});
     }
+    const requestTabs = panel==='requests' ? node('div',null,content,{class:'social-request-tabs',role:'tablist','aria-label':'Friend requests'}) : null;
+    const requestPanels = new Map();
+    const activeRequest = !alert && detail?.requestTab==='outgoing' ? 'outgoing' : 'incoming';
+    function selectRequest(state,moveFocus=false) {
+      for (const [key, view] of requestPanels) {
+        const selected=key===state;
+        view.tab.setAttribute('aria-selected',String(selected));
+        view.tab.setAttribute('tabindex',selected?'0':'-1');
+        view.panel.hidden=!selected;
+      }
+      if (moveFocus) {
+        // Use the same history entry; Back still returns to the main Friends list.
+        currentDetail={...currentDetail,requestTab:state,fromAlert:false,peer:undefined};
+        requestPanels.get(state).tab.focus({preventScroll:true});
+      }
+    }
     for (const [state, heading, empty] of groups) {
+      const members=buckets[state];
       const group = node('section', null, content, { class: 'social-card social-friend-group' });
-      const members = (people || []).filter(person => person.relationship === state);
+      if(requestTabs){
+        const tabId='social-request-tab-'+state;
+        const panelId='social-request-panel-'+state;
+        const label=state==='incoming'?'Received':'Sent';
+        const tab=button(label,requestTabs,()=>selectRequest(state,true));
+        tab.setAttribute('id',tabId);
+        tab.setAttribute('role','tab');
+        tab.setAttribute('aria-controls',panelId);
+        tab.setAttribute('aria-label',label);
+        node('span',String(members.length),tab,{class:'social-count','aria-hidden':'true'});
+        node('span',members.length+' pending',requestTabs,{class:'social-inbox-sr-only',id:tabId+'-count'});
+        tab.setAttribute('aria-describedby',tabId+'-count');
+        tab.addEventListener('keydown',event=>{
+          if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+          event.preventDefault();
+          selectRequest(event.key==='Home'?'incoming':event.key==='End'?'outgoing':state==='incoming'?'outgoing':'incoming',true);
+        });
+        group.setAttribute('id',panelId);
+        group.setAttribute('role','tabpanel');
+        group.setAttribute('aria-labelledby',tabId);
+        requestPanels.set(state,{tab,panel:group});
+      }
       const groupTitle = node('h3', heading, group, state==='incoming' ? {tabindex:'-1'} : {});
       let focus = groupTitle;
       node('span', String(members.length), groupTitle, { class: 'social-count', 'aria-label': members.length + ' entries' });
@@ -452,6 +556,12 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         if (viewing.signal.aborted || !focus.isConnected || !dialog.open) return;
         focus.focus({preventScroll:true});
         focus.scrollIntoView({block:'nearest',inline:'nearest'});
+      });
+    }
+    if(requestTabs){
+      selectRequest(activeRequest);
+      if(detail?.focusGear)requestAnimationFrame(()=>{
+        if(!viewing.signal.aborted&&!requestSettingsButton.hidden)requestSettingsButton.focus({preventScroll:true});
       });
     }
     if(restored){
@@ -1152,9 +1262,11 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     }
     const messagePanel=view==='messages' ? (detail?.picker===true ? 'picker' : typeof detail==='string' ? 'thread' : null) : null;
     linkedMessageTrail=Boolean(messagePanel && history.state?.[messagePanelMarker]);
-    title.textContent = friendPanel==='add' ? 'Add a friend' : friendPanel==='requests' ? 'Requests'
+    requestSettingsButton.hidden=friendPanel!=='requests';
+    title.textContent = friendPanel==='request-settings' ? 'Friend Request Settings'
+      : friendPanel==='add' ? 'Add a friend' : friendPanel==='requests' ? 'Friend Requests'
       : messagePanel==='picker' ? 'New message' : messagePanel==='thread' ? 'Conversation' : view==='profile' ? 'Profile' : 'Social';
-    exitButton.setAttribute('aria-label',friendPanel ? 'Back to Friends' : messagePanel ? 'Back to Messages' : 'Back to Evercraft');
+    exitButton.setAttribute('aria-label',friendPanel==='request-settings' ? 'Back to Friend Requests' : friendPanel ? 'Back to Friends' : messagePanel ? 'Back to Messages' : 'Back to Evercraft');
     dialog.dataset.view = view;
     dialog.dataset.friendPanel = friendPanel || '';
     dialog.dataset.messagePanel = messagePanel || '';
@@ -1309,8 +1421,10 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       } catch {}
       location.hash=accountSettings?'#/profile/edit':'#/profile';
     } else if (views.has(view)) {
-      const recorded = view==='friends' && ['add','requests'].includes(history.state?.[friendPanelMarker]) ? history.state[friendPanelMarker] : null;
-      if(!dialog.open||view!==currentView)void open(view,recorded ? {panel:recorded,focus:true} : undefined);
+      const recorded = view==='friends' && ['add','requests','request-settings'].includes(history.state?.[friendPanelMarker]) ? history.state[friendPanelMarker] : null;
+      if(dialog.open&&view==='friends'&&currentView==='friends'&&panelFor(currentDetail)==='request-settings'&&recorded!=='request-settings')
+        void open('friends',{panel:'requests',requestTab:currentDetail.returnTab,focus:true,focusGear:true});
+      else if(!dialog.open||view!==currentView)void open(view,recorded ? {panel:recorded,focus:true} : undefined);
       else if(view==='friends' && !currentDetail?.fromAlert && typeof currentDetail!=='string' && recorded!==panelFor(currentDetail))
         void open(view,recorded ? {panel:recorded,focus:true} : null);
       else if(view==='messages'){

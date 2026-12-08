@@ -10,6 +10,7 @@ const id=n=>'40000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const who={id:id(1),display_name:'Fixture owner',relationship:'self',handle:null,accepts_requests:true,discoverable:false};
 const peers=Array.from({length:36},(_,i)=>({id:id(i+2),display_name:'Fixture friend '+(i+1),relationship:'friend'}));
 const incoming={id:id(60),display_name:'Fixture incoming friend',relationship:'incoming'};
+const outgoing={id:id(62),display_name:'Fixture sent friend',relationship:'outgoing'};
 const notifications=[
  {kind:'friend_request',subject_id:id(905),actor_id:incoming.id,actionable:true,title:'Fixture incoming request'},
  {kind:'message',subject_id:id(906),actor_id:peers[0].id,actionable:true,title:'Fixture eligible message'},
@@ -27,7 +28,7 @@ const results=[];
   const device=process.env.EVERCRAFT_SOCIAL_DEVICE||'iPhone 13';
   const size=devices[device].viewport;
   const ctx=await browser.newContext({...devices[device],serviceWorkers:'block'});
-  const writes=[],calls=[];let releaseSend;const sendReady=new Promise(resolve=>{releaseSend=resolve;});let lastMessage,incomingPending=true,ignoreNextProfileWrite=false;
+  const writes=[],calls=[];let releaseSend;const sendReady=new Promise(resolve=>{releaseSend=resolve;});let lastMessage,incomingPending=true,outgoingPending=true,ignoreNextProfileWrite=false;
   let delayProfileReads=false,staleProfile,staleReads=0;const arriving=[];
   let allowShareCode;
   const shareCodeReady=new Promise(resolve=>{allowShareCode=resolve;});
@@ -57,8 +58,11 @@ const results=[];
      case 'profile.update':if(ignoreNextProfileWrite){ignoreNextProfileWrite=false;data=null;break}if(packet.handle==='taken')return route.fulfill({status:409,headers,json:{}});data=null;
       if(delayProfileReads){delayProfileReads=false;staleProfile={...who};staleReads=2}
       Object.assign(who,{display_name:packet.name,bio:packet.bio,handle:packet.handle,theme:packet.theme,accepts_requests:packet.requests,discoverable:packet.discoverable});break;
-     case 'friends.read':data=incomingPending?[...peers,incoming]:peers;break;
-     case 'friends.change':assert.equal(packet.peer,incoming.id);assert.equal(packet.verb,'decline');incomingPending=false;data=null;break;
+     case 'friends.read':data=[...peers,...(incomingPending?[incoming]:[]),...(outgoingPending?[outgoing]:[])];break;
+     case 'friends.change':
+      if(packet.peer===outgoing.id){assert.equal(packet.verb,'cancel');outgoingPending=false;}
+      else{assert.equal(packet.peer,incoming.id);assert.equal(packet.verb,'decline');incomingPending=false;}
+      data=null;break;
      case 'friends.ownCode':await shareCodeReady;data='AB12CD34EF56';break;
      case 'friends.find':data=[{id:id(100),display_name:'Invite fixture',relationship:'none'}];break;
      case 'messages.list':data=peers.map((x,i)=>({peer:x.id,display_name:x.display_name,body:'Fixture message snippet',sent_at:sentAt,mine:i===2,unread_messages:i===1?2:0}));break;
@@ -157,9 +161,44 @@ const results=[];
   await page.waitForFunction(()=>document.activeElement?.textContent==='Add a friend');
   const requests=screen.getByRole('button',{name:/^Requests/});
   await requests.click();
-  await screen.getByRole('heading',{name:'Requests',exact:true}).waitFor();
+  await screen.getByRole('heading',{name:'Friend Requests',exact:true}).waitFor();
   await screen.getByRole('button',{name:'Accept Fixture incoming friend',exact:true}).waitFor();
   assert.equal(await screen.getByRole('heading',{name:/Your friends/}).count(),0);
+  const receivedTab=screen.getByRole('tab',{name:'Received',exact:true});
+  const sentTab=screen.getByRole('tab',{name:'Sent',exact:true});
+  assert.equal(await receivedTab.getAttribute('aria-selected'),'true');
+  assert.equal(await sentTab.getAttribute('aria-selected'),'false');
+  assert.equal(await sentTab.getByText('1',{exact:true}).count(),1);
+  await sentTab.click();
+  await screen.getByRole('button',{name:'Fixture sent friend',exact:true}).waitFor();
+  assert.equal(await screen.getByRole('button',{name:'Accept Fixture incoming friend',exact:true}).count(),0);
+  await screen.getByRole('button',{name:'Cancel request Fixture sent friend',exact:true}).click();
+  await screen.getByText('No pending sent requests.',{exact:true}).waitFor();
+  assert.equal(await sentTab.getAttribute('aria-selected'),'true');
+  assert.equal(await sentTab.getByText('0',{exact:true}).count(),1);
+  await sentTab.press('ArrowLeft');
+  await screen.getByRole('button',{name:'Accept Fixture incoming friend',exact:true}).waitFor();
+  assert.equal(await receivedTab.getAttribute('aria-selected'),'true');
+  await sentTab.click();
+  await screen.getByRole('button',{name:'Friend Request Settings',exact:true}).click();
+  await screen.getByRole('heading',{name:'Friend Request Settings',exact:true}).waitFor();
+  const setting=screen.getByRole('switch',{name:'Allow friend requests',exact:true});
+  await setting.waitFor();
+  await page.waitForFunction(()=>document.querySelector('.social-friend-request-preference input')?.checked===true);
+  await setting.click();
+  await page.waitForFunction(()=>document.querySelector('.social-friend-request-preference input')?.checked===false);
+  assert.equal(who.accepts_requests,false);
+  await screen.getByRole('button',{name:'Back to Friend Requests',exact:true}).click();
+  await sentTab.waitFor();
+  assert.equal(await sentTab.getAttribute('aria-selected'),'true');
+  await screen.getByRole('button',{name:'Friend Request Settings',exact:true}).click();
+  await setting.waitFor();
+  await page.waitForFunction(()=>{const c=document.querySelector('.social-friend-request-preference input');return c&&!c.disabled&&!c.checked;});
+  await setting.click();
+  await page.waitForFunction(()=>document.querySelector('.social-friend-request-preference input')?.checked===true);
+  assert.equal(who.accepts_requests,true);
+  await screen.getByRole('button',{name:'Back to Friend Requests',exact:true}).click();
+  await sentTab.waitFor();
   await page.keyboard.press('Escape');
   await screen.getByRole('heading',{name:/Your friends/}).waitFor();
   await page.waitForFunction(()=>document.activeElement?.textContent?.startsWith('Requests'));

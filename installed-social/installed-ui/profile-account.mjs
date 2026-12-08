@@ -4,6 +4,33 @@ const path='/api/home-screen/social';
 const selfPath=path+'?view=profile';
 const mountSelector='[data-evercraft-profile-account]';
 
+export async function commitVerifiedSocialProfile({api,data,settings,live,signal}){
+  const profileValues=profile=>({
+    name:profile.display_name?.trim(),
+    bio:(profile.bio||'').trim(),
+    handle:profile.handle||'',
+    discoverable:profile.discoverable,
+    requests:profile.accepts_requests
+  });
+  const previous=profileValues(data);
+  const expected={...settings,name:settings.name.trim(),bio:settings.bio.trim()};
+  const changed=Object.keys(previous).filter(key=>expected[key]!==previous[key]);
+  if(changed.length){
+    await api(path,settings,signal);
+    // The read model can briefly lag the write. Only verify fields this save changed.
+    for(const wait of [0,250,750]){
+      if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
+      if(!live())throw Error('Account changed');
+      const {data:saved}=await api(selfPath,null,signal);
+      if(!live()||saved?.relationship!=='self'||saved.id!==data.id)throw Error('Account changed');
+      const values=profileValues(saved);
+      if(changed.every(key=>values[key]===expected[key]))return true;
+    }
+    throw Error('Social settings were not confirmed');
+  }
+  return true;
+}
+
 export function observeAccountProfile({api,snapshot,root=document,app=window}){
  let mount,active,mountedAccount;
  const make=(parent,type,value,attributes={})=>{
@@ -46,30 +73,7 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
          handle:username??(data.handle||''),requests:requests??Boolean(data.accepts_requests),
          theme:data.theme||'violet',discoverable:discovery??Boolean(data.discoverable)
        };
-       const profileValues=profile=>({
-         name:profile.display_name?.trim(),
-         bio:(profile.bio||'').trim(),
-         handle:profile.handle||'',
-         discoverable:profile.discoverable,
-         requests:profile.accepts_requests
-       });
-       const previous=profileValues(data);
-       const expected={...settings,name:settings.name.trim(),bio:settings.bio.trim()};
-       const changed=Object.keys(previous).filter(key=>expected[key]!==previous[key]);
-       if(changed.length){
-         await api(path,settings,guard.signal);
-         // The read model can briefly lag the write. Only verify fields this save changed.
-         for(const wait of [0,250,750]){
-           if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
-           if(!live())throw Error('Account changed');
-           const {data:saved}=await api(selfPath,null,guard.signal);
-           if(!live()||saved?.relationship!=='self'||saved.id!==data.id)throw Error('Account changed');
-           const values=profileValues(saved);
-           if(changed.every(key=>values[key]===expected[key]))return true;
-         }
-         throw Error('Social settings were not confirmed');
-       }
-       return true;
+       return commitVerifiedSocialProfile({api,data,settings,live,signal:guard.signal});
      })();
    },{signal:guard.signal});
 

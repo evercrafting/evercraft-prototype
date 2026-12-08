@@ -219,6 +219,30 @@
   overflow-wrap:anywhere;
 }
 #staging-friends .social-friend-destinations .btn:only-child {grid-column:1 / -1}
+
+/* Incoming and sent requests share a view, but only the selected list is shown. */
+#staging-friends .social-request-tabs {
+  position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;
+  padding:4px;margin-bottom:.15rem;border:1px solid #343b46;border-radius:15px;background:#191c23;
+}
+#staging-friends .social-request-tabs .btn {
+  position:relative;display:flex;align-items:center;justify-content:center;gap:.45rem;
+  min-height:44px;min-width:0;margin:0;padding:.25rem .45rem;border:1px solid transparent;
+  border-radius:11px;background:transparent;color:#bfc6d4;font-size:.86rem;font-weight:650;
+}
+#staging-friends .social-request-tabs::before {
+  content:'';position:absolute;inset-block:4px;inset-inline-start:4px;width:calc(50% - 6px);
+  border:1px solid #424a5a;border-radius:11px;background:#2b3140;z-index:-1;
+  transform:translateX(0);transition:transform 220ms cubic-bezier(.22,.75,.25,1);
+}
+#staging-friends .social-request-tabs:has(#social-request-tab-outgoing[aria-selected=true])::before {
+  transform:translateX(calc(100% + 4px));
+}
+#staging-friends .social-request-tabs .btn[aria-selected=true] {color:#f5f6fb}
+#staging-friends .social-request-tabs .btn:focus-visible {outline:2px solid #b9c6ff;outline-offset:-2px}
+#staging-friends .social-request-tabs .social-count {min-width:1.25rem;text-align:center}
+#staging-friends .social-friend-group[role=tabpanel][hidden] {display:none}
+
 #staging-friends .social-friend-group {
   background:transparent;
   border:none;
@@ -614,3 +638,35 @@
 .username-private input{width:20px;height:20px;flex:none;accent-color:#d9dce0}
 .username-setup .username-error:empty{display:none}
 .username-setup .btn{min-height:44px}
+
+/* The request settings page edits the account's single supported audience preference. */
+#staging-friends .social-request-gear {grid-column:3;justify-self:end;display:grid;place-items:center;width:44px;min-height:44px;padding:0;border:0;background:none}
+#staging-friends .social-request-gear:focus-visible {outline:2px solid #b9c6ff;outline-offset:-2px}
+#staging-friends .social-request-settings {padding:.55rem 0}
+#staging-friends .social-request-settings h3 {margin:0 0 .7rem}
+#staging-friends .social-friend-request-preference {
+  display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-height:64px;
+  padding:.75rem;border:1px solid #3c4350;border-radius:14px;background:#22262f;cursor:pointer;
+}
+#staging-friends .social-friend-request-preference strong,#staging-friends .social-friend-request-preference small {display:block}
+#staging-friends .social-friend-request-preference small {margin-top:.16rem;color:#b6becb;line-height:1.35}
+#staging-friends .social-friend-request-preference input[type=checkbox] {
+  appearance:none;position:relative;flex:0 0 48px;width:48px;height:28px;border:1px solid #575f70;
+  border-radius:999px;margin:0;background:#373d49;cursor:inherit;transition:background-color 180ms ease;
+}
+#staging-friends .social-friend-request-preference input[type=checkbox]::before {
+  content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;
+  background:#f1f3fa;transition:transform 200ms cubic-bezier(.22,.75,.25,1);
+}
+#staging-friends .social-friend-request-preference input:checked {background:#4e5dbd;border-color:#8292ff}
+#staging-friends .social-friend-request-preference input:checked::before {transform:translateX(20px)}
+#staging-friends .social-friend-request-preference input:focus-visible {outline:2px solid #b9c6ff;outline-offset:3px}
+#staging-friends .social-friend-request-preference input:disabled {opacity:.64;cursor:wait}
+#staging-friends .social-request-settings>p {margin-top:.55rem}
+@media(prefers-reduced-motion:reduce) {
+  #staging-friends .social-request-tabs::before,
+  #staging-friends .social-friend-request-preference input[type=checkbox],
+  #staging-friends .social-friend-request-preference input[type=checkbox]::before {transition:none}
+}
+
+#staging-friends .social-request-gear[hidden]{display:none}
