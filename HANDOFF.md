@@ -1,3 +1,7 @@
+## Imported card art: delayed retry and reconnect
+
+Branch `work/recover-delayed-deck-art` resolves the follow-up to #314. The old six-and-a-half-second fallback replaced the image element before the bounded loader could finish a slow successful retry. Keep that image mounted until the loader answers; retry visible failed exact printings on reconnection or resume. A selected printing with only its ID now uses that printing’s artwork. Recovery cache entries are scoped to the printing and requested image size, so a shared stale URL cannot substitute another printing. Verified the previous failure and candidate in iPhone 13 and Pixel 7 Chromium with synthetic Gisa card records, matching foil IDs, a delayed response past seven seconds, an outage and reconnect, and unchanged saved decks. Existing import and Upgrades artwork cases passed with the exact Pages archive. No physical iPhone or real deck edits. Coordinate the shell cache revision with other phone release candidates before integration.
+
 ## Printing picker cart spacing
 
 Branch `work/printing-cart-spacing` adds an 8px top margin only to the TCGplayer cart immediately following the finish selector. Static selector verification completed; mobile browser checks and exact Pages release verification remain pending.
