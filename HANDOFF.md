@@ -1,3 +1,7 @@
+## Keep tokens out of deck scanning
+
+- Deck camera, commander camera, and Add Cards photo scanning reject token-only titles and token printings. If a printed token and a playable card share a catalog title, deck scanning requires the set code and collector number for a physical non-token printing. Artwork and the name alone are ambiguous in that case. Price Scanner still recognizes and prices tokens.
+
 ## Price Scanner paper token title index
 
 - Branch `fix/price-scan-token-catalog` adds 458 English paper token names to the bundled Price Scanner index. 377 are absent from the regular card title list. Indexed tokens can show a clear title before the price request returns. Short titles such as Cat and Ox still require two distinct crops, with one rate-limited price request started in parallel. Centered crops use local sharpening for the small type on older tokens. The wide first crop remains available for modern frames, and an exact catalog lookup can recognize tokens missing from the snapshot.
