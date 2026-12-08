@@ -7511,8 +7511,7 @@ async function scanArtworkPrinting(frame,name,loadPrintings,isCurrent){
   const [best,second]=ranked;
   return best.score>=.72&&(!second||best.score-second.score>=.18)?best.printing:null;
 }
-async function scanPrintingMatch(frame,name,loadPrintings,isCurrent=()=>true){
-  if(!frame)return null;
+function readScanFooter(frame,isCurrent){
   // Printing OCR can take longer than title OCR and must never hold up a new title.
   const read=pendingFooterRead.then(async()=>{
     if(!isCurrent())return null;
@@ -7523,13 +7522,22 @@ async function scanPrintingMatch(frame,name,loadPrintings,isCurrent=()=>true){
     return data.confidence>=75?scanCollectorIdentity(data.text):null;
   }).catch(()=>null);
   pendingFooterRead=read;
-  const identity=await read;
+  return read;
+}
+async function resolveScanCollector(identity,name){
+  const printing=await Ee(printingApi(identity.set,identity.number),{cache:"no-cache"}).catch(()=>null);
+  return exactPaperScanTitle(printing,name)&&printing.set===identity.set&&
+    String(printing.collector_number).toLowerCase()===identity.number.toLowerCase()&&
+    scanPrintingImage(printing,name).normal?printing:null;
+}
+async function scanPrintingMatch(frame,name,loadPrintings,isCurrent=()=>true){
+  if(!frame)return null;
+  const identity=await readScanFooter(frame,isCurrent);
   if(!isCurrent())return null;
   if(identity){
-    const printing=await Ee(printingApi(identity.set,identity.number),{cache:"no-cache"}).catch(()=>null);
-    if(printing?.id&&printing.set===identity.set&&String(printing.collector_number).toLowerCase()===identity.number.toLowerCase()&&
-      printing.games?.includes("paper")&&[printing.name,...(printing.card_faces||[]).map(face=>face.name)].some(candidate=>candidate&&Ie(candidate)===Ie(name))&&
-      scanPrintingImage(printing,name).normal)return {printing,collector:true};
+    const printing=await resolveScanCollector(identity,name);
+    if(!isCurrent())return null;
+    if(printing)return {printing,collector:true};
   }
   const printing=await scanArtworkPrinting(frame,name,loadPrintings,isCurrent).catch(()=>null);
   return printing?{printing,collector:false}:null;
@@ -7554,7 +7562,7 @@ function renderScanPrice(session){
   const displayFinish=finish||scanPricedFinish(displayPrinting);
   const status=session.el.querySelector("#scst");
   const output=session.el.querySelector("#sccand");
-  const label=source==="matched"?(finish?"Matched printing":"Matched printing · choose a finish"):
+  const label=source==="matched"?(finish?"Matched printing":"Estimated price · finish may vary"):
     source==="selected"?"Selected printing":source==="artwork"?"Likely printing · estimated price":"";
   status.textContent=label||(referencePrinting?"Estimated price · edition may vary":loading?"Checking price…":"Price unavailable");
   const images=printing?scanPrintingImage(printing,name):null;
@@ -7565,7 +7573,7 @@ function renderScanPrice(session){
     (displayPrinting?'<small>'+o(displayPrinting.set.toUpperCase()+" #"+displayPrinting.collector_number+(displayFinish?" · "+Ne[displayFinish]:""))+'</small>':"")+'</div>'+
     (displayPrinting||!loading?'<strong>'+o(scanPriceLabel(displayPrinting,displayFinish))+'</strong>':"")+'</div>'+
     '<div class="scan-price-buttons">'+
-    '<button class="btn sm" data-a="scan-price-printings">'+(source==="matched"&&!finish?"Choose finish":!finish?"View printings":"Change printing")+'</button>'+
+    '<button class="btn sm" data-a="scan-price-printings">'+(source==="matched"&&!finish?"View finishes":!finish?"View printings":"Change printing")+'</button>'+
     (session.live?"":'<button class="btn sm" data-a="scan-retry">Use camera</button>')+
     '</div>'+
     (printing&&finish&&Mr(printing,finish)!=null?'<button class="link scan-resume" data-a="scan-price-save">Save price check</button>':"");
@@ -7628,12 +7636,43 @@ function findScanReference(name){
   request.catch(()=>{if(recentScanPrintings.get(key)?.request===request)recentScanPrintings.delete(key)});
   return request;
 }
+function checkSameTitlePrinting(session,frame){
+  const result=session.priceResult;
+  if(!frame||result.footerBusy||performance.now()<result.nextFooterCheck)return;
+  const current=()=>j===session&&session.live&&!session.pricePicker&&session.priceResult===result;
+  result.footerBusy=true;
+  result.nextFooterCheck=performance.now()+1500;
+  const saved=rawScanFrame(frame,0,0,frame.width,frame.height);
+  void readScanFooter(saved,current).then(async identity=>{
+    if(!current()||!identity)return;
+    const key=identity.set+":"+identity.number.toLowerCase();
+    if(result.observedFooter===key){
+      result.otherFooter=null;
+      return;
+    }
+    // A same-title swap needs two independent reads of the changed footer.
+    const now=performance.now();
+    if(result.otherFooter?.key!==key||now-result.otherFooter.at>3000){
+      result.otherFooter={key,at:now};
+      result.nextFooterCheck=now+300;
+      return;
+    }
+    result.otherFooter=null;
+    const previousPrinting=result.printing,previousFinish=result.finish;
+    const printing=await resolveScanCollector(identity,result.name);
+    if(!current()||!printing||result.printing!==previousPrinting||result.finish!==previousFinish)return;
+    const finishes=printing.finishes.filter(finish=>Ne[finish]);
+    const source=scanFrameThumbnail(saved);
+    Object.assign(result,{printing,source:"matched",reference:source,observedFooter:key,finish:finishes.length===1?finishes[0]:null});
+    renderScanPrice(session);
+  }).catch(()=>{}).finally(()=>{result.footerBusy=false});
+}
 function startScanPrice(session,name,frame){
   clearTimeout(session.tm);
   // Subsequent reads reuse the capture canvas. Keep this card's evidence stable.
   if(frame&&session.live)frame=rawScanFrame(frame,0,0,frame.width,frame.height);
   session.scanReady=!session.live;
-  const result={name,reference:scanFrameThumbnail(frame),loading:true};
+  const result={name,reference:scanFrameThumbnail(frame),loading:true,nextFooterCheck:performance.now()+1500};
   session.priceResult=result;
   session.priceRead=null;
   session.extraTitle=null;
@@ -7663,13 +7702,14 @@ function startScanPrice(session,name,frame){
   renderScanPrice(session);
   if(session.live&&!session.busy)scheduleLiveScan(session);
   return scanPrintingMatch(frame,name,result.loadPrintings,current).catch(()=>null).then(match=>{
-    if(!current()||result.source==="selected")return;
+    if(!current()||result.source==="selected"||result.observedFooter)return;
     if(match){
       const {printing,collector}=match;
       const finishes=printing.finishes?.filter(finish=>Ne[finish])||[];
       result.printing=printing;
       result.finish=collector&&finishes.length===1?finishes[0]:null;
       result.source=collector?"matched":"artwork";
+      if(collector)result.observedFooter=printing.set+":"+String(printing.collector_number).toLowerCase();
     }
     if(!session.pricePicker)renderScanPrice(session);
   });
@@ -7834,7 +7874,10 @@ function showScanMatches(session,text,matches,confidence,frame){
     }else if(name===active&&session.priceGapReads<cardScanRegions.length){
       session.priceGapReads=0;
       session.priceRead=null;
-      if(strong)session.cropIndex=0;
+      if(strong){
+        session.cropIndex=0;
+        checkSameTitlePrinting(session,frame);
+      }
     }else if(!repeated){
       session.priceRead={name,exact,misses:0};
       // Try the same alignment once before continuing through the remaining crops.
