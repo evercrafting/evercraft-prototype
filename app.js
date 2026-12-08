@@ -3934,25 +3934,6 @@ function contributeAnalysis(deck,run){
     outcome:run.incomplete?"incomplete":"complete",scoreBand:Math.max(0,Math.min(10,Math.floor(run.score/10)))});
 }
 
-const analyzerBetaEnabled=true;
-document.addEventListener("toggle",async event=>{
-  const panel=event.target;
-  if(!analyzerBetaEnabled||panel.id!=="analyzer-beta"||!panel.open||!E)return;
-  const deck=E;
-  const root=panel.querySelector(".analyzer-beta-result");
-  if(!root||root.childElementCount)return;
-  try {
-    const {mountAnalyzerBeta}=await import("./score-lab/analyzer-beta.mjs?v=plan-beta-1");
-    if(!panel.isConnected||!panel.open||deck!==E||Ht(deck)!=="current")return;
-    const run=deck.runs?.at(-1);
-    if(!run?.manual||run.incomplete||run.from!=="engine")return;
-    const commanders=new Set(Ae(deck));
-    const entries=$s(deck.cards,deck).map(card=>({card,qty:1,board:"main",commander:commanders.has(card.name)}));
-    mountAnalyzerBeta(root,entries,run.bracket,deck.planOk?deck.plan:run.engine?.plan?.id||"");
-  }catch{
-    root.textContent="Analyzer beta is unavailable for this run.";
-  }
-},true);
 const analysisFeedbackOptions=[
   "The analysis fits my deck",
   "I have feedback on the Analyzer beta",
@@ -4064,6 +4045,25 @@ function analysisSnapshot(report,run,deck){
 function scoreWordmark(){
   return '<img src="brand/evercraft-wordmark-ivory.svg" width="1203" height="231" alt="EverCraft"> <span>Score</span>';
 }
+const analyzerBetaEnabled=true;
+document.addEventListener("toggle",async event=>{
+  const panel=event.target;
+  if(!analyzerBetaEnabled||panel.id!=="analyzer-beta"||!panel.open||!E)return;
+  const deck=E;
+  const root=panel.querySelector(".analyzer-beta-result");
+  if(!root||root.childElementCount)return;
+  try {
+    const {mountAnalyzerBeta}=await import("./score-lab/analyzer-beta.mjs?v=plan-beta-1");
+    if(!panel.isConnected||!panel.open||deck!==E||Ht(deck)!=="current")return;
+    const run=deck.runs?.at(-1);
+    if(!run?.manual||run.incomplete||run.from!=="engine")return;
+    const commanders=new Set(Ae(deck));
+    const entries=$s(deck.cards,deck).map(card=>({card,qty:1,board:"main",commander:commanders.has(card.name)}));
+    mountAnalyzerBeta(root,entries,run.bracket,deck.planOk?deck.plan:run.engine?.plan?.id||"");
+  }catch{
+    root.textContent="Analyzer beta is unavailable for this run.";
+  }
+},true);
 function analysisScoreTitle(){
   return '<h1 id="analysis-score-title" class="score-wordmark">'+scoreWordmark()+'</h1>';
 }
