@@ -101,9 +101,23 @@
     };
   }
 
+  function activatedMana(snapshot, facts) {
+    if (!supports(snapshot)) return {error:"Mana abilities need review against this rules edition."};
+    const criteria={mana:"yes",target:"no",loyalty:"no",library:"no"};
+    const disqualified=Object.entries(criteria).some(([key,expected])=>
+      ["yes","no"].includes(facts[key]) && facts[key]!==expected);
+    if(disqualified)return {title:"This activated ability uses the stack",
+      detail:"A player with priority can respond after activation, subject to any restrictions on that response.",
+      citations:["605.1a","605.5","117.4"]};
+    if(Object.keys(criteria).some(key=>!["yes","no"].includes(facts[key])))return {error:"Check the remaining conditions before deciding whether anyone can respond."};
+    return {title:"This activated mana ability resolves immediately",
+      detail:"Players cannot respond between activation and resolution. It still qualifies if the current board makes it produce zero mana.",
+      citations:["605.1a","605.2","605.3b"]};
+  }
+
   function supports(snapshot){return snapshot?.sha256===verifiedRules}
 
-  const resolvers = {triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, supports};
+  const resolvers = {triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, activatedMana, supports};
   if (typeof module === "object" && module.exports) module.exports = resolvers;
   else root.EvercraftRulesInteractions = resolvers;
 })(globalThis);

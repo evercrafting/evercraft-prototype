@@ -66,3 +66,14 @@ test("An intervening if is checked at the event and again on resolution",()=>{
   assert.match(interveningIf(snapshot,{}).error,/trigger event/);
   assert.match(interveningIf({sha256:"new"},{}).error,/need review/);
 });
+
+test("activated mana abilities require all four conditions under CR 605.1a",()=>{
+  const {activatedMana}=require("../rules-interactions");
+  const facts={mana:"yes",target:"no",loyalty:"no",library:"no"};
+  assert.match(activatedMana(snapshot,facts).title,/resolves immediately/);
+  for(const [key,value] of Object.entries(facts)){
+    assert.match(activatedMana(snapshot,{...facts,[key]:value==="yes"?"no":"yes"}).title,/uses the stack/);
+    assert.match(activatedMana(snapshot,{...facts,[key]:""}).error,/remaining conditions/);
+  }
+  assert.match(activatedMana({sha256:"changed"},facts).error,/review/);
+});

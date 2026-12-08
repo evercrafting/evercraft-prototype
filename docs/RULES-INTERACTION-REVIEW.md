@@ -22,3 +22,42 @@ Independent judge review is pending. Automated checks compare both trigger-order
 ## Next fixtures
 
 Add replacement effects with controller/affected-player choices and rechecking applicability, layer timestamps and dependencies, and multi-object triggers involving changes of zone or face. Require expected outcomes and game-state assumptions before extending the checker.
+
+
+## December 8 audit of the installed app’s two Tools entries
+
+The Wizards rules page linked the November 6, 2026 Comprehensive Rules. The bundled edition and the published rules-data status agreed on the source hash. The publisher recorded its last check at 01:44 UTC on December 8. Ask refreshes its index and displays the edition, can fall back to saved data, and distinguishes a missing card ruling from an empty result. Structured checkers require a reviewed edition and display the rule text they use. Preserve those behaviors. [Wizards rules](https://magic.wizards.com/en/rules) · [Reviewed edition](https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt)
+
+### What happens when a player types a question
+
+I opened Tools → Ask a Rules Question in an iPhone-sized Chromium session and entered each question without attaching cards. This table gives the position of the first expected rule in the eight visible references. The first pass used the previous ranking and the second used the revised ranking. Both used the same bundled edition with remote requests blocked. These ten English questions were used to diagnose and tune retrieval. They measure reference coverage on these examples, not general ruling accuracy.
+
+| Question | Expected rule(s) | Before | After |
+| --- | --- | ---: | ---: |
+| Can I respond to a mana ability? | 605.1a, 605.3b | 7 | 1 |
+| My commander died. Can its dies trigger happen before I move it to the command zone? | 903.9a | 2 | 2 |
+| What happens when all targets are illegal? | 608.2b | 1 | 1 |
+| Two replacement effects apply to my creature. Who chooses which applies first? | 616.1 | Outside first 8 | 1 |
+| Can I respond to playing a land? | 305.1, 116.2a | 2 | 2 |
+| Does destroying the source stop its activated ability? | 113.7a | 4 | 4 |
+| Who gets priority after a spell resolves? | 117.3b | 6 | 1 |
+| How do dependencies change the order of continuous effects in layers? | 613.8 | 5 | 1 |
+| If I copy a spell did I cast it? | 707.10 | 1 | 1 |
+| Does a creature die from zero toughness before the next player can respond? | 704.5f | Outside first 8 | 1 |
+
+Exact rule lookup and glossary definitions give direct answers. General play questions return references and sometimes a follow-up. Asking about responding to a mana ability now opens a shared fact checker. Its four conditions include movement to or from a library and distinguish activated mana abilities from ordinary targeted and loyalty abilities. Triggered mana abilities have different criteria. The checker deliberately asks the user to identify an activated ability.
+
+### What happens when a player builds a stack
+
+The existing tracker supports touch and button ordering, controller selection, bounded previews for simultaneous triggers, a history and a pause between resolutions. Within an uninterrupted batch, it handles both APNAP passes and the controller’s choice within a pass. Tests compare all controller and trigger-condition combinations at a four-player table. Name and camera entry, saved ordering, interrupted drags, success and nonresolution use disposable browser state.
+
+The audit found that the picker offered Sol Ring’s printed tap ability as an ordinary activation, defaulted lands to spells, and suppressed target reminders as soon as the user entered any notes. The patch disables unambiguous tap-for-mana entries, explains the land special action and blocks recording a normal single-face land spell, and keeps the target check at resolution. The spell-text check now accepts a single normalized face and Kindred instants or sorceries. A player can still record abilities from lands. Unusual wordings and multi-face choices still need confirmation.
+
+### Recommended overhaul and acceptance criteria
+
+1. **Start from the player’s question.** Route high-frequency questions to the shared checked scenarios. Ask for the one missing game fact that changes the answer. Distinguish casting a card, activating it and triggering it. Require a cited result or an explicit unresolved outcome. Keyword matching alone can retrieve the right paragraph without applying it to the board.
+2. **Give each stack object an explicit identity.** Select the face and the spell, ability or copy before placing it. Store the source separately from the object, plus controller, mode, chosen targets and zone changes. Today a note can say a target left, but the tracker cannot tell whether a returning card is a new object.
+3. **Make priority optional and explicit.** Keep fast manual recording for experienced tables. In guided mode, track the priority holder and consecutive passes, reset passes on a response, resolve one object, then check state-based actions and waiting triggers. Ask has rules about this sequence already. Stack currently relies on the players to carry it out.
+4. **Expand only with testable game states.** Next cover triggered mana, choices among replacement effects and their re-evaluation, multiple target clauses, and continuous-effect dependencies. Have an independent rules reviewer label a held-out set with missing-fact and exception cases. Score correct rulings, incorrect confident rulings, appropriate abstention and first useful citation separately. Repeat on physical iOS and Android with a stale cache and offline card data before making an installed-device accuracy claim.
+
+The current design is suitable for source lookup, bounded interactions and table recordkeeping. Reliable general adjudication would require the shared game-state work above. A language model could help interpret a question or propose a clarification, but the rules, Oracle text and recorded facts should determine the result.

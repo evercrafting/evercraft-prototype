@@ -6802,7 +6802,13 @@ function as(){
   tn.catch(()=>{});
   return tn;
 }
-function vo(e){var t=Q.df[e]||0;return Math.log(1+(Q.N-t+.5)/(t+.5))}function ou(e,t){var n={},a=0,r=1.2,s=.75,i=t.length;return t.forEach(function(l){n[l]=(n[l]||0)+1}),e.forEach(function(l){n[l]&&(a+=vo(l)*n[l]*(r+1)/(n[l]+r*(1-s+s*i/Q.avg)))}),a}var lu=[[/deathtouch.*trample|trample.*deathtouch/,["702.2c","702.19b"]],[/deathtouch.*first strike|first strike.*deathtouch/,["702.7b","510.4","702.2b"]],[/trample.*protection|protection.*trample/,["702.19b"]],[/indestructible.*(-x\/-x|0 toughness|toughness 0|toughness of 0|-\d+\/-\d+)|(0 toughness|toughness 0|-x\/-x|-\d+\/-\d+).*indestructible|indestructible.*(destroy|lethal)/,["702.12b","704.5f"]],[/hexproof.*shroud|shroud.*hexproof|hexproof vs|shroud vs|difference.*(hexproof|shroud)/,["702.11b","702.18a"]],[/commander tax|cast .*from the command zone|command zone.*cast|additional \{2\}/,["903.8"]],[/commander damage|21 (combat )?damage/,["903.10a","704.6c"]],[/commander.*(graveyard|exile|dies|die|died)|put .*commander.*(graveyard|exile|command zone)|command zone replacement/,["903.9a","903.9b"]],[/\bward\b/,["702.21a","702.21b"]],[/\bhexproof\b/,["702.11b"]],[/\bshroud\b/,["702.18a"]],[/\blayers?\b/,["613.1","613.1a","613.1b","613.1c","613.1d","613.1e","613.1f","613.1g"]],[/priority|pass(es|ed)?\b|the stack|on the stack|in response|respond/,["405.1","117.1","117.3d","117.4","405.5"]],[/mulligan/,["103.5","103.5c"]],[/command zone/,["903.9a","903.9b","903.6"]],[/colou?r identity/,["903.4"]],[/(order|stack).*(trigger)|trigger.*(order|same time|simultaneous)|at the same time|simultaneous/,["603.3b"]],[/legend rule|two legendary|same name/,["704.5j"]],[/\btoken/,["111.1","704.5d"]],[/\bdies\b|\bdie\b|\bdied\b/,["700.4"]],[/\bcop(y|ies)\b/,["707.10","707.2"]],[/summoning sick|haste/,["302.6"]],[/state.based/,["704.3"]],[/replacement|instead/,["614.1"]],[/mdfc|modal double|double.faced|back face/,["712.1"]],[/counter(ed|s)? (a |the |that |this )?spell|counterspell/,["701.6a"]],[/\+1\/\+1 counter|-1\/-1 counter/,["122.1"]],[/sacrific/,["701.21a"]],[/\btarget/,["608.2b","115.1"]],[/\bx\b/,["107.3"]],[/first turn|draw step.*first|skip.*draw/,["103.8c","103.8a"]],[/zone change|new object|leaves? the battlefield/,["400.7"]],[/partner/,["702.124a"]]];function rs(e){return e=String(e||"").split(/\nExample:/)[0].replace(/\s+/g," ").trim(),e.length<90&&/\bis a (static|triggered) ability\.?$/i.test(e)}function cu(e){var t=Q.by[e];return t?String(t.t).split(/\nExample:/)[0].replace(/\s+/g," ").trim():""}function du(e){var t=[],n=e.replace(/\b\d+\.\d+[a-z]{0,2}\b/gi,function(r){return t.push(r),"\0"+(t.length-1)+"\0"}),a=n.match(/[^.!?]+[.!?]+(?:\s+|$)/g)||[n];return a.map(function(r){return r.replace(/\u0000(\d+)\u0000/g,function(s,i){return t[+i]}).trim()})}function uu(e){var t=cu(e);if(!t)return"";if(t.length<=720)return t;var n=du(t),a="",r;for(r=0;r<n.length;r++){var s=(a?a+" ":"")+n[r];if(r>0&&s.length>720)break;a=s}return a||t}function fu(e){var t=[],n={};return lu.forEach(function(a){a[0].test(e)&&a[1].forEach(function(r){Q.by[r]&&!n[r]&&(n[r]=1,t.push(r))})}),t}document.addEventListener("visibilitychange",()=>{
+function vo(e){var t=Q.df[e]||0;return Math.log(1+(Q.N-t+.5)/(t+.5))}function ou(e,t){var n={},a=0,r=1.2,s=.75,i=t.length;return t.forEach(function(l){n[l]=(n[l]||0)+1}),e.forEach(function(l){n[l]&&(a+=vo(l)*n[l]*(r+1)/(n[l]+r*(1-s+s*i/Q.avg)))}),a}var lu=[
+  [/\bmana abilit(?:y|ies)\b/,["605.1a","605.3b","605.1b","605.4a"]],
+  [/\breplacement effects?\b.*\b(?:choos\w*|appl\w*|order|first)\b|\b(?:choos\w*|order)\b.*\breplacement effects?\b/,["616.1","616.1e","616.1f"]],
+  [/\b(?:zero|0|no) toughness\b|\btoughness (?:is |of )?(?:zero|0)\b/,["704.5f","704.3","117.5"]],
+  [/\bpriority\b.*\b(?:resolves?|resolution)\b|\b(?:resolves?|resolution)\b.*\bpriority\b/,["117.3b","117.5"]],
+  [/\bdependenc(?:y|ies)\b.*\b(?:layers?|continuous effects?)\b|\blayers?\b.*\bdependenc(?:y|ies)\b/,["613.8","613.8a","613.8b"]],
+[/deathtouch.*trample|trample.*deathtouch/,["702.2c","702.19b"]],[/deathtouch.*first strike|first strike.*deathtouch/,["702.7b","510.4","702.2b"]],[/trample.*protection|protection.*trample/,["702.19b"]],[/indestructible.*(-x\/-x|0 toughness|toughness 0|toughness of 0|-\d+\/-\d+)|(0 toughness|toughness 0|-x\/-x|-\d+\/-\d+).*indestructible|indestructible.*(destroy|lethal)/,["702.12b","704.5f"]],[/hexproof.*shroud|shroud.*hexproof|hexproof vs|shroud vs|difference.*(hexproof|shroud)/,["702.11b","702.18a"]],[/commander tax|cast .*from the command zone|command zone.*cast|additional \{2\}/,["903.8"]],[/commander damage|21 (combat )?damage/,["903.10a","704.6c"]],[/commander.*(graveyard|exile|dies|die|died)|put .*commander.*(graveyard|exile|command zone)|command zone replacement/,["903.9a","903.9b"]],[/\bward\b/,["702.21a","702.21b"]],[/\bhexproof\b/,["702.11b"]],[/\bshroud\b/,["702.18a"]],[/\blayers?\b/,["613.1","613.1a","613.1b","613.1c","613.1d","613.1e","613.1f","613.1g"]],[/priority|pass(es|ed)?\b|the stack|on the stack|in response|respond/,["405.1","117.1","117.3d","117.4","405.5"]],[/mulligan/,["103.5","103.5c"]],[/command zone/,["903.9a","903.9b","903.6"]],[/colou?r identity/,["903.4"]],[/(order|stack).*(trigger)|trigger.*(order|same time|simultaneous)|at the same time|simultaneous/,["603.3b"]],[/legend rule|two legendary|same name/,["704.5j"]],[/\btoken/,["111.1","704.5d"]],[/\bdies\b|\bdie\b|\bdied\b/,["700.4"]],[/\bcop(y|ies)\b/,["707.10","707.2"]],[/summoning sick|haste/,["302.6"]],[/state.based/,["704.3"]],[/replacement|instead/,["614.1"]],[/mdfc|modal double|double.faced|back face/,["712.1"]],[/counter(ed|s)? (a |the |that |this )?spell|counterspell/,["701.6a"]],[/\+1\/\+1 counter|-1\/-1 counter/,["122.1"]],[/sacrific/,["701.21a"]],[/\btarget/,["608.2b","115.1"]],[/\bx\b/,["107.3"]],[/first turn|draw step.*first|skip.*draw/,["103.8c","103.8a"]],[/zone change|new object|leaves? the battlefield/,["400.7"]],[/partner/,["702.124a"]]];function rs(e){return e=String(e||"").split(/\nExample:/)[0].replace(/\s+/g," ").trim(),e.length<90&&/\bis a (static|triggered) ability\.?$/i.test(e)}function cu(e){var t=Q.by[e];return t?String(t.t).split(/\nExample:/)[0].replace(/\s+/g," ").trim():""}function du(e){var t=[],n=e.replace(/\b\d+\.\d+[a-z]{0,2}\b/gi,function(r){return t.push(r),"\0"+(t.length-1)+"\0"}),a=n.match(/[^.!?]+[.!?]+(?:\s+|$)/g)||[n];return a.map(function(r){return r.replace(/\u0000(\d+)\u0000/g,function(s,i){return t[+i]}).trim()})}function uu(e){var t=cu(e);if(!t)return"";if(t.length<=720)return t;var n=du(t),a="",r;for(r=0;r<n.length;r++){var s=(a?a+" ":"")+n[r];if(r>0&&s.length>720)break;a=s}return a||t}function fu(e){var t=[],n={};return lu.forEach(function(a){a[0].test(e)&&a[1].forEach(function(r){Q.by[r]&&!n[r]&&(n[r]=1,t.push(r))})}),t}document.addEventListener("visibilitychange",()=>{
   if(document.hidden||!["rules","ask","stack"].includes(M.base))return;
   as().then(()=>{
     refreshStackOrderOptions();
@@ -6844,8 +6850,9 @@ function go(card){
 }
 function bo(e){e=String(e).split(/\nExample:/)[0].replace(/\s+/g," ").trim();var t=e.match(/^(.+?[.!?])(\s|$)/),n=t?t[1]:e;if(n.length<80||rs(n)){var a=e.match(/^(.+?[.!?]\s.+?[.!?])(\s|$)/);a&&(n=a[1])}return n.length>420?n.slice(0,417).replace(/\s+\S*$/,"")+"\u2026":n}function yo(e){return"CR "+e+" \xB7 Comprehensive Rules, effective "+Q.R.effective}function ko(e,t){var n=e.toLowerCase(),a=t.map(function(r){return r.ot||""}).join(`
 `).toLowerCase();return/order|first|same time|simultaneous|apnap/.test(n)&&(t.length>1||/trigger/.test(n))?{q:"Does the same player control all of these abilities? If not, whose turn is it?",why:"Triggered abilities go on the stack in APNAP order, and each player orders only their own (CR 603.3b), so the answer changes with who controls what."}:/commander/.test(n)&&/cost|tax|cast/.test(n)?{q:"How many times has this commander already been cast from the command zone this game?",why:"Each earlier cast from the command zone adds {2} to the cost (CR 903.8)."}:/\bcounter\b/.test(n)&&!/spell|\+1|-1|ability/.test(n)?{q:"Do you mean countering a spell or ability, or counters placed on a permanent?",why:"\u201CCounter\u201D means different things in CR 701.6 (countering) and CR 122 (counters on objects)."}:/\bcop(y|ies)\b/.test(n)&&!/spell|token|permanent|creature|ability/.test(n)?{q:"Is it a copy of a spell or ability on the stack, or a copy of a permanent?",why:"Copying a spell or ability (CR 707.10) and copying a permanent (CR 707.2) follow different rules."}:/target/.test(a)&&/resolve|fizzle|still|illegal|leave|gone/.test(n)?{q:"What was targeted, and where is that target now?",why:"On resolution, each target is checked again; an illegal target is unaffected (CR 608.2b)."}:/\{x\}/.test(a)&&/how much|how many|value|x\b/.test(n)?{q:"What value was chosen for X when it was cast or activated?",why:"X is chosen as the spell is cast or the ability is activated (CR 107.3, 601.2b)."}:null}function mu(e,t){return Promise.all([as(),Promise.all(t.map(function(a){return go(a).catch(function(){return null})})),Promise.all(t.map(fetchRulesOracle))]).then(function(a){t=a[2];var r=a[1],s=e.toLowerCase(),i=ns(e),l=[];
-const context={snapshot:Q.R,cards:t,missing:t.filter((card,index)=>r[index]===null),fu:ko(e,t)};
+const context={snapshot:Q.R,cards:t,missing:t.filter((card,index)=>r[index]===null),fu:ko(e,t),manaQuestion:/\bmana\b/i.test(e)&&/respond|counter|stack/i.test(e)};
 const number=s.trim().match(/^(?:cr\s+|rule\s+)?(\d{3}(?:\.\d+[a-z]{0,2})?)\??$/)?.[1];
+if(number&&!Q.by[number])return {...context,missingNumber:number};
 if(number&&Q.by[number])return {...context,exact:{n:number,t:Q.by[number].t}};
 const definition=s.trim().replace(/^(?:what is|define)\s+/, "").replace(/\?$/, "");
 const term=Q.R.glossary.find(([name])=>name.toLowerCase()===definition);
@@ -6870,6 +6877,7 @@ function ss(answer){
     '<details><summary>'+o(card.n)+'</summary>'+(card.oracleCached?'<p class="credit">Saved card text · current Oracle text could not be checked.</p>':'')+'<p>'+o((card.faces||[]).some(face=>face.ot)?
       card.faces.map(face=>[face.n,face.ot].filter(Boolean).join(" — ")).join("\n\n"):
       card.ot||"Oracle text unavailable").replace(/\n/g,"<br>")+'</p></details>').join(""):"";
+  if(answer.missingNumber)return '<div class="ans"><p class="ans-k">Rule '+o(answer.missingNumber)+' was not found in this edition.</p>'+freshness+'</div>';
   if(answer.exact)return '<div class="ans"><p class="ans-k">Official rule '+o(answer.exact.n)+'</p><p class="ans-s">'+
     o(answer.exact.t).replace(/\n/g,"<br>")+'</p>'+missing+freshness+'</div>';
   if(answer.definition)return '<div class="ans"><p class="ans-k">Official glossary · '+o(answer.definition.name)+
@@ -6877,7 +6885,7 @@ function ss(answer){
   const sources=answer.sources||[];
   return '<div class="ans"><p class="ans-k">Interaction not resolved</p>'+
     '<p>'+ (sources.length?"These references may help. They do not establish the outcome on their own.":"No close reference was found. Try attaching the cards or entering an exact rule number.")+
-    '</p>'+missing+wo(answer.fu)+cards+(sources.length?'<h4 class="h3">Related references</h4><ol class="srcs">'+sources.map(source=>
+    '</p>'+(answer.manaQuestion?'<button class="btn sm" data-a="open-mana-check">Check an activated mana ability</button>':"")+missing+wo(answer.fu)+cards+(sources.length?'<h4 class="h3">Related references</h4><ol class="srcs">'+sources.map(source=>
       '<li><details><summary>'+o(hu(source,snapshot))+'</summary><p>'+o(source.t).replace(/\n/g,"<br>")+'</p></details></li>').join("")+'</ol>':"")+freshness+'</div>';
 }
 function wo(e){return e?'<div class="fu"><p><b>One detail could change this:</b> '+o(e.q)+"</p><small>"+o(e.why)+'</small><div class="prow"><input id="fuin" class="fin1" placeholder="Your answer" autocomplete="off"><button class="btn sm pri" data-a="rfu">Add and re-check</button></div></div>':""}function nn(e){return $(e)||Se[e]||null}function Co(){return'<section class="sec tool-form"><div class="racts"><button class="btn" data-a="scan" data-m="'+(M.base==="stack"?"stack":"attach")+'">'+m.cam+'Scan Card</button><label class="btn upl">'+m.image+'Upload Photo<input type="file" accept="image/*" id="rup" class="vh"></label></div><label class="search" style="margin-top:10px">'+m.search+'<span class="vh">Find a card</span><input id="rq" type="search" placeholder="Search a card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><div id="rres" class="rres"></div><div id="rcards">'+_n()+"</div></section>"}function Ia(){var e=M.q&&M.q.card;return e&&R.cards.indexOf(e)<0&&nn(e)&&(R.cards=[e],R.ans=null),R.mode="ask",as(),ae({back:"#/tools",backLabel:"Tools",title:"Ask a Rules Question",sub:"Wizards Comprehensive Rules"})+'<main class="screen rules tool-workspace tool-workspace-ask">'+Co()+'<section class="sec" id="rbody">'+vu()+"</section>"+rulesInteractionPanel()+toolsCredits()+"</main>"}function Eo(){return R.mode="stack",as().then(()=>{
@@ -6900,7 +6908,17 @@ function rulesInteractionPanel(){
     interactionSelect("ri-event","What happened?",[["enter","A permanent entered the battlefield"],["leave","A permanent left the battlefield"]])+
     interactionSelect("ri-qualifying","Was it legendary or an artifact as it entered, or immediately before it left?",yesNo)+
     interactionSelect("ri-controls","Do you control the permanent with the triggered ability at the relevant time?",yesNo)+
-    '<button class="btn pri" data-a="rules-gandalf-trigger">Check Gandalf trigger</button><div id="ri-gandalf-answer" aria-live="polite"></div></details>'+targetCheckPanel()+interveningIfPanel()+'</details>';
+    '<button class="btn pri" data-a="rules-gandalf-trigger">Check Gandalf trigger</button><div id="ri-gandalf-answer" aria-live="polite"></div></details>'+targetCheckPanel()+interveningIfPanel()+manaAbilityPanel()+'</details>';
+}
+function manaAbilityPanel(){
+  const choices=[["yes","Yes"],["no","No"]];
+  return '<details class="ans"><summary>Does my activated ability use the stack?</summary>'+
+    '<p class="credit">For an activated ability (cost: effect). Use its cost and effect, including its own self-replacement effects. Ignore other replacement effects.</p>'+
+    interactionSelect("ri-mana-add","Could it add mana to any player’s mana pool?",choices)+
+    interactionSelect("ri-mana-target","Does it require a target?",choices)+
+    interactionSelect("ri-mana-loyalty","Is it a loyalty ability?",choices)+
+    interactionSelect("ri-mana-library","Does its cost or effect move any card to or from a library?",choices)+
+    '<button class="btn pri" data-a="rules-mana-check">Check activated ability</button><div id="ri-mana-answer" aria-live="polite"></div></details>';
 }
 function targetCheckPanel(){
   return '<details class="ans rules-target-check"><summary>Will it pass the target check?</summary>'+
@@ -6918,7 +6936,7 @@ function interveningIfPanel(){
     interactionSelect("ri-if-resolution","Condition as the ability would resolve",states)+
     '<button class="btn pri" data-a="rules-if-check">Check intervening if</button><div id="ri-if-answer" aria-live="polite"></div></details>';
 }
-function stackTargetPanel(){return '<section class="sec tool-form" id="rule-interactions">'+targetCheckPanel()+interveningIfPanel()+'</section>'}
+function stackTargetPanel(){return '<section class="sec tool-form" id="rule-interactions">'+targetCheckPanel()+interveningIfPanel()+manaAbilityPanel()+'</section>'}
 function interactionAnswer(answer,snapshot){
   if(answer.error)return '<p class="fixmsg">'+o(answer.error)+'</p>';
   const rules=new Map(snapshot.rules);
@@ -6935,10 +6953,10 @@ async function runRulesInteraction(kind){
   const order=kind==="order";
   const target=kind==="target";
   const condition=kind==="if";
-  const output=document.getElementById(order?"ri-order-answer":target?"ri-target-answer":condition?"ri-if-answer":"ri-gandalf-answer");
+  const output=document.getElementById(kind==="mana"?"ri-mana-answer":order?"ri-order-answer":target?"ri-target-answer":condition?"ri-if-answer":"ri-gandalf-answer");
   if(!output)return;
   const seat=id=>field(id)===""?NaN:Number(field(id));
-  const facts=order?{seatA:seat("seat-a"),seatB:seat("seat-b"),groupA:field("group-a"),groupB:field("group-b")}:
+  const facts=kind==="mana"?{mana:field("mana-add"),target:field("mana-target"),loyalty:field("mana-loyalty"),library:field("mana-library")}:order?{seatA:seat("seat-a"),seatB:seat("seat-b"),groupA:field("group-a"),groupB:field("group-b")}:
     target?{kind:field("target-kind"),total:seat("target-total"),legal:seat("target-legal")}:
     condition?{atEvent:field("if-event"),atResolution:field("if-resolution")}:
     {event:field("event"),qualifying:field("qualifying"),controls:field("controls")};
@@ -6952,7 +6970,8 @@ async function runRulesInteraction(kind){
     if(!current())return;
     if(!checks)throw new Error("Interaction checker unavailable");
     let answer;
-    if(order)answer=checks.triggerOrder(snapshot,facts);
+    if(kind==="mana")answer=checks.activatedMana(snapshot,facts);
+    else if(order)answer=checks.triggerOrder(snapshot,facts);
     else if(target)answer=checks.targetCheck(snapshot,facts);
     else if(condition)answer=checks.interveningIf(snapshot,facts);
     else{
@@ -6978,6 +6997,13 @@ function invalidateInteractionAnswer(event){
   const output=panel&&event.target.closest("details.ans")?.querySelector("[aria-live]");
   if(output){output.rulesRequest=null;output.innerHTML=""}
 }
+I["open-mana-check"]=()=>{
+  const select=document.getElementById("ri-mana-add");
+  if(!select)return;
+  for(let parent=select.parentElement;parent;parent=parent.parentElement)if(parent.tagName==="DETAILS")parent.open=true;
+  select.focus();
+};
+I["rules-mana-check"]=()=>runRulesInteraction("mana");
 I["rules-if-check"]=()=>runRulesInteraction("if");
 I["rules-target-check"]=()=>runRulesInteraction("target");
 I["rules-trigger-order"]=()=>runRulesInteraction("order");
@@ -8658,8 +8684,27 @@ var Oo=null;function qo(e,t){var n=Math.min(t,Math.max(t*.7,e.width*1.5)),a=Math
   }
   return available;
 }
+function simpleStackMana(ability){
+  // Only the unambiguous tap-for-mana template. Other wordings use the fact checker.
+  return ability.k==="act"&&/^\{T\}: Add (?:\{[WUBRGC]\})+\.$/i.test(ability.t.trim());
+}
+function singleFaceLand(card){
+  return !!card&&(!card.faces||card.faces.length<=1)&&/\bLand\b/.test((card.tl||"").split(" — ")[0]);
+}
+function stackEntryCorrection(item){
+  if(item.kind==="spell"){
+    const card=nn(item.s);
+    if(item.landSource||singleFaceLand(card)){
+      return "Playing a land is a special action (CR 305.1). Choose an ability from this source or remove this entry.";
+    }
+  }
+  if(simpleStackMana({k:item.kind,t:item.txt}))return "This activated mana ability resolves immediately. Remove the entry from this stack record (CR 605.3b).";
+  return "";
+}
 function stackSpellText(card){
-  return /^(?:Instant|Sorcery)\b/.test(card.tl||"")&&!card.faces?.length?card.ot||"":"";
+  if(card.faces?.length>1)return "";
+  const face=card.faces?.[0];
+  return /\b(?:Instant|Sorcery)\b/.test((face?.tl||card.tl||"").split(" — ")[0])?face?.ot||card.ot||"":"";
 }
 function updateStackOracle(stack,item,card){
   fetchRulesOracle(card).then(current=>{
@@ -8673,7 +8718,9 @@ function updateStackOracle(stack,item,card){
       const other=select.lastElementChild;
       while(select.children.length>2)select.children[1].remove();
       for(const [index,ability] of stackAbilities(item).entries()){
-        const option=new Option(qa[ability.k]+": "+ability.t.slice(0,80),String(index));
+        const mana=simpleStackMana(ability);
+        const option=new Option((mana?"Mana ability (resolves immediately)":qa[ability.k])+": "+ability.t.slice(0,80),String(index));
+        option.disabled=mana;
         option.selected=item.kind===ability.k&&item.txt===ability.t;
         select.insertBefore(option,other);
       }
@@ -8687,7 +8734,7 @@ function fs(card,options={}){
   const stack=je();
   const item={id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),
     s:card.s,n:card.n,kind:"spell",txt:"Cast "+card.n,abilities:us(card),
-    spellText:stackSpellText(card),ctrl:stack.ap,det:"",tg:null,at:Date.now()};
+    landSource:singleFaceLand(card),spellText:stackSpellText(card),ctrl:stack.ap,det:"",tg:null,at:Date.now()};
   stack.items.push(item);
   stack.log.push({at:Date.now(),t:"Put on the stack: "+item.n+" (spell, "+item.ctrl+")"});
   P();
@@ -8701,14 +8748,16 @@ function stackOracleChecks(item){
 function Cu(item){
   const text=item.kind==="spell"?item.spellText||"":item.txt||"";
   const checks=[];
-  if(/\btargets?\b/i.test(text)&&!item.det)checks.push("Record the chosen targets and check which are still legal (CR 608.2b).");
+  const correction=stackEntryCorrection(item);
+  if(correction)checks.push(correction);
+  if(/\btargets?\b/i.test(text))checks.push(item.det?"Recheck the recorded targets now (CR 608.2b).":"Record the chosen targets and check which are still legal (CR 608.2b).");
   if(/\{x\}/i.test(text))checks.push("Check how X was defined when this went on the stack (CR 107.3, 601.2b).");
   if(/^(?:when|whenever|at)\b[^,]*,\s*if\b/i.test(text)){
     checks.push("Check the intervening condition again as the ability would resolve (CR 603.4, 608.2a).");
   }
   return checks;
 }
-function Da(){var e=je(),t=e.items.slice().reverse(),n=t[0];return'<div class="stk"><div class="stk-h"><h2 class="vh2">The stack <span class="n">'+e.items.length+'</span></h2><label class="sortsel"><span>Active player</span><select id="stkap">'+e.players.map(function(r){return"<option"+(r===e.ap?" selected":"")+">"+o(r)+"</option>"}).join("")+'</select></label></div><div class="racts"><button class="btn" data-a="scan" data-m="stack">'+m.cam+'Scan to the stack</button><button class="btn" data-a="stkfocus">'+m.search+"Add by name</button></div>"+(e.pend?'<div class="fu"><p><b>Paused:</b> '+o(e.pend)+'</p><div class="prow"><button class="btn sm" data-a="stkfocus">Add a trigger or response</button><button class="btn sm pri" data-a="stkgo">Continue to priority</button></div></div>':"")+(n?'<div class="next"><p class="ans-k">Top of stack</p><p><b>'+o(n.n)+"</b> is next to check: "+o(qa[n.kind].toLowerCase())+" controlled by "+o(n.ctrl)+" (CR 405.5, 608.1).</p>"+'<div id="stack-oracle-checks">'+stackOracleChecks(n)+"</div>"+'<p class="credit">Record what happened at the table after checking legality and any choices. Before priority returns, put newly triggered abilities on the stack (CR 117.5, 603.3).</p><div class="prow"><button class="btn pri grow" data-a="stkres"'+(e.pend?" disabled":"")+'>Record resolution of '+o(n.n)+'</button><button class="btn sm" data-a="stknonresolve"'+(e.pend?" disabled":"")+'>Record without resolving</button></div></div>':'<p class="hint">The stack is empty. Scan or add the oldest spell or ability first; each new entry goes on top (CR 405.2).</p>')+'<ol class="stkl">'+t.map(function(r,s){var l=stackAbilities(r);return'<li class="'+(s===0?"top":"")+'" data-sid="'+r.id+'"><div class="stk-r"><button type="button" class="stk-grip ib sm" data-stkdrag="'+r.id+'" aria-label="Drag to reorder '+o(r.n)+'">'+m.grip+'</button><span class="pos n">'+(t.length-s)+'</span><span class="fr-t"><b>'+o(r.n)+"</b><small>"+o(qa[r.kind])+" \xB7 "+o(r.ctrl)+(s===0?" \xB7 top":"")+'</small></span><button class="ib sm" data-a="stkmv" data-id="'+r.id+'" data-d="1" aria-label="Move up"'+(s===0?" disabled":"")+">"+m.down.replace("<svg",'<svg style="transform:rotate(180deg)"')+'</button><button class="ib sm" data-a="stkmv" data-id="'+r.id+'" data-d="-1" aria-label="Move down"'+(s===t.length-1?" disabled":"")+">"+m.down+'</button><button class="ib sm" data-a="stkdel" data-id="'+r.id+'" aria-label="Remove">'+m.x+'</button></div><label class="sortsel"><span class="vh">What is on the stack</span><select data-stkab="'+r.id+'"><option value="spell"'+(r.kind==="spell"?" selected":"")+">Cast "+o(r.n)+" (spell)</option>"+l.map(function(c,u){return'<option value="'+u+'"'+(r.txt===c.t?" selected":"")+">"+o(qa[c.k])+": "+o(c.t.length>80?c.t.slice(0,77)+"\u2026":c.t)+"</option>"}).join("")+'<option value="other"'+(r.kind==="other"?" selected":"")+'>Other ability or copy (describe below)</option></select></label><p class="stk-t">'+o(r.txt)+'</p><div class="prow"><label class="sortsel"><span class="vh">Controller</span><select data-stkctrl="'+r.id+'">'+e.players.map(function(c){return"<option"+(c===r.ctrl?" selected":"")+">"+o(c)+"</option>"}).join("")+'</select></label><input class="fin1" data-stkdet="'+r.id+'" value="'+o(r.det)+'" placeholder="Targets, X, modes, choices"></div><label class="tgl"><input type="checkbox" data-stktg="'+r.id+'"'+(r.kind==="trig"?(r.tg?" checked":""):" disabled")+"> Triggered before the same priority check</label>"+ (r.kind==="trig"&&r.tg?
+function Da(){var e=je(),t=e.items.slice().reverse(),n=t[0];return'<div class="stk"><div class="stk-h"><h2 class="vh2">The stack <span class="n">'+e.items.length+'</span></h2><label class="sortsel"><span>Active player</span><select id="stkap">'+e.players.map(function(r){return"<option"+(r===e.ap?" selected":"")+">"+o(r)+"</option>"}).join("")+'</select></label></div><div class="racts"><button class="btn" data-a="scan" data-m="stack">'+m.cam+'Scan to the stack</button><button class="btn" data-a="stkfocus">'+m.search+"Add by name</button></div>"+(e.pend?'<div class="fu"><p><b>Paused:</b> '+o(e.pend)+'</p><div class="prow"><button class="btn sm" data-a="stkfocus">Add a trigger or response</button><button class="btn sm pri" data-a="stkgo">Continue to priority</button></div></div>':"")+(n?'<div class="next"><p class="ans-k">Top of stack</p><p><b>'+o(n.n)+"</b> is next to check: "+o(qa[n.kind].toLowerCase())+" controlled by "+o(n.ctrl)+" (CR 405.5, 608.1).</p>"+'<div id="stack-oracle-checks">'+stackOracleChecks(n)+"</div>"+'<p class="credit">When every player passes in succession, resolve only the top object (CR 117.4). Record what happened after checking legality and choices. Before priority returns, put newly triggered abilities on the stack (CR 117.5, 603.3).</p><div class="prow"><button class="btn pri grow" data-a="stkres"'+(e.pend||stackEntryCorrection(n)?" disabled":"")+'>Record resolution of '+o(n.n)+'</button><button class="btn sm" data-a="stknonresolve"'+(e.pend||stackEntryCorrection(n)?" disabled":"")+'>Record without resolving</button></div></div>':'<p class="hint">The stack is empty. Scan or add the oldest spell or ability first; each new entry goes on top (CR 405.2).</p>')+'<ol class="stkl">'+t.map(function(r,s){var l=stackAbilities(r);return'<li class="'+(s===0?"top":"")+'" data-sid="'+r.id+'"><div class="stk-r"><button type="button" class="stk-grip ib sm" data-stkdrag="'+r.id+'" aria-label="Drag to reorder '+o(r.n)+'">'+m.grip+'</button><span class="pos n">'+(t.length-s)+'</span><span class="fr-t"><b>'+o(r.n)+"</b><small>"+o(qa[r.kind])+" \xB7 "+o(r.ctrl)+(s===0?" \xB7 top":"")+'</small></span><button class="ib sm" data-a="stkmv" data-id="'+r.id+'" data-d="1" aria-label="Move up"'+(s===0?" disabled":"")+">"+m.down.replace("<svg",'<svg style="transform:rotate(180deg)"')+'</button><button class="ib sm" data-a="stkmv" data-id="'+r.id+'" data-d="-1" aria-label="Move down"'+(s===t.length-1?" disabled":"")+">"+m.down+'</button><button class="ib sm" data-a="stkdel" data-id="'+r.id+'" aria-label="Remove">'+m.x+'</button></div><label class="sortsel"><span class="vh">What is on the stack</span><select data-stkab="'+r.id+'"><option value="spell"'+(r.kind==="spell"?" selected":"")+">Cast "+o(r.n)+" (spell)</option>"+l.map(function(c,u){return'<option value="'+u+'"'+(r.txt===c.t?" selected":"")+(simpleStackMana(c)?" disabled":"")+">"+o(simpleStackMana(c)?"Mana ability (resolves immediately)":qa[c.k])+": "+o(c.t.length>80?c.t.slice(0,77)+"\u2026":c.t)+"</option>"}).join("")+'<option value="other"'+(r.kind==="other"?" selected":"")+'>Other ability or copy (describe below)</option></select></label><p class="stk-t">'+o(r.txt)+'</p><div class="prow"><label class="sortsel"><span class="vh">Controller</span><select data-stkctrl="'+r.id+'">'+e.players.map(function(c){return"<option"+(c===r.ctrl?" selected":"")+">"+o(c)+"</option>"}).join("")+'</select></label><input class="fin1" data-stkdet="'+r.id+'" value="'+o(r.det)+'" placeholder="Targets, X, modes, choices"></div><label class="tgl"><input type="checkbox" data-stktg="'+r.id+'"'+(r.kind==="trig"?(r.tg?" checked":""):" disabled")+"> Triggered before the same priority check</label>"+ (r.kind==="trig"&&r.tg?
   '<label class="sortsel"><span>Trigger condition</span><select data-stkgroup="'+r.id+'"><option value="">Choose</option><option value="ordinary"'+(r.tg==="ordinary"?" selected":"")+'>Another game event</option><option value="triggering"'+(r.tg==="triggering"?" selected":"")+'>Another ability triggering</option></select></label>':"")+"</li>"}).join("")+"</ol>"+'<div id="stk-order-options">'+stackOrderOptions(e)+'</div><details class="hist"><summary><b>Reconstruct what happened</b> <small>'+e.log.length+" steps</small></summary><ol>"+e.log.map(function(r){return"<li><small>"+o(new Date(r.at).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",second:"2-digit",timeZone:"America/Chicago"}))+" CT</small> "+o(r.t)+"</li>"}).join("")+"</ol>"+(e.items.length?'<p class="credit">Read the stack from the bottom up for the order things were put on it: '+o(e.items.map(function(r,s){return s+1+". "+r.n}).join(", "))+".</p>":"")+"</details>"+(e.items.length||e.log.length?'<button class="btn sm" data-a="stkclear">Clear the stack and history</button>':"")+"</div>"}const stackOrderLimit=12;
 function stackOrderPreview(items){
   const orders=[];
@@ -8767,6 +8816,7 @@ function Eu(e){var t=je(),n=jo(e,t),a=n.count;if(n.error)return '<p class="fixms
 function recordStackOutcome(resolved){
   const stack=je();
   if(stack.pend||!stack.items.length)return;
+  if(stackEntryCorrection(stack.items.at(-1)))return;
   const item=stack.items.pop();
   stack.log.push({at:Date.now(),t:(resolved?"Recorded resolution of ":"Recorded removal without resolving: ")+item.n+
     (item.det?" ("+item.det+")":"")});
@@ -8795,7 +8845,7 @@ I.stkgo=function(){var e=je();e.pend=null,P(),Qe()},I.stkdel=function(e){var t=j
   P();
   Qe();
 };
-document.addEventListener("change",function(e){var t=e.target;if(t.dataset){var n=h.stack;if(n){if(t.id==="stkap"){n.ap=t.value,P(),Qe();return}var a=t.dataset.stkab||t.dataset.stkctrl||t.dataset.stktg||t.dataset.stkgroup;if(!(!a&&!t.dataset.stkdet)){var r=n.items.filter(function(l){return l.id===(a||t.dataset.stkdet)})[0];if(r){if(t.dataset.stkab){var priorText=r.txt,priorKind=r.kind,abilities=stackAbilities(r);r.abilities=abilities;if(t.value==="spell")r.kind="spell",r.txt="Cast "+r.n;else if(t.value==="other")r.kind="other",r.txt="Other ability or copy of "+r.n;else{var i=abilities[+t.value];if(!i)return;r.kind=i.k,r.txt=i.t}if(r.kind!=="trig"||priorKind!==r.kind||priorText!==r.txt)r.tg=null;n.log.push({at:Date.now(),t:r.n+" is now: "+r.txt.slice(0,80)})}t.dataset.stkctrl&&(r.ctrl=t.value),t.dataset.stktg&&(r.tg=t.checked&&r.kind==="trig"?1:null),t.dataset.stkgroup&&r.tg&&(r.tg=t.value||1),t.dataset.stkdet!=null&&t.dataset.stkdet&&(r.det=t.value,n.log.push({at:Date.now(),t:"Details for "+r.n+": "+r.det})),P(),Qe()}}}}});function ps(){
+document.addEventListener("change",function(e){var t=e.target;if(t.dataset){var n=h.stack;if(n){if(t.id==="stkap"){n.ap=t.value,P(),Qe();return}var a=t.dataset.stkab||t.dataset.stkctrl||t.dataset.stktg||t.dataset.stkgroup;if(!(!a&&!t.dataset.stkdet)){var r=n.items.filter(function(l){return l.id===(a||t.dataset.stkdet)})[0];if(r){if(t.dataset.stkab){var priorText=r.txt,priorKind=r.kind,abilities=stackAbilities(r);r.abilities=abilities;if(t.value==="spell")r.kind="spell",r.txt="Cast "+r.n;else if(t.value==="other")r.kind="other",r.txt="Other ability or copy of "+r.n;else{var i=abilities[+t.value];if(!i||simpleStackMana(i))return;r.kind=i.k,r.txt=i.t}if(r.kind!=="trig"||priorKind!==r.kind||priorText!==r.txt)r.tg=null;n.log.push({at:Date.now(),t:r.n+" is now: "+r.txt.slice(0,80)})}t.dataset.stkctrl&&(r.ctrl=t.value),t.dataset.stktg&&(r.tg=t.checked&&r.kind==="trig"?1:null),t.dataset.stkgroup&&r.tg&&(r.tg=t.value||1),t.dataset.stkdet!=null&&t.dataset.stkdet&&(r.det=t.value,n.log.push({at:Date.now(),t:"Details for "+r.n+": "+r.det})),P(),Qe()}}}}});function ps(){
   const list=document.querySelector("ol.stkl");
   if(!list||list.dataset.boundDrag)return;
   list.dataset.boundDrag="1";

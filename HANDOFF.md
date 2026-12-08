@@ -1,3 +1,7 @@
+## Rules questions and stack accuracy
+
+- Branch `audit/rules-stack-accuracy` audits both Tools entries. The detailed review records ten typed questions, source ranks and the proposed guided priority and object model in [Rules interaction review](docs/RULES-INTERACTION-REVIEW.md). The bounded fixes cover activated mana, exact references and stack resolution checks. Physical-device and independent judge acceptance remain open.
+
 ## Disabled manual analysis scoring diagnostic
 
 The draft adapter reads the completed manual engine result in memory. Its source flag is off. The local iPhone 13 Chromium replay passed Gandalf, Kaalia and Gisa manual analysis and repeat analysis, stale result rejection, failed loading and partial Oracle data. Independent holdout calibration and separate Pages and installed-device checks are pending.
