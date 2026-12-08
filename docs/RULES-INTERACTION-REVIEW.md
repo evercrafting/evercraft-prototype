@@ -82,3 +82,5 @@ The current design is suitable for source lookup, bounded interactions and table
 The two Tools entries share card, face, spell and ability choices. A supported question offers factual alternatives before showing a conditional answer with rule references. Guided stack mode records players in turn order, priority passes, responses, pending triggers and individual target status. Players supply the actual game state and resolve card instructions. Manual recording remains available for unusual interactions.
 
 In browser checks the expected rule appeared among the first eight results for 10 of 10 original questions, 8 of 8 conversational regression questions and 6 of 8 additional first-use questions. Two misses involved a bounced archer’s ability and a creature tapping for green mana. These measurements cover rule retrieval. Independent adjudication of complete answers and physical handset testing remain open.
+
+The follow-up reran the same eight first-use prompts after fixing the two misses. All eight now return an expected citation. This rerun is regression evidence on known questions.

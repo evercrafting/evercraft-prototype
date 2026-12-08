@@ -1,3 +1,7 @@
+## Conversational rules follow-up
+
+Branch `fix/rules-conversational-followup` closes both recorded first-use retrieval misses. Phone-sized Chromium returned CR 113.7a first for the bounced archer and CR 605.1a first for the mana creature. All eight prompts from that set now retrieve an expected citation. Physical hardware and independent judge review remain unverified.
+
 ## Rules questions and guided stack
 
 PR #312 adds conditional rulings and guided multiplayer priority, target checks and resolution. See [the rules interaction review](docs/RULES-INTERACTION-REVIEW.md) for evaluation scope and limitations.
