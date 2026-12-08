@@ -7,7 +7,7 @@ const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
 const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 const token=/^[A-Za-z0-9_-]{43}$/;
 const pendingKey='evercraft:installed-pilot:v1:pending', sessionKey='evercraft:installed-pilot:v1:session';
-export function pagesClient({browser, appURL, brokerURL, authorizationURL=brokerURL, authorizationPath='/account/social/authorize', transport=fetch, now=Date.now, enrollRenewal=false, keys=indexedDeviceKeys(browser)}){
+export function pagesClient({browser, appURL, brokerURL, authorizationURL=brokerURL, authorizationPath='/account/social/authorize', transport=fetch, now=Date.now, enrollRenewal=false, enableSharedWallpaper=false, keys=indexedDeviceKeys(browser)}){
   const app=new URL(appURL), api=new URL(brokerURL), authorization=new URL(authorizationURL), callback=new URL('account-social-callback.html',app);
   const here=new URL(browser.location.href);
   const serviceOriginOK=url=>url.protocol==='https:'&&url.origin!==app.origin&&url.href===url.origin+'/';
@@ -71,7 +71,40 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
     const latest=read(sessionKey);
     return latest&&(active.device?active.device===latest.device:active.access===latest.access);
   }
+  const wallpaperRoot='/account/social/wallpaper/';
+  const wallpaperId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+  async function wallpaperRequest(path,{method,body,headers,signal}={}){
+    const input=new Headers(headers);
+    const share=input.get('X-EverCraft-Share-Wallpaper')==='yes';
+    const valid=typeof path==='string'&&path.startsWith(wallpaperRoot)&&wallpaperId.test(path.slice(wallpaperRoot.length));
+    const read=['HEAD','GET'].includes(method)&&body===undefined&&!share;
+    const clear=method==='DELETE'&&share&&body===undefined;
+    const replace=method==='PUT'&&share&&body instanceof Blob&&body.type==='image/jpeg';
+    if(!valid||(!read&&!clear&&!replace))throw Object.assign(Error('Invalid wallpaper request'),{status:400});
+    signal?.throwIfAborted();
+    const active=await verifiedSession();
+    const requireCurrent=()=>{
+      signal?.throwIfAborted();
+      if(!sameSession(active))throw Object.assign(Error('Account changed'),{status:401});
+    };
+    requireCurrent();
+    const response=await transport(new URL(path,api),{
+      method,body,signal,mode:'cors',cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
+      headers:{Authorization:'Bearer '+active.access,...active.device&&{'X-EverCraft-Device':active.device},
+        ...share&&{'X-EverCraft-Share-Wallpaper':'yes'},...replace&&{'Content-Type':'image/jpeg'}},
+    });
+    try{requireCurrent();}
+    catch(error){void response.body?.cancel().catch(()=>{});throw error;}
+    if(!response.body)return response;
+    // A sign-out or switch during the download also invalidates the bytes.
+    const stream=response.body.pipeThrough(new TransformStream({
+      transform(chunk,controller){requireCurrent();controller.enqueue(chunk);},
+      flush(){requireCurrent();},
+    }));
+    return new Response(stream,{status:response.status,headers:response.headers});
+  }
   return {
+    ...(enableSharedWallpaper===true&&{wallpaperRequest}),
     async supportedProviders(){
       const response=await transport(new URL('/auth/providers',api),{
         credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
