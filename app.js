@@ -6963,7 +6963,7 @@ async function fetchRulesOracle(card){
     const current=await Ee(endpoint,{signal:AbortSignal.timeout(12000)});
     if(card.oid&&current.oracle_id!==card.oid||card.sid&&current.id!==card.sid||
        !current.oracle_text&&!current.card_faces?.some(face=>face.oracle_text))throw new Error("Card identity or Oracle text unavailable");
-    return {...card,ot:current.oracle_text??card.ot,faces:current.card_faces?.map(face=>({n:face.name,ot:face.oracle_text}))};
+    return {...card,ot:current.oracle_text??card.ot,tl:current.type_line||card.tl,faces:current.card_faces?.map(face=>({n:face.name,ot:face.oracle_text,tl:face.type_line}))};
   }catch{
     return {...card,oracleCached:true};
   }
@@ -6985,14 +6985,25 @@ function go(card){
   return entry.promise;
 }
 function bo(e){e=String(e).split(/\nExample:/)[0].replace(/\s+/g," ").trim();var t=e.match(/^(.+?[.!?])(\s|$)/),n=t?t[1]:e;if(n.length<80||rs(n)){var a=e.match(/^(.+?[.!?]\s.+?[.!?])(\s|$)/);a&&(n=a[1])}return n.length>420?n.slice(0,417).replace(/\s+\S*$/,"")+"\u2026":n}function yo(e){return"CR "+e+" \xB7 Comprehensive Rules, effective "+Q.R.effective}function ko(e,t){var n=e.toLowerCase(),a=t.map(function(r){return r.ot||""}).join(`
-`).toLowerCase();return/order|first|same time|simultaneous|apnap/.test(n)&&(t.length>1||/trigger/.test(n))?{q:"Does the same player control all of these abilities? If not, whose turn is it?",why:"Triggered abilities go on the stack in APNAP order, and each player orders only their own (CR 603.3b), so the answer changes with who controls what."}:/commander/.test(n)&&/cost|tax|cast/.test(n)?{q:"How many times has this commander already been cast from the command zone this game?",why:"Each earlier cast from the command zone adds {2} to the cost (CR 903.8)."}:/\bcounter\b/.test(n)&&!/spell|\+1|-1|ability/.test(n)?{q:"Do you mean countering a spell or ability, or counters placed on a permanent?",why:"\u201CCounter\u201D means different things in CR 701.6 (countering) and CR 122 (counters on objects)."}:/\bcop(y|ies)\b/.test(n)&&!/spell|token|permanent|creature|ability/.test(n)?{q:"Is it a copy of a spell or ability on the stack, or a copy of a permanent?",why:"Copying a spell or ability (CR 707.10) and copying a permanent (CR 707.2) follow different rules."}:/target/.test(a)&&/resolve|fizzle|still|illegal|leave|gone/.test(n)?{q:"What was targeted, and where is that target now?",why:"On resolution, each target is checked again; an illegal target is unaffected (CR 608.2b)."}:/\{x\}/.test(a)&&/how much|how many|value|x\b/.test(n)?{q:"What value was chosen for X when it was cast or activated?",why:"X is chosen as the spell is cast or the ability is activated (CR 107.3, 601.2b)."}:null}function mu(e,t){return Promise.all([as(),Promise.all(t.map(function(a){return go(a).catch(function(){return null})})),Promise.all(t.map(fetchRulesOracle))]).then(function(a){t=a[2];var r=a[1],s=e.toLowerCase(),i=ns(e),l=[];
-const context={snapshot:Q.R,cards:t,missing:t.filter((card,index)=>r[index]===null),fu:ko(e,t),manaQuestion:/\bmana\b/i.test(e)&&/respond|counter|stack/i.test(e)};
+`).toLowerCase();return/order|first|same time|simultaneous|apnap/.test(n)&&(t.length>1||/trigger/.test(n))?{q:"Does the same player control all of these abilities? If not, whose turn is it?",why:"Triggered abilities go on the stack in APNAP order, and each player orders only their own (CR 603.3b), so the answer changes with who controls what."}:/commander/.test(n)&&/cost|tax|cast/.test(n)?{q:"How many times has this commander already been cast from the command zone this game?",why:"Each earlier cast from the command zone adds {2} to the cost (CR 903.8)."}:/\bcounter\b/.test(n)&&!/spell|\+1|-1|ability/.test(n)?{q:"Do you mean countering a spell or ability, or counters placed on a permanent?",why:"\u201CCounter\u201D means different things in CR 701.6 (countering) and CR 122 (counters on objects)."}:/\bcop(y|ies)\b/.test(n)&&!/spell|token|permanent|creature|ability/.test(n)?{q:"Is it a copy of a spell or ability on the stack, or a copy of a permanent?",why:"Copying a spell or ability (CR 707.10) and copying a permanent (CR 707.2) follow different rules."}:/target/.test(a)&&/resolve|fizzle|still|illegal|leave|gone/.test(n)?{q:"What was targeted, and where is that target now?",why:"On resolution, each target is checked again; an illegal target is unaffected (CR 608.2b)."}:/\{x\}/.test(a)&&/how much|how many|value|x\b/.test(n)?{q:"What value was chosen for X when it was cast or activated?",why:"X is chosen as the spell is cast or the ability is activated (CR 107.3, 601.2b)."}:null}function mu(e,t){
+  // Match whole multiword card names only. A word such as “counter” is not a card identification.
+  if(!t.length){
+    const question=" "+e.toLowerCase().replace(/[^a-z0-9]+/g," ")+" ";
+    t=Object.values(N.cards||{}).filter(card=>{
+      const name=card.n?.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+      return name?.includes(" ")&&question.includes(" "+name+" ");
+    }).slice(0,3);
+  }
+  return Promise.all([as(),Promise.all(t.map(function(a){return go(a).catch(function(){return null})})),Promise.all(t.map(fetchRulesOracle))]).then(function(a){t=a[2];var r=a[1],s=e.toLowerCase(),i=ns(e),l=[];
+const guides=globalThis.EvercraftRulesInteractions?.guidesFor(e,Q.R)||[];
+const context={guides,snapshot:Q.R,cards:t,missing:t.filter((card,index)=>r[index]===null),fu:ko(e,t),manaQuestion:/\bmana\b/i.test(e)&&/respond|counter|stack/i.test(e)};
 const number=s.trim().match(/^(?:cr\s+|rule\s+)?(\d{3}(?:\.\d+[a-z]{0,2})?)\??$/)?.[1];
 if(number&&!Q.by[number])return {...context,missingNumber:number};
 if(number&&Q.by[number])return {...context,exact:{n:number,t:Q.by[number].t}};
 const definition=s.trim().replace(/^(?:what is|define)\s+/, "").replace(/\?$/, "");
 const term=Q.R.glossary.find(([name])=>name.toLowerCase()===definition);
-if(term&&!t.length)return {...context,definition:{name:term[0],text:term[1]}};if(!i.length)return{...context,none:1};var c={},u=fu(s);u.forEach(function(k,C){c[k]=(c[k]||0)+(14-C)}),Object.keys(Q.R.kw).forEach(function(k){if(k.length>3&&new RegExp("\\b"+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b").test(s)){var C=Q.R.kw[k],x=Q.by[C+"a"]&&rs(Q.by[C+"a"].t);Q.by[C+"a"]&&!x?c[C+"a"]=(c[C+"a"]||0)+7:Q.by[C+"b"]?c[C+"b"]=(c[C+"b"]||0)+7:Q.by[C+"a"]&&(c[C+"a"]=(c[C+"a"]||0)+2),c[C]=(c[C]||0)+3}}),Q.docs.forEach(function(k){var C=ou(i,k.tk)+(c[k.n]||0);(C>2.5||c[k.n])&&!/^\d{3}$/.test(k.n)&&l.push({k:"cr",n:k.n,t:k.t,s:C})}),t.forEach(function(k,C){(r[C]||[]).forEach(function(x){var T=ns(x.t),z=0,J=0;i.forEach(function(fe){T.indexOf(fe)>-1&&(z+=vo(fe),J++)}),J&&l.push({k:"ruling",c:k,d:x.d,src:x.src,t:x.t,s:z*1.35+(J>=2?2:0)})})}),l.sort(function(k,C){return C.s-k.s});const sources=l.filter(item=>item.s>=4).slice(0,8);
+if(term&&!t.length)return {...context,definition:{name:term[0],text:term[1]}};if(!i.length)return{...context,none:1};var c={},u=fu(s);u.forEach(function(k,C){c[k]=(c[k]||0)+(14-C)}),Object.keys(Q.R.kw).forEach(function(k){if(k.length>3&&new RegExp("\\b"+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b").test(s)){var C=Q.R.kw[k],x=Q.by[C+"a"]&&rs(Q.by[C+"a"].t);Q.by[C+"a"]&&!x?c[C+"a"]=(c[C+"a"]||0)+7:Q.by[C+"b"]?c[C+"b"]=(c[C+"b"]||0)+7:Q.by[C+"a"]&&(c[C+"a"]=(c[C+"a"]||0)+2),c[C]=(c[C]||0)+3}}),Q.docs.forEach(function(k){var C=ou(i,k.tk)+(c[k.n]||0);(C>2.5||c[k.n])&&!/^\d{3}$/.test(k.n)&&l.push({k:"cr",n:k.n,t:k.t,s:C})}),t.forEach(function(k,C){(r[C]||[]).forEach(function(x){var T=ns(x.t),z=0,J=0;i.forEach(function(fe){T.indexOf(fe)>-1&&(z+=vo(fe),J++)}),J&&l.push({k:"ruling",c:k,d:x.d,src:x.src,t:x.t,s:z*1.35+(J>=2?2:0)})})}),l.sort(function(k,C){return C.s-k.s});const cited=[...new Set(guides.flatMap(guide=>guide.citations.slice(0,2)))].filter(number=>Q.by[number]);
+const sources=[...cited.map(n=>({k:"cr",n,t:Q.by[n].t})),...l.filter(item=>item.s>=4&&!cited.includes(item.n))].slice(0,8);
 return {...context,sources};
 })}
 function hu(e,snapshot){return e.k==="cr"?"CR "+e.n+" · Comprehensive Rules, effective "+snapshot.effective:"Ruling "+e.d+" · "+e.src+" · "+e.c.n}
@@ -7000,6 +7011,30 @@ function rulesCheckedLabel(snapshot){
   if(!snapshot.checkedAt)return "";
   const timestamp=new Date(snapshot.checkedAt);
   return ' · Wizards checked '+o(timestamp.toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}));
+}
+function playsFromQuestion(answer){
+  if(!globalThis.EvercraftRulesInteractions?.supports(answer.snapshot))return "";
+  return answer.cards.map((card,index)=>'<details class="ans"><summary>Choose the play for '+o(card.n)+'</summary>'+
+    (card.oracleCached?'<p class="credit">Using saved card text. Confirm the wording at the table.</p>':'')+
+    playChoices(card).map((choice,i)=>choice.mana?'<p>'+o(choice.txt)+' — An activated mana ability resolves immediately (CR 605.3b).</p>':
+      '<button class="btn sm" data-a="guide-from-ask" data-card-index="'+index+'" data-choice="'+i+'">'+o(choice.face+" · "+choice.txt)+'</button>').join("")+
+    '<p class="credit">Selecting a play opens it for review in Build the Stack.</p></details>').join("");
+}
+I["guide-from-ask"]=({cardIndex,choice})=>{
+  const card=R.ans?.cards?.[Number(cardIndex)],index=Number(choice);
+  if(!card||!playChoices(card)[index]||playChoices(card)[index].mana)return;
+  const stack=je();
+  if(!stack.guided){stack.guided=true;resetStackPriority(stack)}
+  queueGuidedCard(stack,card,index);
+  P();location.hash="#/tools/stack";
+};
+function questionGuides(answer){
+  return (answer.guides||[]).map(guide=>'<section class="ans"><h4>'+o(guide.question)+'</h4>'+
+    guide.choices.map(([label,detail])=>'<details><summary>'+o(label)+'</summary><p>'+o(detail)+'</p>'+
+      guide.citations.map(n=>'<details><summary>CR '+o(n)+'</summary><p>'+o(Q.by[n]?.t||"")+'</p></details>').join("")+
+      (guide.id==="mana"&&label==="Activating an ability"?'<button class="btn sm" data-a="open-mana-check">Check activated mana criteria</button>':"")+
+      (guide.id==="triggers"?'<button class="btn sm" data-a="open-order-check">Check trigger order</button>':"")+
+      '</details>').join("")+'</section>').join("");
 }
 function ss(answer){
   if(!answer)return "";
@@ -7021,11 +7056,11 @@ function ss(answer){
   const sources=answer.sources||[];
   return '<div class="ans"><p class="ans-k">Interaction not resolved</p>'+
     '<p>'+ (sources.length?"These references may help. They do not establish the outcome on their own.":"No close reference was found. Try attaching the cards or entering an exact rule number.")+
-    '</p>'+(answer.manaQuestion?'<button class="btn sm" data-a="open-mana-check">Check an activated mana ability</button>':"")+missing+wo(answer.fu)+cards+(sources.length?'<h4 class="h3">Related references</h4><ol class="srcs">'+sources.map(source=>
+    '</p>'+(answer.manaQuestion?'<button class="btn sm" data-a="open-mana-check">Check an activated mana ability</button>':"")+questionGuides(answer)+playsFromQuestion(answer)+missing+(answer.guides?.length?"":wo(answer.fu))+cards+(sources.length?'<h4 class="h3">Related references</h4><ol class="srcs">'+sources.map(source=>
       '<li><details><summary>'+o(hu(source,snapshot))+'</summary><p>'+o(source.t).replace(/\n/g,"<br>")+'</p></details></li>').join("")+'</ol>':"")+freshness+'</div>';
 }
 function wo(e){return e?'<div class="fu"><p><b>One detail could change this:</b> '+o(e.q)+"</p><small>"+o(e.why)+'</small><div class="prow"><input id="fuin" class="fin1" placeholder="Your answer" autocomplete="off"><button class="btn sm pri" data-a="rfu">Add and re-check</button></div></div>':""}function nn(e){return $(e)||Se[e]||null}function Co(){return'<section class="sec tool-form"><div class="racts"><button class="btn" data-a="scan" data-m="'+(M.base==="stack"?"stack":"attach")+'">'+m.cam+'Scan Card</button><label class="btn upl">'+m.image+'Upload Photo<input type="file" accept="image/*" id="rup" class="vh"></label></div><label class="search" style="margin-top:10px">'+m.search+'<span class="vh">Find a card</span><input id="rq" type="search" placeholder="Search a card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><div id="rres" class="rres"></div><div id="rcards">'+_n()+"</div></section>"}function Ia(){var e=M.q&&M.q.card;return e&&R.cards.indexOf(e)<0&&nn(e)&&(R.cards=[e],R.ans=null),R.mode="ask",as(),ae({back:"#/tools",backLabel:"Tools",title:"Ask a Rules Question",sub:"Wizards Comprehensive Rules"})+'<main class="screen rules tool-workspace tool-workspace-ask">'+Co()+'<section class="sec" id="rbody">'+vu()+"</section>"+rulesInteractionPanel()+toolsCredits()+"</main>"}function Eo(){return R.mode="stack",as().then(()=>{
-  refreshStackOrderOptions();
+  if(h.stack?.guided&&M.base==="stack")Qe();else refreshStackOrderOptions();
 }).catch(()=>{}),ae({back:"#/tools",backLabel:"Tools",title:"Build the Stack",sub:"Last in, first out \xB7 CR 405.5, 608"})+'<main class="screen rules stack-page tool-workspace tool-workspace-stack">'+Co()+'<section class="sec" id="rbody">'+Da()+"</section>"+stackTargetPanel()+toolsCredits()+"</main>"}function sf(){return Ia()}st.rules=Ia,st.ask=Ia,st.stack=Eo,st.scan=hi,st.tools=mi;function _n(){return R.cards.length?'<div class="rchips">'+R.cards.map(function(e){var t=nn(e);return t?'<span class="rchip"><button type="button" class="rchip-n" data-a="rrul" data-s="'+o(e)+'">'+o(t.n)+'</button><button type="button" class="rchip-x" data-a="rdel" data-s="'+o(e)+'" aria-label="Remove '+o(t.n)+'">'+m.x+"</button></span>":""}).join("")+"</div>"+R.cards.map(function(e){return R.open[e]?'<div class="rulings" id="rul-'+o(e)+'"><p class="pstat">Loading rulings from Scryfall\u2026</p></div>':""}).join(""):'<p class="hint">Attach one or more cards as chips, by scan, photo, or name search.</p>'}function So(e){var t=nn(e),n=document.getElementById("rul-"+e);!t||!n||go(t).then(function(a){document.getElementById("rul-"+e)&&(n.innerHTML=(a.length?"<ol>"+a.map(function(r){return"<li><p>"+o(r.t)+"</p><small>"+o(r.d)+" \xB7 "+o(r.src)+"</small></li>"}).join("")+"</ol>":'<p class="mut">Scryfall lists no published rulings for this card.</p>')+'<p class="credit">Oracle text: '+o(t.ot||"")+"</p>")}).catch(function(a){n.innerHTML='<p class="fixmsg">Rulings didn\u2019t load ('+o(a.message)+').</p><button class="btn sm" data-a="rrul" data-s="'+o(e)+'" data-retry="1">Retry</button>'})}function vu(){return'<label class="vh" for="rqq">Your question</label><textarea id="rqq" class="ptext rq" rows="3" placeholder="Ask about a rule or the attached cards">'+o(R.q)+'</textarea><div class="prow"><button class="btn pri grow" data-a="rask" id="raskb">Ask</button></div><div id="rans" aria-live="polite">'+ss(R.ans)+"</div>"}let rulesAnswerSequence=0;
 function interactionSelect(id,label,options){
   return '<label class="pstat" for="'+id+'">'+label+'</label><select class="fin1 grow" id="'+id+'"><option value="">Choose</option>'+
@@ -7133,12 +7168,14 @@ function invalidateInteractionAnswer(event){
   const output=panel&&event.target.closest("details.ans")?.querySelector("[aria-live]");
   if(output){output.rulesRequest=null;output.innerHTML=""}
 }
-I["open-mana-check"]=()=>{
-  const select=document.getElementById("ri-mana-add");
+function openRulesField(id){
+  const select=document.getElementById(id);
   if(!select)return;
   for(let parent=select.parentElement;parent;parent=parent.parentElement)if(parent.tagName==="DETAILS")parent.open=true;
   select.focus();
 };
+I["open-mana-check"]=()=>openRulesField("ri-mana-add");
+I["open-order-check"]=()=>openRulesField("ri-seat-a");
 I["rules-mana-check"]=()=>runRulesInteraction("mana");
 I["rules-if-check"]=()=>runRulesInteraction("if");
 I["rules-target-check"]=()=>runRulesInteraction("target");
@@ -8741,7 +8778,7 @@ var sn={};function Io(e){return sn[e]||(sn[e]=Ee("https://api.scryfall.com/cards
     }
     session.heldScanName=Ie(card.n);
     session.clearScanReads=0;
-    nextScanStatus=card.n+(session.mode==="stack"?" added to the stack.":" attached to the question.")+" Show the next card.";
+    nextScanStatus=card.n+(session.mode==="stack"?(je().guided?" ready to choose a stack object.":" added to the stack."):" attached to the question.")+" Show the next card.";
   }).catch(()=>{
     if(j!==session||!(session.live||session.photoReady))return;
     document.getElementById("scst").textContent="Couldn’t load "+name+". You can retry or search by name.";
@@ -8813,7 +8850,7 @@ function ku(file){
   ds(M.base==="scan"?"detail":M.base==="stack"?"stack":"attach",file);
 }
 var Oo=null;function qo(e,t){var n=Math.min(t,Math.max(t*.7,e.width*1.5)),a=Math.min(n/e.width,2800/e.height),r=Math.max(1,Math.round(e.height*a)),s=Mo(e,0,0,e.width,e.height,r);var worker=Mt;return worker.setParameters({tessedit_pageseg_mode:"11"}).then(function(){return recognizeScanFrame(worker,s,false,true)}).finally(function(){if(Mt===worker)return worker.setParameters({tessedit_pageseg_mode:"7"})}).then(function(i){var l=(i.data.lines||[]).map(function(g){return{t:Lo(g.text),b:g.bbox}}).filter(function(g){return g.t.length>=2&&!/wizards of the coast|illus|\btm\b/i.test(g.t)}),c={},u=l.filter(function(g){return g.t.length<48&&/(creature|artifact|enchantment|instant|sorcery|\bland\b|planeswalker|battle|ature\b)/i.test(g.t)});function d(g){return u.length?u.some(function(w){var k=Math.max(160,w.b.x1-w.b.x0),C=Math.max(k,s.width*.22);return w.b.y0>g.b.y0+4&&g.b.x1>w.b.x0-C*.7&&g.b.x0<w.b.x1+C*.2&&w.b.y0-g.b.y0<C*2}):!0}var f=l.filter(function(g){return u.indexOf(g)<0&&d(g)}),p=f.filter(function(g){return g.t.length>=4}).map(function(g){return g.t});f.forEach(function(g){f.forEach(function(w){if(g!==w){var k=Math.abs(g.b.y0-w.b.y0),C=w.b.x0-g.b.x1;k<=26&&C>=-90&&C<=160&&p.push(g.t+" "+w.t)}})});function y(g,w){var k=To(g,1)[0];k&&k.s>=w&&(!c[k.n]||c[k.n].s<k.s)&&(c[k.n]={n:k.n,s:k.s,raw:g})}p.forEach(function(g){y(g,u.length?.8:.86);var w=g.split(" ");if(w.length>2&&w.length<=10)for(var k=2;k<=Math.min(5,w.length-1);k++)for(var C=0;C+k<=w.length;C++){var x=w.slice(C,C+k).join(" ");x.length>=6&&y(x,.9)}}),Oo=p;var v=Object.keys(c).map(function(g){return c[g]});return v=v.filter(function(g){var w=Ie(g.raw);return!v.some(function(k){var C=Ie(k.raw);return k!==g&&(k.s>=g.s-.02&&Ie(k.n).length>w.length&&Ie(k.n).indexOf(w)>-1||C.length>w.length&&C.indexOf(w)>-1&&Ie(k.n).indexOf(w)>-1)})}),{types:u.length,found:v}})}function wu(e){return qo(e,1400).then(function(t){return t.found.length>=Math.max(1,t.types)?t.found:qo(e,2200).then(function(n){var a={};t.found.concat(n.found).forEach(function(s){(!a[s.n]||a[s.n].s<s.s)&&(a[s.n]=s)});var r=Object.keys(a).map(function(s){return a[s]});return r.filter(function(s){var i=Ie(s.raw);return!r.some(function(l){var c=Ie(l.raw);return l!==s&&(l.s>=s.s-.02&&Ie(l.n).length>i.length&&Ie(l.n).indexOf(i)>-1||c.length>i.length&&c.indexOf(i)>-1&&Ie(l.n).indexOf(i)>-1)})})})}).then(function(t){return t.sort(function(n,a){return a.s-n.s}).slice(0,8)})}function je(){return h.stack||(h.stack={items:[],log:[],ap:"You",players:["You","Opponent 1","Opponent 2","Opponent 3"],pend:null}),h.stack}function us(e){var t=[];return (e?.faces?.some(face=>face.ot)?e.faces.map(face=>face.ot||"").join("\n"):String(e?.ot||"")).split(`
-`).forEach(function(n){var a=n.replace(/\([^)]*\)/g,"").trim();!a||a==="//"||(/^(When|Whenever|At)\b/.test(a)?t.push({k:"trig",t:a}):/^([+−\-]?\d+|[+−\-]X|0)\s*:|^[^".]{1,80}:\s/.test(a)&&/\{|Sacrifice|Tap|Pay|Discard|Exile|Remove|Return|^[+−\-]?\d|^[+−\-]X|^0/.test(a.split(":")[0])&&t.push({k:"act",t:a}))}),t}var qa={spell:"Spell",trig:"Triggered ability",act:"Activated ability",other:"Other"};function stackAbilities(item){
+`).forEach(function(n){var a=n.replace(/\([^)]*\)/g,"").trim();!a||a==="//"||(/^(When|Whenever|At)\b/.test(a)?t.push({k:"trig",t:a}):/^([+−\-]?\d+|[+−\-]X|0)\s*:|^[^".]{1,80}:\s/.test(a)&&/\{|Sacrifice|Tap|Pay|Discard|Exile|Remove|Return|^[+−\-]?\d|^[+−\-]X|^0/.test(a.split(":")[0])&&t.push({k:"act",t:a}))}),t}var qa={copy:"Copy",spell:"Spell",trig:"Triggered ability",act:"Activated ability",other:"Other"};function stackAbilities(item){
   const available=item.abilities||us(nn(item.s));
   if((item.kind==="trig"||item.kind==="act")&&!available.some(ability=>ability.k===item.kind&&ability.t===item.txt)){
     return [...available,{k:item.kind,t:item.txt}];
@@ -8821,8 +8858,8 @@ var Oo=null;function qo(e,t){var n=Math.min(t,Math.max(t*.7,e.width*1.5)),a=Math
   return available;
 }
 function simpleStackMana(ability){
-  // Only the unambiguous tap-for-mana template. Other wordings use the fact checker.
-  return ability.k==="act"&&/^\{T\}: Add (?:\{[WUBRGC]\})+\.$/i.test(ability.t.trim());
+  // Recognize complete Oracle templates; never infer mana status from the word “Add” alone.
+  return ability.k==="act"&&/^(?:\{T\}|Sacrifice (?:a creature|an artifact)): Add (?:(?:\{[WUBRGC]\})+|one mana of any color(?: in your commander['’]s color identity)?)\.$/i.test(ability.t.trim());
 }
 function singleFaceLand(card){
   return !!card&&(!card.faces||card.faces.length<=1)&&/\bLand\b/.test((card.tl||"").split(" — ")[0]);
@@ -8865,9 +8902,155 @@ function updateStackOracle(stack,item,card){
     if(checks&&stack.items.at(-1)===item)checks.innerHTML=stackOracleChecks(item);
   });
 }
+function resetStackPriority(stack,holder=stack.ap){
+  stack.priority=stack.players.includes(holder)?holder:stack.ap;
+  stack.passes=0;
+}
+function saveStackView(){P();Qe()}
+function guideOptions(values,selected){
+  return values.map(value=>'<option'+(value===selected?' selected':'')+'>'+o(value)+'</option>').join("");
+}
+function playChoices(card){
+  const faces=card.faces?.length?card.faces:[card];
+  return faces.flatMap((face,index)=>{
+    const name=face.n||card.n,choices=[];
+    const land=/\bLand\b/.test((face.tl||card.tl||"").split(" — ")[0]);
+    if(!land)choices.push({kind:"spell",face:name,txt:"Cast "+name,oracle:face.ot||card.ot||"",back:index>0});
+    for(const ability of us({ot:face.ot||card.ot||""})){
+      choices.push({kind:ability.k,face:name,txt:ability.t,mana:simpleStackMana(ability)});
+    }
+    choices.push({kind:"copy",face:name,txt:"Copy on the stack: "+name},
+      {kind:"act",face:name,txt:"Other activated ability",custom:true},
+      {kind:"trig",face:name,txt:"Other triggered ability",custom:true});
+    return choices;
+  });
+}
+function queueGuidedCard(stack,card,choice=null){
+  const draft={id:crypto.randomUUID(),s:card.s,name:card.n,choices:playChoices(card),choice,
+    ctrl:stack.priority||stack.ap,det:"",targets:"",tg:""};
+  (stack.drafts||=[]).push(draft);
+}
+function guidedDraft(stack,draft){
+  const choice=draft.choices[draft.choice];
+  return '<section class="box" data-guide-draft="'+o(draft.id)+'"><h3>'+o(draft.name)+'</h3>'+
+    '<label>Face and stack object<select class="fin1" data-guide-field="choice"><option value="">Choose the play</option>'+
+    draft.choices.map((c,i)=>'<option value="'+i+'"'+(draft.choice===i?' selected':'')+(c.mana?' disabled':'')+'>'+o(c.face+" — "+c.txt+(c.mana?" (resolves immediately)":""))+'</option>').join("")+'</select></label>'+
+    (choice?.back?'<p class="credit">Confirm the game permits casting this face.</p>':'')+
+    '<label>Controller<select class="fin1" data-guide-field="ctrl">'+guideOptions(stack.players,draft.ctrl)+'</select></label>'+
+    '<label>Modes, X or exact custom ability<input class="fin1" data-guide-field="det" value="'+o(draft.det)+'"></label>'+
+    '<label>Chosen targets, one per line<textarea class="fin1" data-guide-field="targets" placeholder="Use a distinct name for each target">'+o(draft.targets)+'</textarea></label>'+
+    (choice?.kind==="trig"?'<label>Trigger batch<select class="fin1" data-guide-field="tg"><option value="">Individual trigger</option><option value="ordinary"'+(draft.tg==="ordinary"?" selected":"")+'>Same batch: ordinary trigger</option><option value="triggering"'+(draft.tg==="triggering"?" selected":"")+'>Same batch: triggered by another ability triggering</option></select></label>':'')+
+    (choice?.kind==="act"||choice?.kind==="trig"?'<label><input type="checkbox" data-guide-field="stackAbility"'+(draft.stackAbility?' checked':'')+'> I checked that this ability uses the stack (CR 605.1a–b).</label>':'')+
+    (choice?.back?'<label><input type="checkbox" data-guide-field="castFace"'+(draft.castFace?' checked':'')+'> This face can be cast in this situation.</label>':'')+
+    '<button class="btn pri" data-a="guide-place" data-id="'+o(draft.id)+'">Put on stack</button> <button class="btn" data-a="guide-discard" data-id="'+o(draft.id)+'">Discard entry</button></section>';
+}
+function guidedOutcomeAllowed(stack,resolved){
+  const top=stack.items.at(-1);
+  if(!top||stack.pend||stack.passes!==stack.players.length||stackEntryCorrection(top))return false;
+  const state=EvercraftRulesInteractions.targetState(top.targets);
+  return !resolved||(state!=="unchecked"&&state!=="all-illegal");
+}
+function guidedStack(stack){
+  if(!globalThis.EvercraftRulesInteractions?.supports(Q?.R)){
+    return '<section class="stk"><h2>Guided stack</h2><p role="status">Guided play needs the reviewed rules edition. Your recorded stack is saved.</p><button class="btn sm" data-a="guide-toggle">Manual mode</button></section>';
+  }
+  const top=stack.items.at(-1),ready=stack.passes===stack.players.length;
+  const targetRows=(top?.targets||[]).map((target,index)=>'<label>'+o(target.label)+'<select class="fin1" data-guide-target="'+index+'">'+
+    [["unchecked","Check legality"],["legal","Still legal"],["illegal","Illegal now"],["returned","Left and returned"]].map(([value,label])=>
+      '<option value="'+value+'"'+(target.state===value?" selected":"")+'>'+label+'</option>').join("")+'</select></label>').join("");
+  const status=stack.pend?stack.pend:ready?(top?"Everyone passed. Check the top object.":"Everyone passed with an empty stack. Advance the step or phase."):"Priority: "+stack.priority+" · "+stack.passes+" of "+stack.players.length+" passed";
+  return '<section class="stk"><div class="stk-h"><h2>Guided stack</h2><button class="btn sm" data-a="guide-toggle">Manual mode</button></div>'+
+    '<label>Active player<select class="fin1" id="stkap">'+guideOptions(stack.players,stack.ap)+'</select></label>'+
+    (!stack.items.length&&!stack.drafts?.length&&!stack.passes&&!stack.pend?'<label>Players in turn order<select class="fin1" id="guide-seats">'+[2,3,4,5,6,7,8].map(n=>'<option'+(n===stack.players.length?' selected':'')+'>'+n+'</option>').join("")+'</select></label>':'')+
+    '<p role="status">'+o(status)+'</p><div class="racts"><button class="btn" data-a="stkfocus">Add by name</button><button class="btn" data-a="scan" data-m="stack">Scan a source</button></div>'+
+    (stack.drafts||[]).map(d=>guidedDraft(stack,d)).join("")+
+    (stack.pend?'<button class="btn pri" data-a="stkgo">Checks complete · return priority</button>':
+      !ready?'<button class="btn pri" data-a="guide-pass">Pass priority · '+o(stack.priority)+'</button>':
+      !top?'<button class="btn pri" data-a="guide-next">Begin next priority window</button>':'')+
+    (stack.passes?'<button class="btn sm" data-a="guide-restart">Correct pass sequence</button>':'')+
+    (top?'<h3>Top of stack</h3><p>'+o(top.txt)+' · '+o(top.ctrl)+'</p>'+stackOracleChecks(top)+targetRows+
+      (top.targets?.length?'<p class="credit">Recheck each original target now. An object that left and returned is ordinarily a new object (CR 400.7, 608.2b).</p>':'')+
+      '<button class="btn pri" data-a="stkres"'+(guidedOutcomeAllowed(stack,true)?'':' disabled')+'>Record resolution</button> <button class="btn" data-a="stknonresolve"'+(guidedOutcomeAllowed(stack,false)?'':' disabled')+'>Record without resolving</button>':'')+
+    '<ol class="stkl">'+stack.items.slice().reverse().map(item=>'<li><b>'+o(item.face||item.n)+'</b> · '+o(qa[item.kind]||item.kind)+' · '+o(item.ctrl)+'<p>'+o(item.txt)+'</p>'+(item.det?'<p>'+o(item.det)+'</p>':'')+'</li>').join("")+'</ol>'+
+    '<div id="stk-order-options">'+stackOrderOptions(stack)+'</div><details><summary>History</summary><ol>'+stack.log.map(entry=>'<li>'+o(entry.t)+'</li>').join("")+'</ol></details></section>';
+}
+I["guide-toggle"]=()=>{
+  const stack=je();
+  if(!stack.guided&&!globalThis.EvercraftRulesInteractions?.supports(Q?.R)){A("Guided mode requires the reviewed rules edition. Try again after the rules load.",false);return}
+  if(stack.guided&&stack.drafts?.length&&globalThis.EvercraftRulesInteractions?.supports(Q?.R)){A("Place or discard the pending entries first.",false);return}
+  stack.guided=!stack.guided;
+  resetStackPriority(stack);
+  saveStackView();
+};
+I["guide-pass"]=()=>{
+  const stack=je();
+  if(stack.drafts?.length){A("Place or discard the pending entries first.",false);return}
+  const holder=stack.priority;
+  if(!EvercraftRulesInteractions.passPriority(stack))return;
+  stack.log.push({at:Date.now(),t:holder+" passed priority."});
+  saveStackView();
+};
+I["guide-next"]=()=>{const stack=je();if(stack.items.length||stack.passes!==stack.players.length)return;
+  stack.log.push({at:Date.now(),t:"All players passed with an empty stack; advanced the step or phase."});
+  resetStackPriority(stack);saveStackView()};
+I["guide-restart"]=()=>{const stack=je();resetStackPriority(stack);saveStackView()};
+I["guide-discard"]=({id})=>{const stack=je();stack.drafts=stack.drafts.filter(d=>d.id!==id);saveStackView()};
+I["guide-place"]=({id})=>{
+  const stack=je(),draft=stack.drafts?.find(d=>d.id===id),choice=draft?.choices[draft.choice];
+  if(!choice||choice.mana){A("Choose a spell, copy or nonmana ability first.",false);return}
+  if((choice.kind==="act"||choice.kind==="trig")&&!draft.stackAbility){A("Check whether this is a mana ability before placing it.",false);return}
+  if(choice.back&&!draft.castFace){A("Confirm permission to cast this face first.",false);return}
+  if(choice.custom&&!draft.det.trim()){A("Enter the exact ability first.",false);return}
+  if(stack.pend&&choice.kind!=="trig"){A("Finish state-based actions and waiting triggers before taking another action.",false);return}
+  if(stack.passes===stack.players.length){A("Finish the priority window or correct the pass sequence first.",false);return}
+  if(["spell","act"].includes(choice.kind)&&draft.ctrl!==stack.priority){A("Pass priority to the player taking this action first.",false);return}
+  const txt=choice.custom?draft.det.trim():choice.txt;
+  if(simpleStackMana({k:choice.kind,t:txt})){A("This mana ability resolves immediately (CR 605.3b).",false);return}
+  const targets=draft.targets.split(/\r?\n/).map(label=>label.trim()).filter(Boolean).map(label=>({label,state:"unchecked"}));
+  for(const entry of stack.items)for(const target of entry.targets||[])if(target.state!=="returned")target.state="unchecked";
+  stack.items.push({id,s:draft.s,n:draft.name,face:choice.face,kind:choice.kind,txt,ctrl:draft.ctrl,det:draft.det,
+    targets,spellText:choice.oracle||"",tg:choice.kind==="trig"?draft.tg:null,at:Date.now()});
+  stack.drafts=stack.drafts.filter(d=>d.id!==id);
+  stack.log.push({at:Date.now(),t:draft.ctrl+" placed "+txt+" on the stack"+(targets.length?" targeting "+targets.map(t=>t.label).join(", "):"")+"."});
+  resetStackPriority(stack,stack.priority);
+  saveStackView();
+};
+document.addEventListener("input",event=>{
+  const field=event.target.dataset.guideField;
+  if(!["targets","det"].includes(field))return;
+  const draft=je().drafts?.find(d=>d.id===event.target.closest("[data-guide-draft]")?.dataset.guideDraft);
+  if(draft){draft[field]=event.target.value;P()}
+});
+document.addEventListener("change",event=>{
+  const field=event.target.dataset.guideField,stack=h.stack;
+  if(!stack?.guided)return;
+  if(event.target.id==="guide-seats"&&!stack.items.length&&!stack.drafts?.length){
+    const count=Number(event.target.value);
+    if(!Number.isInteger(count)||count<2||count>8)return;
+    stack.players=Array.from({length:count},(_,i)=>i?"Opponent "+i:"You");
+    if(!stack.players.includes(stack.ap))stack.ap=stack.players[0];
+    resetStackPriority(stack);saveStackView();return;
+  }
+  if(event.target.hasAttribute("data-guide-target")){
+    const target=stack.items.at(-1)?.targets?.[Number(event.target.dataset.guideTarget)];
+    if(target){target.state=event.target.value;saveStackView()}return;
+  }
+  if(!["choice","ctrl","tg","stackAbility","castFace"].includes(field))return;
+  const draft=stack.drafts?.find(d=>d.id===event.target.closest("[data-guide-draft]")?.dataset.guideDraft);
+  if(!draft)return;
+  if(field==="choice"){
+    draft.choice=event.target.value===""?null:Number(event.target.value);
+    draft.stackAbility=false;draft.castFace=false;draft.tg="";draft.targets="";draft.det="";
+  }else if(field==="stackAbility"||field==="castFace")draft[field]=event.target.checked;
+  else draft[field]=event.target.value;
+  saveStackView();
+});
 function fs(card,options={}){
   te[card.s]=te[card.s]||card;
   const stack=je();
+  if(stack.guided){
+    queueGuidedCard(stack,card);saveStackView();return;
+  }
   const item={id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),
     s:card.s,n:card.n,kind:"spell",txt:"Cast "+card.n,abilities:us(card),
     landSource:singleFaceLand(card),spellText:stackSpellText(card),ctrl:stack.ap,det:"",tg:null,at:Date.now()};
@@ -8893,7 +9076,7 @@ function Cu(item){
   }
   return checks;
 }
-function Da(){var e=je(),t=e.items.slice().reverse(),n=t[0];return'<div class="stk"><div class="stk-h"><h2 class="vh2">The stack <span class="n">'+e.items.length+'</span></h2><label class="sortsel"><span>Active player</span><select id="stkap">'+e.players.map(function(r){return"<option"+(r===e.ap?" selected":"")+">"+o(r)+"</option>"}).join("")+'</select></label></div><div class="racts"><button class="btn" data-a="scan" data-m="stack">'+m.cam+'Scan to the stack</button><button class="btn" data-a="stkfocus">'+m.search+"Add by name</button></div>"+(e.pend?'<div class="fu"><p><b>Paused:</b> '+o(e.pend)+'</p><div class="prow"><button class="btn sm" data-a="stkfocus">Add a trigger or response</button><button class="btn sm pri" data-a="stkgo">Continue to priority</button></div></div>':"")+(n?'<div class="next"><p class="ans-k">Top of stack</p><p><b>'+o(n.n)+"</b> is next to check: "+o(qa[n.kind].toLowerCase())+" controlled by "+o(n.ctrl)+" (CR 405.5, 608.1).</p>"+'<div id="stack-oracle-checks">'+stackOracleChecks(n)+"</div>"+'<p class="credit">When every player passes in succession, resolve only the top object (CR 117.4). Record what happened after checking legality and choices. Before priority returns, put newly triggered abilities on the stack (CR 117.5, 603.3).</p><div class="prow"><button class="btn pri grow" data-a="stkres"'+(e.pend||stackEntryCorrection(n)?" disabled":"")+'>Record resolution of '+o(n.n)+'</button><button class="btn sm" data-a="stknonresolve"'+(e.pend||stackEntryCorrection(n)?" disabled":"")+'>Record without resolving</button></div></div>':'<p class="hint">The stack is empty. Scan or add the oldest spell or ability first; each new entry goes on top (CR 405.2).</p>')+'<ol class="stkl">'+t.map(function(r,s){var l=stackAbilities(r);return'<li class="'+(s===0?"top":"")+'" data-sid="'+r.id+'"><div class="stk-r"><button type="button" class="stk-grip ib sm" data-stkdrag="'+r.id+'" aria-label="Drag to reorder '+o(r.n)+'">'+m.grip+'</button><span class="pos n">'+(t.length-s)+'</span><span class="fr-t"><b>'+o(r.n)+"</b><small>"+o(qa[r.kind])+" \xB7 "+o(r.ctrl)+(s===0?" \xB7 top":"")+'</small></span><button class="ib sm" data-a="stkmv" data-id="'+r.id+'" data-d="1" aria-label="Move up"'+(s===0?" disabled":"")+">"+m.down.replace("<svg",'<svg style="transform:rotate(180deg)"')+'</button><button class="ib sm" data-a="stkmv" data-id="'+r.id+'" data-d="-1" aria-label="Move down"'+(s===t.length-1?" disabled":"")+">"+m.down+'</button><button class="ib sm" data-a="stkdel" data-id="'+r.id+'" aria-label="Remove">'+m.x+'</button></div><label class="sortsel"><span class="vh">What is on the stack</span><select data-stkab="'+r.id+'"><option value="spell"'+(r.kind==="spell"?" selected":"")+">Cast "+o(r.n)+" (spell)</option>"+l.map(function(c,u){return'<option value="'+u+'"'+(r.txt===c.t?" selected":"")+(simpleStackMana(c)?" disabled":"")+">"+o(simpleStackMana(c)?"Mana ability (resolves immediately)":qa[c.k])+": "+o(c.t.length>80?c.t.slice(0,77)+"\u2026":c.t)+"</option>"}).join("")+'<option value="other"'+(r.kind==="other"?" selected":"")+'>Other ability or copy (describe below)</option></select></label><p class="stk-t">'+o(r.txt)+'</p><div class="prow"><label class="sortsel"><span class="vh">Controller</span><select data-stkctrl="'+r.id+'">'+e.players.map(function(c){return"<option"+(c===r.ctrl?" selected":"")+">"+o(c)+"</option>"}).join("")+'</select></label><input class="fin1" data-stkdet="'+r.id+'" value="'+o(r.det)+'" placeholder="Targets, X, modes, choices"></div><label class="tgl"><input type="checkbox" data-stktg="'+r.id+'"'+(r.kind==="trig"?(r.tg?" checked":""):" disabled")+"> Triggered before the same priority check</label>"+ (r.kind==="trig"&&r.tg?
+function Da(){var e=je();if(e.guided)return guidedStack(e);var t=e.items.slice().reverse(),n=t[0];return'<div class="stk"><button class="btn sm" data-a="guide-toggle">Guided mode</button><div class="stk-h"><h2 class="vh2">The stack <span class="n">'+e.items.length+'</span></h2><label class="sortsel"><span>Active player</span><select id="stkap">'+e.players.map(function(r){return"<option"+(r===e.ap?" selected":"")+">"+o(r)+"</option>"}).join("")+'</select></label></div><div class="racts"><button class="btn" data-a="scan" data-m="stack">'+m.cam+'Scan to the stack</button><button class="btn" data-a="stkfocus">'+m.search+"Add by name</button></div>"+(e.pend?'<div class="fu"><p><b>Paused:</b> '+o(e.pend)+'</p><div class="prow"><button class="btn sm" data-a="stkfocus">Add a trigger or response</button><button class="btn sm pri" data-a="stkgo">Continue to priority</button></div></div>':"")+(n?'<div class="next"><p class="ans-k">Top of stack</p><p><b>'+o(n.n)+"</b> is next to check: "+o(qa[n.kind].toLowerCase())+" controlled by "+o(n.ctrl)+" (CR 405.5, 608.1).</p>"+'<div id="stack-oracle-checks">'+stackOracleChecks(n)+"</div>"+'<p class="credit">When every player passes in succession, resolve only the top object (CR 117.4). Record what happened after checking legality and choices. Before priority returns, put newly triggered abilities on the stack (CR 117.5, 603.3).</p><div class="prow"><button class="btn pri grow" data-a="stkres"'+(e.pend||stackEntryCorrection(n)?" disabled":"")+'>Record resolution of '+o(n.n)+'</button><button class="btn sm" data-a="stknonresolve"'+(e.pend||stackEntryCorrection(n)?" disabled":"")+'>Record without resolving</button></div></div>':'<p class="hint">The stack is empty. Scan or add the oldest spell or ability first; each new entry goes on top (CR 405.2).</p>')+'<ol class="stkl">'+t.map(function(r,s){var l=stackAbilities(r);return'<li class="'+(s===0?"top":"")+'" data-sid="'+r.id+'"><div class="stk-r"><button type="button" class="stk-grip ib sm" data-stkdrag="'+r.id+'" aria-label="Drag to reorder '+o(r.n)+'">'+m.grip+'</button><span class="pos n">'+(t.length-s)+'</span><span class="fr-t"><b>'+o(r.n)+"</b><small>"+o(qa[r.kind])+" \xB7 "+o(r.ctrl)+(s===0?" \xB7 top":"")+'</small></span><button class="ib sm" data-a="stkmv" data-id="'+r.id+'" data-d="1" aria-label="Move up"'+(s===0?" disabled":"")+">"+m.down.replace("<svg",'<svg style="transform:rotate(180deg)"')+'</button><button class="ib sm" data-a="stkmv" data-id="'+r.id+'" data-d="-1" aria-label="Move down"'+(s===t.length-1?" disabled":"")+">"+m.down+'</button><button class="ib sm" data-a="stkdel" data-id="'+r.id+'" aria-label="Remove">'+m.x+'</button></div><label class="sortsel"><span class="vh">What is on the stack</span><select data-stkab="'+r.id+'"><option value="spell"'+(r.kind==="spell"?" selected":"")+">Cast "+o(r.n)+" (spell)</option>"+l.map(function(c,u){return'<option value="'+u+'"'+(r.txt===c.t?" selected":"")+(simpleStackMana(c)?" disabled":"")+">"+o(simpleStackMana(c)?"Mana ability (resolves immediately)":qa[c.k])+": "+o(c.t.length>80?c.t.slice(0,77)+"\u2026":c.t)+"</option>"}).join("")+'<option value="other"'+(r.kind==="other"?" selected":"")+'>Other ability or copy (describe below)</option></select></label><p class="stk-t">'+o(r.txt)+'</p><div class="prow"><label class="sortsel"><span class="vh">Controller</span><select data-stkctrl="'+r.id+'">'+e.players.map(function(c){return"<option"+(c===r.ctrl?" selected":"")+">"+o(c)+"</option>"}).join("")+'</select></label><input class="fin1" data-stkdet="'+r.id+'" value="'+o(r.det)+'" placeholder="Targets, X, modes, choices"></div><label class="tgl"><input type="checkbox" data-stktg="'+r.id+'"'+(r.kind==="trig"?(r.tg?" checked":""):" disabled")+"> Triggered before the same priority check</label>"+ (r.kind==="trig"&&r.tg?
   '<label class="sortsel"><span>Trigger condition</span><select data-stkgroup="'+r.id+'"><option value="">Choose</option><option value="ordinary"'+(r.tg==="ordinary"?" selected":"")+'>Another game event</option><option value="triggering"'+(r.tg==="triggering"?" selected":"")+'>Another ability triggering</option></select></label>':"")+"</li>"}).join("")+"</ol>"+'<div id="stk-order-options">'+stackOrderOptions(e)+'</div><details class="hist"><summary><b>Reconstruct what happened</b> <small>'+e.log.length+" steps</small></summary><ol>"+e.log.map(function(r){return"<li><small>"+o(new Date(r.at).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",second:"2-digit",timeZone:"America/Chicago"}))+" CT</small> "+o(r.t)+"</li>"}).join("")+"</ol>"+(e.items.length?'<p class="credit">Read the stack from the bottom up for the order things were put on it: '+o(e.items.map(function(r,s){return s+1+". "+r.n}).join(", "))+".</p>":"")+"</details>"+(e.items.length||e.log.length?'<button class="btn sm" data-a="stkclear">Clear the stack and history</button>':"")+"</div>"}const stackOrderLimit=12;
 function stackOrderPreview(items){
   const orders=[];
@@ -8951,18 +9134,19 @@ function stackOrderOptions(stack){
 function Eu(e){var t=je(),n=jo(e,t),a=n.count;if(n.error)return '<p class="fixmsg">'+o(n.error)+"</p>";return'<div class="ords"><h3 class="h3">Legal orders for the '+e.length+" simultaneous triggers</h3><p>"+o(n.groups.map(function(r){return r[0].ctrl+" puts "+r.length+" on the stack"}).join(", then "))+'. Within each pass, controllers place abilities in turn order from the active player. Abilities triggered by another ability triggering use the second pass (CR 603.3b, 101.4). <b class="n">'+a+"</b> legal order"+(a===1n?"":"s")+'.</p><ol class="ordl">'+n.orders.map(function(r,s){return'<li><button class="btn sm" data-a="stkord" data-i="'+s+'">Use</button> Top first: '+o(r.slice().reverse().map(function(i){return i.n}).join(" \u2192 "))+"</li>"}).join("")+"</ol>"+(a>BigInt(stackOrderLimit)?'<p class="credit">Showing '+stackOrderLimit+' of '+a+".</p>":"")+"</div>"}function Qe(){var e=document.getElementById("rbody");e&&(R.mode==="stack"||M.base==="stack")&&(e.innerHTML=Da(),ps())}I.stkfocus=function(){var e=document.getElementById("rq");e&&(e.focus(),e.scrollIntoView({block:"center"}))};
 function recordStackOutcome(resolved){
   const stack=je();
-  if(stack.pend||!stack.items.length)return;
+  if(stack.pend||!stack.items.length||stack.guided&&!guidedOutcomeAllowed(stack,resolved))return;
   if(stackEntryCorrection(stack.items.at(-1)))return;
   const item=stack.items.pop();
   stack.log.push({at:Date.now(),t:(resolved?"Recorded resolution of ":"Recorded removal without resolving: ")+item.n+
     (item.det?" ("+item.det+")":"")});
+  if(stack.guided){resetStackPriority(stack);for(const target of stack.items.at(-1)?.targets||[])if(target.state!=="returned")target.state="unchecked"}
   stack.pend="Check state-based actions and put any waiting triggers on the stack before the active player gets priority (CR 117.5, 603.3).";
   P();
   Qe();
 }
 I.stkres=()=>recordStackOutcome(true);
 I.stknonresolve=()=>recordStackOutcome(false);
-I.stkgo=function(){var e=je();e.pend=null,P(),Qe()},I.stkdel=function(e){var t=je(),n=t.items.findIndex(function(r){return r.id===e.id});if(!(n<0)){var a=t.items.splice(n,1)[0];t.log.push({at:Date.now(),t:"Removed "+a.n}),P(),Qe()}},I.stkmv=function(e){var t=je(),n=t.items.findIndex(function(s){return s.id===e.id}),a=n+ +e.d;if(!(n<0||a<0||a>=t.items.length)){var r=t.items[n];t.items[n]=t.items[a],t.items[a]=r,t.log.push({at:Date.now(),t:"Moved "+r.n+(e.d>0?" up":" down")}),P(),Qe()}},I.stkclear=function(){h.stack=null,je(),P(),Qe()},I.stkord=async function(action){
+I.stkgo=function(){var e=je();e.pend=null;if(e.guided)resetStackPriority(e);P();Qe()},I.stkdel=function(e){var t=je(),n=t.items.findIndex(function(r){return r.id===e.id});if(!(n<0)){var a=t.items.splice(n,1)[0];t.log.push({at:Date.now(),t:"Removed "+a.n}),P(),Qe()}},I.stkmv=function(e){var t=je(),n=t.items.findIndex(function(s){return s.id===e.id}),a=n+ +e.d;if(!(n<0||a<0||a>=t.items.length)){var r=t.items[n];t.items[n]=t.items[a],t.items[a]=r,t.log.push({at:Date.now(),t:"Moved "+r.n+(e.d>0?" up":" down")}),P(),Qe()}},I.stkclear=function(){h.stack=null,je(),P(),Qe()},I.stkord=async function(action){
   const stack=je();
   const batch=()=>stack.items.filter(item=>item.kind==="trig"&&item.tg);
   const preview=jo(batch(),stack).orders?.[+action.i];
@@ -8981,7 +9165,7 @@ I.stkgo=function(){var e=je();e.pend=null,P(),Qe()},I.stkdel=function(e){var t=j
   P();
   Qe();
 };
-document.addEventListener("change",function(e){var t=e.target;if(t.dataset){var n=h.stack;if(n){if(t.id==="stkap"){n.ap=t.value,P(),Qe();return}var a=t.dataset.stkab||t.dataset.stkctrl||t.dataset.stktg||t.dataset.stkgroup;if(!(!a&&!t.dataset.stkdet)){var r=n.items.filter(function(l){return l.id===(a||t.dataset.stkdet)})[0];if(r){if(t.dataset.stkab){var priorText=r.txt,priorKind=r.kind,abilities=stackAbilities(r);r.abilities=abilities;if(t.value==="spell")r.kind="spell",r.txt="Cast "+r.n;else if(t.value==="other")r.kind="other",r.txt="Other ability or copy of "+r.n;else{var i=abilities[+t.value];if(!i||simpleStackMana(i))return;r.kind=i.k,r.txt=i.t}if(r.kind!=="trig"||priorKind!==r.kind||priorText!==r.txt)r.tg=null;n.log.push({at:Date.now(),t:r.n+" is now: "+r.txt.slice(0,80)})}t.dataset.stkctrl&&(r.ctrl=t.value),t.dataset.stktg&&(r.tg=t.checked&&r.kind==="trig"?1:null),t.dataset.stkgroup&&r.tg&&(r.tg=t.value||1),t.dataset.stkdet!=null&&t.dataset.stkdet&&(r.det=t.value,n.log.push({at:Date.now(),t:"Details for "+r.n+": "+r.det})),P(),Qe()}}}}});function ps(){
+document.addEventListener("change",function(e){var t=e.target;if(t.dataset){var n=h.stack;if(n){if(t.id==="stkap"){n.ap=t.value;if(n.guided)resetStackPriority(n);P();Qe();return}var a=t.dataset.stkab||t.dataset.stkctrl||t.dataset.stktg||t.dataset.stkgroup;if(!(!a&&!t.dataset.stkdet)){var r=n.items.filter(function(l){return l.id===(a||t.dataset.stkdet)})[0];if(r){if(t.dataset.stkab){var priorText=r.txt,priorKind=r.kind,abilities=stackAbilities(r);r.abilities=abilities;if(t.value==="spell")r.kind="spell",r.txt="Cast "+r.n;else if(t.value==="other")r.kind="other",r.txt="Other ability or copy of "+r.n;else{var i=abilities[+t.value];if(!i||simpleStackMana(i))return;r.kind=i.k,r.txt=i.t}if(r.kind!=="trig"||priorKind!==r.kind||priorText!==r.txt)r.tg=null;n.log.push({at:Date.now(),t:r.n+" is now: "+r.txt.slice(0,80)})}t.dataset.stkctrl&&(r.ctrl=t.value),t.dataset.stktg&&(r.tg=t.checked&&r.kind==="trig"?1:null),t.dataset.stkgroup&&r.tg&&(r.tg=t.value||1),t.dataset.stkdet!=null&&t.dataset.stkdet&&(r.det=t.value,n.log.push({at:Date.now(),t:"Details for "+r.n+": "+r.det})),P(),Qe()}}}}});function ps(){
   const list=document.querySelector("ol.stkl");
   if(!list||list.dataset.boundDrag)return;
   list.dataset.boundDrag="1";
