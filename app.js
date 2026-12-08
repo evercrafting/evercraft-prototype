@@ -567,6 +567,8 @@ function upgradeRoleEvidence(card,roleKeys){
   if(/spells[^.\n]{0,70}cost[^.\n]{0,35}more to cast/i.test(text))roles.push("spell tax");
   if(/\bEquipment\b/.test(card.tl||""))roles.push("Equipment");
   if(/(?:sacrifice (?:another|a) (?:creature|artifact):)/i.test(text)&&/\b(?:Creature|Artifact|Enchantment)\b/.test(card.tl||""))roles.push("repeatable sacrifice outlet");
+  if(/\b(?:create|target player creates)\b[^.\n]*\bZombie\b[^.\n]*\btokens?\b/i.test(text))roles.push("Zombie token production");
+  if(/\btarget creature gets -[0-9X]+\/-[0-9X]+[^.\n]*\bfor each Zombie\b/i.test(text))roles.push("removal","scaling Zombie removal");
   return [...new Set(roles)];
 }
 function upgradeDeathDraw(card){
@@ -628,7 +630,7 @@ function upgradeSwapTrade(swap,run,deck){
     gained.length?"Adds "+ne(gained)+".":"",
     lost.length?"The addition has no matching tag for "+ne(lost)+".":"",
     otherRetained.length?"Both cards are tagged for "+ne(otherRetained)+".":"",
-    !outRoles.size?"No checked role was identified for the cut.":""
+    !outRoles.size?"Cut role needs review.":""
   ].filter(Boolean).join(" ");
 }
 function upgradeRecursionAbility(card){
@@ -638,7 +640,19 @@ function upgradeRecursionRequirement(card){
   return /^[Ww]hen(?:ever)? an? ([A-Z][a-z]+) (?:enters|you control dies)\b/.exec(
     upgradeRecursionAbility(card)||"")?.[1];
 }
+function graveyardSpellFuel(card,cards,cut){
+  if(!/\bexile an instant or sorcery card from your graveyard:/i.test(upgradeRecursionAbility(card)||""))return null;
+  return cards.filter(existing=>{
+    if(existing.s===card.s||existing.s===cut)return false;
+    const types=(existing.tl||"").split(" // ");
+    // In the graveyard, only split cards have both halves' characteristics.
+    return (existing.layout==="split"?types:types.slice(0,1))
+      .some(type=>/^(?:[A-Za-z]+ )*(?:Instant|Sorcery)\b/.test(type));
+  });
+}
 function supportsUpgradeRecursion(card,cards,cut){
+  const fuel=graveyardSpellFuel(card,cards,cut);
+  if(fuel&&!fuel.length)return false;
   const type=upgradeRecursionRequirement(card);
   if(!type)return true;
   const subtype=new RegExp("\\b"+type+"\\b");
@@ -676,6 +690,17 @@ function upgradeDeckEvidence(card,deck,cards){
     }
   }
   var zombies=cards.filter(item=>/\bCreature\b[^/]*—[^/]*\bZombie\b/.test(item.tl||""));
+  if((deck.cmd.includes("ghoulcaller-gisa")||zombies.length>=8)&&
+    /whenever a player loses life during your turn[^.]*create[^.]*Zombie creature tokens/i.test(rule)){
+    const drains=cards.filter(item=>item.s!==card.s&&/\b(?:each opponent|target opponent) loses? (?:life|[0-9X]+ life)/i.test(item.ot||""));
+    if(drains.length)return "Life loss from "+ne(drains.slice(0,2).map(item=>item.n))+
+      " on your turn can make tapped Zombies once that turn."+
+      (deck.cmd.includes("ghoulcaller-gisa")?" Gisa can sacrifice one of those tapped tokens.":"");
+  }
+  if(/draw a card for each sin counter[^.]*you lose 1 life for each card in your hand/i.test(rule)){
+    const lifegain=cards.filter(item=>item.s!==card.s&&/\byou gain (?:(?:[0-9X]+|that much) life|life equal to)|\blifelink\b/i.test((item.ot||"")+" "+(item.kw||[]).join(" ")));
+    if(lifegain.length>=2)return "Conditional draw engine. "+ne(lifegain.slice(0,2).map(item=>item.n))+" can help replenish life. After drawing, you lose 1 life for each card in hand.";
+  }
   if(zombies.length>=8&&/\b(?:other Zombie(?: creatures|s) you control|another Zombie you control dies|for each Zombie on the battlefield|you cast a Zombie spell|another Zombie enters)\b/i.test(rule)){
     return "Its Zombie payoff works with "+ne(zombies.slice(0,2).map(item=>item.n))+" and the rest of this deck’s Zombie package.";
   }
@@ -683,7 +708,11 @@ function upgradeDeckEvidence(card,deck,cards){
   if(returnAbility){
     if(!supportsUpgradeRecursion(card,cards))return "";
     const outlets=cards.filter(item=>item.s!==card.s&&/sacrifice (?:a|another) creature:/i.test(item.ot||""));
-    if(outlets.length)return returnAbility+" Once it returns, "+outlets[0].n+" can sacrifice it.";
+    if(outlets.length){
+      const fuel=graveyardSpellFuel(card,cards);
+      return returnAbility+" Once it returns, "+outlets[0].n+" can sacrifice it."+
+        (fuel?" This list has "+fuel.length+" instant or sorcery "+(fuel.length===1?"card":"cards")+" that can fuel the return once in your graveyard.":"");
+    }
   }
   if(/\bsacrifice (?:a|another) creature:/i.test(rule)){
     var payoffs=cards.filter(item=>/whenever (?:another|a|one or more) (?:creatures?|Zombies?)(?: you control)? die(?:s)?/i.test(item.ot||""));
@@ -721,6 +750,8 @@ function upgradePlanRoles(card,deck,roles=upgradeRoleEvidence(card)){
   if(deck.cmd.includes("ghoulcaller-gisa")){
     if(roles.includes("untap each combat"))result.push("untap each combat");
     if(roles.includes("creature-type draw"))result.push("creature-type draw");
+    if(roles.includes("Zombie token production"))result.push("Zombie token production");
+    if(roles.includes("scaling Zombie removal"))result.push("scaling Zombie removal");
   }
   if(deck.cmd.some(id=>id.startsWith("sephiroth-fabled-soldier"))){
     if(cardsDoubleCommanderDeaths(rule))result.push("additional commander death triggers");
@@ -796,8 +827,9 @@ function upgradeEvidenceRows(deck,run){
       var after={...deck.cards,[cut.s]:deck.cards[cut.s]-1,[add.s]:1};
       if(upgradeComboIssues(deck,deck.cards,after,add).length)return [];
       if(!te[add.s]||!te[add.s].tl)te[add.s]=add;
-      const evidence=deckEvidence.includes(cut.n)&&deck.cards[cut.s]===1?
-        upgradeDeckEvidence(add,deck,cards.filter(card=>card.s!==cut.s)):deckEvidence;
+      const recheckEvidence=deck.cards[cut.s]===1&&(deckEvidence.includes(cut.n)||graveyardSpellFuel(add,cards)!==null);
+      const evidence=recheckEvidence?upgradeDeckEvidence(add,deck,cards.filter(card=>card.s!==cut.s)):deckEvidence;
+      if(rank<=0&&!evidence&&!fillsGap&&!cheaperRole)return [];
       return [{add:add.n,cut:cut.n,delta:option.delta,rank,afterScore:option.afterScore,
         afterBracket:option.afterBracket,reason:oracle,
         evidence:evidence||(fillsGap?"Adds support for a role your plan is short on.":
@@ -4476,12 +4508,15 @@ function upgradeDraftIssues(swaps){
       if(after<Math.min(2,before))problems.push("Keep more early death-draw engines. This batch leaves "+after+".");
     }
     const additions=swaps.map(({inC})=>inC);
-    const priorRecursion=beforeCards.filter(card=>draft[card.s]>0&&upgradeRecursionRequirement(card));
+    const priorRecursion=beforeCards.filter(card=>draft[card.s]>0&&
+      (upgradeRecursionRequirement(card)||graveyardSpellFuel(card,beforeCards)!==null));
     const afterCards=[...beforeCards.filter(card=>draft[card.s]>0),...additions];
     for(const card of [...priorRecursion,...additions]){
       if(!supportsUpgradeRecursion(card,afterCards)&&
         (additions.includes(card)||supportsUpgradeRecursion(card,beforeCards))){
-        problems.push(card.n+" needs a "+upgradeRecursionRequirement(card)+" source in the deck for its return ability.");
+        const type=upgradeRecursionRequirement(card);
+        problems.push(type?card.n+" needs a "+type+" source in the deck for its return ability.":
+          card.n+" needs an instant or sorcery available to put into your graveyard for its return ability.");
       }
     }
     const bracket=ue(E)?.bracket;
@@ -5624,7 +5659,7 @@ function Xr(){
 }
 function De(card,decks=discoveryDecks()){
   if(!decks.length||!card?.ot||!Array.isArray(card.ci)||
-    (card.legal!=="legal"&&!(card.preview&&card.legal==="pending_release"))||
+    (card.legal!=="legal"&&!(card.preview&&["pending_release","unknown_until_release"].includes(card.legal)))||
     Ce(card).some(role=>role==="mld"||role==="extra"))return [];
   return decks.flatMap(context=>{
     const {deck,run,cards,colors,owned,matches}=context;
@@ -5635,7 +5670,9 @@ function De(card,decks=discoveryDecks()){
         const evidence=upgradeDeckEvidence(card,deck,cards)||discoveryPackageEvidence(card,context);
         if(evidence&&!upgradeComboIssues(deck,deck.cards,{...deck.cards,[card.s]:1},card).length){
           const saved=(run.engine?.synergyFits||[]).some(candidate=>candidate.name===card.n);
-          match={deck,why:evidence,strength:"strong",score:saved?2:1,src:"analysis"};
+          const conditional=evidence.startsWith("Conditional ");
+          const why=card.preview?evidence+" Preview. Recheck at release.":evidence;
+          match={deck,why,strength:conditional?"conditional":"strong",score:(saved?2:1)-(conditional ? .5 : 0),src:"analysis"};
         }
       }
       matches.set(card,match);

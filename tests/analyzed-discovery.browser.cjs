@@ -10,10 +10,11 @@ async function main() {
     await context.route("**/feed5.json?*", async route=>{
       const response=await route.fetch();
       const feed=await response.json();
-      feed.previews=feed.previews.filter(item=>["spot-felis-catus","peace-in-our-time"].includes(item.card.s));
+      feed.previews=feed.previews.filter(item=>["spot-felis-catus","peace-in-our-time","gargantos-the-endbringer","penance-stare","the-darkhold","hela-mistress-of-darkness"].includes(item.card.s));
       await route.fulfill({json:feed});
     });
     await context.addInitScript(() => {
+      window.EvercraftAccount={localAccess:()=>true};
       if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: {name:"QA"} });
     });
     const page = await context.newPage();
@@ -88,6 +89,28 @@ async function main() {
     await cardSheet.waitFor({state:"hidden"});
     await page.getByText(/Added Spot, Felis catus.*Second token deck/).waitFor();
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gandalf.cards["spot-felis-catus"]),undefined);
+    await page.clock.setFixedTime(new Date("2026-12-08T18:00:00Z"));
+    await page.goto(base+"#/analysis/gisa");
+    await page.getByRole("button",{name:"Analyze deck",exact:true}).click();
+    await page.getByRole("status").filter({hasText:"Analysis ready"}).first().waitFor();
+    await page.goto(base+"#/cards");
+    await page.getByRole("tab",{name:"Upcoming",exact:true}).click();
+    const hela=page.locator(".fitem-row").filter({hasText:"Hela, Mistress of Darkness"});
+    const darkhold=page.locator(".fitem-row").filter({hasText:"The Darkhold"});
+    await hela.getByText(/Could fit Ghoulcaller Gisa/).waitFor();
+    await darkhold.getByText(/Could fit Ghoulcaller Gisa/).waitFor();
+    await fits.click();
+    const gisaFitManage=page.locator('[data-a="cxfitmanage"]');
+    await gisaFitManage.click();
+    for(const other of await page.locator('[data-a="cxfitdeck"][aria-pressed="true"]').all()){
+      if(await other.getAttribute("data-d")!=="gisa")await other.click();
+    }
+    await page.getByRole("button",{name:"Close",exact:true}).click();
+    assert.equal(await page.locator(".fitem-row").filter({hasText:"Penance Stare"}).count(),0);
+    assert.equal(await page.locator(".fitem-row").filter({hasText:"Gargantos, the Endbringer"}).count(),0);
+    await darkhold.locator(".frow").click();
+    await page.getByText(/Conditional draw engine.*lose 1 life for each card in hand/).waitFor();
+    await page.getByText(/Preview\. Recheck at release/).waitFor();
     assert.deepEqual(errors,[]);
     console.log("Actual analysis unlocks evidence-based fits, release age expires matches, and stale analysis clears the filter.");
   } finally { await browser.close(); }

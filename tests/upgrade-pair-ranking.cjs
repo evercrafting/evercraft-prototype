@@ -206,3 +206,30 @@ assert.equal(compact.remote.normal,"saved-art");
 assert.equal(compact.usd,0);
 assert.equal(catalogContext.upgradeEvidenceCard({name:"Existing",card:{tl:"Creature",ot:"Analyzed text"}}).ot,"Analyzed text");
 console.log("Catalog facts override stale rules text, aliases are rejected, and batches respect the Game Changer cap.");
+
+const salvation=fromCatalog("Dark Salvation");
+const professor=fromCatalog("Postmortem Professor");
+const gisaCommander=fromCatalog("Ghoulcaller Gisa");
+const adventure=card("adventure", "Adventure fixture", 2, "", {
+  tl:"Creature — Cat // Sorcery — Adventure",layout:"adventure",
+});
+database.push(salvation,professor,gisaCommander,adventure);
+const gisaDeck={cmd:[gisaCommander.s],cards:{[gisaCommander.s]:1,[salvation.s]:1,[dragon.s]:1,[adventure.s]:1}};
+assert.ok(context.upgradeRoleEvidence(salvation).includes("Zombie token production"));
+assert.ok(context.upgradeRoleEvidence(salvation).includes("scaling Zombie removal"));
+assert.equal(context.supportsUpgradeRecursion(professor,[adventure]),false);
+assert.equal(context.supportsUpgradeRecursion(professor,[salvation]),true);
+assert.equal(context.supportsUpgradeRecursion(professor,[salvation],salvation.s),false);
+const professorRun={bracket:3,engine:{synergyEvidenceVersion:2,synergyCandidates:[{
+  name:professor.n,cut:salvation.n,delta:2.7,afterBracket:3,alternatives:[{cut:dragon.n,delta:1,afterBracket:3}],
+}]}};
+assert.deepEqual(Array.from(upgradeEvidenceRows(gisaDeck,professorRun),row=>row.cut),[dragon.n]);
+const otherSpell=card("instant-fuel","Instant fuel",2,"Draw a card.",{tl:"Instant"});
+database.push(otherSpell);
+const moreFuel={...gisaDeck,cards:{...gisaDeck.cards,[otherSpell.s]:1}};
+assert.deepEqual(Array.from(upgradeEvidenceRows(moreFuel,professorRun),row=>row.cut),[dragon.n],
+  "the Gisa swap protects Dark Salvation’s Zombie production and removal even with other graveyard fuel");
+context.E={cmd:[gisaCommander.s],cards:{[gisaCommander.s]:1,[professor.s]:1,[otherSpell.s]:1}};
+context.b={qty:context.E.cards};
+assert.match(context.upgradeDraftIssues([{out:otherSpell,inC:plain}]).join(" "),/needs an instant or sorcery/);
+console.log("Dark Salvation’s two jobs, real graveyard spell fuel, and Gisa’s alternative cut passed.");
