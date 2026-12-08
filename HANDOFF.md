@@ -1,3 +1,7 @@
+## Decks Library search rollout
+
+Branch `work/decks-library-search-rollout` keeps the existing Decklist-style width animation. On iOS the Library toggle reveals the search field before the user taps into it, rather than focusing the clipped field under a tall header and provoking viewport movement. Keyboard-induced scrolling is not treated as a dismissal gesture; an intentional scroll still closes it. Decklist search and Android behavior are unchanged. Verified rollover, focus, query, dismissal, and synthetic deck preservation in iPhone 13 and Pixel 7 Chromium profiles. Physical iPhone keyboard behavior awaits real-device verification. No writes to live data or release performed.
+
 ## Printing picker cart spacing
 
 Branch `work/printing-cart-spacing` adds an 8px top margin only to the TCGplayer cart immediately following the finish selector. Static selector verification completed; mobile browser checks and exact Pages release verification remain pending.

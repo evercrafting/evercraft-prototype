@@ -1772,6 +1772,13 @@ function bindDeckSearch(id,label){
   if(!wrap)return;
   var toggle=wrap.querySelector("button");
   var screen=wrap.closest(".sheet")?null:Bt.querySelector("main.screen"),scrollStart=Math.max(0,screen?.scrollTop||0);
+  var iosLibrarySearch=id==="dq"&&(/iP(?:hone|ad|od)/.test(navigator.userAgent)||
+    (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)), libraryScrollGesture=false;
+  if(iosLibrarySearch&&screen){
+    screen.addEventListener("touchstart",function(){libraryScrollGesture=false},{passive:true});
+    screen.addEventListener("touchmove",function(){libraryScrollGesture=true},{passive:true});
+    screen.addEventListener("wheel",function(){libraryScrollGesture=true},{passive:true});
+  }
   function close(restoreFocus){
     deckSearchOpen[id]=false;
     wrap.classList.remove("is-open");
@@ -1792,11 +1799,18 @@ function bindDeckSearch(id,label){
     toggle.setAttribute("aria-expanded","true");
     toggle.setAttribute("aria-label","Close search");
     input.disabled=false;
-    input.focus({preventScroll:true});
+    // The Library field starts clipped at the bottom of a tall masthead.
+    // iOS can pan that whole viewport when the toggle focuses it mid-rollout,
+    // even with preventScroll. Let this tap reveal the field before native entry.
+    libraryScrollGesture=false;
+    if(!iosLibrarySearch)input.focus({preventScroll:true});
   });
   screen?.addEventListener("scroll",function(){
     if(!deckSearchOpen[id]||!wrap.isConnected)return;
     var top=Math.max(0,screen.scrollTop);
+    // A native keyboard can scroll the search into view without a swipe.
+    // Treat that as the new reference point, not a dismiss gesture.
+    if(iosLibrarySearch&&!libraryScrollGesture){scrollStart=top;return}
     scrollStart=Math.min(scrollStart,top);
     if(top-scrollStart>=44)close(false);
   },{passive:true});
