@@ -1,3 +1,13 @@
+## Manual recommendation refresh on the installed Pages app
+
+- PR #309 integrates main `5f21679` with the Gisa fit and swap fixes. A successful manual Analyze captures Fits My Deck, Best Synergies and Upgrades together. A failed refresh keeps the last saved run. The score and bracket engine is unchanged.
+- The Gisa deck entry, failed catalog refresh, repeated analysis and eleven frozen archetypes were exercised locally. A standalone iPhone-sized Chromium profile upgraded from the prior shell, verified the cached shell and script, retained its fixture list, and reran Gisa at 78.7 / Bracket 3. The PR holds the exact candidate and release evidence. Physical installed-device acceptance is open.
+
+## Deck-fit evidence for previews and Gisa swaps
+
+- Branch `fix/evidence-based-deck-fits` adds evidence for Zombie production from life loss and conditional draw with a life-loss downside. Upcoming can show Hela and The Darkhold as preview fits for a supporting Gisa list. Full color identity, analysis freshness, covered combo checks, and release status still govern the recommendation paths.
+- Dark Salvation now counts as Zombie production and scaling removal. Gisa swap ranking protects those jobs, and graveyard recurring recommendations check for usable instant or sorcery fuel after the cut and across a batch. Preview fits do not enter the released Upgrades pool. The EverCraft Score formula is outside this change. Independent full-catalog tuning and verification on the owner's current saved deck remain open.
+
 ## Shared card camera responsiveness and recovery
 
 - Branch `fix/shared-card-camera-recovery` audits Price Scanner, deck scanning, Add Cards, commander selection, Rules and Build the Stack across their camera and photo entrances. The shared preview keeps drawing when video frame callbacks stop, and the reader pauses during a camera interruption or while hidden. The title and printing crops share one geometry calculation at capture time.

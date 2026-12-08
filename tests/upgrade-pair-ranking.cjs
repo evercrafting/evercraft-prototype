@@ -198,7 +198,7 @@ const catalogContext=vm.createContext({
   nt:name=>name.toLowerCase(),Cn:()=>null,
   recommendationCardMap:new Map([["Existing",{type_line:"Creature",oracle_text:"New text",oracle_id:"published-id"}]])
 });
-vm.runInContext(app.slice(app.indexOf("function upgradeEvidenceCard("), app.indexOf("// Wizards’ October")),catalogContext);
+vm.runInContext(app.slice(app.indexOf("function recommendationCardFields("), app.indexOf("// Wizards’ October")),catalogContext);
 const compact=catalogContext.upgradeEvidenceCard({name:"Existing",catalog:true,price:0});
 assert.equal(compact.ot,"New text");
 assert.equal(compact.oid,"published-id");
@@ -206,3 +206,43 @@ assert.equal(compact.remote.normal,"saved-art");
 assert.equal(compact.usd,0);
 assert.equal(catalogContext.upgradeEvidenceCard({name:"Existing",card:{tl:"Creature",ot:"Analyzed text"}}).ot,"Analyzed text");
 console.log("Catalog facts override stale rules text, aliases are rejected, and batches respect the Game Changer cap.");
+
+const salvation=fromCatalog("Dark Salvation");
+const professor=fromCatalog("Postmortem Professor");
+const gisaCommander=fromCatalog("Ghoulcaller Gisa");
+const adventure=card("adventure", "Adventure fixture", 2, "", {
+  tl:"Creature — Cat // Sorcery — Adventure",layout:"adventure",
+});
+database.push(salvation,professor,gisaCommander,adventure);
+const gisaDeck={cmd:[gisaCommander.s],cards:{[gisaCommander.s]:1,[salvation.s]:1,[dragon.s]:1,[adventure.s]:1}};
+assert.ok(context.upgradeRoleEvidence(salvation).includes("Zombie token production"));
+assert.ok(context.upgradeRoleEvidence(salvation).includes("scaling Zombie removal"));
+assert.equal(context.supportsUpgradeRecursion(professor,[adventure]),false);
+assert.equal(context.supportsUpgradeRecursion(professor,[salvation]),true);
+assert.equal(context.supportsUpgradeRecursion(professor,[salvation],salvation.s),false);
+const professorRun={bracket:3,engine:{synergyEvidenceVersion:2,synergyCandidates:[{
+  name:professor.n,cut:salvation.n,delta:2.7,afterBracket:3,alternatives:[{cut:dragon.n,delta:1,afterBracket:3}],
+}]}};
+assert.deepEqual(Array.from(upgradeEvidenceRows(gisaDeck,professorRun),row=>row.cut),[dragon.n]);
+const otherSpell=card("instant-fuel","Instant fuel",2,"Draw a card.",{tl:"Instant"});
+database.push(otherSpell);
+const moreFuel={...gisaDeck,cards:{...gisaDeck.cards,[otherSpell.s]:1}};
+assert.deepEqual(Array.from(upgradeEvidenceRows(moreFuel,professorRun),row=>row.cut),[dragon.n],
+  "the Gisa swap protects Dark Salvation’s Zombie production and removal even with other graveyard fuel");
+context.E={cmd:[gisaCommander.s],cards:{[gisaCommander.s]:1,[professor.s]:1,[otherSpell.s]:1}};
+context.b={qty:context.E.cards};
+assert.match(context.upgradeDraftIssues([{out:otherSpell,inC:plain}]).join(" "),/needs an instant or sorcery/);
+console.log("Dark Salvation’s two jobs, real graveyard spell fuel, and Gisa’s alternative cut passed.");
+
+ // Ranking must reject cuts that disable an existing engine, not just new engines.
+const retainedEngineDeck={cmd:[gisaCommander.s],cards:{[gisaCommander.s]:1,[professor.s]:1,[otherSpell.s]:1,[dragon.s]:1}};
+const retainedEngineRun={bracket:3,engine:{synergyEvidenceVersion:2,synergyCandidates:[
+  {name:plain.n,cut:otherSpell.n,delta:2,afterBracket:3,alternatives:[{cut:dragon.n,delta:1,afterBracket:3}]}
+]}};
+assert.deepEqual(Array.from(upgradeEvidenceRows(retainedEngineDeck,retainedEngineRun),row=>row.cut),[dragon.n],
+  "ranking must preserve the sole spell fuel for a retained recursion engine");
+const replacementSpell=card("replacement-spell-fuel","Replacement spell fuel",2,"Draw a card.",{tl:"Instant"});
+database.push(replacementSpell);
+retainedEngineRun.engine.synergyCandidates=[{name:replacementSpell.n,cut:otherSpell.n,delta:1,afterBracket:3}];
+assert.deepEqual(Array.from(upgradeEvidenceRows(retainedEngineDeck,retainedEngineRun),row=>row.cut),[otherSpell.n],
+  "a compatible replacement enabler must remain eligible");
