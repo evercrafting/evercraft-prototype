@@ -29,7 +29,7 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright')
       return route.fulfill({status:value?200:204,headers:{'Cache-Control':'private, no-store','X-Evercraft-Wallpaper-Revision':String(rev),...(value&&{'Content-Type':'image/jpeg'})},...(value&&{body:value})});
     }
     if(/\.(mjs|css)$/.test(u.pathname))return route.fulfill({contentType:u.pathname.endsWith('.css')?'text/css':'application/javascript',body:await fs.readFile(path.join(__dirname,'../installed-social/installed-ui',u.pathname.slice(1)),'utf8')});
-    return route.fulfill({contentType:'text/html',body:`<style>.social-scrollbox{height:200px;background-color:#151619}</style><link rel="stylesheet" href="/dm-shared-wallpaper.css"><main id="staging-friends" data-thread="true"><section class="social-scrollbox" style="--dm-wallpaper: none"></section><div class="social-wallpaper-menu"></div></main>
+    return route.fulfill({contentType:'text/html',body:`<style>.social-scrollbox{height:200px;overflow:auto;background-color:#151619}</style><link rel="stylesheet" href="/dm-shared-wallpaper.css"><main id="staging-friends" data-thread="true"><section class="social-scrollbox" style="--dm-wallpaper: none"><div class="fixture-message" style="height:800px">Existing messages</div></section><textarea aria-label="Message"></textarea><div class="social-wallpaper-menu"></div></main>
       <script type="module">
       import {mountSharedWallpaper} from './dm-shared-wallpaper.mjs';
       const canvas=document.querySelector('.social-scrollbox'),menu=document.querySelector('.social-wallpaper-menu');
@@ -58,9 +58,25 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright')
   }),[1024,1024]);
   assert.equal(writes,0);
   assert.equal(await b.locator('.social-scrollbox').evaluate(el=>getComputedStyle(el).backgroundImage),'none');
+  await b.getByRole('textbox',{name:'Message'}).fill('A draft on the second phone');
+  await b.evaluate(()=>{
+    const canvas=document.querySelector('.social-scrollbox');
+    canvas.scrollTop=143;
+    window.originalMessage=canvas.firstChild;
+    Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});
+  });
   await a.getByRole('button',{name:'Set for everyone'}).tap();
   await a.getByText('Shared with this chat.',{exact:true}).waitFor();
+  await b.evaluate(()=>{
+    Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
   await b.waitForFunction(()=>getComputedStyle(document.querySelector('.social-scrollbox')).backgroundImage.includes('blob:'),{timeout:10000});
+  assert.deepEqual(await b.evaluate(()=>{
+    const canvas=document.querySelector('.social-scrollbox');
+    return [canvas.scrollTop,canvas.firstChild===window.originalMessage];
+  }),[143,true]);
+  assert.equal(await b.getByRole('textbox',{name:'Message'}).inputValue(),'A draft on the second phone');
   const down=downloads[2];await b.evaluate(()=>shared.refresh());assert.equal(downloads[2],down);
   assert.match(await b.locator('.social-scrollbox').evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient.*blob:/);
   await b.getByRole('button',{name:'Clear shared background'}).tap();
