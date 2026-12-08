@@ -2896,9 +2896,9 @@ function openCaesar(button){
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2.4 6M4 5v6h6"/></svg></button></header>'+
     '<div class="caesar-log" aria-label="Conversation with Caesar"><div class="caesar-thread"></div>'+
     '<div class="caesar-status" role="status"></div></div>'+
-    '<form class="caesar-form" id="caesar-form"><textarea rows="1" maxlength="4000" enterkeyhint="send" aria-label="Ask Caesar" placeholder="Message Caesar"></textarea>'+
+    '<form class="caesar-form" id="caesar-form">'+Gt("caesar-profile-avatar")+'<textarea rows="1" maxlength="4000" enterkeyhint="send" aria-label="Ask Caesar" placeholder="Message Caesar"></textarea>'+
     '<button class="caesar-icon caesar-send" type="submit" aria-label="Send" disabled>'+
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form></div>';
+    '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3.7 4.2a.7.7 0 0 1 .95-.69l16.56 7.85a.7.7 0 0 1 0 1.28L4.65 20.49a.7.7 0 0 1-.95-.69l.78-6.27L13.2 12l-8.72-1.53-.78-6.27Z"/></svg></button></form></div>';
   const viewport=window.visualViewport;
   const log=dialog.querySelector(".caesar-log");
   const fit=()=>{

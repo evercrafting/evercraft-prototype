@@ -1332,3 +1332,7 @@ Collection, Wishlist, Bookmarks and public social feeds remain deferred. The sep
 ### Settings account session display
 
 Account Management loads from the installed app's verified session. Local-only and signed-out sessions hide the section, and a temporary account verification failure shows an availability message. Signed-in preferences and deletion request controls remain scoped to the verified account. Browser fixtures exercise all three states and the sign-out transition.
+
+### Ask Caesar: current DM visual treatment
+
+Caesar now mirrors the installed DM chat’s charcoal canvas, compact header, incoming and outgoing bubbles, and black composer with a 44px paper-plane send control. Caesar’s portrait, typing, replies, and deck handling are unchanged. Both Chromium phone profiles passed the complete Ask Caesar browser regression at 320px. This is a Pages-only change; no installed Social backend or new messaging bundle changes. Verify the deployed shell before calling it live and test feel on physical phones separately.

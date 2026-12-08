@@ -33,7 +33,7 @@ async function main() {
   const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8174/";
   const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"] });
   try {
-    const context = await browser.newContext({...devices["iPhone 13"],viewport:{width:320,height:740},serviceWorkers:"block"});
+    const context = await browser.newContext({...devices[process.env.EVERCRAFT_CAESAR_PROFILE||"iPhone 13"],viewport:{width:320,height:740},serviceWorkers:"block"});
     await context.route("**/*", route => {
       const url=new URL(route.request().url());
       return url.origin===new URL(base).origin && !url.pathname.endsWith("/auth/bootstrap.mjs") ? route.continue() : route.abort();
@@ -84,6 +84,12 @@ async function main() {
     await launch.tap();
     await chat.getByRole("heading",{name:"Ask Caesar"}).waitFor();
     assert.equal(await composer.evaluate(el=>getComputedStyle(el).fontSize),"16px");
+    assert.equal(await chat.evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(21, 22, 25)");
+    assert.equal(await chat.locator(".caesar-form").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(9, 10, 15)");
+    assert.equal(await send.evaluate(el=>getComputedStyle(el).width),"44px");
+    assert.equal(await send.isDisabled(),true);
+    await chat.locator(".caesar-form>.caesar-profile-avatar").waitFor();
+    assert.equal(await chat.locator(".caesar-answer").first().evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(36, 41, 54)");
     await composer.fill("Hi");
     await page.evaluate(()=>document.addEventListener("keydown",()=>{window.caesarSentAt=performance.now()},{capture:true,once:true}));
     await composer.press("Enter");
