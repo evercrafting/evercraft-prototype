@@ -121,6 +121,7 @@ const sphereMetadata=new Promise(resolve=>{releaseSphere=resolve});
  await page.waitForFunction(name=>document.querySelector('.lb')?.getAttribute('aria-label')==='Enlarged card: '+name,names[selected+1]);
  await swipe(-1,true);
  await page.waitForFunction(name=>document.querySelector('.lb')?.getAttribute('aria-label')==='Enlarged card: '+name,names[selected]);
+ await enlarged.locator('.lb-img:not([aria-hidden])').evaluate(image=>Promise.allSettled(image.getAnimations().map(animation=>animation.finished)));
  const enlargedCard=await enlarged.locator('.lb-img:not([aria-hidden])').boundingBox();
  const start={x:enlargedCard.x+enlargedCard.width/2,y:enlargedCard.y+enlargedCard.height/2};
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[start]});
@@ -146,12 +147,10 @@ const sphereMetadata=new Promise(resolve=>{releaseSphere=resolve});
  for(const name of ['Cemetery Reaper','Phyrexian Altar']){
   const row=page.locator('.synergy-candidates button').filter({has:page.getByText(name,{exact:true})})
   await row.scrollIntoViewIfNeeded(); const scroll=await page.evaluate(()=>document.querySelector('#app > main.screen').scrollTop); const artStart=Date.now(); await row.tap()
-  const art=page.locator('.viewer .slot:not(.side) img.hi')
-  await art.waitFor({state:'attached'})
-  await art.evaluate(img=>img.className)
-  await page.waitForFunction(name=>{const i=document.querySelector('.viewer .slot:not(.side) img.hi');return i?.alt===name&&i.naturalWidth>0&&i.classList.contains('on')},name,{timeout:4500})
-  console.log(name,Date.now()-artStart,await art.evaluate(i=>({src:i.src.slice(0,115),width:i.naturalWidth})))
-  await page.waitForFunction(()=>document.querySelector('.viewer .slot:not(.side) img.hi')?.naturalWidth===672,null,{timeout:8000})
+  const art=page.locator('.viewer .slot:not(.side) img.hi.on').and(page.getByAltText(name,{exact:true}));
+  await art.waitFor({state:'visible',timeout:4500});
+  await page.waitForFunction(name=>[...document.querySelectorAll('.viewer .slot:not(.side) img.hi.on')].some(img=>img.alt===name&&img.naturalWidth===672),name,{timeout:8000});
+  console.log(name,Date.now()-artStart,await art.evaluate(i=>({src:i.src.slice(0,115),width:i.naturalWidth})));
   await page.getByRole('button',{name:'Close and return'}).tap()
   await page.locator('.viewer').waitFor({state:'detached',timeout:4000})
   assert.equal(await page.locator('.synergy-candidates').getAttribute('open'),''); console.log('return', scroll, await page.evaluate(()=>document.querySelector('#app > main.screen').scrollTop)); assert(Math.abs(await page.evaluate(()=>document.querySelector('#app > main.screen').scrollTop)-scroll)<5)

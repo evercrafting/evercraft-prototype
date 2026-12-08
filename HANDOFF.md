@@ -3,6 +3,15 @@
 The draft adapter reads the completed manual engine result in memory. Its source flag is off. The local iPhone 13 Chromium replay passed Gandalf, Kaalia and Gisa manual analysis and repeat analysis, stale result rejection, failed loading and partial Oracle data. Independent holdout calibration and separate Pages and installed-device checks are pending.
 
 Against Pages release 3b31589d (#308), the disabled draft and released app.js followed Home → Gandalf → Analyze on both iPhone 13 and Pixel 7 Chromium profiles. With settled navigation both made the same 162 requests per profile, loaded no diagnostic module, and produced equal complete local and session storage. Initial unsynchronized navigation gave different background image/catalog requests; the retained comparison settles each route. Two synthetic unit tests verify that the in-memory diagnostic carries the existing score and bracket separately and leaves the replacement score and threat profile unavailable. Physical installed behavior and live replacement scoring remain pending.
+## Manual recommendation refresh on the installed Pages app
+
+- PR #309 integrates main `5f21679` with the Gisa fit and swap fixes. A successful manual Analyze captures Fits My Deck, Best Synergies and Upgrades together. A failed refresh keeps the last saved run. The score and bracket engine is unchanged.
+- The Gisa deck entry, failed catalog refresh, repeated analysis and eleven frozen archetypes were exercised locally. A standalone iPhone-sized Chromium profile upgraded from the prior shell, verified the cached shell and script, retained its fixture list, and reran Gisa at 78.7 / Bracket 3. The PR holds the exact candidate and release evidence. Physical installed-device acceptance is open.
+
+## Deck-fit evidence for previews and Gisa swaps
+
+- Branch `fix/evidence-based-deck-fits` adds evidence for Zombie production from life loss and conditional draw with a life-loss downside. Upcoming can show Hela and The Darkhold as preview fits for a supporting Gisa list. Full color identity, analysis freshness, covered combo checks, and release status still govern the recommendation paths.
+- Dark Salvation now counts as Zombie production and scaling removal. Gisa swap ranking protects those jobs, and graveyard recurring recommendations check for usable instant or sorcery fuel after the cut and across a batch. Preview fits do not enter the released Upgrades pool. The EverCraft Score formula is outside this change. Independent full-catalog tuning and verification on the owner's current saved deck remain open.
 
 ## Shared card camera responsiveness and recovery
 
