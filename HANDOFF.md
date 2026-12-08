@@ -1,3 +1,7 @@
+## Printing picker cart spacing
+
+Branch `work/printing-cart-spacing` adds an 8px top margin only to the TCGplayer cart immediately following the finish selector. Static selector verification completed; mobile browser checks and exact Pages release verification remain pending.
+
 ## Rules questions and guided stack
 
 PR #312 adds conditional rulings and guided multiplayer priority, target checks and resolution. See [the rules interaction review](docs/RULES-INTERACTION-REVIEW.md) for evaluation scope and limitations.
