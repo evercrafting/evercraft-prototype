@@ -1,3 +1,7 @@
+## Continuous price scanning and paper tokens
+
+- PR #302 checks exact paper titles outside the bundled index, including tokens, and keeps one camera stream running through price results. Two independent footer reads can verify different printings of the same title. Edition and finish options are available from the result, with estimates labeled when details are missing. Confirmed the reported Cat Soldier title returns two paper records in the live Scryfall catalog. iPhone 13 and Pixel 7 Chromium fixtures passed rapid swaps, two-read same-title edition matching, token photo and live pricing, finish selection, and Rules and Stack camera entry. The New Deck fixture passed commander selection, continuous capture, duplicate handling, undo, and reload. The Pages shell and worker still served the prior version when checked. Physical iPhone and Android low-light, glare, focus and time-to-result measurements remain open.
+
 ## Profile save confirmation
 
 - Branch `fix/profile-save-confirmation` verifies only changed account fields and retries stale reads after one write. Edit Profile keeps the draft and explains save status beside Save. The signed-in iPhone 13 Chromium fixture passed delayed confirmation, an unpersisted write, and retry with both toggles preserved. The reported live account write could not be diagnosed without authoritative backend access.
