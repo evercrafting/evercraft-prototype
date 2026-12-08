@@ -170,8 +170,8 @@ self.addEventListener('fetch', function (event) {
   var ocrAsset=/\/vendor\/tesseract\/(?:[a-z.-]+\.js|eng\.traineddata\.gz)$/.test(url.pathname);
   const recommendationAsset=/\/upgrade-catalog-[0-5]\.bin$/.test(url.pathname);
   const scopedStatic = url.pathname.slice(new URL(self.registration.scope).pathname.length)+url.search;
-  const pinnedSocialModule = /^installed-social\/.+\.mjs(?:\?|$)/.test(scopedStatic) && SHELL.includes(scopedStatic);
-  if (!pinnedSocialModule && !ocrAsset && !recommendationAsset && !/\.(js|css|woff2|svg|png|webp|gif|json)$/.test(url.pathname)) return;
+  const pinnedModule = url.pathname.endsWith(".mjs") && SHELL.includes(scopedStatic);
+  if (!pinnedModule && !ocrAsset && !recommendationAsset && !/\.(js|css|woff2|svg|png|webp|gif|json)$/.test(url.pathname)) return;
   var result = caches.open(ocrAsset ? OCR : localArt && !SHELL.includes(url.pathname.slice(new URL(self.registration.scope).pathname.length)) ? ART : V).then(async function (cache) {
     var hit = localArt&&await launchArtworkHit(request)||await cache.match(request);
     if (hit) return {response: hit};
