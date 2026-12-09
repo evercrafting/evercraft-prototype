@@ -715,12 +715,15 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
           const paint=(url,state)=>{const live=bubbleNodes.get(record.key)?.row?.querySelector('.social-dm-media');if(live)show(live,url,state);};
           (async()=>{
             try{
-              try{
-                const thumb=await media.readThumb(item.id,{signal:cache.abort.signal});
-                if(stop())return;
+              // The full image starts downloading at once, next to the small preview (not after it), so it lands one
+              // round trip sooner. The preview is best effort: it paints only while the full image isn't there yet,
+              // and a missing preview never hides the photo. Only the full image's answer decides "unavailable".
+              const full=media.read(item.id,{signal:cache.abort.signal,reducedMotion:reduced()});
+              media.readThumb(item.id,{signal:cache.abort.signal}).then(thumb=>{
+                if(stop()||cache.full||cache.failed)return;
                 cache.thumb=holdUrl(thumb);paint(cache.thumb,'preview');
-              }catch(error){if(stop())return;if(error.status===404||error.status===403)throw error;/* no preview: wait for the full image */}
-              const result=await media.read(item.id,{signal:cache.abort.signal,reducedMotion:reduced()});
+              },()=>{/* no preview: the full image decides */});
+              const result=await full;
               if(stop())return;
               if(!result.blob){const live=bubbleNodes.get(record.key)?.row?.querySelector('.social-dm-media');if(live){live.dataset.state=cache.thumb?'preview':'ready';live.dataset.still='true';}return;}
               cache.full=holdUrl(result.blob);paint(cache.full,'ready');

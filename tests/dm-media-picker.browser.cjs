@@ -7,9 +7,11 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
  try{
   const context=await browser.newContext({...devices['iPhone 13']});
-  const mod=await fs.readFile(path.join(__dirname,'../installed-social/installed-ui/dm-media-picker.mjs'),'utf8');
+  const ui=path.join(__dirname,'../installed-social/installed-ui');
+  const mod=await fs.readFile(path.join(ui,'dm-media-picker.mjs'),'utf8');
+  const wallpaper=await fs.readFile(path.join(ui,'dm-wallpaper.mjs'),'utf8'); // photos are resized with the shared normalizer
   await context.route('https://dm-fixture.invalid/**',route=>route.request().url().endsWith('.mjs')
-   ?route.fulfill({contentType:'application/javascript',body:mod})
+   ?route.fulfill({contentType:'application/javascript',body:route.request().url().endsWith('/dm-wallpaper.mjs')?wallpaper:mod})
    :route.fulfill({contentType:'text/html',body:`<form id="sealed"></form><form id="test"></form><script type="module">
        import {mountDmMediaPicker} from './picker.mjs';
        window.lifecycle=new AbortController();
@@ -23,6 +25,8 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   await page.getByRole('img',{name:'Attachment preview'}).waitFor();
   await page.getByText('Photo ready to send.',{exact:true}).waitFor();
   const id=await page.evaluate(()=>picker.current().clientId);
+  // the PNG was re-encoded on the phone into a JPEG the private server accepts
+  assert.deepEqual(await page.evaluate(()=>({type:picker.current().type,file:picker.current().file.type})),{type:'image/jpeg',file:'image/jpeg'});
   assert.match(id,/^[0-9a-f-]{36}$/);
   await page.getByRole('button',{name:'Remove attachment'}).click();
   assert.equal(await page.evaluate(()=>picker.current()),null);
@@ -33,6 +37,6 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   assert.notEqual(await page.evaluate(()=>picker.current().clientId),id);
   await page.evaluate(()=>lifecycle.abort());
   assert.equal(await page.locator('#test input').count(),0);
-  console.log('iPhone-width private-media picker: disabled by default, local photo preview, remove, reduced-motion GIF, abort cleanup.');
+  console.log('iPhone-width private-media picker: disabled by default, photo re-encoded to JPEG on the phone, local photo preview, remove, reduced-motion GIF, abort cleanup.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
