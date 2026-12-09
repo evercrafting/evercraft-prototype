@@ -126,7 +126,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     assert(dmRows.some(row=>row.body===body),'Text send reached the Worker fixture');
     await off.screen.getByLabel('Chat background',{exact:true}).tap();
     await off.screen.getByRole('button',{name:'Choose photo',exact:true}).waitFor();
-    for(const name of ['Set for everyone','Clear shared background','Add photo or GIF','View attachment']){
+    for(const name of ['Set for everyone','Clear shared background','Add photo or GIF','View attachment','Delete attachment']){
      assert.equal(await off.screen.getByRole('button',{name,exact:true}).count(),0,name);
     }
     assert.equal(await off.screen.locator('[data-peer-avatar], .peer-avatar-media').count(),0);
@@ -185,7 +185,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.getByText('GIF ready to send.').waitFor();
   await draft.fill('A fixture GIF');
   await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
-  await a.screen.getByRole('button',{name:'View attachment'}).tap();
+  // No tap to view: the private media shows at once (local copy first, then the server's own copy).
+  assert.equal(await draft.isEnabled(),true);
   await a.screen.getByAltText('Message attachment').waitFor();
   await a.screen.getByRole('button',{name:'Delete attachment'}).tap();
   await a.screen.getByAltText('Message attachment').waitFor({state:'detached'});

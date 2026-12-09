@@ -14,7 +14,31 @@ export async function inspectDmMedia(file){
     throw new TypeError('Pick a JPEG, PNG, or GIF.');
   return type;
 }
-export function dmMediaDraft({objectUrls=URL,makeId=()=>crypto.randomUUID()}={}){
+export const dmThumbEdge=240, dmThumbMaxBytes=20*1024;
+// Natural size and a small JPEG preview, made on the phone so the receiver can show something at once.
+// Best effort: any failure just means no preview or unknown size, never a failed send.
+export async function measureDmMedia(file,{env=globalThis}={}){
+  try{
+    if(typeof env.createImageBitmap!=='function')return null;
+    const bitmap=await env.createImageBitmap(file);
+    const width=bitmap.width,height=bitmap.height;
+    let thumb=null;
+    try{
+      const scale=Math.min(1,dmThumbEdge/Math.max(width,height));
+      const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
+      const canvas=env.OffscreenCanvas?new env.OffscreenCanvas(w,h):Object.assign(env.document.createElement('canvas'),{width:w,height:h});
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(bitmap,0,0,w,h);
+      for(const quality of [0.6,0.45,0.3]){
+        const blob=canvas.convertToBlob?await canvas.convertToBlob({type:'image/jpeg',quality}):await new Promise(r=>canvas.toBlob(r,'image/jpeg',quality));
+        if(blob&&blob.type==='image/jpeg'&&blob.size<=dmThumbMaxBytes){thumb=blob;break;}
+      }
+    }catch{/* no preview */}
+    bitmap.close?.();
+    return Number.isInteger(width)&&Number.isInteger(height)&&width>0&&height>0?{width,height,thumb}:null;
+  }catch{return null;}
+}
+export function dmMediaDraft({objectUrls=URL,makeId=()=>crypto.randomUUID(),measure=measureDmMedia}={}){
   let version=0,current=null;
   const release=()=>{if(current?.url)objectUrls.revokeObjectURL(current.url);current=null;};
   return {
@@ -27,7 +51,9 @@ export function dmMediaDraft({objectUrls=URL,makeId=()=>crypto.randomUUID()}={})
       if(request!==version)return current;
       release();
       const view=(!animate&&type==='image/gif')?null:objectUrls.createObjectURL(file);
-      current=Object.freeze({file,type,clientId:makeId(),url:view});
+      const info=await measure(file).catch(()=>null);
+      if(request!==version){if(view)objectUrls.revokeObjectURL(view);return current;}
+      current=Object.freeze({file,type,clientId:makeId(),url:view,width:info?.width??null,height:info?.height??null,thumb:info?.thumb??null});
       return current;
     },
     clear(){version++;release();}
@@ -46,6 +72,9 @@ export function dmMediaFormData(peer,draft,caption=''){
   if(!ext)throw new TypeError('This attachment cannot be sent.');
   // Match validated bytes to the server MIME and never send a phone filename.
   form.set('file',draft.file.slice(0,draft.file.size,draft.type),'attachment.'+ext);
+  // Optional small preview; the server re-encodes it and drops it if it is not acceptable.
+  if(draft.thumb instanceof Blob&&draft.thumb.type==='image/jpeg'&&draft.thumb.size>0&&draft.thumb.size<=dmThumbMaxBytes)
+    form.set('thumb',draft.thumb,'preview.jpg');
   return form;
 }
 export function mountDmMediaPicker(form,{signal,onChange=()=>{},allow=false}={}){

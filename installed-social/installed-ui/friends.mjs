@@ -3,11 +3,12 @@ import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=use
 import { observeAccountProfile } from './profile-account.mjs?v=profile-confirm2';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
-import { pagesClient } from '../pages-client.mjs?v=social-session-recovery1-messaging1';
+import { pagesClient } from '../pages-client.mjs?v=social-session-recovery1-messaging2';
 import { installedSocialTransport, targetCoverage } from './installed-transport.mjs';
 import { mountSharedWallpaper } from './dm-shared-wallpaper.mjs';
 import { mountDmMediaPicker } from './dm-media-picker.mjs';
 import { boundedPrivateBody, privateDmMediaTransport } from './dm-media-transport.mjs';
+import { createActivityFeed } from './realtime-feed.mjs';
 import { bindConversationAvatar } from './conversation-avatar.mjs';
 import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatarReleased, installedSharedWallpaperReleased } from './group-dm-release.mjs?v=messaging1';
 (() => {
@@ -15,6 +16,9 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
   if (location.origin !== 'https://evercrafting.github.io' || location.pathname !== '/evercraft-prototype/') return;
   const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social',enableGroupDm:installedGroupDmReleased,enableDmMedia:installedDmMediaReleased,enablePeerAvatar:installedPeerAvatarReleased,enableSharedWallpaper:installedSharedWallpaperReleased});
   const {api, coverage} = installedSocialTransport({client:broker,coverage:targetCoverage});
+  // One realtime wake-up loop per account, shared by every open chat; runs only while a chat is open and visible.
+  let sharedFeed;
+  const accountFeed = () => sharedFeed ??= createActivityFeed({request:broker.eventsRequest});
   const views = new Map([['profile', 'Profile'], ['friends', 'Friends'], ['messages', 'Messages']]);
   const presentation = {
     profile: { eyebrow: 'Your identity', heading: 'Make it yours', copy: 'Set your display name, bio, and accent. Your decks stay on this device.', empty: 'This profile isn’t available.' },
@@ -514,20 +518,20 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     if(!installedGroupDmReleased||typeof broker.groupAction!=='function')return;
     const started=request;
     const [self,people,pane,transport]=await Promise.all([
-      query('profile'),readOverview('friends'),import('./group-dm-pane.mjs?v=groups3'),import('./group-dm-transport.mjs?v=groups3')
+      query('profile'),readOverview('friends'),import('./group-dm-pane.mjs?v=groups4'),import('./group-dm-transport.mjs?v=groups4')
     ]);
     started.signal.throwIfAborted();
     if(self?.relationship!=='self'||typeof self.id!=='string'||!Array.isArray(people))throw Object.assign(Error('No verified account'),{status:401});
     const styleId='installed-group-dm-styles';
     if(!document.getElementById(styleId)){
       const link=document.createElement('link');link.id=styleId;link.rel='stylesheet';
-      link.href=new URL('installed-social/installed-ui/group-dm-pane.css?v=groups3',appURL).href;
+      link.href=new URL('installed-social/installed-ui/group-dm-pane.css?v=groups4',appURL).href;
       document.head.append(link);
     }
     const groupRoot=node('section',null,content,{class:'social-group-pane','aria-label':'Group chats'});
     const friendChoices=people.filter(p=>p.relationship==='friend').map(p=>({id:p.id,name:p.display_name}));
     pane.mountGroupDmPane(groupRoot,{
-      enabled:true,viewer:self.id,friendChoices,signal:started.signal,
+      enabled:true,viewer:self.id,friendChoices,signal:started.signal,feed:accountFeed(),
       api:transport.groupDmTransport({enabled:true,action:broker.groupAction}),
     });
   }
@@ -634,11 +638,13 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     const threadApi = params => api('/api/home-screen/social?' + new URLSearchParams({ view:'thread', peer, ...params }),null,started.signal);
     const cached = messageMemory.get(auth,peer);
     const box = messageMemory.outbox(auth,peer);
-    let profile, items=[], more=false, mounted=false, working=false, refreshAfterAck=false, mutationVersion=0;
+    let profile, items=[], more=false, mounted=false, refreshAfterAck=false, mutationVersion=0;
+    let fitInputNow=()=>{};
+    let again=false, refreshSeq=0, appliedSeq=0, ackRefresh=false, ackAgain=false;
     let timeline, older, input, send, localStatus, latest, refreshTimer;
     let checking=false, paging=false, refreshFailures=0, unseen=0, jumpFrame=0, composerFrame=0;
     const media=privateDmMediaTransport({enabled:installedDmMediaReleased,request:broker.mediaRequest});
-    let picker, avatar, attachmentAttempt;
+    let picker, avatar;
     const attachmentUrls=new Set();
     const clearAttachment=url=>{if(attachmentUrls.delete(url))URL.revokeObjectURL(url);};
     started.signal.addEventListener('abort',()=>attachmentUrls.forEach(clearAttachment),{once:true});
@@ -655,26 +661,87 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     const peerSlot=(parent,name,className)=>node('span',initials(name),parent,{
       class:className,'aria-hidden':'true',...(installedPeerAvatarReleased&&{'data-peer-avatar':initials(name)}),
     });
-    function mountAttachment(bubble,item,friend,record){
-      const show=button('View attachment',bubble,async()=>{
-        show.disabled=true;
-        try{
-          const result=await media.read(item.id,{signal:started.signal,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});
-          if(started.signal.aborted||!show.isConnected)return;
-          if(!result.blob){show.textContent='GIF hidden with Reduced Motion';return;}
-          record.url=URL.createObjectURL(result.blob);
-          attachmentUrls.add(record.url);
-          node('img',null,bubble,{src:record.url,alt:'Message attachment',class:'social-dm-image'});
-          show.remove();
-        }catch{if(show.isConnected){show.textContent='Attachment unavailable. Retry';show.disabled=false;}}
-      });
+    // Private media in a bubble. The box is reserved from the message's own type/size metadata before any bytes
+    // arrive, so nothing shifts: local preview for what I just sent, otherwise the small private preview, then
+    // the full image or GIF swapped into the same box. Every fetch goes through the authorized broker (no-store).
+    const localPreviews=new Map(), mediaCache=new Map();
+    const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const holdUrl=blob=>{const url=URL.createObjectURL(blob);attachmentUrls.add(url);return url;};
+    const dropMedia=key=>{
+      const local=localPreviews.get(key);if(local?.url)clearAttachment(local.url);localPreviews.delete(key);
+      const cache=mediaCache.get(key);if(cache){cache.abort.abort();clearAttachment(cache.thumb);clearAttachment(cache.full);mediaCache.delete(key);}
+    };
+    const localPreview=row=>{
+      let local=localPreviews.get(row.key);
+      if(!local){
+        const draft=row.media.draft;
+        local={url:draft.type==='image/gif'&&reduced()?null:holdUrl(draft.file),type:draft.type,width:row.media.width,height:row.media.height};
+        localPreviews.set(row.key,local);
+      }
+      return local;
+    };
+    const frame=(parent,width,height,type)=>{
+      const wrap=node('div',null,parent,{class:'social-dm-media'});
+      if(Number.isInteger(width)&&Number.isInteger(height)&&width>0&&height>0)wrap.style.aspectRatio=width+' / '+height;
+      else wrap.dataset.unsized='true';
+      if(type==='image/gif')wrap.dataset.kind='gif';
+      return wrap;
+    };
+    const show=(wrap,url,state)=>{
+      let img=wrap.querySelector('img');
+      if(!img)img=node('img',null,wrap,{alt:'Message attachment',class:'social-dm-image',decoding:'async'});
+      img.src=url;wrap.dataset.state=state;
+    };
+    function mountLocalMedia(bubble,row){
+      const local=localPreview(row);
+      const wrap=frame(bubble,local.width,local.height,local.type);
+      if(local.url)show(wrap,local.url,row.state==='sent'?'ready':'uploading');
+      else{wrap.dataset.state=row.state==='sent'?'ready':'uploading';wrap.dataset.still='true';node('span','GIF',wrap,{class:'social-dm-media-label'});}
+    }
+    function mountMedia(bubble,item,friend,record,key){
+      const local=localPreviews.get(key);
+      const wrap=frame(bubble,item.media_width??local?.width,item.media_height??local?.height,item.media_type??local?.type);
+      let cache=mediaCache.get(key);
+      if(local){ // my own just-sent media: already on this phone, nothing to download
+        if(local.url)show(wrap,local.url,'ready');else{wrap.dataset.state='ready';wrap.dataset.still='true';node('span','GIF',wrap,{class:'social-dm-media-label'});}
+      }else{
+        if(!cache){cache={abort:new AbortController(),thumb:null,full:null,failed:false,started:false};mediaCache.set(key,cache);}
+        if(cache.full)show(wrap,cache.full,'ready');
+        else if(cache.thumb)show(wrap,cache.thumb,'preview');
+        else wrap.dataset.state='loading';
+        if(!cache.started){
+          cache.started=true;
+          const stop=()=>started.signal.aborted||cache.abort.signal.aborted;
+          const paint=(url,state)=>{const live=bubbleNodes.get(record.key)?.row?.querySelector('.social-dm-media');if(live)show(live,url,state);};
+          (async()=>{
+            try{
+              try{
+                const thumb=await media.readThumb(item.id,{signal:cache.abort.signal});
+                if(stop())return;
+                cache.thumb=holdUrl(thumb);paint(cache.thumb,'preview');
+              }catch(error){if(stop())return;if(error.status===404||error.status===403)throw error;/* no preview: wait for the full image */}
+              const result=await media.read(item.id,{signal:cache.abort.signal,reducedMotion:reduced()});
+              if(stop())return;
+              if(!result.blob){const live=bubbleNodes.get(record.key)?.row?.querySelector('.social-dm-media');if(live){live.dataset.state=cache.thumb?'preview':'ready';live.dataset.still='true';}return;}
+              cache.full=holdUrl(result.blob);paint(cache.full,'ready');
+            }catch(error){
+              if(stop())return;
+              cache.failed=true;cache.started=false;
+              const live=bubbleNodes.get(record.key)?.row?.querySelector('.social-dm-media');
+              if(live){
+                if(error.status===404||error.status===403){live.dataset.state='gone';live.replaceChildren();node('span','This attachment is unavailable.',live,{class:'social-dm-media-label'});}
+                else{live.dataset.state='failed';const again=button('Couldn’t load. Tap to retry',live,()=>{cache.failed=false;again.remove();mountMedia(bubble,item,friend,record,key);});}
+              }
+            }
+          })();
+        }
+      }
       if(!friend)button('Delete attachment',bubble,async()=>{
         try{
           await media.revoke(item.id,{signal:started.signal});
           if(started.signal.aborted)return;
-          clearAttachment(record.url);
-          bubble.querySelector('img')?.remove();
-          show.remove();
+          dropMedia(key);
+          wrap.remove();
           await refresh();
         }catch{if(!started.signal.aborted)localStatus.textContent='Couldn’t delete the attachment. Try again.';}
       });
@@ -695,7 +762,8 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         .catch(()=>unread.forEach(id=>readIds.delete(id)));
     };
     const receive=async()=>{
-      if(started.signal.aborted||document.hidden||navigator.onLine===false||!validCache()||working||checking||paging)return;
+      if(started.signal.aborted||document.hidden||navigator.onLine===false||!validCache()||paging)return;
+      if(checking){again=true;return;} // a wake-up during a fetch triggers exactly one more fetch
       checking=true;
       try{
         await refresh({incoming:true});
@@ -708,15 +776,17 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
           content.replaceChildren();
           void open('messages',peer);
         } else refreshFailures++;
-      }finally{checking=false;}
+      }finally{checking=false;if(again&&!started.signal.aborted){again=false;void receive();}}
     };
+    // The realtime wake-up is the fast path; the timer stays as the safety net (slower while the feed is healthy).
+    const feed=media||installedGroupDmReleased?accountFeed():null;
     const scheduleRefresh=()=>{
       clearTimeout(refreshTimer);
       if(document.hidden||started.signal.aborted)return;
       refreshTimer=setTimeout(async()=>{
         await receive();
         scheduleRefresh();
-      },Math.min(25000,4000*2**Math.min(refreshFailures,3)));
+      },feed?.connected?20000:Math.min(25000,4000*2**Math.min(refreshFailures,3)));
     };
     started.signal.addEventListener('abort',()=>{
       clearTimeout(refreshTimer);cancelAnimationFrame(jumpFrame);cancelAnimationFrame(composerFrame);
@@ -749,7 +819,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         const grouped=!date&&gap>=0&&gap<=300000&&previous?.sender===item.sender&&!previous?.optimistic&&!item.optimistic;
         const sendKey=!friend&&(item.key||item.client_id||sentKeys.get(item.id));
         const key=sendKey?'out:'+sendKey:'server:'+(item.id||index);
-        const stamp=JSON.stringify([friend,date,grouped,item.body,item.sent_at,item.state,item.optimistic,item.has_attachment,profile.display_name]);
+        const stamp=JSON.stringify([friend,date,grouped,item.body,item.sent_at,item.state,item.optimistic,item.has_attachment,item.media_width,item.media_height,profile.display_name]);
         let record=bubbleNodes.get(key);
         if(!record||record.stamp!==stamp){
           const row=record?.row||document.createElement('li');
@@ -764,7 +834,6 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
           // A server acknowledgement updates the contents of the same animated
           // line rather than replacing it halfway through its entrance.
           const line=record?.line||node('div',null,row,{class:'social-message-line'});
-          clearAttachment(record?.url);
           line.replaceChildren();
           if(animateNew&&!record&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
             row.dataset.entering='true';
@@ -778,18 +847,21 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
           const time=timeLabel(item.sent_at);
           if(time&&!grouped)node('time',time,meta,{datetime:item.sent_at});
           const bubble=node('div',null,stack,{class:'social-message-bubble'});
-          node('p',item.body,bubble);
+          if(item.kind==='media'&&item.media)mountLocalMedia(bubble,item);
+          if(item.body||item.kind!=='media')node('p',item.body,bubble);
           if(item.optimistic){
+            row.dataset.state=item.state;
             node('small',item.state==='pending'?'Sending…':item.state==='sent'?'Sent':'Not sent',bubble,
               {class:item.state==='error'?'social-delivery':'vh',role:'status'});
             if(item.state==='error')button('Retry',bubble,()=>{
-              const original=box.visible(items).find(x=>x.key===item.key);
-              if(!working&&box.pending(original))void sendItem(original);
+              const original=box.find(item.key);
+              if(original&&box.pending(original)){renderThread();void pump(original.kind);}
             });
-          }
+          }else delete row.dataset.state;
           if(!friend)selfAvatar(line,'social-self-bubble');
-          record={row,line,stamp};
-          if(media&&item.has_attachment===true)mountAttachment(bubble,item,friend,record);
+          record={row,line,stamp,key};
+          if(!item.optimistic&&item.has_attachment===false&&!friend)dropMedia(sendKey||key);
+          if(media&&!item.optimistic&&item.has_attachment===true)mountMedia(bubble,item,friend,record,sendKey||item.id);
           bubbleNodes.set(key,record);
         }
         active.add(key);
@@ -802,6 +874,9 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         record.row.remove();
         bubbleNodes.delete(key);
       }
+      // Media for rows that left the thread (deleted, access revoked, thread reloaded) is released at once.
+      const live=new Set(rows.filter(row=>row.optimistic?row.kind==='media':row.has_attachment===true).map(row=>(row.sender===peer?null:(row.key||row.client_id||sentKeys.get(row.id)))||row.id));
+      for(const key of [...mediaCache.keys(),...localPreviews.keys()])if(!live.has(key))dropMedia(key);
       if(stickToBottom){scrollbox.scrollTop=scrollbox.scrollHeight;dismissLatest();}
     };
     async function mountBackground(){
@@ -911,7 +986,6 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       selfAvatar(form,'social-self-composer');
       input=node('textarea',null,form,{'aria-label':'Message',maxlength:2000,required:'',rows:1,placeholder:'Message '+name,autocapitalize:'sentences'});
       if(media)picker=mountDmMediaPicker(form,{allow:true,signal:started.signal,onChange:draft=>{
-        if(attachmentAttempt?.draft!==draft)attachmentAttempt=null;
         input.required=!draft;syncSend();
       }});
       input.value=validCache()?messageDrafts.get(peer)||'':'';
@@ -931,6 +1005,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         });
       };
       fitInput();
+      fitInputNow=fitInput;
       scrollbox.addEventListener('scroll',()=>{
         if(atLatest()){dismissLatest();markVisibleRead();}
       },{passive:true,signal:started.signal});
@@ -948,51 +1023,50 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       });
       form.addEventListener('submit',event=>{
         event.preventDefault();
-        if(working)return;
+        // The composer is never blocked: every tap queues a row with its own idempotency key and returns at once.
         const draft=picker?.current();
         if(!draft&&!input.value.trim())return;
-        if(navigator.onLine===false){localStatus.textContent='Offline. Reconnect to send.';return;}
-        if(draft){void sendAttachment(draft);return;}
+        if(draft){queueAttachment(draft);return;}
         const optimistic=box.add(input.value);
-        if(!optimistic){localStatus.textContent='Resolve pending messages before adding more.';return;}
+        if(!optimistic){localStatus.textContent='Several messages are still sending. Wait a moment, or retry the one that failed.';return;}
         input.value='';
         fitInput();
         if(validCache())messageDrafts.delete(peer);
         input.focus({preventScroll:true});
-        void sendItem(optimistic);
+        if(navigator.onLine===false)localStatus.textContent='Offline. Messages will send when you reconnect.';
+        renderThread({stickToBottom:true,animateNew:true});
+        void pump('text');
       });
-      window.addEventListener('offline',()=>{localStatus.textContent='Offline. Reconnect to send or refresh.';},{signal:started.signal});
+      window.addEventListener('offline',()=>{localStatus.textContent=box.size?'Offline. Messages will send when you reconnect.':'Offline. Reconnect to send or refresh.';},{signal:started.signal});
       window.addEventListener('online',()=>{
         localStatus.textContent='Connection restored. Refreshing…';
+        void pump('text');void pump('media');
         void receive().then(()=>{if(!started.signal.aborted)localStatus.textContent='';});
         scheduleRefresh();
       },{signal:started.signal});
     };
     function syncSend(){
-      if(send)send.disabled=working||(!input.value.trim()&&!picker?.current());
+      if(send)send.disabled=(!input.value.trim()&&!picker?.current());
     }
-    async function sendAttachment(draft){
-      const caption=input.value;
-      if(attachmentAttempt?.draft===draft&&attachmentAttempt.caption!==caption){
-        localStatus.textContent='Restore the original caption or re-add the attachment to change it.';
-        return;
-      }
-      attachmentAttempt={draft,caption};
-      working=true;mutationVersion++;syncSend();
-      try{
-        await media.send(peer,draft,caption,{signal:started.signal});
-        if(started.signal.aborted)return;
-        if(picker.current()===draft)picker.clear();
-        if(input.value===caption){input.value='';messageDrafts.delete(peer);}
-        await refresh({stickToBottom:true}).catch(()=>{if(!started.signal.aborted)localStatus.textContent='Sent. Refresh to update the thread.';});
-      }catch(error){if(!started.signal.aborted)localStatus.textContent=error.message;}
-      finally{if(!started.signal.aborted){working=false;syncSend();}}
+    function queueAttachment(draft){
+      const row=box.addMedia(draft,input.value);
+      if(!row){localStatus.textContent='Several messages are still sending. Wait a moment, or retry the one that failed.';return;}
+      localPreview(row); // the sender's own copy shows at once; nothing is downloaded for it
+      picker.clear();
+      input.value='';messageDrafts.delete(peer);
+      input.required=true;syncSend();fitInputNow();
+      input.focus({preventScroll:true});
+      if(navigator.onLine===false)localStatus.textContent='Offline. Messages will send when you reconnect.';
+      renderThread({stickToBottom:true,animateNew:true});
+      void pump('media');
     }
     async function refresh({stickToBottom=false,incoming=false}={}){
-      const beforeWrite=mutationVersion;
+      const beforeWrite=mutationVersion, seq=++refreshSeq;
       const thread=await threadApi();
       started.signal.throwIfAborted();
-      if(incoming&&(working||paging||beforeWrite!==mutationVersion||!validCache()))return;
+      // A newer fetch already landed, or a send finished while this one was in flight (its snapshot may predate it).
+      if(seq<appliedSeq||(incoming&&(paging||beforeWrite!==mutationVersion||!validCache())))return;
+      appliedSeq=seq;
       const knownFirst=items.findIndex(item=>item.id===thread.items[0]?.id);
       const next=knownFirst>0?[...items.slice(0,knownFirst),...thread.items]:thread.items;
       if(knownFirst<=0)more=thread.more;
@@ -1019,42 +1093,91 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       }
       markVisibleRead();
     }
-    async function sendItem(item) {
-      working = true;
-      mutationVersion++;
-      syncSend();
-      localStatus.textContent = '';
-      renderThread({stickToBottom:true,animateNew:true});
-      try {
-        const result = await api('/api/home-screen/social?view=thread',{operation:'send',peer,body:item.body,id:item.key},started.signal);
-        if(typeof result.data==='string'){
-          sentKeys.set(result.data,item.key);
-          if(sentKeys.size>40)sentKeys.delete(sentKeys.keys().next().value);
+    // Delivery. Two lanes (text, media), each strictly in order, running side by side: a long upload never holds back
+    // text. A row stays "Sending" (quiet) through dropped connections and retries with the SAME idempotency key, so
+    // the server returns the original message instead of a duplicate; only a real failure shows Retry.
+    const pumps={text:false,media:false};
+    const untilOnline=()=>new Promise(resolve=>{
+      const done=()=>{window.removeEventListener('online',done);clearTimeout(timer);resolve();};
+      const timer=setTimeout(done,5000);window.addEventListener('online',done);
+    });
+    const pause=ms=>new Promise(resolve=>{const timer=setTimeout(resolve,ms);started.signal.addEventListener('abort',()=>{clearTimeout(timer);resolve();},{once:true});});
+    async function pump(kind){
+      if(pumps[kind])return;
+      pumps[kind]=true;
+      try{
+        for(;;){
+          if(started.signal.aborted)return;
+          const row=box.next(kind);
+          if(!row)return;
+          if(!(await deliver(row)))return;
         }
-        box.complete(item,result.data);
-        if(started.signal.aborted)return;
-        overview.get('messages')?.controller.abort();
-        overview.delete('messages');
-        void readOverview('messages').catch(()=>{});
-        renderThread({stickToBottom:true});
-        try{await refresh({stickToBottom:true});refreshAfterAck=false;}
-        catch {refreshAfterAck=true;if(!started.signal.aborted)localStatus.textContent='Sent. Refresh to update the thread.';}
-      } catch(error) {
-        box.failed(item);
-        if (started.signal.aborted) return;
-        if (error.status===401||error.status===403) {
-          messageMemory.clear();
-          if(validCache())messageDrafts.delete(peer);
-          box.clear();items=[];
-          void open('messages',peer);
-          return;
+      }finally{pumps[kind]=false;}
+    }
+    async function deliver(row){
+      row.inflight=true;mutationVersion++;
+      try{
+        for(;;){
+          if(started.signal.aborted)return false;
+          if(navigator.onLine===false){await untilOnline();continue;}
+          try{
+            let serverId;
+            if(row.kind==='media')serverId=await media.send(peer,row.media.draft,row.body,{signal:started.signal});
+            else{
+              const result=await api('/api/home-screen/social?view=thread',{operation:'send',peer,body:row.body,id:row.key},started.signal);
+              serverId=result.data;
+            }
+            if(started.signal.aborted)return false;
+            if(typeof serverId==='string'){
+              sentKeys.set(serverId,row.key);
+              if(sentKeys.size>40)sentKeys.delete(sentKeys.keys().next().value);
+            }
+            box.complete(row,serverId);mutationVersion++;
+            overview.get('messages')?.controller.abort();
+            overview.delete('messages');
+            void readOverview('messages').catch(()=>{});
+            renderThread({stickToBottom:true});
+            void afterAck();
+            return true;
+          }catch(error){
+            if(started.signal.aborted)return false;
+            if(error.status===401||(error.status===403&&row.kind!=='media')){
+              messageMemory.clear();
+              if(validCache())messageDrafts.delete(peer);
+              box.failed(row);box.clear();items=[];
+              void open('messages',peer);
+              return false;
+            }
+            const transient=error.status===undefined||[429,502,503,504].includes(error.status)||error.name==='TypeError';
+            if(transient&&++row.attempts<=6){
+              await pause(error.status===429?15000:Math.min(15000,1000*2**(row.attempts-1)));
+              continue;
+            }
+            box.failed(row);
+            localStatus.textContent=row.kind==='media'&&error.message&&error.status!==undefined&&error.status!==503?error.message:'Couldn’t confirm delivery. Retry sends the same message once.';
+            renderThread({stickToBottom:true});
+            return false;
+          }
         }
-        localStatus.textContent='Couldn’t confirm delivery. Retry sends the same message once.';
-        renderThread({stickToBottom:true});
-      } finally {
-        working=false;
-        syncSend();
-      }
+      }finally{row.inflight=false;}
+    }
+    async function afterAck(){
+      if(ackRefresh){ackAgain=true;return;}
+      ackRefresh=true;
+      try{
+        do{ackAgain=false;
+          try{await refresh({stickToBottom:true});refreshAfterAck=false;localStatus.textContent=localStatus.textContent==='Sent. Refresh to update the thread.'?'':localStatus.textContent;}
+          catch{refreshAfterAck=true;if(!started.signal.aborted)localStatus.textContent='Sent. Refresh to update the thread.';}
+        }while(ackAgain&&!started.signal.aborted);
+      }finally{ackRefresh=false;}
+    }
+    // Once the thread is on screen: wake on server changes, and resume anything left unsent (same keys, no duplicates).
+    let live=false;
+    function goLive(){
+      if(live||started.signal.aborted)return;
+      live=true;
+      if(feed)started.signal.addEventListener('abort',feed.subscribe(()=>void receive()),{once:true});
+      void pump('text');void pump('media');
     }
     if (cached) {
       profile=cached.profile;items=cached.thread.items;more=cached.thread.more;
@@ -1069,7 +1192,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         intro('messages','restricted','This conversation isn’t available. You can message people on your Friends list.');return;
       }
       profile=freshProfile;
-      if (!working && mutationVersion===0) { items=thread.items;more=thread.more; }
+      if (mutationVersion===0) { items=thread.items;more=thread.more; }
       mount();
       if(validCache()&&mutationVersion===0)messageMemory.put(auth,peer,{profile,thread});
       older.hidden=!more;
@@ -1077,6 +1200,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       markVisibleRead();
       void avatar?.refresh();
       scheduleRefresh();
+      goLive();
     } catch(error) {
       avatar?.clear();
       if (!cached || error.status===401||error.status===403||!validCache()){
@@ -1086,6 +1210,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       }
       localStatus.textContent='Offline or unavailable. Showing recent messages.';
       scheduleRefresh();
+      goLive();
     }
   }
   // Notifications are mounted in the regular app bell. Broker data stays in memory

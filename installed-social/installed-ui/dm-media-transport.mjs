@@ -64,6 +64,15 @@ export function privateDmMediaTransport({enabled=false,request}={}){
       const response=await invoke(endpoint+'/'+messageId,{method:'DELETE',signal});
       if(response.status!==204)throw fail(502);
     },
+    // Small private preview (JPEG, a few KB) behind the same authorization as the full image.
+    async readThumb(messageId,{signal}={}){
+      if(typeof messageId!=='string'||!uuid.test(messageId))throw fail(404);
+      const response=await invoke(endpoint+'/'+messageId+'?rendition=thumb',{method:'GET',signal});
+      if(response.headers.get('Content-Type')!=='image/jpeg'||!(/(?:^|,|\s)no-store(?:$|,|\s)/i).test(response.headers.get('Cache-Control')||''))throw fail(502);
+      const parts=await boundedPrivateBody(response,32*1024,signal);
+      signal?.throwIfAborted();
+      return new Blob(parts,{type:'image/jpeg'});
+    },
     async read(messageId,{signal,reducedMotion=false}={}){
       if(typeof messageId!=='string'||!uuid.test(messageId))throw fail(404);
       const response=await invoke(endpoint+'/'+messageId,{method:'GET',signal});

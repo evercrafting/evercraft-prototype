@@ -41,3 +41,5 @@
 
 #staging-friends .social-group-log{max-height:min(54dvh,36rem);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #staging-friends .social-group-pane .social-group-latest[hidden]{display:none}
+#staging-friends .social-group-pane ol li[data-pending=pending] p,#staging-friends .social-group-pane ol li[data-pending=sent] p{opacity:.78}
+#staging-friends .social-group-pane ol li[data-pending=error] p{outline:1px solid #e0705b}

@@ -109,10 +109,18 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
   const mediaId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
   async function mediaRequest(path,{method,body,signal}={}){
     const isUpload=path===mediaRoot&&method==='POST'&&body instanceof FormData;
-    const isObject=typeof path==='string'&&path.startsWith(mediaRoot+'/')&&
-      mediaId.test(path.slice(mediaRoot.length+1))&&['GET','DELETE'].includes(method)&&body===undefined;
+    // GET may ask for the small private preview: exactly '?rendition=thumb' and nothing else.
+    const [object,query]=typeof path==='string'?path.split('?'):[];
+    const isObject=typeof path==='string'&&object.startsWith(mediaRoot+'/')&&
+      mediaId.test(object.slice(mediaRoot.length+1))&&['GET','DELETE'].includes(method)&&body===undefined&&
+      (query===undefined||(query==='rendition=thumb'&&method==='GET'));
     if(!isUpload&&!isObject)throw Object.assign(Error('Invalid attachment request'),{status:400});
     return privateRequest(path,{method,body,signal});
+  }
+  // Realtime wake-up long-poll: a bare baseline read, or a read holding for a change after a numeric cursor.
+  async function eventsRequest({cursor=null,signal}={}){
+    if(cursor!==null&&!/^(0|[1-9][0-9]{0,17})$/.test(String(cursor)))throw Object.assign(Error('Invalid events request'),{status:400});
+    return privateRequest('/account/social/events'+(cursor===null?'':'?cursor='+cursor),{method:'GET',signal});
   }
   const wallpaperRoot='/account/social/wallpaper/';
   const wallpaperId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -161,6 +169,7 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
   }
   return {
     ...(enableDmMedia===true&&{mediaRequest}),
+    ...(enableGroupDm===true&&{eventsRequest}),
     ...(enableSharedWallpaper===true&&{wallpaperRequest}),
     ...(enablePeerAvatar===true&&{avatarRequest}),
     async supportedProviders(){

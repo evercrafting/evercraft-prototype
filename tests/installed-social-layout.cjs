@@ -43,10 +43,11 @@ async function fixture(mode, start='#/home', options={}){
     if(view==='thread'&&options.threadRead)return options.threadRead();
     if(view==='friends'&&options.friendsRead)return options.friendsRead();
     if(view==='profile'&&q.get('peer')&&options.peerProfile)return {data:options.peerProfile};if(mode!==200)throw Object.assign(Error('test'),{status:mode});return {data:data[view]};};
-  vm.runInNewContext(modal,{document:d,window:w,CustomEvent,Event:CustomEvent,Element,location:loc,history,requestAnimationFrame:fn=>setImmediate(fn),cancelAnimationFrame:clearImmediate,matchMedia:()=>({matches:true}),DOMException,navigator:{},...dm,privateDmMediaTransport:media.privateDmMediaTransport,boundedPrivateBody:media.boundedPrivateBody,sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},...invites,localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},URL,URLSearchParams,AbortController,crypto:require('node:crypto'),setTimeout:()=>0,clearTimeout:()=>{},pagesClient:()=>({}),observeAccountProfile:()=>{},installUsernameSetup:()=>({required:()=>false}),usernameHandle:value=>value.trim().toLowerCase(),targetCoverage:{},installedGroupDmReleased:false,installedDmMediaReleased:false,installedPeerAvatarReleased:false,installedSharedWallpaperReleased:false,installedSocialTransport:()=>({api,login:async()=>{},logout:async()=>{},coverage:{friendCode:true,friendLookup:true,peerProfile:true}})});
+  const timers=[];
+  vm.runInNewContext(modal,{document:d,window:w,CustomEvent,Event:CustomEvent,Element,location:loc,history,requestAnimationFrame:fn=>setImmediate(fn),cancelAnimationFrame:clearImmediate,matchMedia:()=>({matches:true}),DOMException,navigator:{},...dm,privateDmMediaTransport:media.privateDmMediaTransport,boundedPrivateBody:media.boundedPrivateBody,sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},...invites,localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},URL,URLSearchParams,AbortController,crypto:require('node:crypto'),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length;},clearTimeout:()=>{},pagesClient:()=>({}),observeAccountProfile:()=>{},installUsernameSetup:()=>({required:()=>false}),usernameHandle:value=>value.trim().toLowerCase(),targetCoverage:{},installedGroupDmReleased:false,installedDmMediaReleased:false,installedPeerAvatarReleased:false,installedSharedWallpaperReleased:false,installedSocialTransport:()=>({api,login:async()=>{},logout:async()=>{},coverage:{friendCode:true,friendLookup:true,peerProfile:true}})});
   const select=view=>{const e=new Element('button');e.dataset.stagingSocial=view;d.click({target:e,preventDefault(){},stopImmediatePropagation(){}});return e;};
   const find=(e,p)=>[...(p(e)?[e]:[]),...e.children.flatMap(c=>find(c,p))];
-  return {setAccount(next){snapshot=next;w.emit('evercraft:account-changed');},select,find,content,title,nav,loc,store,calls,writes,events,scrollbox,exit,threadsBack,menu,dialog,history,stack,get bellOpens(){return bellOpens;},pageshow:()=>w.emit('pageshow'),load:()=>w.emit('load')};
+  return {timers,setAccount(next){snapshot=next;w.emit('evercraft:account-changed');},select,find,content,title,nav,loc,store,calls,writes,events,scrollbox,exit,threadsBack,menu,dialog,history,stack,get bellOpens(){return bellOpens;},pageshow:()=>w.emit('pageshow'),load:()=>w.emit('load')};
 }
 const settle=()=>new Promise(r=>setImmediate(r));
 test('Social sends signed-out users directly to the one app sign-in screen',async()=>{
@@ -184,11 +185,40 @@ test('DM placeholder reconciles with one server row and retry reuses the same cl
   const form=s.find(s.content,e=>e.attrs.class?.includes('social-composer'))[0];
   form.requestSubmit();
   assert.equal(s.find(s.content,e=>e.textContent==='Sending…').length,1);
-  rejectSend(Error('no ack'));
+  rejectSend(Object.assign(Error('rejected'),{status:422})); // a real failure, not a dropped connection
   await settle();
   assert.equal(s.find(s.content,e=>e.textContent==='Not sent').length,1);
   s.find(s.content,e=>e.textContent==='Retry')[0].handlers.click();
   await settle();
+  assert.equal(s.writes[0].id,s.writes[1].id);
+  assert.equal(s.find(s.content,e=>e.textContent==='Hello').length,1);
+  assert.equal(s.find(s.content,e=>e.textContent==='Not sent').length,0);
+});
+
+test('a dropped connection keeps a quiet Sending row and retries on its own with the same client key, never duplicating',async()=>{
+  let attempts=0,posted=null;
+  const s=await fixture(200,'#/account-messages',{
+    conversations:[{peer:'friend',display_name:'Friend test',body:'',unread_messages:0}],
+    peerProfile:{id:'friend',display_name:'Friend test',relationship:'friend'},
+    threadRead:()=>({items:posted?[posted]:[],more:false}),
+    onWrite:async packet=>{
+      if(++attempts===1)throw Error('network'); // no status: the request never reached the server
+      posted={id:'server-1',client_id:packet.id,sender:'self',body:packet.body,sent_at:'2026-12-05T12:00:00Z'};
+      return {data:posted.id};
+    },
+  });
+  s.pageshow();await settle();
+  s.find(s.content,e=>e.attrs.class?.includes('social-conversation-row'))[0].handlers.click();
+  await settle();
+  s.find(s.content,e=>e.tagName==='textarea')[0].value='Hello';
+  s.find(s.content,e=>e.attrs.class?.includes('social-composer'))[0].requestSubmit();
+  await settle();
+  assert.equal(s.find(s.content,e=>e.textContent==='Not sent').length,0);
+  assert.equal(s.find(s.content,e=>e.textContent==='Retry').length,0);
+  assert.equal(s.find(s.content,e=>e.textContent==='Hello').length,1);
+  s.timers.find(t=>t.ms===1000).fn(); // the one-second back-off elapses
+  await settle();await settle();
+  assert.equal(attempts,2);
   assert.equal(s.writes[0].id,s.writes[1].id);
   assert.equal(s.find(s.content,e=>e.textContent==='Hello').length,1);
   assert.equal(s.find(s.content,e=>e.textContent==='Not sent').length,0);

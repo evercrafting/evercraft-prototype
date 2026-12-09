@@ -1,10 +1,11 @@
 // Inert candidate. Called only by a verified installed Social capability.
 // Uses the parent's account lifetime and never reads profiles or local media.
-export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId=()=>crypto.randomUUID(),enabled=false,refreshMs=4000}={}){
+export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId=()=>crypto.randomUUID(),enabled=false,refreshMs=4000,feed=null}={}){
   if(enabled!==true||signal?.aborted)return null;
   if(!api||typeof viewer!=='string')throw TypeError('A verified group session is required.');
   const doc=root.ownerDocument, life=new AbortController();
-  let view=new AbortController(), selected=null, activeOwner=null, lastSend=null;
+  let view=new AbortController(), selected=null, activeOwner=null;
+  const outboxes=new Map(); // group id -> unsent rows, kept while this pane lives so leaving and returning loses nothing
   const drafts=new Map();
   let msg,panel,refreshThread=()=>{};
   const lost=()=>life.signal.aborted||signal?.aborted;
@@ -36,7 +37,7 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
   async function showList(){
     if(lost())return;
     view.abort(); view=new AbortController(); const {signal:at}=view;
-    selected=null;activeOwner=null;lastSend=null;
+    selected=null;activeOwner=null;
     root.replaceChildren(); node('h2',root,'Group chats');
     panel=node('div',root);msg=node('p',root);msg.setAttribute('role','status');
     try{
@@ -84,7 +85,7 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
   async function showThread(g){
     if(lost())return;
     view.abort();view=new AbortController();const {signal:at}=view;
-    selected=g.id;activeOwner=g.owner;lastSend=null;
+    selected=g.id;activeOwner=g.owner;
     root.replaceChildren();
     button(root,'All group chats',showList,at);
     node('h2',root,g.title);
@@ -133,8 +134,58 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
     next.hidden=true;
     const env=doc.defaultView;
     const rowsBySeq=new Map();
-    let timer,revision=0,readInFlight,previousNewest=0;
+    let timer,revision=0,readInFlight,previousNewest=0,tick=0,sending=false;
     at.addEventListener('abort',()=>env.clearInterval(timer),{once:true});
+    // Unsent rows: shown at once below everything the server has confirmed, in the order they were typed.
+    // "Sending" stays quiet through dropped connections; the same id is reused on every retry so the server
+    // returns the original message, never a duplicate. Only a real failure shows Retry. Order comes from the server's seq.
+    if(!outboxes.has(g.id))outboxes.set(g.id,[]);
+    const outbox=outboxes.get(g.id);
+    function paintUnsent(){
+      if(at.aborted)return;
+      const following=logViewport.scrollHeight-logViewport.clientHeight-logViewport.scrollTop<28;
+      for(const row of outbox){
+        if(!row.node||!row.node.isConnected||row.painted!==row.state){
+          const li=row.node||doc.createElement('li');li.replaceChildren();
+          li.dataset.mine='true';li.dataset.pending=row.state;
+          node('strong',li,'You');
+          const p=node('p',li,row.body);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';
+          const small=node('small',li,row.state==='error'?'Not sent':row.state==='sent'?'Sent':'Sending…');small.setAttribute('role','status');
+          if(row.state!=='error')small.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)';
+          if(row.state==='error')button(li,'Retry',()=>{row.state='pending';row.attempts=0;paintUnsent();void pumpSends();},at);
+          row.node=li;row.painted=row.state;
+        }
+        messages.append(row.node); // appending an attached node moves it, keeping unsent rows last and in order
+      }
+      if(following&&outbox.length)logViewport.scrollTop=logViewport.scrollHeight;
+    }
+    const pause=ms=>new Promise(resolve=>{const t=setTimeout(resolve,ms);at.addEventListener('abort',()=>{clearTimeout(t);resolve();},{once:true});});
+    async function pumpSends(){
+      if(sending)return;sending=true;
+      try{
+        for(;;){
+          const row=outbox.find(r=>r.state!=='sent');
+          if(!row||row.state==='error'||at.aborted)return;
+          for(;;){
+            if(at.aborted)return;
+            if(env.navigator.onLine===false){await pause(1500);continue;}
+            try{
+              const seq=await api.send(g.id,row.id,row.body,{signal:at});
+              if(at.aborted)return;
+              row.state='sent';row.seq=Number(seq);paintUnsent();
+              void refreshThread({force:true}).catch(()=>{});
+              break;
+            }catch(e){
+              if(at.aborted)return;
+              if(e.status===403||e.status===404){outbox.length=0;await showList();status('This group is no longer available.');return;}
+              const transient=e.status===undefined||[429,502,503,504].includes(e.status)||e.name==='TypeError';
+              if(transient&&++row.attempts<=6){await pause(e.status===429?15000:Math.min(15000,1000*2**(row.attempts-1)));continue;}
+              row.state='error';paintUnsent();status('Couldn’t confirm delivery. Retry sends the same message once.');return;
+            }
+          }
+        }
+      }finally{sending=false;}
+    }
     try{
       const members=await api.members(g.id,{signal:at});
       if(at.aborted)return;
@@ -191,6 +242,9 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
         }
         previousNewest=latest;
         more=page.more;
+        // A row the server now returns (matched by the seq its send was acknowledged with) is no longer "unsent".
+        for(let i=outbox.length-1;i>=0;i--)if(outbox[i].state==='sent'&&rowsBySeq.has(outbox[i].seq)){outbox[i].node?.remove();outbox.splice(i,1);}
+        paintUnsent();
         next.hidden=!(from!==undefined&&more&&seen>=latest&&latest>0);
       };
       refreshThread=async({force=false}={})=>{
@@ -213,16 +267,20 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
       await refreshThread();if(at.aborted)return;
       timer=env.setInterval(()=>{
         if(at.aborted||doc.visibilityState==='hidden'||env.navigator.onLine===false)return;
+        // With the realtime wake-up healthy this is only a safety net (every 5th tick).
+        if(feed?.connected&&++tick%5)return;
         void refreshThread().catch(()=>{});
       },Math.max(3000,refreshMs));
+      // Wake-ups: 'connect' catches up after any (re)connection, 'change' means the server has something new.
+      if(feed)at.addEventListener('abort',feed.subscribe(()=>{void refreshThread().catch(()=>{});}),{once:true});
+      paintUnsent();void pumpSends();
       const {f,submit}=form(root,'Send',async()=>{
         const body=draft.value.trim();if(!body)return;
-        if(lastSend&&lastSend.body!==body){status('Retry the original message before sending a different one.');return;}
-        const send=lastSend??={id:makeId(),body};draft.readOnly=true;
-        try{await api.send(g.id,send.id,send.body,{signal:at});}
-        catch(e){if(!at.aborted)draft.readOnly=false;throw e;}
-        if(at.aborted)return;
-        lastSend=null;drafts.delete(g.id);draft.value='';draft.readOnly=false;await refreshThread({force:true});
+        if(outbox.length>=12){status('Several messages are still sending. Wait a moment, or retry the one that failed.');return;}
+        // Never blocked: queue, clear the box and return; delivery continues in the background.
+        outbox.push({id:makeId(),body,state:'pending',attempts:0});
+        drafts.delete(g.id);draft.value='';draft.focus();
+        paintUnsent();void pumpSends();
       },at);
       const draft=labelInput(f,'Message','textarea',2000);
       draft.value=drafts.get(g.id)||'';
