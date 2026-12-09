@@ -263,6 +263,28 @@ const results=[];
   await requests.click();
   await screen.getByRole('heading',{name:'Friend Requests',exact:true}).waitFor();
   await screen.getByRole('button',{name:'Accept Fixture incoming friend',exact:true}).waitFor();
+  async function checkRequestDensity(action,face) {
+    const control=screen.locator('.social-request-icon[data-request-action='+action+']:visible').first();
+    const dims=await control.evaluate(button=>{
+      const row=button.closest('.social-request-row'), r=row.getBoundingClientRect(), hit=button.getBoundingClientRect();
+      const face=getComputedStyle(button,'::before'), panel=row.closest('[role=tabpanel]');
+      const avatar=row.querySelector('.social-avatar-small').getBoundingClientRect();
+      return {row:r.height, hit:[hit.width,hit.height], face:hit.width-parseFloat(face.left)-parseFloat(face.right),
+        color:face.backgroundColor,radius:parseFloat(face.borderRadius),avatar:avatar.width,
+        listColor:getComputedStyle(row.parentElement).backgroundColor,clip:panel.scrollWidth>panel.clientWidth+1};
+    });
+    assert.equal(dims.row,50);
+    assert.deepEqual(dims.hit,[44,44]);
+    assert.equal(dims.face,30);
+    assert.equal(dims.color,face);
+    assert.equal(dims.radius,7);
+    assert.equal(dims.avatar,29);
+    assert.equal(dims.listColor,'rgb(41, 42, 50)');
+    assert.equal(dims.clip,false);
+  }
+  await checkRequestDensity('accept','rgb(0, 131, 67)');
+  await checkRequestDensity('decline','rgb(65, 67, 75)');
+
   assert.equal(await screen.getByRole('heading',{name:/Your friends/}).count(),0);
   const receivedTab=screen.getByRole('tab',{name:'Received',exact:true});
   const sentTab=screen.getByRole('tab',{name:'Sent',exact:true});
@@ -272,6 +294,7 @@ const results=[];
   await sentTab.click();
   await screen.getByRole('button',{name:'Fixture sent friend',exact:true}).waitFor();
   assert.equal(await screen.getByRole('button',{name:'Accept Fixture incoming friend',exact:true}).count(),0);
+  await checkRequestDensity('cancel','rgb(65, 67, 75)');
   await screen.getByRole('button',{name:'Cancel request Fixture sent friend',exact:true}).click();
   await screen.getByText('No pending sent requests.',{exact:true}).waitFor();
   assert.equal(await sentTab.getAttribute('aria-selected'),'true');
