@@ -1,3 +1,7 @@
+## Keep the menu focus ring for keyboard navigation
+
+Closing Social can restore focus to the header menu button after its drawer entry is removed. The white keyboard focus ring is suppressed only on that button after a pointer interaction with the menu or Social. A keyboard command restores the ring without losing focus. Paired app, stylesheet and service-worker versions. Both mobile Chromium profiles tested the carryover and keyboard reopening; physical iPhone acceptance is separate.
+
 ## Reopen the verified scanner camera
 
 Branch `work/camera-permission-flow` remembers the verified main rear lens for the current document. All card scanners reuse its exact device ID when the browser hides camera labels again. Closing still releases the camera, and permission denial stops the attempt. The installed iPhone help reflects the permission prompt available in the Home Screen app. iPhone 13 and Pixel 7 Chromium scanner suites passed, including the one-request reopen, denial, retry, Rules attachments, Stack scans, and continuous pricing. Native Home Screen permission persistence remains controlled by iOS and requires physical handset testing.
