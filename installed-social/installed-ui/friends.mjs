@@ -31,7 +31,6 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     holder.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + sectionArt[view] + '</svg>';
     return holder;
   }
-  const resumeKey = 'evercraft:installed-pilot:v1:resume';
   const inviteKey = 'evercraft:installed-pilot:v1:pending-friend';
   function rememberInvite(code) {
     try { sessionStorage.setItem(inviteKey, JSON.stringify({ code, expires: Date.now() + 600000 })); } catch {}
@@ -1416,7 +1415,6 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       priorHash = safeRoute(marked?.back || location.hash);
       lastEntry = marked || null;
     }
-    try { localStorage.setItem(resumeKey, view); } catch {}
     // One system-history entry on deliberate entry. Internal tabs share it;
     // auth/deep links already own their current history entry.
     if (starting && originFocus && !location.hash.startsWith('#/account-')) {
@@ -1542,7 +1540,6 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     content.replaceChildren();
     conversationFilter=''; conversationScroll=0; conversationAnchor=null; restoreConversationFocus=false;
     friendReturn=null;
-    try { localStorage.removeItem(resumeKey); } catch {}
     forgetInvite();
     const back = priorHash || '#/home';
     const marked = history.state?.[entryMarker];
@@ -1608,12 +1605,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   }
   window.addEventListener('popstate',followBrowserRoute);
   window.addEventListener('hashchange',followBrowserRoute);
-  window.addEventListener('pageshow',()=>{
-    followBrowserRoute();
-    if(!dialog.open&&location.hash==='#/home'){
-      let view;
-      try{view=localStorage.getItem(resumeKey);}catch{}
-      if(views.has(view))void open(view);
-    }
-  });
+  // The manifest launches at Home. Only the current URL can request Social;
+  // an already-open document retains its own dialog when the OS resumes it.
+  window.addEventListener('pageshow',followBrowserRoute);
 })();
