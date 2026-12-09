@@ -1,3 +1,11 @@
+## Stream remote card artwork while caching
+
+Branch `work/card-art-streaming` on published Pages `0a7f8a5` lets remote Scryfall card art reach the browser while Cache Storage writes the same response. Concurrent requests for an exact URL still share one fetch. Existing warm caches, source sizes, printings, and saved decks are retained.
+
+The worker regression reproduced a 600 ms response delay on the published worker and received the first chunk at 100 ms on the candidate, with the same 600 ms cache commit and one upstream request. With a controlled 650 ms cache-write delay, three runs per version in mobile Chromium decoded the same 672 × 936 image at medians of 698 → 42 ms (iPhone 13) and 708 → 56 ms (Pixel 7). The persisted bytes matched in every run. Overview and Commander prewarming, imported foil recovery, Home offline cover replay, Synergies, Upgrades, and card overlay fixtures passed. The low-DPR Decklist fixture selected the bundled full-size Commander asset after opening on both revisions. Its exact foil and alternate local artwork stayed matched.
+
+Next, the designated integration owner reviews through the existing Pages lane and verifies the published shell, app script and service worker against the release commit. Physical Home Screen acceptance is pending.
+
 ## Share an outstanding card camera request
 
 Branch `work/share-pending-camera` makes a reopened card scanner reuse an outstanding camera request. The most recent open scanner owns the response, and a late stream is stopped if its scanner has closed. Browser coverage includes delayed permission, reopen, denial, and camera release. Cold Home Screen launches still use the iOS permission prompt when WebKit resets the grant (WebKit issue 327237).
