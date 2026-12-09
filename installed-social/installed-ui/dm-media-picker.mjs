@@ -97,8 +97,9 @@ export function mountDmMediaPicker(form,{signal,onChange=()=>{},allow=false}={})
   const state=dmMediaDraft();
   const group=document.createElement('div');group.className='social-dm-attachment';
   const input=document.createElement('input');input.type='file';input.accept=dmMediaAccept;input.hidden=true;
-  const add=document.createElement('button');add.type='button';add.textContent='Add photo or GIF';
-  const preview=document.createElement('div');preview.hidden=true;
+  const add=document.createElement('button');add.type='button';add.className='social-dm-attach';add.setAttribute('aria-label','Add photo or GIF');add.title='Add photo or GIF';
+  add.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m20.5 15.5-4.6-4.4-7.4 8.4"/></svg>';
+  const preview=document.createElement('div');preview.className='social-dm-draft';preview.hidden=true;
   const status=document.createElement('p');status.setAttribute('role','status');
   const remove=document.createElement('button');remove.type='button';remove.textContent='Remove attachment';
   const render=()=>{

@@ -30,3 +30,16 @@
 @media (prefers-reduced-motion:reduce){#staging-friends .social-dm-media{animation:none!important}#staging-friends .social-dm-media[data-state=preview] .social-dm-image{transition:none}}
 /* Group chats button beside New message in the inbox heading (messaging bundle only). */
 #staging-friends .social-inbox-actions{display:flex;gap:.5rem;align-items:center}
+/* Composer attachment control (messaging bundle only): a 44 px image button in the composer row, with the chosen
+   photo/GIF and its status on their own line above, so the send button never wraps. */
+#staging-friends .social-composer:has(> .social-dm-attachment){grid-template-columns:auto auto minmax(0,1fr) auto}
+#staging-friends .social-dm-attachment{display:contents}
+#staging-friends .social-dm-attach{display:grid;place-items:center;align-self:end;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:999px;background:transparent;color:#c3cddb;cursor:pointer}
+#staging-friends .social-dm-attach:hover{background:#ffffff12;color:#eef2f7}
+#staging-friends .social-dm-attach:focus-visible{outline:2px solid #aab8ff;outline-offset:1px}
+#staging-friends .social-dm-attachment>.social-dm-draft:not([hidden]),#staging-friends .social-dm-attachment>[role=status]:not(:empty){grid-column:1 / -1;order:-1}
+#staging-friends .social-dm-attachment>[role=status]{margin:.15rem .55rem 0;font-size:.8rem;color:#b7c0cd}
+#staging-friends .social-dm-attachment>[role=status]:empty{display:none}
+#staging-friends .social-dm-draft:not([hidden]){display:flex;align-items:center;gap:.65rem;padding:.3rem .3rem 0}
+#staging-friends .social-dm-draft img{width:3.5rem;height:3.5rem;object-fit:cover;border-radius:.6rem;background:#11161c}
+#staging-friends .social-dm-draft button{min-height:44px;padding:0 .9rem;border:1px solid #455261;border-radius:999px;background:transparent;color:#dfe5ee;font-size:.85rem;cursor:pointer}
