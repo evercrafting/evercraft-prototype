@@ -2,7 +2,7 @@ import {deviceRenewal,indexedDeviceKeys} from './device-renewal.mjs';
 
 const renewals=new WeakMap();
 const recoverableReads=new Set(['profile.read','friends.read','messages.list','messages.thread','inbox.read']);
-const groupActions=new Set(['group.create','group.list','group.members','group.invite','group.pending','group.accept','group.send','group.read','group.leave','group.transfer','group.mark','group.block','group.report']);
+const groupActions=new Set(['group.create','group.list','group.members','group.invite','group.pending','group.accept','group.send','group.read','group.leave','group.transfer','group.mark','group.block']); // group.report held until the reporting lifecycle ships (mirror 0026)
 const groupReads=new Set(['group.list','group.members','group.pending','group.read']);
 const scopes=new Set(['home','profile','friends','messages','inbox']);
 const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));

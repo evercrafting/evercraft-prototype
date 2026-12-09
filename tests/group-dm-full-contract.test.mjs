@@ -87,9 +87,8 @@ integration('installed group client, Worker action adapter and actual group SQL 
   assert.equal((await member.list())[0].unread,1);
   await member.mark(group,seq);
   assert.equal((await member.list())[0].unread,0);
-  const report=await member.report(group,seq,'spam');
-  assert.equal(await member.report(group,seq,'spam'),report);
-  await assert.rejects(outsider.report(group,seq,'spam'),{status:404});
+  // Reporting is held for this release: no client method, and the broker does not route group.report.
+  assert.equal(member.report,undefined);
   for(let i=0;i<44;i++)await owner.send(group,id(100+i),'Backlog '+i);
   const [unread]=await member.list();
   assert.equal(unread.unread,44);

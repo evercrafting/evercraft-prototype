@@ -3,7 +3,7 @@ import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=use
 import { observeAccountProfile, commitVerifiedSocialProfile } from './profile-account.mjs?v=profile-confirm2-request-tabs1';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
-import { pagesClient } from '../pages-client.mjs?v=social-session-recovery1-messaging2';
+import { pagesClient } from '../pages-client.mjs?v=social-session-recovery1-messaging3';
 import { installedSocialTransport, targetCoverage } from './installed-transport.mjs';
 import { mountSharedWallpaper } from './dm-shared-wallpaper.mjs';
 import { mountDmMediaPicker } from './dm-media-picker.mjs';
@@ -810,7 +810,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     if(!installedGroupDmReleased||typeof broker.groupAction!=='function')return;
     const started=request;
     const [self,people,pane,transport]=await Promise.all([
-      query('profile'),readOverview('friends'),import('./group-dm-pane.mjs?v=groups4'),import('./group-dm-transport.mjs?v=groups4')
+      query('profile'),readOverview('friends'),import('./group-dm-pane.mjs?v=groups4'),import('./group-dm-transport.mjs?v=groups5')
     ]);
     started.signal.throwIfAborted();
     if(self?.relationship!=='self'||typeof self.id!=='string'||!Array.isArray(people))throw Object.assign(Error('No verified account'),{status:401});
