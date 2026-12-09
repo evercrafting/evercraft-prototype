@@ -1,3 +1,7 @@
+# Friend request density
+
+Received and Sent keep the existing actions in a denser, continuous list. The gray X and green check have 30 px visible faces and independent 44 px touch targets. No changes to account permissions, avatars, Add Friend or QR. iPhone and Android browser fixtures cover layout and the existing request actions; physical phone acceptance is separate.
+
 # Friend request rows
 
 Received and Sent use compact name and handle rows, circular initials, and labeled touch-size Accept, Decline and Cancel icons. Real profile media remains unchanged: the existing friend request contract does not authorize pending peers to read it. Existing eligibility, notification entry and write acknowledgement are unchanged. Release through the installed Pages workflow only.

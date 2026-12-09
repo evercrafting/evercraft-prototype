@@ -749,16 +749,57 @@
   #staging-friends .social-connect-copy-pill {transition:opacity 140ms ease,transform 140ms ease}
 }
 
-/* Compact Friend Requests only; ordinary friends and other relationship controls stay unchanged. */
-#staging-friends .social-request-row{gap:.42rem}
-#staging-friends .social-request-row .social-avatar-small{width:2.45rem;height:2.45rem;border-radius:50%}
-#staging-friends .social-request-row .social-person{display:grid;align-content:center;gap:.12rem;min-height:44px;padding-inline:.3rem}
-#staging-friends .social-request-display-name,#staging-friends .social-request-handle{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#staging-friends .social-request-handle{font-size:.77rem;font-weight:500;color:#b4bfca}
-#staging-friends .social-request-row .social-contact-actions{display:flex;flex-wrap:nowrap;gap:.36rem}
-#staging-friends .social-request-row .social-request-icon{display:grid;place-items:center;padding:0;box-sizing:border-box;width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;background:#252a31;color:#e2e6ec}
-#staging-friends .social-request-row .social-request-icon[data-request-action=accept]{color:#a8e8c2}
-#staging-friends .social-request-row .social-request-icon:focus-visible{outline:2px solid #dce6ff;outline-offset:2px}
+/* One dense list per request tab; controls have a smaller face, not a smaller hit area. */
+#staging-friends .social-reading-column:has(.social-request-tabs){
+  padding-top:.5rem;padding-left:max(.875rem,env(safe-area-inset-left));padding-right:max(.875rem,env(safe-area-inset-right));
+}
+#staging-friends .account-body:has(>.social-request-tabs){gap:.5rem}
+#staging-friends .social-request-tabs{margin-bottom:0;padding:3px;border:0;border-radius:12px}
+#staging-friends .social-request-tabs::before{
+  inset-block:3px;inset-inline-start:3px;width:calc(50% - 5px);box-sizing:border-box;
+  border:0;border-radius:9px;background:#30313c;
+}
+#staging-friends .social-request-tabs .btn{font-size:.81rem;line-height:1.1}
+#staging-friends .social-request-tabs .social-count{
+  min-width:0;margin:0;padding:.14rem .35rem;font-size:.68rem;background:#414451;color:#e1e3e9;
+}
+#staging-friends .social-friend-group[role=tabpanel]:has(.social-request-row){padding:0;gap:0}
+#staging-friends .social-friend-group[role=tabpanel]:has(.social-request-row)>h3:not(:focus-visible){
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+#staging-friends .social-friend-group[role=tabpanel] ul:has(>.social-request-row){
+  margin:0;border-radius:12px;background:#292a32;
+}
+#staging-friends .social-friend-group li.social-request-row{
+  position:relative;box-sizing:border-box;min-height:50px;padding:2px 6px 2px 10px;gap:8px;border:0;
+}
+#staging-friends .social-request-row:not(:last-child)::after{
+  content:'';position:absolute;inset:auto 0 0 49px;height:1px;background:#3a3c46;pointer-events:none;
+}
+#staging-friends .social-request-row .social-avatar-small{
+  box-sizing:border-box;width:29px;height:29px;border-radius:50%;font-size:.65rem;
+}
+#staging-friends .social-request-row .social-person{
+  display:grid;align-content:center;gap:2px;min-height:44px;padding:0 2px;line-height:1.16;
+}
+#staging-friends .social-request-display-name,#staging-friends .social-request-handle{
+  display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#staging-friends .social-request-display-name{font-size:.875rem}
+#staging-friends .social-request-handle{font-size:.72rem;font-weight:500;color:#b4b7c2}
+#staging-friends .social-request-row .social-contact-actions{display:flex;flex-wrap:nowrap;gap:0}
+#staging-friends .social-request-row .social-contact-actions .social-request-icon{
+  --request-face:#41434b;position:relative;isolation:isolate;display:grid;place-items:center;padding:0;
+  box-sizing:border-box;width:44px;height:44px;min-width:44px;min-height:44px;border-radius:9px;
+  border:0;background:none;color:#f5f6f8;
+}
+#staging-friends .social-request-row .social-request-icon::before{
+  content:'';z-index:-1;position:absolute;inset:7px;border-radius:7px;background:var(--request-face);pointer-events:none;
+}
+#staging-friends .social-request-row .social-request-icon[data-request-action=accept]{--request-face:#008343}
+#staging-friends .social-request-row .social-request-icon svg{width:20px;height:20px;stroke-width:1.85}
+#staging-friends .social-request-row .social-request-icon:active::before{filter:brightness(1.18)}
+#staging-friends .social-request-row .social-request-icon:focus-visible{outline:2px solid #dce6ff;outline-offset:-2px}
 #staging-friends .social-request-row .social-request-icon[aria-busy=true]{opacity:.55}
 #staging-friends .social-request-action-status{grid-column:2/-1}
 #staging-friends .social-request-action-status:not(:has(.social-action-state:not(:empty))){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
