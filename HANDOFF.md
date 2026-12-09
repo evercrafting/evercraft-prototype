@@ -1,3 +1,7 @@
+## Keep the menu focus ring for keyboard navigation
+
+PR #339 suppresses the header menu outline after a pointer interaction with the menu or Social. Keyboard input still shows the ring. The combined browser fixture checks tap and swipe returns to the reopened menu, focus on its Social link, the direct-entry focus fallback, and Tab and Enter on the header trigger. App and stylesheet versions are paired with the Home Screen service worker.
+
 ## Social back navigation and ready-to-open QR
 
 Branch `work/social-return-and-qr` restores the menu after leaving Social when the menu was the entry point. Other entries return to their prior route. Top-level dismissal uses a short slide and respects reduced motion. Friends actions appear while a cold list request runs, and the verified account’s friend code and QR are prepared when Social opens. The QR image is decoded before the sheet can open. The invite stays in document memory and is cleared on account changes and Social writes. Physical iPhone gesture and real-account network timing are separate from the browser fixtures.
