@@ -32,11 +32,14 @@ const results=[];
   let delayProfileReads=false,staleProfile,staleReads=0;const arriving=[];
   let allowShareCode;
   const shareCodeReady=new Promise(resolve=>{allowShareCode=resolve;});
+  const qrMotionTest=process.env.EVERCRAFT_QR_MOTION==='1';
+  let releaseQr;
+  const qrReady=new Promise(resolve=>{releaseQr=resolve;});
   const motionTest=process.env.EVERCRAFT_AVATAR_POSTER==='1';
   await ctx.addInitScript(({key,motionTest})=>{
    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({access:'a'.repeat(43),expires:Date.now()+60*60*1000}));
    if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'},profile:{avatar:motionTest?'data:image/gif;base64,R0lGODlhBQAFAIEAADl0cgAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAEgAAACwAAAAABQAFAAAICwABCBxIsKBBggEBACH5BAESAAEALAAAAAAFAAUAgda15gAAAAAAAAAAAAgLAAEIHEiwoEGCAQEAOw==':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=',...(motionTest&&{avatarPoster:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII='})},decks:{fixture:{id:'fixture',name:'Disposable saved deck',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:10},pr:{},runs:[],status:'complete',newAt:{},created:1,edited:1,opened:1,visibility:'private',audiences:{friends:false,pods:[],discover:false}}}});
-   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{async writeText(value){window.fixtureFriendClipboard=value;}}});
+   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{async writeText(value){if(window.fixtureClipboardDenied)throw new Error('fixture refuses clipboard');window.fixtureFriendClipboard=value;}}});
    Object.defineProperty(navigator,'mediaDevices',{value:{async getUserMedia(){throw new Error('fixture denies camera');}}});
   },{key,motionTest});
   await ctx.route('**/*',async route=>{
@@ -44,6 +47,7 @@ const results=[];
    if(u.origin===new URL(home).origin&&u.pathname.startsWith('/evercraft-prototype/')){
     const target=path.resolve(root,u.pathname.slice('/evercraft-prototype/'.length)||'index.html');
     if(!target.startsWith(root+path.sep))return route.abort();
+    if(qrMotionTest&&u.pathname.endsWith('/vendor/qrcode.mjs'))await qrReady;
     try{return route.fulfill({body:await fs.readFile(target),contentType:types[path.extname(target)]||'application/octet-stream'});}
     catch{return route.fulfill({status:404,body:'Fixture asset not found'});}
    }
@@ -154,7 +158,15 @@ const results=[];
   allowShareCode();
   await screen.getByRole('button',{name:'Show my QR'}).click();
   const qr=screen.locator('dialog.social-connect-qr');
+  let frameBefore;
+  if(qrMotionTest){
+    await qr.getByText('Preparing your QR…',{exact:true}).waitFor({state:'attached'});
+    frameBefore=await qr.evaluate(q=>q.querySelector('.social-connect-qr-frame').offsetHeight);
+    assert.equal(frameBefore,200);
+    releaseQr();
+  }
   await qr.getByRole('img',{name:'Your Evercraft friend invite QR code'}).waitFor();
+  if(qrMotionTest)assert.equal(await qr.evaluate(q=>q.querySelector('.social-connect-qr-frame').offsetHeight),frameBefore);
   await qr.getByRole('heading',{name:'Fixture owner',exact:true}).waitFor();
   assert.equal(await qr.locator('.social-connect-qr-avatar img').isVisible(),true);
   assert.equal(await qr.getByRole('button',{name:'Close QR',exact:true}).evaluate(e=>document.activeElement===e),true);
@@ -162,10 +174,85 @@ const results=[];
   await qr.waitFor({state:'hidden'});
   await screen.getByRole('heading',{name:'Add a friend',exact:true}).waitFor();
   await page.waitForFunction(()=>document.activeElement?.textContent==='Show my QR');
-  await screen.getByRole('button',{name:'Copy code',exact:true}).click();
+  if(qrMotionTest){
+    const show=screen.getByRole('button',{name:'Show my QR'});
+    const close=qr.getByRole('button',{name:'Close QR'});
+    const dims=await qr.evaluate(async q=>{
+      const toggle=document.querySelector('[aria-controls="social-connect-own-qr"]');
+      const close=q.querySelector('button');
+      const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+      const card=q.querySelector('.social-connect-qr-card');
+      const shade=q.querySelector('.social-connect-qr-shade');
+      toggle.click();
+      await frame(); await frame();
+      const starting=card.getBoundingClientRect().top;
+      const shadeStarting=+getComputedStyle(shade).opacity;
+      await new Promise(resolve=>setTimeout(resolve,65));
+      const opening=card.getBoundingClientRect().top;
+      const shadeOpening=+getComputedStyle(shade).opacity;
+      close.click();
+      await frame();
+      const reversal=card.getBoundingClientRect().top;
+      toggle.click();
+      await new Promise(resolve=>setTimeout(resolve,260));
+      return {starting,opening,reversal,shadeStarting,shadeOpening,open:q.open,motion:q.dataset.motion,focused:document.activeElement===close};
+    });
+    assert(dims.starting>dims.opening+5,JSON.stringify(dims));
+    assert(dims.shadeOpening>dims.shadeStarting&&dims.shadeOpening<1,JSON.stringify(dims));
+    assert(Math.abs(dims.reversal-dims.opening)<55,JSON.stringify(dims));
+    assert(dims.open&&dims.motion==='open'&&dims.focused,JSON.stringify(dims));
+    console.log(device+': QR geometry during loading (px) '+frameBefore+'; rapid-reopen motion '+JSON.stringify(dims));
+    const begin=Date.now();
+    await page.mouse.click(Math.floor(size.width/2),20);
+    await qr.waitFor({state:'hidden'});
+    assert(Date.now()-begin>=160);
+    console.log(device+': backdrop click to dismissal (ms) '+(Date.now()-begin));
+    await page.waitForFunction(()=>document.activeElement?.textContent==='Show my QR');
+    await show.click();
+    await page.waitForTimeout(240);
+    await close.click();
+    await qr.waitFor({state:'hidden'});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await show.click();
+    assert.equal(await qr.evaluate(q=>getComputedStyle(q.querySelector('section')).transitionDuration),'0s');
+    assert.equal(await close.evaluate(e=>{e.click();return !e.closest('dialog').open;}),true);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+  }
+  const copyCode=screen.getByRole('button',{name:'Copy code',exact:true});
+  const copyLink=screen.getByRole('button',{name:'Copy link',exact:true});
+  const anchorBefore=await copyCode.boundingBox();
+  await copyCode.click();
   assert.equal(await page.evaluate(()=>window.fixtureFriendClipboard),'AB12CD34EF56');
-  await screen.getByRole('button',{name:'Copy link',exact:true}).click();
+  if(qrMotionTest){
+    const pill=screen.locator('.social-connect-copy-pill');
+    await pill.locator('xpath=self::*[contains(@class,"is-visible")]').waitFor();
+    assert.equal(await pill.textContent(),'Friend code copied');
+    assert.deepEqual(await copyCode.boundingBox(),anchorBefore);
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.social-connect-copy-pill')).opacity==='1');
+    const box=await pill.boundingBox();
+    const viewport=await pill.evaluate(e=>({innerHeight,visualHeight:visualViewport.height,dialogBottom:e.closest('dialog').getBoundingClientRect().bottom,scrollY,offsetTop:visualViewport.offsetTop}));
+    const visibleBottom=Math.min(viewport.dialogBottom,viewport.visualHeight+viewport.offsetTop);
+    assert(Math.abs(box.x+box.width/2-size.width/2)<2&&visibleBottom-box.y-box.height>=15&&visibleBottom-box.y-box.height<=55,JSON.stringify({box,viewport,size}));
+    assert.equal(await pill.evaluate(e=>getComputedStyle(e).pointerEvents),'none');
+    console.log(device+': bottom confirmation gap (px) '+(visibleBottom-box.y-box.height));
+  }
+  await copyLink.click();
   assert.match(await page.evaluate(()=>window.fixtureFriendClipboard),/AB12CD34EF56/);
+  if(qrMotionTest){
+    const pill=screen.locator('.social-connect-copy-pill');
+    assert.equal(await pill.textContent(),'Friend invite link copied');
+    assert.deepEqual(await copyCode.boundingBox(),anchorBefore);
+    await page.waitForFunction(()=>!document.querySelector('.social-connect-copy-pill').classList.contains('is-visible'),{},{timeout:2500});
+    await page.evaluate(()=>{window.fixtureClipboardDenied=true;});
+    await copyCode.click();
+    const manual=screen.getByRole('textbox',{name:'Friend code',exact:true});
+    assert.equal(await manual.evaluate(e=>e.value==='AB12CD34EF56'&&e.selectionEnd===e.value.length),true);
+    assert.equal(await pill.textContent(),'');
+    assert.equal(await screen.getByText('Copy the selected friend code.',{exact:true}).count(),1);
+    await page.evaluate(()=>{window.fixtureClipboardDenied=false;});
+    await copyCode.click();
+    assert.equal(await manual.count(),0);
+  }
   await screen.getByRole('button',{name:'Scan friend QR'}).click();
   await screen.getByText(/Camera unavailable or permission denied/).waitFor();
   await page.goBack();

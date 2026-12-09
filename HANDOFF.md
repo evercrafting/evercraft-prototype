@@ -1,3 +1,7 @@
+## Add a Friend QR motion and copy feedback (queued)
+
+The native QR dialog now keeps its backdrop and sheet mounted through dismissal, reserves the image footprint before load, and cannot let a stale close remove a newer opening. Copy code/link success shows a bottom confirmation without moving the layout; denied clipboard still selects the real value for manual copying. No QR payload, scanner, Web Share, account permissions, or backend change. Scope: existing installed Pages Social only. The verification fixture uses synthetic accounts and iPhone 13 / Pixel 7 Chromium profiles with EVERCRAFT_QR_MOTION=1; real installed-device testing and release remain separate.
+
 ## Add a Friend layout and QR sheet
 
 The scoped Add Friend pane now separates scanning, verified username/code lookup, pending Requests, and your own copy/share controls. The private owner photo is rendered locally on the QR card; the QR and copied invite still contain only the friend link. Looked-up profiles keep an initials fallback and the existing request eligibility. No bulk contacts, public-invite merge, code rotation, new account endpoint, or billing changes. Browser fixture covers keyboard dismissal/focus return, self avatar, copy code/link, existing camera fallback, and navigation without real invites.
