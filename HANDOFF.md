@@ -14,6 +14,10 @@ Branch `work/social-inbox-polish` refreshes the existing Social → Messages inb
 
 The focused Social tests passed 20/20. Mobile Chromium fixtures (iPhone 13 and Pixel 7) reached the inbox through the real app controls with only synthetic accounts and conversations, and verified the compose target size, visible unread marker and timestamp, search, existing picker, Back focus and scroll, and ordinary DM flow. This is not real handset verification. Keep separate from the gated group messaging bundle (#273); coordinate the overlapping inbox markup when integrating. Not deployed.
 
+## Native invite share with copy fallback
+
+Menu → Discover → Share EverCraft opens the phone’s share sheet for the same branded `/join/` link. Cancellation leaves the menu open and does not copy. Without a working share sheet, direct clipboard copy and its compact confirmation still work, with selectable text if clipboard access is denied. This keeps the existing Join route and roles unchanged.
+
 ## One-tap invite copy
 
 Menu → Discover → Copy EverCraft invite writes the branded `/join/` link directly. Success uses a compact acknowledgment above navigation. If clipboard access is unavailable or denied, the selectable address remains available; no success message is shown. Other alerts and sign-in are unchanged.
