@@ -14,6 +14,30 @@ Branch `work/social-inbox-polish` refreshes the existing Social → Messages inb
 
 The focused Social tests passed 20/20. Mobile Chromium fixtures (iPhone 13 and Pixel 7) reached the inbox through the real app controls with only synthetic accounts and conversations, and verified the compose target size, visible unread marker and timestamp, search, existing picker, Back focus and scroll, and ordinary DM flow. This is not real handset verification. Keep separate from the gated group messaging bundle (#273); coordinate the overlapping inbox markup when integrating. Not deployed.
 
+## One-tap invite copy
+
+Menu → Discover → Copy EverCraft invite writes the branded `/join/` link directly. Success uses a compact acknowledgment above navigation. If clipboard access is unavailable or denied, the selectable address remains available; no success message is shown. Other alerts and sign-in are unchanged.
+
+## Fresh share link for the branded public invite
+
+Menu → Discover → Share EverCraft now uses `/join/`, a fresh public landing URL with its own preview metadata and the official wordmark image. `/invite/` remains usable for older shares. The Join target and account flow are unchanged. Existing messages may keep the card already attached to them.
+
+## Public invite wording
+
+The invitation heading and social preview titles say “You’re invited to join EverCraft”. The page highlights Commander deck building and social features. The share preview reuses the official EverCraft wordmark, while the Join button, sign-in destination, and layout are unchanged.
+
+## Public EverCraft invite
+
+Menu → Discover → Share EverCraft opens the phone’s share sheet or copies the public link. If copying is not available, it shows a selectable URL. Opening the invitation shows a branded link preview and a public landing card; Join EverCraft leads to the existing account flow, with recognized sessions returning directly Home. It carries no inviter information and grants no friend, message, group, or deck access.
+
+iPhone 13 and Pixel 7 Chromium fixtures validated the card and Open Graph image, fresh sign-in through the real client’s authorization request (broker intercepted), existing-session Home routing, share success and cancellation, and both copy fallbacks. Actual device share UI, external-network link unfurling, and hosted release are separate acceptance checks. The shell and service worker use the same invite-enabled app asset key.
+
+Reconciled with the published delayed imported-card artwork fix on Pages base `a9023d5`: invite and art share a single app cache token and updated shell revision, without changing import/retry behavior or personal friend invites.
+
+## Imported card art: delayed retry and reconnect
+
+Branch `work/recover-delayed-deck-art` resolves the follow-up to #314. The old six-and-a-half-second fallback replaced the image element before the bounded loader could finish a slow successful retry. Keep that image mounted until the loader answers; retry visible failed exact printings on reconnection or resume. A selected printing with only its ID now uses that printing’s artwork. Recovery cache entries are scoped to the printing and requested image size, so a shared stale URL cannot substitute another printing. Verified the previous failure and candidate in iPhone 13 and Pixel 7 Chromium with synthetic Gisa card records, matching foil IDs, a delayed response past seven seconds, an outage and reconnect, and unchanged saved decks. Existing import and Upgrades artwork cases passed with the exact Pages archive. No physical iPhone or real deck edits. Coordinate the shell cache revision with other phone release candidates before integration.
+
 ## Printing picker cart spacing
 
 Branch `work/printing-cart-spacing` adds an 8px top margin only to the TCGplayer cart immediately following the finish selector. Static selector verification completed; mobile browser checks and exact Pages release verification remain pending.
