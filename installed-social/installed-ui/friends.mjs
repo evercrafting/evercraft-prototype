@@ -318,6 +318,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     const current = () => request===viewing&&!viewing.signal.aborted;
     const socialInvite = typeof invite==='string' ? formatFriendCode(invite) : pendingInvite();
     const codeRead = coverage.friendCode ? query('own-code').catch(() => null) : null;
+    const qrProfileRead = codeRead ? query('profile').catch(() => null) : null;
     let stopConnectCamera=()=>{};
     const add = node('section', null, content, { class:'social-card social-add social-add-page social-friend-connect' });
     const head = node('div',null,add,{class:'social-friend-connect-heading'});
@@ -350,7 +351,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         void scanFriendCamera({ video, signal: scan.signal, found(code) {
           stopCamera();
           lookup.value = code;
-          friendState.textContent = 'Code scanned. Opening profile preview.';
+          friendState.textContent = 'Code scanned. Finding your friend…';
           form.requestSubmit();
         }, failed(message) {
           stopCamera();
@@ -372,8 +373,8 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       window.addEventListener('pagehide', stopCamera, { signal:viewing.signal });
       document.addEventListener('visibilitychange', () => { if (document.hidden) stopCamera(); }, { signal:viewing.signal });
       const form = node('form', null, find,{class:'social-connect-lookup'});
-      const lookup = field(form, 'Friend code, link, or @username', { maxlength:350,required:'',autocapitalize:'none',autocomplete:'off',spellcheck:'false',placeholder:'Username or friend code',enterkeyhint:'search' });
-      node('button', 'Preview profile', form, { type:'submit',class:'btn' });
+      const lookup = field(form, 'Friend code, link, or @username', { maxlength:350,required:'',autocapitalize:'none',autocomplete:'off',spellcheck:'false',placeholder:'@username, friend code, or link',enterkeyhint:'search' });
+      node('button', 'Search', form, { type:'submit',class:'btn' });
       const match = node('div', null, find, { class:'social-friend-match','aria-live':'polite' });
       let lookupRevision=0;
       lookup.addEventListener('input',()=>{
@@ -402,7 +403,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
             if(person.handle)node('span','@'+person.handle,identity,{class:'social-copy'});
             const actions=node('div',null,match,{class:'social-contact-actions'});
             renderActions(person,actions,{code:exactCode||undefined});
-          } else node('p','No matching profile.',match);
+          } else node('p','No match. Check the username, code, or link and try again.',match);
           if (exactCode && exactCode === pendingInvite()) forgetInvite();
         } catch {
           if (current() && revision===lookupRevision) { match.replaceChildren(); node('p','Couldn’t look up this friend. Try again.',match); }
@@ -416,11 +417,25 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       const sharePanel=node('section',null,add,{class:'social-share-panel social-connect-card','aria-labelledby':'social-connect-own-heading'});
       node('h3','My friend code',sharePanel,{class:'social-add-heading',id:'social-connect-own-heading'});
       const codeState=node('p','Loading your friend code…',sharePanel,{class:'social-copy',role:'status'});
+      // The profile renderer only uses this device's existing self avatar. Keep
+      // the same image element and selected picture source for the actual sheet.
+      const avatarWarmup=node('div',null,sharePanel,{hidden:'','aria-hidden':'true'});
+      const ownerAvatar=node('span',null,avatarWarmup,{class:'social-connect-qr-avatar','aria-hidden':'true'});
+      let localAvatar;
+      try { localAvatar=window.EvercraftLocalChatAvatar?.(); } catch {}
+      if(localAvatar instanceof Element){
+        ownerAvatar.append(localAvatar);
+        const avatarImage=localAvatar.querySelector('img');
+        if(avatarImage){
+          avatarImage.loading='eager';
+          void avatarImage.decode?.().catch(()=>{});
+        }
+      }else ownerAvatar.textContent=initials(accountSnapshot()?.name||'You');
       void codeRead.then(code=>{
         if (!current()) return;
         const ownerCode=formatFriendCode(code);
         const link=ownerCode?friendInviteLink(ownerCode):null;
-        if (!link) { codeState.textContent='Your friend code couldn’t load. Reopen Add a friend to try again.'; return; }
+        if (!link) { avatarWarmup.remove();codeState.textContent='Your friend code couldn’t load. Reopen Add a friend to try again.'; return; }
         codeState.remove();
         const own = node('p', null, sharePanel, { class:'social-copy social-connect-code' });
         node('code',ownerCode.match(/.{4}/g).join('-'),own,{'aria-label':'Your friend code'});
@@ -429,11 +444,19 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         const shade = node('div',null,qr,{class:'social-connect-qr-shade','aria-hidden':'true'});
         const card = node('section',null,qr,{class:'social-connect-qr-card'});
         const identity = node('div',null,card,{class:'social-connect-qr-identity'});
-        const ownerAvatar = node('span',null,identity,{class:'social-connect-qr-avatar','aria-hidden':'true'});
+        identity.append(ownerAvatar);
+        avatarWarmup.remove();
         const identityName = node('h3','My friend code',identity,{id:'social-connect-qr-title'});
         const canvas = node('div',null,card,{class:'social-connect-qr-frame'});
         node('p','Ask your friend to scan this with EverCraft.',card,{class:'social-copy'});
-        let qrReady=false,qrLoading=false,ownerLoaded=false;
+        void qrProfileRead.then(profile=>{
+          if(!current()||profile?.relationship!=='self')return;
+          const {handle}=profile;
+          if(typeof handle!=='string'||usernameHandle(handle)!==handle)return;
+          identityName.textContent='@'+handle;
+          if(!(localAvatar instanceof Element))ownerAvatar.textContent=initials(handle);
+        });
+        let qrReady=false,qrLoading=false;
         let closeTimer=0,motionVersion=0,backdropPress=false;
         const closeCode=()=>{
           if(!qr.open||qr.dataset.motion!=='open')return;
@@ -457,18 +480,6 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
           clearTimeout(closeTimer);
           closeTimer=0;
           stopConnectCamera();
-          if(!ownerLoaded){
-            ownerLoaded=true;
-            let localAvatar;
-            try { localAvatar=window.EvercraftLocalChatAvatar?.(); } catch {}
-            if(localAvatar instanceof Element)ownerAvatar.append(localAvatar);
-            else ownerAvatar.textContent=initials(accountSnapshot()?.name||'You');
-            void query('profile').then(profile=>{
-              if(!current()||profile?.relationship!=='self'||!profile.display_name)return;
-              identityName.textContent=profile.display_name;
-              if(!(localAvatar instanceof Element))ownerAvatar.textContent=initials(profile.display_name);
-            }).catch(()=>{});
-          }
           if(!qr.open){
             qr.dataset.motion='closed';
             qr.showModal();

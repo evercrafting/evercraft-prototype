@@ -10009,6 +10009,51 @@ function rememberProfileGiphy(key,id,media){
   active.set(id,media);
   if(active.size>2)active.delete(active.keys().next().value);
 }
+// Trending is public and termless. Start only on deliberate GIF-picker intent.
+const profileGifTrending=new Map();
+const profileGifWarmTileCount=6;
+function profileGifTile(item,key){
+  const images=item?.images,small=images?.fixed_width_small||images?.fixed_width;
+  if(!item?.id||!small?.url||!giphyRendition(item,key))return null;
+  return {url:small.webp||small.url,still:images.fixed_width_small_still?.url||images.fixed_width_still?.url};
+}
+function warmProfileGifTiles(key,entry){
+  if(!Array.isArray(entry.response?.data))return;
+  const mode=profileMotionPreference.matches?"still":"animated";
+  if(entry.mode===mode)return;
+  entry.mode=mode;
+  entry.images=[];
+  for(const item of entry.response.data){
+    const tile=profileGifTile(item,key);
+    if(!tile)continue;
+    if(entry.images.length>=profileGifWarmTileCount)break;
+    const image=new Image();
+    image.decoding="async";
+    image.src=mode==="still"&&tile.still?tile.still:tile.url;
+    image.decode?.().catch(()=>{});
+    entry.images.push(image);
+  }
+}
+function warmProfileGifTrending(key){
+  const live=profileGifTrending.get(key);
+  if(live&&(!live.response||Date.now()<live.expires)){
+    if(live.response)warmProfileGifTiles(key,live);
+    return live.promise;
+  }
+  const entry={};
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+  entry.promise=giphyRequest("/trending",key,{limit:18,offset:0,rating:"pg"},controller.signal).then(response=>{
+    entry.response=response;
+    entry.expires=Date.now()+60000;
+    warmProfileGifTiles(key,entry);
+    return response;
+  }).catch(error=>{
+    if(profileGifTrending.get(key)===entry)profileGifTrending.delete(key);
+    throw error;
+  }).finally(()=>clearTimeout(timer));
+  profileGifTrending.set(key,entry);
+  return entry.promise;
+}
 function giphyPicture(media,poster=""){
   const backdrop=poster?' style="background-image:url('+poster+')"':"";
   return '<picture'+backdrop+'>'+(media.still?'<source media="(prefers-reduced-motion: reduce)" srcset="'+o(poster||media.still)+'">':"")+
@@ -10142,23 +10187,24 @@ function openProfileGiphy(key){
     var q=input.value.trim(),start=append?offset:0;
     if(!append)grid.replaceChildren();
     more.hidden=true;
-    message("Loading GIFs…");
     var params={limit:18,offset:start,rating:"pg"};
     if(q)params.q=q;
-    giphyRequest(q?"/search":"/trending",key,params,controller.signal).then(function(response){
-      if(request!==controller||!current())return;
+    const firstTrending=!q&&!start;
+    function render(response){
+      if(controller.signal.aborted||request!==controller||!current())return;
       var rows=Array.isArray(response.data)?response.data:[];
       var fragment=document.createDocumentFragment();
+      let visible=0;
       rows.forEach(function(item){
-        var images=item.images,small=images?.fixed_width_small||images?.fixed_width;
-        if(!item.id||!small?.url||!giphyRendition(item,key))return;
+        const tile=profileGifTile(item,key);
+        if(!tile)return;
         var button=document.createElement("button");
         button.type="button";
         button.className="profile-giphy-result";
         button.setAttribute("aria-label","Use "+(item.title||"this GIF"));
-        var still=images.fixed_width_small_still?.url||images.fixed_width_still?.url;
-        button.innerHTML='<picture>'+(still?'<source media="(prefers-reduced-motion: reduce)" srcset="'+o(still)+'">':"")+
-          '<img src="'+o(small.webp||small.url)+'" alt="" loading="lazy" decoding="async"></picture>'+
+        const loading=!append&&visible++<profileGifWarmTileCount?"eager":"lazy";
+        button.innerHTML='<picture>'+(tile.still?'<source media="(prefers-reduced-motion: reduce)" srcset="'+o(tile.still)+'">':"")+
+          '<img src="'+o(tile.url)+'" alt="" loading="'+loading+'" decoding="async"></picture>'+
           (item.username?'<small>'+o(item.username)+'</small>':"");
         button.addEventListener("click",()=>select(item));
         fragment.appendChild(button);
@@ -10167,8 +10213,17 @@ function openProfileGiphy(key){
       offset=start+rows.length;
       more.hidden=!rows.length||offset>=Number(response.pagination?.total_count||0);
       message(grid.childElementCount?"":"No GIFs found. Try a different search.");
-    }).catch(function(error){
-      if(error.name!=="AbortError"&&request===controller&&current())message("GIPHY is unavailable. Try searching again.");
+    }
+    const warm=firstTrending&&profileGifTrending.get(key);
+    if(warm?.response&&Date.now()<warm.expires){
+      warmProfileGifTiles(key,warm);
+      render(warm.response);
+      return;
+    }
+    message("Loading GIFs…");
+    const pending=firstTrending?warmProfileGifTrending(key):giphyRequest(q?"/search":"/trending",key,params,controller.signal);
+    pending.then(render).catch(function(){
+      if(!controller.signal.aborted&&request===controller&&current())message("GIPHY is unavailable. Try searching again.");
     });
   }
   if(!giphyWebKeys[key]){message("GIPHY search is awaiting setup.");input.disabled=true;form.querySelector("button").disabled=true;return}
