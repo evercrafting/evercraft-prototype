@@ -1346,6 +1346,7 @@ function ec(sheet){
   function flush(){
     cancelAnimationFrame(frame);
     frame=0;
+    if(reducedMotion.matches||sheet.dataset.dismissing||!sheet.isConnected)return;
     sheet.style.transform="translate3d(0,"+offset+"px,0)";
     if(inbox){
       const progress=Math.min(1,offset/110);
@@ -1364,18 +1365,23 @@ function ec(sheet){
     if(inbox&&(!chrome.contains(target)||target.closest("button,a")))return;
     if(target.closest("input,textarea,select,[contenteditable]"))return;
     gesture={id:point.identifier??point.pointerId,x:point.clientX,y:point.clientY,time:performance.now(),
-      target,canPull:atTop(target),dragging:false};
+      target,canPull:atTop(target),dragging:false,origin:0};
   }
   function move(point,event){
-    if(!gesture||gesture.id!==(point.identifier??point.pointerId))return;
+    if(sheet.dataset.dismissing||!gesture||gesture.id!==(point.identifier??point.pointerId))return;
     const dx=point.clientX-gesture.x,dy=point.clientY-gesture.y;
-    if(!gesture.dragging){
+    const starting=!gesture.dragging;
+    if(starting){
       if(Math.max(Math.abs(dx),Math.abs(dy))<8)return;
       if(!gesture.canPull||dy<8||dy<Math.abs(dx)*1.2||!atTop(gesture.target)||!event.cancelable){
         gesture=null;
         return;
       }
       gesture.dragging=true;
+      if(!reducedMotion.matches&&sheet.style.transition){
+        const transform=getComputedStyle(sheet).transform;
+        if(transform!=="none")gesture.origin=new DOMMatrixReadOnly(transform).m42;
+      }
       if(inbox){
         topInset=parseFloat(getComputedStyle(chrome).paddingTop)||0;
         backdrop.style.transition="none";
@@ -1385,8 +1391,10 @@ function ec(sheet){
       sheet.style.transition="none";
     }
     if(event.cancelable)event.preventDefault();
-    offset=Math.max(0,dy);
-    if(!frame&&(!inbox||!reducedMotion.matches))frame=requestAnimationFrame(flush);
+    offset=Math.max(0,gesture.origin+dy);
+    if(reducedMotion.matches)return;
+    if(starting)flush();
+    else if(!frame)frame=requestAnimationFrame(flush);
   }
   function end(point,event,cancelled){
     if(!gesture||point&&gesture.id!==(point.identifier??point.pointerId))return;
@@ -1397,18 +1405,18 @@ function ec(sheet){
     const dy=point?point.clientY-pull.y:0,dx=point?point.clientX-pull.x:0;
     const speed=dy/Math.max(16,performance.now()-pull.time);
     if(!cancelled&&dy>=Math.abs(dx)*1.2&&(dy>=56||dy>=32&&speed>.45)){
-      if(!inbox)offset=Math.max(0,dy);
-      if(!inbox||!reducedMotion.matches)flush();
+      if(!inbox)offset=Math.max(0,pull.origin+dy);
+      flush();
       dismissSheet(sheet);
       return;
     }
     sheet.classList.remove("sheet-dragging");
-    if(!inbox||!reducedMotion.matches)flush();
-    sheet.style.transition=inbox?"transform 270ms cubic-bezier(.2,.75,.25,1), clip-path 270ms cubic-bezier(.2,.75,.25,1)":"transform .2s ease-out";
+    flush();
+    sheet.style.transition=reducedMotion.matches?"none":inbox?"transform 270ms cubic-bezier(.2,.75,.25,1), clip-path 270ms cubic-bezier(.2,.75,.25,1)":"transform .2s ease-out";
     sheet.style.transform="";
     if(inbox){
       sheet.style.clipPath="inset(0px 0 0 round 0px 0px 0px 0px)";
-      backdrop.style.transition="opacity 270ms ease-out";
+      backdrop.style.transition=reducedMotion.matches?"none":"opacity 270ms ease-out";
       backdrop.style.opacity="";
     }
   }
@@ -2179,7 +2187,42 @@ function warmSearchCards(cards){
     Te(card,false,null),Te(card,true,null),reverseFaceArtwork(card,null,true)
   ]));
 }
-function gi(e,t){var n=Ic(e,t),a=t==="add"&&He.added[e.s];return'<li><button class="sr'+(a?" done":"")+'" data-'+(t==="add"?"addpick":t==="cmd"?"cmdpick":"cxpick")+'="'+o(e.s)+'"><img data-lb data-lbs="'+o(e.s)+'" src="'+o(searchCardThumbnail(e))+'" alt="Enlarge '+o(e.n)+'" width="146" height="204" loading="lazy" decoding="async"><span class="sr-t"><b>'+o(e.n)+"</b><small>"+o(e.tl)+" "+un(e.mc)+"</small>"+(n.length?'<span class="flags">'+n.map(function(r){return'<em class="'+r[0]+'">'+o(r[1])+"</em>"}).join("")+"</span>":"")+'</span><span class="sr-r"><span class="n">'+xe(e.usd)+"</span>"+(t==="add"?a?'<i class="addok" aria-live="polite">'+m.check+"Added</i>":'<i class="addic" aria-hidden="true">'+m.plus+"</i>":"")+"</span></button></li>"}function Lr(e,t,n,a,r){var s=0,i=0;function l(){var c=e.value.trim(),u=++i;if(c.length<2){t.innerHTML=r?r():"";return}t.classList.add("busy"),vi(c,a).then(function(d){u===i&&(t.classList.remove("busy"),d.forEach(function(f){te[f.s]=f}),warmSearchCards(d),t.innerHTML=d.length?'<ul class="srl">'+d.map(function(f){return gi(f,n)}).join("")+"</ul>":'<p class="empty">No card on Scryfall matches \u201C'+o(c)+"\u201D"+(a?" that can be your commander":"")+".</p>",Qa(t))}).catch(function(){u===i&&(t.classList.remove("busy"),t.innerHTML='<p class="empty">Scryfall didn\u2019t answer. Check the connection and keep typing to retry.</p>')})}e.addEventListener("input",function(){clearTimeout(s),s=setTimeout(l,120)}),e.value?l():t.innerHTML=r?r():""}var He={y:0,anchor:null,added:{}};function bi(){for(var e=document.querySelectorAll("#listmain .gc"),t=Math.max(0,document.getElementById("listchrome")?.getBoundingClientRect().bottom||0),n=0;n<e.length;n++){var a=e[n].getBoundingClientRect();if(a.bottom>t+4)return{id:e[n].id,top:a.top}}return null}function localDeckMatches(query,eligible=()=>true){
+function gi(e,t){var n=Ic(e,t),a=t==="add"&&He.added[e.s];return'<li><button class="sr'+(a?" done":"")+'" data-'+(t==="add"?"addpick":t==="cmd"?"cmdpick":"cxpick")+'="'+o(e.s)+'"><img data-lb data-lbs="'+o(e.s)+'" src="'+o(searchCardThumbnail(e))+'" alt="Enlarge '+o(e.n)+'" width="146" height="204" loading="lazy" decoding="async"><span class="sr-t"><b>'+o(e.n)+"</b><small>"+o(e.tl)+" "+un(e.mc)+"</small>"+(n.length?'<span class="flags">'+n.map(function(r){return'<em class="'+r[0]+'">'+o(r[1])+"</em>"}).join("")+"</span>":"")+'</span><span class="sr-r"><span class="n">'+xe(e.usd)+"</span>"+(t==="add"?a?'<i class="addok" aria-live="polite">'+m.check+"Added</i>":'<i class="addic" aria-hidden="true">'+m.plus+"</i>":"")+"</span></button></li>"}function bindDirectorySearch(input, results){
+  let timer, sequence=0;
+  function search(query, revision){
+    const current=()=>results.isConnected&&revision===sequence;
+    if(!current())return;
+    results.classList.add("busy");
+    vi(query).then(cards=>{
+      if(!current())return;
+      results.classList.remove("busy");
+      cards.forEach(card=>{te[card.s]=card});
+      warmSearchCards(cards);
+      results.innerHTML=cards.length?'<ul class="srl">'+cards.map(card=>gi(card,"cx")).join("")+"</ul>":
+        '<p class="empty">No card on Scryfall matches “'+o(query)+'”.</p>';
+      Qa(results);
+    }).catch(()=>{
+      if(!current())return;
+      results.classList.remove("busy");
+      results.innerHTML='<p class="empty">Scryfall didn’t answer. Check the connection and keep typing to retry.</p>';
+    });
+  }
+  function update(delay){
+    clearTimeout(timer);
+    const revision=++sequence;
+    const query=input.value.trim();
+    if(query.length<2){
+      results.classList.remove("busy");
+      results.innerHTML=Br();
+      return;
+    }
+    if(delay)timer=setTimeout(()=>search(query,revision),delay);
+    else search(query,revision);
+  }
+  input.addEventListener("input",()=>update(120));
+  update(0);
+}
+var He={y:0,anchor:null,added:{}};function bi(){for(var e=document.querySelectorAll("#listmain .gc"),t=Math.max(0,document.getElementById("listchrome")?.getBoundingClientRect().bottom||0),n=0;n<e.length;n++){var a=e[n].getBoundingClientRect();if(a.bottom>t+4)return{id:e[n].id,top:a.top}}return null}function localDeckMatches(query,eligible=()=>true){
   const key=importNameKey(query);
   return Object.values(N.cards).filter(card=>eligible(card)&&importNameKey(card.n).includes(key))
     .sort((a,b)=>Number(importNameKey(b.n).startsWith(key))-Number(importNameKey(a.n).startsWith(key)))
@@ -10589,7 +10632,7 @@ function _u(){bindDeckSearch("dq","Search decks");bindDeckSearch("q","Find a car
     if(magicSearch.trim())renderMagicSearch(results,category,detail);
   }else{
     a.addEventListener("input",function(){Et.q=a.value});
-    Lr(a,results,"cx",null,Br);
+    bindDirectorySearch(a,results);
   }
 }var r=document.getElementById("ptext");r&&r.addEventListener("input",function(){resetImportReview(r.value);renderImportReview(false)});var goal=document.getElementById("upgoal"),i=document.getElementById("upbudget");
   function updateUpgradeFilters(control){
