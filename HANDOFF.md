@@ -1,3 +1,9 @@
+## Protect installed local library saves
+
+Branch `work/local-library-persistence` starts from published Pages `20fb867`. The writer checks the last loaded or saved snapshot before committing, including quota retries. A tab that could not load the library or has fallen behind another tab leaves the stored bytes intact and shows a save notice. The existing local storage key and format stay compatible. Reopen a fresh tab to work from the current saved version.
+
+The startup sample loader preserves saved draft quantities, commander, foil, cover, notes, and analysis. Playtest note retry rolls back the failed append and retains the input. Disposable browser tests cover stale tabs, storage read/write failure, a competing write during a quota retry, rapid quantity edits, offline retry, and reopening. The install-update fixture checks separately pinned shell and assets on a real offline worker update. The Pages lane still owns publishing and exact public artifact verification. Physical device testing is separate.
+
 ## Card Directory interruptions and sheet gestures
 
 Branch `work/home-screen-interaction-fixes` starts from published Pages `f5e7cf1`. Clearing Card Directory search resets the busy state immediately, invalidates older results and skips queued searches after leaving the screen. A second pull on a returning sheet continues from its displayed position, and reduced-motion mode keeps the sheet stationary during the gesture while preserving swipe-to-close.
