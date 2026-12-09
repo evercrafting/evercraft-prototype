@@ -179,6 +179,7 @@ Against Pages release 3b31589d (#308), the disabled draft and released app.js fo
 
 - Draft #301 keeps valid choices available when an older backup contains an unsupported deck. A count explains skipped entries; a backup with no valid decks makes no changes. The one-deck backup download rejects records the restore picker cannot read and points to text export instead.
 - Fourteen source checks and iPhone 13/Pixel 7 Chromium profiles passed mixed and all-invalid archives, exact printings, concurrent-edit protection, failed-write rollback, and reopening the selected private copy. No production data or account was used. The phone asset and service worker cache use the same revision.
+- Follow-up on the same draft: a fingerprint of the verified deck snapshot prevents a repeat restore after reopening, while allowing distinct source decks and revised snapshots. The 17 source checks and fresh iPhone 13/Pixel 7 Chromium runs passed. The browser checks covered mixed import, private exact-foil restoration, archived analysis, repeat restore after reload, one-deck export, write failure and retry, and an overlapping save from another tab.
 - Next: a verified separate HTTPS origin and disposable decks; exercise the mixed archive through native Files or Downloads on iPhone Safari, the installed iPhone app and Android Chrome. Restore only the valid deck, reopen after closing, and verify that both the restored copy and destination deck remain private. Keep this draft off the regular build until hardware acceptance.
 
 ## Profile save confirmation

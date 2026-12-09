@@ -5,7 +5,7 @@ const card={id:"12345678-1234-1234-1234-123456789012",oracle_id:"correct",name:"
 const input=()=>({format:"evercraft-browser-backup",version:1,data:{decks:{old:{name:"Old",cmd:["arcane-signet"],cards:{"arcane-signet":1},pr:{"arcane-signet":{set:"CMM",collector_number:367,finish:"foil"}}}},cards:{}}});
 function harness(result=[card]){
  const fetched=[];
- const vmctx={ N:{cards:{"arcane-signet":{n:"Arcane Signet",oid:"correct"}}},h:{cardDB:{}}, nt:s=>s.toLowerCase().replaceAll(' ','-'), ce:{tokens:{},stax:{}}, ee:()=>({n:"Arcane Signet",oid:"correct"}),
+ const vmctx={ N:{cards:{"arcane-signet":{n:"Arcane Signet",oid:"correct"},plains:{n:"Plains"}}},h:{cardDB:{}}, nt:s=>s.toLowerCase().replaceAll(' ','-'), ce:{tokens:{},stax:{}}, ee:()=>({n:"Arcane Signet",oid:"correct"}),
   Ee:async(url,req)=>{assert.equal(url,"https://api.scryfall.com/cards/collection");fetched.push(JSON.parse(req.body));return {data:result}},
   Wr:(row,finish)=>({id:row.id,cn:row.collector_number,finish})};
  const f=vm.runInNewContext(unit+"\n({parseBackupDecks,prepareRestoredDeck})",vmctx);
@@ -179,4 +179,60 @@ test('restore guard tracks the actual packed library bytes and rejects a newer t
  assert.throws(()=>api.verifyRestoreDestination(),/another tab/);
  assert.equal(api.dl().decks.old.runs[0].engine.synergyFits.length,100);
  assert.doesNotThrow(()=>api.verifyRestoreDestination());
+});
+
+test('restore identity follows the backed-up deck and its verified finish across exports',async()=>{
+ const code=source.slice(source.indexOf('async function restoredDeckFingerprint('),source.indexOf('function verifyRestoreDestination('));
+ const fingerprint=vm.runInNewContext(code+'\nrestoredDeckFingerprint',{TextEncoder,crypto:require('node:crypto').webcrypto});
+ const {parse,prepare}=harness(), archive=input();
+ archive.data.decks.old.cards.plains=10;
+ const original=parse(archive);
+ const prepared=await prepare(original);
+ const expected=await fingerprint(original,prepared.printings);
+ archive.createdAt='another export';
+ archive.data.pins=['old'];
+ archive.data.decks.old.cards={plains:10,'arcane-signet':1};
+ archive.data.decks.old.pr['arcane-signet']={id:card.id,finish:'foil'};
+ const same=parse(archive);
+ assert.equal(await fingerprint(same,(await prepare(same)).printings),expected);
+ archive.data.decks.old.pr['arcane-signet'].finish='nonfoil';
+ const changed=parse(archive);
+ assert.notEqual(await fingerprint(changed,(await prepare(changed)).printings),expected);
+ assert.notEqual(await fingerprint({...original,sourceId:'other'},prepared.printings),expected);
+});
+
+test('a failed restore remains retryable and the persisted copy blocks a repeated restore',async()=>{
+ const code=source.slice(source.indexOf('async function restoredDeckFingerprint('),source.indexOf('function settingsRow('));
+ const backup=harness().parse(input());
+ const initial={decks:{original:{name:'Existing',runs:[{score:65}]}},cardDB:{},pins:[],prefs:{target:4}};
+ const messages=[];
+ const storage={snapshot:JSON.stringify(initial),fail:true};
+ const vmctx={h:initial,backupDecks:[backup],backupRead:1,I:{},TextEncoder,crypto:require('node:crypto').webcrypto,
+  $n:'ec5',lastPersistedLibrary:storage.snapshot,localStorage:{getItem:()=>storage.snapshot},
+  prepareRestoredDeck:async()=>({records:[],printings:{}}),resolveRestoredCover:async()=>null,
+  X:()=>1700000000000,A:message=>messages.push(message),o:value=>value,K:()=>{},qt:()=>{},location:{},
+  P:()=>{
+   if(storage.fail)return false;
+   storage.snapshot=vm.runInContext('lastPersistedLibrary=JSON.stringify(h)',context);
+   return true;
+  }};
+ const context=vm.createContext(vmctx);
+ vm.runInContext(code,context);
+ const restore=vmctx.I['restore-backup-deck'];
+ const sheet={dataset:{backupRead:'1'},isConnected:true};
+ const button={closest:()=>sheet,setAttribute(){},removeAttribute(){}};
+ await restore({index:0},button);
+ assert.match(messages.at(-1),/No deck was restored/);
+ assert.deepEqual(Object.keys(initial.decks),['original']);
+ storage.fail=false;
+ await restore({index:0},button);
+ assert.match(messages.at(-1),/Private deck copy restored/);
+ const saved=JSON.parse(storage.snapshot);
+ assert.equal(saved.decks.original.runs[0].score,65);
+ assert.equal(Object.values(saved.decks).find(deck=>deck.visibility==='private').name,'Old');
+ vmctx.h=saved;
+ vmctx.backupDecks=[backup];
+ await restore({index:0},button);
+ assert.match(messages.at(-1),/already in your saved decks/);
+ assert.equal(Object.keys(JSON.parse(storage.snapshot).decks).length,2);
 });

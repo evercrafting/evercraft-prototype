@@ -3238,7 +3238,7 @@ function parseBackupDecks(backup){
     const protect=[...new Set((Array.isArray(deck.protect)?deck.protect:[]).filter(value=>typeof value==="string").map(nt))]
       .filter(slug=>Object.hasOwn(cards,slug));
     const cover=deck.cover?.s, color=deck.cover?.col;
-    return {name:deck.name.trim().slice(0,120),cmd:[...deck.cmd],cards,printings,ids,notes,protect,
+    return {sourceId:id,name:deck.name.trim().slice(0,120),cmd:[...deck.cmd],cards,printings,ids,notes,protect,
       cover:isSlug(cover)&&Object.hasOwn(cards,cover)?cover:null,coverColor:typeof color==="string"&&/^#[0-9a-f]{6}$/i.test(color)?color:null,pinned:pinned.has(id),
       analysisHistory:readBackupAnalysisHistory(deck),playtestHistory:readBackupPlaytests(deck),playtestNotes:readBackupPlaytestNotes(deck),
       plan:deck.planOk===true&&typeof deck.plan==="string"&&Object.hasOwn(ce,deck.plan)?deck.plan:null};
@@ -3343,6 +3343,15 @@ async function resolveRestoredCover(backup,prepared){
   return /^https:\/\/cards\.scryfall\.io\//.test(art)?
     {s:card.s,n:card.n,art,artist,col:backup.coverColor||ye}:null;
 }
+async function restoredDeckFingerprint(backup,printings){
+  const {ids,pinned,...snapshot}=backup;
+  snapshot.cards=Object.entries(snapshot.cards).sort();
+  snapshot.printings=Object.keys(printings).sort().map(slug=>[slug,printings[slug].id,printings[slug].finish]);
+  snapshot.protect=[...snapshot.protect].sort();
+  const bytes=new TextEncoder().encode(JSON.stringify(snapshot));
+  const digest=await crypto.subtle.digest("SHA-256",bytes);
+  return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
+}
 function verifyRestoreDestination(){
   if(localStorage.getItem($n)!==lastPersistedLibrary)
     throw new Error("Saved decks changed in another tab. Close other EverCraft tabs, reopen Settings, and try again. No deck was restored.");
@@ -3357,15 +3366,18 @@ I["restore-backup-deck"]=async function(data,button){
   try{
     verifyRestoreDestination();
     const prepared=await prepareRestoredDeck(backup);
+    const fingerprint=await restoredDeckFingerprint(backup,prepared.printings);
     const cover=await resolveRestoredCover(backup,prepared);
     if(!sheet.isConnected||sheet.dataset.backupRead!==String(backupRead))return;
     verifyRestoreDestination();
+    if(Object.values(h.decks).some(deck=>deck.restoreFingerprint===fingerprint))
+      throw new Error("A private copy of this backup is already in your saved decks.");
     const before={decks:h.decks,cardDB:h.cardDB,pins:h.pins};
     const now=X();
     let id="i"+now.toString(36);
     while(Object.hasOwn(h.decks,id))id+="x";
     const restored={
-      id,name:backup.name,kind:"import",cmd:backup.cmd,cards:backup.cards,pr:prepared.printings,
+      id,name:backup.name,kind:"import",restoreFingerprint:fingerprint,cmd:backup.cmd,cards:backup.cards,pr:prepared.printings,
       cover,runs:[],restoredAnalysisHistory:backup.analysisHistory,restoredPlaytestHistory:backup.playtestHistory,plan:backup.plan,planOk:!!backup.plan,status:"draft",newAt:{},opened:now,created:now,edited:now,
       notes:backup.notes,ptnotes:backup.playtestNotes,protect:backup.protect,tests:[],target:h.prefs.target,visibility:"private",audiences:{friends:false,pods:[],discover:false},unresolved:[]
     };
