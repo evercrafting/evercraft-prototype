@@ -1,6 +1,8 @@
 ## Find People browser acceptance checkpoint
 
-`work/find-people-acceptance` extends the existing Add a friend browser journey. Exact username, formatted friend code, and canonical invite URL each resolve after Search and preview an explicit Send request control with zero friend writes. The Social browser journey passed on iPhone 13 and Pixel 7 Chromium profiles, and the layout, invite, and session suites passed 31 checks. Production code is unchanged. Add a separate suggestion-mode journey once the signed-in capability is available. Verify that selecting a suggestion just opens the exact preview and that signed-out or stale responses clear the suggestion list.
+`work/find-people-acceptance` extends the existing Add a friend browser journey. Exact username, formatted friend code, and canonical invite URL each resolve after Search and preview an explicit Send request control with zero friend writes. The Social browser journey passed on iPhone 13 and Pixel 7 Chromium profiles, and the layout, invite, and session suites passed 31 checks.
+
+The optional suggestion list is exercised through a local browser fixture. It debounces valid prefixes, caps display at five handles, cancels stale reads, and opens the existing exact preview on selection. Users can start a hex-only username prefix with `@` to distinguish it from a friend code. The installed transport supplies no suggestion callback, so the list stays inactive. Bind the approved signed-in provider only after its privacy and abuse controls have passed isolated QA, then verify the real client and update the release asset versions together.
 
 ## Share an outstanding card camera request
 

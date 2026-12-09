@@ -691,6 +691,8 @@
 #staging-friends .social-connect-scan span {display:grid;place-items:center}
 #staging-friends .social-connect-lookup {display:grid;gap:.45rem}
 #staging-friends .social-connect-lookup>.btn {justify-self:start;min-height:44px}
+#staging-friends .social-username-suggestions:not(:empty) {display:grid;gap:.35rem;margin-top:.55rem}
+#staging-friends .social-username-suggestions>.btn {min-height:44px;text-align:left;overflow-wrap:anywhere}
 #staging-friends .social-connect-preview {
   display:flex;align-items:center;gap:.6rem;margin-bottom:.55rem;min-width:0;
 }

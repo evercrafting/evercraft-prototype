@@ -36,8 +36,19 @@ const results=[];
   let releaseQr;
   const qrReady=new Promise(resolve=>{releaseQr=resolve;});
   const motionTest=process.env.EVERCRAFT_AVATAR_POSTER==='1';
+  const suggestionTest=process.env.EVERCRAFT_FIND_PEOPLE_FIXTURE==='1';
   const qrGifFixture=qrMotionTest&&device==='Pixel 7';
-  await ctx.addInitScript(({key,motionTest,qrGifFixture})=>{
+  await ctx.addInitScript(({key,motionTest,qrGifFixture,suggestionTest})=>{
+   if(suggestionTest){
+     window.fixturePrefixes=[];
+     window.fixtureSuggestPeople=async (prefix,{signal})=>{
+       const read={prefix,aborted:false};
+       window.fixturePrefixes.push(read);
+       signal.addEventListener('abort',()=>{read.aborted=true;},{once:true});
+       if(prefix==='old')await new Promise(resolve=>{window.fixtureReleaseOldPrefix=resolve;});
+       return [prefix+'_player',prefix+'_two',prefix+'_three',prefix+'_four',prefix+'_five',prefix+'_six',prefix+'_player','unrelated','<invalid>'];
+     };
+   }
    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({access:'a'.repeat(43),expires:Date.now()+60*60*1000}));
    if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'},profile:{avatar:motionTest||qrGifFixture?'data:image/gif;base64,R0lGODlhBQAFAIEAADl0cgAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAEgAAACwAAAAABQAFAAAICwABCBxIsKBBggEBACH5BAESAAEALAAAAAAFAAUAgda15gAAAAAAAAAAAAgLAAEIHEiwoEGCAQEAOw==':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=',...(motionTest&&{avatarPoster:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII='})},decks:{fixture:{id:'fixture',name:'Disposable saved deck',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:10},pr:{},runs:[],status:'complete',newAt:{},created:1,edited:1,opened:1,visibility:'private',audiences:{friends:false,pods:[],discover:false}}}});
    const originalDecode=HTMLImageElement.prototype.decode;
@@ -49,13 +60,18 @@ const results=[];
    };
    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{async writeText(value){if(window.fixtureClipboardDenied)throw new Error('fixture refuses clipboard');window.fixtureFriendClipboard=value;}}});
    Object.defineProperty(navigator,'mediaDevices',{value:{async getUserMedia(){throw new Error('fixture denies camera');}}});
-  },{key,motionTest,qrGifFixture});
+  },{key,motionTest,qrGifFixture,suggestionTest});
   await ctx.route('**/*',async route=>{
    const req=route.request(),u=new URL(req.url());
    if(u.origin===new URL(home).origin&&u.pathname.startsWith('/evercraft-prototype/')){
     const target=path.resolve(root,u.pathname.slice('/evercraft-prototype/'.length)||'index.html');
     if(!target.startsWith(root+path.sep))return route.abort();
     if(qrMotionTest&&u.pathname.endsWith('/vendor/qrcode.mjs'))await qrReady;
+    if(suggestionTest&&u.pathname.endsWith('/installed-transport.mjs')){
+     const source=await fs.readFile(target,'utf8');
+     assert(source.includes('return {api,login,logout,coverage:available};'));
+     return route.fulfill({contentType:types['.mjs'],body:source.replace('return {api,login,logout,coverage:available};','return {api,login,logout,coverage:available,suggestPeople:window.fixtureSuggestPeople};')});
+    }
     try{return route.fulfill({body:await fs.readFile(target),contentType:types[path.extname(target)]||'application/octet-stream'});}
     catch{return route.fulfill({status:404,body:'Fixture asset not found'});}
    }
@@ -183,6 +199,36 @@ const results=[];
   }
   await friendLookup.fill('');
   await invitePreview.waitFor({state:'hidden'});
+  if(suggestionTest){
+    const suggestionList=screen.locator('.social-username-suggestions');
+    await friendLookup.fill('@ol');
+    await friendLookup.fill('AB12');
+    await friendLookup.fill('AB12-CD34-EF56');
+    await friendLookup.fill(home+'#/account-friends?friend=AB12CD34EF56');
+    await page.waitForTimeout(300);
+    assert.deepEqual(await page.evaluate(()=>window.fixturePrefixes),[]);
+    await friendLookup.fill('@OLD');
+    await page.waitForFunction(()=>window.fixturePrefixes.some(read=>read.prefix==='old'));
+    await friendLookup.fill('@NEW');
+    const first=suggestionList.getByRole('button',{name:'@new_player',exact:true});
+    await first.waitFor();
+    assert.equal(await suggestionList.getByRole('button').count(),5);
+    assert((await first.boundingBox()).height>=44);
+    await page.evaluate(()=>window.fixtureReleaseOldPrefix());
+    assert.equal(await suggestionList.getByRole('button',{name:'@old_player',exact:true}).count(),0);
+    assert.equal(await page.evaluate(()=>window.fixturePrefixes.find(read=>read.prefix==='old').aborted),true);
+    assert.deepEqual(exactLookups(),expectedLookups);
+    await first.click();
+    await invitePreview.waitFor();
+    await screen.getByRole('button',{name:'Send request',exact:true}).waitFor();
+    assert.equal(exactLookups().at(-1),'@new_player');
+    assert.equal(calls.filter(packet=>packet.action==='friends.change').length,0);
+    assert.equal(await suggestionList.getByRole('button').count(),0);
+    await friendLookup.fill('');
+    await invitePreview.waitFor({state:'hidden'});
+  }else{
+    assert.equal(await screen.locator('.social-username-suggestions').count(),0);
+  }
 
   assert.equal(await screen.getByRole('button',{name:'Show my QR'}).count(),0);
   assert.equal(await tabs.isVisible(),false);
