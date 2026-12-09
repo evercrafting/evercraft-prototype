@@ -748,3 +748,17 @@
   #staging-friends dialog.social-connect-qr[data-motion=open] .social-connect-qr-card {transition:transform 220ms cubic-bezier(.22,.75,.25,1)}
   #staging-friends .social-connect-copy-pill {transition:opacity 140ms ease,transform 140ms ease}
 }
+
+/* Compact Friend Requests only; ordinary friends and other relationship controls stay unchanged. */
+#staging-friends .social-request-row{gap:.42rem}
+#staging-friends .social-request-row .social-avatar-small{width:2.45rem;height:2.45rem;border-radius:50%}
+#staging-friends .social-request-row .social-person{display:grid;align-content:center;gap:.12rem;min-height:44px;padding-inline:.3rem}
+#staging-friends .social-request-display-name,#staging-friends .social-request-handle{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#staging-friends .social-request-handle{font-size:.77rem;font-weight:500;color:#b4bfca}
+#staging-friends .social-request-row .social-contact-actions{display:flex;flex-wrap:nowrap;gap:.36rem}
+#staging-friends .social-request-row .social-request-icon{display:grid;place-items:center;padding:0;box-sizing:border-box;width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;background:#252a31;color:#e2e6ec}
+#staging-friends .social-request-row .social-request-icon[data-request-action=accept]{color:#a8e8c2}
+#staging-friends .social-request-row .social-request-icon:focus-visible{outline:2px solid #dce6ff;outline-offset:2px}
+#staging-friends .social-request-row .social-request-icon[aria-busy=true]{opacity:.55}
+#staging-friends .social-request-action-status{grid-column:2/-1}
+#staging-friends .social-request-action-status:not(:has(.social-action-state:not(:empty))){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

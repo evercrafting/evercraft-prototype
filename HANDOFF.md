@@ -1,3 +1,7 @@
+# Friend request rows
+
+Received and Sent use compact name and handle rows, circular initials, and labeled touch-size Accept, Decline and Cancel icons. Real profile media remains unchanged: the existing friend request contract does not authorize pending peers to read it. Existing eligibility, notification entry and write acknowledgement are unchanged. Release through the installed Pages workflow only.
+
 ## Add a Friend QR motion and copy feedback (queued)
 
 The native QR dialog now keeps its backdrop and sheet mounted through dismissal, reserves the image footprint before load, and cannot let a stale close remove a newer opening. Copy code/link success shows a bottom confirmation without moving the layout; denied clipboard still selects the real value for manual copying. No QR payload, scanner, Web Share, account permissions, or backend change. Scope: existing installed Pages Social only. The verification fixture uses synthetic accounts and iPhone 13 / Pixel 7 Chromium profiles with EVERCRAFT_QR_MOTION=1; real installed-device testing and release remain separate.
