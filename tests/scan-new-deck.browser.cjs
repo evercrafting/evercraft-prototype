@@ -13,6 +13,8 @@ cards.push(pouncer);
   try{
     const context=await browser.newContext({...devices[process.env.EVERCRAFT_SCANNER_PROFILE||"iPhone 13"],serviceWorkers:"block",reducedMotion:"reduce"});
     await context.addInitScript(()=>{
+      window.__EC5_LOCAL_DECK_MODE=true;
+      localStorage.setItem("evercraft:installed-pilot:v1:local-use","1");
       if(!localStorage.getItem("ec5"))localStorage.setItem("ec5",JSON.stringify({session:{name:"QA"}}));
       window.EvercraftAccount={localAccess:()=>true};
       window.Tesseract={createWorker:async()=>{
