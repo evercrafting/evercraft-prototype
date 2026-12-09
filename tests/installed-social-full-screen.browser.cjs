@@ -36,12 +36,20 @@ const results=[];
   let releaseQr;
   const qrReady=new Promise(resolve=>{releaseQr=resolve;});
   const motionTest=process.env.EVERCRAFT_AVATAR_POSTER==='1';
-  await ctx.addInitScript(({key,motionTest})=>{
+  const qrGifFixture=qrMotionTest&&device==='Pixel 7';
+  await ctx.addInitScript(({key,motionTest,qrGifFixture})=>{
    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({access:'a'.repeat(43),expires:Date.now()+60*60*1000}));
-   if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'},profile:{avatar:motionTest?'data:image/gif;base64,R0lGODlhBQAFAIEAADl0cgAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAEgAAACwAAAAABQAFAAAICwABCBxIsKBBggEBACH5BAESAAEALAAAAAAFAAUAgda15gAAAAAAAAAAAAgLAAEIHEiwoEGCAQEAOw==':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=',...(motionTest&&{avatarPoster:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII='})},decks:{fixture:{id:'fixture',name:'Disposable saved deck',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:10},pr:{},runs:[],status:'complete',newAt:{},created:1,edited:1,opened:1,visibility:'private',audiences:{friends:false,pods:[],discover:false}}}});
+   if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'},profile:{avatar:motionTest||qrGifFixture?'data:image/gif;base64,R0lGODlhBQAFAIEAADl0cgAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAEgAAACwAAAAABQAFAAAICwABCBxIsKBBggEBACH5BAESAAEALAAAAAAFAAUAgda15gAAAAAAAAAAAAgLAAEIHEiwoEGCAQEAOw==':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=',...(motionTest&&{avatarPoster:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII='})},decks:{fixture:{id:'fixture',name:'Disposable saved deck',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:10},pr:{},runs:[],status:'complete',newAt:{},created:1,edited:1,opened:1,visibility:'private',audiences:{friends:false,pods:[],discover:false}}}});
+   const originalDecode=HTMLImageElement.prototype.decode;
+   HTMLImageElement.prototype.decode=function(){
+     if(this.closest('.social-connect-qr-avatar')){
+       window.fixtureQrDecodeWhileClosed=!!this.isConnected&&!this.closest('dialog.social-connect-qr')?.open;
+     }
+     return originalDecode.call(this);
+   };
    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{async writeText(value){if(window.fixtureClipboardDenied)throw new Error('fixture refuses clipboard');window.fixtureFriendClipboard=value;}}});
    Object.defineProperty(navigator,'mediaDevices',{value:{async getUserMedia(){throw new Error('fixture denies camera');}}});
-  },{key,motionTest});
+  },{key,motionTest,qrGifFixture});
   await ctx.route('**/*',async route=>{
    const req=route.request(),u=new URL(req.url());
    if(u.origin===new URL(home).origin&&u.pathname.startsWith('/evercraft-prototype/')){
@@ -152,12 +160,33 @@ const results=[];
   const addFriend=screen.getByRole('button',{name:'Add a friend',exact:true});
   await addFriend.click();
   await screen.getByRole('heading',{name:'Add a friend'}).waitFor();
-  await screen.getByRole('button',{name:'Preview profile'}).waitFor();
+  await screen.getByRole('button',{name:'Search',exact:true}).waitFor();
+  const friendLookup=screen.getByRole('textbox',{name:'Friend code, link, or @username'});
+  await friendLookup.fill('@invite_fixture');
+  await screen.getByRole('button',{name:'Search',exact:true}).click();
+  await screen.getByText('Invite fixture',{exact:true}).waitFor();
+  await screen.getByRole('button',{name:'Send request',exact:true}).waitFor();
+  assert.equal(calls.filter(x=>x.action==='friends.change').length,0);
+  await friendLookup.fill('');
+  await screen.getByText('Invite fixture',{exact:true}).waitFor({state:'hidden'});
+
   assert.equal(await screen.getByRole('button',{name:'Show my QR'}).count(),0);
   assert.equal(await tabs.isVisible(),false);
+  await page.waitForFunction(expected=>{
+    const img=document.querySelector('.social-connect-qr-avatar img');
+    return img?.complete && img.naturalWidth>0 && img.currentSrc.startsWith(expected) &&
+      window.fixtureQrDecodeWhileClosed===true && !document.querySelector('dialog.social-connect-qr');
+  },qrGifFixture&&!motionTest?'data:image/gif;':'data:image/png;');
   allowShareCode();
-  await screen.getByRole('button',{name:'Show my QR'}).click();
+  const showQr=screen.getByRole('button',{name:'Show my QR'});
   const qr=screen.locator('dialog.social-connect-qr');
+  await showQr.waitFor();
+  await page.waitForFunction(()=>{
+    const qr=document.querySelector('dialog.social-connect-qr');
+    const avatar=qr?.querySelector('.social-connect-qr-avatar img');
+    return !qr?.open && avatar?.complete && avatar.naturalWidth>0 && window.fixtureQrDecodeWhileClosed===true;
+  });
+  await showQr.click();
   let frameBefore;
   if(qrMotionTest){
     await qr.getByText('Preparing your QR…',{exact:true}).waitFor({state:'attached'});
@@ -167,7 +196,8 @@ const results=[];
   }
   await qr.getByRole('img',{name:'Your Evercraft friend invite QR code'}).waitFor();
   if(qrMotionTest)assert.equal(await qr.evaluate(q=>q.querySelector('.social-connect-qr-frame').offsetHeight),frameBefore);
-  await qr.getByRole('heading',{name:'Fixture owner',exact:true}).waitFor();
+  await qr.getByRole('heading',{name:'@seto_jon_kaiba',exact:true}).waitFor();
+  assert.equal(await qr.getByRole('heading',{name:'Fixture owner',exact:true}).count(),0);
   assert.equal(await qr.locator('.social-connect-qr-avatar img').isVisible(),true);
   assert.equal(await qr.getByRole('button',{name:'Close QR',exact:true}).evaluate(e=>document.activeElement===e),true);
   await page.keyboard.press('Escape');

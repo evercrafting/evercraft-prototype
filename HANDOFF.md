@@ -1,3 +1,7 @@
+# Friend search and QR identity
+
+The lookup button is Search and still shows a match before any request is sent. The QR title uses the verified @username only, and the existing device-local avatar starts decoding while the code loads. No new media access, account operation, QR payload, or change to QR motion. The profile GIF picker starts loading the first six previews after opening and can reuse the recent Trending results in the same tab. Private chat media remains off.
+
 # Friend request density
 
 Received and Sent keep the existing actions in a denser, continuous list. The gray X and green check have 30 px visible faces and independent 44 px touch targets. No changes to account permissions, avatars, Add Friend or QR. iPhone and Android browser fixtures cover layout and the existing request actions; physical phone acceptance is separate.
