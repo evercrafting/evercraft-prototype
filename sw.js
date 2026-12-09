@@ -49,28 +49,37 @@ async function launchArtworkHit(request) {
   try { return await (await caches.open(LAUNCH_ART)).match(request); }
   catch(error) { return undefined; }
 }
+async function persistCardArtwork(cache, url, response) {
+  try {
+    await cache.put(url,response);
+    if(++cardWrites%32===1){
+      var entries=await cache.keys();
+      await Promise.all(entries.slice(0,Math.max(0,entries.length-900)).map(entry=>cache.delete(entry)));
+    }
+  } catch(error) {}
+}
 async function cardArtwork(request) {
+  var launchHit=await launchArtworkHit(request);
+  if(launchHit)return {response:launchHit};
+
   var cache;
-  try { cache=await caches.open(CARD_ART); } catch(error) {}
-  var hit=cache&&await cache.match(request);
-  if(hit)return hit;
+  try {
+    cache=await caches.open(CARD_ART);
+    var hit=await cache.match(request);
+    if(hit)return {response:hit};
+  } catch(error) {}
 
   var response;
   try {
     response=await fetch(request.url,{mode:'cors',credentials:'omit'});
   } catch(error) {
-    return fetch(request);
+    return {response:await fetch(request)};
   }
+  var persist;
   if(cache&&response.ok&&response.headers.get('content-type')?.startsWith('image/')){
-    try {
-      await cache.put(request.url,response.clone());
-      if(++cardWrites%32===1){
-        var entries=await cache.keys();
-        await Promise.all(entries.slice(0,Math.max(0,entries.length-900)).map(entry=>cache.delete(entry)));
-      }
-    } catch(error) {}
+    persist=persistCardArtwork(cache,request.url,response.clone());
   }
-  return response;
+  return {response,persist};
 }
 self.addEventListener('install', function (event) {
   event.waitUntil(caches.open(V).then(cache => cache.addAll(SHELL.map(asset => new Request(asset,{cache:"reload"})))).then(() => self.skipWaiting()));
@@ -126,10 +135,14 @@ self.addEventListener('fetch', function (event) {
   if(request.destination==='image'&&(url.origin==='https://cards.scryfall.io'||exactPrintingImage)){
     var job=cardRequests.get(request.url);
     if(!job){
-      job=launchArtworkHit(request).then(hit=>hit||cardArtwork(request)).finally(()=>cardRequests.delete(request.url));
+      const result=cardArtwork(request);
+      // Deliver the response as it streams. Keep sharing it until the cache write settles.
+      const finished=result.then(entry=>entry.persist).catch(()=>{}).finally(()=>cardRequests.delete(request.url));
+      job={result,finished};
       cardRequests.set(request.url,job);
     }
-    event.respondWith(job.then(response=>response.clone()));
+    event.respondWith(job.result.then(entry=>entry.response.clone()));
+    event.waitUntil(job.finished);
     return;
   }
   if(request.destination==='image'&&url.origin!==location.origin&&isLaunchArtwork(url)){
