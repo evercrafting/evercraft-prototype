@@ -1,3 +1,9 @@
+## Fetch discovery and Rules data on demand
+
+Branch `work/home-screen-network` starts from published Pages `a969bab`. Decks and Tools no longer warm the release feed without a consumer. Discovery views, the inbox and pending release reminders keep their refresh path. Manual analysis reuses a freshly read bundled feed and still checks live data. Rules checks use the published edition hash and effective date to reuse a valid local snapshot, then fetch the full document when the edition changes or status cannot confirm it.
+
+`tests/home-screen-network.browser.cjs` compares request counts and response-body bytes across Chromium and WebKit mobile profiles. It covers discovery refresh on return, a changed Rules edition, connection loss, and reuse on reconnection. Verify the native Pages shell, pinned assets and worker at the exact deployment. Physical handset testing is separate.
+
 ## Bound search and printing memory during repeated use
 
 Branch `work/home-screen-reliability` starts from published Pages `fc26289`. Exact-printing metadata keeps the existing 48-record persistent cache and bounds the in-memory cache to the same size. Catalog search keeps the most recent 64 queries, shares identical pending lookups, and allows a retry after a 12-second deadline. Leaving Stack or Rules suppresses queued lookups from the detached form.
