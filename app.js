@@ -2395,9 +2395,39 @@ function Bc(){
     },70);
   });
 }
+const sheetTextEntry='textarea:not([readonly]),input:not([type]):not([readonly]),input:is([type="text"],[type="search"],[type="email"],[type="url"],[type="tel"],[type="password"],[type="number"]):not([readonly])';
+let keyboardSheet;
+function fitKeyboardSheet(viewport){
+  const field=document.activeElement;
+  const focused=field?.matches(sheetTextEntry)?field.closest(".sheet:not(.scratch-builder):not(.notification-sheet)"):null;
+  if(!focused&&!keyboardSheet)return;
+  const height=document.documentElement.clientHeight;
+  const top=Math.max(0,viewport.offsetTop);
+  const keyboardVisible=Math.abs(viewport.scale-1)<.01&&height-viewport.height>1;
+  const next=keyboardVisible?(focused||(keyboardSheet?.isConnected?keyboardSheet:null)):null;
+  if(keyboardSheet!==next){
+    keyboardSheet?.classList.remove("sheet-keyboard");
+    keyboardSheet=next;
+  }
+  if(!next)return;
+  const visibleHeight=Math.round(viewport.height)+"px";
+  const bottom=Math.round(Math.max(0,height-top-viewport.height))+"px";
+  if(next.style.getPropertyValue("--sheet-keyboard-bottom")===bottom&&
+     next.style.getPropertyValue("--sheet-keyboard-height")===visibleHeight&&next.classList.contains("sheet-keyboard"))return;
+  next.style.setProperty("--sheet-keyboard-bottom",bottom);
+  next.style.setProperty("--sheet-keyboard-height",visibleHeight);
+  next.classList.add("sheet-keyboard");
+  if(!focused)return;
+  const scroll=field.closest(".sheet-scroll");
+  if(!scroll)return;
+  const bounds=scroll.getBoundingClientRect(),input=field.getBoundingClientRect();
+  if(input.bottom>bounds.bottom)scroll.scrollTop+=input.bottom-bounds.bottom+8;
+  else if(input.top<bounds.top)scroll.scrollTop+=input.top-bounds.top-8;
+}
 function Ar(){
   const viewport=window.visualViewport;
   if(!viewport)return;
+  fitKeyboardSheet(viewport);
   const height=Math.round(viewport.height)+"px";
   const offset=Math.round(viewport.offsetTop)+"px";
   for(const panel of document.querySelectorAll(".adder:not(.ad-returning),.scratch-builder")){
@@ -2412,6 +2442,11 @@ function scheduleSearchViewport(){
 }
 window.visualViewport?.addEventListener("resize",scheduleSearchViewport);
 window.visualViewport?.addEventListener("scroll",scheduleSearchViewport);
+function scheduleSheetFocusViewport(event){
+  if(event.target.closest?.(".sheet"))scheduleSearchViewport();
+}
+document.addEventListener("focusin",scheduleSheetFocusViewport);
+document.addEventListener("focusout",scheduleSheetFocusViewport);
 function ua(){
   const count=document.getElementById("adcount");
   if(count&&E)count.textContent=ke()+" / 100";
