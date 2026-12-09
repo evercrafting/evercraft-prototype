@@ -1,3 +1,7 @@
+## Native invite share with copy fallback
+
+Menu → Discover → Share EverCraft opens the phone’s share sheet for the same branded `/join/` link. Cancellation leaves the menu open and does not copy. Without a working share sheet, direct clipboard copy and its compact confirmation still work, with selectable text if clipboard access is denied. This keeps the existing Join route and roles unchanged.
+
 ## One-tap invite copy
 
 Menu → Discover → Copy EverCraft invite writes the branded `/join/` link directly. Success uses a compact acknowledgment above navigation. If clipboard access is unavailable or denied, the selectable address remains available; no success message is shown. Other alerts and sign-in are unchanged.
