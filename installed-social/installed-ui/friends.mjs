@@ -23,6 +23,8 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     search:'<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>',
     scan:'<path d="M9 4H5a1 1 0 0 0-1 1v4m11-5h4a1 1 0 0 1 1 1v4M4 15v4a1 1 0 0 0 1 1h4m11-5v4a1 1 0 0 1-1 1h-4M7 12h10"/>',
     settings:'<path d="M9.4 3.5 9 6l-2 1.2-2.4-.9L3 9l2 1.7v2.6L3 15l1.6 2.7 2.4-.9L9 18l.4 2.5h3.2L13 18l2-1.2 2.4.9L19 15l-2-1.7v-2.6L19 9l-1.6-2.7-2.4.9L13 6l-.4-2.5z"/><circle cx="11" cy="12" r="2.8"/>',
+    requestCheck:'<path d="m5 12 4 4L19 6"/>',
+    requestClose:'<path d="m6 6 12 12M18 6 6 18"/>',
     compose:'<path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6m-8 1 1-4 6-6a2 2 0 0 1 3 3l-6 6-4 1Z"/>',
   };
   function sectionIcon(holder, view) {
@@ -230,20 +232,21 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       const message = button('Message', parent, () => void open('messages', person.id));
       if(options.labelPeer) message.setAttribute('aria-label','Message '+person.display_name);
     }
-    for (const action of ops) {
+    for (const action of options.compactRequest && person.relationship === 'incoming' ? ['decline','accept'] : ops) {
       if (action === 'remove' && !options.allowRemove) continue;
-      const progress = node('span', '', parent, { class:'social-action-state', role:'status' });
-      const control = button(labels[action], parent, async () => {
+      const compact = options.compactRequest && ['accept','decline','cancel'].includes(action);
+      const progress = node('span', '', options.statusHost || parent, { class:'social-action-state', role:'status' });
+      const control = button(compact ? '' : labels[action], parent, async () => {
         if (writeBusy || control.disabled) return;
         if (action === 'remove' && !window.confirm('Remove this friend?')) return;
         const started = request;
         writeBusy = true;
         control.disabled = true;
         control.setAttribute('aria-busy','true');
-        control.textContent = action==='send' ? 'Sending…' : 'Working…';
-        progress.textContent = '';
+        if (!compact) control.textContent = action==='send' ? 'Sending…' : 'Working…';
+        progress.textContent = compact ? 'Working…' : '';
         function confirmed(label,message) {
-          control.textContent = label;
+          if (!compact) control.textContent = label;
           progress.textContent = message;
           control.removeAttribute('aria-busy');
         }
@@ -270,7 +273,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
               if(verified?.relationship==='incoming'){confirmed('Review requests','This person has sent you a request.');return;}
             } catch { if (request!==started||started?.signal.aborted) return; }
           }
-          control.textContent = labels[action];
+          if (!compact) control.textContent = labels[action];
           control.removeAttribute('aria-busy');
           control.disabled = false;
           progress.textContent = error.status===401 ? 'Sign back in to resume.'
@@ -279,6 +282,12 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         } finally { writeBusy=false; }
       });
       if(options.labelPeer) control.setAttribute('aria-label',labels[action]+' '+person.display_name);
+      if(compact) {
+        control.classList.add('social-request-icon');
+        control.setAttribute('data-request-action',action);
+        control.setAttribute('title',labels[action]);
+        sectionIcon(control,action==='accept' ? 'requestCheck' : 'requestClose');
+      }
     }
   }
   async function showProfile(peer) {
@@ -680,11 +689,19 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         const visible = filter ? members.filter(person=>matchesSearch(filter.value,person.display_name,person.handle)) : members;
         list(visible, entries, (person, row) => {
           node('span', initials(person.display_name), row, { class: 'social-avatar social-avatar-small', 'aria-hidden': 'true' });
-          const profile = button(person.display_name, row, () => void open('profile', person.id));
+          const compactRequest=state==='incoming' || state==='outgoing';
+          if(compactRequest)row.classList.add('social-request-row');
+          const profile = button(compactRequest ? '' : person.display_name, row, () => void open('profile', person.id));
           profile.classList.add('social-person');
+          if(compactRequest){
+            node('span',person.display_name,profile,{class:'social-request-display-name'});
+            const handle=typeof person.handle==='string' ? person.handle.trim() : '';
+            if(/^[a-z0-9_]{3,24}$/.test(handle))node('span','@'+handle,profile,{class:'social-request-handle'});
+          }
           if (state==='incoming' && alert?.peer===person.id) focus=profile;
           const actions = node('div', null, row, {class:'social-contact-actions'});
-          renderActions(person, actions, { labelPeer: true });
+          const statusHost=compactRequest ? node('div',null,row,{class:'social-request-action-status'}) : null;
+          renderActions(person, actions, { labelPeer: true, compactRequest, statusHost });
         }, filter?.value.trim() ? 'No matching friends.' : empty);
       };
       filter?.addEventListener('input',renderFriends);
