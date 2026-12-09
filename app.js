@@ -1916,6 +1916,10 @@ function warmLibraryArtwork(route){
   const warmNext=()=>{
     if(M.base!==route||key===libraryWarmupKey)return;
     libraryWarmupKey=key;
+    // Library may use a bundled tile, but Overview paints the exact original.
+    // Give only the latest deck's distinct original a head start in the idle queue.
+    const lead=recent[0], original=lead&&Rt(lead).art;
+    if(original&&original!==deckTileImage(original,true,lead.cmd?.[0]))Zn([original]);
     Zn(["img/home-citadel.webp","img/cards-masthead.webp","img/deck-library.webp","img/magic-eclipse.webp",matchMedia("(max-width:700px)").matches?"img/decks-cloud-canyon-tall.webp":"img/decks-cloud-canyon.webp"]);
     Xr();
     recent.filter(deck=>deck.kind!=="showcase").slice(0,2).forEach((deck,index)=>{

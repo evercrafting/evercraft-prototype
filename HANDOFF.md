@@ -1,3 +1,7 @@
+## Warm the lead deck's exact Overview cover
+
+Home and Decks still use the smaller same-printing bundled tile where available. During the existing idle art pass, the latest deck's Overview also warms its original when that URL differs from the tile. Overview still shows that exact original; the pass uses the existing bounded queue, skips Save-Data, and does not add a full-original sweep, change printing selection, or alter cached art.
+
 ## Installed Home Screen launch stays on Home
 
 The Pages manifest already launches at `./#/home`. Social no longer uses a shared remembered-view value to reopen a previous conversation or Friends pane over a fresh Home document. Current URL deep links, regular in-app Back, and an already-open retained document keep their own navigation. No changes to accounts, notification targets, friend invite handling, or saved decks.
