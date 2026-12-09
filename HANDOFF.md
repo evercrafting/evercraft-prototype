@@ -1,6 +1,6 @@
 ## One-tap invite copy
 
-Menu → Discover → Copy invite link writes the branded `/join/` link directly. Success uses a compact acknowledgment above navigation. If clipboard access is unavailable or denied, the selectable address remains available; no success message is shown. Other alerts and sign-in are unchanged.
+Menu → Discover → Copy EverCraft invite writes the branded `/join/` link directly. Success uses a compact acknowledgment above navigation. If clipboard access is unavailable or denied, the selectable address remains available; no success message is shown. Other alerts and sign-in are unchanged.
 
 ## Fresh share link for the branded public invite
 
