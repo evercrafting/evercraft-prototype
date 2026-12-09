@@ -1,3 +1,9 @@
+## Resume the verified camera after an interruption
+
+Branch `work/scanner-interruption-recovery` starts from published Pages `e90a3b2`. Muting the track or hiding the application suspends preview work and its stall watchdog. Resuming keeps the verified stream and restarts the watchdog. Printing, artwork, and unknown-title lookups from prior recognition frames cannot update the result after an interruption. The live price picker excludes digital name matches, deduplicates public paper rows and uses the exact finish-price validator.
+
+`tests/scanner-confidence.browser.cjs` reproduces a late footer and a 5.65-second mute, then checks in-place recovery with the same rear stream. The Scan-to-Deck fixture checks duplicate handling, photo recovery and reload. Simulated streams do not verify autofocus, lighting, or the operating system’s camera permission persistence. Confirm the exact Pages shell, pinned assets and service worker after release.
+
 ## Reject mismatched paper printing records
 
 Branch `work/card-data-integrity` starts from published Pages `485e8e3`. Printing lists and cached metadata only accept paper rows for the requested Oracle ID. Duplicate rows keep the first verified printing record. The picker retains the exact current ID, including older saved printings, and marks malformed or unavailable finish prices as unavailable. Upgrade deltas and verified Synergies metadata preserve missing exact prices.

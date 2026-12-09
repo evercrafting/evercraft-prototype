@@ -8156,9 +8156,14 @@ function startCardScanner(session){
     video.play().catch(()=>{
       if(current()&&session.live)showCameraRetry(session,"The camera couldn’t play. Retry or take a photo.");
     });
-    session.startup=setTimeout(()=>{
-      if(current()&&!session.readyToRead)showCameraRetry(session,"The scanner is taking too long. Retry or take a photo.");
-    },8000);
+    session.watchStartup=()=>{
+      clearTimeout(session.startup);
+      if(session.scanPaused||session.readyToRead)return;
+      session.startup=setTimeout(()=>{
+        if(current()&&!session.scanPaused&&!session.readyToRead)showCameraRetry(session,"The scanner is taking too long. Retry or take a photo.");
+      },8000);
+    };
+    session.watchStartup();
     reader.then(ready=>{
       if(!current()||!session.live)return;
       if(!ready){
@@ -8190,7 +8195,7 @@ function prepareScanPreview(session,video,track,onReady,onStall){
   const context=surface.getContext("2d",{alpha:false});
   if(!context)return false;
 
-  let frame,animation,watchdog,shown=false,active=true;
+  let frame,animation,watchdog,shown=false,active=true,started=false;
   let lastTime=-1,lastPaint=performance.now();
   let sourceWidth=0,sourceHeight=0,pendingSize="";
   function paint(){
@@ -8227,47 +8232,66 @@ function prepareScanPreview(session,video,track,onReady,onStall){
       onReady();
     }
   }
-  function present(){
-    if(!active)return;
-    if(animation!=null){
-      cancelAnimationFrame(animation);
-      animation=null;
-    }
-    paint();
-    frame=video.requestVideoFrameCallback(present);
+  function requestPreviewFrame(){
+    const request=video.requestVideoFrameCallback(()=>{
+      if(frame!==request||!active||session.scanPaused)return;
+      if(animation!=null){
+        cancelAnimationFrame(animation);
+        animation=null;
+      }
+      paint();
+      requestPreviewFrame();
+    });
+    frame=request;
+  }
+  function stopPainting(){
+    clearInterval(watchdog);
+    if(frame!=null)video.cancelVideoFrameCallback?.(frame);
+    if(animation!=null)cancelAnimationFrame(animation);
+    watchdog=frame=animation=null;
   }
   function updateActivity(){
-    if(!document.hidden)lastPaint=performance.now();
     const paused=document.hidden||track.muted;
     if(session.scanPaused===paused)return;
     session.scanPaused=paused;
     if(paused){
       session.readEpoch={};
+      session.extraTitle=session.priceRead=session.replacementRead=null;
+      if(session.priceResult)session.priceResult.otherFooter=null;
+      stopPainting();
       clearTimeout(session.tm);
+      clearTimeout(session.startup);
       session.cancelReadFrame?.();
       return;
     }
+    lastPaint=performance.now();
     session.lastReadFrame=video.currentTime;
     if(video.paused)void video.play().catch(()=>{});
+    if(started)startPainting();
+    session.watchStartup?.();
     if(shown)scheduleLiveScan(session);
   }
   function animate(){
-    if(!active)return;
+    if(!active||session.scanPaused)return;
     paint();
     animation=requestAnimationFrame(animate);
   }
-  const playing=()=>{
-    if(video.requestVideoFrameCallback)frame=video.requestVideoFrameCallback(present);
+  function startPainting(){
+    if(session.scanPaused)return;
+    if(video.requestVideoFrameCallback)requestPreviewFrame();
     else animation=requestAnimationFrame(animate);
     // Keep painting when frame callbacks fail to arrive, including after backgrounding.
     watchdog=setInterval(()=>{
-      if(document.hidden)return;
       const elapsed=performance.now()-lastPaint;
       if(animation==null&&!session.scanPaused&&elapsed>=160&&video.currentTime!==lastTime){
         animation=requestAnimationFrame(animate);
       }
       if(shown&&elapsed>5000)onStall();
     },180);
+  }
+  const playing=()=>{
+    started=true;
+    startPainting();
   };
   session.scanPaused=document.hidden||track.muted;
   document.addEventListener("visibilitychange",updateActivity);
@@ -8276,9 +8300,7 @@ function prepareScanPreview(session,video,track,onReady,onStall){
   video.addEventListener("playing",playing,{once:true});
   session.cancelPreview=()=>{
     active=false;
-    clearInterval(watchdog);
-    if(frame!=null)video.cancelVideoFrameCallback?.(frame);
-    if(animation!=null)cancelAnimationFrame(animation);
+    stopPainting();
     document.removeEventListener("visibilitychange",updateActivity);
     track.removeEventListener("mute",updateActivity);
     track.removeEventListener("unmute",updateActivity);
@@ -8290,6 +8312,8 @@ function prepareScanPreview(session,video,track,onReady,onStall){
 function stopScanStream(session){
   session.live=false;
   session.cameraAttempt=null;
+  session.readEpoch={};
+  session.watchStartup=null;
   session.busy=false;
   clearTimeout(session.tm);
   session.cancelReadFrame?.();
@@ -8626,20 +8650,25 @@ async function scanPrintingMatch(frame,name,loadPrintings,isCurrent=()=>true,req
 }
 let pendingFooterRead=Promise.resolve();
 async function scanPrintingFromFrame(session,frame,name){
-  const current=()=>j===session&&session.scanFrame===frame;
+  const frameCurrent=scanRecognitionCurrent(session);
+  const current=()=>frameCurrent()&&session.scanFrame===frame;
   const deckMode=scansIntoDeck(session);
   const requireCollector=deckMode&&mt.tokens.has(Ie(name));
   const match=await scanPrintingMatch(frame,name,null,current,requireCollector,deckMode);
   return match?.printing??null;
 }
+function scanRecognitionCurrent(session){
+  const epoch=session.readEpoch,live=session.live;
+  return ()=>j===session&&session.readEpoch===epoch&&(!live||session.live&&!session.scanPaused);
+}
 function scanReferenceMarkup(source){
   return source?'<img class="scan-confirm-art" width="34" height="47" src="'+o(source)+'" alt="Captured card">':"";
 }
 function scanPriceLabel(printing,finish){
-  return finish?xe(Mr(printing,finish)):"Price unavailable";
+  return finish?xe(Hr(printing,finish)):"Price unavailable";
 }
 function scanPricedFinish(printing){
-  return printing?.finishes?.find(finish=>Ne[finish]&&Number.isFinite(Mr(printing,finish)));
+  return printing?.finishes?.find(finish=>Hr(printing,finish)!=null);
 }
 const readPriceAgain='<button class="link scan-resume" data-a="scanresume">Read again</button>';
 function renderScanPrice(session){
@@ -8664,7 +8693,7 @@ function renderScanPrice(session){
     '<button class="btn sm" data-a="scan-price-printings">'+(source==="matched"&&!finish?"View finishes":!finish?"View printings":"Change printing")+'</button>'+
     (session.live?readPriceAgain:'<button class="btn sm" data-a="scan-retry">Use camera</button>')+
     '</div>'+
-    (printing&&finish&&Mr(printing,finish)!=null?'<button class="link scan-resume" data-a="scan-price-save">Save price check</button>':"");
+    (printing&&finish&&Hr(printing,finish)!=null?'<button class="link scan-resume" data-a="scan-price-save">Save price check</button>':"");
 }
 const recentScanPrintings=new Map();
 function exactPaperScanTitle(card,name){
@@ -8676,15 +8705,17 @@ async function scanPaperPrintings(name,firstOnly=false){
   const query=new URLSearchParams({q:"!"+JSON.stringify(name)+" game:paper",include_extras:"true",
     unique:firstOnly?"cards":"prints"});
   let url="https://api.scryfall.com/cards/search?"+query;
-  const seen=new Set(),rows=[];
+  const seen=new Set(),printings=new Map();
   while(url&&!seen.has(url)){
     seen.add(url);
     const page=await Ee(url);
-    rows.push(...(page.data||[]).filter(row=>exactPaperScanTitle(row,name)));
-    if(firstOnly)return rows;
+    for(const row of page.data||[]){
+      if(exactPaperScanTitle(row,name)&&!printings.has(row.id))printings.set(row.id,row);
+    }
+    if(firstOnly&&printings.size)break;
     url=page.has_more&&page.next_page?.startsWith("https://api.scryfall.com/cards/search?")?page.next_page:null;
   }
-  return rows;
+  return [...printings.values()];
 }
 function checkUnindexedScanTitle(session,text,confidence,frame){
   const title=Ie(text);
@@ -8699,9 +8730,10 @@ function checkUnindexedScanTitle(session,text,confidence,frame){
   session.nextExtraLookup=performance.now()+1000;
   candidate.checked=true;
   const currentResult=session.priceResult;
+  const recognitionCurrent=scanRecognitionCurrent(session);
   const saved=frame&&rawScanFrame(frame,0,0,frame.width,frame.height,undefined,frame.height);
   void findScanReference(text,true).then(printing=>{
-    if(j===session&&session.live&&!session.pricePicker&&session.extraTitle===candidate&&session.priceResult===currentResult)
+    if(recognitionCurrent()&&session.live&&!session.pricePicker&&session.extraTitle===candidate&&session.priceResult===currentResult)
       startScanPrice(session,printing.card_faces?.find(face=>Ie(face.name)===title)?.name||printing.name,saved);
   }).catch(()=>{});
 }
@@ -8710,8 +8742,7 @@ function findScanReference(name,extrasFirst=false){
   const key=Ie(name),cached=recentScanPrintings.get(key);
   if(cached&&Date.now()-cached.at<300000)return cached.request;
   const named=()=>Ee("https://api.scryfall.com/cards/named?exact="+encodeURIComponent(name)).then(printing=>{
-    const names=[printing?.name,...(printing?.card_faces||[]).map(face=>face.name)];
-    if(!printing?.id||!printing.set||!printing.finishes?.length||!names.some(value=>value&&Ie(value)===key))
+    if(!printing?.set||!exactPaperScanTitle(printing,name))
       throw new Error("Printing unavailable");
     return printing;
   });
@@ -8729,7 +8760,8 @@ function findScanReference(name,extrasFirst=false){
 function checkSameTitlePrinting(session,frame){
   const result=session.priceResult;
   if(!frame||result.footerBusy||performance.now()<result.nextFooterCheck)return;
-  const current=()=>j===session&&session.live&&!session.pricePicker&&session.priceResult===result;
+  const recognitionCurrent=scanRecognitionCurrent(session);
+  const current=()=>recognitionCurrent()&&session.live&&!session.pricePicker&&session.priceResult===result;
   result.footerBusy=true;
   result.nextFooterCheck=performance.now()+850;
   const saved=rawScanFrame(frame,0,0,frame.width,frame.height,undefined,frame.height);
@@ -8773,6 +8805,8 @@ function startScanPrice(session,name,frame,possibleTitle=false){
   session.priceGapReads=0;
   session.cropIndex=0;
   const current=()=>j===session&&session.priceResult===result;
+  const recognitionCurrent=scanRecognitionCurrent(session);
+  const matchCurrent=()=>current()&&recognitionCurrent();
   const named=findScanReference(name).catch(()=>null);
   let printings;
   result.loadPrintings=()=>printings??=(async()=>{
@@ -8795,8 +8829,8 @@ function startScanPrice(session,name,frame,possibleTitle=false){
   });
   renderScanPrice(session);
   if(session.live&&!session.busy)scheduleLiveScan(session);
-  return scanPrintingMatch(frame,name,result.loadPrintings,current).catch(()=>null).then(match=>{
-    if(!current()||result.source==="selected"||result.observedFooter)return;
+  return scanPrintingMatch(frame,name,result.loadPrintings,matchCurrent).catch(()=>null).then(match=>{
+    if(!matchCurrent()||result.source==="selected"||result.observedFooter)return;
     if(match){
       const {printing,collector}=match;
       const finishes=printing.finishes?.filter(finish=>Ne[finish])||[];
@@ -8864,7 +8898,7 @@ I["scan-price-edition"]=function({id,finish}){
 };
 I["scan-price-save"]=function(){
   const result=j?.priceResult;
-  if(!result?.printing||!result.finish||Mr(result.printing,result.finish)==null)return;
+  if(!result?.printing||!result.finish||Hr(result.printing,result.finish)==null)return;
   j.el.querySelector("#scst").textContent=savePriceCheck(Wt(result.printing),result.printing,result.finish)
     ?"Saved to recent price checks.":"Price check couldn’t be saved.";
 };
@@ -8947,7 +8981,7 @@ function Oa(){
       if(session.mode==="detail")session.el.querySelector("#sccand").innerHTML=readPriceAgain;
     }
   }).catch(error=>{
-    if(current()&&error?.name==="TimeoutError")showCameraRetry(session,"The card reader stopped responding. Retry or take a photo.");
+    if(canUseRead()&&error?.name==="TimeoutError")showCameraRetry(session,"The card reader stopped responding. Retry or take a photo.");
   }).finally(()=>{
     if(!current())return;
     session.busy=false;
