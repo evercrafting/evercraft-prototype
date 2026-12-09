@@ -7,7 +7,7 @@ const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playw
 const foil = require("./fixtures/viewer-printings.json").find(card => card.set === "fic");
 const previous = process.env.EVERCRAFT_PREVIOUS_BUILD;
 const baseline = process.env.EVERCRAFT_BASELINE_BUILD || process.cwd();
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
+const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css",
   ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml",
   ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2" };
 
@@ -31,52 +31,80 @@ async function main() {
   });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const base = "http://127.0.0.1:" + server.address().port + "/";
+  const device = process.env.EVERCRAFT_INSTALL_DEVICE || "iPhone 13";
   const profile = await fs.mkdtemp(path.join(os.tmpdir(), "evercraft-install-qa-"));
   let context;
   async function launch(offline = false) {
-    context = await chromium.launchPersistentContext(profile, { ...devices["iPhone 13"],
+    context = await chromium.launchPersistentContext(profile, { ...devices[device],
       executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"],
       reducedMotion: "reduce" });
     await context.route(url => url.origin !== new URL(base).origin, route => route.abort());
+    await context.addInitScript(() => {
+      window.__EC5_LOCAL_DECK_MODE = true;
+      localStorage.setItem("evercraft:installed-pilot:v1:local-use", "1");
+      if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "Install QA" } });
+    });
     await context.setOffline(offline);
     const page = context.pages()[0];
     page.setDefaultTimeout(12000);
     return page;
   }
-  async function shell(page, version) {
-    await page.waitForFunction(async version => {
-      const shellKey = "ec" + version;
-      const registration=await navigator.serviceWorker.getRegistration();
-      if (!navigator.serviceWorker.controller || registration?.active?.state!=="activated" ||
-          navigator.serviceWorker.controller!==registration.active || (await caches.keys()).filter(key => key.startsWith("ec5.0.mobilepolish")).join() !== shellKey) return false;
-      const cache = await caches.open(shellKey);
-      const response = await cache.match("index.html");
-      if (!response) return false;
-      const html = await response.text();
-      return html.includes("app.js?v=" + version) && html.includes("styles.css?v=" + version) &&
-        Boolean(await cache.match("app.js?v=" + version)) && Boolean(await cache.match("styles.css?v=" + version));
-    }, version);
-    assert(await page.evaluate(version => performance.getEntriesByType("resource").some(entry =>
-      entry.name.includes("app.js?v=" + version)), version));
+  async function pins(dir) {
+    const worker = await fs.readFile(path.join(dir, "sw.js"), "utf8");
+    const html = await fs.readFile(path.join(dir, "index.html"), "utf8");
+    const asset = file => {
+      const found = new Set(html.match(new RegExp(file.replace(".", "\\.") + "\\?v=[\\w.\\-]+", "g")));
+      assert.equal(found.size, 1, file + " must have one shell pin");
+      return found.values().next().value;
+    };
+    return { version: worker.match(/var V='(ec[^']+)'/)[1], app: asset("app.js"), css: asset("styles.css"), reportsVersion: worker.includes("shell-version") };
   }
-  const version = async dir => (await fs.readFile(path.join(dir, "sw.js"), "utf8")).match(/var V='ec([^']+)'/)[1];
+  async function shell(page, dir) {
+    const expected = await pins(dir);
+    const deadline = Date.now() + 20000;
+    while (Date.now() < deadline) {
+      const ready = await page.evaluate(async ({ version, app, css, reportsVersion }) => {
+        const controller = navigator.serviceWorker.controller;
+        const registration = await navigator.serviceWorker.getRegistration();
+        if (!controller || controller !== registration?.active || controller.state !== "activated") return false;
+        const active = reportsVersion ? await new Promise(resolve => {
+          const channel = new MessageChannel();
+          const timeout = setTimeout(() => finish(null), 500);
+          function finish(value) { clearTimeout(timeout); channel.port1.close(); resolve(value); }
+          channel.port1.onmessage = event => finish(event.data);
+          controller.postMessage({ type: "shell-version" }, [channel.port2]);
+        }) : version;
+        if (active !== version) return false;
+        const cache = await caches.open(version);
+        const response = await cache.match("index.html");
+        const html = response && await response.text();
+        return html && html.includes(app) && html.includes(css) &&
+          !!await cache.match(app) && !!await cache.match(css);
+      }, expected);
+      if (ready) return expected;
+      await page.waitForTimeout(100);
+    }
+    assert.fail("The expected worker and pinned shell must be active");
+  }
   const readSaved = page => page.evaluate(() => {
     const { decks, prefs } = JSON.parse(localStorage.ec5);
-    const { name, cards, pr, runs } = decks.gisa;
-    return { name, cards, pr, runs, prefs };
+    const { name, cards, pr, runs, cover, notes, cmd } = decks.gisa;
+    return { name, cards, pr, runs, cover, notes, cmd, prefs };
   });
   try {
     let page = await launch();
-    const oldVersion = await version(previous);
+    const oldVersion = (await pins(previous)).version;
     await page.goto(base + "#/home");
-    await page.getByRole("button", { name: "Continue with Google" }).click();
-    await shell(page, oldVersion);
+    await page.getByRole("heading", { name: "Home", exact: true }).waitFor();
+    await shell(page, previous);
     await page.goto(base + "#/settings");
     await page.locator('[data-pref="budget"]').selectOption("20");
     await page.evaluate(card => {
       const state = JSON.parse(localStorage.ec5);
       const deck = state.decks.gisa;
       deck.name = "Install QA · Gisa";
+      deck.cover = { art: "img/ghoulcaller-gisa-art.webp" };
+      deck.notes = [{ text: "Disposable installation update note" }];
       deck.pr["sol-ring"] = {
         id: card.id, set: card.set, set_name: card.set_name, cn: card.collector_number,
         finish: "foil", normal: card.image_uris.normal, large: card.image_uris.large, tcg: card.tcgplayer_id,
@@ -96,15 +124,15 @@ async function main() {
     await context.close();
     page = await launch();
     await page.goto(base + "#/home");
-    await shell(page, oldVersion);
+    await shell(page, previous);
     assert.deepEqual(await readSaved(page), saved);
 
     async function update(dir) {
       root = dir;
-      await page.reload();
       await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
-      await shell(page, await version(dir));
+      const expected = await shell(page, dir);
       await page.reload();
+      assert(await page.evaluate(app => Array.from(document.scripts).some(script => script.src.endsWith(app)), expected.app));
       assert.deepEqual(await readSaved(page), saved);
     }
     await update(baseline);
@@ -138,23 +166,13 @@ async function main() {
       unavailable = false;
       await page.reload();
       assert.deepEqual(await readSaved(page), saved);
-      console.log(oldVersion + " → " + await version(baseline) +
+      console.log(oldVersion + " → " + (await pins(baseline)).version +
         ": reopened exact foil, analysis, history and preferences. Reproduced the historical HTTP 503 fallback gap.");
       if(!fixedBuild)return;
     }
     if(fixedBuild)await update(fixedBuild);
     const releaseBuild=fixedBuild||baseline;
-    await page.waitForFunction(async version=>{
-      const worker=navigator.serviceWorker.controller;
-      if(!worker)return false;
-      const reply=new MessageChannel();
-      return new Promise(resolve=>{
-        const finish=result=>{reply.port1.close();resolve(result)};
-        const timeout=setTimeout(()=>finish(false),500);
-        reply.port1.onmessage=event=>{clearTimeout(timeout);finish(event.data==="ec"+version)};
-        worker.postMessage({type:"shell-version"},[reply.port2]);
-      });
-    },await version(releaseBuild));
+    await shell(page, releaseBuild);
     await offlineLaunch(true);
     await page.getByRole("button", { name: "Try again" }).click();
     await page.locator("#offline-shell-notice").waitFor({ state: "detached" });
@@ -166,7 +184,7 @@ async function main() {
     await page.getByRole("button", { name: "Try again" }).click();
     await page.locator("#offline-shell-notice").waitFor({ state: "detached" });
     assert.deepEqual(await readSaved(page), saved);
-    console.log(await version(releaseBuild) +
+    console.log(device + " " + (await pins(releaseBuild)).version +
       ": offline relaunch and HTTP 503 fallback recovered on the same profile without clearing saved data.");
   } finally {
     await context?.close();

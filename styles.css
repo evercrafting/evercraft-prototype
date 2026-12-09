@@ -2242,3 +2242,11 @@ body:not(.has-dock) .toast.invite-copy-confirmation:not(.hi){bottom:calc(26px + 
 /* Keep programmatic menu focus after touch, without drawing the keyboard ring. */
 html[data-menu-pointer] .bar [data-a="drawer"]:focus-visible,
 html[data-menu-pointer] .drawer [data-staging-social]:focus-visible{outline:none}
+
+.library-save-notice{
+  position:fixed;z-index:85;top:calc(8px + var(--sat));left:12px;right:12px;
+  max-width:456px;margin:auto;padding:12px;display:flex;align-items:center;gap:12px;
+  background:var(--raise);color:var(--text);border:1px solid var(--line);border-radius:14px;
+}
+.library-save-notice p{margin:0;flex:1;font-size:14px;line-height:1.4}
+.library-save-notice button{flex:none}
