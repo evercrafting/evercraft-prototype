@@ -34,7 +34,10 @@ async function run(browser, profile) {
     if (query.startsWith("Abandoned")) abandoned++;
     if (query.startsWith("Interrupted") && fail) return route.abort();
     if (url.pathname.endsWith("/autocomplete")) return route.fulfill({ json: { data: [] } });
-    if (url.pathname.endsWith("/search")) return route.fulfill({ json: { data: [printing], has_more: false } });
+    if (url.pathname.endsWith("/search")) {
+      const oracle = query.match(/^oracleid:(qa-\d+) /)?.[1];
+      return route.fulfill({ json: { data: [oracle ? { ...printing, oracle_id: oracle } : printing], has_more: false } });
+    }
     return route.abort();
   });
   try {
