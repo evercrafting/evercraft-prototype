@@ -1,3 +1,9 @@
+## Bound search and printing memory during repeated use
+
+Branch `work/home-screen-reliability` starts from published Pages `fc26289`. Exact-printing metadata keeps the existing 48-record persistent cache and bounds the in-memory cache to the same size. Catalog search keeps the most recent 64 queries, shares identical pending lookups, and allows a retry after a 12-second deadline. Leaving Stack or Rules suppresses queued lookups from the detached form.
+
+`tests/home-screen-reliability.browser.cjs` uses disposable local data and intercepted network responses. The legacy Stack test now checks the native disabled property on the exact Sol Ring option and still exercises drag cancellation, ordering and reload. The normal Pages release must match the public shell, pinned assets and worker. Physical handset verification is separate.
+
 ## Align Home Screen controls and catalog states
 
 Branch `work/home-screen-visual-polish` starts from published Pages `83b829b`. Decklist values share a baseline when labels wrap, and catalog loading, empty and error notices align with the search field. Deck Cover, printing filters, Decklist jumps, Settings budget and Stack active player use a 44 px minimum control height.
