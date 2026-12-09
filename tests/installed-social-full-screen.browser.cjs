@@ -46,6 +46,7 @@ const results=[];
        window.fixturePrefixes.push(read);
        signal.addEventListener('abort',()=>{read.aborted=true;},{once:true});
        if(prefix==='old')await new Promise(resolve=>{window.fixtureReleaseOldPrefix=resolve;});
+       if(prefix==='limited')throw Object.assign(Error('fixture rate limit'),{status:429});
        return [prefix+'_player',prefix+'_two',prefix+'_three',prefix+'_four',prefix+'_five',prefix+'_six',prefix+'_player','unrelated','<invalid>'];
      };
    }
@@ -93,7 +94,7 @@ const results=[];
       else{assert.equal(packet.peer,incoming.id);assert.equal(packet.verb,'decline');incomingPending=false;}
       data=null;break;
      case 'friends.ownCode':await shareCodeReady;data='AB12CD34EF56';break;
-     case 'friends.find':data=[{id:id(100),display_name:'Invite fixture',relationship:'none'}];break;
+     case 'friends.find':data=packet.q==='@hidden_fixture'?[]:[{id:id(100),display_name:'Invite fixture',relationship:'none'}];break;
      case 'messages.list':data=peers.map((x,i)=>({peer:x.id,display_name:x.display_name,body:'Fixture message snippet',sent_at:sentAt,mine:i===2,unread_messages:i===1?2:0}));break;
      case 'messages.thread':{
       const rows=Array.from({length:25},(_,i)=>({id:id(300+i),sender:packet.peer,body:'Previously loaded message '+(i+1),sent_at:new Date(time-i*60000).toISOString(),read_at:sentAt}));
@@ -201,12 +202,11 @@ const results=[];
   await invitePreview.waitFor({state:'hidden'});
   if(suggestionTest){
     const suggestionList=screen.locator('.social-username-suggestions');
-    await friendLookup.fill('@ol');
-    await friendLookup.fill('AB12');
-    await friendLookup.fill('AB12-CD34-EF56');
-    await friendLookup.fill(home+'#/account-friends?friend=AB12CD34EF56');
-    await page.waitForTimeout(300);
-    assert.deepEqual(await page.evaluate(()=>window.fixturePrefixes),[]);
+    for(const input of ['@ol','AB12','AB12-CD34-EF56',home+'#/account-friends?friend=AB12CD34EF56']){
+      await friendLookup.fill(input);
+      await page.waitForTimeout(300);
+      assert.deepEqual(await page.evaluate(()=>window.fixturePrefixes),[]);
+    }
     await friendLookup.fill('@OLD');
     await page.waitForFunction(()=>window.fixturePrefixes.some(read=>read.prefix==='old'));
     await friendLookup.fill('@NEW');
@@ -226,9 +226,30 @@ const results=[];
     assert.equal(await suggestionList.getByRole('button').count(),0);
     await friendLookup.fill('');
     await invitePreview.waitFor({state:'hidden'});
+    await friendLookup.fill('@clos');
+    const closeResult=suggestionList.getByRole('button',{name:'@clos_player',exact:true});
+    await closeResult.focus();
+    await closeResult.press('Escape');
+    assert.equal(await suggestionList.getByRole('button').count(),0);
+    assert.equal(await friendLookup.evaluate(input=>input===document.activeElement),true);
+    assert.equal(await screen.isVisible(),true);
+    await friendLookup.fill('@limited');
+    await page.waitForFunction(()=>window.fixturePrefixes.some(read=>read.prefix==='limited'));
+    assert.equal(await suggestionList.getByRole('button').count(),0);
+    await submitLookup.click();
+    await invitePreview.waitFor();
+    assert.equal(exactLookups().at(-1),'@limited');
   }else{
     assert.equal(await screen.locator('.social-username-suggestions').count(),0);
   }
+  const unrelatedReads=()=>calls.filter(packet=>packet.action==='messages.thread'||packet.action==='profile.read'&&packet.peer).length;
+  const beforeHidden=unrelatedReads();
+  await friendLookup.fill('@hidden_fixture');
+  await submitLookup.click();
+  await screen.getByText('No match. Check the username, code, or link and try again.',{exact:true}).waitFor();
+  assert.equal(unrelatedReads(),beforeHidden);
+  assert.equal(calls.filter(packet=>packet.action==='friends.change').length,0);
+  await friendLookup.fill('');
 
   assert.equal(await screen.getByRole('button',{name:'Show my QR'}).count(),0);
   assert.equal(await tabs.isVisible(),false);

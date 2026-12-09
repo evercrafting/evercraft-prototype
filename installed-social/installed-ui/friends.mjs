@@ -450,6 +450,13 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
           if (document.hidden) cancelSuggestions();
         }, {signal:viewing.signal});
         lookup.addEventListener('compositionend', queueSuggestions);
+        find.addEventListener('keydown', event => {
+          if (event.key !== 'Escape' || !suggestions.firstChild || (event.target !== lookup && !suggestions.contains(event.target))) return;
+          event.preventDefault();
+          event.stopPropagation();
+          cancelSuggestions();
+          lookup.focus({preventScroll:true});
+        });
       }
       lookup.addEventListener('input',event=>{
         lookupRevision++;

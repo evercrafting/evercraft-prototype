@@ -4,7 +4,25 @@
 
 The optional suggestion list is exercised through a local browser fixture. It debounces valid prefixes, caps display at five handles, cancels stale reads, and opens the existing exact preview on selection. Users can start a hex-only username prefix with `@` to distinguish it from a friend code. The installed transport supplies no suggestion callback, so the list stays inactive. Bind the approved signed-in provider only after its privacy and abuse controls have passed isolated QA, then verify the real client and update the release asset versions together.
 
-Reconciled with Pages `20fb867`. Both phone browser profiles passed with the fixture callback enabled and absent. The public shell, its pinned app script, service worker, Friends module, and transport matched that Pages revision before any Find People changes.
+Reconciled with Pages `fc26289`. The browser fixture checks Escape dismissal and preserves exact search if the suggestion provider is unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive.
+
+## Align Home Screen controls and catalog states
+
+Branch `work/home-screen-visual-polish` starts from published Pages `83b829b`. Decklist values share a baseline when labels wrap, and catalog loading, empty and error notices align with the search field. Deck Cover, printing filters, Decklist jumps, Settings budget and Stack active player use a 44 px minimum control height.
+
+`tests/local-visual-polish.browser.cjs` compares the published baseline and candidate with disposable fixtures. It checks status announcements, reduced motion, the Cover chooser and the printing finish filter on mobile browser profiles. The shell and worker pin the paired app and stylesheet revisions. Physical handset acceptance is separate.
+
+## Fit mobile text-entry sheets inside the keyboard viewport
+
+Branch `work/mobile-viewport-compatibility` starts from published Pages `cabbc90`. A focused standard sheet follows the visual viewport while the keyboard is present and clears the override after it closes. Pinch zoom, existing sheet animations, Add Cards and the notification sheet retain their own behavior. The drawer’s left controls clear the landscape safe area. Stack, Playtest notes and Settings text controls use the 16 px mobile focus threshold.
+
+`tests/mobile-viewport.browser.cjs` reproduced the clipped Search button, 15 px controls and unsafe landscape drawer. Its corrected fixture checks 320–412 px portrait profiles and an iPhone landscape profile, keyboard viewport resize and pan, focus, zoom fallback, and route overflow. Chromium and WebKit browser profiles pass; the keyboard and inset measurements are simulated. Check the normal native Pages release and verify the exact public shell, app, stylesheet and service worker. Physical handset testing is separate.
+
+## Protect installed local library saves
+
+Branch `work/local-library-persistence` starts from published Pages `20fb867`. The writer checks the last loaded or saved snapshot before committing, including quota retries. A tab that could not load the library or has fallen behind another tab leaves the stored bytes intact and shows a save notice. The existing local storage key and format stay compatible. Reopen a fresh tab to work from the current saved version.
+
+The startup sample loader preserves saved draft quantities, commander, foil, cover, notes, and analysis. Playtest note retry rolls back the failed append and retains the input. Disposable browser tests cover stale tabs, storage read/write failure, a competing write during a quota retry, rapid quantity edits, offline retry, and reopening. The install-update fixture checks separately pinned shell and assets on a real offline worker update. The Pages lane still owns publishing and exact public artifact verification. Physical device testing is separate.
 
 ## Card Directory interruptions and sheet gestures
 

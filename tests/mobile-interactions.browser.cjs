@@ -5,7 +5,7 @@ const smithy = "thousand-moons-smithy-barracks-of-the-thousand";
 
 async function main() {
   const useWebKit = process.env.EVERCRAFT_QA_ENGINE === "webkit";
-  const browser = await (useWebKit ? webkit.launch() :
+  const browser = await (useWebKit ? webkit.launch({ executablePath: process.env.EVERCRAFT_QA_WEBKIT }) :
     chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] }));
   const profiles = useWebKit ? ["iPhone 13"] : ["iPhone 13", "Pixel 7"];
   try {
