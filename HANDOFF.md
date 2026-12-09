@@ -1,3 +1,7 @@
+## Card viewer TCGplayer availability
+
+Branch `work/instant-tcgplayer-viewer` makes the retailer cart available on the first viewer frame. The cart opens a labeled card search if the exact product is unavailable, then uses the verified printing and finish when metadata arrives. The iPhone 13 and Pixel 7 Chromium fixtures verified delayed metadata, a missing retailer product, and exact Foil and Non-foil printing-picker links. The older exact-printing browser suite also stops on the missing Esper Sentinel fixture on the unchanged base. Physical handset acceptance and matching Pages shell, app and service worker are separate release checks.
+
 ## Keep the exact Scryfall link when reopening a price check
 
 Reopening a saved price check no longer exposes the default card link while the exact printing is being fetched. Once selected, its edition, finish and retailer link remain in sync. No account, camera, pricing, or saved-data changes. Verified with delayed printing data in iPhone 13 and Pixel 7 Chromium.
