@@ -157,9 +157,38 @@ cards.push(cat,treasure,ox);
   assert.equal(await p.evaluate(()=>window.releasedBeforeMain),true,"release the permission stream before opening the main lens");
   assert.deepEqual(await p.evaluate(()=>window.lastCameraConstraints.deviceId),{exact:"wide"});
   await p.getByRole("button",{name:"Close scanner"}).tap();
+  const beforeReopen=await p.evaluate(()=>{
+   window.hideCameraLabels=true;
+   return window.cameraStarts;
+  });
+  await start.tap();
+  await p.locator(".scan-preview-ready").waitFor();
+  assert.equal(await p.evaluate(()=>window.cameraStarts),beforeReopen+1,"reopen the verified lens with one request");
+  assert.deepEqual(await p.evaluate(()=>window.lastCameraConstraints.deviceId),{exact:"wide"});
+  await p.getByRole("button",{name:"Close scanner"}).tap();
+  assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended","closing releases the camera");
+  const beforePending=await p.evaluate(()=>{
+    window.holdCamera=true;
+    window.releaseCamera=null;
+    return window.cameraStarts;
+  });
+  await start.tap();
+  await p.waitForFunction(()=>typeof window.releaseCamera==="function");
+  await p.getByRole("button",{name:"Close scanner"}).tap();
+  await start.tap();
+  await p.getByText("Opening camera…",{exact:true}).waitFor();
+  await p.evaluate(()=>{
+    window.holdCamera=false;
+    window.releaseCamera();
+  });
+  await p.locator(".scan-preview-ready").waitFor();
+  assert.equal(await p.evaluate(()=>window.cameraStarts),beforePending+1,"reopening shares the outstanding permission request");
+  await p.getByRole("button",{name:"Close scanner"}).tap();
+  assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended");
   await p.evaluate(()=>window.denyCamera=true);
   await start.tap();
   await p.getByText(/Camera access was blocked/).waitFor();
+  assert.equal(await p.evaluate(()=>window.cameraStarts),beforePending+2,"denial does not trigger a second request");
   const recovery=p.locator(".scan-camera-unavailable");
   await recovery.getByText("How to allow camera access",{exact:true}).tap();
   await recovery.getByText(/site settings|Website Settings/).waitFor();

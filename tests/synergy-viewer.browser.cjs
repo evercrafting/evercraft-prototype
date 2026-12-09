@@ -18,7 +18,7 @@ const sphereMetadata=new Promise(resolve=>{releaseSphere=resolve});
 ;(async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']})
  try {
- const context=await browser.newContext({...devices['iPhone 13'],serviceWorkers:'block'})
+ const context=await browser.newContext({...devices[process.env.EVERCRAFT_TEST_DEVICE||'iPhone 13'],serviceWorkers:'block'})
  await context.addInitScript(()=>{
    window.EvercraftAccount={localAccess:()=>true};
    if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Preview',at:Date.now()}});
@@ -31,7 +31,8 @@ const sphereMetadata=new Promise(resolve=>{releaseSphere=resolve});
      if(url.pathname.endsWith("/cards/named")){
        if(url.searchParams.get("exact")===sphere.name){
          await sphereMetadata;
-         return route.fulfill({json:sphere});
+         const retailerUnavailable=process.argv.includes("--no-retailer");
+         return route.fulfill({json:retailerUnavailable?{...sphere,tcgplayer_id:null,purchase_uris:{}}:sphere});
        }
        const card=cards.find(card=>card.name===url.searchParams.get("exact"));
        return card?route.fulfill({json:card}):route.abort();
@@ -77,12 +78,26 @@ const sphereMetadata=new Promise(resolve=>{releaseSphere=resolve});
     src:photo.currentSrc, painted:photo.complete&&photo.naturalWidth>0&&photo.classList.contains("on")
   }));
   assert.deepEqual(opened,{src:tileUrl,painted:true},"the first viewer frame should reuse the visible tile");
+  const search=page.getByRole("link",{name:"Search TCGplayer for "+sphere.name});
+  assert(await search.isVisible(),"cart should be visible while printing metadata is blocked");
+  const fallback=new URL(await search.getAttribute("href"));
+  assert.equal(fallback.origin,"https://www.tcgplayer.com");
+  assert.equal(fallback.searchParams.get("productName"),sphere.name);
   releaseSphere();
   await page.waitForFunction(id=>{
     const photo=document.querySelector(".viewer .slot:not(.side) .hi");
     return photo?.naturalWidth===672&&photo.src.includes(id)&&photo.classList.contains("on");
   },sphereId,{timeout:10000});
-  console.log("An already-open swap viewer recovers exact art after delayed metadata.");
+  if(process.argv.includes("--no-retailer")){
+    assert(await search.isVisible(),"cart should remain available when the printing has no listing");
+    assert.equal(await search.getAttribute("href"),fallback.href);
+    console.log("The retailer search remains available when the printing has no product link.");
+    return;
+  }
+  const exact=await page.getByRole("link",{name:"View this printing on TCGplayer"}).getAttribute("href");
+  assert.equal(new URL(exact).pathname,"/product/"+sphere.tcgplayer_id);
+  assert.equal(new URL(exact).searchParams.get("Printing"),"Normal");
+  console.log("The swap viewer shows an immediate retailer search and upgrades to the exact product.");
  }
  if(process.argv.includes("--first-frame")){await checkSwapFirstFrame();return}
  await page.locator('.synergy-candidates summary').tap()

@@ -28,3 +28,5 @@
 #staging-friends .social-dm-media[data-state=gone],#staging-friends .social-dm-media[data-state=failed]{display:grid;place-items:center;min-height:5rem;padding:.6rem;text-align:center;color:#dfe2ed;font-size:.85rem}
 @keyframes dm-media-pulse{50%{opacity:.7}}
 @media (prefers-reduced-motion:reduce){#staging-friends .social-dm-media{animation:none!important}#staging-friends .social-dm-media[data-state=preview] .social-dm-image{transition:none}}
+/* Group chats button beside New message in the inbox heading (messaging bundle only). */
+#staging-friends .social-inbox-actions{display:flex;gap:.5rem;align-items:center}

@@ -1,6 +1,92 @@
+## Share an outstanding card camera request
+
+Branch `work/share-pending-camera` makes a reopened card scanner reuse an outstanding camera request. The most recent open scanner owns the response, and a late stream is stopped if its scanner has closed. Browser coverage includes delayed permission, reopen, denial, and camera release. Cold Home Screen launches still use the iOS permission prompt when WebKit resets the grant (WebKit issue 327237).
+
+## Keep the drawer in the Back path
+
+Branch `work/retain-social-drawer` leaves the same menu mounted underneath Social and restores focus to its Social link. The menu has a same-page history entry, so closing it with Back or an edge swipe leaves the current page visible. Back from a page opened through the drawer returns to that menu before returning to page history. iPhone 13 and Pixel 7 Chromium tests cover drawer identity, tap and swipe transitions, menu history, and the retained keyboard focus ring. Physical iPhone gesture timing is separate.
+
+## Keep the menu focus ring for keyboard navigation
+
+PR #339 suppresses the header menu outline after a pointer interaction with the menu or Social. Keyboard input still shows the ring. The combined browser fixture checks tap and swipe returns to the reopened menu, focus on its Social link, the direct-entry focus fallback, and Tab and Enter on the header trigger. App and stylesheet versions are paired with the Home Screen service worker.
+
+## Social back navigation and ready-to-open QR
+
+Branch `work/social-return-and-qr` restores the menu after leaving Social when the menu was the entry point. Other entries return to their prior route. Top-level dismissal uses a short slide and respects reduced motion. Friends actions appear while a cold list request runs, and the verified account’s friend code and QR are prepared when Social opens. The QR image is decoded before the sheet can open. The invite stays in document memory and is cleared on account changes and Social writes. Physical iPhone gesture and real-account network timing are separate from the browser fixtures.
+
+## Reopen the verified scanner camera
+
+Branch `work/camera-permission-flow` remembers the verified main rear lens for the current document. All card scanners reuse its exact device ID when the browser hides camera labels again. Closing still releases the camera, and permission denial stops the attempt. The installed iPhone help reflects the permission prompt available in the Home Screen app. iPhone 13 and Pixel 7 Chromium scanner suites passed, including the one-request reopen, denial, retry, Rules attachments, Stack scans, and continuous pricing. Native Home Screen permission persistence remains controlled by iOS and requires physical handset testing.
+
+## Center the Tools header artwork on phones
+
+Branch `work/center-tools-art` centers the green spire in the Tools header crop. iPhone 13 and Pixel 7 Chromium profiles verified the focal point, the Tools tab, and entry into Card Price Scanner. Physical handset acceptance is separate.
+
+## Card viewer TCGplayer availability
+
+Branch `work/instant-tcgplayer-viewer` makes the retailer cart available on the first viewer frame. The cart opens a labeled card search if the exact product is unavailable, then uses the verified printing and finish when metadata arrives. The iPhone 13 and Pixel 7 Chromium fixtures verified delayed metadata, a missing retailer product, and exact Foil and Non-foil printing-picker links. The older exact-printing browser suite also stops on the missing Esper Sentinel fixture on the unchanged base. Physical handset acceptance and matching Pages shell, app and service worker are separate release checks.
+
+## Keep the exact Scryfall link when reopening a price check
+
+Reopening a saved price check no longer exposes the default card link while the exact printing is being fetched. Once selected, its edition, finish and retailer link remain in sync. No account, camera, pricing, or saved-data changes. Verified with delayed printing data in iPhone 13 and Pixel 7 Chromium.
+
+## Preload the exact Decklist Commander header
+
+Overview preloads the same Commander artwork Decklist actually renders when it differs from the Overview cover. This uses the existing image queue, respects Save-Data, and does not change the printing or custom cover. Mobile Chromium fixtures reproduced the late request with a custom cover, then verified a pre-decoded header and normal Save-Data behavior.
+
+## Preload the exact first decklist rows
+
+The bounded idle pass now uses Decklist order and the same selected printing, recovery URL, and responsive image rules as the grid. No saved deck, finish, account or bandwidth-policy changes. The Home-to-Decklist fixture passed in iPhone 13 and Pixel 7 Chromium, covering a saved foil ID without a baked URL, alternate local art, low/high DPR and Save-Data. Physical-phone acceptance is separate.
+
+## Warm the lead deck's exact Overview cover
+
+Home and Decks still use the smaller same-printing bundled tile where available. During the existing idle art pass, the latest deck's Overview also warms its original when that URL differs from the tile. Overview still shows that exact original; the pass uses the existing bounded queue, skips Save-Data, and does not add a full-original sweep, change printing selection, or alter cached art.
+
+## Installed Home Screen launch stays on Home
+
+The Pages manifest already launches at `./#/home`. Social no longer uses a shared remembered-view value to reopen a previous conversation or Friends pane over a fresh Home document. Current URL deep links, regular in-app Back, and an already-open retained document keep their own navigation. No changes to accounts, notification targets, friend invite handling, or saved decks.
+
+The focused fixture exercises both mobile Chromium profiles using a simulated standalone environment. Native OS restoration of an explicit older Social URL is deliberately not rewritten, since a direct destination remains valid.
+
+# Friend search and QR identity
+
+The lookup button is Search and still shows a match before any request is sent. The QR title uses the verified @username only, and the existing device-local avatar starts decoding while the code loads. No new media access, account operation, QR payload, or change to QR motion. The profile GIF picker starts loading the first six previews after opening and can reuse the recent Trending results in the same tab. Private chat media remains off.
+
+# Friend request density
+
+Received and Sent keep the existing actions in a denser, continuous list. The gray X and green check have 30 px visible faces and independent 44 px touch targets. No changes to account permissions, avatars, Add Friend or QR. iPhone and Android browser fixtures cover layout and the existing request actions; physical phone acceptance is separate.
+
+# Friend request rows
+
+Received and Sent use compact name and handle rows, circular initials, and labeled touch-size Accept, Decline and Cancel icons. Real profile media remains unchanged: the existing friend request contract does not authorize pending peers to read it. Existing eligibility, notification entry and write acknowledgement are unchanged. Release through the installed Pages workflow only.
+
+## Add a Friend QR motion and copy feedback (queued)
+
+The native QR dialog now keeps its backdrop and sheet mounted through dismissal, reserves the image footprint before load, and cannot let a stale close remove a newer opening. Copy code/link success shows a bottom confirmation without moving the layout; denied clipboard still selects the real value for manual copying. No QR payload, scanner, Web Share, account permissions, or backend change. Scope: existing installed Pages Social only. The verification fixture uses synthetic accounts and iPhone 13 / Pixel 7 Chromium profiles with EVERCRAFT_QR_MOTION=1; real installed-device testing and release remain separate.
+
+## Add a Friend layout and QR sheet
+
+The scoped Add Friend pane now separates scanning, verified username/code lookup, pending Requests, and your own copy/share controls. The private owner photo is rendered locally on the QR card; the QR and copied invite still contain only the friend link. Looked-up profiles keep an initials fallback and the existing request eligibility. No bulk contacts, public-invite merge, code rotation, new account endpoint, or billing changes. Browser fixture covers keyboard dismissal/focus return, self avatar, copy code/link, existing camera fallback, and navigation without real invites.
+
+## Friend Request tabs and settings
+
+The Social inbox polish branch now separates incoming and outgoing requests on the existing Friend Requests screen. Received remains the default (including notification entry); Sent uses the existing cancel action. The header gear opens an account-backed Allow friend requests switch with confirmed readback, denial handling, and Back to the previous tab. No new audience modes, model, server endpoint, or permission change.
+
+The focused Social suite passed 22/22 in synthetic tests, including counts and lane selection, cancel acknowledgement and empty state, no write on load, unchanged profile fields, confirmed persistence and denied-save recovery. The iPhone/Pixel browser tests include the new flows and should be replayed before release. The integrated group-chat bundle remains held.
+
+## Social Messages inbox polish
+
+Branch `work/social-inbox-polish` refreshes the existing Social → Messages inbox against Pages `49a8d009`. It adds a labeled compact compose action, a clearer search field, avatar/preview/time rows with a screen-reader unread count, and an actionable empty state. Existing eligibility, navigation, local drafts, message actions and server permissions are unchanged. The phone shell updates the Social asset versions and service-worker cache marker together.
+
+The focused Social tests passed 20/20. Mobile Chromium fixtures (iPhone 13 and Pixel 7) reached the inbox through the real app controls with only synthetic accounts and conversations, and verified the compose target size, visible unread marker and timestamp, search, existing picker, Back focus and scroll, and ordinary DM flow. This is not real handset verification. Keep separate from the gated group messaging bundle (#273); coordinate the overlapping inbox markup when integrating. Not deployed.
+
+## Native invite share with copy fallback
+
+Menu → Discover → Share EverCraft opens the phone’s share sheet for the same branded `/join/` link. Cancellation leaves the menu open and does not copy. Without a working share sheet, direct clipboard copy and its compact confirmation still work, with selectable text if clipboard access is denied. This keeps the existing Join route and roles unchanged.
+
 ## One-tap invite copy
 
-Menu → Discover → Copy invite link writes the branded `/join/` link directly. Success uses a compact acknowledgment above navigation. If clipboard access is unavailable or denied, the selectable address remains available; no success message is shown. Other alerts and sign-in are unchanged.
+Menu → Discover → Copy EverCraft invite writes the branded `/join/` link directly. Success uses a compact acknowledgment above navigation. If clipboard access is unavailable or denied, the selectable address remains available; no success message is shown. Other alerts and sign-in are unchanged.
 
 ## Fresh share link for the branded public invite
 
