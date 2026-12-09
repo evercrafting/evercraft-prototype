@@ -1,3 +1,7 @@
+## Center the Tools header artwork on phones
+
+Branch `work/center-tools-art` centers the green spire in the Tools header crop. iPhone 13 and Pixel 7 Chromium profiles verified the focal point, the Tools tab, and entry into Card Price Scanner. Physical handset acceptance is separate.
+
 ## Card viewer TCGplayer availability
 
 Branch `work/instant-tcgplayer-viewer` makes the retailer cart available on the first viewer frame. The cart opens a labeled card search if the exact product is unavailable, then uses the verified printing and finish when metadata arrives. The iPhone 13 and Pixel 7 Chromium fixtures verified delayed metadata, a missing retailer product, and exact Foil and Non-foil printing-picker links. The older exact-printing browser suite also stops on the missing Esper Sentinel fixture on the unchanged base. Physical handset acceptance and matching Pages shell, app and service worker are separate release checks.
