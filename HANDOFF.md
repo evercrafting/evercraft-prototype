@@ -1,3 +1,7 @@
+## Keep the exact Scryfall link when reopening a price check
+
+Reopening a saved price check no longer exposes the default card link while the exact printing is being fetched. Once selected, its edition, finish and retailer link remain in sync. No account, camera, pricing, or saved-data changes. Verified with delayed printing data in iPhone 13 and Pixel 7 Chromium.
+
 ## Preload the exact Decklist Commander header
 
 Overview preloads the same Commander artwork Decklist actually renders when it differs from the Overview cover. This uses the existing image queue, respects Save-Data, and does not change the printing or custom cover. Mobile Chromium fixtures reproduced the late request with a custom cover, then verified a pre-decoded header and normal Save-Data behavior.
