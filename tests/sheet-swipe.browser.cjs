@@ -7,8 +7,10 @@ const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8272/";
 async function main() {
   const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] });
   try {
-    const context = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "block" });
+    const context = await browser.newContext({ ...devices[process.env.EVERCRAFT_SWIPE_DEVICE || "iPhone 13"], serviceWorkers: "block" });
     await context.addInitScript(() => {
+      window.__EC5_LOCAL_DECK_MODE = true;
+      localStorage.setItem("evercraft:installed-pilot:v1:local-use", "1");
       if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
     });
     await context.route(url => url.origin !== new URL(base).origin, route => {
@@ -81,6 +83,17 @@ async function main() {
     await head.waitFor();
     await drag(head, 0, 130, "touchCancel");
     await head.waitFor();
+    const returningTop = await sheet.evaluate(el => {
+      const motion = el.getAnimations().find(animation => animation.transitionProperty === "transform");
+      if (!motion) throw new Error("Expected the interrupted drag to ease back");
+      motion.pause();
+      motion.currentTime = 45;
+      return el.getBoundingClientRect().top;
+    });
+    await drag(head, 0, 28, "touchCancel", async () => {
+      const top = await sheet.evaluate(el => new Promise(resolve => requestAnimationFrame(() => resolve(el.getBoundingClientRect().top))));
+      assert(top > returningTop + 12, "a new downward pull must continue from the sheet’s visible position");
+    });
     await drag(head, 0, 130);
     await closed();
     await open();
@@ -101,6 +114,19 @@ async function main() {
     await open();
     await sheet.getByRole("button", { name: "Cancel" }).tap();
     await closed();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open();
+    assert.equal(await sheet.evaluate(el => getComputedStyle(el).animationName), "none",
+      "opening a printing sheet must not slide with reduced motion");
+    const stationaryTop = await sheet.evaluate(el => el.getBoundingClientRect().top);
+    await drag(head, 0, 115, "touchCancel", async () => {
+      const top = await sheet.evaluate(el => new Promise(resolve => requestAnimationFrame(() => resolve(el.getBoundingClientRect().top))));
+      assert.equal(top, stationaryTop, "a reduced-motion drag must not translate the sheet");
+    });
+    await head.waitFor();
+    await drag(head, 0, 115);
+    await closed();
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await viewer.getByRole("button", { name: "Close and return" }).tap();
     assert.equal(await list.evaluate(el => el.scrollTop), listTop);
     await page.goto(base + "#/home");
@@ -109,6 +135,15 @@ async function main() {
     await inbox.waitFor();
     await inbox.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
     const inboxHeading = inbox.getByRole("heading", { name: "Notifications" });
+    const frameSample = page.evaluate(() => new Promise(resolve => {
+      const times = [];
+      function sample(time) {
+        times.push(time);
+        if (times.length < 41) requestAnimationFrame(sample);
+        else resolve(times.slice(1).map((value, index) => value - times[index]));
+      }
+      requestAnimationFrame(sample);
+    }));
     await drag(inboxHeading, 0, 115, "touchCancel", async () => {
       await page.waitForFunction(() => {
         const panel = document.querySelector(".notification-sheet");
@@ -127,7 +162,9 @@ async function main() {
     await inbox.waitFor({ state: "detached" });
     assert.equal(await page.evaluate(() => document.activeElement.classList.contains("notify-bell")), true);
     assert.deepEqual(errors, []);
-    console.log("Printing sheet touch dismissal, cancellation, scroll, and viewer return passed.");
+    const frames = (await frameSample).sort((a, b) => a - b);
+    const median = frames[Math.floor(frames.length / 2)];
+    console.log(`Sheet drag, interruption, reduced motion, scroll, and focus passed. Browser frame callbacks: median ${median.toFixed(1)} ms, ${frames.filter(ms => ms > 25).length}/${frames.length} above 25 ms.`);
   } finally {
     await browser.close();
   }

@@ -47,8 +47,16 @@
       return url.protocol === "https:" && /^media[0-9]*\.giphy\.com$/.test(url.hostname) && !url.username && !url.password;
     } catch (_) { return false; }
   }
+  var parsedLibrary, parsedSnapshot;
+  window.EC5ReadInitialLibrary = function (snapshot) {
+    if (snapshot !== parsedSnapshot) {
+      parsedLibrary = JSON.parse(snapshot) || {};
+      parsedSnapshot = snapshot;
+    }
+    return parsedLibrary;
+  };
   try {
-    var profile = JSON.parse(localStorage.getItem("ec5") || "{}")?.profile;
+    var profile = window.EC5ReadInitialLibrary(localStorage.getItem("ec5"))?.profile;
     ["avatar","banner"].forEach(function (key) {
       var id = profile?.[key+"GiphyId"];
       var entry = startup.entries[key] = {id: id};
@@ -182,16 +190,17 @@
   }
 
   try {
-    var state = JSON.parse(localStorage.getItem("ec5") || "{}");
     if ((window.__EC5_INSTALLED_LOCAL_SHELL || localStorage.getItem("evercraft:installed-pilot:v1:local-use")==="1") && !/^#\/signin(?:\?|$)/.test(location.hash)) {
       document.documentElement.classList.add("si-skip");
       if (!location.hash || /^#\/home(?:[/?]|$)/.test(location.hash)) {
         preload("img/home-citadel.webp", "image", "high");
         warmHomeImage("img/home-citadel.webp");
       }
-      ["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1", "combo-snapshot.js?v=3","rules-interactions.js?v=6","game-night-coach.js?v=5","vendor/lz-string-1.5.0.min.js?v=1","app.js?v=5.0.manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-profile-gif-warm1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-camera-reopen1-menu-focus1-drawer-back1-camera-pending1"]
+      ["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art", "printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1", "combo-snapshot.js?v=3","rules-interactions.js?v=6","game-night-coach.js?v=5","vendor/lz-string-1.5.0.min.js?v=1","app.js?v=5.0.manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-profile-gif-warm1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-camera-reopen1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1"]
         .forEach(function (script) { preload(script, "script"); });
-      if (!location.hash || /^#\/(home|decks)(?:[/?]|$)/.test(location.hash)) preloadDeckArts(state);
+      if (!location.hash || /^#\/(home|decks)(?:[/?]|$)/.test(location.hash)) {
+        preloadDeckArts(window.EC5ReadInitialLibrary(localStorage.getItem("ec5")));
+      }
       if (/^#\/decks(?:[/?]|$)/.test(location.hash)) preload(matchMedia("(max-width:700px)").matches ? "img/decks-cloud-canyon-tall.webp" : "img/decks-cloud-canyon.webp", "image", "high");
       if (/^#\/(new|cards)(?:[/?]|$)/.test(location.hash)) {
         preload("feed5.json?v=zeta-sale-details1", "fetch", "high");
@@ -212,7 +221,7 @@
 </script>
 <link rel="preload" href="fonts/InterVariable-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/inter.css">
-<link rel="stylesheet" href="styles.css?v=5.0.in-app-feedback1-caesar-dm1-composer-focus1-guided-stack1-cart-gap1-invite-copy1-tools-center1-menu-focus1-drawer-back1">
+<link rel="stylesheet" href="styles.css?v=5.0.in-app-feedback1-caesar-dm1-composer-focus1-guided-stack1-cart-gap1-invite-copy1-tools-center1-menu-focus1-drawer-back1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1">
 <link rel="stylesheet" href="./installed-social/installed-ui/friends.css?v=profile-layout1-composer-focus1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-social-return1">
 <link rel="stylesheet" href="./installed-social/installed-ui/dm-shared-wallpaper.css">
 <style id="signin-provider-appearance">
@@ -404,7 +413,7 @@ html[data-evercraft-recovery] #evercraft-launch-check button{display:block}
 })();
 </script>
 <script>/* Assemble the local shell while verified account state resolves. */
-(function(){function L(){["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art","owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art","printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1","combo-snapshot.js?v=3","rules-interactions.js?v=6","game-night-coach.js?v=5","vendor/lz-string-1.5.0.min.js?v=1","app.js?v=5.0.manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-profile-gif-warm1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-camera-reopen1-menu-focus1-drawer-back1-camera-pending1"].forEach(function(u){var e=document.createElement("script");e.src=u;e.async=false;document.body.appendChild(e)})}
+(function(){function L(){["data5.js?v=5.0.mobilepolish18i-headers62-synergy-art","owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art","printing-thumbnails.js?v=1","upgrade-thumbnails.js?v=1","combo-snapshot.js?v=3","rules-interactions.js?v=6","game-night-coach.js?v=5","vendor/lz-string-1.5.0.min.js?v=1","app.js?v=5.0.manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-profile-gif-warm1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-camera-reopen1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1"].forEach(function(u){var e=document.createElement("script");e.src=u;e.async=false;document.body.appendChild(e)})}
 L()})()</script>
 <script type="module" src="./installed-social/auth/bootstrap.mjs?v=phone-signin2"></script>
 <script type="module" src="./installed-social/installed-ui/friends.mjs?v=profile-confirm2-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-verified-handle1-home-launch1-social-return1-drawer-back1-messaging3"></script></body>

@@ -1,3 +1,53 @@
+## Fetch discovery and Rules data on demand
+
+Branch `work/home-screen-network` starts from published Pages `a969bab`. Decks and Tools no longer warm the release feed without a consumer. Discovery views, the inbox and pending release reminders keep their refresh path. Manual analysis reuses a freshly read bundled feed and still checks live data. Rules checks use the published edition hash and effective date to reuse a valid local snapshot, then fetch the full document when the edition changes or status cannot confirm it.
+
+`tests/home-screen-network.browser.cjs` compares request counts and response-body bytes across Chromium and WebKit mobile profiles. It covers discovery refresh on return, a changed Rules edition, connection loss, and reuse on reconnection. Verify the native Pages shell, pinned assets and worker at the exact deployment. Physical handset testing is separate.
+
+## Bound search and printing memory during repeated use
+
+Branch `work/home-screen-reliability` starts from published Pages `fc26289`. Exact-printing metadata keeps the existing 48-record persistent cache and bounds the in-memory cache to the same size. Catalog search keeps the most recent 64 queries, shares identical pending lookups, and allows a retry after a 12-second deadline. Leaving Stack or Rules suppresses queued lookups from the detached form.
+
+`tests/home-screen-reliability.browser.cjs` uses disposable local data and intercepted network responses. The legacy Stack test now checks the native disabled property on the exact Sol Ring option and still exercises drag cancellation, ordering and reload. The normal Pages release must match the public shell, pinned assets and worker. Physical handset verification is separate.
+
+## Align Home Screen controls and catalog states
+
+Branch `work/home-screen-visual-polish` starts from published Pages `83b829b`. Decklist values share a baseline when labels wrap, and catalog loading, empty and error notices align with the search field. Deck Cover, printing filters, Decklist jumps, Settings budget and Stack active player use a 44 px minimum control height.
+
+`tests/local-visual-polish.browser.cjs` compares the published baseline and candidate with disposable fixtures. It checks status announcements, reduced motion, the Cover chooser and the printing finish filter on mobile browser profiles. The shell and worker pin the paired app and stylesheet revisions. Physical handset acceptance is separate.
+
+## Fit mobile text-entry sheets inside the keyboard viewport
+
+Branch `work/mobile-viewport-compatibility` starts from published Pages `cabbc90`. A focused standard sheet follows the visual viewport while the keyboard is present and clears the override after it closes. Pinch zoom, existing sheet animations, Add Cards and the notification sheet retain their own behavior. The drawer’s left controls clear the landscape safe area. Stack, Playtest notes and Settings text controls use the 16 px mobile focus threshold.
+
+`tests/mobile-viewport.browser.cjs` reproduced the clipped Search button, 15 px controls and unsafe landscape drawer. Its corrected fixture checks 320–412 px portrait profiles and an iPhone landscape profile, keyboard viewport resize and pan, focus, zoom fallback, and route overflow. Chromium and WebKit browser profiles pass; the keyboard and inset measurements are simulated. Check the normal native Pages release and verify the exact public shell, app, stylesheet and service worker. Physical handset testing is separate.
+
+## Protect installed local library saves
+
+Branch `work/local-library-persistence` starts from published Pages `20fb867`. The writer checks the last loaded or saved snapshot before committing, including quota retries. A tab that could not load the library or has fallen behind another tab leaves the stored bytes intact and shows a save notice. The existing local storage key and format stay compatible. Reopen a fresh tab to work from the current saved version.
+
+The startup sample loader preserves saved draft quantities, commander, foil, cover, notes, and analysis. Playtest note retry rolls back the failed append and retains the input. Disposable browser tests cover stale tabs, storage read/write failure, a competing write during a quota retry, rapid quantity edits, offline retry, and reopening. The install-update fixture checks separately pinned shell and assets on a real offline worker update. The Pages lane still owns publishing and exact public artifact verification. Physical device testing is separate.
+
+## Card Directory interruptions and sheet gestures
+
+Branch `work/home-screen-interaction-fixes` starts from published Pages `f5e7cf1`. Clearing Card Directory search resets the busy state immediately, invalidates older results and skips queued searches after leaving the screen. A second pull on a returning sheet continues from its displayed position, and reduced-motion mode keeps the sheet stationary during the gesture while preserving swipe-to-close.
+
+The PR #344 timeouts had stale fixture setup. The tests now enter local mode explicitly and intercept catalog or GIPHY dependencies. The legacy Friends and Pods demo is exercised separately from the installed drawer, and the profile media fixture exercises local fallback and offline posters without a real OAuth account. Run the Card Directory interruption, sheet swipe, mobile interactions, profile preload and offline Home fixtures before the native Pages release. Verify the public shell, pinned script and worker at the deployed commit.
+
+## Home Screen startup and interaction performance
+
+Branch `work/home-screen-performance` starts from published Pages `41d3a9c` including #343. The shell reuses one parsed saved-library snapshot when the storage value still matches. Decklist search updates the card results while keeping focus, controls, and Commander artwork mounted. Section tracking uses the rendered sections. The Tools hub no longer starts scanner indexing during unrelated tab browsing. Scanner and attachment entry points still prepare it. Release date parsing uses a bounded cache.
+
+Replay `tests/home-screen-performance.browser.cjs` with mobile Chromium and the published ref or candidate as the fixture root. The fixture measures CPU-throttled cold launch, two tab cycles, and 40 Decklist searches per profile, with an explicit scanner navigation check on the candidate. Browser fixtures use disposable data. Verify the normal Pages deployment against the exact shell, pinned app script and service worker. Physical Home Screen testing is separate.
+
+## Stream remote card artwork while caching
+
+Branch `work/card-art-streaming` on published Pages `0a7f8a5` lets remote Scryfall card art reach the browser while Cache Storage writes the same response. Concurrent requests for an exact URL still share one fetch. Existing warm caches, source sizes, printings, and saved decks are retained.
+
+The worker regression reproduced a 600 ms response delay on the published worker and received the first chunk at 100 ms on the candidate, with the same 600 ms cache commit and one upstream request. With a controlled 650 ms cache-write delay, three runs per version in mobile Chromium decoded the same 672 × 936 image at medians of 698 → 42 ms (iPhone 13) and 708 → 56 ms (Pixel 7). The persisted bytes matched in every run. Overview and Commander prewarming, imported foil recovery, Home offline cover replay, Synergies, Upgrades, and card overlay fixtures passed. The Decklist fixture asserts both advertised Commander art sizes, requires the larger candidate at high DPR, and accepts Chromium reusing the same-printing larger candidate at low DPR. It also checks pre-open decode, exact alternate URLs, and the saved foil ID and finish. All three profiles passed, including Save-Data.
+
+Next, the designated integration owner reviews through the existing Pages lane and verifies the published shell, app script and service worker against the release commit. Physical Home Screen acceptance is pending.
+
 ## Share an outstanding card camera request
 
 Branch `work/share-pending-camera` makes a reopened card scanner reuse an outstanding camera request. The most recent open scanner owns the response, and a late stream is stopped if its scanner has closed. Browser coverage includes delayed permission, reopen, denial, and camera release. Cold Home Screen launches still use the iOS permission prompt when WebKit resets the grant (WebKit issue 327237).

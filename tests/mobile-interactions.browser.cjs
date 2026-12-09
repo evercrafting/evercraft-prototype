@@ -5,7 +5,7 @@ const smithy = "thousand-moons-smithy-barracks-of-the-thousand";
 
 async function main() {
   const useWebKit = process.env.EVERCRAFT_QA_ENGINE === "webkit";
-  const browser = await (useWebKit ? webkit.launch() :
+  const browser = await (useWebKit ? webkit.launch({ executablePath: process.env.EVERCRAFT_QA_WEBKIT }) :
     chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] }));
   const profiles = useWebKit ? ["iPhone 13"] : ["iPhone 13", "Pixel 7"];
   try {
@@ -13,6 +13,8 @@ async function main() {
       const context = await browser.newContext({ ...devices[profile], serviceWorkers: "block" });
       await context.route(url => url.origin !== new URL(base).origin, route => route.abort());
       await context.addInitScript(() => {
+        window.__EC5_LOCAL_DECK_MODE=true;
+        localStorage.setItem("evercraft:installed-pilot:v1:local-use","1");
         if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
       });
       const page = await context.newPage();
@@ -32,7 +34,14 @@ async function main() {
       await page.locator(".notification-sheet").waitFor({ state: "detached" });
       assert.equal(await bell.evaluate(el => el === document.activeElement), true);
       await tap("Open menu");
-      await page.locator(".drawer").getByRole("link", { name: "Friends", exact: true }).tap();
+      // The installed drawer has gated Social. Keep testing the legacy demo
+      // via its own entry point without giving the local guest a fake session.
+      const drawer=page.locator(".drawer");
+      assert.equal(await drawer.getByRole("link", { name: "Friends", exact: true }).count(), 0);
+      assert.equal(await drawer.getByRole("link", { name: "Pods", exact: true }).count(), 0);
+      await tap("Close menu");
+      await drawer.waitFor({state:"detached"});
+      await page.goto(new URL("social-preview.html?view=friends",base).href);
       await tap("Send friend request");
       await tap("Demo B · Sage");
       await tap("Accept request");
@@ -69,6 +78,10 @@ async function main() {
       assert.equal(await scan.innerText(),"");
       await addSearch.tap();
       assert.equal(await page.locator("#app").evaluate(el=>getComputedStyle(el).visibility),"hidden");
+      const solRing=require("./fixtures/viewer-printings.json").find(card=>card.name==="Sol Ring");
+      await context.route(url=>url.hostname==="api.scryfall.com"&&url.pathname==="/cards/search"&&
+        /^Sol Ring? game:paper$/i.test(url.searchParams.get("q")||""),route=>
+        route.fulfill({json:{data:[solRing]}}));
       await addSearch.fill("Sol Rin");
       const ring=adder.locator('[data-addpick="sol-ring"]');
       await ring.waitFor();
