@@ -202,7 +202,7 @@ const results=[];
   await friendLookup.fill('');
   await invitePreview.waitFor({state:'hidden'});
   if(suggestionTest){
-    const suggestionList=screen.locator('.social-username-suggestions');
+    const suggestionList=screen.getByRole('group',{name:'Username suggestions',exact:true});
     for(const input of ['@ol','AB12','AB12-CD34-EF56',home+'#/account-friends?friend=AB12CD34EF56']){
       await friendLookup.fill(input);
       await page.waitForTimeout(300);
@@ -219,7 +219,8 @@ const results=[];
     assert.equal(await suggestionList.getByRole('button',{name:'@old_player',exact:true}).count(),0);
     assert.equal(await page.evaluate(()=>window.fixturePrefixes.find(read=>read.prefix==='old').aborted),true);
     assert.deepEqual(exactLookups(),expectedLookups);
-    await first.click();
+    await first.focus();
+    await first.press('Enter');
     await invitePreview.waitFor();
     await screen.getByRole('button',{name:'Send request',exact:true}).waitFor();
     assert.equal(exactLookups().at(-1),'@new_player');

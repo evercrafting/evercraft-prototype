@@ -4,7 +4,19 @@
 
 The optional suggestion list is exercised through a local browser fixture. It debounces valid prefixes, caps display at five handles, cancels stale reads, and opens the existing exact preview on selection. Users can start a hex-only username prefix with `@` to distinguish it from a friend code. The installed transport supplies no suggestion callback, so the list stays inactive. Bind the approved signed-in provider only after its privacy and abuse controls have passed isolated QA, then verify the real client and update the release asset versions together.
 
-Reconciled with Pages `e90a3b2`. The browser fixture checks Escape dismissal, cancellation on connection loss, and exact search after the suggestion provider is unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive.
+Reconciled with Pages `ae939192`. The browser fixture locates the named Username suggestions group, selects with Enter, and checks Escape dismissal, cancellation on connection loss, and exact search after the suggestion provider is unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive.
+
+## Make core Home Screen overlays and discovery tabs keyboard accessible
+
+Branch `work/home-screen-accessibility` starts from published Pages `8835fcd`. Core sheets, the card viewer, enlarged artwork and scanner isolate underlying controls, keep Tab in the active overlay, and restore focus on dismissal. Sheet headings name the dialogs, the viewer announces card changes, and discovery tabs support arrow, Home and End navigation. Overview statistics retain their layout with valid definition-list markup.
+
+`tests/home-screen-accessibility.browser.cjs` checks nested focus in Chromium and WebKit. It accepts an optional local `EVERCRAFT_AXE_PATH` for rule checks. Physical VoiceOver and TalkBack verification is separate. Verify the public Pages shell, paired script and stylesheet, and service worker at the exact release.
+
+## Resume the verified camera after an interruption
+
+Branch `work/scanner-interruption-recovery` starts from published Pages `e90a3b2`. Muting the track or hiding the application suspends preview work and its stall watchdog. Resuming keeps the verified stream and restarts the watchdog. Printing, artwork, and unknown-title lookups from prior recognition frames cannot update the result after an interruption. The live price picker excludes digital name matches, deduplicates public paper rows and uses the exact finish-price validator.
+
+`tests/scanner-confidence.browser.cjs` reproduces a late footer and a 5.65-second mute, then checks in-place recovery with the same rear stream. The Scan-to-Deck fixture checks duplicate handling, photo recovery and reload. Simulated streams do not verify autofocus, lighting, or the operating system’s camera permission persistence. Confirm the exact Pages shell, pinned assets and service worker after release.
 
 ## Reject mismatched paper printing records
 

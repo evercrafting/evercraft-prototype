@@ -403,7 +403,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       const lookup = field(form, 'Friend code, link, or @username', { maxlength:350,required:'',autocapitalize:'none',autocomplete:'off',spellcheck:'false',placeholder:'@username, friend code, or link',enterkeyhint:'search' });
       const searchButton = node('button', 'Search', form, { type:'submit',class:'btn' });
       const suggestions = typeof suggestPeople === 'function'
-        ? node('div', null, find, { class:'social-username-suggestions','aria-live':'polite' })
+        ? node('div', null, find, { class:'social-username-suggestions',role:'group','aria-label':'Username suggestions','aria-live':'polite' })
         : null;
       const match = node('div', null, find, { class:'social-friend-match','aria-live':'polite' });
       let lookupRevision=0;
