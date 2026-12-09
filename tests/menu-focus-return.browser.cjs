@@ -120,45 +120,63 @@ const results=[];
   assert.equal(await stored(),deck);
 
   await page.goto(home+'#/home');
-  const navigate=async()=>{
-   await page.getByRole('button',{name:'Open menu'}).first().click();
-   await page.getByRole('link',{name:'Social',exact:true}).click();
-   await page.locator('#staging-friends[open]').waitFor();
-  };
-  await navigate();
+  const drawer=page.getByRole('dialog',{name:'Menu'});
+  const socialLink=drawer.getByRole('link',{name:'Social',exact:true});
   const screen=page.locator('#staging-friends');
   const exit=screen.getByRole('button',{name:'Back to Evercraft'});
-  const tabs=screen.getByRole('navigation',{name:'Social sections'});
-  const menu=page.getByRole('button',{name:'Open menu'});
+  const menu=page.locator('.bar [data-a="drawer"]');
   const outline=()=>menu.evaluate(x=>({style:getComputedStyle(x).outlineStyle,
     width:getComputedStyle(x).outlineWidth, visible:x.matches(':focus-visible'), focused:document.activeElement===x}));
-  const waitFocus=()=>page.waitForFunction(()=>document.activeElement?.matches('.bar [data-a="drawer"]'));
+  const withoutRing=async()=>assert.equal((await outline()).style,'none');
+  const openSocial=async()=>{
+    if(!await drawer.isVisible())await menu.tap();
+    await socialLink.tap();
+    await exit.waitFor();
+  };
+  const returnedToDrawer=async()=>{
+    await screen.waitFor({state:'hidden'});
+    await page.waitForURL(/#\/home$/);
+    await socialLink.waitFor();
+    await page.waitForFunction(()=>document.activeElement?.matches('.drawer [data-staging-social]'));
+    await withoutRing();
+  };
+  const gesture=await ctx.newCDPSession(page);
+  await openSocial();
+  await gesture.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:8,y:200}]});
+  for(let x=28;x<=108;x+=20)await gesture.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:203}]});
+  await gesture.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await returnedToDrawer();
+  await openSocial();
+  await exit.tap();
+  await returnedToDrawer();
+  await drawer.getByRole('button',{name:'Close menu'}).tap();
+  await withoutRing();
+  await menu.tap();
+  await drawer.waitFor();
+  await drawer.getByRole('button',{name:'Close menu'}).tap();
+  await withoutRing();
 
-  // Reproduce native carryover of focus-visible when a touch gesture closes a
-  // dialog and its programmatic focus fallback is the original menu trigger.
-  await screen.getByRole('heading',{name:/Your friends/}).waitFor();
+  // A direct Social entry has no menu drawer to restore. Force the browser's
+  // keyboard focus carryover before leaving this route by pointer.
+  await page.goto(home+'#/account-friends');
+  await exit.waitFor();
   await page.keyboard.press('Tab');
-  await screen.evaluate(x=>{
-    x.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch'}));
-    x.querySelector('[data-social-exit]').click();
+  await screen.evaluate(el=>{
+    el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch'}));
+    el.querySelector('[data-social-exit]').click();
   });
-  await waitFocus();
+  await page.waitForFunction(()=>document.activeElement?.matches('.bar [data-a="drawer"]'));
   const carried=await outline();
   assert.equal(carried.focused,true);
-  assert.equal(carried.visible,true,'exercise a focus-visible carryover, not a blur');
+  assert.equal(carried.visible,true,'exercise focus-visible carryover');
   assert.equal(carried.style,process.env.EVERCRAFT_EXPECT_MENU_RING==='1'?'solid':'none');
-
-  // Keyboard mode must restore the exact ring without refocusing the control.
-  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  assert.equal((await outline()).focused,true);
   assert.equal((await outline()).style,'solid');
   assert.equal((await outline()).width,'2px');
   await page.keyboard.press('Enter');
-  await page.getByRole('dialog',{name:'Menu'}).waitFor();
-  await page.getByRole('link',{name:'Social',exact:true}).tap();
-  await screen.waitFor();
-  await exit.tap();
-  await waitFocus();
-  if(process.env.EVERCRAFT_EXPECT_MENU_RING!=='1')assert.equal((await outline()).style,'none');
+  await drawer.waitFor();
   assert.equal(await stored(),deck);
   console.log(device+': touch focus carryover tested, keyboard ring kept, menu still operates, deck unchanged.');
  }finally{await browser.close();}
