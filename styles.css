@@ -1401,6 +1401,11 @@ details.synergy-candidates{
 @media(max-width:700px){
   body.chrome #app>.bar:not(.over)+.tools-hub{padding-top:0}
   body.chrome .tools-hub .tools-hero{min-height:calc(var(--glass-bar-height) + 142px)}
+  .tools-hub .tools-hero::before{
+    /* The green spire sits 67.5% across the artwork. Center it within the crop. */
+    inset-block:-14px;
+    background-position-x:clamp(100%,67.5% - 17.5vw - 2.1px,0px);
+  }
 }
 
 .tool-workspace{
