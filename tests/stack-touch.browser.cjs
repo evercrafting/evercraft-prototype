@@ -34,11 +34,11 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
   }
   const rows=page.locator("ol.stkl > li");
   assert.equal(await rows.count(),2);
-  await rows.first().locator("option").filter({hasText:"{2}: Draw a card."}).waitFor({state:"attached"});
   const sol=rows.filter({hasText:"Sol Ring"});
+  await sol.locator("option").filter({hasText:"{2}: Draw a card."}).waitFor({state:"attached"});
   const mana=sol.locator("option").filter({hasText:"Mana ability (resolves immediately)"});
-  assert(await mana.isDisabled());
-  assert(await sol.locator("option[value=spell]").isEnabled());
+  assert.equal(await mana.evaluate(option=>option.disabled),true);
+  assert.equal(await sol.locator("option[value=spell]").evaluate(option=>option.disabled),false);
   async function order(){return rows.evaluateAll(items=>items.map(row=>row.innerText.includes("Arcane Signet")?"Arcane Signet":"Sol Ring"))}
   assert.deepEqual(await order(),["Arcane Signet","Sol Ring"]);
   const cdp=await context.newCDPSession(page);

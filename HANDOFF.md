@@ -4,7 +4,25 @@
 
 The optional suggestion list is exercised through a local browser fixture. It debounces valid prefixes, caps display at five handles, cancels stale reads, and opens the existing exact preview on selection. Users can start a hex-only username prefix with `@` to distinguish it from a friend code. The installed transport supplies no suggestion callback, so the list stays inactive. Bind the approved signed-in provider only after its privacy and abuse controls have passed isolated QA, then verify the real client and update the release asset versions together.
 
-Reconciled with Pages `fc26289`. The browser fixture checks Escape dismissal and preserves exact search if the suggestion provider is unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive.
+Reconciled with Pages `485e8e3`. The browser fixture checks Escape dismissal and preserves exact search if the suggestion provider is unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive.
+
+## Pause offscreen score effects and release screen work
+
+Branch `work/home-screen-resources` starts from published Pages `e5f0360`. Score effects stop scheduling frames while offscreen or hidden. The vector fallback pauses, and foreground rendering continues with the existing animation and renderer. Replacing a screen disconnects score and Synergy observation and detaches the reusable canvas from the old DOM. Home keeps a greeting timer only while visible, and the shell no longer scans for obsolete `data-src` markup.
+
+`tests/home-screen-resources.browser.cjs` compares callback, timer and DOM scan counts using disposable browser profiles. The molten-score test separately validates the real rendering and reduced-motion behavior. Verify the exact native Pages shell, pinned assets and worker. Physical-device battery use is outside the measurements.
+
+## Fetch discovery and Rules data on demand
+
+Branch `work/home-screen-network` starts from published Pages `a969bab`. Decks and Tools no longer warm the release feed without a consumer. Discovery views, the inbox and pending release reminders keep their refresh path. Manual analysis reuses a freshly read bundled feed and still checks live data. Rules checks use the published edition hash and effective date to reuse a valid local snapshot, then fetch the full document when the edition changes or status cannot confirm it.
+
+`tests/home-screen-network.browser.cjs` compares request counts and response-body bytes across Chromium and WebKit mobile profiles. It covers discovery refresh on return, a changed Rules edition, connection loss, and reuse on reconnection. Verify the native Pages shell, pinned assets and worker at the exact deployment. Physical handset testing is separate.
+
+## Bound search and printing memory during repeated use
+
+Branch `work/home-screen-reliability` starts from published Pages `fc26289`. Exact-printing metadata keeps the existing 48-record persistent cache and bounds the in-memory cache to the same size. Catalog search keeps the most recent 64 queries, shares identical pending lookups, and allows a retry after a 12-second deadline. Leaving Stack or Rules suppresses queued lookups from the detached form.
+
+`tests/home-screen-reliability.browser.cjs` uses disposable local data and intercepted network responses. The legacy Stack test now checks the native disabled property on the exact Sol Ring option and still exercises drag cancellation, ordering and reload. The normal Pages release must match the public shell, pinned assets and worker. Physical handset verification is separate.
 
 ## Align Home Screen controls and catalog states
 

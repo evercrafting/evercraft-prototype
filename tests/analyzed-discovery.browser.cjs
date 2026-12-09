@@ -7,14 +7,17 @@ async function main() {
   try {
     const context = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "block", reducedMotion: "reduce" });
     await context.route("**/*", route => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort());
+    let feedRequests=0;
     await context.route("**/feed5.json?*", async route=>{
+      feedRequests++;
       const response=await route.fetch();
       const feed=await response.json();
       feed.previews=feed.previews.filter(item=>["spot-felis-catus","peace-in-our-time","gargantos-the-endbringer","penance-stare","the-darkhold","hela-mistress-of-darkness"].includes(item.card.s));
       await route.fulfill({json:feed});
     });
     await context.addInitScript(() => {
-      window.EvercraftAccount={localAccess:()=>true};
+      window.__EC5_LOCAL_DECK_MODE=true;
+      localStorage.setItem("evercraft:installed-pilot:v1:local-use","1");
       if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: {name:"QA"} });
     });
     const page = await context.newPage();
@@ -33,6 +36,7 @@ async function main() {
     await page.goto(base+"#/analysis/gandalf");
     await page.getByRole("button",{name:"Analyze deck",exact:true}).click();
     await page.getByRole("status").filter({hasText:"Analysis ready"}).first().waitFor();
+    assert.equal(feedRequests,1,"analysis reuses the fresh bundled discovery feed");
     await page.goto(base+"#/cards");
     const spot=page.locator(".fitem-row").filter({hasText:"Spot, Felis catus"});
     await spot.getByText(/Could fit Gandalf/).first().waitFor();
