@@ -1,3 +1,9 @@
+## Home Screen startup and interaction performance
+
+Branch `work/home-screen-performance` starts from published Pages `41d3a9c` including #343. The shell reuses one parsed saved-library snapshot when the storage value still matches. Decklist search updates the card results while keeping focus, controls, and Commander artwork mounted. Section tracking uses the rendered sections. The Tools hub no longer starts scanner indexing during unrelated tab browsing. Scanner and attachment entry points still prepare it. Release date parsing uses a bounded cache.
+
+Replay `tests/home-screen-performance.browser.cjs` with mobile Chromium and the published ref or candidate as the fixture root. The fixture measures CPU-throttled cold launch, two tab cycles, and 40 Decklist searches per profile, with an explicit scanner navigation check on the candidate. Browser fixtures use disposable data. Verify the normal Pages deployment against the exact shell, pinned app script and service worker. Physical Home Screen testing is separate.
+
 ## Stream remote card artwork while caching
 
 Branch `work/card-art-streaming` on published Pages `0a7f8a5` lets remote Scryfall card art reach the browser while Cache Storage writes the same response. Concurrent requests for an exact URL still share one fetch. Existing warm caches, source sizes, printings, and saved decks are retained.
