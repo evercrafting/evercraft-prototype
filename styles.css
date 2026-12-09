@@ -2250,3 +2250,11 @@ html[data-menu-pointer] .drawer [data-staging-social]:focus-visible{outline:none
 }
 .library-save-notice p{margin:0;flex:1;font-size:14px;line-height:1.4}
 .library-save-notice button{flex:none}
+
+/* Keep text-entry sheets within the visual viewport while the keyboard is open. */
+.sheet.sheet-keyboard{
+  bottom:var(--sheet-keyboard-bottom);
+  max-height:var(--sheet-keyboard-height);
+}
+.drawer{padding-left:max(12px,env(safe-area-inset-left,0px))}
+#stkap,#ptnote,.settings-hub select{font-size:16px}

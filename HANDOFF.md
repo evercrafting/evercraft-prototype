@@ -1,3 +1,9 @@
+## Fit mobile text-entry sheets inside the keyboard viewport
+
+Branch `work/mobile-viewport-compatibility` starts from published Pages `cabbc90`. A focused standard sheet follows the visual viewport while the keyboard is present and clears the override after it closes. Pinch zoom, existing sheet animations, Add Cards and the notification sheet retain their own behavior. The drawer’s left controls clear the landscape safe area. Stack, Playtest notes and Settings text controls use the 16 px mobile focus threshold.
+
+`tests/mobile-viewport.browser.cjs` reproduced the clipped Search button, 15 px controls and unsafe landscape drawer. Its corrected fixture checks 320–412 px portrait profiles and an iPhone landscape profile, keyboard viewport resize and pan, focus, zoom fallback, and route overflow. Chromium and WebKit browser profiles pass; the keyboard and inset measurements are simulated. Check the normal native Pages release and verify the exact public shell, app, stylesheet and service worker. Physical handset testing is separate.
+
 ## Protect installed local library saves
 
 Branch `work/local-library-persistence` starts from published Pages `20fb867`. The writer checks the last loaded or saved snapshot before committing, including quota retries. A tab that could not load the library or has fallen behind another tab leaves the stored bytes intact and shows a save notice. The existing local storage key and format stay compatible. Reopen a fresh tab to work from the current saved version.
