@@ -2240,4 +2240,5 @@ body.has-dock .toast.invite-copy-confirmation:not(.hi){bottom:calc(var(--dockh,7
 body:not(.has-dock) .toast.invite-copy-confirmation:not(.hi){bottom:calc(26px + var(--sab))}
 
 /* Keep programmatic menu focus after touch, without drawing the keyboard ring. */
-html[data-menu-pointer] .bar [data-a="drawer"]:focus-visible{outline:none}
+html[data-menu-pointer] .bar [data-a="drawer"]:focus-visible,
+html[data-menu-pointer] .drawer [data-staging-social]:focus-visible{outline:none}

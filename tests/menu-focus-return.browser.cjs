@@ -130,6 +130,7 @@ const results=[];
   const withoutRing=async()=>assert.equal((await outline()).style,'none');
   const openSocial=async()=>{
     if(!await drawer.isVisible())await menu.tap();
+    await drawer.evaluate(node=>window.fixtureOriginalDrawer=node);
     await socialLink.tap();
     await exit.waitFor();
   };
@@ -137,24 +138,38 @@ const results=[];
     await screen.waitFor({state:'hidden'});
     await page.waitForURL(/#\/home$/);
     await socialLink.waitFor();
+    assert.equal(await drawer.evaluate(node=>node===window.fixtureOriginalDrawer),true,'return to the same drawer');
     await page.waitForFunction(()=>document.activeElement?.matches('.drawer [data-staging-social]'));
     await withoutRing();
   };
   const gesture=await ctx.newCDPSession(page);
   await openSocial();
-  await gesture.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:8,y:200}]});
-  for(let x=28;x<=108;x+=20)await gesture.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:203}]});
-  await gesture.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  async function swipeBack(){
+    await gesture.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:8,y:200}]});
+    for(let x=28;x<=108;x+=20)await gesture.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:203}]});
+    await gesture.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }
+  await swipeBack();
   await returnedToDrawer();
   await openSocial();
   await exit.tap();
   await returnedToDrawer();
-  await drawer.getByRole('button',{name:'Close menu'}).tap();
+  await swipeBack();
+  await drawer.waitFor({state:'hidden'});
+  await page.waitForURL(/#\/home$/);
   await withoutRing();
+
+  // From an ordinary menu destination, system Back reveals the menu first.
   await menu.tap();
-  await drawer.waitFor();
-  await drawer.getByRole('button',{name:'Close menu'}).tap();
-  await withoutRing();
+  await drawer.getByRole('link',{name:'New in Magic'}).tap();
+  await page.waitForURL(/#\/new$/);
+  await drawer.waitFor({state:'hidden'});
+  await page.goBack();
+  await page.waitForURL(/#\/home$/);
+  await socialLink.waitFor();
+  await page.goBack();
+  await drawer.waitFor({state:'hidden'});
+  await page.waitForURL(/#\/home$/);
 
   // A direct Social entry has no menu drawer to restore. Force the browser's
   // keyboard focus carryover before leaving this route by pointer.
