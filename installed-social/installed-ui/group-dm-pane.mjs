@@ -267,8 +267,9 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
       await refreshThread();if(at.aborted)return;
       timer=env.setInterval(()=>{
         if(at.aborted||doc.visibilityState==='hidden'||env.navigator.onLine===false)return;
-        // With the realtime wake-up healthy this is only a safety net (every 5th tick).
-        if(feed?.connected&&++tick%5)return;
+        // With the realtime wake-up healthy this is only a safety net (every 5th tick); none while the feed dozes
+        // (the untouched screen still gets wake-ups within ~1 min, and any tap reconnects and catches up).
+        if(feed?.connected&&(feed.dozing||++tick%5))return;
         void refreshThread().catch(()=>{});
       },Math.max(3000,refreshMs));
       // Wake-ups: 'connect' catches up after any (re)connection, 'change' means the server has something new.

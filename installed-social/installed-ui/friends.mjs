@@ -810,14 +810,14 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     if(!installedGroupDmReleased||typeof broker.groupAction!=='function')return;
     const started=request;
     const [self,people,pane,transport]=await Promise.all([
-      query('profile'),readOverview('friends'),import('./group-dm-pane.mjs?v=groups4'),import('./group-dm-transport.mjs?v=groups6')
+      query('profile'),readOverview('friends'),import('./group-dm-pane.mjs?v=groups5'),import('./group-dm-transport.mjs?v=groups6')
     ]);
     started.signal.throwIfAborted();
     if(self?.relationship!=='self'||typeof self.id!=='string'||!Array.isArray(people))throw Object.assign(Error('No verified account'),{status:401});
     const styleId='installed-group-dm-styles';
     if(!document.getElementById(styleId)){
       const link=document.createElement('link');link.id=styleId;link.rel='stylesheet';
-      link.href=new URL('installed-social/installed-ui/group-dm-pane.css?v=groups4',appURL).href;
+      link.href=new URL('installed-social/installed-ui/group-dm-pane.css?v=groups5',appURL).href;
       document.head.append(link);
     }
     const groupRoot=node('section',null,content,{class:'social-group-pane','aria-label':'Group chats'});
@@ -1103,7 +1103,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       refreshTimer=setTimeout(async()=>{
         await receive();
         scheduleRefresh();
-      },feed?.connected?20000:Math.min(25000,4000*2**Math.min(refreshFailures,3)));
+      },feed?.connected?(feed.dozing?60000:20000):Math.min(25000,4000*2**Math.min(refreshFailures,3)));
     };
     started.signal.addEventListener('abort',()=>{
       clearTimeout(refreshTimer);cancelAnimationFrame(jumpFrame);cancelAnimationFrame(composerFrame);
