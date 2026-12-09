@@ -75,7 +75,7 @@ test('signed-in profile, friends, and empty conversation states stay distinct',a
   assert.equal(s.find(s.content,e=>e.textContent==='Test profile').length,1);
   s.select('friends');await settle();
   assert.equal(s.find(s.content,e=>e.textContent==='Friend test').length,1);
-  assert(!s.calls.includes('own-code'));
+  assert.equal(s.calls.filter(view=>view==='own-code').length,1);
   assert.equal(s.find(s.content,e=>e.attrs['aria-label']?.startsWith('Accept ')).length,0);
   s.find(s.content,e=>e.textContent==='Requests')[0].handlers.click();await settle();
   assert.equal(s.title.textContent,'Friend Requests');

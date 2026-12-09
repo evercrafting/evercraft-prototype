@@ -1,3 +1,7 @@
+## Find People browser acceptance checkpoint
+
+`work/find-people-acceptance` extends the existing Add a friend browser journey. Exact username, formatted friend code, and canonical invite URL each resolve after Search and preview an explicit Send request control with zero friend writes. The Social browser journey passed on iPhone 13 and Pixel 7 Chromium profiles, and the layout, invite, and session suites passed 31 checks. Production code is unchanged. Add a separate suggestion-mode journey once the signed-in capability is available. Verify that selecting a suggestion just opens the exact preview and that signed-out or stale responses clear the suggestion list.
+
 ## Share an outstanding card camera request
 
 Branch `work/share-pending-camera` makes a reopened card scanner reuse an outstanding camera request. The most recent open scanner owns the response, and a late stream is stopped if its scanner has closed. Browser coverage includes delayed permission, reopen, denial, and camera release. Cold Home Screen launches still use the iOS permission prompt when WebKit resets the grant (WebKit issue 327237).

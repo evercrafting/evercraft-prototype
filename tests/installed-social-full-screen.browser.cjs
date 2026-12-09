@@ -161,15 +161,28 @@ const results=[];
   const addFriend=screen.getByRole('button',{name:'Add a friend',exact:true});
   await addFriend.click();
   await screen.getByRole('heading',{name:'Add a friend'}).waitFor();
-  await screen.getByRole('button',{name:'Search',exact:true}).waitFor();
+  const submitLookup=screen.getByRole('button',{name:'Search',exact:true});
   const friendLookup=screen.getByRole('textbox',{name:'Friend code, link, or @username'});
-  await friendLookup.fill('@invite_fixture');
-  await screen.getByRole('button',{name:'Search',exact:true}).click();
-  await screen.getByText('Invite fixture',{exact:true}).waitFor();
-  await screen.getByRole('button',{name:'Send request',exact:true}).waitFor();
-  assert.equal(calls.filter(x=>x.action==='friends.change').length,0);
+  const invitePreview=screen.getByText('Invite fixture',{exact:true});
+  const exactLookups=()=>calls.filter(packet=>packet.action==='friends.find').map(packet=>packet.q);
+  const expectedLookups=[];
+  for(const [input,term] of [
+    ['@invite_fixture','@invite_fixture'],
+    ['AB12-CD34-EF56','AB12CD34EF56'],
+    [home+'#/account-friends?friend=AB12CD34EF56','AB12CD34EF56'],
+  ]){
+    await friendLookup.fill(input);
+    await invitePreview.waitFor({state:'hidden'});
+    assert.deepEqual(exactLookups(),expectedLookups);
+    await submitLookup.click();
+    await invitePreview.waitFor();
+    await screen.getByRole('button',{name:'Send request',exact:true}).waitFor();
+    expectedLookups.push(term);
+    assert.deepEqual(exactLookups(),expectedLookups);
+    assert.equal(calls.filter(packet=>packet.action==='friends.change').length,0);
+  }
   await friendLookup.fill('');
-  await screen.getByText('Invite fixture',{exact:true}).waitFor({state:'hidden'});
+  await invitePreview.waitFor({state:'hidden'});
 
   assert.equal(await screen.getByRole('button',{name:'Show my QR'}).count(),0);
   assert.equal(await tabs.isVisible(),false);
