@@ -46,6 +46,7 @@ const results=[];
        window.fixturePrefixes.push(read);
        signal.addEventListener('abort',()=>{read.aborted=true;},{once:true});
        if(prefix==='old')await new Promise(resolve=>{window.fixtureReleaseOldPrefix=resolve;});
+       if(prefix==='off')await new Promise(resolve=>{window.fixtureReleaseOfflinePrefix=resolve;});
        if(prefix==='limited')throw Object.assign(Error('fixture rate limit'),{status:429});
        return [prefix+'_player',prefix+'_two',prefix+'_three',prefix+'_four',prefix+'_five',prefix+'_six',prefix+'_player','unrelated','<invalid>'];
      };
@@ -239,6 +240,19 @@ const results=[];
     await submitLookup.click();
     await invitePreview.waitFor();
     assert.equal(exactLookups().at(-1),'@limited');
+    await friendLookup.fill('@off');
+    await page.waitForFunction(()=>window.fixturePrefixes.some(read=>read.prefix==='off'));
+    await ctx.setOffline(true);
+    await page.waitForFunction(()=>window.fixturePrefixes.find(read=>read.prefix==='off').aborted);
+    await page.evaluate(()=>window.fixtureReleaseOfflinePrefix());
+    await friendLookup.fill('@offline_typing');
+    await page.waitForTimeout(300);
+    assert.equal(await suggestionList.getByRole('button').count(),0);
+    assert.equal(await page.evaluate(()=>window.fixturePrefixes.some(read=>read.prefix==='offline_typing')),false);
+    await ctx.setOffline(false);
+    await submitLookup.click();
+    await invitePreview.waitFor();
+    assert.equal(exactLookups().at(-1),'@offline_typing');
   }else{
     assert.equal(await screen.locator('.social-username-suggestions').count(),0);
   }

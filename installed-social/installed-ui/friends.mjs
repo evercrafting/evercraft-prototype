@@ -413,14 +413,15 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         suggestionRequest?.abort();
         suggestions?.replaceChildren();
       };
+      const canSuggest = () => current() && !document.hidden && navigator.onLine && accountSnapshot()?.state === 'signed-in';
       function queueSuggestions(event) {
         cancelSuggestions();
-        if (!suggestions || event.isComposing || accountSnapshot()?.state !== 'signed-in') return;
+        if (event.isComposing || !canSuggest()) return;
         const value = lookup.value.trim();
         // Bare hex can be a friend code in progress. Use @ for a hex-only username prefix.
         if (!/^@?[a-z0-9_]{3,24}$/i.test(value) || /^[a-f0-9]+$/i.test(value)) return;
         const prefix = usernameHandle(value);
-        const relevant = () => current() && accountSnapshot()?.state === 'signed-in' && lookup.value.trim() === value;
+        const relevant = () => canSuggest() && lookup.value.trim() === value;
         suggestionTimer = setTimeout(async () => {
           if (!relevant()) return;
           suggestionRequest = new AbortController();
@@ -446,6 +447,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       if (suggestions) {
         viewing.signal.addEventListener('abort', cancelSuggestions, {once:true});
         window.addEventListener('pagehide', cancelSuggestions, {signal:viewing.signal});
+        window.addEventListener('offline', cancelSuggestions, {signal:viewing.signal});
         document.addEventListener('visibilitychange', () => {
           if (document.hidden) cancelSuggestions();
         }, {signal:viewing.signal});

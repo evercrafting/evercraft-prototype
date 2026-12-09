@@ -4,7 +4,13 @@
 
 The optional suggestion list is exercised through a local browser fixture. It debounces valid prefixes, caps display at five handles, cancels stale reads, and opens the existing exact preview on selection. Users can start a hex-only username prefix with `@` to distinguish it from a friend code. The installed transport supplies no suggestion callback, so the list stays inactive. Bind the approved signed-in provider only after its privacy and abuse controls have passed isolated QA, then verify the real client and update the release asset versions together.
 
-Reconciled with Pages `485e8e3`. The browser fixture checks Escape dismissal and preserves exact search if the suggestion provider is unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive.
+Reconciled with Pages `e90a3b2`. The browser fixture checks Escape dismissal, cancellation on connection loss, and exact search after the suggestion provider is unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive.
+
+## Reject mismatched paper printing records
+
+Branch `work/card-data-integrity` starts from published Pages `485e8e3`. Printing lists and cached metadata only accept paper rows for the requested Oracle ID. Duplicate rows keep the first verified printing record. The picker retains the exact current ID, including older saved printings, and marks malformed or unavailable finish prices as unavailable. Upgrade deltas and verified Synergies metadata preserve missing exact prices.
+
+`tests/card-data-integrity.browser.cjs` reproduces a cross-card cache entry and checks recovery, digital and duplicate filtering, offline reuse, and exact foil selection. The separate Zeta source correction is tracked with the existing release-feed owner in Release Desk #44. Verify the exact Pages shell, pinned assets and service worker at release.
 
 ## Pause offscreen score effects and release screen work
 
