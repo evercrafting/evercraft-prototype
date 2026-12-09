@@ -1,3 +1,7 @@
+## Card viewer TCGplayer availability
+
+Branch `work/instant-tcgplayer-viewer` makes the retailer cart available on the first viewer frame. The cart opens a labeled card search if the exact product is unavailable, then uses the verified printing and finish when metadata arrives. The iPhone 13 and Pixel 7 Chromium fixtures verified delayed metadata, a missing retailer product, and exact Foil and Non-foil printing-picker links. The older exact-printing browser suite also stops on the missing Esper Sentinel fixture on the unchanged base. Physical handset acceptance and matching Pages shell, app and service worker are separate release checks.
+
 ## Preload the exact Decklist Commander header
 
 Overview preloads the same Commander artwork Decklist actually renders when it differs from the Overview cover. This uses the existing image queue, respects Save-Data, and does not change the printing or custom cover. Mobile Chromium fixtures reproduced the late request with a custom cover, then verified a pre-decoded header and normal Save-Data behavior.
