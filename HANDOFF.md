@@ -1,3 +1,9 @@
+## Make core Home Screen overlays and discovery tabs keyboard accessible
+
+Branch `work/home-screen-accessibility` starts from published Pages `8835fcd`. Core sheets, the card viewer, enlarged artwork and scanner isolate underlying controls, keep Tab in the active overlay, and restore focus on dismissal. Sheet headings name the dialogs, the viewer announces card changes, and discovery tabs support arrow, Home and End navigation. Overview statistics retain their layout with valid definition-list markup.
+
+`tests/home-screen-accessibility.browser.cjs` checks nested focus in Chromium and WebKit. It accepts an optional local `EVERCRAFT_AXE_PATH` for rule checks. Physical VoiceOver and TalkBack verification is separate. Verify the public Pages shell, paired script and stylesheet, and service worker at the exact release.
+
 ## Resume the verified camera after an interruption
 
 Branch `work/scanner-interruption-recovery` starts from published Pages `e90a3b2`. Muting the track or hiding the application suspends preview work and its stall watchdog. Resuming keeps the verified stream and restarts the watchdog. Printing, artwork, and unknown-title lookups from prior recognition frames cannot update the result after an interruption. The live price picker excludes digital name matches, deduplicates public paper rows and uses the exact finish-price validator.
