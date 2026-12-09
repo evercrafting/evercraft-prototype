@@ -1,6 +1,6 @@
 import { mountDmWallpaper } from './dm-wallpaper.mjs?v=dm-wallpaper1';
 import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=username-lowercase1';
-import { observeAccountProfile } from './profile-account.mjs?v=profile-confirm2';
+import { observeAccountProfile, commitVerifiedSocialProfile } from './profile-account.mjs?v=profile-confirm2-request-tabs1';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
 import { pagesClient } from '../pages-client.mjs?v=social-session-recovery1';
@@ -20,9 +20,13 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     profile:'<circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
     friends:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-2-11a4 4 0 0 1 0 8"/><circle cx="9" cy="8" r="4"/>',
     messages:'<path d="M20 11.5a8 8 0 0 1-8 8H4l1.7-3.4A8 8 0 1 1 20 11.5Z"/>',
+    search:'<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>',
+    scan:'<path d="M9 4H5a1 1 0 0 0-1 1v4m11-5h4a1 1 0 0 1 1 1v4M4 15v4a1 1 0 0 0 1 1h4m11-5v4a1 1 0 0 1-1 1h-4M7 12h10"/>',
+    settings:'<path d="M9.4 3.5 9 6l-2 1.2-2.4-.9L3 9l2 1.7v2.6L3 15l1.6 2.7 2.4-.9L9 18l.4 2.5h3.2L13 18l2-1.2 2.4.9L19 15l-2-1.7v-2.6L19 9l-1.6-2.7-2.4.9L13 6l-.4-2.5z"/><circle cx="11" cy="12" r="2.8"/>',
+    compose:'<path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6m-8 1 1-4 6-6a2 2 0 0 1 3 3l-6 6-4 1Z"/>',
   };
   function sectionIcon(holder, view) {
-    holder.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + sectionArt[view] + '</svg>';
+    holder.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + sectionArt[view] + '</svg>';
     return holder;
   }
   const resumeKey = 'evercraft:installed-pilot:v1:resume';
@@ -57,6 +61,15 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   const content = dialog.querySelector('.account-body');
   const scrollbox = dialog.querySelector('.social-scrollbox');
   const exitButton = dialog.querySelector('[data-social-exit]');
+  const requestSettingsButton=button('',dialog.querySelector('.social-header-inner')||document.createElement('div'),()=>{
+    const returnTab=currentDetail?.requestTab;
+    history.pushState({...history.state,[friendPanelMarker]:'request-settings'},'',hash('friends'));
+    void open('friends',{panel:'request-settings',returnTab,focus:true});
+  });
+  requestSettingsButton.classList.add('social-request-gear');
+  requestSettingsButton.setAttribute('aria-label','Friend Request Settings');
+  requestSettingsButton.hidden=true;
+  sectionIcon(requestSettingsButton,'settings');
   let request, currentView, currentDetail, priorHash, originFocus, writeBusy = false;
   let preserveRouteOnClose = false;
   let lastEntry = null;
@@ -67,6 +80,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   let linkedMessageTrail=false, messageNextView=null;
   let friendReturn = null;
   const panelFor = detail => detail?.fromAlert || detail?.panel==='requests' ? 'requests' :
+    detail?.panel==='request-settings' ? 'request-settings' :
     detail?.panel==='add' || typeof detail==='string' ? 'add' : null;
   const socialRoute = /^#\/account-(profile|friends|messages|inbox)(?:\/sign-in-failed)?$/;
   const safeRoute = route => /^#\/[\w][^\s]*$/.test(route||'')&&!route.startsWith('#/account-') ? route : '#/home';
@@ -292,66 +306,34 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   }
   async function showAddFriend(invite) {
     const viewing = request;
+    const current = () => request===viewing&&!viewing.signal.aborted;
     const socialInvite = typeof invite==='string' ? formatFriendCode(invite) : pendingInvite();
     const codeRead = coverage.friendCode ? query('own-code').catch(() => null) : null;
-    const add = node('section', null, content, { class: 'social-card social-add social-add-page' });
-    const friendState = node('p', '', add, { class: 'social-copy', role: 'status' });
-    const sharePanel = document.createElement('section');
-    sharePanel.classList.add('social-share-panel');
-    sharePanel.hidden=true;
-    if(codeRead) void codeRead.then(code=>{
-      if(viewing.signal.aborted || request!==viewing) return;
-      const ownerCode = formatFriendCode(code);
-      const link = ownerCode ? friendInviteLink(ownerCode) : null;
-      if (link) {
-        node('h3', 'Share my code', sharePanel, { class:'social-add-heading' });
-        const own = node('p', 'Your friend code ', sharePanel, { class: 'social-copy' });
-        node('code', ownerCode.match(/.{4}/g).join('-'), own);
-        const tools = node('div', null, sharePanel, { class: 'social-friend-tools' });
-        const qr = node('section', null, sharePanel, { class: 'social-qr', hidden: '' });
-        const qrToggle = button('Show my QR', tools, async () => {
-          if (!qr.hidden) { qr.hidden = true; qrToggle.setAttribute('aria-expanded', 'false'); return; }
-          qr.hidden = false;
-          qrToggle.setAttribute('aria-expanded', 'true');
-          if (qr.firstElementChild) return;
-          try {
-            const { default: createQr } = await import('../vendor/qrcode.mjs');
-            if (viewing.signal.aborted) return;
-            const image = createQr(0, 'M');
-            image.addData(link);
-            image.make();
-            node('img', null, qr, { src: image.createDataURL(5, 20), width: '200', height: '200', alt: 'Your Evercraft friend invite QR code' });
-          } catch {
-            qr.hidden = true;
-            qrToggle.setAttribute('aria-expanded', 'false');
-            friendState.textContent = 'QR unavailable. Share the code or link instead.';
-          }
-        });
-        qrToggle.setAttribute('aria-expanded', 'false');
-        const share = node('input', null, sharePanel, { readonly: '', hidden: '', 'aria-label': 'Your friend invite link' });
-        share.value = link;
-        share.addEventListener('focus', () => share.select());
-        function revealLink() { share.hidden = false; share.focus(); share.select(); }
-        button('Copy link', tools, async () => {
-          try { await navigator.clipboard.writeText(link); friendState.textContent = 'Friend invite link copied.'; }
-          catch { revealLink(); friendState.textContent = 'Copy the selected friend invite link.'; }
-        });
-        if (typeof navigator.share === 'function') button('Share invite', tools, async () => {
-          try { await navigator.share({ title: 'Add me on Evercraft', url: link }); }
-          catch (error) { if (error.name !== 'AbortError') revealLink(); }
-        });
-      }
-      sharePanel.hidden = !ownerCode;
+    let stopConnectCamera=()=>{};
+    const add = node('section', null, content, { class:'social-card social-add social-add-page social-friend-connect' });
+    const head = node('div',null,add,{class:'social-friend-connect-heading'});
+    node('p','Connect with friends by scanning their QR or finding their account.',head,{class:'social-copy'});
+    const requests=button('Requests',head,()=>{
+      history.pushState({...history.state,[friendPanelMarker]:'requests'},'',hash('friends'));
+      void open('friends',{panel:'requests',focus:true});
     });
+    requests.setAttribute('aria-label','Friend requests');
+    void readOverview('friends').then(people=>{
+      if(!current()||!Array.isArray(people))return;
+      const incoming=people.filter(person=>person.relationship==='incoming').length;
+      if(incoming) {
+        requests.setAttribute('aria-label','Friend requests, '+incoming+' received');
+        node('span',String(incoming),requests,{class:'social-count','aria-hidden':'true'});
+      }
+    }).catch(()=>{});
+    const friendState = node('p', '', add, { class:'social-copy social-connect-status', role:'status' });
     if (coverage.friendLookup) {
-      node('h3', 'Find someone', add, { class:'social-add-heading' });
-      const form = node('form', null, add);
-      const lookup = field(form, 'Friend code, link, or @username', { maxlength: 350, required: '', autocapitalize: 'none', autocomplete: 'off' });
-      node('button', 'Preview profile', form, { type: 'submit', class: 'btn' });
-      const camera = node('section', null, add, { class: 'social-scanner', hidden: '' });
+      const find=node('section',null,add,{class:'social-connect-card','aria-labelledby':'social-connect-find-heading'});
+      node('h3','Find someone',find,{class:'social-add-heading',id:'social-connect-find-heading'});
+      const camera = node('section', null, find, { class:'social-scanner',id:'social-connect-camera',hidden:'' });
       let scan;
       const stopCamera = () => { scan?.abort(); scan = undefined; camera.hidden = true; scanToggle.setAttribute('aria-expanded', 'false'); };
-      const scanToggle = button('Scan friend QR', add, () => {
+      const scanToggle = button('Scan friend QR',find,() => {
         if (scan) { stopCamera(); return; }
         scan = new AbortController();
         camera.hidden = false;
@@ -367,48 +349,232 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
           lookup.focus();
         }});
       });
+      scanToggle.classList.add('social-connect-scan');
+      const cameraIcon=sectionIcon(document.createElement('span'),'scan');
+      scanToggle.prepend(cameraIcon);
+      stopConnectCamera=stopCamera;
       scanToggle.setAttribute('aria-expanded', 'false');
-      const video = node('video', null, camera, { autoplay: '', muted: '', playsinline: '', 'aria-label': 'Friend QR camera preview' });
+      scanToggle.setAttribute('aria-controls','social-connect-camera');
+      find.append(camera);
+      const video = node('video', null, camera, { autoplay:'',muted:'',playsinline:'','aria-label':'Friend QR camera preview' });
       video.muted = true;
       button('Close camera', camera, () => { stopCamera(); scanToggle.focus(); });
       viewing.signal.addEventListener('abort', stopCamera, { once:true });
       window.addEventListener('pagehide', stopCamera, { signal:viewing.signal });
       document.addEventListener('visibilitychange', () => { if (document.hidden) stopCamera(); }, { signal:viewing.signal });
-      const match = node('div', null, add, { class: 'social-friend-match', 'aria-live': 'polite' });
+      const form = node('form', null, find,{class:'social-connect-lookup'});
+      const lookup = field(form, 'Friend code, link, or @username', { maxlength:350,required:'',autocapitalize:'none',autocomplete:'off',spellcheck:'false',placeholder:'Username or friend code',enterkeyhint:'search' });
+      node('button', 'Preview profile', form, { type:'submit',class:'btn' });
+      const match = node('div', null, find, { class:'social-friend-match','aria-live':'polite' });
+      let lookupRevision=0;
+      lookup.addEventListener('input',()=>{
+        lookupRevision++;
+        match.replaceChildren();
+      });
       form.addEventListener('submit', async event => {
         event.preventDefault();
+        const revision=++lookupRevision;
         match.replaceChildren();
-        node('p', 'Looking…', match);
         const value = lookup.value.trim();
         const exactCode = parseFriendInvite(value);
         const handle = usernameHandle(value);
         const term = exactCode || (handle && "@"+handle);
-        if (!term) { match.replaceChildren(); node('p', 'Enter an Evercraft friend code, link, or username.', match); return; }
+        if (!term) { node('p', 'Enter an Evercraft friend code, link, or username.', match); return; }
+        node('p','Looking…',match);
         try {
-          const person = await query('find', { q: term });
-          if (request !== viewing || viewing.signal.aborted || value !== lookup.value.trim()) return;
+          const person = await query('find', { q:term });
+          if (!current() || revision!==lookupRevision || value!==lookup.value.trim()) return;
           match.replaceChildren();
-          node('p', person?.display_name || 'No matching profile.', match);
-          if (person) renderActions(person, match, { code: exactCode || undefined });
+          if (person?.id&&person.display_name) {
+            const card=node('div',null,match,{class:'social-connect-preview'});
+            node('span',initials(person.display_name),card,{class:'social-avatar social-avatar-small','aria-hidden':'true'});
+            const identity=node('div',null,card);
+            node('strong',person.display_name,identity);
+            if(person.handle)node('span','@'+person.handle,identity,{class:'social-copy'});
+            const actions=node('div',null,match,{class:'social-contact-actions'});
+            renderActions(person,actions,{code:exactCode||undefined});
+          } else node('p','No matching profile.',match);
           if (exactCode && exactCode === pendingInvite()) forgetInvite();
         } catch {
-          if (request === viewing && !viewing.signal.aborted) { match.replaceChildren(); node('p', 'Couldn’t look up this friend. Try again.', match); }
+          if (current() && revision===lookupRevision) { match.replaceChildren(); node('p','Couldn’t look up this friend. Try again.',match); }
         }
       });
       if (socialInvite) { lookup.value = socialInvite; form.requestSubmit(); }
     } else {
-      node('p', 'Friend lookup is not available in this build.', add);
+      node('p','Friend lookup is not available in this build.',add);
     }
-    // Put the lookup first even if a code resolves before the view has finished painting.
-    add.append(sharePanel);
+    if (codeRead) {
+      const sharePanel=node('section',null,add,{class:'social-share-panel social-connect-card','aria-labelledby':'social-connect-own-heading'});
+      node('h3','My friend code',sharePanel,{class:'social-add-heading',id:'social-connect-own-heading'});
+      const codeState=node('p','Loading your friend code…',sharePanel,{class:'social-copy',role:'status'});
+      void codeRead.then(code=>{
+        if (!current()) return;
+        const ownerCode=formatFriendCode(code);
+        const link=ownerCode?friendInviteLink(ownerCode):null;
+        if (!link) { codeState.textContent='Your friend code couldn’t load. Reopen Add a friend to try again.'; return; }
+        codeState.remove();
+        const own = node('p', null, sharePanel, { class:'social-copy social-connect-code' });
+        node('code',ownerCode.match(/.{4}/g).join('-'),own,{'aria-label':'Your friend code'});
+        const tools = node('div', null, sharePanel, { class:'social-friend-tools' });
+        const qr = node('dialog',null,sharePanel,{class:'social-connect-qr',id:'social-connect-own-qr','aria-labelledby':'social-connect-qr-title'});
+        const card = node('section',null,qr,{class:'social-connect-qr-card'});
+        const identity = node('div',null,card,{class:'social-connect-qr-identity'});
+        const ownerAvatar = node('span',null,identity,{class:'social-connect-qr-avatar','aria-hidden':'true'});
+        const identityName = node('h3','My friend code',identity,{id:'social-connect-qr-title'});
+        const canvas = node('div',null,card,{class:'social-connect-qr-frame'});
+        node('p','Ask your friend to scan this with EverCraft.',card,{class:'social-copy'});
+        let qrReady=false,qrLoading=false,ownerLoaded=false;
+        const closeCode=()=>{
+          if(!qr.open||qr.classList.contains('is-closing'))return;
+          qr.classList.add('is-closing');
+          const finish=()=>{
+            if(!qr.classList.contains('is-closing'))return;
+            qr.classList.remove('is-closing');
+            if(qr.open)qr.close();
+          };
+          if(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches){finish();return;}
+          card.addEventListener('animationend',finish,{once:true});
+          setTimeout(finish,240);
+        };
+        const closeButton=button('Close QR',card,closeCode);
+        const qrToggle = button('Show my QR',tools,async()=>{
+          if(qr.open)return;
+          stopConnectCamera();
+          qr.classList.remove('is-closing');
+          qr.showModal();
+          qrToggle.setAttribute('aria-expanded','true');
+          closeButton.focus({preventScroll:true});
+          if(!ownerLoaded){
+            ownerLoaded=true;
+            let localAvatar;
+            try { localAvatar=window.EvercraftLocalChatAvatar?.(); } catch {}
+            if(localAvatar instanceof Element)ownerAvatar.append(localAvatar);
+            else ownerAvatar.textContent=initials(accountSnapshot()?.name||'You');
+            void query('profile').then(profile=>{
+              if(!current()||profile?.relationship!=='self'||!profile.display_name)return;
+              identityName.textContent=profile.display_name;
+              if(!(localAvatar instanceof Element))ownerAvatar.textContent=initials(profile.display_name);
+            }).catch(()=>{});
+          }
+          if(qrReady||qrLoading)return;
+          qrLoading=true;
+          canvas.setAttribute('aria-busy','true');
+          const loading=node('p','Preparing your QR…',canvas,{role:'status'});
+          try {
+            const {default:createQr}=await import('../vendor/qrcode.mjs');
+            if(!current())return;
+            const image=createQr(0,'M');
+            image.addData(link);
+            image.make();
+            loading.remove();
+            node('img',null,canvas,{src:image.createDataURL(5,20),width:'200',height:'200',alt:'Your Evercraft friend invite QR code'});
+            qrReady=true;
+          } catch {
+            if(!current())return;
+            loading.remove();
+            node('p','QR unavailable. Copy your code or link instead.',canvas,{role:'status'});
+            qrReady=true;
+          } finally {
+            qrLoading=false;
+            if(current())canvas.removeAttribute('aria-busy');
+          }
+        });
+        viewing.signal.addEventListener('abort',()=>{if(qr.open)qr.close();},{once:true});
+        qr.addEventListener('cancel',event=>{event.preventDefault();event.stopPropagation();closeCode();});
+        qr.addEventListener('click',event=>{if(event.target===qr)closeCode();});
+        qr.addEventListener('close',()=>{
+          qrToggle.setAttribute('aria-expanded','false');
+          if(current()&&qrToggle.isConnected)qrToggle.focus({preventScroll:true});
+        });
+        qrToggle.setAttribute('aria-expanded','false');
+        qrToggle.setAttribute('aria-controls','social-connect-own-qr');
+        qrToggle.setAttribute('aria-haspopup','dialog');
+        const manual=node('input',null,sharePanel,{readonly:'',hidden:'','aria-label':'Copy friend invite'});
+        function reveal(value,label) {
+          if(!current())return;
+          manual.value=value;
+          manual.setAttribute('aria-label',label);
+          manual.hidden=false;manual.focus();manual.select();
+        }
+        async function copy(value,shortLabel) {
+          try { await navigator.clipboard.writeText(value); if(current())friendState.textContent=shortLabel+' copied.'; }
+          catch {
+            if(!current())return;
+            reveal(value,shortLabel);
+            friendState.textContent='Copy the selected '+shortLabel.toLowerCase()+'.';
+          }
+        }
+        button('Copy code',tools,()=>void copy(ownerCode,'Friend code'));
+        button('Copy link',tools,()=>void copy(link,'Friend invite link'));
+        if(typeof navigator.share==='function')button('Share invite',tools,async()=>{
+          try { await navigator.share({title:'Add me on EverCraft',url:link}); }
+          catch(error) { if(error.name!=='AbortError')reveal(link,'Friend invite link'); }
+        });
+      });
+    }
+  }
+  async function showFriendRequestSettings() {
+    const started=request;
+    const account=accountSnapshot();
+    const live=()=>request===started&&!started.signal.aborted&&account?.state==='signed-in'&&
+      accountSnapshot()?.state==='signed-in'&&accountSnapshot().generation===account.generation;
+    const group=node('section',null,content,{class:'social-request-settings'});
+    node('h3','Who can send you a friend request?',group);
+    const label=node('label',null,group,{class:'social-friend-request-preference'});
+    const copy=node('span',null,label);
+    node('strong','Allow friend requests',copy);
+    node('small','Turn off to stop new requests. Existing friends stay connected.',copy);
+    const toggle=node('input',null,label,{type:'checkbox',role:'switch','aria-label':'Allow friend requests'});
+    toggle.disabled=true;
+    const feedback=node('p','Loading setting…',group,{role:'status',class:'social-copy'});
+    const readSelf=async()=>{
+      const profile=await query('profile');
+      if(!live()||profile?.relationship!=='self'||typeof profile.accepts_requests!=='boolean')throw Error('Social settings unavailable');
+      return profile;
+    };
+    let confirmed;
+    try {
+      confirmed=(await readSelf()).accepts_requests;
+      toggle.checked=confirmed;toggle.disabled=false;feedback.textContent='';
+    } catch(error) {
+      if(!live())return;
+      if(error.status===401||error.status===403)throw error;
+      feedback.textContent='Couldn’t load this setting.';
+      button('Try again',group,()=>void open('friends',currentDetail));
+      return;
+    }
+    toggle.addEventListener('change',async()=>{
+      if(!live())return;
+      const next=toggle.checked;
+      // Keep the displayed setting at its last confirmed value until readback succeeds.
+      toggle.checked=confirmed;toggle.disabled=true;
+      feedback.textContent='Saving…';
+      try {
+        const data=await readSelf();
+        const settings={operation:'profile',name:data.display_name,bio:data.bio||'',handle:data.handle||'',
+          requests:next,theme:data.theme||'violet',discoverable:Boolean(data.discoverable)};
+        await commitVerifiedSocialProfile({api,data,settings,live,signal:started.signal});
+        if(!live())return;
+        confirmed=next;toggle.checked=confirmed;
+        feedback.textContent='Saved.';
+      } catch {
+        if(!live())return;
+        feedback.textContent='Couldn’t confirm the change. Reopen settings to check the saved value.';
+      } finally {
+        if(live())toggle.disabled=false;
+      }
+    });
   }
   async function showFriends(detail) {
     const viewing = request;
     const panel = panelFor(detail);
     if(panel==='add')return showAddFriend(detail);
+    if(panel==='request-settings')return showFriendRequestSettings();
     const people = await readOverview('friends');
     viewing.signal.throwIfAborted();
     const alert = detail?.fromAlert===true ? detail : null;
+    const contacts=Array.isArray(people)?people:[];
+    const buckets=Object.fromEntries(['friend','incoming','outgoing'].map(state=>[state,contacts.filter(person=>person.relationship===state)]));
     const groups = panel==='requests'
       ? [['incoming', 'Incoming requests', 'No incoming requests.'], ['outgoing', 'Sent requests', 'No pending sent requests.']]
       : [['friend', 'Your friends', 'No friends yet.']];
@@ -420,12 +586,50 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       if(coverage.friendLookup || coverage.friendCode)
         addButton=button('Add a friend',links,()=>openFriendPanel('add',friendFilter));
       requestsButton=button('Requests',links,()=>openFriendPanel('requests',friendFilter));
-      const incoming=(people || []).filter(person=>person.relationship==='incoming').length;
+      const incoming=buckets.incoming.length;
       if(incoming)node('span',String(incoming),requestsButton,{class:'social-count','aria-label':incoming+' incoming requests'});
     }
+    const requestTabs = panel==='requests' ? node('div',null,content,{class:'social-request-tabs',role:'tablist','aria-label':'Friend requests'}) : null;
+    const requestPanels = new Map();
+    const activeRequest = !alert && detail?.requestTab==='outgoing' ? 'outgoing' : 'incoming';
+    function selectRequest(state,moveFocus=false) {
+      for (const [key, view] of requestPanels) {
+        const selected=key===state;
+        view.tab.setAttribute('aria-selected',String(selected));
+        view.tab.setAttribute('tabindex',selected?'0':'-1');
+        view.panel.hidden=!selected;
+      }
+      if (moveFocus) {
+        // Use the same history entry; Back still returns to the main Friends list.
+        currentDetail={...currentDetail,requestTab:state,fromAlert:false,peer:undefined};
+        requestPanels.get(state).tab.focus({preventScroll:true});
+      }
+    }
     for (const [state, heading, empty] of groups) {
+      const members=buckets[state];
       const group = node('section', null, content, { class: 'social-card social-friend-group' });
-      const members = (people || []).filter(person => person.relationship === state);
+      if(requestTabs){
+        const tabId='social-request-tab-'+state;
+        const panelId='social-request-panel-'+state;
+        const label=state==='incoming'?'Received':'Sent';
+        const tab=button(label,requestTabs,()=>selectRequest(state,true));
+        tab.setAttribute('id',tabId);
+        tab.setAttribute('role','tab');
+        tab.setAttribute('aria-controls',panelId);
+        tab.setAttribute('aria-label',label);
+        node('span',String(members.length),tab,{class:'social-count','aria-hidden':'true'});
+        node('span',members.length+' pending',requestTabs,{class:'social-inbox-sr-only',id:tabId+'-count'});
+        tab.setAttribute('aria-describedby',tabId+'-count');
+        tab.addEventListener('keydown',event=>{
+          if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+          event.preventDefault();
+          selectRequest(event.key==='Home'?'incoming':event.key==='End'?'outgoing':state==='incoming'?'outgoing':'incoming',true);
+        });
+        group.setAttribute('id',panelId);
+        group.setAttribute('role','tabpanel');
+        group.setAttribute('aria-labelledby',tabId);
+        requestPanels.set(state,{tab,panel:group});
+      }
       const groupTitle = node('h3', heading, group, state==='incoming' ? {tabindex:'-1'} : {});
       let focus = groupTitle;
       node('span', String(members.length), groupTitle, { class: 'social-count', 'aria-label': members.length + ' entries' });
@@ -450,6 +654,12 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         if (viewing.signal.aborted || !focus.isConnected || !dialog.open) return;
         focus.focus({preventScroll:true});
         focus.scrollIntoView({block:'nearest',inline:'nearest'});
+      });
+    }
+    if(requestTabs){
+      selectRequest(activeRequest);
+      if(detail?.focusGear)requestAnimationFrame(()=>{
+        if(!viewing.signal.aborted&&!requestSettingsButton.hidden)requestSettingsButton.focus({preventScroll:true});
       });
     }
     if(restored){
@@ -515,26 +725,36 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     };
     if (!peer) {
       const view = node('section', null, content, { class: 'social-card social-conversations', 'aria-label': 'Conversations' });
-      const toolbar = node('div',null,view,{class:'social-toolbar'});
-      const filter = search(toolbar,'Search conversations',conversationFilter);
+      const heading = node('div',null,view,{class:'social-inbox-heading'});
+      node('h3','Messages',heading);
+      const searchField = node('div',null,view,{class:'social-inbox-search'});
+      sectionIcon(node('span',null,searchField,{class:'social-inbox-search-icon','aria-hidden':'true'}),'search');
+      const filter = search(searchField,'Search conversations',conversationFilter);
       const rows = node('div', null, view);
       let displayed = [];
-      const newMessage=button('New message',toolbar,()=>{
+      const startNewMessage=()=>{
         conversationScroll=scrollbox.scrollTop;
         conversationAnchor=null;
         restoreConversationFocus=true;
         markMessagePanel('picker');
         void open('messages',{picker:true,focus:true});
-      });
-      newMessage.classList.add('social-primary');
+      };
+      const newMessage=button('',heading,startNewMessage);
+      newMessage.classList.add('social-inbox-compose');
+      newMessage.setAttribute('aria-label','New message');
+      sectionIcon(node('span',null,newMessage),'compose');
+      node('span','New message',newMessage,{class:'social-inbox-sr-only'});
       const renderList = data => {
         displayed = data;
         rows.replaceChildren();
         const visible = data.filter(thread=>matchesSearch(filter.value,thread.display_name,thread.body));
         if (!visible.length) {
-          const panel = node('section', null, rows, { class:'social-intro', 'data-state':'empty' });
-          node('h3', filter.value.trim() ? 'No matching conversations.' : 'No conversations yet.', panel);
-          node('p', filter.value.trim() ? 'Try another name or phrase.' : 'Start with someone from your Friends list.', panel, { class:'social-copy' });
+          const filtering=!!filter.value.trim();
+          const panel = node('section', null, rows, { class:'social-inbox-empty', 'data-state':'empty' });
+          sectionIcon(node('span',null,panel,{class:'social-inbox-empty-icon','aria-hidden':'true'}),filtering?'search':'messages');
+          node('h4',filtering ? 'No matching conversations.' : 'No conversations yet.',panel);
+          node('p',filtering ? 'Try another name or phrase.' : 'Start with someone from your Friends list.',panel);
+          if(!filtering)button('Start a conversation',panel,startNewMessage).classList.add('social-inbox-start');
           return;
         }
         list(visible, rows, (thread,row) => {
@@ -549,14 +769,17 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
           openThread.dataset.socialPeer = thread.peer;
           openThread.classList.add('social-conversation-row');
           openThread.dataset.unread=String(count>0);
-          node('span', initials(thread.display_name), openThread, { class:'social-avatar social-avatar-small','aria-hidden':'true' });
+          node('span', initials(thread.display_name), openThread, { class:'social-avatar social-inbox-avatar','aria-hidden':'true' });
           const main = node('span', null, openThread, { class:'social-conversation-label' });
           node('strong', thread.display_name, main);
           node('span', conversationPreview(thread), main, { class:'social-snippet' });
           const meta = node('span', null, openThread, { class:'social-conversation-meta' });
           const time = timeLabel(thread.sent_at);
           if (time) node('time',time,meta,{ datetime:thread.sent_at });
-          if (count > 0) node('span',count+' unread',meta,{ class:'social-count' });
+          if (count > 0) {
+            node('span',count+' unread',meta,{class:'social-inbox-sr-only'});
+            node('span',null,meta,{class:'social-inbox-unread-dot','aria-hidden':'true'});
+          }
         }, '');
       };
       filter.addEventListener('input',()=>{
@@ -1137,9 +1360,11 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     }
     const messagePanel=view==='messages' ? (detail?.picker===true ? 'picker' : typeof detail==='string' ? 'thread' : null) : null;
     linkedMessageTrail=Boolean(messagePanel && history.state?.[messagePanelMarker]);
-    title.textContent = friendPanel==='add' ? 'Add a friend' : friendPanel==='requests' ? 'Requests'
+    requestSettingsButton.hidden=friendPanel!=='requests';
+    title.textContent = friendPanel==='request-settings' ? 'Friend Request Settings'
+      : friendPanel==='add' ? 'Add a friend' : friendPanel==='requests' ? 'Friend Requests'
       : messagePanel==='picker' ? 'New message' : messagePanel==='thread' ? 'Conversation' : view==='profile' ? 'Profile' : 'Social';
-    exitButton.setAttribute('aria-label',friendPanel ? 'Back to Friends' : messagePanel ? 'Back to Messages' : 'Back to Evercraft');
+    exitButton.setAttribute('aria-label',friendPanel==='request-settings' ? 'Back to Friend Requests' : friendPanel ? 'Back to Friends' : messagePanel ? 'Back to Messages' : 'Back to Evercraft');
     dialog.dataset.view = view;
     dialog.dataset.friendPanel = friendPanel || '';
     dialog.dataset.messagePanel = messagePanel || '';
@@ -1294,8 +1519,10 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       } catch {}
       location.hash=accountSettings?'#/profile/edit':'#/profile';
     } else if (views.has(view)) {
-      const recorded = view==='friends' && ['add','requests'].includes(history.state?.[friendPanelMarker]) ? history.state[friendPanelMarker] : null;
-      if(!dialog.open||view!==currentView)void open(view,recorded ? {panel:recorded,focus:true} : undefined);
+      const recorded = view==='friends' && ['add','requests','request-settings'].includes(history.state?.[friendPanelMarker]) ? history.state[friendPanelMarker] : null;
+      if(dialog.open&&view==='friends'&&currentView==='friends'&&panelFor(currentDetail)==='request-settings'&&recorded!=='request-settings')
+        void open('friends',{panel:'requests',requestTab:currentDetail.returnTab,focus:true,focusGear:true});
+      else if(!dialog.open||view!==currentView)void open(view,recorded ? {panel:recorded,focus:true} : undefined);
       else if(view==='friends' && !currentDetail?.fromAlert && typeof currentDetail!=='string' && recorded!==panelFor(currentDetail))
         void open(view,recorded ? {panel:recorded,focus:true} : null);
       else if(view==='messages'){

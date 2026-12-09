@@ -1,3 +1,19 @@
+## Add a Friend layout and QR sheet
+
+The scoped Add Friend pane now separates scanning, verified username/code lookup, pending Requests, and your own copy/share controls. The private owner photo is rendered locally on the QR card; the QR and copied invite still contain only the friend link. Looked-up profiles keep an initials fallback and the existing request eligibility. No bulk contacts, public-invite merge, code rotation, new account endpoint, or billing changes. Browser fixture covers keyboard dismissal/focus return, self avatar, copy code/link, existing camera fallback, and navigation without real invites.
+
+## Friend Request tabs and settings
+
+The Social inbox polish branch now separates incoming and outgoing requests on the existing Friend Requests screen. Received remains the default (including notification entry); Sent uses the existing cancel action. The header gear opens an account-backed Allow friend requests switch with confirmed readback, denial handling, and Back to the previous tab. No new audience modes, model, server endpoint, or permission change.
+
+The focused Social suite passed 22/22 in synthetic tests, including counts and lane selection, cancel acknowledgement and empty state, no write on load, unchanged profile fields, confirmed persistence and denied-save recovery. The iPhone/Pixel browser tests include the new flows and should be replayed before release. The integrated group-chat bundle remains held.
+
+## Social Messages inbox polish
+
+Branch `work/social-inbox-polish` refreshes the existing Social → Messages inbox against Pages `49a8d009`. It adds a labeled compact compose action, a clearer search field, avatar/preview/time rows with a screen-reader unread count, and an actionable empty state. Existing eligibility, navigation, local drafts, message actions and server permissions are unchanged. The phone shell updates the Social asset versions and service-worker cache marker together.
+
+The focused Social tests passed 20/20. Mobile Chromium fixtures (iPhone 13 and Pixel 7) reached the inbox through the real app controls with only synthetic accounts and conversations, and verified the compose target size, visible unread marker and timestamp, search, existing picker, Back focus and scroll, and ordinary DM flow. This is not real handset verification. Keep separate from the gated group messaging bundle (#273); coordinate the overlapping inbox markup when integrating. Not deployed.
+
 ## Native invite share with copy fallback
 
 Menu → Discover → Share EverCraft opens the phone’s share sheet for the same branded `/join/` link. Cancellation leaves the menu open and does not copy. Without a working share sheet, direct clipboard copy and its compact confirmation still work, with selectable text if clipboard access is denied. This keeps the existing Join route and roles unchanged.
