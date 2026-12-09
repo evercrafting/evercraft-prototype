@@ -9910,6 +9910,10 @@ I.pttok=function(e){S.toks.push(e.id);var t=_.info[e.id];Ct("Created "+(t?t.n:"a
     if(!(e.base==="analysis"&&ot.entryDeck===e.id)){
       if(e.base!=="upgrades")warmDeckRecommendations(E,true);
       Zn([deckTileImage(Rt(E).art,true,E.cmd?.[0])],true);
+      if(e.base==="deck"&&!navigator.connection?.saveData){
+        const commanderHeader=decklistCommanderArt();
+        if(commanderHeader&&commanderHeader!==Rt(E).art)Zn([commanderHeader],true);
+      }
       warmDeckArt(E,e.base==="list"?100:24);
     }
   }
