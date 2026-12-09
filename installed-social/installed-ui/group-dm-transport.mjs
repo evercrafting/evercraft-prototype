@@ -66,7 +66,10 @@ export function groupDmTransport({enabled=false,action}={}){
     transfer:async(group,successor,{signal}={})=>{await get('transfer',{group_id:id(group),successor:id(successor)},signal);},
     mark:async(group,position,{signal}={})=>{await get('mark',{group_id:id(group),seq:seq(position)},signal);},
     block:async(group,peer,{signal}={})=>{await get('block',{group_id:id(group),peer:id(peer)},signal);},
-    // report is held for this release: no transport method, so the pane renders no Report action.
+    report:async(group,position,reason,{signal}={})=>{
+      if(!['harassment','spam','other'].includes(reason))throw bad(400,'Choose a report reason.');
+      return id(await get('report',{group_id:id(group),seq:seq(position),reason},signal),true);
+    },
     leave:async(group,{signal}={})=>{await get('leave',{group_id:id(group)},signal);},
   });
 }
