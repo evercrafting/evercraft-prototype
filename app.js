@@ -7486,6 +7486,8 @@ I["scan-deck"]=function(){
 function isMainRearCamera(label){
   return /^(?:main (?:back|rear)|(?:back|rear)(?: (?:main|wide(?: angle)?))?) camera$/i.test(label.trim());
 }
+// Keep the last verified lens for this document. The browser still owns camera permission.
+let verifiedRearCameraId;
 async function openCardCamera(camera,isCurrent){
   const video={width:{ideal:1280},frameRate:{ideal:30}};
   const active=()=>isCurrent()&&document.visibilityState!=="hidden";
@@ -7495,8 +7497,12 @@ async function openCardCamera(camera,isCurrent){
   ])).filter(device=>device.kind==="videoinput");
   const main=devices=>devices.find(device=>device.deviceId&&isMainRearCamera(device.label));
   const unavailable=()=>new DOMException("Main back camera unavailable","NotFoundError");
-  const openMain=async device=>{
-    try{return await camera.getUserMedia({video:{...video,deviceId:{exact:device.deviceId}},audio:false})}
+  const openMain=async deviceId=>{
+    try{
+      const stream=await camera.getUserMedia({video:{...video,deviceId:{exact:deviceId}},audio:false});
+      if(active())verifiedRearCameraId=deviceId;
+      return stream;
+    }
     catch(error){
       if(error.name==="NotFoundError"||error.name==="OverconstrainedError")throw unavailable();
       throw error;
@@ -7506,8 +7512,16 @@ async function openCardCamera(camera,isCurrent){
   const devices=await inputs();
   if(!active())return null;
   const selected=main(devices);
-  if(selected)return openMain(selected);
+  if(selected)return openMain(selected.deviceId);
   if(devices.length&&devices.every(device=>device.label))throw unavailable();
+  if(verifiedRearCameraId){
+    try{return await openMain(verifiedRearCameraId)}
+    catch(error){
+      if(error.name!=="NotFoundError")throw error;
+      verifiedRearCameraId=undefined;
+      if(!active())return null;
+    }
+  }
 
   // Some browsers hide hardware labels until camera permission is granted.
   // Keep the permission stream out of the preview unless it is the verified main lens.
@@ -7529,12 +7543,15 @@ async function openCardCamera(camera,isCurrent){
     const trackId=track?.getSettings?.().deviceId;
     verified=track?.readyState==="live"&&
       (identified&&trackId?trackId===identified.deviceId:isMainRearCamera(track?.label||""));
-    if(verified)return permissionStream;
+    if(verified){
+      verifiedRearCameraId=identified?.deviceId||trackId||undefined;
+      return permissionStream;
+    }
   }finally{
     if(!verified)permissionStream.getTracks().forEach(track=>track.stop());
   }
   if(!identified)throw unavailable();
-  return openMain(identified);
+  return openMain(identified.deviceId);
 }
 function ds(mode,photo){
   const trigger=document.activeElement;
@@ -7577,8 +7594,10 @@ function ds(mode,photo){
 function scanRecoveryMessage(){
   const appleMobile=/iPhone|iPod|iPad/.test(navigator.userAgent)||
     navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1;
+  if(appleMobile&&(navigator.standalone||matchMedia("(display-mode: standalone)").matches))
+    return "iPhone manages camera permission for this Home Screen app. Tap Retry camera, then Allow if asked. You can also take a photo or search by name.";
   return appleMobile
-    ?"In Safari, open EverCraft, then use the page menu → Website Settings → Camera → Allow. Return here and tap Retry camera."
+    ?"In Safari, open the page menu → Website Settings → Camera → Allow, then tap Retry camera."
     :"Open your browser’s site settings, allow Camera for EverCraft, then tap Retry camera.";
 }
 function startCardScanner(session){

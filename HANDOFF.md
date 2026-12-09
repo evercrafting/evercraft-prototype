@@ -1,3 +1,7 @@
+## Reopen the verified scanner camera
+
+Branch `work/camera-permission-flow` remembers the verified main rear lens for the current document. All card scanners reuse its exact device ID when the browser hides camera labels again. Closing still releases the camera, and permission denial stops the attempt. The installed iPhone help reflects the permission prompt available in the Home Screen app. iPhone 13 and Pixel 7 Chromium scanner suites passed, including the one-request reopen, denial, retry, Rules attachments, Stack scans, and continuous pricing. Native Home Screen permission persistence remains controlled by iOS and requires physical handset testing.
+
 ## Center the Tools header artwork on phones
 
 Branch `work/center-tools-art` centers the green spire in the Tools header crop. iPhone 13 and Pixel 7 Chromium profiles verified the focal point, the Tools tab, and entry into Card Price Scanner. Physical handset acceptance is separate.
