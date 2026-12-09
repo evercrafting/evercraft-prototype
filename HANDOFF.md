@@ -1,3 +1,7 @@
+## One-tap invite copy
+
+Menu → Discover → Copy invite link writes the branded `/join/` link directly. Success uses a compact acknowledgment above navigation. If clipboard access is unavailable or denied, the selectable address remains available; no success message is shown. Other alerts and sign-in are unchanged.
+
 ## Fresh share link for the branded public invite
 
 Menu → Discover → Share EverCraft now uses `/join/`, a fresh public landing URL with its own preview metadata and the official wordmark image. `/invite/` remains usable for older shares. The Join target and account flow are unchanged. Existing messages may keep the card already attached to them.
