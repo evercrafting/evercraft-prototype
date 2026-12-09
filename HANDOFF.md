@@ -1,3 +1,7 @@
+## Preload the exact Decklist Commander header
+
+Overview preloads the same Commander artwork Decklist actually renders when it differs from the Overview cover. This uses the existing image queue, respects Save-Data, and does not change the printing or custom cover. Mobile Chromium fixtures reproduced the late request with a custom cover, then verified a pre-decoded header and normal Save-Data behavior.
+
 ## Preload the exact first decklist rows
 
 The bounded idle pass now uses Decklist order and the same selected printing, recovery URL, and responsive image rules as the grid. No saved deck, finish, account or bandwidth-policy changes. The Home-to-Decklist fixture passed in iPhone 13 and Pixel 7 Chromium, covering a saved foil ID without a baked URL, alternate local art, low/high DPR and Save-Data. Physical-phone acceptance is separate.
