@@ -1,6 +1,6 @@
 ## Public invite wording
 
-The invitation heading and social preview titles say “You’re invited to join EverCraft”. The page highlights Commander decks and community without changing the Join button, sign-in destination, layout, or share artwork.
+The invitation heading and social preview titles say “You’re invited to join EverCraft”. The page highlights Commander deck building and social features. The share preview reuses the official EverCraft wordmark, while the Join button, sign-in destination, and layout are unchanged.
 
 ## Public EverCraft invite
 
