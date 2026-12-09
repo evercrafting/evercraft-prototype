@@ -1665,6 +1665,7 @@ html:has(.adder){overscroll-behavior-x:none}
 
 @media (prefers-reduced-motion: no-preference){
   .forge-vector-burn .forge-bloom{animation:score-glow 1.7s ease-in-out infinite alternate}
+  .forge-effects-paused .forge-bloom{animation-play-state:paused}
   @keyframes score-glow{from{opacity:.55}to{opacity:1}}
 }
 
