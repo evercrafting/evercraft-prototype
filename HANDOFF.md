@@ -1,3 +1,21 @@
+## Align Home Screen controls and catalog states
+
+Branch `work/home-screen-visual-polish` starts from published Pages `83b829b`. Decklist values share a baseline when labels wrap, and catalog loading, empty and error notices align with the search field. Deck Cover, printing filters, Decklist jumps, Settings budget and Stack active player use a 44 px minimum control height.
+
+`tests/local-visual-polish.browser.cjs` compares the published baseline and candidate with disposable fixtures. It checks status announcements, reduced motion, the Cover chooser and the printing finish filter on mobile browser profiles. The shell and worker pin the paired app and stylesheet revisions. Physical handset acceptance is separate.
+
+## Fit mobile text-entry sheets inside the keyboard viewport
+
+Branch `work/mobile-viewport-compatibility` starts from published Pages `cabbc90`. A focused standard sheet follows the visual viewport while the keyboard is present and clears the override after it closes. Pinch zoom, existing sheet animations, Add Cards and the notification sheet retain their own behavior. The drawer’s left controls clear the landscape safe area. Stack, Playtest notes and Settings text controls use the 16 px mobile focus threshold.
+
+`tests/mobile-viewport.browser.cjs` reproduced the clipped Search button, 15 px controls and unsafe landscape drawer. Its corrected fixture checks 320–412 px portrait profiles and an iPhone landscape profile, keyboard viewport resize and pan, focus, zoom fallback, and route overflow. Chromium and WebKit browser profiles pass; the keyboard and inset measurements are simulated. Check the normal native Pages release and verify the exact public shell, app, stylesheet and service worker. Physical handset testing is separate.
+
+## Protect installed local library saves
+
+Branch `work/local-library-persistence` starts from published Pages `20fb867`. The writer checks the last loaded or saved snapshot before committing, including quota retries. A tab that could not load the library or has fallen behind another tab leaves the stored bytes intact and shows a save notice. The existing local storage key and format stay compatible. Reopen a fresh tab to work from the current saved version.
+
+The startup sample loader preserves saved draft quantities, commander, foil, cover, notes, and analysis. Playtest note retry rolls back the failed append and retains the input. Disposable browser tests cover stale tabs, storage read/write failure, a competing write during a quota retry, rapid quantity edits, offline retry, and reopening. The install-update fixture checks separately pinned shell and assets on a real offline worker update. The Pages lane still owns publishing and exact public artifact verification. Physical device testing is separate.
+
 ## Card Directory interruptions and sheet gestures
 
 Branch `work/home-screen-interaction-fixes` starts from published Pages `f5e7cf1`. Clearing Card Directory search resets the busy state immediately, invalidates older results and skips queued searches after leaving the screen. A second pull on a returning sheet continues from its displayed position, and reduced-motion mode keeps the sheet stationary during the gesture while preserving swipe-to-close.
@@ -200,7 +218,7 @@ Against Pages release 3b31589d (#308), the disabled draft and released app.js fo
 - Draft #301 keeps valid choices available when an older backup contains an unsupported deck. A count explains skipped entries; a backup with no valid decks makes no changes. The one-deck backup download rejects records the restore picker cannot read and points to text export instead.
 - Fourteen source checks and iPhone 13/Pixel 7 Chromium profiles passed mixed and all-invalid archives, exact printings, concurrent-edit protection, failed-write rollback, and reopening the selected private copy. No production data or account was used. The phone asset and service worker cache use the same revision.
 - Follow-up on the same draft: a fingerprint of the verified deck snapshot prevents a repeat restore after reopening, while allowing distinct source decks and revised snapshots. The 17 source checks and fresh iPhone 13/Pixel 7 Chromium runs passed. The browser checks covered mixed import, private exact-foil restoration, archived analysis, repeat restore after reload, one-deck export, write failure and retry, and an overlapping save from another tab.
-- Reconciled the draft with Pages main through #345. The restore guard still compares exact saved bytes, including when the shell supplies a cached parse. Source regressions and iPhone 13/Pixel 7 Chromium restore, reopen and duplicate rejection passed. Refresh the isolated HTTPS candidate and use disposable decks; exercise the mixed archive through native Files or Downloads on iPhone Safari, the installed iPhone app and Android Chrome. Restore only the valid deck, reopen after closing, and verify that both the restored copy and destination deck remain private. Keep this draft off the regular build until hardware acceptance.
+- Reconciled the draft with Pages main through #348. Recovery’s preflight and normal saves share the exact persisted snapshot from #346, including its stale-write check on quota retries. Source regressions and iPhone 13/Pixel 7 Chromium restore, concurrent save rejection, reopen and duplicate rejection passed. Refresh the isolated HTTPS candidate and use disposable decks; exercise the mixed archive through native Files or Downloads on iPhone Safari, the installed iPhone app and Android Chrome. Restore only the valid deck, reopen after closing, and verify that both the restored copy and destination deck remain private. Keep this draft off the regular build until hardware acceptance.
 
 ## Profile save confirmation
 

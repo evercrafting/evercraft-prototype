@@ -165,15 +165,15 @@ test('restore guard tracks the actual packed library bytes and rejects a newer t
    stored=value;
   }
  };
- const storage=source.slice(source.indexOf('var $n="ec5";'),source.indexOf('function P(){try{return xs()'));
+ const storage=source.slice(source.indexOf('var $n="ec5";'),source.indexOf('function P(options){try{return xs(options)'));
  const verifier=source.slice(source.indexOf('function verifyRestoreDestination(){'),source.indexOf('I["restore-backup-deck"]='));
- assert(storage.includes('lastPersistedLibrary')&&verifier.includes('throw new Error'));
+ assert(storage.includes('lastSavedLibrary')&&verifier.includes('throw new Error'));
  const cachedLibrary={EC5ReadInitialLibrary:bytes=>{
   assert.equal(bytes,stored);
   return JSON.parse(bytes);
  }};
  const api=vm.runInNewContext(storage+verifier+'\n({xs,dl,verifyRestoreDestination})',{
-  localStorage,LZString:codec,Cs:()=>null,window:cachedLibrary
+  localStorage,LZString:codec,Cs:()=>null,window:cachedLibrary,document:{getElementById:()=>null}
  });
  assert.equal(cachedLibrary.EC5ReadInitialLibrary,undefined);
  assert.doesNotThrow(()=>api.verifyRestoreDestination());
@@ -184,6 +184,8 @@ test('restore guard tracks the actual packed library bytes and rejects a newer t
  assert.deepEqual(JSON.parse(codec.decompressFromUTF16(archive)),[state.decks.old.runs[0].engine.synergyFits,state.decks.old.runs[0].engine.synergyCandidates]);
  stored=stored.replace('kept','updated elsewhere');
  assert.throws(()=>api.verifyRestoreDestination(),/another tab/);
+ assert.throws(()=>api.xs({quietConflict:true}),/another tab/);
+ assert.match(stored,/updated elsewhere/);
  assert.equal(api.dl().decks.old.runs[0].engine.synergyFits.length,100);
  assert.doesNotThrow(()=>api.verifyRestoreDestination());
 });
@@ -215,12 +217,12 @@ test('a failed restore remains retryable and the persisted copy blocks a repeate
  const messages=[];
  const storage={snapshot:JSON.stringify(initial),fail:true};
  const vmctx={h:initial,backupDecks:[backup],backupRead:1,I:{},TextEncoder,crypto:require('node:crypto').webcrypto,
-  $n:'ec5',lastPersistedLibrary:storage.snapshot,localStorage:{getItem:()=>storage.snapshot},
+  $n:'ec5',lastSavedLibrary:storage.snapshot,localStorage:{getItem:()=>storage.snapshot},
   prepareRestoredDeck:async()=>({records:[],printings:{}}),resolveRestoredCover:async()=>null,
   X:()=>1700000000000,A:message=>messages.push(message),o:value=>value,K:()=>{},qt:()=>{},location:{},
   P:()=>{
    if(storage.fail)return false;
-   storage.snapshot=vm.runInContext('lastPersistedLibrary=JSON.stringify(h)',context);
+   storage.snapshot=vm.runInContext('lastSavedLibrary=JSON.stringify(h)',context);
    return true;
   }};
  const context=vm.createContext(vmctx);
