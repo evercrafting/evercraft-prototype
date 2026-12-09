@@ -54,8 +54,13 @@ function librarySnapshot(pack){
   });
 }
 function dl(){
+  const readInitialLibrary=window.EC5ReadInitialLibrary;
+  delete window.EC5ReadInitialLibrary;
   let library;
-  try{library=JSON.parse(localStorage.getItem($n))||{}}catch(e){return{}}
+  try{
+    const current=localStorage.getItem($n);
+    library=(readInitialLibrary ? readInitialLibrary(current) : JSON.parse(current))||{};
+  }catch(e){return{}}
   return readRecommendationArchives(library);
 }
 var h=dl(),at={save:Cs("fault")==="save",suggest:Cs("fault")==="suggest"};// Quick analysis is derived from the deck. Keep it out of the saved library.
@@ -1341,6 +1346,7 @@ function ec(sheet){
   function flush(){
     cancelAnimationFrame(frame);
     frame=0;
+    if(reducedMotion.matches||sheet.dataset.dismissing||!sheet.isConnected)return;
     sheet.style.transform="translate3d(0,"+offset+"px,0)";
     if(inbox){
       const progress=Math.min(1,offset/110);
@@ -1359,18 +1365,23 @@ function ec(sheet){
     if(inbox&&(!chrome.contains(target)||target.closest("button,a")))return;
     if(target.closest("input,textarea,select,[contenteditable]"))return;
     gesture={id:point.identifier??point.pointerId,x:point.clientX,y:point.clientY,time:performance.now(),
-      target,canPull:atTop(target),dragging:false};
+      target,canPull:atTop(target),dragging:false,origin:0};
   }
   function move(point,event){
-    if(!gesture||gesture.id!==(point.identifier??point.pointerId))return;
+    if(sheet.dataset.dismissing||!gesture||gesture.id!==(point.identifier??point.pointerId))return;
     const dx=point.clientX-gesture.x,dy=point.clientY-gesture.y;
-    if(!gesture.dragging){
+    const starting=!gesture.dragging;
+    if(starting){
       if(Math.max(Math.abs(dx),Math.abs(dy))<8)return;
       if(!gesture.canPull||dy<8||dy<Math.abs(dx)*1.2||!atTop(gesture.target)||!event.cancelable){
         gesture=null;
         return;
       }
       gesture.dragging=true;
+      if(!reducedMotion.matches&&sheet.style.transition){
+        const transform=getComputedStyle(sheet).transform;
+        if(transform!=="none")gesture.origin=new DOMMatrixReadOnly(transform).m42;
+      }
       if(inbox){
         topInset=parseFloat(getComputedStyle(chrome).paddingTop)||0;
         backdrop.style.transition="none";
@@ -1380,8 +1391,10 @@ function ec(sheet){
       sheet.style.transition="none";
     }
     if(event.cancelable)event.preventDefault();
-    offset=Math.max(0,dy);
-    if(!frame&&(!inbox||!reducedMotion.matches))frame=requestAnimationFrame(flush);
+    offset=Math.max(0,gesture.origin+dy);
+    if(reducedMotion.matches)return;
+    if(starting)flush();
+    else if(!frame)frame=requestAnimationFrame(flush);
   }
   function end(point,event,cancelled){
     if(!gesture||point&&gesture.id!==(point.identifier??point.pointerId))return;
@@ -1392,18 +1405,18 @@ function ec(sheet){
     const dy=point?point.clientY-pull.y:0,dx=point?point.clientX-pull.x:0;
     const speed=dy/Math.max(16,performance.now()-pull.time);
     if(!cancelled&&dy>=Math.abs(dx)*1.2&&(dy>=56||dy>=32&&speed>.45)){
-      if(!inbox)offset=Math.max(0,dy);
-      if(!inbox||!reducedMotion.matches)flush();
+      if(!inbox)offset=Math.max(0,pull.origin+dy);
+      flush();
       dismissSheet(sheet);
       return;
     }
     sheet.classList.remove("sheet-dragging");
-    if(!inbox||!reducedMotion.matches)flush();
-    sheet.style.transition=inbox?"transform 270ms cubic-bezier(.2,.75,.25,1), clip-path 270ms cubic-bezier(.2,.75,.25,1)":"transform .2s ease-out";
+    flush();
+    sheet.style.transition=reducedMotion.matches?"none":inbox?"transform 270ms cubic-bezier(.2,.75,.25,1), clip-path 270ms cubic-bezier(.2,.75,.25,1)":"transform .2s ease-out";
     sheet.style.transform="";
     if(inbox){
       sheet.style.clipPath="inset(0px 0 0 round 0px 0px 0px 0px)";
-      backdrop.style.transition="opacity 270ms ease-out";
+      backdrop.style.transition=reducedMotion.matches?"none":"opacity 270ms ease-out";
       backdrop.style.opacity="";
     }
   }
@@ -2174,7 +2187,42 @@ function warmSearchCards(cards){
     Te(card,false,null),Te(card,true,null),reverseFaceArtwork(card,null,true)
   ]));
 }
-function gi(e,t){var n=Ic(e,t),a=t==="add"&&He.added[e.s];return'<li><button class="sr'+(a?" done":"")+'" data-'+(t==="add"?"addpick":t==="cmd"?"cmdpick":"cxpick")+'="'+o(e.s)+'"><img data-lb data-lbs="'+o(e.s)+'" src="'+o(searchCardThumbnail(e))+'" alt="Enlarge '+o(e.n)+'" width="146" height="204" loading="lazy" decoding="async"><span class="sr-t"><b>'+o(e.n)+"</b><small>"+o(e.tl)+" "+un(e.mc)+"</small>"+(n.length?'<span class="flags">'+n.map(function(r){return'<em class="'+r[0]+'">'+o(r[1])+"</em>"}).join("")+"</span>":"")+'</span><span class="sr-r"><span class="n">'+xe(e.usd)+"</span>"+(t==="add"?a?'<i class="addok" aria-live="polite">'+m.check+"Added</i>":'<i class="addic" aria-hidden="true">'+m.plus+"</i>":"")+"</span></button></li>"}function Lr(e,t,n,a,r){var s=0,i=0;function l(){var c=e.value.trim(),u=++i;if(c.length<2){t.innerHTML=r?r():"";return}t.classList.add("busy"),vi(c,a).then(function(d){u===i&&(t.classList.remove("busy"),d.forEach(function(f){te[f.s]=f}),warmSearchCards(d),t.innerHTML=d.length?'<ul class="srl">'+d.map(function(f){return gi(f,n)}).join("")+"</ul>":'<p class="empty">No card on Scryfall matches \u201C'+o(c)+"\u201D"+(a?" that can be your commander":"")+".</p>",Qa(t))}).catch(function(){u===i&&(t.classList.remove("busy"),t.innerHTML='<p class="empty">Scryfall didn\u2019t answer. Check the connection and keep typing to retry.</p>')})}e.addEventListener("input",function(){clearTimeout(s),s=setTimeout(l,120)}),e.value?l():t.innerHTML=r?r():""}var He={y:0,anchor:null,added:{}};function bi(){for(var e=document.querySelectorAll("#listmain .gc"),t=Math.max(0,document.getElementById("listchrome")?.getBoundingClientRect().bottom||0),n=0;n<e.length;n++){var a=e[n].getBoundingClientRect();if(a.bottom>t+4)return{id:e[n].id,top:a.top}}return null}function localDeckMatches(query,eligible=()=>true){
+function gi(e,t){var n=Ic(e,t),a=t==="add"&&He.added[e.s];return'<li><button class="sr'+(a?" done":"")+'" data-'+(t==="add"?"addpick":t==="cmd"?"cmdpick":"cxpick")+'="'+o(e.s)+'"><img data-lb data-lbs="'+o(e.s)+'" src="'+o(searchCardThumbnail(e))+'" alt="Enlarge '+o(e.n)+'" width="146" height="204" loading="lazy" decoding="async"><span class="sr-t"><b>'+o(e.n)+"</b><small>"+o(e.tl)+" "+un(e.mc)+"</small>"+(n.length?'<span class="flags">'+n.map(function(r){return'<em class="'+r[0]+'">'+o(r[1])+"</em>"}).join("")+"</span>":"")+'</span><span class="sr-r"><span class="n">'+xe(e.usd)+"</span>"+(t==="add"?a?'<i class="addok" aria-live="polite">'+m.check+"Added</i>":'<i class="addic" aria-hidden="true">'+m.plus+"</i>":"")+"</span></button></li>"}function bindDirectorySearch(input, results){
+  let timer, sequence=0;
+  function search(query, revision){
+    const current=()=>results.isConnected&&revision===sequence;
+    if(!current())return;
+    results.classList.add("busy");
+    vi(query).then(cards=>{
+      if(!current())return;
+      results.classList.remove("busy");
+      cards.forEach(card=>{te[card.s]=card});
+      warmSearchCards(cards);
+      results.innerHTML=cards.length?'<ul class="srl">'+cards.map(card=>gi(card,"cx")).join("")+"</ul>":
+        '<p class="empty">No card on Scryfall matches “'+o(query)+'”.</p>';
+      Qa(results);
+    }).catch(()=>{
+      if(!current())return;
+      results.classList.remove("busy");
+      results.innerHTML='<p class="empty">Scryfall didn’t answer. Check the connection and keep typing to retry.</p>';
+    });
+  }
+  function update(delay){
+    clearTimeout(timer);
+    const revision=++sequence;
+    const query=input.value.trim();
+    if(query.length<2){
+      results.classList.remove("busy");
+      results.innerHTML=Br();
+      return;
+    }
+    if(delay)timer=setTimeout(()=>search(query,revision),delay);
+    else search(query,revision);
+  }
+  input.addEventListener("input",()=>update(120));
+  update(0);
+}
+var He={y:0,anchor:null,added:{}};function bi(){for(var e=document.querySelectorAll("#listmain .gc"),t=Math.max(0,document.getElementById("listchrome")?.getBoundingClientRect().bottom||0),n=0;n<e.length;n++){var a=e[n].getBoundingClientRect();if(a.bottom>t+4)return{id:e[n].id,top:a.top}}return null}function localDeckMatches(query,eligible=()=>true){
   const key=importNameKey(query);
   return Object.values(N.cards).filter(card=>eligible(card)&&importNameKey(card.n).includes(key))
     .sort((a,b)=>Number(importNameKey(b.n).startsWith(key))-Number(importNameKey(a.n).startsWith(key)))
@@ -3744,7 +3792,30 @@ function refreshDecklistCommanderArt(){
     if(layer.isConnected&&decklistCommanderArt()===url)layer.replaceChildren();
   });
 }
-function ud(){var e=b.q.trim().toLowerCase(),t=!1,n=pa(),a=n.map(function(i){var l=jt(i),c=e?l.filter(function(d){return d.n.toLowerCase().indexOf(e)>-1}):l;if(e&&!c.length)return"";t=!0;var u=b.closed[i]&&!e;return'<section class="dsec'+(u?" closed":"")+'" id="sec-'+i+'"><div class="dsec-hr"><button class="dsec-h" data-sec="'+i+'" aria-expanded="'+!u+'">'+qi(i)+"</button></div>"+(i==="Land"?'<p class="snote" id="landnote">'+Di()+"</p>":"")+'<div class="grid">'+c.map(function(d){return Oi(d,i)}).join("")+"</div></section>"}).join("");t||(a=e?'<p class="empty">No card in this deck matches \u201C'+o(b.q)+"\u201D.</p>":"");var r=ke(),s=de(b.qty),art=decklistCommanderArt();return'<main class="screen" id="listmain"><div class="list-chrome" id="listchrome"><div class="decklist-commander-art" aria-hidden="true">'+(art?'<img src="'+o(art)+'" alt="" fetchpriority="high" decoding="async">':"")+'</div>'+ae({back:"#/deck/"+b.id,backLabel:"Overview",title:"Decklist"})+'<div class="tools"><div class="decklist-summary">'+decklistRenameTitle(E)+'<dl id="decklist-stats" class="decklist-stats">'+Pi()+'</dl></div><div class="trow">'+deckSearch("q","Find a card in this deck","Find a card",b.q)+'<button class="btn deck-scan-trigger" type="button" data-a="scan-deck" aria-label="Scan cards" title="Scan cards">'+m.cam+'</button><button class="btn sm pri addbtn" data-a="adder">'+m.plus+'Add Cards</button></div><div class="jump" id="jump" role="navigation" aria-label="Jump to section">'+n.map(function(i){return'<button data-jump="'+i+'">'+i+' <span class="n" data-cnt="'+i+'">'+Wa(jt(i))+"</span></button>"}).join("")+'<button data-jump="Tokens">Tokens <span class="n" data-cnt="Tokens">'+on().length+'</span></button></div></div></div>'+(r!==100||!s.ok?'<div class="vstrip" id="vstrip">'+ji()+"</div>":"")+a+Ho()+(r<20?'<div class="emptydeck"><p>'+(r===1?"Just the commander so far.":r+" cards so far.")+" Tap <b>+ Add Cards</b> and keep typing names; search stays open.</p></div>":"")+se+'</main><button class="decklist-return" id="decklist-return" type="button" aria-label="Back to deck controls" hidden>'+D+'<path d="m6 15 6-6 6 6"/></svg></button>'}function ji(){var e=de(b.qty),t=ke();return'<b class="n">'+t+' / 100</b><span id="vfix">'+(e.ok?"Ready to save and analyze":e.issues.length===1&&e.issues[0].code!=="singleton"?o(e.fix):'<span class="vis">'+e.issues.map(function(n){return n.code==="singleton"&&n.s?'<button class="vdup" data-a="dupopen" data-s="'+o(n.s)+'">'+m.warn+"<span>"+o(n.msg)+"</span>"+m.next+"</button>":'<span class="vi">'+o(n.msg)+"</span>"}).join("")+"</span>")+"</span>"+(tt?'<button class="btn sm" data-a="tfill" data-n="99">Test: fill to 99</button><button class="btn sm" data-a="tfill" data-n="100">Test: fill to 100</button>':"")}var decklistUSD=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
+function decklistSearchResults(sections=pa()){
+  const query=b.q.trim().toLowerCase();
+  const results=sections.map(section=>{
+    const cards=jt(section);
+    const matches=query?cards.filter(card=>card.n.toLowerCase().includes(query)):cards;
+    if(query&&!matches.length)return "";
+    const closed=b.closed[section]&&!query;
+    return '<section class="dsec'+(closed?" closed":"")+'" id="sec-'+section+'">'+
+      '<div class="dsec-hr"><button class="dsec-h" data-sec="'+section+'" aria-expanded="'+!closed+'">'+qi(section)+'</button></div>'+
+      (section==="Land"?'<p class="snote" id="landnote">'+Di()+"</p>":"")+
+      '<div class="grid">'+matches.map(card=>Oi(card,section)).join("")+'</div></section>';
+  }).join("");
+  return results||(query?'<p class="empty">No card in this deck matches “'+o(b.q)+'”.</p>':"");
+}
+function updateDecklistSearch(input){
+  const results=document.getElementById("decklist-results");
+  if(!results||b.q===input.value)return;
+  b.q=input.value;
+  results.innerHTML=decklistSearchResults();
+  Xn(results);
+  Qa(results);
+  ha();
+}
+function ud(){var n=pa(),r=ke(),s=de(b.qty),art=decklistCommanderArt();return'<main class="screen" id="listmain"><div class="list-chrome" id="listchrome"><div class="decklist-commander-art" aria-hidden="true">'+(art?'<img src="'+o(art)+'" alt="" fetchpriority="high" decoding="async">':"")+'</div>'+ae({back:"#/deck/"+b.id,backLabel:"Overview",title:"Decklist"})+'<div class="tools"><div class="decklist-summary">'+decklistRenameTitle(E)+'<dl id="decklist-stats" class="decklist-stats">'+Pi()+'</dl></div><div class="trow">'+deckSearch("q","Find a card in this deck","Find a card",b.q)+'<button class="btn deck-scan-trigger" type="button" data-a="scan-deck" aria-label="Scan cards" title="Scan cards">'+m.cam+'</button><button class="btn sm pri addbtn" data-a="adder">'+m.plus+'Add Cards</button></div><div class="jump" id="jump" role="navigation" aria-label="Jump to section">'+n.map(function(i){return'<button data-jump="'+i+'">'+i+' <span class="n" data-cnt="'+i+'">'+Wa(jt(i))+"</span></button>"}).join("")+'<button data-jump="Tokens">Tokens <span class="n" data-cnt="Tokens">'+on().length+'</span></button></div></div></div>'+(r!==100||!s.ok?'<div class="vstrip" id="vstrip">'+ji()+"</div>":"")+'<div id="decklist-results" style="display:contents">'+decklistSearchResults(n)+'</div>'+Ho()+(r<20?'<div class="emptydeck"><p>'+(r===1?"Just the commander so far.":r+" cards so far.")+" Tap <b>+ Add Cards</b> and keep typing names; search stays open.</p></div>":"")+se+'</main><button class="decklist-return" id="decklist-return" type="button" aria-label="Back to deck controls" hidden>'+D+'<path d="m6 15 6-6 6 6"/></svg></button>'}function ji(){var e=de(b.qty),t=ke();return'<b class="n">'+t+' / 100</b><span id="vfix">'+(e.ok?"Ready to save and analyze":e.issues.length===1&&e.issues[0].code!=="singleton"?o(e.fix):'<span class="vis">'+e.issues.map(function(n){return n.code==="singleton"&&n.s?'<button class="vdup" data-a="dupopen" data-s="'+o(n.s)+'">'+m.warn+"<span>"+o(n.msg)+"</span>"+m.next+"</button>":'<span class="vi">'+o(n.msg)+"</span>"}).join("")+"</span>")+"</span>"+(tt?'<button class="btn sm" data-a="tfill" data-n="99">Test: fill to 99</button><button class="btn sm" data-a="tfill" data-n="100">Test: fill to 100</button>':"")}var decklistUSD=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
 function Pi(){
   var count=ke();
   var lands=kn(Ve(b.qty));
@@ -3790,7 +3861,23 @@ function pd(section){
   var top=target.getBoundingClientRect().top-main.getBoundingClientRect().top+main.scrollTop;
   ve(top-decklistHeaderInset()-4,{behavior:decklistScrollBehavior()});
 }
-function ha(){if(!(M.base!=="list"||performance.now()<qn.lock)){var e=document.querySelector("main.screen"),t=(e?e.getBoundingClientRect().top:0)+decklistHeaderInset()+8,n=null;pa().forEach(function(a){var r=document.getElementById("sec-"+a);r&&r.getBoundingClientRect().top<=t&&(n=a)}),n||(n=pa()[0]),n&&Ni(n)}}var Nr=0;window.addEventListener("scroll",function(){Nr||(Nr=requestAnimationFrame(function(){Nr=0,ha()}))},{passive:!0});function Hi(e){var t=E.cmd.map(function(l){return F[l]}),n=Ft(t),a={W:"plains",U:"island",B:"swamp",R:"mountain",G:"forest"}[n[0]]||"wastes",r={plains:"Plains",island:"Island",swamp:"Swamp",mountain:"Mountain",forest:"Forest",wastes:"Wastes"},s=ee(a)||{s:a,n:r[a],tl:"Basic Land \u2014 "+r[a],mc:"",mv:0,usd:.25,set:"FDN",cn:"",ci:[],legal:"legal",ot:"",faces:[{n:r[a],tl:"Basic Land \u2014 "+r[a],mc:"",ot:""}],produced:n.length?[n[0]]:["C"],remote:null,layout:"normal",kw:[]};if(!s.remote&&a!=="plains"){A("Test helper needs a basic for this color; fetching from Scryfall\u2026",!1),Ee("https://api.scryfall.com/cards/named?exact="+r[a]).then(function(l){var c=Wt(l);te[c.s]=c,qt(c),Hi(e)});return}var i=e-ke();if(i<=0){A("Already at "+ke()+".",!1);return}Ga(s),b.hist.push({t:"q",s:s.s,prev:b.qty[s.s]||0}),b.qty[s.s]=(b.qty[s.s]||0)+i,b.base[s.s]===void 0&&(b.base[s.s]=0),A("Test helper: pasted "+i+" "+r[a]+" \xB7 "+Ut(ke()),!0),On(s.s,!0)}function analysisCardLink(card,label,context,count=1){
+function ha(){
+  if(M.base!=="list"||performance.now()<qn.lock)return;
+  const main=document.getElementById("listmain");
+  const sections=document.getElementById("decklist-results")?.children;
+  if(!main||!sections)return;
+  const inset=main.getBoundingClientRect().top+decklistHeaderInset()+8;
+  for(let index=sections.length-1;index>=0;index--){
+    const section=sections[index];
+    if(section.id.startsWith("sec-")&&section.getBoundingClientRect().top<=inset){
+      Ni(section.id.slice(4));
+      return;
+    }
+  }
+  const first=document.querySelector("#jump [data-jump]:not([data-jump='Tokens'])");
+  if(first)Ni(first.dataset.jump);
+}
+var Nr=0;window.addEventListener("scroll",function(){Nr||(Nr=requestAnimationFrame(function(){Nr=0,ha()}))},{passive:!0});function Hi(e){var t=E.cmd.map(function(l){return F[l]}),n=Ft(t),a={W:"plains",U:"island",B:"swamp",R:"mountain",G:"forest"}[n[0]]||"wastes",r={plains:"Plains",island:"Island",swamp:"Swamp",mountain:"Mountain",forest:"Forest",wastes:"Wastes"},s=ee(a)||{s:a,n:r[a],tl:"Basic Land \u2014 "+r[a],mc:"",mv:0,usd:.25,set:"FDN",cn:"",ci:[],legal:"legal",ot:"",faces:[{n:r[a],tl:"Basic Land \u2014 "+r[a],mc:"",ot:""}],produced:n.length?[n[0]]:["C"],remote:null,layout:"normal",kw:[]};if(!s.remote&&a!=="plains"){A("Test helper needs a basic for this color; fetching from Scryfall\u2026",!1),Ee("https://api.scryfall.com/cards/named?exact="+r[a]).then(function(l){var c=Wt(l);te[c.s]=c,qt(c),Hi(e)});return}var i=e-ke();if(i<=0){A("Already at "+ke()+".",!1);return}Ga(s),b.hist.push({t:"q",s:s.s,prev:b.qty[s.s]||0}),b.qty[s.s]=(b.qty[s.s]||0)+i,b.base[s.s]===void 0&&(b.base[s.s]=0),A("Test helper: pasted "+i+" "+r[a]+" \xB7 "+Ut(ke()),!0),On(s.s,!0)}function analysisCardLink(card,label,context,count=1){
   return card?.tl?'<button type="button" class="analysis-card-link" data-card="'+o(card.s)+'" data-ctx="'+o(context)+'"><span>'+o(label)+'</span>'+
     (count>1?'<small>×'+count+'</small>':"")+'</button>':'<span class="analysis-card-label">'+o(label)+'</span>';
 }
@@ -6150,11 +6237,17 @@ function cardDeckFitDetails(matches){
 }
 function io(e){var t=e.map(function(n){return n.deck.name.split(":")[0].split(",")[0]});return t=t.filter(function(n,a){return t.indexOf(n)===a}),t.length>2?t.slice(0,2).join(", ")+" and "+(t.length-2)+" more":t.join(" and ")}const releaseDayMs=86400000;
 const releaseWindows={cards:30,printings:30,precons:30,secretLair:14};
+const parsedReleaseDays=new Map();
 function releaseDay(value){
   const date=String(value||"").split("T")[0];
+  const cached=parsedReleaseDays.get(date);
+  if(cached!==undefined)return cached;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return NaN;
   const time=Date.parse(date);
-  return Number.isFinite(time)&&new Date(time).toISOString().slice(0,10)===date?time:NaN;
+  const day=Number.isFinite(time)&&new Date(time).toISOString().slice(0,10)===date?time:NaN;
+  if(parsedReleaseDays.size>=512)parsedReleaseDays.delete(parsedReleaseDays.keys().next().value);
+  parsedReleaseDays.set(date,day);
+  return day;
 }
 function todayReleaseDay(){
   const now=new Date();
@@ -9428,7 +9521,7 @@ document.addEventListener("change",function(e){var t=e.target;if(t.dataset){var 
   xo();
   warmToolsScanner();
   if(M.base==="stack")ps();
-}Me.rules=ja,Me.ask=ja,Me.stack=ja,Me.scan=ja,Me.tools=warmToolsScanner,I.dupopen=function(e){var t=e.s;F[t]&&(b.scroll.list=re(),Ji("list",t))},I.keepone=function(e){var t=e.s,n=F[t];if(n){var a=Fe(n),r=b.qty[t]||0;r<=a||pr(t,a,"Kept "+(a===1?"one copy":a+" copies")+" of "+o(n.n)+" \xB7 "+Ut(ke()-(r-a)))}};var _={st:"idle",err:"",byCard:{},info:{},seq:0,searchedArtwork:new Set()};(function(){try{var e=JSON.parse(localStorage.getItem("ec5tok")||"{}");_.byCard=e.b||{},_.info=e.i||{}}catch(t){}})();function Po(){try{localStorage.setItem("ec5tok",JSON.stringify({b:_.byCard,i:_.info}))}catch(e){}}function Pa(e){return e.oid||"n:"+e.n}function ms(){return Pt().filter(function(e){return(b.qty[e.s]||0)>0})}function cacheTokenParts(card,raw){
+}Me.rules=ja,Me.ask=ja,Me.stack=ja,Me.scan=ja,I.dupopen=function(e){var t=e.s;F[t]&&(b.scroll.list=re(),Ji("list",t))},I.keepone=function(e){var t=e.s,n=F[t];if(n){var a=Fe(n),r=b.qty[t]||0;r<=a||pr(t,a,"Kept "+(a===1?"one copy":a+" copies")+" of "+o(n.n)+" \xB7 "+Ut(ke()-(r-a)))}};var _={st:"idle",err:"",byCard:{},info:{},seq:0,searchedArtwork:new Set()};(function(){try{var e=JSON.parse(localStorage.getItem("ec5tok")||"{}");_.byCard=e.b||{},_.info=e.i||{}}catch(t){}})();function Po(){try{localStorage.setItem("ec5tok",JSON.stringify({b:_.byCard,i:_.info}))}catch(e){}}function Pa(e){return e.oid||"n:"+e.n}function ms(){return Pt().filter(function(e){return(b.qty[e.s]||0)>0})}function cacheTokenParts(card,raw){
   _.byCard[Pa(card)]=(raw.all_parts||[])
     .filter(part=>part.component==="token"&&part.id!==raw.id)
     .map(part=>({id:part.id,n:part.name,tl:part.type_line}));
@@ -10513,7 +10606,7 @@ function bindProfileMedia(preview){
     };
   });
 }
-function _u(){bindDeckSearch("dq","Search decks");bindDeckSearch("q","Find a card in this deck");var e=document.getElementById("q");e&&e.addEventListener("input",function(){b.q=e.value;var d=e.selectionStart;H(!0);var f=document.getElementById("q");if(f&&!f.disabled){f.focus({preventScroll:true});try{f.setSelectionRange(d,d)}catch(p){}}});var t=document.getElementById("dq");t&&t.addEventListener("input",function(){wt.q=t.value,document.getElementById("dlist").innerHTML=kr()});var n=document.getElementById("dsort");n&&n.addEventListener("change",function(){wt.sort=n.value,document.getElementById("dlist").innerHTML=kr()});var a=document.getElementById("cq");if(a){
+function _u(){bindDeckSearch("dq","Search decks");bindDeckSearch("q","Find a card in this deck");var e=document.getElementById("q");e&&e.addEventListener("input",function(){updateDecklistSearch(e)});var t=document.getElementById("dq");t&&t.addEventListener("input",function(){wt.q=t.value,document.getElementById("dlist").innerHTML=kr()});var n=document.getElementById("dsort");n&&n.addEventListener("change",function(){wt.sort=n.value,document.getElementById("dlist").innerHTML=kr()});var a=document.getElementById("cq");if(a){
   var results=document.getElementById("cres");
   if(M.base==="new"){
     var route=M.id;
@@ -10539,7 +10632,7 @@ function _u(){bindDeckSearch("dq","Search decks");bindDeckSearch("q","Find a car
     if(magicSearch.trim())renderMagicSearch(results,category,detail);
   }else{
     a.addEventListener("input",function(){Et.q=a.value});
-    Lr(a,results,"cx",null,Br);
+    bindDirectorySearch(a,results);
   }
 }var r=document.getElementById("ptext");r&&r.addEventListener("input",function(){resetImportReview(r.value);renderImportReview(false)});var goal=document.getElementById("upgoal"),i=document.getElementById("upbudget");
   function updateUpgradeFilters(control){

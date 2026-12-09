@@ -12,12 +12,15 @@ async function main() {
       const ids = new Map();
       let stallMedia = false;
       await context.addInitScript(() => {
+        window.__EC5_LOCAL_DECK_MODE=!location.hash.startsWith("#/signin");
+        localStorage.setItem("evercraft:installed-pilot:v1:local-use","1");
         if (!localStorage.getItem("ec5")) {
           localStorage.setItem("ec5", JSON.stringify({
             session: { name: "QA" }, profile: { name: "QA", avatarGiphyId: "qa-avatar", bannerGiphyId: "qa-banner" },
           }));
         }
       });
+      await context.route(url => url.origin !== new URL(base).origin, route => route.abort());
       await context.route("https://api.giphy.com/v1/gifs/**", route => {
         const id = new URL(route.request().url()).pathname.split("/").pop();
         ids.set(id, (ids.get(id) || 0) + 1);
@@ -34,6 +37,7 @@ async function main() {
         const url = route.request().url();
         requested.add(url.split("/").pop());
         await route.fulfill({ path: path.join(__dirname, url.endsWith(".png") ? "../icon-192.png" : "../img/profile/ember.gif"),
+          contentType: url.endsWith(".png") ? "image/png" : "image/gif",
           headers: { "Access-Control-Allow-Origin": "*" } });
       });
       const page = await context.newPage();
@@ -66,7 +70,7 @@ async function main() {
         });
         await page.goto(base + "?qa=signin#/signin");
         await page.waitForFunction(()=>performance.getEntriesByType("resource").some(entry=>entry.name.includes("/qa-avatar-small.gif")));
-        await page.getByRole("button",{name:"Continue with Google"}).tap();
+        await page.getByRole("button",{name:"Continue with local decks"}).tap();
         await page.waitForFunction(()=>{
           const img=document.querySelector(".nav-avatar img");
           return img?.complete&&img.naturalWidth;

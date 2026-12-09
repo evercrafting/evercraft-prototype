@@ -4,6 +4,28 @@
 
 The optional suggestion list is exercised through a local browser fixture. It debounces valid prefixes, caps display at five handles, cancels stale reads, and opens the existing exact preview on selection. Users can start a hex-only username prefix with `@` to distinguish it from a friend code. The installed transport supplies no suggestion callback, so the list stays inactive. Bind the approved signed-in provider only after its privacy and abuse controls have passed isolated QA, then verify the real client and update the release asset versions together.
 
+Reconciled with Pages `20fb867`. Both phone browser profiles passed with the fixture callback enabled and absent. The public shell, its pinned app script, service worker, Friends module, and transport matched that Pages revision before any Find People changes.
+
+## Card Directory interruptions and sheet gestures
+
+Branch `work/home-screen-interaction-fixes` starts from published Pages `f5e7cf1`. Clearing Card Directory search resets the busy state immediately, invalidates older results and skips queued searches after leaving the screen. A second pull on a returning sheet continues from its displayed position, and reduced-motion mode keeps the sheet stationary during the gesture while preserving swipe-to-close.
+
+The PR #344 timeouts had stale fixture setup. The tests now enter local mode explicitly and intercept catalog or GIPHY dependencies. The legacy Friends and Pods demo is exercised separately from the installed drawer, and the profile media fixture exercises local fallback and offline posters without a real OAuth account. Run the Card Directory interruption, sheet swipe, mobile interactions, profile preload and offline Home fixtures before the native Pages release. Verify the public shell, pinned script and worker at the deployed commit.
+
+## Home Screen startup and interaction performance
+
+Branch `work/home-screen-performance` starts from published Pages `41d3a9c` including #343. The shell reuses one parsed saved-library snapshot when the storage value still matches. Decklist search updates the card results while keeping focus, controls, and Commander artwork mounted. Section tracking uses the rendered sections. The Tools hub no longer starts scanner indexing during unrelated tab browsing. Scanner and attachment entry points still prepare it. Release date parsing uses a bounded cache.
+
+Replay `tests/home-screen-performance.browser.cjs` with mobile Chromium and the published ref or candidate as the fixture root. The fixture measures CPU-throttled cold launch, two tab cycles, and 40 Decklist searches per profile, with an explicit scanner navigation check on the candidate. Browser fixtures use disposable data. Verify the normal Pages deployment against the exact shell, pinned app script and service worker. Physical Home Screen testing is separate.
+
+## Stream remote card artwork while caching
+
+Branch `work/card-art-streaming` on published Pages `0a7f8a5` lets remote Scryfall card art reach the browser while Cache Storage writes the same response. Concurrent requests for an exact URL still share one fetch. Existing warm caches, source sizes, printings, and saved decks are retained.
+
+The worker regression reproduced a 600 ms response delay on the published worker and received the first chunk at 100 ms on the candidate, with the same 600 ms cache commit and one upstream request. With a controlled 650 ms cache-write delay, three runs per version in mobile Chromium decoded the same 672 × 936 image at medians of 698 → 42 ms (iPhone 13) and 708 → 56 ms (Pixel 7). The persisted bytes matched in every run. Overview and Commander prewarming, imported foil recovery, Home offline cover replay, Synergies, Upgrades, and card overlay fixtures passed. The Decklist fixture asserts both advertised Commander art sizes, requires the larger candidate at high DPR, and accepts Chromium reusing the same-printing larger candidate at low DPR. It also checks pre-open decode, exact alternate URLs, and the saved foil ID and finish. All three profiles passed, including Save-Data.
+
+Next, the designated integration owner reviews through the existing Pages lane and verifies the published shell, app script and service worker against the release commit. Physical Home Screen acceptance is pending.
+
 ## Share an outstanding card camera request
 
 Branch `work/share-pending-camera` makes a reopened card scanner reuse an outstanding camera request. The most recent open scanner owns the response, and a late stream is stopped if its scanner has closed. Browser coverage includes delayed permission, reopen, denial, and camera release. Cold Home Screen launches still use the iOS permission prompt when WebKit resets the grant (WebKit issue 327237).
