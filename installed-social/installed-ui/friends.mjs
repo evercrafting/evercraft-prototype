@@ -417,6 +417,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         node('code',ownerCode.match(/.{4}/g).join('-'),own,{'aria-label':'Your friend code'});
         const tools = node('div', null, sharePanel, { class:'social-friend-tools' });
         const qr = node('dialog',null,sharePanel,{class:'social-connect-qr',id:'social-connect-own-qr','aria-labelledby':'social-connect-qr-title'});
+        const shade = node('div',null,qr,{class:'social-connect-qr-shade','aria-hidden':'true'});
         const card = node('section',null,qr,{class:'social-connect-qr-card'});
         const identity = node('div',null,card,{class:'social-connect-qr-identity'});
         const ownerAvatar = node('span',null,identity,{class:'social-connect-qr-avatar','aria-hidden':'true'});
@@ -424,26 +425,29 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         const canvas = node('div',null,card,{class:'social-connect-qr-frame'});
         node('p','Ask your friend to scan this with EverCraft.',card,{class:'social-copy'});
         let qrReady=false,qrLoading=false,ownerLoaded=false;
+        let closeTimer=0,motionVersion=0,backdropPress=false;
         const closeCode=()=>{
-          if(!qr.open||qr.classList.contains('is-closing'))return;
-          qr.classList.add('is-closing');
+          if(!qr.open||qr.dataset.motion!=='open')return;
+          const version=++motionVersion;
+          qr.dataset.motion='closed';
           const finish=()=>{
-            if(!qr.classList.contains('is-closing'))return;
-            qr.classList.remove('is-closing');
-            if(qr.open)qr.close();
+            if(version!==motionVersion||!qr.open)return;
+            clearTimeout(closeTimer);
+            closeTimer=0;
+            qr.close();
           };
-          if(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches){finish();return;}
-          card.addEventListener('animationend',finish,{once:true});
-          setTimeout(finish,240);
+          const duration=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:200;
+          if(duration)closeTimer=setTimeout(finish,duration);
+          else finish();
         };
         const closeButton=button('Close QR',card,closeCode);
+        closeButton.autofocus=true;
         const qrToggle = button('Show my QR',tools,async()=>{
-          if(qr.open)return;
+          if(qr.open&&qr.dataset.motion==='open')return;
+          ++motionVersion;
+          clearTimeout(closeTimer);
+          closeTimer=0;
           stopConnectCamera();
-          qr.classList.remove('is-closing');
-          qr.showModal();
-          qrToggle.setAttribute('aria-expanded','true');
-          closeButton.focus({preventScroll:true});
           if(!ownerLoaded){
             ownerLoaded=true;
             let localAvatar;
@@ -456,6 +460,16 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
               if(!(localAvatar instanceof Element))ownerAvatar.textContent=initials(profile.display_name);
             }).catch(()=>{});
           }
+          if(!qr.open){
+            qr.dataset.motion='closed';
+            qr.showModal();
+            // Commit the closed geometry before requesting the first transition.
+            // The shade and the sheet then share one native top-layer lifecycle.
+            void card.offsetHeight;
+          }
+          qr.dataset.motion='open';
+          qrToggle.setAttribute('aria-expanded','true');
+          closeButton.focus({preventScroll:true});
           if(qrReady||qrLoading)return;
           qrLoading=true;
           canvas.setAttribute('aria-busy','true');
@@ -479,10 +493,18 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
             if(current())canvas.removeAttribute('aria-busy');
           }
         });
-        viewing.signal.addEventListener('abort',()=>{if(qr.open)qr.close();},{once:true});
+        viewing.signal.addEventListener('abort',()=>{
+          ++motionVersion;
+          clearTimeout(closeTimer);
+          if(qr.open)qr.close();
+        },{once:true});
         qr.addEventListener('cancel',event=>{event.preventDefault();event.stopPropagation();closeCode();});
-        qr.addEventListener('click',event=>{if(event.target===qr)closeCode();});
+        qr.addEventListener('pointerdown',event=>{backdropPress=event.target===shade;});
+        qr.addEventListener('click',event=>{if(event.target===shade&&backdropPress)closeCode();backdropPress=false;});
         qr.addEventListener('close',()=>{
+          // A close event can be delivered after a programmatic reopen.
+          if(qr.open)return;
+          backdropPress=false;
           qrToggle.setAttribute('aria-expanded','false');
           if(current()&&qrToggle.isConnected)qrToggle.focus({preventScroll:true});
         });
@@ -496,10 +518,27 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
           manual.setAttribute('aria-label',label);
           manual.hidden=false;manual.focus();manual.select();
         }
+        const copyPill=node('div',null,sharePanel,{class:'social-connect-copy-pill',role:'status','aria-atomic':'true'});
+        let copyTimer=0,copyVersion=0;
+        viewing.signal.addEventListener('abort',()=>clearTimeout(copyTimer),{once:true});
         async function copy(value,shortLabel) {
-          try { await navigator.clipboard.writeText(value); if(current())friendState.textContent=shortLabel+' copied.'; }
-          catch {
-            if(!current())return;
+          const version=++copyVersion;
+          clearTimeout(copyTimer);
+          copyPill.classList.remove('is-visible');
+          copyPill.textContent='';
+          try {
+            await navigator.clipboard.writeText(value);
+            if(!current()||version!==copyVersion)return;
+            manual.hidden=true;
+            friendState.textContent='';
+            copyPill.textContent=shortLabel+' copied';
+            copyPill.classList.add('is-visible');
+            copyTimer=setTimeout(()=>{
+              copyPill.classList.remove('is-visible');
+              copyPill.textContent='';
+            },1900);
+          } catch {
+            if(!current()||version!==copyVersion)return;
             reveal(value,shortLabel);
             friendState.textContent='Copy the selected '+shortLabel.toLowerCase()+'.';
           }

@@ -700,13 +700,16 @@
 #staging-friends .social-share-panel .social-friend-tools {display:flex;flex-wrap:wrap;gap:.45rem}
 #staging-friends .social-share-panel .social-friend-tools .btn {min-height:44px}
 #staging-friends dialog.social-connect-qr {
-  display:none;position:fixed;inset:auto 0 0;margin:0 auto;padding:0;border:0;
-  max-height:min(100dvh - 2rem,100%);width:min(100%,32rem);max-width:100%;
-  background:transparent;color:#f4f6ff;overflow:auto;overscroll-behavior:contain;
+  display:none;position:fixed;inset:0;margin:0;padding:0;border:0;
+  width:100%;height:100%;max-width:none;max-height:none;
+  background:transparent;color:#f4f6ff;overflow:clip;overscroll-behavior:contain;
 }
-#staging-friends dialog.social-connect-qr[open] {display:block}
-#staging-friends dialog.social-connect-qr::backdrop {background:rgba(4,7,13,.74)}
+#staging-friends dialog.social-connect-qr[open] {display:grid;align-items:end;justify-items:center}
+#staging-friends dialog.social-connect-qr::backdrop {background:transparent}
+#staging-friends .social-connect-qr-shade {position:absolute;inset:0;background:rgba(4,7,13,.74);opacity:0}
 #staging-friends .social-connect-qr-card {
+  position:relative;box-sizing:border-box;width:min(100%,32rem);max-height:100%;overflow:auto;overscroll-behavior:contain;
+  transform:translateY(100%);
   display:grid;justify-items:center;text-align:center;gap:.72rem;padding:1rem 1rem max(1.2rem,env(safe-area-inset-bottom));
   border:1px solid #454c60;border-bottom:0;border-radius:25px 25px 0 0;background:#222632;
 }
@@ -720,14 +723,28 @@
 #staging-friends .social-connect-qr-avatar .avatar,
 #staging-friends .social-connect-qr-avatar img,
 #staging-friends .social-connect-qr-avatar picture {display:block;width:100%;height:100%;margin:0;object-fit:cover;border-radius:inherit}
-#staging-friends .social-connect-qr-frame img {background:white;width:min(12.5rem,69vw);height:auto;display:block;border-radius:7px}
-@keyframes ec-social-qr-rise {from{transform:translateY(100%)}to{transform:translateY(0)}}
-@keyframes ec-social-qr-dismiss {to{transform:translateY(100%)}}
-@keyframes ec-social-qr-fade {from{opacity:0}to{opacity:1}}
-@keyframes ec-social-qr-dim-out {to{opacity:0}}
+#staging-friends .social-connect-qr-card h3 {
+  max-width:min(26rem,78vw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#staging-friends .social-connect-qr-frame {
+  width:min(12.5rem,69vw);aspect-ratio:1;display:grid;place-items:center;border-radius:7px;background:#2c3140;
+}
+#staging-friends .social-connect-qr-frame img {
+  background:white;width:100%;height:100%;display:block;border-radius:inherit;
+}
+#staging-friends dialog.social-connect-qr[data-motion=open] .social-connect-qr-card {transform:translateY(0)}
+#staging-friends dialog.social-connect-qr[data-motion=open] .social-connect-qr-shade {opacity:1}
+#staging-friends .social-connect-copy-pill {
+  position:fixed;z-index:2;inset:auto 0 calc(env(safe-area-inset-bottom,0px) + 1rem);
+  margin-inline:auto;width:max-content;max-width:calc(100% - 2rem);box-sizing:border-box;
+  padding:.46rem .84rem;border:1px solid #4d566b;border-radius:999px;background:#272c39;color:#f4f6ff;
+  box-shadow:0 4px 18px #0007;font-size:.875rem;font-weight:600;text-align:center;
+  opacity:0;pointer-events:none;transform:translateY(.35rem);
+}
+#staging-friends .social-connect-copy-pill.is-visible {opacity:1;transform:translateY(0)}
 @media(prefers-reduced-motion:no-preference) {
-  #staging-friends dialog.social-connect-qr[open] .social-connect-qr-card {animation:ec-social-qr-rise 220ms cubic-bezier(.22,.75,.25,1) both}
-  #staging-friends dialog.social-connect-qr[open]::backdrop {animation:ec-social-qr-fade 180ms ease both}
-  #staging-friends dialog.social-connect-qr.is-closing[open] .social-connect-qr-card {animation:ec-social-qr-dismiss 180ms ease-in both}
-  #staging-friends dialog.social-connect-qr.is-closing[open]::backdrop {animation:ec-social-qr-dim-out 180ms ease both}
+  #staging-friends .social-connect-qr-card {transition:transform 180ms ease-in}
+  #staging-friends .social-connect-qr-shade {transition:opacity 180ms ease}
+  #staging-friends dialog.social-connect-qr[data-motion=open] .social-connect-qr-card {transition:transform 220ms cubic-bezier(.22,.75,.25,1)}
+  #staging-friends .social-connect-copy-pill {transition:opacity 140ms ease,transform 140ms ease}
 }
