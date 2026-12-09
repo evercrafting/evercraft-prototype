@@ -1,9 +1,9 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const dmModule = import('../installed-social/installed-ui/message-interaction.mjs');
+const dmModule = import('../installed-social/installed-ui/message-interaction-messaging.mjs');
 const profileModule = import('../installed-social/installed-ui/profile-account.mjs');
 const inviteModule = import('../installed-social/installed-ui/friend-invite.mjs');
 const mediaModule = import('../installed-social/installed-ui/dm-media-transport.mjs');
-const modal=fs.readFileSync('installed-social/installed-ui/friends.mjs','utf8').replace(/^import.*\n/gm,'');
+const modal=fs.readFileSync('installed-social/installed-ui/friends-messaging.mjs','utf8').replace(/^import.*\n/gm,'');
 const copy={profile:'Make it yours',friends:'Find your people',messages:'Keep the conversation going'};
 async function fixture(mode, start='#/home', options={}){
   const invites=await inviteModule,dm=await dmModule,media=await mediaModule,profileApi=await profileModule;

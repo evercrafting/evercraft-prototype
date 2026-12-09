@@ -7,7 +7,7 @@ import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import {test} from 'node:test';
-import {pagesClient} from '../installed-social/pages-client.mjs';
+import {pagesClient} from '../installed-social/pages-client-messaging.mjs';
 import {groupDmTransport} from '../installed-social/installed-ui/group-dm-transport.mjs';
 
 const path=process.env.MIRROR_GROUP_DRAFT;

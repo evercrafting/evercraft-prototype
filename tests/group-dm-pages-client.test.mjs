@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {pagesClient} from '../installed-social/pages-client.mjs';
+import {pagesClient} from '../installed-social/pages-client-messaging.mjs';
 const key='evercraft:installed-pilot:v1:session', app='https://evercraft.example/app/', broker='https://broker.example/';
 const access='a'.repeat(43);
 function setup(enableGroupDm, transport){

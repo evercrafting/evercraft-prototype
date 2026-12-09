@@ -1,5 +1,5 @@
 /* Do not mount in production until the private installed media capability is verified. */
-import {normalizeDmWallpaper} from './dm-wallpaper.mjs';
+import {normalizeDmWallpaper} from './dm-wallpaper-messaging.mjs';
 export const dmMediaMaxBytes=4*1024*1024;
 // Photos (JPEG/PNG) are resized on the phone to what the private server accepts: a JPEG of at most 1280 px on the
 // long edge, 1 MP and 512 KB. A camera photo (12 MP, several MB) would otherwise be refused, and the smaller upload is

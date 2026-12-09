@@ -9,9 +9,9 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   const context=await browser.newContext({...devices['iPhone 13']});
   const ui=path.join(__dirname,'../installed-social/installed-ui');
   const mod=await fs.readFile(path.join(ui,'dm-media-picker.mjs'),'utf8');
-  const wallpaper=await fs.readFile(path.join(ui,'dm-wallpaper.mjs'),'utf8'); // photos are resized with the shared normalizer
+  const wallpaper=await fs.readFile(path.join(ui,'dm-wallpaper-messaging.mjs'),'utf8'); // photos are resized with the shared normalizer
   await context.route('https://dm-fixture.invalid/**',route=>route.request().url().endsWith('.mjs')
-   ?route.fulfill({contentType:'application/javascript',body:route.request().url().endsWith('/dm-wallpaper.mjs')?wallpaper:mod})
+   ?route.fulfill({contentType:'application/javascript',body:route.request().url().endsWith('/dm-wallpaper-messaging.mjs')?wallpaper:mod})
    :route.fulfill({contentType:'text/html',body:`<form id="sealed"></form><form id="test"></form><script type="module">
        import {mountDmMediaPicker} from './picker.mjs';
        window.lifecycle=new AbortController();

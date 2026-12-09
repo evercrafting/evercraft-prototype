@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {sharedWallpaperSession} from '../installed-social/installed-ui/dm-shared-wallpaper.mjs';
-import {normalizeDmWallpaper} from '../installed-social/installed-ui/dm-wallpaper.mjs';
+import {normalizeDmWallpaper} from '../installed-social/installed-ui/dm-wallpaper-messaging.mjs';
 const a='40000000-0000-4000-8000-000000000001',b='40000000-0000-4000-8000-000000000002';
 const sample=new Blob([new Uint8Array(18)],{type:'image/jpeg'});
 const h=v=>({'Cache-Control':'private, no-store','X-Evercraft-Wallpaper-Revision':String(v)});

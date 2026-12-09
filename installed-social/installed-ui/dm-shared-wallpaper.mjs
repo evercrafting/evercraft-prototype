@@ -1,5 +1,5 @@
 // Candidate toolbar option only. Do not import until the private Worker is verified.
-import {normalizeDmWallpaper} from './dm-wallpaper.mjs';
+import {normalizeDmWallpaper} from './dm-wallpaper-messaging.mjs';
 const max=512*1024;
 // Match the private server's decoded JPEG area limit, not just its byte/edge limits.
 const maxOutputPixels=1024*1024;
