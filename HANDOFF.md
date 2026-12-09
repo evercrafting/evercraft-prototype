@@ -1,3 +1,9 @@
+## Card Directory interruptions and sheet gestures
+
+Branch `work/home-screen-interaction-fixes` starts from published Pages `f5e7cf1`. Clearing Card Directory search resets the busy state immediately, invalidates older results and skips queued searches after leaving the screen. A second pull on a returning sheet continues from its displayed position, and reduced-motion mode keeps the sheet stationary during the gesture while preserving swipe-to-close.
+
+The PR #344 timeouts had stale fixture setup. The tests now enter local mode explicitly and intercept catalog or GIPHY dependencies. The legacy Friends and Pods demo is exercised separately from the installed drawer, and the profile media fixture exercises local fallback and offline posters without a real OAuth account. Run the Card Directory interruption, sheet swipe, mobile interactions, profile preload and offline Home fixtures before the native Pages release. Verify the public shell, pinned script and worker at the deployed commit.
+
 ## Home Screen startup and interaction performance
 
 Branch `work/home-screen-performance` starts from published Pages `41d3a9c` including #343. The shell reuses one parsed saved-library snapshot when the storage value still matches. Decklist search updates the card results while keeping focus, controls, and Commander artwork mounted. Section tracking uses the rendered sections. The Tools hub no longer starts scanner indexing during unrelated tab browsing. Scanner and attachment entry points still prepare it. Release date parsing uses a bounded cache.
