@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {dmMediaMaxBytes,inspectDmMedia,dmMediaDraft,dmMediaFormData} from '../installed-social/installed-ui/dm-media-picker.mjs';
+import {dmMediaMaxBytes,dmPhotoInputMaxBytes,dmPhotoOutput,inspectDmMedia,dmMediaDraft,dmMediaFormData} from '../installed-social/installed-ui/dm-media-picker.mjs';
 const gif=new File(['GIF89a01'],'demo.gif',{type:'image/gif'});
 const jpeg=new File([new Uint8Array([255,216,255,224,0,1,0,0])],'demo.jpg',{type:'image/jpeg'});
 test('checks headers, media type and the byte cap before local preview',async()=>{
@@ -8,11 +8,34 @@ test('checks headers, media type and the byte cap before local preview',async()=
   assert.equal(await inspectDmMedia(jpeg),'image/jpeg');
   await assert.rejects(inspectDmMedia(new File(['<svg/>'],'wrong.gif',{type:'image/gif'})),/JPEG, PNG, or GIF/);
   await assert.rejects(inspectDmMedia(new File(['GIF89a'],'wrong.png',{type:'image/png'})),/JPEG, PNG, or GIF/);
-  await assert.rejects(inspectDmMedia(new File([new Uint8Array(dmMediaMaxBytes+1)],'big.gif',{type:'image/gif'})),/under 4 MB/);
+  const bigGif=new Uint8Array(dmMediaMaxBytes+1);bigGif.set([71,73,70,56,57,97]);
+  await assert.rejects(inspectDmMedia(new File([bigGif],'big.gif',{type:'image/gif'})),/GIF under 4 MB/);
+  // A camera photo over 4 MB is accepted for on-phone resizing; the 12 MB input cap still applies.
+  const bigPhoto=new Uint8Array(dmMediaMaxBytes+1);bigPhoto.set([255,216,255,224]);
+  assert.equal(await inspectDmMedia(new File([bigPhoto],'camera.jpg',{type:'image/jpeg'})),'image/jpeg');
+  const hugePhoto=new Uint8Array(dmPhotoInputMaxBytes+1);hugePhoto.set([255,216,255,224]);
+  await assert.rejects(inspectDmMedia(new File([hugePhoto],'huge.jpg',{type:'image/jpeg'})),/photo under 12 MB/);
+});
+test('photos are resized on the phone to a server-acceptable JPEG before preview and upload; GIFs are not touched',async()=>{
+  const prepared=[];const small=new Blob([new Uint8Array([255,216,255,1,2,3])],{type:'image/jpeg'});
+  const png=new File([new Uint8Array([137,80,78,71,13,10,26,10,0,0])],'shot.png',{type:'image/png'});
+  const draft=dmMediaDraft({objectUrls:{createObjectURL:()=> 'blob:x',revokeObjectURL:()=>{}},measure:async()=>null,prepare:async f=>{prepared.push(f.name);return small;}});
+  await draft.choose(png);
+  assert.equal(draft.current.type,'image/jpeg');
+  assert.equal(draft.current.file,small);
+  await draft.choose(gif);
+  assert.equal(draft.current.type,'image/gif');
+  assert.equal(draft.current.file,gif);
+  assert.deepEqual(prepared,['shot.png']);
+  const tooBig=dmMediaDraft({objectUrls:{createObjectURL:()=> 'blob:x',revokeObjectURL:()=>{}},measure:async()=>null,prepare:async()=>new Blob([new Uint8Array(dmPhotoOutput.bytes+1)],{type:'image/jpeg'})});
+  await assert.rejects(tooBig.choose(png),/could not be prepared/);
+  const failing=dmMediaDraft({objectUrls:{createObjectURL:()=> 'blob:x',revokeObjectURL:()=>{}},measure:async()=>null,prepare:async()=>{throw new TypeError('This photo is too large.');}});
+  await assert.rejects(failing.choose(png),/too large/);
+  assert.equal(failing.current,null);
 });
 test('keeps selection and id for retry, revokes replaced or cleared previews, and respects reduced motion',async()=>{
   let nextId=0;const revoked=[];
-  const draft=dmMediaDraft({objectUrls:{createObjectURL:file=>'blob:'+file.name,revokeObjectURL:url=>revoked.push(url)},makeId:()=>String(++nextId)});
+  const draft=dmMediaDraft({objectUrls:{createObjectURL:file=>'blob:'+file.name,revokeObjectURL:url=>revoked.push(url)},makeId:()=>String(++nextId),prepare:async f=>f});
   await draft.choose(jpeg);
   assert.equal(draft.current.clientId,'1');
   assert.equal((await draft.choose(null)).clientId,'1');

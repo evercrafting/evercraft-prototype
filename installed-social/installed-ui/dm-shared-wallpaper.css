@@ -18,7 +18,7 @@
 
 /* Private message media. The frame is sized from the width and height sent with the message, so the thumbnail,
    the full image and an animated GIF all land in the same box and the thread never jumps. */
-#staging-friends .social-dm-media{position:relative;display:block;width:min(100%,18rem);max-height:20rem;min-height:4rem;overflow:hidden;border-radius:.7rem;background:#1b2130;margin:0 0 .3rem}
+#staging-friends .social-dm-media{position:relative;display:block;width:min(18rem,64vw);max-width:100%;max-height:20rem;min-height:4rem;overflow:hidden;border-radius:.7rem;background:#1b2130;margin:0 0 .3rem}
 #staging-friends .social-dm-media[data-unsized=true]{aspect-ratio:4 / 3}
 #staging-friends .social-dm-media .social-dm-image{width:100%;height:100%;max-height:none;object-fit:contain}
 #staging-friends .social-dm-media[data-state=preview] .social-dm-image{filter:blur(2px);transition:filter .18s ease-out}

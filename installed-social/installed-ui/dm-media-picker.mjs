@@ -1,17 +1,24 @@
 /* Do not mount in production until the private installed media capability is verified. */
+import {normalizeDmWallpaper} from './dm-wallpaper.mjs';
 export const dmMediaMaxBytes=4*1024*1024;
+// Photos (JPEG/PNG) are resized on the phone to what the private server accepts: a JPEG of at most 1280 px on the
+// long edge, 1 MP and 512 KB. A camera photo (12 MP, several MB) would otherwise be refused, and the smaller upload is
+// much faster on mobile data. GIFs are sent as they are (still capped at 4 MiB) so they keep their animation.
+export const dmPhotoInputMaxBytes=12*1024*1024, dmPhotoOutput=Object.freeze({bytes:512*1024,pixels:1024*1024});
+export const prepareDmPhoto=(file,{env=globalThis,signal}={})=>normalizeDmWallpaper(file,{env,signal,maxOutputBytes:dmPhotoOutput.bytes,maxOutputPixels:dmPhotoOutput.pixels});
 export const dmMediaAccept='image/jpeg,image/png,image/gif';
 const png=[137,80,78,71,13,10,26,10];
 function match(bytes,values){return values.every((v,i)=>bytes[i]===v);}
 export async function inspectDmMedia(file){
-  if(!file||!Number.isSafeInteger(file.size)||file.size<=0||file.size>dmMediaMaxBytes)
-    throw new TypeError('Pick a photo or GIF under 4 MB.');
+  if(!file||!Number.isSafeInteger(file.size)||file.size<=0||file.size>dmPhotoInputMaxBytes)
+    throw new TypeError('Pick a photo under 12 MB or a GIF under 4 MB.');
   const bytes=new Uint8Array(await file.slice(0,8).arrayBuffer());
   const type=match(bytes,png)?'image/png':
     match(bytes,[255,216,255])?'image/jpeg':
     (match(bytes,[71,73,70,56,55,97])||match(bytes,[71,73,70,56,57,97]))?'image/gif':'';
   if(!type||(file.type&&file.type!=='application/octet-stream'&&file.type.toLowerCase()!==type))
     throw new TypeError('Pick a JPEG, PNG, or GIF.');
+  if(type==='image/gif'&&file.size>dmMediaMaxBytes)throw new TypeError('Pick a GIF under 4 MB.');
   return type;
 }
 export const dmThumbEdge=240, dmThumbMaxBytes=20*1024;
@@ -38,7 +45,7 @@ export async function measureDmMedia(file,{env=globalThis}={}){
     return Number.isInteger(width)&&Number.isInteger(height)&&width>0&&height>0?{width,height,thumb}:null;
   }catch{return null;}
 }
-export function dmMediaDraft({objectUrls=URL,makeId=()=>crypto.randomUUID(),measure=measureDmMedia}={}){
+export function dmMediaDraft({objectUrls=URL,makeId=()=>crypto.randomUUID(),measure=measureDmMedia,prepare=prepareDmPhoto}={}){
   let version=0,current=null;
   const release=()=>{if(current?.url)objectUrls.revokeObjectURL(current.url);current=null;};
   return {
@@ -49,6 +56,13 @@ export function dmMediaDraft({objectUrls=URL,makeId=()=>crypto.randomUUID(),meas
       let type;
       try{type=await inspectDmMedia(file);}catch(error){if(request!==version)return current;throw error;}
       if(request!==version)return current;
+      if(type!=='image/gif'){
+        let photo;
+        try{photo=await prepare(file);}catch(error){if(request!==version)return current;throw new TypeError(error instanceof TypeError?error.message:'This photo could not be prepared. Try another one.');}
+        if(request!==version)return current;
+        if(!(photo instanceof Blob)||photo.type!=='image/jpeg'||photo.size<=0||photo.size>dmPhotoOutput.bytes)throw new TypeError('This photo could not be prepared. Try another one.');
+        file=photo;type='image/jpeg';
+      }
       release();
       const view=(!animate&&type==='image/gif')?null:objectUrls.createObjectURL(file);
       const info=await measure(file).catch(()=>null);
