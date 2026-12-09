@@ -122,10 +122,17 @@ async function main() {
     const first=await warmContext.newPage();
     await first.goto(base+"#/home");
     const exactCover=new URL(cover,base).href;
-    await first.waitForFunction(async url=>{
-      const cache=await caches.open("ec5-launch-art-v1");
-      return !!navigator.serviceWorker.controller&&!!(await cache.match(url))&&!!(await caches.match("index.html"));
-    },exactCover,{timeout:20000});
+    const deadline=Date.now()+20000;
+    let launchReady=false;
+    while(!launchReady&&Date.now()<deadline){
+      launchReady=await first.evaluate(async url=>{
+        if(!navigator.serviceWorker.controller)return false;
+        const cache=await caches.open("ec5-launch-art-v1");
+        return !!(await cache.match(url))&&!!(await caches.match("index.html"));
+      },exactCover);
+      if(!launchReady)await first.waitForTimeout(100);
+    }
+    assert(launchReady,"worker must control Home and persist the exact cover before going offline");
     await first.evaluate(async()=>{
       await caches.delete("ec5-tile-art-v1");
       await caches.delete("ec5-card-art-v1");

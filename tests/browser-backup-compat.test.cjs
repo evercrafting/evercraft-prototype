@@ -168,7 +168,14 @@ test('restore guard tracks the actual packed library bytes and rejects a newer t
  const storage=source.slice(source.indexOf('var $n="ec5";'),source.indexOf('function P(){try{return xs()'));
  const verifier=source.slice(source.indexOf('function verifyRestoreDestination(){'),source.indexOf('I["restore-backup-deck"]='));
  assert(storage.includes('lastPersistedLibrary')&&verifier.includes('throw new Error'));
- const api=vm.runInNewContext(storage+verifier+'\n({xs,dl,verifyRestoreDestination})',{localStorage,LZString:codec,Cs:()=>null});
+ const cachedLibrary={EC5ReadInitialLibrary:bytes=>{
+  assert.equal(bytes,stored);
+  return JSON.parse(bytes);
+ }};
+ const api=vm.runInNewContext(storage+verifier+'\n({xs,dl,verifyRestoreDestination})',{
+  localStorage,LZString:codec,Cs:()=>null,window:cachedLibrary
+ });
+ assert.equal(cachedLibrary.EC5ReadInitialLibrary,undefined);
  assert.doesNotThrow(()=>api.verifyRestoreDestination());
  api.xs();
  assert.match(stored,/recommendationArchiveLz1/);

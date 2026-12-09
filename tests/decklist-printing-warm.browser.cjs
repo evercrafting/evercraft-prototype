@@ -7,6 +7,7 @@ const defaultId='10000000-0000-4000-8000-000000000001';
 const remote=id=>'https://cards.scryfall.io/normal/front/1/0/'+id+'.jpg';
 const explicit='img/fixture-alternate.webp';
 const defaultLocal='img/gandalf-the-white.webp';
+const defaultThumbnail='img/t/gandalf-the-white.webp';
 const types={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.webp':'image/webp'};
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
@@ -50,7 +51,7 @@ const types={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html
    await page.goto(base+'#/home',{waitUntil:'domcontentloaded'});
    const open=page.getByRole('link',{name:'Open Warm fixture'});
    await open.waitFor();
-   const expectedLocal=dpr===1?'img/t/gandalf-the-white.webp':defaultLocal;
+   const expectedLocal=dpr===1?defaultThumbnail:defaultLocal;
    await page.waitForTimeout(1300);
    const before=new Set(seen);
    if(saveData){assert(!before.has(remote(alternate)));assert(!before.has(explicit));}
@@ -75,9 +76,15 @@ const types={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html
     return rows.map(img=>[img.alt,img.currentSrc,img.naturalWidth]);
    });
    assert.deepEqual(firstThree.map(x=>x[0]),['Gandalf the White','A Foil Fixture','B Alternate Fixture']);
-   assert.deepEqual(firstThree.map(x=>x[1]),[base+expectedLocal,remote(alternate),base+explicit]);
+   assert.equal(await first.first().getAttribute('srcset'),defaultThumbnail+' 244w, '+defaultLocal+' 488w');
+   // Chromium can reuse a larger candidate of the same printing at low DPR.
+   const commanderSources=dpr===1?[base+defaultThumbnail,base+defaultLocal]:[base+defaultLocal];
+   assert(commanderSources.includes(firstThree[0][1]),'Commander must use an exact artwork candidate at the tested DPR');
+   assert.deepEqual(firstThree.slice(1).map(x=>x[1]),[remote(alternate),base+explicit]);
    assert(firstThree.every(x=>x[2]>0),'All three first tiles decoded');
-   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks['warm-fixture'].pr['fixture-a'].finish),'foil');
+   const savedPrinting=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks['warm-fixture'].pr['fixture-a']);
+   assert.equal(savedPrinting.id,alternate);
+   assert.equal(savedPrinting.finish,'foil');
    console.log(device+': DPR '+dpr+', Save-Data '+saveData+', exact first grid sources decoded; foil preserved.');
    await ctx.close();
   }
