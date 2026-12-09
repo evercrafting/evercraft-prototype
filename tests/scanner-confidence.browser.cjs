@@ -1,5 +1,5 @@
 const assert=require("node:assert/strict");
-const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const cards=require("./fixtures/viewer-printings.json");
 const ring=cards.find(card=>card.name==="Sol Ring");
 const ringImage="https://cards.scryfall.io/qa/sol-ring.webp";
@@ -21,10 +21,14 @@ const ox={...token,id:"fixture-ox",name:"Ox",prices:{usd:"0.41"}};
 const unindexedToken={...token,id:"fixture-new-token",name:"Uncatalogued Test Token"};
 cards.push(cat,treasure,ox);
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
+ const browser=await (process.env.EVERCRAFT_QA_ENGINE==="webkit"
+   ?webkit.launch({executablePath:process.env.EVERCRAFT_QA_WEBKIT})
+   :chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
  try {
   const c=await browser.newContext({...devices[process.env.EVERCRAFT_SCANNER_PROFILE||"iPhone 13"],serviceWorkers:"block",reducedMotion:"reduce"});
   await c.addInitScript(()=>{
+   window.__EC5_LOCAL_DECK_MODE=true;
+   localStorage.setItem("evercraft:installed-pilot:v1:local-use","1");
    window.EvercraftAccount={localAccess:()=>true};
    localStorage.setItem("ec5",localStorage.getItem("ec5")||JSON.stringify({session:{name:"QA"}}));
    window.scanReads=[];window.scanFrames=0;window.titleReads=0;
@@ -32,7 +36,9 @@ cards.push(cat,treasure,ox);
    window.setTimeout=(callback,delay,...args)=>
      setTimeoutNative(callback,
        window.fastCameraTimeout&&delay===12000||window.fastReaderTimeout&&delay===10000?600:delay,...args);
-   navigator.mediaDevices.enumerateDevices=async()=>window.hideCameraLabels?[{kind:"videoinput",deviceId:"",label:""}]:[
+   const camera={};
+   Object.defineProperty(navigator,"mediaDevices",{value:camera});
+   camera.enumerateDevices=async()=>window.hideCameraLabels?[{kind:"videoinput",deviceId:"",label:""}]:[
     {kind:"videoinput",deviceId:"virtual",label:"Back Triple Camera"},
     {kind:"videoinput",deviceId:"wide",label:"Back Camera"},
     {kind:"videoinput",deviceId:"macro",label:"Back Ultra Wide Camera"}
@@ -61,7 +67,7 @@ cards.push(cat,treasure,ox);
      }
     };
    }};
-   navigator.mediaDevices.getUserMedia=async constraints=>{
+   camera.getUserMedia=async constraints=>{
     window.cameraStarts=(window.cameraStarts||0)+1;
     window.lastCameraConstraints=constraints.video;
     if(window.mainUnavailable&&constraints.video.deviceId?.exact==="wide")
@@ -118,6 +124,8 @@ cards.push(cat,treasure,ox);
     const name=u.searchParams.get("exact");
     if(name==="Crowded Crypt")await cryptGate;
     if(name==="Treasure")await treasureGate;
+    if(name==="Cat Soldier"&&process.env.EVERCRAFT_SCANNER_BASELINE!=="1")
+      return r.fulfill({json:{...token,id:"fixture-digital-cat-soldier",games:["arena"],prices:{usd:"99"}}});
     return r.fulfill({json:cards.find(x=>x.name===name)||{}});
    }
    if(u.pathname==="/cards/search"){
@@ -129,7 +137,7 @@ cards.push(cat,treasure,ox);
     if(q==='!"Uncatalogued Test Token" game:paper')return r.fulfill({json:{data:[unindexedToken]}});
     if(q==='!"Cat Soldier" game:paper'){
      assert.equal(u.searchParams.get("include_extras"),"true");
-     return r.fulfill({json:{data:[token]}});
+     return r.fulfill({json:{data:[token,{...token,prices:{usd:"99"}}]}});
     }
     if(q==="oracleid:"+offer.oracle_id+" game:paper")
      return r.fulfill({json:{data:[offer,{...offer,id:"fixture-offer-priced",set:"snc",collector_number:"51",prices:{usd:"1.25"}}]}});
@@ -349,6 +357,8 @@ cards.push(cat,treasure,ox);
   assert.equal(await p.evaluate(()=>window.cameraStarts),cameraStarts,"tokens use the same camera stream");
   await p.getByRole("button",{name:"View printings"}).tap();
   await p.getByText("Non-foil · $0.38",{exact:true}).waitFor();
+  assert.equal(await p.locator('[data-id="fixture-cat-soldier"]').count(),1,"only one exact paper token row");
+  assert.equal(await p.locator('[data-id="fixture-digital-cat-soldier"]').count(),0);
   await p.getByRole("button",{name:"Back to price"}).tap();
   await p.evaluate(()=>window.scanReads=[{text:"Cat",confidence:98},{text:"Cat",confidence:97}]);
   await price.getByText("Cat",{exact:true}).waitFor();
@@ -422,11 +432,36 @@ cards.push(cat,treasure,ox);
   await p.waitForTimeout(300);
   assert.equal(await p.evaluate(()=>window.titleReads),readsBeforeMute,"paused track stops title OCR");
   await p.evaluate(()=>{
+    window.holdFooter=true;
+    window.releaseFooter=null;
+    window.scanFooter=[{text:"U 0359\nFIC • EN",confidence:98}];
     window.testMuted=false;
     window.testTrack.dispatchEvent(new Event("unmute"));
   });
   await p.locator(".scan-price-result").getByText("Sol Ring",{exact:true}).waitFor();
   assert.equal(await p.evaluate(()=>window.cameraStarts),cameraBeforeMute,"temporary interruption resumes on the same stream");
+  await p.waitForFunction(()=>typeof window.releaseFooter==="function");
+  await p.evaluate(()=>{
+    window.testMuted=true;
+    window.testTrack.dispatchEvent(new Event("mute"));
+    window.holdFooter=false;
+    window.releaseFooter();
+  });
+  await p.waitForTimeout(950);
+  const pausedPrice=await p.locator("#scst").innerText();
+  await p.waitForTimeout(4700);
+  const pausedTrack=await p.evaluate(()=>window.testTrack.readyState);
+  console.log(JSON.stringify({pausedPrice,pausedTrack}));
+  if(process.env.EVERCRAFT_SCANNER_BASELINE==="1")return;
+  assert.equal(pausedPrice,"Estimated price · edition may vary","a footer from before mute cannot confirm an edition");
+  assert.equal(pausedTrack,"live","a muted stream is not a failed preview");
+  await p.evaluate(()=>{
+    window.testMuted=false;
+    window.scanReads=[{text:"Eternal Witness",confidence:98}];
+    window.testTrack.dispatchEvent(new Event("unmute"));
+  });
+  await price.getByText("Eternal Witness",{exact:true}).waitFor();
+  assert.equal(await p.evaluate(()=>window.cameraStarts),cameraBeforeMute,"a longer interruption keeps the verified stream");
   await p.getByRole("button",{name:"Close scanner"}).focus();
   await p.keyboard.press("Escape");
   assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended");
