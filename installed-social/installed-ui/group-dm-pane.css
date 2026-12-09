@@ -40,6 +40,7 @@
 #staging-friends .social-group-pane ol li[data-mine=true] p {background:#3d49a4}
 
 #staging-friends .social-group-log{max-height:min(54dvh,36rem);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-#staging-friends .social-group-pane .social-group-latest[hidden]{display:none}
+/* Buttons above use display:grid, which would otherwise override the hidden attribute (e.g. Continue reading). */
+#staging-friends .social-group-pane [hidden]{display:none}
 #staging-friends .social-group-pane ol li[data-pending=pending] p,#staging-friends .social-group-pane ol li[data-pending=sent] p{opacity:.78}
 #staging-friends .social-group-pane ol li[data-pending=error] p{outline:1px solid #e0705b}

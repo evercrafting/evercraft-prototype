@@ -1,6 +1,6 @@
 // Inert candidate. Called only by a verified installed Social capability.
 // Uses the parent's account lifetime and never reads profiles or local media.
-export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId=()=>crypto.randomUUID(),enabled=false,refreshMs=4000,feed=null}={}){
+export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId=()=>crypto.randomUUID(),enabled=false,refreshMs=4000,feed=null,wallpaper=null}={}){
   if(enabled!==true||signal?.aborted)return null;
   if(!api||typeof viewer!=='string')throw TypeError('A verified group session is required.');
   const doc=root.ownerDocument, life=new AbortController();
@@ -191,6 +191,17 @@ export function mountGroupDmPane(root,{api,viewer,friendChoices=[],signal,makeId
       if(at.aborted)return;
       const names=new Map(members.map(m=>[m.id,m.name]));
       if(!names.has(viewer))throw Object.assign(new Error('Not a member'),{status:403});
+      // Shared group wallpaper: mounted only when the parent passes the released, verified control, and only after the
+      // server's member list confirms this viewer. It lives and dies with this thread view; a failure never stops chat.
+      if(typeof wallpaper==='function'){
+        const background=doc.createElement('details');background.className='social-group-background';
+        node('summary',background,'Chat background');
+        const menu=node('div',background);menu.className='social-wallpaper-menu';
+        logViewport.before(background);
+        try{wallpaper({menu,canvas:logViewport,group:g.id,signal:at});}
+        catch{background.remove();}
+        at.addEventListener('abort',()=>background.remove(),{once:true});
+      }
       const render=page=>{
         if(at.aborted)return;
         const following=from===undefined&&logViewport.scrollHeight-logViewport.clientHeight-logViewport.scrollTop<28;

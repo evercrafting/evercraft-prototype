@@ -810,14 +810,14 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     if(!installedGroupDmReleased||typeof broker.groupAction!=='function')return;
     const started=request;
     const [self,people,pane,transport]=await Promise.all([
-      query('profile'),readOverview('friends'),import('./group-dm-pane.mjs?v=groups5'),import('./group-dm-transport.mjs?v=groups6')
+      query('profile'),readOverview('friends'),import('./group-dm-pane.mjs?v=groups6'),import('./group-dm-transport.mjs?v=groups6')
     ]);
     started.signal.throwIfAborted();
     if(self?.relationship!=='self'||typeof self.id!=='string'||!Array.isArray(people))throw Object.assign(Error('No verified account'),{status:401});
     const styleId='installed-group-dm-styles';
     if(!document.getElementById(styleId)){
       const link=document.createElement('link');link.id=styleId;link.rel='stylesheet';
-      link.href=new URL('installed-social/installed-ui/group-dm-pane.css?v=groups5',appURL).href;
+      link.href=new URL('installed-social/installed-ui/group-dm-pane.css?v=groups6',appURL).href;
       document.head.append(link);
     }
     const groupRoot=node('section',null,content,{class:'social-group-pane','aria-label':'Group chats'});
@@ -825,6 +825,11 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     pane.mountGroupDmPane(groupRoot,{
       enabled:true,viewer:self.id,friendChoices,signal:started.signal,feed:accountFeed(),
       api:transport.groupDmTransport({enabled:true,action:broker.groupAction}),
+      // Shared group wallpaper rides the same release flag as 1:1 shared wallpaper and only exists when the
+      // verified broker exposes the bounded wallpaper request (which accepts group paths only with group DMs on).
+      wallpaper:installedSharedWallpaperReleased&&typeof broker.wallpaperRequest==='function'
+        ? ({menu,canvas,group,signal})=>mountSharedWallpaper({menu,canvas,group,request:broker.wallpaperRequest,signal,enabled:true})
+        : null,
     });
   }
   async function showMessages(peer) {

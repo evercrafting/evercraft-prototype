@@ -123,11 +123,15 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
     return privateRequest('/account/social/events'+(cursor===null?'':'?cursor='+cursor),{method:'GET',signal});
   }
   const wallpaperRoot='/account/social/wallpaper/';
+  const groupWallpaperRoot='/account/social/group-wallpaper/';
   const wallpaperId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
   async function wallpaperRequest(path,{method,body,headers,signal}={}){
     const input=new Headers(headers);
     const share=input.get('X-EverCraft-Share-Wallpaper')==='yes';
-    const valid=typeof path==='string'&&path.startsWith(wallpaperRoot)&&wallpaperId.test(path.slice(wallpaperRoot.length));
+    // A group path is accepted only when the group DM bundle is also enabled; both keep the same id shape.
+    const root=typeof path!=='string'?null:path.startsWith(wallpaperRoot)?wallpaperRoot
+      :enableGroupDm===true&&path.startsWith(groupWallpaperRoot)?groupWallpaperRoot:null;
+    const valid=root!==null&&wallpaperId.test(path.slice(root.length));
     const read=['HEAD','GET'].includes(method)&&body===undefined&&!share;
     const clear=method==='DELETE'&&share&&body===undefined;
     const replace=method==='PUT'&&share&&body instanceof Blob&&body.type==='image/jpeg';

@@ -98,12 +98,15 @@ export function mountSharedWallpaper({menu,canvas,peer,group,request,signal,enab
     else canvas.style.removeProperty('--dm-shared-wallpaper');
   }});
   const node=(tag,parent,caption='')=>{const e=doc.createElement(tag);e.textContent=caption;parent.append(e);return e;};
+  // A group gets its own wording so nobody mistakes a group-wide change for a 1:1 one.
+  const copy=group?{pick:'Choose photo for this group',share:'Share with this group',clear:'Clear shared wallpaper',shared:'Shared with this group.',preview:'Only you see this preview until you share it with the group.'}
+    :{pick:'Choose photo for this chat',share:'Set for everyone',clear:'Clear shared background',shared:'Shared with this chat.',preview:'Only you see this preview until you set it for everyone.'};
   const section=node('section',menu);node('p',section,'Shared wallpaper');
-  const pick=node('button',section,'Choose photo for this chat');pick.type='button';
+  const pick=node('button',section,copy.pick);pick.type='button';
   const input=node('input',section);input.type='file';input.accept='image/jpeg,image/png,image/webp,image/gif';input.hidden=true;
   const image=node('img',section);image.alt='Shared wallpaper preview';image.hidden=true;
-  const share=node('button',section,'Set for everyone');share.type='button';share.disabled=true;
-  const clear=node('button',section,'Clear shared background');clear.type='button';
+  const share=node('button',section,copy.share);share.type='button';share.disabled=true;
+  const clear=node('button',section,copy.clear);clear.type='button';
   const state=node('p',section);state.setAttribute('role','status');
   const reset=()=>{selection=null;release(previewUrl);previewUrl=undefined;image.removeAttribute('src');image.hidden=true;share.disabled=true;};
   let pending=false;
@@ -127,7 +130,7 @@ export function mountSharedWallpaper({menu,canvas,peer,group,request,signal,enab
       const blob=await normalizeDmWallpaper(f,{env,signal:at,maxOutputBytes:max,maxOutputPixels});
       if(at.aborted||seq!==generation)return;
       selection=blob;previewUrl=env.URL.createObjectURL(blob);image.src=previewUrl;image.hidden=false;share.disabled=false;
-      state.textContent='Only you see this preview until you set it for everyone.';
+      state.textContent=copy.preview;
     }catch(e){if(!at.aborted&&seq===generation)state.textContent=e.message;}
   },{signal:at});
   const run=async(fn,copy)=>{
@@ -136,7 +139,7 @@ export function mountSharedWallpaper({menu,canvas,peer,group,request,signal,enab
     catch{if(!at.aborted)state.textContent='Could not change the shared wallpaper.';}
     finally{if(!at.aborted){pick.disabled=clear.disabled=false;share.disabled=!selection;}}
   };
-  share.addEventListener('click',()=>{if(selection)void run(()=>session.share(selection,{confirmed:true}),'Shared with this chat.');},{signal:at});
+  share.addEventListener('click',()=>{if(selection)void run(()=>session.share(selection,{confirmed:true}),copy.shared);},{signal:at});
   clear.addEventListener('click',()=>void run(()=>session.clear({confirmed:true}),'Shared wallpaper cleared.'),{signal:at});
   foreground();
   return {refresh,close};

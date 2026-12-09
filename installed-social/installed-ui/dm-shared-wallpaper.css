@@ -5,6 +5,19 @@
   background-position:center;
   background-repeat:no-repeat;
 }
+/* The same shared photo behind a group chat's message log (group DM bundle only). */
+#staging-friends .social-group-log[style*="--dm-shared-wallpaper"] {
+  background-image:linear-gradient(#10172385,#101723a8),var(--dm-shared-wallpaper);
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
+  border-radius:.6rem;
+  min-height:min(40dvh,16rem);
+}
+#staging-friends .social-group-background { margin:.25rem 0 .5rem; }
+#staging-friends .social-group-background > summary { min-height:44px; display:flex; align-items:center; cursor:pointer; }
+#staging-friends .social-group-background .social-wallpaper-menu section { display:grid; gap:.5rem; }
+#staging-friends .social-group-background .social-wallpaper-menu button { min-height:44px; }
 #staging-friends .social-wallpaper-menu img[alt="Shared wallpaper preview"] {
   width:100%;
   aspect-ratio:4 / 3;
