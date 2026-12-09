@@ -1,3 +1,9 @@
+## Align Home Screen controls and catalog states
+
+Branch `work/home-screen-visual-polish` starts from published Pages `83b829b`. Decklist values share a baseline when labels wrap, and catalog loading, empty and error notices align with the search field. Deck Cover, printing filters, Decklist jumps, Settings budget and Stack active player use a 44 px minimum control height.
+
+`tests/local-visual-polish.browser.cjs` compares the published baseline and candidate with disposable fixtures. It checks status announcements, reduced motion, the Cover chooser and the printing finish filter on mobile browser profiles. The shell and worker pin the paired app and stylesheet revisions. Physical handset acceptance is separate.
+
 ## Fit mobile text-entry sheets inside the keyboard viewport
 
 Branch `work/mobile-viewport-compatibility` starts from published Pages `cabbc90`. A focused standard sheet follows the visual viewport while the keyboard is present and clears the override after it closes. Pinch zoom, existing sheet animations, Add Cards and the notification sheet retain their own behavior. The drawer’s left controls clear the landscape safe area. Stack, Playtest notes and Settings text controls use the 16 px mobile focus threshold.
