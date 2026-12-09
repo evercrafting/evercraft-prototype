@@ -1,3 +1,7 @@
+## Preload the exact first decklist rows
+
+The bounded idle pass now uses Decklist order and the same selected printing, recovery URL, and responsive image rules as the grid. No saved deck, finish, account or bandwidth-policy changes. The Home-to-Decklist fixture passed in iPhone 13 and Pixel 7 Chromium, covering a saved foil ID without a baked URL, alternate local art, low/high DPR and Save-Data. Physical-phone acceptance is separate.
+
 ## Warm the lead deck's exact Overview cover
 
 Home and Decks still use the smaller same-printing bundled tile where available. During the existing idle art pass, the latest deck's Overview also warms its original when that URL differs from the tile. Overview still shows that exact original; the pass uses the existing bounded queue, skips Save-Data, and does not add a full-original sweep, change printing selection, or alter cached art.
