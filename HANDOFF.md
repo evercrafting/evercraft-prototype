@@ -1,3 +1,9 @@
+## Reject mismatched paper printing records
+
+Branch `work/card-data-integrity` starts from published Pages `485e8e3`. Printing lists and cached metadata only accept paper rows for the requested Oracle ID. Duplicate rows keep the first verified printing record. The picker retains the exact current ID, including older saved printings, and marks malformed or unavailable finish prices as unavailable. Upgrade deltas and verified Synergies metadata preserve missing exact prices.
+
+`tests/card-data-integrity.browser.cjs` reproduces a cross-card cache entry and checks recovery, digital and duplicate filtering, offline reuse, and exact foil selection. The separate Zeta source correction is tracked with the existing release-feed owner in Release Desk #44. Verify the exact Pages shell, pinned assets and service worker at release.
+
 ## Pause offscreen score effects and release screen work
 
 Branch `work/home-screen-resources` starts from published Pages `e5f0360`. Score effects stop scheduling frames while offscreen or hidden. The vector fallback pauses, and foreground rendering continues with the existing animation and renderer. Replacing a screen disconnects score and Synergy observation and detaches the reusable canvas from the old DOM. Home keeps a greeting timer only while visible, and the shell no longer scans for obsolete `data-src` markup.
