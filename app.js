@@ -7616,6 +7616,27 @@ async function openCardCamera(camera,isCurrent){
   if(!identified)throw unavailable();
   return openMain(identified.deviceId);
 }
+let pendingCardCamera;
+function claimCardCamera(camera,isCurrent){
+  const existing=pendingCardCamera;
+  const job=existing||{};
+  job.current=isCurrent;
+  if(!existing){
+    pendingCardCamera=job;
+    job.stream=openCardCamera(camera,()=>job.current()).finally(()=>{
+      if(pendingCardCamera===job)pendingCardCamera=null;
+    });
+  }
+  return job.stream.then(stream=>{
+    // A reopened scanner owns the same pending permission request.
+    if(job.current!==isCurrent)return null;
+    if(stream&&!isCurrent()){
+      stream.getTracks().forEach(track=>track.stop());
+      return null;
+    }
+    return stream;
+  });
+}
 function ds(mode,photo){
   const trigger=document.activeElement;
   Ba();
@@ -7700,7 +7721,7 @@ function startCardScanner(session){
   session.startup=setTimeout(()=>{
     if(current())showCameraRetry(session,"The camera hasn’t responded. Retry or take a photo.");
   },12000);
-  openCardCamera(camera,current).then(stream=>{
+  claimCardCamera(camera,current).then(stream=>{
     if(current())clearTimeout(session.startup);
     if(!stream){
       if(current())showCameraRetry(session,"The camera was interrupted. Tap Retry camera when you’re back.");

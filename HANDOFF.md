@@ -1,3 +1,7 @@
+## Share an outstanding card camera request
+
+Branch `work/share-pending-camera` makes a reopened card scanner reuse an outstanding camera request. The most recent open scanner owns the response, and a late stream is stopped if its scanner has closed. Browser coverage includes delayed permission, reopen, denial, and camera release. Cold Home Screen launches still use the iOS permission prompt when WebKit resets the grant (WebKit issue 327237).
+
 ## Keep the drawer in the Back path
 
 Branch `work/retain-social-drawer` leaves the same menu mounted underneath Social and restores focus to its Social link. The menu has a same-page history entry, so closing it with Back or an edge swipe leaves the current page visible. Back from a page opened through the drawer returns to that menu before returning to page history. iPhone 13 and Pixel 7 Chromium tests cover drawer identity, tap and swipe transitions, menu history, and the retained keyboard focus ring. Physical iPhone gesture timing is separate.
