@@ -72,7 +72,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   requestSettingsButton.hidden=true;
   sectionIcon(requestSettingsButton,'settings');
   let request, currentView, currentDetail, priorHash, originFocus, writeBusy = false;
-  let preserveRouteOnClose = false;
+  let preserveRouteOnClose = false, returnToDrawer = false, exitMotion;
   let lastEntry = null;
   const entryMarker = 'evercraftSocialEntry';
   const friendPanelMarker = 'evercraftFriendPanel';
@@ -170,9 +170,11 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   }
   function hash(view) { return '#/account-' + view; }
   const overview = new Map();
+  let preparedInviteQr;
   function clearOverview() {
     for (const entry of overview.values()) entry.controller.abort();
     overview.clear();
+    preparedInviteQr=null;
   }
   function readOverview(view) {
     const auth = accountSnapshot();
@@ -189,7 +191,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         const current = accountSnapshot();
         if (current?.state !== 'signed-in' || current.generation !== entry.generation)
           throw new DOMException('Account changed','AbortError');
-        entry.expires = Date.now() + 10000;
+        entry.expires = Date.now() + (view==='own-code' ? 60000 : 10000);
         return data;
       })
       .catch(error => {
@@ -201,6 +203,32 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   function warmOverview() {
     if (accountSnapshot()?.state !== 'signed-in') return;
     for (const view of ['friends','messages']) void readOverview(view).catch(()=>{});
+  }
+  function prepareInviteQr(link) {
+    if(preparedInviteQr?.link===link)return preparedInviteQr.image;
+    const image=import('../vendor/qrcode.mjs').then(async ({default:createQr})=>{
+      const code=createQr(0,'M');
+      code.addData(link);
+      code.make();
+      const artwork=new Image(200,200);
+      artwork.alt='Your Evercraft friend invite QR code';
+      artwork.src=code.createDataURL(5,20);
+      await artwork.decode();
+      return artwork;
+    }).catch(error=>{
+      if(preparedInviteQr?.image===image)preparedInviteQr=null;
+      throw error;
+    });
+    preparedInviteQr={link,image};
+    return image;
+  }
+  function warmFriendInvite() {
+    if(!coverage.friendCode || accountSnapshot()?.state!=='signed-in')return;
+    void readOverview('own-code').then(value=>{
+      const link=friendInviteLink(value);
+      if(link)return prepareInviteQr(link);
+    }).catch(()=>{});
+    void readOverview('profile').catch(()=>{});
   }
   async function query(view, params = {}) {
     const signal = request?.signal;
@@ -316,8 +344,8 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     const viewing = request;
     const current = () => request===viewing&&!viewing.signal.aborted;
     const socialInvite = typeof invite==='string' ? formatFriendCode(invite) : pendingInvite();
-    const codeRead = coverage.friendCode ? query('own-code').catch(() => null) : null;
-    const qrProfileRead = codeRead ? query('profile').catch(() => null) : null;
+    const codeRead = coverage.friendCode ? readOverview('own-code').catch(() => null) : null;
+    const qrProfileRead = codeRead ? readOverview('profile').catch(() => null) : null;
     let stopConnectCamera=()=>{};
     const add = node('section', null, content, { class:'social-card social-add social-add-page social-friend-connect' });
     const head = node('div',null,add,{class:'social-friend-connect-heading'});
@@ -455,7 +483,6 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
           identityName.textContent='@'+handle;
           if(!(localAvatar instanceof Element))ownerAvatar.textContent=initials(handle);
         });
-        let qrReady=false,qrLoading=false;
         let closeTimer=0,motionVersion=0,backdropPress=false;
         const closeCode=()=>{
           if(!qr.open||qr.dataset.motion!=='open')return;
@@ -473,7 +500,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         };
         const closeButton=button('Close QR',card,closeCode);
         closeButton.autofocus=true;
-        const qrToggle = button('Show my QR',tools,async()=>{
+        const qrToggle = button('Show my QR',tools,()=>{
           if(qr.open&&qr.dataset.motion==='open')return;
           ++motionVersion;
           clearTimeout(closeTimer);
@@ -489,28 +516,16 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
           qr.dataset.motion='open';
           qrToggle.setAttribute('aria-expanded','true');
           closeButton.focus({preventScroll:true});
-          if(qrReady||qrLoading)return;
-          qrLoading=true;
-          canvas.setAttribute('aria-busy','true');
-          const loading=node('p','Preparing your QR…',canvas,{role:'status'});
-          try {
-            const {default:createQr}=await import('../vendor/qrcode.mjs');
-            if(!current())return;
-            const image=createQr(0,'M');
-            image.addData(link);
-            image.make();
-            loading.remove();
-            node('img',null,canvas,{src:image.createDataURL(5,20),width:'200',height:'200',alt:'Your Evercraft friend invite QR code'});
-            qrReady=true;
-          } catch {
-            if(!current())return;
-            loading.remove();
-            node('p','QR unavailable. Copy your code or link instead.',canvas,{role:'status'});
-            qrReady=true;
-          } finally {
-            qrLoading=false;
-            if(current())canvas.removeAttribute('aria-busy');
-          }
+        });
+        qrToggle.disabled=true;
+        void prepareInviteQr(link).then(image=>{
+          if(!current())return;
+          canvas.append(image);
+          qrToggle.disabled=false;
+        }).catch(()=>{
+          if(!current())return;
+          qrToggle.remove();
+          node('p','QR unavailable. Copy your code or link instead.',sharePanel,{role:'status'});
         });
         viewing.signal.addEventListener('abort',()=>{
           ++motionVersion;
@@ -628,6 +643,13 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     const panel = panelFor(detail);
     if(panel==='add')return showAddFriend(detail);
     if(panel==='request-settings')return showFriendRequestSettings();
+    let friendFilter, addButton, requestsButton;
+    if(!panel){
+      const links=node('div',null,content,{class:'social-friend-destinations'});
+      if(coverage.friendLookup || coverage.friendCode)
+        addButton=button('Add a friend',links,()=>openFriendPanel('add',friendFilter));
+      requestsButton=button('Requests',links,()=>openFriendPanel('requests',friendFilter));
+    }
     const people = await readOverview('friends');
     viewing.signal.throwIfAborted();
     const alert = detail?.fromAlert===true ? detail : null;
@@ -638,15 +660,9 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       : [['friend', 'Your friends', 'No friends yet.']];
     const restored = !panel && friendReturn?.generation===accountSnapshot()?.generation ? friendReturn : null;
     if(!panel)friendReturn=null;
-    let friendFilter, addButton, requestsButton;
-    if(!panel){
-      const links=node('div',null,content,{class:'social-friend-destinations'});
-      if(coverage.friendLookup || coverage.friendCode)
-        addButton=button('Add a friend',links,()=>openFriendPanel('add',friendFilter));
-      requestsButton=button('Requests',links,()=>openFriendPanel('requests',friendFilter));
-      const incoming=buckets.incoming.length;
-      if(incoming)node('span',String(incoming),requestsButton,{class:'social-count','aria-label':incoming+' incoming requests'});
-    }
+    const incoming=buckets.incoming.length;
+    if(requestsButton&&incoming)
+      node('span',String(incoming),requestsButton,{class:'social-count','aria-label':incoming+' incoming requests'});
     const requestTabs = panel==='requests' ? node('div',null,content,{class:'social-request-tabs',role:'tablist','aria-label':'Friend requests'}) : null;
     const requestPanels = new Map();
     const activeRequest = !alert && detail?.requestTab==='outgoing' ? 'outgoing' : 'incoming';
@@ -1451,6 +1467,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       if(session?.state==='signed-out')throw Object.assign(Error('No verified account session'),{status:401});
       if(session?.state!=='signed-in')
         throw Object.assign(Error('Account check unavailable'),{status:503,accountCheck:true});
+      if(starting){warmOverview();warmFriendInvite();}
       await ({ profile: showProfile, friends: showFriends, messages: showMessages }[view])(detail);
       if (!started.signal.aborted) {
         if (!status.textContent.startsWith('Offline or unavailable')) status.textContent = '';
@@ -1492,18 +1509,32 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     if (!view || !views.has(view)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if(!dialog.open)originFocus=entry;
+    if(!dialog.open){originFocus=entry;returnToDrawer=Boolean(entry.closest('.drawer'));}
     entry.closest('.drawer')?.querySelector('button[data-a=closedrawer]')?.click();
     void open(view);
   }, true);
-  function restoreFocus() {
+  function restoreFocus(reopenDrawer) {
     const target=originFocus;
     originFocus=null;
     requestAnimationFrame(()=>{
-      (target?.isConnected ? target : document.querySelector('[data-a=drawer]') || document.querySelector('a[href="#/home"]'))?.focus({preventScroll:true});
+      const menu=document.querySelector('[data-a=drawer]');
+      if(reopenDrawer&&!document.querySelector('.drawer'))menu?.click();
+      const restored=reopenDrawer?document.querySelector('.drawer [data-staging-social]'):null;
+      (restored || (target?.isConnected ? target : menu || document.querySelector('a[href="#/home"]')))?.focus({preventScroll:true});
     });
   }
   const closeSocial = () => { if(dialog.open)dialog.close(); };
+  function slideOutSocial() {
+    if(exitMotion)return;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){closeSocial();return;}
+    dialog.dataset.socialExitMotion='';
+    const motion=dialog.animate([{transform:'translateX(0)'},{transform:'translateX(100%)'}],
+      {duration:185,easing:'cubic-bezier(.25,.75,.35,1)',fill:'forwards'});
+    exitMotion=motion;
+    motion.finished.then(()=>{
+      if(exitMotion===motion)closeSocial();
+    }).catch(()=>{});
+  }
   function exitCurrent(){
     if(currentView==='friends' && panelFor(currentDetail)){
       forgetInvite();
@@ -1512,7 +1543,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     }else if(currentView==='messages' && currentDetail){
       if(history.state?.[messagePanelMarker])history.back();
       else {title.focus({preventScroll:true});void open('messages');}
-    }else closeSocial();
+    }else slideOutSocial();
   }
   exitButton.addEventListener('click',exitCurrent);
   let edgeTouch=null;
@@ -1536,25 +1567,30 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   },{passive:false});
   dialog.addEventListener('cancel',event=>{event.preventDefault();exitCurrent();});
   dialog.addEventListener('close', () => {
+    exitMotion?.cancel();
+    exitMotion=null;
+    delete dialog.dataset.socialExitMotion;
     request?.abort();
     content.replaceChildren();
     conversationFilter=''; conversationScroll=0; conversationAnchor=null; restoreConversationFocus=false;
     friendReturn=null;
     forgetInvite();
     const back = priorHash || '#/home';
+    const reopenDrawer=returnToDrawer;
+    returnToDrawer=false;
     const marked = history.state?.[entryMarker];
     const moveBack = !preserveRouteOnClose && marked && lastEntry && location.hash.startsWith('#/account-');
     if (moveBack) {
       // A browser Back also returns to the existing entry, rather than a
       // replacement or another copy of the Home page.
-      window.addEventListener('popstate', restoreFocus, {once:true});
+      window.addEventListener('popstate',()=>restoreFocus(reopenDrawer&&location.hash===back),{once:true});
       if(history.state?.[friendPanelMarker] || history.state?.[messagePanelMarker])history.go(-2);
       else history.back();
     } else {
       if(!preserveRouteOnClose && location.hash.startsWith('#/account-')){
         const rest={...history.state};delete rest[entryMarker];delete rest[friendPanelMarker];delete rest[messagePanelMarker];history.replaceState(rest,'',safeRoute(back));
       }
-      restoreFocus();
+      restoreFocus(reopenDrawer&&location.hash===back);
     }
     preserveRouteOnClose=false;
     lastEntry=null;

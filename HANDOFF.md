@@ -1,3 +1,7 @@
+## Social back navigation and ready-to-open QR
+
+Branch `work/social-return-and-qr` restores the menu after leaving Social when the menu was the entry point. Other entries return to their prior route. Top-level dismissal uses a short slide and respects reduced motion. Friends actions appear while a cold list request runs, and the verified account’s friend code and QR are prepared when Social opens. The QR image is decoded before the sheet can open. The invite stays in document memory and is cleared on account changes and Social writes. Physical iPhone gesture and real-account network timing are separate from the browser fixtures.
+
 ## Reopen the verified scanner camera
 
 Branch `work/camera-permission-flow` remembers the verified main rear lens for the current document. All card scanners reuse its exact device ID when the browser hides camera labels again. Closing still releases the camera, and permission denial stops the attempt. The installed iPhone help reflects the permission prompt available in the Home Screen app. iPhone 13 and Pixel 7 Chromium scanner suites passed, including the one-request reopen, denial, retry, Rules attachments, Stack scans, and continuous pricing. Native Home Screen permission persistence remains controlled by iOS and requires physical handset testing.
