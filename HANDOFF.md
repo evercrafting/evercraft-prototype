@@ -1,3 +1,7 @@
+## Public invite wording
+
+The invitation heading and social preview titles say “You’re invited to join EverCraft”. The page highlights Commander decks and community without changing the Join button, sign-in destination, layout, or share artwork.
+
 ## Public EverCraft invite
 
 Menu → Discover → Share EverCraft opens the phone’s share sheet or copies the public link. If copying is not available, it shows a selectable URL. Opening the invitation shows a branded link preview and a public landing card; Join EverCraft leads to the existing account flow, with recognized sessions returning directly Home. It carries no inviter information and grants no friend, message, group, or deck access.
