@@ -2228,3 +2228,8 @@ body.caesar-open{overflow:hidden}
 .guided-stack :is(select, button) { min-height: 44px; }
 
 .pk-prev .meta > .fin + .tcgi{margin-top:8px}
+
+/* A successful invite copy is a brief acknowledgment, not a full-width alert. */
+body .toast.invite-copy-confirmation{left:0;right:0;width:max-content;max-width:calc(100% - 32px);min-height:40px;padding:8px 15px;border-radius:999px;justify-content:center;text-align:center;font-size:14px;line-height:1.25;pointer-events:none}
+body.has-dock .toast.invite-copy-confirmation:not(.hi){bottom:calc(var(--dockh,72px) + 32px)}
+body:not(.has-dock) .toast.invite-copy-confirmation:not(.hi){bottom:calc(26px + var(--sab))}
