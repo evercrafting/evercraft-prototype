@@ -1837,7 +1837,23 @@ function Mn(){var e=Object.keys(h.decks);return e.sort(function(t,n){return(h.de
   const salutation=mc(),displayName=ni();
   if(greeting&&greeting.textContent!==salutation)greeting.textContent=salutation;
   if(name&&name.textContent!==displayName)name.textContent=displayName;
-}function Ln(){if(M.base==="home"){clearTimeout(Ln.t);var e=new Date,t=e.getHours(),n=e.getMinutes(),a=e.getSeconds(),r=(t<5?5-t:t<12?12-t:t<17?17-t:29-t)*60-n,s=Math.max(1e3,(r*60-a)*1e3);Ln.t=setTimeout(function(){if(M.base==="home"){updateHomeGreeting(),Ln()}},s)}}document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&M.base==="home"){updateHomeGreeting(),Ln()}});const textMotionPreference=matchMedia("(prefers-reduced-motion: reduce)");
+}
+function scheduleHomeGreeting(){
+  clearTimeout(scheduleHomeGreeting.timer);
+  if(M.base!=="home"||document.hidden)return;
+  const next=new Date(),hour=next.getHours();
+  next.setHours(hour<5?5:hour<12?12:hour<17?17:29,0,0,0);
+  scheduleHomeGreeting.timer=setTimeout(()=>{
+    updateHomeGreeting();
+    scheduleHomeGreeting();
+  },Math.max(1000,next-Date.now()));
+}
+document.addEventListener("visibilitychange",()=>{
+  if(M.base!=="home")return;
+  if(!document.hidden)updateHomeGreeting();
+  scheduleHomeGreeting();
+});
+const textMotionPreference=matchMedia("(prefers-reduced-motion: reduce)");
 const textReveals=new WeakMap();
 textMotionPreference.addEventListener("change",event=>{
   if(event.matches)document.getAnimations().forEach(animation=>{
@@ -1930,6 +1946,7 @@ function homeSkyMotion(){
     '<div class="home-scene-clouds"></div><div class="home-scene-flock"><i></i><i></i><i></i><i></i><i></i></div></div>';
 }
 Me.home=function(){
+  scheduleHomeGreeting();
   presentHomeGreeting();
   updateHomeCardFeed();
   refreshHomeReleases();
@@ -1954,7 +1971,7 @@ function renderRecentDeck(deck) {
     (cover ? '<img src="'+o(cover)+'" alt="" width="72" height="52">' : '<span class="recent-deck-placeholder" aria-hidden="true">'+m.grid+'</span>')+
     '<div class="recent-deck-name"><b>'+o(deck.name)+'</b>'+deckCommanderLabel(commander,colors,true)+'</div>'+
     (when ? '<span class="when">'+o(when)+'</span>' : '')+(showcase ? '</button>' : '</a>');
-}function vc(){var e=h.decks[Mn()],t=Object.keys(h.decks).map(function(n){return h.decks[n]}).filter(function(n){return n!==e}).sort(function(n,a){return(a.opened||0)-(n.opened||0)}).slice(0,4);return setTimeout(Ln,0),ae({})+'<main class="screen"><section class="home-masthead" aria-labelledby="home-title"><img class="home-masthead-art" src="img/home-citadel.webp" width="1672" height="941" alt="" fetchpriority="high" decoding="async">'+homeSkyMotion()+'<div class="hello"'+(document.querySelector(".hello:not([data-home-intro]) #greet")?"":" data-home-intro")+'><p class="eyebrow" id="greet"><span id="home-greeting-time">'+o(mc())+'</span> <span id="home-greeting-name">'+o(ni())+'</span></p><h1 id="home-title">Home</h1></div></section><p class="resume-l"><i style="background:'+qs(e)+'"></i>Last opened</p>'+ca(e,{lead:!0,resume:!0})+(t.length?'<h2 class="vh2">Recent decks <a class="link" href="#/decks">All decks '+m.next+"</a></h2>"+t.map(renderRecentDeck).join(""):"")+'<div id="home-new-cards"></div>'+(Qo()?"":'<p class="instlink"><button class="link" data-a="install">'+m.install+"Install Evercraft on this phone</button></p>")+se+"</main>"}function ef(e){var t=Math.round((X()-(e||0))/6e4);if(t<1)return"now";if(t<60)return t+" min";var n=Math.round(t/60);return n<24?n+" h":Math.round(n/24)+" d"}var wt={q:"",sort:"opened"};function gc(){var e=wt.q.trim().toLowerCase(),t=Object.keys(h.decks).map(function(a){return h.decks[a]});e&&(t=t.filter(function(a){return(a.name+" "+(a.kind==="showcase"?a.cmdName:Ae(a).join(" "))).toLowerCase().indexOf(e)>-1}));var n={opened:function(a,r){return(r.opened||0)-(a.opened||0)},name:function(a,r){return a.name.localeCompare(r.name)},price:function(a,r){return si(r)-si(a)},bracket:function(a,r){var s=ue(a),i=ue(r);return(i?i.bracket:0)-(s?s.bracket:0)}}[wt.sort];return t.sort(function(a,r){return n(a,r)||(a.created||0)-(r.created||0)})}function kr(){var e=gc(),t=Mn();if(!e.length)return'<p class="empty">No deck matches \u201C'+o(wt.q)+"\u201D.</p>";var n=h.pins.map(function(r){return e.filter(function(s){return s.id===r})[0]}).filter(Boolean),a=e.filter(function(r){return n.indexOf(r)<0});
+}function vc(){var e=h.decks[Mn()],t=Object.keys(h.decks).map(function(n){return h.decks[n]}).filter(function(n){return n!==e}).sort(function(n,a){return(a.opened||0)-(n.opened||0)}).slice(0,4);return ae({})+'<main class="screen"><section class="home-masthead" aria-labelledby="home-title"><img class="home-masthead-art" src="img/home-citadel.webp" width="1672" height="941" alt="" fetchpriority="high" decoding="async">'+homeSkyMotion()+'<div class="hello"'+(document.querySelector(".hello:not([data-home-intro]) #greet")?"":" data-home-intro")+'><p class="eyebrow" id="greet"><span id="home-greeting-time">'+o(mc())+'</span> <span id="home-greeting-name">'+o(ni())+'</span></p><h1 id="home-title">Home</h1></div></section><p class="resume-l"><i style="background:'+qs(e)+'"></i>Last opened</p>'+ca(e,{lead:!0,resume:!0})+(t.length?'<h2 class="vh2">Recent decks <a class="link" href="#/decks">All decks '+m.next+"</a></h2>"+t.map(renderRecentDeck).join(""):"")+'<div id="home-new-cards"></div>'+(Qo()?"":'<p class="instlink"><button class="link" data-a="install">'+m.install+"Install Evercraft on this phone</button></p>")+se+"</main>"}function ef(e){var t=Math.round((X()-(e||0))/6e4);if(t<1)return"now";if(t<60)return t+" min";var n=Math.round(t/60);return n<24?n+" h":Math.round(n/24)+" d"}var wt={q:"",sort:"opened"};function gc(){var e=wt.q.trim().toLowerCase(),t=Object.keys(h.decks).map(function(a){return h.decks[a]});e&&(t=t.filter(function(a){return(a.name+" "+(a.kind==="showcase"?a.cmdName:Ae(a).join(" "))).toLowerCase().indexOf(e)>-1}));var n={opened:function(a,r){return(r.opened||0)-(a.opened||0)},name:function(a,r){return a.name.localeCompare(r.name)},price:function(a,r){return si(r)-si(a)},bracket:function(a,r){var s=ue(a),i=ue(r);return(i?i.bracket:0)-(s?s.bracket:0)}}[wt.sort];return t.sort(function(a,r){return n(a,r)||(a.created||0)-(r.created||0)})}function kr(){var e=gc(),t=Mn();if(!e.length)return'<p class="empty">No deck matches \u201C'+o(wt.q)+"\u201D.</p>";var n=h.pins.map(function(r){return e.filter(function(s){return s.id===r})[0]}).filter(Boolean),a=e.filter(function(r){return n.indexOf(r)<0});
 function tile(deck,index){
   return ca(deck,{lastOpened:deck.id===t,resume:true,priority:index===0?"high":index<3?"auto":""});
 }
@@ -4237,6 +4254,7 @@ function createAnalysisFire(canvas){
 }
 const animatedScoreDials=new WeakSet();
 let scoreFireRenderer=null;
+let disposeScoreDial;
 function attachScoreFire(placeholder){
   if(!placeholder)return null;
   if(scoreFireRenderer){
@@ -4299,48 +4317,101 @@ function animateScoreDial(id,numberId){
     }
   }
   if(motion.matches){finish();return}
+  let frameId=0,settleTimer=0,stopped=false,wasOnScreen;
+  let observer;
+  const revealing=()=>reveal&&analysisReveal===reveal;
+  function clearWork(){
+    cancelAnimationFrame(frameId);
+    clearTimeout(settleTimer);
+    frameId=settleTimer=0;
+  }
+  function sync(){
+    if(stopped)return;
+    const onScreen=visible&&!document.hidden;
+    if(onScreen!==wasOnScreen){
+      wasOnScreen=onScreen;
+      dial.classList.toggle("forge-effects-paused",!onScreen);
+    }
+    if(onScreen&&(fire||revealing())){
+      clearTimeout(settleTimer);
+      settleTimer=0;
+      if(!frameId)frameId=requestAnimationFrame(frame);
+    }else{
+      cancelAnimationFrame(frameId);
+      frameId=0;
+      if(document.hidden){
+        clearTimeout(settleTimer);
+        settleTimer=0;
+      }else if(revealing()&&!settleTimer){
+        settleTimer=setTimeout(()=>{
+          settleTimer=0;
+          if(number.isConnected&&revealing()&&!document.hidden)finish();
+        },Math.max(0,analysisRevealDuration-(performance.now()-reveal.started)));
+      }
+    }
+  }
+  function stop(){
+    stopped=true;
+    clearWork();
+    observer?.disconnect();
+    document.removeEventListener("visibilitychange",sync);
+    motion.removeEventListener("change",onMotionChange);
+    if(renderer?.onLost===onContextLost)renderer.onLost=null;
+  }
+  function onMotionChange(event){
+    if(!event.matches)return;
+    stop();
+    finish();
+    if(canvas)canvas.hidden=true;
+    dial.classList.remove("forge-vector-burn","forge-live-render");
+  }
+  disposeScoreDial=()=>{
+    stop();
+    if(renderer)canvas.remove();
+  };
   function showVectorFire(){
     if(canvas)canvas.hidden=true;
     dial.classList.remove("forge-live-render");
     dial.classList.add("forge-vector-burn");
   }
   if(!fire)showVectorFire();
-  else renderer.onLost=()=>{
+  else renderer.onLost=onContextLost;
+  function onContextLost(){
     fire=null;
     showVectorFire();
-  };
-  const observer=window.IntersectionObserver&&new IntersectionObserver(([entry])=>{visible=entry.isIntersecting},{rootMargin:"24px"});
-  if(observer)observer.observe(dial);
+    sync();
+  }
+  observer=window.IntersectionObserver&&new IntersectionObserver(([entry])=>{
+    visible=entry.isIntersecting;
+    sync();
+  },{rootMargin:"24px"});
+  observer?.observe(dial);
+  document.addEventListener("visibilitychange",sync);
+  motion.addEventListener("change",onMotionChange);
   function frame(now){
-    if(!number.isConnected){observer?.disconnect();return}
-    if(motion.matches){
-      finish();
-      if(canvas)canvas.hidden=true;
-      dial.classList.remove("forge-vector-burn","forge-live-render");
-      observer?.disconnect();
-      return;
-    }
+    frameId=0;
+    if(!number.isConnected){stop();return}
+    if(stopped||!visible||document.hidden){sync();return}
     const elapsed=reveal?now-reveal.started:0;
-    const revealing=reveal&&analysisReveal===reveal;
+    const activeReveal=revealing();
     let progress=1;
-    if(revealing){
+    if(activeReveal){
       if(elapsed>=analysisRevealDuration)finish();
       else{
         progress=analysisRevealProgress(elapsed);
         setProgress(progress);
-        if(visible)paintForgeSparks(embers,elapsed);
+        paintForgeSparks(embers,elapsed);
       }
     }
-    if(fire&&visible&&!document.hidden&&now-lastFire>=30){
-      const settle=revealing?Math.max(0,Math.min(1,(analysisRevealDuration-elapsed)/900)):0;
+    if(fire&&now-lastFire>=30){
+      const settle=activeReveal?Math.max(0,Math.min(1,(analysisRevealDuration-elapsed)/900)):0;
       const emphasis=.12*settle*settle*(3-2*settle);
-      const intensity=revealing?Math.min(1,elapsed/340)*(.88+emphasis):.88;
+      const intensity=activeReveal?Math.min(1,elapsed/340)*(.88+emphasis):.88;
       fire(progress,now,intensity,width);
       if(progress>0)dial.classList.add("forge-live-render");
       lastFire=now;
     }
-    if(fire||(reveal&&analysisReveal===reveal))requestAnimationFrame(frame);
-    else observer?.disconnect();
+    sync();
   }
   frame(started);
 }
@@ -4949,6 +5020,7 @@ function synergyCandidatesMarkup(deck){
     (count?'<ul class="flist">'+synergyCandidateRows(candidates.slice(0,limit))+'</ul>'+
       (count>limit?'<button class="btn sm wide" data-a="synergy-more">Show more ('+(count-limit)+')</button>':""):'<p class="credit">No checked synergies match these filters yet.</p>')+'</details>';
 }
+let disconnectSynergyArt;
 function bindSynergyArt(){
   const section=document.querySelector(".synergy-candidates");
   const deck=E;
@@ -4973,6 +5045,7 @@ function bindSynergyArt(){
     });
   }
   let observer;
+  disconnectSynergyArt=()=>observer?.disconnect();
   function warmNearby(){
     prepareRows(rows.slice(0,24));
     if(!globalThis.IntersectionObserver){prepareRows(rows);return}
@@ -10335,11 +10408,19 @@ function Bu(){
   zo(document.querySelector(".pt-workspace"));
   Ra();
   Uo();
-}st.play=Au,Me.play=Bu;function Ou(){function e(){setTimeout(function(){M.base==="list"&&Ra()},0)}document.readyState==="complete"?e():addEventListener("load",e,{once:!0})}var Zo=Me.list;Me.list=function(){Zo&&Zo(),Ou(),Uo(),setTimeout(function(){zo()},0)};var gs={home:vc,decks:bc,tools:mi,ask:Ia,stack:Eo,scan:hi,cards:qc,deck:td,list:ud,analysis:yd,upgrades:Td,signin:uc,s:xc,paste:function(){return Ti("import")},import:function(){return Ti("import")},guide:function(){return Yc(M.id)},profile:Vc,profileedit:$c,settings:Kc,help:Jc,new:function(){return Qd(M.id)}};Object.keys(st).forEach(function(e){gs[e]=st[e]});var et={deck:1,list:1,analysis:1,upgrades:1,play:1},qu={home:1,decks:1,tools:1,ask:1,stack:1,scan:1,cards:1},M={base:null,id:null,q:{}};function Du(){var e=location.hash,t=e.indexOf("?"),n={};return t>-1&&e.slice(t+1).split("&").forEach(function(a){var r=a.split("=");n[decodeURIComponent(r[0])]=decodeURIComponent(r[1]||"")}),n}function ju(){var e=location.hash.replace(/\?.*$/,"").replace(/^#\/?/,"").split("/"),t=e[0]||"home",n=null,a=null,r=null;return t==="analyze"&&e[1]==="paste"?(t="import",e.splice(1,1)):t==="analyze"?t="tools":t==="paste"?t="import":t==="rules"?t="ask":t==="tools"&&(e[1]==="ask"||e[1]==="stack"||e[1]==="scan")&&(t=e[1]),t==="profile"&&(e[1]==="edit"||e[1]==="account")&&(t="profileedit",e.splice(1,1)),t==="s"&&(n=e[1]||null),(!gs[t]||t==="signin"&&window.EvercraftAccount?.snapshot?.().state==="signed-in")&&(t="home"),et[t]?(n=e[1]&&e[1]!=="c"?e[1]:Mn(),e[1]==="c"&&e.splice(1,0,n),(!h.decks[n]||h.decks[n].kind==="showcase")&&(n=Object.keys(h.decks).filter(function(s){return h.decks[s].kind!=="showcase"})[0]),e[2]==="c"?a=e[3]:e[2]&&(r=e[2])):(t==="guide"||t==="new"||t==="s")&&(n=e[1]||null),!la()&&t!=="s"&&(t="signin",a=null,r=null,n=null),{base:t,id:n,card:a,anchor:r,q:Du()}}function H(e){var t=re(),titleEntry=(M.base==="new"&&!Bt.querySelector(".magic-screen"))||
+}st.play=Au,Me.play=Bu;function Ou(){function e(){setTimeout(function(){M.base==="list"&&Ra()},0)}document.readyState==="complete"?e():addEventListener("load",e,{once:!0})}var Zo=Me.list;Me.list=function(){Zo&&Zo(),Ou(),Uo(),setTimeout(function(){zo()},0)};var gs={home:vc,decks:bc,tools:mi,ask:Ia,stack:Eo,scan:hi,cards:qc,deck:td,list:ud,analysis:yd,upgrades:Td,signin:uc,s:xc,paste:function(){return Ti("import")},import:function(){return Ti("import")},guide:function(){return Yc(M.id)},profile:Vc,profileedit:$c,settings:Kc,help:Jc,new:function(){return Qd(M.id)}};Object.keys(st).forEach(function(e){gs[e]=st[e]});var et={deck:1,list:1,analysis:1,upgrades:1,play:1},qu={home:1,decks:1,tools:1,ask:1,stack:1,scan:1,cards:1},M={base:null,id:null,q:{}};function Du(){var e=location.hash,t=e.indexOf("?"),n={};return t>-1&&e.slice(t+1).split("&").forEach(function(a){var r=a.split("=");n[decodeURIComponent(r[0])]=decodeURIComponent(r[1]||"")}),n}function ju(){var e=location.hash.replace(/\?.*$/,"").replace(/^#\/?/,"").split("/"),t=e[0]||"home",n=null,a=null,r=null;return t==="analyze"&&e[1]==="paste"?(t="import",e.splice(1,1)):t==="analyze"?t="tools":t==="paste"?t="import":t==="rules"?t="ask":t==="tools"&&(e[1]==="ask"||e[1]==="stack"||e[1]==="scan")&&(t=e[1]),t==="profile"&&(e[1]==="edit"||e[1]==="account")&&(t="profileedit",e.splice(1,1)),t==="s"&&(n=e[1]||null),(!gs[t]||t==="signin"&&window.EvercraftAccount?.snapshot?.().state==="signed-in")&&(t="home"),et[t]?(n=e[1]&&e[1]!=="c"?e[1]:Mn(),e[1]==="c"&&e.splice(1,0,n),(!h.decks[n]||h.decks[n].kind==="showcase")&&(n=Object.keys(h.decks).filter(function(s){return h.decks[s].kind!=="showcase"})[0]),e[2]==="c"?a=e[3]:e[2]&&(r=e[2])):(t==="guide"||t==="new"||t==="s")&&(n=e[1]||null),!la()&&t!=="s"&&(t="signin",a=null,r=null,n=null),{base:t,id:n,card:a,anchor:r,q:Du()}}
+function releaseScreenEffects(){
+  disposeScoreDial?.();
+  disposeScoreDial=null;
+  disconnectSynergyArt?.();
+  disconnectSynergyArt=null;
+  if(M.base!=="home")clearTimeout(scheduleHomeGreeting.timer);
+}
+function H(e){var t=re(),titleEntry=(M.base==="new"&&!Bt.querySelector(".magic-screen"))||
   (M.base==="cards"&&!Bt.querySelector(".cards-page:not(.magic-screen)"))||
   (M.base==="tools"&&!Bt.querySelector(".tools-hub"))||
   (M.base==="decks"&&!Bt.querySelector("#deck-library-title"))||
-  (["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base));Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(Bt.innerHTML=gs[M.base]()),e&&ve(t),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),M.base==="list"&&positionDecklistCommanderArt(Bt.querySelector(".decklist-commander-art img")),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;if(e.base!==M.base||e.id!==M.id)caesarChat?.close();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id&&(vt(e.id),t=!0),et[e.base]&&e.id){var n=h.decks[e.id];n&&!M.opened&&(n.opened=X(),P({quietConflict:true}))}var releaseChanged=e.base==="new"&&e.q.release!==M.q?.release;if(M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";b.q=""}M.base&&(b.scroll[M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(),ct(),Ir();var a=document.querySelector(".toast");a&&a.remove();var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null),H(!1);
+  (["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base));Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base]()),e&&ve(t),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),M.base==="list"&&positionDecklistCommanderArt(Bt.querySelector(".decklist-commander-art img")),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;if(e.base!==M.base||e.id!==M.id)caesarChat?.close();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id&&(vt(e.id),t=!0),et[e.base]&&e.id){var n=h.decks[e.id];n&&!M.opened&&(n.opened=X(),P({quietConflict:true}))}var releaseChanged=e.base==="new"&&e.q.release!==M.q?.release;if(M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";b.q=""}M.base&&(b.scroll[M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(),ct(),Ir();var a=document.querySelector(".toast");a&&a.remove();var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null),H(!1);
   if(et[e.base]){
     if(!(e.base==="analysis"&&ot.entryDeck===e.id)){
       if(e.base!=="upgrades")warmDeckRecommendations(E,true);
@@ -10908,4 +10989,4 @@ if(v==="pfmediaremove"){
   return;
 }
 if(v==="pfsave"){void saveEditedProfile(t);return}
-if(v==="acc"){var Vu=t.parentNode,$u=Vu.classList.toggle("open");t.setAttribute("aria-expanded",$u);return}if(v==="scoreinfo"){Yl();return}}}),document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.querySelector(".drawer")&&!document.querySelector("#staging-friends[open]"))return closeDrawerFromInput();if(document.querySelector(".sheet"))return dismissSheet();if(document.querySelector(".adder"))return dismissAdder();document.querySelector(".viewer")&&document.querySelector(".v-top [data-a=close]").click();return}!document.querySelector(".viewer")||document.querySelector(".sheet")||(e.key==="ArrowRight"&&Nn(1),e.key==="ArrowLeft"&&Nn(-1))}),window.addEventListener("resize",function(){document.querySelector(".viewer")&&ba(!1)}),tt&&(window.__ec={ring:Jn,loadEngine:lr,runEngineOn:cr,ENGINE_COMMIT:zt,ENG:V,parseOracleTokens:ir,tkList:on,tkSig:kt,tkEnsure:Ra,loadImg:bn,imgCached:Ps,scryCdn:We,prefetchImgs:Zn,persistSafe:P,canView:di,activeShares:dt,createShare:ui,makePrivate:fi,revokeShares:Er,isPrivate:An,visEnsure:qe,shareUrl:Cr,viewerOf:li,LB:function(){return W},OCR:function(){return Oo},scanNames:os,scanMatch:To,PT:function(){return S},SCN:function(){return j},src:Te,getCard:$,openDeck:vt,PS:B,AD:He,V:L,st:b,SV:h,anState:Ht,lastRun:ue,PK:function(){return O},CD:function(){return q},UP:Y,FEED:function(){return G},fitsFor:De,upFor:pt,deckArt:Rt,total:ke,changes:Dt,validateDeck:ta,by:function(){return F},DK:function(){return E},FAULT:at,cur:M,analyze:$e}),location.hash||history.replaceState(null,"",location.pathname+location.search+"#/home");function lf(){Object.keys(h.decks).forEach(function(e){var t=h.decks[e];if(!(t.kind!=="sample"||t.runs&&t.runs.length)){var n=de(t.cards,t);if(n.ok){var a=$e(t.cards,t);!a||a.valid===!1||(t.runs=t.runs||[],t.runs.push({at:X(),key:it(t),from:"sample",score:a.score,bracket:a.bracket,plan:a.plan,count:n.count,list:Object.assign({},t.cards),incomplete:a.incomplete,swing:null}))}}}),P()}var At="IntersectionObserver"in window?new IntersectionObserver(function(e){e.forEach(function(t){t.isIntersecting&&(At.unobserve(t.target),ys(t.target))})},{rootMargin:"400px 0px"}):null;function ys(e){e.dataset.src&&(e.dataset.srcset&&(e.srcset=e.dataset.srcset),e.src=e.dataset.src,e.removeAttribute("data-src"),e.removeAttribute("data-srcset"))}function el(){Bt.querySelectorAll("img[data-src]").forEach(function(e){At?At.observe(e):ys(e)})}new MutationObserver(el).observe(Bt,{childList:!0,subtree:!0}),addEventListener("load",function(){setTimeout(function(){At&&(At.disconnect(),At=new IntersectionObserver(function(e){e.forEach(function(t){t.isIntersecting&&(At.unobserve(t.target),ys(t.target))})},{rootMargin:"2000px 0px"}),el())},1200)});Gn(),markLocalShell(),refreshInboxBell()})();
+if(v==="acc"){var Vu=t.parentNode,$u=Vu.classList.toggle("open");t.setAttribute("aria-expanded",$u);return}if(v==="scoreinfo"){Yl();return}}}),document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.querySelector(".drawer")&&!document.querySelector("#staging-friends[open]"))return closeDrawerFromInput();if(document.querySelector(".sheet"))return dismissSheet();if(document.querySelector(".adder"))return dismissAdder();document.querySelector(".viewer")&&document.querySelector(".v-top [data-a=close]").click();return}!document.querySelector(".viewer")||document.querySelector(".sheet")||(e.key==="ArrowRight"&&Nn(1),e.key==="ArrowLeft"&&Nn(-1))}),window.addEventListener("resize",function(){document.querySelector(".viewer")&&ba(!1)}),tt&&(window.__ec={ring:Jn,loadEngine:lr,runEngineOn:cr,ENGINE_COMMIT:zt,ENG:V,parseOracleTokens:ir,tkList:on,tkSig:kt,tkEnsure:Ra,loadImg:bn,imgCached:Ps,scryCdn:We,prefetchImgs:Zn,persistSafe:P,canView:di,activeShares:dt,createShare:ui,makePrivate:fi,revokeShares:Er,isPrivate:An,visEnsure:qe,shareUrl:Cr,viewerOf:li,LB:function(){return W},OCR:function(){return Oo},scanNames:os,scanMatch:To,PT:function(){return S},SCN:function(){return j},src:Te,getCard:$,openDeck:vt,PS:B,AD:He,V:L,st:b,SV:h,anState:Ht,lastRun:ue,PK:function(){return O},CD:function(){return q},UP:Y,FEED:function(){return G},fitsFor:De,upFor:pt,deckArt:Rt,total:ke,changes:Dt,validateDeck:ta,by:function(){return F},DK:function(){return E},FAULT:at,cur:M,analyze:$e}),location.hash||history.replaceState(null,"",location.pathname+location.search+"#/home");function lf(){Object.keys(h.decks).forEach(function(e){var t=h.decks[e];if(!(t.kind!=="sample"||t.runs&&t.runs.length)){var n=de(t.cards,t);if(n.ok){var a=$e(t.cards,t);!a||a.valid===!1||(t.runs=t.runs||[],t.runs.push({at:X(),key:it(t),from:"sample",score:a.score,bracket:a.bracket,plan:a.plan,count:n.count,list:Object.assign({},t.cards),incomplete:a.incomplete,swing:null}))}}}),P()}Gn(),markLocalShell(),refreshInboxBell()})();

@@ -1,3 +1,9 @@
+## Pause offscreen score effects and release screen work
+
+Branch `work/home-screen-resources` starts from published Pages `e5f0360`. Score effects stop scheduling frames while offscreen or hidden. The vector fallback pauses, and foreground rendering continues with the existing animation and renderer. Replacing a screen disconnects score and Synergy observation and detaches the reusable canvas from the old DOM. Home keeps a greeting timer only while visible, and the shell no longer scans for obsolete `data-src` markup.
+
+`tests/home-screen-resources.browser.cjs` compares callback, timer and DOM scan counts using disposable browser profiles. The molten-score test separately validates the real rendering and reduced-motion behavior. Verify the exact native Pages shell, pinned assets and worker. Physical-device battery use is outside the measurements.
+
 ## Fetch discovery and Rules data on demand
 
 Branch `work/home-screen-network` starts from published Pages `a969bab`. Decks and Tools no longer warm the release feed without a consumer. Discovery views, the inbox and pending release reminders keep their refresh path. Manual analysis reuses a freshly read bundled feed and still checks live data. Rules checks use the published edition hash and effective date to reuse a valid local snapshot, then fetch the full document when the edition changes or status cannot confirm it.

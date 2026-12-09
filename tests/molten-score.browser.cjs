@@ -11,6 +11,8 @@ async function main() {
         reducedMotion, serviceWorkers: "block" });
       await context.route("**/*", route => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort());
       await context.addInitScript(() => {
+        window.__EC5_LOCAL_DECK_MODE = true;
+        localStorage.setItem("evercraft:installed-pilot:v1:local-use", "1");
         if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
         const draw = WebGLRenderingContext.prototype.drawArrays;
         let sampled = false;
