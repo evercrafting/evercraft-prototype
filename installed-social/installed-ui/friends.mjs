@@ -1510,7 +1510,6 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     event.preventDefault();
     event.stopImmediatePropagation();
     if(!dialog.open){originFocus=entry;returnToDrawer=Boolean(entry.closest('.drawer'));}
-    entry.closest('.drawer')?.querySelector('button[data-a=closedrawer]')?.click();
     void open(view);
   }, true);
   function restoreFocus(reopenDrawer) {

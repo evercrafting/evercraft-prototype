@@ -1,3 +1,7 @@
+## Keep the drawer in the Back path
+
+Branch `work/retain-social-drawer` leaves the same menu mounted underneath Social and restores focus to its Social link. The menu has a same-page history entry, so closing it with Back or an edge swipe leaves the current page visible. Back from a page opened through the drawer returns to that menu before returning to page history. iPhone 13 and Pixel 7 Chromium tests cover drawer identity, tap and swipe transitions, menu history, and the retained keyboard focus ring. Physical iPhone gesture timing is separate.
+
 ## Keep the menu focus ring for keyboard navigation
 
 PR #339 suppresses the header menu outline after a pointer interaction with the menu or Social. Keyboard input still shows the ring. The combined browser fixture checks tap and swipe returns to the reopened menu, focus on its Social link, the direct-entry focus fallback, and Tab and Enter on the header trigger. App and stylesheet versions are paired with the Home Screen service worker.
