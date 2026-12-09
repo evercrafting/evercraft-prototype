@@ -1,3 +1,7 @@
+## Fresh share link for the branded public invite
+
+Menu → Discover → Share EverCraft now uses `/join/`, a fresh public landing URL with its own preview metadata and the official wordmark image. `/invite/` remains usable for older shares. The Join target and account flow are unchanged. Existing messages may keep the card already attached to them.
+
 ## Public invite wording
 
 The invitation heading and social preview titles say “You’re invited to join EverCraft”. The page highlights Commander deck building and social features. The share preview reuses the official EverCraft wordmark, while the Join button, sign-in destination, and layout are unchanged.
