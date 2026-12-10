@@ -1,3 +1,11 @@
+## Keep provider failures from replacing verified card data
+
+Branch `work/home-screen-provider-resilience` stacks on #364 at `681730f4fe2f92523cef4aeec0c6195ce68b040a`. Shared Scryfall calls have a default 12-second deadline and honor a readable Retry-After value. Already queued calls check the cooldown before sending. Malformed JSON and unexpected exact-name responses cannot enter the named-card cache. Printing lists reject incomplete or out-of-scope pagination and retain last-good exact metadata without market prices after the existing six-hour freshness window. The detail overlay displays a clear unavailable state when a selected printing has no artwork. Malformed or older release snapshots leave the last good feed intact, and malformed Rules glossary data uses the verified saved edition.
+
+Run `node tests/home-screen-qa.cjs provider printings exact network rules releaseWindows`. Chromium and WebKit use synthetic provider responses on a disposable profile. Baseline made two upstream requests during a 429 window, showed an expired $4.25 quote, and parsed a malformed price as $8.50. The candidate sends one request, suppresses those quotes and keeps the exact printing metadata. The provider fixture also verifies timeout, recovery, missing artwork, malformed feeds and wrong named-card identity. Regenerate the shell integrity pins when preparing future releases with `node scripts/update-shell-integrity.cjs`.
+
+Release Desk #44 coordinates the isolated stack after Social. Provider publishers, hosted infrastructure, and Social remain with their respective owners. Production Pages stays frozen on #358.
+
 ## Keep installed shell updates coherent
 
 Branch `work/home-screen-update-reliability` stacks on #363 at `415e24d82b7111d8455ecd413866b96df862a964`. A controlled launch uses the active worker’s installed shell. The 100 ms network probe still distinguishes confirmed outages, and reopening keeps working from the last installed version. Core HTML, scripts, modules and styles are integrity-checked before a replacement can activate. The browser activates a complete replacement after its older app windows close. Reconnection requests an update without triggering a reload. Activation clears obsolete shell caches while preserving artwork and OCR caches.
