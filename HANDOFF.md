@@ -1,3 +1,11 @@
+## Make the first installed deck easier to start
+
+Branch `work/home-screen-first-use` stacks on #362 at `6e51b9b3b875f899ccd2eaadb867c191f2ab79ad`. A sample-only library shows a first-deck action on Home and labels bundled decks without invented visit times. Anonymous users see a neutral library heading. The action opens the existing build, scan and import options and disappears after a personal deck is saved. A delayed clipboard response cannot overwrite newer edits, and a denied or empty clipboard read prompts manual paste. The Caesar feedback fixture uses the current question composer and keeps its original submission and retry assertions.
+
+Run `node tests/home-screen-qa.cjs firstUse creation importDeck`. The first-use case starts with empty storage and intercepts the installed origin onto the local fixture. Chromium iPhone 13 and Pixel 7 profiles cover anonymous startup, Home → import, local card search, and returning to name search after simulated camera denial. Baseline showed zero first-deck Home actions and replaced a newer two-line draft with a delayed one-line clipboard result. The candidate presents one first-deck action and preserves the newer draft.
+
+Keep the #362 stack isolated during the Social hold. There are no auth, Social onboarding, domain, or production deployment changes.
+
 ## Add local diagnostics to Help & Feedback
 
 Branch `work/home-screen-diagnostics` stacks on #361 at `12988b335b212d991570471c2f7e4625e708138d`. Help & Feedback → Technical diagnostics → Show diagnostic report lists the loaded app pin, the controlling worker’s version or response state, and fixed counters for the current page session. The report is generated on demand and can be copied into the existing feedback form. Counters use no storage, include no free-form errors or operation payloads, and cap at 999 per event. Successful artwork fallback and recovered storage writes are excluded from terminal failure counts. A completed analysis taking at least four seconds is counted separately from an analysis failure.

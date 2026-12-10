@@ -1656,7 +1656,7 @@ function ec(sheet){
 function oa(){var e=re();requestAnimationFrame(function(){ve(e),Tn(!0)}),setTimeout(function(){Tn(!0)},350)}function la(){return !!window.EvercraftAccount?.localAccess()||(!window.EvercraftAccount&&window.__EC5_LOCAL_DECK_MODE===true)}function markLocalShell(){if(la()&&!document.querySelector("#app .signin"))document.documentElement.classList.add("evercraft-shell-ready")}window.addEventListener("evercraft:account-changed",function(){
   ct();Gn();markLocalShell();
   const heading=document.querySelector("#deck-library-title .deck-library-display-name");
-  if(heading)heading.textContent=lt();
+  if(heading)heading.textContent=ni()||"Your";
   const handle=document.querySelector(".profile-handle");
   if(handle){
     const value=profileUsername();
@@ -1668,8 +1668,8 @@ function oa(){var e=re();requestAnimationFrame(function(){ve(e),Tn(!0)}),setTime
   const local=String(h.profile.name??"").trim();
   if(local)return local;
   const account=window.EvercraftAccount?.snapshot?.();
-  return account?.state==="signed-in"?account.name||"Player":"Jonathan";
-}function lt(){return ni()||"Jonathan"}function Gt(variant,avatar,poster,giphyId){
+  return account?.state==="signed-in"?account.name||"Player":"";
+}function lt(){return ni()||"Player"}function Gt(variant,avatar,poster,giphyId){
   if(avatar===undefined){
     avatar=h.profile.avatar;
     poster=h.profile.avatarPoster;
@@ -2149,19 +2149,30 @@ Me.decks=function(){
   const title=Bt.querySelector("#deck-library-title");
   replayGreetingOnReturn(title,()=>revealLibraryTitle(title));
 };
-function renderRecentDeck(deck) {
+function renderRecentDeck(deck,showRecency) {
   var cover = deckTileImage(Rt(deck).art,true,deck.cmd?.[0]);
   var showcase = deck.kind === "showcase";
   var commander = showcase ? [deck.cmdName||""] : Ae(deck);
   var colors = showcase ? deck.ci : Ft((deck.cmd || []).map(ee).filter(Boolean));
   var tag = showcase ? 'button type="button" data-a="other"' : 'a href="#/deck/'+o(deck.id)+'"';
-  var elapsed = deck.opened ? Math.max(0, (Date.now()-deck.opened)/60000) : null;
+  var elapsed = showRecency&&deck.opened ? Math.max(0, (Date.now()-deck.opened)/60000) : null;
   var when = elapsed === null ? "" : elapsed < 1 ? "Just now" : elapsed < 60 ? Math.floor(elapsed)+" m ago" : elapsed < 1440 ? Math.floor(elapsed/60)+" h ago" : Math.floor(elapsed/1440)+" d ago";
   return '<'+tag+' class="row-deck recent-deck" id="recent-'+o(deck.id)+'">'+
     (cover ? '<img src="'+o(cover)+'" alt="" width="72" height="52">' : '<span class="recent-deck-placeholder" aria-hidden="true">'+m.grid+'</span>')+
     '<div class="recent-deck-name"><b>'+o(deck.name)+'</b>'+deckCommanderLabel(commander,colors,true)+'</div>'+
     (when ? '<span class="when">'+o(when)+'</span>' : '')+(showcase ? '</button>' : '</a>');
-}function vc(){var e=h.decks[Mn()],t=Object.keys(h.decks).map(function(n){return h.decks[n]}).filter(function(n){return n!==e}).sort(function(n,a){return(a.opened||0)-(n.opened||0)}).slice(0,4);return ae({})+'<main class="screen"><section class="home-masthead" aria-labelledby="home-title"><img class="home-masthead-art" src="img/home-citadel.webp" width="1672" height="941" alt="" fetchpriority="high" decoding="async">'+homeSkyMotion()+'<div class="hello"'+(document.querySelector(".hello:not([data-home-intro]) #greet")?"":" data-home-intro")+'><p class="eyebrow" id="greet"><span id="home-greeting-time">'+o(mc())+'</span> <span id="home-greeting-name">'+o(ni())+'</span></p><h1 id="home-title">Home</h1></div></section><p class="resume-l"><i style="background:'+qs(e)+'"></i>Last opened</p>'+ca(e,{lead:!0,resume:!0})+(t.length?'<h2 class="vh2">Recent decks <a class="link" href="#/decks">All decks '+m.next+"</a></h2>"+t.map(renderRecentDeck).join(""):"")+'<div id="home-new-cards"></div>'+(Qo()?"":'<p class="instlink"><button class="link" data-a="install">'+m.install+"Install Evercraft on this phone</button></p>")+se+"</main>"}function ef(e){var t=Math.round((X()-(e||0))/6e4);if(t<1)return"now";if(t<60)return t+" min";var n=Math.round(t/60);return n<24?n+" h":Math.round(n/24)+" d"}const deckLibraryBatchSize=24;
+}
+function vc(){
+  const featured=h.decks[Mn()];
+  const decks=Object.values(h.decks);
+  const hasOnlySamples=!decks.some(deck=>!["sample","test","showcase"].includes(deck.kind));
+  const recent=decks.filter(deck=>deck!==featured).sort((a,b)=>(b.opened||0)-(a.opened||0)).slice(0,4);
+  return ae({})+'<main class="screen"><section class="home-masthead" aria-labelledby="home-title"><img class="home-masthead-art" src="img/home-citadel.webp" width="1672" height="941" alt="" fetchpriority="high" decoding="async">'+homeSkyMotion()+'<div class="hello"'+(document.querySelector(".hello:not([data-home-intro]) #greet")?"":" data-home-intro")+'><p class="eyebrow" id="greet"><span id="home-greeting-time">'+o(mc())+'</span> <span id="home-greeting-name">'+o(ni())+'</span></p><h1 id="home-title">Home</h1></div></section>'+
+    (hasOnlySamples?'<div class="newdeck-top"><button class="btn pri" data-a="newdeck">'+m.plus+'Create your first deck</button></div>':"")+
+    '<p class="resume-l"><i style="background:'+qs(featured)+'"></i>'+(hasOnlySamples?"Sample deck":"Last opened")+'</p>'+ca(featured,{lead:true,resume:true})+
+    (recent.length?'<h2 class="vh2">'+(hasOnlySamples?"More sample decks":"Recent decks")+' <a class="link" href="#/decks">All decks '+m.next+"</a></h2>"+recent.map(deck=>renderRecentDeck(deck,!hasOnlySamples)).join(""):"")+'<div id="home-new-cards"></div>'+(Qo()?"":'<p class="instlink"><button class="link" data-a="install">'+m.install+"Install Evercraft on this phone</button></p>")+se+"</main>";
+}
+function ef(e){var t=Math.round((X()-(e||0))/6e4);if(t<1)return"now";if(t<60)return t+" min";var n=Math.round(t/60);return n<24?n+" h":Math.round(n/24)+" d"}const deckLibraryBatchSize=24;
 var wt={q:"",sort:"opened",limit:deckLibraryBatchSize};
 function gc(){
   const query=wt.q.trim().toLowerCase();
@@ -2341,7 +2352,7 @@ function bc(){
   const rows=deckLibraryRows();
   var options=[["opened","Last opened"],["name","Name"],["price","Price"],["bracket","Bracket"]];
   return ae({})+'<main class="screen decks-screen"><section class="deck-masthead" aria-labelledby="deck-library-title">'+
-    '<h1 id="deck-library-title" class="deck-library-name"><span class="deck-library-display-name">'+o(lt())+'</span> <span class="deck-library-label">Library</span></h1>'+
+    '<h1 id="deck-library-title" class="deck-library-name"><span class="deck-library-display-name">'+o(ni()||"Your")+'</span> <span class="deck-library-label">Library</span></h1>'+
     '<div class="deck-masthead-row"><div class="deck-library-count">Decks <span class="n cnt">'+Object.keys(h.decks).length+'</span></div>'+
     '<button class="btn deck-create" data-a="newdeck">'+m.plus+'<span>New Deck</span></button></div>'+
     '<div class="libtools">'+deckSearch("dq","Search decks","Search decks",wt.q)+
@@ -3206,9 +3217,9 @@ function Ti(){
   return ae({back:"#/decks",backLabel:"Decks",title:"Import Deck"})+
     '<main class="screen"><section class="sec import-deck"><div class="import-source box">'+
     '<div class="import-heading"><span class="create-deck-icon" aria-hidden="true">'+m.imp+'</span><div><label for="ptext">Paste your decklist</label>'+
-    '<p id="import-help">Paste your text export to open the deck in the editor.</p></div></div>'+
+    '<p id="import-help">Paste a plain-text export. Include a commander section or mark your commander with (Commander).</p></div></div>'+
     '<textarea id="ptext" class="ptext" rows="7" spellcheck="false" autocorrect="off" autocapitalize="off" aria-describedby="import-help" placeholder="1 Giada, Font of Hope (Commander)&#10;1 Sol Ring&#10;36 Plains">'+o(B.text)+'</textarea>'+
-    '<div class="import-actions"><button class="btn" data-a="ppaste">Paste</button><button class="btn pri import-primary" data-a="pimport" id="import-check"'+(B.busy||!B.text.trim()?" disabled":"")+'><span>'+(B.busy?"Importing…":"Import Deck")+'</span>'+m.next+'</button></div></div>'+
+    '<div class="import-actions"><button class="btn" data-a="ppaste">Paste</button><button class="btn pri import-primary" data-a="pimport" id="import-check"'+(B.busy||!B.text.trim()?" disabled":"")+'><span>'+(B.busy?"Importing…":"Import Deck")+'</span>'+m.next+'</button></div><p class="credit" id="import-paste-status" role="status"></p></div>'+
     '<div id="pprev" aria-live="polite">'+ft()+'</div>'+
     '<details class="import-extras"><summary>Examples and prebuilt decks</summary><div class="chips wrap"><button class="chip btnchip" data-a="psample">Try a sample</button>'+
     N.precons.map((deck,index)=>'<button class="chip btnchip" data-precon="'+index+'">'+o(deck.label)+'</button>').join("")+'</div></details>'+
@@ -3253,7 +3264,10 @@ function renderImportReview(focus){
 function resetImportReview(text){
   Object.assign(B,{text,items:null,cmd:null,busy:false,error:null,unavailable:false,saved:null,run:null,draft:null});
   B.request=null;
+  B.pasteRequest=null;
   B.openAfterCheck=false;
+  const status=document.getElementById("import-paste-status");
+  if(status)status.textContent="";
 }
 async function Bn(openAfterCheck=false){
   const input=document.getElementById("ptext");
@@ -3329,18 +3343,23 @@ function openImportedDeck(){
 I.pimport=function(){Bn(true)};
 I.ppaste=async function(){
   const input=document.getElementById("ptext");
-  if(!input)return;
-  try{
-    const text=await navigator.clipboard.readText();
-    if(!input.isConnected)return;
-    if(text.trim()){
-      input.value=text;
-      resetImportReview(text);
-      renderImportReview(false);
-      return;
-    }
-  }catch(error){}
-  if(input.isConnected)input.focus({preventScroll:true});
+  const status=document.getElementById("import-paste-status");
+  if(!input||!status)return;
+  const request={};
+  B.pasteRequest=request;
+  status.textContent="";
+  let text;
+  try{text=await navigator.clipboard.readText()}catch{}
+  if(!input.isConnected||B.pasteRequest!==request)return;
+  B.pasteRequest=null;
+  if(text?.trim()){
+    input.value=text;
+    resetImportReview(text);
+    renderImportReview(false);
+    return;
+  }
+  status.textContent="Paste directly into the decklist field if EverCraft can’t read your clipboard.";
+  input.focus({preventScroll:true});
 };
 I.pedit=function(){
   const input=document.getElementById("ptext");
@@ -3419,7 +3438,7 @@ function $c(){
        '<label><span>Zoom</span><input id="pf-crop-zoom" type="range" min="1" max="2.5" step=".01"></label>'+
        '<div class="prow"><button class="btn sm grow" data-a="pfcropreset">Reset crop</button><button class="btn pri sm grow" data-a="pfcropdone">Done</button></div>'+
     '</div>'+
-    '<label class="fld"><span>Display name <small class="mut">optional</small></span><input id="pfname" type="text" maxlength="80" value="'+o(lt())+'"></label>'+
+    '<label class="fld"><span>Display name <small class="mut">optional</small></span><input id="pfname" type="text" maxlength="80" value="'+o(ni())+'"></label>'+
     '<div class="profile-username-field" data-evercraft-profile-username hidden></div>'+
     '<label class="fld"><span>Bio <small class="mut" id="biocnt">'+(profile.bio||"").length+'/280</small></span>'+
     '<textarea id="pfbio" class="ptext" rows="3" maxlength="280" placeholder="What do you like to build?">'+String.fromCharCode(10)+o(profile.bio||"")+'</textarea></label>'+
