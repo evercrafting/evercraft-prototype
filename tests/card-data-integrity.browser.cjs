@@ -58,7 +58,7 @@ async function main() {
     const offline = await page.evaluate(async sol => (await window.integrityQA.Ur({ oid: sol.oracle_id })).map(row => row.id), sol);
     console.log(JSON.stringify({ engine: useWebKit ? "WebKit" : "Chromium", result, offline, requests }));
     if (!isBaseline) {
-      assert.deepEqual(result.cached, []);
+      assert.deepEqual(result.cached, [], "wrong Oracle cache row must never reach the picker");
       assert.deepEqual(result.rows, [[sol.id, 4.25, null]]);
       assert.deepEqual(offline, [sol.id]);
       assert.equal(requests, 2);

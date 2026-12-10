@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { useLocalLibrary } = require("./support/local-home-screen.cjs");
 const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
 
 async function main() {
@@ -7,10 +8,8 @@ async function main() {
   try {
     for (const width of [320, 390]) {
       const context = await browser.newContext({ ...devices["iPhone 13"], viewport: { width, height: 844 }, serviceWorkers: "block" });
-      await context.route("https://api.scryfall.com/**", route => route.abort());
-      await context.addInitScript(() => {
-        if (!localStorage.getItem("ec5")) localStorage.setItem("ec5", JSON.stringify({ session: { name: "QA" } }));
-      });
+      await context.route(url => url.origin !== new URL(base).origin, route => route.abort());
+      await useLocalLibrary(context);
       const page = await context.newPage();
       await page.goto(base + "#/decks");
       for (const name of ["", "My Zombie Deck"]) {
