@@ -793,7 +793,7 @@ function upgradeEvidenceCard(candidate){
   if(!card?.tl&&!metadata?.tl)return card;
   const fields=Object.fromEntries(Object.entries(metadata||{}).filter(([,value])=>value!==undefined));
   return {...card,...fields,n:candidate.name,s:card?.s||nt(candidate.name),
-    usd:candidate.price??card?.usd,
+    usd:Object.hasOwn(candidate,"price")?candidate.price:card?.usd,
     legal:candidate.preview?"pending_release":card?.legal||oracle?.legal_commander||(metadata?.tl?"legal":undefined),
     preview:!!(candidate.preview||card?.preview)};
 }
@@ -10644,13 +10644,28 @@ I.tkretry=function(){Ro(!0),zn()},I.tkqretry=function(){var e=document.getElemen
     Ro(false);
     if(M.base==="list")zn();
   }
-}function Go(){Ra(),M.base==="list"&&zn()}var S={id:null};function Mu(e){var t=new Uint32Array(1);return crypto.getRandomValues(t),t[0]%e}function Wo(e){for(var t=e.length-1;t>0;t--){var n=Mu(t+1),a=e[t];e[t]=e[n],e[n]=a}return e}function Yo(){var e=[],t=S.trial;for(var n in b.qty){var a=b.qty[n];if(!(!a||E.cmd.indexOf(n)>-1)){var r=F[n];if(r){t&&t.out===n&&a--;for(var s=0;s<a;s++)e.push(r.s)}}}return t&&$(t.inn)&&e.push(t.inn),e}function warmPlaytestLibrary(cards=S.lib.slice(0,S.phase==="start"?7:3)){
-  Zn([...new Set(cards.map(slug=>$(slug)).filter(Boolean).map(card=>S.artwork.get(card.s)||Te(card)))],true);
+}function Go(){Ra(),M.base==="list"&&zn()}var S={id:null};function Mu(e){var t=new Uint32Array(1);return crypto.getRandomValues(t),t[0]%e}function Wo(e){for(var t=e.length-1;t>0;t--){var n=Mu(t+1),a=e[t];e[t]=e[n],e[n]=a}return e}function Yo(){var e=[],t=S.trial;for(var n in b.qty){var a=b.qty[n];if(!(!a||E.cmd.indexOf(n)>-1)){var r=F[n];if(r){t&&t.out===n&&a--;for(var s=0;s<a;s++)e.push(r.s)}}}return t&&$(t.inn)&&e.push(t.inn),e}function cachedPlaytestArtwork(state,card){
+  const url=state.artwork.get(card.s);
+  return url&&(url===Te(card)||url===Te(card,true))?url:null;
+}
+function warmPlaytestLibrary(cards=S.lib.slice(0,S.phase==="start"?7:3)){
+  Zn([...new Set(cards.map(slug=>$(slug)).filter(Boolean).map(card=>cachedPlaytestArtwork(S,card)||Te(card)))],true);
+}
+function playtestDeckContents(){
+  const quantities=Object.keys(b.qty).filter(slug=>F[slug]&&b.qty[slug]>0).sort();
+  return JSON.stringify([E.cmd,quantities.map(slug=>[slug,b.qty[slug]])]);
+}
+function syncPlaytestDeck(){
+  if(S.id!==E.id){Na();return}
+  if(S.contents===playtestDeckContents())return;
+  const wasPlaying=S.phase!=="start";
+  Na();
+  S.deckChanged=wasPlaying;
 }
 function Na(keepTrial,prepared){
   const trial=keepTrial?S.trial:null;
   const sameDeck=S.id===E.id;
-  S={id:E.id,trial,lib:[],hand:[],bf:[],gy:[],mull:0,phase:"start",turn:0,life:40,
+  S={id:E.id,contents:playtestDeckContents(),trial,lib:[],hand:[],bf:[],gy:[],mull:0,phase:"start",turn:0,life:40,
     mdfc:S.mdfc??true,toks:[],log:[],pick:{},tapped:new Set(),dealt:new Set(),commandCasts:{},
     artwork:sameDeck?S.artwork:new Map(),expanded:sameDeck?S.expanded:new Set(),draft:sameDeck?S.draft:""};
   S.lib=prepared||Wo(Yo());
@@ -10698,7 +10713,7 @@ function Xo(slug,zone,index){
   return '<button class="pt-c'+(selected?' on':"")+(dealing?' pt-dealing':"")+(tapped?' pt-tapped':"")+
     '" data-a="ptpick" data-z="'+zone+'" data-i="'+index+'" aria-pressed="'+selected+'" aria-label="'+
     o(card.n)+(tapped?', tapped':"")+'">'+
-    (dealing?"":be(card,{eager:zone==="h",source:S.artwork.get(slug)}))+
+    (dealing?"":be(card,{eager:zone==="h",source:cachedPlaytestArtwork(S,card)}))+
     (tapped?'<span class="pt-tap-label">Tapped</span>':"")+'</button>';
 }
 function playtestControls(){
@@ -10708,7 +10723,7 @@ function playtestControls(){
   const heading=phase==="play"?"Goldfish table":"Opening hand";
   let hint,actions;
   if(phase==="start"){
-    hint="Draw seven, then keep the hand or try another.";
+    hint=S.deckChanged?"Your deck changed. Draw a new opening hand.":"Draw seven, then keep the hand or try another.";
     actions='<button class="btn pri" data-a="ptdraw7">'+m.dice+'Draw seven</button>';
   }else if(phase==="deciding"){
     const keep=Math.max(0,S.hand.length-ln());
@@ -10843,7 +10858,7 @@ function playtestPicks(zone){
 async function preparePlaytestCard(state,node){
   const card=$(state.hand[Number(node.dataset.i)]);
   if(!card)return null;
-  const sources=new Set([state.artwork.get(card.s),Te(card),Te(card,true)]);
+  const sources=new Set([cachedPlaytestArtwork(state,card),Te(card),Te(card,true)]);
   for(const source of sources){
     if(!node.isConnected)return null;
     if(!source)continue;
@@ -11073,7 +11088,9 @@ function H(e){var t=re(),titleEntry=(M.base==="new"&&!Bt.querySelector(".magic-s
   (M.base==="cards"&&!Bt.querySelector(".cards-page:not(.magic-screen)"))||
   (M.base==="tools"&&!Bt.querySelector(".tools-hub"))||
   (M.base==="decks"&&!Bt.querySelector("#deck-library-title"))||
-  (["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base));Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base]()),e&&ve(t),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),M.base==="list"&&positionDecklistCommanderArt(Bt.querySelector(".decklist-commander-art img")),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;if(e.base!==M.base||e.id!==M.id)caesarChat?.close();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var releaseChanged=e.base==="new"&&e.q.release!==M.q?.release;if(M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(b.scroll[M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(false),ct();var a=document.querySelector(".toast");a&&a.remove();var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null),H(!1);
+  (["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base));Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base]()),e&&ve(t),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),M.base==="list"&&positionDecklistCommanderArt(Bt.querySelector(".decklist-commander-art img")),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;if(e.base!==M.base||e.id!==M.id)caesarChat?.close();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var releaseChanged=e.base==="new"&&e.q.release!==M.q?.release;if(M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(b.scroll[M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(false),ct();var a=document.querySelector(".toast");a&&a.remove();var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
+  if(e.base==="play"&&E)syncPlaytestDeck();
+  H(!1);
   if(et[e.base]){
     if(!(e.base==="analysis"&&ot.entryDeck===e.id)){
       if(e.base!=="upgrades")warmDeckRecommendations(E,true);
