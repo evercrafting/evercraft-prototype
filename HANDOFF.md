@@ -1,3 +1,9 @@
+## Pending Home Screen refinements
+
+The existing #367 branch now routes printing-picker touch holds to the exact edition in the in-app artwork viewer. It requests the full-size source on hold while keeping the thumbnail grid lightweight. The export menu and sheet say “Export as plain text” and keep the existing text format, Copy and Share. Shared non-actionable confirmations use a centered frosted pill above the dock. Existing error, warning, Undo and Retry notices retain their behavior.
+
+Run `node tests/home-screen-qa.cjs printingHold exportConfirmation exact printings accessibility gestures offline node`. The new synthetic checks cover touch movement, exact alternate and promo artwork, same-edition fallback, tap selection, export output, two-second acknowledgment, reduced motion, and an unchanged copy error. Confirm the native callout suppression on physical iOS during installed handset acceptance. Keep this branch under the existing Social hold.
+
 ## Final combined Home Screen verification
 
 Assignment #25 is on `work/home-screen-release-candidate`, stacked on #366. The [candidate record](docs/HOME-SCREEN-RELEASE-CANDIDATE.md) reconciles #343–366 and records the required handset checks, integration, Pages verification and rollback procedure. The Stack regression verifies saved drag order in a reopened app client and exercises the land selection with touch. See the candidate PR for the exact tested head and results.
