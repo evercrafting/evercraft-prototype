@@ -1,4 +1,46 @@
 (function(){"use strict";
+// The report contains fixed event codes and counts only. It never stores payloads.
+const diagnosticCounts=new Map();
+const appBuild=document.currentScript?.src?new URL(document.currentScript.src).searchParams.get("v"):null;
+function recordDiagnostic(code){
+  diagnosticCounts.set(code,Math.min(999,(diagnosticCounts.get(code)||0)+1));
+}
+function networkDiagnostic(error){
+  if(error?.name==="RulesSnapshotError"||error?.name==="SyntaxError")return "invalid-response";
+  if(error?.name==="TimeoutError")return "timeout";
+  if(error?.name==="AbortError")return "interrupted";
+  if(navigator.onLine===false)return "browser-offline";
+  return "request-failed";
+}
+function activeWorkerDiagnostic(){
+  const controller=navigator.serviceWorker?.controller;
+  if(!controller)return Promise.resolve("uncontrolled");
+  return new Promise(resolve=>{
+    const channel=new MessageChannel();
+    const finish=value=>{clearTimeout(deadline);channel.port1.close();resolve(value)};
+    const deadline=setTimeout(()=>finish("version-unavailable"),700);
+    channel.port1.onmessage=event=>{
+      if(controller!==navigator.serviceWorker.controller){finish("controller-changed");return}
+      const version=event.data;
+      finish(typeof version==="string"&&/^ec[0-9][a-z0-9.-]{0,2047}$/i.test(version)?version:"version-unavailable");
+    };
+    try{controller.postMessage({type:"shell-version"},[channel.port2])}
+    catch{channel.port2.close();finish("version-unavailable")}
+  });
+}
+async function revealDiagnosticReport(){
+  const output=document.getElementById("diagnostic-report");
+  if(!output||output.hasAttribute("aria-busy"))return;
+  output.setAttribute("aria-busy","true");
+  output.value="Checking build…";
+  output.hidden=false;
+  const worker=await activeWorkerDiagnostic();
+  const build=/^[a-z0-9.-]{1,2048}$/i.test(appBuild||"")?appBuild:"version-unavailable";
+  const rows=[...diagnosticCounts].sort().map(([code,count])=>code+": "+count);
+  output.value=["EverCraft diagnostics (this session)","App build: "+build,"Active worker: "+worker,
+    ...(rows.length?rows:["No diagnostic events recorded in this session."])].join("\n");
+  output.removeAttribute("aria-busy");
+}
 const localQaHost=["localhost","127.0.0.1","[::1]"].includes(location.hostname);
 var N=window.EC5,Bt=document.getElementById("app"),tt=localQaHost&&new URLSearchParams(location.search).has("test"),ye="#C9A45C";(function(){var t=window.EC5_OWNER;if(t){if(t.cards)for(var n in t.cards)N.cards[n]||(N.cards[n]=t.cards[n]);N.lists=t.lists||N.lists,N.ownerOracle=t.oracle||[],N._owner=1}})();function decodeRoutePart(value){
   try{return decodeURIComponent(value)}catch{return null}
@@ -81,13 +123,20 @@ let lastSavedLibrary;
 function dl(){
   const readInitialLibrary=window.EC5ReadInitialLibrary;
   delete window.EC5ReadInitialLibrary;
+  let current;
   try{
-    const current=localStorage.getItem($n);
+    current=localStorage.getItem($n);
     const library=(readInitialLibrary ? readInitialLibrary(current) : JSON.parse(current))||{};
-    if(current!==null&&!current.trimStart().startsWith("{"))return {};
+    if(current!==null&&!current.trimStart().startsWith("{")){
+      recordDiagnostic("storage.startup-invalid-snapshot");
+      return {};
+    }
     lastSavedLibrary=current;
     return readRecommendationArchives(library);
-  }catch(error){return {}}
+  }catch(error){
+    recordDiagnostic(current===undefined?"storage.startup-read-unavailable":"storage.startup-invalid-snapshot");
+    return {};
+  }
 }
 var h=dl(),at={save:localQaHost&&Cs("fault")==="save",suggest:localQaHost&&Cs("fault")==="suggest"};// Quick analysis is derived from the deck. Keep it out of the saved library.
 delete h.cache;
@@ -122,13 +171,26 @@ function writeLibrarySnapshot(snapshot, {quietConflict=false}={}){
   }
   if(problem){
     if(!quietConflict)showLibrarySaveNotice(problem);
-    throw new Error(problem);
+    const error=new Error(problem);
+    error.name=current===undefined||lastSavedLibrary===undefined?"LibraryReadError":"LibraryConflictError";
+    throw error;
   }
   localStorage.setItem($n,snapshot);
   lastSavedLibrary=snapshot;
   document.getElementById("library-save-notice")?.remove();
 }
-function xs(options) {
+function xs(options){
+  try{persistLibrary(options)}
+  catch(error){
+    const reason=error?.name==="LibraryReadError"?"read-unavailable":
+      error?.name==="LibraryConflictError"?"changed-in-another-tab":
+      error?.name==="QuotaExceededError"?"quota-exhausted":
+      error?.name==="SecurityError"?"access-denied":"write-failed";
+    recordDiagnostic("storage."+reason);
+    throw error;
+  }
+}
+function persistLibrary(options) {
   if (at.save && at.armed) throw new Error("Injected save failure");
   const snapshot = librarySnapshot(false);
   try {
@@ -336,8 +398,8 @@ function bn(url,urgent){
       job.image=image;
       image.decoding="async";
       image.fetchPriority=job.urgent?"high":"low";
-      var timer=setTimeout(function(){finish(false);image.removeAttribute("src")},12000);
-      function finish(ok){
+      var timer=setTimeout(function(){finish(false,true);image.removeAttribute("src")},12000);
+      function finish(ok,timedOut){
         if(Ye[url]!==job)return;
         clearTimeout(timer);
         image.onload=image.onerror=null;
@@ -347,7 +409,11 @@ function bn(url,urgent){
           readyArtwork.set(url,image);
           if(readyArtwork.size>48)readyArtwork.delete(readyArtwork.keys().next().value);
           resolve(image);
-        }else reject(new Error("Artwork failed to load"));
+        }else{
+          const error=new Error("Artwork failed to load");
+          if(timedOut)error.name="ArtworkTimeoutError";
+          reject(error);
+        }
         Rs();
       }
       image.onload=function(){
@@ -696,7 +762,12 @@ function lr(){
   const replace=last?.manual&&last.from==="engine"&&last.engineCommit===r.engineCommit&&
     last.engine?.scoreEvidence?.version===r.engine?.scoreEvidence?.version&&last.score===r.score&&last.key===r.key;
   e.runs=[...(replace?previous.slice(0,-1):previous),r].slice(-8);
-  if(!P()){e.runs=previous;throw new Error("Couldn’t save the analysis on this device.")}
+  if(!P()){
+    e.runs=previous;
+    const error=new Error("Couldn’t save the analysis on this device.");
+    error.name="AnalysisSaveError";
+    throw error;
+  }
   return r;
 }function Nl(deck){
   const selected=deck.planOk&&deck.plan!=="engine"?deck.plan:null;
@@ -1272,7 +1343,9 @@ function Vl(e,t){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F[a]||ee(a
   var previousToast=document.querySelector(".toast");
   if(previousToast?.textContent.startsWith("Analysis ready"))previousToast.remove();
 
-  function reportFailure(message){
+  const started=performance.now();
+  function reportFailure(message,reason){
+    recordDiagnostic("analysis."+reason);
     ot.running=false;
     ot.entryDeck=null;
     if(E===deck&&M.base==="analysis")H(true);
@@ -1293,19 +1366,23 @@ function Vl(e,t){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F[a]||ee(a
   });
   firstPaint.then(()=>Promise.all([lr(),refreshGameChangerCatalog(),loadRecommendationCatalog({refresh:true}),refreshAnalysisReleases()])).then(function([,gameChangers,catalogReady]){
     if(h.decks[deck.id]!==deck||analysisInputsKey(deck)!==inputKey||(E===deck&&Dt())){
-      reportFailure("The deck changed during analysis. Save your changes and run again.");
+      reportFailure("The deck changed during analysis. Save your changes and run again.","input-changed");
       if(E===deck&&["analysis","upgrades"].includes(M.base))H(true);
       return;
     }
     const prior=ue(deck)?.recommendations;
     if(catalogReady===false||prior?.catalog&&prior.catalog!=="bundled"&&(!recommendationCatalogRevision||prior.catalog>recommendationCatalogRevision)||
        prior?.releases&&(!sharedReleaseFeed?.asOf||prior.releases>sharedReleaseFeed.asOf)){
-      reportFailure("Couldn’t refresh recommendation data. Try Analyze again.");
+      reportFailure("Couldn’t refresh recommendation data. Try Analyze again.","recommendation-data-unavailable");
       return;
     }
     var run;
     try{run=cr(deck,gameChangers)}
-    catch(error){reportFailure("Couldn’t score this list ("+o(error.message)+").");return}
+    catch(error){
+      reportFailure("Couldn’t score this list ("+o(error.message)+").",error.name==="AnalysisSaveError"?"save-failed":"scoring-failed");
+      return;
+    }
+    if(performance.now()-started>=4000)recordDiagnostic("analysis.completed-after-4s");
 
     ot.running=false;
     ot.entryDeck=null;
@@ -1333,7 +1410,9 @@ function Vl(e,t){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F[a]||ee(a
     if(!showReveal&&samePage)A(message,false);
     if(!showReveal)warmDeckRecommendations(deck,true);
   },function(error){
-    reportFailure(error.name==="AbortError"?"The scoring engine took too long to load. Try again.":"Couldn’t load the scoring engine. Try again.");
+    const timedOut=error?.name==="AbortError"||error?.name==="TimeoutError";
+    reportFailure(timedOut?"The scoring engine took too long to load. Try again.":"Couldn’t load the scoring engine. Try again.",
+      timedOut?"dependency-timeout":"dependency-unavailable");
   });
   return true;
 }function ia(e){e=e||E;var t=ue(e);if(!t)return null;if(t.engine||t.from==="engine")return Fl(t);var n=$e(t.list,Object.assign({},e,{cards:t.list}));return n.valid?n:null}function fr(e){var t=Ft(E.cmd.map(function(n){return ee(n)}).filter(Boolean));return(e.ci||[]).every(function(n){return t.indexOf(n)>-1})}function Jl(e){return!e.legal||e.legal==="legal"}function Xl(e){if(!e)return null;var t=typeof Se!="undefined"?Se[e.s]:null,n=e.legal,a=!!(e.preview||t&&t.status==="preview"||n==="pending_release"||n==="unknown_until_release"||n==="not_yet"),r=e.released||t&&t.released;if(!a&&r){var s=/^\d{4}-\d{2}-\d{2}/.test(r)?new Date(r.slice(0,10)+"T12:00:00Z"):new Date(r);!isNaN(s)&&s.getTime()>Date.now()&&(a=!0)}return a?{d:r}:null}function Xs(e){var t=e&&e.legal;if(t==="banned")return{k:"banned",t:"Banned"};var n=Xl(e);if(n){var a="Not yet legal";return n.d&&(a+=" (releases "+Ot(n.d)+")"),{k:"notlegal",t:a}}return t==="legal"||!t?{k:"legal",t:"Legal"}:{k:"notlegal",t:"Not legal"}}function Zs(e){var t=Xs(e);return'<span class="cmdleg '+t.k+'">Commander \xB7 '+o(t.t)+"</span>"}function Sn(e){var t=[];return E.cmd.indexOf(e.s)>-1||(fr(e)||t.push("Outside "+o(Ae()[0])+"\u2019s color identity"),Jl(e)||t.push(e.legal==="banned"?"Banned in Commander":"Not legal in Commander")),t}function Ut(e){return e===100?"100 / 100":e+" / 100 \xB7 "+(e>100?"cut "+(e-100):"add "+(100-e))}function pr(e,t,n,a){var r=b.qty[e]||0;t=Math.max(0,t),t!==r&&(b.hist.push({t:"q",s:e,prev:r}),b.qty[e]=t,n&&A(n,a!==!1),On(e))}function Qs(e,t){var n=F[e],a=b.qty[e]||0;if(n){if(t>0&&a>=Fe(n)){A(Fe(n)>1?o(n.n)+": a deck can have up to "+Fe(n)+" copies.":"Already in this deck. Commander decks are singleton.",!1);return}if(!(t<0&&a===0)){if(t<0&&E.cmd.indexOf(e)>-1){A("This is your commander. Change commanders from Deck settings.",!1);return}pr(e,a+t,t<0?a===1?o(n.n)+" cut from the deck":"Removed a copy of "+o(n.n):a===0?o(n.n)+" is back in":"Added a copy of "+o(n.n))}}}function mr(e,t){t=t||{};var n=F[e.s];if(n&&(b.qty[n.s]||0)>=Fe(n))return t.silent||A("Already in this deck. Commander decks are singleton.",!1),"dupe";n=Ga(e);var a=b.qty[n.s]||0;b.hist.push({t:"add",s:n.s,prev:a,prevPr:b.pr[n.s]||null}),b.qty[n.s]=a+1,b.base[n.s]===void 0&&(b.base[n.s]=0),t.pr&&(b.pr[n.s]=t.pr);var r=Sn(n),s=ke();return t.silent||A(r.length?'<b class="warn">'+o(n.n)+" added, with "+(r.length>1?"issues":"an issue")+":</b> "+o(r.join(". "))+".":"Added "+o(n.n)+" \xB7 "+Ut(s),!0),On(n.s,!0),"added"}function Zl(){var e=b.hist.pop();if(!e){A("Nothing to undo",!1);return}e.t==="q"?b.qty[e.s]=e.prev:e.t==="add"?(b.qty[e.s]=e.prev,e.prevPr?b.pr[e.s]=e.prevPr:delete b.pr[e.s]):e.t==="pr"?e.prev?b.pr[e.s]=e.prev:delete b.pr[e.s]:e.t==="swap"&&e.prev.forEach(function(t){b.qty[t.s]=t.q}),A("Undone \xB7 "+o(e.t==="pr"?"printing restored":e.t==="swap"?"swap reversed":F[e.s]?F[e.s].n:"edit"),!1),e.t==="pr"&&M.base==="list"&&F[e.s]?(refreshDeckPrinting(F[e.s]),zr(),Xt()):On(e.s,!0),ua()}function Ql(){var e=E,t=e.status==="draft"?null:$e(e.cards,e),n=Object.assign({},e.cards),a=Object.assign({},e.pr),r=Object.assign({},e.newAt),s=e.status,i=e.cover,l=JSON.stringify(e.pr[e.cmd[0]]||null),c=X(),u=s!=="draft"&&e.kind!=="import-fresh",d={};for(var f in b.qty)b.qty[f]>0&&(d[f]=b.qty[f]);Object.keys(d).forEach(function(C){!n[C]&&u&&(e.newAt[C]=c)}),Object.keys(e.newAt).forEach(function(C){d[C]||delete e.newAt[C]}),e.cards=d;for(var p in b.pr)e.pr[p]=b.pr[p];var y=de(e.cards,e);e.status=y.ok?"complete":"draft";
@@ -3503,7 +3582,13 @@ function openFeedbackReview(category,description){
   document.body.append(dialog);
   dialog.showModal();
 }
-function Jc(){return ae({back:"#/home",backLabel:"Home",title:"Help & Feedback"})+'<main class="screen"><section class="sec"><ul class="faq box">'+[["Where are my decks saved?","In this concept, in this browser only. They don\u2019t sync to your other devices yet; that comes with real accounts."],["Why won\u2019t Analyze run?","Analysis needs a legal Commander deck: exactly 100 cards including the commander, a valid commander, singleton, color identity and every card recognized. The message beside Analyze says exactly what to fix."],["Why does a printing change not move the score?","The score and bracket read which cards are in the list. Art, set and finish don\u2019t change how a deck plays."],["What does Sample mean?","The value comes from a rules-based prototype engine. It is never presented as a final number."]].map(function(e){return"<li><b>"+e[0]+"</b><p>"+e[1]+"</p></li>"}).join("")+'</ul><h2 class="h3" style="margin-top:22px">Feedback</h2>'+installedFeedbackForm()+'</section>'+se+"</main>"}
+function Jc(){return ae({back:"#/home",backLabel:"Home",title:"Help & Feedback"})+'<main class="screen"><section class="sec"><ul class="faq box">'+[["Where are my decks saved?","In this concept, in this browser only. They don\u2019t sync to your other devices yet; that comes with real accounts."],["Why won\u2019t Analyze run?","Analysis needs a legal Commander deck: exactly 100 cards including the commander, a valid commander, singleton, color identity and every card recognized. The message beside Analyze says exactly what to fix."],["Why does a printing change not move the score?","The score and bracket read which cards are in the list. Art, set and finish don\u2019t change how a deck plays."],["What does Sample mean?","The value comes from a rules-based prototype engine. It is never presented as a final number."]].map(function(e){return"<li><b>"+e[0]+"</b><p>"+e[1]+"</p></li>"}).join("")+'</ul><h2 class="h3" style="margin-top:22px">Feedback</h2>'+installedFeedbackForm()+
+    '<details class="box" style="margin-top:22px;padding:12px"><summary>Technical diagnostics</summary>'+
+    '<p class="credit">Review a local report of build versions and diagnostic counts. You can copy it into your feedback.</p>'+
+    '<button type="button" class="btn" data-a="show-diagnostic-report">Show diagnostic report</button>'+
+    '<textarea id="diagnostic-report" class="ptext" aria-label="Diagnostic report" rows="8" readonly hidden></textarea>'+
+    '</details></section>'+se+"</main>"}
+I["show-diagnostic-report"]=revealDiagnosticReport;
 function Xc(e){var t=["Commander"];return e.cmd.forEach(function(n){var a=ee(n);a&&t.push("1 "+a.n)}),t.push("","Deck"),Object.keys(e.cards).filter(function(n){return e.cmd.indexOf(n)<0&&e.cards[n]>0}).map(function(n){return ee(n)}).filter(Boolean).sort(function(n,a){return n.n<a.n?-1:1}).forEach(function(n){var a=e.pr[n.s];t.push(e.cards[n.s]+" "+n.n+(a?" ("+a.set.toUpperCase()+") "+a.cn+(a.finish==="foil"?" *F*":a.finish==="etched"?" *E*":""):n.set?" ("+n.set+") "+n.cn:""))}),t.join(`
 `)}function Zc(e){var t=h.decks[e],n=Xc(t);le('<div class="pk-head"><div><h3>Export decklist</h3><small>'+o(t.name)+" \xB7 "+br(t)+' cards \xB7 saved list</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><textarea class="ptext" id="extext" rows="12" readonly>'+o(n)+'</textarea><div class="pk-foot"><button class="btn" data-a="excopy">Copy</button>'+(navigator.share?'<button class="btn pri" data-a="exshare">Share</button>':"")+'</div><p class="credit">Plain text with set and collector number, which Moxfield and Archidekt import.</p>',"picker")}function Qc(e){var t={W:"white",U:"blue",B:"black",R:"red",G:"green"};return e.length?e.length===1?"Mono-"+t[e[0]]:e.map(function(n){return t[n]}).join("-"):"Colorless"}function ed(e){return un(e.length?e.map(function(t){return"{"+t+"}"}).join(""):"{C}")}function Li(){var e=de(E.cards);return e.ok?$e(E.cards):null}function jr(e,t,compact){return'<div class="lands" id="'+t+'"><b class="n">'+e.eff+"</b> effective lands<small>"+o(compact?e.lands+" lands + "+e.mdfc+" land-face MDFC"+(e.mdfc===1?"":"s"):na(e))+"</small>"+(e.transform.length?'<small class="mut">Not counted: '+o(e.transform.map(function(n){return n.split(" // ")[0]}).join(", "))+" (transform into lands, so they count as spells)</small>":"")+(e.tapped?'<small class="mut">'+e.tapped+" enter tapped"+(e.cond?", "+e.cond+" only sometimes":"")+"</small>":"")+"</div>"}function Vt(){var e=Ht(),t=de(E.cards),n=ue(),a=Dt(),r=ot.running?'<a class="btn glassbtn" href="#/analysis/'+b.id+'" id="ovan"><span class="dot"></span>Analyzing\u2026</a>':e==="invalid"?'<button class="btn glassbtn" id="ovan" disabled aria-describedby="anfix">'+m.chart+"Analyze deck</button>":e==="none"?'<button class="btn glassbtn" data-a="analyze" id="ovan">'+m.chart+"Analyze deck</button>":e==="stale"?'<button class="btn glassbtn stale" data-a="analyze" id="ovan">'+m.warn+(n?.engine?.scoreEvidence?.version!==currentScoreModel?"Reanalyze with updated model":"Deck changed \xB7 Reanalyze")+"</button>":'<button class="btn glassbtn" data-a="analyze" data-go="1" id="ovan">'+m.chart+"Analyze deck</button>",s=e==="invalid"?'<p class="fixmsg" id="anfix" role="status">'+o(t.fix)+(t.issues[0].detail?"<small>"+o(t.issues[0].detail)+"</small>":"")+(n?"<small>Previous analysis from "+Oe(n.at)+" is kept.</small>":"")+"</p>":'<p class="astl '+e+(ot.running?" run":"")+'" id="astl">'+(ot.running?"Analyzing \xB7 previous results stay available":e==="none"?"Exactly 100 and Commander-legal \xB7 ready to analyze":e==="stale"?n?.engine?.scoreEvidence?.version!==currentScoreModel?"Score model updated · earlier analysis kept":gameChangerCatalogChanged(n)?"Game Changers list updated · Reanalyze":"Saved edits since "+Oe(n.at):"Analysis current \xB7 "+Oe(n.at))+"</p>";return'<div id="anbox" class="anbox">'+r+s+(a?'<p class="credit">Analysis reads the saved list. Save your '+a+" pending change"+(a>1?"s":"")+" first.</p>":"")+"</div>"}function td(){var e=E,t=F[Kn],n=Ka(),a=ue(),r=Ht(),s=r==="current"?ia():null,i=kn(Ve(b.base)),l=ar(Ve(b.base)),c=e.cmd.map(function(y){return F[y]}).filter(Boolean),u=Ft(c),d=Ai(b.base),f=s?.planLabel,p=a&&r==="current";return ae({back:"#/decks",backLabel:"Decks",title:"",right:'<a class="ib" href="#/list/'+e.id+'" aria-label="Decklist">'+m.grid+"</a>"})+'<main class="screen deck-overview"><section class="lay" style="'+Ja(n)+'">'+(n.art?'<div class="lay-art'+(n.cover?'':' lay-art-commander')+'" aria-hidden="true"><img id="heroart" src="'+o(n.art)+'" alt="" width="626" height="457" fetchpriority="high"></div>':"")+'<div class="lay-glow" aria-hidden="true"></div><div class="lay-in"><div class="lay-head">'+c.map(function(y,v){return'<button class="lay-card'+(v?" second":"")+'" data-card="'+y.s+'" aria-label="Open '+o(y.n)+(isDeckGameChanger(y,e)?", Game Changer":"")+'">'+be(y,{eager:!0,saved:!0}).replace("<img ",v?"<img ":'<img id="herocard" ')+(isDeckGameChanger(y,e)?gameChangerBadge():"")+"</button>"}).join("")+'<div class="lay-side"><span class="credit-chip" id="herocredit">'+(n.artist?"Art by "+o(n.artist):"Art")+'</span><button class="cover-btn" data-a="cover">'+m.image+'<span>'+(n.cover?"Cover: "+o(n.label):"Deck cover")+'</span></button></div></div><p class="eyebrow dc">Commander \xB7 '+Qc(u)+" "+ed(u)+"</p><h1>"+o(e.name)+'</h1><p class="by">'+o(c.map(function(y){return y.n}).join(" + "))+(f?" \xB7 "+o(f):e.tag?" \xB7 "+o(e.tag):"")+'</p><div class="chips"><span class="chip"><b class="n" id="ov-total">'+d+"</b> / 100 "+(r!=="invalid"?'<span class="pos">'+m.check+"legal</span>":'<span class="neg">not yet</span>')+'</span><span class="chip"><b class="n">'+l.avg.toFixed(2)+'</b> avg MV</span><span class="chip gcchip"><b class="n">'+(p&&a.engine?analyzedGameChangers(e).length:Ve(b.base,e).filter(row=>isDeckGameChanger(row.c,e)).length)+'</b> Game Changers</span>'+infiniteComboBadge(e)+'<span class="chip"><b class="n">$'+Math.round(Ls(Ve(b.base).map(function(y){return y.c})))+"</b></span></div>"+(Number.isFinite(a?.score)?'<div class="duo overview-ratings"><a class="glass sc" href="#/analysis/'+e.id+'"><div class="k score-wordmark">'+scoreWordmark()+'</div><div class="row">'+overviewScoreDial(a.score)+'</div></a>'+(p?'<a class="glass br" href="#/analysis/'+e.id+'?section=bracket"><div class="k">Commander Bracket</div><div class="row"><span class="bn n" id="ovbracket">'+(p?a.bracket:"\u2014")+'</span><span class="brs"><span class="why">Why this bracket?</span></span></div></a>':"")+'</div>':"")+Vt()+overviewQuickView(e,i,l)+"</div></section>"+
     '<div class="overview-details">'+Ii(s)+(p&&(e.id==="gandalf"||e.id==="mdfc")?nd(l):"")+cd()+id()+"</div>"+se+"</main>";
@@ -6121,6 +6206,7 @@ function enlargedNeighbor(view,index){
       sources=enlargedNeighborSources(view,card,null);
     }
     neighbor.preferred=sources[0];
+    neighbor.failure=sources.length?"source-load-failed":"no-source";
     if(navigator.onLine===false){
       sources=[...sources.filter(Ps),...sources.filter(url=>!Ps(url))];
     }
@@ -6133,11 +6219,14 @@ function enlargedNeighbor(view,index){
         image.src=url;
         if(image.decode)await image.decode();
         if(!current())return false;
-        if(!image.naturalWidth)continue;
+        if(!image.naturalWidth){neighbor.failure="decode-failed";continue}
         neighbor.url=url;
         neighbor.decoded=true;
         return true;
-      }catch(error){}
+      }catch(error){
+        neighbor.failure=error?.name==="ArtworkTimeoutError"?"source-timeout":
+          error?.name==="EncodingError"?"decode-failed":"source-load-failed";
+      }
     }
     return false;
   }
@@ -6197,6 +6286,7 @@ function commitEnlargedStep(view,step){
       view.queuedSteps=[];
       view.neighbors.delete(index);
       view.retryStep=step;
+      recordDiagnostic("artwork.swipe-"+(navigator.onLine===false?"browser-offline":next.failure||"unavailable"));
       enlargedStatus(view,"Couldn’t load "+next.card.n+". Swipe again to retry.");
     }
   });
@@ -7719,7 +7809,9 @@ const loadRulesSnapshot=(()=>{
       }
       const snapshot=await fetchCurrentJson(rulesSnapshotRoot+"rules.json",AbortSignal.timeout(10000));
       if(!validRulesSnapshot(snapshot)||offline&&Date.parse(snapshot.date)<Date.parse(offline.date||offline.effective)){
-        throw new Error("Invalid rules refresh");
+        const error=new Error("Invalid rules refresh");
+        error.name="RulesSnapshotError";
+        throw error;
       }
       status??=await statusRequest;
       if(matchesRulesStatus(snapshot,status)){
@@ -7730,8 +7822,8 @@ const loadRulesSnapshot=(()=>{
         await cache.put(rulesSnapshotRoot+"rules.json",new Response(JSON.stringify(snapshot)));
       }catch{}
       return snapshot;
-    }catch{
-      if(!offline)throw new Error("Official rules snapshot unavailable");
+    }catch(error){
+      if(!offline)throw new Error("Official rules snapshot unavailable",{cause:error});
       return {...offline,cached:true};
     }
   };
@@ -8032,6 +8124,7 @@ I.rmode=function(e){R.mode=e.v,H(!0)},I.rdel=function(e){R.cards=R.cards.filter(
     output.innerHTML=ss(answer);
   }).catch(error=>{
     if(!current())return;
+    recordDiagnostic("rules."+networkDiagnostic(error.cause||error));
     R.ans={err:"The rules didn’t load ("+error.message+"). Your question is kept."};
     output.innerHTML=ss(R.ans);
   });
@@ -8398,28 +8491,28 @@ function startCardScanner(session){
   status.textContent="Opening camera…";
   const current=()=>j===session&&session.cameraAttempt===attempt&&!session.photoMode;
   if(!camera?.getUserMedia){
-    showCameraRetry(session,"Camera access is unavailable in this browser.");
+    showCameraRetry(session,"Camera access is unavailable in this browser.","api-unavailable");
     return;
   }
   const reader=Promise.all([os(),cs()]).then(()=>true,()=>false);
   session.startup=setTimeout(()=>{
-    if(current())showCameraRetry(session,"The camera hasn’t responded. Retry or take a photo.");
+    if(current())showCameraRetry(session,"The camera hasn’t responded. Retry or take a photo.","camera-timeout");
   },12000);
   claimCardCamera(camera,current).then(stream=>{
     if(current())clearTimeout(session.startup);
     if(!stream){
-      if(current())showCameraRetry(session,"The camera was interrupted. Tap Retry camera when you’re back.");
+      if(current())showCameraRetry(session,"The camera was interrupted. Tap Retry camera when you’re back.","camera-interrupted");
       return;
     }
     if(!current()){stream.getTracks().forEach(track=>track.stop());return}
     session.stream=stream;
     const track=stream.getVideoTracks()[0];
     if(!track||track.readyState==="ended"){
-      showCameraRetry(session,"The camera disconnected. Retry or take a photo.");
+      showCameraRetry(session,"The camera disconnected. Retry or take a photo.","track-ended");
       return;
     }
     track.addEventListener("ended",()=>{
-      if(current())showCameraRetry(session,"The camera disconnected. Retry or take a photo.");
+      if(current())showCameraRetry(session,"The camera disconnected. Retry or take a photo.","track-ended");
     },{once:true});
     const torch=dialog.querySelector('[data-a="scan-torch"]');
     torch.disabled=false;
@@ -8438,26 +8531,26 @@ function startCardScanner(session){
       dialog.querySelector(".sc-native-photo").hidden=true;
       if(!readerReady)status.textContent="Loading the on-device reader…";
       beginReading();
-    },()=>showCameraRetry(session,"The camera preview stopped. Retry or take a photo."))){
-      showCameraRetry(session,"The camera preview couldn’t start. Retry or take a photo.");
+    },()=>showCameraRetry(session,"The camera preview stopped. Retry or take a photo.","preview-stopped"))){
+      showCameraRetry(session,"The camera preview couldn’t start. Retry or take a photo.","preview-unavailable");
       return;
     }
     video.srcObject=stream;
     video.play().catch(()=>{
-      if(current()&&session.live)showCameraRetry(session,"The camera couldn’t play. Retry or take a photo.");
+      if(current()&&session.live)showCameraRetry(session,"The camera couldn’t play. Retry or take a photo.","preview-playback-failed");
     });
     session.watchStartup=()=>{
       clearTimeout(session.startup);
       if(session.scanPaused||session.readyToRead)return;
       session.startup=setTimeout(()=>{
-        if(current()&&!session.scanPaused&&!session.readyToRead)showCameraRetry(session,"The scanner is taking too long. Retry or take a photo.");
+        if(current()&&!session.scanPaused&&!session.readyToRead)showCameraRetry(session,"The scanner is taking too long. Retry or take a photo.","startup-timeout");
       },8000);
     };
     session.watchStartup();
     reader.then(ready=>{
       if(!current()||!session.live)return;
       if(!ready){
-        showCameraRetry(session,"The card reader couldn’t load. Retry or search by name.");
+        showCameraRetry(session,"The card reader couldn’t load. Retry or search by name.","reader-load-failed");
         return;
       }
       readerReady=true;
@@ -8466,11 +8559,11 @@ function startCardScanner(session){
   }).catch(error=>{
     if(!current())return;
     if(error?.name==="NotAllowedError"||error?.name==="SecurityError"){
-      showCameraRetry(session,"Camera access was blocked.",true);
+      showCameraRetry(session,"Camera access was blocked.","permission-blocked",true);
     }else if(error?.name==="NotFoundError"||error?.name==="OverconstrainedError"){
-      showCameraRetry(session,"The main back camera isn’t available. Retry or take a photo.");
+      showCameraRetry(session,"The main back camera isn’t available. Retry or take a photo.","camera-unavailable");
     }else{
-      showCameraRetry(session,"The camera didn’t start. Retry or take a photo.");
+      showCameraRetry(session,"The camera didn’t start. Retry or take a photo.","camera-start-failed");
     }
   });
 }
@@ -8617,7 +8710,8 @@ function stopScanStream(session){
   session.readyToRead=false;
   video.srcObject=null;
 }
-function showCameraRetry(session,message,permissionBlocked=false){
+function showCameraRetry(session,message,reason,permissionBlocked=false){
+  recordDiagnostic("scanner."+reason);
   stopScanStream(session);
   session.priceResult=null;
   session.priceLooking=false;
@@ -9272,7 +9366,7 @@ function Oa(){
       if(session.mode==="detail")session.el.querySelector("#sccand").innerHTML=readPriceAgain;
     }
   }).catch(error=>{
-    if(canUseRead()&&error?.name==="TimeoutError")showCameraRetry(session,"The card reader stopped responding. Retry or take a photo.");
+    if(canUseRead()&&error?.name==="TimeoutError")showCameraRetry(session,"The card reader stopped responding. Retry or take a photo.","reader-timeout");
   }).finally(()=>{
     if(!current())return;
     session.busy=false;
@@ -10854,7 +10948,7 @@ function H(e){var t=re(),titleEntry=(M.base==="new"&&!Bt.querySelector(".magic-s
   else if(e.base==="home"||e.base==="decks")warmLibraryArtwork(e.base);
   Aa();
   var s=e.base==="list"&&b.scroll["list"+e.id]||0;if(ve(s),e.anchor){var i=document.getElementById(e.anchor);i&&ve(i.getBoundingClientRect().top+re()-70)}e.base==="upgrades"&&Y.focus&&Pu(Y.focus)}e.card&&($(e.card)||e.base==="upgrades"&&L.ctx?.synergy?.some(name=>synergyCard(name).s===e.card))&&et[e.base]?(document.querySelector(".viewer")||(b.scroll[M.base]=re()),Ji(M.base,e.card),e.q.print&&!document.querySelector(".sheet")&&setTimeout(function(){if(M.base===e.base&&b.id===e.id&&L.list[L.i]?.s===e.card)Qi(e.card,e.q.set&&e.q.cn?{set:e.q.set,cn:e.q.cn,finish:e.q.finish}:null)},60)):document.querySelector(".viewer")&&Rd()}window.addEventListener("hashchange",function(){pendingCardOpen=null;Gn();refreshInboxBell()});function Pu(e){var t=pt();if(!(!t||!t.valid)){var n=(t.feed||[]).concat(t.list).filter(function(r){return r.inC.s===e})[0];if(!n){A("That swap isn\u2019t in this deck\u2019s current upgrades.",!1);return}Y.batch=[n.out.s+">"+n.inC.s],H(!0);var a=document.getElementById("batch");a&&setTimeout(function(){ve(a.getBoundingClientRect().top+re()-80)},30)}}var Lt=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault(),Lt=e}),window.addEventListener("appinstalled",function(){Lt=null,A("Evercraft is installed.",!1)});function Qo(){return window.matchMedia&&matchMedia("(display-mode: standalone)").matches||navigator.standalone===!0}function Ru(){var e=navigator.userAgent;return/iPhone|iPad|iPod/.test(e)||/Macintosh/.test(e)&&navigator.maxTouchPoints>1?"ios":/Android/.test(e)?"android":"desktop"}function Nu(){ct();var e=Ru(),t=e==="ios"&&!/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent),n=e==="ios"?t?["Tap the <b>\u22EF</b> button in Safari\u2019s toolbar, then <b>Share</b>. (On iOS 18 and earlier, tap <b>Share</b> directly.)","Scroll down and tap <b>Add to Home Screen</b>.","Make sure <b>Open as Web App</b> is on.","Tap <b>Add</b>. Evercraft opens full screen from your Home Screen."]:["Open this page in <b>Safari</b>: other iPhone browsers can\u2019t always add a full-screen web app.","In Safari tap <b>\u22EF</b>, then <b>Share</b> \u2192 <b>Add to Home Screen</b>.","Turn on <b>Open as Web App</b>, then tap <b>Add</b>."]:e==="android"?["Tap <b>Install Evercraft</b> below if it appears.","Otherwise open Chrome\u2019s <b>\u22EE</b> menu and tap <b>Add to Home screen</b>, then <b>Install</b>. (Recent Chrome labels it <b>Install and create shortcut</b>.)","Evercraft opens from its own icon, without the browser bar."]:["In Chrome or Edge, use <b>Install Evercraft</b> below or the install icon in the address bar.","In Safari on a Mac, choose <b>File \u2192 Add to Dock</b>.","Firefox on desktop doesn\u2019t install web apps."];le('<div class="pk-head"><div><h3>Install Evercraft</h3><small>'+(e==="ios"?"iPhone":e==="android"?"Android":"Desktop")+' \xB7 free, no app store needed</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><ol class="isteps">'+n.map(function(a){return"<li>"+a+"</li>"}).join("")+"</ol>"+(Lt?'<button class="btn pri" data-a="bip" style="width:100%;margin-top:12px">'+m.install+"Install Evercraft</button>":"")+'<p class="credit" style="margin-top:10px">This staging build installs from evercrafting.github.io. Your decks stay in this browser\u2019s storage, so the installed app on iPhone starts with its own copy until real accounts sync.</p>',"picker")}if("serviceWorker" in navigator&&location.protocol!=="file:"){
-  const registerShell=()=>navigator.serviceWorker.register("sw.js").catch(()=>{});
+  const registerShell=()=>navigator.serviceWorker.register("sw.js").catch(()=>recordDiagnostic("update.registration-failed"));
   if(document.readyState==="complete")registerShell();
   else window.addEventListener("load",registerShell,{once:true});
 }function bs(){

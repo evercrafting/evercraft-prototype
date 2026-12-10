@@ -1,3 +1,11 @@
+## Add local diagnostics to Help & Feedback
+
+Branch `work/home-screen-diagnostics` stacks on #361 at `12988b335b212d991570471c2f7e4625e708138d`. Help & Feedback → Technical diagnostics → Show diagnostic report lists the loaded app pin, the controlling worker’s version or response state, and fixed counters for the current page session. The report is generated on demand and can be copied into the existing feedback form. Counters use no storage, include no free-form errors or operation payloads, and cap at 999 per event. Successful artwork fallback and recovered storage writes are excluded from terminal failure counts. A completed analysis taking at least four seconds is counted separately from an analysis failure.
+
+Run `node tests/home-screen-qa.cjs diagnostics upgradeSwipeRecovery offline` on loopback. The synthetic scenarios cover blocked camera permission, unavailable analysis and Rules dependencies, quota exhaustion, corrupt saved bytes, deliberately slow successful analysis, recovering art and a terminal art failure. The worker-update test compares the report with the exact active versions and the cached shell and app bytes. The report does not change the existing hosted feedback contract.
+
+Release Desk #44 coordinates the stack after the Social hold. The published Pages baseline is #358. There is no production merge or deployment in this assignment.
+
 ## Reduce redundant recommendation and deck-navigation storage operations
 
 Branch `work/home-screen-operational-efficiency` stacks on #360 at `ed664a4f75047af9d767206e9f36f12d81a00a80`. A deck screen transition still records its last-opened time once. Card-viewer history changes do not rewrite the saved library. Recommendation batches persist the collection results and then the successful exact-name fallbacks together. Exact artwork metadata remains available in memory as lookups resolve, and an unchanged cache skips the write. The cache key, limits and artwork tiers stay the same.
