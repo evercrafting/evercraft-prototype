@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pagesClient } from '../installed-social/pages-client.mjs';
+import { pagesClient } from '../installed-social/pages-client-messaging.mjs';
 
 const appURL = 'https://installed.fixture.invalid/';
 const brokerURL = 'https://broker.fixture.invalid/';

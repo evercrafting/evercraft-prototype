@@ -9,7 +9,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   const appURL = 'https://evercrafting.github.io/evercraft-prototype/';
   if (location.origin !== 'https://evercrafting.github.io' || location.pathname !== '/evercraft-prototype/') return;
   const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social'});
-  const {api, coverage, suggestPeople} = installedSocialTransport({client:broker,coverage:targetCoverage});
+  const {api, coverage} = installedSocialTransport({client:broker,coverage:targetCoverage});
   const views = new Map([['profile', 'Profile'], ['friends', 'Friends'], ['messages', 'Messages']]);
   const presentation = {
     profile: { eyebrow: 'Your identity', heading: 'Make it yours', copy: 'Set your display name, bio, and accent. Your decks stay on this device.', empty: 'This profile isn’t available.' },
@@ -401,73 +401,15 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       document.addEventListener('visibilitychange', () => { if (document.hidden) stopCamera(); }, { signal:viewing.signal });
       const form = node('form', null, find,{class:'social-connect-lookup'});
       const lookup = field(form, 'Friend code, link, or @username', { maxlength:350,required:'',autocapitalize:'none',autocomplete:'off',spellcheck:'false',placeholder:'@username, friend code, or link',enterkeyhint:'search' });
-      const searchButton = node('button', 'Search', form, { type:'submit',class:'btn' });
-      const suggestions = typeof suggestPeople === 'function'
-        ? node('div', null, find, { class:'social-username-suggestions',role:'group','aria-label':'Username suggestions','aria-live':'polite' })
-        : null;
+      node('button', 'Search', form, { type:'submit',class:'btn' });
       const match = node('div', null, find, { class:'social-friend-match','aria-live':'polite' });
       let lookupRevision=0;
-      let suggestionTimer, suggestionRequest;
-      const cancelSuggestions = () => {
-        clearTimeout(suggestionTimer);
-        suggestionRequest?.abort();
-        suggestions?.replaceChildren();
-      };
-      const canSuggest = () => current() && !document.hidden && navigator.onLine && accountSnapshot()?.state === 'signed-in';
-      function queueSuggestions(event) {
-        cancelSuggestions();
-        if (event.isComposing || !canSuggest()) return;
-        const value = lookup.value.trim();
-        // Bare hex can be a friend code in progress. Use @ for a hex-only username prefix.
-        if (!/^@?[a-z0-9_]{3,24}$/i.test(value) || /^[a-f0-9]+$/i.test(value)) return;
-        const prefix = usernameHandle(value);
-        const relevant = () => canSuggest() && lookup.value.trim() === value;
-        suggestionTimer = setTimeout(async () => {
-          if (!relevant()) return;
-          suggestionRequest = new AbortController();
-          const {signal} = suggestionRequest;
-          try {
-            const rows = await suggestPeople(prefix, {signal});
-            if (signal.aborted || !relevant() || !Array.isArray(rows)) return;
-            const prefixed = rows.filter(handle => typeof handle === 'string' && /^[a-z0-9_]{3,24}$/.test(handle) && handle.startsWith(prefix));
-            const handles = [...new Set(prefixed)].slice(0,5);
-            for (const handle of handles) {
-              button('@'+handle, suggestions, () => {
-                if (signal.aborted || !relevant()) return;
-                lookup.value = '@'+handle;
-                searchButton.focus({preventScroll:true});
-                form.requestSubmit();
-              });
-            }
-          } catch {
-            // Exact lookup stays available if suggestions cannot be loaded.
-          }
-        }, 240);
-      }
-      if (suggestions) {
-        viewing.signal.addEventListener('abort', cancelSuggestions, {once:true});
-        window.addEventListener('pagehide', cancelSuggestions, {signal:viewing.signal});
-        window.addEventListener('offline', cancelSuggestions, {signal:viewing.signal});
-        document.addEventListener('visibilitychange', () => {
-          if (document.hidden) cancelSuggestions();
-        }, {signal:viewing.signal});
-        lookup.addEventListener('compositionend', queueSuggestions);
-        find.addEventListener('keydown', event => {
-          if (event.key !== 'Escape' || !suggestions.firstChild || (event.target !== lookup && !suggestions.contains(event.target))) return;
-          event.preventDefault();
-          event.stopPropagation();
-          cancelSuggestions();
-          lookup.focus({preventScroll:true});
-        });
-      }
-      lookup.addEventListener('input',event=>{
+      lookup.addEventListener('input',()=>{
         lookupRevision++;
         match.replaceChildren();
-        if (suggestions) queueSuggestions(event);
       });
       form.addEventListener('submit', async event => {
         event.preventDefault();
-        if (suggestions) cancelSuggestions();
         const revision=++lookupRevision;
         match.replaceChildren();
         const value = lookup.value.trim();

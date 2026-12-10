@@ -1,0 +1,299 @@
+/* Installed shell journey; all account and Worker requests intercepted. */
+const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
+const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const HOME='https://evercrafting.github.io/evercraft-prototype/';
+const BROKER='https://evercraft-owner-social.evercraft-app.workers.dev';
+const key='evercraft:installed-pilot:v1:session',root=process.cwd();
+const id=n=>'40000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const owner=id(1),friend=id(2),group=id(3),invite=id(4);
+const names={[owner]:'Mira',[friend]:'Rowan'};
+const dmRows=[{id:id(55),sender:friend,body:'Existing private DM',sent_at:'2026-12-07T04:00:00.000Z',read_at:'2026-12-07T04:00:00.000Z'}];
+const gif=Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==','base64');
+let shared,wallRevision=0,privateCalls=0,avatarRevoked=false;
+let groupShared=null,groupRevision=0,groupWrites=0,groupReads={};
+let created=false,active=false, backlog=false, marked=0, messages=[],calls=[];
+const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
+ try{
+  async function enter(viewer,enable,device,{assets=root,serverHasBundle=enable}={}){
+   const ctx=await browser.newContext({...devices[device],serviceWorkers:'block'});
+   const token=(viewer===owner?'a':'b').repeat(43);
+   await ctx.addInitScript(({key,token})=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({access:token,expires:Date.now()+3600000}));
+    if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'}});
+   },{key,token});
+   await ctx.route('**/*',async route=>{
+    const req=route.request(),u=new URL(req.url());
+    if(u.origin===new URL(HOME).origin&&u.pathname.startsWith('/evercraft-prototype/')){
+     const file=path.resolve(assets,u.pathname.slice('/evercraft-prototype/'.length)||'index.html');
+     if(!file.startsWith(assets+path.sep))return route.abort();
+     if(enable&&file.endsWith('/group-dm-release.mjs'))
+       return route.fulfill({contentType:'application/javascript',body:(await fs.readFile(file,'utf8')).replaceAll(' = false',' = true')});
+     try{return route.fulfill({body:await fs.readFile(file),contentType:types[path.extname(file)]||'application/octet-stream'});}
+     catch{return route.fulfill({status:404,body:'Fixture asset missing'});}
+    }
+    if(u.origin!==BROKER||!u.pathname.startsWith('/account/social/'))return route.abort();
+    const headers={'Access-Control-Allow-Origin':new URL(HOME).origin,'Access-Control-Allow-Methods':'GET,HEAD,PUT,POST,DELETE,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type,X-EverCraft-Share-Wallpaper','Cache-Control':'no-store','Access-Control-Expose-Headers':'X-EverCraft-Wallpaper-Revision'};
+    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+    assert.equal(req.headers().authorization,'Bearer '+token);
+    if(u.pathname!=='/account/social/action'){
+     privateCalls++;
+     if(!serverHasBundle)return route.fulfill({status:404,headers});
+     if(u.pathname.startsWith('/account/social/peer-avatar/')){
+      if(avatarRevoked)return route.fulfill({status:404,headers});
+      if(u.pathname.split('/').length===5)return route.fulfill({headers,json:{kind:'uploaded_gif',asset_ref:id(56)}});
+      if(u.pathname.endsWith('/still'))return route.fulfill({headers,contentType:'image/jpeg',body:shared});
+      return route.fulfill({headers,contentType:'image/gif',body:gif});
+     }
+     if(u.pathname.startsWith('/account/social/group-wallpaper/')){
+      // One shared photo per group: members only, explicit share header on writes, revision on every answer.
+      assert.equal(u.pathname,'/account/social/group-wallpaper/'+group);
+      if(!(created&&(viewer===owner||active)))return route.fulfill({status:404,headers});
+      groupReads[viewer]=(groupReads[viewer]||0)+1;
+      if(req.method()==='PUT'||req.method()==='DELETE'){
+       assert.equal(req.headers()['x-evercraft-share-wallpaper'],'yes');
+       if(req.method()==='PUT'){
+        assert.equal(req.headers()['content-type'],'image/jpeg');
+        groupShared=req.postDataBuffer();assert.equal(groupShared.readUInt16BE(0),0xffd8);
+       }else groupShared=null;
+       groupRevision++;groupWrites++;
+      }
+      headers['X-EverCraft-Wallpaper-Revision']=String(groupRevision);
+      if(req.method()==='GET'&&groupShared)return route.fulfill({headers,contentType:'image/jpeg',body:groupShared});
+      return route.fulfill({status:204,headers});
+     }
+     if(u.pathname.startsWith('/account/social/wallpaper/')){
+      if(req.method()==='PUT'){assert.equal(req.headers()['x-evercraft-share-wallpaper'],'yes');shared=req.postDataBuffer();wallRevision++;}
+      if(req.method()==='DELETE'){shared=null;wallRevision++;}
+      headers['X-EverCraft-Wallpaper-Revision']=String(wallRevision);
+      if(req.method()==='GET'&&shared)return route.fulfill({headers,contentType:'image/jpeg',body:shared});
+      return route.fulfill({status:204,headers});
+     }
+     if(u.pathname.startsWith('/account/social/media')){
+      if(req.method()==='POST'){
+       dmRows.unshift({id:id(57),sender:viewer,body:'A fixture GIF',has_attachment:true,sent_at:'2026-12-07T04:01:00.000Z'});
+       return route.fulfill({headers,json:{messageId:id(57)}});
+      }
+      if(req.method()==='DELETE'){dmRows[0].has_attachment=false;return route.fulfill({status:204,headers});}
+      return route.fulfill({headers,contentType:'image/gif',body:gif});
+     }
+     return route.abort();
+    }
+    const p=req.postDataJSON(), groupRead=p.action.startsWith('group.');
+    if(groupRead){
+     calls.push(p.action);
+     if(!serverHasBundle)return route.fulfill({status:404,headers});
+    }
+    const peer=viewer===owner?friend:owner;
+    const person={id:peer,display_name:names[peer],relationship:'friend',handle:names[peer].toLowerCase()};
+    const list={group_id:group,title:'Friday Pod',owner_id:owner};
+    const current=created&&(viewer===owner||active);
+    const unavailable=()=>route.fulfill({status:404,headers,json:{data:null}});
+    let data;
+    switch(p.action){
+    case 'profile.read':data=p.peer?[person]:[{id:viewer,display_name:names[viewer],relationship:'self',handle:names[viewer].toLowerCase()}];break;
+    case 'friends.read':data=[person];break;
+    case 'messages.list':data=[{peer,display_name:names[peer],body:'Existing private DM',sent_at:dmRows[0].sent_at}];break;
+    case 'messages.thread':
+      data=serverHasBundle?dmRows.map(row=>({has_attachment:false,...row})):dmRows;
+      break;
+    case 'messages.read':data=null;break;
+    case 'messages.send':data=id(60+dmRows.length);dmRows.unshift({id:data,sender:viewer,client_id:p.id,body:p.body,sent_at:'2026-12-07T04:02:00.000Z'});break;
+    case 'inbox.read':data=[];break;
+    case 'group.list':data=current?[backlog?{...list,unread:65,first_unread:101}:list]:[];break;
+    case 'group.pending':data=created&&!active&&viewer===friend?[{invite_id:invite,group_id:group,inviter:owner,expires_at:'2026-12-07T10:00:00.000Z',title:list.title,inviter_display_name:names[owner]}]:[];break;
+    case 'group.create':assert.equal(viewer,owner);assert.deepEqual(p.peers,[friend]);assert.equal(p.title,list.title);created=true;data=group;break;
+    case 'group.accept':
+      assert.equal(viewer,friend);assert.equal(p.invite_id,invite);active=true;data=group;
+      messages=Array.from({length:24},(_,i)=>({seq:24-i,author:owner,body:'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
+      break;
+    case 'group.members':if(!current)return unavailable();data=[owner,...(active?[friend]:[])].map(user_id=>({user_id,display_name:names[user_id]}));break;
+    case 'group.read':if(!current)return unavailable();data=backlog?messages.filter(row=>p.from===undefined||row.seq>=p.from)
+      .slice(p.from===undefined?0:-41):messages;break;
+    case 'group.mark':if(!current)return unavailable();if(backlog)marked=Math.max(marked,p.seq);data=null;break;
+    case 'group.send':if(!current)return unavailable();data=messages.length+1;messages.unshift({seq:data,author:viewer,body:p.body,sent_at:'2026-12-07T04:00:00.000Z'});break;
+    case 'group.leave':assert.equal(viewer,friend);active=false;data=null;break;
+    default:return route.fulfill({status:400,headers,json:{data:null}});
+    }
+    return route.fulfill({status:200,headers,json:{data}});
+   });
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(HOME+'#/home');
+   await p.getByRole('button',{name:'Open menu'}).first().click();
+   await p.getByRole('link',{name:'Social',exact:true}).click();
+   const screen=p.locator('#staging-friends');
+   await screen.getByRole('button',{name:'Messages',exact:true}).click();
+   await screen.getByRole('button',{name:'New message',exact:true}).waitFor();
+   if(enable)await screen.getByRole('button',{name:'Group chats',exact:true}).click();
+   return {ctx,p,screen};
+  }
+  const openDm=async screen=>{
+   await screen.locator('[data-social-peer]').first().tap();
+   await screen.getByText('Existing private DM',{exact:true}).waitFor();
+  };
+  const verifyGatedDm=async({assets,serverHasBundle,device,label})=>{
+   const off=await enter(owner,false,device,{assets,serverHasBundle});
+   try{
+    assert.equal(await off.screen.getByRole('button',{name:'Group chats',exact:true}).count(),0);
+    await openDm(off.screen);
+    const composer=off.screen.getByRole('textbox',{name:'Message',exact:true});
+    const body='Text DM during '+label;
+    await composer.fill(body);
+    await off.screen.getByRole('button',{name:'Send',exact:true}).tap();
+    await off.p.waitForFunction(text=>Array.from(document.querySelectorAll('[data-message-id]')).some(row=>row.textContent.includes(text)),body);
+    assert(dmRows.some(row=>row.body===body),'Text send reached the Worker fixture');
+    await off.screen.getByLabel('Chat background',{exact:true}).tap();
+    await off.screen.getByRole('button',{name:'Choose photo',exact:true}).waitFor();
+    for(const name of ['Set for everyone','Clear shared background','Share with this group','Clear shared wallpaper','Add photo or GIF','View attachment','Delete attachment']){
+     assert.equal(await off.screen.getByRole('button',{name,exact:true}).count(),0,name);
+    }
+    assert.equal(await off.screen.locator('[data-peer-avatar], .peer-avatar-media').count(),0);
+    assert.equal(privateCalls,0);
+    assert.equal(calls.length,0);
+    console.log(label+': existing text DM received and sent; no new controls or requests.');
+   }finally{await off.ctx.close();}
+  };
+  if(process.env.EVERCRAFT_PRE_BUNDLE_PHONE){
+   await verifyGatedDm({assets:path.resolve(process.env.EVERCRAFT_PRE_BUNDLE_PHONE),serverHasBundle:true,device:'iPhone 13',label:'Old phone / new Worker contract'});
+  }
+  await verifyGatedDm({serverHasBundle:false,device:'Pixel 7',label:'New gated phone / old or rolled-back Worker contract'});
+  const a=await enter(owner,true,'iPhone 13');
+  await a.screen.getByText('New group chat',{exact:true}).tap();
+  await a.screen.getByLabel('Group name').fill('Friday Pod');
+  await a.screen.getByRole('checkbox',{name:'Rowan'}).check();
+  await a.screen.getByRole('button',{name:'Create group'}).tap();
+  await a.screen.getByText('1 invitation sent.',{exact:true}).waitFor();
+  assert.equal(active,false);
+  const b=await enter(friend,true,'Pixel 7');
+  await b.screen.getByRole('button',{name:'Accept invitation'}).tap();
+  await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
+  await a.screen.getByRole('button',{name:'Refresh messages'}).tap();
+  await a.screen.getByText('Earlier message 1',{exact:true}).waitFor();
+  const log=a.screen.locator('.social-group-log');
+  const anchor=await log.evaluate(el=>{el.scrollTop=96;return el.scrollTop;});
+  assert(anchor>=90);
+  const first=a.screen.getByText('Earlier message 1',{exact:true});
+  await first.evaluate(el=>{el.dataset.stabilityFixture='same-node';});
+  await a.screen.getByRole('textbox',{name:'Message',exact:true}).evaluate(el=>{el.value='Still composing';});
+  await b.screen.getByRole('textbox',{name:'Message',exact:true}).fill('See you Friday.');
+  await b.screen.getByRole('button',{name:'Send',exact:true}).tap();
+  await b.screen.getByText('See you Friday.',{exact:true}).waitFor();
+  await a.screen.getByText('See you Friday.',{exact:true}).waitFor({timeout:12000});
+  await a.screen.getByRole('button',{name:'New messages ↓',exact:true}).waitFor();
+  assert.equal(await first.getAttribute('data-stability-fixture'),'same-node');
+  assert(Math.abs(await log.evaluate(el=>el.scrollTop)-anchor)<=1);
+  await a.screen.getByRole('button',{name:'New messages ↓',exact:true}).tap();
+  assert(await log.evaluate(el=>el.scrollHeight-el.scrollTop-el.clientHeight)<=2);
+  assert.equal(await a.screen.getByRole('textbox',{name:'Message',exact:true}).inputValue(),'Still composing');
+  // Shared group wallpaper: choosing a photo stays local; an explicit share reaches the other member's open thread
+  // on its next foreground refresh; a clear removes it for both; the composer and scroll position are untouched.
+  const groupPane=a.screen.locator('.social-group-pane');
+  await groupPane.getByText('Chat background',{exact:true}).tap();
+  await groupPane.locator('.social-group-background input[type=file]').setInputFiles({name:'fixture.gif',mimeType:'image/gif',buffer:gif});
+  await groupPane.getByAltText('Shared wallpaper preview').waitFor();
+  assert.equal(groupWrites,0);
+  const groupAnchor=await log.evaluate(el=>el.scrollTop);
+  await groupPane.getByRole('button',{name:'Share with this group',exact:true}).tap();
+  await groupPane.getByText('Shared with this group.',{exact:true}).waitFor();
+  assert.equal(groupWrites,1);
+  await a.screen.locator('.social-group-log[style*="--dm-shared-wallpaper"]').waitFor();
+  await b.p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await b.screen.locator('.social-group-log[style*="--dm-shared-wallpaper"]').waitFor();
+  assert.match(await b.screen.locator('.social-group-log').evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient.*blob:/);
+  if(process.env.EVERCRAFT_GROUP_WALL_SHOT)await b.p.screenshot({path:process.env.EVERCRAFT_GROUP_WALL_SHOT});
+  assert.equal(await a.screen.getByRole('textbox',{name:'Message',exact:true}).inputValue(),'Still composing');
+  assert(Math.abs(await log.evaluate(el=>el.scrollTop)-groupAnchor)<=1);
+  await b.screen.getByText('Chat background',{exact:true}).tap();
+  await b.screen.getByRole('button',{name:'Clear shared wallpaper',exact:true}).tap();
+  await b.screen.getByText('Shared wallpaper cleared.',{exact:true}).waitFor();
+  assert.equal(groupWrites,2);
+  await a.p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await a.screen.locator('.social-group-log[style*="--dm-shared-wallpaper"]').waitFor({state:'detached'});
+  await b.screen.getByText('Leave group',{exact:true}).tap();
+  await b.screen.getByRole('button',{name:'Confirm leave group'}).tap();
+  await b.screen.getByText('No group chats yet.',{exact:true}).waitFor();
+  assert.equal(await b.screen.getByText('See you Friday.',{exact:true}).count(),0);
+  // A departed member keeps no group wallpaper control, and the next read for that member is refused by the Worker.
+  assert.equal(await b.screen.getByRole('button',{name:'Share with this group',exact:true}).count(),0);
+  assert.equal(await b.screen.locator('.social-group-log').count(),0);
+  const bReads=groupReads[friend];
+  await b.p.waitForTimeout(4500);
+  assert.equal(groupReads[friend],bReads,'no group wallpaper polling after leaving the thread');
+  assert.equal(messages.length,25);
+  await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+  await a.screen.getByRole('button',{name:'New message',exact:true}).waitFor();
+  await openDm(a.screen);
+  await a.screen.locator('.social-header-avatar img').waitFor();
+  await a.screen.locator('.social-bubble-avatar img').first().waitFor();
+  const draft=a.screen.getByRole('textbox',{name:'Message',exact:true});
+  await draft.fill('Regular DM still sends');
+  await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
+  await a.screen.getByText('Regular DM still sends',{exact:true}).waitFor();
+  await a.screen.locator('.social-dm-attachment input').setInputFiles({name:'fixture.gif',mimeType:'image/gif',buffer:gif});
+  await a.screen.getByText('GIF ready to send.').waitFor();
+  await draft.fill('A fixture GIF');
+  await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
+  // No tap to view: the private media shows at once (local copy first, then the server's own copy).
+  assert.equal(await draft.isEnabled(),true);
+  await a.screen.getByAltText('Message attachment').waitFor();
+  await a.screen.getByRole('button',{name:'Delete attachment'}).tap();
+  await a.screen.getByAltText('Message attachment').waitFor({state:'detached'});
+  await a.screen.getByLabel('Chat background',{exact:true}).tap();
+  await a.screen.locator('section section input[type=file]').setInputFiles({name:'fixture.gif',mimeType:'image/gif',buffer:gif});
+  const share=a.screen.getByRole('button',{name:'Set for everyone',exact:true});
+  await a.screen.getByAltText('Shared wallpaper preview').waitFor();
+  assert.equal(wallRevision,0);
+  await draft.fill('Unsent DM while sharing');
+  await share.tap();
+  await a.screen.getByText('Shared with this chat.',{exact:true}).waitFor();
+  await b.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+  await b.p.emulateMedia({reducedMotion:'reduce'});
+  const still=b.p.waitForResponse(r=>r.url().includes('/peer-avatar/')&&r.url().endsWith('/still'));
+  await openDm(b.screen);
+  assert.equal((await still).status(),200);
+  await b.screen.locator('.social-header-avatar img').waitFor();
+  avatarRevoked=true;
+  await b.p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await b.screen.locator('.social-header-avatar img').waitFor({state:'detached'});
+  await b.screen.locator('.social-scrollbox[style*="--dm-shared-wallpaper"]').waitFor();
+  await a.screen.locator('.social-scrollbox[style*="--dm-shared-wallpaper"]').waitFor();
+  assert.equal(await draft.inputValue(),'Unsent DM while sharing');
+  await a.screen.getByRole('button',{name:'Clear shared background',exact:true}).tap();
+  await a.screen.getByText('Shared wallpaper cleared.',{exact:true}).waitFor();
+  await b.p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await b.screen.locator('.social-scrollbox[style*="--dm-shared-wallpaper"]').waitFor({state:'detached'});
+  await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+  backlog=true;
+  messages=Array.from({length:65},(_,i)=>({
+    seq:229-i*2,author:friend,body:'Unread '+(229-i*2),sent_at:'2026-12-07T04:00:00.000Z'
+  }));
+  await a.screen.getByRole('button',{name:'Group chats',exact:true}).tap();
+  const openUnread=()=>a.screen.getByRole('button',{name:'Friday Pod · 65 unread'}).tap();
+  await openUnread();
+  const firstUnread=a.screen.getByText('Unread 101',{exact:true});
+  await firstUnread.waitFor();
+  assert.equal(await a.screen.getByText('Unread 229',{exact:true}).count(),0);
+  assert.equal(await log.evaluate(el=>el.scrollTop),0);
+  assert.equal(marked,0);
+  const composer=a.screen.getByRole('textbox',{name:'Message',exact:true});
+  await composer.fill('Kept while reopening');
+  await a.screen.getByRole('button',{name:'All group chats'}).tap();
+  await openUnread();
+  await firstUnread.waitFor();
+  assert.equal(await composer.inputValue(),'Kept while reopening');
+  assert.equal(await log.evaluate(el=>el.scrollTop),0);
+  assert.equal(marked,0);
+  await log.evaluate(el=>el.dispatchEvent(new Event('wheel')));
+  await a.p.waitForFunction(()=>document.querySelector('.social-group-log')?.scrollTop===0);
+  // Continue reading stays hidden until the reader reaches the newest loaded row (40 rows, ~4000 px here).
+  assert.equal(await a.screen.getByRole('button',{name:'Continue reading'}).isVisible(),false);
+  for(let i=0;i<200&&!await a.screen.getByRole('button',{name:'Continue reading'}).isVisible();i++){
+    await log.evaluate(el=>{el.scrollTop+=35;el.dispatchEvent(new Event('scroll'));});
+  }
+  await a.screen.getByRole('button',{name:'Continue reading'}).tap();
+  await a.screen.getByText('Unread 181',{exact:true}).waitFor();
+  assert(marked<181);
+  assert.equal(await composer.inputValue(),'Kept while reopening');
+  console.log('Installed Home → Social → Messages: all four flags off by default; combined iPhone and Pixel fixtures exercised group unread, text DMs, attachment upload/read/delete, peer avatars, and shared wallpaper (1:1 and group).');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
