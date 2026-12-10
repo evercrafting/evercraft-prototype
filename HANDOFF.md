@@ -1,3 +1,11 @@
+## Keep installed shell updates coherent
+
+Branch `work/home-screen-update-reliability` stacks on #363 at `415e24d82b7111d8455ecd413866b96df862a964`. A controlled launch uses the active worker’s installed shell. The 100 ms network probe still distinguishes confirmed outages, and reopening keeps working from the last installed version. Core HTML, scripts, modules and styles are integrity-checked before a replacement can activate. The browser activates a complete replacement after its older app windows close. Reconnection requests an update without triggering a reload. Activation clears obsolete shell caches while preserving artwork and OCR caches.
+
+For a shell release, bump the worker version and any changed asset pins, then run `node scripts/update-shell-integrity.cjs`. The release check verifies the version marker and digests against the exact files. Run `node tests/home-screen-qa.cjs node updateCoherence offline` and repeat `offline` with `EVERCRAFT_QA_PREVIOUS_REF=a3a99afc9b17e2b4a1fce3cbea14997ccf499839`. The historical fixtures start from production #353 and #358. The synthetic rollout distinguishes unavailable files, stale bytes delivered with HTTP 200, browser closure during a delayed download, offline reopening, reconnect and waiting across two windows.
+
+Earlier workers retain their historical behavior until this worker activates. Release Desk #44 coordinates integration after Social. The public #358 revision remains frozen.
+
 ## Make the first installed deck easier to start
 
 Branch `work/home-screen-first-use` stacks on #362 at `6e51b9b3b875f899ccd2eaadb867c191f2ab79ad`. A sample-only library shows a first-deck action on Home and labels bundled decks without invented visit times. Anonymous users see a neutral library heading. The action opens the existing build, scan and import options and disappears after a personal deck is saved. A delayed clipboard response cannot overwrite newer edits, and a denied or empty clipboard read prompts manual paste. The Caesar feedback fixture uses the current question composer and keeps its original submission and retry assertions.

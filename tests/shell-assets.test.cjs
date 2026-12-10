@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { test } = require("node:test");
@@ -55,4 +56,9 @@ test("a stale worker app pin fails the release check", () => {
   const precache = Array.from(workerAssets(worker), asset =>
     asset.startsWith("app.js?") ? "app.js?v=stale-fixture" : asset);
   assert.throws(() => checkPins(html, precache), /app\.js must have exactly the shell's pin/);
+});
+
+
+test("the shell version and install integrity pins match the release bytes", () => {
+  execFileSync(process.execPath, [path.join(root, "scripts/update-shell-integrity.cjs"), "--check"]);
 });
