@@ -1,0 +1,116 @@
+const assert = require("node:assert/strict");
+const { spawn, spawnSync } = require("node:child_process");
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const { serveHomeScreen } = require("./support/local-home-screen.cjs");
+
+const root = path.resolve(__dirname, "..");
+const unit = ["batch2-lands.test.cjs", "commander-legality.test.cjs", "mechanic-tokens.test.cjs",
+  "new-printing-dates.test.cjs", "rules-interactions.test.cjs", "sw-card-art.cjs", "sw-launch-cache.cjs"];
+const checks = {
+  creation: "build-from-scratch", storage: "local-library-persistence", printings: "card-data-integrity",
+  exact: "exact-printing", artwork: "decklist-printing-warm", navigation: "card-directory-interruptions",
+  gestures: "sheet-swipe", analysis: "analysis-snapshot", recommendations: "upgrade-filters",
+  scanner: "scanner-confidence", scanDeck: "scan-new-deck", rules: "rules-sources", stack: "stack-touch",
+  accessibility: "home-screen-accessibility", offline: "install-update", viewport: "mobile-viewport",
+  polish: "local-visual-polish", performance: "home-screen-performance", reliability: "home-screen-reliability",
+  network: "home-screen-network", resources: "home-screen-resources", inbox: "release-reminder-preference",
+  artworkRelaunch: "home-art-relaunch", artworkRecovery: "upgrade-art-recovery",
+  motion: "text-motion", interactions: "mobile-interactions", synergies: "synergy-viewer",
+};
+const smoke = ["node", "creation", "storage", "printings", "navigation", "gestures", "accessibility"];
+
+function run(args, env, timeout = 300000) {
+  return new Promise((resolve, reject) => {
+    const start = Date.now();
+    const child = spawn(process.execPath, args, { cwd: root, env, detached: true });
+    let output = "", expired = false;
+    for (const stream of [child.stdout, child.stderr]) stream.on("data", chunk => { output += chunk; });
+    const timer = setTimeout(() => {
+      expired = true;
+      try { process.kill(-child.pid, "SIGKILL"); } catch (error) {
+        if (error.code !== "ESRCH") reject(error);
+      }
+    }, timeout);
+    child.on("error", error => { clearTimeout(timer); reject(error); });
+    child.on("close", (code, signal) => {
+      clearTimeout(timer);
+      resolve({ code, signal, output, elapsed: Date.now() - start, expired });
+    });
+  });
+}
+
+async function negativeChecks(env) {
+  const mutations = [
+    ["wrong Oracle printing", "printings", "row?.oracle_id===oracle", "row?.oracle_id!=null", /AssertionError.*wrong Oracle cache row must never reach the picker/],
+    ["lost focus after dismissal", "accessibility", "state.trigger.focus({preventScroll:true});", "void state.trigger;", /coverRestored/],
+  ];
+  for (const [name, suite, original, replacement, diagnostic] of mutations) {
+    const server = await serveHomeScreen(() => root, { transform(filename, bytes) {
+      if (filename !== "/app.js") return bytes;
+      const source = bytes.toString("utf8");
+      assert.equal(source.split(original).length, 2, "mutation marker must occur exactly once");
+      return source.replace(original, replacement);
+    } });
+    try {
+      const result = await run(["tests/" + checks[suite] + ".browser.cjs"],
+        { ...env, EVERCRAFT_TEST_URL: server.base }, 60000);
+      assert(result.code === 1 && !result.expired && diagnostic.test(result.output),
+        name + " must fail its intended assertion\n" + result.output);
+      console.log("DETECTED " + name);
+    } finally { await server.close(); }
+  }
+}
+
+async function main() {
+  const requested = process.argv.slice(2);
+  if (requested[0] === "--list") {
+    console.log(["smoke", "full", "negative", "node", ...Object.keys(checks)].join("\n"));
+    return;
+  }
+  const suites = [...new Set((requested.length ? requested : ["smoke"]).flatMap(name =>
+    name === "smoke" ? smoke : name === "full" ? ["node", ...Object.keys(checks)] : [name]))];
+  for (const name of suites) assert(name === "node" || name === "negative" || Object.hasOwn(checks, name), "Unknown suite " + name);
+  const env = { ...process.env };
+  for (const name of Object.keys(env)) {
+    if (/^EVERCRAFT_.*_BASELINE(?:_BUILD)?$/.test(name) ||
+        ["EVERCRAFT_FIXED_BUILD", "EVERCRAFT_PERF_ROOT", "EVERCRAFT_RELIABILITY_SLOW_ONLY"].includes(name)) delete env[name];
+  }
+  if (suites.some(name => name !== "node")) {
+    require.resolve(env.EVERCRAFT_PLAYWRIGHT || "playwright");
+    const systemBrowser = spawnSync("which", ["chromium"], { encoding: "utf8" });
+    if (!env.EVERCRAFT_QA_CHROMIUM && systemBrowser.status === 0) env.EVERCRAFT_QA_CHROMIUM = systemBrowser.stdout.trim();
+  }
+  let archive, server, failed = false;
+  try {
+    if (suites.includes("offline") && !env.EVERCRAFT_PREVIOUS_BUILD) {
+      archive = await fs.mkdtemp(path.join(os.tmpdir(), "evercraft-qa-previous-"));
+      const tar = path.join(archive, "previous.tar");
+      const ref = env.EVERCRAFT_QA_PREVIOUS_REF || "8835fcd7256861ca8a614e10f421b7b21b2935a6";
+      assert.equal(spawnSync("git", ["archive", "--format=tar", "-o", tar, ref], { cwd: root, stdio: "inherit" }).status, 0);
+      assert.equal(spawnSync("tar", ["-xf", tar, "-C", archive], { stdio: "inherit" }).status, 0);
+      await fs.rm(tar);
+      env.EVERCRAFT_PREVIOUS_BUILD = archive;
+    }
+    if (suites.some(name => Object.hasOwn(checks, name))) {
+      server = await serveHomeScreen(() => root);
+      env.EVERCRAFT_TEST_URL = server.base;
+    }
+    for (const name of suites) {
+      if (name === "negative") { await negativeChecks(env); continue; }
+      const args = name === "node" ? ["--test", ...unit.map(file => "tests/" + file)] : ["tests/" + checks[name] + ".browser.cjs"];
+      const result = await run(args, env);
+      console.log((result.code === 0 ? "PASS " : "FAIL ") + name + " (" + (result.elapsed / 1000).toFixed(1) + "s)");
+      if (result.code === 0) continue;
+      failed = true;
+      if (result.expired) console.error("Suite exceeded its five-minute limit and was stopped.");
+      console.error(result.output || result.signal || result.code);
+    }
+  } finally {
+    await server?.close();
+    if (archive) await fs.rm(archive, { recursive: true, force: true });
+  }
+  if (failed) process.exitCode = 1;
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });

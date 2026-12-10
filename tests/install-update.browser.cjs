@@ -1,51 +1,37 @@
 const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
 const fs = require("node:fs/promises");
-const http = require("node:http");
+const { serveHomeScreen, useLocalLibrary } = require("./support/local-home-screen.cjs");
 const os = require("node:os");
 const path = require("node:path");
 const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
 const foil = require("./fixtures/viewer-printings.json").find(card => card.set === "fic");
 const previous = process.env.EVERCRAFT_PREVIOUS_BUILD;
 const baseline = process.env.EVERCRAFT_BASELINE_BUILD || process.cwd();
-const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css",
-  ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml",
-  ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2" };
-
 async function main() {
   assert(previous, "Set EVERCRAFT_PREVIOUS_BUILD to the previous checkout");
   let root = previous;
   let unavailable = false;
   let disconnected = false;
-  const server = http.createServer(async (req, res) => {
-    if (disconnected) return res.destroy();
-    const url = new URL(req.url, "http://localhost");
-    const file = url.pathname === "/" ? "/index.html" : decodeURIComponent(url.pathname);
-    if (unavailable && file === "/index.html") return res.writeHead(503).end("Temporarily unavailable");
-    try {
-      const bytes = await fs.readFile(path.join(root, file));
-      res.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream",
-        "Cache-Control": "no-cache" }).end(bytes);
-    } catch {
-      res.writeHead(404).end();
-    }
+  const server = await serveHomeScreen(() => root, {
+    connection: () => disconnected ? "offline" : unavailable ? "unavailable" : "online",
   });
-  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
-  const base = "http://127.0.0.1:" + server.address().port + "/";
+  const { base } = server;
   const device = process.env.EVERCRAFT_INSTALL_DEVICE || "iPhone 13";
   const profile = await fs.mkdtemp(path.join(os.tmpdir(), "evercraft-install-qa-"));
   let context;
   async function launch(offline = false) {
     context = await chromium.launchPersistentContext(profile, { ...devices[device],
-      executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"],
+      executablePath: process.env.EVERCRAFT_QA_CHROMIUM,
+      // The service worker can fetch directly, outside the context's Playwright route.
+      args: ["--no-sandbox", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"],
       reducedMotion: "reduce" });
     await context.route(url => url.origin !== new URL(base).origin, route => route.abort());
-    await context.addInitScript(() => {
-      window.__EC5_LOCAL_DECK_MODE = true;
-      localStorage.setItem("evercraft:installed-pilot:v1:local-use", "1");
-      if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "Install QA" } });
-    });
+    await useLocalLibrary(context, "Install QA");
     await context.setOffline(offline);
-    const page = context.pages()[0];
+    const startupPages = context.pages();
+    const page = await context.newPage();
+    await Promise.all(startupPages.map(startupPage => startupPage.close()));
     page.setDefaultTimeout(12000);
     return page;
   }
@@ -81,7 +67,23 @@ async function main() {
         return html && html.includes(app) && html.includes(css) &&
           !!await cache.match(app) && !!await cache.match(css);
       }, expected);
-      if (ready) return expected;
+      if (ready) {
+        const entries = ["index.html", expected.app, expected.css];
+        const digests = await page.evaluate(async ([version, entries]) => {
+          const cache = await caches.open(version);
+          return Promise.all(entries.map(async entry => {
+            const response = await cache.match(entry);
+            const digest = await crypto.subtle.digest("SHA-256", await response.arrayBuffer());
+            return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+          }));
+        }, [expected.version, entries]);
+        for (const [index, entry] of entries.entries()) {
+          const bytes = await fs.readFile(path.join(dir, entry.split("?")[0]));
+          assert.equal(digests[index], createHash("sha256").update(bytes).digest("hex"),
+            entry + " must match the exact bytes in " + expected.version);
+        }
+        return expected;
+      }
       await page.waitForTimeout(100);
     }
     assert.fail("The expected worker and pinned shell must be active");
@@ -188,7 +190,7 @@ async function main() {
       ": offline relaunch and HTTP 503 fallback recovered on the same profile without clearing saved data.");
   } finally {
     await context?.close();
-    server.close();
+    await server.close();
     await fs.rm(profile, { recursive: true, force: true });
   }
 }

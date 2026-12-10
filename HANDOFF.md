@@ -1,3 +1,9 @@
+## Run repeatable Home Screen regressions
+
+Branch `work/home-screen-regression` starts from published Pages `ae93919`. The [local QA runner](tests/README.md) groups the existing browser checks into smoke, full and targeted runs with an isolated loopback origin. Deck creation uses the installed local-library fixture. The exact-printing test uses the original September edition and release date inside the 30-day window. The local release reminder test uses a synthetic precon and blocked external networking. The installation test starts from a known shipped worker and compares the cached shell and pinned assets byte for byte.
+
+The negative checks require the exact Oracle identity and focus restoration assertions to reject deliberate test mutations. The legacy inbox and drawer checks still require the protected Social fixture, which belongs to the Social owner. This is a test-only change coordinated in Release Desk #44. Keep the review branch off the Pages deployment path.
+
 ## Make core Home Screen overlays and discovery tabs keyboard accessible
 
 Branch `work/home-screen-accessibility` starts from published Pages `8835fcd`. Core sheets, the card viewer, enlarged artwork and scanner isolate underlying controls, keep Tab in the active overlay, and restore focus on dismissal. Sheet headings name the dialogs, the viewer announces card changes, and discovery tabs support arrow, Home and End navigation. Overview statistics retain their layout with valid definition-list markup.
