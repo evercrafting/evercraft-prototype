@@ -43,7 +43,14 @@ async function main() {
       assert.equal(found.size, 1, file + " must have one shell pin");
       return found.values().next().value;
     };
-    return { version: worker.match(/var V='(ec[^']+)'/)[1], app: asset("app.js"), css: asset("styles.css"), reportsVersion: worker.includes("shell-version") };
+    const classic = html.match(/<script type="application\/json" id="ec5-classic-scripts">([\s\S]*?)<\/script>/);
+    return {
+      version: worker.match(/var V='(ec[^']+)'/)[1],
+      app: asset("app.js"),
+      css: asset("styles.css"),
+      scripts: classic ? JSON.parse(classic[1]) : [],
+      reportsVersion: worker.includes("shell-version"),
+    };
   }
   async function shell(page, dir) {
     const expected = await pins(dir);
@@ -68,7 +75,7 @@ async function main() {
           !!await cache.match(app) && !!await cache.match(css);
       }, expected);
       if (ready) {
-        const entries = ["index.html", expected.app, expected.css];
+        const entries = [...new Set(["index.html", expected.app, expected.css, ...expected.scripts])];
         const digests = await page.evaluate(async ([version, entries]) => {
           const cache = await caches.open(version);
           return Promise.all(entries.map(async entry => {
@@ -135,6 +142,18 @@ async function main() {
       const expected = await shell(page, dir);
       await page.reload();
       assert(await page.evaluate(app => Array.from(document.scripts).some(script => script.src.endsWith(app)), expected.app));
+      if (expected.scripts.length) {
+        const startup = await page.evaluate(pins => {
+          const src = element => element.getAttribute(element.tagName === "SCRIPT" ? "src" : "href");
+          const find = selector => Array.from(document.querySelectorAll(selector), src).filter(url => pins.includes(url));
+          return {
+            loaded: find("script[src]"),
+            preloaded: find('link[rel="preload"][as="script"]'),
+          };
+        }, expected.scripts);
+        assert.deepEqual(startup.loaded, expected.scripts);
+        assert.deepEqual(startup.preloaded, expected.scripts);
+      }
       assert.deepEqual(await readSaved(page), saved);
     }
     await update(baseline);

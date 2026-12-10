@@ -7,7 +7,7 @@ const { serveHomeScreen } = require("./support/local-home-screen.cjs");
 
 const root = path.resolve(__dirname, "..");
 const unit = ["batch2-lands.test.cjs", "commander-legality.test.cjs", "mechanic-tokens.test.cjs",
-  "new-printing-dates.test.cjs", "rules-interactions.test.cjs", "sw-card-art.cjs", "sw-launch-cache.cjs"];
+  "new-printing-dates.test.cjs", "rules-interactions.test.cjs", "shell-assets.test.cjs", "sw-card-art.cjs", "sw-launch-cache.cjs"];
 const checks = {
   creation: "build-from-scratch", storage: "local-library-persistence", printings: "card-data-integrity",
   exact: "exact-printing", artwork: "decklist-printing-warm", navigation: "card-directory-interruptions",
