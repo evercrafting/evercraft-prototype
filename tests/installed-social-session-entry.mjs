@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createAppAccount} from '../installed-social/auth/app-account.mjs';
-import {pagesClient} from '../installed-social/pages-client.mjs';
+import {pagesClient} from '../installed-social/pages-client-messaging.mjs';
 
 const appURL='https://evercrafting.github.io/evercraft-prototype/';
 const brokerURL='https://evercraft-owner-social.evercraft-app.workers.dev';

@@ -12,7 +12,7 @@ const sample='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAw
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
  try{
   const c=await browser.newContext({...devices['iPhone 13'],serviceWorkers:'block'});
-  const mod=await fs.readFile(path.join(__dirname,'../installed-social/installed-ui/dm-wallpaper.mjs'),'utf8');
+  const mod=await fs.readFile(path.join(__dirname,'../installed-social/installed-ui/dm-wallpaper-messaging.mjs'),'utf8');
   const seen=[];
   await c.route('**/*',route=>{
    const u=new URL(route.request().url());seen.push(u.origin+u.pathname);
