@@ -1,3 +1,4 @@
+import {mountPresencePicker} from './presence-ui.mjs';
 import {lowercaseUsernameInput} from './username-setup.mjs?v=username-lowercase1';
 // Add account-backed controls to the regular profile editor.
 const path='/api/home-screen/social';
@@ -31,7 +32,7 @@ export async function commitVerifiedSocialProfile({api,data,settings,live,signal
   return true;
 }
 
-export function observeAccountProfile({api,snapshot,root=document,app=window}){
+export function observeAccountProfile({api,snapshot,presenceSource,root=document,app=window}){
  let mount,active,mountedAccount;
  const make=(parent,type,value,attributes={})=>{
    const node=root.createElement(type);
@@ -102,6 +103,9 @@ export function observeAccountProfile({api,snapshot,root=document,app=window}){
    };
    privateProfile=preference('Private profile',!data.discoverable,'Only friends can view your profile. You’ll stay out of search.');
    accepting=preference('Allow friend requests',data.accepts_requests);
+   if(presenceSource)void presenceSource().then(source=>{
+     if(source)void mountPresencePicker({host:target,session:{signal:guard.signal,isCurrent:live},source});
+   });
  }
  const observer=typeof MutationObserver==='function'?new MutationObserver(()=>void render()):null;
  const shell=root.getElementById?.('app');
