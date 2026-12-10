@@ -68,6 +68,27 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
     await release.click();
     await page.waitForURL(/#\/new\/precons\?release=precon/);
     assert.equal((await feed()).inboxRead["release:"+precon.id],true);
+    const destination=page.locator('[data-release-id="'+precon.id+'"]');
+    const focused=()=>page.waitForFunction(id=>document.activeElement?.dataset.releaseId===id,precon.id,{timeout:3500});
+    await destination.waitFor();
+    await focused();
+    const currentUrl=page.url();
+    const documentTime=await page.evaluate(()=>{
+      const setItem=Storage.prototype.setItem;
+      window.repeatReminderWrites=0;
+      Storage.prototype.setItem=function(key,value){
+        if(key==="ec5")window.repeatReminderWrites++;
+        return setItem.call(this,key,value);
+      };
+      return performance.timeOrigin;
+    });
+    await page.getByRole("button",{name:/^Notifications/}).click();
+    await release.click();
+    await inbox.waitFor({state:"detached"});
+    await focused();
+    assert.equal(page.url(),currentUrl,"reopening the current reminder preserves the route");
+    assert.equal(await page.evaluate(()=>window.repeatReminderWrites),0,"reopening a read reminder does not rewrite the library");
+    assert.equal(await page.evaluate(()=>performance.timeOrigin),documentTime,"refocusing a reminder does not reload the document");
     await page.goto(base+"#/settings");
     await page.reload();
     await trigger.focus();

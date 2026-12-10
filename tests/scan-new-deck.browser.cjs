@@ -3,7 +3,7 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
 const cards=require("./fixtures/viewer-printings.json");
 const ring=cards.find(card=>card.name==="Sol Ring");
 const pouncer={...ring,name:"Adorned Pouncer",id:"fixture-pouncer",oracle_id:"fixture-pouncer-oracle",
-  set:"hou",collector_number:"2",type_line:"Creature — Cat",mana_cost:"{1}{W}"};
+  set:"hou",set_name:"Hour of Devastation",collector_number:"2",type_line:"Creature — Cat",mana_cost:"{1}{W}"};
 const token={...pouncer,id:"fixture-pouncer-token",layout:"token",set:"thou",collector_number:"1",
   type_line:"Token Creature — Zombie Cat",legalities:{commander:"not_legal"}};
 cards.push(pouncer);
@@ -217,6 +217,21 @@ cards.push(pouncer);
     await dialog.getByText("3 / 100 cards saved").waitFor();
     const updated=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks[location.hash.split("/")[2]]);
     assert.equal(updated.cards["adorned-pouncer"],1);
+    assert.deepEqual(
+      [updated.pr["adorned-pouncer"].id,updated.pr["adorned-pouncer"].set,updated.pr["adorned-pouncer"].cn,updated.pr["adorned-pouncer"].finish],
+      [pouncer.id,"hou","2","nonfoil"],
+    );
+    await dialog.getByRole("button",{name:"Review deck"}).tap();
+    await dialog.waitFor({state:"detached"});
+    assert.equal(await page.locator("#ubsave").isVisible(),false,"an exact printing already saved by the scanner is not a manual edit");
+    const documentTime=await page.evaluate(()=>performance.timeOrigin);
+    await page.locator("#g-adorned-pouncer button.open").tap();
+    await page.locator("#vprint").getByText(/Hour of Devastation · #2/).waitFor();
+    await page.getByRole("button",{name:"Close and return"}).tap();
+    await page.locator(".viewer").waitFor({state:"detached"});
+    await page.getByRole("button",{name:"Scan cards",exact:true}).tap();
+    await dialog.getByText("3 / 100 cards saved").waitFor();
+    assert.equal(await page.evaluate(()=>performance.timeOrigin),documentTime,"scanner handoff needs no document reload");
     await dialog.getByRole("button",{name:"Review deck"}).tap();
     await dialog.waitFor({state:"detached"});
     await page.goto(base+"#/list/gandalf");
