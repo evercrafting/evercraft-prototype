@@ -11,6 +11,7 @@ async function main() {
     await context.route(url => url.origin !== new URL(base).origin, route => route.abort());
     await useLocalLibrary(context, "Capacity QA");
     const page = await context.newPage();
+    page.setDefaultTimeout(10000);
     await page.goto(base + "#/list/gisa");
     await page.getByRole("button", { name: "Add Cards", exact: true }).waitFor();
     await page.evaluate(() => {
@@ -32,8 +33,14 @@ async function main() {
     await page.locator("#dt-capacity-1199").waitFor();
     const count = page.locator("#dlist .dtile");
     const initialTiles = await count.count();
+    const more = page.getByRole("button", { name: /Show more decks/ });
+    if (!baseline) await more.waitFor();
     await page.getByRole("button", { name: "Search decks", exact: true }).click();
     const input = page.getByRole("searchbox", { name: "Search decks" });
+    const changeSearch = value => input.evaluate((element, query) => {
+      element.value = query;
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+    }, value);
     const edits = await input.evaluate(element => {
       const results = [];
       for (const value of ["Capacity", "Capacity Deck 0000", "", "Capacity", "", "Capacity"]) {
@@ -53,19 +60,23 @@ async function main() {
       return performance.now() - start;
     });
     const ordered = edits.slice().sort((a, b) => a - b);
-    console.log(JSON.stringify({ decks: 1200, catalogExtras: 3000, initialTiles, broadTiles, libraryElements, priceSortMs: +priceSortMs.toFixed(2), medianEditMs: +ordered[3].toFixed(2), edits }));
+    const medianEditMs = (ordered[2] + ordered[3]) / 2;
+    console.log(JSON.stringify({ decks: 1200, catalogExtras: 3000, initialTiles, broadTiles, libraryElements, priceSortMs: +priceSortMs.toFixed(2), medianEditMs: +medianEditMs.toFixed(2), edits }));
     if (baseline) return;
     assert(initialTiles <= 24);
     assert(broadTiles <= 24);
     assert.equal(await input.evaluate(element => document.activeElement === element), true);
-    await input.fill("Capacity Deck 0000");
+    await changeSearch("Capacity Deck 0000");
     assert.equal(await count.count(), 1, "search reaches an unloaded deck");
     await page.locator("#dt-capacity-0").waitFor();
-    await input.fill("");
+    await changeSearch("Capacity");
     const firstTile = await count.first().elementHandle();
-    await page.getByRole("button", { name: /Show more decks/ }).click();
+    await more.scrollIntoViewIfNeeded();
+    await more.click();
+    assert.equal(await input.inputValue(), "Capacity", "scrolling to another page keeps the active search");
     assert.equal(await count.count(), 48);
     assert.equal(await count.first().evaluate((tile, previous) => tile === previous, firstTile), true);
+    await changeSearch("");
     await page.locator("#dsort").selectOption("name");
     assert.equal(await count.count(), 24);
     assert.equal(await count.nth(2).getAttribute("id"), "dt-capacity-0", "pins stay ordered before the sorted unpinned decks");
