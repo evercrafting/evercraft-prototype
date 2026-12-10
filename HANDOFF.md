@@ -1,3 +1,11 @@
+## Reduce redundant recommendation and deck-navigation storage operations
+
+Branch `work/home-screen-operational-efficiency` stacks on #360 at `ed664a4f75047af9d767206e9f36f12d81a00a80`. A deck screen transition still records its last-opened time once. Card-viewer history changes do not rewrite the saved library. Recommendation batches persist the collection results and then the successful exact-name fallbacks together. Exact artwork metadata remains available in memory as lookups resolve, and an unchanged cache skips the write. The cache key, limits and artwork tiers stay the same.
+
+Run `node tests/home-screen-qa.cjs operations` on loopback. The same synthetic iPhone 13 profile in Chromium and WebKit measured 2 → 1 library writes on deck entry and 2 → 0 for opening and closing its viewer. The 24-name recommendation fixture measured 19 → 2 writes and 94,540 → 9,955 serialized UTF-8 bytes handed to storage, excluding a repeat lookup that went from 1 → 0 writes. The fixture checked exact artwork variants after reopening and handled an unresolved name. The request count stayed at one collection plus 19 exact-name lookups. These are browser-side operation counts. Hosted Usage & Costs, backend metering and Social remain with their owners.
+
+Keep this stack isolated until Release Desk #44 lifts the Social hold. The published Pages baseline remains #358. No main merge or Pages deployment is part of this assignment.
+
 ## Bound large Decks Library renders
 
 Branch `work/home-screen-capacity` builds on draft #359's tested artwork-recovery tree. The library renders 24 decks initially and appends the next 24 on demand. Search and sorting still cover the complete saved library. Pinned order is preserved, price and bracket values are computed once per sort, and appending a batch leaves the existing tiles mounted.
