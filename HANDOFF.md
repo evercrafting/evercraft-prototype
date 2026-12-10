@@ -1,3 +1,11 @@
+## Recover interrupted card artwork during swipes
+
+Branch `work/home-screen-art-recovery` is based on the frozen production Pages revision `a3a99afc9b17e2b4a1fce3cbea14997ccf499839` (PR #358). In the loopback regression, Ravenous Amulet's smaller art was visible in Upgrades while its full-size request failed. The baseline enlarged viewer stopped on Stronghold Assassin because a neighboring swap tried only one image URL.
+
+Enlarged card navigation now uses the artwork variants associated with the current printing, including a decoded recommendation tile when available. It prefers the larger image and keeps the last successful card visible if every source fails. Reconnection can resume the failed swipe or upgrade a temporary smaller image. Pending work from discarded viewer slots cannot update a replacement slot. Coverage lives in the local runner under `upgradeSwipeRecovery enlargedSwipe artworkRecovery synergies offline`.
+
+The unrelated production Pages freeze stays active during Magi's Social release. Release Desk #44 has the exact #358 baseline for Magi and Dot. Keep Assignment #17 on its isolated branch or draft until the hold is formally lifted.
+
 ## Keep scanner, Playtest and release reminder handoffs in sync
 
 Branch `work/home-screen-interoperability` starts from published Pages `0caf01a`. Scan-to-Deck now keeps saved exact printings in the saved deck and clears the corresponding manual override after a successful scan. Decklist and its viewer see the exact edition immediately, and the scanner can reopen in the same document without a redundant Save.

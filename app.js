@@ -5044,8 +5044,14 @@ function synergyArtSources(card,deck){
   const primary=upgradeImage(card,deck);
   if(!primary)return [];
   const resolved=te[card.s];
-  const normal=card.remote?.normal||card.sid||N.cards[card.s]?Te(card,false,deck):resolved?Te(resolved,false,deck):null;
-  return [...new Set([primary,normal,card.remote?.small,
+  const known=card.remote?.normal||card.sid||N.cards[card.s]?card:
+    resolved?.remote?.normal||resolved?.sid?resolved:null;
+  const normal=known?Te(known,false,deck):null;
+  const cached=recommendationArt.get(card.s);
+  const id=upgradeArtworkPrinting(card,primary);
+  const cachedVariants=id&&cached?.large.includes("/"+id+".")?[cached.normal,cached.small].filter(url=>
+    typeof url==="string"&&url.startsWith("https://cards.scryfall.io/")&&url.includes("/front/")&&url.includes("/"+id+".")):[];
+  return [...new Set([primary,normal,known?.remote?.small,...cachedVariants,
     bundled?.thumb?"data:image/webp;base64,"+bundled.thumb:null].filter(Boolean))];
 }
 function lookupSynergyCard(name){
@@ -5436,7 +5442,14 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
     if(Math.abs(offset)<=2)Pn(Od(card,offset));
   }
 }function Ji(e,t){const trigger=document.activeElement;var n=document.querySelector(".toast");if(n&&n.remove(),L.list=Bd(e),L.i=L.list.findIndex(function(s){return s.s===t}),L.i<0){var a=$(t);if(!a)return;L.list=[a],L.i=0}L.back=!1,L.pend=0,Jt();var r=document.querySelector(".viewer");r||(r=document.createElement("div"),r.className="viewer",r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-label","Card viewer"),r.innerHTML='<div class="scrim" data-a="close"></div><div class="v-content"><div class="v-top"><button class="ib" data-a="close" aria-label="Close and return">'+m.x+'</button><span class="vh" id="viewer-announcement" role="status"></span><span class="v-count n" id="vcount"></span><span style="width:44px" aria-hidden="true"></span></div><div class="v-body"><div class="car" id="car"><button class="v-arrow l" data-a="prev" aria-label="Previous card">'+m.back+'</button><div class="track" id="track"></div><button class="v-arrow r" data-a="next" aria-label="Next card">'+m.next+'</button></div>'+faceControl('v-face','flip')+'<div id="vinfo"></div></div></div>',document.body.appendChild(r),activateCoreModal(r,trigger,r.querySelector(".v-top button")),document.documentElement.style.overflow="hidden",document.body.classList.add("viewing"),qd(),jd(document.getElementById("car"))),ba(!0),Xt(),Ki(),ka(L.list[L.i])}function qd(){var e=document.getElementById("track");L.slots=[],e.innerHTML="";for(var t=-2;t<=2;t++){var n=document.createElement("div");n.className="slot",n.innerHTML='<div class="slide"><img class="cardimg lo" alt="" width="488" height="680" decoding="async"><img class="cardimg hi" alt="" width="672" height="936" decoding="async"></div>',e.appendChild(n),L.slots.push({el:n,k:t,lo:n.querySelector(".lo"),hi:n.querySelector(".hi"),key:null})}}function Dd(e,t){var n=L.list.length,a=$i(e.k);
-  if(!a){e.el.style.visibility="hidden";e.el.setAttribute("aria-hidden","true");return}
+  if(!a){
+    e.centered=false;
+    e.artworkRequest=null;
+    e.key=null;
+    e.el.style.visibility="hidden";
+    e.el.setAttribute("aria-hidden","true");
+    return;
+  }
   const r=Od(a,e.k),s=a.s+"|"+r;
   e.el.style.visibility=n<2&&e.k!==0||n===2&&Math.abs(e.k)>1?"hidden":"";
   e.el.classList.toggle("side",e.k!==0);
@@ -5450,7 +5463,13 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
   const tile=!selectedBack&&L.tileArt?.get(a.s);
   const sources=upgrade&&!selectedBack?synergyArtSources(a):
     [...new Set([r,fallback,Is(fallback)].filter(Boolean))];
-  if(e.key===s&&!t&&(!L.ctx?.synergy||e.k!==0||e.hi.classList.contains("on")))return;
+  const promoted=e.k===0&&!e.centered;
+  e.centered=e.k===0;
+  if(e.key===s&&!t&&(!promoted||e.hi.classList.contains("on"))&&
+    (!L.ctx?.synergy||e.k!==0||e.hi.classList.contains("on")))return;
+  const request={};
+  e.artworkRequest=request;
+  const current=()=>e.artworkRequest===request&&e.key===s&&e.el.isConnected;
   const previous=e.hi.dataset.viewerArt;
   if(e.key!==s&&previous!==tile&&!sources.includes(previous)){
     e.hi.classList.remove("on");
@@ -5461,7 +5480,7 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
   delete e.el.dataset.artUnavailable;
   e.el.querySelector(".slide").dataset.artName=upgrade?a.n:"";
   function show(url){
-    if(e.key!==s)return;
+    if(!current())return;
     if(e.hi.getAttribute("src")!==url)e.hi.src=url;
     e.hi.dataset.viewerArt=url;
     delete e.el.dataset.artUnavailable;
@@ -5472,18 +5491,18 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
     const url=sources[index];
     if(!retry&&attempted.has(index))return;
     attempted.add(index);
-    if(e.key!==s)return;
+    if(!current())return;
     if(!url){
       if(upgrade&&!selectedBack&&!exact&&!resolvedSynergyCards.has(nt(a.n))){
         lookupSynergyCard(a.n).then(card=>{
-          if(e.key!==s||!e.el.isConnected||M.base!=="upgrades")return;
+          if(!current()||M.base!=="upgrades")return;
           const index=L.list.indexOf(a);
           if(index<0)return;
           L.list[index]=card;
           ba(true);
           if(index===L.i)Xt();
         }).catch(()=>{
-          if(e.key===s&&!e.hi.classList.contains("on"))e.el.dataset.artUnavailable="true";
+          if(current()&&!e.hi.classList.contains("on"))e.el.dataset.artUnavailable="true";
         });
       }else if(upgrade&&!e.hi.classList.contains("on"))e.el.dataset.artUnavailable="true";
       return;
@@ -5491,7 +5510,7 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
     if(Yi(url)){const shown=sources.indexOf(e.hi.dataset.viewerArt);if(shown<0||index<shown)show(url);return}
     const priority=e.k===0||upgrade&&Math.abs(e.k)===1;
     const timer=upgrade&&priority&&sources[index+1]?setTimeout(()=>{
-      if(e.key===s&&!e.hi.classList.contains("on"))load(index+1);
+      if(current()&&!e.hi.classList.contains("on"))load(index+1);
     },650):null;
     bn(url,priority).then(()=>{
       clearTimeout(timer);
@@ -5501,7 +5520,7 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
       clearTimeout(timer);
       load(index+1);
       if(upgrade&&priority&&index===0&&!retry)setTimeout(()=>{
-        if(e.key===s&&e.el.isConnected&&e.hi.dataset.viewerArt!==url)load(0,true);
+        if(current()&&e.hi.dataset.viewerArt!==url)load(0,true);
       },400);
     });
   }
@@ -5982,7 +6001,8 @@ function displayedCardArt(control){
 }
 function rememberViewerTiles(control){
   const pair=control.closest(".pair");
-  const controls=pair?pair.querySelectorAll("[data-card]"):[control];
+  const list=control.closest(".synergy-candidates");
+  const controls=pair?pair.querySelectorAll("[data-card]"):list?list.querySelectorAll("[data-synergy-name]"):[control];
   L.tileArt=new Map();
   for(const tile of controls){
     const url=displayedCardArt(tile);
@@ -5990,38 +6010,68 @@ function rememberViewerTiles(control){
   }
 }
 function zd(e){var t=e.closest("[data-s],[data-card],[data-lbs]");return t?t.getAttribute("data-lbs")||t.getAttribute("data-card")||t.getAttribute("data-s"):null}function ao(e,t){if(!e||e.tagName!=="IMG"||document.querySelector(".lb")||e.closest(".lb,.brand,.dthumb,.home,.si-col,.row-deck,.dtile,.lay-art,.covuse,.mana,.pk-list,#pkgrid,.cd-prints"))return!1;if(e.closest(".slot")){var n=e.closest(".slot");return!n.classList.contains("side")&&!(L.swiped&&performance.now()-L.swiped<400)}return e.closest("#cdimg,#pkprev,[data-lb]")?!0:!(!e.classList.contains("cardimg")||e.closest("[data-card],[data-cxpick],[data-addpick],[data-a],[data-pid],[data-print],a[href]"))}function Vr(e,hasReverse){var t=getComputedStyle(document.documentElement),n=parseFloat(t.getPropertyValue("--sat"))||0,a=parseFloat(t.getPropertyValue("--sab"))||0,r=window.innerWidth,s=window.innerHeight,i=r<700?10:24,l=Math.max(n+8+44+8,n+i),c=a+i+(hasReverse?52:0),u=Math.max(1,r-2*i),d=Math.max(1,s-l-c);(!e||!isFinite(e))&&(e=63/88);var f,p;return u/d>e?(p=d,f=p*e):(f=u,p=f/e),{x:(r-f)/2,y:l+(d-p)/2,w:f,h:p}}function Hd(e,t){if(e.closest(".slot")&&L.list.length)return{list:L.list.map(card=>card.s),i:L.i,fromCD:false};var n=[],a={};function r(s){s&&!a[s]&&$(s)&&(a[s]=1,n.push(s))}if(e.closest(".disc .fr-th")&&Et.viewerResults)Et.viewerResults.forEach(r);else [document.querySelector("main.screen"),document.querySelector(".sheet")].forEach(function(s){s&&[].forEach.call(s.querySelectorAll("[data-cxpick],[data-slcard],[data-card],[data-lbs]"),function(i){r(i.getAttribute("data-cxpick")||i.getAttribute("data-slcard")||i.getAttribute("data-card")||i.getAttribute("data-lbs"))})});t&&n.indexOf(t)<0&&n.unshift(t);return{list:n,i:t?Math.max(0,n.indexOf(t)):0,fromCD:!!(e&&(e.closest("#cdimg")||document.querySelector(".cdsheet")))}}
+function enlargedNeighborSources(view,card,printing){
+  const tile=view.tileArt?.get(card.s);
+  if(printing){
+    const id=exactArtworkPrinting(printing.id)?printing.id:null;
+    // A saved or release printing cannot borrow the base card's artwork.
+    const exact=url=>url&&(!id||!url.startsWith("https://cards.scryfall.io/")||
+      (url.includes("/front/")&&url.includes("/"+id+".")));
+    return [...new Set([printing.large,id&&We(id,"large"),printing.normal,id&&We(id,"normal"),
+      id&&We(id,"small"),tile].filter(exact))];
+  }
+  if(view.upgrades)return [...new Set([...synergyArtSources(card,view.deck),tile].filter(Boolean))];
+  const normal=Te(card,false,view.deck);
+  return [...new Set([no(Te(card,true,view.deck)),normal,Is(normal),tile].filter(Boolean))];
+}
 function enlargedNeighbor(view,index){
   const release=view.releaseCards?.[index];
-  var name=view.synergy?.[index],slug=view.list[index],card=release?.card||view.carouselCards?.[index]||(name?synergyCard(name):slug&&$(slug));
+  const name=view.synergy?.[index],slug=view.list[index];
+  let card=release?.card||view.carouselCards?.[index]||(name?synergyCard(name):slug&&$(slug));
   if(!card)return null;
   view.neighbors ||= new Map();
   if(view.neighbors.has(index))return view.neighbors.get(index);
   const printing=release?.printing||(view.deck?(view.deck===E?ge(card):view.deck.pr?.[card.s]):null);
-  var url=release?.printing.large||(name?null:no(Te(card,true,view.deck)));
-  var image=new Image();
+  const image=new Image();
   image.className="lb-img";
   image.alt=card.n;
   image.draggable=false;
   image.dataset.lbs=card.s;
-  var neighbor={image,card,printing,url,decoded:false};
-  async function load(){
-    if(name){
-      if(!card.tl){
-        await prepareSynergyCards([name]);
-        card=synergyCard(name);
-      }
-      url=card.tl?await loadSynergyArt(card,view.deck,true):null;
-      if(!url)return false;
-      neighbor.card=card;
-      neighbor.url=url;
-      image.dataset.lbs=card.s;
-    }else await bn(url);
-    image.src=url;
-    return image.decode?image.decode().then(()=>image.naturalWidth>0):true;
-  }
-  var ready=neighbor.ready=load().catch(()=>false);
-  ready.then(ok=>{neighbor.decoded=ok});
+  const neighbor={image,card,printing,url:null,loadingUrl:null,decoded:false,urgent:false};
   view.neighbors.set(index,neighbor);
+  const current=()=>W===view&&view.neighbors.get(index)===neighbor;
+  async function load(){
+    let sources=enlargedNeighborSources(view,card,printing);
+    if(!sources.length&&name&&!printing){
+      await prepareSynergyCards([name]);
+      if(!current())return false;
+      card=synergyCard(name);
+      neighbor.card=card;
+      image.dataset.lbs=card.s;
+      sources=enlargedNeighborSources(view,card,null);
+    }
+    neighbor.preferred=sources[0];
+    if(navigator.onLine===false){
+      sources=[...sources.filter(Ps),...sources.filter(url=>!Ps(url))];
+    }
+    for(const url of sources){
+      if(!current())return false;
+      neighbor.loadingUrl=url;
+      try{
+        await bn(url,neighbor.urgent);
+        if(!current())return false;
+        image.src=url;
+        if(image.decode)await image.decode();
+        if(!current())return false;
+        if(!image.naturalWidth)continue;
+        neighbor.url=url;
+        neighbor.decoded=true;
+        return true;
+      }catch(error){}
+    }
+    return false;
+  }
+  neighbor.ready=load().catch(()=>false).finally(()=>{neighbor.loadingUrl=null});
   return neighbor;
 }
 function warmEnlargedNeighbors(view){
@@ -6043,6 +6093,7 @@ function drainEnlargedSteps(view){
   }
 }
 function stepEnlarged(view,step){
+  view.retryStep=null;
   if(view.slide||view.requestedIndex!=null||view.queuedSteps?.length){
     (view.queuedSteps ||= []).push(step);
     return true;
@@ -6057,7 +6108,8 @@ function commitEnlargedStep(view,step){
   enlargedStatus(view,"");
   if(next.decoded){showEnlargedNeighbor(view,index,next,step);return true}
   view.requestedIndex=index;
-  if(next.url)bn(next.url,true).catch(()=>{});
+  next.urgent=true;
+  if(next.loadingUrl)bn(next.loadingUrl,true).catch(()=>{});
   clearEnlargedDragPreview(view);
   view.tx=0;
   view.ty=0;
@@ -6065,20 +6117,33 @@ function commitEnlargedStep(view,step){
   // Keep the last card visible until both its return and neighbor decode finish.
   const settling=view.img.getAnimations?.().find(animation=>animation.transitionProperty==="transform");
   Promise.all([next.ready,settling?.finished.catch(()=>{})]).then(function([ok]){
-    if(W!==view)return;
+    if(W!==view||view.requestedIndex!==index)return;
     if(ok){
-      const show=()=>{if(W===view)showEnlargedNeighbor(view,index,next,step,false)};
+      const show=()=>{if(W===view&&view.requestedIndex===index)showEnlargedNeighbor(view,index,next,step,false)};
       if(view.dragging)view.afterDrag=show;
       else show();
     }else{
       view.requestedIndex=null;
       view.queuedSteps=[];
       view.neighbors.delete(index);
+      view.retryStep=step;
       enlargedStatus(view,"Couldn’t load "+next.card.n+". Swipe again to retry.");
     }
   });
   return true;
 }
+window.addEventListener("online",()=>{
+  const view=W;
+  if(!view||view.dragging||view.faceTurn||view.slide||view.requestedIndex!=null)return;
+  if(view.retryStep){stepEnlarged(view,view.retryStep);return}
+  if(view.back||view.s!==1||!view.preferredFront||view.preferredFront===view.front)return;
+  const image=view.img,url=view.preferredFront;
+  bn(url,true).then(()=>{
+    if(W!==view||view.img!==image||view.back||view.faceTurn||view.dragging||view.s!==1||view.requestedIndex!=null)return;
+    view.front=view.lo=url;
+    image.src=url;
+  }).catch(()=>{});
+});
 function clearEnlargedDragPreview(view){
   if(view.dragPreview)view.dragPreview.image.remove();
   view.dragPreview=null;
@@ -6107,6 +6172,7 @@ function paintEnlargedDrag(view){
 function showEnlargedNeighbor(view,index,next,direction,animate=true){
   enlargedStatus(view,"");
   view.requestedIndex=null;
+  view.retryStep=null;
   view.exiting?.remove();
   var outgoing=view.img, image=next.image;
   var distance=Math.max(view.f.w+18,window.innerWidth);
@@ -6123,6 +6189,7 @@ function showEnlargedNeighbor(view,index,next,direction,animate=true){
   view.c=next.card;
   view.printing=next.printing;
   view.lo=view.front=next.url;
+  view.preferredFront=next.preferred;
   view.f=frame;
   view.s=1;
   view.tx=0;
@@ -6250,8 +6317,16 @@ function openDecodedCard(e,r,image,selection){
   }
   W.deck=carousel?E:null;
   W.printing=p;
-  if(carousel)W.carouselCards=L.list.slice();
+  if(carousel){
+    W.carouselCards=L.list.slice();
+    W.upgrades=M.base==="upgrades";
+    W.tileArt=new Map(L.tileArt||[]);
+    for(const slot of L.slots){
+      if(slot.hi.complete&&slot.hi.naturalWidth&&slot.hi.dataset.viewerArt)W.tileArt.set(slot.el.dataset.s,slot.hi.dataset.viewerArt);
+    }
+  }
   W.front=i?(M.base==="upgrades"?upgradeImage(l):Te(l,true,W.deck)):r;
+  if(carousel)W.preferredFront=M.base==="upgrades"?upgradeImage(l):Te(l,true,W.deck);
   if(e.closest(".slot")&&L.ctx?.synergy){W.synergy=L.ctx.synergy.slice();W.deck=E}
   Zn([reverse],true);
   warmEnlargedNeighbors(W);
@@ -6313,6 +6388,7 @@ async function Gd(){
   view.faceTurn=turn;
   view.intent=turn;
   view.requestedIndex=null;
+  view.retryStep=null;
   const button=view.d.querySelector(".lb-flip");
   const current=()=>W===view&&view.intent===turn&&view.c===card;
   button?.setAttribute("aria-busy","true");
