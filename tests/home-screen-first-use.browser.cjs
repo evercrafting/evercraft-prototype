@@ -48,6 +48,7 @@ async function main() {
       await page.waitForFunction(() => !document.querySelector('[data-a="ppaste"]').disabled);
       if (process.argv.includes("--baseline")) {
         console.log(device, { afterDelayedClipboard: await input.inputValue() });
+        await context.unrouteAll({ behavior: "wait" });
         await context.close();
         continue;
       }
@@ -75,6 +76,8 @@ async function main() {
       await page.getByText("Camera access was blocked.", { exact: true }).waitFor();
       await page.getByRole("button", { name: "Close scanner" }).tap();
       await page.locator("#rq").waitFor({ state: "visible" });
+      // Let the local asset proxy finish requests before closing its context.
+      await context.unrouteAll({ behavior: "wait" });
       await context.close();
     }
   } finally {

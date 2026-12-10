@@ -1,3 +1,9 @@
+## Final combined Home Screen verification
+
+Assignment #25 is on `work/home-screen-release-candidate`, stacked on #366. The [candidate record](docs/HOME-SCREEN-RELEASE-CANDIDATE.md) reconciles #343–366 and records the required handset checks, integration, Pages verification and rollback procedure. The Stack regression verifies saved drag order in a reopened app client and exercises the land selection with touch. See the candidate PR for the exact tested head and results.
+
+Production Pages remains on #358 under the Social release hold. The designated owner will integrate against the then-current `main` only after Magi and Dot record clearance in Release Desk #44.
+
 ## Keep Playtest and recommendation data consistent across screens
 
 Branch `work/home-screen-cross-system-integrity` stacks on #365 at `900ed43cbdc60f704062178dbc2db2b1fd816b55`. Returning to Playtest after a printing-only change keeps the running hand and life total but displays artwork from the current exact printing. A commander or quantity change starts a new simulation from the updated deck while retaining the same-deck note draft and preferences. Recommendations preserve an explicit unavailable price in the saved evidence, so that card cannot qualify for a price cap based on another cached quote. Legacy entries without a price field retain their existing display fallback. The EverCraft Score formula and stored analysis format are unchanged.
