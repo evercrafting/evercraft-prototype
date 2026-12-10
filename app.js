@@ -5051,7 +5051,10 @@ function rememberRecommendationArt(card){
   if(recommendationArt.size>96)recommendationArt.delete(recommendationArt.keys().next().value);
 }
 function saveRecommendationArt(){
-  try{localStorage.setItem(recommendationArtKey,JSON.stringify([...recommendationArt]));}catch(error){}
+  try{
+    const snapshot=JSON.stringify([...recommendationArt]);
+    if(localStorage.getItem(recommendationArtKey)!==snapshot)localStorage.setItem(recommendationArtKey,snapshot);
+  }catch(error){}
 }
 const synergyArtRequests=new Map();
 const resolvedSynergyCards=new Map();
@@ -5115,11 +5118,11 @@ function synergyArtSources(card,deck){
   return [...new Set([primary,normal,known?.remote?.small,...cachedVariants,
     bundled?.thumb?"data:image/webp;base64,"+bundled.thumb:null].filter(Boolean))];
 }
-function lookupSynergyCard(name){
+function lookupSynergyCard(name,{persistArt=true}={}){
   return Io(name).then(card=>{
     resolvedSynergyCards.set(nt(name),card);
     rememberRecommendationArt(card);
-    saveRecommendationArt();
+    if(persistArt)saveRecommendationArt();
     return card;
   });
 }
@@ -5127,11 +5130,12 @@ function prepareSynergyCards(names){
   const missing=[...new Set(names)].filter(name=>!upgradeImage(synergyCard(name))&&!synergyArtRequests.has(name));
   for(let index=0;index<missing.length;index+=75){
     const batch=missing.slice(index,index+75);
+    const requestedSlugs=new Set(batch.map(nt));
     const request=Ee("https://api.scryfall.com/cards/collection",{
       method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({identifiers:batch.map(name=>({name}))})
     }).then(response=>{
       for(const item of response.data||[]){
-        if(!batch.some(name=>nt(name)===nt(item.name)))continue;
+        if(!requestedSlugs.has(nt(item.name)))continue;
         const card=Wt(item);
         card.sid=item.id;
         te[card.s]=card;
@@ -5139,7 +5143,12 @@ function prepareSynergyCards(names){
         rememberRecommendationArt(card);
       }
       saveRecommendationArt();
-    }).catch(()=>{}).then(()=>Promise.allSettled(batch.filter(name=>!upgradeImage(synergyCard(name))).map(lookupSynergyCard)))
+    }).catch(()=>{}).then(async()=>{
+      const unresolved=batch.filter(name=>!upgradeImage(synergyCard(name)));
+      if(!unresolved.length)return;
+      await Promise.allSettled(unresolved.map(name=>lookupSynergyCard(name,{persistArt:false})));
+      saveRecommendationArt();
+    })
       .finally(()=>batch.forEach(name=>synergyArtRequests.delete(name)));
     batch.forEach(name=>synergyArtRequests.set(name,request));
   }
@@ -10830,7 +10839,7 @@ function H(e){var t=re(),titleEntry=(M.base==="new"&&!Bt.querySelector(".magic-s
   (M.base==="cards"&&!Bt.querySelector(".cards-page:not(.magic-screen)"))||
   (M.base==="tools"&&!Bt.querySelector(".tools-hub"))||
   (M.base==="decks"&&!Bt.querySelector("#deck-library-title"))||
-  (["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base));Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base]()),e&&ve(t),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),M.base==="list"&&positionDecklistCommanderArt(Bt.querySelector(".decklist-commander-art img")),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;if(e.base!==M.base||e.id!==M.id)caesarChat?.close();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id&&(vt(e.id),t=!0),et[e.base]&&e.id){var n=h.decks[e.id];n&&!M.opened&&(n.opened=X(),P({quietConflict:true}))}var releaseChanged=e.base==="new"&&e.q.release!==M.q?.release;if(M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(b.scroll[M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(false),ct();var a=document.querySelector(".toast");a&&a.remove();var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null),H(!1);
+  (["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base));Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base]()),e&&ve(t),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),M.base==="list"&&positionDecklistCommanderArt(Bt.querySelector(".decklist-commander-art img")),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;if(e.base!==M.base||e.id!==M.id)caesarChat?.close();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var releaseChanged=e.base==="new"&&e.q.release!==M.q?.release;if(M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(b.scroll[M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(false),ct();var a=document.querySelector(".toast");a&&a.remove();var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null),H(!1);
   if(et[e.base]){
     if(!(e.base==="analysis"&&ot.entryDeck===e.id)){
       if(e.base!=="upgrades")warmDeckRecommendations(E,true);
