@@ -1,3 +1,65 @@
+## Keep scanner, Playtest and release reminder handoffs in sync
+
+Branch `work/home-screen-interoperability` starts from published Pages `0caf01a`. Scan-to-Deck now keeps saved exact printings in the saved deck and clears the corresponding manual override after a successful scan. Decklist and its viewer see the exact edition immediately, and the scanner can reopen in the same document without a redundant Save.
+
+Playtest token lookup now cancels superseded requests and tears down pending work when the screen is replaced. The isolated fixture measured one stale row and one detached lookup on the baseline and zero of both on the candidate. Reopening a read reminder for the current release focuses the same release card with zero library writes or reloads. First reads and release navigation still persist normally.
+
+Use the [local runner](tests/README.md) for `scanDeck tokenSearch playtest inbox releaseWindows` and the full matrix. Release Desk #44 tracks the exact Pages deployment. Camera verification uses simulated streams, and protected Social, backend and domain migration remain with their owners.
+
+## Harden Home Screen input and worker trust boundaries
+
+Branch `work/home-screen-security` starts from published Pages `b987896`. Route decoding skips malformed fields, and route and deck lookups require own entries. Plain-text deck import rejects oversized input before any catalog lookup. Provider links require HTTPS, with exact origins for Scryfall and TCGplayer, while local notifications stay on their internal release routes. The shell blocks HTML base replacement and plugin objects. Scanner diagnostics and save-fault switches are limited to loopback.
+
+The worker accepts shell and artwork messages from in-scope app windows. Out-of-scope, authenticated and no-store requests bypass the shell cache. Private, no-store, or redirected responses do not become new shell cache entries. Artwork and pinned offline assets retain their existing caches. The [local runner](tests/README.md) provides `security importDeck node offline` for the scoped checks and the full regression matrix for review. Release Desk #44 tracks the exact Pages deployment. Protected Social, backend and private backup recovery remain on their existing lanes.
+
+## Share the startup script manifest and isolate Rules loading
+
+Branch `work/home-screen-architecture` starts from published Pages `ae93919` and includes the exact QA commit `b97dfc0` from PR #355. The HTML now defines its nine classic script URLs once, in execution order. Both early preloads and the classic loader read that manifest. The worker precache keeps explicit pins and the fast Node check rejects drift locally and in the existing frontend Rules workflow. Startup preserves the script order and adds no runtime asset. Account modules and styling are unchanged.
+
+Rules snapshot I/O and validation take the previous edition explicitly. Rules index loading shares its pending request and refresh deadlines inside its own function. Existing URLs, cache keys, expiry windows, data validation and offline fallbacks are preserved. Use the [local runner](tests/README.md) to verify `node offline rules stack network performance` before the wider regression run. The installed-update check verifies exact cached classic dependencies, HTML and stylesheet, and the browser preload and execution order. Release Desk #44 tracks the single combined Pages release and its exact published verification.
+
+## Run repeatable Home Screen regressions
+
+Branch `work/home-screen-regression` starts from published Pages `ae93919`. The [local QA runner](tests/README.md) groups the existing browser checks into smoke, full and targeted runs with an isolated loopback origin. Deck creation uses the installed local-library fixture. The exact-printing test uses the original September edition and release date inside the 30-day window. The local release reminder test uses a synthetic precon and blocked external networking. The installation test starts from a known shipped worker and compares the cached shell and pinned assets byte for byte.
+
+The negative checks require the exact Oracle identity and focus restoration assertions to reject deliberate test mutations. The legacy inbox and drawer checks still require the protected Social fixture, which belongs to the Social owner. PR #355 is coordinated in Release Desk #44. Its tested commit is included in the Home Screen architecture release so it needs no separate Pages deployment.
+
+## Make core Home Screen overlays and discovery tabs keyboard accessible
+
+Branch `work/home-screen-accessibility` starts from published Pages `8835fcd`. Core sheets, the card viewer, enlarged artwork and scanner isolate underlying controls, keep Tab in the active overlay, and restore focus on dismissal. Sheet headings name the dialogs, the viewer announces card changes, and discovery tabs support arrow, Home and End navigation. Overview statistics retain their layout with valid definition-list markup.
+
+`tests/home-screen-accessibility.browser.cjs` checks nested focus in Chromium and WebKit. It accepts an optional local `EVERCRAFT_AXE_PATH` for rule checks. Physical VoiceOver and TalkBack verification is separate. Verify the public Pages shell, paired script and stylesheet, and service worker at the exact release.
+
+## Resume the verified camera after an interruption
+
+Branch `work/scanner-interruption-recovery` starts from published Pages `e90a3b2`. Muting the track or hiding the application suspends preview work and its stall watchdog. Resuming keeps the verified stream and restarts the watchdog. Printing, artwork, and unknown-title lookups from prior recognition frames cannot update the result after an interruption. The live price picker excludes digital name matches, deduplicates public paper rows and uses the exact finish-price validator.
+
+`tests/scanner-confidence.browser.cjs` reproduces a late footer and a 5.65-second mute, then checks in-place recovery with the same rear stream. The Scan-to-Deck fixture checks duplicate handling, photo recovery and reload. Simulated streams do not verify autofocus, lighting, or the operating system’s camera permission persistence. Confirm the exact Pages shell, pinned assets and service worker after release.
+
+## Reject mismatched paper printing records
+
+Branch `work/card-data-integrity` starts from published Pages `485e8e3`. Printing lists and cached metadata only accept paper rows for the requested Oracle ID. Duplicate rows keep the first verified printing record. The picker retains the exact current ID, including older saved printings, and marks malformed or unavailable finish prices as unavailable. Upgrade deltas and verified Synergies metadata preserve missing exact prices.
+
+`tests/card-data-integrity.browser.cjs` reproduces a cross-card cache entry and checks recovery, digital and duplicate filtering, offline reuse, and exact foil selection. The separate Zeta source correction is tracked with the existing release-feed owner in Release Desk #44. Verify the exact Pages shell, pinned assets and service worker at release.
+
+## Pause offscreen score effects and release screen work
+
+Branch `work/home-screen-resources` starts from published Pages `e5f0360`. Score effects stop scheduling frames while offscreen or hidden. The vector fallback pauses, and foreground rendering continues with the existing animation and renderer. Replacing a screen disconnects score and Synergy observation and detaches the reusable canvas from the old DOM. Home keeps a greeting timer only while visible, and the shell no longer scans for obsolete `data-src` markup.
+
+`tests/home-screen-resources.browser.cjs` compares callback, timer and DOM scan counts using disposable browser profiles. The molten-score test separately validates the real rendering and reduced-motion behavior. Verify the exact native Pages shell, pinned assets and worker. Physical-device battery use is outside the measurements.
+
+## Fetch discovery and Rules data on demand
+
+Branch `work/home-screen-network` starts from published Pages `a969bab`. Decks and Tools no longer warm the release feed without a consumer. Discovery views, the inbox and pending release reminders keep their refresh path. Manual analysis reuses a freshly read bundled feed and still checks live data. Rules checks use the published edition hash and effective date to reuse a valid local snapshot, then fetch the full document when the edition changes or status cannot confirm it.
+
+`tests/home-screen-network.browser.cjs` compares request counts and response-body bytes across Chromium and WebKit mobile profiles. It covers discovery refresh on return, a changed Rules edition, connection loss, and reuse on reconnection. Verify the native Pages shell, pinned assets and worker at the exact deployment. Physical handset testing is separate.
+
+## Bound search and printing memory during repeated use
+
+Branch `work/home-screen-reliability` starts from published Pages `fc26289`. Exact-printing metadata keeps the existing 48-record persistent cache and bounds the in-memory cache to the same size. Catalog search keeps the most recent 64 queries, shares identical pending lookups, and allows a retry after a 12-second deadline. Leaving Stack or Rules suppresses queued lookups from the detached form.
+
+`tests/home-screen-reliability.browser.cjs` uses disposable local data and intercepted network responses. The legacy Stack test now checks the native disabled property on the exact Sol Ring option and still exercises drag cancellation, ordering and reload. The normal Pages release must match the public shell, pinned assets and worker. Physical handset verification is separate.
+
 ## Align Home Screen controls and catalog states
 
 Branch `work/home-screen-visual-polish` starts from published Pages `83b829b`. Decklist values share a baseline when labels wrap, and catalog loading, empty and error notices align with the search field. Deck Cover, printing filters, Decklist jumps, Settings budget and Stack active player use a 44 px minimum control height.
@@ -192,6 +254,28 @@ Against Pages release 3b31589d (#308), the disabled draft and released app.js fo
 
 ## Keep tokens out of deck scanning
 
+## Combined messaging phone candidate · December 8, 2026
+
+**Pages 9f137e7 reconciliation.** Kept the Analyze save fix, deck import and upgrade artwork, guided Stack, and their cache versions. Combined iPhone/Pixel messaging fixtures, existing text-DM rollback compatibility, full-screen Social, and the first offline Analyzer beta import passed. Thirty focused unit tests passed; the private SQL integration test was not run in this phone checkout. All four feature flags are off. Protected service privacy, restore, and real installed-device verification are still release requirements.
+
+**Analyzer and recommendations reconciliation.** The combined candidate includes Pages revision `cf8d4dbe2f3e2c88ebf1db6c62c8437cc6c79f6b`. Its app script and Analyzer modules match that live revision. The new service-worker cache includes both the versioned Analyzer beta and messaging assets. Thirty-two local tests passed and the private-service SQL contract test was skipped in this checkout. Chromium passed the iPhone/Pixel messaging fixtures, both mixed-release orders, the iPhone full-screen Social regression, and the first offline Analyzer import. The four-feature switch is off. This is a draft update only; real multi-account QA and physical acceptance remain open.
+
+**Latest deployed phone baseline.** Reconciled with Pages revision `5f21679b3a15808c33fd8b27bf7624da674b11d5` ([Pages run](https://github.com/evercrafting/evercraft-prototype/actions/runs/48005725511)), preserving the Caesar and composer focus changes. The combined messaging and full-screen Social browser fixtures passed. Both phone/Worker update orders passed using this revision as the old phone shell and intercepted Worker contracts. The bundle switch remains off.
+
+**Scanner release reconciliation.** The combined draft now includes the verified phone revision `3b31589d80d9298561fd58584f6b4910c62127dd` ([Pages run](https://github.com/evercrafting/evercraft-prototype/actions/runs/47996397052)). The scanner implementation and its regression fixture match that revision exactly. The shell and service worker both reference `app.js?v=5.0.scan-camera-recovery1`. The scanner browser regression, full-screen one-to-one DM replay, combined messaging journey and both release-order simulations passed with the new baseline. Both release-order simulations used intercepted Worker contracts. The public release was left untouched by this draft update.
+
+Phone PR #273 carries the combined candidate. It includes #260 (media) and #275 (wallpaper) on the successful Pages revision `7f6e3e7620ef8c703df5df747860f72df91a5cf3` ([Pages run](https://github.com/evercrafting/evercraft-prototype/actions/runs/47976224603)). Use this single candidate for combined testing and eventual release. Keep all three PRs in draft. The phone source uses one disabled release switch for group chat, private photos/GIFs, peer avatars and shared wallpaper.
+
+Local Chromium replay used iPhone 13 and Pixel 7 viewports with intercepted account and Worker responses. The combined journey covers group invitation and leave, opening a 65-unread backlog without clearing it, one-to-one text send, GIF upload/view/delete, friend avatar rendering in the header and incoming rows, the Reduced Motion still and revocation, and explicit shared wallpaper set and clear seen by a second participant. It checks the unsent draft and the flags-off path. The existing full-screen Social replay also passed. Forty-four local Node tests passed, including the group client/Worker/SQL contract with disposable local data.
+
+**Release order and rollback replay.** The exact old phone shell `7f6e3e7620ef8c703df5df747860f72df91a5cf3` passed on iPhone 13 Chromium against the bundled Worker contract fixture. The gated phone candidate passed on Pixel 7 Chromium against the legacy Worker contract fixture, with the new routes unavailable. Both displayed an existing one-to-one DM and sent a new one through the standard endpoint. Neither showed group, attachment, peer avatar or shared wallpaper controls or made new-feature requests. Device-local wallpaper remained available. The combined gated-on browser journey also passed. Reproduce with `EVERCRAFT_PRE_BUNDLE_PHONE` set to a checkout of the old shell and run `node tests/installed-group-dm.browser.cjs` from the candidate checkout. The replays intercept network responses and block service workers. Real Worker compatibility, installed cache transitions and signed-in privacy still require the protected run.
+
+**Cached Pages and physical module paths.** GitHub Pages ignores query strings, so a `?v=` bump cannot keep a path's old bytes. Every module that the previous release served now keeps its exact previous bytes at the same path. The messaging changes live at new physical paths: `friends-messaging.mjs`, `dm-wallpaper-messaging.mjs`, `message-interaction-messaging.mjs` and `pages-client-messaging.mjs`. Only `index.html` and `sw.js` change in place. The worker keeps every previous shell entry and adds the new paths. `tests/pages-cache-miss-rollback.browser.cjs` checks byte identity of all previously served files. It then replays a persistent Chromium profile through these stages: the old installed shell on a slow network after the new deployment, with its Social modules evicted; the old worker with its navigation shell also evicted; the new install; an additive rollback while the new worker is still active and its new modules are evicted; and the rolled-back worker. It checks exact bytes on every miss, no module or page errors, the expected shell and the saved deck. Run it from the candidate checkout with `EVERCRAFT_PREVIOUS_BUILD` set to the previous checkout. A Pages rollback restores only the previous `index.html` and `sw.js` and leaves the new files in place, so a client on the new worker never meets a 404 on a cache miss. Do not use a commit revert that deletes them.
+
+**Group shared wallpaper (phone).** Behind the same disabled shared-wallpaper switch, a group thread gets a "Chat background" control (`group-dm-pane.mjs` `wallpaper` hook, wired in `friends-messaging.mjs` to `mountSharedWallpaper({group})`). It mounts only after the server's member list confirms the viewer, lives and dies with the thread view, and never blocks text chat. The client `wallpaperRequest` accepts `/account/social/group-wallpaper/<group>` only when group DMs are also enabled. Choosing a photo is a local preview; only **Share with this group** writes, and **Clear shared wallpaper** removes it for every member. Tests: `tests/dm-wallpaper-session.test.mjs` (gate and path validation), `tests/group-dm-wallpaper.browser.cjs` (outsider never mounts or sends a request, removed member loses the photo, re-add, clear, teardown), `tests/installed-group-dm.browser.cjs` (installed journey, two members). All touched files are messaging-only paths absent from the published Pages revision, so `tests/pages-cache-miss-rollback.browser.cjs` still holds.
+
+Private media requires the Worker to return `has_attachment: true` on authorized message rows. The avatar grant lookup at `GET /account/social/peer-avatar/{peer}` and the corresponding opaque rendition route are candidate contracts. Verify both against deployed authorization before enabling. The protected signed-in checks and moderator approval remain pending. After those pass, ship all four together and check the exact Worker and actual installed Home Screen build, including existing one-to-one DMs. No installed-device verification or live release was performed for this candidate.
+
 - Deck camera, commander camera, and Add Cards photo scanning reject token-only titles and token printings. If a printed token and a playable card share a catalog title, deck scanning requires the set code and collector number for a physical non-token printing. Artwork and the name alone are ambiguous in that case. Price Scanner still recognizes and prices tokens.
 
 ## Price Scanner paper token title index
@@ -219,6 +303,7 @@ Against Pages release 3b31589d (#308), the disabled draft and released app.js fo
 - Fourteen source checks and iPhone 13/Pixel 7 Chromium profiles passed mixed and all-invalid archives, exact printings, concurrent-edit protection, failed-write rollback, and reopening the selected private copy. No production data or account was used. The phone asset and service worker cache use the same revision.
 - Follow-up on the same draft: a fingerprint of the verified deck snapshot prevents a repeat restore after reopening, while allowing distinct source decks and revised snapshots. The 17 source checks and fresh iPhone 13/Pixel 7 Chromium runs passed. The browser checks covered mixed import, private exact-foil restoration, archived analysis, repeat restore after reload, one-deck export, write failure and retry, and an overlapping save from another tab.
 - Reconciled the draft with Pages main through #348. Recovery’s preflight and normal saves share the exact persisted snapshot from #346, including its stale-write check on quota retries. Source regressions and iPhone 13/Pixel 7 Chromium restore, concurrent save rejection, reopen and duplicate rejection passed. Refresh the isolated HTTPS candidate and use disposable decks; exercise the mixed archive through native Files or Downloads on iPhone Safari, the installed iPhone app and Android Chrome. Restore only the valid deck, reopen after closing, and verify that both the restored copy and destination deck remain private. Keep this draft off the regular build until hardware acceptance.
+- Reconciled #301 with Pages main through the flags-off Social compatibility merge #273. The app and worker pins match, and the worker retains the current Social dependencies and cache protections. Use the restore-only HTTPS preview and the three physical-device receipts in Release Desk #44 before marking the draft ready. Production Pages remains on the designated release path.
 
 ## Profile save confirmation
 

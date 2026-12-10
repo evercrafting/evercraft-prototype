@@ -1,11 +1,79 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.username2-library-heading1-social-header1-library-display1-tools-heading1-home-greeting-stack1-home-title-scale1-username-lowercase1-library-motion1-page-title-motion1-library-stationary-fade1-score-profile1-username-help1-score-spacing1-phone-signin2-red-header1-red-menu1-printing-save1-score-sheet1-token-grid1-overview-score1-in-app-feedback1-profile-save1-profile-confirm2-printing-dates1-scan-camera-recovery1-caesar-dm1-composer-focus1-manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-cart-gap1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-verified-handle1-profile-gif-warm1-home-launch1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-tools-center1-camera-reopen1-social-return1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-backup-restore8', ART='ec5-tile-art-v1', SHELL=['score-lab/analyzer-beta.mjs?v=plan-beta-1','./','index.html','installed-social/auth/bootstrap.mjs?v=phone-signin2','installed-social/auth/settings.mjs?v=account-settings-session1','installed-social/auth/app-account.mjs?v=phone-signin1','installed-social/pages-client.mjs?v=account-entry1','installed-social/pages-client.mjs?v=social-session-recovery1','installed-social/device-renewal.mjs','installed-social/feedback-form.mjs?v=installed-feedback3','installed-social/installed-ui/friends.css?v=profile-layout1-composer-focus1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-social-return1','installed-social/installed-ui/friends.mjs?v=profile-confirm2-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-verified-handle1-home-launch1-social-return1-drawer-back1','installed-social/installed-ui/dm-wallpaper.mjs?v=dm-wallpaper1','installed-social/installed-ui/profile-account.mjs?v=profile-confirm2','installed-social/installed-ui/profile-account.mjs?v=profile-confirm2-request-tabs1','installed-social/installed-ui/username-setup.mjs?v=username-lowercase1','installed-social/installed-ui/installed-transport.mjs','installed-social/installed-ui/friend-invite.mjs','installed-social/installed-ui/message-interaction.mjs','installed-social/social-actions.mjs','combo-snapshot.js?v=3','rules-interactions.js?v=6','game-night-coach.js?v=5','vendor/lz-string-1.5.0.min.js?v=1','app.js?v=5.0.manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-profile-gif-warm1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-camera-reopen1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-backup-restore8','data5.js?v=5.0.mobilepolish18i-headers62-synergy-art','owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art','styles.css?v=5.0.in-app-feedback1-caesar-dm1-composer-focus1-guided-stack1-cart-gap1-invite-copy1-tools-center1-menu-focus1-drawer-back1-persistence1-mobile-viewport1-visual-polish1-backup-restore8','fonts/inter.css','fonts/InterVariable-latin.woff2','brand/evercraft-logo-ivory.svg','brand/evercraft-icon-small-ivory.svg','brand/evercraft-icon-small-red.svg','brand/evercraft-wordmark-ivory.svg','img/decks-cloud-canyon.webp','img/decks-cloud-canyon-tall.webp','img/home-citadel.webp','img/deck-library.webp','img/cards-masthead.webp','img/magic-eclipse.webp','img/ask-caesar.webp','feed5.json?v=zeta-sale-details1','printing-art.json?v=1','printing-thumbnails.js?v=1','upgrade-thumbnails.js?v=1','icon-192.png','apple-touch-icon.png'];
+var V='ec5.0.username2-library-heading1-social-header1-library-display1-tools-heading1-home-greeting-stack1-home-title-scale1-username-lowercase1-library-motion1-page-title-motion1-library-stationary-fade1-score-profile1-username-help1-score-spacing1-phone-signin2-red-header1-red-menu1-printing-save1-score-sheet1-token-grid1-overview-score1-in-app-feedback1-profile-save1-profile-confirm2-printing-dates1-scan-camera-recovery1-caesar-dm1-composer-focus1-manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-cart-gap1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-verified-handle1-profile-gif-warm1-home-launch1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-tools-center1-camera-reopen1-social-return1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-messaging-bundle17-backup-restore9';
+var ART='ec5-tile-art-v1';
+// Match the classic script manifest and stylesheet in index.html.
+const SHELL=[
+  'score-lab/analyzer-beta.mjs?v=plan-beta-1',
+  './',
+  'index.html',
+  'installed-social/auth/bootstrap.mjs?v=phone-signin2',
+  'installed-social/auth/settings.mjs?v=account-settings-session1',
+  'installed-social/auth/app-account.mjs?v=phone-signin1',
+  'installed-social/pages-client.mjs?v=account-entry1',
+  'installed-social/pages-client.mjs?v=social-session-recovery1',
+  'installed-social/device-renewal.mjs',
+  'installed-social/feedback-form.mjs?v=installed-feedback3',
+  'installed-social/installed-ui/friends.css?v=profile-layout1-composer-focus1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-social-return1',
+  'installed-social/installed-ui/friends.mjs?v=profile-confirm2-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-verified-handle1-home-launch1-social-return1-drawer-back1',
+  'installed-social/installed-ui/dm-wallpaper.mjs?v=dm-wallpaper1',
+  'installed-social/installed-ui/profile-account.mjs?v=profile-confirm2',
+  'installed-social/installed-ui/profile-account.mjs?v=profile-confirm2-request-tabs1',
+  'installed-social/installed-ui/username-setup.mjs?v=username-lowercase1',
+  'installed-social/installed-ui/installed-transport.mjs',
+  'installed-social/installed-ui/friend-invite.mjs',
+  'installed-social/installed-ui/message-interaction.mjs',
+  'installed-social/social-actions.mjs',
+  'combo-snapshot.js?v=3',
+  'rules-interactions.js?v=6',
+  'game-night-coach.js?v=5',
+  'vendor/lz-string-1.5.0.min.js?v=1',
+  'app.js?v=5.0.manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-profile-gif-warm1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-camera-reopen1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-backup-restore9',
+  'data5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
+  'owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
+  'styles.css?v=5.0.in-app-feedback1-caesar-dm1-composer-focus1-guided-stack1-cart-gap1-invite-copy1-tools-center1-menu-focus1-drawer-back1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1',
+  'fonts/inter.css',
+  'fonts/InterVariable-latin.woff2',
+  'brand/evercraft-logo-ivory.svg',
+  'brand/evercraft-icon-small-ivory.svg',
+  'brand/evercraft-icon-small-red.svg',
+  'brand/evercraft-wordmark-ivory.svg',
+  'img/decks-cloud-canyon.webp',
+  'img/decks-cloud-canyon-tall.webp',
+  'img/home-citadel.webp',
+  'img/deck-library.webp',
+  'img/cards-masthead.webp',
+  'img/magic-eclipse.webp',
+  'img/ask-caesar.webp',
+  'feed5.json?v=zeta-sale-details1',
+  'printing-art.json?v=1',
+  'printing-thumbnails.js?v=1',
+  'upgrade-thumbnails.js?v=1',
+  'icon-192.png',
+  'apple-touch-icon.png',
+  'installed-social/pages-client-messaging.mjs',
+  'installed-social/installed-ui/group-dm-release.mjs?v=messaging1',
+  'installed-social/installed-ui/friends-messaging.mjs?v=messaging7',
+  'installed-social/installed-ui/dm-shared-wallpaper.css',
+  'installed-social/installed-ui/dm-shared-wallpaper.mjs',
+  'installed-social/installed-ui/dm-wallpaper-messaging.mjs',
+  'installed-social/installed-ui/message-interaction-messaging.mjs',
+  'installed-social/installed-ui/dm-media-picker.mjs',
+  'installed-social/installed-ui/realtime-feed.mjs',
+  'installed-social/installed-ui/dm-media-transport.mjs',
+  'installed-social/installed-ui/conversation-avatar.mjs',
+  'installed-social/installed-ui/avatar-view.mjs',
+  'installed-social/installed-ui/catalog-client.mjs',
+  'installed-social/installed-ui/group-dm-pane.mjs?v=groups6',
+  'installed-social/installed-ui/group-dm-transport.mjs?v=groups6',
+  'installed-social/installed-ui/group-dm-pane.css?v=groups6'
+];
 var OCR='ec5-ocr-v1';
 var CARD_ART='ec5-card-art-v1', cardRequests=new Map(), cardWrites=0;
 const LAUNCH_ART='ec5-launch-art-v1';
 let launchWarmup=Promise.resolve();
 function isLaunchArtwork(url) {
   const scope=new URL(self.registration.scope);
+  if(url.username||url.password||(url.port&&url.origin!==scope.origin))return false;
   return url.origin===scope.origin&&url.pathname.startsWith(scope.pathname+'img/')||
     url.origin==='https://cards.scryfall.io'||
     (url.protocol==='https:'&&/^media[0-9]*\.giphy\.com$/.test(url.hostname));
@@ -16,7 +84,7 @@ async function warmLaunchArtwork(entries) {
     if(typeof entry!=='string'||entry.length>2048)continue;
     try{
       const url=new URL(entry,self.registration.scope);
-      if(isLaunchArtwork(url)&&!url.username&&!url.password)urls.push(url.href);
+      if(isLaunchArtwork(url))urls.push(url.href);
     }catch(error){}
   }
   if(!urls.length)return;
@@ -89,7 +157,20 @@ self.addEventListener('activate', function (event) {
     /^ec5(?:-|\.0\.)mobilepolish/.test(key) && key !== V
   ).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
+function isScopedUrl(url,scope) {
+  return url.origin===scope.origin&&url.pathname.startsWith(scope.pathname);
+}
+function fromAppWindow(client) {
+  if(client?.type!=="window")return false;
+  try{return isScopedUrl(new URL(client.url),new URL(self.registration.scope))}
+  catch{return false}
+}
+function canCachePublicResponse(response) {
+  return response.ok&&response.status!==206&&!response.redirected&&
+    !/(?:^|,)\s*(?:private|no-store)\b/i.test(response.headers.get("cache-control")||"");
+}
 self.addEventListener("message",event=>{
+  if(!fromAppWindow(event.source))return;
   if(event.data?.type==="shell-version")event.ports[0]?.postMessage(V);
   if(event.data?.type==="warm-launch-art"&&Array.isArray(event.data.urls)){
     launchWarmup=launchWarmup.then(()=>warmLaunchArtwork(event.data.urls)).catch(()=>{});
@@ -129,7 +210,7 @@ self.addEventListener('fetch', function (event) {
     return;
   }
   var request = event.request, url = new URL(request.url);
-  if(request.method!=='GET')return;
+  if(request.method!=='GET'||request.cache==="no-store"||request.headers?.has("authorization"))return;
   var exactPrintingImage=url.origin==='https://api.scryfall.com'&&
     /^\/cards\/[^/]+\/[^/]+$/.test(url.pathname)&&url.searchParams.get('format')==='image';
   if(request.destination==='image'&&(url.origin==='https://cards.scryfall.io'||exactPrintingImage)){
@@ -149,9 +230,9 @@ self.addEventListener('fetch', function (event) {
     event.respondWith(launchArtworkHit(request).then(hit=>hit||fetch(request)));
     return;
   }
-  if(url.origin!==location.origin||/\/v[234]\//.test(url.pathname))return;
+  const scope=new URL(self.registration.scope);
+  if(!isScopedUrl(url,scope)||/\/v[234]\//.test(url.pathname))return;
   if (request.mode === 'navigate') {
-    const scope=new URL(self.registration.scope);
     const isLaunch=url.pathname===scope.pathname||url.pathname===scope.pathname+'index.html';
     if(isLaunch){
       event.respondWith(fastLaunch(request));
@@ -164,8 +245,8 @@ self.addEventListener('fetch', function (event) {
     const cache=caches.open(V);
     const live=fetch(request,{cache:"no-cache"}).then(response=>{
       if(!response.ok)throw new Error("Feed unavailable");
-      const copy=response.clone();
-      return {response,persist:cache.then(store=>store.put(request,copy))};
+      const copy=canCachePublicResponse(response)?response.clone():null;
+      return {response,persist:copy?cache.then(store=>store.put(request,copy)):undefined};
     }).catch(async error=>{
       const response=await (await cache).match(request);
       if(!response)throw error;
@@ -189,7 +270,7 @@ self.addEventListener('fetch', function (event) {
     var hit = localArt&&await launchArtworkHit(request)||await cache.match(request);
     if (hit) return {response: hit};
     var response = await fetch(request);
-    var persist = response.ok ? cache.put(request, response.clone()) : undefined;
+    var persist = canCachePublicResponse(response) ? cache.put(request, response.clone()) : undefined;
     return {response: response, persist: persist};
   });
   event.respondWith(result.then(entry => entry.response));

@@ -1665,6 +1665,7 @@ html:has(.adder){overscroll-behavior-x:none}
 
 @media (prefers-reduced-motion: no-preference){
   .forge-vector-burn .forge-bloom{animation:score-glow 1.7s ease-in-out infinite alternate}
+  .forge-effects-paused .forge-bloom{animation-play-state:paused}
   @keyframes score-glow{from{opacity:.55}to{opacity:1}}
 }
 
@@ -2276,3 +2277,7 @@ html[data-menu-pointer] .drawer [data-staging-social]:focus-visible{outline:none
 .catalog-status .spin{margin:0}
 @media(prefers-reduced-motion:reduce){.catalog-status .spin{animation:none}}
 .tool-workspace-stack #stkap,.settings-hub .tog select{min-height:44px}
+
+/* Dialogs move focus without adding a ring around the whole surface. */
+.sheet:focus,.viewer:focus,.lb:focus,.scanv:focus{outline:none}
+.overview-snapshot .overview-stat-note{margin:0;font-size:11px;line-height:1.3}

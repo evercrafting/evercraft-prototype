@@ -173,7 +173,7 @@ test('restore guard tracks the actual packed library bytes and rejects a newer t
   return JSON.parse(bytes);
  }};
  const api=vm.runInNewContext(storage+verifier+'\n({xs,dl,verifyRestoreDestination})',{
-  localStorage,LZString:codec,Cs:()=>null,window:cachedLibrary,document:{getElementById:()=>null}
+  localStorage,LZString:codec,localQaHost:false,window:cachedLibrary,document:{getElementById:()=>null}
  });
  assert.equal(cachedLibrary.EC5ReadInitialLibrary,undefined);
  assert.doesNotThrow(()=>api.verifyRestoreDestination());

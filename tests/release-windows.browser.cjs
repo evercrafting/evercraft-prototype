@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { useLocalLibrary } = require("./support/local-home-screen.cjs");
 const path = require("node:path");
 const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
 
@@ -23,10 +24,7 @@ async function main() {
         return route.fulfill({path:path.resolve(__dirname,"../img/ghoulcaller-gisa-lg.webp"),contentType:"image/webp"});
       return route.abort();
     });
-    await context.addInitScript(()=>{
-      window.EvercraftAccount={localAccess:()=>true};
-      if (!localStorage.ec5) localStorage.ec5=JSON.stringify({session:{name:"QA"},prefs:{cxView:"printings"}});
-    });
+    await useLocalLibrary(context, "Release QA", { prefs: { cxView: "printings" } });
     const page=await context.newPage();
     page.setDefaultTimeout(8000);
     let navigation=0;
