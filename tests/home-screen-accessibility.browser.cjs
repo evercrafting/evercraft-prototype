@@ -101,7 +101,9 @@ async function main() {
         document.activeElement === document.querySelector(".magic-tabs [role=tab]:last-child"));
       assert.equal(await page.getByRole("tabpanel").count(), 1);
       await page.goto(base + "#/tools/stack");
-      assert.equal(await page.getByRole("heading", { name: "Build the Stack", level: 1 }).count(), 1);
+      const stackTitle = page.getByRole("heading", { name: "Build the Stack", level: 1 });
+      await stackTitle.waitFor();
+      assert.equal(await stackTitle.count(), 1);
       await page.goto(base + "#/scan");
       const start = page.getByRole("button", { name: "Open camera" });
       await start.focus();
