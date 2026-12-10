@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { useLocalLibrary } = require("./support/local-home-screen.cjs");
 const path = require("node:path");
 const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
 const cards = require("./fixtures/viewer-printings.json");
@@ -10,9 +11,13 @@ async function main() {
   const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] });
   try {
     const context = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "block", reducedMotion: "reduce" });
-    await context.addInitScript(() => {
-      if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
-    });
+    await useLocalLibrary(context);
+    // Keep the historical edition and its actual release date independent of the live feed.
+    await context.route("**/feed5.json?*", route => route.fulfill({ json: {
+      previews: [], precons: [], sl: [], fitsG: [], printsG: [],
+      prints: [[signet.name, signet.oracle_id, signet.set, signet.collector_number,
+        signet.released_at, signet.finishes, [], signet.scryfall_uri, signet.id]],
+    } }));
     await context.route(url => url.origin !== new URL(base).origin, route => {
       const url = new URL(route.request().url());
       if (url.hostname === "cards.scryfall.io" || url.searchParams.get("format") === "image") {
@@ -49,10 +54,10 @@ async function main() {
       assert.equal(await scroll(), before);
     }
 
-    await page.clock.setFixedTime(new Date("2026-12-10T12:00:00Z"));
+    await page.clock.setFixedTime(new Date("2026-09-10T12:00:00Z"));
     for (const route of ["#/cards", "#/new/printings"]) {
       await page.goto(base + route);
-      if (route === "#/cards") await page.getByText("New Printings", { exact: true }).first().click();
+      if (route === "#/cards") await page.getByRole("tab", { name: "New Printings", exact: true }).click();
       const printing=page.locator(".printing-row").filter({hasText:"SLZ #94"}).filter({hasText:"Arcane Signet"});
       const action=printing.locator(".frow");
       const grouped=await action.getAttribute("data-a")==="printing-decks";

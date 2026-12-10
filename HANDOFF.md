@@ -4,7 +4,19 @@
 
 The optional suggestion list is exercised through a local browser fixture. It debounces valid prefixes, caps display at five handles, cancels stale reads, and opens the existing exact preview on selection. Users can start a hex-only username prefix with `@` to distinguish it from a friend code. The installed transport supplies no suggestion callback, so the list stays inactive. Bind the approved signed-in provider only after its privacy and abuse controls have passed isolated QA, then verify the real client and update the release asset versions together.
 
-Reconciled with Pages `ae939192`. The browser fixture locates the named Username suggestions group, selects with Enter, and checks Escape dismissal, cancellation on connection loss, and exact search after the suggestion provider is unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive.
+Reconciled with Pages `b987896`. The browser fixture locates the named Username suggestions group, selects with Enter, and checks Escape dismissal, cancellation on connection loss, and exact search after the suggestion provider is unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive.
+
+## Share the startup script manifest and isolate Rules loading
+
+Branch `work/home-screen-architecture` starts from published Pages `ae93919` and includes the exact QA commit `b97dfc0` from PR #355. The HTML now defines its nine classic script URLs once, in execution order. Both early preloads and the classic loader read that manifest. The worker precache keeps explicit pins and the fast Node check rejects drift locally and in the existing frontend Rules workflow. Startup preserves the script order and adds no runtime asset. Account modules and styling are unchanged.
+
+Rules snapshot I/O and validation take the previous edition explicitly. Rules index loading shares its pending request and refresh deadlines inside its own function. Existing URLs, cache keys, expiry windows, data validation and offline fallbacks are preserved. Use the [local runner](tests/README.md) to verify `node offline rules stack network performance` before the wider regression run. The installed-update check verifies exact cached classic dependencies, HTML and stylesheet, and the browser preload and execution order. Release Desk #44 tracks the single combined Pages release and its exact published verification.
+
+## Run repeatable Home Screen regressions
+
+Branch `work/home-screen-regression` starts from published Pages `ae93919`. The [local QA runner](tests/README.md) groups the existing browser checks into smoke, full and targeted runs with an isolated loopback origin. Deck creation uses the installed local-library fixture. The exact-printing test uses the original September edition and release date inside the 30-day window. The local release reminder test uses a synthetic precon and blocked external networking. The installation test starts from a known shipped worker and compares the cached shell and pinned assets byte for byte.
+
+The negative checks require the exact Oracle identity and focus restoration assertions to reject deliberate test mutations. The legacy inbox and drawer checks still require the protected Social fixture, which belongs to the Social owner. PR #355 is coordinated in Release Desk #44. Its tested commit is included in the Home Screen architecture release so it needs no separate Pages deployment.
 
 ## Make core Home Screen overlays and discovery tabs keyboard accessible
 

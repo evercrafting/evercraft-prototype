@@ -3639,7 +3639,7 @@ async function caesarGroundedReview(turn,deck,context){
       reply(caesarDeckStep("What to fix before analyzing",report.fix),...(report.issues||[]).slice(0,4).filter(issue=>issue.detail).map(issue=>caesarDeckStep(issue.msg,issue.detail)));
   }
   if(intent==="rules"){
-    const rules=await as().catch(()=>null);
+    const rules=await loadRulesIndex().catch(()=>null);
     if(!rules)return reply(caesarDeckStep("Official rules are unavailable","I can’t verify this ruling right now. For a card interaction, send the exact card names and describe what is on the stack."));
     const exact=query.match(/\b(?:[1-9]\d{2})\.\d{1,3}[a-z]{0,2}\b/gi)||[];
     const references=(exact.length?exact:fu(query.toLowerCase())).filter(id=>rules.by[id]).slice(0,3);
@@ -6299,9 +6299,9 @@ else if(M.base==="home"){updateHomeCardFeed();refreshHomeReleases()}else if(!bac
 const bundledReleaseUrl="feed5.json?v=zeta-sale-details1";
 const releaseRefreshInterval=30*60*1000;
 let lastReleaseCheck=0,lastBundledReleaseCheck=0,bundledReleaseFeed,sharedReleaseFeed,sharedReleaseSignature,printingArt={};
-function readReleaseJson(url,signal){
+function fetchCurrentJson(url,signal){
   return fetch(url,{cache:"no-cache",signal}).then(response=>{
-    if(!response.ok)throw new Error("Release data unavailable");
+    if(!response.ok)throw new Error("JSON request failed: "+response.status);
     return response.json();
   });
 }
@@ -6379,9 +6379,9 @@ async function readSharedReleases(checkBundled){
   const deadline=setTimeout(()=>controller.abort(),6500);
   try {
     const [live,bundled,products]=await Promise.allSettled([
-      readReleaseJson(sharedCardData+"releases.json",controller.signal),
-      checkBundled?readReleaseJson(bundledReleaseUrl,controller.signal):null,
-      readReleaseJson(officialProductUrl,controller.signal)
+      fetchCurrentJson(sharedCardData+"releases.json",controller.signal),
+      checkBundled?fetchCurrentJson(bundledReleaseUrl,controller.signal):null,
+      fetchCurrentJson(officialProductUrl,controller.signal)
     ]);
     let changed=saveOfficialProducts(products.value);
     const next=live.value;
@@ -6409,7 +6409,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)Aa()});
 setInterval(refreshSharedReleases,releaseRefreshInterval);
 function Xr(){
   if(!Fn)Fn=Promise.all([
-    readReleaseJson(bundledReleaseUrl,globalThis.AbortSignal?.timeout?.(6500)).catch(()=>null),
+    fetchCurrentJson(bundledReleaseUrl,globalThis.AbortSignal?.timeout?.(6500)).catch(()=>null),
     fetch("printing-art.json?v=1",{signal:globalThis.AbortSignal?.timeout?.(4000)}).then(response=>response.ok?response.json():{}).catch(()=>({}))
   ]).then(([feed,art])=>{
     printingArt=art&&typeof art==="object"?art:{};
@@ -7478,57 +7478,58 @@ Me.new=function(){
   });
 };
 function mo(e){var t=new Date(e);return isNaN(t)?e:/T/.test(e)?Oe(t.getTime()).replace(/ /g,"\xA0"):Ot(e)}function ru(e){var t=(e.commanders||[]).slice(0,1),n=["Commander"];t.forEach(function(r){n.push("1 "+r)}),n.push("","Deck");var a=e.list.slice();return t.forEach(function(r){var s=a.findIndex(function(i){return i[1]===r});s>-1&&(a[s]=[a[s][0]-1,r],a[s][0]||a.splice(s,1))}),a.forEach(function(r){n.push(r[0]+" "+r[1])}),n.join(`
-`)}function su(e,t){if(!G||G.error||e.id!=="gandalf")return[];var n=[];return G.fitsG.forEach(function(a){if(!(!a.verified||a.status!=="released"||a.legal!=="legal"||!a.cut)){var r=Se[nt(a.n)],s=nt(a.cut.name),i=ee(s);if(!(!r||!i||!(e.cards[s]>0)||e.cards[r.s])){var l=Object.assign({},e.cards);l[s]-=1,l[s]<=0&&delete l[s],l[r.s]=1;var c=$e(l,e);!c||!c.valid||n.push({out:i,inC:r,d:c.score-t.base.score,after:c,sec:"plan",lowers:c.bracket<t.base.bracket,alts:[],fw:so({s:r.s,n:a.n},{why:a.why,deck:e}),ft:a.cut.why,checked:G.verified_at,strength:a.strength,mscore:a.score,feed:1})}}}),n.sort(function(a,r){return r.mscore-a.mscore||r.d-a.d}),n}function ts(){var e=document.getElementById("cres"),t=document.getElementById("cq");e&&(!t||t.value.trim().length<2)&&(e.innerHTML=Br())}I.cxv=function(e){warmDirectoryThumbnails(e.v,true),h.prefs.cxView=e.v,Et.lim=12,P(),ts()},I.cxfits=function(){h.prefs.cxFits=!h.prefs.cxFits,Et.lim=12,P(),ts()},I.cxmore=function(){Et.lim=(Et.lim||12)+24,ts()},I.fittest=function(e){var t=q.c;!t||!vt(e.d)||(K(),fa(e.o,t.n,(De(t).filter(function(n){return n.deck.id===e.d})[0]||{}).why||"","cards"))};var R={cards:[],q:"",ans:null,mode:"ask",open:{},busy:0},Q=null,tn=null,Tt={},ho={};"a an the of to in on at is are be it its this that and or if i my me you your do does can could would will what when how who which with as by for from than then there their they them was were has have had any all not no into onto up out about after before while so just get gets got".split(" ").forEach(function(e){ho[e]=1});function iu(e){return e.length>4&&/ies$/.test(e)?e.slice(0,-3)+"y":e.length>4&&/ing$/.test(e)?e.slice(0,-3):e.length>3&&/ed$/.test(e)||e.length>3&&/es$/.test(e)&&!/ses$/.test(e)?e.slice(0,-2):e.length>3&&/s$/.test(e)&&!/ss$/.test(e)?e.slice(0,-1):e}function ns(e){return String(e).toLowerCase().replace(/[’']/g,"").replace(/\+1\/\+1/g," plusonecounter ").replace(/[^a-z0-9]+/g," ").split(" ").filter(function(t){return t&&!ho[t]}).map(iu)}const rulesSnapshotRoot="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/rules-data/";
-const rulesRefreshInterval=15*60*1000;
-let rulesRefreshAfter=0;
-const savedRulesCache="ec5-verified-rules-v1";
-function validRulesSnapshot(snapshot){
-  return Number.isFinite(Date.parse(snapshot?.date||snapshot?.effective))&&
-    /^https:\/\/media\.wizards\.com\//.test(snapshot.source)&&
-    /^[a-f0-9]{64}$/.test(snapshot.sha256)&&Array.isArray(snapshot.rules)&&snapshot.rules.length>=3000&&
-    snapshot.rules.every(rule=>Array.isArray(rule)&&typeof rule[0]==="string"&&typeof rule[1]==="string")&&
-    snapshot.kw&&snapshot.sections&&Array.isArray(snapshot.glossary);
-}
-async function storedRulesSnapshot(){
-  try{
-    const cache=await caches.open(savedRulesCache);
-    const entry=await cache.match(rulesSnapshotRoot+"rules.json");
-    return await entry?.json();
-  }catch{return null}
-}
-async function loadRulesSnapshot(){
-  const bundled=Q?.R||await readReleaseJson("rules5.json?v=1").catch(()=>null);
-  const stored=await storedRulesSnapshot();
-  const offline=[bundled,stored].filter(validRulesSnapshot).sort((a,b)=>
-    Date.parse(b.date||b.effective)-Date.parse(a.date||a.effective))[0];
-  try{
-    const statusRequest=readReleaseJson(rulesSnapshotRoot+"status.json",AbortSignal.timeout(1500)).catch(()=>null);
-    let status;
-    if(offline){
-      status=await statusRequest;
-      if(matchesRulesStatus(offline,status))return {...offline,cached:false,checkedAt:status.checkedAt};
-    }
-    const snapshot=await readReleaseJson(rulesSnapshotRoot+"rules.json",AbortSignal.timeout(10000));
-    if(!validRulesSnapshot(snapshot)||offline&&Date.parse(snapshot.date)<Date.parse(offline.date||offline.effective)){
-      throw new Error("Invalid rules refresh");
-    }
-    status??=await statusRequest;
-    if(matchesRulesStatus(snapshot,status)){
-      snapshot.checkedAt=status.checkedAt;
-    }
+`)}function su(e,t){if(!G||G.error||e.id!=="gandalf")return[];var n=[];return G.fitsG.forEach(function(a){if(!(!a.verified||a.status!=="released"||a.legal!=="legal"||!a.cut)){var r=Se[nt(a.n)],s=nt(a.cut.name),i=ee(s);if(!(!r||!i||!(e.cards[s]>0)||e.cards[r.s])){var l=Object.assign({},e.cards);l[s]-=1,l[s]<=0&&delete l[s],l[r.s]=1;var c=$e(l,e);!c||!c.valid||n.push({out:i,inC:r,d:c.score-t.base.score,after:c,sec:"plan",lowers:c.bracket<t.base.bracket,alts:[],fw:so({s:r.s,n:a.n},{why:a.why,deck:e}),ft:a.cut.why,checked:G.verified_at,strength:a.strength,mscore:a.score,feed:1})}}}),n.sort(function(a,r){return r.mscore-a.mscore||r.d-a.d}),n}function ts(){var e=document.getElementById("cres"),t=document.getElementById("cq");e&&(!t||t.value.trim().length<2)&&(e.innerHTML=Br())}I.cxv=function(e){warmDirectoryThumbnails(e.v,true),h.prefs.cxView=e.v,Et.lim=12,P(),ts()},I.cxfits=function(){h.prefs.cxFits=!h.prefs.cxFits,Et.lim=12,P(),ts()},I.cxmore=function(){Et.lim=(Et.lim||12)+24,ts()},I.fittest=function(e){var t=q.c;!t||!vt(e.d)||(K(),fa(e.o,t.n,(De(t).filter(function(n){return n.deck.id===e.d})[0]||{}).why||"","cards"))};var R={cards:[],q:"",ans:null,mode:"ask",open:{},busy:0},Q=null,Tt={},ho={};"a an the of to in on at is are be it its this that and or if i my me you your do does can could would will what when how who which with as by for from than then there their they them was were has have had any all not no into onto up out about after before while so just get gets got".split(" ").forEach(function(e){ho[e]=1});function iu(e){return e.length>4&&/ies$/.test(e)?e.slice(0,-3)+"y":e.length>4&&/ing$/.test(e)?e.slice(0,-3):e.length>3&&/ed$/.test(e)||e.length>3&&/es$/.test(e)&&!/ses$/.test(e)?e.slice(0,-2):e.length>3&&/s$/.test(e)&&!/ss$/.test(e)?e.slice(0,-1):e}function ns(e){return String(e).toLowerCase().replace(/[’']/g,"").replace(/\+1\/\+1/g," plusonecounter ").replace(/[^a-z0-9]+/g," ").split(" ").filter(function(t){return t&&!ho[t]}).map(iu)}
+const loadRulesSnapshot=(()=>{
+  function matchesRulesStatus(snapshot,status){
+    return status?.sha256===snapshot.sha256&&status.effective===snapshot.effective&&Number.isFinite(Date.parse(status.checkedAt));
+  }
+  const rulesSnapshotRoot="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/rules-data/";
+  const savedRulesCache="ec5-verified-rules-v1";
+  function validRulesSnapshot(snapshot){
+    return Number.isFinite(Date.parse(snapshot?.date||snapshot?.effective))&&
+      /^https:\/\/media\.wizards\.com\//.test(snapshot.source)&&
+      /^[a-f0-9]{64}$/.test(snapshot.sha256)&&Array.isArray(snapshot.rules)&&snapshot.rules.length>=3000&&
+      snapshot.rules.every(rule=>Array.isArray(rule)&&typeof rule[0]==="string"&&typeof rule[1]==="string")&&
+      snapshot.kw&&snapshot.sections&&Array.isArray(snapshot.glossary);
+  }
+  async function storedRulesSnapshot(){
     try{
       const cache=await caches.open(savedRulesCache);
-      await cache.put(rulesSnapshotRoot+"rules.json",new Response(JSON.stringify(snapshot)));
-    }catch{}
-    return snapshot;
-  }catch{
-    if(!offline)throw new Error("Official rules snapshot unavailable");
-    return {...offline,cached:true};
+      const entry=await cache.match(rulesSnapshotRoot+"rules.json");
+      return await entry?.json();
+    }catch{return null}
   }
-}
-function matchesRulesStatus(snapshot,status){
-  return status?.sha256===snapshot.sha256&&status.effective===snapshot.effective&&Number.isFinite(Date.parse(status.checkedAt));
-}
+  return async function loadRulesSnapshot(previous){
+    const bundled=previous||await fetchCurrentJson("rules5.json?v=1").catch(()=>null);
+    const stored=await storedRulesSnapshot();
+    const offline=[bundled,stored].filter(validRulesSnapshot).sort((a,b)=>
+      Date.parse(b.date||b.effective)-Date.parse(a.date||a.effective))[0];
+    try{
+      const statusRequest=fetchCurrentJson(rulesSnapshotRoot+"status.json",AbortSignal.timeout(1500)).catch(()=>null);
+      let status;
+      if(offline){
+        status=await statusRequest;
+        if(matchesRulesStatus(offline,status))return {...offline,cached:false,checkedAt:status.checkedAt};
+      }
+      const snapshot=await fetchCurrentJson(rulesSnapshotRoot+"rules.json",AbortSignal.timeout(10000));
+      if(!validRulesSnapshot(snapshot)||offline&&Date.parse(snapshot.date)<Date.parse(offline.date||offline.effective)){
+        throw new Error("Invalid rules refresh");
+      }
+      status??=await statusRequest;
+      if(matchesRulesStatus(snapshot,status)){
+        snapshot.checkedAt=status.checkedAt;
+      }
+      try{
+        const cache=await caches.open(savedRulesCache);
+        await cache.put(rulesSnapshotRoot+"rules.json",new Response(JSON.stringify(snapshot)));
+      }catch{}
+      return snapshot;
+    }catch{
+      if(!offline)throw new Error("Official rules snapshot unavailable");
+      return {...offline,cached:true};
+    }
+  };
+})();
 function indexRules(snapshot){
   if(Q?.R.sha256===snapshot.sha256&&Q.R.date===snapshot.date)return {...Q,R:snapshot};
   const docs=snapshot.rules.map(([n,t])=>({n,t,tk:ns(t.split(/\nExample:/)[0])}));
@@ -7541,17 +7542,21 @@ function indexRules(snapshot){
   }
   return {R:snapshot,docs,by,df,N:docs.length,avg:tokens/docs.length};
 }
-function as(){
-  if(tn)return tn;
-  if(Q&&Date.now()<rulesRefreshAfter)return Promise.resolve(Q);
-  tn=loadRulesSnapshot().then(snapshot=>{
-    Q=indexRules(snapshot);
-    rulesRefreshAfter=Date.now()+(snapshot.cached?60000:rulesRefreshInterval);
-    return Q;
-  }).finally(()=>{tn=null});
-  tn.catch(()=>{});
-  return tn;
-}
+const loadRulesIndex=(()=>{
+  const refreshInterval=15*60*1000, offlineRetryInterval=60*1000;
+  let pending, refreshAfter=0;
+  return function(){
+    if(pending)return pending;
+    if(Q&&Date.now()<refreshAfter)return Promise.resolve(Q);
+    pending=loadRulesSnapshot(Q?.R).then(snapshot=>{
+      Q=indexRules(snapshot);
+      refreshAfter=Date.now()+(snapshot.cached?offlineRetryInterval:refreshInterval);
+      return Q;
+    }).finally(()=>{pending=null});
+    pending.catch(()=>{});
+    return pending;
+  };
+})();
 function vo(e){var t=Q.df[e]||0;return Math.log(1+(Q.N-t+.5)/(t+.5))}function ou(e,t){var n={},a=0,r=1.2,s=.75,i=t.length;return t.forEach(function(l){n[l]=(n[l]||0)+1}),e.forEach(function(l){n[l]&&(a+=vo(l)*n[l]*(r+1)/(n[l]+r*(1-s+s*i/Q.avg)))}),a}var lu=[
   [/\bmana abilit(?:y|ies)\b/,["605.1a","605.3b","605.1b","605.4a"]],
   [/\breplacement effects?\b.*\b(?:choos\w*|appl\w*|order|first)\b|\b(?:choos\w*|order)\b.*\breplacement effects?\b/,["616.1","616.1e","616.1f"]],
@@ -7560,7 +7565,7 @@ function vo(e){var t=Q.df[e]||0;return Math.log(1+(Q.N-t+.5)/(t+.5))}function ou
   [/\bdependenc(?:y|ies)\b.*\b(?:layers?|continuous effects?)\b|\blayers?\b.*\bdependenc(?:y|ies)\b/,["613.8","613.8a","613.8b"]],
 [/deathtouch.*trample|trample.*deathtouch/,["702.2c","702.19b"]],[/deathtouch.*first strike|first strike.*deathtouch/,["702.7b","510.4","702.2b"]],[/trample.*protection|protection.*trample/,["702.19b"]],[/indestructible.*(-x\/-x|0 toughness|toughness 0|toughness of 0|-\d+\/-\d+)|(0 toughness|toughness 0|-x\/-x|-\d+\/-\d+).*indestructible|indestructible.*(destroy|lethal)/,["702.12b","704.5f"]],[/hexproof.*shroud|shroud.*hexproof|hexproof vs|shroud vs|difference.*(hexproof|shroud)/,["702.11b","702.18a"]],[/commander tax|cast .*from the command zone|command zone.*cast|additional \{2\}/,["903.8"]],[/commander damage|21 (combat )?damage/,["903.10a","704.6c"]],[/commander.*(graveyard|exile|dies|die|died)|put .*commander.*(graveyard|exile|command zone)|command zone replacement/,["903.9a","903.9b"]],[/\bward\b/,["702.21a","702.21b"]],[/\bhexproof\b/,["702.11b"]],[/\bshroud\b/,["702.18a"]],[/\blayers?\b/,["613.1","613.1a","613.1b","613.1c","613.1d","613.1e","613.1f","613.1g"]],[/priority|pass(es|ed)?\b|the stack|on the stack|in response|respond/,["405.1","117.1","117.3d","117.4","405.5"]],[/mulligan/,["103.5","103.5c"]],[/command zone/,["903.9a","903.9b","903.6"]],[/colou?r identity/,["903.4"]],[/(order|stack).*(trigger)|trigger.*(order|same time|simultaneous)|at the same time|simultaneous/,["603.3b"]],[/legend rule|two legendary|same name/,["704.5j"]],[/\btoken/,["111.1","704.5d"]],[/\bdies\b|\bdie\b|\bdied\b/,["700.4"]],[/\bcop(y|ies)\b/,["707.10","707.2"]],[/summoning sick|haste/,["302.6"]],[/state.based/,["704.3"]],[/replacement|instead/,["614.1"]],[/mdfc|modal double|double.faced|back face/,["712.1"]],[/counter(ed|s)? (a |the |that |this )?spell|counterspell/,["701.6a"]],[/\+1\/\+1 counter|-1\/-1 counter/,["122.1"]],[/sacrific/,["701.21a"]],[/\btarget/,["608.2b","115.1"]],[/\bx\b/,["107.3"]],[/first turn|draw step.*first|skip.*draw/,["103.8c","103.8a"]],[/zone change|new object|leaves? the battlefield/,["400.7"]],[/partner/,["702.124a"]]];function rs(e){return e=String(e||"").split(/\nExample:/)[0].replace(/\s+/g," ").trim(),e.length<90&&/\bis a (static|triggered) ability\.?$/i.test(e)}function cu(e){var t=Q.by[e];return t?String(t.t).split(/\nExample:/)[0].replace(/\s+/g," ").trim():""}function du(e){var t=[],n=e.replace(/\b\d+\.\d+[a-z]{0,2}\b/gi,function(r){return t.push(r),"\0"+(t.length-1)+"\0"}),a=n.match(/[^.!?]+[.!?]+(?:\s+|$)/g)||[n];return a.map(function(r){return r.replace(/\u0000(\d+)\u0000/g,function(s,i){return t[+i]}).trim()})}function uu(e){var t=cu(e);if(!t)return"";if(t.length<=720)return t;var n=du(t),a="",r;for(r=0;r<n.length;r++){var s=(a?a+" ":"")+n[r];if(r>0&&s.length>720)break;a=s}return a||t}function fu(e){var t=[],n={};return lu.forEach(function(a){a[0].test(e)&&a[1].forEach(function(r){Q.by[r]&&!n[r]&&(n[r]=1,t.push(r))})}),t}document.addEventListener("visibilitychange",()=>{
   if(document.hidden||!["rules","ask","stack"].includes(M.base))return;
-  as().then(()=>{
+  loadRulesIndex().then(()=>{
     refreshStackOrderOptions();
   }).catch(()=>{});
 });
@@ -7582,12 +7587,13 @@ async function fetchRulesOracle(card){
     return {...card,oracleCached:true};
   }
 }
+const cardRulingsRefreshInterval=15*60*1000;
 function go(card){
   const endpoint=rulesCardEndpoint(card);
   if(!endpoint)return Promise.reject(new Error("Card rulings unavailable"));
   const existing=Tt[card.s];
   if(existing?.endpoint===endpoint&&Date.now()<existing.expires)return existing.promise;
-  const entry={endpoint,expires:Date.now()+rulesRefreshInterval};
+  const entry={endpoint,expires:Date.now()+cardRulingsRefreshInterval};
   entry.promise=Ee(endpoint+"/rulings",{signal:AbortSignal.timeout(12000)}).then(data=>{
     if(data.status===404||!Array.isArray(data.data))throw new Error("Card rulings unavailable");
     return data.data.map(ruling=>({d:ruling.published_at,src:ruling.source==="wotc"?"Wizards of the Coast":"Scryfall",t:ruling.comment}));
@@ -7608,7 +7614,7 @@ function bo(e){e=String(e).split(/\nExample:/)[0].replace(/\s+/g," ").trim();var
       return name?.includes(" ")&&question.includes(" "+name+" ");
     }).slice(0,3);
   }
-  return Promise.all([as(),Promise.all(t.map(function(a){return go(a).catch(function(){return null})})),Promise.all(t.map(fetchRulesOracle))]).then(function(a){t=a[2];var r=a[1],s=e.toLowerCase(),i=ns(e),l=[];
+  return Promise.all([loadRulesIndex(),Promise.all(t.map(function(a){return go(a).catch(function(){return null})})),Promise.all(t.map(fetchRulesOracle))]).then(function(a){t=a[2];var r=a[1],s=e.toLowerCase(),i=ns(e),l=[];
 const guides=globalThis.EvercraftRulesInteractions?.guidesFor(e,Q.R)||[];
 const context={guides,snapshot:Q.R,cards:t,missing:t.filter((card,index)=>r[index]===null),fu:ko(e,t),manaQuestion:guides.some(guide=>guide.id==="mana")||/\bmana\b/i.test(e)&&/respond|counter|stack/i.test(e)};
 const number=s.trim().match(/^(?:cr\s+|rule\s+)?(\d{3}(?:\.\d+[a-z]{0,2})?)\??$/)?.[1];
@@ -7673,7 +7679,7 @@ function ss(answer){
     '</p>'+(answer.manaQuestion?'<button class="btn sm" data-a="open-mana-check">Check an activated mana ability</button>':"")+questionGuides(answer)+playsFromQuestion(answer)+missing+(answer.guides?.length?"":wo(answer.fu))+cards+(sources.length?'<h4 class="h3">Related references</h4><ol class="srcs">'+sources.map(source=>
       '<li><details><summary>'+o(hu(source,snapshot))+'</summary><p>'+o(source.t).replace(/\n/g,"<br>")+'</p></details></li>').join("")+'</ol>':"")+freshness+'</div>';
 }
-function wo(e){return e?'<div class="fu"><p><b>One detail could change this:</b> '+o(e.q)+"</p><small>"+o(e.why)+'</small><div class="prow"><input id="fuin" class="fin1" placeholder="Your answer" autocomplete="off"><button class="btn sm pri" data-a="rfu">Add and re-check</button></div></div>':""}function nn(e){return $(e)||Se[e]||null}function Co(){return'<section class="sec tool-form"><div class="racts"><button class="btn" data-a="scan" data-m="'+(M.base==="stack"?"stack":"attach")+'">'+m.cam+'Scan Card</button><label class="btn upl">'+m.image+'Upload Photo<input type="file" accept="image/*" id="rup" class="vh"></label></div><label class="search" style="margin-top:10px">'+m.search+'<span class="vh">Find a card</span><input id="rq" type="search" placeholder="Search a card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><div id="rres" class="rres"></div><div id="rcards">'+_n()+"</div></section>"}function Ia(){var e=M.q&&M.q.card;return e&&R.cards.indexOf(e)<0&&nn(e)&&(R.cards=[e],R.ans=null),R.mode="ask",as(),ae({back:"#/tools",backLabel:"Tools",title:"Ask a Rules Question",sub:"Wizards Comprehensive Rules"})+'<main class="screen rules tool-workspace tool-workspace-ask">'+Co()+'<section class="sec" id="rbody">'+vu()+"</section>"+rulesInteractionPanel()+toolsCredits()+"</main>"}function Eo(){return R.mode="stack",as().then(()=>{
+function wo(e){return e?'<div class="fu"><p><b>One detail could change this:</b> '+o(e.q)+"</p><small>"+o(e.why)+'</small><div class="prow"><input id="fuin" class="fin1" placeholder="Your answer" autocomplete="off"><button class="btn sm pri" data-a="rfu">Add and re-check</button></div></div>':""}function nn(e){return $(e)||Se[e]||null}function Co(){return'<section class="sec tool-form"><div class="racts"><button class="btn" data-a="scan" data-m="'+(M.base==="stack"?"stack":"attach")+'">'+m.cam+'Scan Card</button><label class="btn upl">'+m.image+'Upload Photo<input type="file" accept="image/*" id="rup" class="vh"></label></div><label class="search" style="margin-top:10px">'+m.search+'<span class="vh">Find a card</span><input id="rq" type="search" placeholder="Search a card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><div id="rres" class="rres"></div><div id="rcards">'+_n()+"</div></section>"}function Ia(){var e=M.q&&M.q.card;return e&&R.cards.indexOf(e)<0&&nn(e)&&(R.cards=[e],R.ans=null),R.mode="ask",loadRulesIndex(),ae({back:"#/tools",backLabel:"Tools",title:"Ask a Rules Question",sub:"Wizards Comprehensive Rules"})+'<main class="screen rules tool-workspace tool-workspace-ask">'+Co()+'<section class="sec" id="rbody">'+vu()+"</section>"+rulesInteractionPanel()+toolsCredits()+"</main>"}function Eo(){return R.mode="stack",loadRulesIndex().then(()=>{
   if(h.stack?.guided&&M.base==="stack")Qe();else refreshStackOrderOptions();
 }).catch(()=>{}),ae({back:"#/tools",backLabel:"Tools",title:"Build the Stack",sub:"Last in, first out \xB7 CR 405.5, 608"})+'<main class="screen rules stack-page tool-workspace tool-workspace-stack">'+Co()+'<section class="sec" id="rbody">'+Da()+"</section>"+stackTargetPanel()+toolsCredits()+"</main>"}function sf(){return Ia()}st.rules=Ia,st.ask=Ia,st.stack=Eo,st.scan=hi,st.tools=mi;function _n(){return R.cards.length?'<div class="rchips">'+R.cards.map(function(e){var t=nn(e);return t?'<span class="rchip"><button type="button" class="rchip-n" data-a="rrul" data-s="'+o(e)+'">'+o(t.n)+'</button><button type="button" class="rchip-x" data-a="rdel" data-s="'+o(e)+'" aria-label="Remove '+o(t.n)+'">'+m.x+"</button></span>":""}).join("")+"</div>"+R.cards.map(function(e){return R.open[e]?'<div class="rulings" id="rul-'+o(e)+'"><p class="pstat">Loading rulings from Scryfall\u2026</p></div>':""}).join(""):'<p class="hint">Attach one or more cards as chips, by scan, photo, or name search.</p>'}function So(e){var t=nn(e),n=document.getElementById("rul-"+e);!t||!n||go(t).then(function(a){document.getElementById("rul-"+e)&&(n.innerHTML=(a.length?"<ol>"+a.map(function(r){return"<li><p>"+o(r.t)+"</p><small>"+o(r.d)+" \xB7 "+o(r.src)+"</small></li>"}).join("")+"</ol>":'<p class="mut">Scryfall lists no published rulings for this card.</p>')+'<p class="credit">Oracle text: '+o(t.ot||"")+"</p>")}).catch(function(a){n.innerHTML='<p class="fixmsg">Rulings didn\u2019t load ('+o(a.message)+').</p><button class="btn sm" data-a="rrul" data-s="'+o(e)+'" data-retry="1">Retry</button>'})}function vu(){return'<label class="vh" for="rqq">Your question</label><textarea id="rqq" class="ptext rq" rows="3" placeholder="Ask about a rule or the attached cards">'+o(R.q)+'</textarea><div class="prow"><button class="btn pri grow" data-a="rask" id="raskb">Ask</button></div><div id="rans" aria-live="polite">'+ss(R.ans)+"</div>"}let rulesAnswerSequence=0;
 function interactionSelect(id,label,options){
@@ -7749,7 +7755,7 @@ async function runRulesInteraction(kind){
   output.rulesRequest=token;
   output.innerHTML='<p class="pstat">Checking the rules…</p>';
   try{
-    const {R:snapshot}=await as();
+    const {R:snapshot}=await loadRulesIndex();
     const checks=globalThis.EvercraftRulesInteractions;
     const current=()=>output.isConnected&&output.rulesRequest===token;
     if(!current())return;
@@ -7898,7 +7904,7 @@ function appendScanNames(index,names){
 }
 function os(){
   if(an)return an;
-  an=readReleaseJson("names5.json?v=2").then(({names,tokenNames=[]})=>{
+  an=fetchCurrentJson("names5.json?v=2").then(({names,tokenNames=[]})=>{
     mt={keys:[],full:[],tri:Object.create(null),exact:new Map(),tokens:new Map(),seen:new Set()};
     appendScanNames(mt,names);
     appendScanNames(mt,liveScanNames());
@@ -9874,7 +9880,7 @@ I.stkgo=function(){var e=je();e.pend=null;if(e.guided)resetStackPriority(e);P();
   const batch=()=>stack.items.filter(item=>item.kind==="trig"&&item.tg);
   const preview=jo(batch(),stack).orders?.[+action.i];
   if(!preview)return;
-  try{await as()}catch{return}
+  try{await loadRulesIndex()}catch{return}
   if(M.base!=="stack"||je()!==stack)return;
   const current=jo(batch(),stack);
   const order=current.orders?.[+action.i];
