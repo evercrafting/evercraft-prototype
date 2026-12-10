@@ -7,7 +7,7 @@ const { serveHomeScreen } = require("./support/local-home-screen.cjs");
 
 const root = path.resolve(__dirname, "..");
 const unit = ["batch2-lands.test.cjs", "commander-legality.test.cjs", "mechanic-tokens.test.cjs",
-  "new-printing-dates.test.cjs", "rules-interactions.test.cjs", "shell-assets.test.cjs", "sw-card-art.cjs", "sw-launch-cache.cjs"];
+  "new-printing-dates.test.cjs", "rules-interactions.test.cjs", "shell-assets.test.cjs", "sw-card-art.cjs", "sw-launch-cache.cjs", "sw-security.cjs"];
 const checks = {
   creation: "build-from-scratch", storage: "local-library-persistence", printings: "card-data-integrity",
   exact: "exact-printing", artwork: "decklist-printing-warm", navigation: "card-directory-interruptions",
@@ -17,9 +17,9 @@ const checks = {
   polish: "local-visual-polish", performance: "home-screen-performance", reliability: "home-screen-reliability",
   network: "home-screen-network", resources: "home-screen-resources", inbox: "release-reminder-preference",
   artworkRelaunch: "home-art-relaunch", artworkRecovery: "upgrade-art-recovery",
-  motion: "text-motion", interactions: "mobile-interactions", synergies: "synergy-viewer",
+  security: "home-screen-security", importDeck: "deck-import", motion: "text-motion", interactions: "mobile-interactions", synergies: "synergy-viewer",
 };
-const smoke = ["node", "creation", "storage", "printings", "navigation", "gestures", "accessibility"];
+const smoke = ["node", "creation", "storage", "printings", "navigation", "gestures", "accessibility", "security"];
 
 function run(args, env, timeout = 300000) {
   return new Promise((resolve, reject) => {

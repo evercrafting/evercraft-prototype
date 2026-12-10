@@ -1,3 +1,9 @@
+## Harden Home Screen input and worker trust boundaries
+
+Branch `work/home-screen-security` starts from published Pages `b987896`. Route decoding skips malformed fields, and route and deck lookups require own entries. Plain-text deck import rejects oversized input before any catalog lookup. Provider links require HTTPS, with exact origins for Scryfall and TCGplayer, while local notifications stay on their internal release routes. The shell blocks HTML base replacement and plugin objects. Scanner diagnostics and save-fault switches are limited to loopback.
+
+The worker accepts shell and artwork messages from in-scope app windows. Out-of-scope, authenticated and no-store requests bypass the shell cache. Private, no-store, or redirected responses do not become new shell cache entries. Artwork and pinned offline assets retain their existing caches. The [local runner](tests/README.md) provides `security importDeck node offline` for the scoped checks and the full regression matrix for review. Release Desk #44 tracks the exact Pages deployment. Protected Social, backend and private backup recovery remain on their existing lanes.
+
 ## Share the startup script manifest and isolate Rules loading
 
 Branch `work/home-screen-architecture` starts from published Pages `ae93919` and includes the exact QA commit `b97dfc0` from PR #355. The HTML now defines its nine classic script URLs once, in execution order. Both early preloads and the classic loader read that manifest. The worker precache keeps explicit pins and the fast Node check rejects drift locally and in the existing frontend Rules workflow. Startup preserves the script order and adds no runtime asset. Account modules and styling are unchanged.
