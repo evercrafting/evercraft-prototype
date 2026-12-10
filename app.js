@@ -2515,12 +2515,19 @@ function scryfallRetryDelay(value){
   return Number.isFinite(duration)?Math.max(0,duration):30000;
 }
 async function Ee(url,options={}){
+  const {retryTransient,...requestOptions}=options;
   const controller=options.signal?null:new AbortController();
   const signal=options.signal||controller.signal;
   const deadline=controller&&setTimeout(()=>controller.abort(new DOMException("Scryfall request timed out","TimeoutError")),12000);
   try{
     await waitForScryfall(url,signal);
-    const response=await fetch(url,{headers:{Accept:"application/json"},...options,signal});
+    const request={headers:{Accept:"application/json"},...requestOptions,signal};
+    let response=await fetch(url,request);
+    if(retryTransient&&[502,503,504].includes(response.status)&&!response.headers.has("Retry-After")){
+      response.body?.cancel().catch(()=>{});
+      await waitForScryfall(url,signal);
+      response=await fetch(url,request);
+    }
     if(response.status===429){
       In.lock=Math.max(In.lock,Date.now()+scryfallRetryDelay(response.headers.get("Retry-After")));
       checkScryfallCooldown();
@@ -6102,7 +6109,7 @@ function Ur(card,onCached,{fresh=false}={}){
       while(url){
         if(pages.has(url)||pages.size>=24)throw new Error("Printing results did not finish");
         pages.add(url);
-        const page=await Ee(url,fresh?{cache:"no-cache"}:undefined);
+        const page=await Ee(url,{retryTransient:pages.size===1,...(fresh?{cache:"no-cache"}:{})});
         if(!Array.isArray(page.data))throw new Error("Printing results are invalid");
         addPaperPrintings(rows,page.data,oracle);
         url=null;
@@ -9833,7 +9840,7 @@ function pickScannedCard(data,changePrinting=false){
 }
 function paperCardIdentity(card){
   return exactArtworkPrinting(card?.id)&&typeof card.name==="string"&&!!card.name.trim()&&
-    Array.isArray(card.games)&&card.games.includes("paper")&&
+    typeof card.type_line==="string"&&!!card.type_line.trim()&&Array.isArray(card.games)&&card.games.includes("paper")&&
     Array.isArray(card.finishes)&&card.finishes.some(finish=>Object.hasOwn(Ne,finish))&&
     (card.card_faces==null||Array.isArray(card.card_faces)&&card.card_faces.every(face=>face&&typeof face.name==="string"));
 }

@@ -14,7 +14,7 @@ async function main() {
   const context = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "block" });
   try {
     await useLocalLibrary(context, "Provider QA");
-    let stage = "rate", requests = 0;
+    let stage = "rate", requests = 0, transientRequests = 0;
     let finishSlow;
     const slowResponse = new Promise(resolve => { finishSlow = resolve; });
     let release = { schema: 1, asOf: "2026-12-08", previews: [], prints: [] };
@@ -42,6 +42,11 @@ async function main() {
         return route.fulfill({ json: printing });
       }
       if (url.pathname === "/cards/search") {
+        if (stage === "transient-printings") {
+          transientRequests++;
+          if (transientRequests === 1) return route.fulfill({ status: 503, json: {} });
+          return route.fulfill({ json: { data: [printing], has_more: false } });
+        }
         if (stage === "no-art") return route.fulfill({ json: {
           data: [{ ...printing, id: artlessId, collector_number: "987", image_uris: undefined }], has_more: false,
         } });
@@ -97,6 +102,13 @@ async function main() {
       }
     }
 
+    if (!baseline) {
+      stage = "transient-printings";
+      const recovered = await page.evaluate(async card => (await window.providerQA.Ur(
+        { oid: card.oracle_id }, undefined, { fresh: true })).map(row => row.id), printing);
+      assert.deepEqual(recovered, [printing.id]);
+      assert.equal(transientRequests, 2, "the first printing page retries a temporary upstream error once");
+    }
     const refresh = () => page.evaluate(async () => {
       const { Xr, refreshSharedReleases, release } = window.providerQA;
       await Xr();
