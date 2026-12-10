@@ -398,7 +398,7 @@ const results=[];
   const background=screen.getByLabel('Chat background',{exact:true});
   await background.click();
   await screen.getByText('Only you can see this photo, on this device.',{exact:true}).waitFor();
-  await screen.locator('.social-wallpaper-menu input[type=file]').setInputFiles({name:'test-wallpaper.png',mimeType:'image/png',
+  await screen.locator('.social-wallpaper-menu > input[type=file]').setInputFiles({name:'test-wallpaper.png',mimeType:'image/png',
     buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=','base64')});
   await page.waitForFunction(()=>!!document.querySelector('.social-scrollbox')?.style.getPropertyValue('--dm-wallpaper'));
   assert.equal(writes.length,0);
