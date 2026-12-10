@@ -193,7 +193,16 @@ async function main() {
     }
     if(fixedBuild)await update(fixedBuild);
     const releaseBuild=fixedBuild||baseline;
-    await shell(page, releaseBuild);
+    const active = await shell(page, releaseBuild);
+    if (active.app.includes("-diagnostics1")) {
+      await page.goto(base + "#/help");
+      await page.getByText("Technical diagnostics", { exact: true }).click();
+      await page.getByRole("button", { name: "Show diagnostic report" }).click();
+      await page.waitForFunction(() => document.getElementById("diagnostic-report")?.value.includes("Active worker:"));
+      const report = await page.getByRole("textbox", { name: "Diagnostic report" }).inputValue();
+      assert(report.split("\n").includes("Active worker: " + active.version));
+      assert(report.split("\n").includes("App build: " + active.app.split("?v=")[1]));
+    }
     await offlineLaunch(true);
     await page.getByRole("button", { name: "Try again" }).click();
     await page.locator("#offline-shell-notice").waitFor({ state: "detached" });

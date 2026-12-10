@@ -68,6 +68,14 @@ async function main() {
       return { cards: deck.cards, printings: deck.pr, runs: deck.runs };
     });
     const before = await saved();
+    async function diagnosticReport() {
+      await page.evaluate(() => { location.hash = "#/help"; });
+      await page.getByText("Technical diagnostics", { exact: true }).tap();
+      await page.getByRole("button", { name: "Show diagnostic report" }).tap();
+      const report = page.getByRole("textbox", { name: "Diagnostic report" });
+      await page.waitForFunction(() => document.getElementById("diagnostic-report")?.value.includes("Active worker:"));
+      return report.inputValue();
+    }
     await page.locator('.swap-remove [data-card="stronghold-assassin"]').tap();
     await page.locator(".viewer .slot:not(.side) .hi.on").waitFor();
     await page.locator(".viewer .slot:not(.side) .slide").tap();
@@ -104,6 +112,9 @@ async function main() {
     await lightbox.getByRole("img", { name: "Stronghold Assassin", exact: true }).waitFor();
     await lightbox.getByRole("button", { name: "Close enlarged card" }).tap();
     await page.getByRole("button", { name: "Close and return" }).tap();
+    assert.doesNotMatch(await diagnosticReport(), /artwork\.swipe-/, "a successful fallback is not a terminal artwork failure");
+    await page.evaluate(() => { location.hash = "#/upgrades/gisa"; });
+    await page.locator('.swap-remove [data-card="stronghold-assassin"]').waitFor();
     allAmuletUnavailable = true;
     await page.evaluate(({ id, small, normal, large }) => {
       const state = JSON.parse(localStorage.ec5);
@@ -131,6 +142,9 @@ async function main() {
     assert.equal(recovered.width, 672);
     assert.equal(await lightbox.getByRole("status").isVisible(), false);
     assert.deepEqual(await saved(), before);
+    const report = await diagnosticReport();
+    assert.match(report, /^artwork\.swipe-source-load-failed: 1$/m);
+    assert.doesNotMatch(report, /Ravenous Amulet|Stronghold Assassin|https?:/);
     assert.deepEqual(errors, []);
     console.log("Exact thumbnail fallback and automatic full-size recovery after a simulated reconnect; saved deck and analysis unchanged.");
   } finally { await browser.close(); }
