@@ -5,7 +5,7 @@ const ring=cards.find(card=>card.name==="Sol Ring");
 const ringImage="https://cards.scryfall.io/qa/sol-ring.webp";
 const otherImage="https://cards.scryfall.io/qa/arcane-signet.webp";
 ring.image_uris={normal:ringImage,small:ringImage};
-const witness={...ring,name:"Eternal Witness",id:"fixture-witness",oracle_id:"fixture-witness-oracle",type_line:"Creature — Human Shaman",
+const witness={...ring,name:"Eternal Witness",id:"1c4d18a4-5391-47b8-9081-000000000001",oracle_id:"1c4d18a4-5391-47b8-9081-000000000002",type_line:"Creature — Human Shaman",
   mana_cost:"{1}{G}{G}",oracle_text:"When this creature enters, you may return target card from your graveyard to your hand."};
 cards.push(witness);
 const crypt={...witness,id:"fixture-crypt",oracle_id:"fixture-crypt-oracle",name:"Crowded Crypt"};
