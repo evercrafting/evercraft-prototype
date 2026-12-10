@@ -10,6 +10,7 @@ node tests/home-screen-qa.cjs operations
 node tests/home-screen-qa.cjs diagnostics upgradeSwipeRecovery offline
 node tests/home-screen-qa.cjs firstUse creation importDeck
 node tests/home-screen-qa.cjs updateCoherence offline
+node tests/home-screen-qa.cjs provider printings exact network rules releaseWindows
 node tests/home-screen-qa.cjs full negative
 EVERCRAFT_QA_ENGINE=webkit node tests/home-screen-qa.cjs printings accessibility network resources
 ```
