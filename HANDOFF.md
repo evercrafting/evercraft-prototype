@@ -4,7 +4,21 @@
 
 The optional suggestion list is exercised through a local browser fixture. It debounces valid prefixes, caps display at five handles, cancels stale reads, and opens the existing exact preview on selection. Users can start a hex-only username prefix with `@` to distinguish it from a friend code. The installed transport supplies no suggestion callback, so the list stays inactive. Bind the approved signed-in provider only after its privacy and abuse controls have passed isolated QA, then verify the real client and update the release asset versions together.
 
-Reconciled with Pages `b987896`. The browser fixture locates the named Username suggestions group, selects with Enter, and checks Escape dismissal, cancellation on connection loss, and exact search after the suggestion provider is unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive.
+Reconciled with Pages `a3a99af`. The browser fixture locates the named Username suggestions group, selects with Enter, and checks Escape dismissal, cancellation on connection loss, and exact search after the suggestion provider is unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive.
+
+## Keep scanner, Playtest and release reminder handoffs in sync
+
+Branch `work/home-screen-interoperability` starts from published Pages `0caf01a`. Scan-to-Deck now keeps saved exact printings in the saved deck and clears the corresponding manual override after a successful scan. Decklist and its viewer see the exact edition immediately, and the scanner can reopen in the same document without a redundant Save.
+
+Playtest token lookup now cancels superseded requests and tears down pending work when the screen is replaced. The isolated fixture measured one stale row and one detached lookup on the baseline and zero of both on the candidate. Reopening a read reminder for the current release focuses the same release card with zero library writes or reloads. First reads and release navigation still persist normally.
+
+Use the [local runner](tests/README.md) for `scanDeck tokenSearch playtest inbox releaseWindows` and the full matrix. Release Desk #44 tracks the exact Pages deployment. Camera verification uses simulated streams, and protected Social, backend and domain migration remain with their owners.
+
+## Harden Home Screen input and worker trust boundaries
+
+Branch `work/home-screen-security` starts from published Pages `b987896`. Route decoding skips malformed fields, and route and deck lookups require own entries. Plain-text deck import rejects oversized input before any catalog lookup. Provider links require HTTPS, with exact origins for Scryfall and TCGplayer, while local notifications stay on their internal release routes. The shell blocks HTML base replacement and plugin objects. Scanner diagnostics and save-fault switches are limited to loopback.
+
+The worker accepts shell and artwork messages from in-scope app windows. Out-of-scope, authenticated and no-store requests bypass the shell cache. Private, no-store, or redirected responses do not become new shell cache entries. Artwork and pinned offline assets retain their existing caches. The [local runner](tests/README.md) provides `security importDeck node offline` for the scoped checks and the full regression matrix for review. Release Desk #44 tracks the exact Pages deployment. Protected Social, backend and private backup recovery remain on their existing lanes.
 
 ## Share the startup script manifest and isolate Rules loading
 
