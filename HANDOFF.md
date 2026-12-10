@@ -1,3 +1,11 @@
+## Bound large Decks Library renders
+
+Branch `work/home-screen-capacity` builds on draft #359's tested artwork-recovery tree. The library renders 24 decks initially and appends the next 24 on demand. Search and sorting still cover the complete saved library. Pinned order is preserved, price and bracket values are computed once per sort, and appending a batch leaves the existing tiles mounted.
+
+The loopback Chromium iPhone 13 fixture uses 1,200 synthetic decks plus the four bundled decks and 3,000 synthetic card records. Initial tiles fell from 1,204 to 24, and the broad search result DOM fell from 28,809 to 585 elements. Median synchronous search-edit work fell from 271.5 ms to 7.1 ms and a price sort from 239 ms to 12.7 ms in that comparison. These are browser fixture observations. Run `node tests/home-screen-qa.cjs capacity` to repeat the candidate measurement and checks. The standalone test accepts `--baseline` against a loopback server serving the parent revision.
+
+Keep the draft stacked on #359. The Social hold continues, and #358 remains the pinned Pages baseline. Frontend testing uses synthetic data and loopback fixtures. Server capacity remains with the backend infrastructure owner.
+
 ## Recover interrupted card artwork during swipes
 
 Branch `work/home-screen-art-recovery` is based on the frozen production Pages revision `a3a99afc9b17e2b4a1fce3cbea14997ccf499839` (PR #358). In the loopback regression, Ravenous Amulet's smaller art was visible in Upgrades while its full-size request failed. The baseline enlarged viewer stopped on Stronghold Assassin because a neighboring swap tried only one image URL.
