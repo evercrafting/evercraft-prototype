@@ -1755,8 +1755,10 @@ function refreshOpenInbox(){
 }
 function markInboxRead(ids){
   const previous=h.feed.inboxRead;
+  const unread=ids.filter(id=>!previous?.[id]);
+  if(!unread.length)return true;
   h.feed.inboxRead={...previous};
-  for(const id of ids)h.feed.inboxRead[id]=true;
+  for(const id of unread)h.feed.inboxRead[id]=true;
   if(!P()){
     h.feed.inboxRead=previous;
     return false;
@@ -1768,8 +1770,10 @@ I["open-inbox"]=function(){openInbox();if(!G)Xr();else refreshSharedReleases()};
 I["read-inbox"]=function(action){
   if(!markInboxRead([action.id]))return;
   const destination=localReleaseRoute(action.href);
-  if(destination){K();location.hash=destination}
-  else refreshOpenInbox();
+  if(!destination){refreshOpenInbox();return}
+  K();
+  if(location.hash===destination)focusReleaseCard(M.q.release);
+  else location.hash=destination;
 };
 I["read-all-inbox"]=function(){
   if(markInboxRead(inboxItems().map(item=>item.id)))refreshOpenInbox();
@@ -7518,17 +7522,20 @@ function animateSectionTitle(){
   const title=Bt.querySelector(".cards-page .cards-masthead h1, .tools-hub .tools-hero h1, .bar:has(+ .tool-workspace) .bar-title");
   revealText(title,{rise:true});
 }
+function focusReleaseCard(id){
+  if(!id)return;
+  const card=Array.from(document.querySelectorAll("[data-release-id]")).find(tile=>tile.dataset.releaseId===id);
+  if(card)requestAnimationFrame(()=>{
+    if(!card.isConnected||M.base!=="new"||M.q.release!==id)return;
+    card.focus({preventScroll:true});
+    card.scrollIntoView({block:"start"});
+  });
+}
 Me.new=function(){
   warmMagicThumbnails();
   if(!G||G.error)return;
   getMagicSearchIndex();
-  if(!M.q.release)return;
-  var active=Array.from(document.querySelectorAll("[data-release-id]")).find(tile=>tile.dataset.releaseId===M.q.release);
-  if(active)requestAnimationFrame(function(){
-    if(!active.isConnected)return;
-    active.focus({preventScroll:true});
-    active.scrollIntoView({block:"start"});
-  });
+  focusReleaseCard(M.q.release);
 };
 function mo(e){var t=new Date(e);return isNaN(t)?e:/T/.test(e)?Oe(t.getTime()).replace(/ /g,"\xA0"):Ot(e)}function ru(e){var t=(e.commanders||[]).slice(0,1),n=["Commander"];t.forEach(function(r){n.push("1 "+r)}),n.push("","Deck");var a=e.list.slice();return t.forEach(function(r){var s=a.findIndex(function(i){return i[1]===r});s>-1&&(a[s]=[a[s][0]-1,r],a[s][0]||a.splice(s,1))}),a.forEach(function(r){n.push(r[0]+" "+r[1])}),n.join(`
 `)}function su(e,t){if(!G||G.error||e.id!=="gandalf")return[];var n=[];return G.fitsG.forEach(function(a){if(!(!a.verified||a.status!=="released"||a.legal!=="legal"||!a.cut)){var r=Se[nt(a.n)],s=nt(a.cut.name),i=ee(s);if(!(!r||!i||!(e.cards[s]>0)||e.cards[r.s])){var l=Object.assign({},e.cards);l[s]-=1,l[s]<=0&&delete l[s],l[r.s]=1;var c=$e(l,e);!c||!c.valid||n.push({out:i,inC:r,d:c.score-t.base.score,after:c,sec:"plan",lowers:c.bracket<t.base.bracket,alts:[],fw:so({s:r.s,n:a.n},{why:a.why,deck:e}),ft:a.cut.why,checked:G.verified_at,strength:a.strength,mscore:a.score,feed:1})}}}),n.sort(function(a,r){return r.mscore-a.mscore||r.d-a.d}),n}function ts(){var e=document.getElementById("cres"),t=document.getElementById("cq");e&&(!t||t.value.trim().length<2)&&(e.innerHTML=Br())}I.cxv=function(e){warmDirectoryThumbnails(e.v,true),h.prefs.cxView=e.v,Et.lim=12,P(),ts()},I.cxfits=function(){h.prefs.cxFits=!h.prefs.cxFits,Et.lim=12,P(),ts()},I.cxmore=function(){Et.lim=(Et.lim||12)+24,ts()},I.fittest=function(e){var t=q.c;!t||!vt(e.d)||(K(),fa(e.o,t.n,(De(t).filter(function(n){return n.deck.id===e.d})[0]||{}).why||"","cards"))};var R={cards:[],q:"",ans:null,mode:"ask",open:{},busy:0},Q=null,Tt={},ho={};"a an the of to in on at is are be it its this that and or if i my me you your do does can could would will what when how who which with as by for from than then there their they them was were has have had any all not no into onto up out about after before while so just get gets got".split(" ").forEach(function(e){ho[e]=1});function iu(e){return e.length>4&&/ies$/.test(e)?e.slice(0,-3)+"y":e.length>4&&/ing$/.test(e)?e.slice(0,-3):e.length>3&&/ed$/.test(e)||e.length>3&&/es$/.test(e)&&!/ses$/.test(e)?e.slice(0,-2):e.length>3&&/s$/.test(e)&&!/ss$/.test(e)?e.slice(0,-1):e}function ns(e){return String(e).toLowerCase().replace(/[’']/g,"").replace(/\+1\/\+1/g," plusonecounter ").replace(/[^a-z0-9]+/g," ").split(" ").filter(function(t){return t&&!ho[t]}).map(iu)}
@@ -8601,8 +8608,8 @@ function persistScannedCard(session,card,delta,printing){
   Ga(card);
   b.qty[card.s]=quantity;
   b.base[card.s]=quantity;
-  if(deck.pr[card.s])b.pr[card.s]=deck.pr[card.s];
-  else delete b.pr[card.s];
+  // The printing is already saved on the deck. b.pr holds only manual draft overrides.
+  delete b.pr[card.s];
   session.changed=true;
   session.el.querySelector("#scan-deck-count").textContent=ke()+" / 100 cards saved";
 }
@@ -10203,7 +10210,53 @@ I["flip-token"]=async function(data,button){
     if(button.isConnected)A("Couldn’t load the other token face. Tap again to retry.",false);
   }finally{button.disabled=false}
 };
-function Ho(){if(!E)return"";var e=on(),t=_.st==="loading"&&!e.length?'<p class="tk-wait" role="status"><span class="spin" aria-hidden="true"></span>Finding the tokens your cards make, from Scryfall and Oracle text\u2026</p>':_.st==="error"&&!e.length?'<p class="tk-wait err" role="alert">'+o(_.err)+'. Your list is safe. Tokens from rules text are shown when we can read them. <button class="btn sm" data-a="tkretry">Retry</button></p>':e.length?'<ul class="tk-grid">'+e.map(xu).join("")+"</ul>"+(_.st==="error"?'<p class="tk-wait err">'+o(_.err)+' Some images may be missing. <button class="btn sm" data-a="tkretry">Retry</button></p>':""):'<p class="mut">No card in this deck makes a token.</p>';return'<section class="dsec tok" id="sec-Tokens"><div class="dsec-hr"><div class="dsec-h static"><h2>Tokens</h2><span class="c n">'+e.length+'</span></div></div><p class="snote">Tokens this deck can create.</p>'+t+"</section>"}function zn(){var e=document.getElementById("sec-Tokens");if(e&&M.base==="list"){var t=document.createElement("div");t.innerHTML=Ho(),e.replaceWith(t.firstChild),zo(t.firstChild||document.getElementById("sec-Tokens"));var n=document.querySelector('[data-cnt="Tokens"]');n&&(n.textContent=on().length)}M.base==="play"&&refreshPlaytestTokens()}var Hn={t:0,seq:0};function Uo(){var e=document.getElementById("tkq");!e||e._b||(e._b=1,e.addEventListener("input",function(){clearTimeout(Hn.t);var t=e.value.trim(),n=document.getElementById("tkres");if(t.length<2){n.innerHTML="";return}Hn.t=setTimeout(function(){var a=++Hn.seq;n.innerHTML='<li class="mut" role="status"><span class="spin" aria-hidden="true"></span>Searching tokens\u2026</li>',Ee("https://api.scryfall.com/cards/search?unique=cards&order=name&q="+encodeURIComponent("t:token "+t)).then(function(r){if(a===Hn.seq){var s=(r.data||[]).slice(0,8);s.forEach(No),n.innerHTML=s.length?s.map(function(i){var l=_.info[i.id];return'<li><button class="frow" data-a="tkadd" data-id="'+o(i.id)+'"><span class="fr-t"><b>'+o(l.n)+(l.pt?' <span class="n">'+o(l.pt)+"</span>":"")+"</b><small>"+o(l.tl)+" \xB7 "+o(String(i.set).toUpperCase())+"</small></span>"+m.plus+"</button></li>"}).join(""):'<li class="mut">No token matches \u201C'+o(t)+"\u201D.</li>"}}).catch(function(r){a===Hn.seq&&(n.innerHTML='<li class="err">'+o(r.message||"Scryfall didn\u2019t answer")+' <button class="btn sm" data-a="tkqretry">Retry</button></li>')})},250)}))}I.tkretry=function(){Ro(!0),zn()},I.tkqretry=function(){var e=document.getElementById("tkq");e&&e.dispatchEvent(new Event("input"))},I.tkadd=function(e){var t=_.info[e.id];if(t&&M.base==="play"){S.toks.push(t.id),Po(),typeof Ct=="function"&&Ct("Created "+t.n+" token.");var n=document.getElementById("tkq");if(n){n.value="";var a=document.getElementById("tkres");a&&(a.innerHTML="")}me();return}};var of=[];I.tkdel=function(){};function Tu(){var e=0;Object.keys(h.decks||{}).forEach(function(t){var n=h.decks[t];n&&n.tokens&&(delete n.tokens,e=1)}),e&&P()}function Ra(){
+function Ho(){if(!E)return"";var e=on(),t=_.st==="loading"&&!e.length?'<p class="tk-wait" role="status"><span class="spin" aria-hidden="true"></span>Finding the tokens your cards make, from Scryfall and Oracle text\u2026</p>':_.st==="error"&&!e.length?'<p class="tk-wait err" role="alert">'+o(_.err)+'. Your list is safe. Tokens from rules text are shown when we can read them. <button class="btn sm" data-a="tkretry">Retry</button></p>':e.length?'<ul class="tk-grid">'+e.map(xu).join("")+"</ul>"+(_.st==="error"?'<p class="tk-wait err">'+o(_.err)+' Some images may be missing. <button class="btn sm" data-a="tkretry">Retry</button></p>':""):'<p class="mut">No card in this deck makes a token.</p>';return'<section class="dsec tok" id="sec-Tokens"><div class="dsec-hr"><div class="dsec-h static"><h2>Tokens</h2><span class="c n">'+e.length+'</span></div></div><p class="snote">Tokens this deck can create.</p>'+t+"</section>"}function zn(){var e=document.getElementById("sec-Tokens");if(e&&M.base==="list"){var t=document.createElement("div");t.innerHTML=Ho(),e.replaceWith(t.firstChild),zo(t.firstChild||document.getElementById("sec-Tokens"));var n=document.querySelector('[data-cnt="Tokens"]');n&&(n.textContent=on().length)}M.base==="play"&&refreshPlaytestTokens()}
+let cancelPlaytestTokenSearch;
+function Uo(){
+  const input=document.getElementById("tkq");
+  const results=document.getElementById("tkres");
+  if(!input||!results||input._b)return;
+  input._b=true;
+  let timer,request;
+  function cancel(){
+    clearTimeout(timer);
+    request?.abort();
+    request=null;
+  }
+  cancelPlaytestTokenSearch=cancel;
+  input.addEventListener("input",()=>{
+    cancel();
+    results.replaceChildren();
+    const query=input.value.trim();
+    if(query.length<2)return;
+    timer=setTimeout(async()=>{
+      if(!input.isConnected)return;
+      const controller=new AbortController();
+      request=controller;
+      const isCurrent=()=>request===controller&&input.isConnected;
+      results.innerHTML='<li class="mut" role="status"><span class="spin" aria-hidden="true"></span>Searching tokens…</li>';
+      try{
+        const url="https://api.scryfall.com/cards/search?unique=cards&order=name&q="+encodeURIComponent("t:token "+query);
+        const response=await Ee(url,{signal:controller.signal});
+        if(!isCurrent())return;
+        const matches=(response.data||[]).slice(0,8);
+        matches.forEach(No);
+        results.innerHTML=matches.length?matches.map(card=>{
+          const entry=_.info[card.id];
+          return '<li><button class="frow" data-a="tkadd" data-id="'+o(card.id)+'"><span class="fr-t"><b>'+o(entry.n)+
+            (entry.pt?' <span class="n">'+o(entry.pt)+"</span>":"")+"</b><small>"+o(entry.tl)+" · "+o(String(card.set).toUpperCase())+
+            "</small></span>"+m.plus+"</button></li>";
+        }).join(""):'<li class="mut">No token matches “'+o(query)+'”.</li>';
+      }catch(error){
+        if(isCurrent())results.innerHTML='<li class="err">'+o(error.message||"Scryfall didn’t answer")+
+          ' <button class="btn sm" data-a="tkqretry">Retry</button></li>';
+      }finally{
+        if(request===controller)request=null;
+      }
+    },250);
+  });
+}
+I.tkretry=function(){Ro(!0),zn()},I.tkqretry=function(){var e=document.getElementById("tkq");e&&e.dispatchEvent(new Event("input"))},I.tkadd=function(e){var t=_.info[e.id];if(t&&M.base==="play"){S.toks.push(t.id),Po(),typeof Ct=="function"&&Ct("Created "+t.n+" token.");var n=document.getElementById("tkq");if(n){n.value="";var a=document.getElementById("tkres");a&&(a.innerHTML="")}me();return}};var of=[];I.tkdel=function(){};function Tu(){var e=0;Object.keys(h.decks||{}).forEach(function(t){var n=h.decks[t];n&&n.tokens&&(delete n.tokens,e=1)}),e&&P()}function Ra(){
   Tu();
   if(M.base==="list")warmTokenArtwork();
   if(_.st!=="loading"||_.deck!==E){
@@ -10628,6 +10681,8 @@ function Bu(){
 }
 function ju(){var e=location.hash.replace(/\?.*$/,"").replace(/^#\/?/,"").split("/"),t=e[0]||"home",n=null,a=null,r=null;return t==="analyze"&&e[1]==="paste"?(t="import",e.splice(1,1)):t==="analyze"?t="tools":t==="paste"?t="import":t==="rules"?t="ask":t==="tools"&&(e[1]==="ask"||e[1]==="stack"||e[1]==="scan")&&(t=e[1]),t==="profile"&&(e[1]==="edit"||e[1]==="account")&&(t="profileedit",e.splice(1,1)),t==="s"&&(n=e[1]||null),(!Object.hasOwn(gs,t)||t==="signin"&&window.EvercraftAccount?.snapshot?.().state==="signed-in")&&(t="home"),et[t]?(n=e[1]&&e[1]!=="c"?e[1]:Mn(),e[1]==="c"&&e.splice(1,0,n),(!Object.hasOwn(h.decks,n)||!h.decks[n]||h.decks[n].kind==="showcase")&&(n=Object.keys(h.decks).filter(function(s){return h.decks[s].kind!=="showcase"})[0]),e[2]==="c"?a=e[3]:e[2]&&(r=e[2])):(t==="guide"||t==="new"||t==="s")&&(n=e[1]||null),!la()&&t!=="s"&&(t="signin",a=null,r=null,n=null),{base:t,id:n,card:a,anchor:r,q:Du()}}
 function releaseScreenEffects(){
+  cancelPlaytestTokenSearch?.();
+  cancelPlaytestTokenSearch=null;
   disposeScoreDial?.();
   disposeScoreDial=null;
   disconnectSynergyArt?.();

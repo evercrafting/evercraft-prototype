@@ -1,3 +1,11 @@
+## Keep scanner, Playtest and release reminder handoffs in sync
+
+Branch `work/home-screen-interoperability` starts from published Pages `0caf01a`. Scan-to-Deck now keeps saved exact printings in the saved deck and clears the corresponding manual override after a successful scan. Decklist and its viewer see the exact edition immediately, and the scanner can reopen in the same document without a redundant Save.
+
+Playtest token lookup now cancels superseded requests and tears down pending work when the screen is replaced. The isolated fixture measured one stale row and one detached lookup on the baseline and zero of both on the candidate. Reopening a read reminder for the current release focuses the same release card with zero library writes or reloads. First reads and release navigation still persist normally.
+
+Use the [local runner](tests/README.md) for `scanDeck tokenSearch playtest inbox releaseWindows` and the full matrix. Release Desk #44 tracks the exact Pages deployment. Camera verification uses simulated streams, and protected Social, backend and domain migration remain with their owners.
+
 ## Harden Home Screen input and worker trust boundaries
 
 Branch `work/home-screen-security` starts from published Pages `b987896`. Route decoding skips malformed fields, and route and deck lookups require own entries. Plain-text deck import rejects oversized input before any catalog lookup. Provider links require HTTPS, with exact origins for Scryfall and TCGplayer, while local notifications stay on their internal release routes. The shell blocks HTML base replacement and plugin objects. Scanner diagnostics and save-fault switches are limited to loopback.

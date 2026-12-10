@@ -17,7 +17,7 @@ const checks = {
   polish: "local-visual-polish", performance: "home-screen-performance", reliability: "home-screen-reliability",
   network: "home-screen-network", resources: "home-screen-resources", inbox: "release-reminder-preference",
   artworkRelaunch: "home-art-relaunch", artworkRecovery: "upgrade-art-recovery",
-  security: "home-screen-security", importDeck: "deck-import", motion: "text-motion", interactions: "mobile-interactions", synergies: "synergy-viewer",
+  security: "home-screen-security", importDeck: "deck-import", motion: "text-motion", tokenSearch: "playtest-token-search", playtest: "playtest-workspace", releaseWindows: "release-windows", interactions: "mobile-interactions", synergies: "synergy-viewer",
 };
 const smoke = ["node", "creation", "storage", "printings", "navigation", "gestures", "accessibility", "security"];
 
