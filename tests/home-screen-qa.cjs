@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, "..");
 const unit = ["batch2-lands.test.cjs", "commander-legality.test.cjs", "mechanic-tokens.test.cjs",
   "new-printing-dates.test.cjs", "rules-interactions.test.cjs", "shell-assets.test.cjs", "sw-card-art.cjs", "sw-launch-cache.cjs", "sw-security.cjs"];
 const checks = {
-  firstUse: "home-screen-first-use", diagnostics: "home-screen-diagnostics", operations: "recommendation-cache-operations", capacity: "deck-library-capacity", creation: "build-from-scratch", storage: "local-library-persistence", printings: "card-data-integrity",
+  updateCoherence: "update-coherence", firstUse: "home-screen-first-use", diagnostics: "home-screen-diagnostics", operations: "recommendation-cache-operations", capacity: "deck-library-capacity", creation: "build-from-scratch", storage: "local-library-persistence", printings: "card-data-integrity",
   exact: "exact-printing", artwork: "decklist-printing-warm", navigation: "card-directory-interruptions",
   gestures: "sheet-swipe", analysis: "analysis-snapshot", recommendations: "upgrade-filters",
   scanner: "scanner-confidence", scanDeck: "scan-new-deck", rules: "rules-sources", stack: "stack-touch",
