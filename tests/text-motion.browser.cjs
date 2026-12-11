@@ -52,8 +52,25 @@ async function main() {
       assert.equal(await count(), 4);
     }
     const screen = page.locator("main.screen");
-    await screen.evaluate(el => el.scrollTo({top:1000,behavior:"instant"}));
-    await page.waitForFunction(() => document.querySelector("#deck-library-title").getBoundingClientRect().bottom < 50);
+    await screen.evaluate(el => new Promise((resolve, reject) => {
+      const title = el.querySelector("#deck-library-title");
+      const bar = el.previousElementSibling;
+      const timeout = setTimeout(() => {
+        el.removeEventListener("scroll", delivered);
+        reject(new Error("The library title did not scroll out of view"));
+      }, 5000);
+      function delivered() {
+        const top = Math.max(el.getBoundingClientRect().top,
+          bar?.classList.contains("bar") ? bar.getBoundingClientRect().bottom : 0);
+        if (title.getBoundingClientRect().bottom > top) return;
+        clearTimeout(timeout);
+        el.removeEventListener("scroll", delivered);
+        resolve();
+      }
+      // Wait for the browser to deliver the outward scroll before reversing it.
+      el.addEventListener("scroll", delivered);
+      el.scrollTo({ top: 1000, behavior: "instant" });
+    }));
     await screen.evaluate(el => el.scrollTo({top:0,behavior:"instant"}));
     await page.waitForFunction(() => window.textReveals.length === 6);
     await navigate("cards", ".cards-masthead h1", 1);

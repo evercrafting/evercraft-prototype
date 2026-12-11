@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
 const fs = require("node:fs/promises");
-const { serveHomeScreen, useLocalLibrary } = require("./support/local-home-screen.cjs");
+const { serveHomeScreen, useLocalLibrary, activateWaitingWorker } = require("./support/local-home-screen.cjs");
 const os = require("node:os");
 const path = require("node:path");
 const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
@@ -93,12 +93,23 @@ async function main() {
       }
       await page.waitForTimeout(100);
     }
-    assert.fail("The expected worker and pinned shell must be active");
+    const detail = await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.getRegistration();
+      return {
+        controller:navigator.serviceWorker.controller?.state,
+        active:registration?.active?.state,
+        waiting:registration?.waiting?.state,
+        installing:registration?.installing?.state,
+        caches:await caches.keys(),
+      };
+    });
+    assert.fail("The expected worker and pinned shell must be active: "+JSON.stringify(detail));
   }
   const readSaved = page => page.evaluate(() => {
     const { decks, prefs } = JSON.parse(localStorage.ec5);
     const { name, cards, pr, runs, cover, notes, cmd } = decks.gisa;
-    return { name, cards, pr, runs, cover, notes, cmd, prefs };
+    const account = localStorage.getItem("evercraft:installed-pilot:v1:session");
+    return { name, cards, pr, runs, cover, notes, cmd, prefs, account };
   });
   try {
     let page = await launch();
@@ -119,6 +130,8 @@ async function main() {
         finish: "foil", normal: card.image_uris.normal, large: card.image_uris.large, tcg: card.tcgplayer_id,
       };
       localStorage.ec5 = JSON.stringify(state);
+      localStorage.setItem("evercraft:installed-pilot:v1:session",
+        JSON.stringify({ access: "a".repeat(43), expires: Date.now()+3600000 }));
     }, foil);
     await page.goto(base + "?fixture=1#/analysis/gisa");
     await page.getByRole("button", { name: "Analyze deck", exact: true }).click();
@@ -129,6 +142,7 @@ async function main() {
     assert(saved.runs.some(run => run.manual));
     assert.equal(saved.pr["sol-ring"].finish, "foil");
     assert.equal(String(saved.prefs.budget), "20");
+    assert.equal(JSON.parse(saved.account).access, "a".repeat(43));
 
     await context.close();
     page = await launch();
@@ -139,6 +153,11 @@ async function main() {
     async function update(dir) {
       root = dir;
       await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+      if ((await pins(dir)).version.includes("-update-coherence1")) {
+        await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration()).waiting?.state === "installed");
+        page = await activateWaitingWorker(context, page, base);
+        await page.goto(base + "#/home");
+      }
       const expected = await shell(page, dir);
       await page.reload();
       assert(await page.evaluate(app => Array.from(document.scripts).some(script => script.src.endsWith(app)), expected.app));
@@ -193,7 +212,16 @@ async function main() {
     }
     if(fixedBuild)await update(fixedBuild);
     const releaseBuild=fixedBuild||baseline;
-    await shell(page, releaseBuild);
+    const active = await shell(page, releaseBuild);
+    if (active.app.includes("-diagnostics1")) {
+      await page.goto(base + "#/help");
+      await page.getByText("Technical diagnostics", { exact: true }).click();
+      await page.getByRole("button", { name: "Show diagnostic report" }).click();
+      await page.waitForFunction(() => document.getElementById("diagnostic-report")?.value.includes("Active worker:"));
+      const report = await page.getByRole("textbox", { name: "Diagnostic report" }).inputValue();
+      assert(report.split("\n").includes("Active worker: " + active.version));
+      assert(report.split("\n").includes("App build: " + active.app.split("?v=")[1]));
+    }
     await offlineLaunch(true);
     await page.getByRole("button", { name: "Try again" }).click();
     await page.locator("#offline-shell-notice").waitFor({ state: "detached" });

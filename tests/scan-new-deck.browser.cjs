@@ -2,9 +2,9 @@ const assert=require("node:assert/strict");
 const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const cards=require("./fixtures/viewer-printings.json");
 const ring=cards.find(card=>card.name==="Sol Ring");
-const pouncer={...ring,name:"Adorned Pouncer",id:"fixture-pouncer",oracle_id:"fixture-pouncer-oracle",
+const pouncer={...ring,name:"Adorned Pouncer",id:"20747f4a-d564-450e-a48f-000000000001",oracle_id:"20747f4a-d564-450e-a48f-000000000002",
   set:"hou",set_name:"Hour of Devastation",collector_number:"2",type_line:"Creature — Cat",mana_cost:"{1}{W}"};
-const token={...pouncer,id:"fixture-pouncer-token",layout:"token",set:"thou",collector_number:"1",
+const token={...pouncer,id:"20747f4a-d564-450e-a48f-000000000003",layout:"token",set:"thou",collector_number:"1",
   type_line:"Token Creature — Zombie Cat",legalities:{commander:"not_legal"}};
 cards.push(pouncer);
 
