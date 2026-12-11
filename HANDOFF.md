@@ -1,3 +1,79 @@
+## Pending Home Screen refinements
+
+The existing #367 branch now routes printing-picker touch holds to the exact edition in the in-app artwork viewer. It requests the full-size source on hold while keeping the thumbnail grid lightweight. The export menu and sheet say “Export as plain text” and keep the existing text format, Copy and Share. Shared non-actionable confirmations use a centered frosted pill above the dock. Existing error, warning, Undo and Retry notices retain their behavior.
+
+Run `node tests/home-screen-qa.cjs printingHold exportConfirmation exact printings accessibility gestures offline node`. The new synthetic checks cover touch movement, exact alternate and promo artwork, same-edition fallback, tap selection, export output, two-second acknowledgment, reduced motion, and an unchanged copy error. Confirm the native callout suppression on physical iOS during installed handset acceptance. Keep this branch under the existing Social hold.
+
+## Final combined Home Screen verification
+
+Assignment #25 is on `work/home-screen-release-candidate`, stacked on #366. The [candidate record](docs/HOME-SCREEN-RELEASE-CANDIDATE.md) reconciles #343–366 and records the required handset checks, integration, Pages verification and rollback procedure. The Stack regression verifies saved drag order in a reopened app client and exercises the land selection with touch. See the candidate PR for the exact tested head and results.
+
+Production Pages remains on #358 under the Social release hold. The designated owner will integrate against the then-current `main` only after Magi and Dot record clearance in Release Desk #44.
+
+## Keep Playtest and recommendation data consistent across screens
+
+Branch `work/home-screen-cross-system-integrity` stacks on #365 at `900ed43cbdc60f704062178dbc2db2b1fd816b55`. Returning to Playtest after a printing-only change keeps the running hand and life total but displays artwork from the current exact printing. A commander or quantity change starts a new simulation from the updated deck while retaining the same-deck note draft and preferences. Recommendations preserve an explicit unavailable price in the saved evidence, so that card cannot qualify for a price cap based on another cached quote. Legacy entries without a price field retain their existing display fallback. The EverCraft Score formula and stored analysis format are unchanged.
+
+Run `node tests/home-screen-qa.cjs consistency playtest printings exact recommendations`. The synthetic fixture reproduces a seven-card Playtest hand showing obsolete art after a foil save, a stale hand after removing a card, and an unavailable recommendation incorrectly qualifying for the budget under a $1.49 cached quote. The candidate uses the selected foil artwork without resetting the hand, resets the simulation for the composition change, and excludes the unpriced card from the budget filter. Chromium and WebKit iPhone profiles cover the regression using intercepted artwork and a disposable deck.
+
+Keep this candidate isolated until the Social hold is lifted through Release Desk #44. No production Pages merge or deployment is part of the assignment.
+
+## Keep provider failures from replacing verified card data
+
+Branch `work/home-screen-provider-resilience` stacks on #364 at `681730f4fe2f92523cef4aeec0c6195ce68b040a`. Shared Scryfall calls have a default 12-second deadline and honor a readable Retry-After value. Already queued calls check the cooldown before sending. The first printing page can retry one transient gateway error when the provider gives no retry instruction. Malformed JSON and unexpected exact-name responses cannot enter the named-card cache. Printing lists reject incomplete or out-of-scope pagination and retain last-good exact metadata without market prices after the existing six-hour freshness window. The detail overlay displays a clear unavailable state when a selected printing has no artwork. Malformed or older release snapshots leave the last good feed intact, and malformed Rules glossary data uses the verified saved edition.
+
+Run `node tests/home-screen-qa.cjs provider printings exact network rules releaseWindows`. Chromium and WebKit use synthetic provider responses on a disposable profile. Baseline made two upstream requests during a 429 window, showed an expired $4.25 quote, and parsed a malformed price as $8.50. The candidate sends one request, suppresses those quotes and keeps the exact printing metadata. The provider fixture also verifies timeout, recovery, missing artwork, malformed feeds and wrong named-card identity. Regenerate the shell integrity pins when preparing future releases with `node scripts/update-shell-integrity.cjs`.
+
+Release Desk #44 coordinates the isolated stack after Social. Provider publishers, hosted infrastructure, and Social remain with their respective owners. Production Pages stays frozen on #358.
+
+## Keep installed shell updates coherent
+
+Branch `work/home-screen-update-reliability` stacks on #363 at `415e24d82b7111d8455ecd413866b96df862a964`. A controlled launch uses the active worker’s installed shell. The 100 ms network probe still distinguishes confirmed outages, and reopening keeps working from the last installed version. Core HTML, scripts, modules and styles are integrity-checked before a replacement can activate. The browser activates a complete replacement after its older app windows close. Reconnection requests an update without triggering a reload. Activation clears obsolete shell caches while preserving artwork and OCR caches.
+
+For a shell release, bump the worker version and any changed asset pins, then run `node scripts/update-shell-integrity.cjs`. The release check verifies the version marker and digests against the exact files. Run `node tests/home-screen-qa.cjs node updateCoherence offline` and repeat `offline` with `EVERCRAFT_QA_PREVIOUS_REF=a3a99afc9b17e2b4a1fce3cbea14997ccf499839`. The historical fixtures start from production #353 and #358. The synthetic rollout distinguishes unavailable files, stale bytes delivered with HTTP 200, browser closure during a delayed download, offline reopening, reconnect and waiting across two windows.
+
+Earlier workers retain their historical behavior until this worker activates. Release Desk #44 coordinates integration after Social. The public #358 revision remains frozen.
+
+## Make the first installed deck easier to start
+
+Branch `work/home-screen-first-use` stacks on #362 at `6e51b9b3b875f899ccd2eaadb867c191f2ab79ad`. A sample-only library shows a first-deck action on Home and labels bundled decks without invented visit times. Anonymous users see a neutral library heading. The action opens the existing build, scan and import options and disappears after a personal deck is saved. A delayed clipboard response cannot overwrite newer edits, and a denied or empty clipboard read prompts manual paste. The Caesar feedback fixture uses the current question composer and keeps its original submission and retry assertions.
+
+Run `node tests/home-screen-qa.cjs firstUse creation importDeck`. The first-use case starts with empty storage and intercepts the installed origin onto the local fixture. Chromium iPhone 13 and Pixel 7 profiles cover anonymous startup, Home → import, local card search, and returning to name search after simulated camera denial. Baseline showed zero first-deck Home actions and replaced a newer two-line draft with a delayed one-line clipboard result. The candidate presents one first-deck action and preserves the newer draft.
+
+Keep the #362 stack isolated during the Social hold. There are no auth, Social onboarding, domain, or production deployment changes.
+
+## Add local diagnostics to Help & Feedback
+
+Branch `work/home-screen-diagnostics` stacks on #361 at `12988b335b212d991570471c2f7e4625e708138d`. Help & Feedback → Technical diagnostics → Show diagnostic report lists the loaded app pin, the controlling worker’s version or response state, and fixed counters for the current page session. The report is generated on demand and can be copied into the existing feedback form. Counters use no storage, include no free-form errors or operation payloads, and cap at 999 per event. Successful artwork fallback and recovered storage writes are excluded from terminal failure counts. A completed analysis taking at least four seconds is counted separately from an analysis failure.
+
+Run `node tests/home-screen-qa.cjs diagnostics upgradeSwipeRecovery offline` on loopback. The synthetic scenarios cover blocked camera permission, unavailable analysis and Rules dependencies, quota exhaustion, corrupt saved bytes, deliberately slow successful analysis, recovering art and a terminal art failure. The worker-update test compares the report with the exact active versions and the cached shell and app bytes. The report does not change the existing hosted feedback contract.
+
+Release Desk #44 coordinates the stack after the Social hold. The published Pages baseline is #358. There is no production merge or deployment in this assignment.
+
+## Reduce redundant recommendation and deck-navigation storage operations
+
+Branch `work/home-screen-operational-efficiency` stacks on #360 at `ed664a4f75047af9d767206e9f36f12d81a00a80`. A deck screen transition still records its last-opened time once. Card-viewer history changes do not rewrite the saved library. Recommendation batches persist the collection results and then the successful exact-name fallbacks together. Exact artwork metadata remains available in memory as lookups resolve, and an unchanged cache skips the write. The cache key, limits and artwork tiers stay the same.
+
+Run `node tests/home-screen-qa.cjs operations` on loopback. The same synthetic iPhone 13 profile in Chromium and WebKit measured 2 → 1 library writes on deck entry and 2 → 0 for opening and closing its viewer. The 24-name recommendation fixture measured 19 → 2 writes and 94,540 → 9,955 serialized UTF-8 bytes handed to storage, excluding a repeat lookup that went from 1 → 0 writes. The fixture checked exact artwork variants after reopening and handled an unresolved name. The request count stayed at one collection plus 19 exact-name lookups. These are browser-side operation counts. Hosted Usage & Costs, backend metering and Social remain with their owners.
+
+Keep this stack isolated until Release Desk #44 lifts the Social hold. The published Pages baseline remains #358. No main merge or Pages deployment is part of this assignment.
+
+## Bound large Decks Library renders
+
+Branch `work/home-screen-capacity` builds on draft #359's tested artwork-recovery tree. The library renders 24 decks initially and appends the next 24 on demand. Search and sorting still cover the complete saved library. Pinned order is preserved, price and bracket values are computed once per sort, and appending a batch leaves the existing tiles mounted.
+
+The loopback Chromium iPhone 13 fixture uses 1,200 synthetic decks plus the four bundled decks and 3,000 synthetic card records. Initial tiles fell from 1,204 to 24, and the broad search result DOM fell from 28,809 to 585 elements. Median synchronous search-edit work fell from 267.6 ms to 7.0 ms and a price sort from 239 ms to 12.7 ms in that comparison. These are browser fixture observations. Run `node tests/home-screen-qa.cjs capacity` to repeat the candidate measurement and checks. The standalone test accepts `--baseline` against a loopback server serving the parent revision.
+
+Keep the draft stacked on #359. The Social hold continues, and #358 remains the pinned Pages baseline. Frontend testing uses synthetic data and loopback fixtures. Server capacity remains with the backend infrastructure owner.
+
+## Recover interrupted card artwork during swipes
+
+Branch `work/home-screen-art-recovery` is based on the frozen production Pages revision `a3a99afc9b17e2b4a1fce3cbea14997ccf499839` (PR #358). In the loopback regression, Ravenous Amulet's smaller art was visible in Upgrades while its full-size request failed. The baseline enlarged viewer stopped on Stronghold Assassin because a neighboring swap tried only one image URL.
+
+Enlarged card navigation now uses the artwork variants associated with the current printing, including a decoded recommendation tile when available. It prefers the larger image and keeps the last successful card visible if every source fails. Reconnection can resume the failed swipe or upgrade a temporary smaller image. Pending work from discarded viewer slots cannot update a replacement slot. Coverage lives in the local runner under `upgradeSwipeRecovery enlargedSwipe artworkRecovery synergies offline`.
+
+The unrelated production Pages freeze stays active during Magi's Social release. Release Desk #44 has the exact #358 baseline for Magi and Dot. Keep Assignment #17 on its isolated branch or draft until the hold is formally lifted.
+
 ## Keep scanner, Playtest and release reminder handoffs in sync
 
 Branch `work/home-screen-interoperability` starts from published Pages `0caf01a`. Scan-to-Deck now keeps saved exact printings in the saved deck and clears the corresponding manual override after a successful scan. Decklist and its viewer see the exact edition immediately, and the scanner can reopen in the same document without a redundant Save.
@@ -303,7 +379,7 @@ Private media requires the Worker to return `has_attachment: true` on authorized
 - Fourteen source checks and iPhone 13/Pixel 7 Chromium profiles passed mixed and all-invalid archives, exact printings, concurrent-edit protection, failed-write rollback, and reopening the selected private copy. No production data or account was used. The phone asset and service worker cache use the same revision.
 - Follow-up on the same draft: a fingerprint of the verified deck snapshot prevents a repeat restore after reopening, while allowing distinct source decks and revised snapshots. The 17 source checks and fresh iPhone 13/Pixel 7 Chromium runs passed. The browser checks covered mixed import, private exact-foil restoration, archived analysis, repeat restore after reload, one-deck export, write failure and retry, and an overlapping save from another tab.
 - Reconciled the draft with Pages main through #348. Recovery’s preflight and normal saves share the exact persisted snapshot from #346, including its stale-write check on quota retries. Source regressions and iPhone 13/Pixel 7 Chromium restore, concurrent save rejection, reopen and duplicate rejection passed. Refresh the isolated HTTPS candidate and use disposable decks; exercise the mixed archive through native Files or Downloads on iPhone Safari, the installed iPhone app and Android Chrome. Restore only the valid deck, reopen after closing, and verify that both the restored copy and destination deck remain private. Keep this draft off the regular build until hardware acceptance.
-- Reconciled #301 with published Pages merge #373 (`89989d2`). The shell and worker pin the same restore app script, and the worker retains the avatar-sharing module and cache protections. Use the restore-only HTTPS preview and the three physical-device receipts in Release Desk #44 before marking the draft ready. Production Pages remains on the designated release path.
+- Reconciled #301 with published Pages merge #367 (`7c16631`). Regenerated matching shell and worker integrity pins and preserved the installed Social modules. The restore-only HTTPS preview must preserve those pins and block execution of the owner seed and account scripts. Use the restore-only HTTPS preview and the three physical-device receipts in Release Desk #44 before marking the draft ready. Production Pages remains on the designated release path.
 
 ## Profile save confirmation
 

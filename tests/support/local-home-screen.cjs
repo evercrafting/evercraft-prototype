@@ -20,17 +20,17 @@ async function serveHomeScreen(selectRoot, { connection, transform } = {}) {
         response.writeHead(404).end();
         return;
       }
-      const state = connection?.();
+      const state = connection?.(name);
       if (state === "offline") {
         response.destroy();
         return;
       }
-      if (state === "unavailable" && name === "/index.html") {
+      if (state === "asset-unavailable" || (state === "unavailable" && name === "/index.html")) {
         response.writeHead(503).end("Temporarily unavailable");
         return;
       }
       const bytes = await fs.readFile(file);
-      const body = transform ? transform(name, bytes) : bytes;
+      const body = transform ? await transform(name, bytes) : bytes;
       response.writeHead(200, {
         "Content-Type": types[path.extname(file)] || "application/octet-stream",
         "Cache-Control": "no-cache",
@@ -61,4 +61,30 @@ async function useLocalLibrary(context, name = "QA", initialState = {}) {
   }, { name, initialState });
 }
 
-module.exports = { serveHomeScreen, useLocalLibrary };
+async function activateWaitingWorker(context, lastClient, scope) {
+  const blank = await context.newPage();
+  const observer = await context.newCDPSession(blank);
+  const scriptURL = new URL("sw.js", scope).href;
+  let waitingId, ready, timer;
+  const activated = new Promise(resolve => { ready = resolve; });
+  observer.on("ServiceWorker.workerVersionUpdated", ({ versions }) => {
+    for (const worker of versions) {
+      if (worker.scriptURL !== scriptURL) continue;
+      if (worker.status === "installed") waitingId = worker.versionId;
+      if (worker.versionId === waitingId && worker.status === "activated") ready();
+    }
+  });
+  try {
+    await observer.send("ServiceWorker.enable");
+    await lastClient.close();
+    await Promise.race([activated, new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("Waiting worker did not activate with its app windows closed")), 20000);
+    })]);
+    return blank;
+  } finally {
+    clearTimeout(timer);
+    await observer.detach();
+  }
+}
+
+module.exports = { serveHomeScreen, useLocalLibrary, activateWaitingWorker };

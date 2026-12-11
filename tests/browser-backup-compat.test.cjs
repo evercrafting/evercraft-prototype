@@ -172,8 +172,10 @@ test('restore guard tracks the actual packed library bytes and rejects a newer t
   assert.equal(bytes,stored);
   return JSON.parse(bytes);
  }};
+ const diagnostics=[];
  const api=vm.runInNewContext(storage+verifier+'\n({xs,dl,verifyRestoreDestination})',{
-  localStorage,LZString:codec,localQaHost:false,window:cachedLibrary,document:{getElementById:()=>null}
+  localStorage,LZString:codec,localQaHost:false,window:cachedLibrary,document:{getElementById:()=>null},
+  recordDiagnostic:code=>diagnostics.push(code)
  });
  assert.equal(cachedLibrary.EC5ReadInitialLibrary,undefined);
  assert.doesNotThrow(()=>api.verifyRestoreDestination());
@@ -185,6 +187,7 @@ test('restore guard tracks the actual packed library bytes and rejects a newer t
  stored=stored.replace('kept','updated elsewhere');
  assert.throws(()=>api.verifyRestoreDestination(),/another tab/);
  assert.throws(()=>api.xs({quietConflict:true}),/another tab/);
+ assert.deepEqual(diagnostics,['storage.changed-in-another-tab']);
  assert.match(stored,/updated elsewhere/);
  assert.equal(api.dl().decks.old.runs[0].engine.synergyFits.length,100);
  assert.doesNotThrow(()=>api.verifyRestoreDestination());

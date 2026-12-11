@@ -62,7 +62,8 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    await page.goto(app.href+'#/deck/gandalf');
    await page.getByRole('button',{name:/Ask Caesar/}).click();
    const chat=page.getByRole('dialog',{name:'Ask Caesar'});
-   await chat.getByRole('button',{name:'What cards should I add or cut?'}).click();
+   await chat.getByRole('textbox',{name:'Ask Caesar'}).fill('What cards should I add or cut?');
+   await chat.getByRole('button',{name:'Send',exact:true}).tap();
    await chat.getByText('Report an answer',{exact:true}).click();
    await chat.getByLabel('What should Caesar get right?').fill('QA: improve the advice');
    await chat.getByRole('button',{name:'Open feedback form'}).tap();
