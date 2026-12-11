@@ -79,9 +79,13 @@ async function serveModules(ctx,host,handler){
   // Animated picture (Dot #44 7610206417): bounded on the phone, previewed, sent unchanged only on confirm.
   const tooBig=syntheticGif({width:600,height:40,palette:[[1,2,3],[4,5,6]],frames:[{pixels:fill(600,40,()=>0)}]});
   const tooLong=syntheticGif({width:16,height:16,palette:[[1,2,3],[4,5,6]],frames:Array.from({length:61},(_,k)=>({pixels:fill(16,16,()=>k&1)}))});
-  for(const buffer of [tooBig,tooLong]){
+  // Within 512 × 512 and 60 frames but over the writer's 512 KiB source cap (and under the old 1 MiB one).
+  let seed=12345;const noise=()=>{seed=(seed*1103515245+12345)>>>0;return (seed>>>16)&3;};
+  const tooHeavy=syntheticGif({width:512,height:512,palette:[[1,2,3],[4,5,6],[7,8,9],[10,11,12]],frames:[0,1].map(()=>({pixels:fill(512,512,noise)}))});
+  assert.ok(tooHeavy.length>512*1024&&tooHeavy.length<=1024*1024,'byte-bound fixture is between the new and the old cap');
+  for(const buffer of [tooBig,tooLong,tooHeavy]){
     await p.locator('input[type=file]').setInputFiles({name:'party.gif',mimeType:'image/gif',buffer});
-    await p.getByText('This GIF is too large. Use one up to 512 × 512 px, 60 frames and 1 MB.',{exact:true}).waitFor();
+    await p.getByText('This GIF is too large. Use one up to 512 × 512 px, 60 frames and 512 KB.',{exact:true}).waitFor();
     assert.equal(await p.getByRole('button',{name:'Share with friends'}).isDisabled(),true);
   }
   await p.locator('input[type=file]').setInputFiles({name:'party.gif',mimeType:'image/gif',buffer:blinking().subarray(0,200)});

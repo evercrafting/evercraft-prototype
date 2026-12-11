@@ -96,7 +96,7 @@ test('an animated picture is sent as the picked GIF only after confirm, bounded,
   const s=peerAvatarShareSession({enabled:true,request:async q=>{calls.push(q);return q.body?.type==='image/gif'?sharedGif():shared();}});
   await assert.rejects(s.share(gif()),/Confirm/);
   await assert.rejects(s.share(gif(8),{confirmed:true}),/photo/);
-  await assert.rejects(s.share(gif(1024*1024+1),{confirmed:true}),/photo/);
+  await assert.rejects(s.share(gif(512*1024+1),{confirmed:true}),/photo/,'the writer admits at most 512 KiB of source');
   assert.equal(calls.length,0);
   const picked=gif(2048);
   assert.deepEqual(await s.share(picked,{confirmed:true}),{kind:'uploaded_gif',asset_ref:asset});
