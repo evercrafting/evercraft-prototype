@@ -8,6 +8,7 @@ const id=n=>'40000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const owner=id(1),friend=id(2),stranger=id(3);
 const names={[owner]:'Mira',[friend]:'Rowan',[stranger]:'Sable'};
 const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
+const shot=async(page,name)=>{if(process.env.EVERCRAFT_AVATAR_SHOTS)await page.screenshot({path:path.join(process.env.EVERCRAFT_AVATAR_SHOTS,name+'.png'),fullPage:false});};
 const avatars={};            // peer -> {asset, bytes}; written only through the owner share route
 const writes=[], grantReads={};
 let serial=0;
@@ -78,8 +79,9 @@ let serial=0;
    const p=await ctx.newPage();p.setDefaultTimeout(12000);
    return {ctx,p};
   }
-  const social=async(p,section)=>{
-   await p.goto(HOME+'#/home');
+  const social=async(actor,section)=>{
+   // A fresh tab per visit, like reopening the installed app.
+   const p=await actor.ctx.newPage();p.setDefaultTimeout(12000);await p.goto(HOME+'#/home');
    await p.getByRole('button',{name:'Open menu'}).first().click();
    await p.getByRole('link',{name:'Social',exact:true}).click();
    const screen=p.locator('#staging-friends');
@@ -98,19 +100,23 @@ let serial=0;
   await share.locator('input[type=file]').setInputFiles({name:'rowan.png',mimeType:'image/png',buffer:png});
   await share.getByRole('img',{name:'Profile photo preview'}).waitFor();
   assert.equal(writes.length,0,'choosing and previewing send nothing');
+  await share.getByRole('img',{name:'Profile photo preview'}).scrollIntoViewIfNeeded();await shot(rowan.p,'1-preview');
   await share.getByRole('button',{name:'Share with friends',exact:true}).tap();
   await share.getByText('Shared with friends. Only your friends can see it.',{exact:true}).waitFor();
   assert.deepEqual(writes.map(w=>[w.viewer,w.method,w.type]),[[friend,'PUT','image/jpeg']]);
   await share.getByRole('img',{name:'Photo your friends see'}).waitFor();
+  await shot(rowan.p,'2-shared');
 
   // 2. Mira (his friend) sees it in the Friends list, the Messages list and the open DM header.
   const mira=await enter(owner,'iPhone 13');
-  let screen=await social(mira.p,'Friends');
+  let screen=await social(mira,'Friends');
   const friendRow=screen.locator('.social-avatar-small[data-friend-avatar-peer="'+friend+'"]');
   await friendRow.locator('img.peer-avatar-media').waitFor();
-  screen=await social(mira.p,'Messages');
+  await shot(friendRow.page(),'3-friends');
+  screen=await social(mira,'Messages');
   const inboxRow=screen.locator('[data-social-peer="'+friend+'"] [data-friend-avatar-peer="'+friend+'"]');
   await inboxRow.locator('img.peer-avatar-media').waitFor();
+  await shot(inboxRow.page(),'4-messages');
   await screen.locator('[data-social-peer="'+friend+'"]').tap();
   await screen.locator('.social-header-avatar img.peer-avatar-media').waitFor();
   assert.equal(grantReads[owner+'>'+stranger],undefined,'a non-friend row is never shown, so never requested');
@@ -119,9 +125,9 @@ let serial=0;
   await share.getByRole('button',{name:'Stop sharing',exact:true}).tap();
   await share.getByText('Stopped sharing. Friends see your initials.',{exact:true}).waitFor();
   assert.deepEqual(writes.map(w=>[w.method,w.body]),[['PUT',writes[0].body],['DELETE',null]]);
-  screen=await social(mira.p,'Friends');
+  screen=await social(mira,'Friends');
   await screen.locator('.social-avatar-small[data-friend-avatar-peer="'+friend+'"]').waitFor();
-  await mira.p.waitForTimeout(500);
+  await screen.page().waitForTimeout(500);
   assert.equal(await screen.locator('[data-friend-avatar-peer="'+friend+'"] img').count(),0);
   assert.equal(await screen.locator('[data-friend-avatar-peer="'+friend+'"]').first().textContent(),'R');
   console.log('Installed shell: Edit Profile preview sends nothing; Share with friends reaches the friend in Friends, Messages and the DM header; Stop sharing returns initials.');

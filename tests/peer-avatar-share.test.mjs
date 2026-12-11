@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {pagesClient} from '../installed-social/pages-client-messaging.mjs';
+import {pagesClient} from '../installed-social/pages-client-avatar.mjs';
 import {peerAvatarShareSession} from '../installed-social/installed-ui/peer-avatar-share.mjs';
 const appURL='https://phone.fixture.invalid/';
 const brokerURL='https://broker.fixture.invalid/';
@@ -71,7 +71,7 @@ test('the share session accepts only the private, exact server answer and one wr
   await assert.rejects(answer(json({kind:'photo',asset_ref:asset},{'Content-Type':'application/json'})).share(jpeg(),{confirmed:true}),{status:502}); // cacheable
   await assert.rejects(answer(json({kind:'photo',asset_ref:'../x'})).share(jpeg(),{confirmed:true}),{status:502});
   await assert.rejects(answer(json({kind:'giphy',asset_ref:asset})).share(jpeg(),{confirmed:true}),{status:502});
-  await assert.rejects(answer(json({},undefined,204)).share(jpeg(),{confirmed:true}),{status:502});
+  await assert.rejects(answer(new Response(null,{status:204,headers:{'Cache-Control':'private, no-store'}})).share(jpeg(),{confirmed:true}),{status:502});
   await assert.rejects(answer(new Response(null,{status:429,headers:{'Retry-After':'60'}})).share(jpeg(),{confirmed:true}),{status:429});
   await assert.rejects(answer(new Response(null,{status:200,headers:{'Cache-Control':'no-store'}})).stop({confirmed:true}),{status:502});
   let release;
