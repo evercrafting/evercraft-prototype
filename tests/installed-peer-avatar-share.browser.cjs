@@ -11,7 +11,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
 const shot=async(page,name)=>{if(process.env.EVERCRAFT_AVATAR_SHOTS)await page.screenshot({path:path.join(process.env.EVERCRAFT_AVATAR_SHOTS,name+'.png'),fullPage:false});};
 const avatars={};            // peer -> {asset, bytes}; written only through the owner share route
 const writes=[], grantReads={};
-let serial=0;
+let serial=0, revoked=false;
 // 1x1 red JPEG: the device-local profile photo.
 const localAvatar='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
 (async()=>{
@@ -55,7 +55,7 @@ const localAvatar='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP////
      assert.equal(req.method(),'GET');
      const [,peer,asset]=m;
      // Friend or self only; a stranger reads 404 like the real Worker.
-     const allowed=peer===viewer||[owner,friend].includes(peer)&&[owner,friend].includes(viewer);
+     const allowed=peer===viewer||!revoked&&[owner,friend].includes(peer)&&[owner,friend].includes(viewer);
      if(!asset)grantReads[viewer+'>'+peer]=(grantReads[viewer+'>'+peer]||0)+1;
      const shared=allowed&&avatars[peer];
      if(!shared)return route.fulfill({status:404,headers});
@@ -72,7 +72,7 @@ const localAvatar='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP////
     case 'profile.read':data=p.peer?[person(p.peer)]:[{id:viewer,display_name:names[viewer],relationship:'self',handle:names[viewer].toLowerCase(),bio:'',theme:'violet',discoverable:true,accepts_requests:true}];break;
     case 'friends.read':data=others.filter(x=>x!==stranger).map(person);break;
     case 'messages.list':data=others.filter(x=>x!==stranger).map(peer=>({peer,display_name:names[peer],body:'Hello from '+names[peer],sent_at:'2026-12-07T04:00:00.000Z'}));break;
-    case 'messages.thread':data=[];break;
+    case 'messages.thread':data=[{id:id(90),sender:viewer===owner?friend:owner,body:'Incoming fixture message',sent_at:'2026-12-07T04:00:00.000Z',read_at:'2026-12-07T04:00:00.000Z'}];break;
     case 'messages.read':case 'inbox.read':data=p.action==='inbox.read'?[]:null;break;
     case 'group.list':case 'group.pending':data=[];break;
     default:return route.fulfill({status:400,headers,json:{data:null}});
@@ -139,7 +139,55 @@ const localAvatar='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP////
   await screen.page().waitForTimeout(500);
   assert.equal(await screen.locator('[data-friend-avatar-peer="'+friend+'"] img').count(),0);
   assert.equal(await screen.locator('[data-friend-avatar-peer="'+friend+'"]').first().textContent(),'R');
-  console.log('Installed shell: Edit Profile preview sends nothing; Share with friends reaches the friend in Friends, Messages and the DM header; Stop sharing returns initials.');
+  // 4. Cross-account revalidation (Dot #44 7610206417): the viewer stays put while access changes underneath.
+  const reshare=async()=>{
+   await share.locator('input[type=file]').setInputFiles({name:'rowan.png',mimeType:'image/png',buffer:png});
+   await share.getByRole('button',{name:'Share with friends',exact:true}).tap();
+   await share.getByText('Shared with friends. Only your friends can see it.',{exact:true}).waitFor();
+  };
+  const wake=page=>page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  const noImage=async(locator,label)=>{
+   await locator.locator('img').first().waitFor({state:'detached',timeout:12000}).catch(()=>{});
+   assert.equal(await locator.locator('img').count(),0,label);
+  };
+  // 4a. Rowan stops sharing while Mira keeps the Messages list open: her row returns to initials, and a rerender
+  //     (search typed and cleared) cannot bring the old picture back.
+  await reshare();
+  screen=await social(mira,'Messages');
+  const row=screen.locator('[data-social-peer="'+friend+'"] [data-friend-avatar-peer="'+friend+'"]');
+  await row.locator('img.peer-avatar-media').waitFor();
+  await share.getByRole('button',{name:'Stop sharing',exact:true}).tap();
+  await share.getByText('Stopped sharing. Friends see your initials.',{exact:true}).waitFor();
+  await wake(screen.page());
+  await noImage(row,'stopped sharing: the open inbox row returns to initials');
+  const search=screen.getByRole('searchbox').or(screen.getByPlaceholder('Search conversations')).first();
+  await search.fill('Row');await search.fill('');
+  await screen.page().waitForTimeout(400);
+  assert.equal(await screen.locator('[data-friend-avatar-peer="'+friend+'"] img').count(),0,'a rerender cannot restore the stale picture');
+  // 4b. Friendship revoked while Mira keeps Rowan's thread open: the header and his incoming bubble return to initials
+  //     on the thread's own refresh, without reopening or a visibility change.
+  await reshare();
+  screen=await social(mira,'Messages');
+  await screen.locator('[data-social-peer="'+friend+'"]').tap();
+  await screen.getByText('Incoming fixture message',{exact:true}).waitFor();
+  await screen.locator('.social-header-avatar img.peer-avatar-media').waitFor();
+  await screen.locator('.social-bubble-avatar img.peer-avatar-media').first().waitFor();
+  revoked=true;
+  await noImage(screen.locator('.social-header-avatar'),'revoked: the open thread header returns to initials');
+  await noImage(screen.locator('.social-bubble-avatar').first(),'revoked: the incoming bubble returns to initials');
+  // 4c. Same revocation on the Friends list: initials on the next foreground check, and a rerender keeps them.
+  revoked=false;
+  screen=await social(mira,'Friends');
+  const fr=screen.locator('.social-avatar-small[data-friend-avatar-peer="'+friend+'"]');
+  await fr.locator('img.peer-avatar-media').waitFor();
+  revoked=true;
+  await wake(screen.page());
+  await noImage(fr,'revoked: the open Friends row returns to initials');
+  const filter=screen.getByPlaceholder('Search friends');
+  await filter.fill('Ro');await filter.fill('');
+  await screen.page().waitForTimeout(400);
+  assert.equal(await screen.locator('[data-friend-avatar-peer="'+friend+'"] img').count(),0,'a rerender cannot restore the stale picture');
+  console.log('Installed shell: Edit Profile preview sends nothing; Share with friends reaches the friend in Friends, Messages and the DM header; Stop sharing returns initials; an open list or thread drops a stopped or revoked avatar and rerenders cannot restore it.');
   await rowan.ctx.close();await mira.ctx.close();
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
