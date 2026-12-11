@@ -9,14 +9,14 @@ const root = path.resolve(__dirname, "..");
 const unit = ["batch2-lands.test.cjs", "commander-legality.test.cjs", "mechanic-tokens.test.cjs",
   "new-printing-dates.test.cjs", "rules-interactions.test.cjs", "shell-assets.test.cjs", "sw-card-art.cjs", "sw-launch-cache.cjs", "sw-security.cjs"];
 const checks = {
-  creation: "build-from-scratch", storage: "local-library-persistence", printings: "card-data-integrity",
-  exact: "exact-printing", artwork: "decklist-printing-warm", navigation: "card-directory-interruptions",
+  consistency: "cross-system-integrity", provider: "provider-resilience", updateCoherence: "update-coherence", firstUse: "home-screen-first-use", diagnostics: "home-screen-diagnostics", operations: "recommendation-cache-operations", capacity: "deck-library-capacity", creation: "build-from-scratch", storage: "local-library-persistence", printings: "card-data-integrity",
+  exact: "exact-printing", printingHold: "printing-hold", exportConfirmation: "export-confirmation", artwork: "decklist-printing-warm", navigation: "card-directory-interruptions",
   gestures: "sheet-swipe", analysis: "analysis-snapshot", recommendations: "upgrade-filters",
   scanner: "scanner-confidence", scanDeck: "scan-new-deck", rules: "rules-sources", stack: "stack-touch",
   accessibility: "home-screen-accessibility", offline: "install-update", viewport: "mobile-viewport",
   polish: "local-visual-polish", performance: "home-screen-performance", reliability: "home-screen-reliability",
   network: "home-screen-network", resources: "home-screen-resources", inbox: "release-reminder-preference",
-  artworkRelaunch: "home-art-relaunch", artworkRecovery: "upgrade-art-recovery",
+  artworkRelaunch: "home-art-relaunch", artworkRecovery: "upgrade-art-recovery", upgradeSwipeRecovery: "upgrade-swipe-recovery", enlargedSwipe: "enlarged-card-swipe",
   security: "home-screen-security", importDeck: "deck-import", motion: "text-motion", tokenSearch: "playtest-token-search", playtest: "playtest-workspace", releaseWindows: "release-windows", interactions: "mobile-interactions", synergies: "synergy-viewer",
 };
 const smoke = ["node", "creation", "storage", "printings", "navigation", "gestures", "accessibility", "security"];
