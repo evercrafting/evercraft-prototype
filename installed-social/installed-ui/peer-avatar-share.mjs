@@ -39,8 +39,8 @@ function imageDimensions(bytes){
 const shareHeader='X-EverCraft-Share-Avatar';
 const maxBytes=512*1024, edge=512;
 // Animated picture bounds, the same as the Worker's (it re-checks every one and decodes every frame itself).
-export const avatarGifLimits=Object.freeze({bytes:1024*1024,edge:512,frames:60,decodedPixels:512*512*32});
-const gifTooLarge='This GIF is too large. Use one up to 512 × 512 px, 60 frames and 1 MB.';
+export const avatarGifLimits=Object.freeze({bytes:512*1024,edge:512,frames:60,decodedPixels:512*512*32});
+const gifTooLarge='This GIF is too large. Use one up to 512 × 512 px, 60 frames and 512 KB.';
 // Block walk only (no decode): canvas size and frame count, or null when the framing is broken.
 export function gifFacts(bytes){
   const b=new Uint8Array(bytes);
