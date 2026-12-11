@@ -85,8 +85,9 @@ const only=process.env.ONLY; // run one scenario (failing-before evidence)
     await page.waitForTimeout(300);
     assert.equal(await shows(A),'AL','stopped sharing while off screen: initials on return');
     assert.equal(await page.evaluate(()=>window.flash),false,'the stale picture never reappeared');
-    // C stayed on screen the whole time and was unchanged: no refetch.
-    assert.equal(server.grants[C],before[C]);
+    // C (next to A) also left and came back: re-read too, still shared, so its picture returns.
+    await until(async()=>await shows(C)==='img','C shown again after its new grant');
+    assert.ok(server.grants[C]>before[C]);
     // A shares again while off screen: on return a new grant read and the new picture.
     await page.evaluate(()=>scrollTo(0,3300));await until(async()=>await shows(B)==='img','B again');
     server.share[A]=true;const imgs=server.images[A]||0;
