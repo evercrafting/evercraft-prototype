@@ -7,6 +7,12 @@
 3. For work the owner assigned, use the access already granted: edit an owned branch, run checks, push that branch, and open or mark a passing PR ready. These routine steps do not need repeated approval. Do not change another agent's branch, expand access, or push directly to main.
 4. Leave the latest evidence on the PR using the template. Update the matching handoff when a milestone moves. The next agent should be able to start with the exact candidate, expected behavior, result, blocker, next action, who can take it, and the condition for retry without a copied chat message.
 
+## Private-development acceptance
+
+For an authorized, reversible Home Screen update, test the exact candidate before publication in mobile Chromium and WebKit. Exercise the normal entry points and affected flows, including installed upgrade/reopen, data and session preservation, and shell/service-worker coherence when relevant. Run the affected regression and security checks and all applicable automated release checks. Pin the prior known-good revision and verify the rollback path before publishing through the established protected workflow.
+
+Physical iPhone and Android acceptance normally follows production publication on the existing install. Record it separately from virtual coverage, including the build tested and any gaps. Require a targeted physical check before publishing only when a specific material risk cannot be adequately verified virtually, especially irreversible data loss, security or authentication failures, or destructive migrations. State the risk and what the device check must prove in the PR. Preserve all applicable independent review, authorization, and environment protections.
+
 ## Use one release record per change
 
 The PR is the shareable work record. It owns the work item and links its test evidence and release evidence. Use the repo handoff as the index, not as a second detailed status ledger.
