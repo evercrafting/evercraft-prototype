@@ -53,6 +53,8 @@ const results=[];
   },{key,motionTest,qrGifFixture});
   const useBroker=process.env.EVERCRAFT_PRESENCE_BROKER==='1';
   const defaultOff=process.env.EVERCRAFT_PRESENCE_DEFAULT_OFF==='1';
+  const retryCapability=process.env.EVERCRAFT_PRESENCE_RETRY==='1';
+  let remainingCapabilityFailures=retryCapability?1:0;
   let ownPresence='online', peerPresence='online';
   await ctx.route('**/*',async route=>{
    const req=route.request(),u=new URL(req.url());
@@ -77,6 +79,11 @@ const results=[];
     const packet=req.postDataJSON();calls.push(packet);let data;
     switch(packet.action){
      case 'presence.capability':
+      if(remainingCapabilityFailures>0){
+       remainingCapabilityFailures--;
+       return route.fulfill({status:503,headers,json:{}});
+      }
+      data=useBroker;break;
      case 'presence.heartbeat':data=useBroker;break;
      case 'presence.visible':
       assert(packet.peers.length<=64);
@@ -178,7 +185,14 @@ const results=[];
     console.log(device+': flags-off avatar client made no presence requests.');
     return;
   }
+  if(retryCapability){
+    await exit.click();
+    if(await page.getByRole('link',{name:'Social',exact:true}).isVisible()) await page.getByRole('link',{name:'Social',exact:true}).click();
+    else await navigate();
+    await screen.getByRole('heading',{name:/Your friends/}).waitFor();
+  }
   await screen.locator('.social-contact-actions .ec-presence-badge').getByText('Online',{exact:true}).waitFor();
+  if(retryCapability)assert.equal(calls.filter(call=>call.action==='presence.capability').length,2);
   assert.equal(await screen.locator('.ec-presence-badge').count(),1);
   await screen.getByRole('button',{name:'Fixture friend 1',exact:true}).click();
   await screen.locator('.social-profile .ec-presence-badge').getByText('Online',{exact:true}).waitFor();

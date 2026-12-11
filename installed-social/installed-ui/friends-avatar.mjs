@@ -137,7 +137,13 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     const source=Promise.resolve().then(async()=>{
       if (await broker.action('presence.capability')!==true || !session.isCurrent() || session.signal.aborted) return null;
       return mountPresenceLifecycle({client:broker,session,document,window});
-    }).catch(()=>null);
+    }).catch(()=>{
+      // A rejected capability request can be retried at the next presence
+      // surface. Leave explicit capability denial cached for this account.
+      if(presenceAccount?.controller===controller)presenceAccount=null;
+      controller.abort();
+      return null;
+    });
     presenceAccount={generation:account.generation,controller,source};
     return source;
   }
