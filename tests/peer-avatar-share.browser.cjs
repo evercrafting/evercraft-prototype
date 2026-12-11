@@ -2,6 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const {syntheticGif,fill,blinking}=require('./synthetic-gif.cjs');
 // Dummy fixture only: no real accounts, brokers or production writes.
 const id=n=>'60000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const self=id(1),friendA=id(2),friendB=id(3);
@@ -25,20 +26,28 @@ async function serveModules(ctx,host,handler){
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
  try{
   // 1. Edit Profile: Share with friends / Stop sharing.
-  const ctx=await browser.newContext({...devices['iPhone 13']});
+  const frames=async(locator,n=10)=>{const seen=new Set();for(let i=0;i<n;i++){seen.add((await locator.screenshot()).toString('base64'));await locator.page().waitForTimeout(110);}return seen.size;};
+  const stillJpeg=Buffer.from(await (await browser.newPage()).evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=64;
+    const g=c.getContext('2d');g.fillStyle='#d22';g.fillRect(0,0,64,64);return c.toDataURL('image/jpeg').split(',')[1];}),'base64');
+  const reads=[];
+  const surface=async(reduced)=>{
+  const ctx=await browser.newContext({...devices['iPhone 13'],...(reduced&&{reducedMotion:'reduce'})});
   let current=null,serial=0;const writes=[];
   await serveModules(ctx,'https://avatar-fixture.invalid',async(route,u)=>{
     const q=route.request();
     if(u.pathname==='/account/social/peer-avatar'){
       writes.push({method:q.method(),headers:q.headers(),body:q.postDataBuffer()});
-      if(q.method()==='PUT'){current={asset:assetFor(++serial),bytes:q.postDataBuffer()};
-        return route.fulfill({status:200,headers:{...priv,'Content-Type':'application/json'},body:JSON.stringify({kind:'photo',asset_ref:current.asset})});}
+      if(q.method()==='PUT'){const gif=q.headers()['content-type']==='image/gif';
+        current={asset:assetFor(++serial),bytes:q.postDataBuffer(),kind:gif?'uploaded_gif':'photo'};
+        return route.fulfill({status:200,headers:{...priv,'Content-Type':'application/json'},body:JSON.stringify({kind:current.kind,asset_ref:current.asset})});}
       current=null;return route.fulfill({status:204,headers:priv});
     }
     if(u.pathname==='/account/social/peer-avatar/'+self)
-      return current?route.fulfill({headers:{...priv,'Content-Type':'application/json'},body:JSON.stringify({kind:'photo',asset_ref:current.asset})}):route.fulfill({status:404,headers:priv});
-    if(current&&u.pathname==='/account/social/peer-avatar/'+self+'/'+current.asset+'/original')
-      return route.fulfill({headers:{...priv,'Content-Type':'image/jpeg'},body:current.bytes});
+      return current?route.fulfill({headers:{...priv,'Content-Type':'application/json'},body:JSON.stringify({kind:current.kind,asset_ref:current.asset})}):route.fulfill({status:404,headers:priv});
+    if(current&&u.pathname==='/account/social/peer-avatar/'+self+'/'+current.asset+'/original'){reads.push('original');
+      return route.fulfill({headers:{...priv,'Content-Type':current.kind==='photo'?'image/jpeg':'image/gif'},body:current.bytes});}
+    if(current?.kind==='uploaded_gif'&&u.pathname==='/account/social/peer-avatar/'+self+'/'+current.asset+'/still'){reads.push('still');
+      return route.fulfill({headers:{...priv,'Content-Type':'image/jpeg'},body:stillJpeg});}
     if(u.pathname==='/')return route.fulfill({contentType:'text/html',body:`<main><section data-evercraft-profile-account></section></main>
       <script type="module">
       import {mountPeerAvatarShare} from './peer-avatar-share.mjs';
@@ -48,7 +57,7 @@ async function serveModules(ctx,host,handler){
         container:document.querySelector('[data-evercraft-profile-account]'),
         request:({method,headers,body,signal})=>call('/account/social/peer-avatar',{method,headers,body,signal}),
         readOwn:async({signal})=>{const r=await call('/account/social/peer-avatar/${self}',{signal});return r.status===404?null:r.json();},
-        ownPhoto:async(asset,{signal})=>(await call('/account/social/peer-avatar/${self}/'+asset+'/original',{signal})).blob()});
+        ownPhoto:async(asset,{signal,still})=>(await call('/account/social/peer-avatar/${self}/'+asset+'/'+(still?'still':'original'),{signal})).blob()});
       </script>`});
   });
   const p=await ctx.newPage();await p.goto('https://avatar-fixture.invalid/');
@@ -67,10 +76,45 @@ async function serveModules(ctx,host,handler){
   assert.deepEqual(await preview.evaluate(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight];}),[512,512]);
   await p.getByText('Only you see this preview until you share it with friends.',{exact:true}).waitFor();
   assert.equal(writes.length,0,'choosing and previewing sends nothing');
-  const gif=Buffer.from('R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==','base64');
-  await p.locator('input[type=file]').setInputFiles({name:'party.gif',mimeType:'image/gif',buffer:gif});
-  await p.getByText('Animated GIFs can’t be shared as your profile photo yet. Choose a still photo.',{exact:true}).waitFor();
-  assert.equal(await p.getByRole('button',{name:'Share with friends'}).isDisabled(),true);
+  // Animated picture (Dot #44 7610206417): bounded on the phone, previewed, sent unchanged only on confirm.
+  const tooBig=syntheticGif({width:600,height:40,palette:[[1,2,3],[4,5,6]],frames:[{pixels:fill(600,40,()=>0)}]});
+  const tooLong=syntheticGif({width:16,height:16,palette:[[1,2,3],[4,5,6]],frames:Array.from({length:61},(_,k)=>({pixels:fill(16,16,()=>k&1)}))});
+  for(const buffer of [tooBig,tooLong]){
+    await p.locator('input[type=file]').setInputFiles({name:'party.gif',mimeType:'image/gif',buffer});
+    await p.getByText('This GIF is too large. Use one up to 512 × 512 px, 60 frames and 1 MB.',{exact:true}).waitFor();
+    assert.equal(await p.getByRole('button',{name:'Share with friends'}).isDisabled(),true);
+  }
+  await p.locator('input[type=file]').setInputFiles({name:'party.gif',mimeType:'image/gif',buffer:blinking().subarray(0,200)});
+  await p.getByText('This GIF could not be read.',{exact:true}).waitFor();
+  const anim=blinking();
+  await p.locator('input[type=file]').setInputFiles({name:'party.gif',mimeType:'image/gif',buffer:anim});
+  await preview.waitFor();
+  await p.getByText('Only you see this preview until you share it with friends.',{exact:true}).waitFor();
+  if(reduced)assert.equal(await frames(preview),1,'Reduced Motion: the GIF preview is a still');
+  else assert.ok(await frames(preview)>1,'the GIF preview animates');
+  assert.equal(writes.length,0,'choosing and previewing a GIF sends nothing');
+  if(reduced){
+    await p.getByRole('button',{name:'Share with friends'}).tap();
+    await p.getByText('Shared with friends. Only your friends can see it.',{exact:true}).waitFor();
+    assert.equal(writes[0].headers['content-type'],'image/gif');
+    assert.ok(writes[0].body.equals(anim),'the picked GIF bytes are sent unchanged; the Worker canonicalizes them');
+    const seenGif=p.getByRole('img',{name:'Photo your friends see'});await seenGif.waitFor();
+    assert.equal(await frames(seenGif,4),1);
+    assert.deepEqual(reads,['still'],'Reduced Motion reads only the server still');
+    await p.getByRole('button',{name:'Stop sharing'}).tap();
+    await p.getByText('Stopped sharing. Friends see your initials.',{exact:true}).waitFor();
+    assert.equal(writes[1].method,'DELETE');
+    await ctx.close();return;
+  }
+  await p.getByRole('button',{name:'Share with friends'}).tap();
+  await p.getByText('Shared with friends. Only your friends can see it.',{exact:true}).waitFor();
+  assert.equal(writes.length,1);
+  assert.equal(writes[0].headers['content-type'],'image/gif');
+  assert.ok(writes[0].body.equals(anim));
+  const seenGif=p.getByRole('img',{name:'Photo your friends see'});await seenGif.waitFor();
+  assert.ok(await frames(seenGif)>1,'the shared animation plays for the owner too');
+  assert.deepEqual(reads,['original']);
+  writes.length=0;
   // Only a photo picked here can be shared; there is no path to the device-local profile photo.
   assert.equal(await p.getByRole('button',{name:'Use my profile photo'}).count(),0);
   await p.locator('input[type=file]').setInputFiles({name:'camera-private.png',mimeType:'image/png',buffer:png});
@@ -98,6 +142,10 @@ async function serveModules(ctx,host,handler){
   await p.evaluate(()=>lifetime.abort());
   assert.equal(await p.locator('input[type=file]').count(),0);
   await ctx.close();
+  };
+  await surface(false);
+  reads.length=0;
+  await surface(true);
 
   // 2. Friends and Messages lists render a friend's shared avatar, keep initials otherwise.
   const lists=await browser.newContext({...devices['iPhone 13']});
@@ -138,6 +186,6 @@ async function serveModules(ctx,host,handler){
   await l.evaluate(()=>lifetime.abort());
   assert.deepEqual(await state(),['AL','BE','AL','ZZ']);
   await lists.close();
-  console.log('Dummy phone: choosing and previewing send nothing; Share with friends sends one confirmed static JPEG; Stop sharing sends an empty DELETE; Friends and Messages rows show a shared friend avatar and fall back to initials.');
+  console.log('Dummy phone: choosing and previewing send nothing; Share with friends sends one confirmed JPEG or the picked GIF (animated preview, still under Reduced Motion, bounds refused); Stop sharing sends an empty DELETE; Friends and Messages rows show a shared friend avatar and fall back to initials.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

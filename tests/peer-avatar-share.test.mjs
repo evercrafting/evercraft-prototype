@@ -7,10 +7,12 @@ const brokerURL='https://broker.fixture.invalid/';
 const route='/account/social/peer-avatar';
 const asset='50000000-0000-4000-8000-000000000005';
 const jpeg=(size=64)=>{const b=new Uint8Array(size);b[0]=0xff;b[1]=0xd8;b[2]=0xff;return new Blob([b],{type:'image/jpeg'});};
+const gif=(size=64)=>{const b=new Uint8Array(size);b.set([71,73,70,56,57,97]);b[size-1]=0x3b;return new Blob([b],{type:'image/gif'});};
+const sharedGif=()=>new Response(JSON.stringify({kind:'uploaded_gif',asset_ref:asset}),{status:200,headers:{'Content-Type':'application/json','Cache-Control':'private, no-store'}});
 const shared=()=>new Response(JSON.stringify({kind:'photo',asset_ref:asset}),{status:200,headers:{'Content-Type':'application/json','Cache-Control':'private, no-store'}});
 const cleared=()=>new Response(null,{status:204,headers:{'Cache-Control':'private, no-store'}});
 
-test('the owner share route opens only with the avatar bundle, only for an explicit JPEG share or an empty stop-sharing',async()=>{
+test('the owner share route opens only with the avatar bundle, only for an explicit JPEG or GIF share or an empty stop-sharing',async()=>{
   let session=JSON.stringify({access:'c'.repeat(43),expires:Date.now()+60000});
   const calls=[];
   const options={appURL,brokerURL,keys:{},
@@ -21,7 +23,9 @@ test('the owner share route opens only with the avatar bundle, only for an expli
   const confirmation={'X-EverCraft-Share-Avatar':'yes'};
   for(const [method,init] of [
     ['PUT',{body:jpeg()}],                                            // no explicit confirmation
-    ['PUT',{headers:confirmation,body:new Blob(['gif'],{type:'image/gif'})}], // animated avatars are out of scope
+    ['PUT',{body:gif()}],                                             // no explicit confirmation for a GIF either
+    ['PUT',{headers:confirmation,body:new Blob(['png'],{type:'image/png'})}],  // the phone prepares a JPEG or sends a GIF
+    ['PUT',{headers:confirmation,body:new Blob(['x'],{type:'image/gif; x=1'})}],
     ['PUT',{headers:confirmation,body:'not a blob'}],
     ['PUT',{headers:confirmation}],
     ['DELETE',{}],                                                    // stop sharing is explicit too
@@ -33,7 +37,8 @@ test('the owner share route opens only with the avatar bundle, only for an expli
   assert.equal(calls.length,0);
   await avatarShareRequest({method:'PUT',headers:{...confirmation,Authorization:'spoof'},body:jpeg()});
   await avatarShareRequest({method:'DELETE',headers:confirmation});
-  assert.equal(calls.length,2);
+  await avatarShareRequest({method:'PUT',headers:confirmation,body:gif()});
+  assert.equal(calls.length,3);
   for(const [url,q] of calls){
     assert.equal(url.href,new URL(route,brokerURL).href);
     assert.equal(q.headers.Authorization,'Bearer '+'c'.repeat(43));
@@ -42,9 +47,10 @@ test('the owner share route opens only with the avatar bundle, only for an expli
   }
   assert.equal(calls[0][1].method,'PUT');assert.equal(calls[0][1].headers['Content-Type'],'image/jpeg');
   assert.equal(calls[1][1].method,'DELETE');assert.equal(calls[1][1].body,undefined);assert.equal(calls[1][1].headers['Content-Type'],undefined);
+  assert.equal(calls[2][1].method,'PUT');assert.equal(calls[2][1].headers['Content-Type'],'image/gif');assert.equal(calls[2][1].body.type,'image/gif');
   session=null;
   await assert.rejects(avatarShareRequest({method:'DELETE',headers:confirmation}),{status:401});
-  assert.equal(calls.length,2);
+  assert.equal(calls.length,3);
 });
 
 test('the share session is off by default and sends nothing before an explicit confirm',async()=>{
@@ -83,4 +89,20 @@ test('the share session accepts only the private, exact server answer and one wr
   const t=peerAvatarShareSession({enabled:true,signal:life.signal,request:()=>new Promise(r=>{release=r;})});
   const late=t.share(jpeg(),{confirmed:true});life.abort();release(shared());
   await assert.rejects(late,{name:'AbortError'});
+});
+
+test('an animated picture is sent as the picked GIF only after confirm, bounded, and must come back as uploaded_gif',async()=>{
+  const calls=[];
+  const s=peerAvatarShareSession({enabled:true,request:async q=>{calls.push(q);return q.body?.type==='image/gif'?sharedGif():shared();}});
+  await assert.rejects(s.share(gif()),/Confirm/);
+  await assert.rejects(s.share(gif(8),{confirmed:true}),/photo/);
+  await assert.rejects(s.share(gif(1024*1024+1),{confirmed:true}),/photo/);
+  assert.equal(calls.length,0);
+  const picked=gif(2048);
+  assert.deepEqual(await s.share(picked,{confirmed:true}),{kind:'uploaded_gif',asset_ref:asset});
+  assert.equal(calls[0].body,picked,'the picked GIF itself: the Worker canonicalizes it and renders the still');
+  // The answer must match what was sent.
+  const mismatch=(body,answer)=>peerAvatarShareSession({enabled:true,request:async()=>answer}).share(body,{confirmed:true});
+  await assert.rejects(mismatch(gif(),shared()),{status:502});
+  await assert.rejects(mismatch(jpeg(),sharedGif()),{status:502});
 });
