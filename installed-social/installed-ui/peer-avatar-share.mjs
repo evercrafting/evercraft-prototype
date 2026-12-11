@@ -112,8 +112,8 @@ export async function normalizeAvatarPhoto(file,{env=globalThis,signal}={}){
 }
 
 // readOwn({signal}) -> the caller's own grant ({kind,asset_ref}) or null; ownPhoto(asset,{signal}) -> Blob.
-// localPhoto() -> the photo already on this device's profile (Blob) or null.
-export function mountPeerAvatarShare({container,request,readOwn,ownPhoto,localPhoto,signal,enabled=false}={}){
+// Only a photo the owner picks here can be shared: the device-local profile photo is never read or sent.
+export function mountPeerAvatarShare({container,request,readOwn,ownPhoto,signal,enabled=false}={}){
   if(enabled!==true||!container||signal?.aborted)return null;
   const doc=container.ownerDocument, env=doc.defaultView, life=new AbortController(), at=life.signal;
   const session=peerAvatarShareSession({enabled,request,signal:at});
@@ -129,7 +129,6 @@ export function mountPeerAvatarShare({container,request,readOwn,ownPhoto,localPh
   const preview=node('img',section,'',{alt:'Profile photo preview',class:'profile-avatar-share-preview',hidden:''});
   const tools=node('div',section,'',{class:'prow'});
   const button=(label,cls)=>{const b=node('button',tools,label,{type:'button',class:'btn sm '+cls});return b;};
-  const useLocal=typeof localPhoto==='function'?button('Use my profile photo','grow'):null;
   const choose=button('Choose photo','grow');
   const input=node('input',section,'',{type:'file',accept:'image/jpeg,image/png,image/webp',hidden:'','aria-label':'Choose a photo to share with friends'});
   const confirm=button('Share with friends','pri grow');confirm.disabled=true;
@@ -137,7 +136,7 @@ export function mountPeerAvatarShare({container,request,readOwn,ownPhoto,localPh
   const status=node('p',section,'',{role:'status',class:'mut'});
   let selection=null, generation=0, busy=false, shared=false;
   const setControls=()=>{
-    for(const b of [useLocal,choose].filter(Boolean))b.disabled=busy;
+    choose.disabled=busy;
     confirm.disabled=busy||!selection;stop.disabled=busy;stop.hidden=!shared;
   };
   const clearPreview=()=>{selection=null;drop(preview.getAttribute('src'));preview.removeAttribute('src');preview.hidden=true;setControls();};
@@ -163,7 +162,6 @@ export function mountPeerAvatarShare({container,request,readOwn,ownPhoto,localPh
     try{
       const file=await source();
       if(at.aborted||seq!==generation)return;
-      if(!file){status.textContent='Set a profile photo first, or choose one.';return;}
       const blob=await normalizeAvatarPhoto(file,{env,signal:at});
       if(at.aborted||seq!==generation)return;
       selection=blob;preview.src=url(blob);preview.hidden=false;
@@ -181,7 +179,6 @@ export function mountPeerAvatarShare({container,request,readOwn,ownPhoto,localPh
         :error.status===401?'Sign in again to change your shared photo.':'Couldn’t change your shared photo. Try again.';
     }finally{if(!at.aborted){busy=false;setControls();}}
   };
-  useLocal?.addEventListener('click',()=>void select(async()=>{const b=await localPhoto();return b instanceof env.Blob?b:null;}),{signal:at});
   choose.addEventListener('click',()=>input.click(),{signal:at});
   input.addEventListener('change',()=>{const f=input.files?.[0];input.value='';if(f)void select(async()=>f);},{signal:at});
   confirm.addEventListener('click',()=>{const blob=selection;if(blob)void run(()=>session.share(blob,{confirmed:true}),'Shared with friends. Only your friends can see it.');},{signal:at});

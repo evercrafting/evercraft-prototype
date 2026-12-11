@@ -44,13 +44,11 @@ async function serveModules(ctx,host,handler){
       import {mountPeerAvatarShare} from './peer-avatar-share.mjs';
       const call=(path,init={})=>fetch(path,{cache:'no-store',credentials:'omit',...init});
       window.lifetime=new AbortController();
-      window.localProfilePhoto=null;
       window.control=mountPeerAvatarShare({enabled:true,signal:lifetime.signal,
         container:document.querySelector('[data-evercraft-profile-account]'),
         request:({method,headers,body,signal})=>call('/account/social/peer-avatar',{method,headers,body,signal}),
         readOwn:async({signal})=>{const r=await call('/account/social/peer-avatar/${self}',{signal});return r.status===404?null:r.json();},
-        ownPhoto:async(asset,{signal})=>(await call('/account/social/peer-avatar/${self}/'+asset+'/original',{signal})).blob(),
-        localPhoto:async()=>window.localProfilePhoto});
+        ownPhoto:async(asset,{signal})=>(await call('/account/social/peer-avatar/${self}/'+asset+'/original',{signal})).blob()});
       </script>`});
   });
   const p=await ctx.newPage();await p.goto('https://avatar-fixture.invalid/');
@@ -73,12 +71,10 @@ async function serveModules(ctx,host,handler){
   await p.locator('input[type=file]').setInputFiles({name:'party.gif',mimeType:'image/gif',buffer:gif});
   await p.getByText('Animated GIFs can’t be shared as your profile photo yet. Choose a still photo.',{exact:true}).waitFor();
   assert.equal(await p.getByRole('button',{name:'Share with friends'}).isDisabled(),true);
-  // The photo already on this device's profile can be used, still only after confirm.
-  await p.evaluate(async()=>{const c=document.createElement('canvas');c.width=300;c.height=300;c.getContext('2d').fillRect(0,0,300,300);
-    window.localProfilePhoto=await new Promise(r=>c.toBlob(r,'image/png'));});
-  await p.getByRole('button',{name:'Use my profile photo'}).tap();
+  // Only a photo picked here can be shared; there is no path to the device-local profile photo.
+  assert.equal(await p.getByRole('button',{name:'Use my profile photo'}).count(),0);
+  await p.locator('input[type=file]').setInputFiles({name:'camera-private.png',mimeType:'image/png',buffer:png});
   await preview.waitFor();
-  assert.deepEqual(await preview.evaluate(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight];}),[300,300]);
   assert.equal(writes.length,0);
   await p.getByRole('button',{name:'Share with friends'}).tap();
   await p.getByText('Shared with friends. Only your friends can see it.',{exact:true}).waitFor();

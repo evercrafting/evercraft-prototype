@@ -115,19 +115,10 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     fetchPhoto:(peer,asset,options)=>fetchPeerAvatar(peer,asset,'original',options),
     fetchUploaded:(peer,asset,options)=>fetchPeerAvatar(peer,asset,options.still?'still':'original',options),
   }:null;
-  // The photo already on this device's profile (a local still), used only after the owner confirms the share.
-  const localProfilePhoto=async()=>{
-    const image=document.querySelector('#profile-media .profile-portrait img');
-    const source=image?.getAttribute('src')||'';
-    if(!image)throw TypeError('Set a profile photo first, or choose one.');
-    if(!source.startsWith('data:image/'))throw TypeError('GIPHY profile photos can’t be shared yet. Choose a still photo.');
-    return (await fetch(source)).blob();
-  };
   const shareProfileAvatar=listAvatarServices&&typeof broker.avatarShareRequest==='function'
     ? ({target,data,signal})=>mountPeerAvatarShare({container:target,enabled:true,signal,request:broker.avatarShareRequest,
         readOwn:({signal})=>fetchPeerAvatar(data.id,undefined,undefined,{signal}),
-        ownPhoto:(asset,{signal})=>fetchPeerAvatar(data.id,asset,'original',{signal}),
-        localPhoto:localProfilePhoto})
+        ownPhoto:(asset,{signal})=>fetchPeerAvatar(data.id,asset,'original',{signal})})
     : undefined;
   observeAccountProfile({api,snapshot:accountSnapshot,extend:shareProfileAvatar});
   const usernameSetup=installUsernameSetup({api,snapshot:accountSnapshot,refresh:()=>window.EvercraftAccount?.getStatus({force:true})});
@@ -369,7 +360,8 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       : await query('profile', peer ? { peer } : {});
     if (!profile) { intro('profile', 'empty', 'No profile details are available here.'); return; }
     const card = node('section', null, content, { class: 'social-card social-profile' });
-    node('span', initials(profile.display_name), card, { class: 'social-avatar', 'aria-hidden': 'true' });
+    if (peer && profile.relationship === 'friend') friendAvatar(card, profile.id, profile.display_name, 'social-avatar');
+    else node('span', initials(profile.display_name), card, { class: 'social-avatar', 'aria-hidden': 'true' });
     const identity = node('div', null, card, { class: 'social-identity' });
     node('p', profile.relationship === 'self' ? 'Your Social profile' : 'Social profile', identity, { class: 'social-kicker' });
     node('h3', profile.display_name, identity);

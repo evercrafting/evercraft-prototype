@@ -12,16 +12,19 @@ const shot=async(page,name)=>{if(process.env.EVERCRAFT_AVATAR_SHOTS)await page.s
 const avatars={};            // peer -> {asset, bytes}; written only through the owner share route
 const writes=[], grantReads={};
 let serial=0;
+// 1x1 red JPEG: the device-local profile photo.
+const localAvatar='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
  try{
   async function enter(viewer,device){
    const ctx=await browser.newContext({...devices[device],serviceWorkers:'block'});
    const token=(viewer===owner?'a':'b').repeat(43);
-   await ctx.addInitScript(({key,token})=>{
+   await ctx.addInitScript(({key,token,localAvatar})=>{
     if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({access:token,expires:Date.now()+3600000}));
-    if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'}});
-   },{key,token});
+    // A device-local profile photo that must never leave the phone.
+    if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'},profile:{avatar:localAvatar,avatarPoster:null}});
+   },{key,token,localAvatar});
    await ctx.route('**/*',async route=>{
     const req=route.request(),u=new URL(req.url());
     if(u.origin===new URL(HOME).origin&&u.pathname.startsWith('/evercraft-prototype/')){
@@ -93,8 +96,10 @@ let serial=0;
   await rowan.p.goto(HOME+'#/profile/edit');
   const share=rowan.p.locator('[data-evercraft-profile-account]');
   await share.getByText('Allow friend requests',{exact:true}).waitFor(); // the signed-in Social settings loaded
+  assert.equal(await rowan.p.locator('#profile-media .profile-portrait img').getAttribute('src'),localAvatar,'precondition: a device-local profile photo exists');
   await share.getByText('Profile photo for friends',{exact:true}).waitFor();
   await share.getByText('Not shared. Friends see your initials.',{exact:true}).waitFor();
+  assert.equal(await share.getByRole('button',{name:'Use my profile photo'}).count(),0,'the device-local photo is never offered for sharing');
   const png=Buffer.from(await rowan.p.evaluate(()=>{const c=document.createElement('canvas');c.width=900;c.height=1200;
     const g=c.getContext('2d');g.fillStyle='#2a7';g.fillRect(0,0,900,1200);return c.toDataURL('image/png').split(',')[1];}),'base64');
   await share.locator('input[type=file]').setInputFiles({name:'rowan.png',mimeType:'image/png',buffer:png});
@@ -104,6 +109,7 @@ let serial=0;
   await share.getByRole('button',{name:'Share with friends',exact:true}).tap();
   await share.getByText('Shared with friends. Only your friends can see it.',{exact:true}).waitFor();
   assert.deepEqual(writes.map(w=>[w.viewer,w.method,w.type]),[[friend,'PUT','image/jpeg']]);
+  assert(!writes[0].body.equals(Buffer.from(localAvatar.split(',')[1],'base64')),'the shared bytes are the picked photo, not the device-local one');
   await share.getByRole('img',{name:'Photo your friends see'}).waitFor();
   await shot(rowan.p,'2-shared');
 
@@ -113,6 +119,9 @@ let serial=0;
   const friendRow=screen.locator('.social-avatar-small[data-friend-avatar-peer="'+friend+'"]');
   await friendRow.locator('img.peer-avatar-media').waitFor();
   await shot(friendRow.page(),'3-friends');
+  // His friend profile card (opened from the Friends list) shows it too.
+  await screen.getByRole('button',{name:'Rowan',exact:true}).tap();
+  await screen.locator('.social-profile [data-friend-avatar-peer="'+friend+'"] img.peer-avatar-media').waitFor();
   screen=await social(mira,'Messages');
   const inboxRow=screen.locator('[data-social-peer="'+friend+'"] [data-friend-avatar-peer="'+friend+'"]');
   await inboxRow.locator('img.peer-avatar-media').waitFor();
