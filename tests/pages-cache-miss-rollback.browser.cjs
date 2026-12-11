@@ -22,6 +22,8 @@ async function walk(dir,rel=''){
 }
 const shellList=src=>[...src.match(/SHELL=\[(.*?)\]/s)[1].matchAll(/'([^']*)'/g)].map(m=>m[1]);
 const version=src=>src.match(/var V='([^']+)'/)[1];
+// The Social module each navigation shell loads (friends.mjs, friends-messaging.mjs, friends-avatar.mjs, ...).
+const friendsEntry=html=>html.match(/installed-ui\/(friends[\w-]*\.mjs)\?/)[1];
 (async()=>{
   assert(previous,'Set EVERCRAFT_PREVIOUS_BUILD to the previous checkout');
   // 1. Pages ignores query strings, so every previously served path must keep its exact bytes.
@@ -35,6 +37,9 @@ const version=src=>src.match(/var V='([^']+)'/)[1];
   assert.deepEqual(changed,[],'previously served paths changed bytes in place');
   const oldSw=await fs.readFile(path.join(previous,'sw.js'),'utf8'), newSw=await fs.readFile(path.join(candidate,'sw.js'),'utf8');
   const oldShell=shellList(oldSw), newShell=shellList(newSw);
+  const oldFriends=friendsEntry(await fs.readFile(path.join(previous,'index.html'),'utf8'));
+  const newFriends=friendsEntry(await fs.readFile(path.join(candidate,'index.html'),'utf8'));
+  assert.notEqual(oldFriends,newFriends,'the candidate loads its Social changes from a new physical path');
   assert.deepEqual(oldShell.filter(a=>!newShell.includes(a)),[],'the new worker keeps the previous shell entries');
   // Additive rollback: the previous index.html and sw.js over the candidate tree, so new paths stay served.
   const rollback=await fs.mkdtemp(path.join(os.tmpdir(),'evercraft-rollback-'));
@@ -137,23 +142,23 @@ const version=src=>src.match(/var V='([^']+)'/)[1];
     const missed=await evict(oldKey,'/installed-social/');
     assert(missed.length>=4,'evicted the cached Social modules');
     await sameBytes('old client miss',previous,missed);
-    await healthy('old client, Social modules missed',saved,'friends.mjs');
+    await healthy('old client, Social modules missed',saved,oldFriends);
     // 3. Same client also missing the navigation shell: the new index loads only new physical paths.
     slowShell=false;
     await evict(oldKey,'/index\\.html$|/evercraft-prototype/$');
-    await healthy('old worker, navigation shell missed',saved,'friends-messaging.mjs');
+    await healthy('old worker, navigation shell missed',saved,newFriends);
     // 4. The worker update lands and the new install takes over.
     workerUpdates=true; await install(newKey);
-    await healthy('new install',saved,'friends-messaging.mjs');
+    await healthy('new install',saved,newFriends);
     // 5. Additive rollback, before the rollback worker lands: the new client misses its new modules.
     root=rollback; workerUpdates=false; slowShell=true;
-    const newMissed=await evict(newKey,'-messaging\\.mjs$|/group-dm-|/realtime-feed|/dm-|/avatar-view|/conversation-avatar|/catalog-client');
+    const newMissed=await evict(newKey,'-messaging\\.mjs$|-avatar\\.mjs$|/list-avatars|/peer-avatar-share|/group-dm-|/realtime-feed|/dm-|/avatar-view|/conversation-avatar|/catalog-client');
     assert(newMissed.length>=4,'evicted the new Social modules');
     await sameBytes('new client miss after rollback',candidate,newMissed);
-    await healthy('new client after rollback deploy',saved,'friends-messaging.mjs');
+    await healthy('new client after rollback deploy',saved,newFriends);
     // 6. The rollback worker lands: the previous shell, exact previous Social modules.
     slowShell=false; workerUpdates=true; await install(oldKey);
-    await healthy('rolled back',saved,'friends.mjs');
+    await healthy('rolled back',saved,oldFriends);
     await sameBytes('rolled back cache',previous,oldShell.filter(a=>a.startsWith('installed-social/')).map(a=>base+a));
     console.log('Old cached Pages, cache misses after the new install, and the additive rollback kept exact bytes, the shell and the deck.');
   }finally{await context?.close();await new Promise(r=>server.close(r));await fs.rm(rollback,{recursive:true,force:true});await fs.rm(profile,{recursive:true,force:true});}
