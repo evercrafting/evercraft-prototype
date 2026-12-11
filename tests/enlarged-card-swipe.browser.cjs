@@ -1,6 +1,7 @@
 const assert=require("node:assert/strict");
 const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const path=require("node:path");
+const {useLocalLibrary}=require("./support/local-home-screen.cjs");
 const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8956/";
 const device=process.env.EC_SWIPE_DEVICE||"iPhone 13";
 const art=path.resolve(__dirname,"../img/ghoulcaller-gisa-lg.webp");
@@ -9,9 +10,8 @@ const art=path.resolve(__dirname,"../img/ghoulcaller-gisa-lg.webp");
   const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
   try{
     const context=await browser.newContext({...devices[device],serviceWorkers:"block"});
+    await useLocalLibrary(context);
     await context.addInitScript(()=>{
-      window.EvercraftAccount={localAccess:()=>true};
-      if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:"QA"}});
       window.cardMotion=[];
       const animate=Element.prototype.animate;
       Element.prototype.animate=function(keyframes,...options){
