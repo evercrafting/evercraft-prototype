@@ -20,7 +20,7 @@ function fixture(state,data){
   let current=state;
   const api=async(path,payload)=>{
     calls.push(path);
-    if(payload)writes.push(payload);
+    if(payload){writes.push(payload);data={...data,display_name:payload.name,handle:payload.handle};}
     return {data};
   };
   const app=new EventTarget();

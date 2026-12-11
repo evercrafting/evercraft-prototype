@@ -1,3 +1,11 @@
+## Installed Social conversation polish
+
+Branch `work/social-conversation-polish` starts at #367 (`7c166316`). The new Pages entry is `friends-chat.mjs`, derived from `friends-avatar.mjs`. Compare `group-chat.mjs` against `group-dm-pane.mjs`. Previous module paths remain byte-identical for cached clients. The Social Worker, capability switches, authentication and saved decks are unchanged.
+
+Tap or hold a delivered message for Reply or Pin for me. Replies use a reference at the start of the ordinary message body. The quote is resolved only against loaded messages in this conversation. Older clients can show the literal reference. Pins store up to 30 IDs, scoped by account and chat on this device. Group nicknames are local preferences. Neither feature changes other members' settings. A shared rename or shared pin list requires an authorized Worker contract with membership and revocation checks.
+
+Virtual checks on this branch cover the installed iPhone and Pixel journeys with synthetic accounts, including conversation navigation, direct creation, group membership, unread position, reply and pin interactions, media and wallpapers. Run `node tests/installed-group-dm.browser.cjs` and repeat with `WEBKIT=1`. Run `tests/installed-social-full-screen.browser.cjs` in Chromium with both mobile profiles. Check `node scripts/update-shell-integrity.cjs --check`, security and offline upgrade, then `EVERCRAFT_PREVIOUS_BUILD=<baseline checkout> node tests/pages-cache-miss-rollback.browser.cjs`. Recovery through the Pages PR lane restores the previous index and service worker while retaining new modules for already updated clients. After required checks and protected integration, verify the served shell and assets. Follow with installed keyboard, media picker and long-press acceptance.
+
 ## Pending Home Screen refinements
 
 The existing #367 branch now routes printing-picker touch holds to the exact edition in the in-app artwork viewer. It requests the full-size source on hold while keeping the thumbnail grid lightweight. The export menu and sheet say “Export as plain text” and keep the existing text format, Copy and Share. Shared non-actionable confirmations use a centered frosted pill above the dock. Existing error, warning, Undo and Retry notices retain their behavior.
