@@ -10,7 +10,7 @@ import { mountDmMediaPicker } from './dm-media-picker.mjs';
 import { boundedPrivateBody, privateDmMediaTransport } from './dm-media-transport.mjs';
 import { createActivityFeed } from './realtime-feed.mjs';
 import { bindConversationAvatar } from './conversation-avatar.mjs';
-import { bindListAvatars } from './list-avatars.mjs';
+import { bindListAvatars, threadAvatarRevalidator } from './list-avatars.mjs';
 import { mountPeerAvatarShare } from './peer-avatar-share.mjs';
 import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatarReleased, installedSharedWallpaperReleased } from './group-dm-release.mjs?v=messaging2';
 (() => {
@@ -998,6 +998,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     const clearAttachment=url=>{if(attachmentUrls.delete(url))URL.revokeObjectURL(url);};
     started.signal.addEventListener('abort',()=>attachmentUrls.forEach(clearAttachment),{once:true});
     const privateAvatar=(asset,rendition,options)=>fetchPeerAvatar(peer,asset,rendition,options);
+    const threadAvatar=threadAvatarRevalidator({getGrant:(_peer,options)=>privateAvatar(undefined,undefined,options),binding:()=>avatar});
     const peerSlot=(parent,name,className)=>node('span',initials(name),parent,{
       class:className,'aria-hidden':'true',...(installedPeerAvatarReleased&&{'data-peer-avatar':initials(name)}),
     });
@@ -1111,6 +1112,8 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       try{
         await refresh({incoming:true});
         refreshFailures=0;
+        // Same authorized refresh path: a stopped share or lost friendship returns the header and bubbles to initials.
+        void threadAvatar.revalidate(peer,{signal:started.signal});
       }catch(error){
         if(started.signal.aborted)return;
         if(error.status===401||error.status===403){
@@ -1278,7 +1281,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       peerSlot(title,name,'social-header-avatar');
       if(broker.avatarRequest)avatar=bindConversationAvatar({
         root:dialog,peer,enabled:true,signal:started.signal,
-        getGrant:(_peer,options)=>privateAvatar(undefined,undefined,options),
+        getGrant:threadAvatar.track,
         fetchPhoto:(_peer,asset,options)=>privateAvatar(asset,'original',options),
         fetchUploaded:(_peer,asset,options)=>privateAvatar(asset,options.still?'still':'original',options),
       });
@@ -1728,7 +1731,16 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     nav.hidden = Boolean(friendPanel || messagePanel) || view === 'profile';
     for (const item of nav.querySelectorAll('button')) item.setAttribute('aria-current', String(item.dataset.view === view));
     content.replaceChildren();
-    if(listAvatarServices)bindListAvatars({root:content,enabled:true,signal:started.signal,...listAvatarServices});
+    if(listAvatarServices){
+      const rows=bindListAvatars({root:content,enabled:true,signal:started.signal,...listAvatarServices});
+      // Foreground revalidation of visible rows: on return to the app and on a slow timer while visible.
+      // Only the small no-store grant is re-read; a 404 (stopped sharing, unfriended) erases the picture at once.
+      if(rows){
+        document.addEventListener('visibilitychange',()=>{if(!document.hidden)rows.revalidate();},{signal:started.signal});
+        const timer=setInterval(()=>rows.revalidate(),60000);
+        started.signal.addEventListener('abort',()=>clearInterval(timer),{once:true});
+      }
+    }
     if (!dialog.open) { dialog.showModal(); title.focus({ preventScroll: true }); }
     else if(detail?.focus || messagePanel==='thread')title.focus({preventScroll:true});
     syncViewport();
