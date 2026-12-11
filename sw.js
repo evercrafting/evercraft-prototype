@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.username2-library-heading1-social-header1-library-display1-tools-heading1-home-greeting-stack1-home-title-scale1-username-lowercase1-library-motion1-page-title-motion1-library-stationary-fade1-score-profile1-username-help1-score-spacing1-phone-signin2-red-header1-red-menu1-printing-save1-score-sheet1-token-grid1-overview-score1-in-app-feedback1-profile-save1-profile-confirm2-printing-dates1-scan-camera-recovery1-caesar-dm1-composer-focus1-manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-cart-gap1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-verified-handle1-profile-gif-warm1-home-launch1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-tools-center1-camera-reopen1-social-return1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-messaging-bundle18';
+var V='ec5.0.username2-library-heading1-social-header1-library-display1-tools-heading1-home-greeting-stack1-home-title-scale1-username-lowercase1-library-motion1-page-title-motion1-library-stationary-fade1-score-profile1-username-help1-score-spacing1-phone-signin2-red-header1-red-menu1-printing-save1-score-sheet1-token-grid1-overview-score1-in-app-feedback1-profile-save1-profile-confirm2-printing-dates1-scan-camera-recovery1-caesar-dm1-composer-focus1-manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-cart-gap1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-verified-handle1-profile-gif-warm1-home-launch1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-tools-center1-camera-reopen1-social-return1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-messaging-bundle17';
 var ART='ec5-tile-art-v1';
 // Match the classic script manifest and stylesheet in index.html.
 const SHELL=[
@@ -51,8 +51,8 @@ const SHELL=[
   'icon-192.png',
   'apple-touch-icon.png',
   'installed-social/pages-client-messaging.mjs',
-  'installed-social/installed-ui/group-dm-release.mjs?v=messaging2',
-  'installed-social/installed-ui/friends-messaging.mjs?v=messaging8',
+  'installed-social/installed-ui/group-dm-release.mjs?v=messaging1',
+  'installed-social/installed-ui/friends-messaging.mjs?v=messaging7',
   'installed-social/installed-ui/dm-shared-wallpaper.css',
   'installed-social/installed-ui/dm-shared-wallpaper.mjs',
   'installed-social/installed-ui/dm-wallpaper-messaging.mjs',

@@ -10,7 +10,7 @@ import { mountDmMediaPicker } from './dm-media-picker.mjs';
 import { boundedPrivateBody, privateDmMediaTransport } from './dm-media-transport.mjs';
 import { createActivityFeed } from './realtime-feed.mjs';
 import { bindConversationAvatar } from './conversation-avatar.mjs';
-import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatarReleased, installedSharedWallpaperReleased } from './group-dm-release.mjs?v=messaging2';
+import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatarReleased, installedSharedWallpaperReleased } from './group-dm-release.mjs?v=messaging1';
 (() => {
   const appURL = 'https://evercrafting.github.io/evercraft-prototype/';
   if (location.origin !== 'https://evercrafting.github.io' || location.pathname !== '/evercraft-prototype/') return;
