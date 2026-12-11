@@ -1,5 +1,5 @@
 // Enable only for the approved messaging bundle after protected QA and policy review.
-const messagingBundleReleased = true;
+const messagingBundleReleased = false;
 export {
   messagingBundleReleased as installedGroupDmReleased,
   messagingBundleReleased as installedDmMediaReleased,
