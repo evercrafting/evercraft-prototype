@@ -111,9 +111,13 @@ const localAvatar='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP////
   const share=rowan.p.locator('[data-evercraft-profile-account]');
   await share.getByText('Allow friend requests',{exact:true}).waitFor();
   await share.getByText('Not shared. Friends see your initials.',{exact:true}).waitFor();
+  const preview=share.getByRole('img',{name:'Profile photo preview'});
+  // Control: a one-frame GIF on the same surface measures exactly one frame, so a count above one means real animation.
+  await share.locator('input[type=file]').setInputFiles({name:'flat.gif',mimeType:'image/gif',buffer:blinking({edge:96,frames:1})});
+  await preview.waitFor();
+  assert.equal(await frames(preview),1,'control: a static GIF does not register as animated');
   const anim=blinking({edge:96});
   await share.locator('input[type=file]').setInputFiles({name:'rowan.gif',mimeType:'image/gif',buffer:anim});
-  const preview=share.getByRole('img',{name:'Profile photo preview'});
   await preview.waitFor();
   assert.ok(await frames(preview)>1,'the GIF preview animates');
   assert.equal(writes.length,0,'choosing and previewing send nothing');
@@ -172,6 +176,14 @@ const localAvatar='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP////
   revoked=true;
   await noImage(t.screen.locator('.social-header-avatar'),'revoked: the open thread header returns to initials');
   await noImage(t.screen.locator('.social-bubble-avatar').first(),'revoked: the incoming bubble returns to initials');
+  // Control for the header and bubble: a one-frame GIF shared and seen in the open thread measures exactly one frame.
+  revoked=false;
+  await share.locator('input[type=file]').setInputFiles({name:'flat.gif',mimeType:'image/gif',buffer:blinking({edge:96,frames:1})});
+  await share.getByRole('button',{name:'Share with friends',exact:true}).tap();
+  await share.getByText('Shared with friends. Only your friends can see it.',{exact:true}).waitFor();
+  t=await openThread(mira);
+  assert.equal(await frames(t.header),1,'control: a static GIF in the header does not register as animated');
+  assert.equal(await frames(t.bubble),1,'control: a static GIF on the bubble does not register as animated');
   console.log('Installed shell: a picked GIF previews animated and is sent unchanged only on Share; the friend\'s DM header and incoming bubble animate; Reduced Motion fetches and shows only the still; a replaced GIF refreshes in an open thread; Stop sharing and revocation return initials.');
   await rowan.ctx.close();await mira.ctx.close();
  }finally{await browser.close();}

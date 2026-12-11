@@ -149,11 +149,12 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
   // The path is fixed; the Worker binds the share to the verified caller, so no id ever travels from here.
   async function avatarShareRequest({method,body,headers,signal}={}){
     const share=new Headers(headers).get('X-EverCraft-Share-Avatar')==='yes';
-    const replace=method==='PUT'&&share&&body instanceof Blob&&body.type==='image/jpeg';
+    // A JPEG the phone prepared, or the picked GIF itself (the Worker canonicalizes it and renders its still).
+    const replace=method==='PUT'&&share&&body instanceof Blob&&(body.type==='image/jpeg'||body.type==='image/gif');
     const stop=method==='DELETE'&&share&&body===undefined;
     if(!replace&&!stop)throw Object.assign(Error('Invalid avatar share request'),{status:400});
     return privateRequest('/account/social/peer-avatar',{method,body,signal,extraHeaders:{
-      'X-EverCraft-Share-Avatar':'yes',...replace&&{'Content-Type':'image/jpeg'},
+      'X-EverCraft-Share-Avatar':'yes',...replace&&{'Content-Type':body.type},
     }});
   }
   async function privateRequest(path,{method,body,signal,extraHeaders}){

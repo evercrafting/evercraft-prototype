@@ -118,7 +118,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
   const shareProfileAvatar=listAvatarServices&&typeof broker.avatarShareRequest==='function'
     ? ({target,data,signal})=>mountPeerAvatarShare({container:target,enabled:true,signal,request:broker.avatarShareRequest,
         readOwn:({signal})=>fetchPeerAvatar(data.id,undefined,undefined,{signal}),
-        ownPhoto:(asset,{signal})=>fetchPeerAvatar(data.id,asset,'original',{signal})})
+        ownPhoto:(asset,{signal,still})=>fetchPeerAvatar(data.id,asset,still?'still':'original',{signal})})
     : undefined;
   observeAccountProfile({api,snapshot:accountSnapshot,extend:shareProfileAvatar});
   const usernameSetup=installUsernameSetup({api,snapshot:accountSnapshot,refresh:()=>window.EvercraftAccount?.getStatus({force:true})});

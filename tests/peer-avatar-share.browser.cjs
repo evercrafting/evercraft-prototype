@@ -86,6 +86,9 @@ async function serveModules(ctx,host,handler){
   }
   await p.locator('input[type=file]').setInputFiles({name:'party.gif',mimeType:'image/gif',buffer:blinking().subarray(0,200)});
   await p.getByText('This GIF could not be read.',{exact:true}).waitFor();
+  await p.locator('input[type=file]').setInputFiles({name:'flat.gif',mimeType:'image/gif',buffer:blinking({frames:1})});
+  await preview.waitFor();
+  assert.equal(await frames(preview),1,'control: a one-frame GIF does not register as animated');
   const anim=blinking();
   await p.locator('input[type=file]').setInputFiles({name:'party.gif',mimeType:'image/gif',buffer:anim});
   await preview.waitFor();

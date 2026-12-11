@@ -1,7 +1,8 @@
 import {dmWallpaperLimits} from './dm-wallpaper-messaging.mjs';
-// The owner's explicit "Share with friends" control for the profile photo. Choosing or previewing a photo sends
-// nothing; only the Share button sends one static JPEG, and Stop sharing sends an empty DELETE. The Worker binds
-// both to the verified caller and re-normalizes the photo, so friends see only server-normalized bytes.
+// The owner's explicit "Share with friends" control for the profile picture. Choosing or previewing sends nothing;
+// only the Share button sends one JPEG the phone prepared, or the picked GIF unchanged, and Stop sharing sends an empty
+// DELETE. The Worker binds both to the verified caller, re-normalizes a photo, canonicalizes a GIF and renders its
+// still itself, so friends see only server-produced bytes.
 // Header-only size read (same as the wallpaper picker), so a photo is never decoded before its pixel count is checked.
 function imageDimensions(bytes){
   const b=new Uint8Array(bytes), d=new DataView(bytes);
@@ -37,6 +38,28 @@ function imageDimensions(bytes){
 }
 const shareHeader='X-EverCraft-Share-Avatar';
 const maxBytes=512*1024, edge=512;
+// Animated picture bounds, the same as the Worker's (it re-checks every one and decodes every frame itself).
+export const avatarGifLimits=Object.freeze({bytes:1024*1024,edge:512,frames:60,decodedPixels:512*512*32});
+const gifTooLarge='This GIF is too large. Use one up to 512 × 512 px, 60 frames and 1 MB.';
+// Block walk only (no decode): canvas size and frame count, or null when the framing is broken.
+export function gifFacts(bytes){
+  const b=new Uint8Array(bytes);
+  if(b.length<14||!['GIF87a','GIF89a'].includes(String.fromCharCode(...b.subarray(0,6))))return null;
+  const width=b[6]|b[7]<<8,height=b[8]|b[9]<<8,table=flags=>flags&128?3*(2<<(flags&7)):0;
+  let i=13+table(b[10]),frames=0;
+  const blocks=()=>{for(;;){if(i>=b.length)return false;const n=b[i++];if(!n)return true;i+=n;}};
+  while(i<b.length){
+    const tag=b[i++];
+    if(tag===0x3b)return i===b.length&&frames>0&&width>0&&height>0?{width,height,frames}:null;
+    if(tag===0x21){i++;if(!blocks())return null;continue;}
+    if(tag!==0x2c||i+9>b.length)return null;
+    i+=9+table(b[i+8])+1;
+    if(!blocks())return null;
+    frames++;
+  }
+  return null;
+}
+const motionReduced=env=>Boolean(env.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
 const ref=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const failure=status=>Object.assign(Error('Could not change your shared profile photo.'),{status});
 const closed=()=>new DOMException('Profile closed','AbortError');
@@ -50,7 +73,8 @@ export function peerAvatarShareSession({enabled=false,request,signal}={}){
   async function write(method,blob,confirmed){
     if(confirmed!==true)throw TypeError('Confirm sharing first.');
     if(writing)throw TypeError('A change is already in progress.');
-    if(method==='PUT'&&(!(blob instanceof Blob)||blob.type!=='image/jpeg'||blob.size<16||blob.size>maxBytes))
+    const gif=blob?.type==='image/gif';
+    if(method==='PUT'&&(!(blob instanceof Blob)||!(blob.type==='image/jpeg'||gif)||blob.size<16||blob.size>(gif?avatarGifLimits.bytes:maxBytes)))
       throw TypeError('Pick a supported photo.');
     live();writing=true;
     try{
@@ -61,15 +85,36 @@ export function peerAvatarShareSession({enabled=false,request,signal}={}){
       if(method==='DELETE'){if(response.status!==204)throw failure(502);return null;}
       if(response.status!==200||response.headers.get('Content-Type')?.split(';')[0]!=='application/json')throw failure(502);
       const answer=await response.json();live();
-      if(answer?.kind!=='photo'||typeof answer.asset_ref!=='string'||!ref.test(answer.asset_ref))throw failure(502);
-      return {kind:'photo',asset_ref:answer.asset_ref};
+      const kind=gif?'uploaded_gif':'photo';
+      if(answer?.kind!==kind||typeof answer.asset_ref!=='string'||!ref.test(answer.asset_ref))throw failure(502);
+      return {kind,asset_ref:answer.asset_ref};
     }finally{writing=false;}
   }
   return {share:(blob,{confirmed}={})=>write('PUT',blob,confirmed),stop:({confirmed}={})=>write('DELETE',null,confirmed)};
 }
 
-// Center-cropped square, at most 512 px, JPEG at most 512 KiB. GIFs are refused: animated avatars need the
-// server's frame canonicalizer, which is not built, and a silent first-frame grab would surprise the owner.
+// A GIF is checked against the animated bounds and returned unchanged (never re-encoded or cut to one frame).
+async function admitAvatarGif(bytes,{env,signal,check}){
+  const facts=gifFacts(bytes);
+  if(!facts)throw TypeError('This GIF could not be read.');
+  if(bytes.byteLength>avatarGifLimits.bytes||facts.width>avatarGifLimits.edge||facts.height>avatarGifLimits.edge||
+     facts.frames>avatarGifLimits.frames||facts.frames*facts.width*facts.height>avatarGifLimits.decodedPixels)throw TypeError(gifTooLarge);
+  const blob=new env.Blob([bytes],{type:'image/gif'}),source=env.URL.createObjectURL(blob),image=new env.Image();
+  try{
+    await new Promise((resolve,reject)=>{
+      const done=(fn,arg)=>{image.onload=image.onerror=null;signal?.removeEventListener('abort',stop);fn(arg);};
+      const stop=()=>done(reject,closed());
+      image.onload=()=>done(resolve);
+      image.onerror=()=>done(reject,TypeError('This GIF could not be read.'));
+      signal?.addEventListener('abort',stop,{once:true});
+      image.src=source;
+    });
+    check();
+  }finally{image.removeAttribute('src');env.URL.revokeObjectURL(source);}
+  return blob;
+}
+
+// Center-cropped square, at most 512 px, JPEG at most 512 KiB; or an animated GIF within avatarGifLimits, unchanged.
 export async function normalizeAvatarPhoto(file,{env=globalThis,signal}={}){
   const check=()=>{if(signal?.aborted)throw closed();};
   check();
@@ -77,7 +122,7 @@ export async function normalizeAvatarPhoto(file,{env=globalThis,signal}={}){
   const bytes=await file.arrayBuffer();check();
   const head=new Uint8Array(bytes,0,6);
   if(String.fromCharCode(...head)==='GIF87a'||String.fromCharCode(...head)==='GIF89a')
-    throw TypeError('Animated GIFs can’t be shared as your profile photo yet. Choose a still photo.');
+    return admitAvatarGif(bytes,{env,signal,check});
   const size=imageDimensions(bytes);
   if(!size)throw TypeError('Choose a JPEG, PNG or WebP photo.');
   if(size.some(n=>n<1)||size[0]*size[1]>dmWallpaperLimits.pixels)throw TypeError('This photo is too large.');
@@ -111,7 +156,22 @@ export async function normalizeAvatarPhoto(file,{env=globalThis,signal}={}){
   }finally{image.removeAttribute('src');env.URL.revokeObjectURL(source);}
 }
 
-// readOwn({signal}) -> the caller's own grant ({kind,asset_ref}) or null; ownPhoto(asset,{signal}) -> Blob.
+// Reduced Motion preview of a picked GIF: its first frame drawn once (shown on this phone only, never sent).
+async function stillPreview(blob,env){
+  const source=env.URL.createObjectURL(blob),image=new env.Image();
+  try{
+    await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=source;});
+    const canvas=env.document.createElement('canvas');
+    try{
+      canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+      canvas.getContext('2d').drawImage(image,0,0);
+      return await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    }finally{canvas.width=canvas.height=0;}
+  }finally{image.removeAttribute('src');env.URL.revokeObjectURL(source);}
+}
+
+// readOwn({signal}) -> the caller's own grant ({kind,asset_ref}) or null;
+// ownPhoto(asset,{signal,still}) -> Blob (still: the server's JPEG still of an animated picture).
 // Only a photo the owner picks here can be shared: the device-local profile photo is never read or sent.
 export function mountPeerAvatarShare({container,request,readOwn,ownPhoto,signal,enabled=false}={}){
   if(enabled!==true||!container||signal?.aborted)return null;
@@ -129,8 +189,8 @@ export function mountPeerAvatarShare({container,request,readOwn,ownPhoto,signal,
   const preview=node('img',section,'',{alt:'Profile photo preview',class:'profile-avatar-share-preview',hidden:''});
   const tools=node('div',section,'',{class:'prow'});
   const button=(label,cls)=>{const b=node('button',tools,label,{type:'button',class:'btn sm '+cls});return b;};
-  const choose=button('Choose photo','grow');
-  const input=node('input',section,'',{type:'file',accept:'image/jpeg,image/png,image/webp',hidden:'','aria-label':'Choose a photo to share with friends'});
+  const choose=button('Choose photo or GIF','grow');
+  const input=node('input',section,'',{type:'file',accept:'image/jpeg,image/png,image/webp,image/gif',hidden:'','aria-label':'Choose a photo or GIF to share with friends'});
   const confirm=button('Share with friends','pri grow');confirm.disabled=true;
   const stop=button('Stop sharing','grow');stop.hidden=true;
   const status=node('p',section,'',{role:'status',class:'mut'});
@@ -145,13 +205,15 @@ export function mountPeerAvatarShare({container,request,readOwn,ownPhoto,signal,
     try{
       const grant=typeof readOwn==='function'?await readOwn({signal:at}):null;
       if(at.aborted||seq!==generation)return;
-      shared=grant?.kind==='photo'&&ref.test(grant.asset_ref||'');
+      shared=(grant?.kind==='photo'||grant?.kind==='uploaded_gif')&&ref.test(grant.asset_ref||'');
       drop(current.getAttribute('src'));current.removeAttribute('src');current.hidden=true;
       sharedState.textContent=shared?'Shared with friends.':'Not shared. Friends see your initials.';
       if(shared&&typeof ownPhoto==='function'){
-        const blob=await ownPhoto(grant.asset_ref,{signal:at});
+        const animated=grant.kind==='uploaded_gif',still=animated&&motionReduced(env);
+        const blob=await ownPhoto(grant.asset_ref,{signal:at,still});
         if(at.aborted||seq!==generation)return;
-        if(blob instanceof env.Blob&&blob.type==='image/jpeg'&&blob.size>0&&blob.size<=maxBytes){current.src=url(blob);current.hidden=false;}
+        const type=animated&&!still?'image/gif':'image/jpeg',limit=still?128*1024:maxBytes;
+        if(blob instanceof env.Blob&&blob.type===type&&blob.size>0&&blob.size<=limit){current.src=url(blob);current.hidden=false;}
       }
     }catch{
       if(!at.aborted&&seq===generation)sharedState.textContent='Couldn’t check what friends see.';
@@ -164,7 +226,10 @@ export function mountPeerAvatarShare({container,request,readOwn,ownPhoto,signal,
       if(at.aborted||seq!==generation)return;
       const blob=await normalizeAvatarPhoto(file,{env,signal:at});
       if(at.aborted||seq!==generation)return;
-      selection=blob;preview.src=url(blob);preview.hidden=false;
+      const shown=blob.type==='image/gif'&&motionReduced(env)?await stillPreview(blob,env):blob;
+      if(at.aborted||seq!==generation)return;
+      if(!(shown instanceof env.Blob))throw TypeError('This GIF could not be read.');
+      selection=blob;preview.src=url(shown);preview.hidden=false;
       status.textContent='Only you see this preview until you share it with friends.';
     }catch(error){
       if(!at.aborted&&seq===generation)status.textContent=error instanceof TypeError?error.message:'This photo could not be prepared. Try another one.';
