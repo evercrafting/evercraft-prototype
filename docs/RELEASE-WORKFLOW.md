@@ -21,6 +21,12 @@ The PR is the shareable work record. It owns the work item and links its test ev
 
 A branch or merged PR is not proof that a change is live. A mobile Chromium profile is not a physical iPhone or Android pass. A successful web form submission does not prove that the installed shell uses the same backend or authorization.
 
+## Private development acceptance
+
+For routine, reversible Home Screen changes, verify the exact candidate in virtual mobile Chromium and WebKit. Run the applicable regression, security, accessibility, upgrade and automated release checks. Record the tested revision, confirm the previous known-good live revision and verify the rollback path before publishing through the existing protected workflow.
+
+Physical iPhone and Android acceptance normally follows deployment from the existing installed Home Screen app. Require targeted pre-release handset evidence when a specific material risk cannot be resolved virtually, particularly irreversible data loss, security, authentication or a destructive migration. Name the risk and the necessary device check in the release record. Existing branch protections, independent reviews, permission boundaries and protected approvals still apply.
+
 ## Keep deployments separate
 
 | Release surface | Proof that belongs to it |
