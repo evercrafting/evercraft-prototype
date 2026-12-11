@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const fs=require('node:fs/promises');
-const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const home='https://evercrafting.github.io/evercraft-prototype/';
 const owner='https://evercraft-owner-social.evercraft-app.workers.dev';
 const key='evercraft:installed-pilot:v1:session';
@@ -23,7 +23,8 @@ const root=process.cwd();
 const folder=process.env.EVERCRAFT_SOCIAL_SCREENS;
 const results=[];
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
+ const browser=await (process.env.EVERCRAFT_QA_ENGINE==='webkit'?webkit.launch():
+  chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']}));
  try{
   const device=process.env.EVERCRAFT_SOCIAL_DEVICE||'iPhone 13';
   const size=devices[device].viewport;

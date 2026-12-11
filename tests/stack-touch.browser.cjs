@@ -20,7 +20,7 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
    const exact=cards.find(card=>u.pathname.endsWith("/"+card.id));
    return exact?route.fulfill({json:{...exact,oracle_text:exact.oracle_text+"\n{2}: Draw a card."}}):route.abort();
   });
-  const page=await context.newPage();
+  let page=await context.newPage();
   page.setDefaultTimeout(6500);
   const errors=[]; page.on("pageerror",e=>errors.push(e.message));
   await page.goto(base+"#/tools");
@@ -32,7 +32,7 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
    await page.locator("#rres [data-a=rpick]").filter({hasText:name}).tap();
    await page.locator("ol.stkl").getByText(name,{exact:false}).first().waitFor();
   }
-  const rows=page.locator("ol.stkl > li");
+  let rows=page.locator("ol.stkl > li");
   assert.equal(await rows.count(),2);
   const sol=rows.filter({hasText:"Sol Ring"});
   await sol.locator("option").filter({hasText:"{2}: Draw a card."}).waitFor({state:"attached"});
@@ -55,7 +55,15 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
   assert.deepEqual(await order(),["Arcane Signet","Sol Ring"]);
   await drag("touchEnd");
   assert.deepEqual(await order(),["Sol Ring","Arcane Signet"]);
-  await page.reload();
+  // Keep the real touch assertion independent of the CDP drag target.
+  // Reloading that target can leave Chromium suppressing its next synthesized click.
+  const stackUrl=page.url();
+  await page.close();
+  page=await context.newPage();
+  page.setDefaultTimeout(6500);
+  page.on("pageerror",e=>errors.push(e.message));
+  rows=page.locator("ol.stkl > li");
+  await page.goto(stackUrl);
   await rows.first().waitFor();
   assert.deepEqual(await order(),["Sol Ring","Arcane Signet"]);
   await page.locator("#rq").fill("Swamp");
