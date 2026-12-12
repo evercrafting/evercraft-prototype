@@ -1,3 +1,11 @@
+## Finish-specific card pricing
+
+`work/card-pricing-resolution` starts from Pages #388. The previous deck summary treated a missing stored price as permanent, even when the exact card and finish had a public quote. Some legacy defaults also point to digital-only printings, which cannot have a paper price for that exact edition.
+
+The shared Pages resolver batches public printing IDs, honors provider backoff, keeps a bounded cache of last observed exact-finish prices, and checks again while the app is in use. It tries current USD, last verified USD, Cardmarket EUR for the exact finish, then an explicitly labeled current USD comparable with the same Oracle ID and finish. EUR stays outside the USD total, and an unsupported or unresolved finish is never replaced by another finish’s market quote. Recommendation catalog figures are labeled estimates when the printing/finish is not known. No account, saved deck, selected printing, checkout URL, database, paid provider or release control is changed.
+
+Synthetic device coverage: `node tests/card-pricing.browser.cjs` plus the Home Screen QA exact-printing, provider, scanner, recommendation, shell/security and rollback cases. Use native Pages only after the tested candidate checks pass; keep #388 as rollback and match the served shell, app and worker. Actual private deck row and owner’s physical app are not part of the disposable fixture.
+
 ## Deck Library possessive heading
 
 `work/deck-library-possessive` appends a typographic possessive to the existing dynamic display name, on initial render and on account refresh. Unnamed guests still see “Your Library.” The two title spans, CSS, and entrance and return motion are unchanged. The app and shell cache pins advance together. Verify the published shell, app and worker and retain #387 as the rollback baseline.

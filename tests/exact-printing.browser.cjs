@@ -25,6 +25,11 @@ async function main() {
       }
       if (url.hostname !== "api.scryfall.com") return route.abort();
       if (url.pathname.endsWith("autocomplete")) return route.fulfill({ json: { data: ["Sol Ring"] } });
+      if (url.pathname.endsWith("/collection")) {
+        const ids = route.request().postDataJSON().identifiers.map(row => row.id);
+        const data = [solRing, signet].filter(card => ids.includes(card.id));
+        return route.fulfill({json: {data, not_found: ids.filter(id => !data.some(card => card.id === id)).map(id => ({id}))}});
+      }
       if (url.pathname.endsWith("/search")) {
         const card = url.searchParams.get("q")?.includes(signet.oracle_id) ? signet : solRing;
         return route.fulfill({ json: { data: [card] } });
@@ -89,7 +94,7 @@ async function main() {
     await detail.locator("#cdstrip button").filter({ hasText: "FIC #359" }).click();
     await detail.getByRole("radio", { name: /^Foil/ }).click();
     assert.match(await detail.innerText(), /Foil · FIC #359/);
-    assert.match(await detail.innerText(), /Price unavailable/);
+    await detail.locator("#cdprice").filter({hasText:/^Price unavailable$/}).waitFor();
     await detail.locator('a[href*="' + solRing.tcgplayer_id + '"][href*="Printing=Foil"]').waitFor();
     assert.match(await detail.locator("#cd-scryfall").getAttribute("href"), /\/card\/fic\/359\//);
     await page.waitForFunction(id => document.querySelector("#cdimg img")?.src.includes(id), solRing.id);
