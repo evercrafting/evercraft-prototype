@@ -13,13 +13,16 @@ function onlyCode(parameters){
 export function friendInviteLink(value) {
   const code=formatFriendCode(value);
   if(!code)return null;
-  const invite=new URL(entry);
+  const invite=new URL('https://joinevercraft.com/invite/');
   invite.hash=inviteRoot+'?friend='+code;
   return invite.href;
 }
 export function parseFriendInvite(value){
   const direct=formatFriendCode(value);
   if(direct||typeof value!=='string'||value.length>350)return direct;
+  // Accept only exact branded links. Never navigate to scanned input.
+  const branded=/^https:\/\/joinevercraft\.com\/(?:invite\/|join\/)?#\/account-friends\?friend=([A-F0-9]{12})$/.exec(value.trim());
+  if(branded)return branded[1];
   try{
     const url=new URL(value.trim());
     if(url.username||url.password||url.protocol!=='https:')return null;

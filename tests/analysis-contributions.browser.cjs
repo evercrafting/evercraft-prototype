@@ -1,5 +1,9 @@
 const assert=require("node:assert/strict");
 const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {execFileSync}=require("node:child_process");
+const site="https://joinevercraft.com/";
+const pages=new Map(["privacy/","analyze/"].map(path=>[site+path,
+  execFileSync("unzip",["-p","_review/EverCraft-Public-Entry.zip",path+"index.html"])]));
 const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8177/";
 const endpoint="https://test.supabase.co/functions/v1/analysis-contributions";
 (async()=>{
@@ -15,6 +19,7 @@ const endpoint="https://test.supabase.co/functions/v1/analysis-contributions";
       const received=[];
       await context.route("**/*",route=>{
         const request=route.request(),url=new URL(request.url());
+        if(pages.has(url.href))return route.fulfill({contentType:"text/html",body:pages.get(url.href)});
         if(url.href===endpoint){
           if(request.method()==="OPTIONS")return route.fulfill({status:204,headers:{"access-control-allow-origin":new URL(base).origin,"access-control-allow-methods":"POST, OPTIONS","access-control-allow-headers":"apikey, content-type"}});
           received.push(request.postDataJSON());
@@ -28,8 +33,12 @@ const endpoint="https://test.supabase.co/functions/v1/analysis-contributions";
       const page=await context.newPage();
       await page.goto(base+"#/settings");
       const privacy=page.getByRole("link",{name:/Privacy.*How EverCraft handles data/});
-      assert.equal(await privacy.getAttribute("href"),"privacy.html");
+      assert.equal(await privacy.getAttribute("href"),site+"privacy/");
       await privacy.click();
+      const notice=page.getByRole("link",{name:"Read the full Analyze notice"});
+      assert.equal(await notice.getAttribute("href"),"/analyze/");
+      await notice.click();
+      assert.equal(page.url(),site+"analyze/");
       await page.getByRole("heading",{name:"What Analyze shares",exact:true}).waitFor();
       assert.equal(received.length,0);
       await page.goto(base+"#/analysis/gandalf");

@@ -269,7 +269,7 @@ const results=[];
     console.log(device+': bottom confirmation gap (px) '+(visibleBottom-box.y-box.height));
   }
   await copyLink.click();
-  assert.match(await page.evaluate(()=>window.fixtureFriendClipboard),/AB12CD34EF56/);
+  assert.equal(await page.evaluate(()=>window.fixtureFriendClipboard),'https://joinevercraft.com/invite/#/account-friends?friend=AB12CD34EF56');
   if(qrMotionTest){
     const pill=screen.locator('.social-connect-copy-pill');
     assert.equal(await pill.textContent(),'Friend invite link copied');
@@ -504,6 +504,8 @@ const results=[];
   const drag=await ctx.newCDPSession(page);
   await drag.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:150,y:210}]});
   for(let y=232;y<330;y+=22)await drag.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:150,y}]});
+  // End the drag at rest so synthetic fling inertia cannot move the next reading position.
+  await page.waitForTimeout(200);
   await drag.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await drag.detach();
   await page.waitForFunction(()=>document.activeElement.tagName!=='TEXTAREA');
@@ -620,9 +622,9 @@ const results=[];
   await page.locator('.profile-handle').getByText('@updated_profile',{exact:true}).waitFor();
   assert(calls.some(packet=>packet.action==='profile.update'&&packet.name==='Updated profile'&&packet.handle==='updated_profile'&&packet.requests===true&&packet.discoverable===false));
   await page.goto(home+'#/decks');
-  const library=page.getByRole('heading',{name:'Updated profile Library'});
+  const library=page.getByRole('heading',{name:'Updated profile’s Library'});
   await library.waitFor();
-  assert.equal(await library.locator('.deck-library-display-name').textContent(),'Updated profile');
+  assert.equal(await library.locator('.deck-library-display-name').textContent(),'Updated profile’s');
   const layout=await library.evaluate(el=>{
    const name=el.querySelector('.deck-library-display-name'), label=el.querySelector('.deck-library-label');
    return label.getBoundingClientRect().top>=name.getBoundingClientRect().bottom&&

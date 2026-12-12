@@ -1,18 +1,18 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.username2-touch1-motion1-emoji1-hold1-chat1-library-heading1-social-header1-library-display1-tools-heading1-home-greeting-stack1-home-title-scale1-username-lowercase1-library-motion1-page-title-motion1-library-stationary-fade1-score-profile1-username-help1-score-spacing1-phone-signin2-red-header1-red-menu1-printing-save1-score-sheet1-token-grid1-overview-score1-in-app-feedback1-profile-save1-profile-confirm2-printing-dates1-scan-camera-recovery1-caesar-dm1-composer-focus1-manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-cart-gap1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-verified-handle1-profile-gif-warm1-home-launch1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-tools-center1-camera-reopen1-social-return1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-messaging-bundle18-avatar-share1-guest2-unread-blue1-deck-stat-chip1-library-possessive1';
+var V='ec5.0.username2-touch1-motion1-emoji1-hold1-chat1-library-heading1-social-header1-library-display1-tools-heading1-home-greeting-stack1-home-title-scale1-username-lowercase1-library-motion1-page-title-motion1-library-stationary-fade1-score-profile1-username-help1-score-spacing1-phone-signin2-red-header1-red-menu1-printing-save1-score-sheet1-token-grid1-overview-score1-in-app-feedback1-profile-save1-profile-confirm2-printing-dates1-scan-camera-recovery1-caesar-dm1-composer-focus1-manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-cart-gap1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-verified-handle1-profile-gif-warm1-home-launch1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-tools-center1-camera-reopen1-social-return1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-messaging-bundle18-avatar-share1-guest2-unread-blue1-deck-stat-chip1-invite-reader1-public-links1-library-possessive1-private-feedback1';
 var ART='ec5-tile-art-v1';
 // Match the classic script manifest and stylesheet in index.html.
 const SHELL=[
   'score-lab/analyzer-beta.mjs?v=plan-beta-1',
   './',
   'index.html',
-  'installed-social/auth/bootstrap.mjs?v=phone-signin2',
+  'installed-social/auth/bootstrap.mjs?v=phone-signin2-private-feedback1',
   'installed-social/auth/settings.mjs?v=account-settings-session1',
   'installed-social/auth/app-account.mjs?v=phone-signin1',
   'installed-social/pages-client.mjs?v=account-entry1',
   'installed-social/pages-client.mjs?v=social-session-recovery1',
   'installed-social/device-renewal.mjs',
-  'installed-social/feedback-form.mjs?v=installed-feedback3',
+  'installed-social/feedback-form.mjs?v=installed-feedback4',
   'installed-social/installed-ui/friends.css?v=profile-layout1-composer-focus1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-social-return1',
   'installed-social/installed-ui/friends.mjs?v=profile-confirm2-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-verified-handle1-home-launch1-social-return1-drawer-back1',
   'installed-social/installed-ui/dm-wallpaper.mjs?v=dm-wallpaper1',
@@ -27,7 +27,7 @@ const SHELL=[
   'rules-interactions.js?v=6',
   'game-night-coach.js?v=5',
   'vendor/lz-string-1.5.0.min.js?v=1',
-  'app.js?v=5.0.manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-profile-gif-warm1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-camera-reopen1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-guest1-library-possessive1',
+  'app.js?v=5.0.manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-profile-gif-warm1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-camera-reopen1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-guest1-public-links1-library-possessive1-private-feedback1',
   'data5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
   'owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
   'styles.css?v=5.0.in-app-feedback1-caesar-dm1-composer-focus1-guided-stack1-cart-gap1-invite-copy1-tools-center1-menu-focus1-drawer-back1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-printing-hold1-unread-blue1',
@@ -100,16 +100,16 @@ const SHELL=[
 ];
 // Generated by scripts/update-shell-integrity.cjs.
 const SHELL_INTEGRITY = {
-  "./": "sha256-/9TLjLlOmxoafx0rf/pQ9QpfLFABnzEfSgS3wX84Axs=",
-  "index.html": "sha256-/9TLjLlOmxoafx0rf/pQ9QpfLFABnzEfSgS3wX84Axs=",
+  "./": "sha256-3PqYxoXSvEQ2qHh1o7nhBfZRyH8fd4KPYUqyDxMkt7o=",
+  "index.html": "sha256-3PqYxoXSvEQ2qHh1o7nhBfZRyH8fd4KPYUqyDxMkt7o=",
   "score-lab/analyzer-beta.mjs?v=plan-beta-1": "sha256-N+9qQhZTuwMSU5RT7unJ6Cr33XFl+xLTr50MnjBt0Qk=",
-  "installed-social/auth/bootstrap.mjs?v=phone-signin2": "sha256-gwbld8gP9A8gbWpQMsLkOzPUbUdfGJpYRwWoUaFIERs=",
+  "installed-social/auth/bootstrap.mjs?v=phone-signin2-private-feedback1": "sha256-gVKBagTTYq8XBayxH2Ic3MBE4YMaNDuIv5eTV6w03vM=",
   "installed-social/auth/settings.mjs?v=account-settings-session1": "sha256-c/XAJrQlOegOdVHqQkH/p130funfuYNRxLRqX5XyroA=",
   "installed-social/auth/app-account.mjs?v=phone-signin1": "sha256-xx+dHcOukdyoQy/WoHaVrIJ6r5rEZ2OskUWC5CsmKw0=",
   "installed-social/pages-client.mjs?v=account-entry1": "sha256-+IT/7Zc8WeoHoHaAFH7BgqKHbONBuxGyRW1krXmbZaQ=",
   "installed-social/pages-client.mjs?v=social-session-recovery1": "sha256-+IT/7Zc8WeoHoHaAFH7BgqKHbONBuxGyRW1krXmbZaQ=",
   "installed-social/device-renewal.mjs": "sha256-MCyy619cUwKyefI8dI9owj9tcnxcs8MrYYKRbwr0+YE=",
-  "installed-social/feedback-form.mjs?v=installed-feedback3": "sha256-T3rO4DTZT+63QiRd4buOZexHjjS5wUPXb3Bpjz9ao88=",
+  "installed-social/feedback-form.mjs?v=installed-feedback4": "sha256-MrArNwirIk6M0lKHzZSI4SHw7ULVVH/L10kfZEuF2bg=",
   "installed-social/installed-ui/friends.css?v=profile-layout1-composer-focus1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-social-return1": "sha256-Fn1j43PHgUKLH45E22RAGZ3GN301Qs9wcK43qNcw0EI=",
   "installed-social/installed-ui/friends.mjs?v=profile-confirm2-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-verified-handle1-home-launch1-social-return1-drawer-back1": "sha256-UQgqv9y+HJcUP3lijL/Xg+MY90aWgK1qMIOrnoS/T6Q=",
   "installed-social/installed-ui/dm-wallpaper.mjs?v=dm-wallpaper1": "sha256-+74fyRyrrNHC8ZoN3OH0MqqB+MJFzU6tHPuKbJaIC1M=",
@@ -117,14 +117,14 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/profile-account.mjs?v=profile-confirm2-request-tabs1": "sha256-EPHEV3evpqe0Vrz6kAthAKmoq+/LpTVClLVLXHvPaWg=",
   "installed-social/installed-ui/username-setup.mjs?v=username-lowercase1": "sha256-10cwvKYSLE+7v7U2IHk47ZykaEXiptdMCQHrjhffLSU=",
   "installed-social/installed-ui/installed-transport.mjs": "sha256-QqWfBmWiwc3NCJZQvAhOx+a8uE/Lt60Nwn3dP6tQBj0=",
-  "installed-social/installed-ui/friend-invite.mjs": "sha256-POwjcqfGQm1wn7Apn6vOW8oPmC8D0xSzaxSpVN9EptU=",
+  "installed-social/installed-ui/friend-invite.mjs": "sha256-MhJkTAMivofu4oLL7cdVerW6PphRENRWS95JQhPaHTo=",
   "installed-social/installed-ui/message-interaction.mjs": "sha256-iD8MKqOWijwnnzbSyFGpaBlwdo3MY7ltyV+90guxuZQ=",
   "installed-social/social-actions.mjs": "sha256-8HmG3AKLjs0rjw1eIlQ/3wys9L+1GBdNFYj/FhowRMs=",
   "combo-snapshot.js?v=3": "sha256-met6EhkfewjMxwDQC67OCmymmv37JAMIe83alp123QE=",
   "rules-interactions.js?v=6": "sha256-cdFTXAofubaLjMqiZi+QWZbv+OwMKta86Q4Bm0xivC0=",
   "game-night-coach.js?v=5": "sha256-kQvVLQC3iuhvdmlV8m9EG86Wk6g2iH84NhthKTq9KVE=",
   "vendor/lz-string-1.5.0.min.js?v=1": "sha256-lfTRy/CZ9XFhtmS8BIQm7D35JjeAGkx5EW6DMVqnh+c=",
-  "app.js?v=5.0.manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-profile-gif-warm1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-camera-reopen1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-guest1-library-possessive1": "sha256-91Jw2iFr0mJ0iuKJn+UafeOxeOrITvUrQ5r79KJ7BMc=",
+  "app.js?v=5.0.manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-profile-gif-warm1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-camera-reopen1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-guest1-public-links1-library-possessive1-private-feedback1": "sha256-6dxMzpcev3oVspGqYasr9j6JrwnRVtucMVq59z+7e6s=",
   "data5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-F9a1AbO+OHsWt+wmfjqMW/NkPeg+BtoYN7OXU0gGs4o=",
   "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-MXbTgCh0L+6ugEnkcRK29/i2IaKcxWWUyVO+AoO/wJk=",
   "styles.css?v=5.0.in-app-feedback1-caesar-dm1-composer-focus1-guided-stack1-cart-gap1-invite-copy1-tools-center1-menu-focus1-drawer-back1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-printing-hold1-unread-blue1": "sha256-HYq9YLQnTnBEHj5oKH/AwBmY2MdZ3HKbTNP6jlyhaWA=",

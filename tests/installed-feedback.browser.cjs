@@ -30,8 +30,10 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
      if(url.pathname!=='/account/feedback/submit')return route.fulfill({status:404,headers});
      assert.equal(req.headers().authorization,'Bearer '+token);
      const body=await new Request(req.url(),{method:'POST',body:req.postDataBuffer(),headers:{'Content-Type':req.headers()['content-type']}}).formData();
+     assert.deepEqual(JSON.parse(body.get('context')),{route:'/help'});
+     assert.equal(body.has('email'),false);
      const image=body.get('shots');
-     if(image){screenshots++;assert.equal(image.type,'image/png');assert.equal(image.name,'qa.png');}
+     if(image){screenshots++;assert.equal(image.type,'image/png');assert.equal(image.name,'screenshot');}
      attempts.push([body.get('submissionId'),body.get('category'),body.get('description')]);
      if(attempts.length===1)return route.abort('failed');
      return route.fulfill({status:201,headers,json:{id:receipt}});
@@ -45,6 +47,7 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    await page.goto(app.href+'#/help',{waitUntil:'commit'});
    await page.waitForFunction(()=>window.EvercraftAccount?.snapshot().state==='signed-in');
    const form=page.locator('[data-installed-feedback]'), send=form.getByRole('button',{name:'Submit',exact:true}), draft=form.locator('textarea');
+   assert.match(await form.locator('#feedback-disclosure').innerText(),/internal product improvement only/);
    await draft.fill('QA: dropped receipt');
    await form.locator('input[type=file]').setInputFiles({name:'qa.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==','base64')});
    await send.tap();
