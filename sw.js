@@ -139,7 +139,7 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/chat-tools.mjs": "sha256-gNHtQzt9K6oRNjdbHIh6C5IAI9RmwH9lqGScxWwGxSY=",
   "installed-social/installed-ui/friends-chat.mjs?v=chat1": "sha256-W2gnw2wY/2DGj2kFr/YICB/7+s088KAruAFofYpXwW8=",
   "installed-social/installed-ui/group-chat.mjs": "sha256-7Pvb1J8f0poivYjpYkRWomiwN1f1zWV8hWR9qWILtaQ=",
-  "installed-social/installed-ui/hold.css": "sha256-Rye6I7HgYyHlS3lNJAGQP82T1Q7pcXnOsuoKmMArMT0=",
+  "installed-social/installed-ui/hold.css": "sha256-Rq2szRsJfVA3l5bK03JYAKNeTU0sPWW6uBa37qK2mgM=",
   "installed-social/installed-ui/hold-tools.mjs": "sha256-eg602wzrDXSJKnupBPXz2MG4lSJq3zDNvrJQ4c3kV1U=",
   "installed-social/installed-ui/friends-hold.mjs?v=hold1": "sha256-OxWgW1GhT5Lpt4JnQ9BWVY9ydzQhYzPf4zq+GyFE3pw=",
   "installed-social/installed-ui/group-hold.mjs": "sha256-sPRE/L86tsRO5pnLR/xRPFxxb9A7F1xp3x378k5jZak=",

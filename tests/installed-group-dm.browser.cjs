@@ -230,6 +230,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await hold(b,source,true);
   await hold(b,source);
   await b.screen.getByText('Pin for me',{exact:true}).tap();
+  assert(await b.screen.locator('.chat-title span:last-child').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'short group title fits beside pin count');
   await b.screen.getByRole('button',{name:'Pinned messages, 1'}).tap();
   await b.screen.getByText('Mira · Earlier message 24').tap();
   await hold(b,source);

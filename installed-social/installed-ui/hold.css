@@ -59,6 +59,6 @@
 #staging-friends .social-group-log li.chat-pinned p::before{content:'◆ ';font-size:.72rem;color:#f6cd83}
 #staging-friends .social-group-log li.chat-pinned strong::before{content:none}
 #staging-friends[data-thread=true] .social-heading h2:has(.chat-title){width:100%;max-width:none}
-#staging-friends[data-thread=true] .chat-title{width:max-content;min-width:0;flex:0 1 auto}
+#staging-friends[data-thread=true] .chat-title{width:auto;min-width:0;flex:1 1 0;justify-content:center}
 #staging-friends[data-thread=true] .chat-title .social-header-avatar{flex-shrink:0}
 #staging-friends[data-thread=true] .chat-pin-count{flex:none}
