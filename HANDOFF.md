@@ -14,6 +14,8 @@ The first WebKit frame review at 35 ms showed partially clipped lettering during
 
 The first Chromium recording exposed a helper argument error that inserted the shade class as text. The corrected viewer verifies an empty full-height background with the expected color before checking opacity during drag. Keep the unmodified access-control checks and run WebKit separately when reproducing the concurrent runner crash. Refer to #386 for the exact tested head.
 
+WebKit sampled the returning shade at 0.999989 opacity after a fixed delay. The browser fixture now waits for both return animations with a bounded timeout and still requires full opacity. Application bytes are unchanged from b5bfd28.
+
 ### Delivery and voice playback on #386
 
 Direct and group messages share an inline delivery status. A failed attempt keeps the original key for Retry and holds subsequent messages in that lane. The installed group/DM fixture now rejects one send in each thread, checks the 44 px action and the preserved group quote, then checks order and key reuse. The separate voice experiment preserves playback across successive seek events during AudioContext resume. Generated audio passed in Chromium and WebKit (playback only in this WebKit build). No voice transport or release switch changed. See PR for recorded phone runs and outstanding protected QA.

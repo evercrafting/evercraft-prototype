@@ -962,9 +962,17 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     await a.p.mouse.move(cx,cy);await a.p.mouse.down();
     await a.p.mouse.move(cx,cy+dy,{steps:6});await a.p.mouse.up();
   };
-  await pull(-96);await a.p.waitForTimeout(250);assert(await full.isVisible());
-  await pull(35);await a.p.waitForTimeout(260);
-  assert(await full.isVisible());
+  for(const dy of [-96,35]){
+    await pull(dy);
+    await full.evaluate(async el=>{
+      const animations=el.closest('dialog').getAnimations({subtree:true});
+      await Promise.race([
+        Promise.all(animations.map(animation=>animation.finished)),
+        new Promise((_,reject)=>setTimeout(()=>reject(Error('Media return stalled')),1500))
+      ]);
+    });
+    assert(await full.isVisible());
+  }
   const shade=()=>full.evaluate(el=>Number(getComputedStyle(el.parentNode.querySelector('.chat-shade')).opacity));
   assert.equal(await shade(),1);
   assert(await full.evaluate(el=>{const layer=el.parentNode.querySelector('.chat-shade');return !layer.textContent&&layer.offsetHeight===el.parentNode.clientHeight&&getComputedStyle(layer).backgroundColor==='rgb(6, 7, 9)';}));
