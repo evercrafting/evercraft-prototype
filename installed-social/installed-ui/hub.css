@@ -1,3 +1,9 @@
+/* The opaque Social backdrop covers the Home drawer. WebKit otherwise
+   resamples its glass on every frame. Restore it before the exit slide. */
+body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-motion])) .drawer{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important
+}
 #staging-friends [data-reply-drag]{position:relative;z-index:1;will-change:transform}
 #staging-friends .reply-cue{
   pointer-events:none;position:fixed;z-index:2;opacity:0;display:grid;place-items:center;

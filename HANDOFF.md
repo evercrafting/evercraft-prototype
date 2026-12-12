@@ -6,6 +6,12 @@ The member strip, roster and group bubbles share the existing friend-only avatar
 
 The viewer now uses image-local pinch zoom, bounded panning, keyboard zoom/reset and downward dismissal. A gallery launch animates from the selected thumbnail. The close control stays fixed and the original chat position is preserved. The default-off mobile journeys passed with Chromium two-contact injection and WebKit pointer simulation. Physical zoom and performance acceptance remain open. Keep #383 separate and preserve the existing release hold.
 
+### Covered menu and WebKit pacing
+
+On #386 at 9b0162d the open Home drawer retained a 12px backdrop blur behind opaque Social. Even a moving 24px square slowed down in high-density WPE WebKit. Suspend only that filter while covered. Restore it when the exit slide starts, including after repeated entry. Home launch tests checked computed appearance on both Chromium phone profiles for Back, reentry, the start of the exit slide and the closed state.
+
+In alternating WebKit runs through Home → Social → Messages → DM at 3x, eight pulls per version without video, the median of per-swipe median frame intervals changed from 37 to 16 ms during tracking and 56.5 to 22.5 ms during the first 215 ms after release. Idle was 16 ms. One candidate release still had a 129 ms interval. Check first keyboard focus and reply animation on actual hardware. This is an unpublished hub1 candidate with updated shell integrity. Preserve existing review and integration holds.
+
 ### Reopening media during reply dismissal
 
 On #386 at 26c4814 Chromium could hit the history section instead of the visible GIF after a modal reply and quick cancellation. An isolated run failed on cycle six. Keeping the nested list positioned or transformed failed under repetition. Move the entire DM history section within the stationary scrollbox instead. Two local Chromium runs of 24 cycles each reopened the GIF at five different timings. The paired reaction fixture now repeats this flow eight times. Check physical taps and WebKit frame pacing before acceptance. No service change or publication.

@@ -63,9 +63,14 @@ assert.equal(start.href,app+'#/home');
    assert.equal(new URL(page.url()).hash,'#/home',device+' stale global Social preference overrides manifest Home');
    assert.equal(await dialog.isVisible(),false,device+' stale global Social preference must not open the dialog');
    await page.getByRole('button',{name:'Open menu'}).first().click();
+   const drawer=page.locator('.drawer');
+   const glass=()=>drawer.evaluate(el=>getComputedStyle(el).backdropFilter);
+   const originalGlass=await glass();
+   assert.match(originalGlass,/blur/);
    await page.getByRole('link',{name:'Social',exact:true}).click();
    await dialog.getByRole('heading',{name:/Your friends/}).waitFor();
    assert.equal(new URL(page.url()).hash,'#/account-friends');
+   assert.equal(await glass(),'none','covered Home drawer still blurs');
    const before=docSerial, marker=await page.evaluate(()=>window.fixtureDocumentMarker);
    const other=await ctx.newPage();
    await other.goto('about:blank');await other.bringToFront();await page.bringToFront();await other.close();
@@ -74,6 +79,21 @@ assert.equal(start.href,app+'#/home');
    await page.goBack();
    await page.waitForURL(app+'#/home');await dialog.waitFor({state:'hidden'});
    assert.equal(docSerial,before,'Back from real in-app Social uses the existing document');
+   assert.equal(await glass(),originalGlass);
+   // Exercise the animated return as well as browser Back. The drawer is
+   // visible again during the slide, before the modal actually closes.
+   await page.getByRole('link',{name:'Social',exact:true}).click();
+   await dialog.getByRole('heading',{name:/Your friends/}).waitFor();
+   assert.equal(await glass(),'none');
+   const duringExit=await dialog.evaluate(el=>{
+     el.querySelector('[data-social-exit]').click();
+     return [el.open,el.hasAttribute('data-social-exit-motion'),
+       getComputedStyle(document.querySelector('.drawer')).backdropFilter];
+   });
+   assert.deepEqual(duringExit,[true,true,originalGlass]);
+   await dialog.waitFor({state:'hidden'});
+   await page.waitForURL(app+'#/home');
+   assert.equal(await glass(),originalGlass);
    const restored={evercraftSocialEntry:{back:'#/home'},evercraftFriendPanel:'add',fixtureState:'preserved'};
    await page.goto('about:blank');
    await page.goto(start.href);
