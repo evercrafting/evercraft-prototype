@@ -262,12 +262,13 @@ async function main(){
         send("pointerdown",1,x-28,y);send("pointerdown",2,x+28,y);
         send("pointermove",1,x-55,y);send("pointermove",2,x+55,y);
         send("pointerup",2,x+55,y);send("pointerup",1,x-55,y);
+        send("pointerdown",3,x,y);send("pointermove",3,x+24,y+31);send("pointerup",3,x+24,y+31);
       },{x,y});
-      await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+24,y+31,{steps:5});await page.mouse.up();
     }
     const preview=page.locator(".cover-framing-preview img");
     await page.waitForFunction(()=>Number(document.querySelector(".cover-framing-preview img")?.dataset.commanderCrop?.split(",")[2])>1.65);
     assert.deepEqual(await page.evaluate(()=>({page:scrollY,sheet:document.querySelector(".cover-framing-sheet .sheet-scroll").scrollTop})),scrollBefore);
+    await page.evaluate(()=>new Promise(requestAnimationFrame));
     assert(await preview.evaluate(coverage));
     const coords=(await preview.getAttribute("data-commander-crop")).split(",").map(Number);
     assert(coords[0]>.02&&coords[1]>.02&&coords[2]>1.65,JSON.stringify(coords));
