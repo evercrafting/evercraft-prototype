@@ -19,7 +19,7 @@ const fullDecision=new Promise(resolve=>{denyFull=resolve;});
 let shared,wallRevision=0,privateCalls=0,avatarRevoked=false;
 let groupShared=null,groupRevision=0,groupWrites=0,groupReads={};
 let created=false,active=false, backlog=false, marked=0, messages=[],calls=[];
-let rejectHistoryTarget=false;
+let rejectHistoryTarget=false,revokeHistory=false;
 const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
 (async()=>{
  const capture=async(user,name)=>{
@@ -183,7 +183,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       messages=Array.from({length:24},(_,i)=>({seq:24-i,author:owner,body:'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
       break;
     case 'group.members':if(!current)return unavailable();data=[owner,...(active?[friend]:[])].map(user_id=>({user_id,display_name:names[user_id]}));break;
-    case 'group.read':if(!current)return unavailable();
+    case 'group.read':if(!current||revokeHistory&&p.before!==undefined)return unavailable();
       if(rejectHistoryTarget&&p.from===229){rejectHistoryTarget=false;data=[];break;}
       data=backlog?messages.filter(row=>(p.from===undefined||row.seq>=p.from)&&(p.before===undefined||row.seq<p.before))
       .slice(p.from===undefined?0:-41):messages;break;
@@ -955,6 +955,16 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     assert.equal(marked,lastMark);
     assert.equal(await composer.inputValue(),'Kept while reopening');
   }
+  await details(a);await hub(a,'Search');
+  await messageQuery.fill('Unread 181');
+  await hit.waitFor();
+  revokeHistory=true;
+  await hub(a,'Earlier');
+  await a.screen.getByText('This group is no longer available.',{exact:true}).waitFor();
+  await log.waitFor({state:'detached'});
+  assert.equal(await a.screen.locator('.conversation-info').count(),0);
+  assert.equal(await a.screen.getByText('Unread 181',{exact:true}).count(),0);
+  await capture(a,'history-denied');
   console.log('Installed Home → Social → Messages: gated fallback; combined iPhone and Pixel fixtures exercised group unread, text DMs, attachment upload/read/delete, peer avatars, and shared wallpaper (1:1 and group).');
  }finally{await Promise.all(browser.contexts().map(ctx=>ctx.close()));await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

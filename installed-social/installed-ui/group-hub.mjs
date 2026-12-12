@@ -166,6 +166,19 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       }catch(e){pinStart=resume.windowStart;if(!at.aborted)report(e);}
     },at);
     resume.className='social-group-latest';resume.hidden=true;
+    // A historical read is also an access check. Invalidate the entire active
+    // view immediately on denial, including overlays and private previews.
+    async function readWindow(cursor,signal=at){
+      try{return await api.read(g.id,{...cursor,signal});}
+      catch(error){
+        if(!at.aborted&&!signal.aborted&&[401,403,404].includes(error.status)){
+          const pending=showList();
+          status('This group is no longer available.');
+          await pending;
+        }
+        throw error;
+      }
+    }
     let locating=0;
     loadOlder.locate=async (id,valid,expected)=>{
       if(!valid())return false;
@@ -179,7 +192,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       const requestNo=++revision;
       locating=requestNo;
       let page;
-      try{page=await api.read(g.id,{signal:at,from:target});}
+      try{page=await readWindow({from:target});}
       finally{if(locating===requestNo)locating=0;}
       const original=page.messages[0];
       if(at.aborted||requestNo!==revision||original?.seq!==target||!valid())return false;
@@ -310,12 +323,12 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       });
       loadOlder.bounds=()=>bounds([...lastPage.values()],pinStart??from,more);
       loadOlder.page=async(cursor,signal)=>{
-        const page=await api.read(g.id,{...cursor,signal});
+        const page=await readWindow(cursor,signal);
         const entries=new Map(page.messages.map(m=>[String(m.seq),{
           body:m.body,sentAt:m.sentAt,sender:m.author,mine:m.author===viewer,
           author:m.author===viewer?'You':m.author===null?'Deleted player':names.get(m.author)||'Group member'
         }]));
-        return {entries,...bounds(page.messages,cursor.from,page.more,cursor.before)};;
+        return {entries,...bounds(page.messages,cursor.from,page.more,cursor.before)};
       };
       // Shared group wallpaper: mounted only when the parent passes the released, verified control, and only after the
       // server's member list confirms this viewer. It lives and dies with this thread view; a failure never stops chat.
@@ -506,7 +519,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
         const requestNo=++revision;
         const request=(async()=>{
           try{
-            const page=await api.read(g.id,{signal:at,from:pinStart??from});
+            const page=await readWindow({from:pinStart??from});
             if(requestNo===revision){
               if(pinStart!==undefined)renderPinWindow(page);
               else render(page);
@@ -514,7 +527,6 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
             }
           }catch(e){
             if(at.aborted||requestNo!==revision)return;
-            if(e.status===401||e.status===403||e.status===404){await showList();status('This group is no longer available.');return;}
             throw e;
           }
         })();
