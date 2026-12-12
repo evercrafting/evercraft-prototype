@@ -641,7 +641,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.getByRole('button',{name:'Group chats',exact:true}).tap();
   const openUnread=()=>a.screen.getByRole('button',{name:'Friday crew · 65 unread'}).tap();
   await openUnread();
-  const firstUnread=a.screen.getByText('Unread 101',{exact:true});
+  const firstUnread=log.getByText('Unread 101',{exact:true});
   await firstUnread.waitFor();
   assert.equal(await a.screen.getByText('Unread 229',{exact:true}).count(),0);
   assert.equal(await log.evaluate(el=>el.scrollTop),0);
@@ -670,6 +670,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     await details(a);await hub(a,'Pinned messages');
     const oldPin=a.screen.locator('.hub-shared .hub-result').filter({hasText:'Unread 101'});
     await oldPin.tap();
+    await a.screen.locator('.conversation-info[open]').waitFor({state:'detached'});
     await firstUnread.waitFor();
     const lastMark=marked;
     await a.screen.getByRole('button',{name:'Return to conversation'}).tap();
