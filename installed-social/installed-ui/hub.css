@@ -98,6 +98,11 @@
   position:absolute;z-index:2;top:6px;align-self:center;pointer-events:none;max-width:90%;
   padding:7px 14px;margin:0;border-radius:18px;background:#343437;color:#fafafa;font-size:13px;text-align:center
 }
+/* A separate layer reveals the conversation without fading the attachment. */
+#staging-friends dialog.chat-viewer[open]{background:transparent;animation:none}
+#staging-friends .chat-viewer .chat-shade{
+  position:absolute;inset:0;z-index:-1;background:#060709;pointer-events:none
+}
 #staging-friends .chat-viewer .chat-adjacent{position:absolute;inset:0;pointer-events:none}
 #staging-friends .chat-viewer[open] img[draggable=false]{touch-action:none}
 #staging-friends .conversation-info[open] .hub-rows button.hub-choice{

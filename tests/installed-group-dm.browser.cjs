@@ -965,7 +965,16 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await pull(-96);await a.p.waitForTimeout(250);assert(await full.isVisible());
   await pull(35);await a.p.waitForTimeout(260);
   assert(await full.isVisible());
-  await pull(118);await full.waitFor({state:'hidden',timeout:2000});
+  const shade=()=>full.evaluate(el=>Number(getComputedStyle(el.parentNode.querySelector('.chat-shade')).opacity));
+  assert.equal(await shade(),1);
+  await a.p.mouse.move(cx,cy);await a.p.mouse.down();
+  await a.p.mouse.move(cx,cy+36,{steps:3});
+  const partial=await shade();
+  await a.p.mouse.move(cx,cy+118,{steps:6});
+  assert(partial<1&&partial>await shade()&&await shade()>0);
+  assert.equal(await full.evaluate(el=>getComputedStyle(el).opacity),'1');
+  await capture(a,'pull');
+  await a.p.mouse.up();await full.waitFor({state:'hidden',timeout:2000});
   assert.equal(await a.screen.locator('.social-scrollbox').evaluate(el=>el.scrollTop),reading);
   await media.tap();await full.waitFor();
   await a.screen.getByRole('button',{name:'Close attachment'}).tap();
