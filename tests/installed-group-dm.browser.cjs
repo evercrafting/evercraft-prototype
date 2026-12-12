@@ -1,6 +1,6 @@
 /* Installed shell journey; all account and Worker requests intercepted. */
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
-const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const HOME='https://evercrafting.github.io/evercraft-prototype/';
 const BROKER='https://evercraft-owner-social.evercraft-app.workers.dev';
 const key='evercraft:installed-pilot:v1:session',root=process.cwd();
@@ -8,16 +8,33 @@ const id=n=>'40000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const owner=id(1),friend=id(2),group=id(3),invite=id(4);
 const names={[owner]:'Mira',[friend]:'Rowan'};
 const dmRows=[{id:id(55),sender:friend,body:'Existing private DM',sent_at:'2026-12-07T04:00:00.000Z',read_at:'2026-12-07T04:00:00.000Z'}];
-const gif=Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==','base64');
+const gif=Buffer.from('R0lGODlhIAAgAPAAAIfO6wAAACH5BAAAAAAALAAAAAAgACAAAAIehI+py+0Po5y02ouz3rz7D4biSJbmiabqyrbuC5sFADs=','base64');
+const testVotes=process.env.EVERCRAFT_REACTION_FIXTURE==='1';
+const reactionRows=new Map();
+let rejectNext=false;
 let shared,wallRevision=0,privateCalls=0,avatarRevoked=false;
 let groupShared=null,groupRevision=0,groupWrites=0,groupReads={};
 let created=false,active=false, backlog=false, marked=0, messages=[],calls=[];
 const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
+ const browser=process.env.WEBKIT?await webkit.launch({executablePath:process.env.WEBKIT_BIN}):await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
  try{
   async function enter(viewer,enable,device,{assets=root,serverHasBundle=enable}={}){
    const ctx=await browser.newContext({...devices[device],serviceWorkers:'block'});
+   // WebKit omits Blob PUT bodies from Playwright's intercepted request.
+   // Capture the actual outgoing JPEG before the request reaches the route.
+   let jpeg;
+   if(process.env.WEBKIT){
+     await ctx.exposeFunction('recordWallpaper',bytes=>{jpeg=Buffer.from(bytes);});
+     await ctx.addInitScript(()=>{
+       const fetch=window.fetch;
+       window.fetch=async function(url,init){
+         if(init?.method==='PUT'&&init.body instanceof Blob&&init.body.type==='image/jpeg')
+           await window.recordWallpaper(Array.from(new Uint8Array(await init.body.arrayBuffer())));
+         return fetch.call(this,url,init);
+       };
+     });
+   }
    const token=(viewer===owner?'a':'b').repeat(43);
    await ctx.addInitScript(({key,token})=>{
     if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({access:token,expires:Date.now()+3600000}));
@@ -25,11 +42,14 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    },{key,token});
    await ctx.route('**/*',async route=>{
     const req=route.request(),u=new URL(req.url());
+    if(u.protocol==='blob:'||u.protocol==='data:')return route.continue();
     if(u.origin===new URL(HOME).origin&&u.pathname.startsWith('/evercraft-prototype/')){
      const file=path.resolve(assets,u.pathname.slice('/evercraft-prototype/'.length)||'index.html');
      if(!file.startsWith(assets+path.sep))return route.abort();
-     if(enable&&file.endsWith('/group-dm-release.mjs'))
-       return route.fulfill({contentType:'application/javascript',body:(await fs.readFile(file,'utf8')).replaceAll(' = false',' = true')});
+     if(testVotes&&enable&&file.endsWith('/reaction-release.mjs'))
+       return route.fulfill({contentType:'application/javascript',body:'export const reactionsReleased=true;'});
+     if(!enable&&file.endsWith('/group-dm-release.mjs'))
+       return route.fulfill({contentType:'application/javascript',body:(await fs.readFile(file,'utf8')).replace('messagingBundleReleased = true','messagingBundleReleased = false')});
      try{return route.fulfill({body:await fs.readFile(file),contentType:types[path.extname(file)]||'application/octet-stream'});}
      catch{return route.fulfill({status:404,body:'Fixture asset missing'});}
     }
@@ -55,7 +75,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
        assert.equal(req.headers()['x-evercraft-share-wallpaper'],'yes');
        if(req.method()==='PUT'){
         assert.equal(req.headers()['content-type'],'image/jpeg');
-        groupShared=req.postDataBuffer();assert.equal(groupShared.readUInt16BE(0),0xffd8);
+        groupShared=req.postDataBuffer()||jpeg;jpeg=null;assert.equal(groupShared.readUInt16BE(0),0xffd8);
        }else groupShared=null;
        groupRevision++;groupWrites++;
       }
@@ -64,7 +84,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       return route.fulfill({status:204,headers});
      }
      if(u.pathname.startsWith('/account/social/wallpaper/')){
-      if(req.method()==='PUT'){assert.equal(req.headers()['x-evercraft-share-wallpaper'],'yes');shared=req.postDataBuffer();wallRevision++;}
+      if(req.method()==='PUT'){assert.equal(req.headers()['x-evercraft-share-wallpaper'],'yes');shared=req.postDataBuffer()||jpeg;jpeg=null;assert.equal(shared.readUInt16BE(0),0xffd8);wallRevision++;}
       if(req.method()==='DELETE'){shared=null;wallRevision++;}
       headers['X-EverCraft-Wallpaper-Revision']=String(wallRevision);
       if(req.method()==='GET'&&shared)return route.fulfill({headers,contentType:'image/jpeg',body:shared});
@@ -92,6 +112,18 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     const unavailable=()=>route.fulfill({status:404,headers,json:{data:null}});
     let data;
     switch(p.action){
+    case 'reactions.read':
+    case 'reactions.set':{
+      if(!testVotes||!serverHasBundle||p.kind==='group'&&(!current||p.thread!==group)||p.kind==='direct'&&p.thread!==peer)return unavailable();
+      assert(!p.actor,'actor must come from verified viewer');
+      if(p.action==='reactions.set'){
+        if(rejectNext){rejectNext=false;return unavailable();}
+        const key=p.kind+p.target+viewer;
+        if(p.symbol)reactionRows.set(key,{kind:p.kind,actor:viewer,target:p.target,symbol:p.symbol});else reactionRows.delete(key);
+        data=null;
+      }else data=[...reactionRows.values()].filter(r=>r.kind===p.kind&&p.targets.includes(r.target)).map(({kind,...r})=>r);
+      break;
+    }
     case 'profile.read':data=p.peer?[person]:[{id:viewer,display_name:names[viewer],relationship:'self',handle:names[viewer].toLowerCase()}];break;
     case 'friends.read':data=[person];break;
     case 'messages.list':data=[{peer,display_name:names[peer],body:'Existing private DM',sent_at:dmRows[0].sent_at}];break;
@@ -118,14 +150,37 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     }
     return route.fulfill({status:200,headers,json:{data}});
    });
-   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(HOME+'#/home');
+   const p=await ctx.newPage();p.on('pageerror',e=>{console.error(e);process.exitCode=1;});p.setDefaultTimeout(12000);await p.goto(HOME+'#/home');
    await p.getByRole('button',{name:'Open menu'}).first().click();
    await p.getByRole('link',{name:'Social',exact:true}).click();
    const screen=p.locator('#staging-friends');
    await screen.getByRole('button',{name:'Messages',exact:true}).click();
    await screen.getByRole('button',{name:'New message',exact:true}).waitFor();
-   if(enable)await screen.getByRole('button',{name:'Group chats',exact:true}).click();
+   if(enable)await screen.getByRole('button',{name:viewer===owner?'+ New group':'Group chats',exact:true}).click();
    return {ctx,p,screen};
+  }
+  async function hold({p,screen,ctx},el,drag=false){
+   await el.scrollIntoViewIfNeeded();
+   await p.waitForTimeout(320);
+   const rect=await el.boundingBox();
+   const x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+   if(process.env.WEBKIT){
+    await p.mouse.move(x,y);await p.mouse.down();
+    await p.mouse.move(x+(drag?24:3),y);
+    await p.waitForTimeout(570);await p.mouse.up();
+   }else{
+    const session=await ctx.newCDPSession(p);
+    const touch=(type,dx)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:x+dx,y}]});
+    await touch('touchStart',0);await touch('touchMove',drag?24:3);
+    await p.waitForTimeout(570);await touch('touchEnd');await session.detach();
+   }
+   const menu=screen.locator('.chat-actions[open]');
+   if(drag){assert.equal(await menu.count(),0);return;}
+   await menu.waitFor();
+   if(process.env.EVERCRAFT_GROUP_WALL_SHOT)await p.screenshot({path:process.env.EVERCRAFT_GROUP_WALL_SHOT+'.menu.png'});
+   const box=await menu.boundingBox();
+   assert(box.y>=0&&box.y+box.height<=p.viewportSize().height+1);
+   assert.equal(await screen.locator('.chat-viewer[open]').count(),0);
   }
   const openDm=async screen=>{
    await screen.locator('[data-social-peer]').first().tap();
@@ -158,7 +213,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   }
   await verifyGatedDm({serverHasBundle:false,device:'Pixel 7',label:'New gated phone / old or rolled-back Worker contract'});
   const a=await enter(owner,true,'iPhone 13');
-  await a.screen.getByText('New group chat',{exact:true}).tap();
+  await a.screen.getByLabel('Group name').waitFor();
   await a.screen.getByLabel('Group name').fill('Friday Pod');
   await a.screen.getByRole('checkbox',{name:'Rowan'}).check();
   await a.screen.getByRole('button',{name:'Create group'}).tap();
@@ -167,7 +222,18 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const b=await enter(friend,true,'Pixel 7');
   await b.screen.getByRole('button',{name:'Accept invitation'}).tap();
   await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
+  const details=user=>user.screen.locator('.chat-title').tap();
+  const done=user=>user.screen.locator('.chat-sheet[open]').getByRole('button',{name:'Done'}).tap();
+  await details(a);
+  await a.screen.getByText('Members · 2').waitFor();
+  const nickname=a.screen.getByLabel('Group nickname · this device');
+  await nickname.fill('Friday crew');
+  await a.screen.getByRole('button',{name:'Save nickname'}).tap();
+  assert.equal(await a.screen.locator('.chat-title span:last-child').innerText(),'Friday crew');
+  assert.equal(await b.screen.locator('.chat-title span:last-child').innerText(),'Friday Pod');
+  await details(a);
   await a.screen.getByRole('button',{name:'Refresh messages'}).tap();
+  await done(a);
   await a.screen.getByText('Earlier message 1',{exact:true}).waitFor();
   const log=a.screen.locator('.social-group-log');
   const anchor=await log.evaluate(el=>{el.scrollTop=96;return el.scrollTop;});
@@ -175,19 +241,75 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const first=a.screen.getByText('Earlier message 1',{exact:true});
   await first.evaluate(el=>{el.dataset.stabilityFixture='same-node';});
   await a.screen.getByRole('textbox',{name:'Message',exact:true}).evaluate(el=>{el.value='Still composing';});
+  const source=b.screen.locator('.social-group-log').getByText('Earlier message 24',{exact:true});
+  const choose=async user=>user.screen.getByRole('button',{name:'Choose emoji'}).tap();
+  const picker=user=>user.screen.locator('.emoji-sheet[open]');
+  const groupDraft=b.screen.locator('.chat-dock textarea');
+  await choose(b);
+  await picker(b).getByRole('button',{name:'Animals & Nature'}).tap();
+  await picker(b).getByRole('button',{name:'dog face',exact:true}).tap();
+  assert.equal(await groupDraft.inputValue(),'🐶');
+  await groupDraft.fill('');
+  await source.tap();
+  assert.equal(await b.screen.locator('.chat-actions[open]').count(),0);
+  await hold(b,source,true);
+  await hold(b,source);
+  await b.screen.getByText('Pin for me',{exact:true}).tap();
+  assert(await b.screen.locator('.chat-title span:last-child').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'short group title fits beside pin count');
+  await b.screen.getByRole('button',{name:'Pinned messages, 1'}).tap();
+  await b.screen.getByText('Mira · Earlier message 24').tap();
+  await hold(b,source);
+  await b.screen.getByText('Reply',{exact:true}).tap();
   await b.screen.getByRole('textbox',{name:'Message',exact:true}).fill('See you Friday.');
   await b.screen.getByRole('button',{name:'Send',exact:true}).tap();
   await b.screen.getByText('See you Friday.',{exact:true}).waitFor();
   await a.screen.getByText('See you Friday.',{exact:true}).waitFor({timeout:12000});
+  assert.match(await log.locator('.chat-quote').textContent(),/Earlier message 24/);
+  assert.equal(await a.screen.locator('.chat-pin-count:visible').count(),0);
   await a.screen.getByRole('button',{name:'New messages ↓',exact:true}).waitFor();
   assert.equal(await first.getAttribute('data-stability-fixture'),'same-node');
   assert(Math.abs(await log.evaluate(el=>el.scrollTop)-anchor)<=1);
   await a.screen.getByRole('button',{name:'New messages ↓',exact:true}).tap();
   assert(await log.evaluate(el=>el.scrollHeight-el.scrollTop-el.clientHeight)<=2);
   assert.equal(await a.screen.getByRole('textbox',{name:'Message',exact:true}).inputValue(),'Still composing');
+  const groupInput=a.screen.locator('.chat-dock textarea');
+  const size=a.p.viewportSize();
+  await groupInput.focus();
+  await a.p.setViewportSize({...size,height:450});
+  await a.p.waitForFunction(()=>document.querySelector('.chat-dock').getBoundingClientRect().bottom<=451);
+  const dock=a.screen.locator('.chat-dock');
+  const beforeScroll=await dock.boundingBox();
+  assert(Math.abs(beforeScroll.y+beforeScroll.height-450)<=2);
+  await log.evaluate(el=>{
+   for(const [type,clientY] of [['touchstart',150],['touchmove',210]]){
+    el.dispatchEvent(Object.assign(new Event(type,{bubbles:true}),{touches:[{clientX:120,clientY}]}));
+   }
+   el.scrollTop=20;
+  });
+  assert.equal(await groupInput.evaluate(el=>document.activeElement===el),false);
+  assert.equal((await dock.boundingBox()).y,beforeScroll.y);
+  await a.p.setViewportSize(size);
+  await a.p.waitForFunction(h=>Math.abs(document.querySelector('.chat-dock').getBoundingClientRect().bottom-h)<2,size.height);
+  await log.evaluate(el=>el.scrollTop=el.scrollHeight);
+  if(testVotes){
+    await hold(b,source);
+    if(process.env.EVERCRAFT_GROUP_WALL_SHOT)await b.p.screenshot({path:process.env.EVERCRAFT_GROUP_WALL_SHOT+'.quick.png'});
+    await b.screen.getByRole('button',{name:'React 🔥',exact:true}).tap();
+    const chip=(user,name)=>user.screen.getByRole('button',{name,exact:true});
+    await chip(a,'React with 🔥, 1').tap();
+    await chip(b,'Remove 🔥, 2').waitFor();
+    await chip(b,'View reactions').tap();
+    await b.screen.locator('.reaction-list').getByText('Mira',{exact:true}).waitFor();
+    await b.screen.locator('.reaction-list').getByText('Remove',{exact:true}).tap();
+    await chip(a,'Remove 🔥, 1').tap();
+    await b.screen.locator('.reaction-counts').waitFor({state:'detached'});
+    assert.equal(reactionRows.size,0);
+    await log.evaluate(el=>el.scrollTop=el.scrollHeight);
+  }
   // Shared group wallpaper: choosing a photo stays local; an explicit share reaches the other member's open thread
   // on its next foreground refresh; a clear removes it for both; the composer and scroll position are untouched.
-  const groupPane=a.screen.locator('.social-group-pane');
+  await details(a);
+  const groupPane=a.screen.locator('.chat-sheet[open]');
   await groupPane.getByText('Chat background',{exact:true}).tap();
   await groupPane.locator('.social-group-background input[type=file]').setInputFiles({name:'fixture.gif',mimeType:'image/gif',buffer:gif});
   await groupPane.getByAltText('Shared wallpaper preview').waitFor();
@@ -203,6 +325,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   if(process.env.EVERCRAFT_GROUP_WALL_SHOT)await b.p.screenshot({path:process.env.EVERCRAFT_GROUP_WALL_SHOT});
   assert.equal(await a.screen.getByRole('textbox',{name:'Message',exact:true}).inputValue(),'Still composing');
   assert(Math.abs(await log.evaluate(el=>el.scrollTop)-groupAnchor)<=1);
+  await done(a);await details(b);
   await b.screen.getByText('Chat background',{exact:true}).tap();
   await b.screen.getByRole('button',{name:'Clear shared wallpaper',exact:true}).tap();
   await b.screen.getByText('Shared wallpaper cleared.',{exact:true}).waitFor();
@@ -220,12 +343,66 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await b.p.waitForTimeout(4500);
   assert.equal(groupReads[friend],bReads,'no group wallpaper polling after leaving the thread');
   assert.equal(messages.length,25);
+  await a.screen.getByRole('button',{name:'All group chats'}).tap();
   await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
   await a.screen.getByRole('button',{name:'New message',exact:true}).waitFor();
   await openDm(a.screen);
   await a.screen.locator('.social-header-avatar img').waitFor();
   await a.screen.locator('.social-bubble-avatar img').first().waitFor();
   const draft=a.screen.getByRole('textbox',{name:'Message',exact:true});
+  const original=a.screen.locator('.social-thread').getByText('Existing private DM',{exact:true});
+  await draft.fill('ab');
+  await draft.evaluate(e=>e.setSelectionRange(1,1));
+  await choose(a);
+  await picker(a).getByRole('button',{name:'Skin tone',exact:true}).tap();
+  await picker(a).getByRole('button',{name:'Medium dark skin tone'}).tap();
+  await picker(a).getByPlaceholder('Search emojis').fill('thumbs up');
+  await picker(a).getByRole('button',{name:'thumbs up',exact:true}).tap();
+  assert.equal(await draft.inputValue(),'a👍🏾b');
+  await draft.fill('');
+  await choose(a);
+  await picker(a).getByText('👍🏾',{exact:true}).first().tap();
+  await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
+  await a.screen.locator('[data-message-id] [data-emoji=one]').getByText('👍🏾',{exact:true}).waitFor();
+  await draft.fill('👩🏾‍💻🇨🇦');
+  await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
+  await a.screen.locator('[data-message-id] [data-emoji=few]').waitFor();
+  if(testVotes){
+    await hold(a,original);
+    await a.screen.getByRole('button',{name:'More reactions'}).tap();
+    await picker(a).getByRole('button',{name:'Smileys & Emotion'}).tap();
+    if(process.env.EVERCRAFT_GROUP_WALL_SHOT)await a.p.screenshot({path:process.env.EVERCRAFT_GROUP_WALL_SHOT+'.picker.png'});
+    await picker(a).getByPlaceholder('Search emojis').fill('rocket');
+    await picker(a).getByRole('button',{name:'rocket',exact:true}).tap();
+    await a.screen.getByRole('button',{name:'Remove 🚀, 1'}).waitFor();
+    await hold(a,original);
+    rejectNext=true;
+    await a.screen.getByRole('button',{name:'React 😂',exact:true}).tap();
+    await a.screen.getByText('Couldn’t save reaction. Try again.').waitFor();
+    await a.screen.getByRole('button',{name:'Remove 🚀, 1'}).waitFor();
+  }
+  await hold(a,original);
+  await a.screen.getByText('Pin for me',{exact:true}).tap();
+  await details(a);
+  await a.screen.getByText('Pinned messages · 1').waitFor();
+  await a.screen.getByText('Unpin',{exact:true}).tap();
+  await done(a);
+  await hold(a,original);
+  await a.screen.getByText('Reply',{exact:true}).tap();
+  await a.screen.locator('.chat-reply button').tap();
+  assert.equal(await a.screen.locator('.chat-reply').isVisible(),false);
+  await hold(a,original);
+  await a.screen.getByText('Reply',{exact:true}).tap();
+  await draft.fill('Reply test');
+  await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
+  await a.screen.locator('[data-message-id] .chat-quote').first().waitFor();
+  assert.match(await a.screen.locator('.chat-quote').first().innerText(),/Existing private DM/);
+  if(process.env.EVERCRAFT_GROUP_WALL_SHOT)await a.p.screenshot({path:process.env.EVERCRAFT_GROUP_WALL_SHOT+'.dm.png'});
+  await draft.focus();
+  const viewport=a.p.viewportSize();
+  await a.p.setViewportSize({...viewport,height:450});
+  await a.p.waitForFunction(()=>document.querySelector('.social-composer').getBoundingClientRect().bottom<=window.visualViewport.height+2);
+  await a.p.setViewportSize(viewport);
   await draft.fill('Regular DM still sends');
   await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
   await a.screen.getByText('Regular DM still sends',{exact:true}).waitFor();
@@ -236,6 +413,18 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   // No tap to view: the private media shows at once (local copy first, then the server's own copy).
   assert.equal(await draft.isEnabled(),true);
   await a.screen.getByAltText('Message attachment').waitFor();
+  await a.p.waitForFunction(()=>document.querySelector('[data-message-id] .social-message-bubble:has(img)') && getComputedStyle(document.querySelector('[data-message-id] .social-message-bubble:has(img)')).backgroundImage==='none');
+  const media=a.screen.getByAltText('Message attachment');
+  await media.tap();
+  const full=a.screen.locator('.chat-viewer[open] img');
+  await full.waitFor();
+  assert.equal(await full.getAttribute('src'),await media.getAttribute('src'));
+  assert.equal(await a.screen.locator('.chat-actions[open]').count(),0);
+  await a.screen.getByRole('button',{name:'Close attachment'}).tap();
+  await hold(a,media);
+  await a.screen.getByText('Reply',{exact:true}).tap();
+  await a.screen.locator('.chat-reply button').tap();
+  await media.tap();await full.waitFor();await full.tap();
   await a.screen.getByRole('button',{name:'Delete attachment'}).tap();
   await a.screen.getByAltText('Message attachment').waitFor({state:'detached'});
   await a.screen.getByLabel('Chat background',{exact:true}).tap();
@@ -252,6 +441,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await openDm(b.screen);
   assert.equal((await still).status(),200);
   await b.screen.locator('.social-header-avatar img').waitFor();
+  if(testVotes)await b.screen.getByRole('button',{name:'React with 🚀, 1'}).waitFor();
   avatarRevoked=true;
   await b.p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
   await b.screen.locator('.social-header-avatar img').waitFor({state:'detached'});
@@ -268,7 +458,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     seq:229-i*2,author:friend,body:'Unread '+(229-i*2),sent_at:'2026-12-07T04:00:00.000Z'
   }));
   await a.screen.getByRole('button',{name:'Group chats',exact:true}).tap();
-  const openUnread=()=>a.screen.getByRole('button',{name:'Friday Pod · 65 unread'}).tap();
+  const openUnread=()=>a.screen.getByRole('button',{name:'Friday crew · 65 unread'}).tap();
   await openUnread();
   const firstUnread=a.screen.getByText('Unread 101',{exact:true});
   await firstUnread.waitFor();
@@ -294,6 +484,6 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.getByText('Unread 181',{exact:true}).waitFor();
   assert(marked<181);
   assert.equal(await composer.inputValue(),'Kept while reopening');
-  console.log('Installed Home → Social → Messages: all four flags off by default; combined iPhone and Pixel fixtures exercised group unread, text DMs, attachment upload/read/delete, peer avatars, and shared wallpaper (1:1 and group).');
+  console.log('Installed Home → Social → Messages: gated fallback; combined iPhone and Pixel fixtures exercised group unread, text DMs, attachment upload/read/delete, peer avatars, and shared wallpaper (1:1 and group).');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

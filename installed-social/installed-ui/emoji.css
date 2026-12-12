@@ -1,0 +1,73 @@
+/* Native Apple / Android glyphs. Only the picker and conversation own these rules. */
+#staging-friends{--ec-emoji:"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif}
+#staging-friends[data-thread=true] .chat-dock .social-composer{
+  grid-template-columns:minmax(0,1fr) auto auto;gap:.1rem;background:#202124;border-color:#ffffff24
+}
+#staging-friends[data-thread=true] .chat-dock .social-composer:has(.social-dm-attachment){grid-template-columns:auto minmax(0,1fr) auto auto}
+#staging-friends[data-thread=true] .chat-dock .social-composer:focus-within{border-color:#8196c9}
+#staging-friends .emoji-open{
+  display:grid;place-items:center;align-self:end;border:0;background:none;color:#e6e6ea;cursor:pointer;
+  width:44px;height:44px;padding:0;border-radius:50%
+}
+#staging-friends .emoji-sheet:not([open]),#staging-friends .emoji-tones[hidden]{display:none}
+#staging-friends .emoji-sheet[open]{
+  box-sizing:border-box;position:fixed;inset:auto 0 max(0px,calc(100dvh - var(--social-safe-height,100dvh) - var(--chat-offset,0px))) 0;
+  margin:0 auto;display:flex;flex-direction:column;width:min(100%,32rem);max-width:100%;height:min(63dvh,34rem);
+  max-height:calc(var(--social-safe-height,100dvh) - 12px);padding:.75rem .8rem max(.55rem,env(safe-area-inset-bottom));
+  background:#19191c;color:#fff;border-radius:1.6rem 1.6rem 0 0;border:1px solid #ffffff15;overflow:hidden;
+  box-shadow:0 -1rem 5rem #0006
+}
+#staging-friends .emoji-sheet::backdrop{background:#02020480}
+#staging-friends .emoji-sheet::before{content:'';width:2.7rem;height:4px;border-radius:1rem;align-self:center;background:#606065;margin-bottom:.65rem}
+#staging-friends .emoji-head,#staging-friends .emoji-tones,#staging-friends .emoji-tabs,
+#staging-friends .reaction-quick,#staging-friends .reaction-counts,#staging-friends .reaction-person{
+  display:flex;align-items:center;gap:.18rem
+}
+#staging-friends .emoji-head input{
+  box-sizing:border-box;font:400 16px system-ui;min-width:0;flex:1;border-radius:24px;
+  background:#2b2b2f;border:0;padding:.6rem .92rem;color:#fff;height:44px
+}
+#staging-friends .emoji-head input::placeholder{color:#b9b9c1}
+#staging-friends .emoji-sheet button,#staging-friends .chat-sheet.chat-actions .reaction-quick button{
+  display:grid;place-content:center;min-width:0;background:transparent;color:white;border:none;
+  padding:0;margin:0;font:26px/1 var(--ec-emoji);width:44px;min-height:44px;border-radius:50%;cursor:pointer
+}
+#staging-friends .emoji-label{font:600 .85rem system-ui;color:#c8c8cd;margin:.75rem .3rem .35rem}
+#staging-friends .emoji-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(43px,1fr));grid-auto-rows:46px;align-content:start;
+  overflow:auto;overscroll-behavior:contain;min-height:0;flex:1;scrollbar-width:thin
+}
+#staging-friends .emoji-grid button{width:100%;font-size:29px}
+#staging-friends .emoji-tabs{border-top:1px solid #fff2;overflow-x:auto;scrollbar-width:none;flex:none;padding-top:.35rem}
+#staging-friends .emoji-tabs button{font-size:19px;flex:none}
+#staging-friends .emoji-tones{justify-content:center;padding:.35rem 0}
+#staging-friends .emoji-sheet button:is(:active,[aria-pressed=true]),#staging-friends .emoji-open:active,
+#staging-friends .chat-sheet.chat-actions .reaction-quick button:is(:active,[aria-pressed=true]){background:#ffffff20}
+#staging-friends .social-message-stack .social-message-bubble[data-emoji],
+#staging-friends .social-group-pane .social-group-log ol li p[data-emoji]{padding:.1rem;background:none!important;box-shadow:none;border:0}
+#staging-friends .social-message-stack .social-message-bubble[data-emoji] p,
+#staging-friends .social-group-pane .social-group-log ol li p[data-emoji]{font:34px/1.22 var(--ec-emoji)}
+#staging-friends .social-message-stack .social-message-bubble[data-emoji=one] p,
+#staging-friends .social-group-pane .social-group-log ol li p[data-emoji=one]{font-size:52px}
+#staging-friends .chat-sheet.chat-actions[open]:has(.reaction-quick){width:min(calc(100vw - 24px),21.5rem);padding:.28rem .5rem;background:#1d1d21}
+#staging-friends .reaction-quick{order:-1;justify-content:space-around;border-bottom:1px solid #ffffff1f;padding-block:.2rem .4rem;gap:0}
+#staging-friends .chat-sheet.chat-actions .reaction-quick button{font-size:clamp(21px,6vw,26px);flex:1}
+#staging-friends .chat-sheet.chat-actions .reaction-quick button:last-child{background:#ffffff15;font:24px system-ui}
+#staging-friends .reaction-counts{flex-wrap:wrap;max-width:100%;margin-top:.12rem}
+#staging-friends li:is([data-mine=true],[data-sender=self]) .reaction-counts{justify-content:end}
+#staging-friends .social-shell .reaction-counts button{
+  display:block;padding:.22rem .54rem;min-height:34px;min-width:42px;background:#242429;color:#fff;cursor:pointer;
+  border:1px solid #ffffff1f;border-radius:1.1rem;font:600 .9rem/1.25 system-ui;box-shadow:0 2px 5px #0003
+}
+#staging-friends .social-shell .reaction-counts button[aria-pressed=true]{background:#424248;border-color:#dddde1}
+#staging-friends .reaction-person{padding:.35rem .2rem;gap:1rem}
+#staging-friends .reaction-person span:first-child{flex:1}
+#staging-friends .reaction-person span:nth-child(2){font:28px var(--ec-emoji)}
+#staging-friends .reaction-status:not(:empty){position:absolute;bottom:18%;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:.7rem;border-radius:1rem;z-index:5}
+@media(prefers-reduced-motion:no-preference){
+  #staging-friends .emoji-sheet[open]{animation:emoji-rise .18s ease-out}
+  #staging-friends .reaction-counts,#staging-friends .reaction-quick{animation:emoji-pop .21s cubic-bezier(.25,.85,.44,1.35)}
+  #staging-friends :is(.emoji-grid,.reaction-quick) button:active{transform:scale(1.13)}
+  @keyframes emoji-rise{from{translate:0 12%;opacity:.5}}
+  @keyframes emoji-pop{from{transform:scale(.82);opacity:0}}
+}
