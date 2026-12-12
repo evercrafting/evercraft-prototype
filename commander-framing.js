@@ -1,4 +1,4 @@
-/* Small, deterministic image-saliency crop for public Commander artwork only. */
+/* Local artwork framing: exact reviewed subjects, connected foreground, and crop geometry. */
 (function(root,factory){
   const api=factory();
   if(typeof module==="object"&&module.exports)module.exports=api;
@@ -124,6 +124,59 @@
     }
     return out;
   }
+  // Use foreground connectivity as a second, independent signal. Dark creatures, pale
+  // faces and stylized outlines can all be distinguished from their local border palette.
+  // Favor a connected compact head and its support beneath over a distant sharp accent.
+  function foreground(L,C,D){
+    const palette=[];
+    const p=(x,y)=>y*size+x;
+    for(let i=1;i<size-1;i+=3)for(const [x,y] of [[1,i],[i,1],[size-2,i],[i,size-2]]){
+      const j=p(x,y);palette.push([L[j],C[j],D[j]]);
+    }
+    const scores=new Float32Array(size*size),mask=new Uint8Array(size*size),parts=[];
+    for(let i=0;i<scores.length;i++){
+      let near=Infinity;
+      for(const [l,c,d] of palette)near=Math.min(near,Math.abs(L[i]-l)+.55*Math.abs(C[i]-c)+.55*Math.abs(D[i]-d));
+      scores[i]=near;
+    }
+    for(let y=1;y<size-1;y++)for(let x=1;x<size-1;x++){
+      const i=p(x,y);
+      const neighbors=scores[i-1]+scores[i+1]+scores[i-size]+scores[i+size];
+      if(scores[i]>14&&neighbors>53)mask[i]=1;
+    }
+    for(let start=0;start<mask.length;start++){
+      if(mask[start]!==1)continue;
+      mask[start]=2;
+      const cells=[start],rows=new Uint8Array(size);
+      let x0=size,y0=size,x1=0,y1=0,total=0,mx=0;
+      for(let j=0;j<cells.length;j++){
+        const i=cells[j],x=i%size,y=Math.floor(i/size);
+        rows[y]++;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+        total+=scores[i];mx+=x*scores[i];
+        for(const k of [i-1,i+1,i-size,i+size])if(mask[k]===1){mask[k]=2;cells.push(k);}
+      }
+      const w=x1-x0+1,h=y1-y0+1,area=cells.length;
+      if(area<18||area>size*size*.62||w<4||h<4||area/(w*h)<.27)continue;
+      const centre=mx/total,central=.80+.20*(1-Math.abs(centre/size-.5)*2);
+      const edge=(x0===1||x1===size-2)&&h<6?.46:1;
+      parts.push({cells,rows,w,h,x0,y0,x1,y1,centre,rank:Math.sqrt(area)*Math.min(70,total/area)*central*edge});
+    }
+    parts.sort((a,b)=>b.rank-a.rank);
+    const main=parts[0],rival=parts[1];
+    if(!main||main.rank<98||rival&&(rival.rank/main.rank>.68&&Math.abs(main.centre-rival.centre)>size*.22))return null;
+    const {cells,rows,w,h,x0,y0,x1,y1,centre}=main;
+    const crownEnd=y0+Math.max(3,Math.round(h*.36));
+    const shoulderEnd=y0+Math.max(5,Math.round(h*.58));
+    const crown=Array.from(rows.slice(y0,crownEnd+1)),shoulder=Array.from(rows.slice(crownEnd+1,shoulderEnd+1));
+    const headWidth=Math.max(...crown),shoulders=Math.max(0,...shoulder);
+    // An upper lobe above a broader body is useful but never required for nonhumanoids.
+    const head=shoulders>=headWidth*1.12&&h>=10&&headWidth>=3;
+    const upper=cells.filter(i=>Math.floor(i/size)<=crownEnd);
+    const hx=head?upper.reduce((sum,i)=>sum+i%size,0)/upper.length:centre;
+    const hy=head?y0+h*.28:y0+h*.46;
+    const subject=[x0/size,y0/size,(x1+1)/size,(head?Math.min(y1+1,shoulderEnd+3):y1+1)/size];
+    return {x:(hx+.5)/size,y:(hy+.5)/size,subject};
+  }
   function sample(rgba){
     if(!rgba||rgba.length!==size*size*4)return null;
     const n=size*size,L=new Float32Array(n),C=new Float32Array(n),D=new Float32Array(n);
@@ -135,6 +188,7 @@
         background[0]+=L[i];background[1]+=C[i];background[2]+=D[i];background[3]++;
       }
     }
+    const shape=foreground(L,C,D);
     const [l0,c0,d0]=background.slice(0,3).map(v=>v/background[3]);
     const points=new Float32Array(n);
     let peak=0,mean=0;
@@ -162,7 +216,7 @@
       smooth[i]=sum/25;
       if(smooth[i]>peak)peak=smooth[i];
     }
-    if(peak<13||peak<mean*1.23)return null;
+    if(peak<13||peak<mean*1.23)return shapedFrame(shape);
     let lead=0;
     for(let i=1;i<n;i++)if(smooth[i]>smooth[lead])lead=i;
     const lx=lead%size,ly=Math.floor(lead/size);
@@ -173,7 +227,7 @@
       if(d<100)local+=confidence;
       else if(d>260)rivals+=confidence;
     }
-    if(rivals>local*.87)return null;
+    if(rivals>local*.87)return shapedFrame(shape);
     // Blend near-tied salient areas instead of jumping between competing subjects.
     let rx=0,ry=0,peaks=0;
     for(let y=5;y<size-5;y++)for(let x=5;x<size-5;x++){
@@ -189,7 +243,7 @@
         Math.exp(-((x-rx)**2+(y-ry)**2)/250);
       xMass[x]+=weight;yMass[y]+=weight;total+=weight;
     }
-    if(total<100)return null;
+    if(total<100)return shapedFrame(shape);
     function quantile(hist,q){
       let sum=0;
       for(let i=0;i<hist.length;i++){sum+=hist[i];if(sum>=total*q)return (i+.5)/size}
@@ -200,34 +254,66 @@
     const frame={x:round(clamp(.68*quantile(xMass,.5)+.32*(rx+.5)/size,.15,.85)),
       y:round(clamp(.72*quantile(yMass,.43)+.28*(ry+.5)/size,.15,.81)),
       w:round(w),h:round(h),z:w<.48&&h<.53?1.12:w<.58&&h<.60?1.06:1};
+    if(shape){
+      if(Math.hypot(frame.x-shape.x,frame.y-shape.y)>.29)return null;
+      return shapedFrame(shape);
+    }
+    // A point of contrast alone is not enough to zoom in; keep the wider art.
+    return valid(frame)?{...frame,z:1}:null;
+  }
+  function shapedFrame(shape){
+    if(!shape)return null;
+    const [l,t,r,b]=shape.subject;
+    const frame={x:round(clamp(shape.x,.025,.975)),y:round(clamp(shape.y,.025,.975)),
+      w:clamp(r-l+.18,.22,1),h:clamp(b-t+.20,.22,1),z:1,subject:shape.subject};
     return valid(frame)?frame:null;
   }
-  function layout(frame,imageWidth,imageHeight,width,height,{thumbnail=false,surface="tile",nudge}={}){
+  function layout(frame,imageWidth,imageHeight,width,height,{thumbnail=false,surface="tile",nudge,crop}={}){
     if(!imageWidth||!imageHeight||!width||!height)return null;
     const ratio=(imageWidth/imageHeight)/(width/height);
     const bw=Math.max(1,ratio),bh=Math.max(1,1/ratio);
     const known=valid(frame),focus=known?frame:fallback;
     const reviewed=known&&validBox(focus.subject)?focus.subject:null;
     const header=surface==="decklist",overview=surface==="overview";
-    const x0=reviewed?clamp(reviewed[0]-.055,0,1):known?clamp(focus.x-focus.w*.52-.035,0,1):0;
-    const x1=reviewed?clamp(reviewed[2]+.055,0,1):known?clamp(focus.x+focus.w*.52+.035,0,1):1;
-    // Top edge is always protected. Allow a short header to prioritize a
-    // reviewed face over lower-body details, while keeping safer context elsewhere.
-    const y1=reviewed?clamp(Math.max(header ? .41 : .66,reviewed[3]+(header ? .105 : .22)),0,1):
-      known?clamp(Math.max(.64,focus.y+focus.h*.52+.045),0,1):1;
-    const coverFits=bw*(x1-x0)<=1.000001&&bh*y1<=1.000001&&(!overview||bw<1.35);
-    const w=coverFits?bw:Math.min(1,ratio),h=coverFits?bh:Math.min(1,1/ratio);
-    const cx=reviewed?(reviewed[0]+reviewed[2])/2:focus.x;
-    const preferred=thumbnail ? .50 : header ? .56 : .53;
-    let x=coverFits?clamp(preferred-cx*w,Math.max(1-w,-x0*w),Math.min(0,1-x1*w)):
+    const x0=reviewed?clamp(reviewed[0]-.065,0,1):known?clamp(focus.x-focus.w*.52-.05,0,1):0;
+    const x1=reviewed?clamp(reviewed[2]+.065,0,1):known?clamp(focus.x+focus.w*.52+.05,0,1):1;
+    const y1=reviewed?clamp(Math.max(header ? .41 : .66,reviewed[3]+(header ? .10 : .22)),0,1):
+      known?clamp(Math.max(.68,focus.y+focus.h*.52+.055),0,1):1;
+    const fw=Math.min(1,ratio),fh=Math.min(1,1/ratio);
+    // Choose the largest scale below normal cover that can hold the actual subject
+    // and its headroom. There is no jump all the way from cover down to fit.
+    const cx=reviewed?(.67*focus.x+.33*(reviewed[0]+reviewed[2])/2):focus.x;
+    const edge=Math.abs(cx-.53);
+    const modest=reviewed&&!header&&!overview&&edge>.12&&x1-x0<.64?
+      1+Math.min(.13,(edge-.10)*.90):1;
+    const limit=Math.min(bw/fw*modest,1/(fw*(x1-x0)),1/(fh*y1));
+    const scale=known&&(!overview||bw<1.35)?Math.max(1,limit):1;
+    let w=fw*scale,h=fh*scale;
+    const preferred=thumbnail ? .50 : header ? .55 : .53;
+    let x=w>=1?clamp(preferred-cx*w,Math.max(1-w,-x0*w),Math.min(0,1-x1*w)):
       clamp(preferred-cx*w,0,1-w);
-    let y=coverFits?0:(1-h)*(thumbnail ? .5 : overview ? .04 : header ? .20 : .16);
+    let y=h>=1?0:(1-h)*(thumbnail ? .5 : overview ? .04 : header ? .16 : .12);
     if(Array.isArray(nudge)&&nudge.length===2&&nudge.every(n=>Number.isInteger(n)&&Math.abs(n)<=2)){
       x=clamp(x+nudge[0]*.042,Math.min(0,1-w),Math.max(0,1-w));
       y=clamp(y+nudge[1]*.042,Math.min(0,1-h),Math.max(0,1-h));
     }
-    return {w,h,x,y,contain:!coverFits,px:Math.abs(1-w)>1e-8?clamp(x/(1-w),0,1):.5,
+    if(validCrop(crop))({w,h,x,y}=manualBox({w,h,x,y},crop));
+    return {w,h,x,y,contain:w<.99999||h<.99999,px:Math.abs(1-w)>1e-8?clamp(x/(1-w),0,1):.5,
       py:Math.abs(1-h)>1e-8?clamp(y/(1-h),0,1):0};
   }
-  return {size,artKey,explicitFrame,raster,sample,layout,valid};
+  function validCrop(crop){
+    return !!crop&&number(crop.x,-2,2)&&number(crop.y,-2,2)&&number(crop.z,.66,3);
+  }
+  function manualBox(base,crop){
+    const w=base.w*crop.z,h=base.h*crop.z;
+    const left=base.x+(base.w-w)/2+crop.x*base.w,top=base.y+(base.h-h)/2+crop.y*base.h;
+    return {w,h,x:clamp(left,Math.min(0,1-w),Math.max(0,1-w)),y:clamp(top,Math.min(0,1-h),Math.max(0,1-h))};
+  }
+  function gestureCrop(base,crop,before,after,factor){
+    const old=manualBox(base,crop),z=clamp(crop.z*factor,.66,3),w=base.w*z,h=base.h*z;
+    const x=clamp(after.x-(before.x-old.x)*w/old.w,Math.min(0,1-w),Math.max(0,1-w));
+    const y=clamp(after.y-(before.y-old.y)*h/old.h,Math.min(0,1-h),Math.max(0,1-h));
+    return {x:clamp((x-base.x-(base.w-w)/2)/base.w,-2,2),y:clamp((y-base.y-(base.h-h)/2)/base.h,-2,2),z};
+  }
+  return {size,artKey,explicitFrame,raster,sample,layout,valid,validCrop,gestureCrop};
 });

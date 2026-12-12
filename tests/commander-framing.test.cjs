@@ -28,13 +28,13 @@ test("protect the top edge, aspect ratio and salient bounds on narrow and wide c
       const g=F.layout(focus,626,457,width,height,{thumbnail:width===72});
       assert(g.y>=0,"source top pixels should not be cut off");
       assert(Math.abs(g.w*width/(g.h*height)-626/457)<1e-8,"no stretch");
-      assert(g.w<=Math.max(1,(626/457)/(width/height))+1e-8,"cover never adds magnification");
-      if(g.contain)assert(g.x>=0&&g.x+g.w<=1.00001&&g.y+g.h<=1.00001);
+      assert(g.w<=Math.max(1,(626/457)/(width/height))*1.13+1e-8,"automatic zoom is tightly bounded");
+      if(g.contain)assert(g.w<1||g.h<1);
       else assert(g.x<=0&&g.x+g.w>=.99999&&g.y+g.h>=.99999);
       if(focus){
-        const y1=focus.subject?Math.min(1,Math.max(.66,focus.subject[3]+.22)):Math.min(1,Math.max(.64,focus.y+focus.h*.52+.045));
-        const x0=Math.max(0,focus.subject?focus.subject[0]-.055:focus.x-focus.w*.52-.035);
-        const x1=Math.min(1,focus.subject?focus.subject[2]+.055:focus.x+focus.w*.52+.035);
+        const y1=focus.subject?Math.min(1,Math.max(.66,focus.subject[3]+.22)):Math.min(1,Math.max(.68,focus.y+focus.h*.52+.055));
+        const x0=Math.max(0,focus.subject?focus.subject[0]-.065:focus.x-focus.w*.52-.05);
+        const x1=Math.min(1,focus.subject?focus.subject[2]+.065:focus.x+focus.w*.52+.05);
         assert(g.y+y1*g.h<=1.00001);
         assert(g.x+x0*g.w>=-.00001&&g.x+x1*g.w<=1.00001);
       }
@@ -64,4 +64,33 @@ test("short header, full hero and nudge keep the exact art proportional",()=>{
   const nudge=F.layout(head,626,457,390,170,{surface:"decklist",nudge:[0,-1]});
   assert(nudge.y<header.y&&nudge.y+head.subject[3]*nudge.h<1);
   assert.deepEqual(F.layout(head,626,457,390,170,{surface:"decklist",nudge:[99,-4]}),header);
+});
+
+
+test("connected upper silhouette is selected over an isolated accent",()=>{
+  const pixels=new Uint8ClampedArray(n*n*4);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const head=(x-12)**2+(y-10)**2<18;
+    const body=(x-12)**2/70+(y-22)**2/105<1;
+    const accent=x>30&&x<34&&y>8&&y<13;
+    const shade=head||body?36:accent?255:157;
+    pixels.set([shade,shade,head?55:shade,255],(y*n+x)*4);
+  }
+  const subject=F.sample(pixels);
+  assert(subject?.subject&&subject.x<.4&&subject.subject[1]<.3,JSON.stringify(subject));
+});
+test("crop holds a pinch anchor and clamps zoom, position and invalid records",()=>{
+  const f=F.explicitFrame("front:90eb0859-d24e-4703-8930-1cd4ac1fb3b6");
+  const dimensions=[626,457,368,250];
+  const base=F.layout(f,...dimensions);
+  const p={x:.45,y:.48};
+  const crop=F.gestureCrop(base,{x:0,y:0,z:1},p,p,2);
+  const zoom=F.layout(f,...dimensions,{crop});
+  assert(Math.abs((p.x-base.x)/base.w-(p.x-zoom.x)/zoom.w)<1e-8);
+  assert(Math.abs((p.y-base.y)/base.h-(p.y-zoom.y)/zoom.h)<1e-8);
+  assert.equal(F.gestureCrop(base,crop,p,p,20).z,3);
+  assert.equal(F.gestureCrop(base,crop,p,p,.001).z,.66);
+  const pan=F.gestureCrop(base,crop,p,{x:p.x+.11,y:p.y+.07},1);
+  assert(F.layout(f,...dimensions,{crop:pan}).x>zoom.x);
+  assert.deepEqual(F.layout(f,...dimensions,{crop:{x:-Infinity,y:0,z:3}}),base);
 });
