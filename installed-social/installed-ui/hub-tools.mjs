@@ -1,3 +1,4 @@
+import {localAlerts,chatLinks,addLinkCard} from './chat-local.mjs';
 import {conversationInfo} from './conversation-info.mjs';
 import {emojiPicker,reactions,emojiSize} from './emoji-conversation.mjs';
 import {reactionsReleased} from './reaction-release.mjs';
@@ -37,7 +38,7 @@ export function waitForRetry(signal,ms,online=false){
   });
 }
 
-async function chatKey(viewer,group,thread){
+export async function chatKey(viewer,group,thread){
   const bytes=new TextEncoder().encode(JSON.stringify([viewer,group,thread]));
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return 'ec:chat:'+Array.from(new Uint8Array(digest)).join('.');
@@ -50,11 +51,12 @@ export async function groupNickname(viewer,thread){
   }catch{return null;}
 }
 
-export function chatTools({reload,forwarding,heading,name,scroll,signal,group=false,reactionRequest,older,addGroup}){
+export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signal,group=false,reactionRequest,older,addGroup}){
   const host=heading.closest('#staging-friends')||heading.parentNode;
   const sheet=add(host,'dialog','','chat-sheet');
   sheet.setAttribute('aria-label','Conversation details');
-  const info=conversationInfo({reload,forwarding,host,sheet,name,group,signal,addGroup,request:reactionRequest,
+  const alerts=localAlerts(sheet,signal);
+  const info=conversationInfo({alerts,reload,forwarding,host,sheet,name,group,signal,addGroup,request:reactionRequest,
     getRecords:()=>records,plainBody,jump,expand,older});
   const pins=add(info.pins,'section','','chat-pins');
   const settings=info.controls;
@@ -79,7 +81,7 @@ export function chatTools({reload,forwarding,heading,name,scroll,signal,group=fa
   function dispose(){
     if(disposed)return;
     disposed=true;
-    info.dispose();picker.dispose();votes.dispose();dock?.remove();
+    alerts.dispose();info.dispose();picker.dispose();votes.dispose();dock?.remove();
     if(group)host.dataset.thread=previousThread;
     cancel();detach();resizeMenu.disconnect();viewer.remove();
     selected?.classList.remove("chat-selected");menu.remove();sheet.remove();heading.removeAttribute('aria-label');}
@@ -96,14 +98,15 @@ export function chatTools({reload,forwarding,heading,name,scroll,signal,group=fa
       picker.account(recent);
       const namespace=await chatKey(viewer,group,thread);
       if(signal.aborted)return;
-      key=namespace;
+      key=namespace;alerts.activate(key,info.alertState);
       const list=JSON.parse(localStorage.getItem(key)||'[]');
       if(Array.isArray(list))saved=[...new Set([...saved,...list.filter(id=>typeof id==='string')])].slice(0,30);
-      if(group){
-        const label=add(info.nick,'label','Group nickname · this device');
+      if(onName){
+        const label=add(info.nick,'label',(group?'Group':'Chat')+' nickname · this device');
         const field=add(label,'input','');
         field.maxLength=80;field.placeholder=name;
-        field.value=localStorage.getItem(key+':nickname')||'';
+        field.value=(localStorage.getItem(key+':nickname')||'').slice(0,80);
+        field.oninput=()=>field.setCustomValidity('');
         onName(field.value||name);
         action(info.nick,'Save nickname',()=>{
           const value=field.value.trim();
@@ -162,6 +165,12 @@ export function chatTools({reload,forwarding,heading,name,scroll,signal,group=fa
   }
   // The viewer borrows the thread's current private blob, including thumbnail upgrades.
   const viewer=add(host,'dialog','','chat-viewer');
+  const covered=()=>sheet.open||viewer.open||menu.open;
+  const resume=()=>{
+    if(!disposed&&!signal.aborted&&!document.hidden&&!covered())onUncover?.();
+  };
+  for(const overlay of [sheet,menu,viewer])overlay.addEventListener('close',resume,{signal});
+  document.addEventListener('visibilitychange',resume,{signal});
   viewer.setAttribute('aria-label','Full screen attachment');
   const image=add(viewer,'img','');
   image.alt='Full size attachment';
@@ -504,16 +513,28 @@ export function chatTools({reload,forwarding,heading,name,scroll,signal,group=fa
     records=new Map(entries.map(item=>[String(item.id),item]));
     if(drag&&!drag.button.isConnected)cancel();
     if(suppress&&!suppress.button.isConnected)suppress=null;
+    let changed=before.size!==records.size;
     const activeId=menu.dataset.message;
     if(menu.open&&(records.get(activeId)?.trigger!==selected||before.get(activeId)?.body!==records.get(activeId)?.body))menu.close();
     if(target&&(!records.has(target)||before.get(target)?.body!==records.get(target)?.body))reset();
     for(const [id,item] of records){
       const button=item.trigger;
+      const old=before.get(id);
+      if(!old||old.trigger!==button||old.body!==item.body||old.author!==item.author||old.sentAt!==item.sentAt)changed=true;
       if(ids.get(button)!==id||before.get(id)?.body!==item.body)gestures(button,id,item);
+      if(!before.has(id)||before.get(id).body!==item.body||before.get(id).trigger!==button){
+        item.row.querySelector('.chat-link-card')?.remove();
+        const [href]=chatLinks(plainBody(item.body));
+        if(href){
+          const card=addLinkCard(button.parentElement,href);
+          button.after(card);
+        }
+      }
       item.row.classList.toggle('chat-pinned',saved.includes(id));
     }
-    votes.update(records);info.update();void info.refresh();
-    if(sheet.open)drawPins();
+    votes.update(records);
+    if(changed){info.update();if(sheet.open)drawPins();}
+    void info.refresh();
   }
   function quote(parent,body,entries){
     const id=body?.match(reference)?.[1];
@@ -580,7 +601,7 @@ export function chatTools({reload,forwarding,heading,name,scroll,signal,group=fa
   }
   function size(el,body){
     const value=emojiSize(plainBody(body));
-    if(value)el.dataset.emoji=value;
+    if(value)el.dataset.emoji=value;else delete el.dataset.emoji;
   }
-  return {info,settings,toggle,dispose,size,refreshReactions:()=>{void info.refresh();return votes.refresh();},closeMenu:()=>menu.close(),identify,update,quote,composer,reset,encode:value=>prefix+value.trim()};
+  return {incoming:()=>alerts.incoming(sheet.open),covered,info,settings,toggle,dispose,size,refreshReactions:()=>{void info.refresh();return votes.refresh();},closeMenu:()=>menu.close(),identify,update,quote,composer,reset,encode:value=>prefix+value.trim()};
 }

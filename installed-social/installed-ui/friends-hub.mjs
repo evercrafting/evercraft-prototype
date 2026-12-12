@@ -1,4 +1,5 @@
-import {chatTools,plainBody,waitForRetry} from './hub-tools.mjs';
+import {alertSettings} from './chat-local.mjs';
+import {chatKey,chatTools,plainBody,waitForRetry} from './hub-tools.mjs';
 import { mountDmWallpaper } from './dm-wallpaper-messaging.mjs';
 import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=username-lowercase1';
 import { observeAccountProfile, commitVerifiedSocialProfile } from './profile-account-avatar.mjs';
@@ -1154,7 +1155,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       if(latest)latest.hidden=true;
     };
     const markVisibleRead=()=>{
-      if(!validCache()||!atLatest()||document.hidden)return;
+      if(!validCache()||!atLatest()||document.hidden||tools?.covered())return;
       const unread=items.filter(item=>item.sender===peer&&!item.read_at&&!readIds.has(item.id)).map(item=>item.id);
       if(!unread.length)return;
       if(readIds.size>=500)readIds.clear();
@@ -1301,7 +1302,14 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       try{
         const owner=await query('profile');
         if(started.signal.aborted||!validCache()||owner?.relationship!=='self')return;
-        void tools.identify(owner.id,peer,null,new Map([[peer,profile.display_name]]));
+        void tools.identify(owner.id,peer,label=>{
+          if(started.signal.aborted)return;
+          title.querySelector('.social-thread-name').textContent=label;
+          title.setAttribute('aria-label',label);
+          tools.toggle.setAttribute('aria-label','Conversation details for '+label);
+          tools.info.setName(label);
+          input.placeholder='Message '+label;
+        },new Map([[peer,profile.display_name]]));
         const skin=mountDmWallpaper(scrollbox,{ownerId:owner.id,peerId:peer,signal:started.signal});
         const hasWall=await skin.ready;
         if(started.signal.aborted||!validCache())return;
@@ -1317,8 +1325,8 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         const panel=node('section',null,settings,{class:'social-wallpaper-menu','aria-label':'Chat background options'});
         node('strong','Chat background',panel);
         node('p','Only you can see this photo, on this device.',panel);
-        const input=node('input',null,panel,{type:'file',accept:'image/jpeg,image/png,image/webp,image/gif',hidden:''});
-        const pick=button('Choose photo',panel,()=>input.click());
+        const wallpaperInput=node('input',null,panel,{type:'file',accept:'image/jpeg,image/png,image/webp,image/gif',hidden:''});
+        const pick=button('Choose photo',panel,()=>wallpaperInput.click());
         const status=node('p','',panel,{role:'status'});
         const remove=button('Remove background',panel,()=>void update(()=>skin.clear()));
         remove.disabled=!hasWall;
@@ -1338,9 +1346,9 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
             status.textContent=error instanceof TypeError?error.message:'Couldn’t change the background.';
           }finally{if(!started.signal.aborted)pick.disabled=false;}
         }
-        input.addEventListener('change',()=>{
-          const photo=input.files?.[0];
-          input.value='';
+        wallpaperInput.addEventListener('change',()=>{
+          const photo=wallpaperInput.files?.[0];
+          wallpaperInput.value='';
           if(photo)void update(()=>skin.choose(photo));
         },{signal:started.signal});
         if(broker.wallpaperRequest)mountSharedWallpaper({menu:panel,canvas:scrollbox,peer,request:broker.wallpaperRequest,signal:started.signal,enabled:true});
@@ -1385,7 +1393,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         markMessagePanel('groups');
         void open('messages',{groups:true,create:true,initialPeer:peer,focus:true});
       }:null;
-      tools=chatTools({reload:()=>refresh({incoming:true}),forwarding,heading:title,name,scroll:scrollbox,signal:started.signal,reactionRequest:broker.action,older:loadOlder,addGroup});
+      tools=chatTools({onUncover:markVisibleRead,reload:()=>refresh({incoming:true}),forwarding,heading:title,name,scroll:scrollbox,signal:started.signal,reactionRequest:broker.action,older:loadOlder,addGroup});
       const identity=node('div',null,tools.settings,{class:'chat-identity'});
       selfAvatar(identity,'chat-owner');
       node('small','Direct message · You and '+name,identity);
@@ -1506,6 +1514,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       const top=anchor&&anchor.getBoundingClientRect().top;
       const previous=new Set(items.map(row=>row.id));
       const additions=incoming?next.filter(row=>row.sender===peer&&!previous.has(row.id)).length:0;
+      if(additions)tools.incoming();
       items=next;
       renderThread({stickToBottom:follow,animateNew:incoming&&follow});
       if(!follow){
@@ -1682,8 +1691,29 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         if (alert.kind==='message' && alert.actionable) node('small','Open in Messages.',copy);
       }
     }
-    showBadge(rows.some(row=>!row.read_at));
+    void updateBadge(rows,generation);
   }
+  let badgeRevision=0,badgeTimer;
+  async function updateBadge(rows,generation){
+    const revision=++badgeRevision;
+    clearTimeout(badgeTimer);
+    const unread=rows.filter(a=>!a.read_at);
+    if(!unread.length)return showBadge(false);
+    if(unread.some(a=>a.kind!=='message'||!contactId.test(a.actor_id)))return showBadge(true);
+    try{
+      const profile=overview.get('profile');
+      const owner=await (profile?.generation===generation?profile.promise:readOverview('profile'));
+      if(owner?.relationship!=='self'||!owner.id)throw Error();
+      const keys=await Promise.all([...new Set(unread.map(a=>a.actor_id))].map(id=>chatKey(owner.id,false,id)));
+      if(revision!==badgeRevision||currentSession()!==generation)return;
+      const muted=keys.map(k=>alertSettings(k+':alerts',localStorage).until);
+      showBadge(muted.includes(0));
+      const expires=Math.min(...muted.filter(time=>time>0));
+      if(Number.isFinite(expires))badgeTimer=setTimeout(()=>renderActivity(),Math.min(86400000,Math.max(1,expires-Date.now()+1)));
+    }catch{if(revision===badgeRevision&&currentSession()===generation)showBadge(true);}
+  }
+  window.addEventListener('evercraft:chat-alert-change',renderActivity);
+  window.addEventListener('storage',event=>{if(event.key?.endsWith(':alerts'))renderActivity();});
   async function refreshActivity(force=false) {
     const generation=currentSession();
     if (!bell() || generation===null) { clearActivity(); noteActivity(''); return; }

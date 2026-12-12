@@ -137,7 +137,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
     let earlier=null;
     const loadOlder=()=>earlier?.();
     loadOlder.available=()=>!!earlier&&pinStart===undefined&&from===undefined&&more;
-    const tools=chatTools({reload:()=>refreshThread({force:true}),forwarding,heading:title,name:g.title,scroll:logViewport,signal:at,group:true,reactionRequest,older:loadOlder});
+    const tools=chatTools({onUncover:observeVisible,reload:()=>refreshThread({force:true}),forwarding,heading:title,name:g.title,scroll:logViewport,signal:at,group:true,reactionRequest,older:loadOlder});
     function groupTitle(label){
       tools.info.setName(label);
       if(tools.toggle.lastElementChild?.textContent===label&&tools.toggle.children.length===2)return;
@@ -192,7 +192,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       if(row)positions.set(g.id,{seq:Number(row.dataset.seq),offset:row.getBoundingClientRect().top-top});
     },{once:true});
     function observeVisible(){
-      if(pinStart!==undefined||!reading||at.aborted||doc.visibilityState==='hidden')return;
+      if(tools.covered()||pinStart!==undefined||!reading||at.aborted||doc.visibilityState==='hidden')return;
       const box=logViewport.getBoundingClientRect();
       for(const row of messages.children){
         const position=Number(row.dataset.seq);
@@ -458,6 +458,8 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
           return {id:entry.seq,editable:entry.author===viewer,author:row.querySelector('strong').firstChild.textContent,body:entry.body,sentAt:entry.sentAt,trigger,row};
         }));
         const latest=page.messages.at(-1)?.seq??0;
+        if(!firstRender&&from===undefined&&pinStart===undefined&&latest>previousNewest&&
+            page.messages.some(m=>m.seq>previousNewest&&m.author&&m.author!==viewer))tools.incoming();
         if(firstRender){
           logViewport.scrollTop=from===undefined?logViewport.scrollHeight:0;
           firstRender=false;

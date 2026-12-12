@@ -1,6 +1,9 @@
+import {chatLinks as links,addLinkCard} from './chat-local.mjs';
 import {sharedPinsReleased,textChangesReleased} from './pins-release.mjs';
 
 const paths={
+  bell:'M5 10a7 7 0 0 1 14 0l2 7H3l2-7M10 20q2 3 4 0',
+  speaker:'M3 9h4l6-5v16l-6-5H3ZM16 8q4 4 0 8M19 5q7 7 0 14',
   back:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',
   group:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M16 4a3.5 3.5 0 0 1 0 6.8M22 21v-2a5 5 0 0 0-4-5',
   user:'M19 21v-2a5 5 0 0 0-5-5h-4a5 5 0 0 0-5 5v2M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
@@ -32,13 +35,9 @@ function button(parent,title,handler,cls='hub-row',symbol){
   return b;
 }
 const date=value=>Number.isFinite(Date.parse(value))?new Date(value).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
-const links=value=>[...new Set((value.match(/https?:\/\/[^\s<>"']+/gi)||[]).flatMap(part=>{
-  try{const u=new URL(part.replace(/[.,!?;]+$/,''));return u.username||u.password?[]:[u.href];}catch{return [];}
-}))];
-
 // All detail views are owned by one chat lifetime. Keep forms mounted and
 // clear derived content on close. Only the current authorized rows are used.
-export function conversationInfo({reload,forwarding,host,sheet,name,group,signal,addGroup,request,getRecords,plainBody,jump,expand,older}){
+export function conversationInfo({alerts,reload,forwarding,host,sheet,name,group,signal,addGroup,request,getRecords,plainBody,jump,expand,older}){
   sheet.classList.add('conversation-info');
   const header=el(sheet,'header','hub-head');
   const back=button(header,'Done',()=>current?go():sheet.close(),'hub-icon-button','back');
@@ -59,7 +58,7 @@ export function conversationInfo({reload,forwarding,host,sheet,name,group,signal
     syncAvatar();
   }
   const identity=el(hero,'h2','',name);
-  el(hero,'small','',group?'Group chat':'Direct message');
+  const subtitle=el(hero,'small','',group?'Group chat':'Direct message');
   const shortcuts=el(main,'div','hub-shortcuts');
   const roster=el(main,'div','hub-roster');
   const pages=new Map();
@@ -75,12 +74,12 @@ export function conversationInfo({reload,forwarding,host,sheet,name,group,signal
     if(!current){previous=sheet.scrollTop;active=document.activeElement;}
     if(label!=='Forward text')clearForward();
     if(label!=='Edit message'&&label!=='Remove message')clearRevision();
-    clearBrowse();current=label;title.textContent=label||'Conversation details';
+    clearBrowse();alerts.refresh();current=label;title.textContent=label||'Conversation details';
     main.hidden=!!label;more.hidden=!!label||actionRow.hidden;
     back.querySelector('.hub-label').textContent=label?'Back to details':'Done';
     for(const [key,n] of pages)n.hidden=key!==label;
     if(label==='Search conversation'||label==='Media, links and files')browse(label);
-    if(label==='Pinned messages')void refresh();
+    if(label==='Pinned messages'){watchAttachments();syncPinPhotos();void refresh();}
     sheet.scrollTop=label?0:previous;
     if(label)back.focus({preventScroll:true});
     else if(active?.isConnected)active.focus({preventScroll:true});
@@ -115,6 +114,43 @@ export function conversationInfo({reload,forwarding,host,sheet,name,group,signal
   const inviteRow=row(info,'Invites and requests','add');inviteRow.hidden=true;
   const sharedPanel=el(panel('Pinned messages'),'div','hub-shared');
   row(info,'Pinned messages','pin');
+  const mutePage=panel('Mute chat'),soundPage=panel('Notifications and sounds');
+  const muteRow=row(actions,'Mute chat','bell');
+  const soundRow=row(actions,'Notifications and sounds','speaker');
+  muteRow.hidden=soundRow.hidden=true;
+  const stateLabel=el(muteRow,'small','hub-setting-value');
+  muteRow.insertBefore(stateLabel,muteRow.children[2]);
+  const descriptionText=group?'Silences sounds and new message notices while this chat is open.':'Silences sounds, new message notices and this chat’s contribution to the Social bell badge on this device.';
+  el(mutePage,'p','hub-explain',descriptionText+' Unread messages stay in your inbox.');
+  const muteList=el(mutePage,'div','hub-rows');
+  const alertNote=el(mutePage,'small','');alertNote.setAttribute('role','status');
+  const durations=[['Unmute',0],['15 minutes',15],['1 hour',60],['8 hours',480],['24 hours',1440],['Until I turn it back on',-1]];
+  for(const [label,minutes] of durations)button(muteList,label,()=>{
+    const until=minutes>0?Date.now()+minutes*60000:minutes;
+    if(alerts.save({until})){alertNote.textContent='';go();}
+    else alertNote.textContent='Could not save to this device.';
+  },'hub-choice');
+  el(soundPage,'p','hub-explain','For this chat on this device. Notices appear in conversation details. Sound plays while the chat is open if your browser allows it. System push settings are unchanged.');
+  const choices=el(soundPage,'div','hub-rows');
+  const soundNote=el(soundPage,'small','');soundNote.setAttribute('role','status');
+  const prefs=new Map();
+  for(const [key,label] of [['notice','New message notices'],['sound','Message sound']]){
+    if(key==='sound'&&!window.AudioContext)continue;
+    const b=button(choices,label,()=>{
+      if(!alerts.save({[key]:b.getAttribute('aria-checked')!=='true'}))soundNote.textContent='Could not save to this device.';
+    },'hub-choice');
+    b.setAttribute('role','switch');prefs.set(key,b);
+  }
+  let expiry;
+  function alertState(values){
+    muteRow.hidden=soundRow.hidden=false;
+    clearTimeout(expiry);
+    if(values.until>0)expiry=setTimeout(alerts.refresh,Math.max(1,Math.min(86400000,values.until-Date.now()+1)));
+    muteList.firstElementChild.hidden=!values.until;
+    stateLabel.textContent=values.until===-1?'Muted':values.until?'Until '+new Date(values.until).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
+    for(const [key,b] of prefs)b.setAttribute('aria-checked',String(values[key]));
+    soundNote.textContent=values.until?'Muted. Your choices resume when you unmute.':'';
+  }
   if(addGroup)button(actions,'Create a group chat',addGroup,'hub-row','group');
   const controls=panel('Actions');
   const members=panel('Members');
@@ -152,7 +188,7 @@ export function conversationInfo({reload,forwarding,host,sheet,name,group,signal
       if(photo?.(circle,person))circle.querySelector('svg')?.remove();
     }
   }
-  const description=item=>(plainBody(item.body)||'Attachment').replace(/\s+/g,' ').slice(0,100);
+  const description=item=>((item.attachment&&plainBody(item.body)?'Attachment · ':'')+(plainBody(item.body)||'Attachment')).replace(/\s+/g,' ').slice(0,100);
   function result(parent,id,item,click=()=>jump(id)){
     const b=button(parent,description(item),click,'hub-result');
     const img=getRecords().get(id)?.trigger.querySelector('.social-dm-media img');
@@ -163,8 +199,28 @@ export function conversationInfo({reload,forwarding,host,sheet,name,group,signal
   let redraw;
   // The broker can upgrade a preview or revoke a blob after the panel opened.
   const attachments=new MutationObserver(entries=>{
-    if(entries.some(e=>e.target.closest?.('.social-dm-media')))redraw?.();
+    if(!entries.some(e=>e.target.closest?.('.social-dm-media')))return;
+    if(current==='Pinned messages')syncPinPhotos();
+    else redraw?.();
   });
+  function watchAttachments(){
+    const timeline=host.querySelector('.social-thread,.social-group-log');
+    if(timeline)attachments.observe(timeline,{childList:true,subtree:true,attributes:true,attributeFilter:['src','data-state']});
+  }
+  function syncPinPhotos(){
+    const buttons=sharedPanel.querySelectorAll('.hub-result');
+    shared.forEach((item,i)=>{
+      const button=buttons[i];
+      if(!button)return;
+      const src=getRecords().get(item.target)?.trigger.querySelector('.social-dm-media img')?.src;
+      const thumb=button.querySelector('img');
+      if(!src)thumb?.remove();
+      else if(src!==thumb?.src){
+        const img=thumb||document.createElement('img');img.alt='';img.src=src;
+        if(!thumb)button.prepend(img);
+      }
+    });
+  }
   function clearBrowse(){attachments.disconnect();redraw=null;searchPage.replaceChildren();gallery.replaceChildren();}
   function browse(label){
     clearBrowse();
@@ -184,8 +240,7 @@ export function conversationInfo({reload,forwarding,host,sheet,name,group,signal
         tab.setAttribute('aria-pressed',String(key===category));
       }
     }
-    const timeline=host.querySelector('.social-thread,.social-group-log');
-    if(timeline)attachments.observe(timeline,{childList:true,subtree:true,attributes:true,attributeFilter:['src','data-state']});
+    watchAttachments();
     const list=el(root,'div','hub-results');
     redraw=()=>{
       const q=query?.value.trim().toLowerCase();
@@ -196,7 +251,7 @@ export function conversationInfo({reload,forwarding,host,sheet,name,group,signal
           if(text&&(!q||text.toLowerCase().includes(q)))result(list,id,item);
         }else if(category==='Links'){
           for(const url of links(text)){
-            const a=el(list,'a','hub-link',url);a.href=url;a.rel='noopener noreferrer';a.target='_blank';
+            addLinkCard(list,url);
           }
         }else if(category==='Media'||category==='Files'){
           const img=item.trigger.querySelector('.social-dm-media img');
@@ -253,18 +308,24 @@ export function conversationInfo({reload,forwarding,host,sheet,name,group,signal
     if(!enabled||!thread||signal.aborted)return;
     const seq=++serial;
     try{
-      const data=await request('pins.read',{kind:group?'group':'direct',thread,offset:append?shared.length:0});
-      if(seq!==serial||signal.aborted)return;
-      if(!Array.isArray(data)||data.length>41)throw Error();
-      const fresh=data.slice(0,40).map(r=>{
-        if(typeof r.body!=='string'||typeof r.target!=='string'||!Number.isFinite(Date.parse(r.sent_at)))throw Error();
-        return {target:r.target,author:r.author===viewer?'You':names.get(r.author)||'Member',sentAt:r.sent_at,body:r.body};
-      });
-      // Do not replace a history page or lose focus on an unchanged poll.
-      const more=data.length>40;
-      if(!append&&loaded&&shared.length<=40&&more===morePins&&JSON.stringify(shared)===JSON.stringify(fresh))return;
-      morePins=more;
-      shared=append?shared.concat(fresh):fresh;loaded=true;paint();
+      // Revalidate every visible page, including older permissions and edits.
+      // Keep the existing DOM and focus when polling an unchanged history.
+      const limit=append?shared.length+40:Math.max(40,shared.length);
+      const fresh=[];
+      let more;
+      do{
+        const data=await request('pins.read',{kind:group?'group':'direct',thread,offset:fresh.length});
+        if(seq!==serial||signal.aborted)return;
+        if(!Array.isArray(data)||data.length>41)throw Error();
+        for(const r of data.slice(0,40)){
+          if(typeof r.body!=='string'||typeof r.target!=='string'||!Number.isFinite(Date.parse(r.sent_at)))throw Error();
+          fresh.push({target:r.target,attachment:r.attachment===true,author:r.author===viewer?'You':names.get(r.author)||'Member',sentAt:r.sent_at,body:r.body});
+        }
+        more=data.length>40;
+      }while(more&&fresh.length<limit);
+      if(new Set(fresh.map(r=>r.target)).size!==fresh.length)throw Error();
+      if(loaded&&more===morePins&&JSON.stringify(shared)===JSON.stringify(fresh))return;
+      morePins=more;shared=fresh;loaded=true;paint();
     }catch{if(seq===serial)clear();}
   }
   async function set(target,pinned){
@@ -377,12 +438,16 @@ export function conversationInfo({reload,forwarding,host,sheet,name,group,signal
     const pinned=shared.some(p=>p.target===id);
     button(menu,pinned?'Unpin for everyone':'Pin for everyone',()=>{menu.close();void set(id,!pinned);},'hub-share-pin');
   }
-  function dispose(){thread=null;serial++;avatarChanges.disconnect();observe.disconnect();banner.remove();clearRevision();clearForward();clear();clearBrowse();}
-  return {inPins:()=>sheet.open&&current==='Pinned messages',dispose,block,showBlock,open,identify,options,refresh,people,controls,invite,customize,nick,leave,members,
-    pins:panel('Pinned messages'),setName:value=>identity.textContent=value,
+  function dispose(){clearTimeout(expiry);thread=null;serial++;avatarChanges.disconnect();observe.disconnect();banner.remove();clearRevision();clearForward();clear();clearBrowse();}
+  return {alertState,inPins:()=>sheet.open&&current==='Pinned messages',dispose,block,showBlock,open,identify,options,refresh,people,controls,invite,customize,nick,leave,members,
+    pins:panel('Pinned messages'),setName(value){
+      identity.textContent=value;
+      subtitle.textContent=value===name?(group?'Group chat':'Direct message'):name;
+    },
     update:()=>{
       if(revision&&getRecords().get(revision.id)?.body!==revision.expected){clearRevision();sheet.close();}
       if(source&&getRecords().get(source.id)?.body!==source.item.body){clearForward();sheet.close();}
+      if(sheet.open&&current==='Pinned messages')syncPinPhotos();
       if(sheet.open)redraw?.();
     }};
 }
