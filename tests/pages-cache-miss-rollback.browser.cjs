@@ -39,7 +39,13 @@ const friendsEntry=html=>html.match(/installed-ui\/(friends[\w-]*\.mjs)\?/)[1];
   const oldShell=shellList(oldSw), newShell=shellList(newSw);
   const oldFriends=friendsEntry(await fs.readFile(path.join(previous,'index.html'),'utf8'));
   const newFriends=friendsEntry(await fs.readFile(path.join(candidate,'index.html'),'utf8'));
-  assert.notEqual(oldFriends,newFriends,'the candidate loads its Social changes from a new physical path');
+  const extraStyle=process.env.EVERCRAFT_ROLLBACK_STYLE;
+  if(extraStyle){
+    assert.equal(oldFriends,newFriends,'a stylesheet-only release does not change the Social entry');
+    assert(!oldShell.includes(extraStyle)&&newShell.includes(extraStyle),'the new stylesheet has its own physical path');
+  }else{
+    assert.notEqual(oldFriends,newFriends,'the candidate loads its Social changes from a new physical path');
+  }
   assert.deepEqual(oldShell.filter(a=>!newShell.includes(a)),[],'the new worker keeps the previous shell entries');
   // Additive rollback: the previous index.html and sw.js over the candidate tree, so new paths stay served.
   const rollback=await fs.mkdtemp(path.join(os.tmpdir(),'evercraft-rollback-'));
@@ -154,15 +160,22 @@ const friendsEntry=html=>html.match(/installed-ui\/(friends[\w-]*\.mjs)\?/)[1];
     // 4. The worker update lands and the new install takes over.
     workerUpdates=true; await install(newKey);
     await healthy('new install',saved,newFriends);
+    if(extraStyle)await sameBytes('new install stylesheet',candidate,[base+extraStyle]);
     // 5. Additive rollback, before the rollback worker lands: the new client misses its new modules.
     root=rollback; workerUpdates=false; slowShell=true;
     const newMissed=await evict(newKey,'conversation[.](mjs|css)$|conversation-tools[.]mjs$|-messaging\\.mjs$|-avatar\\.mjs$|/list-avatars|/peer-avatar-share|/group-dm-|/realtime-feed|/dm-|/avatar-view|/conversation-avatar|/catalog-client');
     assert(newMissed.length>=4,'evicted the new Social modules');
+    if(extraStyle){
+      const styleMiss=await evict(newKey,extraStyle.replaceAll('.','\\.')+'$');
+      assert.deepEqual(styleMiss,[base+extraStyle]);
+      newMissed.push(...styleMiss);
+    }
     await sameBytes('new client miss after rollback',candidate,newMissed);
     await healthy('new client after rollback deploy',saved,newFriends);
     // 6. The rollback worker lands: the previous shell, exact previous Social modules.
     slowShell=false; workerUpdates=true; await install(oldKey);
     await healthy('rolled back',saved,oldFriends);
+    if(extraStyle)assert.equal(await page.locator('link[rel=stylesheet][href="'+extraStyle+'"]').count(),0);
     await sameBytes('rolled back cache',previous,oldShell.filter(a=>a.startsWith('installed-social/')).map(a=>base+a));
     console.log('Old cached Pages, cache misses after the new install, and the additive rollback kept exact bytes, the shell and the deck.');
   }finally{await context?.close();await new Promise(r=>server.close(r));await fs.rm(rollback,{recursive:true,force:true});await fs.rm(profile,{recursive:true,force:true});}
