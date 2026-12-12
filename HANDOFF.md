@@ -1,3 +1,9 @@
+## Guest entry and installed identity
+
+`work/guest-continuity` from 6f6512b reuses the local deck action under the Google and Discord buttons on first paint and rerender. No account import, storage change, origin switch or new permissions. Local decks remain browser-local across sign-in. Settings links to Terms. The app title, preview and installation guidance now describe EverCraft and the limits of local sharing.
+
+Chromium iPhone 13 and Pixel 7 emulation passed sign-out, guest entry, simulated reauthentication with two reloads, all 24 cold starts, local persistence and profile preload. Update coherence passed. For the isolated recovery rehearsal use `git show 50105131682b5b8b61cff5b8322b5e44816d2aa6:app.js > /tmp/restore-app.js` after fetching #301, then `node tests/guest-origin-rehearsal.browser.cjs /tmp/restore-app.js`. That draft remains separate. Before any origin change verify protected account isolation, native backup recovery and offline launch on both phone platforms. Keep the old app and its storage reachable. See PR for release status.
+
 ## Installed Social iPhone acceptance corrections
 
 Branch `work/social-acceptance` is based on #379 (`240b7c8`). Compare the touch modules against friends-motion, group-motion, motion-tools and emoji. The previous shell assets stay physically available for rollback. The updated picker opens a scrollable library under recent selections. Both chats share selection suppression on message surfaces, explicit Copy, compact actions and a borderless reply preview. Only the sender gets the existing attachment revocation action. Keyboard focus indicators remain distinct from touch. No service, authentication, data or release gate changes.

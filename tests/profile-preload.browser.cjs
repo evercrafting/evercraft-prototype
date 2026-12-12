@@ -70,7 +70,7 @@ async function main() {
         });
         await page.goto(base + "?qa=signin#/signin");
         await page.waitForFunction(()=>performance.getEntriesByType("resource").some(entry=>entry.name.includes("/qa-avatar-small.gif")));
-        await page.getByRole("button",{name:"Continue with local decks"}).tap();
+        await page.getByRole("button",{name:"Continue as guest"}).tap();
         await page.waitForFunction(()=>{
           const img=document.querySelector(".nav-avatar img");
           return img?.complete&&img.naturalWidth;
