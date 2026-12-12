@@ -31,7 +31,18 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       finally{submit.disabled=false;sync?.();}
     },{signal:abort});return {f,submit};
   };
-  const status=value=>{if(!lost()&&msg)msg.textContent=value;};
+  let noticeTimer;
+  const status=(value,transient=false)=>{
+    if(lost()||!msg)return;
+    clearTimeout(noticeTimer);
+    msg.classList.toggle('group-confirmation',transient);
+    msg.textContent=value;
+    if(transient){
+      const notice=msg;
+      noticeTimer=setTimeout(()=>{if(msg===notice&&!lost())status('');},3000);
+    }
+  };
+  life.signal.addEventListener('abort',()=>clearTimeout(noticeTimer),{once:true});
   const report=e=>status(e?.status===403||e?.status===404?'This group is no longer available.':'Couldn’t complete that. Try again.');
   const close=()=>{view.abort();life.abort();root.replaceChildren();signal?.removeEventListener('abort',close);};
   signal?.addEventListener('abort',close,{once:true});
@@ -53,7 +64,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
         const key=await api.create(name,{signal:at,peers});
         if(!at.aborted){
           await showThread({id:key,title:name,owner:viewer});
-          if(peers.length&&selected===key)status(peers.length===1?'1 invitation sent.':peers.length+' invitations sent.');
+          if(peers.length&&selected===key)status(peers.length===1?'1 invitation sent.':peers.length+' invitations sent.',true);
         }
       },at);
       const title=labelInput(f,'Group name','input',80);
@@ -395,7 +406,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
               node('summary',options,'Report or block');
               const {f,submit}=form(options,'Submit report',async()=>{
                 await api.report(g.id,entry.seq,reason.value,{signal:at});
-                if(!at.aborted){options.open=false;tools.closeMenu();status('Report submitted.');}
+                if(!at.aborted){options.open=false;tools.closeMenu();status('Report submitted.',true);}
               },at);
               const label=node('label',f,'Report reason ');
               const reason=node('select',label);
@@ -406,7 +417,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
                 try{
                   await api.block(g.id,entry.author,{signal:at});
                   await refreshThread({force:true});
-                  if(!at.aborted){tools.closeMenu();status('Player blocked in group chats.');}
+                  if(!at.aborted){tools.closeMenu();status('Player blocked in group chats.',true);}
                 }catch(e){if(!at.aborted)report(e);}finally{b.disabled=false;}
               },at);
             }

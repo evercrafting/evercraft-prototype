@@ -64,3 +64,9 @@
 #staging-friends .chat-sheet.chat-actions[open] .hub-remove{color:#ff9999}
 #staging-friends .chat-sheet.chat-actions[open] :is(.hub-edit,.hub-remove):after{display:none}
 #staging-friends .chat-sheet.chat-actions[open]:has(.hub-edit) .hub-forward{grid-column:auto}
+/* A success acknowledgement must never resize the reading viewport. */
+#staging-friends .social-group-pane.chat-open{position:relative}
+#staging-friends .social-group-pane.chat-open>p.group-confirmation{
+  position:absolute;z-index:2;top:6px;align-self:center;pointer-events:none;max-width:90%;
+  padding:7px 14px;margin:0;border-radius:18px;background:#343437;color:#fafafa;font-size:13px;text-align:center
+}

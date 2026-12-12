@@ -338,6 +338,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await hub(a,'More actions');await a.screen.getByRole('button',{name:'Refresh messages'}).tap();
   await done(a);
   await a.screen.getByText('Earlier message 1',{exact:true}).waitFor();
+  await a.screen.getByText('1 invitation sent.',{exact:true}).waitFor({state:'hidden',timeout:4000});
   const log=a.screen.locator('.social-group-log');
   const anchor=await log.evaluate(el=>{el.scrollTop=96;return el.scrollTop;});
   assert(anchor>=90);
