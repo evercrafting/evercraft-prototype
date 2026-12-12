@@ -1,0 +1,216 @@
+/* Hidden overflow still lets focus and scrollIntoView pan the modal.
+   Only the history should scroll when navigating to a message. */
+#staging-friends.evercraft-social-screen[open][data-thread=true]{overflow:clip}
+/* The opaque Social backdrop covers the Home drawer. WebKit otherwise
+   resamples its glass on every frame. Restore it before the exit slide. */
+body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-motion])) .drawer{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important
+}
+#staging-friends [data-reply-drag]{position:relative;z-index:1;will-change:transform}
+#staging-friends .reply-cue{
+  pointer-events:none;position:fixed;z-index:2;opacity:0;display:grid;place-items:center;
+  width:32px;height:32px;border-radius:50%;background:#343436;color:white
+}
+#staging-friends .reply-cue.armed{background:#eee;color:#161618}
+#staging-friends .reply-cue::before{
+  content:'';width:21px;height:21px;background:currentColor;mask:var(--reply-icon) center/contain no-repeat
+}
+/* The moving preview covers older messages without moving their reading position. */
+#staging-friends .chat-dock .reply-slot{background:inherit}
+#staging-friends .chat-dock .chat-reply button.reply-source{
+  display:block;flex:1;min-width:0;width:auto;height:44px;text-align:left;
+  font:inherit;line-height:1.38;color:var(--muted);border-radius:8px
+}
+#staging-friends .reply-source:active{opacity:.7}
+/* One navigation surface for direct and group chats. */
+#staging-friends .chat-sheet.conversation-info[open] {
+  inset:var(--chat-offset,0px) 0 auto; margin:0 auto; padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom));
+  display:block; width:100%; max-width:none; height:var(--social-safe-height,100dvh); max-height:none;
+  background:#101011; color:#fafafa; overflow:auto; overscroll-behavior:contain; border-radius:0;
+  box-sizing:border-box; font:400 16px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  & [hidden]{display:none!important}
+  & .hub-head,& .hub-main,& .hub-panel{max-width:580px;margin:auto}
+  & .hub-head{display:grid;grid-template-columns:44px 1fr 44px;position:sticky;top:0;z-index:2;align-items:center;text-align:center;padding:3px 4px;background:#101011;font-size:16px}
+  & .hub-main,& .hub-panel{padding:0 14px}
+  & .hub-panel{display:grid;gap:12px;padding-top:12px}
+  & button[class^=hub-]{display:flex;align-items:center;justify-content:center;min-width:0;width:auto;min-height:44px;padding:0;border:0;background:none;font:inherit;text-transform:none;letter-spacing:normal;color:inherit}
+  & button[class^=hub-]:active{background:#ffffff12}
+  & .hub-icon-button .hub-label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  & .hub-hero{text-align:center;padding:4px 0 10px}
+  & .hub-hero>.hub-icon{width:62px;height:62px;margin:auto}
+  & .hub-hero svg{width:30px;height:30px}
+  & .hub-hero h2{margin:5px 0 1px;font-weight:600;font-size:22px;letter-spacing:normal;text-align:center;overflow-wrap:anywhere}
+  & small,& .hub-section h3,& button.hub-text,& .hub-shortcut .hub-label{color:#b2b2b7;font-size:13px}
+  & .hub-shortcuts,& .hub-strip,& .hub-roster-head,& .hub-tabs,& .hub-pin{display:flex;align-items:center;justify-content:space-between}
+  & button.hub-shortcut{flex:1;flex-direction:column;gap:4px}
+  & .hub-shortcut .hub-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+  & .hub-shortcut .hub-icon,& .hub-hero>.hub-icon{background:#29292b;border-radius:50%;overflow:hidden}
+  & .hub-shortcut .hub-icon{width:38px;height:38px}
+  & .hub-icon img{width:100%;height:100%;object-fit:cover}
+  & .hub-strip button{max-width:20%}
+  & .hub-strip{justify-content:start}
+  & .hub-roster-head{padding:4px 5px 0}
+  & .hub-section{margin-top:17px}
+  & .hub-section h3{margin:0 5px 6px;text-transform:none;letter-spacing:normal;font-weight:500}
+  & .hub-rows{background:#242425;border-radius:14px;overflow:hidden}
+  & button.hub-row{position:relative;width:100%;justify-content:start;gap:12px;padding:8px 12px;text-align:left;border-radius:0;font-size:15px}
+  & .hub-row+.hub-row:before{content:'';height:1px;background:#ffffff12;position:absolute;top:0;left:44px;right:12px}
+  & .hub-row .hub-icon:last-child{margin-left:auto;color:#aaa}
+  & .hub-row .hub-icon:last-child svg{width:15px}
+  & .hub-section:last-child .hub-row:last-child{color:#ff8888}
+  & .hub-tabs{background:#232325;padding:3px;border-radius:14px}
+  & button.hub-tab{flex:1;min-height:38px}
+  & button.hub-tab[aria-pressed=true]{background:#424245;border-radius:11px}
+  & .hub-panel input:not([type=file],[type=checkbox]){width:100%;background:#272729;color:white;border:0;font-size:16px;padding:12px;border-radius:12px;box-sizing:border-box}
+  & .hub-source{min-width:0;margin-bottom:8px}
+  & .hub-source button.hub-origin{width:100%;flex-direction:row-reverse;justify-content:space-between;text-align:left;font-size:13px;color:#c7c7cb;gap:6px;padding:0 6px}
+  & .hub-origin .hub-icon svg{width:15px}
+  & button.hub-result{display:grid;text-align:left;grid-template-columns:minmax(0,1fr);width:100%;gap:3px;padding:9px 0}
+  & button.hub-result:has(img){grid-template-columns:58px minmax(0,1fr)}
+  & .hub-result img{width:52px;height:52px;grid-row:1/3;object-fit:cover;border-radius:8px}
+  & .hub-result .hub-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  & .hub-history{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:3px}
+  & .hub-history button.hub-step{gap:4px;border-radius:12px;font-size:14px;color:#fafafa}
+  & .hub-step:disabled{opacity:.45}
+  & .hub-step:nth-child(2){background:#282829}
+  & .hub-step:last-child{flex-direction:row-reverse}
+  & .hub-step .hub-icon svg{width:16px}
+  & .hub-page-status{text-align:center}
+  & .hub-search-tools{display:grid;gap:10px;position:sticky;top:50px;background:#101011;z-index:1;padding:4px 0}
+  & .hub-search-tools .hub-tab{font-size:14px}
+  & .hub-search-summary{padding-inline:4px}
+  & .hub-matches button.hub-result{padding:10px 4px;gap:5px}
+  & .hub-matches .hub-label{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;line-height:1.36;overflow-wrap:anywhere;direction:inherit;unicode-bidi:plaintext}
+  & .hub-matches mark{background:#eee;color:#111;border-radius:3px}
+  & .hub-matches small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  & .hub-matches .hub-result+.hub-result{border-top:1px solid #ffffff10}
+  & .hub-media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  & .hub-media-grid .hub-empty{grid-column:1/-1}
+  & .hub-media-grid button.hub-tile{display:block;position:relative;padding:0;aspect-ratio:1;overflow:hidden;background:#242426;border-radius:8px}
+  & .hub-media-grid .hub-tile img{display:block;width:100%;height:100%;object-fit:cover}
+  & .hub-media-grid .hub-tile .hub-label:not(:empty){position:absolute;left:5px;bottom:5px;padding:2px 5px;font-size:11px;font-weight:600;color:#fff;background:#111c;border-radius:5px}
+  & .hub-pin button.hub-text{flex:none;width:90px}
+  & .hub-link{display:block;overflow-wrap:anywhere;color:white;padding:10px 0}
+}
+#staging-friends .hub-icon{display:inline-grid;place-items:center;flex:none}
+#staging-friends .hub-icon svg{width:20px;height:20px}
+#staging-friends .social-header button.hub-banner{display:flex;align-items:center;gap:10px;width:100%;padding:5px 16px;background:#222225;border:0;border-radius:0;color:white;font-size:14px}
+#staging-friends .hub-banner .hub-label{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#staging-friends .hub-banner[hidden]{display:none!important}
+#staging-friends .chat-sheet.chat-actions[open] button.hub-share-pin{grid-column:1/-1}
+#staging-friends .chat-sheet.chat-actions[open] button.hub-share-pin:after{display:none}
+#staging-friends .chat-sheet.chat-actions[open] button.hub-forward{grid-column:1/-1;min-height:40px}
+#staging-friends .chat-sheet.chat-actions[open] button.hub-forward:after{display:none}
+#staging-friends .hub-preview{line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+#staging-friends .conversation-info .hub-panel button.hub-load{background:#303033;padding:8px 14px;border-radius:13px}
+#staging-friends .hub-member-line{display:flex;align-items:center;gap:12px;padding:6px 0;overflow-wrap:anywhere}
+#staging-friends .hub-member-photo{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;background:#29292b;border-radius:50%;overflow:hidden;font-size:13px}
+#staging-friends :is(.hub-member-photo,.social-group-log .social-bubble-avatar) img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+#staging-friends .social-group-pane .social-group-latest{color:#f6f6f7;background:#323234}
+#staging-friends .conversation-info .hub-editor{box-sizing:border-box;resize:vertical;max-height:45dvh;width:100%;border:none;border-radius:14px;background:#272729;color:white;font:inherit;padding:12px}
+#staging-friends .chat-sheet.chat-actions[open] .hub-remove{color:#ff9999}
+#staging-friends .chat-sheet.chat-actions[open] :is(.hub-edit,.hub-remove):after{display:none}
+#staging-friends .chat-sheet.chat-actions[open]:has(.hub-edit) .hub-forward{grid-column:auto}
+/* A success acknowledgement must never resize the reading viewport. */
+#staging-friends .social-group-pane.chat-open{position:relative}
+#staging-friends .social-group-pane.chat-open>p.group-confirmation{
+  position:absolute;z-index:2;top:6px;align-self:center;pointer-events:none;max-width:90%;
+  padding:7px 14px;margin:0;border-radius:18px;background:#343437;color:#fafafa;font-size:13px;text-align:center
+}
+/* A separate layer reveals the conversation without fading the attachment. */
+#staging-friends dialog.chat-viewer[open]{background:transparent;animation:none}
+#staging-friends .chat-viewer .chat-shade{
+  position:absolute;inset:0;z-index:-1;background:#060709;pointer-events:none
+}
+#staging-friends .chat-viewer .chat-adjacent{position:absolute;inset:0;pointer-events:none}
+#staging-friends .chat-viewer[open] img[draggable=false]{touch-action:none}
+#staging-friends .conversation-info[open] .hub-rows button.hub-choice{
+  width:100%;display:flex;align-items:center;justify-content:space-between;text-align:start;
+  padding:12px 15px;min-height:48px;border-radius:0
+}
+#staging-friends .conversation-info[open] .hub-rows .hub-choice+.hub-choice{border-top:1px solid #ffffff10}
+#staging-friends .conversation-info .hub-choice[role=switch]::after{
+  content:'';width:39px;height:23px;border-radius:20px;background:radial-gradient(circle at 12px center,#ddd 8px,transparent 9px) #505054
+}
+#staging-friends .conversation-info .hub-choice[aria-checked=true]::after{
+  background:radial-gradient(circle at 27px center,#181819 8px,transparent 9px) #fafafa
+}
+#staging-friends .conversation-info .hub-explain{line-height:1.4;color:#bdbdc2;margin:4px;font-size:14px}
+#staging-friends .conversation-info .chat-arrival{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 18px);left:50%;translate:-50% 0;z-index:4;background:#eee;color:#151516;border-radius:20px;padding:8px 16px;font-size:14px;pointer-events:none}
+#staging-friends .conversation-info .hub-row .hub-setting-value{margin-left:auto}
+#staging-friends .conversation-info .hub-row .hub-setting-value+.hub-icon{margin-left:0}
+#staging-friends a.chat-link-card{
+  display:grid;gap:3px;margin:3px 0;padding:10px 12px;text-align:left;box-sizing:border-box;
+  width:min(65vw,300px);max-width:100%;border-radius:15px;background:#303034;color:#fafafa;
+  overflow:hidden;text-decoration:none;line-height:1.35;overflow-wrap:anywhere;direction:ltr
+}
+#staging-friends .hub-results a.chat-link-card{width:100%;margin:6px 0}
+#staging-friends .social-group-log li a.chat-link-card{grid-column:-2/-1}
+#staging-friends a.chat-link-card small{font-size:12px;color:#c8c8cf}
+#staging-friends a.chat-link-card span{
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  font-size:13px;color:#d5d5d9
+}
+#staging-friends :is(.social-group-log li,.social-message-stack,.hub-results) a.chat-link-card strong{display:block;font:600 15px/1.3 system-ui;text-align:left;color:inherit}
+
+#staging-friends .chat-viewer .chat-media-count:not(:empty){
+  position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;translate:-50% 0;
+  border-radius:16px;padding:5px 12px;background:#151516cc;color:white;font-size:13px;
+  font-variant-numeric:tabular-nums;pointer-events:none
+}
+
+/* Keep retry outside the message and the attachment's tap target. */
+#staging-friends :is(.social-message-stack,.social-group-log li) > .hub-delivery {
+  display:flex;align-items:center;justify-content:flex-end;gap:8px;align-self:flex-end;
+  font-size:.78rem;line-height:1.3;color:#ccc;text-align:end;
+  & button {
+    min-height:44px;min-width:60px;width:auto;margin:0;padding:0 8px;
+    background:transparent;border:0;box-shadow:none;color:white;font:inherit;font-weight:600
+  }
+  & button:active{opacity:.6}
+  &[data-delivery=waiting]{padding-block:4px}
+  &:is([data-delivery=pending],[data-delivery=sent]){
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
+  }
+}
+
+#staging-friends .social-shell .social-scrollbox .social-group-pane:not(.chat-open){
+  background:transparent
+}
+/* A single-line label keeps the return anchor stable as local nicknames resolve. */
+#staging-friends .social-shell .social-group-pane .group-inbox{
+  min-width:0;
+  & > p{padding:12px 6px;color:#bcbcc2;font-size:.92rem}
+  & .group-invitations{margin:8px 6px 14px}
+  & .group-invitations h3{font-size:.88rem;color:#bcbcc2}
+  & .group-invitations article{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:9px 12px;margin-top:6px;border-radius:15px;background:#242426;overflow-wrap:anywhere
+  }
+  & .group-invitations article p{color:#bcbcc2;font-size:.88rem}
+  & .group-invitations article button{
+    flex:none;border:0;border-radius:22px;background:#eee;color:#171719;font-weight:600
+  }
+  & details>summary span:first-child{
+    background:#eee;color:#171719;font:400 26px/1 system-ui
+  }
+  & details[open]>summary span:first-child{transform:rotate(45deg)}
+  & details>summary,
+  & .group-rows button{
+    box-sizing:border-box;display:flex;width:100%;min-height:60px;align-items:center;gap:12px;
+    padding:7px 6px;border:0;border-radius:12px;box-shadow:none;background:transparent;
+    font-size:1rem;font-weight:500;color:#f5f5f6;text-align:start
+  }
+  & details>summary:active, & .group-rows button:active{background:#262628}
+  & :is(summary,button) span:first-child{
+    flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;
+    background:#303033;color:#eee;font-size:.87rem;font-weight:650
+  }
+  & .group-rows button span+span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  & .group-rows button:has(strong){font-weight:650}
+  & .group-rows strong{
+    flex:none;margin-inline-start:auto;min-width:22px;padding:0 6px;box-sizing:border-box;
+    border-radius:12px;text-align:center;background:#eee;color:#161616;font:650 .8rem/22px system-ui
+  }
+}

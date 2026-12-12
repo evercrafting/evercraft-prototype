@@ -9,12 +9,26 @@ const owner=id(1),friend=id(2),group=id(3),invite=id(4);
 const names={[owner]:'Mira',[friend]:'Rowan'};
 const dmRows=[{id:id(55),sender:friend,body:'Existing private DM',sent_at:'2026-12-07T04:00:00.000Z',read_at:'2026-12-07T04:00:00.000Z'}];
 const gif=Buffer.from('R0lGODlhIAAgAPAAAIfO6wAAACH5BAAAAAAALAAAAAAgACAAAAIehI+py+0Po5y02ouz3rz7D4biSJbmiabqyrbuC5sFADs=','base64');
+// Distinct GIF palette entries make a swapped or duplicated page visible.
+const earlierGif=Buffer.from(gif);
+earlierGif.set([237,174,103],13);
 const testVotes=process.env.EVERCRAFT_REACTION_FIXTURE==='1';
+const testText=process.env.EVERCRAFT_TEXT_FIXTURE==='1';
+const testPins=process.env.EVERCRAFT_PINS_FIXTURE==='1';
+const sharedPins=new Map(), deliveryAttempts=new Map();
 const reactionRows=new Map();
-let rejectNext=false;
+let rejectNext=false,denyFull,thumbBytes;
+const fullDecision=new Promise(resolve=>{denyFull=resolve;});
 let shared,wallRevision=0,privateCalls=0,avatarRevoked=false;
 let groupShared=null,groupRevision=0,groupWrites=0,groupReads={};
+const panCheck=process.env.EVERCRAFT_PAN==='1';
+const queuedRead=process.env.EVERCRAFT_QUEUED_READ==='1';
+const confirmedMarks=[];
+const rotation=process.env.EVERCRAFT_ROTATION==='1';
+const manyGroups=process.env.EVERCRAFT_GROUP_INBOX==='1';
+let shifted=false,missingGroup=false;
 let created=false,active=false, backlog=false, marked=0, messages=[],calls=[];
+let rejectHistoryTarget=false,revokeHistory=false,revokeDirect=false;
 const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
 (async()=>{
  const capture=async(user,name)=>{
@@ -52,6 +66,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     if(u.origin===new URL(HOME).origin&&u.pathname.startsWith('/evercraft-prototype/')){
      const file=path.resolve(assets,u.pathname.slice('/evercraft-prototype/'.length)||'index.html');
      if(!file.startsWith(assets+path.sep))return route.abort();
+     if((testPins||testText)&&enable&&serverHasBundle&&file.endsWith('/pins-release.mjs'))
+       return route.fulfill({contentType:'application/javascript',body:`export const sharedPinsReleased=${testPins};export const textChangesReleased=${testText};`});
      if(testVotes&&enable&&file.endsWith('/reaction-release.mjs'))
        return route.fulfill({contentType:'application/javascript',body:'export const reactionsReleased=true;'});
      if(!enable&&file.endsWith('/group-dm-release.mjs'))
@@ -97,12 +113,17 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       return route.fulfill({status:204,headers});
      }
      if(u.pathname.startsWith('/account/social/media')){
+      if(u.pathname.endsWith('/'+id(59))){
+        if(u.searchParams.get('rendition')==='thumb')return route.fulfill({headers,contentType:'image/jpeg',body:thumbBytes});
+        await fullDecision;
+        return route.fulfill({status:403,headers});
+      }
       if(req.method()==='POST'){
        dmRows.unshift({id:id(57),sender:viewer,body:'A fixture GIF',has_attachment:true,sent_at:'2026-12-07T04:01:00.000Z'});
        return route.fulfill({headers,json:{messageId:id(57)}});
       }
       if(req.method()==='DELETE'){dmRows[0].has_attachment=false;return route.fulfill({status:204,headers});}
-      return route.fulfill({headers,contentType:'image/gif',body:gif});
+      return route.fulfill({headers,contentType:'image/gif',body:u.pathname.endsWith('/'+id(58))?earlierGif:gif});
      }
      return route.abort();
     }
@@ -117,7 +138,42 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     const current=created&&(viewer===owner||active);
     const unavailable=()=>route.fulfill({status:404,headers,json:{data:null}});
     let data;
+    if((p.action==='group.send'&&p.body.endsWith('See you Friday.'))||
+       (p.action==='messages.send'&&p.body==='Regular DM still sends')){
+      const key=p.client_id||p.id;
+      assert(key);
+      if(!deliveryAttempts.has(p.action)){
+        deliveryAttempts.set(p.action,key);
+        return route.fulfill({status:400,headers,json:{data:null}});
+      }
+      assert.equal(key,deliveryAttempts.get(p.action));
+      deliveryAttempts.delete(p.action);
+    }
     switch(p.action){
+    case 'text.edit':
+    case 'text.remove':{
+      assert(testText&&serverHasBundle);
+      const multi=p.kind==='group';
+      if(multi?(!current||p.thread!==group):p.thread!==peer)return unavailable();
+      const row=(multi?messages:dmRows).find(r=>String(r.seq??r.id)===p.target);
+      if(!row||row.has_attachment||row.body!==p.expected||(row.sender??row.author)!==viewer)return unavailable();
+      row.body=p.action==='text.edit'?p.body:'Message removed';
+      data=null;break;
+    }
+    case 'pins.read':
+    case 'pins.set':{
+      assert(testPins&&serverHasBundle);
+      assert(!p.actor&&!p.body);
+      const groupChat=p.kind==='group';
+      if(groupChat?(!current||p.thread!==group):p.thread!==peer)return unavailable();
+      const rows=(groupChat?messages:dmRows).map(r=>({...r,target:String(r.seq??r.id),author:r.author??r.sender}));
+      if(p.action==='pins.set'){
+        if(!rows.some(r=>r.target===p.target))return unavailable();
+        if(p.pinned)sharedPins.set(p.kind+p.target,true);else sharedPins.delete(p.kind+p.target);
+        data=null;
+      }else data=rows.filter(r=>sharedPins.has(p.kind+r.target)).slice(p.offset,p.offset+41);
+      break;
+    }
     case 'reactions.read':
     case 'reactions.set':{
       if(!testVotes||!serverHasBundle||p.kind==='group'&&(!current||p.thread!==group)||p.kind==='direct'&&p.thread!==peer)return unavailable();
@@ -134,22 +190,38 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     case 'friends.read':data=[person];break;
     case 'messages.list':data=[{peer,display_name:names[peer],body:'Existing private DM',sent_at:dmRows[0].sent_at}];break;
     case 'messages.thread':
+      if(revokeDirect&&viewer===friend)return unavailable();
       data=serverHasBundle?dmRows.map(row=>({has_attachment:false,...row})):dmRows;
       break;
     case 'messages.read':data=null;break;
     case 'messages.send':data=id(60+dmRows.length);dmRows.unshift({id:data,sender:viewer,client_id:p.id,body:p.body,sent_at:'2026-12-07T04:02:00.000Z'});break;
     case 'inbox.read':data=[];break;
-    case 'group.list':data=current?[backlog?{...list,unread:65,first_unread:101}:list]:[];break;
+    case 'group.list':
+      if(manyGroups&&current&&viewer===friend){
+        data=Array.from({length:36},(_,i)=>({...list,group_id:id(600+i),
+          title:['Kitchen Table','Northside Draft','Trading Post','Saturday League'][i%4]+' '+(i+1),
+          unread:i%3?0:i===0?105:i+1,first_unread:i%3?null:1}));
+        data[2].title='A long group name '.repeat(4).trim();
+        if(!missingGroup)data.splice(shifted?20:14,0,list);
+        break;
+      }
+      data=current?[backlog?{...list,unread:65,first_unread:101}:list]:[];break;
     case 'group.pending':data=created&&!active&&viewer===friend?[{invite_id:invite,group_id:group,inviter:owner,expires_at:'2026-12-07T10:00:00.000Z',title:list.title,inviter_display_name:names[owner]}]:[];break;
     case 'group.create':assert.equal(viewer,owner);assert.deepEqual(p.peers,[friend]);assert.equal(p.title,list.title);created=true;data=group;break;
     case 'group.accept':
       assert.equal(viewer,friend);assert.equal(p.invite_id,invite);active=true;data=group;
-      messages=Array.from({length:24},(_,i)=>({seq:24-i,author:owner,body:'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
+      messages=Array.from({length:queuedRead||panCheck?3:24},(_,i)=>({seq:24-i,author:owner,body:rotation?'Round '+(24-i)+' — I can bring the spare commander decks. Is everyone still meeting at the store before the first game?':'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
       break;
     case 'group.members':if(!current)return unavailable();data=[owner,...(active?[friend]:[])].map(user_id=>({user_id,display_name:names[user_id]}));break;
-    case 'group.read':if(!current)return unavailable();data=backlog?messages.filter(row=>p.from===undefined||row.seq>=p.from)
+    case 'group.read':if(!current||revokeHistory&&p.before!==undefined)return unavailable();
+      if(rejectHistoryTarget&&p.from===229){rejectHistoryTarget=false;data=[];break;}
+      data=backlog?messages.filter(row=>(p.from===undefined||row.seq>=p.from)&&(p.before===undefined||row.seq<p.before))
       .slice(p.from===undefined?0:-41):messages;break;
-    case 'group.mark':if(!current)return unavailable();if(backlog)marked=Math.max(marked,p.seq);data=null;break;
+    case 'group.mark':
+      if(!current)return unavailable();
+      if(queuedRead&&viewer===friend)confirmedMarks.push(p.seq);
+      if(backlog)marked=Math.max(marked,p.seq);
+      data=null;break;
     case 'group.send':if(!current)return unavailable();data=messages.length+1;messages.unshift({seq:data,author:viewer,body:p.body,sent_at:'2026-12-07T04:00:00.000Z'});break;
     case 'group.leave':assert.equal(viewer,friend);active=false;data=null;break;
     default:return route.fulfill({status:400,headers,json:{data:null}});
@@ -165,6 +237,14 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    if(enable)await screen.getByRole('button',{name:viewer===owner?'+ New group':'Group chats',exact:true}).click();
    return {ctx,p,screen};
   }
+  async function checkCue(screen,box,y,direction){
+   const cue=screen.locator('.reply-cue.armed');
+   const rect=await cue.boundingBox();
+   const edge=direction===1?box.x:box.x+box.width;
+   assert(Math.abs(rect.y+rect.height/2-y)<3,JSON.stringify({rect,y}));
+   assert(Math.abs(rect.x+rect.width/2-edge-direction*30)<3,JSON.stringify({rect,edge}));
+   assert.equal(await cue.evaluate(el=>getComputedStyle(el).opacity),'1');
+  }
   async function swipe({p,screen,ctx},el,direction=1){
    await el.scrollIntoViewIfNeeded();
    const idle=await p.evaluate(()=>new Promise(resolve=>{
@@ -179,22 +259,39 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    }));
    await p.evaluate(()=>{
      const frames=[],latencies=[];
+     let down,up;
      const sc=document.querySelector('#staging-friends');
      const events=new AbortController();
+     const viewport=sc.querySelector('.social-group-log')||sc.querySelector('.social-scrollbox');
+     const heights=[];
+     const observer=new ResizeObserver(([entry])=>heights.push(Math.round(entry.contentRect.height)));
+     observer.observe(viewport);
      const sample=now=>{frames.push(now);if(!events.signal.aborted)requestAnimationFrame(sample);};
      requestAnimationFrame(sample);
+     sc.addEventListener('pointerdown',()=>{down=performance.now();},{capture:true,signal:events.signal});
+     sc.addEventListener('pointerup',()=>{up=performance.now();},{capture:true,signal:events.signal});
      sc.addEventListener('pointermove',()=>{
+       if(!down||up)return;
        const t=performance.now();
        requestAnimationFrame(()=>latencies.push(performance.now()-t));
      },{signal:events.signal});
      window.endSample=()=>{
-       events.abort();
+       events.abort();observer.disconnect();
        const deltas=frames.slice(1).map((n,i)=>n-frames[i]);
        const median=a=>Math.round(a.sort((a,b)=>a-b)[a.length>>1]*10)/10;
-       return {frames:frames.length,medianFrameMs:median(deltas),over34ms:deltas.filter(n=>n>34).length,moveToRafMs:median(latencies),worstFrameMs:Math.round(Math.max(...deltas))};
+       // Count intervals by their end timestamp. Report the first frame
+       // following release separately so a stall spanning pointerup is visible.
+       const phase=(start,end)=>{
+         const values=deltas.filter((_,i)=>frames[i+1]>=start&&frames[i+1]<end);
+         return values.length?{n:values.length,median:median(values),worst:Math.round(Math.max(...values))}:null;
+       };
+       const split={drag:phase(down,up),release:phase(up,up+215),
+         firstFrameAfterUp:Math.round(frames.find(t=>t>=up)-up)};
+       return {split,heights,frames:frames.length,medianFrameMs:median(deltas),over34ms:deltas.filter(n=>n>34).length,moveToRafMs:median(latencies),worstFrameMs:Math.round(Math.max(...deltas))};
      };
    });
    const r=await el.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
+   const bubble=await el.evaluate(node=>node.closest('[data-actions]').getBoundingClientRect().toJSON());
    const session=process.env.WEBKIT?null:await ctx.newCDPSession(p);
    const touch=(type,dx)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:x+direction*dx,y}]});
    if(session)await touch('touchStart',0);
@@ -204,15 +301,18 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
      else await p.mouse.move(x+direction*dx,y);
      await p.waitForTimeout(22);
    }
-   assert.equal(await screen.locator('[data-swipe][data-ready=true]').count(),1);
+   assert.equal(await screen.locator('[data-reply-drag=armed]').count(),1);
+   await checkCue(screen,bubble,y,direction);
    assert((await el.boundingBox()).x*direction-r.x*direction>50);
    if(session){await touch('touchEnd');await session.detach();}
    else await p.mouse.up();
    await screen.locator('.chat-reply strong').waitFor({timeout:2000});
    assert(await screen.locator('.chat-dock textarea').evaluate(el=>document.activeElement===el));
-   assert.equal(await screen.locator('[data-swipe],.chat-actions[open],.chat-viewer[open]').count(),0);
+   assert.equal(await screen.locator('[data-reply-drag],.chat-actions[open],.chat-viewer[open]').count(),0);
    await p.waitForTimeout(320);
-   console.log('Swipe sample',idle,await p.evaluate(()=>window.endSample()));
+   const sample=await p.evaluate(()=>window.endSample());
+   console.log('Swipe sample',idle,sample);
+   assert(new Set(sample.heights).size<=2,'reply repeatedly resized the message viewport');
    // Keep the timing sample fixed. Check final geometry only once the actual
    // reveal finishes, including on a suspended or overloaded WebKit renderer.
    const slot=screen.locator('.reply-slot');
@@ -227,6 +327,113 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    });
    console.log('Reply layout',settled);
    assert(settled.height>0&&settled.height===settled.preview);
+  }
+  async function rotateHistory(user,groupChat){
+    const {p,screen}=user;
+    const view=screen.locator(groupChat?'.social-group-log':'.social-scrollbox');
+    const rows=view.locator(groupChat?'li[data-seq]':'li[data-message-id]');
+    const initial=p.viewportSize(),landscape={width:initial.height,height:initial.width};
+    const label=groupChat?'group':'direct';
+    await rows.nth(14).waitFor();
+    const draft=screen.locator('.chat-dock textarea');
+    await draft.fill('Draft stays here');
+    const target=rows.nth(10);
+    const metrics=()=>target.evaluate(el=>{
+      const scroll=el.closest('.social-group-log,.social-scrollbox');
+      const rect=scroll.getBoundingClientRect();
+      const shell=scroll.closest('dialog');
+      const header=shell.querySelector('.social-header').getBoundingClientRect();
+      const dock=shell.querySelector('.chat-dock').getBoundingClientRect();
+      return {header:header.top,dockGap:visualViewport.height-dock.bottom,
+        rowHeight:el.getBoundingClientRect().height,offset:el.getBoundingClientRect().top-rect.top,remaining:scroll.scrollHeight-scroll.clientHeight-scroll.scrollTop,
+        overflow:scroll.scrollWidth-scroll.clientWidth};
+    });
+    await p.waitForTimeout(400);
+    const samples=[];
+    for(const size of [initial,landscape,initial]){
+      await p.setViewportSize(size);await p.waitForTimeout(400);
+      samples.push(await metrics());
+    }
+    await target.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+    for(const [index,size] of [initial,landscape,initial].entries()){
+      await p.setViewportSize(size);await p.waitForTimeout(400);
+      samples.push(await metrics());
+      await capture(user,label+index);
+    }
+    await view.evaluate(el=>{el.scrollTop+=30;});
+    for(const size of [initial,landscape,initial]){
+      await p.setViewportSize(size);await p.waitForTimeout(400);
+      samples.push(await metrics());
+    }
+    // Rotate with a reply armed and release over the new geometry.
+    const box=await target.locator('[data-actions]').boundingBox();
+    const x=box.x+box.width/2,y=box.y+box.height*.7;
+    await p.mouse.move(x,y);await p.mouse.down();
+    await p.mouse.move(x+65,y,{steps:5});
+    await screen.locator('[data-reply-drag=armed]').waitFor({timeout:2000});
+    await p.setViewportSize(landscape);
+    await screen.locator('[data-reply-drag]').waitFor({state:'detached',timeout:2000});
+    await p.mouse.up();
+    await p.waitForTimeout(400);
+    assert.equal(await screen.locator('.chat-reply:visible,.chat-actions[open]').count(),0);
+    samples.push(await metrics());
+    console.log('Rotation',label,JSON.stringify(samples));
+    assert.equal(await draft.inputValue(),'Draft stays here');
+    return samples;
+  }
+  async function viewportJourney(user,group){
+   const sample=await user.screen.locator('.chat-dock').evaluate(async(dock,group)=>{
+     const viewport=visualViewport,shell=dock.closest('dialog'),input=dock.querySelector('textarea');
+     const log=shell.querySelector(group?'.social-group-log':'.social-scrollbox');
+     const next=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+     const full=viewport.height,keys=['height','offsetTop','scale'];
+     const frames=[];
+     try{
+       for(const [height,top,scale] of [[full,0,1],[full-100,16,1],[full-255,32,1],[full-325,46,1],[full/2,70,2],[full-325,46,1],[full-165,20,1],[full,0,1]]){
+         for(const [i,key] of keys.entries())Object.defineProperty(viewport,key,{configurable:true,value:[height,top,scale][i]});
+         viewport.dispatchEvent(new Event('resize'));viewport.dispatchEvent(new Event('scroll'));
+         await next();
+         const rect=shell.getBoundingClientRect();
+         frames.push({height:rect.height,top:rect.top,gap:Math.round(rect.bottom-dock.getBoundingClientRect().bottom),
+           remaining:Math.round(log.scrollHeight-log.scrollTop-log.clientHeight),focused:document.activeElement===input});
+       }
+     }finally{
+       for(const key of keys)delete viewport[key];
+       viewport.dispatchEvent(new Event('resize'));await next();
+     }
+     return frames;
+   },group);
+   console.log(group?'Group viewport':'DM viewport',JSON.stringify(sample));
+   assert(sample.every(f=>f.focused&&Math.abs(f.gap)<=1));
+   assert.equal(sample[3].top,46);
+   assert.equal(sample[3].height,sample[0].height-325);
+   assert.deepEqual(sample[7],sample[0]);
+   if(Math.abs(sample[0].remaining)<=1)assert(sample.every(f=>Math.abs(f.remaining)<=1));
+   assert.deepEqual(sample[4],sample[3],'magnification must not reflow the keyboard dock');
+  }
+  async function interruptGesture({p,screen},el){
+   await el.scrollIntoViewIfNeeded();
+   const box=await el.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+   await p.mouse.move(x,y);await p.mouse.down();
+   await p.evaluate(()=>window.dispatchEvent(new Event('blur')));
+   await p.waitForTimeout(450);await p.mouse.up();
+   assert.equal(await screen.locator('.chat-actions[open]').count(),0);
+   await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+65,y,{steps:5});
+   await screen.locator('[data-reply-drag=armed]').waitFor();
+   await capture({p},screen===b.screen?'group-pull':'dm-pull');
+   await p.evaluate(()=>window.dispatchEvent(new Event('blur')));
+   await p.mouse.up();
+   assert.equal(await screen.locator('[data-reply-drag],.chat-reply:visible,.chat-actions[open]').count(),0);
+   // The DM text lives inside the moving surface. Its own animation list is empty.
+   await el.evaluate(async node=>{
+     const surfaces=[node.closest('[data-actions]'),node.closest('#staging-friends').querySelector('.reply-cue')];
+     const pending=surfaces.flatMap(surface=>surface.getAnimations().map(animation=>animation.finished));
+     if(pending.length)await Promise.race([
+       Promise.all(pending),
+       new Promise((_,reject)=>setTimeout(()=>reject(Error('Swipe return stalled')),1200))
+     ]);
+   });
+   assert.equal(await screen.locator('.reply-cue').evaluate(node=>getComputedStyle(node).opacity),'0');
   }
   async function hold({p,screen,ctx},el,drag=false){
    await el.scrollIntoViewIfNeeded();
@@ -291,21 +498,171 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.getByText('1 invitation sent.',{exact:true}).waitFor();
   assert.equal(active,false);
   const b=await enter(friend,true,'Pixel 7');
+  if(manyGroups){
+    await b.screen.getByRole('button',{name:'Accept invitation'}).waitFor();
+    assert(await b.screen.getByText('No group chats yet.',{exact:true}).isVisible());
+    await capture(b,'invite');
+  }
   await b.screen.getByRole('button',{name:'Accept invitation'}).tap();
+  if(manyGroups){
+    const row=b.screen.getByRole('button',{name:/Friday Pod/});
+    await row.waitFor();
+    await capture(b,'inbox');
+    await row.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await capture(b,'selected');
+    const before=await row.boundingBox();
+    await row.tap();
+    await b.screen.locator('.social-group-log p[data-actions]').first().waitFor();
+    shifted=true;
+    await b.screen.getByRole('button',{name:'All group chats'}).tap();
+    await row.waitFor();
+    await capture(b,'returned');
+    const after=await row.boundingBox();
+    console.log('Group return',JSON.stringify({before,after,focused:await row.evaluate(el=>el===document.activeElement)}));
+    assert(Math.abs(after.y-before.y)<2);
+    assert(await row.evaluate(el=>el===document.activeElement));
+    const unread=b.screen.getByRole('button',{name:'Kitchen Table 1 · 105 unread',exact:true});
+    assert.equal(await unread.locator('strong').innerText(),'99+');
+    await row.tap();
+    await b.screen.locator('.social-group-log p[data-actions]').first().waitFor();
+    missingGroup=true;
+    await b.screen.getByRole('button',{name:'All group chats'}).tap();
+    await unread.waitFor();
+    assert.equal(await row.count(),0);
+    assert(await b.screen.locator('.group-inbox summary').evaluate(el=>el===document.activeElement));
+    assert.equal(await b.screen.locator('.social-scrollbox').evaluate(el=>el.scrollTop),0);
+    return;
+  }
   await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
+  if(panCheck){
+    async function checkPan(user,groupChat){
+      const {screen}=user;
+      const view=screen.locator(groupChat?'.social-group-log':'.social-scrollbox');
+      const source=screen.getByText(groupChat?'Earlier message 24':'Round 22 — Still meeting before the first game?',{exact:true});
+      await source.waitFor();
+      await screen.locator('.chat-dock textarea').fill('Keep this draft');
+      await swipe(user,source);
+      const state=await view.evaluate((log,blank)=>{
+        const input=log.closest('dialog').querySelector('.chat-dock textarea');
+        const start=blank?log:log.querySelector('li:last-child [data-actions]');
+        const point=(identifier,clientY,clientX=120)=>({identifier,clientX,clientY});
+        const touch=(type,...touches)=>start.dispatchEvent(Object.assign(new Event('touch'+type,{bubbles:true}),{touches}));
+        const sample=()=>[document.activeElement===input,visualViewport.offsetTop,log.scrollTop];
+        const a=point(1,150),b=point(2,320);
+        const samples=[sample()];
+        touch('start',a);touch('start',a,b);touch('end',b);touch('move',point(2,321));touch('end');
+        samples.push(sample());
+        input.focus({preventScroll:true});
+        touch('start',a);touch('move',point(1,165,202));touch('end');
+        samples.push(sample());
+        touch('start',a);touch('move',point(1,162));samples.push(sample());
+        touch('move',point(1,210));touch('end');samples.push(sample());
+        return {samples,range:log.scrollHeight-log.clientHeight};
+      },groupChat);
+      console.log('Pan',groupChat?'group':'direct',JSON.stringify(state));
+      await capture(user,groupChat?'short':'long');
+      assert.equal(await screen.locator('.chat-dock textarea').inputValue(),'Keep this draft');
+      assert(await screen.locator('.chat-reply strong').isVisible());
+      assert.equal(state.range===0,groupChat);
+      return state.samples;
+    }
+    const short=await checkPan(b,true);
+    for(let i=0;i<23;i++)dmRows.unshift({...dmRows.at(-1),id:id(600+i),sent_at:new Date(Date.parse(dmRows[0].sent_at)+10000).toISOString(),body:'Round '+i+' — Still meeting before the first game?'});
+    await a.screen.getByRole('button',{name:'All group chats'}).tap();
+    await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+    await openDm(a.screen);
+    const long=await checkPan(a,false);
+    for(const samples of [short,long]){
+      assert.deepEqual(samples.map(s=>s[0]),[true,true,true,true,false]);
+      assert(samples.every(s=>s[1]===samples[0][1]&&s[2]===samples[0][2]));
+    }
+    return;
+  }
+  if(queuedRead){
+    const view=b.screen.locator('.social-group-log');
+    const last=view.getByText('Earlier message 24',{exact:true});
+    await last.waitFor();
+    await b.screen.getByRole('textbox',{name:'Message',exact:true}).fill('See you Friday.');
+    await b.screen.getByRole('button',{name:'Send',exact:true}).tap();
+    await b.screen.getByRole('button',{name:'Retry',exact:true}).waitFor();
+    await capture(b,'pending');
+    assert.deepEqual(confirmedMarks,[],'no read cursor before interacting with the log');
+    await last.tap();
+    for(let i=0;i<20&&!confirmedMarks.length;i++)await b.p.waitForTimeout(50);
+    await last.tap();
+    await b.p.waitForTimeout(200);
+    console.log('Confirmed group positions',confirmedMarks);
+    assert.deepEqual(confirmedMarks,[24],'pending message cannot replace the last confirmed sequence');
+    return;
+  }
+  if(rotation){
+    const groups=await rotateHistory(b,true);
+    for(let i=0;i<23;i++)dmRows.unshift({...dmRows.at(-1),id:id(600+i),sent_at:new Date(Date.parse(dmRows[0].sent_at)+10000).toISOString(),body:messages[i].body});
+    await a.screen.getByRole('button',{name:'All group chats'}).tap();
+    await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+    await openDm(a.screen);
+    const direct=await rotateHistory(a,false);
+    for(const samples of [groups,direct]){
+      assert(samples.every(s=>s.overflow<=1));
+      assert(samples.slice(0,3).every(s=>Math.abs(s.remaining)<=1));
+      assert(samples.every(s=>Math.abs(s.header)<=1&&Math.abs(s.dockGap)<=1),'outer shell moved');
+      assert(samples.slice(3,6).every(s=>Math.abs(s.offset)<=2));
+      const fraction=samples[6].offset/samples[6].rowHeight;
+      assert(samples.slice(7).every(s=>Math.abs(s.offset-fraction*s.rowHeight)<=2));
+    }
+    return;
+  }
+  async function checkGrowth(field){
+    const original=await field.inputValue();
+    await field.fill('one\ntwo\nthree\nfour\nfive\nsix');
+    await field.evaluate(el=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    assert(await field.evaluate(el=>el.clientHeight>80&&el.clientHeight<=112&&el.scrollHeight>el.clientHeight));
+    await field.fill(original);
+    await field.evaluate(el=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    assert(await field.evaluate(el=>el.clientHeight<=46));
+  }
   const details=user=>user.screen.locator('.chat-title').tap();
-  const done=user=>user.screen.locator('.chat-sheet[open]').getByRole('button',{name:'Done'}).tap();
+  const hub=(user,name)=>user.screen.locator('.conversation-info[open]').getByRole('button',{name,exact:true}).tap();
+  const done=async user=>{
+    if(await user.screen.getByRole('button',{name:'Back to details'}).isVisible())await hub(user,'Back to details');
+    await hub(user,'Done');
+  };
   await details(a);
+  await a.screen.locator('.hub-strip button').nth(1).waitFor();
+  await a.screen.locator('.hub-strip .hub-member-photo img').waitFor({timeout:6000});
+  await capture(a,'group-details');
+  await checkGrowth(b.screen.getByRole('textbox',{name:'Message',exact:true}));
+  await hub(a,'Mute chat');await hub(a,'1 hour');
+  await a.screen.locator('.hub-setting-value').filter({hasText:'Until'}).waitFor();
+  await hub(a,'Notifications and sounds');
+  const notices=a.screen.getByRole('switch',{name:'New message notices'});
+  await notices.tap(); assert.equal(await notices.getAttribute('aria-checked'),'false');
+  await hub(a,'Back to details');
+  await hub(a,'See all');
   await a.screen.getByText('Members · 2').waitFor();
+  const memberAvatar=a.screen.locator('.hub-member-line img');
+  await memberAvatar.waitFor({timeout:6000});
+  avatarRevoked=true;
+  await a.p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await memberAvatar.waitFor({state:'detached',timeout:6000});
+  assert.equal(await a.screen.locator('.hub-strip .hub-member-photo img').count(),0);
+  avatarRevoked=false;
+  await hub(a,'Back to details');
+  await hub(a,'Nicknames');
   const nickname=a.screen.getByLabel('Group nickname · this device');
   await nickname.fill('Friday crew');
   await a.screen.getByRole('button',{name:'Save nickname'}).tap();
   assert.equal(await a.screen.locator('.chat-title span:last-child').innerText(),'Friday crew');
   assert.equal(await b.screen.locator('.chat-title span:last-child').innerText(),'Friday Pod');
   await details(a);
-  await a.screen.getByRole('button',{name:'Refresh messages'}).tap();
+  await a.screen.getByRole('button',{name:/^Mute chat Until/}).tap();await hub(a,'Unmute');
+  await hub(a,'Notifications and sounds');
+  assert.equal(await notices.getAttribute('aria-checked'),'false');
+  await notices.tap();await hub(a,'Back to details');
+  await hub(a,'More actions');await a.screen.getByRole('button',{name:'Refresh messages'}).tap();
   await done(a);
   await a.screen.getByText('Earlier message 1',{exact:true}).waitFor();
+  await a.screen.getByText('1 invitation sent.',{exact:true}).waitFor({state:'hidden',timeout:4000});
   const log=a.screen.locator('.social-group-log');
   const anchor=await log.evaluate(el=>{el.scrollTop=96;return el.scrollTop;});
   assert(anchor>=90);
@@ -353,6 +710,38 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await groupDraft.fill('');
   await source.tap();
   assert.equal(await b.screen.locator('.chat-actions[open]').count(),0);
+  await interruptGesture(b,source);
+  // A remote edit can recycle the exact same group bubble under the finger.
+  // Its old drag must not target the replacement content.
+  const originalRow=messages.find(item=>item.seq===24);
+  const dragBox=await source.boundingBox();
+  const dragX=dragBox.x+dragBox.width/2,dragY=dragBox.y+dragBox.height/2;
+  await b.p.mouse.move(dragX,dragY);await b.p.mouse.down();
+  await b.p.mouse.move(dragX+66,dragY,{steps:5});
+  await b.screen.locator('[data-reply-drag=armed]').waitFor();
+  originalRow.body='Changed while dragging '+('Long message line\n'.repeat(100))+'Last line';
+  await b.screen.getByText(originalRow.body,{exact:true}).waitFor({timeout:15000});
+  assert.equal(await b.screen.locator('[data-reply-drag]').count(),0);
+  await b.p.mouse.up();
+  assert.equal(await b.screen.locator('.chat-reply:visible,.chat-actions[open]').count(),0);
+  // The middle of a tall bubble can be several screens above the finger.
+  const tall=b.screen.locator('.social-group-log p[data-actions]').filter({hasText:'Changed while dragging'});
+  await tall.evaluate(el=>el.scrollIntoView({block:'end',behavior:'instant'}));
+  await b.p.waitForTimeout(250);
+  const longBox=await tall.boundingBox(),pane=await b.screen.locator('.social-group-log').boundingBox();
+  assert(longBox.y+longBox.height/2<pane.y,JSON.stringify({longBox,pane}));
+  const tx=longBox.x+longBox.width/2,ty=Math.min(longBox.y+longBox.height,pane.y+pane.height)-60;
+  await b.p.mouse.move(tx,ty);await b.p.mouse.down();
+  await b.p.mouse.move(tx+65,ty,{steps:5});
+  await b.screen.locator('[data-reply-drag=armed]').waitFor({timeout:2000});
+  await checkCue(b.screen,longBox,ty,1);
+  await capture(b,'tall');
+  await b.p.mouse.move(tx+12,ty,{steps:4});
+  await b.screen.locator('[data-reply-drag=tracking]').waitFor({timeout:2000});
+  await b.p.mouse.up();
+  assert.equal(await b.screen.locator('.chat-reply:visible,.chat-actions[open]').count(),0);
+  originalRow.body='Earlier message 24';
+  await source.waitFor({timeout:15000});
   await hold(b,source,true);
   await hold(b,source);
   await capture(b,'hold');
@@ -369,10 +758,50 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   assert(await b.screen.locator('.chat-title span:last-child').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'short group title fits beside pin count');
   await b.screen.getByRole('button',{name:'Pinned messages, 1'}).tap();
   await b.screen.getByText('Mira · Earlier message 24').tap();
+  // Interrupt an actual menu reply mid-flight. Both layers must move the
+  // same distance and the composer must stay fixed through the reversal.
+  await hold(b,source);
+  const midpoint=await b.screen.getByRole('button',{name:'Reply',exact:true}).evaluate(button=>{
+    const slot=document.querySelector('.reply-slot'),form=slot.nextElementSibling;
+    const rows=document.querySelector('.social-group-log ol');
+    const before=rows.lastElementChild.getBoundingClientRect().bottom;
+    const top=form.getBoundingClientRect().top;
+    button.click();
+    for(const part of [slot,rows])for(const animation of part.getAnimations()){
+      animation.pause();animation.currentTime=65;
+    }
+    return {distance:before-rows.lastElementChild.getBoundingClientRect().bottom,
+      visible:top-slot.getBoundingClientRect().top,drift:top-form.getBoundingClientRect().top};
+  });
+  console.log('Reply movement',midpoint);
+  assert(midpoint.visible>0&&Math.abs(midpoint.distance-midpoint.visible)<1&&Math.abs(midpoint.drift)<1);
+  await capture(b,'interrupted');
+  await b.screen.getByRole('button',{name:'Cancel reply',exact:true}).tap();
+  await b.screen.locator('.chat-reply').waitFor({state:'hidden',timeout:1500});
+  assert(await b.screen.locator('.social-group-log ol').evaluate(el=>!el.getAnimations().length));
   await swipe(b,source);
+  await viewportJourney(b,true);
   await b.screen.getByRole('textbox',{name:'Message',exact:true}).fill('See you Friday.');
   await b.screen.getByRole('button',{name:'Send',exact:true}).tap();
   await b.screen.getByText('See you Friday.',{exact:true}).waitFor();
+  const groupRetry=b.screen.getByRole('button',{name:'Retry',exact:true});
+  await groupRetry.waitFor({timeout:5000});
+  await b.p.waitForFunction(el=>el.getBoundingClientRect().height>=44&&el.parentNode.textContent.includes('Delivery unconfirmed'),await groupRetry.elementHandle(),{timeout:3000});
+  await capture(b,'group-retry');
+  const retrySource=await b.screen.locator('li[data-pending] .chat-quote').elementHandle();
+  await b.screen.getByRole('textbox',{name:'Message',exact:true}).fill('At six?');
+  await b.screen.getByRole('button',{name:'Send',exact:true}).tap();
+  await b.screen.getByText('Waiting for retry',{exact:true}).waitFor({timeout:4000});
+  assert(await retrySource.evaluate(el=>el.isConnected));
+  assert.equal(messages.length,24);
+  await capture(b,'queue');
+  await groupRetry.tap();
+  await groupRetry.waitFor({state:'detached',timeout:5000});
+  await b.p.waitForFunction(()=>!document.querySelector('li[data-pending],li[data-state="pending"]'),null,{timeout:6000});
+  assert(!deliveryAttempts.has('group.send'));
+  assert.equal(messages[0].body,'At six?');
+  assert(messages[1].body.endsWith('See you Friday.'));
+  assert.equal(await b.screen.locator('.hub-delivery').count(),0);
   await a.screen.getByText('See you Friday.',{exact:true}).waitFor({timeout:12000});
   assert.match(await log.locator('.chat-quote').textContent(),/Earlier message 24/);
   assert.equal(await a.screen.locator('.chat-pin-count:visible').count(),0);
@@ -382,6 +811,22 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.getByRole('button',{name:'New messages ↓',exact:true}).tap();
   assert(await log.evaluate(el=>el.scrollHeight-el.scrollTop-el.clientHeight)<=2);
   assert.equal(await a.screen.getByRole('textbox',{name:'Message',exact:true}).inputValue(),'Still composing');
+  async function sharedPin(writer,reader,original){
+    const banner=u=>u.screen.locator('.hub-banner');
+    assert.equal(await banner(reader).isVisible(),false);
+    await hold(writer,original);
+    await writer.screen.getByText('Pin for everyone',{exact:true}).tap();
+    await banner(writer).waitFor({timeout:5000});
+    await banner(reader).waitFor({timeout:14000});
+    await banner(reader).tap();
+    await reader.screen.locator('.hub-shared .hub-result').tap();
+    await reader.screen.locator('.conversation-info[open]').waitFor({state:'detached'});
+    await banner(writer).tap();
+    await writer.screen.getByText('Unpin for everyone',{exact:true}).tap();
+    await banner(reader).waitFor({state:'hidden',timeout:14000});
+    await done(writer);
+  }
+  if(testPins)await sharedPin(b,a,source);
   const groupInput=a.screen.locator('.chat-dock textarea');
   const size=a.p.viewportSize();
   await groupInput.focus();
@@ -416,9 +861,34 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     assert.equal(reactionRows.size,0);
     await log.evaluate(el=>el.scrollTop=el.scrollHeight);
   }
+  await hold(b,source);
+  await b.screen.getByText('Forward text',{exact:true}).tap();
+  const recipient=b.screen.getByLabel('Send to',{exact:true});
+  await recipient.selectOption(owner);
+  await hub(b,'Send to friend');
+  await b.screen.locator('.conversation-info').getByText('Sent',{exact:true}).waitFor();
+  assert.equal(dmRows[0].body,'Earlier message 24');
+  await done(b);
+  async function revise(writer,reader,selector,original){
+    const byText=(user,text)=>user.screen.locator(selector).getByText(text,{exact:true}).first();
+    const edited='Revised text';
+    await hold(writer,byText(writer,original));
+    await writer.screen.locator('.chat-actions[open]').getByText('Edit',{exact:true}).tap();
+    await writer.screen.getByLabel('Message text',{exact:true}).fill(edited);
+    await hub(writer,'Save changes');
+    await byText(writer,edited).waitFor({timeout:5000});
+    await byText(reader,edited).waitFor({timeout:14000});
+    await hold(writer,byText(writer,edited));
+    await writer.screen.locator('.chat-actions[open]').getByText('Remove',{exact:true}).tap();
+    await hub(writer,'Remove for everyone');
+    await byText(writer,'Message removed').waitFor({timeout:5000});
+    await byText(reader,'Message removed').waitFor({timeout:14000});
+    assert.equal(await byText(reader,edited).count(),0);
+  }
+  if(testText)await revise(a,b,'.social-group-log','Earlier message 23');
   // Shared group wallpaper: choosing a photo stays local; an explicit share reaches the other member's open thread
   // on its next foreground refresh; a clear removes it for both; the composer and scroll position are untouched.
-  await details(a);
+  await details(a);await hub(a,'Customize');
   const groupPane=a.screen.locator('.chat-sheet[open]');
   await groupPane.getByText('Chat background',{exact:true}).tap();
   await groupPane.locator('.social-group-background input[type=file]').setInputFiles({name:'fixture.gif',mimeType:'image/gif',buffer:gif});
@@ -435,14 +905,30 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   if(process.env.EVERCRAFT_GROUP_WALL_SHOT)await b.p.screenshot({path:process.env.EVERCRAFT_GROUP_WALL_SHOT});
   assert.equal(await a.screen.getByRole('textbox',{name:'Message',exact:true}).inputValue(),'Still composing');
   assert(Math.abs(await log.evaluate(el=>el.scrollTop)-groupAnchor)<=1);
-  await done(a);await details(b);
+  await done(a);await details(b);await hub(b,'Customize');
   await b.screen.getByText('Chat background',{exact:true}).tap();
   await b.screen.getByRole('button',{name:'Clear shared wallpaper',exact:true}).tap();
   await b.screen.getByText('Shared wallpaper cleared.',{exact:true}).waitFor();
   assert.equal(groupWrites,2);
   await a.p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
   await a.screen.locator('.social-group-log[style*="--dm-shared-wallpaper"]').waitFor({state:'detached'});
-  await b.screen.getByText('Leave group',{exact:true}).tap();
+  await details(a);
+  const arrival=a.screen.locator('.chat-arrival');
+  const inject=async seq=>{
+    const body='Arrival '+seq;
+    messages.unshift({seq,author:friend,body,sent_at:'2026-12-07T04:15:00.000Z'});
+    await hub(a,'More actions');await hub(a,'Refresh messages');
+    await log.getByText(body,{exact:true}).waitFor();
+    await hub(a,'Back to details');
+  };
+  await hub(a,'Mute chat');await hub(a,'15 minutes');
+  await inject(27);
+  assert.equal(await arrival.isVisible(),false);
+  await a.screen.getByRole('button',{name:/^Mute chat Until/}).tap();await hub(a,'Unmute');
+  await inject(28);
+  await arrival.waitFor({timeout:2000});
+  await done(a);
+  await hub(b,'Back to details');await hub(b,'Leave group');
   await b.screen.getByRole('button',{name:'Confirm leave group'}).tap();
   await b.screen.getByText('No group chats yet.',{exact:true}).waitFor();
   assert.equal(await b.screen.getByText('See you Friday.',{exact:true}).count(),0);
@@ -452,7 +938,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const bReads=groupReads[friend];
   await b.p.waitForTimeout(4500);
   assert.equal(groupReads[friend],bReads,'no group wallpaper polling after leaving the thread');
-  assert.equal(messages.length,25);
+  assert.equal(messages.length,28);
   await a.screen.getByRole('button',{name:'All group chats'}).tap();
   await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
   await a.screen.getByRole('button',{name:'New message',exact:true}).waitFor();
@@ -498,34 +984,119 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.getByText('Pin for me',{exact:true}).tap();
   await details(a);
   await capture(a,'details');
+  await hub(a,'Nicknames');
+  const chatName=a.screen.getByLabel('Chat nickname · this device');
+  await chatName.fill('Table captain');
+  await hub(a,'Save nickname');
+  assert.equal(await a.screen.locator('.social-thread-name').textContent(),'Table captain');
+  await details(a);
+  await a.screen.locator('.hub-hero small').filter({hasText:'Rowan'}).waitFor();
+  await hub(a,'Nicknames');
+  await chatName.fill('');await hub(a,'Save nickname');
+  assert.equal(await a.screen.locator('.social-thread-name').textContent(),'Rowan');
+  await details(a);
+  await hub(a,'Search');
+  const messageQuery=a.screen.getByLabel('Search conversation');
+  assert(await messageQuery.evaluate(el=>document.activeElement===el));
+  await messageQuery.fill('EXISTING   private');
+  const hit=a.screen.locator('.hub-matches mark');
+  assert.equal(await hit.textContent(),'Existing private');
+  await hub(a,'From me');
+  assert.equal(await hit.count(),0);
+  await hub(a,'From others');
+  assert.equal(await hit.count(),1);
+  await capture(a,'direct-search');
+  await messageQuery.press('Enter');
+  await a.screen.locator('.conversation-info[open]').waitFor({state:'detached'});
+  await original.waitFor();
+  assert(await original.evaluate(el=>document.activeElement===el.closest('[data-actions]')));
+  await details(a);await hub(a,'Search');
+  assert.equal(await messageQuery.inputValue(),'');
+  await hub(a,'Back to details');
+  await hub(a,'Pinned messages');
   await a.screen.getByText('Pinned messages · 1').waitFor();
   await a.screen.getByText('Unpin',{exact:true}).tap();
   await done(a);
   await hold(a,original);
   await a.screen.getByText('Reply',{exact:true}).tap();
-  await a.screen.locator('.chat-reply button').tap();
-  assert.equal(await a.screen.locator('.chat-reply').isVisible(),false);
+  await a.screen.locator('.reply-slot').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+  await draft.fill('Keep this draft');
+  const closing=await a.screen.locator('.reply-slot').evaluate((el,record)=>{
+    el.querySelector('[aria-label="Cancel reply"]').click();
+    if(record){
+      const exit=el.getAnimations()[0];
+      exit.pause();exit.currentTime=35;
+    }
+    return {visible:!!el.firstChild.offsetHeight,locked:el.firstChild.hasAttribute('inert'),height:el.offsetHeight};
+  },!!process.env.EVERCRAFT_SOCIAL_EVIDENCE);
+  console.log('Closing reply',closing);
+  if(process.env.EVERCRAFT_SOCIAL_EVIDENCE){
+    await capture(a,'closing');
+    await a.screen.locator('.reply-slot').evaluate(el=>el.getAnimations()[0].play());
+  }
+  assert(closing.visible&&closing.locked&&closing.height>0);
+  await a.screen.locator('.chat-reply').waitFor({state:'hidden',timeout:1200});
+  assert.equal(await draft.inputValue(),'Keep this draft');
+  assert(await draft.evaluate(el=>document.activeElement===el&&el.maxLength===2000));
+  await draft.fill('');
+  await interruptGesture(a,original);
   await swipe(a,original);
+  await viewportJourney(a,false);
   await capture(a,'reply');
   assert(await a.screen.locator('.reply-slot').evaluate(el=>el.offsetHeight===el.firstChild.offsetHeight));
   assert.equal(await a.screen.locator('.chat-reply').evaluate(el=>getComputedStyle(el).borderBottomWidth),'0px');
+  const replyControl=await a.screen.locator('.reply-source').elementHandle();
   await draft.fill('Reply test');
+  await a.screen.getByRole('button',{name:/Existing private DM.*Show original message/}).tap();
+  assert.equal(await draft.inputValue(),'Reply test');
+  assert(await replyControl.evaluate(el=>el.isConnected));
+  await original.waitFor();
   await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
   await a.screen.locator('[data-message-id] .chat-quote').first().waitFor();
   assert.match(await a.screen.locator('.chat-quote').first().innerText(),/Existing private DM/);
   if(process.env.EVERCRAFT_GROUP_WALL_SHOT)await a.p.screenshot({path:process.env.EVERCRAFT_GROUP_WALL_SHOT+'.dm.png'});
   await a.p.emulateMedia({reducedMotion:'reduce'});
   await swipe(a,a.screen.getByText('Reply test',{exact:true}).last(),-1);
-  await a.screen.locator('.chat-reply button').tap();
+  assert(await replyControl.evaluate(el=>el.isConnected&&el.innerText.includes('Reply test')));
+  await a.screen.getByRole('button',{name:'Cancel reply',exact:true}).tap();
   await a.p.emulateMedia({reducedMotion:'no-preference'});
   await draft.focus();
   const viewport=a.p.viewportSize();
   await a.p.setViewportSize({...viewport,height:450});
   await a.p.waitForFunction(()=>document.querySelector('.social-composer').getBoundingClientRect().bottom<=window.visualViewport.height+2);
   await a.p.setViewportSize(viewport);
+  await checkGrowth(draft);
+  const cardURL='https://scryfall.com/card/ltr/19/gandalf-the-white';
+  await draft.fill(cardURL);
+  await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
+  const link=a.screen.locator('.social-thread a.chat-link-card').first();
+  await link.waitFor();assert.equal(await link.getAttribute('href'),cardURL);
+  assert.equal(await link.getAttribute('referrerpolicy'),'no-referrer');
+  await capture(a,'card-link');
+  await details(a);await hub(a,'Media, links and files');await hub(a,'Links');
+  await a.screen.locator('.hub-results a.chat-link-card').first().waitFor();
+  await a.screen.locator('.hub-origin').first().tap();
+  await a.screen.locator('.conversation-info[open]').waitFor({state:'detached'});
+  // Inspect the running animation before screenshot encoding can outlast it.
+  assert(await link.evaluate(el=>{
+    const row=el.closest('li'),target=row.querySelector('.social-message-bubble');
+    const text=el.querySelector('span');
+    return target.getAnimations().some(a=>a.effect.getKeyframes().some(f=>f.filter))&&
+      !row.getAnimations().some(a=>a.effect.getKeyframes().some(f=>f.backgroundColor))&&
+      text.offsetHeight<=Math.ceil(3*parseFloat(getComputedStyle(text).lineHeight));
+  }));
+  await capture(a,'link-return');
   await draft.fill('Regular DM still sends');
   await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
   await a.screen.getByText('Regular DM still sends',{exact:true}).waitFor();
+  const dmRetry=a.screen.getByRole('button',{name:'Retry',exact:true});
+  await dmRetry.waitFor({timeout:5000});
+  await a.p.waitForFunction(el=>el.getBoundingClientRect().height>=44&&el.parentNode.textContent.includes('Delivery unconfirmed'),await dmRetry.elementHandle(),{timeout:3000});
+  await capture(a,'dm-retry');
+  await dmRetry.tap();
+  await dmRetry.waitFor({state:'detached',timeout:5000});
+  await a.p.waitForFunction(()=>!document.querySelector('li[data-pending],li[data-state="pending"]'),null,{timeout:6000});
+  assert(!deliveryAttempts.has('messages.send'));
   await a.screen.locator('.social-dm-attachment input').setInputFiles({name:'fixture.gif',mimeType:'image/gif',buffer:gif});
   await a.screen.getByText('GIF ready to send.').waitFor();
   await draft.fill('A fixture GIF');
@@ -536,27 +1107,156 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.p.waitForFunction(()=>document.querySelector('[data-message-id] .social-message-bubble:has(img)') && getComputedStyle(document.querySelector('[data-message-id] .social-message-bubble:has(img)')).backgroundImage==='none');
   const media=a.screen.getByAltText('Message attachment');
   await capture(a,'media');
+  await details(a);await hub(a,'Media, links and files');
+  const tiles=a.screen.locator('.hub-media-grid .hub-tile');
+  await tiles.first().waitFor();
+  const firstTile=await tiles.first().elementHandle();
+  const earlier={id:id(58),sender:friend,body:'Earlier GIF',has_attachment:true,sent_at:'2026-12-07T04:00:58.000Z'};
+  thumbBytes=Buffer.from(await a.p.evaluate(()=>document.createElement('canvas').toDataURL('image/jpeg').split(',')[1]),'base64');
+  const denied={id:id(59),sender:friend,body:'Expired preview',has_attachment:true,sent_at:'2026-12-07T04:00:57.000Z'};
+  dmRows.splice(1,0,earlier,denied);
+  const restricted=a.screen.locator('.hub-tile[data-media-id="'+id(59)+'"]');
+  await restricted.locator('img').waitFor({timeout:13000});
+  const preview=await restricted.locator('img').getAttribute('src');
+  await restricted.tap();
+  await a.screen.locator('.chat-viewer[open]').waitFor();
+  denyFull();
+  await a.screen.locator('.chat-viewer[open]').waitFor({state:'detached'});
+  await restricted.waitFor({state:'detached'});
+  assert.equal(await a.p.evaluate(async url=>{try{await fetch(url);return true;}catch{return false;}},preview),false);
+  denied.has_attachment=false;
+  await tiles.nth(1).locator('img').waitFor({timeout:13000});
+  assert(await firstTile.evaluate(el=>el.isConnected));
+  assert(await tiles.first().evaluate(el=>Math.abs(el.clientWidth-el.clientHeight)<2&&el.clientWidth<innerWidth*.34));
+  assert.equal(await arrival.isVisible(),false,'backfilled history must not announce an arrival');
+  await capture(a,'gallery');
+  await tiles.first().tap();
+  const count=a.screen.locator('.chat-media-count');
+  await count.waitFor();assert.equal(await count.textContent(),'1 of 2');
+  const viewing=a.screen.locator('.chat-viewer[open] img:not(.chat-adjacent)');
+  const latestUrl=await viewing.getAttribute('src');
+  await a.p.keyboard.press('ArrowRight');
+  assert.equal(await count.textContent(),'2 of 2');
+  const earlierUrl=await viewing.getAttribute('src');
+  assert.notEqual(earlierUrl,latestUrl);
+  await a.p.keyboard.press('ArrowLeft');
+  assert.equal(await viewing.getAttribute('src'),latestUrl);
+  await viewing.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
+  await a.p.mouse.move(270,295);await a.p.mouse.down();
+  const adjacent=a.screen.locator('.chat-adjacent');
+  await a.p.mouse.move(340,295,{steps:4});
+  assert.equal(await adjacent.count(),0);
+  assert((await viewing.boundingBox()).x<48);
+  await a.p.mouse.move(90,295,{steps:6});
+  await adjacent.waitFor();
+  assert.equal(await adjacent.getAttribute('src'),earlierUrl);
+  const left=await viewing.boundingBox(),right=await adjacent.boundingBox();
+  assert(Math.abs(left.x+180)<2&&Math.abs(right.x-left.x-left.width-12)<2);
+  await capture(a,'page-drag');
+  await a.p.mouse.move(248,295,{steps:4});await a.p.mouse.up();
+  await adjacent.waitFor({state:'detached'});
+  assert.equal(await count.textContent(),'1 of 2');
+  await a.p.mouse.move(270,295);await a.p.mouse.down();
+  await a.p.mouse.move(90,295,{steps:6});await a.p.mouse.up();
+  await adjacent.waitFor({state:'detached'});
+  assert.equal(await viewing.getAttribute('src'),earlierUrl);
+  assert.equal(await count.textContent(),'2 of 2');
+  // Revocation during a drag must discard both images before pointer release.
+  await a.p.mouse.move(90,295);await a.p.mouse.down();
+  await a.p.mouse.move(240,295,{steps:5});await adjacent.waitFor();
+  assert.equal(await adjacent.getAttribute('src'),latestUrl);
+  earlier.has_attachment=false;
+  await viewing.waitFor({state:'detached',timeout:13000});
+  await adjacent.waitFor({state:'detached'});
+  await a.p.mouse.up();
+  await a.screen.locator('.chat-viewer img[src]').waitFor({state:'detached'});
+  assert.equal(await tiles.count(),1);
+  assert(await firstTile.evaluate(el=>el.isConnected));
+  await hub(a,'Files');
+  await a.screen.locator('.hub-results .hub-result').filter({hasText:'A fixture GIF'}).waitFor();
+  await hub(a,'Media');
+  await tiles.first().tap();
+  await a.screen.getByRole('button',{name:'Close attachment'}).tap();
+  await done(a);
   await media.tap();
-  const full=a.screen.locator('.chat-viewer[open] img');
+  const full=a.screen.locator('.chat-viewer[open] img:not(.chat-adjacent)');
   await full.waitFor();
   assert.equal(await full.getAttribute('src'),await media.getAttribute('src'));
   assert.equal(await a.screen.locator('.chat-actions[open]').count(),0);
   await capture(a,'viewer');
-  const rect=await full.boundingBox(),cx=rect.x+rect.width/2,cy=rect.y+rect.height/2;
+  // A bounding box during the thumbnail transition is not the zoom surface.
+  // Synchronize on the actual animations and deliberately pinch off center.
+  await full.evaluate(el=>Promise.allSettled(el.closest('dialog').getAnimations({subtree:true}).map(a=>a.finished)));
+  const rect=await full.boundingBox(),cx=rect.x+rect.width/2+18,cy=rect.y+rect.height/2;
+  const reading=await a.screen.locator('.social-scrollbox').evaluate(el=>el.scrollTop);
+  const appScale=await a.p.evaluate(()=>visualViewport.scale);
+  if(!process.env.WEBKIT){
+    const session=await a.ctx.newCDPSession(a.p);
+    const pinch=(type,d)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:d?[{x:cx-d,y:cy,id:1},{x:cx+d,y:cy,id:2}]:[]});
+    await pinch('touchStart',32);
+    for(let d=40;d<=96;d+=8)await pinch('touchMove',d);
+    await pinch('touchEnd',0);
+    await session.detach();
+  }else{
+    // WebKit's automation API has no two-contact injection. Exercise the same pointer handler.
+    await full.evaluate((el,{cx,cy})=>{
+      function pointer(type,id,x){el.dispatchEvent(new PointerEvent(type,{pointerType:'touch',pointerId:id,clientX:x,clientY:cy,bubbles:true,button:0}));}
+      pointer('pointerdown',1,cx-32);pointer('pointerdown',2,cx+32);
+      pointer('pointermove',1,cx-96);pointer('pointermove',2,cx+96);
+      pointer('pointerup',1,cx-96);pointer('pointerup',2,cx+96);
+    },{cx,cy});
+  }
+  const matrix=()=>full.evaluate(el=>{const m=new DOMMatrix(getComputedStyle(el).transform);return [m.a,m.e,m.f];});
+  const [scale,initialX]=await matrix();
+  assert(scale>2.5,'two contacts zoom just the attachment');
+  assert.equal(await a.p.evaluate(()=>visualViewport.scale),appScale);
+  await a.p.mouse.move(cx,cy);await a.p.mouse.down();
+  await a.p.mouse.move(cx+55,cy+100,{steps:5});await a.p.mouse.up();
+  const [endScale,endX]=await matrix();
+  assert.equal(endScale,scale);
+  assert(Math.abs(endX-initialX-55)<=2,'drag follows the finger from the existing zoom offset');
+  await capture(a,'zoom');
+  await a.p.keyboard.press('0');
+  assert.equal((await matrix())[0],1);
   const pull=async dy=>{
     await a.p.mouse.move(cx,cy);await a.p.mouse.down();
     await a.p.mouse.move(cx,cy+dy,{steps:6});await a.p.mouse.up();
   };
-  await pull(35);await a.p.waitForTimeout(260);
-  assert(await full.isVisible());
-  await pull(118);await full.waitFor({state:'hidden',timeout:2000});
+  for(const dy of [-96,35]){
+    await pull(dy);
+    await full.evaluate(async el=>{
+      const animations=el.closest('dialog').getAnimations({subtree:true});
+      await Promise.race([
+        Promise.all(animations.map(animation=>animation.finished)),
+        new Promise((_,reject)=>setTimeout(()=>reject(Error('Media return stalled')),1500))
+      ]);
+    });
+    assert(await full.isVisible());
+  }
+  const shade=()=>full.evaluate(el=>Number(getComputedStyle(el.parentNode.querySelector('.chat-shade')).opacity));
+  assert.equal(await shade(),1);
+  assert(await full.evaluate(el=>{const layer=el.parentNode.querySelector('.chat-shade');return !layer.textContent&&layer.offsetHeight===el.parentNode.clientHeight&&getComputedStyle(layer).backgroundColor==='rgb(6, 7, 9)';}));
+  await a.p.mouse.move(cx,cy);await a.p.mouse.down();
+  await a.p.mouse.move(cx,cy+36,{steps:3});
+  const partial=await shade();
+  await a.p.mouse.move(cx,cy+118,{steps:6});
+  assert(partial<1&&partial>await shade()&&await shade()>0);
+  assert.equal(await full.evaluate(el=>getComputedStyle(el).opacity),'1');
+  await capture(a,'pull');
+  await a.p.mouse.up();await full.waitFor({state:'hidden',timeout:2000});
+  assert.equal(await a.screen.locator('.social-scrollbox').evaluate(el=>el.scrollTop),reading);
   await media.tap();await full.waitFor();
   await a.screen.getByRole('button',{name:'Close attachment'}).tap();
-  await hold(a,media);
-  await a.screen.getByText('Reply',{exact:true}).tap();
-  await a.screen.locator('.chat-reply button').tap();
-  await media.tap();await full.waitFor();await full.tap();
-  await full.waitFor({state:'hidden'});
+  // Stress the transition from a modal hold to a moving thread. Chromium
+  // could leave the entire visible list unreachable after several cycles.
+  for(const delay of testVotes?[0,50,120,145,180,0,50,120]:[0]){
+    await hold(a,media);
+    await a.screen.getByText('Reply',{exact:true}).tap();
+    await a.screen.getByRole('button',{name:'Cancel reply',exact:true}).tap();
+    if(delay)await a.p.waitForTimeout(delay);
+    await media.tap();await full.waitFor();await full.tap();
+    await full.waitFor({state:'hidden'});
+  }
   assert.equal(await a.screen.getByRole('button',{name:'Delete attachment'}).count(),0);
   await hold(a,media);
   await a.screen.getByRole('button',{name:'Delete attachment'}).tap();
@@ -586,27 +1286,99 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.getByText('Shared wallpaper cleared.',{exact:true}).waitFor();
   await b.p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
   await b.screen.locator('.social-scrollbox[style*="--dm-shared-wallpaper"]').waitFor({state:'detached'});
+  if(testPins||testText)await a.screen.getByLabel('Chat background',{exact:true}).tap();
+  if(testPins)await sharedPin(a,b,original);
+  if(testText)await revise(a,b,'.social-thread','Regular DM still sends');
+  await details(b);await hub(b,'Search');
+  await b.screen.getByLabel('Search conversation').fill('Existing private DM');
+  await b.screen.locator('.hub-matches mark').first().waitFor();
+  revokeDirect=true;
+  await b.p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await b.screen.getByText('This conversation isn’t available.',{exact:true}).waitFor({timeout:10000});
+  assert.equal(await b.screen.locator('.social-thread,.conversation-info,.chat-dock').count(),0);
+  await capture(b,'direct-denied');
   await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
   backlog=true;
   messages=Array.from({length:65},(_,i)=>({
     seq:229-i*2,author:friend,body:'Unread '+(229-i*2),sent_at:'2026-12-07T04:00:00.000Z'
   }));
+  messages[1].body+=' '+cardURL;
+  messages[23].body='↪ [101]\nUnread 183';
   await a.screen.getByRole('button',{name:'Group chats',exact:true}).tap();
   const openUnread=()=>a.screen.getByRole('button',{name:'Friday crew · 65 unread'}).tap();
   await openUnread();
-  const firstUnread=a.screen.getByText('Unread 101',{exact:true});
+  const firstUnread=log.getByText('Unread 101',{exact:true});
   await firstUnread.waitFor();
   assert.equal(await a.screen.getByText('Unread 229',{exact:true}).count(),0);
   assert.equal(await log.evaluate(el=>el.scrollTop),0);
   assert.equal(marked,0);
   const composer=a.screen.getByRole('textbox',{name:'Message',exact:true});
   await composer.fill('Kept while reopening');
+  await details(a);await hub(a,'Media, links and files');
+  await hub(a,'Newer');
+  const entry=a.screen.locator('.hub-source a.chat-link-card');
+  await entry.waitFor();
+  assert.equal(await entry.getAttribute('href'),cardURL);
+  await capture(a,'group-links');
+  await a.screen.locator('.hub-origin').tap();
+  await log.getByText('Unread 227 '+cardURL,{exact:true}).waitFor();
+  await a.screen.getByRole('button',{name:'Return to conversation'}).tap();
+  await firstUnread.waitFor();
+  assert.equal(marked,0);
+  await details(a);await hub(a,'Search');
+  await messageQuery.fill('unread');
+  assert.equal(await hit.count(),30);
+  const firstMatch=await hit.first().elementHandle();
+  await hub(a,'More results');
+  assert.equal(await hit.count(),40);
+  assert(await firstMatch.evaluate(el=>el.isConnected));
+  await hub(a,'From me');assert.equal(await hit.count(),0);
+  await hub(a,'From others');assert.equal(await hit.count(),30);
+  await messageQuery.fill('unread 101');
+  assert.equal(await hit.textContent(),'Unread 101');
+  await capture(a,'group-search');
+  await messageQuery.fill('Unread 229');
+  await hub(a,'Newer');
+  await hit.waitFor();
+  assert.equal(await hit.textContent(),'Unread 229');
+  await capture(a,'group-newer');
+  assert.equal(await log.getByText('Unread 229',{exact:true}).count(),0);
+  await hub(a,'Earlier');
+  await hit.waitFor({state:'detached'});
+  await messageQuery.fill('Unread 101');
+  await hit.waitFor();
+  await hub(a,'Current');
+  await messageQuery.fill('Unread 229');
+  await hub(a,'Newer');await hit.waitFor();
+  rejectHistoryTarget=true;
+  await hit.tap();
+  await a.screen.getByText('Message changed or unavailable.',{exact:true}).waitFor();
+  assert.equal(marked,0);
+  assert.equal(await log.getByText('Unread 229',{exact:true}).count(),0);
+  await hub(a,'Current');await hub(a,'Newer');await hit.waitFor();
+  await hit.tap();
+  await a.screen.locator('.conversation-info[open]').waitFor({state:'detached'});
+  await log.getByText('Unread 229',{exact:true}).waitFor();
+  assert.equal(marked,0);
+  assert.equal(await composer.inputValue(),'Kept while reopening');
+  await a.screen.getByRole('button',{name:'Return to conversation'}).tap();
+  await firstUnread.waitFor();
+  assert.equal(await log.evaluate(el=>el.scrollTop),0);
+  assert.equal(marked,0);
+  await details(a);await hub(a,'Search');
+  await messageQuery.fill('Unread 101');
+  await hit.tap();
+  await a.screen.locator('.conversation-info[open]').waitFor({state:'detached'});
+  assert.equal(marked,0);
+  assert.equal(await composer.inputValue(),'Kept while reopening');
   await a.screen.getByRole('button',{name:'All group chats'}).tap();
   await openUnread();
   await firstUnread.waitFor();
   assert.equal(await composer.inputValue(),'Kept while reopening');
   assert.equal(await log.evaluate(el=>el.scrollTop),0);
   assert.equal(marked,0);
+  await hold(a,firstUnread);
+  await a.screen.getByText('Pin for me',{exact:true}).tap();
   await log.evaluate(el=>el.dispatchEvent(new Event('wheel')));
   await a.p.waitForFunction(()=>document.querySelector('.social-group-log')?.scrollTop===0);
   // Continue reading stays hidden until the reader reaches the newest loaded row (40 rows, ~4000 px here).
@@ -618,6 +1390,46 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.getByText('Unread 181',{exact:true}).waitFor();
   assert(marked<181);
   assert.equal(await composer.inputValue(),'Kept while reopening');
+  const earlierReply=log.getByRole('button',{name:'View earlier message'});
+  await earlierReply.tap();
+  await firstUnread.waitFor();
+  await a.screen.getByRole('button',{name:'Return to conversation'}).tap();
+  await log.getByText('Unread 181',{exact:true}).waitFor();
+  assert.equal(await composer.inputValue(),'Kept while reopening');
+  const beforePersonalJump=marked;
+  await details(a);await hub(a,'Pinned messages');
+  await a.screen.getByRole('button',{name:'Find original message'}).tap();
+  await firstUnread.waitFor();
+  await a.screen.getByRole('button',{name:'Return to conversation'}).tap();
+  await log.getByText('Unread 181',{exact:true}).waitFor();
+  assert.equal(marked,beforePersonalJump);
+  assert.equal(await composer.inputValue(),'Kept while reopening');
+  assert.equal(sharedPins.has('group101'),false);
+  if(testPins){
+    for(const m of messages)sharedPins.set('group'+m.seq,true);
+    await details(a);await hub(a,'Pinned messages');
+    await a.screen.getByRole('button',{name:'More pins'}).tap();
+    await a.screen.locator('.hub-shared .hub-result').nth(64).waitFor();
+    const oldPin=a.screen.locator('.hub-shared .hub-result').filter({hasText:'Unread 101'});
+    await oldPin.tap();
+    await a.screen.locator('.conversation-info[open]').waitFor({state:'detached'});
+    await firstUnread.waitFor();
+    const lastMark=marked;
+    await a.screen.getByRole('button',{name:'Return to conversation'}).tap();
+    await log.getByText('Unread 181',{exact:true}).waitFor();
+    assert.equal(marked,lastMark);
+    assert.equal(await composer.inputValue(),'Kept while reopening');
+  }
+  await details(a);await hub(a,'Search');
+  await messageQuery.fill('Unread 181');
+  await hit.waitFor();
+  revokeHistory=true;
+  await hub(a,'Earlier');
+  await a.screen.getByText('This group is no longer available.',{exact:true}).waitFor();
+  await log.waitFor({state:'detached'});
+  assert.equal(await a.screen.locator('.conversation-info').count(),0);
+  assert.equal(await a.screen.getByText('Unread 181',{exact:true}).count(),0);
+  await capture(a,'history-denied');
   console.log('Installed Home → Social → Messages: gated fallback; combined iPhone and Pixel fixtures exercised group unread, text DMs, attachment upload/read/delete, peer avatars, and shared wallpaper (1:1 and group).');
  }finally{await Promise.all(browser.contexts().map(ctx=>ctx.close()));await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

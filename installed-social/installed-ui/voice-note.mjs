@@ -1,0 +1,214 @@
+// Review module only. No installed entry point imports this until a protected
+// transport is approved. Never persist microphone data in browser storage.
+const maxBytes=2*1024*1024;
+const formats=['audio/mp4','audio/webm;codecs=opus','audio/ogg;codecs=opus'];
+export function voiceFormat(){
+  if(!globalThis.MediaRecorder||!globalThis.AudioContext||!navigator.mediaDevices?.getUserMedia)return;
+  return formats.find(type=>MediaRecorder.isTypeSupported(type));
+}
+export function waveform(buffer,count=48){
+  const samples=buffer.getChannelData(0);
+  const sizes=[];
+  for(let i=0;i<count;i++){
+    let peak=0;
+    const stop=Math.floor((i+1)*samples.length/count);
+    for(let j=Math.floor(i*samples.length/count);j<stop;j++)peak=Math.max(peak,Math.abs(samples[j]));
+    sizes.push(Math.round(Math.min(1,peak)*100));
+  }
+  return sizes;
+}
+function clock(seconds){
+  const n=Math.floor(seconds);
+  return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+}
+const icons={
+  'Record voice message':'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v4',
+  Cancel:'M6 6l12 12 M18 6 6 18',
+  Stop:'M6 6h12v12H6z',
+  Play:'M8 5v14l11-7z',
+  Pause:'M8 5v14 M16 5v14',
+  'Send voice message':'M12 20V4 M5 11l7-7 7 7',
+  'Retry send':'M3 4v6h6 M3 10a9 9 0 1 1 1 7',
+  'Retry playback':'M3 4v6h6 M3 10a9 9 0 1 1 1 7',
+  Sending:'M5 12h1 M12 12h1 M19 12h1'
+};
+function labelControl(button,label){
+  button.title=label;
+  button.setAttribute('aria-label',label);
+  button.querySelector('path').setAttribute('d',icons[label]);
+}
+function control(root,label,click){
+  const b=document.createElement('button');
+  b.type='button';b.onclick=click;
+  b.style.cssText='display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:50%;padding:0;background:#303033;color:#fafafa';
+  if(label==='Send voice message'){b.style.background='#eee';b.style.color='#141414';}
+  if(label==='Cancel')b.style.background='transparent';
+  const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  for(const [key,value] of Object.entries({width:22,height:22,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))icon.setAttribute(key,value);
+  icon.append(document.createElementNS(icon.namespaceURI,'path'));
+  b.append(icon);labelControl(b,label);root.append(b);
+  return b;
+}
+// A single audio graph handles recording preview, seek and playback. No blob
+// URL, shared cache, network, or decoder dependency beyond the browser.
+export function voicePlayer(root,context,buffer,signal){
+  if(signal.aborted)return;
+  const wave=waveform(buffer);
+  const track=document.createElement('input'),time=document.createElement('time');
+  let source,playing=false,start=0,offset=0,frame,version=0;
+  const play=control(root,'Play',()=>playing?pause():void begin());
+  track.type='range';track.setAttribute('aria-label','Voice message position');
+  track.min='0';track.max=String(buffer.duration);track.step='0.01';
+  const bars=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  bars.setAttribute('preserveAspectRatio','none');bars.setAttribute('viewBox','0 0 192 40');bars.setAttribute('aria-hidden','true');
+  for(const [i,peak] of wave.entries()){
+    const h=Math.max(3,peak*.38);
+    const bar=document.createElementNS(bars.namespaceURI,'rect');
+    for(const [name,val] of Object.entries({x:i*4,y:20-h/2,width:2.5,height:h,rx:1.25,fill:'currentColor'}))bar.setAttribute(name,val);
+    bars.append(bar);
+  }
+  time.style.cssText='min-width:4ch;font:500 14px system-ui;font-variant-numeric:tabular-nums;text-align:center';
+  const scrub=document.createElement('div');
+  scrub.style.cssText='position:relative;flex:1;min-width:72px';
+  bars.style.cssText='display:block;width:100%;height:44px';
+  track.style.cssText='position:absolute;inset:0;width:100%;height:100%;opacity:.01;margin:0';
+  track.onfocus=()=>scrub.style.outline='2px solid currentColor';
+  track.onblur=()=>scrub.style.outline='';
+  scrub.append(bars,track);root.append(scrub,time);
+  function position(){return source?Math.min(buffer.duration,context.currentTime-start):offset;}
+  let last=-1;
+  function draw(){
+    const t=position(),passed=Math.floor(wave.length*t/buffer.duration);
+    track.value=t;
+    const elapsed=clock(Math.floor(t));
+    if(track.getAttribute('aria-valuetext')!==elapsed)track.setAttribute('aria-valuetext',elapsed);
+    if(passed!==last){
+      // Only update the bars crossed since the last frame.
+      const first=last<0?0:Math.min(passed,last),end=last<0?wave.length:Math.max(passed,last);
+      for(let i=first;i<end;i++)bars.children[i].style.opacity=i<passed?'1':'.45';
+      last=passed;
+    }
+    const value=clock(Math.ceil(buffer.duration-t));
+    if(time.textContent!==value)time.textContent=value;
+    if(source)frame=requestAnimationFrame(draw);
+  }
+  function pause(reset=false){
+    playing=false;version++;cancelAnimationFrame(frame);offset=reset?0:position();
+    if(source){source.onended=null;try{source.stop();}catch{/* start failed */}source.disconnect();source=null;}
+    labelControl(play,'Play');draw();
+  }
+  async function begin(){
+    const v=++version;
+    playing=true;labelControl(play,'Pause');
+    try{
+      await context.resume();
+      if(v!==version||signal.aborted)return;
+      if(offset>=buffer.duration)offset=0;
+      source=context.createBufferSource();source.buffer=buffer;
+      source.connect(context.destination);source.onended=()=>pause(true);
+      start=context.currentTime-offset;source.start(0,offset);draw();
+    }catch{if(v===version){pause();labelControl(play,'Retry playback');}}
+  }
+  track.oninput=()=>{
+    // Several input events can arrive while resume() is still pending.
+    const next=Number(track.value),resume=playing;
+    pause();offset=next;draw();if(resume)void begin();
+  };
+  signal.addEventListener('abort',()=>{pause(true);play.remove();scrub.remove();time.remove();},{once:true});
+  window.addEventListener('pagehide',()=>pause(),{signal});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();},{signal});
+  draw();
+}
+export function mountVoice(root,{signal,send}){
+  const mimeType=voiceFormat();
+  if(signal.aborted||!mimeType||typeof send!=='function')return;
+  const row=document.createElement('div');
+  row.style.cssText='display:flex;align-items:center;gap:4px;flex:1;min-width:0;flex-wrap:wrap;padding:4px;background:#202022;color:#fafafa;border-radius:26px;font:14px system-ui;font-variant-numeric:tabular-nums';
+  root.append(row);
+  let session;
+  function clear(){
+    const s=session;session=null;
+    if(!s)return;
+    clearTimeout(s.limit);clearInterval(s.timer);s.controller.abort();
+    if(s.recorder?.state==='recording'){
+      try{s.recorder.stop();}catch{/* An OS interruption may have already stopped it. */}
+    }
+    s.stream?.getTracks().forEach(t=>t.stop());
+    if(s.context)void s.context.close().catch(()=>{});
+    row.replaceChildren();
+  }
+  function idle(reason=''){
+    clear();if(signal.aborted)return;
+    row.replaceChildren();control(row,'Record voice message',record);
+    if(reason){const status=document.createElement('span');status.setAttribute('role','status');status.textContent=reason;row.append(status);}
+  }
+  async function record(){
+    if(signal.aborted||document.hidden||session)return;
+    const s=session={controller:new AbortController()};
+    row.replaceChildren();control(row,'Cancel',()=>idle());
+    const time=document.createElement('time');time.style.flex='1';time.textContent='Waiting for microphone';row.append(time);
+    try{
+      s.context=new AudioContext();
+      void s.context.resume().catch(()=>{});
+      const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1},video:false});
+      if(session!==s){stream.getTracks().forEach(t=>t.stop());return;}
+      s.stream=stream;
+      const audio=stream.getAudioTracks()[0];
+      if(!audio||audio.readyState==='ended'||audio.muted)return idle('Microphone unavailable');
+      // A call or OS privacy control can mute a live track without ending it.
+      const interrupted=()=>{if(session===s&&!s.stopped)idle('Recording interrupted');};
+      for(const event of ['mute','ended'])audio.addEventListener(event,interrupted,{signal:s.controller.signal});
+      const r=s.recorder=new MediaRecorder(stream,{mimeType,audioBitsPerSecond:48000});
+      const parts=[];let bytes=0;
+      r.ondataavailable=e=>{
+        if(session!==s)return;
+        bytes+=e.data.size;
+        if(bytes>maxBytes)return idle('Recording too large');
+        parts.push(e.data);
+      };
+      r.onerror=()=>{if(session===s)idle('Recording interrupted');};
+      r.onstop=async()=>{
+        if(session!==s)return;
+        stream.getTracks().forEach(t=>t.stop());clearTimeout(s.limit);clearInterval(s.timer);
+        if(!s.stopped)return idle('Recording interrupted');
+        time.textContent='Preparing audio';
+        try{
+          const audio=new Blob(parts,{type:r.mimeType||mimeType});
+          const buffer=await s.context.decodeAudioData(await audio.arrayBuffer());
+          if(session!==s)return;
+          if(buffer.duration<.25||buffer.duration>61)return idle('Record between 1 and 60 seconds');
+          time.remove();
+          voicePlayer(row,s.context,buffer,s.controller.signal);
+          const submit=control(row,'Send voice message',async()=>{
+            submit.disabled=true;labelControl(submit,'Sending');status.hidden=true;
+            try{
+              await send(audio,s.controller.signal);
+              if(session===s)idle();
+            }catch{
+              if(session!==s)return;
+              submit.disabled=false;labelControl(submit,'Retry send');
+              status.hidden=false;status.textContent='Could not send. Retry or cancel.';
+            }
+          });
+          const status=document.createElement('span');
+          status.setAttribute('role','status');
+          status.style.cssText='text-align:center;flex-basis:100%';
+          status.hidden=true;row.append(status);
+        }catch{if(session===s)idle('Cannot play this recording');}
+      };
+      const stop=control(row,'Stop',()=>{
+        if(r.state!=='recording')return;
+        s.stopped=true;stop.remove();r.stop();stream.getTracks().forEach(t=>t.stop());
+      });
+      r.start(1000);
+      const start=performance.now();
+      time.textContent='0:00';
+      s.timer=setInterval(()=>{time.textContent=clock((performance.now()-start)/1000);},250);
+      s.limit=setTimeout(()=>stop.click(),60000);
+    }catch{if(session===s)idle('Microphone unavailable');}
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&session&&!session.stopped)idle();},{signal});
+  window.addEventListener('pagehide',()=>idle(),{signal});
+  signal.addEventListener('abort',()=>{clear();row.remove();},{once:true});
+  idle();
+}

@@ -1,0 +1,150 @@
+// No preview request is sent to a recipient's network. Only trusted catalogue
+// entries enrich a link. Other pages display their actual host and path.
+const candidates=/https?:\/\/[^\s<>"'\\\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]+/gi;
+export function chatLinks(value){
+  const results=new Set();
+  for(const m of (value||'').matchAll(candidates)){
+    if(m.index&&/[a-z0-9@]/i.test(value[m.index-1]))continue;
+    try{
+      const url=new URL(m[0].replace(/[.,!?;]+$/,''));
+      if(!['https:','http:'].includes(url.protocol)||url.username||url.password||!url.hostname)continue;
+      results.add(url.href);
+    }catch{}
+    if(results.size===16)break;
+  }
+  return [...results];
+}
+let catalog,index;
+export function linkSummary(href,cards){
+  const url=new URL(href);
+  if(url.origin==='https://scryfall.com'&&url.pathname.startsWith('/card/')&&cards){
+    if(catalog!==cards){
+      catalog=cards;
+      index=new Map(Object.values(cards).filter(c=>c?.uri&&c.n).map(c=>[c.uri,c]));
+    }
+    const card=index.get(url.origin+url.pathname);
+    if(card){
+      const text=[card.mc,card.tl,card.ot].filter(Boolean).join(' · ');
+      const detail=text.length<=240?text:Array.from(text).slice(0,239).join('').replace(/\s+\S*$/u,'')+'…';
+      return {host:url.host,title:card.n,detail};
+    }
+  }
+  return {host:url.host,title:url.pathname==='/'?url.origin:url.pathname,detail:''};
+}
+export function addLinkCard(parent,href){
+  const summary=linkSummary(href,window.EC5?.cards);
+  const a=document.createElement('a');
+  a.className='chat-link-card';
+  a.href=href;a.target='_blank';a.rel='noopener noreferrer nofollow';a.referrerPolicy='no-referrer';
+  for(const [tag,value] of [['small',summary.host+' ↗'],['strong',summary.title],['span',summary.detail]]){
+    if(!value)continue;
+    const part=document.createElement(tag);part.dir='ltr';part.textContent=value;a.append(part);
+  }
+  parent.append(a);
+  return a;
+}
+
+// Persist only per-device presentation choices under the hashed chat namespace.
+// Never mark a message read, change server delivery, or expose the preferences
+// of another signed-in account.
+export function alertSettings(key,storage,now=Date.now()){
+  let saved;
+  try{saved=JSON.parse(storage.getItem(key)||'{}');}catch{}
+  const until=saved?.until;
+  return {until:until===-1||Number.isSafeInteger(until)&&until>now?until:0,
+    sound:saved?.sound===true,notice:saved?.notice!==false};
+}
+export function localAlerts(host,signal){
+  let key,timer,context,listener,disposed=false;
+  const notice=document.createElement('div');
+  notice.className='chat-arrival';notice.hidden=true;notice.setAttribute('role','status');
+  host.append(notice);
+  const current=()=>alertSettings(key,localStorage);
+  function hide(){clearTimeout(timer);notice.hidden=true;notice.textContent='';}
+  function audio(){
+    if(!context)context=new AudioContext();
+    if(context.state==='suspended')void context.resume().catch(()=>{});
+    return context;
+  }
+  function ping(){
+    const ctx=audio();
+    if(ctx.state!=='running')return;
+    const osc=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime;
+    osc.frequency.value=680;
+    gain.gain.setValueAtTime(0,t);
+    gain.gain.linearRampToValueAtTime(.045,t+.012);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+.18);
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.onended=()=>{osc.disconnect();gain.disconnect();};
+    osc.start(t);osc.stop(t+.19);
+  }
+  const unlock=()=>{
+    if(!key||disposed||!window.AudioContext)return;
+    try{if(current().sound)audio();}catch{}
+  };
+  host.addEventListener('pointerdown',unlock,{passive:true,signal});
+  function refresh(){
+    if(!key||disposed)return;
+    try{const prefs=current();if(prefs.until||!prefs.notice)hide();listener?.(prefs);}catch{}
+  }
+  window.addEventListener('storage',e=>{if(!e.key||e.key===key)refresh();},{signal});
+  function dispose(){
+    if(disposed)return;
+    disposed=true;hide();notice.remove();listener=null;key=null;
+    if(context)void context.close().catch(()=>{});
+  }
+  signal.addEventListener('abort',dispose,{once:true});
+  return {
+    dispose,refresh,
+    activate(namespace,render){
+      if(disposed)return;
+      key=namespace+':alerts';listener=render;refresh();
+    },
+    save(patch){
+      if(!key||disposed)return false;
+      try{
+        const value={...current(),...patch};
+        localStorage.setItem(key,JSON.stringify(value));
+        refresh();
+        window.dispatchEvent(new Event('evercraft:chat-alert-change'));
+        if(patch.sound&&!value.until)try{ping();}catch{}
+        return true;
+      }catch{return false;}
+    },
+    incoming(covered){
+      if(disposed||!key||document.hidden)return;
+      try{
+        const prefs=current();
+        if(prefs.until)return;
+        if(covered&&prefs.notice){
+          hide();notice.textContent='New message';notice.hidden=false;
+          timer=setTimeout(hide,3000);
+        }
+        if(prefs.sound)ping();
+      }catch{}
+    }
+  };
+}
+
+// Search only authorized text supplied by the active conversation. Keep match
+// offsets in the original case (some Unicode case folds change string length).
+export function messageMatcher(value){
+  const clean=text=>text.normalize('NFC').replace(/\s+/gu,' ').trim();
+  const term=clean(value);
+  const literal=term&&new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'iu');
+  const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
+  return text=>{
+    const message=clean(text);
+    if(!message)return null;
+    if(!literal)return {before:message,match:'',after:''};
+    const found=literal.exec(message);
+    if(!found)return null;
+    // Keep the match near the start even on small screens. Don't split a
+    // composed character or family emoji at the snippet boundary.
+    const offset=Math.max(0,found.index-12);
+    const start=offset?(segmenter?.segment(message).containing(offset)?.index??
+      (/[\uDC00-\uDFFF]/.test(message[offset])?offset-1:offset)):0;
+    return {before:(start?'…':'')+message.slice(start,found.index),
+      match:found[0],after:message.slice(found.index+found[0].length)};
+  };
+}

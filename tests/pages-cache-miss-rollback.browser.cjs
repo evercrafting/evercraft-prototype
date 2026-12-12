@@ -163,7 +163,7 @@ const friendsEntry=html=>html.match(/installed-ui\/(friends[\w-]*\.mjs)\?/)[1];
     if(extraStyle)await sameBytes('new install stylesheet',candidate,[base+extraStyle]);
     // 5. Additive rollback, before the rollback worker lands: the new client misses its new modules.
     root=rollback; workerUpdates=false; slowShell=true;
-    const newMissed=await evict(newKey,'conversation[.](mjs|css)$|conversation-tools[.]mjs$|-messaging\\.mjs$|-avatar\\.mjs$|/list-avatars|/peer-avatar-share|/group-dm-|/realtime-feed|/dm-|/avatar-view|/conversation-avatar|/catalog-client');
+    const newMissed=await evict(newKey,'-hub[.]mjs$|hub-tools[.]mjs$|hub[.]css$|chat-local[.]mjs$|conversation-info[.]mjs$|pins-release[.]mjs$|conversation[.](mjs|css)$|conversation-tools[.]mjs$|-messaging\\.mjs$|-avatar\\.mjs$|/list-avatars|/peer-avatar-share|/group-dm-|/realtime-feed|/dm-|/avatar-view|/conversation-avatar|/catalog-client');
     assert(newMissed.length>=4,'evicted the new Social modules');
     if(extraStyle){
       const styleMiss=await evict(newKey,extraStyle.replaceAll('.','\\.')+'$');
