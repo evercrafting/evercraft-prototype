@@ -665,6 +665,18 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.getByText('Unread 181',{exact:true}).waitFor();
   assert(marked<181);
   assert.equal(await composer.inputValue(),'Kept while reopening');
+  if(testPins){
+    sharedPins.set('group101',true);
+    await details(a);await hub(a,'Pinned messages');
+    const oldPin=a.screen.locator('.hub-shared .hub-result').filter({hasText:'Unread 101'});
+    await oldPin.tap();
+    await firstUnread.waitFor();
+    const lastMark=marked;
+    await a.screen.getByRole('button',{name:'Return to conversation'}).tap();
+    await a.screen.getByText('Unread 181',{exact:true}).waitFor();
+    assert.equal(marked,lastMark);
+    assert.equal(await composer.inputValue(),'Kept while reopening');
+  }
   console.log('Installed Home → Social → Messages: gated fallback; combined iPhone and Pixel fixtures exercised group unread, text DMs, attachment upload/read/delete, peer avatars, and shared wallpaper (1:1 and group).');
  }finally{await Promise.all(browser.contexts().map(ctx=>ctx.close()));await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

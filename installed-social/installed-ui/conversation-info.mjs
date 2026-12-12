@@ -227,7 +227,9 @@ export function conversationInfo({forwarding,host,sheet,name,group,signal,addGro
     for(const item of shared){
       const line=el(sharedPanel,'div','hub-pin');
       result(line,item.target,item,async()=>{
-        if(!getRecords().has(item.target)&&older){
+        if(!getRecords().has(item.target)&&older?.locate){
+          try{await older.locate(item.target);}catch{/* An unavailable original stays private. */}
+        }else if(!getRecords().has(item.target)&&older){
           while(!signal.aborted&&sheet.open&&current==='Pinned messages'&&older.available()&&!getRecords().has(item.target)){
             try{if(!await older())break;}catch{break;}
           }
@@ -321,7 +323,7 @@ export function conversationInfo({forwarding,host,sheet,name,group,signal,addGro
     button(menu,pinned?'Unpin for everyone':'Pin for everyone',()=>{menu.close();void set(id,!pinned);},'hub-share-pin');
   }
   function dispose(){thread=null;serial++;avatarChanges.disconnect();observe.disconnect();banner.remove();clearForward();clear();clearBrowse();}
-  return {dispose,block,showBlock,open,identify,options,refresh,people,controls,invite,customize,nick,leave,members,
+  return {inPins:()=>sheet.open&&current==='Pinned messages',dispose,block,showBlock,open,identify,options,refresh,people,controls,invite,customize,nick,leave,members,
     pins:panel('Pinned messages'),setName:value=>identity.textContent=value,
     update:()=>{
       if(source&&getRecords().get(source.id)?.body!==source.item.body){clearForward();sheet.close();}

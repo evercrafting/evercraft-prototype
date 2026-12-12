@@ -125,7 +125,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,reacti
     const logViewport=node('div',root);logViewport.className='social-group-log';logViewport.tabIndex=0;
     let earlier=null;
     const loadOlder=()=>earlier?.();
-    loadOlder.available=()=>!!earlier&&from===undefined&&more;
+    loadOlder.available=()=>!!earlier&&pinStart===undefined&&from===undefined&&more;
     const tools=chatTools({forwarding,heading:title,name:g.title,scroll:logViewport,signal:at,group:true,reactionRequest,older:loadOlder});
     function groupTitle(label){
       tools.info.setName(label);
@@ -140,16 +140,48 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,reacti
     groupTitle(g.title);
     const messages=node('ol',logViewport);messages.setAttribute('aria-label','Group messages');
     let marked=0,marking=false,from=g.firstUnread??undefined,firstRender=true,more=false;
-    let seen=0,reading=false;
+    let seen=0,reading=false,pinStart;
+    // A deep link is a separate authorized window, never an advance of the read cursor.
+    // Keep the original unread window and its scroll anchor for the trip back.
+    let returnAnchor;
+    const resume=button(root,'Return to conversation',async()=>{
+      if(pinStart===undefined)return;
+      pinStart=undefined;
+      try{
+        await refreshThread({force:true});
+        if(at.aborted)return;
+        const row=rowsBySeq.get(returnAnchor?.seq);
+        if(row)logViewport.scrollTop+=row.getBoundingClientRect().top-logViewport.getBoundingClientRect().top-returnAnchor.offset;
+        else logViewport.scrollTop=returnAnchor?.y??0;
+        resume.hidden=true;
+      }catch(e){pinStart=resume.windowStart;if(!at.aborted)report(e);}
+    },at);
+    resume.className='social-group-latest';resume.hidden=true;
+    loadOlder.locate=async id=>{
+      const target=Number(id);
+      if(!Number.isSafeInteger(target)||target<1||at.aborted)return false;
+      if(pinStart===undefined){
+        const top=logViewport.getBoundingClientRect().top;
+        const row=[...messages.children].find(el=>el.dataset.seq&&el.getBoundingClientRect().bottom>top);
+        returnAnchor={seq:Number(row?.dataset.seq),offset:row?row.getBoundingClientRect().top-top:0,y:logViewport.scrollTop};
+      }
+      const requestNo=++revision;
+      const page=await api.read(g.id,{signal:at,from:target});
+      if(at.aborted||requestNo!==revision||page.messages[0]?.seq!==target||!tools.info.inPins())return false;
+      pinStart=target;resume.windowStart=target;reading=false;
+      renderPinWindow(page);
+      return true;
+    };
+    let renderPinWindow;
     at.addEventListener('abort',()=>{
       positions.delete(g.id);
-      if(from!==undefined||logViewport.scrollHeight-logViewport.scrollTop-logViewport.clientHeight<28)return;
+      if(pinStart!==undefined||from!==undefined||logViewport.scrollHeight-logViewport.scrollTop-logViewport.clientHeight<28)return;
       const top=logViewport.getBoundingClientRect().top;
       const row=[...messages.children].find(el=>el.dataset.seq&&el.getBoundingClientRect().bottom>top);
       if(row)positions.set(g.id,{seq:Number(row.dataset.seq),offset:row.getBoundingClientRect().top-top});
     },{once:true});
     function observeVisible(){
-      if(!reading||at.aborted||doc.visibilityState==='hidden')return;
+      if(pinStart!==undefined||!reading||at.aborted||doc.visibilityState==='hidden')return;
       const box=logViewport.getBoundingClientRect();
       for(const row of messages.children){
         const position=Number(row.dataset.seq);
@@ -405,6 +437,10 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,reacti
         paintUnsent();
         next.hidden=!(from!==undefined&&more&&seen>=latest&&latest>0);
       };
+      renderPinWindow=page=>{
+        render(page);
+        next.hidden=true;jump.hidden=true;resume.hidden=false;
+      };
       let paging=false;
       earlier=async()=>{
         const before=lastPage.values().next().value?.seq;
@@ -423,8 +459,11 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,reacti
         const requestNo=++revision;
         const request=(async()=>{
           try{
-            const page=await api.read(g.id,{signal:at,from});
-            if(requestNo===revision)render(page);
+            const page=await api.read(g.id,{signal:at,from:pinStart??from});
+            if(requestNo===revision){
+              if(pinStart!==undefined)renderPinWindow(page);
+              else render(page);
+            }
           }catch(e){
             if(at.aborted||requestNo!==revision)return;
             if(e.status===401||e.status===403||e.status===404){await showList();status('This group is no longer available.');return;}
