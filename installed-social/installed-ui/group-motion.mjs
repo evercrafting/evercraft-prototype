@@ -1,0 +1,454 @@
+import {timeLabel} from './message-interaction-messaging.mjs';
+import {chatTools,plainBody,groupNickname} from './motion-tools.mjs';
+// Inert candidate. Called only by a verified installed Social capability.
+// Uses the parent's account lifetime and never reads profiles or local media.
+export function mountGroupDmPane(root,{api,viewer,heading,back,reactionRequest,create=false,friendChoices=[],signal,makeId=()=>crypto.randomUUID(),enabled=false,refreshMs=4000,feed=null,wallpaper=null}={}){
+  if(enabled!==true||signal?.aborted)return null;
+  if(!api||typeof viewer!=='string')throw TypeError('A verified group session is required.');
+  const doc=root.ownerDocument, life=new AbortController();
+  let view=new AbortController(), selected=null, activeOwner=null;
+  const outboxes=new Map(); // group id -> unsent rows, kept while this pane lives so leaving and returning loses nothing
+  const drafts=new Map(),positions=new Map();
+  let msg,panel,refreshThread=()=>{};
+  const lost=()=>life.signal.aborted||signal?.aborted;
+  const node=(tag,parent,words='')=>{
+    const e=doc.createElement(tag);e.textContent=words;parent.append(e);return e;
+  };
+  const button=(parent,name,fn,abort)=>{
+    const b=node('button',parent,name);b.type='button';
+    b.addEventListener('click',()=>{if(!abort.aborted)void fn(b);},{signal:abort});return b;
+  };
+  const labelInput=(parent,name,tag,max)=>{
+    const label=node('label',parent,name+' ');
+    const input=node(tag,label);input.maxLength=max;input.required=true;return input;
+  };
+  const form=(parent,label,work,abort,sync)=>{
+    const f=node('form',parent), submit=node('button',f,label);submit.type='submit';
+    f.addEventListener('submit',async event=>{
+      event.preventDefault();if(submit.disabled||abort.aborted)return;
+      submit.disabled=true;status('');
+      try{await work();}catch(e){if(!abort.aborted)report(e);}
+      finally{submit.disabled=false;sync?.();}
+    },{signal:abort});return {f,submit};
+  };
+  const status=value=>{if(!lost()&&msg)msg.textContent=value;};
+  const report=e=>status(e?.status===403||e?.status===404?'This group is no longer available.':'Couldn’t complete that. Try again.');
+  const close=()=>{view.abort();life.abort();root.replaceChildren();signal?.removeEventListener('abort',close);};
+  signal?.addEventListener('abort',close,{once:true});
+
+  async function showList(){
+    if(lost())return;
+    view.abort(); view=new AbortController(); const {signal:at}=view;
+    selected=null;activeOwner=null;
+    root.replaceChildren();root.classList.remove('chat-open');
+    if(heading)heading.textContent='Group chats';else node('h2',root,'Group chats');
+    panel=node('div',root);msg=node('p',root);msg.setAttribute('role','status');
+    try{
+      const newGroup=node('details',panel);node('summary',newGroup,'New group chat');
+      const choices=friendChoices.filter(p=>p?.id!==viewer&&typeof p?.name==='string');
+      const {f,submit}=form(newGroup,'Create group',async()=>{
+        const peers=[...groupPicks.querySelectorAll('input[type="checkbox"]:checked')].map(box=>box.value);
+        if(peers.length>15){status('Choose up to 15 friends.');return;}
+        const name=title.value.trim();
+        const key=await api.create(name,{signal:at,peers});
+        if(!at.aborted){
+          await showThread({id:key,title:name,owner:viewer});
+          if(peers.length&&selected===key)status(peers.length===1?'1 invitation sent.':peers.length+' invitations sent.');
+        }
+      },at);
+      const title=labelInput(f,'Group name','input',80);
+      title.placeholder='Friday night crew';
+      if(create){create=false;newGroup.open=true;title.focus({preventScroll:true});}
+      const filter=node('input',f);filter.type='search';filter.placeholder='Filter friends';
+      filter.setAttribute('aria-label','Filter friends');filter.hidden=choices.length<6;
+      const groupPicks=node('fieldset',f);node('legend',groupPicks,'Friends to invite');
+      if(!choices.length)node('p',groupPicks,'No eligible friends to invite yet.');
+      for(const person of choices){
+        const label=node('label',groupPicks);
+        const cb=node('input',label);cb.type='checkbox';cb.value=person.id;
+        node('span',label,person.name);
+      }
+      groupPicks.onchange=()=>{
+        const n=groupPicks.querySelectorAll(':checked').length;
+        groupPicks.querySelector('legend').textContent='Friends to invite · '+n+' / 15';
+        for(const cb of groupPicks.querySelectorAll('input'))cb.disabled=n>=15&&!cb.checked;
+      };
+      filter.oninput=()=>{
+        for(const label of groupPicks.querySelectorAll('label'))label.hidden=!label.textContent.toLowerCase().includes(filter.value.trim().toLowerCase());
+      };
+      f.append(submit);
+      const [groups,invites]=await Promise.all([api.list({signal:at}),api.pending({signal:at})]);
+      if(at.aborted||lost())return;
+      const list=node('ul',panel);
+      for(const g of groups){
+        const suffix=g.unread?' · '+g.unread+' unread':'';
+        const link=button(node('li',list),g.title+suffix,()=>showThread(g),at);
+        void groupNickname(viewer,g.id).then(alias=>{
+          if(alias&&!at.aborted)link.textContent=alias+suffix;
+        });
+      }
+      if(!groups.length)node('p',panel,'No group chats yet.');
+      if(invites.length){
+        node('h3',panel,'Invitations');
+        for(const invite of invites){
+          const card=node('article',panel);
+          node('h4',card,invite.title||'Group invitation');
+          if(invite.inviterName)node('p',card,'Invited by '+invite.inviterName);
+          button(card,'Accept invitation',async b=>{
+          b.disabled=true;
+          try{await api.accept(invite.id,{signal:at});if(!at.aborted)await showList();}
+          catch(e){if(!at.aborted)report(e);}finally{b.disabled=false;}
+          },at);
+        }
+      }
+    }catch(e){if(!at.aborted)report(e);}
+  }
+
+  async function showThread(g){
+    if(lost())return;
+    view.abort();view=new AbortController();const {signal:at}=view;
+    const scroller=root.closest('.social-scrollbox');
+    const offset=scroller?.scrollTop||0;
+    selected=g.id;activeOwner=g.owner;
+    root.replaceChildren();
+    if(back){
+      const previous=back.getAttribute('aria-label');
+      back.setAttribute('aria-label','All group chats');
+      back.addEventListener('click',e=>{e.stopImmediatePropagation();
+        void showList().then(()=>{if(!lost()&&!selected&&scroller)scroller.scrollTop=offset;});},{capture:true,signal:at});
+      at.addEventListener('abort',()=>back.setAttribute('aria-label',previous),{once:true});
+    }else button(root,'All group chats',showList,at);
+    root.classList.add('chat-open');
+    const title=heading||node('h2',root);title.textContent=g.title;
+    msg=node('p',root);msg.setAttribute('role','status');
+    const logViewport=node('div',root);logViewport.className='social-group-log';logViewport.tabIndex=0;
+    const tools=chatTools({heading:title,name:g.title,scroll:logViewport,signal:at,group:true,reactionRequest});
+    function groupTitle(label){
+      tools.toggle.replaceChildren();
+      const icon=node('span',tools.toggle,'#');
+      icon.className='social-header-avatar';
+      icon.setAttribute('aria-hidden','true');
+      node('span',tools.toggle,label);
+      tools.toggle.setAttribute('aria-label','Conversation details for '+label);
+    }
+    groupTitle(g.title);
+    const messages=node('ol',logViewport);messages.setAttribute('aria-label','Group messages');
+    let marked=0,marking=false,from=g.firstUnread??undefined,firstRender=true,more=false;
+    let seen=0,reading=false;
+    at.addEventListener('abort',()=>{
+      positions.delete(g.id);
+      if(from!==undefined||logViewport.scrollHeight-logViewport.scrollTop-logViewport.clientHeight<28)return;
+      const top=logViewport.getBoundingClientRect().top;
+      const row=[...messages.children].find(el=>el.dataset.seq&&el.getBoundingClientRect().bottom>top);
+      if(row)positions.set(g.id,{seq:Number(row.dataset.seq),offset:row.getBoundingClientRect().top-top});
+    },{once:true});
+    function observeVisible(){
+      if(!reading||at.aborted||doc.visibilityState==='hidden')return;
+      const box=logViewport.getBoundingClientRect();
+      for(const row of messages.children){
+        const position=Number(row.dataset.seq);
+        if(position<=seen)continue;
+        const bounds=row.getBoundingClientRect();
+        // A jump past an unread row cannot move the cumulative cursor.
+        if(bounds.bottom>box.bottom+1||bounds.bottom<=box.top)break;
+        seen=position;
+      }
+      void acknowledge(seen);
+      next.hidden=!(from!==undefined&&more&&seen>=previousNewest);
+    }
+    const readIntent=()=>{reading=true;observeVisible();};
+    for(const event of ['touchstart','wheel','keydown','pointerdown'])
+      logViewport.addEventListener(event,readIntent,{signal:at,passive:true});
+    logViewport.addEventListener('scroll',observeVisible,{signal:at,passive:true});
+    async function acknowledge(position){
+      if(!api.mark||at.aborted||doc.visibilityState==='hidden'||marking||position<=marked)return;
+      marking=true;
+      try{await api.mark(g.id,position,{signal:at});marked=position;}
+      catch{/* The next foreground refresh can retry the cursor. */}
+      finally{marking=false;}
+    }
+    const jump=button(root,'New messages ↓',()=>{
+      logViewport.scrollTop=logViewport.scrollHeight;jump.hidden=true;
+      readIntent();
+    },at);
+    jump.className='social-group-latest';jump.hidden=true;
+    const next=button(root,'Continue reading',async()=>{
+      next.hidden=true;
+      from=previousNewest+1;
+      firstRender=true;
+      reading=false;
+      try{await refreshThread({force:true});}catch(e){if(!at.aborted)report(e);}
+    },at);
+    next.hidden=true;
+    const env=doc.defaultView;
+    const rowsBySeq=new Map();
+    let timer,revision=0,readInFlight,previousNewest=0,tick=0,sending=false;
+    at.addEventListener('abort',()=>env.clearInterval(timer),{once:true});
+    // Unsent rows: shown at once below everything the server has confirmed, in the order they were typed.
+    // "Sending" stays quiet through dropped connections; the same id is reused on every retry so the server
+    // returns the original message, never a duplicate. Only a real failure shows Retry. Order comes from the server's seq.
+    if(!outboxes.has(g.id))outboxes.set(g.id,[]);
+    const outbox=outboxes.get(g.id);
+    let lastPage=[];
+    function paintUnsent(){
+      if(at.aborted)return;
+      const following=logViewport.scrollHeight-logViewport.clientHeight-logViewport.scrollTop<28;
+      for(const row of outbox){
+        if(!row.node||!row.node.isConnected||row.painted!==row.state){
+          const li=row.node||doc.createElement('li');li.replaceChildren();
+          li.dataset.mine='true';li.dataset.pending=row.state;
+          node('strong',li,'You');
+
+          const p=node('p',li,plainBody(row.body));tools.size(p,p.textContent);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';
+          const small=node('small',li,row.state==='error'?'Not sent':row.state==='sent'?'Sent':'Sending…');small.setAttribute('role','status');
+          if(row.state!=='error')small.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)';
+          if(row.state==='error')button(li,'Retry',()=>{row.state='pending';row.attempts=0;paintUnsent();void pumpSends();},at);
+          row.node=li;row.painted=row.state;
+        }
+        if(row.body.startsWith('↪ [')){
+          row.node.querySelector('.chat-quote')?.remove();
+          tools.quote(row.node,row.body,lastPage);
+          const quote=row.node.querySelector('.chat-quote');
+          if(quote)row.node.querySelector('p').before(quote);
+        }
+        const index=rowsBySeq.size+outbox.indexOf(row);
+        if(messages.children[index]!==row.node)messages.insertBefore(row.node,messages.children[index]||null);
+      }
+      if(following&&outbox.length)logViewport.scrollTop=logViewport.scrollHeight;
+    }
+    const pause=ms=>new Promise(resolve=>{const t=setTimeout(resolve,ms);at.addEventListener('abort',()=>{clearTimeout(t);resolve();},{once:true});});
+    async function pumpSends(){
+      if(sending)return;sending=true;
+      try{
+        for(;;){
+          const row=outbox.find(r=>r.state!=='sent');
+          if(!row||row.state==='error'||at.aborted)return;
+          for(;;){
+            if(at.aborted)return;
+            if(env.navigator.onLine===false){await pause(1500);continue;}
+            try{
+              const seq=await api.send(g.id,row.id,row.body,{signal:at});
+              if(at.aborted)return;
+              row.state='sent';row.seq=Number(seq);paintUnsent();
+              void refreshThread({force:true}).catch(()=>{});
+              break;
+            }catch(e){
+              if(at.aborted)return;
+              if(e.status===403||e.status===404){outbox.length=0;await showList();status('This group is no longer available.');return;}
+              const transient=e.status===undefined||[429,502,503,504].includes(e.status)||e.name==='TypeError';
+              if(transient&&++row.attempts<=6){await pause(e.status===429?15000:Math.min(15000,1000*2**(row.attempts-1)));continue;}
+              row.state='error';paintUnsent();status('Couldn’t confirm delivery. Retry sends the same message once.');return;
+            }
+          }
+        }
+      }finally{sending=false;}
+    }
+    try{
+      const members=await api.members(g.id,{signal:at});
+      if(at.aborted)return;
+      const names=new Map(members.map(m=>[m.id,m.name]));
+      if(!names.has(viewer))throw Object.assign(new Error('Not a member'),{status:403});
+      // Shared group wallpaper: mounted only when the parent passes the released, verified control, and only after the
+      // server's member list confirms this viewer. It lives and dies with this thread view; a failure never stops chat.
+      void tools.identify(viewer,g.id,groupTitle,names);
+      const roster=node('section',tools.settings);
+      const drawMembers=list=>{
+        roster.replaceChildren();
+        node('h3',roster,'Members · '+list.length);
+        for(const m of list)node('p',roster,m.name+(m.id===g.owner?' · Owner':''));
+      };
+      drawMembers(members);
+      tools.toggle.addEventListener('click',async()=>{
+        try{
+          const current=await api.members(g.id,{signal:at});
+          if(at.aborted)return;
+          if(!current.some(m=>m.id===viewer))return showList();
+          drawMembers(current);
+          for(const m of current)names.set(m.id,m.name);
+        }catch(e){
+          if(!at.aborted&&[401,403,404].includes(e.status))await showList();
+        }
+      },{signal:at});
+      if(typeof wallpaper==='function'){
+        const background=doc.createElement('details');background.className='social-group-background';
+        node('summary',background,'Chat background');
+        const menu=node('div',background);menu.className='social-wallpaper-menu';
+        tools.settings.append(background);
+        try{wallpaper({menu,canvas:logViewport,group:g.id,signal:at});}
+        catch{background.remove();}
+        at.addEventListener('abort',()=>background.remove(),{once:true});
+      }
+      const render=page=>{
+        if(at.aborted)return;
+        const following=from===undefined&&logViewport.scrollHeight-logViewport.clientHeight-logViewport.scrollTop<28;
+        const top=logViewport.getBoundingClientRect().top;
+        const anchor=!following&&[...messages.children].find(row=>row.getBoundingClientRect().bottom>top);
+        const y=anchor?anchor.getBoundingClientRect().top:0;
+        lastPage=page.messages;
+        const kept=new Set(page.messages.map(entry=>entry.seq));
+        for(const [seq,row] of rowsBySeq)if(!kept.has(seq)){row.remove();rowsBySeq.delete(seq);}
+        let cursor=messages.firstChild;
+        for(const entry of page.messages){
+          let row=rowsBySeq.get(entry.seq);
+          if(!row){
+            row=doc.createElement('li');row.dataset.mine=String(entry.author===viewer);row.dataset.seq=String(entry.seq);
+            node('strong',row,entry.author===null?'Deleted player':names.get(entry.author)||'Group member');
+            const p=node('p',row,plainBody(entry.body));tools.size(p,p.textContent);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';
+            if(entry.author!==viewer){
+              const name=row.querySelector('strong').textContent;
+              const time=timeLabel(entry.sentAt);
+              if(time)node('time',row.querySelector('strong'),time).dateTime=entry.sentAt;
+              const initials=name.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('');
+              const badge=node('span',row,initials.toUpperCase());
+              badge.className='social-bubble-avatar';
+              badge.setAttribute('aria-hidden','true');
+            }
+            if(entry.author!==viewer&&api.report){
+              const options=row.moderation=doc.createElement('details');
+              node('summary',options,'Report or block');
+              const {f,submit}=form(options,'Submit report',async()=>{
+                await api.report(g.id,entry.seq,reason.value,{signal:at});
+                if(!at.aborted){options.open=false;tools.closeMenu();status('Report submitted.');}
+              },at);
+              const label=node('label',f,'Report reason ');
+              const reason=node('select',label);
+              for(const choice of ['harassment','spam','other'])node('option',reason,choice).value=choice;
+              f.append(submit);
+              if(entry.author&&api.block)button(options,'Block in group chats',async b=>{
+                b.disabled=true;
+                try{
+                  await api.block(g.id,entry.author,{signal:at});
+                  await refreshThread({force:true});
+                  if(!at.aborted){tools.closeMenu();status('Player blocked in group chats.');}
+                }catch(e){if(!at.aborted)report(e);}finally{b.disabled=false;}
+              },at);
+            }
+            if(!firstRender&&following&&entry.seq>previousNewest&&entry.author!==viewer)row.dataset.arrival='true';
+            rowsBySeq.set(entry.seq,row);
+          }
+          if(row===cursor)cursor=cursor.nextSibling;
+          else messages.insertBefore(row,cursor);
+        }
+        tools.update(page.messages.map((entry,index)=>{
+          const row=rowsBySeq.get(entry.seq),trigger=row.querySelector('p');
+          const prev=page.messages[index-1];
+          const gap=Date.parse(entry.sentAt)-Date.parse(prev?.sentAt);
+          row.dataset.block=String(!!entry.author&&entry.author===prev?.author&&gap>=0&&gap<=300000&&
+            new Date(entry.sentAt).toDateString()===new Date(prev.sentAt).toDateString()&&!entry.body.startsWith('↪ ['));
+          const ref=entry.body.match(/^↪ \[(\d+)\]/);
+          if(ref){
+            const context=page.messages.find(m=>String(m.seq)===ref[1]);
+            if(row.quoteContext!==(context?.body??'')){
+              row.querySelector('.chat-quote')?.remove();
+              tools.quote(row,entry.body,page.messages);
+              const quote=row.querySelector('.chat-quote');
+              if(quote)trigger.before(quote);
+              row.quoteContext=context?.body??'';
+            }
+          }
+          return {id:entry.seq,author:row.querySelector('strong').firstChild.textContent,body:entry.body,trigger,row};
+        }));
+        const latest=page.messages.at(-1)?.seq??0;
+        if(firstRender){
+          logViewport.scrollTop=from===undefined?logViewport.scrollHeight:0;
+          firstRender=false;
+        }else if(following){logViewport.scrollTop=logViewport.scrollHeight;jump.hidden=true;}
+        else{
+          if(anchor?.isConnected)logViewport.scrollTop+=anchor.getBoundingClientRect().top-y;
+          if(from===undefined&&latest>previousNewest)jump.hidden=false;
+        }
+        previousNewest=latest;
+        more=page.more;
+        // A row the server now returns (matched by the seq its send was acknowledged with) is no longer "unsent".
+        for(let i=outbox.length-1;i>=0;i--)if(outbox[i].state==='sent'&&rowsBySeq.has(outbox[i].seq)){outbox[i].node?.remove();outbox.splice(i,1);}
+        paintUnsent();
+        next.hidden=!(from!==undefined&&more&&seen>=latest&&latest>0);
+      };
+      refreshThread=async({force=false}={})=>{
+        if(at.aborted)return;
+        if(readInFlight&&!force)return readInFlight;
+        const requestNo=++revision;
+        const request=(async()=>{
+          try{
+            const page=await api.read(g.id,{signal:at,from});
+            if(requestNo===revision)render(page);
+          }catch(e){
+            if(at.aborted||requestNo!==revision)return;
+            if(e.status===401||e.status===403||e.status===404){await showList();status('This group is no longer available.');return;}
+            throw e;
+          }
+        })();
+        readInFlight=request;
+        try{await request;}finally{if(readInFlight===request)readInFlight=null;}
+      };
+      await refreshThread();if(at.aborted)return;
+      timer=env.setInterval(()=>{
+        if(at.aborted||doc.visibilityState==='hidden'||env.navigator.onLine===false)return;
+        // With the realtime wake-up healthy this is only a safety net (every 5th tick); none while the feed dozes
+        // (the untouched screen still gets wake-ups within ~1 min, and any tap reconnects and catches up).
+        if(feed?.connected&&(feed.dozing||++tick%5))return;
+        void refreshThread().catch(()=>{});
+      },Math.max(3000,refreshMs));
+      // Wake-ups: 'connect' catches up after any (re)connection, 'change' means the server has something new.
+      if(feed)at.addEventListener('abort',feed.subscribe(()=>{void refreshThread().catch(()=>{});}),{once:true});
+      paintUnsent();void pumpSends();
+      const {f,submit}=form(root,'Send',async()=>{
+        if(!draft.value.trim())return;
+        const body=tools.encode(draft.value);
+        if(body.length>2000){status('Shorten the reply before sending.');return;}
+        if(outbox.length>=12){status('Several messages are still sending. Wait a moment, or retry the one that failed.');return;}
+        // Never blocked: queue, clear the box and return; delivery continues in the background.
+        outbox.push({id:makeId(),body,state:'pending',attempts:0});
+        drafts.delete(g.id);draft.value='';tools.reset();draft.focus({preventScroll:true});draft.rows=1;draft.oninput();
+        paintUnsent();void pumpSends();
+      },at,()=>syncSend());
+      const syncSend=()=>{submit.disabled=!draft.value.trim();};
+      const draft=labelInput(f,'Message','textarea',2000);
+      f.className='chat-group-compose social-composer';draft.placeholder='Message group';draft.rows=1;
+      draft.setAttribute('aria-label','Message');
+      f.append(submit);
+      tools.composer(draft,f,submit);
+      draft.value=drafts.get(g.id)||'';
+      draft.oninput=()=>{syncSend();draft.style.height='auto';draft.style.height=Math.min(110,draft.scrollHeight+2)+'px';};
+      draft.oninput();
+      draft.addEventListener('input',()=>drafts.set(g.id,draft.value),{signal:at});
+      if(from===undefined){
+        const pos=positions.get(g.id),row=pos&&rowsBySeq.get(pos.seq);
+        if(row)logViewport.scrollTop+=row.getBoundingClientRect().top-logViewport.getBoundingClientRect().top-pos.offset;
+        else logViewport.scrollTop=logViewport.scrollHeight;
+      }
+      if(activeOwner===viewer){
+        const choices=friendChoices.filter(person=>!names.has(person.id));
+        if(choices.length){
+          const {f:inviteForm,submit:inviteSubmit}=form(tools.settings,'Send invitation',async()=>{
+            await api.invite(g.id,select.value,{signal:at});status('Invitation sent.');
+          },at);
+          const label=node('label',inviteForm,'Invite a friend ');
+          const select=node('select',label);for(const p of choices){const o=node('option',select,p.name);o.value=p.id;}
+          inviteForm.append(inviteSubmit);
+        }
+        const successors=members.filter(person=>person.id!==viewer);
+        if(successors.length){
+          const {f:transferForm,submit:transferSubmit}=form(tools.settings,'Transfer ownership',async()=>{
+            await api.transfer(g.id,nextOwner.value,{signal:at});
+            if(!at.aborted)await showList();
+          },at);
+          const label=node('label',transferForm,'New group owner ');
+          const nextOwner=node('select',label);
+          const blank=node('option',nextOwner,'Choose a member');blank.value='';nextOwner.required=true;
+          for(const p of successors){const o=node('option',nextOwner,p.name);o.value=p.id;}
+          transferForm.append(transferSubmit);
+        }
+      }
+      button(tools.settings,'Refresh messages',async()=>{try{await refreshThread();}catch(e){if(!at.aborted)report(e);}},at);
+      const leaveBox=node('details',tools.settings);node('summary',leaveBox,'Leave group');
+      button(leaveBox,'Confirm leave group',async b=>{
+        b.disabled=true;
+        try{await api.leave(g.id,{signal:at});if(!at.aborted)await showList();}
+        catch(e){if(!at.aborted)report(e);}finally{b.disabled=false;}
+      },at);
+    }catch(e){if(!at.aborted){messages.replaceChildren();report(e);}}
+  }
+  void showList();
+  return {close,refresh:()=>selected?refreshThread():showList()};
+}
