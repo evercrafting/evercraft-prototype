@@ -200,7 +200,9 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     })),timing);
     if(following){
       // A reader looking at earlier messages keeps the same top row.
-      const rows=scroll.querySelector(group?':scope > ol':'.social-thread > ul');
+      // Move the DM history and its hit targets together. Translating just
+      // the nested list can leave the parent intercepting attachment taps.
+      const rows=scroll.querySelector(group?':scope > ol':'.social-thread');
       if(rows)shiftRows=rows.animate(keyframes(y=>({transform:'translateY('+-y+'px)'})),timing);
     }
     animation.onfinish=()=>{

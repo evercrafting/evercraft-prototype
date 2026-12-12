@@ -1063,11 +1063,16 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   assert.equal(await a.screen.locator('.social-scrollbox').evaluate(el=>el.scrollTop),reading);
   await media.tap();await full.waitFor();
   await a.screen.getByRole('button',{name:'Close attachment'}).tap();
-  await hold(a,media);
-  await a.screen.getByText('Reply',{exact:true}).tap();
-  await a.screen.getByRole('button',{name:'Cancel reply',exact:true}).tap();
-  await media.tap();await full.waitFor();await full.tap();
-  await full.waitFor({state:'hidden'});
+  // Stress the transition from a modal hold to a moving thread. Chromium
+  // could leave the entire visible list unreachable after several cycles.
+  for(const delay of testVotes?[0,50,120,145,180,0,50,120]:[0]){
+    await hold(a,media);
+    await a.screen.getByText('Reply',{exact:true}).tap();
+    await a.screen.getByRole('button',{name:'Cancel reply',exact:true}).tap();
+    if(delay)await a.p.waitForTimeout(delay);
+    await media.tap();await full.waitFor();await full.tap();
+    await full.waitFor({state:'hidden'});
+  }
   assert.equal(await a.screen.getByRole('button',{name:'Delete attachment'}).count(),0);
   await hold(a,media);
   await a.screen.getByRole('button',{name:'Delete attachment'}).tap();
