@@ -6,6 +6,12 @@ The member strip, roster and group bubbles share the existing friend-only avatar
 
 The viewer now uses image-local pinch zoom, bounded panning, keyboard zoom/reset and downward dismissal. A gallery launch animates from the selected thumbnail. The close control stays fixed and the original chat position is preserved. The default-off mobile journeys passed with Chromium two-contact injection and WebKit pointer simulation. Physical zoom and performance acceptance remain open. Keep #383 separate and preserve the existing release hold.
 
+### Reading position through rotation
+
+On #386 at 1bfd604, changing portrait to landscape moved the selected message above the reading area by about 416 CSS px in a group and 333 px in a DM. Aligning a direct message to the start also scrolled the outer dialog by 53 px, hiding its header. Clip the thread shell and anchor reflow to the visible row in the existing composer resize observer. The scroll handler schedules one binary search per frame while reading history. Retain the fraction of a partially visible message rather than accumulating rounding errors. A changed width cancels an armed swipe.
+
+Run tests/installed-group-dm.browser.cjs with EVERCRAFT_ROTATION=1 for the installed flow. Mobile Chromium and WebKit kept both aligned rows within one pixel of the top, preserved partial rows, followed the latest message, retained drafts and kept the header and dock in place. All 122 local checks passed. This unpublished hub1 candidate still requires independent authorization. Check rotation with the native keyboard, orientation lock and device safe areas during the existing hardware session.
+
 ### Returning to the group inbox
 
 On #386 at c9f5fc8, moving a group six places down a 37-group list while the thread was open put the selected row over 500 px below its previous position on return. Focus was lost. The group pane now restores the selected row against the newly authorized list and falls back to the creation summary when the group is absent. Invitations precede conversations. Single-line rows use the same initials as the thread header. Counts above 99 display as 99+ and retain the exact accessible name.

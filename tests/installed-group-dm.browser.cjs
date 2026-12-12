@@ -21,6 +21,7 @@ let rejectNext=false,denyFull,thumbBytes;
 const fullDecision=new Promise(resolve=>{denyFull=resolve;});
 let shared,wallRevision=0,privateCalls=0,avatarRevoked=false;
 let groupShared=null,groupRevision=0,groupWrites=0,groupReads={};
+const rotation=process.env.EVERCRAFT_ROTATION==='1';
 const manyGroups=process.env.EVERCRAFT_GROUP_INBOX==='1';
 let shifted=false,missingGroup=false;
 let created=false,active=false, backlog=false, marked=0, messages=[],calls=[];
@@ -206,7 +207,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     case 'group.create':assert.equal(viewer,owner);assert.deepEqual(p.peers,[friend]);assert.equal(p.title,list.title);created=true;data=group;break;
     case 'group.accept':
       assert.equal(viewer,friend);assert.equal(p.invite_id,invite);active=true;data=group;
-      messages=Array.from({length:24},(_,i)=>({seq:24-i,author:owner,body:'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
+      messages=Array.from({length:24},(_,i)=>({seq:24-i,author:owner,body:rotation?'Round '+(24-i)+' — I can bring the spare commander decks. Is everyone still meeting at the store before the first game?':'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
       break;
     case 'group.members':if(!current)return unavailable();data=[owner,...(active?[friend]:[])].map(user_id=>({user_id,display_name:names[user_id]}));break;
     case 'group.read':if(!current||revokeHistory&&p.before!==undefined)return unavailable();
@@ -319,6 +320,59 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    });
    console.log('Reply layout',settled);
    assert(settled.height>0&&settled.height===settled.preview);
+  }
+  async function rotateHistory(user,groupChat){
+    const {p,screen}=user;
+    const view=screen.locator(groupChat?'.social-group-log':'.social-scrollbox');
+    const rows=view.locator(groupChat?'li[data-seq]':'li[data-message-id]');
+    const initial=p.viewportSize(),landscape={width:initial.height,height:initial.width};
+    const label=groupChat?'group':'direct';
+    await rows.nth(14).waitFor();
+    const draft=screen.locator('.chat-dock textarea');
+    await draft.fill('Draft stays here');
+    const target=rows.nth(10);
+    const metrics=()=>target.evaluate(el=>{
+      const scroll=el.closest('.social-group-log,.social-scrollbox');
+      const rect=scroll.getBoundingClientRect();
+      const shell=scroll.closest('dialog');
+      const header=shell.querySelector('.social-header').getBoundingClientRect();
+      const dock=shell.querySelector('.chat-dock').getBoundingClientRect();
+      return {header:header.top,dockGap:visualViewport.height-dock.bottom,
+        rowHeight:el.getBoundingClientRect().height,offset:el.getBoundingClientRect().top-rect.top,remaining:scroll.scrollHeight-scroll.clientHeight-scroll.scrollTop,
+        overflow:scroll.scrollWidth-scroll.clientWidth};
+    });
+    await p.waitForTimeout(400);
+    const samples=[];
+    for(const size of [initial,landscape,initial]){
+      await p.setViewportSize(size);await p.waitForTimeout(400);
+      samples.push(await metrics());
+    }
+    await target.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+    for(const [index,size] of [initial,landscape,initial].entries()){
+      await p.setViewportSize(size);await p.waitForTimeout(400);
+      samples.push(await metrics());
+      await capture(user,label+index);
+    }
+    await view.evaluate(el=>{el.scrollTop+=30;});
+    for(const size of [initial,landscape,initial]){
+      await p.setViewportSize(size);await p.waitForTimeout(400);
+      samples.push(await metrics());
+    }
+    // Rotate with a reply armed and release over the new geometry.
+    const box=await target.locator('[data-actions]').boundingBox();
+    const x=box.x+box.width/2,y=box.y+box.height*.7;
+    await p.mouse.move(x,y);await p.mouse.down();
+    await p.mouse.move(x+65,y,{steps:5});
+    await screen.locator('[data-reply-drag=armed]').waitFor({timeout:2000});
+    await p.setViewportSize(landscape);
+    await screen.locator('[data-reply-drag]').waitFor({state:'detached',timeout:2000});
+    await p.mouse.up();
+    await p.waitForTimeout(400);
+    assert.equal(await screen.locator('.chat-reply:visible,.chat-actions[open]').count(),0);
+    samples.push(await metrics());
+    console.log('Rotation',label,JSON.stringify(samples));
+    assert.equal(await draft.inputValue(),'Draft stays here');
+    return samples;
   }
   async function viewportJourney(user,group){
    const sample=await user.screen.locator('.chat-dock').evaluate(async(dock,group)=>{
@@ -473,6 +527,23 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     return;
   }
   await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
+  if(rotation){
+    const groups=await rotateHistory(b,true);
+    for(let i=0;i<23;i++)dmRows.unshift({...dmRows.at(-1),id:id(600+i),sent_at:new Date(Date.parse(dmRows[0].sent_at)+10000).toISOString(),body:messages[i].body});
+    await a.screen.getByRole('button',{name:'All group chats'}).tap();
+    await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+    await openDm(a.screen);
+    const direct=await rotateHistory(a,false);
+    for(const samples of [groups,direct]){
+      assert(samples.every(s=>s.overflow<=1));
+      assert(samples.slice(0,3).every(s=>Math.abs(s.remaining)<=1));
+      assert(samples.every(s=>Math.abs(s.header)<=1&&Math.abs(s.dockGap)<=1),'outer shell moved');
+      assert(samples.slice(3,6).every(s=>Math.abs(s.offset)<=2));
+      const fraction=samples[6].offset/samples[6].rowHeight;
+      assert(samples.slice(7).every(s=>Math.abs(s.offset-fraction*s.rowHeight)<=2));
+    }
+    return;
+  }
   async function checkGrowth(field){
     const original=await field.inputValue();
     await field.fill('one\ntwo\nthree\nfour\nfive\nsix');

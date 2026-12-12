@@ -819,10 +819,58 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       const dy=Math.abs(e.touches[0]?.clientY-y);
       if(e.touches.length===1&&!drag?.sliding&&document.activeElement===input&&dy>12&&dy>Math.abs(e.touches[0].clientX-x))input.blur();
     },{passive:true,signal});
-    following=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<36;
-    scroll.addEventListener('scroll',()=>{following=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<36;},{passive:true,signal});
+    // Width changes rewrap older rows. Remember a visible message instead
+    // of an absolute scrollTop, without measuring every row on every pan.
+    let width=scroll.clientWidth,anchor,settle,restored;
+    const atEnd=()=>scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<36;
+    following=atEnd();
+    function remember(){
+      settle=0;
+      if(signal.aborted||following||!width||scroll.clientWidth!==width)return;
+      const rows=scroll.querySelector(group?':scope > ol':'.social-thread > ul')?.children;
+      if(!rows?.length)return;
+      const top=scroll.getBoundingClientRect().top;
+      let low=0,high=rows.length;
+      while(low<high){
+        const mid=(low+high)>>1;
+        if(rows[mid].getBoundingClientRect().bottom<=top+1)low=mid+1;
+        else high=mid;
+      }
+      const row=rows[low];
+      if(!row)return;
+      const rect=row.getBoundingClientRect();
+      if(rect.height&&rect.top<top+scroll.clientHeight){
+        anchor={row,offset:rect.top-top,height:rect.height};
+      }
+    }
+    function trackPosition(){
+      // A reflow can clamp scrollTop before ResizeObserver delivers the new width.
+      if(scroll.clientWidth!==width)return;
+      following=atEnd();
+      // Keep the original fractional position over successive rotations.
+      // Re-sampling the rounded scrollTop each time accumulates drift.
+      if(!following&&scroll.scrollTop===restored&&anchor&&scroll.contains(anchor.row))return;
+      restored=anchor=null;
+      if(!following&&!settle)settle=requestAnimationFrame(remember);
+    }
+    scroll.addEventListener('scroll',trackPosition,{passive:true,signal});
+    signal.addEventListener('abort',()=>{cancelAnimationFrame(settle);anchor=null;},{once:true});
     const resize=new ResizeObserver(()=>{
-      if(following&&!drag&&!signal.aborted)scroll.scrollTop=scroll.scrollHeight;
+      if(signal.aborted||!scroll.clientWidth)return;
+      const changed=width!==scroll.clientWidth;
+      width=scroll.clientWidth;
+      // The old contact coordinates and reply cue no longer match the row.
+      if(changed&&drag)cancel();
+      if(drag)return;
+      if(following)scroll.scrollTop=scroll.scrollHeight;
+      else if(changed&&anchor&&scroll.contains(anchor.row)){
+        const rect=anchor.row.getBoundingClientRect();
+        // Keep the same fraction visible if the first row was partially read.
+        const offset=anchor.offset<0?anchor.offset*rect.height/anchor.height:anchor.offset;
+        scroll.scrollTop=Math.round(scroll.scrollTop+rect.top-scroll.getBoundingClientRect().top-offset);
+        restored=scroll.scrollTop;
+      }
+      if(changed)trackPosition();
     });
     resize.observe(scroll);resize.observe(form);
     // Both clients use the same line metrics, resize scheduler and bottom anchor.
