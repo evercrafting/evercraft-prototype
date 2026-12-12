@@ -1,3 +1,9 @@
+## Conversation details navigation and safe areas
+
+On work/social-conversation-state, run EVERCRAFT_DETAILS_NAV=1 with tests/installed-group-dm.browser.cjs. Scrolling exposed a settings row above the sticky header on ee83b06. The header now paints the status area and keeps Back and the content clear of landscape cutouts. The dialog name and heading follow the active section. Both mobile Chromium and WPE WebKit returned from Notifications and sounds to the same row, focus and scroll offset in groups and DMs. Measurements inject a 47 px top and 52 px side inset. All 122 local checks passed. Check real insets, VoiceOver and TalkBack separately on hardware.
+
+The stack still starts on #393. Preserve #396 (1d274c5) and all later Pages changes during authorized integration. #383 and #386 retain their independent review and release holds.
+
 ## Isolated voice preview and recording interruptions
 
 On work/social-conversation-state, the local voice experiment keeps a 44 px play control, scrubber, remaining time and recorder actions aligned at 320 and 390 px. A delayed grant after Cancel closes the track. Mute or track loss discards the interrupted recording. Run tests/voice-note.browser.cjs with an optional EVERCRAFT_VOICE_EVIDENCE directory. Chromium used generated audio through MediaRecorder and WPE WebKit exercised decoded PCM playback only. Neither test accessed a microphone or sent audio over the network. All 122 local checks passed.

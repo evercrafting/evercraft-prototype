@@ -21,6 +21,7 @@ let rejectNext=false,denyFull,thumbBytes;
 const fullDecision=new Promise(resolve=>{denyFull=resolve;});
 let shared,wallRevision=0,privateCalls=0,avatarRevoked=false;
 let groupShared=null,groupRevision=0,groupWrites=0,groupReads={};
+const detailsNav=process.env.EVERCRAFT_DETAILS_NAV==='1';
 const panCheck=process.env.EVERCRAFT_PAN==='1';
 const queuedRead=process.env.EVERCRAFT_QUEUED_READ==='1';
 const confirmedMarks=[];
@@ -66,6 +67,9 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     if(u.origin===new URL(HOME).origin&&u.pathname.startsWith('/evercraft-prototype/')){
      const file=path.resolve(assets,u.pathname.slice('/evercraft-prototype/'.length)||'index.html');
      if(!file.startsWith(assets+path.sep))return route.abort();
+     if(detailsNav&&file.endsWith('/hub.css'))
+       return route.fulfill({contentType:'text/css',body:(await fs.readFile(file,'utf8')).replaceAll('env(safe-area-inset-top)','var(--test-top,47px)')
+         .replaceAll('env(safe-area-inset-left)','var(--test-left,0px)')});
      if((testPins||testText)&&enable&&serverHasBundle&&file.endsWith('/pins-release.mjs'))
        return route.fulfill({contentType:'application/javascript',body:`export const sharedPinsReleased=${testPins};export const textChangesReleased=${testText};`});
      if(testVotes&&enable&&file.endsWith('/reaction-release.mjs'))
@@ -627,6 +631,60 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     if(await user.screen.getByRole('button',{name:'Back to details'}).isVisible())await hub(user,'Back to details');
     await hub(user,'Done');
   };
+  if(detailsNav){
+    async function check(user,label){
+      const {screen,p}=user;
+      const size=p.viewportSize();
+      await p.setViewportSize({...size,height:420});
+      await details(user);
+      const dialog=screen.locator('.conversation-info[open]');
+      const settings=dialog.getByRole('button',{name:'Notifications and sounds',exact:true});
+      await settings.waitFor();
+      await dialog.evaluate(el=>el.scrollTop=el.scrollHeight);
+      await p.waitForTimeout(300);
+      const before=await dialog.evaluate(el=>el.scrollTop);
+      const top=(await dialog.locator('.hub-head button').first().boundingBox()).y;
+      const covered=await dialog.evaluate(el=>[4,23,42].every(y=>
+        document.elementFromPoint(el.clientWidth/2,y)?.closest('.hub-head')));
+      await capture(user,label+'-scrolled');
+      await settings.tap();
+      await dialog.getByRole('switch').first().waitFor();
+      const name=await dialog.getAttribute('aria-label');
+      await dialog.getByRole('heading',{name:'Notifications and sounds'}).waitFor();
+      await capture(user,label+'-notifications');
+      await p.keyboard.press('Escape');
+      await settings.waitFor();
+      assert.equal(await dialog.getAttribute('aria-label'),'Conversation details');
+      const restored=await settings.evaluate(el=>el===document.activeElement);
+      const after=await dialog.evaluate(el=>el.scrollTop);
+      await capture(user,label+'-back');
+      await dialog.evaluate(el=>{
+        el.style.setProperty('--test-top','0px');
+        el.style.setProperty('--test-left','52px');
+      });
+      await p.setViewportSize({width:640,height:340});
+      await p.waitForTimeout(350);
+      await capture(user,label+'-landscape');
+      const button=await dialog.locator('.hub-head button').first().boundingBox();
+      assert(button.x>=52&&button.y<5&&button.height>=44,'landscape Back inside cutout');
+      assert(await dialog.evaluate(el=>el.scrollWidth===el.clientWidth));
+      await hub(user,'Done');
+      await p.setViewportSize(size);
+      console.log(label,{before,top,covered,name,restored,after});
+      return {before,top,covered,name,restored,after};
+    }
+    const group=await check(b,'group');
+    await a.screen.getByRole('button',{name:'All group chats'}).tap();
+    await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+    await openDm(a.screen);
+    const direct=await check(a,'direct');
+    for(const sample of [group,direct]){
+      assert(sample.before>0&&sample.top>=47&&sample.covered,'header inside simulated status bar');
+      assert.equal(sample.name,'Notifications and sounds');
+      assert(sample.restored&&Math.abs(sample.before-sample.after)<=1,'restore focus and reading position together');
+    }
+    return;
+  }
   await details(a);
   await a.screen.locator('.hub-strip button').nth(1).waitFor();
   await a.screen.locator('.hub-strip .hub-member-photo img').waitFor({timeout:6000});

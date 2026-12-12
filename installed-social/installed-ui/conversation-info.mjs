@@ -42,6 +42,7 @@ export function conversationInfo({alerts,reload,forwarding,host,sheet,name,group
   const header=el(sheet,'header','hub-head');
   const back=button(header,'Done',()=>current?go():sheet.close(),'hub-icon-button','back');
   const title=el(header,'strong','', 'Conversation details');
+  title.setAttribute('role','heading');title.setAttribute('aria-level','1');
   const more=button(header,'More actions',()=>go('Actions'),'hub-icon-button','more');
   const main=el(sheet,'div','hub-main');
   const hero=el(main,'div','hub-hero');
@@ -75,6 +76,7 @@ export function conversationInfo({alerts,reload,forwarding,host,sheet,name,group
     if(label!=='Forward text')clearForward();
     if(label!=='Edit message'&&label!=='Remove message')clearRevision();
     cancelLookup();clearBrowse();alerts.refresh();current=label;title.textContent=label||'Conversation details';
+    sheet.setAttribute('aria-label',title.textContent);
     main.hidden=!!label;more.hidden=!!label||!controls.childElementCount;
     back.querySelector('.hub-label').textContent=label?'Back to details':'Done';
     for(const [key,n] of pages)n.hidden=key!==label;

@@ -25,14 +25,21 @@ body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-
 #staging-friends .reply-source:active{opacity:.7}
 /* One navigation surface for direct and group chats. */
 #staging-friends .chat-sheet.conversation-info[open] {
-  inset:var(--chat-offset,0px) 0 auto; margin:0 auto; padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom));
+  inset:var(--chat-offset,0px) 0 auto; margin:0 auto; padding:0 0 calc(24px + env(safe-area-inset-bottom));
+  scroll-padding-top:calc(50px + env(safe-area-inset-top));
   display:block; width:100%; max-width:none; height:var(--social-safe-height,100dvh); max-height:none;
   background:#101011; color:#fafafa; overflow:auto; overscroll-behavior:contain; border-radius:0;
   box-sizing:border-box; font:400 16px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   & [hidden]{display:none!important}
-  & .hub-head,& .hub-main,& .hub-panel{max-width:580px;margin:auto}
-  & .hub-head{display:grid;grid-template-columns:44px 1fr 44px;position:sticky;top:0;z-index:2;align-items:center;text-align:center;padding:3px 4px;background:#101011;font-size:16px}
-  & .hub-main,& .hub-panel{padding:0 14px}
+  /* Paint the status area with the sticky header so scrolling rows never
+     appear above the title. Keep the controls inside landscape cutouts. */
+  & .hub-main,& .hub-panel{max-width:580px;margin:auto}
+  & .hub-head{
+    display:grid;grid-template-columns:44px 1fr 44px;position:sticky;top:0;z-index:2;
+    align-items:center;text-align:center;background:#101011;font-size:16px;
+    padding:calc(3px + env(safe-area-inset-top)) max(4px,env(safe-area-inset-left),env(safe-area-inset-right),50% - 290px) 3px
+  }
+  & .hub-main,& .hub-panel{padding:0 max(14px,env(safe-area-inset-left),env(safe-area-inset-right))}
   & .hub-panel{display:grid;gap:12px;padding-top:12px}
   & button[class^=hub-]{display:flex;align-items:center;justify-content:center;min-width:0;width:auto;min-height:44px;padding:0;border:0;background:none;font:inherit;text-transform:none;letter-spacing:normal;color:inherit}
   & button[class^=hub-]:active{background:#ffffff12}
