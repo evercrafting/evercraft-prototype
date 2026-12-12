@@ -2047,6 +2047,8 @@ function deckCoverSource(deck,art=Rt(deck).art){
   const commander=deck.cmd?.[0],printing=deck.pr?.[commander];
   if(exactArtworkPrinting(printing?.id)){
     const id=printing.id.toLowerCase(),identity=source=>window.ECCommanderFraming?.artKey(source)?.split(":")[1];
+    const illustration=window.ECCommanderFraming?.sameIllustrationSource(id);
+    if(illustration)return illustration;
     const original=window.EC5FullCommanderIllustration?.(id)||(N.cmdPrints||{})[id]?.art;
     // These bundled exact originals are full art-only provider renditions, not tile crops.
     if(identity(printing.art)===id&&printing.art.includes("/art/"))return printing.art;
@@ -2057,8 +2059,10 @@ function deckCoverSource(deck,art=Rt(deck).art){
     if(identity(art)===id)return art;
     return We(id,"art_crop");
   }
+  const known=ee(commander),framing=window.ECCommanderFraming;
+  const sharedIllustration=framing?.sameIllustrationSource(framing.artKey(art)?.split(":")[1]||(!art?known?.sid:null));
+  if(sharedIllustration)return sharedIllustration;
   if(!art){
-    const known=ee(commander);
     if(exactArtworkPrinting(known?.sid))return We(known.sid,"art_crop");
   }
   return art||"";
@@ -2090,11 +2094,12 @@ function deckCoverFrameAttributes(deck,source,surface="tile"){
   const exact=framing.explicitFrame(key),readable=/^(front|back):/.test(key)&&!exact;
   const crop=deckCoverManualCrop(deck,source),nudge=crop?null:deckCoverNudge(deck,source);
   return ' data-commander-frame="'+o(key)+'" data-commander-surface="'+surface+'"'+
+    (framing.sourceWindow(key)||framing.rotation(key)?' data-commander-illustration-window="1"':"")+
     (crop?' data-commander-crop="'+[crop.x,crop.y,crop.z].join(",")+'"':"")+
     (nudge?' data-commander-nudge="'+nudge.x+','+nudge.y+'"':"")+
     (readable?' crossorigin="anonymous"':"");
 }
-const commanderFrameCacheKey="evercraft.commander-framing.v5";
+const commanderFrameCacheKey="evercraft.commander-framing.v6";
 const cachedCommanderFrames=new Map();
 try{
   const stored=JSON.parse(localStorage.getItem(commanderFrameCacheKey)||"[]");
@@ -2114,6 +2119,13 @@ function saveCommanderFrame(key,frame){
     try{localStorage.setItem(commanderFrameCacheKey,JSON.stringify([...cachedCommanderFrames]))}catch(error){}
   },350);
 }
+function commanderArtSize(img){
+  return window.ECCommanderFraming.rotation(img.dataset.commanderFrame)?
+    [img.naturalHeight,img.naturalWidth]:[img.naturalWidth,img.naturalHeight];
+}
+function commanderIllustrationWindow(img){
+  return window.ECCommanderFraming.sourceWindow(img.dataset.commanderFrame,img.naturalWidth,img.naturalHeight);
+}
 function paintCommanderFrame(img){
   if(!img.isConnected||!img.naturalWidth||!img.commanderFrame)return;
   const surface=img.dataset.commanderSurface;
@@ -2122,13 +2134,24 @@ function paintCommanderFrame(img){
   const nudge=img.dataset.commanderNudge?.split(",").map(Number);
   const values=img.dataset.commanderCrop?.split(",").map(Number);
   const crop=values?.length===3?{x:values[0],y:values[1],z:values[2]}:null;
-  const box=window.ECCommanderFraming.layout(img.commanderFrame===true?null:img.commanderFrame,
-    img.naturalWidth,img.naturalHeight,target.clientWidth,target.clientHeight,{thumbnail:thumbnail||thumbnailBox,surface,nudge,crop});
+  const framing=window.ECCommanderFraming,windowBox=commanderIllustrationWindow(img);
+  const framed=framing.layout(img.commanderFrame===true?null:img.commanderFrame,
+    ...commanderArtSize(img),target.clientWidth,target.clientHeight,{thumbnail:thumbnail||thumbnailBox,surface,nudge,crop,window:windowBox});
+  const box=framing.imageBox(framed,windowBox);
   if(!box)return;
   const pct=n=>(n*100).toFixed(3)+"%";
-  if(thumbnail){img.style.objectFit=box.contain?"contain":"cover";img.style.objectPosition=pct(box.px)+" "+pct(box.py);return;}
+  img.dataset.commanderPainted="1";
+  if(thumbnail){img.style.objectFit="cover";img.style.objectPosition=pct(framed.px)+" "+pct(framed.py);return;}
   img.style.transform="none";
   // Position only the absolute background layer; the tile box, text and contents do not reflow.
+  if(framing.rotation(img.dataset.commanderFrame)){
+    const vw=target.clientWidth,vh=target.clientHeight,w=box.w*vw,h=box.h*vh;
+    img.style.maxWidth="none";img.style.maxHeight="none";
+    img.style.width=h+"px";img.style.height=w+"px";
+    img.style.left=(box.x*vw+(w-h)/2)+"px";img.style.top=(box.y*vh+(h-w)/2)+"px";
+    img.style.right="auto";img.style.bottom="auto";
+    img.style.transform="rotate(-90deg)";img.style.objectFit="fill";return;
+  }
   img.style.maxWidth="none";
   img.style.maxHeight="none";
   img.style.width=pct(box.w);
@@ -2218,6 +2241,13 @@ function bindCommanderCoverFraming(root){
       else{commanderFrameJobs.add(img);scheduleCommanderFrameJobs();}
     };
     const retryDisplay=()=>{
+      const framing=window.ECCommanderFraming,key=img.dataset.commanderFrame;
+      if(framing.rotation(key)){
+        const source=We(key.split(":")[1],"art_crop");
+        img.dataset.commanderFrame=framing.artKey(source);
+        delete img.dataset.commanderPainted;
+        img.src=source;return;
+      }
       if(!img.hasAttribute("crossorigin"))return;
       const src=img.getAttribute("src");
       img.removeAttribute("crossorigin");
@@ -4050,10 +4080,10 @@ function openCoverFraming(){
     '<div class="cover-framing-preview" tabindex="0" role="group" aria-label="Cover crop preview" aria-describedby="cover-framing-keys">'+
     '<img alt="" draggable="false" src="'+o(source)+'"'+deckCoverFrameAttributes(deck,source,"tile")+'><span class="crop-guides" aria-hidden="true"></span></div>'+
     '<p class="credit cover-framing-error" role="status" hidden>Artwork couldn’t load. Try again when you’re online.</p>'+
-    '<p class="sr-only" id="cover-framing-keys">Use arrow keys to move the artwork and plus or minus to zoom.</p>'+
+    '<p class="sr-only" id="cover-framing-keys">Use arrow keys to move, Home or End to reach the top or bottom of the art, and plus or minus to zoom.</p>'+
     '<details class="cover-framing-access"><summary>Fine controls</summary><div>'+
     [["left","Move artwork left","←"],["up","Move artwork up","↑"],["down","Move artwork down","↓"],["right","Move artwork right","→"],
-      ["out","Zoom out","−"],["in","Zoom in","+"]].map(([action,label,icon])=>'<button class="btn" type="button" data-crop-step="'+action+'" aria-label="'+label+'">'+icon+'</button>').join("")+
+      ["out","Zoom out","−"],["in","Zoom in","+"],["top","Show top of artwork","Top"],["bottom","Show bottom of artwork","Bottom"]].map(([action,label,icon])=>'<button class="btn" type="button" data-crop-step="'+action+'" aria-label="'+label+'">'+icon+'</button>').join("")+
     '</div></details>'+
     '<div class="pk-foot cover-framing-footer"><button class="btn" type="button" data-frame-reset>Reset</button>'+
     '<button class="btn" type="button" data-frame-cancel>Cancel</button><button class="btn pri" type="button" data-frame-save disabled>Save</button></div>',"picker cover-framing-sheet");
@@ -4063,12 +4093,14 @@ function openCoverFraming(){
   sheet.syncCoverAspect();
   const pointers=new Map();
   let draft=prior,keepLegacy=!!legacy&&!prior,gesture=null,raf=0;
-  const dimensions=()=>[img.naturalWidth,img.naturalHeight,view.clientWidth,view.clientHeight];
-  const base=()=>framing.layout(img.commanderFrame===true?null:img.commanderFrame,...dimensions());
+  const dimensions=()=>[...commanderArtSize(img),view.clientWidth,view.clientHeight];
+  const framed=(options={})=>framing.layout(img.commanderFrame===true?null:img.commanderFrame,
+    ...dimensions(),{...options,window:commanderIllustrationWindow(img)});
+  const base=()=>framed();
   function readLegacy(){
     const b=base();
     if(keepLegacy&&b){
-      const g=framing.layout(img.commanderFrame===true?null:img.commanderFrame,...dimensions(),{nudge:[legacy.x,legacy.y]});
+      const g=framed({nudge:[legacy.x,legacy.y]});
       return {x:(g.x-b.x)/b.w,y:(g.y-b.y)/b.h,z:1};
     }
     return draft||{x:0,y:0,z:1};
@@ -4120,6 +4152,12 @@ function openCoverFraming(){
   for(const name of ["pointerup","pointercancel","lostpointercapture"])view.addEventListener(name,end);
   function step(key){
     if(save.disabled)return false;
+    if(key==="top"||key==="bottom"){
+      const b=base();
+      if(!b)return false;
+      draft=framing.verticalEndpoint(b,readLegacy(),key);
+      keepLegacy=false;queuePaint();return true;
+    }
     const offsets={left:[-.035,0,1],right:[.035,0,1],up:[0,-.035,1],down:[0,.035,1],in:[0,0,1.13],out:[0,0,1/1.13]};
     if(!Object.hasOwn(offsets,key))return false;
     const [x,y,z]=offsets[key];
@@ -4127,7 +4165,7 @@ function openCoverFraming(){
     return true;
   }
   view.addEventListener("keydown",event=>{
-    const key={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"up",ArrowDown:"down","+":"in","=":"in","-":"out"}[event.key];
+    const key={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"up",ArrowDown:"down",Home:"top",End:"bottom","+":"in","=":"in","-":"out"}[event.key];
     if(key&&step(key))event.preventDefault();
   });
   for(const control of sheet.querySelectorAll("[data-crop-step]"))control.onclick=()=>step(control.dataset.cropStep);
@@ -4140,8 +4178,7 @@ function openCoverFraming(){
     if(keepLegacy){K();return;}
     // Confirm live geometry rather than saving a crop that was not rendered.
     const normalized=draft?{x:+draft.x.toFixed(4),y:+draft.y.toFixed(4),z:Math.max(1,+draft.z.toFixed(4))}:null;
-    const frame=img.commanderFrame===true?null:img.commanderFrame;
-    if(!framing.fullCoverage(framing.layout(frame,...dimensions(),{crop:normalized})))return;
+    if(!framing.fullCoverage(framed({crop:normalized})))return;
     draft=normalized;paint();
     const previous=deck.commanderArtCrops,previousNudge=deck.commanderArtNudge;
     const rows=(Array.isArray(previous)?previous:[]).filter(row=>row?.key!==key&&typeof row?.key==="string"&&row.key.length<128&&framing.validCrop(row));
@@ -4161,7 +4198,7 @@ function openCoverFraming(){
   if(img.complete&&!img.naturalWidth&&!img.hasAttribute("crossorigin"))loadStatus.hidden=false;
   bindCommanderCoverFraming(sheet);
 }
-function rd(){var auto=Object.assign({},E,{cover:null,coverCrop:null,coverPosition:null}),e=Rt(auto),source=deckCoverSource(auto),t=E.cover,n=Pt().filter(function(a){return!/Basic Land/.test(a.tl)&&E.cmd.indexOf(a.s)<0&&b.base[a.s]>0});const sheet=le('<div class="pk-head"><div><h3>Deck cover</h3><small>Artwork on Home, Decks, Overview and Decklist</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><button class="covuse'+(t?"":" on")+'" data-a="covreset">'+(source?'<img src="'+o(source)+'" alt="" width="96" height="70"'+deckCoverFrameAttributes(auto,source,"thumbnail")+'>':"")+"<span><b>Use commander art</b><small>Follows the commander\u2019s saved printing"+(e.artist?" \xB7 Art by "+o(e.artist):"")+'</small></span>' +(t?"":m.check)+'</button>'+(deckUsesAutomaticCover(E)&&window.ECCommanderFraming?.artKey(source)?'<button class="cover-framing-open" data-a="cover-framing">'+m.image+'<span>Adjust framing</span>'+m.next+'</button>':"")+'<p class="h3 cover-art-heading">Artwork from this deck</p><div class="pk-list"><div class="pk-grid cov">'+n.map(function(a){return'<button data-cov="'+a.s+'" class="'+(t&&t.s===a.s?"on":"")+'" aria-pressed="'+!!(t&&t.s===a.s)+'">'+be(a,{saved:!0,decorative:true})+"<b>"+o(a.n)+"</b></button>"}).join("")+"</div></div>","picker cover-art-sheet");bindCommanderCoverFraming(sheet)}function sd(e){var t=F[e],n=E.pr[e],a=E,r=document.querySelector('[data-cov="'+e+'"]');r&&r.classList.add("wait");var s=n&&n.art?Promise.resolve({art:n.art,artist:n.artist}):t.remote&&t.remote.art?Promise.resolve({art:t.remote.art,artist:t.artist}):Ee("https://api.scryfall.com/cards/"+t.set.toLowerCase()+"/"+encodeURIComponent(t.cn)).then(function(i){return{art:Ke(i).art_crop,artist:i.artist}});s.then(function(i){return Pn(i.art).then(function(){return Ds(i.art)}).then(function(l){a.cover={s:e,n:t.n,art:i.art,artist:i.artist,col:l},P(),K(),H(!0),A("Deck cover set to "+o(t.n)+". Choose Use commander art to go back.",!1)})}).catch(function(){r&&r.classList.remove("wait"),A("Scryfall didn\u2019t answer. Try again.",!1)})}let caesarChat = null;
+function rd(){var auto=Object.assign({},E,{cover:null,coverCrop:null,coverPosition:null}),e=Rt(auto),source=deckCoverSource(auto),t=E.cover,n=Pt().filter(function(a){return!/Basic Land/.test(a.tl)&&E.cmd.indexOf(a.s)<0&&b.base[a.s]>0});const sheet=le('<div class="pk-head"><div><h3>Deck cover</h3><small>Artwork on Home, Decks, Overview and Decklist</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><button class="covuse'+(t?"":" on")+'" data-a="covreset">'+(source?'<span class="cover-choice-image"><img src="'+o(source)+'" alt="" width="96" height="70"'+deckCoverFrameAttributes(auto,source,"thumbnail-box")+'></span>':"")+"<span><b>Use commander art</b><small>Follows the commander\u2019s saved printing"+(e.artist?" \xB7 Art by "+o(e.artist):"")+'</small></span>' +(t?"":m.check)+'</button>'+(deckUsesAutomaticCover(E)&&window.ECCommanderFraming?.artKey(source)?'<button class="cover-framing-open" data-a="cover-framing">'+m.image+'<span>Adjust framing</span>'+m.next+'</button>':"")+'<p class="h3 cover-art-heading">Artwork from this deck</p><div class="pk-list"><div class="pk-grid cov">'+n.map(function(a){return'<button data-cov="'+a.s+'" class="'+(t&&t.s===a.s?"on":"")+'" aria-pressed="'+!!(t&&t.s===a.s)+'">'+be(a,{saved:!0,decorative:true})+"<b>"+o(a.n)+"</b></button>"}).join("")+"</div></div>","picker cover-art-sheet");bindCommanderCoverFraming(sheet)}function sd(e){var t=F[e],n=E.pr[e],a=E,r=document.querySelector('[data-cov="'+e+'"]');r&&r.classList.add("wait");var s=n&&n.art?Promise.resolve({art:n.art,artist:n.artist}):t.remote&&t.remote.art?Promise.resolve({art:t.remote.art,artist:t.artist}):Ee("https://api.scryfall.com/cards/"+t.set.toLowerCase()+"/"+encodeURIComponent(t.cn)).then(function(i){return{art:Ke(i).art_crop,artist:i.artist}});s.then(function(i){return Pn(i.art).then(function(){return Ds(i.art)}).then(function(l){a.cover={s:e,n:t.n,art:i.art,artist:i.artist,col:l},P(),K(),H(!0),A("Deck cover set to "+o(t.n)+". Choose Use commander art to go back.",!1)})}).catch(function(){r&&r.classList.remove("wait"),A("Scryfall didn\u2019t answer. Try again.",!1)})}let caesarChat = null;
 function caesarAvatar(){
   return '<img class="caesar-avatar" src="img/ask-caesar.webp" alt="" width="42" height="42">';
 }

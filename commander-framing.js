@@ -103,6 +103,44 @@
     "front:b0a2f99c-3ea9-4fea-8524-389959cab4d2":[.25,.20,.81,.46],
     "front:ee609b68-5c9c-43e0-aff4-eb1bbc8b2911":[.37,.12,.60,.46],
   });
+  // Reviewed source windows exclude printed aliases accidentally present in
+  // particular catalog art crops. Coordinates refer to the untouched source,
+  // not the card scan. Do not extrapolate a title mask to another printing.
+  const gitrog="b0a2f99c-3ea9-4fea-8524-389959cab4d2";
+  const gitrogArt="f3a659f5-5d09-4095-9974-35277911f4ed";
+  const gitrogOriginal="https://cards.scryfall.io/art/front/f/3/"+gitrogArt+".webp";
+  // The art card front and INR #489 share official illustration UUID
+  // fea552cd-20be-41aa-90af-61e0af115d15. The former is the full unlettered painting,
+  // including the artist's signature. It is delivered rotated by the provider.
+  function sameIllustrationSource(id){return id===gitrog?gitrogOriginal:null;}
+  function rotation(key){return key==="front:"+gitrog+":original"?-90:0;}
+  const illustrationWindows=Object.freeze({
+    "front:c47d09a5-a6d2-4bc2-bf65-b32e3c897c49":Object.freeze([0,24/457,1,1]), // MAR #22: both encodings contain the printed Skithiryx alias at the top
+    ["front:"+gitrog]:Object.freeze([.22,.106,.945,.77]), // exact catalog fallback, excluding poster text, cost and title
+  });
+  function sourceWindow(key,imageWidth,imageHeight){
+    if(rotation(key))return null;
+    if(imageWidth&&imageHeight&&Math.abs(imageWidth/imageHeight-626/457)>.035)return null;
+    return illustrationWindows[key?.split(":").slice(0,2).join(":")]||null;
+  }
+  function illustrationFrame(frame,window){
+    if(!valid(frame)||!validBox(window))return frame;
+    const [left,top,right,bottom]=window,w=right-left,h=bottom-top;
+    const region=box=>{
+      if(!validBox(box))return undefined;
+      const local=[clamp((box[0]-left)/w,0,1),clamp((box[1]-top)/h,0,1),
+        clamp((box[2]-left)/w,0,1),clamp((box[3]-top)/h,0,1)];
+      return validBox(local)?local:undefined;
+    };
+    return {...frame,x:clamp((frame.x-left)/w,.025,.975),y:clamp((frame.y-top)/h,.025,.975),
+      w:clamp(frame.w/w,.15,1),h:clamp(frame.h/h,.15,1),subject:region(frame.subject),head:region(frame.head)};
+  }
+  function imageBox(box,window){
+    if(!box||!validBox(window))return box;
+    const [left,top,right,bottom]=window;
+    const w=box.w/(right-left),h=box.h/(bottom-top);
+    return {w,h,x:box.x-left*w,y:box.y-top*h};
+  }
   function validBox(box){
     return Array.isArray(box)&&box.length===4&&box.every(n=>number(n,0,1))&&box[0]<box[2]&&box[1]<box[3];
   }
@@ -112,6 +150,8 @@
   }
   function artKey(source){
     if(typeof source!=="string")return null;
+    if(source===gitrogOriginal||(source.startsWith(gitrogOriginal+"?")&&/^\d{1,15}$/.test(source.slice(gitrogOriginal.length+1))))
+      return "front:"+gitrog+":original";
     const asset=/^(img\/[\w./-]+\.webp)$/.exec(source);
     if(asset&&!asset[1].split("/").includes(".."))return asset[1];
     const match=/^https:\/\/cards\.scryfall\.io\/(art_crop|art)\/(front|back)\/([0-9a-f])\/([0-9a-f])\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.(jpg|webp)(?:\?(\d{1,15}))?$/i.exec(source);
@@ -122,6 +162,7 @@
     return face+":"+uuid.toLowerCase()+(version?":"+version:"");
   }
   function explicitFrame(key){
+    if(rotation(key))return {x:.55,y:.30,w:.72,h:.57,z:1,head:[.23,.16,.86,.43],subject:[.14,.15,.92,.59]};
     const art=key?.split(":").slice(0,2).join(":");
     const frame=reviewed[art];
     if(!frame&&!reviewedSubject[art])return null;
@@ -312,16 +353,22 @@
     const upper=torso?Math.min(torso[1],face[1]):face[1];
     return lower<=upper?clamp(preference,lower,upper):clamp(preference,face[0],face[1]);
   }
-  function layout(frame,imageWidth,imageHeight,width,height,{thumbnail=false,surface="tile",nudge,crop}={}){
+  function layout(frame,imageWidth,imageHeight,width,height,{thumbnail=false,surface="tile",nudge,crop,window}={}){
     if(![imageWidth,imageHeight,width,height].every(n=>number(n,1e-5,1e7)))return null;
+    if(validBox(window)){
+      imageWidth*=window[2]-window[0];imageHeight*=window[3]-window[1];
+      frame=illustrationFrame(frame,window);
+    }
     const ratio=(imageWidth/imageHeight)/(width/height);
     const w=Math.max(1,ratio),h=Math.max(1,1/ratio);
     const known=valid(frame),focus=known?frame:fallback;
     const body=known&&validBox(focus.subject)?focus.subject:null;
     // Exact head boxes are reviewed per illustration; otherwise a connected
     // upper lobe or the prominent silhouette keeps the same broad placement.
+    const suggestion=known&&focus.y<=.56?[clamp(focus.x-.105,0,1),clamp(focus.y-.16,0,1),
+      clamp(focus.x+.105,0,1),clamp(focus.y+.055,0,1)]:null;
     const head=known&&validBox(focus.head)?focus.head:body?
-      [body[0],body[1],body[2],body[1]+(body[3]-body[1])*.56]:null;
+      [body[0],body[1],body[2],body[1]+(body[3]-body[1])*.56]:suggestion;
     const headX=head?(head[0]+head[2])/2:focus.x;
     const headY=head?(head[1]+head[3])/2:focus.y;
     const header=surface==="decklist",overview=surface==="overview";
@@ -358,5 +405,11 @@
     const y=clamp(after.y-(before.y-old.y)*h/old.h,1-h,0);
     return {x:clamp((x-base.x-(base.w-w)/2)/base.w,-2,2),y:clamp((y-base.y-(base.h-h)/2)/base.h,-2,2),z};
   }
-  return {size,artKey,explicitFrame,raster,sample,layout,valid,validCrop,fullCoverage,gestureCrop};
+  function verticalEndpoint(base,crop,which){
+    const current=manualBox(base,crop),z=zoom(crop.z);
+    const y=which==="top"?0:1-current.h;
+    return {x:clamp((current.x-base.x-(base.w-current.w)/2)/base.w,-2,2),
+      y:clamp((y-base.y-(base.h-current.h)/2)/base.h,-2,2),z};
+  }
+  return {size,artKey,explicitFrame,raster,sample,layout,valid,validCrop,fullCoverage,gestureCrop,sourceWindow,imageBox,verticalEndpoint,sameIllustrationSource,rotation};
 });
