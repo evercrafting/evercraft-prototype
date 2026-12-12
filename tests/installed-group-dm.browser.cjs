@@ -255,6 +255,20 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    assert.equal(await screen.locator('[data-swipe],.chat-actions[open],.chat-viewer[open]').count(),0);
    await p.waitForTimeout(320);
    console.log('Swipe sample',idle,await p.evaluate(()=>window.endSample()));
+   // Keep the timing sample fixed. Check final geometry only once the actual
+   // reveal finishes, including on a suspended or overloaded WebKit renderer.
+   const slot=screen.locator('.reply-slot');
+   const settled=await slot.evaluate(async el=>{
+     const active=el.getAnimations();
+     const start=performance.now();
+     if(active.length)await Promise.race([
+       Promise.all(active.map(animation=>animation.finished)),
+       new Promise((_,reject)=>setTimeout(()=>reject(Error('Reply animation stalled')),1000))
+     ]);
+     return {extraMs:Math.round(performance.now()-start),height:el.offsetHeight,preview:el.firstChild.offsetHeight};
+   });
+   console.log('Reply layout',settled);
+   assert(settled.height>0&&settled.height===settled.preview);
   }
   async function hold({p,screen,ctx},el,drag=false){
    await el.scrollIntoViewIfNeeded();
