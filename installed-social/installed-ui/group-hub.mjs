@@ -137,7 +137,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
           if(alias&&!at.aborted)label(alias);
         });
       }
-      if(!groups.length&&!invites.length)node('p',panel,'No group chats yet.');
+      if(!groups.length)node('p',panel,'No group chats yet.');
       // Re-anchor by identity only after the new membership list arrives.
       // A renamed or reordered group can occupy a different row on return.
       const scroller=root.closest('.social-scrollbox');

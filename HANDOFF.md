@@ -10,7 +10,7 @@ The viewer now uses image-local pinch zoom, bounded panning, keyboard zoom/reset
 
 On #386 at c9f5fc8, moving a group six places down a 37-group list while the thread was open put the selected row over 500 px below its previous position on return. Focus was lost. The group pane now restores the selected row against the newly authorized list and falls back to the creation summary when the group is absent. Invitations precede conversations. Single-line rows use the same initials as the thread header. Counts above 99 display as 99+ and retain the exact accessible name.
 
-Run tests/installed-group-dm.browser.cjs with EVERCRAFT_GROUP_INBOX=1 for the focused case. Mobile Chromium and WebKit recordings showed zero vertical displacement on return, with focus restored. Both tested an omitted group on the second return. The 122 local checks passed. This hub1 candidate is unpublished. Keep current release holds. Verify actual membership loss and the native screen reader on devices in the protected session.
+Run tests/installed-group-dm.browser.cjs with EVERCRAFT_GROUP_INBOX=1 for the focused case. Mobile Chromium and WebKit recordings showed zero vertical displacement on return, with focus restored. Both tested an omitted group on the second return. The 122 local checks passed. Full journeys at 44f3994 caught a missing empty-state message when the last group was left with an invitation pending. Keep the joined-group count independent of invitations and check both states together. This hub1 candidate is unpublished. Keep current release holds. Verify actual membership loss and the native screen reader on devices in the protected session.
 
 ### Covered menu and WebKit pacing
 

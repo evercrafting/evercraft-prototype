@@ -178,6 +178,7 @@ body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-
 /* A single-line label keeps the return anchor stable as local nicknames resolve. */
 #staging-friends .social-shell .social-group-pane .group-inbox{
   min-width:0;
+  & > p{padding:12px 6px;color:#bcbcc2;font-size:.92rem}
   & .group-invitations{margin:8px 6px 14px}
   & .group-invitations h3{font-size:.88rem;color:#bcbcc2}
   & .group-invitations article{

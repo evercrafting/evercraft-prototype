@@ -439,6 +439,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const b=await enter(friend,true,'Pixel 7');
   if(manyGroups){
     await b.screen.getByRole('button',{name:'Accept invitation'}).waitFor();
+    assert(await b.screen.getByText('No group chats yet.',{exact:true}).isVisible());
     await capture(b,'invite');
   }
   await b.screen.getByRole('button',{name:'Accept invitation'}).tap();
