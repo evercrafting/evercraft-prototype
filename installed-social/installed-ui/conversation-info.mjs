@@ -13,7 +13,6 @@ const paths={
   pin:'M9 3h6l-1 7 4 4v1H6v-1l4-4-1-7ZM12 15v7',
   palette:'M21 12c0 7-9 1-9 6 0 1 2 3 0 3a9 9 0 1 1 9-9ZM7 11h.4M10 7h.4M15 7h.4M17 11h.4',
   leave:'M11 4H4v16h7M9 12h12m-5-5 5 5-5 5',
-  refresh:'M20 10a8 8 0 1 0-1 7M20 4v6h-6',
   block:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M6 18 18 6',
   more:'M5 12h.1M12 12h.1M19 12h.1'
 };
@@ -75,7 +74,7 @@ export function conversationInfo({alerts,reload,forwarding,host,sheet,name,group
     if(label!=='Forward text')clearForward();
     if(label!=='Edit message'&&label!=='Remove message')clearRevision();
     clearBrowse();alerts.refresh();current=label;title.textContent=label||'Conversation details';
-    main.hidden=!!label;more.hidden=!!label||actionRow.hidden;
+    main.hidden=!!label;more.hidden=!!label||!controls.childElementCount;
     back.querySelector('.hub-label').textContent=label?'Back to details':'Done';
     for(const [key,n] of pages)n.hidden=key!==label;
     if(label==='Search conversation'||label==='Media, links and files')browse(label);
@@ -155,8 +154,6 @@ export function conversationInfo({alerts,reload,forwarding,host,sheet,name,group
   const controls=panel('Actions');
   const members=panel('Members');
   const memberRow=row(actions,'Manage members','group','Members');memberRow.hidden=!group;
-  const actionRow=row(actions,group?'Refresh messages':'Conversation actions','refresh','Actions');
-  if(group)actionRow.onclick=()=>controls.querySelector('button')?.click();
   const block=panel('Block a member');
   const blockRow=row(privacy,'Block a member','block');blockRow.hidden=true;
   const showBlock=available=>{
@@ -173,7 +170,7 @@ export function conversationInfo({alerts,reload,forwarding,host,sheet,name,group
     nickButton.hidden=!nick.childElementCount;
     leaveRow.hidden=!leave.childElementCount;
     privacy.parentElement.hidden=leaveRow.hidden&&blockRow.hidden;
-    actionRow.hidden=!controls.childElementCount;more.hidden=!!current||actionRow.hidden;
+    more.hidden=!!current||!controls.childElementCount;
   });
   for(const node of [invite,nick,customize,controls,leave])observe.observe(node,{childList:true});
   function people(list,photo){

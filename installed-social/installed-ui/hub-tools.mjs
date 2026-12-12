@@ -581,6 +581,14 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     });
     resize.observe(scroll);resize.observe(form);
     // Both clients use the same line metrics, resize scheduler and bottom anchor.
+    // Native sizing follows IME, undo and programmatic edits during the same
+    // layout pass. Avoid resetting the field and forcing scrollHeight on input.
+    if(CSS.supports('field-sizing','content')){
+      field.style.setProperty('field-sizing','content');
+      field.style.height='auto';
+      signal.addEventListener('abort',()=>{resize.disconnect();reveal?.cancel();},{once:true});
+      return ()=>{};
+    }
     let frame=0,previousWidth=0;
     function fit(){
       if(frame||signal.aborted)return;

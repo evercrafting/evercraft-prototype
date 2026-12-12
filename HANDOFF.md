@@ -10,6 +10,8 @@ The viewer now uses image-local pinch zoom, bounded panning, keyboard zoom/reset
 
 PR #386 now renders local link cards without prefetching recipient URLs. Only exact links in the loaded card catalogue receive card metadata. Mute expiry, foreground sounds and detail notices are device-local and scoped by account and chat. Muting a DM suppresses its contribution to the Social bell dot. Inbox rows and delivery are unchanged. Read tracking pauses behind message actions, conversation details and the viewer. Shared pin polling rechecks all open history pages. Browser fixtures exercise older navigation through 65 pins, avatar revocation, an older service fallback and per-chat settings. The release switches stay off.
 
+Both composers use native field sizing where supported with one measured fallback on older engines. Verify growth to the cap, internal scrolling and collapse in both conversation types. Refresh stays under More actions to avoid duplicate rows.
+
 The separate voice-note module has no installed import, cache entry or approved upload path. Run tests/voice-note.browser.cjs for local capture with generated audio in Chromium, waveform, playback, seeking, cancellation and retry. The Linux WebKit build lacks MediaRecorder and tests generated PCM playback and control omission only. A reviewed audio envelope, broker authorization, content verification, storage, deletion and cross-platform playback tests are still required before wiring this into the composer. Do not send audio through the image or text endpoints.
 
 ## Installed conversation gestures and layout

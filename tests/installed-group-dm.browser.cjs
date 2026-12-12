@@ -308,6 +308,15 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const b=await enter(friend,true,'Pixel 7');
   await b.screen.getByRole('button',{name:'Accept invitation'}).tap();
   await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
+  async function checkGrowth(field){
+    const original=await field.inputValue();
+    await field.fill('one\ntwo\nthree\nfour\nfive\nsix');
+    await field.evaluate(el=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    assert(await field.evaluate(el=>el.clientHeight>80&&el.clientHeight<=112&&el.scrollHeight>el.clientHeight));
+    await field.fill(original);
+    await field.evaluate(el=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    assert(await field.evaluate(el=>el.clientHeight<=46));
+  }
   const details=user=>user.screen.locator('.chat-title').tap();
   const hub=(user,name)=>user.screen.locator('.conversation-info[open]').getByRole('button',{name,exact:true}).tap();
   const done=async user=>{
@@ -318,6 +327,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.locator('.hub-strip button').nth(1).waitFor();
   await a.screen.locator('.hub-strip .hub-member-photo img').waitFor({timeout:6000});
   await capture(a,'group-details');
+  await checkGrowth(b.screen.getByRole('textbox',{name:'Message',exact:true}));
   await hub(a,'Mute chat');await hub(a,'1 hour');
   await a.screen.locator('.hub-setting-value').filter({hasText:'Until'}).waitFor();
   await hub(a,'Notifications and sounds');
@@ -639,6 +649,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.p.setViewportSize({...viewport,height:450});
   await a.p.waitForFunction(()=>document.querySelector('.social-composer').getBoundingClientRect().bottom<=window.visualViewport.height+2);
   await a.p.setViewportSize(viewport);
+  await checkGrowth(draft);
   const cardURL='https://scryfall.com/card/ltr/19/gandalf-the-white';
   await draft.fill(cardURL);
   await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
