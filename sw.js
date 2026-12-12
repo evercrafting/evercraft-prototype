@@ -184,7 +184,7 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/group-emoji.mjs": "sha256-Hn5D0iSA1mNgV7ps43njBGV3IeZeHbQR1YW/ag8egtM=",
   "installed-social/installed-ui/chat-local.mjs": "sha256-Tx9rNR/rW+2LgJhaQmVvryg5oLGfvfMKqfCZyAqCfIM=",
   "installed-social/installed-ui/hub.css": "sha256-2MJlNeRF+LL5x3c/okteVbHXYv/PPfVvmlPUMiK4CqM=",
-  "installed-social/installed-ui/hub-tools.mjs": "sha256-p/r4IvrnIKnNW8aMIjdfj9K4u7ZoRBi71HTwrxW60XY=",
+  "installed-social/installed-ui/hub-tools.mjs": "sha256-qJbtRuceF52FRi7luT9Bn49JIokdSk/4tJTr2cR2Xjs=",
   "installed-social/installed-ui/friends-hub.mjs?v=hub1": "sha256-wqiNwjkZmda8DjgkQeF+MCiJGGgIV0M66vC5J3FLH2U=",
   "installed-social/installed-ui/group-hub.mjs": "sha256-iYg5VUFeZ5Qbhmc2jhu65zi2g8IMFCOVtP2zeDJIbQY=",
   "installed-social/installed-ui/conversation-info.mjs": "sha256-j6vt4f+U/KHiLo9wYxqH+WpDwypjn9jpUytignMZmcM=",

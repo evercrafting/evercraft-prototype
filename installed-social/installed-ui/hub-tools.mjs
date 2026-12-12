@@ -486,7 +486,8 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   // Read geometry once, before moving the bubble. Tracking needs no layout reads.
   const cue=add(host,'span','','reply-cue');
   cue.setAttribute('aria-hidden','true');
-  let timer,drag,selected,suppress,retreat;
+  let timer,drag,selected,suppress,retreat,pan;
+  const clearPan=()=>{pan=null;};
   function placeCue({button,dir,y}){
     const box=button.getBoundingClientRect(),pane=scroll.getBoundingClientRect();
     const top=Math.max(box.top,pane.top),bottom=Math.min(box.bottom,pane.bottom);
@@ -518,6 +519,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   // App switching and system sheets can steal a touch without pointerup.
   // Never open a suspended hold or commit a swipe on returning to the app.
   const interrupt=()=>{
+    clearPan();
     cancel();
     if(viewer.open&&!leaving)resetView();
   };
@@ -617,6 +619,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       if(Math.max(Math.abs(dx),dy)<7)return;
       if(dx<dy*1.25)return cancel();
       clearTimeout(timer);
+      clearPan();
       drag.sliding=true;
       placeCue(drag);
     }
@@ -813,11 +816,23 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     scroll.addEventListener('mousedown',e=>{
       if(document.activeElement===field&&surface(e))e.preventDefault();
     },{signal});
-    let x,y;
-    scroll.addEventListener('touchstart',e=>{x=e.touches[0]?.clientX;y=e.touches[0]?.clientY;},{passive:true,signal});
+    // Never transfer a pan between fingers or resume it after a reply drag.
+    field.addEventListener('blur',clearPan,{signal});
+    scroll.addEventListener('touchstart',e=>{
+      const first=e.touches[0];
+      pan=e.touches.length===1&&document.activeElement===input
+        ?{id:first.identifier,x:first.clientX,y:first.clientY}:null;
+    },{passive:true,signal});
+    for(const type of ['touchend','touchcancel'])scroll.addEventListener(type,clearPan,{passive:true,signal});
     scroll.addEventListener('touchmove',e=>{
-      const dy=Math.abs(e.touches[0]?.clientY-y);
-      if(e.touches.length===1&&!drag?.sliding&&document.activeElement===input&&dy>12&&dy>Math.abs(e.touches[0].clientX-x))input.blur();
+      if(!pan)return;
+      const point=e.touches[0];
+      if(e.touches.length!==1||point.identifier!==pan.id||drag?.sliding||document.activeElement!==input)return clearPan();
+      const dy=Math.abs(point.clientY-pan.y);
+      if(dy>12&&dy>Math.abs(point.clientX-pan.x)){
+        clearPan();
+        input.blur();
+      }
     },{passive:true,signal});
     // Width changes rewrap older rows. Remember a visible message instead
     // of an absolute scrollTop, without measuring every row on every pan.

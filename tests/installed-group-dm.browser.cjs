@@ -21,6 +21,7 @@ let rejectNext=false,denyFull,thumbBytes;
 const fullDecision=new Promise(resolve=>{denyFull=resolve;});
 let shared,wallRevision=0,privateCalls=0,avatarRevoked=false;
 let groupShared=null,groupRevision=0,groupWrites=0,groupReads={};
+const panCheck=process.env.EVERCRAFT_PAN==='1';
 const queuedRead=process.env.EVERCRAFT_QUEUED_READ==='1';
 const confirmedMarks=[];
 const rotation=process.env.EVERCRAFT_ROTATION==='1';
@@ -209,7 +210,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     case 'group.create':assert.equal(viewer,owner);assert.deepEqual(p.peers,[friend]);assert.equal(p.title,list.title);created=true;data=group;break;
     case 'group.accept':
       assert.equal(viewer,friend);assert.equal(p.invite_id,invite);active=true;data=group;
-      messages=Array.from({length:queuedRead?3:24},(_,i)=>({seq:24-i,author:owner,body:rotation?'Round '+(24-i)+' — I can bring the spare commander decks. Is everyone still meeting at the store before the first game?':'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
+      messages=Array.from({length:queuedRead||panCheck?3:24},(_,i)=>({seq:24-i,author:owner,body:rotation?'Round '+(24-i)+' — I can bring the spare commander decks. Is everyone still meeting at the store before the first game?':'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
       break;
     case 'group.members':if(!current)return unavailable();data=[owner,...(active?[friend]:[])].map(user_id=>({user_id,display_name:names[user_id]}));break;
     case 'group.read':if(!current||revokeHistory&&p.before!==undefined)return unavailable();
@@ -533,6 +534,50 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     return;
   }
   await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
+  if(panCheck){
+    async function checkPan(user,groupChat){
+      const {screen}=user;
+      const view=screen.locator(groupChat?'.social-group-log':'.social-scrollbox');
+      const source=screen.getByText(groupChat?'Earlier message 24':'Round 22 — Still meeting before the first game?',{exact:true});
+      await source.waitFor();
+      await screen.locator('.chat-dock textarea').fill('Keep this draft');
+      await swipe(user,source);
+      const state=await view.evaluate((log,blank)=>{
+        const input=log.closest('dialog').querySelector('.chat-dock textarea');
+        const start=blank?log:log.querySelector('li:last-child [data-actions]');
+        const point=(identifier,clientY,clientX=120)=>({identifier,clientX,clientY});
+        const touch=(type,...touches)=>start.dispatchEvent(Object.assign(new Event('touch'+type,{bubbles:true}),{touches}));
+        const sample=()=>[document.activeElement===input,visualViewport.offsetTop,log.scrollTop];
+        const a=point(1,150),b=point(2,320);
+        const samples=[sample()];
+        touch('start',a);touch('start',a,b);touch('end',b);touch('move',point(2,321));touch('end');
+        samples.push(sample());
+        input.focus({preventScroll:true});
+        touch('start',a);touch('move',point(1,165,202));touch('end');
+        samples.push(sample());
+        touch('start',a);touch('move',point(1,162));samples.push(sample());
+        touch('move',point(1,210));touch('end');samples.push(sample());
+        return {samples,range:log.scrollHeight-log.clientHeight};
+      },groupChat);
+      console.log('Pan',groupChat?'group':'direct',JSON.stringify(state));
+      await capture(user,groupChat?'short':'long');
+      assert.equal(await screen.locator('.chat-dock textarea').inputValue(),'Keep this draft');
+      assert(await screen.locator('.chat-reply strong').isVisible());
+      assert.equal(state.range===0,groupChat);
+      return state.samples;
+    }
+    const short=await checkPan(b,true);
+    for(let i=0;i<23;i++)dmRows.unshift({...dmRows.at(-1),id:id(600+i),sent_at:new Date(Date.parse(dmRows[0].sent_at)+10000).toISOString(),body:'Round '+i+' — Still meeting before the first game?'});
+    await a.screen.getByRole('button',{name:'All group chats'}).tap();
+    await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+    await openDm(a.screen);
+    const long=await checkPan(a,false);
+    for(const samples of [short,long]){
+      assert.deepEqual(samples.map(s=>s[0]),[true,true,true,true,false]);
+      assert(samples.every(s=>s[1]===samples[0][1]&&s[2]===samples[0][2]));
+    }
+    return;
+  }
   if(queuedRead){
     const view=b.screen.locator('.social-group-log');
     const last=view.getByText('Earlier message 24',{exact:true});
