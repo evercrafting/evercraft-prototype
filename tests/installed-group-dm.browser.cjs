@@ -9,6 +9,9 @@ const owner=id(1),friend=id(2),group=id(3),invite=id(4);
 const names={[owner]:'Mira',[friend]:'Rowan'};
 const dmRows=[{id:id(55),sender:friend,body:'Existing private DM',sent_at:'2026-12-07T04:00:00.000Z',read_at:'2026-12-07T04:00:00.000Z'}];
 const gif=Buffer.from('R0lGODlhIAAgAPAAAIfO6wAAACH5BAAAAAAALAAAAAAgACAAAAIehI+py+0Po5y02ouz3rz7D4biSJbmiabqyrbuC5sFADs=','base64');
+// Distinct GIF palette entries make a swapped or duplicated page visible.
+const earlierGif=Buffer.from(gif);
+earlierGif.set([237,174,103],13);
 const testVotes=process.env.EVERCRAFT_REACTION_FIXTURE==='1';
 const testText=process.env.EVERCRAFT_TEXT_FIXTURE==='1';
 const testPins=process.env.EVERCRAFT_PINS_FIXTURE==='1';
@@ -114,7 +117,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
        return route.fulfill({headers,json:{messageId:id(57)}});
       }
       if(req.method()==='DELETE'){dmRows[0].has_attachment=false;return route.fulfill({status:204,headers});}
-      return route.fulfill({headers,contentType:'image/gif',body:gif});
+      return route.fulfill({headers,contentType:'image/gif',body:u.pathname.endsWith('/'+id(58))?earlierGif:gif});
      }
      return route.abort();
     }
@@ -724,19 +727,43 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await tiles.first().tap();
   const count=a.screen.locator('.chat-media-count');
   await count.waitFor();assert.equal(await count.textContent(),'1 of 2');
-  const viewing=a.screen.locator('.chat-viewer[open] img');
+  const viewing=a.screen.locator('.chat-viewer[open] img:not(.chat-adjacent)');
   const latestUrl=await viewing.getAttribute('src');
   await a.p.keyboard.press('ArrowRight');
   assert.equal(await count.textContent(),'2 of 2');
-  assert.notEqual(await viewing.getAttribute('src'),latestUrl);
+  const earlierUrl=await viewing.getAttribute('src');
+  assert.notEqual(earlierUrl,latestUrl);
   await a.p.keyboard.press('ArrowLeft');
   assert.equal(await viewing.getAttribute('src'),latestUrl);
   await viewing.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
   await a.p.mouse.move(270,295);await a.p.mouse.down();
+  const adjacent=a.screen.locator('.chat-adjacent');
+  await a.p.mouse.move(340,295,{steps:4});
+  assert.equal(await adjacent.count(),0);
+  assert((await viewing.boundingBox()).x<48);
+  await a.p.mouse.move(90,295,{steps:6});
+  await adjacent.waitFor();
+  assert.equal(await adjacent.getAttribute('src'),earlierUrl);
+  const left=await viewing.boundingBox(),right=await adjacent.boundingBox();
+  assert(Math.abs(left.x+180)<2&&Math.abs(right.x-left.x-left.width-12)<2);
+  await capture(a,'page-drag');
+  await a.p.mouse.move(248,295,{steps:4});await a.p.mouse.up();
+  await adjacent.waitFor({state:'detached'});
+  assert.equal(await count.textContent(),'1 of 2');
+  await a.p.mouse.move(270,295);await a.p.mouse.down();
   await a.p.mouse.move(90,295,{steps:6});await a.p.mouse.up();
+  await adjacent.waitFor({state:'detached'});
+  assert.equal(await viewing.getAttribute('src'),earlierUrl);
   assert.equal(await count.textContent(),'2 of 2');
+  // Revocation during a drag must discard both images before pointer release.
+  await a.p.mouse.move(90,295);await a.p.mouse.down();
+  await a.p.mouse.move(240,295,{steps:5});await adjacent.waitFor();
+  assert.equal(await adjacent.getAttribute('src'),latestUrl);
   earlier.has_attachment=false;
   await viewing.waitFor({state:'detached',timeout:13000});
+  await adjacent.waitFor({state:'detached'});
+  await a.p.mouse.up();
+  await a.screen.locator('.chat-viewer img[src]').waitFor({state:'detached'});
   assert.equal(await tiles.count(),1);
   assert(await firstTile.evaluate(el=>el.isConnected));
   await hub(a,'Files');
@@ -746,7 +773,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.getByRole('button',{name:'Close attachment'}).tap();
   await done(a);
   await media.tap();
-  const full=a.screen.locator('.chat-viewer[open] img');
+  const full=a.screen.locator('.chat-viewer[open] img:not(.chat-adjacent)');
   await full.waitFor();
   assert.equal(await full.getAttribute('src'),await media.getAttribute('src'));
   assert.equal(await a.screen.locator('.chat-actions[open]').count(),0);

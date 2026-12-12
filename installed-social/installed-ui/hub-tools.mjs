@@ -187,23 +187,62 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     }
     return fromGallery?entries.reverse():entries;
   }
-  function browseMedia(step){
+  // Borrow only the live image on the other side of the gesture. The
+  // viewer never requests another URL or retains a private image after exit.
+  let neighbor;
+  const shift=x=>'translate3d('+x+'px,0,0)';
+  function clearNeighbor(){
+    if(!neighbor)return;
+    const {node}=neighbor;
+    neighbor=null;
+    node.getAnimations().forEach(a=>a.cancel());
+    node.removeAttribute('src');node.remove();
+  }
+  function showNeighbor(item,x){
+    clearNeighbor();
+    const node=document.createElement('img');
+    node.className='chat-adjacent';node.alt='';node.draggable=false;
+    node.setAttribute('aria-hidden','true');
+    node.src=item.src;node.style.transform=shift(x);
+    image.after(node);
+    neighbor={item,node};
+  }
+  function settleNeighbor(x){
+    if(!neighbor)return;
+    if(reduce.matches){clearNeighbor();return;}
+    const {node}=neighbor;
+    const end=shift(x),start=node.style.transform;
+    node.style.transform=end;
+    const slide=node.animate([{transform:start},{transform:end}],motion);
+    slide.onfinish=()=>{if(neighbor?.node===node)clearNeighbor();};
+  }
+  function browseMedia(step,offset=0,span=viewer.clientWidth+12){
     const pages=mediaPages(),i=pages.indexOf(source);
     const next=pages[i+step];
-    if(i<0||!next)return false;
+    if(i<0||!next||offset&&next!==neighbor?.item)return false;
+    const previous=source;
     resetView();
     source=next;
     const id=next.closest('[data-message-id]')?.dataset.messageId;
     origin=fromGallery?[...sheet.querySelectorAll('.hub-tile')].find(tile=>tile.dataset.mediaId===id)?.querySelector('img'):next;
     sync();
-    if(!reduce.matches)image.animate([{transform:'translateX('+(step*80)+'px)',opacity:.55},{transform:'none',opacity:1}],motion);
+    if(!reduce.matches){
+      showNeighbor(previous,offset);
+      settleNeighbor(-step*span);
+      image.animate([{transform:shift(offset+step*span)},{transform:'none'}],motion);
+    }
     return true;
   }
   const changes=new MutationObserver(sync);
   function sync(){
-    if(!source?.isConnected||!scroll.contains(source)||!source.src){viewer.close();return;}
+    if(!source?.isConnected||!scroll.contains(source)||!source.src){clearNeighbor();viewer.close();return;}
     if(image.src!==source.src)image.src=source.src;
     const pages=mediaPages(),index=pages.indexOf(source);
+    if(neighbor){
+      const {item,node}=neighbor;
+      if(!pages.includes(item)||!item.isConnected||!scroll.contains(item)||!item.src)clearNeighbor();
+      else if(node.src!==item.src)node.src=item.src;
+    }
     const label=pages.length>1&&index>=0?(index+1)+' of '+pages.length:'';
     if(counter.textContent!==label)counter.textContent=label;
   }
@@ -219,7 +258,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   function dismissViewer(){
     if(leaving||!viewer.open)return;
     if(!source?.isConnected||reduce.matches){viewer.close();return;}
-    leaving=true;
+    clearNeighbor();leaving=true;
     const current=getComputedStyle(image).transform;
     image.getAnimations().forEach(a=>a.cancel());
     image.style.transform='';
@@ -255,7 +294,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   let pull,pinch,zoom=1,panX=0,panY=0;
   const contacts=new Map();
   function resetView(){
-    contacts.clear();pull=pinch=null;zoom=1;panX=panY=0;
+    clearNeighbor();contacts.clear();pull=pinch=null;zoom=1;panX=panY=0;
     image.getAnimations().forEach(a=>a.cancel());
     image.style.transform='';
   }
@@ -282,6 +321,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     }
     if(!['+','=','-','0'].includes(e.key))return;
     e.preventDefault();
+    clearNeighbor();image.getAnimations().forEach(a=>a.cancel());
     if(e.key==='0')resetView();
     else place(zoom*(e.key==='-' ? .67 : 1.5),panX,panY,bounds());
   };
@@ -292,6 +332,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     try{image.setPointerCapture(e.pointerId);}catch{/* Pointer already released by the platform. */}
     if(contacts.size===2){
+      clearNeighbor();
       image.getAnimations().forEach(a=>a.cancel());
       pull=null;
       pinch={...pair(),zoom,panX,panY,box:bounds()};
@@ -320,10 +361,29 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       place(zoom,pull.panX+dx,pull.panY+dy,pull.box);
       return;
     }
-    if(!pull.active)pull.horizontal=Math.abs(dx)>Math.abs(dy);
-    if(!pull.active)image.getAnimations().forEach(a=>a.cancel());
-    pull.active=true;
-    image.style.transform=pull.horizontal?'translateX('+dx+'px)':'translateY('+dy+'px) scale('+(1-Math.min(.16,Math.abs(dy)/1200))+')';
+    if(!pull.active){
+      pull.horizontal=Math.abs(dx)>Math.abs(dy);
+      if(pull.horizontal)pull.span=viewer.clientWidth+12;
+      clearNeighbor();
+      image.getAnimations().forEach(a=>a.cancel());
+      pull.active=true;
+    }
+    if(!pull.horizontal){
+      image.style.transform='translateY('+dy+'px) scale('+(1-Math.min(.16,Math.abs(dy)/1200))+')';
+      return;
+    }
+    const step=dx<0?1:-1;
+    if(step!==pull.step){
+      pull.step=step;
+      const pages=mediaPages(),index=pages.indexOf(source);
+      const adjacent=index>=0&&pages[index+step];
+      if(adjacent)showNeighbor(adjacent,step*pull.span);
+      else clearNeighbor();
+    }
+    // During tracking only compositor transforms change. Resist at the ends.
+    pull.offset=neighbor?Math.max(-pull.span,Math.min(dx,pull.span)):dx/(1+Math.abs(dx)/48);
+    image.style.transform=shift(pull.offset);
+    if(neighbor)neighbor.node.style.transform=shift(pull.offset+step*pull.span);
   };
   image.onlostpointercapture=image.onpointercancel=image.onpointerup=e=>{
     if(!contacts.delete(e.pointerId)||leaving)return;
@@ -335,12 +395,13 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       return;
     }
     if(e.pointerId!==pull?.id)return;
-    const {active,y,horizontal,box}=pull;pull=null;
+    const {active,y,horizontal,box,offset,step,span}=pull;pull=null;
     if(box){ignoreClick=active;return;}
     if(!active)return;
-    const dx=e.clientX-startX;
-    const paged=e.type==='pointerup'&&horizontal&&Math.abs(dx)>55&&browseMedia(dx<0?1:-1);
+    const paged=e.type==='pointerup'&&horizontal&&Math.abs(offset)>55&&
+      (startX-e.clientX)*step>55&&browseMedia(step,offset,span);
     if(!paged){
+      if(horizontal)settleNeighbor(step*span);
       if(e.type==='pointerup'&&!horizontal&&e.clientY-y>70)dismissViewer();
       else if(!reduce.matches)image.animate([{transform:image.style.transform},{transform:'none'}],motion);
     }
