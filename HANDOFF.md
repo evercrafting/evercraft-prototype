@@ -8,6 +8,8 @@ Reconciled with published Pages `8548ada` (#370), whose source tree matches `84e
 
 Pages now serves `647a581` (#385), with Social loading `friends-touch.mjs?v=touch1`. The branch carries the same dormant suggestions into the touch entry and preserves its Find action, the current sign-in and guest behavior, the unread dot, chat behavior, and published cache versions. Run the existing integrity generator for changed Social assets. Version the release assets and hashes together once the protected suggestion binding is ready.
 
+For WebKit coverage of Add a friend, run `EVERCRAFT_FIND_PEOPLE_WEBKIT=1 EVERCRAFT_FIND_PEOPLE_FIXTURE=1 node tests/installed-social-full-screen.browser.cjs` with the iPhone 13 profile and repeat with `EVERCRAFT_FIND_PEOPLE_FIXTURE=0`. This exercises lookup and suggestion interactions without the Chromium-specific gesture tests; the Chromium fixture still runs the complete Social journey.
+
 ## Home Screen unread notification dot
 
 `work/home-unread-blue-dot` changes only the bell’s unread dot to blue (`#60a5fa`). The bell, placement, unread behavior and inbox controls are unchanged. The stylesheet and shell cache pins advance together. Synthetic Home Screen entry passed in mobile Chromium (iPhone 13 and Pixel 7) and WebKit (iPhone 13); all seven shell integrity and service worker security checks passed. Release on native Pages and verify the live shell, style and service worker. Retain #384 (`51628d2`) as the rollback baseline until the new revision is verified.

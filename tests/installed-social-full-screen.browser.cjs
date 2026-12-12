@@ -1,8 +1,8 @@
-/* Mobile Chromium fixture; all network intercepted. No real accounts or messages. */
+/* Mobile Social fixture; all network intercepted. No real accounts or messages. */
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const fs=require('node:fs/promises');
-const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const home='https://evercrafting.github.io/evercraft-prototype/';
 const owner='https://evercraft-owner-social.evercraft-app.workers.dev';
 const key='evercraft:installed-pilot:v1:session';
@@ -22,8 +22,11 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
 const root=process.cwd();
 const folder=process.env.EVERCRAFT_SOCIAL_SCREENS;
 const results=[];
+const findPeopleWebKit=process.env.EVERCRAFT_FIND_PEOPLE_WEBKIT==='1';
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
+ const browser=findPeopleWebKit
+  ? await webkit.launch()
+  : await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
  try{
   const device=process.env.EVERCRAFT_SOCIAL_DEVICE||'iPhone 13';
   const size=devices[device].viewport;
@@ -160,15 +163,17 @@ const results=[];
    return {background:css.backgroundColor,filter:css.filter,backdrop:css.backdropFilter};
   });
   assert.deepEqual(headerStyle,{background:'rgb(16, 16, 17)',filter:'none',backdrop:'none'});
-  const headerGesture=await ctx.newCDPSession(page);
-  await headerGesture.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:8,y:200}]});
-  for(let x=28;x<=108;x+=20)await headerGesture.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:203}]});
-  await headerGesture.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  await page.locator('#staging-friends[open]').waitFor({state:'hidden'});
-  await page.waitForURL(/#\/home$/);
-  await page.locator('.drawer').getByRole('link',{name:'Social',exact:true}).waitFor();
-  await navigate();
-  await screen.getByRole('heading',{name:/Your friends/}).waitFor();
+  if(!findPeopleWebKit){
+   const headerGesture=await ctx.newCDPSession(page);
+   await headerGesture.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:8,y:200}]});
+   for(let x=28;x<=108;x+=20)await headerGesture.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:203}]});
+   await headerGesture.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await page.locator('#staging-friends[open]').waitFor({state:'hidden'});
+   await page.waitForURL(/#\/home$/);
+   await page.locator('.drawer').getByRole('link',{name:'Social',exact:true}).waitFor();
+   await navigate();
+   await screen.getByRole('heading',{name:/Your friends/}).waitFor();
+  }
   assert.equal(await screen.getByRole('button',{name:'Show my QR'}).count(),0);
   const friendSearch=screen.getByRole('searchbox',{name:'Search friends'});
   await friendSearch.fill('friend 17');
@@ -204,10 +209,11 @@ const results=[];
   await invitePreview.waitFor({state:'hidden'});
   if(suggestionTest){
     const suggestionList=screen.getByRole('group',{name:'Username suggestions',exact:true});
+    const priorPrefixes=await page.evaluate(()=>window.fixturePrefixes.length);
     for(const input of ['@ol','AB12','AB12-CD34-EF56',home+'#/account-friends?friend=AB12CD34EF56']){
       await friendLookup.fill(input);
       await page.waitForTimeout(300);
-      assert.deepEqual(await page.evaluate(()=>window.fixturePrefixes),[]);
+      assert.equal(await page.evaluate(()=>window.fixturePrefixes.length),priorPrefixes);
     }
     await friendLookup.fill('@OLD');
     await page.waitForFunction(()=>window.fixturePrefixes.some(read=>read.prefix==='old'));
@@ -266,6 +272,10 @@ const results=[];
   assert.equal(unrelatedReads(),beforeHidden);
   assert.equal(calls.filter(packet=>packet.action==='friends.change').length,0);
   await friendLookup.fill('');
+  if(findPeopleWebKit){
+    console.log(device+': WebKit Add a friend passed '+(suggestionTest?'with synthetic suggestions.':'with suggestions disconnected.'));
+    return;
+  }
 
   assert.equal(await screen.getByRole('button',{name:'Show my QR'}).count(),0);
   assert.equal(await tabs.isVisible(),false);
