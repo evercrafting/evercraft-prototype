@@ -28,6 +28,11 @@
     "front:f3455651-e643-445e-9489-51e4e24fca4c":{x:0.65,y:0.42,w:0.63,h:0.63,z:1.04}, // Eddie Brock // Venom, Lethal Protector SPM #55
     "front:f5f80d82-d64c-466f-8874-9cfb00469f02":{x:0.51,y:0.34,w:0.7,h:0.65,z:1.02}, // Agent Venom SPM #49
     "front:560384fe-7be0-4b93-a515-2fe687ab2492":{x:0.5,y:0.38,w:0.77,h:0.66,z:1}, // Anti-Venom, Horrifying Healer SPM #1
+    "front:90eb0859-d24e-4703-8930-1cd4ac1fb3b6":{x:.55,y:.24,w:.76,h:.78,z:1}, // Nahiri, Forged in Fury MAT #36
+    "front:bc3c9437-a7e3-4098-992c-ffc929ee0e6e":{x:.57,y:.24,w:.76,h:.78,z:1}, // Nahiri MAT #136
+    "front:85eaf5e7-77dc-4842-a70c-ce4ac7f724df":{x:.65,y:.28,w:.67,h:.78,z:1}, // Sephiroth, Fabled SOLDIER FIN #115
+    "front:7f31721a-8fd4-46ca-bef9-d24ad4663a58":{x:.65,y:.28,w:.67,h:.78,z:1}, // Sephiroth PFIN #115s
+    "front:c47d09a5-a6d2-4bc2-bf65-b32e3c897c49":{x:.37,y:.21,w:.85,h:.84,z:1}, // Venom, King in Black MAR #22
     "front:91a7f124-79af-45c2-a43d-7004bbda3045":{x:0.55,y:0.18,w:0.63,h:0.68,z:1}, // Doctor Doom, King of Latveria PMEI #2026-26
     "front:ee609b68-5c9c-43e0-aff4-eb1bbc8b2911":{x:0.51,y:0.33,w:0.78,h:0.65,z:1}, // Emrakul, the Exigent Doom FRA #438
     "front:b9997d93-4c6f-49dd-8ff0-76901fe78859":{x:0.56,y:0.34,w:0.79,h:0.7,z:1}, // Doctor Doom, King of Latveria LMAR #7
@@ -52,9 +57,37 @@
     "img/gandalf-the-white-art.webp":{x:0.51,y:0.29,w:0.7,h:0.68,z:1.02},
     "img/tiles/gandalf-yanner-cover.webp":{x:0.38,y:0.3,w:0.72,h:0.66,z:1.03},
   });
+  // Reviewed head/upper-body regions, in coordinates of that exact art crop.
+  // These include silhouettes and near-edge subjects, not just human faces.
+  const reviewedSubject=Object.freeze({
+    "front:c930c9cc-1b64-4f36-afe2-6bf120a74ce2":[.36,.045,.67,.56], // Chippy / Scars of Mirrodin Skithiryx
+    "front:909e62fa-4585-495e-812b-5df56af24610":[.28,.16,.56,.45],
+    "front:20094a0c-ea67-4c62-811a-5225f70d41f4":[.65,.22,.88,.56],
+    "img/tiles/kaalia-larson-cover.webp":[.65,.22,.88,.56],
+    "front:61741337-1f9d-42f2-8e79-c7bae436ec59":[.23,.02,.48,.43],
+    "img/tiles/gandalf-yanner-cover.webp":[.23,.02,.48,.43],
+    "img/gandalf-the-white-art.webp":[.38,.03,.64,.42],
+    "img/ghoulcaller-gisa-art.webp":[.44,.06,.69,.43],
+    "front:90eb0859-d24e-4703-8930-1cd4ac1fb3b6":[.42,.035,.65,.35],
+    "front:bc3c9437-a7e3-4098-992c-ffc929ee0e6e":[.44,.046,.68,.39],
+    "front:4891486a-9c35-4666-83b0-9fcb1da5d126":[.54,.035,.76,.41],
+    "front:c47d09a5-a6d2-4bc2-bf65-b32e3c897c49":[.25,.07,.48,.43],
+    "front:ab3d51a4-40f0-4606-b5f9-2686c12fd54b":[.47,.05,.82,.51],
+    "front:91a7f124-79af-45c2-a43d-7004bbda3045":[.44,0,.70,.23],
+    "front:08b2c1c8-52cd-4c7d-a15a-4703df31dd14":[.31,.01,.55,.43],
+    "front:85eaf5e7-77dc-4842-a70c-ce4ac7f724df":[.54,.08,.73,.40],
+    "front:7f31721a-8fd4-46ca-bef9-d24ad4663a58":[.54,.08,.73,.40],
+    "front:a934590b-5c70-4f07-af67-fbe817a99531":[.30,.13,.88,.55],
+    "front:99ad63c7-0686-4f20-bc81-7b06df2bcb4a":[.64,.10,1,.74],
+    "front:b0a2f99c-3ea9-4fea-8524-389959cab4d2":[.22,.14,.86,.59],
+    "front:ee609b68-5c9c-43e0-aff4-eb1bbc8b2911":[.34,.11,.68,.53],
+  });
+  function validBox(box){
+    return Array.isArray(box)&&box.length===4&&box.every(n=>number(n,0,1))&&box[0]<box[2]&&box[1]<box[3];
+  }
   function valid(frame){
     return !!frame&&number(frame.x,.025,.975)&&number(frame.y,.025,.975)&&
-      number(frame.w,.15,1)&&number(frame.h,.15,1)&&number(frame.z,1,1.18);
+      number(frame.w,.15,1)&&number(frame.h,.15,1)&&number(frame.z,1,1.18)&&(!frame.subject||validBox(frame.subject));
   }
   function artKey(source){
     if(typeof source!=="string")return null;
@@ -64,7 +97,11 @@
     return match?match[1]+":"+match[2].toLowerCase()+(match[3]?":"+match[3]:""):null;
   }
   function explicitFrame(key){
-    return reviewed[key]||reviewed[key?.split(":").slice(0,2).join(":")]||null;
+    const art=key?.split(":").slice(0,2).join(":");
+    const frame=reviewed[art];
+    if(!frame&&!reviewedSubject[art])return null;
+    const subject=reviewedSubject[art];
+    return subject?{...(frame||fallback),subject}:frame;
   }
   // Browser canvas resizers use different filters. Box-average original pixels in software
   // so the low-resolution input does not change between Chromium and WebKit.
@@ -125,7 +162,18 @@
       smooth[i]=sum/25;
       if(smooth[i]>peak)peak=smooth[i];
     }
-    if(peak<13||peak<mean*1.19)return null;
+    if(peak<13||peak<mean*1.23)return null;
+    let lead=0;
+    for(let i=1;i<n;i++)if(smooth[i]>smooth[lead])lead=i;
+    const lx=lead%size,ly=Math.floor(lead/size);
+    let rivals=0,local=0;
+    for(let y=5;y<size-5;y++)for(let x=5;x<size-5;x++){
+      const confidence=Math.max(0,smooth[y*size+x]-peak*.76);
+      const d=(x-lx)**2+(y-ly)**2;
+      if(d<100)local+=confidence;
+      else if(d>260)rivals+=confidence;
+    }
+    if(rivals>local*.87)return null;
     // Blend near-tied salient areas instead of jumping between competing subjects.
     let rx=0,ry=0,peaks=0;
     for(let y=5;y<size-5;y++)for(let x=5;x<size-5;x++){
@@ -154,17 +202,32 @@
       w:round(w),h:round(h),z:w<.48&&h<.53?1.12:w<.58&&h<.60?1.06:1};
     return valid(frame)?frame:null;
   }
-  function layout(frame,imageWidth,imageHeight,width,height,{thumbnail=false}={}){
+  function layout(frame,imageWidth,imageHeight,width,height,{thumbnail=false,surface="tile",nudge}={}){
     if(!imageWidth||!imageHeight||!width||!height)return null;
     const ratio=(imageWidth/imageHeight)/(width/height);
     const bw=Math.max(1,ratio),bh=Math.max(1,1/ratio);
-    const focus=valid(frame)?frame:fallback;
-    // Do not zoom if it would crop away the salient subject's surrounding silhouette.
-    const scale=thumbnail?1:Math.max(1,Math.min(focus.z,.92/Math.max(bw*focus.w,bh*focus.h)));
-    const w=bw*scale,h=bh*scale;
-    const x=clamp((thumbnail ? .50 : .53)-focus.x*w,1-w,0);
-    const y=clamp((thumbnail ? .47 : .36)-focus.y*h,1-h,0);
-    return {w,h,x,y,px:w>1?clamp(-x/(w-1),0,1):.5,py:h>1?clamp(-y/(h-1),0,1):.5};
+    const known=valid(frame),focus=known?frame:fallback;
+    const reviewed=known&&validBox(focus.subject)?focus.subject:null;
+    const header=surface==="decklist",overview=surface==="overview";
+    const x0=reviewed?clamp(reviewed[0]-.055,0,1):known?clamp(focus.x-focus.w*.52-.035,0,1):0;
+    const x1=reviewed?clamp(reviewed[2]+.055,0,1):known?clamp(focus.x+focus.w*.52+.035,0,1):1;
+    // Top edge is always protected. Allow a short header to prioritize a
+    // reviewed face over lower-body details, while keeping safer context elsewhere.
+    const y1=reviewed?clamp(Math.max(header ? .41 : .66,reviewed[3]+(header ? .105 : .22)),0,1):
+      known?clamp(Math.max(.64,focus.y+focus.h*.52+.045),0,1):1;
+    const coverFits=bw*(x1-x0)<=1.000001&&bh*y1<=1.000001&&(!overview||bw<1.35);
+    const w=coverFits?bw:Math.min(1,ratio),h=coverFits?bh:Math.min(1,1/ratio);
+    const cx=reviewed?(reviewed[0]+reviewed[2])/2:focus.x;
+    const preferred=thumbnail ? .50 : header ? .56 : .53;
+    let x=coverFits?clamp(preferred-cx*w,Math.max(1-w,-x0*w),Math.min(0,1-x1*w)):
+      clamp(preferred-cx*w,0,1-w);
+    let y=coverFits?0:(1-h)*(thumbnail ? .5 : overview ? .04 : header ? .20 : .16);
+    if(Array.isArray(nudge)&&nudge.length===2&&nudge.every(n=>Number.isInteger(n)&&Math.abs(n)<=2)){
+      x=clamp(x+nudge[0]*.042,Math.min(0,1-w),Math.max(0,1-w));
+      y=clamp(y+nudge[1]*.042,Math.min(0,1-h),Math.max(0,1-h));
+    }
+    return {w,h,x,y,contain:!coverFits,px:Math.abs(1-w)>1e-8?clamp(x/(1-w),0,1):.5,
+      py:Math.abs(1-h)>1e-8?clamp(y/(1-h),0,1):0};
   }
   return {size,artKey,explicitFrame,raster,sample,layout,valid};
 });
