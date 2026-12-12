@@ -1795,7 +1795,9 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       const observer=new MutationObserver(()=>{
         if(!content.querySelector('.social-conversations'))return;
         observer.disconnect();
-        const arrival=content.animate([{opacity:.65,transform:'translateX(-12px)'},{opacity:1,transform:'none'}],
+        // Keep the restored button inside the scrollport throughout the transition.
+        // A translate on its ancestor clips a focused row and triggers UA scrolling.
+        const arrival=content.animate([{opacity:.55},{opacity:1}],
           {duration:165,easing:'cubic-bezier(.2,.8,.2,1)'});
         started.signal.addEventListener('abort',()=>arrival.cancel(),{once:true});
       });
