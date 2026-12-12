@@ -1,3 +1,11 @@
+## Market value on completed deck covers
+
+`work/deck-cover-market` starts from live #390. Completed playable deck covers use the existing chip with a USD amount to the cent. Incomplete decks retain their existing draft/count display. Example-only covers without a priced decklist keep their existing count. Where there is no USD value, the cover shows a dash instead of inventing zero.
+
+Home, Decks, Decklist and Overview use the same finish-specific calculation from #389. It reads the intended deck's current quantities and printing selections rather than borrowing the active deck's choices. Visible and nearby covers use the existing batched market refresh and update the amount without remounting the cover. Overview and Decklist disclose partial totals, unavailable or EUR-only copies, and estimates or last-known quotes. A USD subtotal never includes EUR. No CSS, images, layout animation, analysis, or saved-data schema changed.
+
+Run `node tests/deck-cover-market.browser.cjs` for the Home → Decks → Decklist regression: cents, draft chip, separate finishes/printings, partial and cached disclosures, on-reconnect quote refresh, and unsaved quantity changes without analysis. Verify Chromium and WebKit, existing release/shell/security checks and offline update/rollback against #390. Publish only via native Pages and verify the exact live shell, pinned app and worker.
+
 ## Best Synergies artwork queue and full-view recovery
 
 The Home Screen artwork follow-up starts from #389 (`593b901`). The older #56 retry is already represented in main. Do not replay its stale shell files.
