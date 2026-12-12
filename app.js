@@ -265,8 +265,16 @@ function be(card,options){
     (upgradePrinting?' data-upgrade-printing="'+o(upgradePrinting)+'"':"")+">";
 }
 function deckCommanderImage(deck){
-  var card=ee(deck.cmd?.[0]);
-  return card?deck.pr?.[card.s]?.normal||card.remote?.normal||(card.sid?We(card.sid):"img/"+card.s+".webp"):"";
+  const card=ee(deck.cmd?.[0]);
+  if(!card)return "";
+  const printing=deck.pr?.[card.s],id=printing?.id;
+  if(exactArtworkPrinting(id)){
+    const normal=printing.normal;
+    const local=(N.cmdPrints||{})[id]?.normal;
+    return normal&&(normal===local||normal.startsWith("https://cards.scryfall.io/")&&normal.includes("/front/")&&normal.includes("/"+id+"."))?
+      normal:We(id,"normal");
+  }
+  return printing?.normal||card.remote?.normal||(card.sid?We(card.sid):"img/"+card.s+".webp");
 }
 function warmDeckArt(deck,count){
   if(!deck||navigator.connection?.saveData)return;
@@ -523,7 +531,7 @@ function Za(container,url,name){
     Qn(container,name);
   });
 }
-function Qa(e){e=e||document,warmVisibleCardArt(e),[].forEach.call(e.querySelectorAll("img.cardimg, .duel img, .strip img, .cd-img img, .fr-th img"),function(t){t.dataset.imbound||(t.dataset.imbound="1",t.addEventListener("error",function(){wl(t)}))})}function warmUpgradeArt(swaps,deck,urgent){
+function Qa(e){e=e||document,bindCommanderCoverFraming(e),warmVisibleCardArt(e),[].forEach.call(e.querySelectorAll("img.cardimg, .duel img, .strip img, .cd-img img, .fr-th img"),function(t){t.dataset.imbound||(t.dataset.imbound="1",t.addEventListener("error",function(){wl(t)}))})}function warmUpgradeArt(swaps,deck,urgent){
   if(!swaps?.length||navigator.connection?.saveData)return;
   var cards=swaps.slice(0,5).flatMap(swap=>[swap.out,swap.inC]);
   Zn([...new Set(cards.map(card=>upgradeImage(card,deck)))],urgent);
@@ -2030,6 +2038,157 @@ window.addEventListener("popstate",()=>{
 function ct(){var e=document.querySelector(".drawer");document.querySelectorAll(".drawer,.dr-bg").forEach(function(t){t.remove()}),e&&oa()}function uc(){return'<main class="signin"><div class="si-col"><img class="si-logo" src="brand/evercraft-logo-ivory.svg" alt="EverCraft" width="1218" height="884" fetchpriority="high"><p class="si-w">Sign in to open your Grimoire.</p><button class="gbtn" data-a="google" data-verified-auth>'+cl+'<span>Continue with Google</span></button><button class="gbtn" data-a="google" data-verified-auth data-oauth-provider="discord" hidden disabled><span>Continue with Discord</span></button><div class="si-or">OR</div><button class="si-guest" type="button" data-evercraft-local>Continue as guest</button></div><p class="si-note"><button class="btn" type="button" data-evercraft-retry>Retry account check</button></p><p class="si-note" role="status" data-auth-status></p></main>'}function br(e){if(e.kind==="showcase")return e.count;var t=0;for(var n in e.cards)t+=e.cards[n];return t}function si(e){return e.kind==="showcase"?e.price:deckMarketSummary(e,{refresh:false}).usd}function ii(e){return ee(e.cmd[0])}function deckTileImage(source,cover,commander){
   return window.EC5TileAsset?.(source,cover,commander)||source||"";
 }
+// Only automatic commander art is framed; user-selected covers and manual crop records stay untouched.
+function deckUsesAutomaticCover(deck){
+  return deck.kind!=="showcase"&&!deck.cover&&!deck.coverCrop&&!deck.coverPosition;
+}
+function deckTileCoverSource(deck,art=Rt(deck).art){
+  const commander=deck.cmd?.[0];
+  const printing=deckUsesAutomaticCover(deck)?deck.pr?.[commander]:null;
+  if(exactArtworkPrinting(printing?.id)){
+    const key=window.ECCommanderFraming?.artKey(art);
+    const isMatchingRemote=key?.startsWith("front:"+printing.id.toLowerCase());
+    const local=(N.cmdPrints||{})[printing.id]?.art;
+    if(!isMatchingRemote&&!(local&&art===local))art=We(printing.id,"art_crop");
+  }else if(!art&&deckUsesAutomaticCover(deck)){
+    const known=ee(commander);
+    if(exactArtworkPrinting(known?.sid))art=We(known.sid,"art_crop");
+  }
+  return deckTileImage(art,true,commander);
+}
+function deckCoverFrameAttributes(deck,source,thumbnail=false){
+  if(!deckUsesAutomaticCover(deck))return "";
+  const framing=window.ECCommanderFraming,key=framing?.artKey(source);
+  if(!key)return "";
+  const readable=key.startsWith("front:")&&!framing.explicitFrame(key);
+  return ' data-commander-frame="'+o(key)+'"'+(thumbnail?' data-commander-preview="1"':"")+
+    (readable?' crossorigin="anonymous"':"");
+}
+const commanderFrameCacheKey="evercraft.commander-framing.v1";
+const cachedCommanderFrames=new Map();
+try{
+  const stored=JSON.parse(localStorage.getItem(commanderFrameCacheKey)||"[]");
+  if(Array.isArray(stored))for(const [key,frame] of stored.slice(-180)){
+    if(typeof key==="string"&&key.length<128&&window.ECCommanderFraming?.valid(frame))cachedCommanderFrames.set(key,frame);
+  }
+}catch(error){}
+let commanderFrameSaveTimer,commanderFrameObserver,commanderFrameResize,commanderFrameWork=false;
+const commanderFrameJobs=new Set();
+const boundCommanderFrames=new Set();
+function saveCommanderFrame(key,frame){
+  cachedCommanderFrames.delete(key);
+  cachedCommanderFrames.set(key,frame);
+  if(cachedCommanderFrames.size>180)cachedCommanderFrames.delete(cachedCommanderFrames.keys().next().value);
+  clearTimeout(commanderFrameSaveTimer);
+  commanderFrameSaveTimer=setTimeout(()=>{
+    try{localStorage.setItem(commanderFrameCacheKey,JSON.stringify([...cachedCommanderFrames]))}catch(error){}
+  },350);
+}
+function paintCommanderFrame(img){
+  if(!img.isConnected||!img.naturalWidth||!img.commanderFrame)return;
+  const thumbnail=img.dataset.commanderPreview==="1";
+  const rect=(thumbnail?img:img.parentElement).getBoundingClientRect();
+  const box=window.ECCommanderFraming.layout(img.commanderFrame,img.naturalWidth,img.naturalHeight,rect.width,rect.height,{thumbnail});
+  if(!box)return;
+  const pct=n=>(n*100).toFixed(3)+"%";
+  if(thumbnail){img.style.objectPosition=pct(box.px)+" "+pct(box.py);return;}
+  // Position only the absolute background layer; the tile box, text and contents do not reflow.
+  img.style.maxWidth="none";
+  img.style.maxHeight="none";
+  img.style.width=pct(box.w);
+  img.style.height=pct(box.h);
+  img.style.left=pct(box.x);
+  img.style.top=pct(box.y);
+  img.style.right="auto";
+  img.style.bottom="auto";
+  img.style.objectFit="fill";
+}
+function finishCommanderFrame(img,frame){
+  img.commanderFrame=frame;
+  paintCommanderFrame(img);
+  const target=img.dataset.commanderPreview==="1"?img:img.parentElement;
+  if(target){img.commanderFrameResizeTarget=target;commanderFrameResize?.observe(target);}
+}
+function runCommanderFrameJobs(){
+  commanderFrameWork=false;
+  const framing=window.ECCommanderFraming,job=commanderFrameJobs.values().next().value;
+  if(!framing||!job)return;
+  commanderFrameJobs.delete(job);
+  if(job.isConnected&&job.naturalWidth){
+    const key=job.dataset.commanderFrame;
+    let frame=framing.explicitFrame(key)||cachedCommanderFrames.get(key);
+    if(!frame){
+      try{
+        const width=job.naturalWidth,height=job.naturalHeight;
+        if(width*height<=800000){
+          const canvas=document.createElement("canvas");
+          canvas.width=width;canvas.height=height;
+          const ctx=canvas.getContext("2d",{willReadFrequently:true});
+          if(ctx){
+            ctx.drawImage(job,0,0);
+            frame=framing.sample(framing.raster(ctx.getImageData(0,0,width,height).data,width,height));
+          }
+        }
+        if(frame)saveCommanderFrame(key,frame);
+      }catch(error){/* CORS-restricted or unavailable pixels: keep the existing cover presentation. */}
+    }
+    if(frame)finishCommanderFrame(job,frame);
+  }
+  scheduleCommanderFrameJobs();
+}
+function scheduleCommanderFrameJobs(){
+  if(commanderFrameWork||!commanderFrameJobs.size)return;
+  commanderFrameWork=true;
+  if(window.requestIdleCallback)requestIdleCallback(runCommanderFrameJobs,{timeout:750});
+  else setTimeout(runCommanderFrameJobs,60);
+}
+function bindCommanderCoverFraming(root){
+  if(!window.ECCommanderFraming)return;
+  if(!commanderFrameObserver&&globalThis.IntersectionObserver){
+    commanderFrameObserver=new IntersectionObserver(entries=>{
+      for(const {target,isIntersecting} of entries)if(isIntersecting){
+        commanderFrameObserver.unobserve(target);
+        commanderFrameJobs.add(target);
+      }
+      scheduleCommanderFrameJobs();
+    },{rootMargin:"180px 0px"});
+  }
+  if(!commanderFrameResize&&globalThis.ResizeObserver){
+    commanderFrameResize=new ResizeObserver(entries=>{
+      for(const {target} of entries){
+        const img=target.tagName==="IMG"?target:target.querySelector(".bg[data-commander-frame]");
+        if(img)paintCommanderFrame(img);
+      }
+    });
+  }
+  for(const img of boundCommanderFrames)if(!img.isConnected){
+    commanderFrameObserver?.unobserve(img);
+    if(img.commanderFrameResizeTarget)commanderFrameResize?.unobserve(img.commanderFrameResizeTarget);
+    commanderFrameJobs.delete(img);
+    boundCommanderFrames.delete(img);
+  }
+  for(const img of root.querySelectorAll("img[data-commander-frame]")){
+    if(boundCommanderFrames.has(img))continue;
+    boundCommanderFrames.add(img);
+    const ready=()=>{
+      if(!img.isConnected||!img.naturalWidth)return;
+      const key=img.dataset.commanderFrame;
+      const frame=window.ECCommanderFraming.explicitFrame(key)||cachedCommanderFrames.get(key);
+      if(frame){finishCommanderFrame(img,frame);return;}
+      if(commanderFrameObserver)commanderFrameObserver.observe(img);
+      else{commanderFrameJobs.add(img);scheduleCommanderFrameJobs();}
+    };
+    const retryDisplay=()=>{
+      if(!img.hasAttribute("crossorigin"))return;
+      const src=img.getAttribute("src");
+      img.removeAttribute("crossorigin");
+      if(src)img.src=src;
+    };
+    img.addEventListener("load",ready);
+    img.addEventListener("error",retryDisplay);
+    if(img.complete){if(img.naturalWidth)ready();else retryDisplay();}
+  }
+}
 function fc(deck,priority){
   var card=ii(deck),url=deckTileImage(deckCommanderImage(deck),false,card?.s);
   return url?'<img class="cardimg" src="'+o(url)+'" alt="'+o(card.n)+'" width="488" height="680"'+
@@ -2049,7 +2208,7 @@ function Mn(){
     if(latest===undefined||(h.decks[id].opened||0)>(h.decks[latest].opened||0))latest=id;
   }
   return latest;
-}function ca(e,t){t=t||{};var n=Rt(e),cover=deckTileImage(n.art,true,e.cmd?.[0]),priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=Ht(e),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,p=r&&s!=="invalid"?r.bracket:"\u2014",y=r&&s!=="invalid"?r.score.toFixed(1):"\u2014",v=r&&r.from==="sample"||!r&&e.kind!=="showcase",g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":(s==="current"&&r?'<span class="chip"><b class="n">'+p+'</b> Bracket</span><span class="chip"><b class="n">'+y+'</b> EverCraft Score</span>':"")+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+'" style="'+Ja({col:a})+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+(cover?'<img class="bg" src="'+o(cover)+'" alt="" width="626" height="457"'+(priority?' loading="eager" fetchpriority="'+priority+'"':' loading="lazy"')+">":"")+'<div class="sh"></div><div class="dt-card">'+(fc(e,priority)||(cover?'<img class="cardimg" src="'+o(cover)+'" alt="'+o(u.join(" + "))+'" width="488" height="680" loading="'+(t.lead?"eager":"lazy")+'">':""))+'</div><div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(n.artist||n.cover?'<p class="dt-cr">'+(n.artist?"Art by "+o(n.artist):"")+(n.cover?(n.artist?" \xB7 deck cover":"Deck cover"):"")+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}function pc(e){var t=h.decks[e],n=h.pins.indexOf(e)>-1,a=t.kind!=="showcase";le("<h3>"+o(t.name)+'</h3><div class="dmore" style="display:grid;gap:8px;margin-top:14px"><button class="printbtn" data-a="pin" data-id="'+o(e)+'" style="margin:0">'+m.pin+"<span><b>"+(n?"Unpin":"Pin to top")+"</b><small>"+(n?"Returns to its sorted place":"Keeps it at the top of Decks")+"</small></span></button>"+(a?'<a class="printbtn" href="#/deck/'+o(e)+'" style="margin:0">'+m.over+"<span><b>Open deck</b><small>Overview</small></span>"+m.next+'</a><button class="printbtn" data-a="export" data-id="'+o(e)+'" style="margin:0">'+m.share+'<span><b>Export decklist</b><small>Export as plain text</small></span></button><button class="printbtn" data-a="rename" data-id="'+o(e)+'" style="margin:0">'+m.pencil+'<span><b>Rename deck</b><small>Updates the name everywhere this deck appears</small></span></button><button class="printbtn" data-a="sharedeck" data-id="'+o(e)+'" style="margin:0">'+m.link+'<span><b>Share deck</b><small>Create a read-only link</small></span></button><button class="printbtn" data-a="vis" data-id="'+o(e)+'" style="margin:0">'+m.eye+"<span><b>Visibility</b><small>"+o(kc(t))+'</small></span></button><div class="menu-div" role="separator"></div><button class="printbtn danger" data-a="deldeck" data-id="'+o(e)+'" style="margin:0">'+m.trash+"<span><b>Delete deck</b><small>Removes it everywhere and revokes its links</small></span></button>":"")+"</div>")}function mc(){var e=new Date().getHours();return e>=5&&e<12?"Good morning":e>=12&&e<17?"Good afternoon":"Good evening"}function updateHomeGreeting(){
+}function ca(e,t){t=t||{};var n=Rt(e),cover=deckTileCoverSource(e,n.art),priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=Ht(e),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,p=r&&s!=="invalid"?r.bracket:"\u2014",y=r&&s!=="invalid"?r.score.toFixed(1):"\u2014",v=r&&r.from==="sample"||!r&&e.kind!=="showcase",g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":(s==="current"&&r?'<span class="chip"><b class="n">'+p+'</b> Bracket</span><span class="chip"><b class="n">'+y+'</b> EverCraft Score</span>':"")+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+'" style="'+Ja({col:a})+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+(cover?'<img class="bg" src="'+o(cover)+'" alt="" width="626" height="457"'+deckCoverFrameAttributes(e,cover)+(priority?' loading="eager" fetchpriority="'+priority+'"':' loading="lazy"')+">":"")+'<div class="sh"></div><div class="dt-card">'+(fc(e,priority)||(cover?'<img class="cardimg" src="'+o(cover)+'" alt="'+o(u.join(" + "))+'" width="488" height="680" loading="'+(t.lead?"eager":"lazy")+'">':""))+'</div><div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(n.artist||n.cover?'<p class="dt-cr">'+(n.artist?"Art by "+o(n.artist):"")+(n.cover?(n.artist?" \xB7 deck cover":"Deck cover"):"")+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}function pc(e){var t=h.decks[e],n=h.pins.indexOf(e)>-1,a=t.kind!=="showcase";le("<h3>"+o(t.name)+'</h3><div class="dmore" style="display:grid;gap:8px;margin-top:14px"><button class="printbtn" data-a="pin" data-id="'+o(e)+'" style="margin:0">'+m.pin+"<span><b>"+(n?"Unpin":"Pin to top")+"</b><small>"+(n?"Returns to its sorted place":"Keeps it at the top of Decks")+"</small></span></button>"+(a?'<a class="printbtn" href="#/deck/'+o(e)+'" style="margin:0">'+m.over+"<span><b>Open deck</b><small>Overview</small></span>"+m.next+'</a><button class="printbtn" data-a="export" data-id="'+o(e)+'" style="margin:0">'+m.share+'<span><b>Export decklist</b><small>Export as plain text</small></span></button><button class="printbtn" data-a="rename" data-id="'+o(e)+'" style="margin:0">'+m.pencil+'<span><b>Rename deck</b><small>Updates the name everywhere this deck appears</small></span></button><button class="printbtn" data-a="sharedeck" data-id="'+o(e)+'" style="margin:0">'+m.link+'<span><b>Share deck</b><small>Create a read-only link</small></span></button><button class="printbtn" data-a="vis" data-id="'+o(e)+'" style="margin:0">'+m.eye+"<span><b>Visibility</b><small>"+o(kc(t))+'</small></span></button><div class="menu-div" role="separator"></div><button class="printbtn danger" data-a="deldeck" data-id="'+o(e)+'" style="margin:0">'+m.trash+"<span><b>Delete deck</b><small>Removes it everywhere and revokes its links</small></span></button>":"")+"</div>")}function mc(){var e=new Date().getHours();return e>=5&&e<12?"Good morning":e>=12&&e<17?"Good afternoon":"Good evening"}function updateHomeGreeting(){
   const greeting=document.getElementById("home-greeting-time");
   const name=document.getElementById("home-greeting-name");
   const salutation=mc(),displayName=ni();
@@ -2182,7 +2341,7 @@ Me.decks=function(){
   replayGreetingOnReturn(title,()=>revealLibraryTitle(title));
 };
 function renderRecentDeck(deck,showRecency) {
-  var cover = deckTileImage(Rt(deck).art,true,deck.cmd?.[0]);
+  var cover = deckTileCoverSource(deck);
   var showcase = deck.kind === "showcase";
   var commander = showcase ? [deck.cmdName||""] : Ae(deck);
   var colors = showcase ? deck.ci : Ft((deck.cmd || []).map(ee).filter(Boolean));
@@ -2190,7 +2349,7 @@ function renderRecentDeck(deck,showRecency) {
   var elapsed = showRecency&&deck.opened ? Math.max(0, (Date.now()-deck.opened)/60000) : null;
   var when = elapsed === null ? "" : elapsed < 1 ? "Just now" : elapsed < 60 ? Math.floor(elapsed)+" m ago" : elapsed < 1440 ? Math.floor(elapsed/60)+" h ago" : Math.floor(elapsed/1440)+" d ago";
   return '<'+tag+' class="row-deck recent-deck" id="recent-'+o(deck.id)+'">'+
-    (cover ? '<img src="'+o(cover)+'" alt="" width="72" height="52">' : '<span class="recent-deck-placeholder" aria-hidden="true">'+m.grid+'</span>')+
+    (cover ? '<img src="'+o(cover)+'" alt="" width="72" height="52"'+deckCoverFrameAttributes(deck,cover,true)+'>' : '<span class="recent-deck-placeholder" aria-hidden="true">'+m.grid+'</span>')+
     '<div class="recent-deck-name"><b>'+o(deck.name)+'</b>'+deckCommanderLabel(commander,colors,true)+'</div>'+
     (when ? '<span class="when">'+o(when)+'</span>' : '')+(showcase ? '</button>' : '</a>');
 }
@@ -2315,7 +2474,7 @@ function rememberLaunchArt(decks){
   const urls=[];
   for(const deck of decks){
     const slug=deck.cmd?.[0];
-    const cover=deckTileImage(Rt(deck).art,true,slug);
+    const cover=deckTileCoverSource(deck);
     const card=deckTileImage(deckCommanderImage(deck),false,slug);
     tiles[deck.id]={key:window.EC5TileArtKey?.(deck,h.cardDB[slug]),cover,card};
     urls.push(cover,card);
@@ -2349,7 +2508,7 @@ function warmLibraryArtwork(route){
   rememberLaunchArt(visible);
   if(restricted)return;
   const images=visible.slice(0,6).flatMap(deck=>[
-    deckTileImage(Rt(deck).art,true,deck.cmd?.[0]),
+    deckTileCoverSource(deck),
     deckTileImage(deckCommanderImage(deck),false,deck.cmd?.[0])
   ]);
   const key=images.join("|");
