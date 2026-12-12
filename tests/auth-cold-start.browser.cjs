@@ -63,6 +63,10 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
        renewals++;
        return route.fulfill({status:200,headers,json:{access:'r'.repeat(43),expires:Date.now()+3600000}});
       }
+      if(url.pathname==='/account/social/peer-avatar/60000000-0000-4000-8000-000000000001'){
+       assert(profileVerified.has(documentEpoch),'avatar before account verification');
+       return route.fulfill({status:404,headers});
+      }
       assert.equal(url.pathname,'/account/social/action');
       if(renewable)assert.equal(req.headers().authorization,'Bearer '+'r'.repeat(43));
       const action=req.postDataJSON().action, epoch=documentEpoch;
@@ -136,6 +140,8 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       }
       await page.getByRole('button',{name:'Back to Evercraft'}).click();
       await page.waitForURL(u=>u.hash==='#/home');
+      // Social returns to the menu that opened it.
+      await page.getByRole('button',{name:'Close menu'}).click();
       await page.locator('a.avbtn').first().click();
       await page.getByRole('link',{name:'Edit Profile'}).click();
       await page.getByRole('textbox',{name:'Username'}).waitFor();
@@ -164,11 +170,16 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
      await page.locator('[data-a=drawer]').first().waitFor();
      assert(!await page.evaluate(()=>window.fixturePaints.some(f=>f.google||f.hash==='#/signin')));
     }else if(installed){
+     const explicitSignIn=scenario==='installed-signed-out';
+     if(explicitSignIn){
+      await page.getByRole('button',{name:'Continue with Google'}).waitFor();
+      await page.getByRole('button',{name:'Continue as guest'}).click();
+     }
      await page.locator('.home-masthead').waitFor({timeout:6500});
      if(!scenario.endsWith('module-unavailable'))await page.waitForFunction(state=>window.EvercraftAccount?.snapshot().state===state,denied?'signed-out':'unavailable');
      assert.equal(await page.getByRole('button',{name:'Continue with Google'}).isVisible(),false);
      assert.equal(new URL(page.url()).hash,'#/home');
-     assert(!await page.evaluate(()=>window.fixturePaints.some(f=>f.google||f.protectedIdentity)));
+     assert(!await page.evaluate(explicit=>window.fixturePaints.some(f=>(f.google&&!explicit)||f.protectedIdentity),explicitSignIn));
      assert.equal(await page.evaluate(()=>!!localStorage.getItem('evercraft:installed-pilot:v1:session')),scenario==='installed-offline');
      await page.reload({waitUntil:'commit'});
      await page.locator('.home-masthead').waitFor({timeout:6500});
@@ -182,7 +193,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
      assert.equal(await page.getByRole('button',{name:'Continue with Google'}).isVisible(),false);
      if(scenario!=='guest-offline'){
       await page.getByRole('button',{name:'Retry account check'}).waitFor();
-      await page.getByRole('button',{name:'Continue with local decks'}).click();
+      await page.getByRole('button',{name:'Continue as guest'}).click();
      }
      await page.locator('[data-a=drawer]').first().waitFor();
      assert.equal(new URL(page.url()).hash,'#/home');
