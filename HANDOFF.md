@@ -1,3 +1,7 @@
+## Preserve saved artwork framing during source recovery
+
+Follow up to #398: the clean Gitrog painting and the bounded poster fallback have different geometry. When the clean source is unavailable, the fallback fills the frame with automatic placement only. The framing editor shows the fallback but disables adjustment and Save until the real source is available. It never applies or erases the saved original crop. The regression saves an off-center crop, blocks the clean source, checks the fallback/editor, restores the clean original, and checks that the same crop and full coverage return. No printing, artwork source, or storage format changes. #398 is the previous Pages rollback.
+
 ## Illustration-only commander covers and full pan range
 
 `work/commander-illustration-only` continues live #397. The catalog’s exact MAR #22 art-only JPG and WebP both contain the secondary Skithiryx title in rows 0–20. A reviewed 24 px source window excludes the alias without cutting Venom’s crown. The crop engine computes cover and drag bounds against the remaining real pixels, then maps back to the original artwork. The header can never be exposed by reducing zoom, dragging, resetting or reopening. No full card faces or reconstructed art are used.
