@@ -74,7 +74,11 @@ const friendsEntry=html=>html.match(/installed-ui\/(friends[\w-]*\.mjs)\?/)[1];
       if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'},
         decks:{fixture:{id:'fixture',name:'Cache miss deck',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:10},pr:{},runs:[],status:'complete',newAt:{},created:1,edited:1,opened:1,visibility:'private'}}});
     });
-    page=context.pages()[0]||await context.newPage();
+    // Chromium can restore the prior route before addInitScript runs.
+    // Navigate a fresh tab in the same saved profile with the fixture installed.
+    const restored=context.pages();
+    page=await context.newPage();
+    for(const tab of restored)await tab.close();
     page.setDefaultTimeout(15000);
     page.on('pageerror',e=>pageErrors.push(e.message));
     await page.goto(base+'#/home');

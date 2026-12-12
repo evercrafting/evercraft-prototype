@@ -20,6 +20,22 @@ function action(parent,text,click,cls){
   return b;
 }
 
+// Release both listeners when a retry expires, the device reconnects or the chat closes.
+export function waitForRetry(signal,ms,online=false){
+  if(signal.aborted)return Promise.resolve();
+  return new Promise(resolve=>{
+    const finish=()=>{
+      clearTimeout(timer);
+      signal.removeEventListener('abort',finish);
+      if(online)window.removeEventListener('online',finish);
+      resolve();
+    };
+    const timer=setTimeout(finish,ms);
+    signal.addEventListener('abort',finish);
+    if(online)window.addEventListener('online',finish);
+  });
+}
+
 async function chatKey(viewer,group,thread){
   const bytes=new TextEncoder().encode(JSON.stringify([viewer,group,thread]));
   const digest=await crypto.subtle.digest('SHA-256',bytes);
@@ -58,7 +74,10 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
   let dock;
   const previousThread=host.dataset.thread;
   if(group)host.dataset.thread='true';
+  let disposed=false;
   function dispose(){
+    if(disposed)return;
+    disposed=true;
     picker.dispose();votes.dispose();dock?.remove();
     if(group)host.dataset.thread=previousThread;
     cancel();detach();resizeMenu.disconnect();viewer.remove();
@@ -238,10 +257,6 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
       e.preventDefault();e.stopImmediatePropagation();
     }
   },{capture:true,signal});
-  scroll.addEventListener('pointerdown',e=>{
-    suppress=null;
-    if(!e.isPrimary)cancel();
-  },{capture:true,signal});
   // Suppress iOS selection on the message surface only. Inputs and other
   // conversation text keep native selection and clipboard controls.
   for(const type of ['selectstart','dragstart'])scroll.addEventListener(type,e=>{
@@ -256,7 +271,10 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
     if(drag&&Math.abs(scroll.scrollTop-drag.top)>5)cancel();
   },{passive:true,signal});
   scroll.addEventListener('click',e=>{
-    if(!e.target.closest('button'))expand(e.target.closest('.social-dm-media')?.querySelector('img'));
+    if(e.target.closest('button,a,input,textarea,select'))return;
+    const img=e.target.closest('.social-dm-media')?.querySelector('img');
+    if(img)expand(img);
+    else if(document.activeElement===input)input.blur();
   },{signal});
   menu.onpointerdown=e=>{
     if(e.target!==menu)return;
@@ -285,57 +303,69 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
     button.setAttribute('aria-label',item.author+' · '+preview(item)+'. Hold for message actions');
     button.setAttribute('role','button');
     button.setAttribute('aria-haspopup','dialog');
-    button.onkeydown=e=>{
-      if(e.target!==button||!['Enter',' ','ContextMenu'].includes(e.key))return;
-      e.preventDefault();
-      const img=button.querySelector('.social-dm-media img');
-      if(img&&e.key==='Enter')expand(img);else options(id);
-    };
-    button.oncontextmenu=e=>{
-      if(e.target.closest('button'))return;
-      e.preventDefault();
-      if(drag?.sliding||menu.open)return;
-      cancel();options(id);
-    };
-    button.onpointerdown=e=>{
-      cancel();
-      if(!e.isPrimary||e.button!==0||e.target.closest('button'))return;
-      // A new touch owns the transform immediately, even during spring-back.
-      returns.get(button)?.cancel();
-      const mine=item.row.dataset.sender==='self'||item.row.dataset.mine==='true';
-      drag={button,top:scroll.scrollTop,pointer:e.pointerId,x:e.clientX,y:e.clientY,dir:mine?-1:1};
-      e.target.setPointerCapture(e.pointerId);
-      timer=setTimeout(()=>{
-        cancel();
-        if(button.isConnected&&!viewer.open)options(id);
-      },390);
-    };
-    function track(e){
-      if(drag?.pointer!==e.pointerId||drag.button!==button)return;
-      const dx=(e.clientX-drag.x)*drag.dir,dy=Math.abs(e.clientY-drag.y);
-      if(!drag.sliding){
-        if(Math.max(Math.abs(dx),dy)<8)return;
-        if(dx<dy*1.35)return cancel();
-        clearTimeout(timer);
-        drag.sliding=true;
-        button.dataset.swipe=drag.dir===1?'right':'left';
-      }
-      const distance=dx<=56?Math.max(0,dx):56+28*(1-Math.exp(-(dx-56)/28));
-      drag.ready=distance>=52;
-      if(button.dataset.ready!==String(drag.ready))button.dataset.ready=String(drag.ready);
-      button.style.transform='translate3d('+distance*drag.dir+'px,0,0)';
-    };
-    button.onpointermove=track;
-    button.onpointerup=e=>{
-      // A coalesced last move may cross the threshold in either direction.
-      track(e);
-      if(drag?.pointer!==e.pointerId||drag.button!==button)return;
-      const commit=drag.ready&&button.isConnected&&records.get(id)?.trigger===button;
-      cancel();
-      if(commit)reply(id);
-    };
-    button.onpointercancel=button.onlostpointercapture=e=>{if(drag?.pointer===e.pointerId)cancel();};
+    ids.set(button,id);
   }
+  // The timeline owns one gesture at a time. Look up the current delivery
+  // on every press so recycled rows never retain obsolete message data.
+  const ids=new WeakMap();
+  const surface=e=>e.target.closest('button,input,select,a')?null:e.target.closest('[data-actions]');
+  scroll.addEventListener('keydown',e=>{
+    const button=surface(e);
+    if(!button||button!==e.target||!['Enter',' ','ContextMenu'].includes(e.key))return;
+    e.preventDefault();
+    const img=button.querySelector('.social-dm-media img');
+    if(img&&e.key==='Enter')expand(img);else options(ids.get(button));
+  },{signal});
+  scroll.addEventListener('contextmenu',e=>{
+    if(!e.target.closest('.social-thread li,.social-group-log li'))return;
+    e.preventDefault();
+    const button=surface(e);
+    if(!button||drag?.sliding||menu.open)return;
+    cancel();options(ids.get(button));
+  },{signal});
+  scroll.addEventListener('pointerdown',e=>{
+    cancel();suppress=null;
+    if(!e.isPrimary||e.button!==0)return;
+    const button=surface(e),id=ids.get(button),item=records.get(id);
+    if(!item||button!==item.trigger)return;
+    returns.get(button)?.cancel();
+    const mine=item.row.dataset.sender==='self'||item.row.dataset.mine==='true';
+    drag={button,id,top:scroll.scrollTop,pointer:e.pointerId,x:e.clientX,y:e.clientY,dir:mine?-1:1};
+    e.target.setPointerCapture(e.pointerId);
+    timer=setTimeout(()=>{
+      cancel();
+      if(button.isConnected&&!viewer.open)options(id);
+    },380);
+  },{signal});
+  function track(e){
+    if(drag?.pointer!==e.pointerId)return;
+    const {button,dir}=drag;
+    const dx=(e.clientX-drag.x)*dir,dy=Math.abs(e.clientY-drag.y);
+    if(!drag.sliding){
+      if(Math.max(Math.abs(dx),dy)<7)return;
+      if(dx<dy*1.25)return cancel();
+      clearTimeout(timer);
+      drag.sliding=true;
+      button.dataset.swipe=dir===1?'right':'left';
+    }
+    const distance=dx<=56?Math.max(0,dx):56+28*(1-Math.exp(-(dx-56)/28));
+    if(drag.ready!==(distance>=52)){
+      drag.ready=distance>=52;
+      button.dataset.ready=String(drag.ready);
+    }
+    button.style.transform='translate3d('+distance*dir+'px,0,0)';
+  }
+  scroll.addEventListener('pointermove',track,{passive:true,signal});
+  scroll.addEventListener('pointerup',e=>{
+    track(e);
+    if(drag?.pointer!==e.pointerId)return;
+    const {button,id,ready}=drag;
+    cancel();
+    if(ready&&button.isConnected&&records.get(id)?.trigger===button)reply(id);
+  },{signal});
+  for(const event of ['pointercancel','lostpointercapture'])scroll.addEventListener(event,e=>{
+    if(drag?.pointer===e.pointerId)cancel();
+  },{signal});
   function reply(id){
     const item=records.get(id);
     if(!item||!input||signal.aborted)return;
@@ -344,12 +374,14 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
     input.maxLength=2000-prefix.length;
     const from=slot.offsetHeight;
     bar.hidden=false;bar.replaceChildren();
+    add(bar,'i','').setAttribute('aria-hidden','true');
     const label=add(bar,'span','');
     add(label,'strong','Replying to '+(item.author==='You'?'yourself':item.author));
     add(label,'span',preview(item));
     const clear=action(bar,'×',()=>{reset();input.focus({preventScroll:true});});
     clear.setAttribute('aria-label','Cancel reply');
     resizePreview(from);
+    bar.getAnimations().forEach(a=>a.cancel());
     if(!reduce.matches){
       const direction=item.row.dataset.mine==='true'||item.row.dataset.sender==='self'?1:-1;
       bar.animate([{opacity:0,transform:'translate('+direction*12+'px,6px)'},{opacity:1,transform:'none'}],motion);
@@ -398,7 +430,7 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
     if(target&&!records.has(target))reset();
     for(const [id,item] of records){
       const button=item.trigger;
-      if(!button.dataset.actions)gestures(button,id,item);
+      if(ids.get(button)!==id)gestures(button,id,item);
       item.row.classList.toggle('chat-pinned',saved.includes(id));
     }
     votes.update(records);
@@ -408,7 +440,7 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
     const id=body?.match(reference)?.[1];
     if(!id)return;
     const original=entries.get(id);
-    const b=action(parent,original?'↪ '+preview(original):'↪ Earlier message unavailable',()=>jump(id),'chat-quote');
+    const b=action(parent,original?preview(original):'Earlier message unavailable',()=>jump(id),'chat-quote');
     b.disabled=!original;
   }
   function composer(field,form,send){
@@ -431,6 +463,11 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
     for(const el of [bar,send])el.addEventListener('mousedown',e=>{
       if(document.activeElement===field&&e.cancelable)e.preventDefault();
     },{signal});
+    // Taps and vertical pans dismiss. A horizontal reply must not blur, then
+    // refocus, the active field, or WebKit will pan the viewport twice.
+    scroll.addEventListener('mousedown',e=>{
+      if(document.activeElement===field&&surface(e))e.preventDefault();
+    },{signal});
     let x,y;
     scroll.addEventListener('touchstart',e=>{x=e.touches[0]?.clientX;y=e.touches[0]?.clientY;},{passive:true,signal});
     scroll.addEventListener('touchmove',e=>{
@@ -444,7 +481,7 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
     });
     resize.observe(scroll);resize.observe(form);
     // Both clients use the same line metrics, resize scheduler and bottom anchor.
-    let frame=0;
+    let frame=0,previousWidth=0;
     function fit(){
       if(frame||signal.aborted)return;
       frame=requestAnimationFrame(()=>{
@@ -453,8 +490,12 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
         field.style.height=Math.max(44,Math.min(field.scrollHeight,112))+'px';
       });
     }
+    const wrap=new ResizeObserver(([entry])=>{
+      if(entry.contentRect.width!==previousWidth){previousWidth=entry.contentRect.width;fit();}
+    });
+    wrap.observe(field);
     signal.addEventListener('abort',()=>{
-      resize.disconnect();cancelAnimationFrame(frame);reveal?.cancel();
+      wrap.disconnect();resize.disconnect();cancelAnimationFrame(frame);reveal?.cancel();
     },{once:true});
     return fit;
   }

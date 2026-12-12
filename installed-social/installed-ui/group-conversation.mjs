@@ -1,5 +1,5 @@
 import {timeLabel} from './message-interaction-messaging.mjs';
-import {chatTools,plainBody,groupNickname} from './conversation-tools.mjs';
+import {chatTools,plainBody,groupNickname,waitForRetry} from './conversation-tools.mjs';
 // Inert candidate. Called only by a verified installed Social capability.
 // Uses the parent's account lifetime and never reads profiles or local media.
 export function mountGroupDmPane(root,{api,viewer,heading,back,reactionRequest,create=false,friendChoices=[],signal,makeId=()=>crypto.randomUUID(),enabled=false,refreshMs=4000,feed=null,wallpaper=null}={}){
@@ -124,6 +124,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,reactionRequest,c
     const logViewport=node('div',root);logViewport.className='social-group-log';logViewport.tabIndex=0;
     const tools=chatTools({heading:title,name:g.title,scroll:logViewport,signal:at,group:true,reactionRequest});
     function groupTitle(label){
+      if(tools.toggle.lastElementChild?.textContent===label&&tools.toggle.children.length===2)return;
       tools.toggle.replaceChildren();
       const icon=node('span',tools.toggle,label.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase()||'#');
       icon.className='social-header-avatar';
@@ -216,7 +217,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,reactionRequest,c
       }
       if(following&&outbox.length)logViewport.scrollTop=logViewport.scrollHeight;
     }
-    const pause=ms=>new Promise(resolve=>{const t=setTimeout(resolve,ms);at.addEventListener('abort',()=>{clearTimeout(t);resolve();},{once:true});});
+    const pause=ms=>waitForRetry(at,ms);
     async function pumpSends(){
       if(sending)return;sending=true;
       try{
@@ -278,8 +279,15 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,reactionRequest,c
         catch{background.remove();}
         at.addEventListener('abort',()=>background.remove(),{once:true});
       }
+      let snapshot;
       const render=page=>{
         if(at.aborted)return;
+        const signature=JSON.stringify([from,page.more,page.messages]);
+        if(!firstRender&&!outbox.length&&snapshot===signature){
+          void tools.refreshReactions();
+          return;
+        }
+        snapshot=signature;
         const following=from===undefined&&logViewport.scrollHeight-logViewport.clientHeight-logViewport.scrollTop<28;
         const top=logViewport.getBoundingClientRect().top;
         const anchor=!following&&[...messages.children].find(row=>row.getBoundingClientRect().bottom>top);

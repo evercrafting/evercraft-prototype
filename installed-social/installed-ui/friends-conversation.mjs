@@ -1,4 +1,4 @@
-import {chatTools,plainBody} from './conversation-tools.mjs';
+import {chatTools,plainBody,waitForRetry} from './conversation-tools.mjs';
 import { mountDmWallpaper } from './dm-wallpaper-messaging.mjs';
 import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=username-lowercase1';
 import { observeAccountProfile, commitVerifiedSocialProfile } from './profile-account-avatar.mjs';
@@ -1471,6 +1471,11 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       if(knownFirst<=0)more=thread.more;
       if (validCache()) messageMemory.put(auth,peer,{profile,thread});
       older.hidden=!more;
+      if(incoming&&JSON.stringify(next)===JSON.stringify(items)){
+        void tools.refreshReactions();
+        markVisibleRead();
+        return;
+      }
       const follow=stickToBottom||atLatest();
       const oldY=scrollbox.scrollTop;
       const viewportTop=scrollbox.getBoundingClientRect().top;
@@ -1479,17 +1484,11 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       const top=anchor&&anchor.getBoundingClientRect().top;
       const previous=new Set(items.map(row=>row.id));
       const additions=incoming?next.filter(row=>row.sender===peer&&!previous.has(row.id)).length:0;
-      const changed=JSON.stringify(next)!==JSON.stringify(items);
       items=next;
-      if(incoming&&!changed)void tools.refreshReactions();
-      if(!incoming||changed) {
-        renderThread({stickToBottom:follow,animateNew:incoming&&follow});
-        if(!follow){
-          const same=anchor&&[...timeline.querySelectorAll('[data-message-id]')]
-            .find(row=>row.dataset.messageId===anchor.dataset.messageId);
-          scrollbox.scrollTop=same?scrollbox.scrollTop+same.getBoundingClientRect().top-top:oldY;
-          if(additions){unseen+=additions;latest.textContent=unseen+(unseen===1?' new message ↓':' new messages ↓');latest.hidden=false;}
-        }
+      renderThread({stickToBottom:follow,animateNew:incoming&&follow});
+      if(!follow){
+        scrollbox.scrollTop=anchor?.isConnected?scrollbox.scrollTop+anchor.getBoundingClientRect().top-top:oldY;
+        if(additions){unseen+=additions;latest.textContent=unseen+(unseen===1?' new message ↓':' new messages ↓');latest.hidden=false;}
       }
       markVisibleRead();
     }
@@ -1497,11 +1496,8 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     // text. A row stays "Sending" (quiet) through dropped connections and retries with the SAME idempotency key, so
     // the server returns the original message instead of a duplicate; only a real failure shows Retry.
     const pumps={text:false,media:false};
-    const untilOnline=()=>new Promise(resolve=>{
-      const done=()=>{window.removeEventListener('online',done);clearTimeout(timer);resolve();};
-      const timer=setTimeout(done,5000);window.addEventListener('online',done);
-    });
-    const pause=ms=>new Promise(resolve=>{const timer=setTimeout(resolve,ms);started.signal.addEventListener('abort',()=>{clearTimeout(timer);resolve();},{once:true});});
+    const untilOnline=()=>waitForRetry(started.signal,5000,true);
+    const pause=ms=>waitForRetry(started.signal,ms);
     async function pump(kind){
       if(pumps[kind])return;
       pumps[kind]=true;
@@ -1536,7 +1532,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
             overview.get('messages')?.controller.abort();
             overview.delete('messages');
             void readOverview('messages').catch(()=>{});
-            renderThread({stickToBottom:true});
+            renderThread({stickToBottom:atLatest()});
             void afterAck();
             return true;
           }catch(error){
@@ -1555,7 +1551,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
             }
             box.failed(row);
             localStatus.textContent=row.kind==='media'&&error.message&&error.status!==undefined&&error.status!==503?error.message:'Couldn’t confirm delivery. Retry sends the same message once.';
-            renderThread({stickToBottom:true});
+            renderThread({stickToBottom:atLatest()});
             return false;
           }
         }
@@ -1566,7 +1562,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       ackRefresh=true;
       try{
         do{ackAgain=false;
-          try{await refresh({stickToBottom:true});refreshAfterAck=false;localStatus.textContent=localStatus.textContent==='Sent. Refresh to update the thread.'?'':localStatus.textContent;}
+          try{await refresh();refreshAfterAck=false;localStatus.textContent=localStatus.textContent==='Sent. Refresh to update the thread.'?'':localStatus.textContent;}
           catch{refreshAfterAck=true;if(!started.signal.aborted)localStatus.textContent='Sent. Refresh to update the thread.';}
         }while(ackAgain&&!started.signal.aborted);
       }finally{ackRefresh=false;}
@@ -1596,12 +1592,14 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         tools?.dispose();title.textContent='Conversation';
         intro('messages','restricted','This conversation isn’t available. You can message people on your Friends list.');return;
       }
+      const unchanged=cached&&!mutationVersion&&freshProfile.display_name===profile.display_name&&
+        JSON.stringify(thread.items)===JSON.stringify(items);
       profile=freshProfile;
       if (mutationVersion===0) { items=thread.items;more=thread.more; }
       mount();
       if(validCache()&&mutationVersion===0)messageMemory.put(auth,peer,{profile,thread});
       older.hidden=!more;
-      renderThread({stickToBottom:!cached||refreshAfterAck});
+      if(!unchanged)renderThread({stickToBottom:!cached||refreshAfterAck});
       markVisibleRead();
       void avatar?.refresh();
       scheduleRefresh();
@@ -1792,8 +1790,18 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     nav.hidden = Boolean(friendPanel || messagePanel) || view === 'profile';
     for (const item of nav.querySelectorAll('button')) item.setAttribute('aria-current', String(item.dataset.view === view));
     content.replaceChildren();
-    if(returning&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      content.animate([{opacity:.35},{opacity:1}],{duration:190,easing:'ease-out'});
+    // Animate the mounted inbox, never the empty loading placeholder.
+    if(returning&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const observer=new MutationObserver(()=>{
+        if(!content.querySelector('.social-conversations'))return;
+        observer.disconnect();
+        const arrival=content.animate([{opacity:.65,transform:'translateX(-12px)'},{opacity:1,transform:'none'}],
+          {duration:165,easing:'cubic-bezier(.2,.8,.2,1)'});
+        started.signal.addEventListener('abort',()=>arrival.cancel(),{once:true});
+      });
+      observer.observe(content,{childList:true});
+      started.signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
+    }
     if(listAvatarServices){
       const rows=bindListAvatars({root:content,enabled:true,signal:started.signal,...listAvatarServices});
       // Foreground revalidation of visible rows: on return to the app and on a slow timer while visible.
@@ -1809,7 +1817,10 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     syncViewport();
     scrollbox.scrollTop = 0;
     content.setAttribute('aria-busy', 'true');
-    status.textContent = detail || view === 'profile' ? 'Loading ' + views.get(view) + '…' : '';
+    status.textContent='';
+    const loading=setTimeout(()=>{
+      if(!started.signal.aborted&&!content.children.length)status.textContent='Loading '+views.get(view)+'…';
+    },180);
     try {
       const current=accountSnapshot();
       const session=current?.state==='signed-in' ? current :
@@ -1843,6 +1854,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         });
       }
     } finally {
+      clearTimeout(loading);
       if (request === started && !started.signal.aborted) content.removeAttribute('aria-busy');
     }
   }

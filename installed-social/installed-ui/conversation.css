@@ -29,16 +29,19 @@
 #staging-friends .chat-actions>button::after{background:#eee}
 #staging-friends .chat-selected{outline:none;scale:1.018}
 #staging-friends:has(.chat-actions[open]) :is(.social-header,.chat-dock,.social-thread li:not(:has(.chat-selected)),.social-group-log li:not(:has(.chat-selected))){opacity:.38}
+/* The platform can render a Unicode return arrow as a blue emoji. Use one
+   monochrome path for the gesture, the dock and quoted messages. */
+#staging-friends{--reply-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m10 5-6 6 6 6M5 11h8q7 0 7 8'/%3E%3C/svg%3E")}
 #staging-friends [data-swipe]{position:relative;z-index:1}
 #staging-friends [data-swipe]::after{
-  content:'↩';position:absolute;top:50%;right:calc(100% + 10px);translate:0 -50%;
-  display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#343436;color:white;font:20px/1 system-ui;scale:.7
+  content:'';position:absolute;top:50%;right:calc(100% + 10px);translate:0 -50%;
+  display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#343436 var(--reply-icon) center/21px no-repeat;scale:.7
 }
 #staging-friends [data-swipe=left]::after{left:calc(100% + 10px);right:auto}
-#staging-friends [data-ready=true]::after{background:#eee;color:#171719;scale:1}
+#staging-friends [data-ready=true]::after{filter:invert(1);scale:1}
 #staging-friends .chat-viewer[open] img{animation:none}
 @media(prefers-reduced-motion:no-preference){
-  #staging-friends :is(.social-thread,.social-group-log,.chat-title){animation:ec-thread-in .22s cubic-bezier(.2,.8,.2,1)}
+  #staging-friends :is(.social-thread,.social-group-log,.chat-title){animation:ec-thread-in .18s cubic-bezier(.2,.8,.2,1)}
   #staging-friends .social-group-pane:not(.chat-open)>div{animation:ec-list-in .19s ease-out}
   #staging-friends .social-thread li[data-entering=true] .social-message-line,
   #staging-friends .social-group-log li:is([data-arrival],[data-pending=pending]){animation:ec-deliver .23s cubic-bezier(.16,.85,.28,1);transform-origin:left bottom}
@@ -58,7 +61,7 @@
 #staging-friends[data-pointing=true] :is(button,summary,[tabindex],dialog,input,textarea,select):focus{outline:none!important}
 #staging-friends:not([data-pointing]) :is(button,summary,[tabindex],input,select):focus-visible{outline:2px solid #f2f2f4!important;outline-offset:-2px}
 #staging-friends .social-thread [data-actions],#staging-friends .social-group-log [data-actions],
-#staging-friends :is(.social-message-line,.social-group-log li,.social-day,.chat-reply,.chat-title),#staging-friends [data-actions] *,#staging-friends .chat-quote,#staging-friends .chat-actions,#staging-friends .chat-viewer img{
+#staging-friends :is(.social-thread,.social-thread *,.social-group-log,.social-group-log *,.social-day,.chat-reply,.chat-title),#staging-friends [data-actions] *,#staging-friends .chat-quote,#staging-friends .chat-actions,#staging-friends .chat-viewer img{
   -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none
 }
 #staging-friends :is(input,textarea){-webkit-user-select:text;user-select:text}
@@ -94,14 +97,16 @@
 #staging-friends .social-thread li[data-sender] .social-message-bubble,#staging-friends .social-group-pane .social-group-log ol li p{border:0;box-shadow:none}
 #staging-friends .chat-dock{padding-top:.32rem}
 #staging-friends:not([data-pointing]) .chat-dock .social-composer:has(textarea:focus-visible){outline:2px solid #eee;outline-offset:1px}
-#staging-friends .chat-dock .chat-reply{display:flex;gap:.4rem;align-items:center;padding:.1rem 0 .4rem .8rem;border:0;background:none}
+#staging-friends .chat-dock .chat-reply{display:flex;gap:.4rem;align-items:center;padding:.12rem 0 .32rem .65rem;border:0;background:none}
+#staging-friends .chat-dock .chat-reply i{width:21px;height:21px;margin-right:.35rem;background:#c9c9cc;mask:var(--reply-icon) center/contain no-repeat}
 #staging-friends .chat-dock .chat-reply[hidden]{display:none}
 #staging-friends .chat-dock .chat-reply>span{min-width:0;flex:1;color:var(--muted);line-height:1.38}
 #staging-friends .chat-dock .chat-reply button{padding:0;width:44px;height:44px;font:22px/1 system-ui;text-align:center;background:none;color:#ddd}
 #staging-friends .social-message-stack .chat-quote,#staging-friends .social-group-pane .social-group-log .chat-quote{
-  display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0 0 -5px;
-  padding:.46rem .85rem .68rem;border:0;border-radius:17px;background:#242426;color:#c7c7cb;font-size:.84rem;line-height:1.28;text-align:start;box-shadow:none
+  display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0 0 -7px;
+  padding:.5rem .85rem .8rem;border:0;border-radius:17px;background:#242426;color:#c7c7cb;font-size:.84rem;line-height:1.28;text-align:start;box-shadow:none
 }
+#staging-friends .chat-quote::before{content:'';display:inline-block;vertical-align:middle;width:16px;height:16px;margin-right:4px;background:currentColor;mask:var(--reply-icon) center/contain no-repeat}
 #staging-friends .chat-quote+ :is(.social-message-bubble,p){position:relative}
 #staging-friends .social-message-stack .social-dm-media{border-radius:18px;border:0;box-shadow:none;margin:0;min-height:0}
 #staging-friends .social-message-stack .social-dm-media:is([data-state=loading],[data-state=preview]){background:#252528}
@@ -161,13 +166,16 @@
 #staging-friends .chat-sheet.chat-actions[open] :is(.chat-delete,details,.reaction-quick){grid-column:1/-1}
 #staging-friends .chat-sheet.chat-actions[open] :is(.chat-delete,summary){justify-content:center;font-size:.88rem}
 #staging-friends .chat-sheet.chat-actions[open] details[open]{padding:.2rem .4rem}
+/* The platform can render a Unicode return arrow as a blue emoji. Use one
+   monochrome path for the gesture, the dock and quoted messages. */
+#staging-friends{--reply-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m10 5-6 6 6 6M5 11h8q7 0 7 8'/%3E%3C/svg%3E")}
 #staging-friends [data-swipe]{will-change:transform}
 #staging-friends .social-header-inner .chat-title .social-header-avatar{flex:0 0 34px;height:34px;font-size:.78rem}
 #staging-friends .social-thread li>.social-day{color:#b4b4bb;font-weight:500;font-size:.74rem;margin:.55rem auto .7rem}
 #staging-friends .social-thread li>.social-day::before,#staging-friends .social-thread li>.social-day::after{display:none}
 #staging-friends .social-message-line .social-message-stack .social-message-bubble:not([data-emoji]):not(:has(.social-dm-media)),
 #staging-friends .social-group-pane.chat-open .social-group-log ol li p:not([data-emoji]){
-  padding:.43rem .8rem;overflow-wrap:anywhere;box-sizing:border-box
+  padding:.47rem .82rem;min-width:2.35rem;min-height:2.25rem;overflow-wrap:anywhere;box-sizing:border-box
 }
 #staging-friends .social-message-stack .social-message-bubble:has(.social-dm-media){display:flex;flex-direction:column;gap:3px}
 #staging-friends .social-message-stack .social-message-bubble:has(.social-dm-media) p{order:1;align-self:start;line-height:1.3}

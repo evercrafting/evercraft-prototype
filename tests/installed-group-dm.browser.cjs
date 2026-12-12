@@ -241,7 +241,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   }
   const openDm=async screen=>{
    await screen.locator('[data-social-peer]').first().tap();
-   await screen.getByText('Existing private DM',{exact:true}).waitFor();
+   await screen.locator('.social-message-bubble').getByText('Existing private DM',{exact:true}).waitFor();
   };
   const verifyGatedDm=async({assets,serverHasBundle,device,label})=>{
    const off=await enter(owner,false,device,{assets,serverHasBundle});
@@ -298,7 +298,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const first=a.screen.getByText('Earlier message 1',{exact:true});
   await first.evaluate(el=>{el.dataset.stabilityFixture='same-node';});
   await a.screen.getByRole('textbox',{name:'Message',exact:true}).evaluate(el=>{el.value='Still composing';});
-  const source=b.screen.locator('.social-group-log').getByText('Earlier message 24',{exact:true});
+  const source=b.screen.locator('.social-group-log p[data-actions]').filter({hasText:/^Earlier message 24$/});
   const choose=async user=>user.screen.getByRole('button',{name:'Choose emoji'}).tap();
   const picker=user=>user.screen.locator('.emoji-sheet[open]');
   const groupDraft=b.screen.locator('.chat-dock textarea');
@@ -438,7 +438,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.locator('.social-header-avatar img').waitFor();
   await a.screen.locator('.social-bubble-avatar img').first().waitFor();
   const draft=a.screen.getByRole('textbox',{name:'Message',exact:true});
-  const original=a.screen.locator('.social-thread').getByText('Existing private DM',{exact:true});
+  const original=a.screen.locator('.social-thread .social-message-bubble').getByText('Existing private DM',{exact:true});
   await draft.fill('ab');
   await draft.evaluate(e=>e.setSelectionRange(1,1));
   await choose(a);
