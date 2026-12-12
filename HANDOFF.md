@@ -1,3 +1,9 @@
+## Installed Social iPhone acceptance corrections
+
+Branch `work/social-acceptance` is based on #379 (`240b7c8`). Compare the touch modules against friends-motion, group-motion, motion-tools and emoji. The previous shell assets stay physically available for rollback. The updated picker opens a scrollable library under recent selections. Both chats share selection suppression on message surfaces, explicit Copy, compact actions and a borderless reply preview. Only the sender gets the existing attachment revocation action. Keyboard focus indicators remain distinct from touch. No service, authentication, data or release gate changes.
+
+Verification uses installed-group-dm.browser.cjs with virtual iPhone and Pixel clients, intercepted accounts, all ten picker tabs, selection and copy, keyboard viewport changes, gestures, recorded interactions and frame sampling. EVERCRAFT_SOCIAL_EVIDENCE is a screenshot path prefix and EVERCRAFT_MOTION_VIDEO is the local video directory. Run without recording for timing comparisons. See the PR for release evidence. Physical iOS selection callouts and keyboard behavior still need device confirmation. Persistent reactions remain gated pending verified installed service support.
+
 ## Installed Social conversation gestures
 
 Branch `work/social-conversation-motion` builds on #378 at `62ca76b`. Compare friends-motion, group-motion and motion-tools with friends-emoji, group-emoji and emoji-tools. The shell keeps previous immutable resources for cache misses. The shared gesture recognizer follows horizontal movement toward the conversation center and commits on release. Ordinary taps still open media and a hold still opens the contextual menu. Reading anchors are temporary, scoped to this session and resolve only against loaded rows. Unread group paging has priority. Personal pins and group labels stay on this device.
