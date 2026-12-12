@@ -6,6 +6,12 @@ The member strip, roster and group bubbles share the existing friend-only avatar
 
 The viewer now uses image-local pinch zoom, bounded panning, keyboard zoom/reset and downward dismissal. A gallery launch animates from the selected thumbnail. The close control stays fixed and the original chat position is preserved. The default-off mobile journeys passed with Chromium two-contact injection and WebKit pointer simulation. Physical zoom and performance acceptance remain open. Keep #383 separate and preserve the existing release hold.
 
+### Scroll measurement and pending group messages
+
+On #386 at 468beed a visible failed send had no server sequence. A tap on confirmed history could replace the last visible sequence with an invalid number. The client now stops at unconfirmed rows and skips the scan when the current page has already been read, keeping existing visibility and retry checks. Run the installed mobile fixture with EVERCRAFT_QUEUED_READ=1. Both mobile Chromium and WebKit previously recorded no acknowledgement. Both now recorded none before interaction and exactly one at the last confirmed sequence after two taps. Check this path with protected accounts in the assigned session. No service contract, receipt policy or switch change.
+
+The shared history anchor tests the previous visible row and its neighbor before searching the list. On identical 90-event WPE WebKit scrolls at 3x, instrumented DM row rectangle reads fell from 514–519 to 131–134. Warm medians were 16–17 ms in both builds. First-pass outliers remain. The 122 local checks passed. Keep the candidate unpublished until the applicable independent authorization and integration requirements pass.
+
 ### Reading position through rotation
 
 On #386 at 1bfd604, changing portrait to landscape moved the selected message above the reading area by about 416 CSS px in a group and 333 px in a DM. Aligning a direct message to the start also scrolled the outer dialog by 53 px, hiding its header. Clip the thread shell and anchor reflow to the visible row in the existing composer resize observer. The scroll handler schedules one binary search per frame while reading history. Retain the fraction of a partially visible message rather than accumulating rounding errors. A changed width cancels an armed swipe.

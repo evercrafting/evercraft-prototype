@@ -21,6 +21,8 @@ let rejectNext=false,denyFull,thumbBytes;
 const fullDecision=new Promise(resolve=>{denyFull=resolve;});
 let shared,wallRevision=0,privateCalls=0,avatarRevoked=false;
 let groupShared=null,groupRevision=0,groupWrites=0,groupReads={};
+const queuedRead=process.env.EVERCRAFT_QUEUED_READ==='1';
+const confirmedMarks=[];
 const rotation=process.env.EVERCRAFT_ROTATION==='1';
 const manyGroups=process.env.EVERCRAFT_GROUP_INBOX==='1';
 let shifted=false,missingGroup=false;
@@ -207,14 +209,18 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     case 'group.create':assert.equal(viewer,owner);assert.deepEqual(p.peers,[friend]);assert.equal(p.title,list.title);created=true;data=group;break;
     case 'group.accept':
       assert.equal(viewer,friend);assert.equal(p.invite_id,invite);active=true;data=group;
-      messages=Array.from({length:24},(_,i)=>({seq:24-i,author:owner,body:rotation?'Round '+(24-i)+' — I can bring the spare commander decks. Is everyone still meeting at the store before the first game?':'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
+      messages=Array.from({length:queuedRead?3:24},(_,i)=>({seq:24-i,author:owner,body:rotation?'Round '+(24-i)+' — I can bring the spare commander decks. Is everyone still meeting at the store before the first game?':'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
       break;
     case 'group.members':if(!current)return unavailable();data=[owner,...(active?[friend]:[])].map(user_id=>({user_id,display_name:names[user_id]}));break;
     case 'group.read':if(!current||revokeHistory&&p.before!==undefined)return unavailable();
       if(rejectHistoryTarget&&p.from===229){rejectHistoryTarget=false;data=[];break;}
       data=backlog?messages.filter(row=>(p.from===undefined||row.seq>=p.from)&&(p.before===undefined||row.seq<p.before))
       .slice(p.from===undefined?0:-41):messages;break;
-    case 'group.mark':if(!current)return unavailable();if(backlog)marked=Math.max(marked,p.seq);data=null;break;
+    case 'group.mark':
+      if(!current)return unavailable();
+      if(queuedRead&&viewer===friend)confirmedMarks.push(p.seq);
+      if(backlog)marked=Math.max(marked,p.seq);
+      data=null;break;
     case 'group.send':if(!current)return unavailable();data=messages.length+1;messages.unshift({seq:data,author:viewer,body:p.body,sent_at:'2026-12-07T04:00:00.000Z'});break;
     case 'group.leave':assert.equal(viewer,friend);active=false;data=null;break;
     default:return route.fulfill({status:400,headers,json:{data:null}});
@@ -527,6 +533,23 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     return;
   }
   await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
+  if(queuedRead){
+    const view=b.screen.locator('.social-group-log');
+    const last=view.getByText('Earlier message 24',{exact:true});
+    await last.waitFor();
+    await b.screen.getByRole('textbox',{name:'Message',exact:true}).fill('See you Friday.');
+    await b.screen.getByRole('button',{name:'Send',exact:true}).tap();
+    await b.screen.getByRole('button',{name:'Retry',exact:true}).waitFor();
+    await capture(b,'pending');
+    assert.deepEqual(confirmedMarks,[],'no read cursor before interacting with the log');
+    await last.tap();
+    for(let i=0;i<20&&!confirmedMarks.length;i++)await b.p.waitForTimeout(50);
+    await last.tap();
+    await b.p.waitForTimeout(200);
+    console.log('Confirmed group positions',confirmedMarks);
+    assert.deepEqual(confirmedMarks,[24],'pending message cannot replace the last confirmed sequence');
+    return;
+  }
   if(rotation){
     const groups=await rotateHistory(b,true);
     for(let i=0;i<23;i++)dmRows.unshift({...dmRows.at(-1),id:id(600+i),sent_at:new Date(Date.parse(dmRows[0].sent_at)+10000).toISOString(),body:messages[i].body});

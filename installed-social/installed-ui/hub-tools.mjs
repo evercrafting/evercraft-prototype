@@ -821,24 +821,40 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     },{passive:true,signal});
     // Width changes rewrap older rows. Remember a visible message instead
     // of an absolute scrollTop, without measuring every row on every pan.
-    let width=scroll.clientWidth,anchor,settle,restored;
+    let width=scroll.clientWidth,anchor,nearby,settle,restored;
     const atEnd=()=>scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<36;
     following=atEnd();
     function remember(){
       settle=0;
       if(signal.aborted||following||!width||scroll.clientWidth!==width)return;
-      const rows=scroll.querySelector(group?':scope > ol':'.social-thread > ul')?.children;
-      if(!rows?.length)return;
       const top=scroll.getBoundingClientRect().top;
-      let low=0,high=rows.length;
-      while(low<high){
-        const mid=(low+high)>>1;
-        if(rows[mid].getBoundingClientRect().bottom<=top+1)low=mid+1;
-        else high=mid;
+      // Most frames stay on the same message or move to its neighbor.
+      // Read fresh bounds so image loads and edits cannot stale the offset.
+      let row=nearby,rect;
+      nearby=null;
+      if(row&&scroll.contains(row)){
+        rect=row.getBoundingClientRect();
+        const adjacent=rect.bottom<=top+1?row.nextElementSibling:
+          rect.top>top+1?row.previousElementSibling:null;
+        if(adjacent){
+          row=adjacent;
+          rect=row.getBoundingClientRect();
+        }
+      }else row=null;
+      if(!row||rect.bottom<=top+1||rect.top>top+1){
+        // Jumps, gaps and replaced rows need a fresh search.
+        const rows=scroll.querySelector(group?':scope > ol':'.social-thread > ul')?.children;
+        if(!rows?.length)return;
+        let low=0,high=rows.length;
+        while(low<high){
+          const mid=(low+high)>>1;
+          if(rows[mid].getBoundingClientRect().bottom<=top+1)low=mid+1;
+          else high=mid;
+        }
+        row=rows[low];
+        if(!row)return;
+        rect=row.getBoundingClientRect();
       }
-      const row=rows[low];
-      if(!row)return;
-      const rect=row.getBoundingClientRect();
       if(rect.height&&rect.top<top+scroll.clientHeight){
         anchor={row,offset:rect.top-top,height:rect.height};
       }
@@ -850,11 +866,14 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       // Keep the original fractional position over successive rotations.
       // Re-sampling the rounded scrollTop each time accumulates drift.
       if(!following&&scroll.scrollTop===restored&&anchor&&scroll.contains(anchor.row))return;
-      restored=anchor=null;
+      restored=null;
+      if(following)nearby=null;
+      else if(anchor)nearby=anchor.row;
+      anchor=null;
       if(!following&&!settle)settle=requestAnimationFrame(remember);
     }
     scroll.addEventListener('scroll',trackPosition,{passive:true,signal});
-    signal.addEventListener('abort',()=>{cancelAnimationFrame(settle);anchor=null;},{once:true});
+    signal.addEventListener('abort',()=>{cancelAnimationFrame(settle);anchor=nearby=null;},{once:true});
     const resize=new ResizeObserver(()=>{
       if(signal.aborted||!scroll.clientWidth)return;
       const changed=width!==scroll.clientWidth;

@@ -246,9 +246,14 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
     },{once:true});
     function observeVisible(){
       if(tools.covered()||pinStart!==undefined||!reading||at.aborted||doc.visibilityState==='hidden')return;
+      // No new confirmed rows to inspect. A prior mark may still need retrying.
+      if(seen>=previousNewest){void acknowledge(seen);return;}
       const box=logViewport.getBoundingClientRect();
       for(const row of messages.children){
+        // Optimistic rows have no server sequence. Never let their missing
+        // value replace the cursor or mark a message beyond the delivered page.
         const position=Number(row.dataset.seq);
+        if(!Number.isSafeInteger(position)||position<1)break;
         if(position<=seen)continue;
         const bounds=row.getBoundingClientRect();
         // A jump past an unread row cannot move the cumulative cursor.
