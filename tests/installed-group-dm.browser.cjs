@@ -9,6 +9,9 @@ const owner=id(1),friend=id(2),group=id(3),invite=id(4);
 const names={[owner]:'Mira',[friend]:'Rowan'};
 const dmRows=[{id:id(55),sender:friend,body:'Existing private DM',sent_at:'2026-12-07T04:00:00.000Z',read_at:'2026-12-07T04:00:00.000Z'}];
 const gif=Buffer.from('R0lGODlhIAAgAPAAAIfO6wAAACH5BAAAAAAALAAAAAAgACAAAAIehI+py+0Po5y02ouz3rz7D4biSJbmiabqyrbuC5sFADs=','base64');
+const testVotes=process.env.EVERCRAFT_REACTION_FIXTURE==='1';
+const reactionRows=new Map();
+let rejectNext=false;
 let shared,wallRevision=0,privateCalls=0,avatarRevoked=false;
 let groupShared=null,groupRevision=0,groupWrites=0,groupReads={};
 let created=false,active=false, backlog=false, marked=0, messages=[],calls=[];
@@ -43,6 +46,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     if(u.origin===new URL(HOME).origin&&u.pathname.startsWith('/evercraft-prototype/')){
      const file=path.resolve(assets,u.pathname.slice('/evercraft-prototype/'.length)||'index.html');
      if(!file.startsWith(assets+path.sep))return route.abort();
+     if(testVotes&&enable&&file.endsWith('/reaction-release.mjs'))
+       return route.fulfill({contentType:'application/javascript',body:'export const reactionsReleased=true;'});
      if(!enable&&file.endsWith('/group-dm-release.mjs'))
        return route.fulfill({contentType:'application/javascript',body:(await fs.readFile(file,'utf8')).replace('messagingBundleReleased = true','messagingBundleReleased = false')});
      try{return route.fulfill({body:await fs.readFile(file),contentType:types[path.extname(file)]||'application/octet-stream'});}
@@ -107,6 +112,18 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     const unavailable=()=>route.fulfill({status:404,headers,json:{data:null}});
     let data;
     switch(p.action){
+    case 'reactions.read':
+    case 'reactions.set':{
+      if(!testVotes||!serverHasBundle||p.kind==='group'&&(!current||p.thread!==group)||p.kind==='direct'&&p.thread!==peer)return unavailable();
+      assert(!p.actor,'actor must come from verified viewer');
+      if(p.action==='reactions.set'){
+        if(rejectNext){rejectNext=false;return unavailable();}
+        const key=p.kind+p.target+viewer;
+        if(p.symbol)reactionRows.set(key,{kind:p.kind,actor:viewer,target:p.target,symbol:p.symbol});else reactionRows.delete(key);
+        data=null;
+      }else data=[...reactionRows.values()].filter(r=>r.kind===p.kind&&p.targets.includes(r.target)).map(({kind,...r})=>r);
+      break;
+    }
     case 'profile.read':data=p.peer?[person]:[{id:viewer,display_name:names[viewer],relationship:'self',handle:names[viewer].toLowerCase()}];break;
     case 'friends.read':data=[person];break;
     case 'messages.list':data=[{peer,display_name:names[peer],body:'Existing private DM',sent_at:dmRows[0].sent_at}];break;
@@ -225,6 +242,14 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await first.evaluate(el=>{el.dataset.stabilityFixture='same-node';});
   await a.screen.getByRole('textbox',{name:'Message',exact:true}).evaluate(el=>{el.value='Still composing';});
   const source=b.screen.locator('.social-group-log').getByText('Earlier message 24',{exact:true});
+  const choose=async user=>user.screen.getByRole('button',{name:'Choose emoji'}).tap();
+  const picker=user=>user.screen.locator('.emoji-sheet[open]');
+  const groupDraft=b.screen.locator('.chat-dock textarea');
+  await choose(b);
+  await picker(b).getByRole('button',{name:'Animals & Nature'}).tap();
+  await picker(b).getByRole('button',{name:'dog face',exact:true}).tap();
+  assert.equal(await groupDraft.inputValue(),'🐶');
+  await groupDraft.fill('');
   await source.tap();
   assert.equal(await b.screen.locator('.chat-actions[open]').count(),0);
   await hold(b,source,true);
@@ -266,6 +291,21 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.p.setViewportSize(size);
   await a.p.waitForFunction(h=>Math.abs(document.querySelector('.chat-dock').getBoundingClientRect().bottom-h)<2,size.height);
   await log.evaluate(el=>el.scrollTop=el.scrollHeight);
+  if(testVotes){
+    await hold(b,source);
+    if(process.env.EVERCRAFT_GROUP_WALL_SHOT)await b.p.screenshot({path:process.env.EVERCRAFT_GROUP_WALL_SHOT+'.quick.png'});
+    await b.screen.getByRole('button',{name:'React 🔥',exact:true}).tap();
+    const chip=(user,name)=>user.screen.getByRole('button',{name,exact:true});
+    await chip(a,'React with 🔥, 1').tap();
+    await chip(b,'Remove 🔥, 2').waitFor();
+    await chip(b,'View reactions').tap();
+    await b.screen.locator('.reaction-list').getByText('Mira',{exact:true}).waitFor();
+    await b.screen.locator('.reaction-list').getByText('Remove',{exact:true}).tap();
+    await chip(a,'Remove 🔥, 1').tap();
+    await b.screen.locator('.reaction-counts').waitFor({state:'detached'});
+    assert.equal(reactionRows.size,0);
+    await log.evaluate(el=>el.scrollTop=el.scrollHeight);
+  }
   // Shared group wallpaper: choosing a photo stays local; an explicit share reaches the other member's open thread
   // on its next foreground refresh; a clear removes it for both; the composer and scroll position are untouched.
   await details(a);
@@ -311,6 +351,36 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.locator('.social-bubble-avatar img').first().waitFor();
   const draft=a.screen.getByRole('textbox',{name:'Message',exact:true});
   const original=a.screen.locator('.social-thread').getByText('Existing private DM',{exact:true});
+  await draft.fill('ab');
+  await draft.evaluate(e=>e.setSelectionRange(1,1));
+  await choose(a);
+  await picker(a).getByRole('button',{name:'Skin tone',exact:true}).tap();
+  await picker(a).getByRole('button',{name:'Medium dark skin tone'}).tap();
+  await picker(a).getByPlaceholder('Search emojis').fill('thumbs up');
+  await picker(a).getByRole('button',{name:'thumbs up',exact:true}).tap();
+  assert.equal(await draft.inputValue(),'a👍🏾b');
+  await draft.fill('');
+  await choose(a);
+  await picker(a).getByText('👍🏾',{exact:true}).first().tap();
+  await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
+  await a.screen.locator('[data-message-id] [data-emoji=one]').getByText('👍🏾',{exact:true}).waitFor();
+  await draft.fill('👩🏾‍💻🇨🇦');
+  await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
+  await a.screen.locator('[data-message-id] [data-emoji=few]').waitFor();
+  if(testVotes){
+    await hold(a,original);
+    await a.screen.getByRole('button',{name:'More reactions'}).tap();
+    await picker(a).getByRole('button',{name:'Smileys & Emotion'}).tap();
+    if(process.env.EVERCRAFT_GROUP_WALL_SHOT)await a.p.screenshot({path:process.env.EVERCRAFT_GROUP_WALL_SHOT+'.picker.png'});
+    await picker(a).getByPlaceholder('Search emojis').fill('rocket');
+    await picker(a).getByRole('button',{name:'rocket',exact:true}).tap();
+    await a.screen.getByRole('button',{name:'Remove 🚀, 1'}).waitFor();
+    await hold(a,original);
+    rejectNext=true;
+    await a.screen.getByRole('button',{name:'React 😂',exact:true}).tap();
+    await a.screen.getByText('Couldn’t save reaction. Try again.').waitFor();
+    await a.screen.getByRole('button',{name:'Remove 🚀, 1'}).waitFor();
+  }
   await hold(a,original);
   await a.screen.getByText('Pin for me',{exact:true}).tap();
   await details(a);
@@ -371,6 +441,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await openDm(b.screen);
   assert.equal((await still).status(),200);
   await b.screen.locator('.social-header-avatar img').waitFor();
+  if(testVotes)await b.screen.getByRole('button',{name:'React with 🚀, 1'}).waitFor();
   avatarRevoked=true;
   await b.p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
   await b.screen.locator('.social-header-avatar img').waitFor({state:'detached'});
