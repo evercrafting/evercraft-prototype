@@ -1,3 +1,9 @@
+## Installed Social conversation gestures
+
+Branch `work/social-conversation-motion` builds on #378 at `62ca76b`. Compare friends-motion, group-motion and motion-tools with friends-emoji, group-emoji and emoji-tools. The shell keeps previous immutable resources for cache misses. The shared gesture recognizer follows horizontal movement toward the conversation center and commits on release. Ordinary taps still open media and a hold still opens the contextual menu. Reading anchors are temporary, scoped to this session and resolve only against loaded rows. Unread group paging has priority. Personal pins and group labels stay on this device.
+
+Virtual iPhone 13 and Pixel 7 verification includes touch in Chromium and pointer drags in mobile WebKit, viewport changes, reduced motion, return positions and recorded synthetic DM and group flows. Set EVERCRAFT_MOTION_VIDEO to a local directory to capture these flows in installed-group-dm.browser.cjs. No footage or private data belongs in the public repo. The PR tracks release checks and live shell verification. Next, keep reactions gated until the installed service has a verified participant-scoped release. Native keyboard and installed hardware follow-up remains with the owner.
+
 ## Installed Social emoji and reactions
 
 Branch `work/social-native-emoji` follows #377 at `2bafc98`. Compare friends-emoji, group-emoji and emoji-tools with friends-hold, group-hold and hold-tools. The previous physical paths remain intact for older shells. The composer uses the system keyboard and a searchable native Unicode picker with account-specific recents and tone preference on this device. The catalog adapts fully qualified Unicode Emoji 18.0 sequences and names under the notice embedded in emoji-data.mjs. Glyph availability depends on the OS.

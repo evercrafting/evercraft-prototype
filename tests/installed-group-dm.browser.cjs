@@ -20,7 +20,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
  const browser=process.env.WEBKIT?await webkit.launch({executablePath:process.env.WEBKIT_BIN}):await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
  try{
   async function enter(viewer,enable,device,{assets=root,serverHasBundle=enable}={}){
-   const ctx=await browser.newContext({...devices[device],serviceWorkers:'block'});
+   const ctx=await browser.newContext({...devices[device],serviceWorkers:'block',
+     recordVideo:process.env.EVERCRAFT_MOTION_VIDEO&&enable?{dir:process.env.EVERCRAFT_MOTION_VIDEO,size:devices[device].viewport}:undefined});
    // WebKit omits Blob PUT bodies from Playwright's intercepted request.
    // Capture the actual outgoing JPEG before the request reaches the route.
    let jpeg;
@@ -159,24 +160,48 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    if(enable)await screen.getByRole('button',{name:viewer===owner?'+ New group':'Group chats',exact:true}).click();
    return {ctx,p,screen};
   }
+  async function swipe({p,screen,ctx},el,direction=1){
+   await el.scrollIntoViewIfNeeded();
+   await p.waitForTimeout(300);
+   const r=await el.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
+   const session=process.env.WEBKIT?null:await ctx.newCDPSession(p);
+   const touch=(type,dx)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:x+direction*dx,y}]});
+   if(session)await touch('touchStart',0);
+   else{await p.mouse.move(x,y);await p.mouse.down();}
+   for(const dx of [10,19,30,43,55,66,82]){
+     if(session)await touch('touchMove',dx);
+     else await p.mouse.move(x+direction*dx,y);
+     await p.waitForTimeout(22);
+   }
+   assert.equal(await screen.locator('[data-swipe][data-ready=true]').count(),1);
+   assert((await el.boundingBox()).x*direction-r.x*direction>50);
+   if(session){await touch('touchEnd');await session.detach();}
+   else await p.mouse.up();
+   await screen.locator('.chat-reply strong').waitFor({timeout:2000});
+   assert(await screen.locator('.chat-dock textarea').evaluate(el=>document.activeElement===el));
+   assert.equal(await screen.locator('[data-swipe],.chat-actions[open],.chat-viewer[open]').count(),0);
+   await p.waitForTimeout(320);
+  }
   async function hold({p,screen,ctx},el,drag=false){
    await el.scrollIntoViewIfNeeded();
    await p.waitForTimeout(320);
    const rect=await el.boundingBox();
    const x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+   const settle=()=>drag?p.waitForTimeout(570):screen.locator('.chat-actions[open]').waitFor({timeout:1600});
    if(process.env.WEBKIT){
     await p.mouse.move(x,y);await p.mouse.down();
     await p.mouse.move(x+(drag?24:3),y);
-    await p.waitForTimeout(570);await p.mouse.up();
+    await settle();await p.mouse.up();
    }else{
     const session=await ctx.newCDPSession(p);
     const touch=(type,dx)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:x+dx,y}]});
     await touch('touchStart',0);await touch('touchMove',drag?24:3);
-    await p.waitForTimeout(570);await touch('touchEnd');await session.detach();
+    await settle();await touch('touchEnd');await session.detach();
    }
    const menu=screen.locator('.chat-actions[open]');
    if(drag){assert.equal(await menu.count(),0);return;}
    await menu.waitFor();
+   assert.equal(await screen.locator(".chat-selected").count(),1);
    if(process.env.EVERCRAFT_GROUP_WALL_SHOT)await p.screenshot({path:process.env.EVERCRAFT_GROUP_WALL_SHOT+'.menu.png'});
    const box=await menu.boundingBox();
    assert(box.y>=0&&box.y+box.height<=p.viewportSize().height+1);
@@ -246,6 +271,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const picker=user=>user.screen.locator('.emoji-sheet[open]');
   const groupDraft=b.screen.locator('.chat-dock textarea');
   await choose(b);
+  assert((await groupDraft.boundingBox()).width>200);
   await picker(b).getByRole('button',{name:'Animals & Nature'}).tap();
   await picker(b).getByRole('button',{name:'dog face',exact:true}).tap();
   assert.equal(await groupDraft.inputValue(),'🐶');
@@ -258,8 +284,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   assert(await b.screen.locator('.chat-title span:last-child').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'short group title fits beside pin count');
   await b.screen.getByRole('button',{name:'Pinned messages, 1'}).tap();
   await b.screen.getByText('Mira · Earlier message 24').tap();
-  await hold(b,source);
-  await b.screen.getByText('Reply',{exact:true}).tap();
+  await swipe(b,source);
   await b.screen.getByRole('textbox',{name:'Message',exact:true}).fill('See you Friday.');
   await b.screen.getByRole('button',{name:'Send',exact:true}).tap();
   await b.screen.getByText('See you Friday.',{exact:true}).waitFor();
@@ -391,13 +416,16 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.getByText('Reply',{exact:true}).tap();
   await a.screen.locator('.chat-reply button').tap();
   assert.equal(await a.screen.locator('.chat-reply').isVisible(),false);
-  await hold(a,original);
-  await a.screen.getByText('Reply',{exact:true}).tap();
+  await swipe(a,original);
   await draft.fill('Reply test');
   await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
   await a.screen.locator('[data-message-id] .chat-quote').first().waitFor();
   assert.match(await a.screen.locator('.chat-quote').first().innerText(),/Existing private DM/);
   if(process.env.EVERCRAFT_GROUP_WALL_SHOT)await a.p.screenshot({path:process.env.EVERCRAFT_GROUP_WALL_SHOT+'.dm.png'});
+  await a.p.emulateMedia({reducedMotion:'reduce'});
+  await swipe(a,a.screen.getByText('Reply test',{exact:true}).last(),-1);
+  await a.screen.locator('.chat-reply button').tap();
+  await a.p.emulateMedia({reducedMotion:'no-preference'});
   await draft.focus();
   const viewport=a.p.viewportSize();
   await a.p.setViewportSize({...viewport,height:450});
@@ -485,5 +513,5 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   assert(marked<181);
   assert.equal(await composer.inputValue(),'Kept while reopening');
   console.log('Installed Home → Social → Messages: gated fallback; combined iPhone and Pixel fixtures exercised group unread, text DMs, attachment upload/read/delete, peer avatars, and shared wallpaper (1:1 and group).');
- }finally{await browser.close();}
+ }finally{await Promise.all(browser.contexts().map(ctx=>ctx.close()));await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
