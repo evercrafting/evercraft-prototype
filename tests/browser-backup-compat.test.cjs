@@ -268,7 +268,8 @@ test('a failed restore remains retryable and the persisted copy blocks a repeate
  const storage={snapshot:JSON.stringify(initial),fail:true};
  const vmctx={h:initial,backupDecks:[backup],backupRead:1,I:{},TextEncoder,crypto:require('node:crypto').webcrypto,
   $n:'ec5',lastSavedLibrary:storage.snapshot,localStorage:{getItem:()=>storage.snapshot},
-  prepareRestoredDeck:prepare,resolveRestoredCover:async()=>null,readBackupCommanderFraming:exportsApi.readBackupCommanderFraming,
+  prepareRestoredDeck:prepare,resolveRestoredCover:async()=>null,
+  readBackupCommanderFraming:exportsApi.readBackupCommanderFraming,deckCoverSource:deck=>deck.pr[deck.cmd[0]].art,
   X:()=>1700000000000,A:message=>messages.push(message),o:value=>value,K:()=>{},qt:()=>{},location:{},
   P:()=>{
    if(storage.fail)return false;
