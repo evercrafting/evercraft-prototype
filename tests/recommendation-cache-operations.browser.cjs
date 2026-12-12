@@ -136,7 +136,7 @@ async function main() {
     const restored = await page.evaluate(names => names.slice(0, -1).map(name => window.recommendationQA.synergyCard(name).sid), names);
     assert.deepEqual(restored, cards.map(card => card.id), "exact artwork survives reopening");
     if (!process.argv.includes("--baseline")) {
-      assert.equal(result.writes.length, 2, "persist the collection and all successful fallbacks in two writes");
+      assert.equal(result.writes.length, 1, "persist the collection and successful fallbacks together after independent rows can paint");
       assert.equal(result.repeatWrites, 0, "skip writing an unchanged exact-art cache");
     }
   } finally {

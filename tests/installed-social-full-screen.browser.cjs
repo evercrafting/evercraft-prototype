@@ -613,7 +613,16 @@ const findPeopleWebKit=process.env.EVERCRAFT_FIND_PEOPLE_WEBKIT==='1';
   await drag.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await drag.detach();
   await page.waitForFunction(()=>document.activeElement.tagName!=='TEXTAREA');
-  await page.waitForTimeout(550);
+  // Let touch momentum settle before measuring whether an incoming message moves the reader.
+  await page.waitForFunction(()=>{
+   const scrollbox=document.querySelector('#staging-friends .social-scrollbox');
+   const now=performance.now();
+   if(window.fixtureChatScroll?.top!==scrollbox.scrollTop){
+    window.fixtureChatScroll={top:scrollbox.scrollTop,since:now};
+    return false;
+   }
+   return now-window.fixtureChatScroll.since>=150;
+  });
   assert.equal((await dock.boundingBox()).y,bottom.y);
   assert.equal(await screen.locator('.chat-actions[open]').count(),0);
   const reading=await box.evaluate(e=>{e.scrollTop=Math.round((e.scrollHeight-e.clientHeight)*.26);return e.scrollTop});

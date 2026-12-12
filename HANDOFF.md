@@ -6,9 +6,25 @@ The optional suggestion list is exercised through a local browser fixture. It de
 
 Reconciled with published Pages `8548ada` (#370), whose source tree matches `84e2f9c5` (#368) byte for byte and uses `friends-messaging.mjs`. The candidate extends Add a friend in that entry point and keeps the previous Friends module available for rollback. On iPhone 13 and Pixel 7 Chromium the full Social journey passed with and without the suggestion fixture, alongside 43 focused Node checks. The fixture selects with Enter, restores focus on Escape, cancels on connection loss, and exercises exact search when suggestions are unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive. The protected signed-in provider and badge acceptance gate the next integration.
 
-Pages now serves `1084b8d` (#388), with Social loading `friends-touch.mjs?v=touch1`. The branch carries the same dormant suggestions into the touch entry and preserves its Find action, the current sign-in and guest behavior, the unread dot, chat behavior, and published cache versions. Run the existing integrity generator for changed Social assets. Version the release assets and hashes together once the protected suggestion binding is ready.
+Pages now serves `d80f403` (#390), with Social loading `friends-touch.mjs?v=touch1`. The branch carries the same dormant suggestions into the touch entry and preserves its Find action, the current sign-in and guest behavior, the unread dot, chat behavior, and published cache versions. Run the existing integrity generator for changed Social assets. Version the release assets and hashes together once the protected suggestion binding is ready.
 
 For WebKit coverage of Add a friend, run `EVERCRAFT_FIND_PEOPLE_WEBKIT=1 EVERCRAFT_FIND_PEOPLE_FIXTURE=1 node tests/installed-social-full-screen.browser.cjs` with the iPhone 13 profile and repeat with `EVERCRAFT_FIND_PEOPLE_FIXTURE=0`. This exercises lookup and suggestion interactions without the Chromium-specific gesture tests; the Chromium fixture still runs the complete Social journey.
+
+## Best Synergies artwork queue and full-view recovery
+
+The Home Screen artwork follow-up starts from #389 (`593b901`). The older #56 retry is already represented in main. Do not replay its stale shell files.
+
+Rows request print-matched thumbnails before they enter the viewport, instead of competing for large images. Each successful batch member can paint even when a different card needs a slow exact-name lookup. In the carousel, the current card gets priority; it can display its own thumbnail while full-size art decodes, retry a transient metadata failure, and retry the exact printing after an image failure. The enlarged viewer can reuse the same printing's cached artwork and promote it in place. A known saved printing never borrows a different edition's artwork. Pricing, analysis, rankings, filters and saved decks are unchanged.
+
+Use `node tests/synergy-art-queue.browser.cjs` for the Hungry Ghoul regression, including the list with a held lookup and stalled full images, then a cold carousel card, enlarged view and return. The fixture supports mobile Chromium and WebKit; `--baseline` verifies the old blocked-list behavior. Native Pages is the only deployment route, #389 is the rollback, and exact shell/service-worker bytes must match after publication. Physical handset acceptance is separate.
+
+## Finish-specific card pricing
+
+`work/card-pricing-resolution` starts from Pages #388. The previous deck summary treated a missing stored price as permanent, even when the exact card and finish had a public quote. Some legacy defaults also point to digital-only printings, which cannot have a paper price for that exact edition.
+
+The shared Pages resolver batches public printing IDs, honors provider backoff, keeps a bounded cache of last observed exact-finish prices, and checks again while the app is in use. It tries current USD, last verified USD, Cardmarket EUR for the exact finish, then an explicitly labeled current USD comparable with the same Oracle ID and finish. EUR stays outside the USD total, and an unsupported or unresolved finish is never replaced by another finish’s market quote. Recommendation catalog figures are labeled estimates when the printing/finish is not known. No account, saved deck, selected printing, checkout URL, database, paid provider or release control is changed.
+
+Synthetic device coverage: `node tests/card-pricing.browser.cjs` plus the Home Screen QA exact-printing, provider, scanner, recommendation, shell/security and rollback cases. Use native Pages only after the tested candidate checks pass; keep #388 as rollback and match the served shell, app and worker. Actual private deck row and owner’s physical app are not part of the disposable fixture.
 
 ## Deck Library possessive heading
 
