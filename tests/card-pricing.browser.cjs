@@ -99,12 +99,15 @@ async function main(){
         p.rememberPriceRow(missing,Date.now());
         const stale=p.quoteText(last),scan=p.scanPriceLabel(digital,"foil");
         const upgrade=p.recommendationQuote({sid:missing.id,oid:missing.oracle_id,fin:["foil"],usd:null,priceEstimate:true});
-        return {last,stillLast,stale,scan,upgrade};
+        const wrong={...selected,oracle:missing.oracle_id};
+        const noMismatchQuote=p.resolvePrice(wrong,{refresh:false});
+        return {last,stillLast,stale,scan,upgrade,noMismatchQuote};
       },{exact,related,digital,missing});
       assert.equal(result.last.amount,18.25);
       assert.equal(result.stillLast.kind,"last");
       assert.match(result.stale,/Last verified/);
       assert.equal(result.upgrade,null,"Nonfoil is never borrowed for a missing foil");
+      assert.equal(result.noMismatchQuote,null,"A stale printing reference must not attach another card's quote");
       await page.waitForFunction(row=>window.pricingQA.scanPriceLabel(row,"foil").includes("Estimate · paper printing, same finish"),digital);
       assert.equal(await page.evaluate(row=>window.pricingQA.scanPriceLabel(row,"foil"),digital),"$18.25 · Estimate · paper printing, same finish");
       assert.deepEqual(errors,[]);

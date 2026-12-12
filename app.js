@@ -6117,7 +6117,7 @@ function priceSubject(card,printing=null,finish=null){
   if(raw&&!priceReceivedAt.has(printing))rememberPriceRow(printing);
   return {id:printing?printing.id:card?.sid,set:String((printing?printing.set:card?.set)||"").toLowerCase(),
     cn:String((printing?printing.collector_number??printing.cn:card?.cn)??""),
-    lang:(printing?printing.lang:card?.lang)||"en",oracle:printing?.oracle_id||card?.oid,
+    lang:(printing?printing.lang:card?.lang)||"en",oracle:printing?.oracle_id||card?.oid,name:printing?.name||card?.n,
     finish:finish||printing?.finish||card?.fin?.[0]||"nonfoil",
     legacy:raw||card?.priceEstimate&&!printing?null:printing?printing.usd:card?.usd};
 }
@@ -6140,7 +6140,7 @@ function rememberPriceRow(raw,checkedAt=Date.now(),alias=null){
     markets[finish]={usd,eur,last:usd??previous?.markets?.[finish]?.last??null,
       lastAt:usd!==null?checkedAt:previous?.markets?.[finish]?.lastAt??0};
   }
-  const entry={id,oracle:raw.oracle_id,paper,checkedAt,usdAt:checkedAt,markets};
+  const entry={id,oracle:raw.oracle_id,name:raw.name,paper,checkedAt,usdAt:checkedAt,markets};
   for(const key of [id,alias].filter(Boolean)){priceQuotes.delete(key);priceQuotes.set(key,entry)}
   while(priceQuotes.size>900)priceQuotes.delete(priceQuotes.keys().next().value);
   priceWrite=true;
@@ -6148,6 +6148,13 @@ function rememberPriceRow(raw,checkedAt=Date.now(),alias=null){
 function resolvePrice(subject,{refresh=true,estimate=true}={}){
   if(!subject||!Object.hasOwn(Ne,subject.finish))return null;
   const key=exactPriceKey(subject),record=key&&priceQuotes.get(key);
+  if(record){
+    // A legacy set/collector can point at another card even when the provider returns it successfully.
+    const nameKey=value=>String(value||"").split(" // ")[0].normalize("NFKC").trim().toLowerCase();
+    const wrongOracle=subject.oracle&&record.oracle&&subject.oracle!==record.oracle;
+    const wrongAlias=key.includes("/")&&subject.name&&nameKey(subject.name)!==nameKey(record.name);
+    if(wrongOracle||wrongAlias)return null;
+  }
   const row=record?.markets?.[subject.finish],age=priceAge(record?.checkedAt);
   const oracle=record?.oracle||subject.oracle;
   const amount=row&&priceNumber(row.usd);
