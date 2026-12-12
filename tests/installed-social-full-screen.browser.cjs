@@ -505,13 +505,19 @@ const results=[];
   await send.focus();
   const dock=screen.locator('.chat-dock');
   const bottom=await dock.boundingBox();
+  // A touch release can keep coasting beyond a fixed delay on a slow runner.
+  // Finish the kinetic scroll before testing the separate stationary reader.
+  await box.evaluate(el=>{
+    window.historyDragFinished=false;
+    el.addEventListener('scrollend',()=>{window.historyDragFinished=true;},{once:true});
+  });
   const drag=await ctx.newCDPSession(page);
   await drag.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:150,y:210}]});
   for(let y=232;y<330;y+=22)await drag.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:150,y}]});
   await drag.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await drag.detach();
   await page.waitForFunction(()=>document.activeElement.tagName!=='TEXTAREA');
-  await page.waitForTimeout(550);
+  await page.waitForFunction(()=>window.historyDragFinished,null,{timeout:5000});
   assert.equal((await dock.boundingBox()).y,bottom.y);
   assert.equal(await screen.locator('.chat-actions[open]').count(),0);
   const reading=await box.evaluate(e=>{e.scrollTop=Math.round((e.scrollHeight-e.clientHeight)*.26);return e.scrollTop});
@@ -519,7 +525,8 @@ const results=[];
   arriving.push({id:id(932),sender:peers[23].id,body:'Reply while reading history',sent_at:new Date(time+180000).toISOString()});
   const jump=screen.getByRole('button',{name:'1 new message ↓'});
   await jump.waitFor({timeout:12000});
-  assert(Math.abs(await box.evaluate(e=>e.scrollTop)-reading)<=3);
+  const afterArrival=await box.evaluate(e=>e.scrollTop);
+  assert(Math.abs(afterArrival-reading)<=3,'incoming reply moved reading position from '+reading+' to '+afterArrival);
   await jump.click();
   await jump.waitFor({state:'hidden'});
   assert.equal(await send.inputValue(),'I am still typing this');
