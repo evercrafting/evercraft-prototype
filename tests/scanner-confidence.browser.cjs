@@ -8,17 +8,17 @@ ring.image_uris={normal:ringImage,small:ringImage};
 const witness={...ring,name:"Eternal Witness",id:"1c4d18a4-5391-47b8-9081-000000000001",oracle_id:"1c4d18a4-5391-47b8-9081-000000000002",type_line:"Creature — Human Shaman",
   mana_cost:"{1}{G}{G}",oracle_text:"When this creature enters, you may return target card from your graveyard to your hand."};
 cards.push(witness);
-const crypt={...witness,id:"fixture-crypt",oracle_id:"fixture-crypt-oracle",name:"Crowded Crypt"};
-const offer={...ring,id:"fixture-offer",oracle_id:"fixture-offer-oracle",name:"An Offer You Can't Refuse",prices:{}};
-const well={...ring,id:"fixture-well",oracle_id:"fixture-well-oracle",name:"Well of Lost Dreams",
+const crypt={...witness,id:"97ee5329-353d-4524-bae9-000000000001",oracle_id:"97ee5329-353d-4524-bae9-000000000002",name:"Crowded Crypt"};
+const offer={...ring,id:"97ee5329-353d-4524-bae9-000000000003",oracle_id:"97ee5329-353d-4524-bae9-000000000004",name:"An Offer You Can't Refuse",prices:{}};
+const well={...ring,id:"97ee5329-353d-4524-bae9-000000000006",oracle_id:"97ee5329-353d-4524-bae9-000000000007",name:"Well of Lost Dreams",
   set:"ltc",collector_number:"291",prices:{usd:"3.35",usd_foil:"7.10"}};
 cards.push(crypt,offer,well);
-const token={...ring,id:"fixture-cat-soldier",oracle_id:null,name:"Cat Soldier",layout:"token",
+const token={...ring,id:"97ee5329-353d-4524-bae9-000000000008",oracle_id:null,name:"Cat Soldier",layout:"token",
   set:"tfic",collector_number:"9",type_line:"Token Creature — Cat Soldier",finishes:["nonfoil"],prices:{usd:"0.38"}};
-const treasure={...token,id:"fixture-treasure",name:"Treasure",type_line:"Token Artifact — Treasure"};
-const cat={...token,id:"fixture-cat",name:"Cat",set:"tdmr",collector_number:"3",prices:{usd:"0.33"}};
-const ox={...token,id:"fixture-ox",name:"Ox",prices:{usd:"0.41"}};
-const unindexedToken={...token,id:"fixture-new-token",name:"Uncatalogued Test Token"};
+const treasure={...token,id:"97ee5329-353d-4524-bae9-000000000010",name:"Treasure",type_line:"Token Artifact — Treasure"};
+const cat={...token,id:"97ee5329-353d-4524-bae9-000000000011",name:"Cat",set:"tdmr",collector_number:"3",prices:{usd:"0.33"}};
+const ox={...token,id:"97ee5329-353d-4524-bae9-000000000012",name:"Ox",prices:{usd:"0.41"}};
+const unindexedToken={...token,id:"97ee5329-353d-4524-bae9-000000000013",name:"Uncatalogued Test Token"};
 cards.push(cat,treasure,ox);
 (async()=>{
  const browser=await (process.env.EVERCRAFT_QA_ENGINE==="webkit"
@@ -118,14 +118,14 @@ cards.push(cat,treasure,ox);
    }
    if(u.hostname!=="api.scryfall.com")return r.abort();
    if(u.pathname==="/cards/fic/359")return r.fulfill({json:pricedRing()});
-   if(u.pathname==="/cards/2x2/421")return r.fulfill({json:{...ring,id:"sol-ring-second-printing",
+   if(u.pathname==="/cards/2x2/421")return r.fulfill({json:{...ring,id:"97ee5329-353d-4524-bae9-000000000014",
      set:"2x2",collector_number:"421",finishes:["nonfoil"],prices:{usd:"4.23"}}});
    if(u.pathname==="/cards/named"){
     const name=u.searchParams.get("exact");
     if(name==="Crowded Crypt")await cryptGate;
     if(name==="Treasure")await treasureGate;
     if(name==="Cat Soldier"&&process.env.EVERCRAFT_SCANNER_BASELINE!=="1")
-      return r.fulfill({json:{...token,id:"fixture-digital-cat-soldier",games:["arena"],prices:{usd:"99"}}});
+      return r.fulfill({json:{...token,id:"97ee5329-353d-4524-bae9-000000000009",games:["arena"],prices:{usd:"99"}}});
     return r.fulfill({json:cards.find(x=>x.name===name)||{}});
    }
    if(u.pathname==="/cards/search"){
@@ -140,9 +140,9 @@ cards.push(cat,treasure,ox);
      return r.fulfill({json:{data:[token,{...token,prices:{usd:"99"}}]}});
     }
     if(q==="oracleid:"+offer.oracle_id+" game:paper")
-     return r.fulfill({json:{data:[offer,{...offer,id:"fixture-offer-priced",set:"snc",collector_number:"51",prices:{usd:"1.25"}}]}});
+     return r.fulfill({json:{data:[offer,{...offer,id:"97ee5329-353d-4524-bae9-000000000005",set:"snc",collector_number:"51",prices:{usd:"1.25"}}]}});
     if(q!=="oracleid:"+ring.oracle_id+" game:paper")return r.fulfill({json:{data:[]}});
-    return r.fulfill({json:{data:[pricedRing(),{...ring,id:"sol-ring-second-printing",
+    return r.fulfill({json:{data:[pricedRing(),{...ring,id:"97ee5329-353d-4524-bae9-000000000014",
       set:"2x2",collector_number:"421",image_uris:{normal:otherImage,small:otherImage},prices:{usd:"4.23",usd_foil:"8.50"}}]}});
    }
    return r.abort();
@@ -360,8 +360,8 @@ cards.push(cat,treasure,ox);
   assert.equal(await p.evaluate(()=>window.cameraStarts),cameraStarts,"tokens use the same camera stream");
   await p.getByRole("button",{name:"View printings"}).tap();
   await p.getByText("Non-foil · $0.38",{exact:true}).waitFor();
-  assert.equal(await p.locator('[data-id="fixture-cat-soldier"]').count(),1,"only one exact paper token row");
-  assert.equal(await p.locator('[data-id="fixture-digital-cat-soldier"]').count(),0);
+  assert.equal(await p.locator('[data-id="97ee5329-353d-4524-bae9-000000000008"]').count(),1,"only one exact paper token row");
+  assert.equal(await p.locator('[data-id="97ee5329-353d-4524-bae9-000000000009"]').count(),0);
   await p.getByRole("button",{name:"Back to price"}).tap();
   await p.evaluate(()=>window.scanReads=[{text:"Cat",confidence:98},{text:"Cat",confidence:97}]);
   await price.getByText("Cat",{exact:true}).waitFor();
