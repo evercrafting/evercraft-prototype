@@ -1,11 +1,35 @@
 const assert = require("node:assert/strict");
-const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
+const { chromium, webkit, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
+
+const { useLocalLibrary } = require("./support/local-home-screen.cjs");
+
+async function assertChipLayout(chip) {
+  await chip.waitFor();
+  const sizing = await chip.evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    const center = rect.x + rect.width / 2;
+    const stats = [...button.parentElement.querySelectorAll(".chip")].filter(chip => chip !== button);
+    return {
+      height: rect.height,
+      fontSize: getComputedStyle(button).fontSize,
+      stats: stats.map(stat => [stat.getBoundingClientRect().height, getComputedStyle(stat).fontSize]),
+      hitAbove: document.elementFromPoint(center, rect.top - 4)?.closest("button") === button,
+      hitBelow: document.elementFromPoint(center, rect.bottom + 4)?.closest("button") === button,
+    };
+  });
+  assert(sizing.stats.length >= 3);
+  for (const [height, fontSize] of sizing.stats) {
+    assert.equal(sizing.height, height, "The combo chip should use the adjacent stat height");
+    assert.equal(sizing.fontSize, fontSize, "The combo chip should use the adjacent stat font size");
+  }
+  assert(sizing.hitAbove && sizing.hitBelow, "The compact visual must keep the larger touch target");
+}
 
 async function main() {
   const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8276/";
-  const browser = await chromium.launch({
-    executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"],
-  });
+  const useWebKit = process.env.EVERCRAFT_QA_ENGINE === "webkit";
+  const browser = await (useWebKit ? webkit.launch({ executablePath: process.env.EVERCRAFT_QA_WEBKIT }) :
+    chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] }));
   try {
     for (const width of [320, 390, 412]) {
       const context = await browser.newContext({
@@ -14,12 +38,20 @@ async function main() {
       });
       await context.route("**/*", route =>
         new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort());
-      await context.addInitScript(() => {
-        if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
+      // Provide fixture card metadata before the application reads the saved deck on reload.
+      await context.route("**/data5.js?*", async route => {
+        const response = await route.fetch();
+        await route.fulfill({ response, body: (await response.text()) + `
+          window.EC5.cards["sanguine-bond"] ||= {s:"sanguine-bond",n:"Sanguine Bond",tl:"Enchantment",ci:["B"],mv:5};
+          window.EC5.cards["exquisite-blood"] ||= {s:"exquisite-blood",n:"Exquisite Blood",tl:"Enchantment",ci:["B"],mv:5};
+        ` });
       });
+      await useLocalLibrary(context, "Combo chip QA");
       const page = await context.newPage();
+      page.setDefaultTimeout(10000);
       await page.goto(base + "#/deck/gandalf");
       const badge = page.getByRole("button", { name: "Infinite combos None found" });
+      await assertChipLayout(badge);
       await badge.tap();
       const sheet = page.getByRole("dialog", { name: "Infinite combos" });
       assert.match(await sheet.innerText(), /No documented infinite combos/);
@@ -38,17 +70,10 @@ async function main() {
         }
         localStorage.ec5 = JSON.stringify(state);
       });
-      // Provide fixture card metadata before the application reads the saved deck on reload.
-      await context.route("**/data5.js?*", async route => {
-        const response = await route.fetch();
-        await route.fulfill({ response, body: (await response.text()) + `
-          window.EC5.cards["sanguine-bond"] ||= {s:"sanguine-bond",n:"Sanguine Bond",tl:"Enchantment",ci:["B"],mv:5};
-          window.EC5.cards["exquisite-blood"] ||= {s:"exquisite-blood",n:"Exquisite Blood",tl:"Enchantment",ci:["B"],mv:5};
-        ` });
-      });
       await page.reload();
       const found = page.getByRole("button", { name: "Infinite combos Found" });
       const saved = await page.evaluate(() => localStorage.ec5);
+      await assertChipLayout(found);
       await found.tap();
       await sheet.getByRole("heading", { name: "Sanguine Bond + Exquisite Blood" }).waitFor();
       assert.match(await sheet.innerText(), /Infinite lifeloss/);
@@ -78,7 +103,7 @@ async function main() {
       assert.equal(await page.evaluate(() => localStorage.ec5), saved);
       await context.close();
     }
-    console.log("Infinite combo empty and matched states, in-app steps, saved artwork, enlargement, focus return and saved deck preservation passed at 320px, 390px and 412px.");
+    console.log("Equal stat-chip sizing, expanded touch area, and infinite combo empty and matched states, in-app steps, saved artwork, enlargement, focus return and saved deck preservation passed at 320px, 390px and 412px.");
   } finally {
     await browser.close();
   }

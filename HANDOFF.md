@@ -2,6 +2,14 @@
 
 `work/branded-entry-prep` includes the #384 Pages merge 51628d2. See docs/PUBLIC-ENTRY.md for the isolated build and activation order. Generated entry, invite, privacy and terms paths passed intercepted iPhone 13 and Pixel 7 Chromium tests. DNS binding, real TLS, QR client acceptance and provider verification remain open. The draft now accepts exact branded QR fragments in the installed reader, with legacy senders unchanged. Both QR formats passed offline. No workflow changes. Do not merge to deploy the static site.
 
+## Deck Overview stat-chip sizing
+
+`work/deck-stat-chip-sizing` makes the shared Infinite combos chip match the adjacent deck stats, whether it says Found or None found. Its larger tap area, details sheet, combo detection, and saved data are unchanged. The shell adds a separate integrity-pinned stylesheet so older cached builds keep their exact assets. Use the existing approved Pages release lane and verify the served shell, stylesheet and worker. Keep #385 (`647a581`) as the additive rollback baseline.
+
+## Home Screen unread notification dot
+
+`work/home-unread-blue-dot` changes only the bell’s unread dot to blue (`#60a5fa`). The bell, placement, unread behavior and inbox controls are unchanged. The stylesheet and shell cache pins advance together. Synthetic Home Screen entry passed in mobile Chromium (iPhone 13 and Pixel 7) and WebKit (iPhone 13); all seven shell integrity and service worker security checks passed. Release on native Pages and verify the live shell, style and service worker. Retain #384 (`51628d2`) as the rollback baseline until the new revision is verified.
+
 ## Guest sign-in visual correction
 
 `work/guest-layout` from #381 keeps the existing provider controls and logo in place. Only the OR and guest button styling changes, with a new shell version and verified integrity. The iPhone 13 Chromium sign-in screenshot differs only below Discord. Both iPhone 13 and Pixel 7 Chromium profiles passed sign-out, guest entry and fixture session return. 18 shell, worker and session tests passed. Release through native Pages and check the public worker and rendered sign-in. Keep the domain assignment independent.
