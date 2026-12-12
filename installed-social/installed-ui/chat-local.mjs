@@ -23,7 +23,11 @@ export function linkSummary(href,cards){
       index=new Map(Object.values(cards).filter(c=>c?.uri&&c.n).map(c=>[c.uri,c]));
     }
     const card=index.get(url.origin+url.pathname);
-    if(card)return {host:url.host,title:card.n,detail:[card.mc,card.tl,card.ot].filter(Boolean).join(' · ').slice(0,240)};
+    if(card){
+      const text=[card.mc,card.tl,card.ot].filter(Boolean).join(' · ');
+      const detail=text.length<=240?text:Array.from(text).slice(0,239).join('').replace(/\s+\S*$/u,'')+'…';
+      return {host:url.host,title:card.n,detail};
+    }
   }
   return {host:url.host,title:url.pathname==='/'?url.origin:url.pathname,detail:''};
 }

@@ -767,6 +767,14 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.locator('.hub-results a.chat-link-card').first().waitFor();
   await a.screen.locator('.hub-origin').first().tap();
   await a.screen.locator('.conversation-info[open]').waitFor({state:'detached'});
+  await capture(a,'link-return');
+  assert(await link.evaluate(el=>{
+    const row=el.closest('li'),target=row.querySelector('.social-message-bubble');
+    const text=el.querySelector('span');
+    return target.getAnimations().some(a=>a.effect.getKeyframes().some(f=>f.filter))&&
+      !row.getAnimations().some(a=>a.effect.getKeyframes().some(f=>f.backgroundColor))&&
+      text.offsetHeight<=Math.ceil(3*parseFloat(getComputedStyle(text).lineHeight));
+  }));
   await draft.fill('Regular DM still sends');
   await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
   await a.screen.getByText('Regular DM still sends',{exact:true}).waitFor();

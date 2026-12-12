@@ -9,6 +9,8 @@ test('only an exact catalogue path can acquire a local card identity',()=>{
   const uri='https://scryfall.com/card/ltr/19/gandalf-the-white';
   const cards={sample:{n:'Gandalf the White',uri,tl:'Wizard',ot:'Flash'}};
   assert.equal(linkSummary(uri+'?ref=local',cards).detail,'Wizard · Flash');
+  const long={sample:{...cards.sample,ot:'A short sentence. '.repeat(24)}};
+  assert.match(linkSummary(uri,long).detail,/sentence\.…$|short…$|A…$/u);
   for(const bad of [uri.replace('.com','.com.example.org'),uri.replace('https','http'),uri+'-other'])
     assert.equal(linkSummary(bad,cards).detail,'');
 });

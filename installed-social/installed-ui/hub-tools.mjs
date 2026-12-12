@@ -6,6 +6,7 @@ import {reactionsReleased} from './reaction-release.mjs';
 // thread, never a copied excerpt that could outlive deletion or a block.
 const reference=/^↪ \[(\d{1,16}|[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})\](?:\n|$)/i;
 export const plainBody=body=>(body||'').replace(reference,'');
+const ownMessage=({row})=>row.dataset.mine==='true'||row.dataset.sender==='self';
 const preview=item=>plainBody(item.body).replace(/\s+/g,' ').slice(0,94)||'Attachment';
 
 function add(parent,tag,text,cls){
@@ -74,13 +75,14 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   const count=action(heading,'',()=>{drawPins();info.open(true);},'chat-pin-count');
   count.hidden=true;
   let records=new Map(),saved=[],key,input,bar,prefix='',target;
-  let dock;
+  let dock,highlight;
   const previousThread=host.dataset.thread;
   if(group)host.dataset.thread='true';
   let disposed=false;
   function dispose(){
     if(disposed)return;
     disposed=true;
+    highlight?.cancel();
     alerts.dispose();info.dispose();picker.dispose();votes.dispose();dock?.remove();
     if(group)host.dataset.thread=previousThread;
     cancel();detach();resizeMenu.disconnect();viewer.remove();
@@ -122,11 +124,16 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   }
   function jump(id){
     if(sheet.open)sheet.close();
-    const el=records.get(id)?.row;
-    if(!el?.isConnected)return;
-    el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      el.animate([{background:'#ffffff40'},{background:'transparent'}],{duration:1100});
+    const item=records.get(id);
+    if(!item?.trigger.isConnected)return;
+    highlight?.cancel();
+    item.row.scrollIntoView({block:'center',behavior:reduce.matches?'instant':'smooth'});
+    // A row spans the full viewport, including the date and link preview.
+    // Highlight just the chosen bubble, without competing with swipe transforms.
+    const emphasis=ownMessage(item)?'brightness(.8)':'brightness(1.65)';
+    const mark={filter:emphasis};
+    highlight=item.trigger.animate(reduce.matches?[mark,mark]:[mark,{...mark,offset:.45},{filter:'none'}],
+      {duration:reduce.matches?700:1050});
   }
   function flip(id){
     saved=saved.includes(id)?saved.filter(x=>x!==id):[id,...saved].slice(0,30);
@@ -560,7 +567,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     const from=entering?slot.offsetHeight:0;
     target=id;prefix='↪ ['+id+']\n';
     input.maxLength=2000-prefix.length;
-    replyName.textContent='Replying to '+(item.author==='You'?'yourself':item.author);
+    replyName.textContent='Replying to '+(ownMessage(item)?'yourself':item.author);
     replyText.textContent=preview(item);
     replySource.setAttribute('aria-label',replyName.textContent+'. '+replyText.textContent+'. Show original message');
     bar.hidden=false;
@@ -569,7 +576,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     if(entering)resizePreview(from);
     replySource.getAnimations().forEach(a=>a.cancel());
     if(!reduce.matches){
-      const direction=item.row.dataset.mine==='true'||item.row.dataset.sender==='self'?1:-1;
+      const direction=ownMessage(item)?1:-1;
       replySource.animate([{opacity:0,transform:'translate('+direction*12+'px,6px)'},{opacity:1,transform:'none'}],motion);
     }
     input.focus({preventScroll:true});

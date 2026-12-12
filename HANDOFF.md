@@ -10,6 +10,10 @@ The viewer now uses image-local pinch zoom, bounded panning, keyboard zoom/reset
 
 Direct and group messages share an inline delivery status. A failed attempt keeps the original key for Retry and holds subsequent messages in that lane. The installed group/DM fixture now rejects one send in each thread, checks the 44 px action and the preserved group quote, then checks order and key reuse. The separate voice experiment preserves playback across successive seek events during AudioContext resume. Generated audio passed in Chromium and WebKit (playback only in this WebKit build). No voice transport or release switch changed. See PR for recorded phone runs and outstanding protected QA.
 
+### Returning to a message
+
+The delivery recordings exposed a full-width flash after jumping from Links. The shared jump now emphasizes only the selected bubble and cancels prior emphasis. Reduced motion uses a stationary tint. Ownership uses the existing row metadata even for a peer named You. Catalogue preview copy is limited to three lines. Check the link-return frame in the installed browser journey and the exact-path catalogue tests.
+
 ### Reply interaction on #386
 
 The group and direct composers keep one preview and cancel control mounted for the life of the view. Tap the preview to highlight the original without clearing the draft. Switching targets keeps the dock in place. App interruption, loss of pointer capture, removal or remote edits invalidate an active gesture. Verify a hold interrupted before 380 ms and a swipe interrupted after crossing the reply threshold, then retry normally. The recorded fixture uses synthetic blur events and remote group changes. Check actual iOS interruption and keyboard behavior on hardware. Keep the #383 integration hold and protected feature flags unchanged.
