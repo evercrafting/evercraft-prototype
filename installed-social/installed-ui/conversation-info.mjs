@@ -1,0 +1,330 @@
+import {sharedPinsReleased} from './pins-release.mjs';
+
+const paths={
+  back:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',
+  group:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M16 4a3.5 3.5 0 0 1 0 6.8M22 21v-2a5 5 0 0 0-4-5',
+  user:'M19 21v-2a5 5 0 0 0-5-5h-4a5 5 0 0 0-5 5v2M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  add:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M16 11h6m-3-3v6',
+  search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
+  media:'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2M3 17l5-5 4 4 4-6 5 6M10 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0',
+  pin:'M9 3h6l-1 7 4 4v1H6v-1l4-4-1-7ZM12 15v7',
+  palette:'M21 12c0 7-9 1-9 6 0 1 2 3 0 3a9 9 0 1 1 9-9ZM7 11h.4M10 7h.4M15 7h.4M17 11h.4',
+  leave:'M11 4H4v16h7M9 12h12m-5-5 5 5-5 5',
+  refresh:'M20 10a8 8 0 1 0-1 7M20 4v6h-6',
+  block:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M6 18 18 6',
+  more:'M5 12h.1M12 12h.1M19 12h.1'
+};
+function el(parent,tag,cls,text=''){
+  const n=document.createElement(tag);n.className=cls;n.textContent=text;parent.append(n);return n;
+}
+function icon(parent,key){
+  const box=el(parent,'span','hub-icon');
+  box.setAttribute('aria-hidden','true');
+  if(key==='letters')box.textContent='Aa';
+  else box.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(key==='more'?3.6:1.7)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>';
+  return box;
+}
+function button(parent,title,handler,cls='hub-row',symbol){
+  const b=el(parent,'button',cls);b.type='button';b.onclick=handler;
+  if(symbol)icon(b,symbol);
+  el(b,'span','hub-label',title);
+  if(cls==='hub-row')icon(b,'next');
+  return b;
+}
+const date=value=>Number.isFinite(Date.parse(value))?new Date(value).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+const links=value=>[...new Set((value.match(/https?:\/\/[^\s<>"']+/gi)||[]).flatMap(part=>{
+  try{const u=new URL(part.replace(/[.,!?;]+$/,''));return u.username||u.password?[]:[u.href];}catch{return [];}
+}))];
+
+// All detail views are owned by one chat lifetime. Keep forms mounted and
+// clear derived content on close. Only the current authorized rows are used.
+export function conversationInfo({forwarding,host,sheet,name,group,signal,addGroup,request,getRecords,plainBody,jump,expand,older}){
+  sheet.classList.add('conversation-info');
+  const header=el(sheet,'header','hub-head');
+  const back=button(header,'Done',()=>current?go():sheet.close(),'hub-icon-button','back');
+  const title=el(header,'strong','', 'Conversation details');
+  const more=button(header,'More actions',()=>go('Actions'),'hub-icon-button','more');
+  const main=el(sheet,'div','hub-main');
+  const hero=el(main,'div','hub-hero');
+  const avatar=icon(hero,group?'group':'user');
+  const fallback=avatar.firstChild;
+  const peer=group?null:host.querySelector('.social-header-avatar');
+  function syncAvatar(){
+    const photo=peer?.querySelector('img');
+    avatar.replaceChildren(photo?.src?photo.cloneNode():fallback);
+  }
+  const avatarChanges=new MutationObserver(syncAvatar);
+  if(peer){
+    avatarChanges.observe(peer,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});
+    syncAvatar();
+  }
+  const identity=el(hero,'h2','',name);
+  el(hero,'small','',group?'Group chat':'Direct message');
+  const shortcuts=el(main,'div','hub-shortcuts');
+  const roster=el(main,'div','hub-roster');
+  const pages=new Map();
+  let current='',previous=0,active,viewer,thread,names,shared=[],serial=0,loaded=false;
+  function panel(label){
+    if(!pages.has(label)){
+      const area=el(sheet,'div','hub-panel');area.hidden=true;
+      pages.set(label,area);
+    }
+    return pages.get(label);
+  }
+  function go(label=''){
+    if(!current){previous=sheet.scrollTop;active=document.activeElement;}
+    if(label!=='Forward text')clearForward();
+    clearBrowse();current=label;title.textContent=label||'Conversation details';
+    main.hidden=!!label;more.hidden=!!label||actionRow.hidden;
+    back.querySelector('.hub-label').textContent=label?'Back to details':'Done';
+    for(const [key,n] of pages)n.hidden=key!==label;
+    if(label==='Search conversation'||label==='Media, links and files')browse(label);
+    if(label==='Pinned messages')void refresh();
+    sheet.scrollTop=label?0:previous;
+    if(label)back.focus({preventScroll:true});
+    else if(active?.isConnected)active.focus({preventScroll:true});
+    const target=label?pages.get(label):main;
+    if(target&&!matchMedia('(prefers-reduced-motion:reduce)').matches)
+      target.animate([{opacity:.45,translate:(label?12:-12)+'px 0'},{opacity:1,translate:'none'}],{duration:165,easing:'ease-out'});
+  }
+  sheet.addEventListener('cancel',e=>{if(current){e.preventDefault();go();}});
+  sheet.onclose=()=>{if(!sheet.open){current='';clearBrowse();clearForward();}};
+  function shortcut(label,symbol,handler){
+    return button(shortcuts,label,handler,'hub-shortcut',symbol);
+  }
+  function section(label){
+    const wrap=el(main,'div','hub-section');el(wrap,'h3','',label);
+    return el(wrap,'div','hub-rows');
+  }
+  const info=section('Chat information'),actions=section('Actions'),privacy=section('Privacy and support');
+  function row(parent,label,symbol,dest=label){
+    panel(dest);return button(parent,label,()=>go(dest),'hub-row',symbol);
+  }
+  const invite=panel('Invites and requests');
+  const addShortcut=shortcut('Add','add',()=>go('Invites and requests'));addShortcut.hidden=true;
+  if(addGroup){addShortcut.hidden=false;addShortcut.onclick=addGroup;}
+  const nick=panel('Nicknames');
+  const nickButton=shortcut('Nicknames','letters',()=>go('Nicknames'));nickButton.hidden=true;
+  const searchPage=panel('Search conversation');
+  shortcut('Search','search',()=>go('Search conversation'));
+  const customize=panel('Customize');
+  const customButton=shortcut('Customize','palette',()=>go('Customize'));customButton.hidden=true;
+  const gallery=panel('Media, links and files');
+  row(info,'Media, links and files','media');
+  const inviteRow=row(info,'Invites and requests','add');inviteRow.hidden=true;
+  const sharedPanel=el(panel('Pinned messages'),'div','hub-shared');
+  row(info,'Pinned messages','pin');
+  if(addGroup)button(actions,'Create a group chat',addGroup,'hub-row','group');
+  const controls=panel('Actions');
+  const members=panel('Members');
+  const memberRow=row(actions,'Manage members','group','Members');memberRow.hidden=!group;
+  const actionRow=row(actions,group?'Refresh messages':'Conversation actions','refresh','Actions');
+  if(group)actionRow.onclick=()=>controls.querySelector('button')?.click();
+  const block=panel('Block a member');
+  const blockRow=row(privacy,'Block a member','block');blockRow.hidden=true;
+  const showBlock=available=>{
+    blockRow.hidden=!available;
+    privacy.parentElement.hidden=blockRow.hidden&&leaveRow.hidden;
+  };
+  const leave=panel('Leave group');
+  const leaveRow=row(privacy,'Leave group','leave');leaveRow.hidden=true;
+  privacy.parentElement.hidden=true;
+  const observe=new MutationObserver(()=>{
+    addShortcut.hidden=!addGroup&&!invite.childElementCount;
+    inviteRow.hidden=!invite.childElementCount;
+    customButton.hidden=!customize.childElementCount;
+    nickButton.hidden=!nick.childElementCount;
+    leaveRow.hidden=!leave.childElementCount;
+    privacy.parentElement.hidden=leaveRow.hidden&&blockRow.hidden;
+    actionRow.hidden=!controls.childElementCount;more.hidden=!!current||actionRow.hidden;
+  });
+  for(const node of [invite,nick,customize,controls,leave])observe.observe(node,{childList:true});
+  function people(list){
+    roster.replaceChildren();
+    const head=el(roster,'div','hub-roster-head');
+    el(head,'strong','','Members');
+    button(head,'See all',()=>go('Members'),'hub-text');
+    const strip=el(roster,'div','hub-strip');
+    for(const person of list.slice(0,5))button(strip,person.name,()=>go('Members'),'hub-shortcut','user');
+  }
+  const description=item=>(plainBody(item.body)||'Attachment').replace(/\s+/g,' ').slice(0,100);
+  function result(parent,id,item,click=()=>jump(id)){
+    const b=button(parent,description(item),click,'hub-result');
+    const img=getRecords().get(id)?.trigger.querySelector('.social-dm-media img');
+    if(img?.src){const thumb=el(b,'img','');thumb.src=img.src;thumb.alt='';b.prepend(thumb);}
+    el(b,'small','',[item.author,date(item.sentAt)].filter(Boolean).join(' · '));
+    return b;
+  }
+  let redraw;
+  // The broker can upgrade a preview or revoke a blob after the panel opened.
+  const attachments=new MutationObserver(entries=>{
+    if(entries.some(e=>e.target.closest?.('.social-dm-media')))redraw?.();
+  });
+  function clearBrowse(){attachments.disconnect();redraw=null;searchPage.replaceChildren();gallery.replaceChildren();}
+  function browse(label){
+    clearBrowse();
+    const search=label==='Search conversation',root=search?searchPage:gallery;
+    let query,category='Media';
+    if(search){
+      query=el(root,'input','hub-search');query.type='search';query.placeholder='Search conversation';query.maxLength=128;
+      query.setAttribute('aria-label',query.placeholder);query.oninput=()=>redraw();
+    }else{
+      const tabs=el(root,'div','hub-tabs');
+      for(const key of ['Media','Links','Files']){
+        const tab=button(tabs,key,()=>{
+          category=key;
+          for(const node of tabs.children)node.setAttribute('aria-pressed',String(tab===node));
+          redraw();
+        },'hub-tab');
+        tab.setAttribute('aria-pressed',String(key===category));
+      }
+    }
+    const timeline=host.querySelector('.social-thread,.social-group-log');
+    if(timeline)attachments.observe(timeline,{childList:true,subtree:true,attributes:true,attributeFilter:['src','data-state']});
+    const list=el(root,'div','hub-results');
+    redraw=()=>{
+      const q=query?.value.trim().toLowerCase();
+      list.replaceChildren();
+      for(const [id,item] of [...getRecords()].reverse()){
+        const text=plainBody(item.body);
+        if(search){
+          if(text&&(!q||text.toLowerCase().includes(q)))result(list,id,item);
+        }else if(category==='Links'){
+          for(const url of links(text)){
+            const a=el(list,'a','hub-link',url);a.href=url;a.rel='noopener noreferrer';a.target='_blank';
+          }
+        }else if(category==='Media'||category==='Files'){
+          const img=item.trigger.querySelector('.social-dm-media img');
+          if(img?.src)result(list,id,item,category==='Media'?()=>expand(img):()=>jump(id));
+          else if(item.trigger.querySelector('.social-dm-media[data-state=loading]'))el(list,'small','','Loading attachment…');
+        }
+      }
+      if(!list.childElementCount)el(list,'p','hub-empty',search?'No matching messages':('No '+category.toLowerCase()+' in loaded messages'));
+    };
+    redraw();
+    if(older){
+      const load=button(root,'Load earlier messages',async()=>{
+        load.disabled=true;load.textContent='Loading…';
+        try{
+          const again=await older();load.hidden=!again;load.textContent='Load earlier messages';redraw?.();
+        }catch{load.textContent='Unable to load · Retry';}
+        finally{load.disabled=false;}
+      },'hub-load');
+      load.hidden=!older.available();
+    }
+  }
+  const banner=button(host.querySelector('.social-header'),'Pinned messages',()=>open(true),'hub-banner','pin');
+  banner.hidden=true;
+  const enabled=sharedPinsReleased&&typeof request==='function';
+  function clear(){loaded=false;shared=[];banner.hidden=true;banner.querySelector('.hub-label').textContent='Pinned messages';sharedPanel.replaceChildren();}
+  function paint(){
+    banner.hidden=!shared.length;
+    if(shared.length)banner.querySelector('.hub-label').textContent='Pinned · '+description(shared[0]);
+    sharedPanel.replaceChildren();
+    if(!loaded)return;
+    el(sharedPanel,'h3','','Shared pins');
+    if(!shared.length)el(sharedPanel,'small','','No shared pins');
+    for(const item of shared){
+      const line=el(sharedPanel,'div','hub-pin');
+      result(line,item.target,item,async()=>{
+        if(!getRecords().has(item.target)&&older){
+          while(!signal.aborted&&sheet.open&&current==='Pinned messages'&&older.available()&&!getRecords().has(item.target)){
+            try{if(!await older())break;}catch{break;}
+          }
+        }
+        if(!sheet.open||signal.aborted||current!=='Pinned messages')return;
+        if(getRecords().has(item.target))jump(item.target);
+        else el(line,'small','','Original unavailable');
+      });
+      button(line,'Unpin for everyone',()=>set(item.target,false),'hub-text');
+    }
+    if(shared.length&&shared.length%40===0&&morePins)
+      button(sharedPanel,'More pins',()=>refresh(true),'hub-load');
+  }
+  let morePins=false;
+  async function refresh(append=false){
+    if(!enabled||!thread||signal.aborted)return;
+    const seq=++serial;
+    try{
+      const data=await request('pins.read',{kind:group?'group':'direct',thread,offset:append?shared.length:0});
+      if(seq!==serial||signal.aborted)return;
+      if(!Array.isArray(data)||data.length>41)throw Error();
+      const fresh=data.slice(0,40).map(r=>{
+        if(typeof r.body!=='string'||typeof r.target!=='string'||!Number.isFinite(Date.parse(r.sent_at)))throw Error();
+        return {target:r.target,author:r.author===viewer?'You':names.get(r.author)||'Member',sentAt:r.sent_at,body:r.body};
+      });
+      // Do not replace a history page or lose focus on an unchanged poll.
+      const more=data.length>40;
+      if(!append&&loaded&&shared.length<=40&&more===morePins&&JSON.stringify(shared)===JSON.stringify(fresh))return;
+      morePins=more;
+      shared=append?shared.concat(fresh):fresh;loaded=true;paint();
+    }catch{if(seq===serial)clear();}
+  }
+  async function set(target,pinned){
+    if(!enabled||!loaded||signal.aborted)return;
+    try{
+      await request('pins.set',{kind:group?'group':'direct',thread,target,pinned});
+      if(!signal.aborted)await refresh();
+    }catch{if(!signal.aborted){clear();open(true);el(sharedPanel,'p','','Could not update pinned messages.');}}
+  }
+  function open(history=false){
+    if(!sheet.open)sheet.showModal();
+    go(history?'Pinned messages':'');if(!history)sheet.scrollTop=0;
+  }
+  function identify(id,key,labels){
+    viewer=id;thread=key;names=labels;void refresh();
+  }
+  const forward=panel('Forward text');
+  let source;
+  function clearForward(){source=null;forward.replaceChildren();}
+  async function chooseRecipient(id,item){
+    source={item,id};
+    const value=plainBody(item.body);
+    const preview=el(forward,'p','hub-preview',value);
+    const status=el(forward,'p','','Loading friends…');status.setAttribute('role','status');
+    sheet.showModal();go('Forward text');
+    const valid=()=>!signal.aborted&&sheet.open&&source?.item===item&&forward.contains(preview)&&getRecords().get(id)?.body===item.body;
+    try{
+      const recipients=await forwarding.friends();
+      if(!valid())return;
+      if(!recipients.length){status.textContent='No eligible friends';return;}
+      const select=el(forward,'select','');select.setAttribute('aria-label','Send to');
+      el(select,'option','','Choose a friend').value='';
+      for(const friend of recipients)el(select,'option','',friend.name).value=friend.id;
+      status.textContent='Only the message text will be sent.';
+      const key=crypto.randomUUID();
+      const send=button(forward,'Send to friend',async()=>{
+        if(!select.value||!valid())return;
+        send.disabled=select.disabled=true;
+        status.textContent='Sending…';
+        try{
+          await forwarding.send(select.value,value,key,signal);
+          if(valid()){send.remove();status.textContent='Sent';}
+        }catch{
+          if(valid()){status.textContent='Delivery unconfirmed';send.textContent='Retry';send.disabled=false;}
+        }
+      },'hub-load');
+      send.disabled=true;
+      select.onchange=()=>{send.disabled=!select.value;};
+    }catch{if(valid())status.textContent='Could not load friends.';}
+  }
+  function options(menu,id){
+    const item=getRecords().get(id);
+    const text=plainBody(item?.body);
+    if(forwarding&&text.trim()&&text.length<=2000&&plainBody(text)===text)
+      button(menu,'Forward text',()=>{
+        if(getRecords().get(id)?.body!==item.body)return;
+        menu.close();clearForward();void chooseRecipient(id,item);
+      },'hub-forward');
+    if(!loaded)return;
+    const pinned=shared.some(p=>p.target===id);
+    button(menu,pinned?'Unpin for everyone':'Pin for everyone',()=>{menu.close();void set(id,!pinned);},'hub-share-pin');
+  }
+  function dispose(){thread=null;serial++;avatarChanges.disconnect();observe.disconnect();banner.remove();clearForward();clear();clearBrowse();}
+  return {dispose,block,showBlock,open,identify,options,refresh,people,controls,invite,customize,nick,leave,members,
+    pins:panel('Pinned messages'),setName:value=>identity.textContent=value,
+    update:()=>{
+      if(source&&getRecords().get(source.id)?.body!==source.item.body){clearForward();sheet.close();}
+      if(sheet.open)redraw?.();
+    }};
+}

@@ -10,6 +10,8 @@ const names={[owner]:'Mira',[friend]:'Rowan'};
 const dmRows=[{id:id(55),sender:friend,body:'Existing private DM',sent_at:'2026-12-07T04:00:00.000Z',read_at:'2026-12-07T04:00:00.000Z'}];
 const gif=Buffer.from('R0lGODlhIAAgAPAAAIfO6wAAACH5BAAAAAAALAAAAAAgACAAAAIehI+py+0Po5y02ouz3rz7D4biSJbmiabqyrbuC5sFADs=','base64');
 const testVotes=process.env.EVERCRAFT_REACTION_FIXTURE==='1';
+const testPins=process.env.EVERCRAFT_PINS_FIXTURE==='1';
+const sharedPins=new Map();
 const reactionRows=new Map();
 let rejectNext=false;
 let shared,wallRevision=0,privateCalls=0,avatarRevoked=false;
@@ -52,6 +54,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     if(u.origin===new URL(HOME).origin&&u.pathname.startsWith('/evercraft-prototype/')){
      const file=path.resolve(assets,u.pathname.slice('/evercraft-prototype/'.length)||'index.html');
      if(!file.startsWith(assets+path.sep))return route.abort();
+     if(testPins&&enable&&serverHasBundle&&file.endsWith('/pins-release.mjs'))
+       return route.fulfill({contentType:'application/javascript',body:'export const sharedPinsReleased=true;'});
      if(testVotes&&enable&&file.endsWith('/reaction-release.mjs'))
        return route.fulfill({contentType:'application/javascript',body:'export const reactionsReleased=true;'});
      if(!enable&&file.endsWith('/group-dm-release.mjs'))
@@ -118,6 +122,20 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     const unavailable=()=>route.fulfill({status:404,headers,json:{data:null}});
     let data;
     switch(p.action){
+    case 'pins.read':
+    case 'pins.set':{
+      assert(testPins&&serverHasBundle);
+      assert(!p.actor&&!p.body);
+      const groupChat=p.kind==='group';
+      if(groupChat?(!current||p.thread!==group):p.thread!==peer)return unavailable();
+      const rows=(groupChat?messages:dmRows).map(r=>({...r,target:String(r.seq??r.id),author:r.author??r.sender}));
+      if(p.action==='pins.set'){
+        if(!rows.some(r=>r.target===p.target))return unavailable();
+        if(p.pinned)sharedPins.set(p.kind+p.target,true);else sharedPins.delete(p.kind+p.target);
+        data=null;
+      }else data=rows.filter(r=>sharedPins.has(p.kind+r.target)).slice(p.offset,p.offset+41);
+      break;
+    }
     case 'reactions.read':
     case 'reactions.set':{
       if(!testVotes||!serverHasBundle||p.kind==='group'&&(!current||p.thread!==group)||p.kind==='direct'&&p.thread!==peer)return unavailable();
@@ -280,16 +298,25 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await b.screen.getByRole('button',{name:'Accept invitation'}).tap();
   await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
   const details=user=>user.screen.locator('.chat-title').tap();
-  const done=user=>user.screen.locator('.chat-sheet[open]').getByRole('button',{name:'Done'}).tap();
+  const hub=(user,name)=>user.screen.locator('.conversation-info[open]').getByRole('button',{name,exact:true}).tap();
+  const done=async user=>{
+    if(await user.screen.getByRole('button',{name:'Back to details'}).isVisible())await hub(user,'Back to details');
+    await hub(user,'Done');
+  };
   await details(a);
+  await a.screen.locator('.hub-strip button').nth(1).waitFor();
+  await capture(a,'group-details');
+  await hub(a,'See all');
   await a.screen.getByText('Members · 2').waitFor();
+  await hub(a,'Back to details');
+  await hub(a,'Nicknames');
   const nickname=a.screen.getByLabel('Group nickname · this device');
   await nickname.fill('Friday crew');
   await a.screen.getByRole('button',{name:'Save nickname'}).tap();
   assert.equal(await a.screen.locator('.chat-title span:last-child').innerText(),'Friday crew');
   assert.equal(await b.screen.locator('.chat-title span:last-child').innerText(),'Friday Pod');
   await details(a);
-  await a.screen.getByRole('button',{name:'Refresh messages'}).tap();
+  await hub(a,'More actions');await a.screen.getByRole('button',{name:'Refresh messages'}).tap();
   await done(a);
   await a.screen.getByText('Earlier message 1',{exact:true}).waitFor();
   const log=a.screen.locator('.social-group-log');
@@ -368,6 +395,22 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.getByRole('button',{name:'New messages ↓',exact:true}).tap();
   assert(await log.evaluate(el=>el.scrollHeight-el.scrollTop-el.clientHeight)<=2);
   assert.equal(await a.screen.getByRole('textbox',{name:'Message',exact:true}).inputValue(),'Still composing');
+  async function sharedPin(writer,reader,original){
+    const banner=u=>u.screen.locator('.hub-banner');
+    assert.equal(await banner(reader).isVisible(),false);
+    await hold(writer,original);
+    await writer.screen.getByText('Pin for everyone',{exact:true}).tap();
+    await banner(writer).waitFor({timeout:5000});
+    await banner(reader).waitFor({timeout:14000});
+    await banner(reader).tap();
+    await reader.screen.locator('.hub-shared .hub-result').tap();
+    await reader.screen.locator('.conversation-info[open]').waitFor({state:'detached'});
+    await banner(writer).tap();
+    await writer.screen.getByText('Unpin for everyone',{exact:true}).tap();
+    await banner(reader).waitFor({state:'hidden',timeout:14000});
+    await done(writer);
+  }
+  if(testPins)await sharedPin(b,a,source);
   const groupInput=a.screen.locator('.chat-dock textarea');
   const size=a.p.viewportSize();
   await groupInput.focus();
@@ -402,9 +445,17 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     assert.equal(reactionRows.size,0);
     await log.evaluate(el=>el.scrollTop=el.scrollHeight);
   }
+  await hold(b,source);
+  await b.screen.getByText('Forward text',{exact:true}).tap();
+  const recipient=b.screen.getByLabel('Send to',{exact:true});
+  await recipient.selectOption(owner);
+  await hub(b,'Send to friend');
+  await b.screen.locator('.conversation-info').getByText('Sent',{exact:true}).waitFor();
+  assert.equal(dmRows[0].body,'Earlier message 24');
+  await done(b);
   // Shared group wallpaper: choosing a photo stays local; an explicit share reaches the other member's open thread
   // on its next foreground refresh; a clear removes it for both; the composer and scroll position are untouched.
-  await details(a);
+  await details(a);await hub(a,'Customize');
   const groupPane=a.screen.locator('.chat-sheet[open]');
   await groupPane.getByText('Chat background',{exact:true}).tap();
   await groupPane.locator('.social-group-background input[type=file]').setInputFiles({name:'fixture.gif',mimeType:'image/gif',buffer:gif});
@@ -421,14 +472,14 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   if(process.env.EVERCRAFT_GROUP_WALL_SHOT)await b.p.screenshot({path:process.env.EVERCRAFT_GROUP_WALL_SHOT});
   assert.equal(await a.screen.getByRole('textbox',{name:'Message',exact:true}).inputValue(),'Still composing');
   assert(Math.abs(await log.evaluate(el=>el.scrollTop)-groupAnchor)<=1);
-  await done(a);await details(b);
+  await done(a);await details(b);await hub(b,'Customize');
   await b.screen.getByText('Chat background',{exact:true}).tap();
   await b.screen.getByRole('button',{name:'Clear shared wallpaper',exact:true}).tap();
   await b.screen.getByText('Shared wallpaper cleared.',{exact:true}).waitFor();
   assert.equal(groupWrites,2);
   await a.p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
   await a.screen.locator('.social-group-log[style*="--dm-shared-wallpaper"]').waitFor({state:'detached'});
-  await b.screen.getByText('Leave group',{exact:true}).tap();
+  await hub(b,'Back to details');await hub(b,'Leave group');
   await b.screen.getByRole('button',{name:'Confirm leave group'}).tap();
   await b.screen.getByText('No group chats yet.',{exact:true}).waitFor();
   assert.equal(await b.screen.getByText('See you Friday.',{exact:true}).count(),0);
@@ -484,6 +535,11 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.getByText('Pin for me',{exact:true}).tap();
   await details(a);
   await capture(a,'details');
+  await hub(a,'Search');
+  await a.screen.getByLabel('Search conversation').fill('Existing private');
+  await a.screen.locator('.hub-result').first().waitFor();
+  await hub(a,'Back to details');
+  await hub(a,'Pinned messages');
   await a.screen.getByText('Pinned messages · 1').waitFor();
   await a.screen.getByText('Unpin',{exact:true}).tap();
   await done(a);
@@ -522,6 +578,10 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.p.waitForFunction(()=>document.querySelector('[data-message-id] .social-message-bubble:has(img)') && getComputedStyle(document.querySelector('[data-message-id] .social-message-bubble:has(img)')).backgroundImage==='none');
   const media=a.screen.getByAltText('Message attachment');
   await capture(a,'media');
+  await details(a);await hub(a,'Media, links and files');
+  await a.screen.locator('.hub-result img').tap();
+  await a.screen.getByRole('button',{name:'Close attachment'}).tap();
+  await done(a);
   await media.tap();
   const full=a.screen.locator('.chat-viewer[open] img');
   await full.waitFor();
@@ -572,6 +632,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.getByText('Shared wallpaper cleared.',{exact:true}).waitFor();
   await b.p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
   await b.screen.locator('.social-scrollbox[style*="--dm-shared-wallpaper"]').waitFor({state:'detached'});
+  if(testPins){await a.screen.getByLabel("Chat background",{exact:true}).tap();await sharedPin(a,b,original);}
   await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
   backlog=true;
   messages=Array.from({length:65},(_,i)=>({

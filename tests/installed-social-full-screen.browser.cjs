@@ -432,14 +432,14 @@ const results=[];
   await page.waitForFunction(()=>!document.querySelector('.social-scrollbox')?.style.getPropertyValue('--dm-wallpaper'));
   assert.equal(writes.length,0);
 
-  await screen.locator('.chat-title').click();
+  await screen.locator('.chat-title').click();await screen.getByRole('button',{name:'More actions',exact:true}).click();
   await screen.locator('.chat-settings .social-self-avatar img').waitFor();
   if(motionTest)await page.waitForFunction(()=>{
    const img=document.querySelector('.chat-settings .social-self-avatar img');
    return img?.src.startsWith('data:image/gif;')&&img.currentSrc.startsWith('data:image/png;');
   });
 
-  await screen.locator('.chat-sheet[open]').getByText('Done').click();
+  await screen.getByRole('button',{name:'Back to details'}).click();await screen.getByRole('button',{name:'Done',exact:true}).click();
   const sendIcon=screen.getByRole('button',{name:'Send',exact:true});
   const originalDraft=await send.inputValue();
   assert.equal((await sendIcon.textContent()).trim(),'');

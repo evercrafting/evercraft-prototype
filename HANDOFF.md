@@ -1,3 +1,9 @@
+## Conversation details and scoped history
+
+Draft work/social-conversation-state builds on e716ea5. Compare friends-hub, group-hub and hub-tools against their conversation equivalents. Immutable physical paths keep older installations recoverable. The details dialog and its nested panels live only as long as the active conversation. Text forwarding uses a selected friend and the existing checked send operation. A recipient receives plain text only. Search and attachment browsing use authorized thread pages. Files currently covers supported image attachments. Group nicknames remain on this device.
+
+Shared pins are off. Local browser fixtures may inject EVERCRAFT_PINS_FIXTURE=1. Personal pins are never uploaded. Do not enable pins or reactions before independent service review, in-place deployment and paired protected QA. Hardware acceptance, server-side edits and deletion, voice, rich previews, broader media support, shared customization, notifications and privacy enforcement are outstanding.
+
 ## Installed conversation gestures and layout
 
 Codex owns `work/social-gesture-refinement` on #381 (`3e2497c`). Compare the conversation modules to friends-touch, group-touch, touch-tools and emoji-touch. The active stylesheet replaces motion.css and touch.css. All previous resources remain available for cache misses and additive rollback. No storage, session, service, presence or reaction flag changes.
