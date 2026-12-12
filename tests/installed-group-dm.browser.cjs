@@ -19,7 +19,7 @@ const fullDecision=new Promise(resolve=>{denyFull=resolve;});
 let shared,wallRevision=0,privateCalls=0,avatarRevoked=false;
 let groupShared=null,groupRevision=0,groupWrites=0,groupReads={};
 let created=false,active=false, backlog=false, marked=0, messages=[],calls=[];
-let rejectHistoryTarget=false,revokeHistory=false;
+let rejectHistoryTarget=false,revokeHistory=false,revokeDirect=false;
 const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
 (async()=>{
  const capture=async(user,name)=>{
@@ -170,6 +170,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     case 'friends.read':data=[person];break;
     case 'messages.list':data=[{peer,display_name:names[peer],body:'Existing private DM',sent_at:dmRows[0].sent_at}];break;
     case 'messages.thread':
+      if(revokeDirect&&viewer===friend)return unavailable();
       data=serverHasBundle?dmRows.map(row=>({has_attachment:false,...row})):dmRows;
       break;
     case 'messages.read':data=null;break;
@@ -832,6 +833,14 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   if(testPins||testText)await a.screen.getByLabel('Chat background',{exact:true}).tap();
   if(testPins)await sharedPin(a,b,original);
   if(testText)await revise(a,b,'.social-thread','Regular DM still sends');
+  await details(b);await hub(b,'Search');
+  await b.screen.getByLabel('Search conversation').fill('Existing private DM');
+  await b.screen.locator('.hub-matches mark').first().waitFor();
+  revokeDirect=true;
+  await b.p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await b.screen.getByText('This conversation isn’t available.',{exact:true}).waitFor({timeout:10000});
+  assert.equal(await b.screen.locator('.social-thread,.conversation-info,.chat-dock').count(),0);
+  await capture(b,'direct-denied');
   await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
   backlog=true;
   messages=Array.from({length:65},(_,i)=>({

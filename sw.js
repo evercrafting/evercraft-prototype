@@ -183,7 +183,7 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/chat-local.mjs": "sha256-oV0F7qEI8O2cgvE1PF6z8rPUP5BbZc7MohUunTIjQJ0=",
   "installed-social/installed-ui/hub.css": "sha256-nfikXTDju3mAwL3MYtw/G4k5RIXILstmO3nIfPgwX9s=",
   "installed-social/installed-ui/hub-tools.mjs": "sha256-tBMS0qoiRi2puXlpY5VYDxiQYdmrOnERq6vRFu4vWRs=",
-  "installed-social/installed-ui/friends-hub.mjs?v=hub1": "sha256-Qcnx2daT4iyBebD5s2dejyP/5G3C/l4XAJ/i3QzJzhI=",
+  "installed-social/installed-ui/friends-hub.mjs?v=hub1": "sha256-W5vEheJqGCNpzkn6qQHCR+Qdu0qQoLg1v5fhV6sVWuI=",
   "installed-social/installed-ui/group-hub.mjs": "sha256-Nvqmu9z5+Y7EtqiUoSLEIGqM9mgsn/wWTaILBP3LM9s=",
   "installed-social/installed-ui/conversation-info.mjs": "sha256-j6vt4f+U/KHiLo9wYxqH+WpDwypjn9jpUytignMZmcM=",
   "installed-social/installed-ui/pins-release.mjs": "sha256-t5p/T1RjsfLw4kV/kFwizFQW6g70WYE++uD0qDhg4o8=",

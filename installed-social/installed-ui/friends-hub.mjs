@@ -1026,7 +1026,36 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       }
       return;
     }
-    const threadApi = params => api('/api/home-screen/social?' + new URLSearchParams({ view:'thread', peer, ...params }),null,started.signal);
+    const accessDenied=error=>[401,403,404].includes(error?.status);
+    function forgetThread(){
+      if(started.signal.aborted||!validCache())return;
+      messageMemory.drop(auth,peer);
+      // The list and overview also contain private excerpts. Leave unrelated
+      // thread histories, pending sends and drafts intact.
+      messageMemory.writeList(auth,undefined);
+      overview.get('messages')?.controller.abort();
+      overview.delete('messages');
+      messageDrafts.delete(peer);
+      box.clear();
+    }
+    function closeRestricted(){
+      if(started.signal.aborted)return;
+      forgetThread();
+      avatar?.clear();
+      started.abort();
+      readingPositions.delete(peer);
+      content.removeAttribute('aria-busy');
+      content.replaceChildren();title.textContent='Conversation';status.textContent='';
+      intro('messages','restricted','This conversation isn’t available.');
+    }
+    async function threadApi(params){
+      try{
+        return await api('/api/home-screen/social?' + new URLSearchParams({ view:'thread', peer, ...params }),null,started.signal);
+      }catch(error){
+        if(mounted&&accessDenied(error))closeRestricted();
+        throw error;
+      }
+    }
     const cached = messageMemory.get(auth,peer);
     const box = messageMemory.outbox(auth,peer);
     let profile, items=[], more=false, mounted=false, refreshAfterAck=false, mutationVersion=0;
@@ -1180,12 +1209,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         void threadAvatar.revalidate(peer,{signal:started.signal});
       }catch(error){
         if(started.signal.aborted)return;
-        if(error.status===401||error.status===403){
-          avatar?.clear();
-          messageMemory.drop(auth,peer); messageDrafts.delete(peer); box.clear();
-          content.replaceChildren();
-          void open('messages',peer);
-        } else refreshFailures++;
+        refreshFailures++;
       }finally{checking=false;if(again&&!started.signal.aborted){again=false;void receive();}}
     };
     // The realtime wake-up is the fast path; the timer stays as the safety net (slower while the feed is healthy).
@@ -1631,11 +1655,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     try {
       const [freshProfile,thread]=await Promise.all([(coverage.peerProfile?query('profile',{peer}):query('friends').then(people=>people.find(person=>person.id===peer))),threadApi()]);
       started.signal.throwIfAborted();
-      if(freshProfile?.relationship!=='friend'){
-        messageMemory.drop(auth,peer);if(validCache())messageDrafts.delete(peer);box.clear();content.replaceChildren();
-        tools?.dispose();title.textContent='Conversation';
-        intro('messages','restricted','This conversation isn’t available. You can message people on your Friends list.');return;
-      }
+      if(freshProfile?.relationship!=='friend')return closeRestricted();
       const unchanged=cached&&!mutationVersion&&freshProfile.display_name===profile.display_name&&
         JSON.stringify(thread.items)===JSON.stringify(items);
       profile=freshProfile;
@@ -1649,11 +1669,13 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       scheduleRefresh();
       goLive();
     } catch(error) {
+      if(started.signal.aborted)return;
       avatar?.clear();
-      if (!cached || error.status===401||error.status===403||!validCache()){
-        messageMemory.drop(auth,peer);box.clear();
+      if(cached&&accessDenied(error))return closeRestricted();
+      if (!cached||!validCache()){
+        if(accessDenied(error))forgetThread();
+        else if(validCache()){messageMemory.drop(auth,peer);box.clear();}
         if(cached){tools.dispose();title.textContent='Conversation';}
-        if(validCache()&&(error.status===401||error.status===403))messageDrafts.delete(peer);
         throw error;
       }
       localStatus.textContent='Offline or unavailable. Showing recent messages.';
