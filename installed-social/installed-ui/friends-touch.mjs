@@ -1,4 +1,6 @@
 import {chatTools,plainBody} from './touch-tools.mjs';
+import { mountPeerPresence } from './presence-ui.mjs';
+import { mountPresenceLifecycle } from './presence-lifecycle.mjs';
 import { mountDmWallpaper } from './dm-wallpaper-messaging.mjs';
 import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=username-lowercase1';
 import { observeAccountProfile, commitVerifiedSocialProfile } from './profile-account-avatar.mjs';
@@ -121,7 +123,44 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         readOwn:({signal})=>fetchPeerAvatar(data.id,undefined,undefined,{signal}),
         ownPhoto:(asset,{signal,still})=>fetchPeerAvatar(data.id,asset,still?'still':'original',{signal})})
     : undefined;
-  observeAccountProfile({api,snapshot:accountSnapshot,extend:shareProfileAvatar});
+  const installedPresenceReleased = false;
+  let presenceAccount;
+  function accountPresence() {
+    const account=accountSnapshot();
+    if (!installedPresenceReleased || account?.state!=='signed-in') return Promise.resolve(null);
+    if (presenceAccount?.generation===account.generation) return presenceAccount.source;
+    presenceAccount?.controller.abort();
+    const controller=new AbortController();
+    const session={
+      signal:controller.signal,
+      isCurrent:()=>accountSnapshot()?.state==='signed-in' && accountSnapshot()?.generation===account.generation,
+    };
+    const source=Promise.resolve().then(async()=>{
+      if (await broker.action('presence.capability')!==true || !session.isCurrent() || session.signal.aborted) return null;
+      return mountPresenceLifecycle({client:broker,session,document,window});
+    }).catch(()=>{
+      // A rejected capability request can be retried at the next presence
+      // surface. Leave explicit capability denial cached for this account.
+      if(presenceAccount?.controller===controller)presenceAccount=null;
+      controller.abort();
+      return null;
+    });
+    presenceAccount={generation:account.generation,controller,source};
+    return source;
+  }
+
+  function showPresence(host,surface,peer){
+    const started=request, generation=accountSnapshot()?.generation;
+    if(!started)return;
+    void accountPresence().then(source=>{
+      if(!source)return;
+      mountPeerPresence({host,surface,peer,source,session:{
+        signal:started.signal,
+        isCurrent:()=>request===started&&accountSnapshot()?.state==='signed-in'&&accountSnapshot()?.generation===generation
+      }});
+    });
+  }
+  observeAccountProfile({api,snapshot:accountSnapshot,extend:shareProfileAvatar,presenceSource:accountPresence});
   const usernameSetup=installUsernameSetup({api,snapshot:accountSnapshot,refresh:()=>window.EvercraftAccount?.getStatus({force:true})});
   let lastAccount = accountSnapshot();
   // WebKit gives modal autofocus a focus ring even after a touch.
@@ -149,6 +188,8 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     lastAccount = next;
     messageMemory.check(next);
     if (changed) {
+      presenceAccount?.controller.abort();
+      presenceAccount=null;
       clearOverview();
       if(next?.state==='signed-in') warmOverview();
       conversationScroll = 0;
@@ -381,6 +422,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     node('p', profile.relationship === 'self' ? 'Your Social profile' : 'Social profile', identity, { class: 'social-kicker' });
     node('h3', profile.display_name, identity);
     if (profile.handle) node('p', '@' + profile.handle, identity, { class: 'social-copy' });
+    if(peer&&profile.relationship==='friend')showPresence(identity,'profile',peer);
     if (profile.bio) node('p', profile.bio, card, { class: 'social-bio' });
     if (profile.relationship !== 'self') { renderActions(profile, card, { allowRemove: true }); return; }
     button('Edit Profile',card,()=>{
@@ -785,6 +827,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
           }
           if (state==='incoming' && alert?.peer===person.id) focus=profile;
           const actions = node('div', null, row, {class:'social-contact-actions'});
+          if(state==='friend')showPresence(actions,'friends',person.id);
           const statusHost=compactRequest ? node('div',null,row,{class:'social-request-action-status'}) : null;
           renderActions(person, actions, { labelPeer: true, compactRequest, statusHost });
         }, filter?.value.trim() ? 'No matching friends.' : empty);
@@ -953,6 +996,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
           const main = node('span', null, openThread, { class:'social-conversation-label' });
           node('strong', thread.display_name, main);
           node('span', conversationPreview({...thread,body:plainBody(thread.body)}), main, { class:'social-snippet' });
+          showPresence(main,'inbox',thread.peer);
           const meta = node('span', null, openThread, { class:'social-conversation-meta' });
           const time = timeLabel(thread.sent_at);
           if (time) node('time',time,meta,{ datetime:thread.sent_at });
@@ -1345,6 +1389,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       tools=chatTools({heading:title,name,scroll:scrollbox,signal:started.signal,reactionRequest:broker.action});
       selfAvatar(tools.settings,'chat-owner');
       node('small','Direct message · You and '+name,tools.settings);
+      showPresence(title,'dm',peer);
       void mountBackground();
       localStatus = node('p', '', content, { role:'status',class:'social-thread-status' });
       older = button('Older messages', content, async () => {
