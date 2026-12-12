@@ -533,7 +533,15 @@ const results=[];
    const box=document.querySelector('#staging-friends .social-scrollbox');
    const target=[...box.querySelectorAll('[data-social-peer]')].find(e=>e.querySelector('strong')?.textContent==='Fixture friend 24');
    return target && !box.querySelector('.account-body[aria-busy]') && Math.abs(box.scrollTop-y)<=2 && Math.abs(target.getBoundingClientRect().top-box.getBoundingClientRect().top-rowOffset)<=2;
-  },{y,rowOffset});
+  },{y,rowOffset}).catch(async error=>{
+    const current=await target.evaluate(e=>{
+      const box=e.closest('.social-scrollbox');
+      return {scroll:box.scrollTop,offset:e.getBoundingClientRect().top-box.getBoundingClientRect().top,
+        busy:!!box.querySelector('.account-body[aria-busy]'),height:box.clientHeight};
+    });
+    console.error('Inbox restoration',{y,rowOffset,current});
+    throw error;
+  });
   assert.equal(await target.evaluate(el=>el===document.activeElement),true);
   assert.deepEqual(await tabs.getByRole('button').allTextContents(),['Friends','Messages']);
   await exit.click();
