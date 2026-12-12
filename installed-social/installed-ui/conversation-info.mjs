@@ -200,7 +200,7 @@ export function conversationInfo({reload,forwarding,host,sheet,name,group,signal
           }
         }else if(category==='Media'||category==='Files'){
           const img=item.trigger.querySelector('.social-dm-media img');
-          if(img?.src)result(list,id,item,category==='Media'?()=>expand(img):()=>jump(id));
+          if(img?.src)result(list,id,item,category==='Media'?e=>expand(img,e.currentTarget.querySelector('img')||img):()=>jump(id));
           else if(item.trigger.querySelector('.social-dm-media[data-state=loading]'))el(list,'small','','Loading attachment…');
         }
       }

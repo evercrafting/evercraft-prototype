@@ -167,19 +167,19 @@ export function chatTools({reload,forwarding,heading,name,scroll,signal,group=fa
   image.alt='Full size attachment';
   const close=action(viewer,'×',dismissViewer);
   close.setAttribute('aria-label','Close attachment');
-  let source,startX=0;
+  let source,origin,startX=0;
   const changes=new MutationObserver(sync);
   function sync(){
     if(!source?.isConnected||!scroll.contains(source)||!source.src){viewer.close();return;}
     if(image.src!==source.src)image.src=source.src;
   }
   function detach(){
-    changes.disconnect();source=null;pull=null;image.style.transform='';image.removeAttribute('src');
+    changes.disconnect();source=origin=null;resetView();image.removeAttribute('src');
   }
   viewer.onclose=()=>{if(!viewer.open)detach();};
   let ignoreClick=false;
   viewer.onpointerdown=()=>{ignoreClick=false;};
-  viewer.onclick=e=>{if(ignoreClick&&e.detail)return;if(e.target===viewer||e.target===image)dismissViewer();};
+  viewer.onclick=e=>{if(ignoreClick&&e.detail)return;if(e.target===viewer||e.target===image){if(zoom>1)resetView();else dismissViewer();}};
   let leaving=false;
   viewer.oncancel=e=>{e.preventDefault();dismissViewer();};
   function dismissViewer(){
@@ -188,7 +188,8 @@ export function chatTools({reload,forwarding,heading,name,scroll,signal,group=fa
     leaving=true;
     const current=getComputedStyle(image).transform;
     image.getAnimations().forEach(a=>a.cancel());
-    const exit=image.animate([{transform:current},frames(source)[0]],{duration:165,easing:'ease-in',fill:'forwards'});
+    image.style.transform='';
+    const exit=image.animate([{transform:current},frames(origin?.isConnected?origin:source)[0]],{duration:165,easing:'ease-in',fill:'forwards'});
     exit.finished.catch(()=>{}).finally(()=>{
       leaving=false;
       if(viewer.open)viewer.close();
@@ -197,6 +198,8 @@ export function chatTools({reload,forwarding,heading,name,scroll,signal,group=fa
   }
   function frames(img){
     const thumb=img.getBoundingClientRect(),full=image.getBoundingClientRect();
+    if(!thumb.width||!thumb.height||thumb.bottom<=0||thumb.top>=innerHeight)
+      return [{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'none'}];
     const x=thumb.left+thumb.width/2-full.left-full.width/2;
     const y=thumb.top+thumb.height/2-full.top-full.height/2;
     // Measure the image contained inside the full-screen box, including letterboxing.
@@ -206,41 +209,104 @@ export function chatTools({reload,forwarding,heading,name,scroll,signal,group=fa
     return [{transform:'translate('+x+'px,'+y+'px) scale('+scale+')'},{transform:'none'}];
   }
   viewer.ontouchstart=e=>e.stopPropagation();
-  function expand(img){
+  function expand(img,thumbnail=img){
     if(!img||!img.src||viewer.open||menu.open||signal.aborted)return;
-    source=img;
+    resetView();source=img;origin=thumbnail;
     changes.observe(scroll,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
     sync();viewer.showModal();
-    if(!reduce.matches)image.animate(frames(img),motion);
+    if(!reduce.matches)image.animate(frames(origin),motion);
   }
-  let pull;
+  // Keep zoom local to the attachment. The page, close button and scroll
+  // anchor stay fixed. Only one of pan, pinch and dismissal owns a drag.
+  let pull,pinch,zoom=1,panX=0,panY=0;
+  const contacts=new Map();
+  function resetView(){
+    contacts.clear();pull=pinch=null;zoom=1;panX=panY=0;
+    image.getAnimations().forEach(a=>a.cancel());
+    image.style.transform='';
+  }
+  function bounds(){
+    const w=image.clientWidth,h=image.clientHeight;
+    const aspect=image.naturalWidth/image.naturalHeight||w/h;
+    return {w,h,iw:Math.min(w,h*aspect),ih:Math.min(h,w/aspect)};
+  }
+  function place(scale,x,y,box){
+    zoom=Math.max(1,Math.min(5,scale));
+    const clamp=(value,max)=>Math.sign(value)*Math.min(Math.abs(value),Math.max(0,max));
+    panX=clamp(x,(box.iw*zoom-box.w)/2);
+    panY=clamp(y,(box.ih*zoom-box.h)/2);
+    image.style.transform=zoom===1?'':'translate3d('+panX+'px,'+panY+'px,0) scale('+zoom+')';
+  }
+  function pair(){
+    const [a,b]=contacts.values();
+    return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+  }
+  viewer.onkeydown=e=>{
+    if(leaving||!['+','=','-','0'].includes(e.key)||e.ctrlKey||e.metaKey)return;
+    e.preventDefault();
+    if(e.key==='0')resetView();
+    else place(zoom*(e.key==='-' ? .67 : 1.5),panX,panY,bounds());
+  };
+  window.addEventListener('resize',()=>{if(viewer.open&&!leaving)resetView();},{signal});
+  image.draggable=false;
   image.onpointerdown=e=>{
-    pull=null;
-    if(!e.isPrimary||leaving||window.visualViewport?.scale>1)return;
-    startX=e.clientX;pull={y:e.clientY,id:e.pointerId};
-    image.setPointerCapture(e.pointerId);
+    if(leaving||e.button!==0||contacts.size>=2||window.visualViewport?.scale>1)return;
+    contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    try{image.setPointerCapture(e.pointerId);}catch{/* Pointer already released by the platform. */}
+    if(contacts.size===2){
+      image.getAnimations().forEach(a=>a.cancel());
+      pull=null;
+      pinch={...pair(),zoom,panX,panY,box:bounds()};
+      place(zoom,panX,panY,pinch.box);
+      return;
+    }
+    startX=e.clientX;pull={y:e.clientY,id:e.pointerId,panX,panY,box:zoom>1?bounds():null};
   };
   image.onpointermove=e=>{
+    if(!contacts.has(e.pointerId)||leaving)return;
+    contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch){
+      const point=pair(),box=pinch.box;
+      const scale=Math.max(1,Math.min(5,pinch.zoom*point.d/pinch.d));
+      const ratio=scale/pinch.zoom;
+      place(scale,point.x-box.w/2-(pinch.x-box.w/2-pinch.panX)*ratio,
+        point.y-box.h/2-(pinch.y-box.h/2-pinch.panY)*ratio,box);
+      return;
+    }
     if(e.pointerId!==pull?.id)return;
     const dy=e.clientY-pull.y;
     const dx=e.clientX-startX;
     if(!pull.active&&Math.max(Math.abs(dx),Math.abs(dy))<9)return;
+    if(pull.box){
+      pull.active=true;
+      place(zoom,pull.panX+dx,pull.panY+dy,pull.box);
+      return;
+    }
     if(!pull.active)pull.horizontal=Math.abs(dx)>Math.abs(dy);
     if(!pull.active)image.getAnimations().forEach(a=>a.cancel());
     pull.active=true;
     image.style.transform=pull.horizontal?'translateX('+dx+'px)':'translateY('+dy+'px) scale('+(1-Math.min(.16,Math.abs(dy)/1200))+')';
   };
-  image.onpointercancel=image.onpointerup=e=>{
+  image.onlostpointercapture=image.onpointercancel=image.onpointerup=e=>{
+    if(!contacts.delete(e.pointerId)||leaving)return;
+    if(pinch){
+      pinch=null;ignoreClick=true;
+      const [id,point]=contacts.entries().next().value;
+      startX=point.x;
+      pull={id,y:point.y,panX,panY,box:bounds(),active:true};
+      return;
+    }
     if(e.pointerId!==pull?.id)return;
-    const {active,y,horizontal}=pull;pull=null;
+    const {active,y,horizontal,box}=pull;pull=null;
+    if(box){ignoreClick=active;return;}
     if(!active)return;
     const dx=e.clientX-startX;
     const images=horizontal?[...scroll.querySelectorAll('.social-dm-media img')].filter(img=>img.src):[];
     const next=images[images.indexOf(source)+(dx<0?1:-1)];
     if(e.type==='pointerup'&&horizontal&&Math.abs(dx)>55&&next){
-      source=next;sync();
+      origin=source=next;sync();
       if(!reduce.matches)image.animate([{transform:'translateX('+(dx<0?1:-1)*80+'px)',opacity:.55},{transform:'none',opacity:1}],motion);
-    }else if(e.type==='pointerup'&&!horizontal&&Math.abs(e.clientY-y)>70)dismissViewer();
+    }else if(e.type==='pointerup'&&!horizontal&&e.clientY-y>70)dismissViewer();
     else if(!reduce.matches)image.animate([{transform:image.style.transform},{transform:'none'}],motion);
     image.style.transform='';
     // Ignore only the compatibility click generated by this drag.

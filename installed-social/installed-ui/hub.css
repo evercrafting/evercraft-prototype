@@ -70,3 +70,4 @@
   position:absolute;z-index:2;top:6px;align-self:center;pointer-events:none;max-width:90%;
   padding:7px 14px;margin:0;border-radius:18px;background:#343437;color:#fafafa;font-size:13px;text-align:center
 }
+#staging-friends .chat-viewer[open] img[draggable=false]{touch-action:none}

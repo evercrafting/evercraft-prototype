@@ -626,13 +626,43 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   assert.equal(await a.screen.locator('.chat-actions[open]').count(),0);
   await capture(a,'viewer');
   const rect=await full.boundingBox(),cx=rect.x+rect.width/2,cy=rect.y+rect.height/2;
+  const reading=await a.screen.locator('.social-scrollbox').evaluate(el=>el.scrollTop);
+  const appScale=await a.p.evaluate(()=>visualViewport.scale);
+  await a.p.waitForTimeout(240);
+  if(!process.env.WEBKIT){
+    const session=await a.ctx.newCDPSession(a.p);
+    const pinch=(type,d)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:d?[{x:cx-d,y:cy,id:1},{x:cx+d,y:cy,id:2}]:[]});
+    await pinch('touchStart',32);
+    for(let d=40;d<=96;d+=8)await pinch('touchMove',d);
+    await pinch('touchEnd',0);
+    await session.detach();
+  }else{
+    // WebKit's automation API has no two-contact injection. Exercise the same pointer handler.
+    await full.evaluate((el,{cx,cy})=>{
+      function pointer(type,id,x){el.dispatchEvent(new PointerEvent(type,{pointerType:'touch',pointerId:id,clientX:x,clientY:cy,bubbles:true,button:0}));}
+      pointer('pointerdown',1,cx-32);pointer('pointerdown',2,cx+32);
+      pointer('pointermove',1,cx-96);pointer('pointermove',2,cx+96);
+      pointer('pointerup',1,cx-96);pointer('pointerup',2,cx+96);
+    },{cx,cy});
+  }
+  const matrix=()=>full.evaluate(el=>{const m=new DOMMatrix(getComputedStyle(el).transform);return [m.a,m.e,m.f];});
+  assert((await matrix())[0]>2.5,'two contacts zoom just the attachment');
+  assert.equal(await a.p.evaluate(()=>visualViewport.scale),appScale);
+  await a.p.mouse.move(cx,cy);await a.p.mouse.down();
+  await a.p.mouse.move(cx+55,cy+100,{steps:5});await a.p.mouse.up();
+  assert((await matrix())[1]>40,'drag pans the enlarged attachment');
+  await capture(a,'zoom');
+  await a.p.keyboard.press('0');
+  assert.equal((await matrix())[0],1);
   const pull=async dy=>{
     await a.p.mouse.move(cx,cy);await a.p.mouse.down();
     await a.p.mouse.move(cx,cy+dy,{steps:6});await a.p.mouse.up();
   };
+  await pull(-96);await a.p.waitForTimeout(250);assert(await full.isVisible());
   await pull(35);await a.p.waitForTimeout(260);
   assert(await full.isVisible());
   await pull(118);await full.waitFor({state:'hidden',timeout:2000});
+  assert.equal(await a.screen.locator('.social-scrollbox').evaluate(el=>el.scrollTop),reading);
   await media.tap();await full.waitFor();
   await a.screen.getByRole('button',{name:'Close attachment'}).tap();
   await hold(a,media);
