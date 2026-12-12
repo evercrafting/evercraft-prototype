@@ -1,10 +1,18 @@
 ## Installed conversation gestures and layout
 
-Codex owns `work/social-gesture-refinement` on #381 (`3e2497c`). Compare the conversation modules to friends-touch, group-touch, touch-tools and emoji-touch. The active stylesheet replaces motion.css and touch.css. All previous resources remain available for cache misses and additive rollback. No storage, session, service, presence or reaction flag changes.
+Codex owns `work/social-gesture-refinement` on live #385 (`647a581`). PR #383 retains #384 guest styling and #385 notification CSS. Use #385 for additive rollback, keeping new paths available. See the PR for exact mobile and cache verification. Independent review and production verification remain open. Compare the conversation modules to friends-touch, group-touch, touch-tools and emoji-touch. The active stylesheet replaces motion.css and touch.css. All previous resources remain available for cache misses and additive rollback. No storage, session, service, presence or reaction flag changes.
 
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Home Screen unread notification dot
+
+`work/home-unread-blue-dot` changes only the bell’s unread dot to blue (`#60a5fa`). The bell, placement, unread behavior and inbox controls are unchanged. The stylesheet and shell cache pins advance together. Synthetic Home Screen entry passed in mobile Chromium (iPhone 13 and Pixel 7) and WebKit (iPhone 13); all seven shell integrity and service worker security checks passed. Release on native Pages and verify the live shell, style and service worker. Retain #384 (`51628d2`) as the rollback baseline until the new revision is verified.
+
+## Guest sign-in visual correction
+
+`work/guest-layout` from #381 keeps the existing provider controls and logo in place. Only the OR and guest button styling changes, with a new shell version and verified integrity. The iPhone 13 Chromium sign-in screenshot differs only below Discord. Both iPhone 13 and Pixel 7 Chromium profiles passed sign-out, guest entry and fixture session return. 18 shell, worker and session tests passed. Release through native Pages and check the public worker and rendered sign-in. Keep the domain assignment independent.
 
 ## Guest entry and installed identity
 
