@@ -1,7 +1,7 @@
 const categories=new Set(['bug','data','price','idea','other']);
 const types=new Set(['image/png','image/jpeg','image/webp','image/gif']);
-/** @param {{client: {submitFeedback(form: FormData): Promise<string>}, category: string, description: string, files?: File[], submissionId?: string, context?: {viewport?: {width: number, height: number}}}} input */
-export async function sendInstalledFeedback({client,category,description,files=[],context={},submissionId=crypto.randomUUID()}){
+/** @param {{client: {submitFeedback(form: FormData): Promise<string>}, category: string, description: string, files?: File[], submissionId?: string}} input */
+export async function sendInstalledFeedback({client,category,description,files=[],submissionId=crypto.randomUUID()}){
   const body=description.trim();
   if(!categories.has(category)) throw new Error('Choose a category.');
   if(!body||body.length>4000) throw new Error('Enter a description of up to 4,000 characters.');
@@ -11,8 +11,8 @@ export async function sendInstalledFeedback({client,category,description,files=[
   form.set('submissionId',submissionId);
   form.set('category',category);
   form.set('description',body);
-  form.set('context',JSON.stringify({route:'/help',viewport:context.viewport}));
-  for(const file of files)form.append('shots',file);
+  form.set('context',JSON.stringify({route:'/help'}));
+  for(const file of files)form.append('shots',file,'screenshot');
   return client.submitFeedback(form);
 }
 
@@ -39,7 +39,6 @@ export function bindInstalledFeedback(root,client){
     try{
       await sendInstalledFeedback({
         client,submissionId,category:form.querySelector('select').value,description:description.value,files:Array.from(files.files),
-        context:{viewport:{width:window.innerWidth,height:window.innerHeight}},
       });
       form.reset();
       submissions.delete(form);

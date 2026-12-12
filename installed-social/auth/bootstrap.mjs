@@ -1,7 +1,7 @@
 import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=account-settings-session1';
 import {createAppAccount,routes} from './app-account.mjs?v=phone-signin1';
 import {pagesClient} from '../pages-client.mjs?v=social-session-recovery1';
-import {bindInstalledFeedback} from '../feedback-form.mjs?v=installed-feedback3';
+import {bindInstalledFeedback} from '../feedback-form.mjs?v=installed-feedback4';
 const appURL='https://evercrafting.github.io/evercraft-prototype/';
 const brokerURL='https://evercraft-owner-social.evercraft-app.workers.dev';
 if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL).pathname){

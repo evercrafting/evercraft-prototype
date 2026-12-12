@@ -4,7 +4,7 @@ The first domain release is a static front door. The current app, authentication
 
 ## Review package
 
-The prebuilt `_review/EverCraft-Public-Entry.zip` contains only the generated site and response headers. SHA-256 `e16a99b80c9ae2f1269a8739e87c366f8dd15069172ade1d5408924431e40451`. Update the existing evercraft-entry project only. The installed reader code is excluded and needs its own review. Keep the existing host and sender URLs until live checks pass. The screenshot is the live #384 sign-in at iPhone 13 Chromium dimensions.
+The prebuilt `_review/EverCraft-Public-Entry.zip` contains only the generated site and response headers. SHA-256 `3d7dead86f8f2db45075890dc453c15e7c60fbc312413fe9085b8dff65d8f225`. Update the existing evercraft-entry project only. The installed reader code is excluded and needs its own review. Keep the existing host and sender URLs until live checks pass. The screenshot is the live #384 sign-in at iPhone 13 Chromium dimensions.
 
 ## Rehearsal
 
@@ -24,11 +24,11 @@ EVERCRAFT_QA_CHROMIUM="$(command -v chromium)" node tests/public-entry.browser.c
 4. Keep provider settings unchanged for this release. Full app relocation requires separate dual-origin recovery, physical device, provider, revocation and account-isolation acceptance. Never pass cookies, refresh tokens, OAuth parameters or device keys through this site.
 5. If verification fails, retain the original app and outbound targets. Restore the previous static artifact or remove only the new binding if no prior site exists and no new links have been issued. Once links exist retain a working compatibility page. Never clear site data to roll back.
 
-## Public site v2 review
+## Public site v3 review
 
-Use the archive at 356eea0 for static publication. It is byte-identical after rebuilding the site from the sender candidate and comparing the extracted files. Check that the three Google branding pages return the new content while signed out, including with JavaScript disabled. The homepage must say “Make every card count.” Privacy must contain “Google API Services and Limited Use” and Terms must include “Availability and warranty”. A 200 from the prior placeholder alone is insufficient.
+Publish the new archive only after the shared server stops attaching account email. Verify the notice about older reports and backups. Keep 356eea0 for rollback. Check that the three Google branding pages return the new content while signed out, including with JavaScript disabled. The homepage must say “Make every card count.” Privacy must contain “Google API Services and Limited Use” and Terms must include “Availability and warranty”. A 200 from the prior placeholder alone is insufficient.
 
-The Google flow requests email and profile. Review provider metadata, hosted profile initialization, session handling, feedback reviewer visibility, deletion handling and backup retention against the running services whenever practices change. Verify that the support contact works and reviewers have appropriate authorization for specific user data before submitting the brand. The installed draft discloses account email review at Submit. Hosted forms and historical reports need separate owner review.
+The Google flow requests email and profile. Review provider metadata, hosted profile initialization, session handling, feedback reviewer visibility, deletion handling and backup retention against the running services whenever practices change. Verify that the support contact works and reviewers have appropriate authorization for specific user data before submitting the brand. Product feedback is for private internal improvement only. No follow-up or contact option belongs in the form.
 
 ## Installed candidate
 

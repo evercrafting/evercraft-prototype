@@ -51,7 +51,7 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'
   const doc=await legal.newPage();
   for(const [path,title,required] of [
     ['','Make every card count.',['Continue as guest','Sign in','EverCraft Score']],
-    ['privacy/','Privacy Policy',['Limited Use','email','profile','Supabase','Contact EverCraft','Request account deletion','backup']],
+    ['privacy/','Privacy Policy',['Limited Use','do not automatically include your account email','Older reports','private internal product improvement','email','profile','Supabase','Contact EverCraft','Request account deletion','backup']],
     ['terms/','Terms of Service',['Acceptable use','Availability and warranty','Stopping and account deletion','Fan content']],
     ['analyze/','Privacy when you analyze a deck',['Global Privacy Control','grouped counts']]]){
     await doc.goto(base+path);
