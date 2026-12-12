@@ -1,3 +1,7 @@
+## Home Screen unread notification dot
+
+`work/home-unread-blue-dot` changes only the bell’s unread dot to blue (`#60a5fa`). The bell, placement, unread behavior and inbox controls are unchanged. The stylesheet and shell cache pins advance together. Synthetic Home Screen entry passed in mobile Chromium (iPhone 13 and Pixel 7) and WebKit (iPhone 13); all seven shell integrity and service worker security checks passed. Release on native Pages and verify the live shell, style and service worker. Retain #384 (`51628d2`) as the rollback baseline until the new revision is verified.
+
 ## Guest sign-in visual correction
 
 `work/guest-layout` from #381 keeps the existing provider controls and logo in place. Only the OR and guest button styling changes, with a new shell version and verified integrity. The iPhone 13 Chromium sign-in screenshot differs only below Discord. Both iPhone 13 and Pixel 7 Chromium profiles passed sign-out, guest entry and fixture session return. 18 shell, worker and session tests passed. Release through native Pages and check the public worker and rendered sign-in. Keep the domain assignment independent.
