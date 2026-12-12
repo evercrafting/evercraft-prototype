@@ -6,6 +6,10 @@ The member strip, roster and group bubbles share the existing friend-only avatar
 
 The viewer now uses image-local pinch zoom, bounded panning, keyboard zoom/reset and downward dismissal. A gallery launch animates from the selected thumbnail. The close control stays fixed and the original chat position is preserved. The default-off mobile journeys passed with Chromium two-contact injection and WebKit pointer simulation. Physical zoom and performance acceptance remain open. Keep #383 separate and preserve the existing release hold.
 
+### Delivery and voice playback on #386
+
+Direct and group messages share an inline delivery status. A failed attempt keeps the original key for Retry and holds subsequent messages in that lane. The installed group/DM fixture now rejects one send in each thread, checks the 44 px action and the preserved group quote, then checks order and key reuse. The separate voice experiment preserves playback across successive seek events during AudioContext resume. Generated audio passed in Chromium and WebKit (playback only in this WebKit build). No voice transport or release switch changed. See PR for recorded phone runs and outstanding protected QA.
+
 ### Reply interaction on #386
 
 The group and direct composers keep one preview and cancel control mounted for the life of the view. Tap the preview to highlight the original without clearing the draft. Switching targets keeps the dock in place. App interruption, loss of pointer capture, removal or remote edits invalidate an active gesture. Verify a hold interrupted before 380 ms and a swipe interrupted after crossing the reply threshold, then retry normally. The recorded fixture uses synthetic blur events and remote group changes. Check actual iOS interruption and keyboard behavior on hardware. Keep the #383 integration hold and protected feature flags unchanged.

@@ -15,7 +15,7 @@ earlierGif.set([237,174,103],13);
 const testVotes=process.env.EVERCRAFT_REACTION_FIXTURE==='1';
 const testText=process.env.EVERCRAFT_TEXT_FIXTURE==='1';
 const testPins=process.env.EVERCRAFT_PINS_FIXTURE==='1';
-const sharedPins=new Map();
+const sharedPins=new Map(), deliveryAttempts=new Map();
 const reactionRows=new Map();
 let rejectNext=false,denyFull,thumbBytes;
 const fullDecision=new Promise(resolve=>{denyFull=resolve;});
@@ -132,6 +132,17 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     const current=created&&(viewer===owner||active);
     const unavailable=()=>route.fulfill({status:404,headers,json:{data:null}});
     let data;
+    if((p.action==='group.send'&&p.body.endsWith('See you Friday.'))||
+       (p.action==='messages.send'&&p.body==='Regular DM still sends')){
+      const key=p.client_id||p.id;
+      assert(key);
+      if(!deliveryAttempts.has(p.action)){
+        deliveryAttempts.set(p.action,key);
+        return route.fulfill({status:400,headers,json:{data:null}});
+      }
+      assert.equal(key,deliveryAttempts.get(p.action));
+      deliveryAttempts.delete(p.action);
+    }
     switch(p.action){
     case 'text.edit':
     case 'text.remove':{
@@ -482,6 +493,24 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await b.screen.getByRole('textbox',{name:'Message',exact:true}).fill('See you Friday.');
   await b.screen.getByRole('button',{name:'Send',exact:true}).tap();
   await b.screen.getByText('See you Friday.',{exact:true}).waitFor();
+  const groupRetry=b.screen.getByRole('button',{name:'Retry',exact:true});
+  await groupRetry.waitFor({timeout:5000});
+  await b.p.waitForFunction(el=>el.getBoundingClientRect().height>=44&&el.parentNode.textContent.includes('Delivery unconfirmed'),await groupRetry.elementHandle(),{timeout:3000});
+  await capture(b,'group-retry');
+  const retrySource=await b.screen.locator('li[data-pending] .chat-quote').elementHandle();
+  await b.screen.getByRole('textbox',{name:'Message',exact:true}).fill('At six?');
+  await b.screen.getByRole('button',{name:'Send',exact:true}).tap();
+  await b.screen.getByText('Waiting for retry',{exact:true}).waitFor({timeout:4000});
+  assert(await retrySource.evaluate(el=>el.isConnected));
+  assert.equal(messages.length,24);
+  await capture(b,'queue');
+  await groupRetry.tap();
+  await groupRetry.waitFor({state:'detached',timeout:5000});
+  await b.p.waitForFunction(()=>!document.querySelector('li[data-pending],li[data-state="pending"]'),null,{timeout:6000});
+  assert(!deliveryAttempts.has('group.send'));
+  assert.equal(messages[0].body,'At six?');
+  assert(messages[1].body.endsWith('See you Friday.'));
+  assert.equal(await b.screen.locator('.hub-delivery').count(),0);
   await a.screen.getByText('See you Friday.',{exact:true}).waitFor({timeout:12000});
   assert.match(await log.locator('.chat-quote').textContent(),/Earlier message 24/);
   assert.equal(await a.screen.locator('.chat-pin-count:visible').count(),0);
@@ -602,10 +631,10 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     await hub(a,'Back to details');
   };
   await hub(a,'Mute chat');await hub(a,'15 minutes');
-  await inject(26);
+  await inject(27);
   assert.equal(await arrival.isVisible(),false);
   await a.screen.getByRole('button',{name:/^Mute chat Until/}).tap();await hub(a,'Unmute');
-  await inject(27);
+  await inject(28);
   await arrival.waitFor({timeout:2000});
   await done(a);
   await hub(b,'Back to details');await hub(b,'Leave group');
@@ -618,7 +647,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const bReads=groupReads[friend];
   await b.p.waitForTimeout(4500);
   assert.equal(groupReads[friend],bReads,'no group wallpaper polling after leaving the thread');
-  assert.equal(messages.length,27);
+  assert.equal(messages.length,28);
   await a.screen.getByRole('button',{name:'All group chats'}).tap();
   await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
   await a.screen.getByRole('button',{name:'New message',exact:true}).waitFor();
@@ -741,6 +770,14 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await draft.fill('Regular DM still sends');
   await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
   await a.screen.getByText('Regular DM still sends',{exact:true}).waitFor();
+  const dmRetry=a.screen.getByRole('button',{name:'Retry',exact:true});
+  await dmRetry.waitFor({timeout:5000});
+  await a.p.waitForFunction(el=>el.getBoundingClientRect().height>=44&&el.parentNode.textContent.includes('Delivery unconfirmed'),await dmRetry.elementHandle(),{timeout:3000});
+  await capture(a,'dm-retry');
+  await dmRetry.tap();
+  await dmRetry.waitFor({state:'detached',timeout:5000});
+  await a.p.waitForFunction(()=>!document.querySelector('li[data-pending],li[data-state="pending"]'),null,{timeout:6000});
+  assert(!deliveryAttempts.has('messages.send'));
   await a.screen.locator('.social-dm-attachment input').setInputFiles({name:'fixture.gif',mimeType:'image/gif',buffer:gif});
   await a.screen.getByText('GIF ready to send.').waitFor();
   await draft.fill('A fixture GIF');

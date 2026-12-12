@@ -1241,7 +1241,12 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         threadRows=node('ul',null,timeline);
       }
       const pending=box.visible(items);
-      const rows=[...items,...pending.map(row=>({...row,optimistic:true}))];
+      const blocked=new Set();
+      const rows=[...items,...pending.map(row=>{
+        if(row.state==='error')blocked.add(row.kind);
+        const state=row.state==='pending'&&blocked.has(row.kind)?'waiting':row.state;
+        return {...row,state,optimistic:true};
+      })];
       const active=new Set(),itemElements=[];
       emptyThread.hidden=rows.length>0;
       const byId=new Map(items.map(item=>[String(item.id),item]));
@@ -1288,11 +1293,12 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
           }
           if(item.optimistic){
             row.dataset.state=item.state;
-            node('small',item.state==='pending'?'Sending…':item.state==='sent'?'Sent':'Not sent',bubble,
-              {class:item.state==='error'?'social-delivery':'vh',role:'status'});
-            if(item.state==='error')button('Retry',bubble,()=>{
+            tools.delivery(stack,item.state,()=>{
               const original=box.find(item.key);
-              if(original&&box.pending(original)){renderThread();void pump(original.kind);}
+              if(original&&box.pending(original)){
+                if(localStatus.textContent===original.failureNote)localStatus.textContent='';
+                renderThread({stickToBottom:atLatest()});void pump(original.kind);
+              }
             });
           }else delete row.dataset.state;
           record={row,line,stamp,key,bubble,stack};
@@ -1618,7 +1624,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
               continue;
             }
             box.failed(row);
-            localStatus.textContent=row.kind==='media'&&error.message&&error.status!==undefined&&error.status!==503?error.message:'Couldn’t confirm delivery. Retry sends the same message once.';
+            if(row.kind==='media'&&error.message&&error.status!==undefined&&error.status!==503)localStatus.textContent=row.failureNote=error.message;
             renderThread({stickToBottom:atLatest()});
             return false;
           }

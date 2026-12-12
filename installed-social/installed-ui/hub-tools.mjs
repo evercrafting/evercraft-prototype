@@ -638,6 +638,20 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     if(changed){info.update();if(sheet.open)drawPins();}
     void info.refresh();
   }
+  // Confirmation can be lost even after the server commits. Never label an
+  // ambiguous failure as unsent or mint a new key for a retry.
+  function delivery(parent,state,retry){
+    const previous=parent.querySelector(':scope > .hub-delivery');
+    if(previous?.dataset.delivery===state)return;
+    previous?.remove();
+    const line=add(parent,'div','','hub-delivery');
+    line.dataset.delivery=state;
+    const label=add(line,'span',({pending:'Sending…',sent:'Sent',waiting:'Waiting for retry',error:'Delivery unconfirmed'})[state]);
+    label.setAttribute('role','status');
+    if(state==='error')action(line,'Retry',()=>{
+      if(!signal.aborted&&line.isConnected)retry();
+    });
+  }
   function quote(parent,body,entries){
     const id=body?.match(reference)?.[1];
     if(!id)return;
@@ -743,5 +757,5 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     const value=emojiSize(plainBody(body));
     if(value)el.dataset.emoji=value;else delete el.dataset.emoji;
   }
-  return {incoming:()=>alerts.incoming(sheet.open),covered,info,settings,toggle,dispose,size,refreshReactions:()=>{void info.refresh();return votes.refresh();},closeMenu:()=>menu.close(),identify,update,quote,composer,reset,encode:value=>prefix+value.trim()};
+  return {incoming:()=>alerts.incoming(sheet.open),covered,info,settings,toggle,dispose,size,refreshReactions:()=>{void info.refresh();return votes.refresh();},closeMenu:()=>menu.close(),identify,update,delivery,quote,composer,reset,encode:value=>prefix+value.trim()};
 }

@@ -62,6 +62,15 @@ const path=require('node:path');
     assert(Number(await page.locator('input').inputValue())>0);
     await page.locator('input').evaluate(el=>{el.value='1';el.dispatchEvent(new Event('input'));});
     assert.equal(await page.locator('input').inputValue(),'1');
+    await click('Play');
+    await page.locator('input').evaluate(el=>{
+      for(const value of ['0.2','0.4','0.6']){
+        el.value=value;el.dispatchEvent(new Event('input'));
+      }
+    });
+    await page.waitForFunction(()=>Number(document.querySelector('input').value)>.7,null,{timeout:3000});
+    await click('Pause');
+    assert(await page.locator('input').getAttribute('aria-valuetext'));
     if(!type){await page.evaluate(()=>{controller.abort();return ctx.close();});continue;}
     await click('Send voice message');await click('Retry send');
     const [size,mime,cancelled]=await page.evaluate(()=>window.received);

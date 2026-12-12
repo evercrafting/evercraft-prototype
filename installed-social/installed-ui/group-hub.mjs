@@ -260,23 +260,33 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
     function paintUnsent(){
       if(at.aborted)return;
       const following=logViewport.scrollHeight-logViewport.clientHeight-logViewport.scrollTop<28;
+      let blocked=false;
       for(const row of outbox){
-        if(!row.node||!row.node.isConnected||row.painted!==row.state){
-          const li=row.node||doc.createElement('li');li.replaceChildren();
-          li.dataset.mine='true';li.dataset.pending=row.state;
+        if(!row.node?.isConnected){
+          const li=row.node=doc.createElement('li');
+          li.dataset.mine='true';
           node('strong',li,'You');
-
           const p=node('p',li,plainBody(row.body));tools.size(p,p.textContent);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';
-          const small=node('small',li,row.state==='error'?'Not sent':row.state==='sent'?'Sent':'Sending…');small.setAttribute('role','status');
-          if(row.state!=='error')small.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)';
-          if(row.state==='error')button(li,'Retry',()=>{row.state='pending';row.attempts=0;paintUnsent();void pumpSends();},at);
-          row.node=li;row.painted=row.state;
+          row.quoteContext=undefined;
         }
-        if(row.body.startsWith('↪ [')){
-          row.node.querySelector('.chat-quote')?.remove();
-          tools.quote(row.node,row.body,lastPage);
-          const quote=row.node.querySelector('.chat-quote');
-          if(quote)row.node.querySelector('p').before(quote);
+        const state=blocked&&row.state==='pending'?'waiting':row.state;
+        blocked ||= state==='error';
+        const visual=state==='error'?'unconfirmed':state;
+        if(row.node.dataset.pending!==visual)row.node.dataset.pending=visual;
+        tools.delivery(row.node,state,()=>{
+          if(row.state!=='error'||!outbox.includes(row))return;
+          row.state='pending';row.attempts=0;paintUnsent();void pumpSends();
+        });
+        const reply=row.body.match(/^↪ \[(\d+)\]/)?.[1];
+        if(reply){
+          const context=lastPage.get(reply)?.body??'';
+          if(row.quoteContext!==context){
+            row.node.querySelector('.chat-quote')?.remove();
+            tools.quote(row.node,row.body,lastPage);
+            const quote=row.node.querySelector('.chat-quote');
+            if(quote)row.node.querySelector('p').before(quote);
+            row.quoteContext=context;
+          }
         }
         const index=rowsBySeq.size+outbox.indexOf(row);
         if(messages.children[index]!==row.node)messages.insertBefore(row.node,messages.children[index]||null);
@@ -304,7 +314,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
               if(e.status===403||e.status===404){outbox.length=0;await showList();status('This group is no longer available.');return;}
               const transient=e.status===undefined||[429,502,503,504].includes(e.status)||e.name==='TypeError';
               if(transient&&++row.attempts<=6){await pause(e.status===429?15000:Math.min(15000,1000*2**(row.attempts-1)));continue;}
-              row.state='error';paintUnsent();status('Couldn’t confirm delivery. Retry sends the same message once.');return;
+              row.state='error';paintUnsent();return;
             }
           }
         }
@@ -400,7 +410,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       const render=page=>{
         if(at.aborted)return;
         const signature=JSON.stringify([from,page.more,page.messages]);
-        if(!firstRender&&!outbox.length&&snapshot===signature){
+        if(!firstRender&&snapshot===signature&&!outbox.some(row=>row.state==='sent'&&rowsBySeq.has(row.seq))){
           void tools.refreshReactions();
           return;
         }

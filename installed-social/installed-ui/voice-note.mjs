@@ -31,8 +31,8 @@ function control(root,label,click){
 export function voicePlayer(root,context,buffer,signal){
   const wave=waveform(buffer);
   const track=document.createElement('input'),time=document.createElement('time');
-  let source,start=0,offset=0,frame,version=0;
-  const play=control(root,'Play',()=>source?pause():void begin());
+  let source,playing=false,start=0,offset=0,frame,version=0;
+  const play=control(root,'Play',()=>playing?pause():void begin());
   track.type='range';track.setAttribute('aria-label','Voice message position');
   track.min='0';track.max=String(buffer.duration);track.step='0.01';
   const bars=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -55,6 +55,8 @@ export function voicePlayer(root,context,buffer,signal){
   function draw(){
     const t=position(),passed=Math.floor(wave.length*t/buffer.duration);
     track.value=t;
+    const elapsed=clock(Math.floor(t));
+    if(track.getAttribute('aria-valuetext')!==elapsed)track.setAttribute('aria-valuetext',elapsed);
     if(passed!==last){
       for(let i=0;i<wave.length;i++)bars.children[i].style.opacity=i<passed?'1':'.52';
       last=passed;
@@ -64,24 +66,26 @@ export function voicePlayer(root,context,buffer,signal){
     if(source)frame=requestAnimationFrame(draw);
   }
   function pause(reset=false){
-    version++;cancelAnimationFrame(frame);offset=reset?0:position();
-    if(source){source.onended=null;source.stop();source.disconnect();source=null;}
+    playing=false;version++;cancelAnimationFrame(frame);offset=reset?0:position();
+    if(source){source.onended=null;try{source.stop();}catch{/* start failed */}source.disconnect();source=null;}
     play.textContent='Play';draw();
   }
   async function begin(){
     const v=++version;
+    playing=true;play.textContent='Pause';
     try{
       await context.resume();
       if(v!==version||signal.aborted)return;
       if(offset>=buffer.duration)offset=0;
       source=context.createBufferSource();source.buffer=buffer;
       source.connect(context.destination);source.onended=()=>pause(true);
-      start=context.currentTime-offset;source.start(0,offset);play.textContent='Pause';draw();
-    }catch{if(v===version)play.textContent='Retry playback';}
+      start=context.currentTime-offset;source.start(0,offset);draw();
+    }catch{if(v===version){pause();play.textContent='Retry playback';}}
   }
   track.oninput=()=>{
-    const next=Number(track.value),playing=!!source;
-    pause();offset=next;draw();if(playing)void begin();
+    // Several input events can arrive while resume() is still pending.
+    const next=Number(track.value),resume=playing;
+    pause();offset=next;draw();if(resume)void begin();
   };
   signal.addEventListener('abort',()=>{pause(true);play.remove();scrub.remove();time.remove();},{once:true});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();},{signal});
