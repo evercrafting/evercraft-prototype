@@ -77,13 +77,31 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    await discord.waitFor();
    assert.equal(new URL(page.url()).hash,'#/signin');
    if(process.env.EVERCRAFT_SIGNIN_PREVIEW&&device==='iPhone 13')await page.screenshot({path:process.env.EVERCRAFT_SIGNIN_PREVIEW,animations:'disabled'});
-   await page.getByRole('button',{name:'Continue with local decks'}).click();
+   const guest=page.getByRole('button',{name:'Continue as guest',exact:true});
+   assert.equal(await guest.evaluate(b=>{
+     const divider=b.previousElementSibling;
+     return divider.textContent==='OR' && divider.previousElementSibling.dataset.oauthProvider==='discord'
+       && b.getBoundingClientRect().bottom<=innerHeight && b.offsetWidth===divider.previousElementSibling.offsetWidth;
+   }),true);
+   await guest.click();
    await page.waitForURL(u=>u.hash==='#/home');
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gandalf.name),'Sign-out keeps this fixture');
    assert.equal(calls.filter(x=>x==='revoke').length,1);
    assert.equal(calls.includes('oauth'),false);
    assert.equal(brandedImageRequests,0);
    assert.deepEqual(await page.evaluate(()=>window.visibleSignInMissingMark),[]);
+   await page.locator('.home-masthead').waitFor();
+   assert.equal(await page.evaluate(()=>window.EvercraftAccount.snapshot().state),'signed-out');
+   const library=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).decks);
+   const before=await library();
+   // Simulate a successful provider return. No provider credentials or real account.
+   await page.evaluate(k=>localStorage.setItem(k,JSON.stringify({access:'b'.repeat(43),expires:Date.now()+120000})),key);
+   for(let attempt=0;attempt<2;attempt++){
+     await page.reload({waitUntil:'commit'});
+     await page.waitForFunction(()=>window.EvercraftAccount?.snapshot().state==='signed-in');
+     await page.locator('.home-masthead').waitFor();
+     assert.deepEqual(await library(),before);
+   }
    const callback=await context.newPage();
    await callback.goto(pageURL+'account-social-callback.html',{waitUntil:'domcontentloaded'});
    const heading=callback.locator('h1');
