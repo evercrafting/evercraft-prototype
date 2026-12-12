@@ -683,10 +683,12 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   assert.equal(await full.getAttribute('src'),await media.getAttribute('src'));
   assert.equal(await a.screen.locator('.chat-actions[open]').count(),0);
   await capture(a,'viewer');
-  const rect=await full.boundingBox(),cx=rect.x+rect.width/2,cy=rect.y+rect.height/2;
+  // A bounding box during the thumbnail transition is not the zoom surface.
+  // Synchronize on the actual animations and deliberately pinch off center.
+  await full.evaluate(el=>Promise.allSettled(el.closest('dialog').getAnimations({subtree:true}).map(a=>a.finished)));
+  const rect=await full.boundingBox(),cx=rect.x+rect.width/2+18,cy=rect.y+rect.height/2;
   const reading=await a.screen.locator('.social-scrollbox').evaluate(el=>el.scrollTop);
   const appScale=await a.p.evaluate(()=>visualViewport.scale);
-  await a.p.waitForTimeout(240);
   if(!process.env.WEBKIT){
     const session=await a.ctx.newCDPSession(a.p);
     const pinch=(type,d)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:d?[{x:cx-d,y:cy,id:1},{x:cx+d,y:cy,id:2}]:[]});
@@ -704,11 +706,14 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     },{cx,cy});
   }
   const matrix=()=>full.evaluate(el=>{const m=new DOMMatrix(getComputedStyle(el).transform);return [m.a,m.e,m.f];});
-  assert((await matrix())[0]>2.5,'two contacts zoom just the attachment');
+  const [scale,initialX]=await matrix();
+  assert(scale>2.5,'two contacts zoom just the attachment');
   assert.equal(await a.p.evaluate(()=>visualViewport.scale),appScale);
   await a.p.mouse.move(cx,cy);await a.p.mouse.down();
   await a.p.mouse.move(cx+55,cy+100,{steps:5});await a.p.mouse.up();
-  assert((await matrix())[1]>40,'drag pans the enlarged attachment');
+  const [endScale,endX]=await matrix();
+  assert.equal(endScale,scale);
+  assert(Math.abs(endX-initialX-55)<=2,'drag follows the finger from the existing zoom offset');
   await capture(a,'zoom');
   await a.p.keyboard.press('0');
   assert.equal((await matrix())[0],1);
