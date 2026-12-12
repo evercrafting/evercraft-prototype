@@ -1,3 +1,9 @@
+## Protect the top of automatic deck-cover artwork
+
+This follow-up to #393 preserves the original source top and avoids extra zoom. A cover crop is used only when it can retain the protected subject area; otherwise the complete art is fit within the existing tile. Covers use the same processing on Home and Decks, including drafts, and continue to honor custom art and manual crops. Existing prices, credits, dimensions, and animations remain unchanged. Recompute locally cached heuristics once after upgrade.
+
+The phone fixture covers the exact Marta Nael Nahiri, Jorge Molina Doom promo, Ryan Stegman & JP Mayer Venom, and Wisnu Tan Sephiroth printings plus previous cases. Test head bounds, source top, aspect ratio, visible credits, cache reload and untouched manual crop. The provider's clean Doom promo art already omits part of the hood that overlaps the card title in the full card; the crop can preserve all pixels supplied, not restore missing artwork.
+
 ## Subject-aware Commander deck-cover artwork
 
 `work/commander-cover-framing` starts from live #392. Home and Decks now frame default Commander art by exact printing rather than applying a fixed center crop. Reviewed source-space anchors cover multiple Gisa, Kaalia, Venom, Doom, dragon and monster prints. Other public artwork is analyzed after image decode, near the viewport and in a bounded idle job with a software box-averaged 40×40 raster. Regional contrast and silhouette weight suggest a subject; low-confidence or unreadable images retain existing framing. Zoom is capped, wide subjects keep context, and only the background image is repositioned; recent tiles keep their thumbnail dimensions. This is on-device, not an external classifier or paid service.
