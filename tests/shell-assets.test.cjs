@@ -11,7 +11,7 @@ const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 const classicOrder = [
   "data5.js", "owner5.js", "printing-thumbnails.js", "upgrade-thumbnails.js",
   "combo-snapshot.js", "rules-interactions.js", "game-night-coach.js",
-  "vendor/lz-string-1.5.0.min.js", "app.js",
+  "vendor/lz-string-1.5.0.min.js", "commander-framing.js", "app.js",
 ];
 
 function classicScripts(source) {
