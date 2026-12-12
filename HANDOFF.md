@@ -6,6 +6,10 @@ The member strip, roster and group bubbles share the existing friend-only avatar
 
 The viewer now uses image-local pinch zoom, bounded panning, keyboard zoom/reset and downward dismissal. A gallery launch animates from the selected thumbnail. The close control stays fixed and the original chat position is preserved. The default-off mobile journeys passed with Chromium two-contact injection and WebKit pointer simulation. Physical zoom and performance acceptance remain open. Keep #383 separate and preserve the existing release hold.
 
+### Gallery follow-up on #386
+
+The Media tab shows a three-column grid with stable thumbnail buttons and local GIF labels. The full-screen viewer follows the order of the surface it opened from. Swipe or use the arrow keys while at normal scale. Files still links to the original message. Neither the gallery nor the viewer owns private bytes. A denied full response discards the cached preview and closes its viewer. Check that historical backfill is silent, that adding or revoking a tile preserves neighboring elements, and that browsing returns to the original offset. Chromium and WebKit mobile fixtures cover the gallery and remote attachment removal. Repeat with protected participants after service admission. No protected switches changed.
+
 ### Local preferences and playback review
 
 PR #386 now renders local link cards without prefetching recipient URLs. Only exact links in the loaded card catalogue receive card metadata. Mute expiry, foreground sounds and detail notices are device-local and scoped by account and chat. Muting a DM suppresses its contribution to the Social bell dot. Inbox rows and delivery are unchanged. Read tracking pauses behind message actions, conversation details and the viewer. Shared pin polling rechecks all open history pages. Browser fixtures exercise older navigation through 65 pins, avatar revocation, an older service fallback and per-chat settings. The release switches stay off.

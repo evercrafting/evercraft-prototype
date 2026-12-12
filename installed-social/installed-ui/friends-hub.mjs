@@ -1111,14 +1111,20 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
               },()=>{/* no preview: the full image decides */});
               const result=await full;
               if(stop())return;
+              const target=bubbleNodes.get(record.key)?.row?.querySelector('.social-dm-media');
+              if(target&&result.type==='image/gif')target.dataset.kind='gif';
               if(!result.blob){const live=bubbleNodes.get(record.key)?.row?.querySelector('.social-dm-media');if(live){live.dataset.state=cache.thumb?'preview':'ready';live.dataset.still='true';}return;}
               cache.full=holdUrl(result.blob);paint(cache.full,'ready');
+              clearAttachment(cache.thumb);cache.thumb=null;
             }catch(error){
               if(stop())return;
               cache.failed=true;cache.started=false;
+              // A failed full grant supersedes a racing preview, including remounts.
+              const denied=[401,403,404].includes(error.status);
+              if(denied)dropMedia(key);
               const live=bubbleNodes.get(record.key)?.row?.querySelector('.social-dm-media');
               if(live){
-                if(error.status===404||error.status===403){live.dataset.state='gone';live.replaceChildren();node('span','This attachment is unavailable.',live,{class:'social-dm-media-label'});}
+                if(denied){live.dataset.state='gone';live.replaceChildren();node('span','This attachment is unavailable.',live,{class:'social-dm-media-label'});}
                 else{live.dataset.state='failed';button('Couldn’t load. Tap to retry',live,()=>{
                   cache.failed=false;live.remove();mountMedia(bubble,item,friend,record,key);
                 });}
@@ -1513,7 +1519,14 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         .find(row=>row.getBoundingClientRect().bottom>viewportTop);
       const top=anchor&&anchor.getBoundingClientRect().top;
       const previous=new Set(items.map(row=>row.id));
-      const additions=incoming?next.filter(row=>row.sender===peer&&!previous.has(row.id)).length:0;
+      // A newly resolved historical attachment is not an incoming message.
+      // Compare server order, since timestamps can be identical.
+      let additions=0;
+      if(incoming){
+        for(let i=next.length-1;i>=0&&!previous.has(next[i].id);i--){
+          if(next[i].sender===peer)additions++;
+        }
+      }
       if(additions)tools.incoming();
       items=next;
       renderThread({stickToBottom:follow,animateNew:incoming&&follow});

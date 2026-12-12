@@ -14,7 +14,8 @@ const testText=process.env.EVERCRAFT_TEXT_FIXTURE==='1';
 const testPins=process.env.EVERCRAFT_PINS_FIXTURE==='1';
 const sharedPins=new Map();
 const reactionRows=new Map();
-let rejectNext=false;
+let rejectNext=false,denyFull,thumbBytes;
+const fullDecision=new Promise(resolve=>{denyFull=resolve;});
 let shared,wallRevision=0,privateCalls=0,avatarRevoked=false;
 let groupShared=null,groupRevision=0,groupWrites=0,groupReads={};
 let created=false,active=false, backlog=false, marked=0, messages=[],calls=[];
@@ -102,6 +103,11 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       return route.fulfill({status:204,headers});
      }
      if(u.pathname.startsWith('/account/social/media')){
+      if(u.pathname.endsWith('/'+id(59))){
+        if(u.searchParams.get('rendition')==='thumb')return route.fulfill({headers,contentType:'image/jpeg',body:thumbBytes});
+        await fullDecision;
+        return route.fulfill({status:403,headers});
+      }
       if(req.method()==='POST'){
        dmRows.unshift({id:id(57),sender:viewer,body:'A fixture GIF',has_attachment:true,sent_at:'2026-12-07T04:01:00.000Z'});
        return route.fulfill({headers,json:{messageId:id(57)}});
@@ -674,7 +680,50 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const media=a.screen.getByAltText('Message attachment');
   await capture(a,'media');
   await details(a);await hub(a,'Media, links and files');
-  await a.screen.locator('.hub-result img').tap();
+  const tiles=a.screen.locator('.hub-media-grid .hub-tile');
+  await tiles.first().waitFor();
+  const firstTile=await tiles.first().elementHandle();
+  const earlier={id:id(58),sender:friend,body:'Earlier GIF',has_attachment:true,sent_at:'2026-12-07T04:00:58.000Z'};
+  thumbBytes=Buffer.from(await a.p.evaluate(()=>document.createElement('canvas').toDataURL('image/jpeg').split(',')[1]),'base64');
+  const denied={id:id(59),sender:friend,body:'Expired preview',has_attachment:true,sent_at:'2026-12-07T04:00:57.000Z'};
+  dmRows.splice(1,0,earlier,denied);
+  const restricted=a.screen.locator('.hub-tile[data-media-id="'+id(59)+'"]');
+  await restricted.locator('img').waitFor({timeout:13000});
+  const preview=await restricted.locator('img').getAttribute('src');
+  await restricted.tap();
+  await a.screen.locator('.chat-viewer[open]').waitFor();
+  denyFull();
+  await a.screen.locator('.chat-viewer[open]').waitFor({state:'detached'});
+  await restricted.waitFor({state:'detached'});
+  assert.equal(await a.p.evaluate(async url=>{try{await fetch(url);return true;}catch{return false;}},preview),false);
+  denied.has_attachment=false;
+  await tiles.nth(1).locator('img').waitFor({timeout:13000});
+  assert(await firstTile.evaluate(el=>el.isConnected));
+  assert(await tiles.first().evaluate(el=>Math.abs(el.clientWidth-el.clientHeight)<2&&el.clientWidth<innerWidth*.34));
+  assert.equal(await arrival.isVisible(),false,'backfilled history must not announce an arrival');
+  await capture(a,'gallery');
+  await tiles.first().tap();
+  const count=a.screen.locator('.chat-media-count');
+  await count.waitFor();assert.equal(await count.textContent(),'1 of 2');
+  const viewing=a.screen.locator('.chat-viewer[open] img');
+  const latestUrl=await viewing.getAttribute('src');
+  await a.p.keyboard.press('ArrowRight');
+  assert.equal(await count.textContent(),'2 of 2');
+  assert.notEqual(await viewing.getAttribute('src'),latestUrl);
+  await a.p.keyboard.press('ArrowLeft');
+  assert.equal(await viewing.getAttribute('src'),latestUrl);
+  await viewing.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
+  await a.p.mouse.move(270,295);await a.p.mouse.down();
+  await a.p.mouse.move(90,295,{steps:6});await a.p.mouse.up();
+  assert.equal(await count.textContent(),'2 of 2');
+  earlier.has_attachment=false;
+  await viewing.waitFor({state:'detached',timeout:13000});
+  assert.equal(await tiles.count(),1);
+  assert(await firstTile.evaluate(el=>el.isConnected));
+  await hub(a,'Files');
+  await a.screen.locator('.hub-results .hub-result').filter({hasText:'A fixture GIF'}).waitFor();
+  await hub(a,'Media');
+  await tiles.first().tap();
   await a.screen.getByRole('button',{name:'Close attachment'}).tap();
   await done(a);
   await media.tap();
