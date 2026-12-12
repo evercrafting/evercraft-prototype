@@ -2043,21 +2043,29 @@ function deckUsesAutomaticCover(deck){
   return deck.kind!=="showcase"&&!deck.cover&&!deck.coverCrop&&!deck.coverPosition;
 }
 function deckCoverSource(deck,art=Rt(deck).art){
-  const commander=deck.cmd?.[0];
-  const printing=deckUsesAutomaticCover(deck)?deck.pr?.[commander]:null;
+  if(!deckUsesAutomaticCover(deck))return art||"";
+  const commander=deck.cmd?.[0],printing=deck.pr?.[commander];
   if(exactArtworkPrinting(printing?.id)){
-    const key=window.ECCommanderFraming?.artKey(art);
-    const isMatchingRemote=key?.split(":")[1]===printing.id.toLowerCase();
-    const local=(N.cmdPrints||{})[printing.id]?.art;
-    if(!isMatchingRemote&&!(local&&art===local))art=We(printing.id,"art_crop");
-  }else if(!art&&deckUsesAutomaticCover(deck)){
+    const id=printing.id.toLowerCase(),identity=source=>window.ECCommanderFraming?.artKey(source)?.split(":")[1];
+    const original=window.EC5FullCommanderIllustration?.(id)||(N.cmdPrints||{})[id]?.art;
+    // These bundled exact originals are full art-only provider renditions, not tile crops.
+    if(identity(printing.art)===id&&printing.art.includes("/art/"))return printing.art;
+    if(original)return original;
+    // Only accept an image from the exact printing's art-only source. Never use
+    // the full card scan, the previous printing, or the generated tile artwork.
+    if(identity(printing.art)===id)return printing.art;
+    if(identity(art)===id)return art;
+    return We(id,"art_crop");
+  }
+  if(!art){
     const known=ee(commander);
-    if(exactArtworkPrinting(known?.sid))art=We(known.sid,"art_crop");
+    if(exactArtworkPrinting(known?.sid))return We(known.sid,"art_crop");
   }
   return art||"";
 }
 function deckTileCoverSource(deck,art=Rt(deck).art){
-  return deckTileImage(deckCoverSource(deck,art),true,deck.cmd?.[0]);
+  const source=deckCoverSource(deck,art);
+  return deckUsesAutomaticCover(deck)?source:deckTileImage(source,true,deck.cmd?.[0]);
 }
 function deckCoverFrameIdentity(deck,source){
   const framing=window.ECCommanderFraming,key=framing?.artKey(source);
@@ -2079,14 +2087,14 @@ function deckCoverFrameAttributes(deck,source,surface="tile"){
   if(!deckUsesAutomaticCover(deck))return "";
   const framing=window.ECCommanderFraming,key=framing?.artKey(source);
   if(!key)return "";
-  const exact=framing.explicitFrame(key),readable=key.startsWith("front:")&&!exact;
+  const exact=framing.explicitFrame(key),readable=/^(front|back):/.test(key)&&!exact;
   const crop=deckCoverManualCrop(deck,source),nudge=crop?null:deckCoverNudge(deck,source);
   return ' data-commander-frame="'+o(key)+'" data-commander-surface="'+surface+'"'+
     (crop?' data-commander-crop="'+[crop.x,crop.y,crop.z].join(",")+'"':"")+
     (nudge?' data-commander-nudge="'+nudge.x+','+nudge.y+'"':"")+
     (readable?' crossorigin="anonymous"':"");
 }
-const commanderFrameCacheKey="evercraft.commander-framing.v4";
+const commanderFrameCacheKey="evercraft.commander-framing.v5";
 const cachedCommanderFrames=new Map();
 try{
   const stored=JSON.parse(localStorage.getItem(commanderFrameCacheKey)||"[]");
@@ -4032,7 +4040,7 @@ function Ii(e){var t=E;if(!e)return'<section class="sec flow"><h2 class="h3">Wha
     '<button class="btn" type="button" data-frame-cancel>Cancel</button><button class="btn pri" type="button" data-frame-save disabled>Save</button></div>',"picker cover-framing-sheet");
   const view=sheet.querySelector(".cover-framing-preview"),img=view.querySelector("img"),save=sheet.querySelector("[data-frame-save]");
   // Reproduce the deck-grid cover viewport, scaled to fit this editor without changing the cover itself.
-  const ratio=Math.max(250,(Bt.querySelector("main")?.clientWidth||window.innerWidth)-24)/250;
+  const ratio=Math.max(1,(Bt.querySelector("main")?.clientWidth||window.innerWidth)-26)/248;
   view.style.setProperty("--cover-preview-ratio",String(ratio));
   const pointers=new Map();
   let draft=prior,keepLegacy=!!legacy&&!prior,gesture=null,raf=0;
@@ -4111,9 +4119,14 @@ function Ii(e){var t=E;if(!e)return'<section class="sec flow"><h2 class="h3">Wha
   save.onclick=()=>{
     if(E!==deck||!deckUsesAutomaticCover(deck)||deckCoverFrameIdentity(deck,deckCoverSource(deck))!==key)return;
     if(keepLegacy){K();return;}
+    // Confirm live geometry rather than saving a crop that was not rendered.
+    const normalized=draft?{x:+draft.x.toFixed(4),y:+draft.y.toFixed(4),z:Math.max(1,+draft.z.toFixed(4))}:null;
+    const frame=img.commanderFrame===true?null:img.commanderFrame;
+    if(!framing.fullCoverage(framing.layout(frame,...dimensions(),{crop:normalized})))return;
+    draft=normalized;paint();
     const previous=deck.commanderArtCrops,previousNudge=deck.commanderArtNudge;
     const rows=(Array.isArray(previous)?previous:[]).filter(row=>row?.key!==key&&typeof row?.key==="string"&&row.key.length<128&&framing.validCrop(row));
-    if(draft)rows.push({key,x:+draft.x.toFixed(4),y:+draft.y.toFixed(4),z:+draft.z.toFixed(4)});
+    if(draft)rows.push({key,...draft});
     if(rows.length)deck.commanderArtCrops=rows;else delete deck.commanderArtCrops;
     if(previousNudge?.key===key)delete deck.commanderArtNudge;
     if(!P()){

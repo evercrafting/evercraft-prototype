@@ -1,3 +1,13 @@
+## Full-coverage artwork framing follow-up to #396
+
+`work/commander-cover-full-bleed` keeps the original art-only rendition for the exact selected printing separate from the finished viewport. Verified full bundled renditions are still used offline. A trusted same-print Scryfall art-only WebP can be used when provided; scans, other printings and rendered-cover substitutes are not sources. The source is not stretched. Artist bylines, custom covers and existing deck layout stay intact.
+
+All automatic, newly saved and legacy manual crops use the minimum cover scale on Home, Recent Decks, Decks, Overview and Decklist. The face/head margin is solved first and the recognizable silhouette next; when both cannot fit, keep the primary landmark. Zoom-out stops at the actual minimum, and position is constrained on both axes. Reset returns to auto; Cancel retains the old edit. Preview and saved tile use the same exact source and renderer. Older below-minimum saves are read without rewriting the deck and display at the new coverage floor.
+
+The Regal Jorge Molina PMEI #2026-26 catalog JPG/WebP begin inside the hood; no in-app zoom can recover pixels that are not there. [Molina's first slide](https://www.instagram.com/p/DeaDdDSoCYV/?img_index=1) is the matching finished art with the full hood, not the earlier grayscale, pencils or four-figure sketch. That public post is source evidence, not a stable cleared asset for republishing. Neither the expiring CDN file nor a reconstructed/full-card image is used in the release.
+
+Use the real-art mobile Chromium/WebKit fixture for the finished tile and editor, extreme pan/zoom, unmodified custom covers, continuity after exact printing changes, and all existing install/security/storage checks. #396 remains the rollback. Verify normal native Pages plus exact served bytes before reporting live.
+
 ## Touch crop editor and subject framing follow-up to #395
 
 `work/commander-cover-touch-editor` starts from #395. Automatic crop retains exact printing art and reviewed subjects, adds connected foreground/silhouette and upper-lobe scoring to the bounded 40×40 inference, chooses the largest safe crop up to normal cover, and caches conservative no-subject results. No remote inference or new image source. Scryfall's Jorge Molina promo art-only JPEG and WebP both have the same source crop and cut across the hood. The official card shows more beneath its title treatment; neither substitutions nor early sketches are used.
