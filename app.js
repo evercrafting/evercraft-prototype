@@ -5867,12 +5867,11 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
     attempted.add(index);
     if(!current())return;
     if(!url){
-      if(!upgrade||selectedBack||e.hi.classList.contains("on"))return;
-      if(e.k!==0)return; // Reassess a cold neighbor when it actually becomes active.
+      if(!upgrade||selectedBack||e.k!==0)return; // Reassess a cold neighbor when it becomes active.
       const failed=()=>{if(current()&&!e.hi.classList.contains("on"))e.el.dataset.artUnavailable="true"};
       const originalId=upgradeArtworkPrinting(a,r);
       if(originalId){
-        recoverPrintingArtwork(r,originalId,"large").then(recovered=>recovered?show(recovered):failed());
+        if(!e.hi.classList.contains("on"))recoverPrintingArtwork(r,originalId,"large").then(recovered=>recovered?show(recovered):failed());
       }else if(!exact){
         lookupSynergyCard(a.n,{urgent:true}).catch(async error=>{
           if(!current()||navigator.onLine===false||In.lock>Date.now())throw error;
