@@ -1,3 +1,11 @@
+## Illustration-only commander covers and full pan range
+
+`work/commander-illustration-only` continues live #397. The catalog’s exact MAR #22 art-only JPG and WebP both contain the secondary Skithiryx title in rows 0–20. A reviewed 24 px source window excludes the alias without cutting Venom’s crown. The crop engine computes cover and drag bounds against the remaining real pixels, then maps back to the original artwork. The header can never be exposed by reducing zoom, dragging, resetting or reopening. No full card faces or reconstructed art are used.
+
+INR #489 (Gitrog) now uses Scryfall’s title-free, higher-resolution Art Series rendering of the identical Stephen Andrade painting, verified by shared illustration UUID `fea552cd-20be-41aa-90af-61e0af115d15`. The display restores its upright orientation, leaves the signature intact and retains the selected INR card UUID/finish for the deck, thumbnail and purchases. The former poster-style catalog image is a bounded title-free fallback if that clean art cannot load. No unverified aliases are used. Doom continues to use the exact catalog art; the fully visible hood still requires a stable production-ready original.
+
+Minimum zoom shows as much art as can fully cover the box, and the automatic crop prioritizes the face and upper silhouette. One-finger pan and pinch are unchanged as primary gestures. The full interval between each edge endpoint is reachable; Home/End and optional Top/Bottom controls offer the same endpoints without touch. Verify the live Pages baseline, cover/editor controls, actual art images at mobile widths, exact-print swap and fallback, normal requirement checks and #397 rollback. Actual handset acceptance remains separate from virtual checks.
+
 ## Full-coverage artwork framing follow-up to #396
 
 `work/commander-cover-full-bleed` keeps the original art-only rendition for the exact selected printing separate from the finished viewport. Verified full bundled renditions are still used offline. A trusted same-print Scryfall art-only WebP can be used when provided; scans, other printings and rendered-cover substitutes are not sources. The source is not stretched. Artist bylines, custom covers and existing deck layout stay intact.

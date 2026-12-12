@@ -115,3 +115,51 @@ test("pinch and drag cannot cross the minimum fill, even through a legacy below-
     }
   }
 });
+
+
+test("MAR #22 source window excludes only the catalog title, keeps Venom and never exposes a gap",()=>{
+  const key="front:c47d09a5-a6d2-4bc2-bf65-b32e3c897c49",frame=F.explicitFrame(key);
+  const window=F.sourceWindow(key+":1789011222",626,457);
+  assert(window[1]*457>=22&&window[1]*457<35,"remove subtitle without trimming the crown");
+  assert.equal(F.sourceWindow("back:"+key.slice(6),626,457),null);
+  assert.equal(F.sourceWindow(key,1080,1350),null,"do not cut a differently composed source");
+  for(const [w,h] of [[320,250],[368,248],[390,544],[390,140],[96,70]]){
+    const d=[626,457,w,h],base=F.layout(frame,...d,{window});
+    for(const state of [{x:0,y:0,z:1},{x:-2,y:2,z:.66},{x:1,y:-2,z:3}]){
+      for(const edge of ["top","bottom"]){
+        const crop=F.verticalEndpoint(base,state,edge);
+        const effective=F.layout(frame,...d,{window,crop});
+        const img=F.imageBox(effective,window);
+        assert(F.fullCoverage(effective));
+        assert(Math.abs(img.w*w/(img.h*h)-626/457)<1e-8,"preserve source image proportions");
+        assert(img.y+window[1]*img.h<=1e-7,"top title pixels are always outside the viewport");
+        assert(Math.abs((edge==="top"?img.y+window[1]*img.h:img.y+img.h-1))<1e-7);
+      }
+    }
+  }
+});
+test("free drag reaches both legal limits even after reversing at a bound",()=>{
+  const d=[626,457,390,250],base=F.layout(null,...d);
+  const pt={x:.4,y:.5},atTop={x:.4,y:5},atBottom={x:.4,y:-4.5};
+  const start={x:0,y:0,z:2.75};
+  const top=F.gestureCrop(base,start,pt,atTop,1);
+  const bottom=F.gestureCrop(base,top,atTop,atBottom,1);
+  const topAgain=F.gestureCrop(base,bottom,atBottom,atTop,1);
+  assert.equal(F.layout(null,...d,{crop:top}).y,0);
+  const g=F.layout(null,...d,{crop:bottom});
+  assert.equal(g.y+g.h,1);
+  assert.equal(F.layout(null,...d,{crop:topAgain}).y,0);
+});
+
+
+test("shared Gitrog illustration is exact-identity artwork, not a general card face",()=>{
+  const id="b0a2f99c-3ea9-4fea-8524-389959cab4d2";
+  const clean=F.sameIllustrationSource(id);
+  assert.equal(F.artKey(clean),"front:"+id+":original");
+  assert.equal(F.rotation(F.artKey(clean)),-90);
+  assert.equal(F.sourceWindow(F.artKey(clean),972,677),null);
+  assert.equal(F.artKey(clean.replace("/art/","/normal/").replace(/webp$/,"jpg")),null);
+  assert.equal(F.sameIllustrationSource("unreviewed"),null);
+  const fallback=F.sourceWindow("front:"+id,626,457);
+  assert(fallback[0]>.19&&fallback[1]>.10&&fallback[3]<.78);
+});

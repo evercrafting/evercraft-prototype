@@ -22,6 +22,8 @@ const fixtures=[
 ];
 const uri=id=>"https://cards.scryfall.io/art_crop/front/"+id[0]+"/"+id[1]+"/"+id+".jpg";
 const visuals=process.env.EVERCRAFT_FRAME_IMAGES;
+const gitrogOriginal="https://cards.scryfall.io/art/front/f/3/f3a659f5-5d09-4095-9974-35277911f4ed.webp";
+const coverUri=f=>f.key==="gitrog"?gitrogOriginal:f.local||uri(f.id);
 const vector='<svg xmlns="http://www.w3.org/2000/svg" width="626" height="457"><rect width="626" height="457" fill="#202833"/><path d="M400 38L515 79 529 190 569 244 430 265 368 161Z" fill="#eeb32b"/><circle cx="443" cy="109" r="30" fill="#ececec"/><path d="M395 141L475 117 475 160Z" fill="#422444"/></svg>';
 async function main(){
   const server=await serveHomeScreen(()=>process.cwd());
@@ -40,6 +42,11 @@ async function main(){
         return route.fulfill({response:r,body:source.replace(mark,"window.framingQA={decks:()=>h.decks,refresh:()=>refreshDecklistCommanderArt()};"+mark)});
       }
       if(url.hostname==="cards.scryfall.io"){
+        if(url.href===gitrogOriginal){
+          const clean=visuals&&join(visuals,"gitrog-artseries-art.webp");
+          if(clean&&existsSync(clean))return route.fulfill({body:readFileSync(clean),contentType:"image/webp",headers:{"Access-Control-Allow-Origin":"*"}});
+          return route.fulfill({body:vector,contentType:"image/svg+xml",headers:{"Access-Control-Allow-Origin":"*"}});
+        }
         const match=fixtures.find(f=>url.pathname.includes(f.id));
         const spec=url.pathname.startsWith("/normal/")?match?.spec?.replace("-art_crop.jpg","-normal.jpg"):match?.spec;
         const file=spec&&visuals&&join(visuals,spec);
@@ -70,7 +77,7 @@ async function main(){
       state.decks["framing-manual"]={...state.decks["framing-gisa"],name:"Manual fixture",id:"framing-manual",opened:now-7,
         cover:{art:"img/ghoulcaller-gisa-art.webp",n:"Manual selection",artist:"Custom credit",x:.18,y:.72,zoom:1.17}};
       localStorage.ec5=JSON.stringify(state);
-      localStorage.removeItem("evercraft.commander-framing.v5");
+      localStorage.removeItem("evercraft.commander-framing.v6");
     },fixtures);
     await page.goto(server.base+"?framing=1#/home");
     const home=page.locator("#dt-framing-gisa > img.bg");
@@ -82,8 +89,11 @@ async function main(){
     assert(homePos,"the Home cover applies framing after image decode");
     const coverage=img=>{
       const p=img.getBoundingClientRect(),c=img.parentElement.getBoundingClientRect(),e=2;
-      return p.left<=c.left+e&&p.right>=c.right-e&&p.top<=c.top+e&&p.bottom>=c.bottom-e&&
-        Math.abs(p.width/p.height-img.naturalWidth/img.naturalHeight)<.02;
+      const crop=window.ECCommanderFraming.sourceWindow(img.dataset.commanderFrame,img.naturalWidth,img.naturalHeight)||[0,0,1,1];
+      return p.left+p.width*crop[0]<=c.left+e&&p.left+p.width*crop[2]>=c.right-e&&
+        p.top+p.height*crop[1]<=c.top+e&&p.top+p.height*crop[3]>=c.bottom-e&&
+        Math.abs(p.width/p.height-(window.ECCommanderFraming.rotation(img.dataset.commanderFrame)?
+        img.naturalHeight/img.naturalWidth:img.naturalWidth/img.naturalHeight))<.02;
     };
     assert(await home.evaluate(coverage));
     const recent=page.locator("#recent-framing-nahiri img[data-commander-frame]");
@@ -107,8 +117,7 @@ async function main(){
       const foreground=await tile.locator(".dt-card img").getAttribute("src");
       if(f.local)assert.equal(foreground,f.local.replace("-cover","-card"));
       else assert(foreground.includes(f.id),"the corner card also uses the selected printing: "+f.key+" "+foreground);
-      if(f.local)assert.equal(image,f.local);
-      else assert.equal(image,uri(f.id));
+      assert.equal(image,coverUri(f));
       const fit=await pic.evaluate((img,head)=>{
         const frame=window.ECCommanderFraming.explicitFrame(img.dataset.commanderFrame);
         const p=img.getBoundingClientRect(),c=img.parentElement.getBoundingClientRect();
@@ -130,7 +139,7 @@ async function main(){
       const img=page.locator(selector);
       await img.waitFor({state:"attached"});
       await page.waitForFunction(selector=>document.querySelector(selector)?.style.objectFit==="fill",selector);
-      assert.equal(await img.getAttribute("src"),f.local||uri(f.id),"full deck view uses the exact source");
+      assert.equal(await img.getAttribute("src"),coverUri(f),"full deck view uses the exact source");
       assert(await img.evaluate(coverage),"art must fill every viewport edge");
       const head=await img.evaluate((img,bounds)=>{
         bounds=window.ECCommanderFraming.explicitFrame(img.dataset.commanderFrame)?.head||bounds;
@@ -143,7 +152,7 @@ async function main(){
           transform:getComputedStyle(img).transform};
       },f.head);
       assert((!head.canFitY||head.top>=-2&&head.end>=-2)&&(!head.canFitX||head.left>=-2&&head.right>=-2),JSON.stringify({route,head}));
-      assert.equal(head.transform,"none");
+      if(f.key==="gitrog")assert.notEqual(head.transform,"none");else assert.equal(head.transform,"none");
       return img;
     }
     for(const f of fixtures.filter(f=>f.head)){
@@ -154,6 +163,64 @@ async function main(){
       if(process.env.EVERCRAFT_FRAME_OUTPUT&&["nahiri","doom-promo","gandalf","dragon-wide"].includes(f.key))
         await page.locator("#listchrome").screenshot({path:join(process.env.EVERCRAFT_FRAME_OUTPUT,"decklist-"+f.key+".png")});
     }
+    await page.route(gitrogOriginal,route=>route.abort(),{times:1});
+    await page.goto(server.base+"?offline-art=1#/deck/framing-gitrog");
+    await page.waitForFunction(()=>document.querySelector("#heroart")?.dataset.commanderPainted==="1");
+    const fallback=page.locator("#heroart");
+    assert.equal(await fallback.getAttribute("src"),uri(fixtures.find(f=>f.key==="gitrog").id));
+    assert(await fallback.evaluate(coverage),"title-free catalog fallback still fills");
+    if(process.env.EVERCRAFT_FRAME_OUTPUT)await page.locator(".deck-overview > .lay").screenshot({path:join(process.env.EVERCRAFT_FRAME_OUTPUT,"overview-gitrog-fallback.png")});
+    const venom=fixtures.find(f=>f.key==="venom-black");
+    await inspectSurface("#/deck/framing-venom-black","#heroart",venom);
+    await page.getByRole("button",{name:"Deck cover"}).click();
+    const thumb=page.locator(".cover-choice-image img");
+    await page.waitForFunction(()=>document.querySelector(".cover-choice-image img")?.dataset.commanderPainted==="1");
+    assert(await thumb.evaluate(coverage));
+    await page.getByRole("button",{name:"Adjust framing"}).click();
+    const editor=page.locator(".cover-framing-preview"),venomImg=editor.locator("img");
+    await page.waitForFunction(()=>!document.querySelector("[data-frame-save]")?.disabled);
+    const readLimits=img=>{
+      const p=img.getBoundingClientRect(),c=img.parentElement.getBoundingClientRect();
+      const start=ECCommanderFraming.sourceWindow(img.dataset.commanderFrame,img.naturalWidth,img.naturalHeight)[1];
+      return [p.top+p.height*start-c.top,p.bottom-c.bottom];
+    };
+    assert(await venomImg.evaluate(coverage));
+    const p=await editor.boundingBox(),centerX=p.x+p.width/2,centerY=p.y+p.height/2;
+    await editor.focus();
+    for(let i=0;i<7;i++)await editor.press("+");
+    await page.waitForFunction(()=>Number(document.querySelector(".cover-framing-preview img")?.dataset.commanderCrop?.split(",")[2])>2);
+    // Real touch pan in Chromium, pointer/mouse pan in WebKit; repeat in both
+    // directions so endpoints remain reachable after hitting the opposite bound.
+    const cdp=web?null:await context.newCDPSession(page);
+    const pan=async(dy)=>{
+      if(cdp){
+        const send=(type,points)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:points});
+        await send("touchStart",[{x:centerX,y:centerY-dy/2,id:11}]);
+        await send("touchMove",[{x:centerX,y:centerY+dy/2,id:11}]);await send("touchEnd",[]);
+      }else{
+        await editor.evaluate((view,{x,y,d})=>{
+          const fire=(type,clientY)=>view.dispatchEvent(new PointerEvent(type,{pointerId:11,pointerType:"touch",clientX:x,clientY,bubbles:true,cancelable:true}));
+          fire("pointerdown",y-d/2);fire("pointermove",y+d/2);fire("pointerup",y+d/2);
+        },{x:centerX,y:centerY,d:dy});
+      }
+    };
+    async function atEdge(direction,delta){
+      for(let i=0;i<6;i++)await pan(delta);
+      await page.evaluate(()=>new Promise(requestAnimationFrame));
+      const edges=await venomImg.evaluate(readLimits);
+      assert(Math.abs(edges[direction])<2,JSON.stringify({direction,edges}));
+      assert(await venomImg.evaluate(coverage));
+      const r=await venomImg.boundingBox();
+      assert(r.height>160);
+    }
+    await atEdge(0,120);await atEdge(1,-120);await atEdge(0,120);
+    if(process.env.EVERCRAFT_FRAME_OUTPUT)await page.locator(".cover-framing-sheet").screenshot({path:join(process.env.EVERCRAFT_FRAME_OUTPUT,"editor-venom-real-top.png")});
+    await page.getByRole("button",{name:"Reset",exact:true}).click();
+    await page.waitForFunction(()=>!document.querySelector(".cover-framing-preview img")?.dataset.commanderCrop);
+    assert(await venomImg.evaluate(coverage));
+    if(process.env.EVERCRAFT_FRAME_OUTPUT)await page.locator(".cover-framing-sheet").screenshot({path:join(process.env.EVERCRAFT_FRAME_OUTPUT,"editor-venom-reset.png")});
+    await page.getByRole("button",{name:"Cancel",exact:true}).click();
+    await page.locator(".cover-framing-sheet").waitFor({state:"detached"});
     const promo=fixtures.find(f=>f.key==="doom-promo");
     await inspectSurface("#/deck/framing-doom-promo","#heroart",promo);
     await page.getByRole("button",{name:"Deck cover"}).click();
@@ -289,9 +356,9 @@ async function main(){
     await generic.scrollIntoViewIfNeeded();
     await page.waitForFunction(id=>{
       const p=document.querySelector("#dt-framing-localtest > img.bg");
-      return p?.style.objectFit==="fill"&&JSON.parse(localStorage.getItem("evercraft.commander-framing.v5")||"[]").some(([key])=>key.includes(id));
+      return p?.style.objectFit==="fill"&&JSON.parse(localStorage.getItem("evercraft.commander-framing.v6")||"[]").some(([key])=>key.includes(id));
     },fixtures.at(-1).id);
-    const cached=await page.evaluate(()=>localStorage.getItem("evercraft.commander-framing.v5"));
+    const cached=await page.evaluate(()=>localStorage.getItem("evercraft.commander-framing.v6"));
     console.log("Automatic fallback snapshot:",cached);
     const manual=page.locator("#dt-framing-manual > img.bg");
     await manual.scrollIntoViewIfNeeded();
@@ -304,7 +371,7 @@ async function main(){
     await page.reload();
     await generic.scrollIntoViewIfNeeded();
     await page.waitForFunction(()=>document.querySelector("#dt-framing-localtest > img.bg")?.style.objectFit==="fill");
-    assert.equal(await page.evaluate(()=>localStorage.getItem("evercraft.commander-framing.v5")),cached);
+    assert.equal(await page.evaluate(()=>localStorage.getItem("evercraft.commander-framing.v6")),cached);
     await page.evaluate(()=>location.hash="#/settings");
     await page.getByRole("link",{name:/Legal & artwork credits/}).click();
     assert(await page.getByRole("heading",{name:"Legal & artwork credits"}).isVisible());
