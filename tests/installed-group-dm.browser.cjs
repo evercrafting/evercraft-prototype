@@ -272,6 +272,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
      };
    });
    const r=await el.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
+   const bubble=await el.evaluate(node=>node.closest('[data-actions]').getBoundingClientRect().toJSON());
    const session=process.env.WEBKIT?null:await ctx.newCDPSession(p);
    const touch=(type,dx)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:x+direction*dx,y}]});
    if(session)await touch('touchStart',0);
@@ -282,7 +283,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
      await p.waitForTimeout(22);
    }
    assert.equal(await screen.locator('[data-reply-drag=armed]').count(),1);
-   await checkCue(screen,r,y,direction);
+   await checkCue(screen,bubble,y,direction);
    assert((await el.boundingBox()).x*direction-r.x*direction>50);
    if(session){await touch('touchEnd');await session.detach();}
    else await p.mouse.up();

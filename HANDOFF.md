@@ -8,7 +8,7 @@ The viewer now uses image-local pinch zoom, bounded panning, keyboard zoom/reset
 
 ### Reply tracking
 
-On #386 at 7a3adad, dragging near the end of a 100-line message left the arrow above the viewport. The shared cue now anchors at the initial contact within the visible bubble, scales with travel, disarms on reversal and retreats on release. The phone Chromium and WebKit captures show the arrow beside the final lines. The installed fixture separates tracking intervals from the first 215 ms of release and checks both drag directions. An early direct test sampled a bubble during its previous return, so the fixture now waits for that animation and verifies cue dismissal before measuring again.
+On #386 at 7a3adad, dragging near the end of a 100-line message left the arrow above the viewport. The shared cue now anchors at the initial contact within the visible bubble, scales with travel, disarms on reversal and retreats on release. The phone Chromium and WebKit captures show the arrow beside the final lines. The installed fixture separates tracking intervals from the first 215 ms of release and checks both drag directions. Early DM probes used the text node for both animation and position. Wait for the parent surface and cue to settle, then measure from the padded bubble edge while still dragging the text.
 
 The hub1 candidate remains unpublished. Local shell integrity and 122 checks passed. Keep the release holds and verify on physical devices, including touch cancellation, rapid re-grab, the keyboard and tall messages with the keyboard visible.
 
