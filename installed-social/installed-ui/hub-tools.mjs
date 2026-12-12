@@ -192,7 +192,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   for(const overlay of [sheet,menu,viewer])overlay.addEventListener('close',resume,{signal});
   document.addEventListener('visibilitychange',resume,{signal});
   viewer.setAttribute('aria-label','Full screen attachment');
-  const shade=add(viewer,'div','chat-shade');
+  const shade=add(viewer,'div','','chat-shade');
   shade.setAttribute('aria-hidden','true');
   let shadeMotion;
   function dim(value,duration=0){

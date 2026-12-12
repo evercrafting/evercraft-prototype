@@ -967,6 +967,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   assert(await full.isVisible());
   const shade=()=>full.evaluate(el=>Number(getComputedStyle(el.parentNode.querySelector('.chat-shade')).opacity));
   assert.equal(await shade(),1);
+  assert(await full.evaluate(el=>{const layer=el.parentNode.querySelector('.chat-shade');return !layer.textContent&&layer.offsetHeight===el.parentNode.clientHeight&&getComputedStyle(layer).backgroundColor==='rgb(6, 7, 9)';}));
   await a.p.mouse.move(cx,cy);await a.p.mouse.down();
   await a.p.mouse.move(cx,cy+36,{steps:3});
   const partial=await shade();
