@@ -6157,9 +6157,6 @@ function resolvePrice(subject,{refresh=true,estimate=true}={}){
   if(fresh&&amount!=null)return {amount,currency:"USD",kind:"market",label:"Scryfall"};
   const prior=row&&priceAge(row.lastAt)<priceKeepFor?priceNumber(row.last):null;
   if(prior!=null)return {amount:prior,currency:"USD",kind:"last",label:"Last verified · "+new Date(row.lastAt).toISOString().slice(0,10)};
-  // A historical bundled quote has no per-price timestamp. Don't call it live or use it after identity is disproved.
-  const legacy=record&&!row?null:priceNumber(subject.legacy);
-  if(legacy!=null&&key)return {amount:legacy,currency:"USD",kind:"saved",label:"Saved price"};
   const eur=row&&age<priceKeepFor?priceNumber(row.eur):null;
   if(eur!=null)return {amount:eur,currency:"EUR",kind:"alternative",label:age<priceFreshFor?"Cardmarket":"Last verified · Cardmarket"};
   if(estimate&&oracle&&record&&(row||record.paper===false)){
@@ -6179,6 +6176,9 @@ function resolvePrice(subject,{refresh=true,estimate=true}={}){
     }
     if(refresh&&(!known||priceAge(known.checkedAt)>=priceFreshFor))queueComparablePrice(oracle);
   }
+  // Old snapshots have no provenance timestamp. Keep them only as a last-resort estimate.
+  const legacy=record&&!row?null:priceNumber(subject.legacy);
+  if(estimate&&legacy!=null&&key)return {amount:legacy,currency:"USD",kind:"saved",label:"Saved estimate"};
   return null;
 }
 function priceStillChecking(subject){
