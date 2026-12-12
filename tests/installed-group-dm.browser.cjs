@@ -309,7 +309,15 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const search=picker(b).getByPlaceholder('Search emojis');
   await search.fill('👍🏾');
   assert.equal(await picker(b).locator('.emoji-grid button').innerText(),'👍🏾');
-  await search.fill('');
+  await search.fill('cracking face');
+  const newer=picker(b).getByRole('button',{name:'cracking face',exact:true});
+  assert(await newer.isVisible());
+  await capture(b,'unicode');
+  await newer.tap();
+  assert.equal(await groupDraft.inputValue(),'🫫');
+  await groupDraft.fill('');
+  await choose(b);
+  await picker(b).locator('.emoji-tabs button').first().waitFor();
   const tabs=picker(b).locator('.emoji-tabs button');
   assert.equal(await tabs.count(),10);
   for(let i=0;i<10;i++){

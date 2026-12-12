@@ -23,14 +23,24 @@ function button(parent,text,label,handler){
 const quick=['❤️','😂','🔥','😮','😢','👍'];
 const tones=['','🏻','🏼','🏽','🏾','🏿'];
 const categories=['◷','😀','👋','🐻','🍔','🚗','⚽','💡','🔣','🏁'];
-// OS emoji support can be newer than the browser's Unicode tables.
+// Browser Unicode support is a hint, not a catalog filter. Entries beyond
+// the local tables remain selectable by name and insert the actual sequence.
+let native;
+try{native=new RegExp('^\\p{RGI_Emoji}$','v');}catch{}
+const recognized=value=>native?native.test(value):!(/\p{Unassigned}/u.test(value));
 const normalize=s=>s.toLowerCase().normalize('NFD').replace(/\p{Mark}/gu,'').replace(/[-_:]/g,' ');
 const aliases=new Map([['😂','lol laughing crying'],['❤️','love red heart'],['👍','yes like +1'],
   ['🙏','please thank you prayer'],['🔥','lit hot'],['😢','sad crying'],['🎉','party celebrate']]);
 let catalog;
 async function load(){
   if(catalog)return catalog;
-  const groups=(await import('./emoji-data.mjs')).default;
+  const data=(await import('./emoji-data.mjs')).default;
+  const groups={};
+  for(const [category,rows] of Object.entries(data)){
+    const known=[],newer=[];
+    for(const row of rows)(recognized(row[0])?known:newer).push(row);
+    groups[category]=known.concat(newer);
+  }
   const entries=Object.values(groups).flat(),index=new Map(),terms=new Map();
   for(const row of entries){
     terms.set(row,normalize(row[1]+' '+(aliases.get(row[0])||'')));
@@ -95,10 +105,12 @@ export function emojiPicker(host,signal){
     grid.replaceChildren();grid.scrollTop=0;
     function cell(parent,row){
       const symbol=toned(row);
-      button(parent,symbol,row[1],()=>{
+      const fallback=!recognized(symbol);
+      const choice=button(parent,fallback?row[1]:symbol,row[1],()=>{
         if(!choose||choose(symbol)===false){label.textContent='Message is full';return;}
         remember(symbol);sheet.close();
       });
+      if(fallback)choice.className="emoji-name";
     }
     if(home&&recent.length){
       for(const row of recent)cell(grid,row);

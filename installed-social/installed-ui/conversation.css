@@ -114,6 +114,10 @@
 #staging-friends .social-message-stack .social-dm-media .social-dm-image{display:block;border:0;box-shadow:none}
 #staging-friends .social-message-stack .social-message-bubble:has(.social-dm-media) p{background:none;color:#eee;padding:.25rem .35rem;margin:0;font-size:.92rem}
 #staging-friends .emoji-sheet[open]{border:0}
+#staging-friends .emoji-grid button.emoji-name{
+  grid-column:span 2;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;
+  overflow:hidden;overflow-wrap:anywhere;font:500 11px/1.18 system-ui;padding:2px 4px;border-radius:12px;background:#29292d
+}
 #staging-friends .emoji-grid .emoji-all{grid-column:1/-1;align-self:end;padding:0 .3rem .45rem;font-size:.85rem;color:#ccc}
 #staging-friends .emoji-tabs{gap:0;justify-content:space-between}
 #staging-friends .emoji-tabs button{flex:1 0 33px;min-width:33px;width:auto}
