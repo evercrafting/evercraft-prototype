@@ -144,7 +144,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     for(const id of saved){
       const item=records.get(id);
       const line=add(pins,'div','');
-      action(line,item?item.author+' · '+preview(item):'Message not loaded or unavailable',()=>jump(id)).disabled=!item;
+      action(line,item?item.author+' · '+preview(item):'Find original message',()=>info.openOriginal(id,()=>saved.includes(id)));
       action(line,'Unpin',()=>flip(id));
     }
     for(const [id,item] of records)item.row.classList.toggle('chat-pinned',saved.includes(id));
@@ -567,8 +567,32 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     const id=body?.match(reference)?.[1];
     if(!id)return;
     const original=entries.get(id);
-    const b=action(parent,original?preview(original):'Earlier message unavailable',()=>jump(id),'chat-quote');
-    b.disabled=!original;
+    // A reply may point outside this page. Resolve only on an explicit tap,
+    // never prefetch a sender-supplied ID or trust a copied excerpt.
+    const canLookUp=()=>group?!!older?.locate&&/^[1-9]\d*$/.test(id):!!older?.available()&&id.includes('-');
+    const b=action(parent,original?preview(original):canLookUp()?'View earlier message':'Earlier message unavailable',async()=>{
+      if(records.has(id)){jump(id);return;}
+      if(!canLookUp()||b.disabled)return;
+      const active=()=>!disposed&&!signal.aborted&&!covered()&&b.isConnected;
+      b.disabled=true;b.textContent='Finding message…';
+      try{
+        if(group)await older.locate(id,active);
+        else await older(); // Limit untrusted references to one page per gesture.
+        if(disposed||signal.aborted||covered())return;
+        if(records.has(id)){
+          jump(id);records.get(id).trigger.focus({preventScroll:true});
+          return;
+        }
+        b.textContent=!group&&canLookUp()?'Search earlier messages':'Earlier message unavailable';
+      }catch{b.textContent='Try again';}
+      finally{
+        if(b.isConnected){
+          if(b.textContent==='Finding message…')b.textContent='View earlier message';
+          b.disabled=!canLookUp()&&!records.has(id);
+        }
+      }
+    },'chat-quote');
+    b.disabled=!original&&!canLookUp();
   }
   function composer(field,form,send){
     send.classList.add('social-send-icon');

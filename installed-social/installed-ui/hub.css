@@ -38,10 +38,20 @@
   & button.hub-tab{flex:1;min-height:38px}
   & button.hub-tab[aria-pressed=true]{background:#424245;border-radius:11px}
   & .hub-panel input:not([type=file],[type=checkbox]){width:100%;background:#272729;color:white;border:0;font-size:16px;padding:12px;border-radius:12px;box-sizing:border-box}
+  & .hub-source{min-width:0;margin-bottom:8px}
+  & .hub-source button.hub-origin{width:100%;flex-direction:row-reverse;justify-content:space-between;text-align:left;font-size:13px;color:#c7c7cb;gap:6px;padding:0 6px}
+  & .hub-origin .hub-icon svg{width:15px}
   & button.hub-result{display:grid;text-align:left;grid-template-columns:minmax(0,1fr);width:100%;gap:3px;padding:9px 0}
   & button.hub-result:has(img){grid-template-columns:58px minmax(0,1fr)}
   & .hub-result img{width:52px;height:52px;grid-row:1/3;object-fit:cover;border-radius:8px}
   & .hub-result .hub-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  & .hub-history{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:3px}
+  & .hub-history button.hub-step{gap:4px;border-radius:12px;font-size:14px;color:#fafafa}
+  & .hub-step:disabled{opacity:.45}
+  & .hub-step:nth-child(2){background:#282829}
+  & .hub-step:last-child{flex-direction:row-reverse}
+  & .hub-step .hub-icon svg{width:16px}
+  & .hub-page-status{text-align:center}
   & .hub-search-tools{display:grid;gap:10px;position:sticky;top:50px;background:#101011;z-index:1;padding:4px 0}
   & .hub-search-tools .hub-tab{font-size:14px}
   & .hub-search-summary{padding-inline:4px}

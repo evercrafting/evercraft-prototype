@@ -134,9 +134,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
     const title=heading||node('h2',root);title.textContent=g.title;
     msg=node('p',root);msg.setAttribute('role','status');
     const logViewport=node('div',root);logViewport.className='social-group-log';logViewport.tabIndex=0;
-    let earlier=null;
-    const loadOlder=()=>earlier?.();
-    loadOlder.available=()=>!!earlier&&pinStart===undefined&&from===undefined&&more;
+    const loadOlder={};
     const tools=chatTools({onUncover:observeVisible,reload:()=>refreshThread({force:true}),forwarding,heading:title,name:g.title,scroll:logViewport,signal:at,group:true,reactionRequest,older:loadOlder});
     function groupTitle(label){
       tools.info.setName(label);
@@ -168,7 +166,9 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       }catch(e){pinStart=resume.windowStart;if(!at.aborted)report(e);}
     },at);
     resume.className='social-group-latest';resume.hidden=true;
-    loadOlder.locate=async id=>{
+    let locating=0;
+    loadOlder.locate=async (id,valid,expected)=>{
+      if(!valid())return false;
       const target=Number(id);
       if(!Number.isSafeInteger(target)||target<1||at.aborted)return false;
       if(pinStart===undefined){
@@ -177,8 +177,13 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
         returnAnchor={seq:Number(row?.dataset.seq),offset:row?row.getBoundingClientRect().top-top:0,y:logViewport.scrollTop};
       }
       const requestNo=++revision;
-      const page=await api.read(g.id,{signal:at,from:target});
-      if(at.aborted||requestNo!==revision||page.messages[0]?.seq!==target||!tools.info.inPins())return false;
+      locating=requestNo;
+      let page;
+      try{page=await api.read(g.id,{signal:at,from:target});}
+      finally{if(locating===requestNo)locating=0;}
+      const original=page.messages[0];
+      if(at.aborted||requestNo!==revision||original?.seq!==target||!valid())return false;
+      if(expected&&(expected.body!==original.body||expected.sender!==original.author))return false;
       pinStart=target;resume.windowStart=target;reading=false;
       renderPinWindow(page);
       return true;
@@ -297,6 +302,21 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       if(at.aborted)return;
       const names=new Map(members.map(m=>[m.id,m.name]));
       if(!names.has(viewer))throw Object.assign(new Error('Not a member'),{status:403});
+      // A search page has its own cursor. Never render it into the timeline,
+      // enqueue a read receipt, or store a second copy of the whole history.
+      const bounds=(rows,start,hasMore,before)=>({
+        earlier:rows.length>0&&(start===undefined?hasMore:rows[0].seq>1),
+        newer:before!==undefined||start!==undefined&&hasMore
+      });
+      loadOlder.bounds=()=>bounds([...lastPage.values()],pinStart??from,more);
+      loadOlder.page=async(cursor,signal)=>{
+        const page=await api.read(g.id,{...cursor,signal});
+        const entries=new Map(page.messages.map(m=>[String(m.seq),{
+          body:m.body,sentAt:m.sentAt,sender:m.author,mine:m.author===viewer,
+          author:m.author===viewer?'You':m.author===null?'Deleted player':names.get(m.author)||'Group member'
+        }]));
+        return {entries,...bounds(page.messages,cursor.from,page.more,cursor.before)};;
+      };
       // Shared group wallpaper: mounted only when the parent passes the released, verified control, and only after the
       // server's member list confirms this viewer. It lives and dies with this thread view; a failure never stops chat.
       void tools.identify(viewer,g.id,groupTitle,names);
@@ -376,6 +396,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
         const top=logViewport.getBoundingClientRect().top;
         const anchor=!following&&[...messages.children].find(row=>row.getBoundingClientRect().bottom>top);
         const y=anchor?anchor.getBoundingClientRect().top:0;
+        more=page.more;
         lastPage=new Map(page.messages.map(m=>[String(m.seq),m]));
         const kept=new Set(page.messages.map(entry=>entry.seq));
         for(const [seq,row] of rowsBySeq)if(!kept.has(seq)){row.remove();rowsBySeq.delete(seq);}
@@ -469,7 +490,6 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
           if(from===undefined&&latest>previousNewest)jump.hidden=false;
         }
         previousNewest=latest;
-        more=page.more;
         // A row the server now returns (matched by the seq its send was acknowledged with) is no longer "unsent".
         for(let i=outbox.length-1;i>=0;i--)if(outbox[i].state==='sent'&&rowsBySeq.has(outbox[i].seq)){outbox[i].node?.remove();outbox.splice(i,1);}
         paintUnsent();
@@ -479,20 +499,9 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
         render(page);
         next.hidden=true;jump.hidden=true;resume.hidden=false;
       };
-      let paging=false;
-      earlier=async()=>{
-        const before=lastPage.values().next().value?.seq;
-        if(!before||from!==undefined||!more||paging)return false;
-        paging=true;
-        try{
-          const prev=await api.read(g.id,{signal:at,before});
-          if(at.aborted||!prev.messages.length)return false;
-          render({messages:[...prev.messages,...lastPage.values()],more:prev.more});
-          return prev.more;
-        }finally{paging=false;}
-      };
       refreshThread=async({force=false}={})=>{
         if(at.aborted)return;
+        if(locating&&!force)return;
         if(readInFlight&&!force)return readInFlight;
         const requestNo=++revision;
         const request=(async()=>{
@@ -501,6 +510,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
             if(requestNo===revision){
               if(pinStart!==undefined)renderPinWindow(page);
               else render(page);
+              tools.info.recheckHistory();
             }
           }catch(e){
             if(at.aborted||requestNo!==revision)return;

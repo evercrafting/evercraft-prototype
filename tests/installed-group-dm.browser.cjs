@@ -19,6 +19,7 @@ const fullDecision=new Promise(resolve=>{denyFull=resolve;});
 let shared,wallRevision=0,privateCalls=0,avatarRevoked=false;
 let groupShared=null,groupRevision=0,groupWrites=0,groupReads={};
 let created=false,active=false, backlog=false, marked=0, messages=[],calls=[];
+let rejectHistoryTarget=false;
 const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
 (async()=>{
  const capture=async(user,name)=>{
@@ -182,7 +183,9 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       messages=Array.from({length:24},(_,i)=>({seq:24-i,author:owner,body:'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
       break;
     case 'group.members':if(!current)return unavailable();data=[owner,...(active?[friend]:[])].map(user_id=>({user_id,display_name:names[user_id]}));break;
-    case 'group.read':if(!current)return unavailable();data=backlog?messages.filter(row=>p.from===undefined||row.seq>=p.from)
+    case 'group.read':if(!current)return unavailable();
+      if(rejectHistoryTarget&&p.from===229){rejectHistoryTarget=false;data=[];break;}
+      data=backlog?messages.filter(row=>(p.from===undefined||row.seq>=p.from)&&(p.before===undefined||row.seq<p.before))
       .slice(p.from===undefined?0:-41):messages;break;
     case 'group.mark':if(!current)return unavailable();if(backlog)marked=Math.max(marked,p.seq);data=null;break;
     case 'group.send':if(!current)return unavailable();data=messages.length+1;messages.unshift({seq:data,author:viewer,body:p.body,sent_at:'2026-12-07T04:00:00.000Z'});break;
@@ -679,7 +682,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await capture(a,'card-link');
   await details(a);await hub(a,'Media, links and files');await hub(a,'Links');
   await a.screen.locator('.hub-results a.chat-link-card').first().waitFor();
-  await done(a);
+  await a.screen.locator('.hub-origin').first().tap();
+  await a.screen.locator('.conversation-info[open]').waitFor({state:'detached'});
   await draft.fill('Regular DM still sends');
   await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
   await a.screen.getByText('Regular DM still sends',{exact:true}).waitFor();
@@ -833,6 +837,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   messages=Array.from({length:65},(_,i)=>({
     seq:229-i*2,author:friend,body:'Unread '+(229-i*2),sent_at:'2026-12-07T04:00:00.000Z'
   }));
+  messages[1].body+=' '+cardURL;
+  messages[23].body='↪ [101]\nUnread 183';
   await a.screen.getByRole('button',{name:'Group chats',exact:true}).tap();
   const openUnread=()=>a.screen.getByRole('button',{name:'Friday crew · 65 unread'}).tap();
   await openUnread();
@@ -843,6 +849,17 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   assert.equal(marked,0);
   const composer=a.screen.getByRole('textbox',{name:'Message',exact:true});
   await composer.fill('Kept while reopening');
+  await details(a);await hub(a,'Media, links and files');
+  await hub(a,'Newer');
+  const entry=a.screen.locator('.hub-source a.chat-link-card');
+  await entry.waitFor();
+  assert.equal(await entry.getAttribute('href'),cardURL);
+  await capture(a,'group-links');
+  await a.screen.locator('.hub-origin').tap();
+  await log.getByText('Unread 227 '+cardURL,{exact:true}).waitFor();
+  await a.screen.getByRole('button',{name:'Return to conversation'}).tap();
+  await firstUnread.waitFor();
+  assert.equal(marked,0);
   await details(a);await hub(a,'Search');
   await messageQuery.fill('unread');
   assert.equal(await hit.count(),30);
@@ -855,6 +872,36 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await messageQuery.fill('unread 101');
   assert.equal(await hit.textContent(),'Unread 101');
   await capture(a,'group-search');
+  await messageQuery.fill('Unread 229');
+  await hub(a,'Newer');
+  await hit.waitFor();
+  assert.equal(await hit.textContent(),'Unread 229');
+  await capture(a,'group-newer');
+  assert.equal(await log.getByText('Unread 229',{exact:true}).count(),0);
+  await hub(a,'Earlier');
+  await hit.waitFor({state:'detached'});
+  await messageQuery.fill('Unread 101');
+  await hit.waitFor();
+  await hub(a,'Current');
+  await messageQuery.fill('Unread 229');
+  await hub(a,'Newer');await hit.waitFor();
+  rejectHistoryTarget=true;
+  await hit.tap();
+  await a.screen.getByText('Message changed or unavailable.',{exact:true}).waitFor();
+  assert.equal(marked,0);
+  assert.equal(await log.getByText('Unread 229',{exact:true}).count(),0);
+  await hub(a,'Current');await hub(a,'Newer');await hit.waitFor();
+  await hit.tap();
+  await a.screen.locator('.conversation-info[open]').waitFor({state:'detached'});
+  await log.getByText('Unread 229',{exact:true}).waitFor();
+  assert.equal(marked,0);
+  assert.equal(await composer.inputValue(),'Kept while reopening');
+  await a.screen.getByRole('button',{name:'Return to conversation'}).tap();
+  await firstUnread.waitFor();
+  assert.equal(await log.evaluate(el=>el.scrollTop),0);
+  assert.equal(marked,0);
+  await details(a);await hub(a,'Search');
+  await messageQuery.fill('Unread 101');
   await hit.tap();
   await a.screen.locator('.conversation-info[open]').waitFor({state:'detached'});
   assert.equal(marked,0);
@@ -865,6 +912,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   assert.equal(await composer.inputValue(),'Kept while reopening');
   assert.equal(await log.evaluate(el=>el.scrollTop),0);
   assert.equal(marked,0);
+  await hold(a,firstUnread);
+  await a.screen.getByText('Pin for me',{exact:true}).tap();
   await log.evaluate(el=>el.dispatchEvent(new Event('wheel')));
   await a.p.waitForFunction(()=>document.querySelector('.social-group-log')?.scrollTop===0);
   // Continue reading stays hidden until the reader reaches the newest loaded row (40 rows, ~4000 px here).
@@ -876,6 +925,21 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.getByText('Unread 181',{exact:true}).waitFor();
   assert(marked<181);
   assert.equal(await composer.inputValue(),'Kept while reopening');
+  const earlierReply=log.getByRole('button',{name:'View earlier message'});
+  await earlierReply.tap();
+  await firstUnread.waitFor();
+  await a.screen.getByRole('button',{name:'Return to conversation'}).tap();
+  await log.getByText('Unread 181',{exact:true}).waitFor();
+  assert.equal(await composer.inputValue(),'Kept while reopening');
+  const beforePersonalJump=marked;
+  await details(a);await hub(a,'Pinned messages');
+  await a.screen.getByRole('button',{name:'Find original message'}).tap();
+  await firstUnread.waitFor();
+  await a.screen.getByRole('button',{name:'Return to conversation'}).tap();
+  await log.getByText('Unread 181',{exact:true}).waitFor();
+  assert.equal(marked,beforePersonalJump);
+  assert.equal(await composer.inputValue(),'Kept while reopening');
+  assert.equal(sharedPins.has('group101'),false);
   if(testPins){
     for(const m of messages)sharedPins.set('group'+m.seq,true);
     await details(a);await hub(a,'Pinned messages');
