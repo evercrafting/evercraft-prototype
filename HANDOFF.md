@@ -1,3 +1,7 @@
+## Deck Library possessive heading
+
+`work/deck-library-possessive` appends a typographic possessive to the existing dynamic display name, on initial render and on account refresh. Unnamed guests still see “Your Library.” The two title spans, CSS, and entrance and return motion are unchanged. The app and shell cache pins advance together. Verify the published shell, app and worker and retain #387 as the rollback baseline.
+
 ## Deck Overview stat-chip sizing
 
 `work/deck-stat-chip-sizing` makes the shared Infinite combos chip match the adjacent deck stats, whether it says Found or None found. Its larger tap area, details sheet, combo detection, and saved data are unchanged. The shell adds a separate integrity-pinned stylesheet so older cached builds keep their exact assets. Use the existing approved Pages release lane and verify the served shell, stylesheet and worker. Keep #385 (`647a581`) as the additive rollback baseline.
