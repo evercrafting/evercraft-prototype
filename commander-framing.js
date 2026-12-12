@@ -82,26 +82,51 @@
     "front:b0a2f99c-3ea9-4fea-8524-389959cab4d2":[.22,.14,.86,.59],
     "front:ee609b68-5c9c-43e0-aff4-eb1bbc8b2911":[.34,.11,.68,.53],
   });
+  const reviewedHead=Object.freeze({
+    "front:909e62fa-4585-495e-812b-5df56af24610":[.32,.19,.50,.36],
+    "front:20094a0c-ea67-4c62-811a-5225f70d41f4":[.71,.22,.86,.43],
+    "img/tiles/kaalia-larson-cover.webp":[.71,.22,.86,.43],
+    "front:61741337-1f9d-42f2-8e79-c7bae436ec59":[.29,.025,.46,.30],
+    "img/tiles/gandalf-yanner-cover.webp":[.29,.025,.46,.30],
+    "img/gandalf-the-white-art.webp":[.42,.035,.59,.28],
+    "img/ghoulcaller-gisa-art.webp":[.49,.067,.66,.32],
+    "front:90eb0859-d24e-4703-8930-1cd4ac1fb3b6":[.48,.035,.66,.29],
+    "front:bc3c9437-a7e3-4098-992c-ffc929ee0e6e":[.48,.04,.66,.32],
+    "front:c47d09a5-a6d2-4bc2-bf65-b32e3c897c49":[.28,.075,.45,.31],
+    "front:c930c9cc-1b64-4f36-afe2-6bf120a74ce2":[.37,.056,.57,.27],
+    "front:91a7f124-79af-45c2-a43d-7004bbda3045":[.50,0,.68,.16],
+    "front:08b2c1c8-52cd-4c7d-a15a-4703df31dd14":[.34,.015,.55,.29],
+    "front:85eaf5e7-77dc-4842-a70c-ce4ac7f724df":[.58,.08,.72,.29],
+    "front:7f31721a-8fd4-46ca-bef9-d24ad4663a58":[.58,.08,.72,.29],
+    "front:a934590b-5c70-4f07-af67-fbe817a99531":[.54,.12,.88,.39],
+    "front:99ad63c7-0686-4b3e-ab81-7b06df2bcb4a":[.70,.10,.98,.45],
+    "front:b0a2f99c-3ea9-4fea-8524-389959cab4d2":[.25,.20,.81,.46],
+    "front:ee609b68-5c9c-43e0-aff4-eb1bbc8b2911":[.37,.12,.60,.46],
+  });
   function validBox(box){
     return Array.isArray(box)&&box.length===4&&box.every(n=>number(n,0,1))&&box[0]<box[2]&&box[1]<box[3];
   }
   function valid(frame){
     return !!frame&&number(frame.x,.025,.975)&&number(frame.y,.025,.975)&&
-      number(frame.w,.15,1)&&number(frame.h,.15,1)&&number(frame.z,1,1.18)&&(!frame.subject||validBox(frame.subject));
+      number(frame.w,.15,1)&&number(frame.h,.15,1)&&number(frame.z,1,1.18)&&(!frame.subject||validBox(frame.subject))&&(!frame.head||validBox(frame.head));
   }
   function artKey(source){
     if(typeof source!=="string")return null;
     const asset=/^(img\/[\w./-]+\.webp)$/.exec(source);
     if(asset&&!asset[1].split("/").includes(".."))return asset[1];
-    const match=/^https:\/\/cards\.scryfall\.io\/art_crop\/(front|back)\/[0-9a-f]\/[0-9a-f]\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.jpg(?:\?(\d{1,15}))?$/i.exec(source);
-    return match?match[1]+":"+match[2].toLowerCase()+(match[3]?":"+match[3]:""):null;
+    const match=/^https:\/\/cards\.scryfall\.io\/(art_crop|art)\/(front|back)\/([0-9a-f])\/([0-9a-f])\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.(jpg|webp)(?:\?(\d{1,15}))?$/i.exec(source);
+    if(!match)return null;
+    const [,kind,face,first,second,uuid,ext,version]=match;
+    if(uuid.slice(0,2).toLowerCase()!==(first+second).toLowerCase()||
+      (kind==="art_crop"?ext!=="jpg":ext!=="webp"))return null;
+    return face+":"+uuid.toLowerCase()+(version?":"+version:"");
   }
   function explicitFrame(key){
     const art=key?.split(":").slice(0,2).join(":");
     const frame=reviewed[art];
     if(!frame&&!reviewedSubject[art])return null;
-    const subject=reviewedSubject[art];
-    return subject?{...(frame||fallback),subject}:frame;
+    const subject=reviewedSubject[art],head=reviewedHead[art];
+    return subject?{...(frame||fallback),subject,head}:frame;
   }
   // Browser canvas resizers use different filters. Box-average original pixels in software
   // so the low-resolution input does not change between Chromium and WebKit.
@@ -175,7 +200,8 @@
     const hx=head?upper.reduce((sum,i)=>sum+i%size,0)/upper.length:centre;
     const hy=head?y0+h*.28:y0+h*.46;
     const subject=[x0/size,y0/size,(x1+1)/size,(head?Math.min(y1+1,shoulderEnd+3):y1+1)/size];
-    return {x:(hx+.5)/size,y:(hy+.5)/size,subject};
+    const landmark=head?[Math.min(...upper.map(i=>i%size))/size,y0/size,(Math.max(...upper.map(i=>i%size))+1)/size,(crownEnd+1)/size]:undefined;
+    return {x:(hx+.5)/size,y:(hy+.5)/size,subject,head:landmark};
   }
   function sample(rgba){
     if(!rgba||rgba.length!==size*size*4)return null;
@@ -265,55 +291,72 @@
     if(!shape)return null;
     const [l,t,r,b]=shape.subject;
     const frame={x:round(clamp(shape.x,.025,.975)),y:round(clamp(shape.y,.025,.975)),
-      w:clamp(r-l+.18,.22,1),h:clamp(b-t+.20,.22,1),z:1,subject:shape.subject};
+      w:clamp(r-l+.18,.22,1),h:clamp(b-t+.20,.22,1),z:1,subject:shape.subject,head:shape.head};
     return valid(frame)?frame:null;
   }
+  // Frame placement is solved in viewport units. For a filled axis only
+  // [1-span,0] is legal. Fit a face and its margins first, then the silhouette
+  // where possible. When both cannot fit, keep the more important landmark.
+  function placeAxis(span,point,target,head,padding,body){
+    const min=1-span,max=0;
+    const preference=target-point*span;
+    if(!head)return clamp(preference,min,max);
+    const safe=(region,pad)=>{
+      const a=Math.max(min,pad-region[0]*span),b=Math.min(max,1-pad-region[1]*span);
+      return a<=b+1e-10?[a,Math.max(a,b)]:null;
+    };
+    const face=safe(head,padding)||safe(head,0);
+    if(!face)return clamp(.48-(head[0]+head[1])*span/2,min,max);
+    const torso=body&&safe(body,0);
+    const lower=torso?Math.max(torso[0],face[0]):face[0];
+    const upper=torso?Math.min(torso[1],face[1]):face[1];
+    return lower<=upper?clamp(preference,lower,upper):clamp(preference,face[0],face[1]);
+  }
   function layout(frame,imageWidth,imageHeight,width,height,{thumbnail=false,surface="tile",nudge,crop}={}){
-    if(!imageWidth||!imageHeight||!width||!height)return null;
+    if(![imageWidth,imageHeight,width,height].every(n=>number(n,1e-5,1e7)))return null;
     const ratio=(imageWidth/imageHeight)/(width/height);
-    const bw=Math.max(1,ratio),bh=Math.max(1,1/ratio);
+    const w=Math.max(1,ratio),h=Math.max(1,1/ratio);
     const known=valid(frame),focus=known?frame:fallback;
-    const reviewed=known&&validBox(focus.subject)?focus.subject:null;
+    const body=known&&validBox(focus.subject)?focus.subject:null;
+    // Exact head boxes are reviewed per illustration; otherwise a connected
+    // upper lobe or the prominent silhouette keeps the same broad placement.
+    const head=known&&validBox(focus.head)?focus.head:body?
+      [body[0],body[1],body[2],body[1]+(body[3]-body[1])*.56]:null;
+    const headX=head?(head[0]+head[2])/2:focus.x;
+    const headY=head?(head[1]+head[3])/2:focus.y;
     const header=surface==="decklist",overview=surface==="overview";
-    const x0=reviewed?clamp(reviewed[0]-.065,0,1):known?clamp(focus.x-focus.w*.52-.05,0,1):0;
-    const x1=reviewed?clamp(reviewed[2]+.065,0,1):known?clamp(focus.x+focus.w*.52+.05,0,1):1;
-    const y1=reviewed?clamp(Math.max(header ? .41 : .66,reviewed[3]+(header ? .10 : .22)),0,1):
-      known?clamp(Math.max(.68,focus.y+focus.h*.52+.055),0,1):1;
-    const fw=Math.min(1,ratio),fh=Math.min(1,1/ratio);
-    // Choose the largest scale below normal cover that can hold the actual subject
-    // and its headroom. There is no jump all the way from cover down to fit.
-    const cx=reviewed?(.67*focus.x+.33*(reviewed[0]+reviewed[2])/2):focus.x;
-    const edge=Math.abs(cx-.53);
-    const modest=reviewed&&!header&&!overview&&edge>.12&&x1-x0<.64?
-      1+Math.min(.13,(edge-.10)*.90):1;
-    const limit=Math.min(bw/fw*modest,1/(fw*(x1-x0)),1/(fh*y1));
-    const scale=known&&(!overview||bw<1.35)?Math.max(1,limit):1;
-    let w=fw*scale,h=fh*scale;
-    const preferred=thumbnail ? .50 : header ? .55 : .53;
-    let x=w>=1?clamp(preferred-cx*w,Math.max(1-w,-x0*w),Math.min(0,1-x1*w)):
-      clamp(preferred-cx*w,0,1-w);
-    let y=h>=1?0:(1-h)*(thumbnail ? .5 : overview ? .04 : header ? .16 : .12);
+    const x=placeAxis(w,headX,thumbnail?.50:header?.55:.53,head&&[head[0],head[2]],.055,body&&[body[0],body[2]]);
+    const y=placeAxis(h,headY,header?.32:overview?.29:.25,head&&[head[1],head[3]],header?.044:.06,
+      body&&[body[1],body[3]]);
+    let box={w,h,x,y};
     if(Array.isArray(nudge)&&nudge.length===2&&nudge.every(n=>Number.isInteger(n)&&Math.abs(n)<=2)){
-      x=clamp(x+nudge[0]*.042,Math.min(0,1-w),Math.max(0,1-w));
-      y=clamp(y+nudge[1]*.042,Math.min(0,1-h),Math.max(0,1-h));
+      box.x=clamp(x+nudge[0]*.042,1-w,0);
+      box.y=clamp(y+nudge[1]*.042,1-h,0);
     }
-    if(validCrop(crop))({w,h,x,y}=manualBox({w,h,x,y},crop));
-    return {w,h,x,y,contain:w<.99999||h<.99999,px:Math.abs(1-w)>1e-8?clamp(x/(1-w),0,1):.5,
-      py:Math.abs(1-h)>1e-8?clamp(y/(1-h),0,1):0};
+    if(validCrop(crop))box=manualBox(box,crop);
+    return {...box,contain:false,px:Math.abs(1-box.w)>1e-8?clamp(box.x/(1-box.w),0,1):.5,
+      py:Math.abs(1-box.h)>1e-8?clamp(box.y/(1-box.h),0,1):0};
   }
   function validCrop(crop){
+    // Read previously saved pre-edge-to-edge values without deleting them.
+    // Render and save use the new minimum cover scale of 1.
     return !!crop&&number(crop.x,-2,2)&&number(crop.y,-2,2)&&number(crop.z,.66,3);
   }
+  function fullCoverage(box){
+    return !!box&&[box.x,box.y,box.w,box.h].every(Number.isFinite)&&
+      box.x<=1e-7&&box.y<=1e-7&&box.x+box.w>=1-1e-7&&box.y+box.h>=1-1e-7;
+  }
+  const zoom=z=>clamp(z,1,3);
   function manualBox(base,crop){
-    const w=base.w*crop.z,h=base.h*crop.z;
+    const z=zoom(crop.z),w=base.w*z,h=base.h*z;
     const left=base.x+(base.w-w)/2+crop.x*base.w,top=base.y+(base.h-h)/2+crop.y*base.h;
-    return {w,h,x:clamp(left,Math.min(0,1-w),Math.max(0,1-w)),y:clamp(top,Math.min(0,1-h),Math.max(0,1-h))};
+    return {w,h,x:clamp(left,1-w,0),y:clamp(top,1-h,0)};
   }
   function gestureCrop(base,crop,before,after,factor){
-    const old=manualBox(base,crop),z=clamp(crop.z*factor,.66,3),w=base.w*z,h=base.h*z;
-    const x=clamp(after.x-(before.x-old.x)*w/old.w,Math.min(0,1-w),Math.max(0,1-w));
-    const y=clamp(after.y-(before.y-old.y)*h/old.h,Math.min(0,1-h),Math.max(0,1-h));
+    const old=manualBox(base,crop),z=zoom(zoom(crop.z)*factor),w=base.w*z,h=base.h*z;
+    const x=clamp(after.x-(before.x-old.x)*w/old.w,1-w,0);
+    const y=clamp(after.y-(before.y-old.y)*h/old.h,1-h,0);
     return {x:clamp((x-base.x-(base.w-w)/2)/base.w,-2,2),y:clamp((y-base.y-(base.h-h)/2)/base.h,-2,2),z};
   }
-  return {size,artKey,explicitFrame,raster,sample,layout,valid,validCrop,gestureCrop};
+  return {size,artKey,explicitFrame,raster,sample,layout,valid,validCrop,fullCoverage,gestureCrop};
 });

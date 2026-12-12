@@ -21,34 +21,41 @@ test("off-center subject and nonhuman dark silhouette are located deterministica
   const flat=new Uint8ClampedArray(n*n*4).fill(128);
   assert.equal(F.sample(flat),null,"do not assert a subject in a featureless image");
 });
-test("protect the top edge, aspect ratio and salient bounds on narrow and wide covers",()=>{
+test("full coverage without distortion across tile, heroic, header and thumbnail ratios",()=>{
   const ids=["img/ghoulcaller-gisa-art.webp","front:90eb0859-d24e-4703-8930-1cd4ac1fb3b6","front:91a7f124-79af-45c2-a43d-7004bbda3045","front:c47d09a5-a6d2-4bc2-bf65-b32e3c897c49","front:a934590b-5c70-4f07-af67-fbe817a99531"];
-  for(const [width,height] of [[296,250],[388,250],[750,250],[72,52]]){
-    for(const focus of [...ids.map(F.explicitFrame),F.sample(paintedSubject(37,6,6)),F.sample(paintedSubject(10,32,9)),null]){
-      const g=F.layout(focus,626,457,width,height,{thumbnail:width===72});
-      assert(g.y>=0,"source top pixels should not be cut off");
-      assert(Math.abs(g.w*width/(g.h*height)-626/457)<1e-8,"no stretch");
-      assert(g.w<=Math.max(1,(626/457)/(width/height))*1.13+1e-8,"automatic zoom is tightly bounded");
-      if(g.contain)assert(g.w<1||g.h<1);
-      else assert(g.x<=0&&g.x+g.w>=.99999&&g.y+g.h>=.99999);
-      if(focus){
-        const y1=focus.subject?Math.min(1,Math.max(.66,focus.subject[3]+.22)):Math.min(1,Math.max(.68,focus.y+focus.h*.52+.055));
-        const x0=Math.max(0,focus.subject?focus.subject[0]-.065:focus.x-focus.w*.52-.05);
-        const x1=Math.min(1,focus.subject?focus.subject[2]+.065:focus.x+focus.w*.52+.05);
-        assert(g.y+y1*g.h<=1.00001);
-        assert(g.x+x0*g.w>=-.00001&&g.x+x1*g.w<=1.00001);
+  for(const [w,h] of [[296,250],[388,250],[750,250],[72,52],[390,540],[390,144],[1000,130]])
+    for(const [iw,ih] of [[626,457],[626,320],[626,650],[1080,1350]])
+      for(const focus of [...ids.map(F.explicitFrame),F.sample(paintedSubject(37,6,6)),F.sample(paintedSubject(10,32,9)),null]){
+        for(const options of [{},{surface:"overview"},{surface:"decklist",nudge:[2,-2]},
+          {thumbnail:true,crop:{x:-2,y:2,z:.66}},{crop:{x:2,y:-2,z:3}}]){
+          const g=F.layout(focus,iw,ih,w,h,options);
+          assert(!g.contain&&F.fullCoverage(g),JSON.stringify(g));
+          assert(Math.abs(g.w*w/(g.h*h)-iw/ih)<1e-8,"no image stretch");
+          assert(g.w<=Math.max(1,(iw/ih)/(w/h))*3+1e-8);
+          if(!options.crop&&!options.nudge&&focus?.head){
+            const [l,t,r,b]=focus.head;
+            if((r-l)*g.w<1&&g.w>1)assert(g.x+l*g.w>=-1e-7&&g.x+r*g.w<=1+1e-7);
+            if((b-t)*g.h<1&&g.h>1)assert(g.y+t*g.h>=-1e-7&&g.y+b*g.h<=1+1e-7);
+          }
+        }
       }
-    }
-  }
 });
-test("wide tile fits the source when saliency is unavailable",()=>{
-  const g=F.layout(null,626,457,720,250);
-  assert(g.contain&&g.x>0&&g.y===0);
+test("Doom art-only source starts inside the hood; preserve every available top pixel on wide covers",()=>{
+  const doom=F.explicitFrame("front:91a7f124-79af-45c2-a43d-7004bbda3045");
+  for(const [w,h] of [[368,248],[390,140],[390,550]]){
+    const box=F.layout(doom,626,457,w,h);
+    assert.equal(box.y,0);
+    assert(F.fullCoverage(box));
+    assert(box.x+doom.head[0]*box.w>=0&&box.x+doom.head[2]*box.w<=1);
+  }
 });
 test("reviewed frames are bound to the exact trusted artwork URL",()=>{
   const id="909e62fa-4585-495e-812b-5df56af24610";
   const key=F.artKey("https://cards.scryfall.io/art_crop/front/9/0/"+id+".jpg?1783925343");
   assert(F.explicitFrame(key));
+  assert.equal(F.artKey("https://cards.scryfall.io/art/front/9/0/"+id+".webp?1783925343"),key);
+  assert.equal(F.artKey("https://cards.scryfall.io/normal/front/9/0/"+id+".jpg"),null);
+  assert.equal(F.artKey("https://cards.scryfall.io/art_crop/front/1/0/"+id+".jpg"),null);
   assert.equal(F.artKey("https://other.invalid/art_crop/front/9/0/"+id+".jpg"),null);
   assert.equal(F.artKey("img/../../profile.webp"),null);
   assert.equal(F.explicitFrame("back:"+id),null);
@@ -58,7 +65,7 @@ test("short header, full hero and nudge keep the exact art proportional",()=>{
   const head=F.explicitFrame("front:90eb0859-d24e-4703-8930-1cd4ac1fb3b6");
   const header=F.layout(head,626,457,390,170,{surface:"decklist"});
   const overview=F.layout(head,626,457,390,520,{surface:"overview"});
-  assert(!header.contain&&header.y===0&&overview.contain);
+  assert(F.fullCoverage(header)&&F.fullCoverage(overview));
   assert(header.y+head.subject[3]*header.h<1);
   assert(overview.y+head.subject[3]*overview.h<1);
   const nudge=F.layout(head,626,457,390,170,{surface:"decklist",nudge:[0,-1]});
@@ -89,8 +96,22 @@ test("crop holds a pinch anchor and clamps zoom, position and invalid records",(
   assert(Math.abs((p.x-base.x)/base.w-(p.x-zoom.x)/zoom.w)<1e-8);
   assert(Math.abs((p.y-base.y)/base.h-(p.y-zoom.y)/zoom.h)<1e-8);
   assert.equal(F.gestureCrop(base,crop,p,p,20).z,3);
-  assert.equal(F.gestureCrop(base,crop,p,p,.001).z,.66);
+  assert.equal(F.gestureCrop(base,crop,p,p,.001).z,1);
   const pan=F.gestureCrop(base,crop,p,{x:p.x+.11,y:p.y+.07},1);
   assert(F.layout(f,...dimensions,{crop:pan}).x>zoom.x);
   assert.deepEqual(F.layout(f,...dimensions,{crop:{x:-Infinity,y:0,z:3}}),base);
+});
+
+
+test("pinch and drag cannot cross the minimum fill, even through a legacy below-minimum save",()=>{
+  const f=F.explicitFrame("front:91a7f124-79af-45c2-a43d-7004bbda3045");
+  for(const [w,h] of [[330,260],[390,145],[370,660],[50,40]]){
+    const dimensions=[626,457,w,h],base=F.layout(f,...dimensions);
+    let crop={x:1.8,y:-1.9,z:.71};
+    for(let i=0;i<36;i++){
+      const next={x:i%2?-2.5:3.5,y:i%3?-4.7:3.1};
+      crop=F.gestureCrop(base,crop,{x:.18,y:.78},next,[.01,10,1][i%3]);
+      assert(crop.z>=1&&F.fullCoverage(F.layout(f,...dimensions,{crop})));
+    }
+  }
 });

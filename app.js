@@ -2043,21 +2043,29 @@ function deckUsesAutomaticCover(deck){
   return deck.kind!=="showcase"&&!deck.cover&&!deck.coverCrop&&!deck.coverPosition;
 }
 function deckCoverSource(deck,art=Rt(deck).art){
-  const commander=deck.cmd?.[0];
-  const printing=deckUsesAutomaticCover(deck)?deck.pr?.[commander]:null;
+  if(!deckUsesAutomaticCover(deck))return art||"";
+  const commander=deck.cmd?.[0],printing=deck.pr?.[commander];
   if(exactArtworkPrinting(printing?.id)){
-    const key=window.ECCommanderFraming?.artKey(art);
-    const isMatchingRemote=key?.split(":")[1]===printing.id.toLowerCase();
-    const local=(N.cmdPrints||{})[printing.id]?.art;
-    if(!isMatchingRemote&&!(local&&art===local))art=We(printing.id,"art_crop");
-  }else if(!art&&deckUsesAutomaticCover(deck)){
+    const id=printing.id.toLowerCase(),identity=source=>window.ECCommanderFraming?.artKey(source)?.split(":")[1];
+    const original=window.EC5FullCommanderIllustration?.(id)||(N.cmdPrints||{})[id]?.art;
+    // These bundled exact originals are full art-only provider renditions, not tile crops.
+    if(identity(printing.art)===id&&printing.art.includes("/art/"))return printing.art;
+    if(original)return original;
+    // Only accept an image from the exact printing's art-only source. Never use
+    // the full card scan, the previous printing, or the generated tile artwork.
+    if(identity(printing.art)===id)return printing.art;
+    if(identity(art)===id)return art;
+    return We(id,"art_crop");
+  }
+  if(!art){
     const known=ee(commander);
-    if(exactArtworkPrinting(known?.sid))art=We(known.sid,"art_crop");
+    if(exactArtworkPrinting(known?.sid))return We(known.sid,"art_crop");
   }
   return art||"";
 }
 function deckTileCoverSource(deck,art=Rt(deck).art){
-  return deckTileImage(deckCoverSource(deck,art),true,deck.cmd?.[0]);
+  const source=deckCoverSource(deck,art);
+  return deckUsesAutomaticCover(deck)?source:deckTileImage(source,true,deck.cmd?.[0]);
 }
 function deckCoverFrameIdentity(deck,source){
   const framing=window.ECCommanderFraming,key=framing?.artKey(source);
@@ -2079,14 +2087,14 @@ function deckCoverFrameAttributes(deck,source,surface="tile"){
   if(!deckUsesAutomaticCover(deck))return "";
   const framing=window.ECCommanderFraming,key=framing?.artKey(source);
   if(!key)return "";
-  const exact=framing.explicitFrame(key),readable=key.startsWith("front:")&&!exact;
+  const exact=framing.explicitFrame(key),readable=/^(front|back):/.test(key)&&!exact;
   const crop=deckCoverManualCrop(deck,source),nudge=crop?null:deckCoverNudge(deck,source);
   return ' data-commander-frame="'+o(key)+'" data-commander-surface="'+surface+'"'+
     (crop?' data-commander-crop="'+[crop.x,crop.y,crop.z].join(",")+'"':"")+
     (nudge?' data-commander-nudge="'+nudge.x+','+nudge.y+'"':"")+
     (readable?' crossorigin="anonymous"':"");
 }
-const commanderFrameCacheKey="evercraft.commander-framing.v4";
+const commanderFrameCacheKey="evercraft.commander-framing.v5";
 const cachedCommanderFrames=new Map();
 try{
   const stored=JSON.parse(localStorage.getItem(commanderFrameCacheKey)||"[]");
@@ -4015,7 +4023,26 @@ function enginePlanMarkup(report,deck){
   return '<div class="planrow box"><div><small class="mut">Detected archetype</small><b>'+o(name)+'</b>'+
     (detail?'<small class="analysis-plan-evidence">'+o(detail)+'</small>':"")+'</div></div>';
 }
-function Ii(e){var t=E;if(!e)return'<section class="sec flow"><h2 class="h3">What the deck does</h2><p class="prose">'+(de(t.cards).ok?"Analyze the deck to detect its plan.":"Evercraft detects the plan once the list is a legal 100.")+"</p></section>";if(e.engine)return'<section class="sec flow"><h2 class="h3">What the deck does</h2>'+enginePlanMarkup(e,t)+(t.id==="gandalf"?'<p class="prose" style="margin-top:10px">Go wide with tokens, gain life as they enter, and tax the table while <b>Gandalf lets you cast legendary spells and artifacts at instant speed</b>.</p>':"")+"</section>";var n=e.detected,a=t.plan&&t.planOk;return'<section class="sec flow"><h2 class="h3">What the deck does</h2><div class="planrow box"><div><small class="mut">'+(t.plan&&t.plan!==n.id?"Your plan":"Detected plan")+"</small><b>"+o(e.planLabel)+"</b>"+(n.support.length&&!t.plan?'<span class="mut"> with '+o(n.support.join(" and "))+" support</span>":"")+"</div>"+(a?'<span class="tag pos">'+m.check+'Confirmed</span><button class="btn sm" data-a="plan">Change</button>':'<button class="btn sm pri" data-a="planok">Confirm</button><button class="btn sm" data-a="plan">Correct</button>')+"</div>"+(t.id==="gandalf"?'<p class="prose" style="margin-top:10px">Go wide with tokens, gain life as they enter, and tax the table while <b>Gandalf lets you cast legendary spells and artifacts at instant speed</b>.</p>':"")+"</section>"}function nd(e){var t=e.J,n=[["T1\u20132","Bodies hit the table","Soul Warden and Ocelot Pride start the lifegain early.","ocelot-pride"],["T3","The engine comes online","Sol Ring and <em>"+(t.ramp||0)+"</em> ramp pieces put a doubler or Skullclamp out around turn three.","anointed-procession"],["T5","Gandalf, at instant speed","Legendary and artifact spells can be cast on opponents\u2019 turns once he\u2019s out, so you pass with mana up.",Kn],["Late","Lock it, then swing wide","<em>"+(t.stax||0)+"</em> taxes and locks slow the table while <em>"+(t.token||0)+"</em> token makers build the army.","archon-of-emeria"]];return'<section class="sec flow"><h2 class="h3">How a game goes <span>tap a card to read it</span></h2><ol class="tl">'+n.filter(function(a){return F[a[3]]&&(b.base[a[3]]||0)>0}).map(function(a){return'<li><span class="t">'+a[0]+"</span><div><b>"+a[1]+"</b><p>"+a[2]+'</p></div><button data-card="'+a[3]+'" aria-label="Open '+o(F[a[3]].n)+'">'+be(F[a[3]],{saved:a[3]===Kn})+"</button></li>"}).join("")+'</ol><p class="credit">Turns are mana-value estimates, not a simulated game.</p></section>'}var $t={flow:"Mana & Card Flow",plan:"Game Plan",win:"Ways to Win",inter:"Interaction",res:"Resilience"};function openCoverFraming(){
+function Ii(e){var t=E;if(!e)return'<section class="sec flow"><h2 class="h3">What the deck does</h2><p class="prose">'+(de(t.cards).ok?"Analyze the deck to detect its plan.":"Evercraft detects the plan once the list is a legal 100.")+"</p></section>";if(e.engine)return'<section class="sec flow"><h2 class="h3">What the deck does</h2>'+enginePlanMarkup(e,t)+(t.id==="gandalf"?'<p class="prose" style="margin-top:10px">Go wide with tokens, gain life as they enter, and tax the table while <b>Gandalf lets you cast legendary spells and artifacts at instant speed</b>.</p>':"")+"</section>";var n=e.detected,a=t.plan&&t.planOk;return'<section class="sec flow"><h2 class="h3">What the deck does</h2><div class="planrow box"><div><small class="mut">'+(t.plan&&t.plan!==n.id?"Your plan":"Detected plan")+"</small><b>"+o(e.planLabel)+"</b>"+(n.support.length&&!t.plan?'<span class="mut"> with '+o(n.support.join(" and "))+" support</span>":"")+"</div>"+(a?'<span class="tag pos">'+m.check+'Confirmed</span><button class="btn sm" data-a="plan">Change</button>':'<button class="btn sm pri" data-a="planok">Confirm</button><button class="btn sm" data-a="plan">Correct</button>')+"</div>"+(t.id==="gandalf"?'<p class="prose" style="margin-top:10px">Go wide with tokens, gain life as they enter, and tax the table while <b>Gandalf lets you cast legendary spells and artifacts at instant speed</b>.</p>':"")+"</section>"}function nd(e){var t=e.J,n=[["T1\u20132","Bodies hit the table","Soul Warden and Ocelot Pride start the lifegain early.","ocelot-pride"],["T3","The engine comes online","Sol Ring and <em>"+(t.ramp||0)+"</em> ramp pieces put a doubler or Skullclamp out around turn three.","anointed-procession"],["T5","Gandalf, at instant speed","Legendary and artifact spells can be cast on opponents\u2019 turns once he\u2019s out, so you pass with mana up.",Kn],["Late","Lock it, then swing wide","<em>"+(t.stax||0)+"</em> taxes and locks slow the table while <em>"+(t.token||0)+"</em> token makers build the army.","archon-of-emeria"]];return'<section class="sec flow"><h2 class="h3">How a game goes <span>tap a card to read it</span></h2><ol class="tl">'+n.filter(function(a){return F[a[3]]&&(b.base[a[3]]||0)>0}).map(function(a){return'<li><span class="t">'+a[0]+"</span><div><b>"+a[1]+"</b><p>"+a[2]+'</p></div><button data-card="'+a[3]+'" aria-label="Open '+o(F[a[3]].n)+'">'+be(F[a[3]],{saved:a[3]===Kn})+"</button></li>"}).join("")+'</ol><p class="credit">Turns are mana-value estimates, not a simulated game.</p></section>'}var $t={flow:"Mana & Card Flow",plan:"Game Plan",win:"Ways to Win",inter:"Interaction",res:"Resilience"};function coverTileAspectRatio(deck){
+  const available=Bt.querySelector("main")?.clientWidth||window.innerWidth;
+  const template=document.createElement("template");
+  template.innerHTML=ca(h.decks[deck.id]||deck);
+  const tile=template.content.firstElementChild;
+  if(!tile)return Math.max(1,available-26)/248;
+  tile.removeAttribute("id");
+  for(const img of tile.querySelectorAll("img")){
+    img.removeAttribute("src");img.removeAttribute("srcset");
+  }
+  const probe=document.createElement("div");
+  probe.className="decks-screen cover-tile-measure";
+  probe.inert=true;probe.setAttribute("aria-hidden","true");
+  probe.style.width=available+"px";
+  probe.append(tile);document.body.append(probe);
+  const ratio=tile.clientHeight?tile.clientWidth/tile.clientHeight:Math.max(1,available-26)/248;
+  probe.remove();return ratio;
+}
+window.addEventListener("resize",()=>document.querySelector(".cover-framing-sheet")?.syncCoverAspect?.(),{passive:true});
+function openCoverFraming(){
   const deck=E,source=deckCoverSource(deck),key=deckCoverFrameIdentity(deck,source),framing=window.ECCommanderFraming;
   if(!key||!deckUsesAutomaticCover(deck))return;
   const prior=deckCoverManualCrop(deck,source),legacy=deckCoverNudge(deck,source);
@@ -4032,8 +4059,8 @@ function Ii(e){var t=E;if(!e)return'<section class="sec flow"><h2 class="h3">Wha
     '<button class="btn" type="button" data-frame-cancel>Cancel</button><button class="btn pri" type="button" data-frame-save disabled>Save</button></div>',"picker cover-framing-sheet");
   const view=sheet.querySelector(".cover-framing-preview"),img=view.querySelector("img"),save=sheet.querySelector("[data-frame-save]");
   // Reproduce the deck-grid cover viewport, scaled to fit this editor without changing the cover itself.
-  const ratio=Math.max(250,(Bt.querySelector("main")?.clientWidth||window.innerWidth)-24)/250;
-  view.style.setProperty("--cover-preview-ratio",String(ratio));
+  sheet.syncCoverAspect=()=>view.style.setProperty("--cover-preview-ratio",String(coverTileAspectRatio(deck)));
+  sheet.syncCoverAspect();
   const pointers=new Map();
   let draft=prior,keepLegacy=!!legacy&&!prior,gesture=null,raf=0;
   const dimensions=()=>[img.naturalWidth,img.naturalHeight,view.clientWidth,view.clientHeight];
@@ -4111,9 +4138,14 @@ function Ii(e){var t=E;if(!e)return'<section class="sec flow"><h2 class="h3">Wha
   save.onclick=()=>{
     if(E!==deck||!deckUsesAutomaticCover(deck)||deckCoverFrameIdentity(deck,deckCoverSource(deck))!==key)return;
     if(keepLegacy){K();return;}
+    // Confirm live geometry rather than saving a crop that was not rendered.
+    const normalized=draft?{x:+draft.x.toFixed(4),y:+draft.y.toFixed(4),z:Math.max(1,+draft.z.toFixed(4))}:null;
+    const frame=img.commanderFrame===true?null:img.commanderFrame;
+    if(!framing.fullCoverage(framing.layout(frame,...dimensions(),{crop:normalized})))return;
+    draft=normalized;paint();
     const previous=deck.commanderArtCrops,previousNudge=deck.commanderArtNudge;
     const rows=(Array.isArray(previous)?previous:[]).filter(row=>row?.key!==key&&typeof row?.key==="string"&&row.key.length<128&&framing.validCrop(row));
-    if(draft)rows.push({key,x:+draft.x.toFixed(4),y:+draft.y.toFixed(4),z:+draft.z.toFixed(4)});
+    if(draft)rows.push({key,...draft});
     if(rows.length)deck.commanderArtCrops=rows;else delete deck.commanderArtCrops;
     if(previousNudge?.key===key)delete deck.commanderArtNudge;
     if(!P()){
