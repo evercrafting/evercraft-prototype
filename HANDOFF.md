@@ -3,6 +3,9 @@
 PR #382 incorporates main through 9c0021e. Publish only the static ZIP in docs/PUBLIC-ENTRY.md to the existing entry project. The homepage, Privacy Policy, Terms of Service, Analyze notice and invitation routes passed signed-out Chromium tests on desktop and iPhone 13 and Pixel 7 profiles. Confirm live responses and reviewer access practices before Google submission. No app migration or provider changes.
 
 The separate installed candidate adds branded native app invites, QR codes and clipboard links, branded previews and legal links, reviewer email disclosure before feedback submission and plain-text deck sharing with browser-only previews explicitly local. Retain 356eea0 as the static artifact and reader-first checkpoint. Do not release senders before reader adoption and live verification. A pristine main 9c0021e reproduced the iPhone fixture’s inertial scroll failure. The fixture now pauses at touch end before testing incoming chat. Full Social and guest sharing, feedback, upgrade and offline recovery passed in simulated Chromium. See docs/PUBLIC-ENTRY.md.
+## Deck Library possessive heading
+
+`work/deck-library-possessive` appends a typographic possessive to the existing dynamic display name, on initial render and on account refresh. Unnamed guests still see “Your Library.” The two title spans, CSS, and entrance and return motion are unchanged. The app and shell cache pins advance together. Verify the published shell, app and worker and retain #387 as the rollback baseline.
 
 ## Deck Overview stat-chip sizing
 

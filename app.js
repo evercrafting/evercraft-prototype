@@ -1683,7 +1683,7 @@ function ec(sheet){
 function oa(){var e=re();requestAnimationFrame(function(){ve(e),Tn(!0)}),setTimeout(function(){Tn(!0)},350)}function la(){return !!window.EvercraftAccount?.localAccess()||(!window.EvercraftAccount&&window.__EC5_LOCAL_DECK_MODE===true)}function markLocalShell(){if(la()&&!document.querySelector("#app .signin"))document.documentElement.classList.add("evercraft-shell-ready")}window.addEventListener("evercraft:account-changed",function(){
   ct();Gn();markLocalShell();
   const heading=document.querySelector("#deck-library-title .deck-library-display-name");
-  if(heading)heading.textContent=ni()||"Your";
+  if(heading)heading.textContent=deckLibraryDisplayName();
   const handle=document.querySelector(".profile-handle");
   if(handle){
     const value=profileUsername();
@@ -2168,6 +2168,10 @@ Me.home=function(){
   updateHomeCardFeed();
   refreshHomeReleases();
 };
+function deckLibraryDisplayName(){
+  const name=ni();
+  return name ? name+"’s" : "Your";
+}
 function revealLibraryTitle(title){
   revealText(title?.querySelector(".deck-library-display-name"),{offsetX:-12});
   revealText(title?.querySelector(".deck-library-label"),{from:0,delay:140});
@@ -2379,7 +2383,7 @@ function bc(){
   const rows=deckLibraryRows();
   var options=[["opened","Last opened"],["name","Name"],["price","Price"],["bracket","Bracket"]];
   return ae({})+'<main class="screen decks-screen"><section class="deck-masthead" aria-labelledby="deck-library-title">'+
-    '<h1 id="deck-library-title" class="deck-library-name"><span class="deck-library-display-name">'+o(ni()||"Your")+'</span> <span class="deck-library-label">Library</span></h1>'+
+    '<h1 id="deck-library-title" class="deck-library-name"><span class="deck-library-display-name">'+o(deckLibraryDisplayName())+'</span> <span class="deck-library-label">Library</span></h1>'+
     '<div class="deck-masthead-row"><div class="deck-library-count">Decks <span class="n cnt">'+Object.keys(h.decks).length+'</span></div>'+
     '<button class="btn deck-create" data-a="newdeck">'+m.plus+'<span>New Deck</span></button></div>'+
     '<div class="libtools">'+deckSearch("dq","Search decks","Search decks",wt.q)+
