@@ -1,3 +1,11 @@
+## Subject-aware Commander deck-cover artwork
+
+`work/commander-cover-framing` starts from live #392. Home and Decks now frame default Commander art by exact printing rather than applying a fixed center crop. Reviewed source-space anchors cover multiple Gisa, Kaalia, Venom, Doom, dragon and monster prints. Other public artwork is analyzed after image decode, near the viewport and in a bounded idle job on a 40×40 raster. Regional contrast and silhouette weight suggest a subject; low-confidence or unreadable images retain existing framing. Zoom is capped, wide subjects keep context, and only the background image is repositioned; recent tiles keep their thumbnail dimensions. This is on-device, not an external classifier or paid service.
+
+Frames for reviewed artwork ship with the app. Other confident frames are quantized and cached locally by exact art identity so the same inputs produce the same positioning without syncing or changing the deck record. An unavailable or tainted image does not block a cover. Custom covers and manual crop metadata are untouched. Exact selected artwork and small card use that printing; existing cached art crops use the same 626×457 rendition as the provider. Drafts and finished decks share the rendering path, and artwork credits, prices, outer layout and animations are unchanged.
+
+Run `node --test tests/commander-framing.test.cjs tests/shell-assets.test.cjs` and `node tests/commander-cover-framing.browser.cjs`. The optional `EVERCRAFT_FRAME_IMAGES` fixture directory exercises exact public artwork; otherwise the routed synthetic graphic is used. The reviewed visual set includes FDC Gisa #6, SLD Kaalia #1563, SPM Venom #71, MSH Doctor Doom #365, CLB Miirym #284 and an unreviewed monster sample. Use mobile Chromium/WebKit, startup/performance, storage, security and offline/rollback checks. Verify the normal Pages publish and pinned shell before calling it live; #392 is the rollback.
+
 ## Stable deck cover market totals
 
 `work/deck-cover-price-stability` follows #391. The former Home/Decks renderer published intermediate subtotals after each public quote batch. In the 100-card fixture, the first 75 priced cards could appear as a finished cover total while the final batch was still in flight.

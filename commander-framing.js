@@ -1,0 +1,143 @@
+/* Small, deterministic image-saliency crop for public Commander artwork only. */
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  else root.ECCommanderFraming=api;
+})(typeof window!=="undefined"?window:globalThis,function(){
+  "use strict";
+  const size=40;
+  const number=(n,min,max)=>typeof n==="number"&&Number.isFinite(n)&&n>=min&&n<=max;
+  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+  const round=n=>Math.round(n*40)/40;
+  const fallback=Object.freeze({x:.5,y:.425,w:.72,h:.72,z:1});
+  const reviewed=Object.freeze({
+    // Exact rendered artwork, not card name. Entries are normalized source-image coordinates.
+    "front:909e62fa-4585-495e-812b-5df56af24610":{x:0.4,y:0.35,w:0.62,h:0.68,z:1.04}, // Ghoulcaller Gisa FDC #6
+    "front:779e3944-4342-4151-9963-87e8d41fd2ff":{x:0.44,y:0.32,w:0.64,h:0.62,z:1}, // Ghoulcaller Gisa CC2 #2
+    "front:bbd9aba4-6db6-417b-8515-5617f0acdc9b":{x:0.59,y:0.31,w:0.61,h:0.64,z:1.06}, // Ghoulcaller Gisa C14 #23
+    "front:20094a0c-ea67-4c62-811a-5225f70d41f4":{x:0.71,y:0.39,w:0.69,h:0.68,z:1.02}, // Kaalia of the Vast SLD #1563
+    "front:0e42cd7b-8ce5-46a6-a44b-2b1dc8477d86":{x:0.51,y:0.4,w:0.8,h:0.69,z:1}, // Kaalia of the Vast MH3 #489
+    "front:7782562f-cd13-4770-930c-95ad4263f24d":{x:0.53,y:0.32,w:0.65,h:0.67,z:1.02}, // Kaalia of the Vast MH3 #375
+    "front:ef099f25-2b0b-4028-8490-fbc859e35f6c":{x:0.51,y:0.34,w:0.7,h:0.62,z:1.02}, // Kaalia of the Vast MH3 #343
+    "front:86f670f9-c5b7-4eb0-a7d0-d16513fadf74":{x:0.52,y:0.35,w:0.81,h:0.68,z:1}, // Kaalia of the Vast 2XM #354
+    "front:4b71d89b-7ba4-406f-8736-ac62b9864f21":{x:0.58,y:0.34,w:0.77,h:0.68,z:1}, // Kaalia of the Vast CMD #206
+    "front:3865036d-d1cc-4f81-8f2a-a5fef4c67fa8":{x:0.49,y:0.34,w:0.74,h:0.65,z:1}, // Anti-Venom, Horrifying Healer LMAR #1
+    "front:4d174223-b7d5-4c71-8a3d-8c878a5b45b7":{x:0.53,y:0.32,w:0.72,h:0.68,z:1.04}, // Eddie Brock // Venom, Lethal Protector SPM #233
+    "front:1a172a40-7758-43ca-861b-8375a94d329e":{x:0.55,y:0.34,w:0.84,h:0.72,z:1}, // Eddie Brock // Venom, Lethal Protector SPM #224
+    "front:ab3d51a4-40f0-4606-b5f9-2686c12fd54b":{x:0.56,y:0.39,w:0.87,h:0.7,z:1}, // Venom, Evil Unleashed SPM #71
+    "front:f3455651-e643-445e-9489-51e4e24fca4c":{x:0.65,y:0.42,w:0.63,h:0.63,z:1.04}, // Eddie Brock // Venom, Lethal Protector SPM #55
+    "front:f5f80d82-d64c-466f-8874-9cfb00469f02":{x:0.51,y:0.34,w:0.7,h:0.65,z:1.02}, // Agent Venom SPM #49
+    "front:560384fe-7be0-4b93-a515-2fe687ab2492":{x:0.5,y:0.38,w:0.77,h:0.66,z:1}, // Anti-Venom, Horrifying Healer SPM #1
+    "front:91a7f124-79af-45c2-a43d-7004bbda3045":{x:0.55,y:0.18,w:0.63,h:0.68,z:1}, // Doctor Doom, King of Latveria PMEI #2026-26
+    "front:ee609b68-5c9c-43e0-aff4-eb1bbc8b2911":{x:0.51,y:0.33,w:0.78,h:0.65,z:1}, // Emrakul, the Exigent Doom FRA #438
+    "front:b9997d93-4c6f-49dd-8ff0-76901fe78859":{x:0.56,y:0.34,w:0.79,h:0.7,z:1}, // Doctor Doom, King of Latveria LMAR #7
+    "front:c4061059-9fdc-4bc2-b099-a06ddf3869f6":{x:0.54,y:0.31,w:0.82,h:0.67,z:1}, // Emrakul, the Exigent Doom FRA #403
+    "front:c3ff8dd3-88a8-49dc-a59b-e2748680623c":{x:0.51,y:0.35,w:0.79,h:0.63,z:1}, // Emrakul, the Exigent Doom FRA #1
+    "front:06255e9e-5395-41ed-ad89-1e7b2b5478d3":{x:0.53,y:0.59,w:0.65,h:0.6,z:1.02}, // Doctor Doom MSH #394
+    "front:08b2c1c8-52cd-4c7d-a15a-4703df31dd14":{x:0.53,y:0.3,w:0.65,h:0.69,z:1.02}, // Doctor Doom MSH #365
+    "front:99ad63c7-0686-4f20-bc81-7b06df2bcb4a":{x:0.72,y:0.39,w:0.85,h:0.77,z:1}, // Miirym, Sentinel Wyrm SLD #2500
+    "front:96f0daf2-36c5-4b3e-ab81-7317682a406b":{x:0.45,y:0.44,w:0.88,h:0.75,z:1}, // Miirym, Sentinel Wyrm CLB #431
+    "front:a934590b-5c70-4f07-af67-fbe817a99531":{x:0.53,y:0.49,w:0.84,h:0.72,z:1}, // Miirym, Sentinel Wyrm CLB #284
+    "front:b0a2f99c-3ea9-4fea-8524-389959cab4d2":{x:0.5,y:0.39,w:0.75,h:0.65,z:1}, // The Gitrog Monster INR #489
+    "front:f74298f2-c9f7-4c5d-9fab-8fd8d6952059":{x:0.55,y:0.39,w:0.82,h:0.69,z:1}, // The Gitrog Monster BLC #88
+    "front:5f569425-465f-42a8-ae4e-7e98d70cc2af":{x:0.52,y:0.37,w:0.65,h:0.68,z:1.02}, // The Gitrog Monster SLD #1051
+    "front:debd0dfa-c20d-4886-a80e-26f800cfc17b":{x:0.52,y:0.45,w:0.76,h:0.69,z:1}, // The Gitrog Monster PJ21 #5
+    "front:5790dd89-2be5-4a77-9450-2d3c1422bfc9":{x:0.37,y:0.37,w:0.73,h:0.67,z:1.02}, // The Gitrog Monster SOI #245
+    "front:44d7906e-8a89-4644-acb5-46fbe97ab39f":{x:0.59,y:0.31,w:0.61,h:0.64,z:1.06},
+    "front:e71c8c39-3fbb-4a42-9cf6-b3224f5a56fc":{x:0.51,y:0.4,w:0.8,h:0.69,z:1},
+    "front:61741337-1f9d-42f2-8e79-c7bae436ec59":{x:0.38,y:0.3,w:0.72,h:0.66,z:1.03},
+    "img/ghoulcaller-gisa-art.webp":{x:0.59,y:0.31,w:0.61,h:0.64,z:1.06},
+    "img/kaalia-of-the-vast-art.webp":{x:0.51,y:0.4,w:0.8,h:0.69,z:1},
+    "img/tiles/kaalia-larson-cover.webp":{x:0.71,y:0.39,w:0.69,h:0.68,z:1.02},
+    "img/gandalf-the-white-art.webp":{x:0.51,y:0.29,w:0.7,h:0.68,z:1.02},
+    "img/tiles/gandalf-yanner-cover.webp":{x:0.38,y:0.3,w:0.72,h:0.66,z:1.03},
+  });
+  function valid(frame){
+    return !!frame&&number(frame.x,.025,.975)&&number(frame.y,.025,.975)&&
+      number(frame.w,.15,1)&&number(frame.h,.15,1)&&number(frame.z,1,1.18);
+  }
+  function artKey(source){
+    if(typeof source!=="string")return null;
+    const asset=/^(img\/[\w./-]+\.webp)$/.exec(source);
+    if(asset&&!asset[1].split("/").includes(".."))return asset[1];
+    const match=/^https:\/\/cards\.scryfall\.io\/art_crop\/(front|back)\/[0-9a-f]\/[0-9a-f]\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.jpg(?:\?(\d{1,15}))?$/i.exec(source);
+    return match?match[1]+":"+match[2].toLowerCase()+(match[3]?":"+match[3]:""):null;
+  }
+  function explicitFrame(key){
+    return reviewed[key]||reviewed[key?.split(":").slice(0,2).join(":")]||null;
+  }
+  function sample(rgba){
+    if(!rgba||rgba.length!==size*size*4)return null;
+    const n=size*size,L=new Float32Array(n),C=new Float32Array(n),D=new Float32Array(n);
+    const background=[0,0,0,0];
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const i=y*size+x,k=i*4,r=rgba[k],g=rgba[k+1],b=rgba[k+2];
+      L[i]=.2126*r+.7152*g+.0722*b;C[i]=r-g;D[i]=b-(r+g)/2;
+      if(y<3||y>=size-3||x<3||x>=size-3){
+        background[0]+=L[i];background[1]+=C[i];background[2]+=D[i];background[3]++;
+      }
+    }
+    const [l0,c0,d0]=background.slice(0,3).map(v=>v/background[3]);
+    const points=new Float32Array(n);
+    let peak=0,peakIndex=0,mean=0;
+    for(let y=3;y<size-3;y++)for(let x=3;x<size-3;x++){
+      const i=y*size+x;
+      // Regional contrast favors shapes, edges and distinct colors, including dark silhouettes.
+      let near=0,far=0,k=0;
+      for(const dy of [-3,0,3])for(const dx of [-3,0,3]){
+        if(!dx&&!dy)continue;
+        const j=i+dy*size+dx;
+        near+=Math.abs(L[i]-L[j])+.36*Math.abs(C[i]-C[j])+.31*Math.abs(D[i]-D[j]);k++;
+      }
+      far=.54*Math.abs(L[i]-l0)+.21*Math.abs(C[i]-c0)+.22*Math.abs(D[i]-d0);
+      // Soft portrait prior only: a strong off-center or lower subject can still win.
+      const prior=.76+.24*(1-Math.min(1,Math.hypot((x-19.5)/24,(y-16)/25)));
+      points[i]=(near/k*.60+far*.40)*prior;
+      mean+=points[i];
+    }
+    mean/=(size-6)**2;
+    const smooth=new Float32Array(n);
+    for(let y=5;y<size-5;y++)for(let x=5;x<size-5;x++){
+      const i=y*size+x;
+      let sum=0;
+      for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)sum+=points[i+dy*size+dx];
+      smooth[i]=sum/25;
+      if(smooth[i]>peak){peak=smooth[i];peakIndex=i;}
+    }
+    if(peak<13||peak<mean*1.19)return null;
+    const rx=peakIndex%size,ry=Math.floor(peakIndex/size);
+    const xMass=new Float32Array(size),yMass=new Float32Array(size);
+    let total=0;
+    for(let y=5;y<size-5;y++)for(let x=5;x<size-5;x++){
+      const score=smooth[y*size+x];
+      const weight=Math.max(0,score-Math.max(mean*1.05,peak*.37))*
+        Math.exp(-((x-rx)**2+(y-ry)**2)/250);
+      xMass[x]+=weight;yMass[y]+=weight;total+=weight;
+    }
+    if(total<100)return null;
+    function quantile(hist,q){
+      let sum=0;
+      for(let i=0;i<hist.length;i++){sum+=hist[i];if(sum>=total*q)return (i+.5)/size}
+      return 1;
+    }
+    const x0=quantile(xMass,.08),x1=quantile(xMass,.92),y0=quantile(yMass,.08),y1=quantile(yMass,.92);
+    const w=clamp(x1-x0+.20,.30,.90),h=clamp(y1-y0+.22,.33,.90);
+    const frame={x:round(clamp(.68*quantile(xMass,.5)+.32*(rx+.5)/size,.15,.85)),
+      y:round(clamp(.72*quantile(yMass,.43)+.28*(ry+.5)/size,.15,.81)),
+      w:round(w),h:round(h),z:w<.48&&h<.53?1.12:w<.58&&h<.60?1.06:1};
+    return valid(frame)?frame:null;
+  }
+  function layout(frame,imageWidth,imageHeight,width,height,{thumbnail=false}={}){
+    if(!imageWidth||!imageHeight||!width||!height)return null;
+    const ratio=(imageWidth/imageHeight)/(width/height);
+    const bw=Math.max(1,ratio),bh=Math.max(1,1/ratio);
+    const focus=valid(frame)?frame:fallback;
+    // Do not zoom if it would crop away the salient subject's surrounding silhouette.
+    const scale=thumbnail?1:Math.max(1,Math.min(focus.z,.92/Math.max(bw*focus.w,bh*focus.h)));
+    const w=bw*scale,h=bh*scale;
+    const x=clamp((thumbnail ? .50 : .53)-focus.x*w,1-w,0);
+    const y=clamp((thumbnail ? .47 : .36)-focus.y*h,1-h,0);
+    return {w,h,x,y,px:w>1?clamp(-x/(w-1),0,1):.5,py:h>1?clamp(-y/(h-1),0,1):.5};
+  }
+  return {size,artKey,explicitFrame,sample,layout,valid};
+});
