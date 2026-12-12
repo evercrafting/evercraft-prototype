@@ -171,3 +171,42 @@ body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-
     position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
   }
 }
+
+#staging-friends .social-shell .social-scrollbox .social-group-pane:not(.chat-open){
+  background:transparent
+}
+/* A single-line label keeps the return anchor stable as local nicknames resolve. */
+#staging-friends .social-shell .social-group-pane .group-inbox{
+  min-width:0;
+  & .group-invitations{margin:8px 6px 14px}
+  & .group-invitations h3{font-size:.88rem;color:#bcbcc2}
+  & .group-invitations article{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:9px 12px;margin-top:6px;border-radius:15px;background:#242426;overflow-wrap:anywhere
+  }
+  & .group-invitations article p{color:#bcbcc2;font-size:.88rem}
+  & .group-invitations article button{
+    flex:none;border:0;border-radius:22px;background:#eee;color:#171719;font-weight:600
+  }
+  & details>summary span:first-child{
+    background:#eee;color:#171719;font:400 26px/1 system-ui
+  }
+  & details[open]>summary span:first-child{transform:rotate(45deg)}
+  & details>summary,
+  & .group-rows button{
+    box-sizing:border-box;display:flex;width:100%;min-height:60px;align-items:center;gap:12px;
+    padding:7px 6px;border:0;border-radius:12px;box-shadow:none;background:transparent;
+    font-size:1rem;font-weight:500;color:#f5f5f6;text-align:start
+  }
+  & details>summary:active, & .group-rows button:active{background:#262628}
+  & :is(summary,button) span:first-child{
+    flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;
+    background:#303033;color:#eee;font-size:.87rem;font-weight:650
+  }
+  & .group-rows button span+span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  & .group-rows button:has(strong){font-weight:650}
+  & .group-rows strong{
+    flex:none;margin-inline-start:auto;min-width:22px;padding:0 6px;box-sizing:border-box;
+    border-radius:12px;text-align:center;background:#eee;color:#161616;font:650 .8rem/22px system-ui
+  }
+}

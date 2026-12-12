@@ -6,6 +6,12 @@ The member strip, roster and group bubbles share the existing friend-only avatar
 
 The viewer now uses image-local pinch zoom, bounded panning, keyboard zoom/reset and downward dismissal. A gallery launch animates from the selected thumbnail. The close control stays fixed and the original chat position is preserved. The default-off mobile journeys passed with Chromium two-contact injection and WebKit pointer simulation. Physical zoom and performance acceptance remain open. Keep #383 separate and preserve the existing release hold.
 
+### Returning to the group inbox
+
+On #386 at c9f5fc8, moving a group six places down a 37-group list while the thread was open put the selected row over 500 px below its previous position on return. Focus was lost. The group pane now restores the selected row against the newly authorized list and falls back to the creation summary when the group is absent. Invitations precede conversations. Single-line rows use the same initials as the thread header. Counts above 99 display as 99+ and retain the exact accessible name.
+
+Run tests/installed-group-dm.browser.cjs with EVERCRAFT_GROUP_INBOX=1 for the focused case. Mobile Chromium and WebKit recordings showed zero vertical displacement on return, with focus restored. Both tested an omitted group on the second return. The 122 local checks passed. This hub1 candidate is unpublished. Keep current release holds. Verify actual membership loss and the native screen reader on devices in the protected session.
+
 ### Covered menu and WebKit pacing
 
 On #386 at 9b0162d the open Home drawer retained a 12px backdrop blur behind opaque Social. Even a moving 24px square slowed down in high-density WPE WebKit. Suspend only that filter while covered. Restore it when the exit slide starts, including after repeated entry. Home launch tests checked computed appearance on both Chromium phone profiles for Back, reentry, the start of the exit slide and the closed state.

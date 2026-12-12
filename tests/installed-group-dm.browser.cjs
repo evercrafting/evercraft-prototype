@@ -21,6 +21,8 @@ let rejectNext=false,denyFull,thumbBytes;
 const fullDecision=new Promise(resolve=>{denyFull=resolve;});
 let shared,wallRevision=0,privateCalls=0,avatarRevoked=false;
 let groupShared=null,groupRevision=0,groupWrites=0,groupReads={};
+const manyGroups=process.env.EVERCRAFT_GROUP_INBOX==='1';
+let shifted=false,missingGroup=false;
 let created=false,active=false, backlog=false, marked=0, messages=[],calls=[];
 let rejectHistoryTarget=false,revokeHistory=false,revokeDirect=false;
 const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
@@ -190,7 +192,16 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     case 'messages.read':data=null;break;
     case 'messages.send':data=id(60+dmRows.length);dmRows.unshift({id:data,sender:viewer,client_id:p.id,body:p.body,sent_at:'2026-12-07T04:02:00.000Z'});break;
     case 'inbox.read':data=[];break;
-    case 'group.list':data=current?[backlog?{...list,unread:65,first_unread:101}:list]:[];break;
+    case 'group.list':
+      if(manyGroups&&current&&viewer===friend){
+        data=Array.from({length:36},(_,i)=>({...list,group_id:id(600+i),
+          title:['Kitchen Table','Northside Draft','Trading Post','Saturday League'][i%4]+' '+(i+1),
+          unread:i%3?0:i===0?105:i+1,first_unread:i%3?null:1}));
+        data[2].title='A long group name '.repeat(4).trim();
+        if(!missingGroup)data.splice(shifted?20:14,0,list);
+        break;
+      }
+      data=current?[backlog?{...list,unread:65,first_unread:101}:list]:[];break;
     case 'group.pending':data=created&&!active&&viewer===friend?[{invite_id:invite,group_id:group,inviter:owner,expires_at:'2026-12-07T10:00:00.000Z',title:list.title,inviter_display_name:names[owner]}]:[];break;
     case 'group.create':assert.equal(viewer,owner);assert.deepEqual(p.peers,[friend]);assert.equal(p.title,list.title);created=true;data=group;break;
     case 'group.accept':
@@ -426,7 +437,40 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.getByText('1 invitation sent.',{exact:true}).waitFor();
   assert.equal(active,false);
   const b=await enter(friend,true,'Pixel 7');
+  if(manyGroups){
+    await b.screen.getByRole('button',{name:'Accept invitation'}).waitFor();
+    await capture(b,'invite');
+  }
   await b.screen.getByRole('button',{name:'Accept invitation'}).tap();
+  if(manyGroups){
+    const row=b.screen.getByRole('button',{name:/Friday Pod/});
+    await row.waitFor();
+    await capture(b,'inbox');
+    await row.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await capture(b,'selected');
+    const before=await row.boundingBox();
+    await row.tap();
+    await b.screen.locator('.social-group-log p[data-actions]').first().waitFor();
+    shifted=true;
+    await b.screen.getByRole('button',{name:'All group chats'}).tap();
+    await row.waitFor();
+    await capture(b,'returned');
+    const after=await row.boundingBox();
+    console.log('Group return',JSON.stringify({before,after,focused:await row.evaluate(el=>el===document.activeElement)}));
+    assert(Math.abs(after.y-before.y)<2);
+    assert(await row.evaluate(el=>el===document.activeElement));
+    const unread=b.screen.getByRole('button',{name:'Kitchen Table 1 · 105 unread',exact:true});
+    assert.equal(await unread.locator('strong').innerText(),'99+');
+    await row.tap();
+    await b.screen.locator('.social-group-log p[data-actions]').first().waitFor();
+    missingGroup=true;
+    await b.screen.getByRole('button',{name:'All group chats'}).tap();
+    await unread.waitFor();
+    assert.equal(await row.count(),0);
+    assert(await b.screen.locator('.group-inbox summary').evaluate(el=>el===document.activeElement));
+    assert.equal(await b.screen.locator('.social-scrollbox').evaluate(el=>el.scrollTop),0);
+    return;
+  }
   await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
   async function checkGrowth(field){
     const original=await field.inputValue();

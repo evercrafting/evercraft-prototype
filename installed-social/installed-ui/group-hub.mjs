@@ -47,15 +47,19 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
   const close=()=>{view.abort();life.abort();root.replaceChildren();signal?.removeEventListener('abort',close);};
   signal?.addEventListener('abort',close,{once:true});
 
-  async function showList(){
+  const groupInitials=label=>label.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase()||'#';
+  async function showList(position){
     if(lost())return;
     view.abort(); view=new AbortController(); const {signal:at}=view;
     selected=null;activeOwner=null;
     root.replaceChildren();root.classList.remove('chat-open');
     if(heading)heading.textContent='Group chats';else node('h2',root,'Group chats');
-    panel=node('div',root);msg=node('p',root);msg.setAttribute('role','status');
+    panel=node('div',root);panel.className='group-inbox';msg=node('p',root);msg.setAttribute('role','status');
     try{
-      const newGroup=node('details',panel);node('summary',newGroup,'New group chat');
+      const newGroup=node('details',panel);
+      const summary=node('summary',newGroup);
+      node('span',summary,'+').setAttribute('aria-hidden','true');
+      node('span',summary,'New group chat');
       const choices=friendChoices.filter(p=>p?.id!==viewer&&typeof p?.name==='string');
       const {f,submit}=form(newGroup,'Create group',async()=>{
         const peers=[...groupPicks.querySelectorAll('input[type="checkbox"]:checked')].map(box=>box.value);
@@ -91,45 +95,76 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       f.append(submit);
       const [groups,invites]=await Promise.all([api.list({signal:at}),api.pending({signal:at})]);
       if(at.aborted||lost())return;
-      const list=node('ul',panel);
+      if(invites.length){
+        const requests=node('section',panel);
+        requests.className='group-invitations';
+        node('h3',requests,'Invitations');
+        for(const invite of invites){
+          const card=node('article',requests);
+          const label=node('div',card);
+          label.id='group-invite-'+requests.childElementCount;
+          node('h4',label,invite.title||'Group invitation');
+          if(invite.inviterName)node('p',label,'From '+invite.inviterName);
+          const accept=button(card,'Accept',async b=>{
+            b.disabled=true;
+            try{await api.accept(invite.id,{signal:at});if(!at.aborted)await showList();}
+            catch(e){if(!at.aborted)report(e);}finally{b.disabled=false;}
+          },at);
+          accept.setAttribute('aria-label','Accept invitation');
+          accept.setAttribute('aria-describedby',label.id);
+        }
+      }
+      const list=node('div',panel);
+      list.className='group-rows';list.setAttribute('role','list');
+      let returned;
       for(const g of groups){
-        const suffix=g.unread?' · '+g.unread+' unread':'';
-        const link=button(node('li',list),g.title+suffix,()=>showThread(g),at);
+        const item=node('div',list);item.setAttribute('role','listitem');
+        const link=button(item,'',row=>showThread(g,row),at);
+        const avatar=node('span',link);avatar.setAttribute('aria-hidden','true');
+        const name=node('span',link);
+        if(g.unread){
+          const count=node('strong',link,g.unread>99?'99+':String(g.unread));
+          count.setAttribute('aria-hidden','true');
+        }
+        const label=value=>{
+          avatar.textContent=groupInitials(value);
+          name.textContent=value;
+          link.setAttribute('aria-label',value+(g.unread?' · '+g.unread+' unread':''));
+        };
+        label(g.title);
+        if(position?.id===g.id)returned=link;
         void groupNickname(viewer,g.id).then(alias=>{
-          if(alias&&!at.aborted)link.textContent=alias+suffix;
+          if(alias&&!at.aborted)label(alias);
         });
       }
-      if(!groups.length)node('p',panel,'No group chats yet.');
-      if(invites.length){
-        node('h3',panel,'Invitations');
-        for(const invite of invites){
-          const card=node('article',panel);
-          node('h4',card,invite.title||'Group invitation');
-          if(invite.inviterName)node('p',card,'Invited by '+invite.inviterName);
-          button(card,'Accept invitation',async b=>{
-          b.disabled=true;
-          try{await api.accept(invite.id,{signal:at});if(!at.aborted)await showList();}
-          catch(e){if(!at.aborted)report(e);}finally{b.disabled=false;}
-          },at);
-        }
+      if(!groups.length&&!invites.length)node('p',panel,'No group chats yet.');
+      // Re-anchor by identity only after the new membership list arrives.
+      // A renamed or reordered group can occupy a different row on return.
+      const scroller=root.closest('.social-scrollbox');
+      if(position&&scroller&&!newGroup.open&&!panel.contains(doc.activeElement)){
+        const target=returned??summary;
+        scroller.scrollTop=returned
+          ? scroller.scrollTop+returned.getBoundingClientRect().top-scroller.getBoundingClientRect().top-position.top
+          : 0;
+        target.focus({preventScroll:true});
       }
     }catch(e){if(!at.aborted)report(e);}
   }
 
-  async function showThread(g){
+  async function showThread(g,row){
     if(lost())return;
     view.abort();view=new AbortController();const {signal:at}=view;
     const scroller=root.closest('.social-scrollbox');
-    const offset=scroller?.scrollTop||0;
+    const position=row&&scroller?{id:g.id,top:row.getBoundingClientRect().top-scroller.getBoundingClientRect().top}:null;
     selected=g.id;activeOwner=g.owner;
     root.replaceChildren();
     if(back){
       const previous=back.getAttribute('aria-label');
       back.setAttribute('aria-label','All group chats');
       back.addEventListener('click',e=>{e.stopImmediatePropagation();
-        void showList().then(()=>{if(!lost()&&!selected&&scroller)scroller.scrollTop=offset;});},{capture:true,signal:at});
+        void showList(position);},{capture:true,signal:at});
       at.addEventListener('abort',()=>back.setAttribute('aria-label',previous),{once:true});
-    }else button(root,'All group chats',showList,at);
+    }else button(root,'All group chats',()=>showList(position),at);
     root.classList.add('chat-open');
     const title=heading||node('h2',root);title.textContent=g.title;
     msg=node('p',root);msg.setAttribute('role','status');
@@ -140,7 +175,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       tools.info.setName(label);
       if(tools.toggle.lastElementChild?.textContent===label&&tools.toggle.children.length===2)return;
       tools.toggle.replaceChildren();
-      const icon=node('span',tools.toggle,label.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase()||'#');
+      const icon=node('span',tools.toggle,groupInitials(label));
       icon.className='social-header-avatar';
       icon.setAttribute('aria-hidden','true');
       node('span',tools.toggle,label);
