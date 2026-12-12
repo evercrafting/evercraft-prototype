@@ -6,9 +6,13 @@ The optional suggestion list is exercised through a local browser fixture. It de
 
 Reconciled with published Pages `8548ada` (#370), whose source tree matches `84e2f9c5` (#368) byte for byte and uses `friends-messaging.mjs`. The candidate extends Add a friend in that entry point and keeps the previous Friends module available for rollback. On iPhone 13 and Pixel 7 Chromium the full Social journey passed with and without the suggestion fixture, alongside 43 focused Node checks. The fixture selects with Enter, restores focus on Escape, cancels on connection loss, and exercises exact search when suggestions are unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive. The protected signed-in provider and badge acceptance gate the next integration.
 
-Pages now serves `9c0021e` (#387), with Social loading `friends-touch.mjs?v=touch1`. The branch carries the same dormant suggestions into the touch entry and preserves its Find action, the current sign-in and guest behavior, the unread dot, chat behavior, and published cache versions. Run the existing integrity generator for changed Social assets. Version the release assets and hashes together once the protected suggestion binding is ready.
+Pages now serves `1084b8d` (#388), with Social loading `friends-touch.mjs?v=touch1`. The branch carries the same dormant suggestions into the touch entry and preserves its Find action, the current sign-in and guest behavior, the unread dot, chat behavior, and published cache versions. Run the existing integrity generator for changed Social assets. Version the release assets and hashes together once the protected suggestion binding is ready.
 
 For WebKit coverage of Add a friend, run `EVERCRAFT_FIND_PEOPLE_WEBKIT=1 EVERCRAFT_FIND_PEOPLE_FIXTURE=1 node tests/installed-social-full-screen.browser.cjs` with the iPhone 13 profile and repeat with `EVERCRAFT_FIND_PEOPLE_FIXTURE=0`. This exercises lookup and suggestion interactions without the Chromium-specific gesture tests; the Chromium fixture still runs the complete Social journey.
+
+## Deck Library possessive heading
+
+`work/deck-library-possessive` appends a typographic possessive to the existing dynamic display name, on initial render and on account refresh. Unnamed guests still see “Your Library.” The two title spans, CSS, and entrance and return motion are unchanged. The app and shell cache pins advance together. Verify the published shell, app and worker and retain #387 as the rollback baseline.
 
 ## Deck Overview stat-chip sizing
 

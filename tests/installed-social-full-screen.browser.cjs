@@ -726,9 +726,9 @@ const findPeopleWebKit=process.env.EVERCRAFT_FIND_PEOPLE_WEBKIT==='1';
   await page.locator('.profile-handle').getByText('@updated_profile',{exact:true}).waitFor();
   assert(calls.some(packet=>packet.action==='profile.update'&&packet.name==='Updated profile'&&packet.handle==='updated_profile'&&packet.requests===true&&packet.discoverable===false));
   await page.goto(home+'#/decks');
-  const library=page.getByRole('heading',{name:'Updated profile Library'});
+  const library=page.getByRole('heading',{name:'Updated profile’s Library'});
   await library.waitFor();
-  assert.equal(await library.locator('.deck-library-display-name').textContent(),'Updated profile');
+  assert.equal(await library.locator('.deck-library-display-name').textContent(),'Updated profile’s');
   const layout=await library.evaluate(el=>{
    const name=el.querySelector('.deck-library-display-name'), label=el.querySelector('.deck-library-label');
    return label.getBoundingClientRect().top>=name.getBoundingClientRect().bottom&&
