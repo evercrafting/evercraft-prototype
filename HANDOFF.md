@@ -1,3 +1,7 @@
+## Public domain entry rehearsal
+
+`work/branded-entry-prep` starts at the #381 Pages merge 3e2497c. See docs/PUBLIC-ENTRY.md for the isolated build and activation order. Generated entry, invite, privacy and terms paths passed intercepted iPhone 13 and Pixel 7 Chromium tests. DNS binding, real TLS, QR client acceptance and provider verification remain open. No runtime or workflow changes. Do not merge this preparation to publish the domain.
+
 ## Guest entry and installed identity
 
 `work/guest-continuity` from 6f6512b reuses the local deck action under the Google and Discord buttons on first paint and rerender. No account import, storage change, origin switch or new permissions. Local decks remain browser-local across sign-in. Settings links to Terms. The app title, preview and installation guidance now describe EverCraft and the limits of local sharing.
