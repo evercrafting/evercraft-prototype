@@ -6,7 +6,27 @@ The optional suggestion list is exercised through a local browser fixture. It de
 
 Reconciled with published Pages `8548ada` (#370), whose source tree matches `84e2f9c5` (#368) byte for byte and uses `friends-messaging.mjs`. The candidate extends Add a friend in that entry point and keeps the previous Friends module available for rollback. On iPhone 13 and Pixel 7 Chromium the full Social journey passed with and without the suggestion fixture, alongside 43 focused Node checks. The fixture selects with Enter, restores focus on Escape, cancels on connection loss, and exercises exact search when suggestions are unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive. The protected signed-in provider and badge acceptance gate the next integration.
 
-Pages now serves `240b7c8` (#379) through `friends-motion.mjs?v=motion1`. This branch carries the existing dormant suggestions into that entry, preserves the Find action and released chat behavior, and regenerates changed Social integrity hashes. The suggestion provider stays disconnected pending protected badge and search QA; version the release assets and hashes together when connecting it.
+Pages now serves `647a581` (#385), with Social loading `friends-touch.mjs?v=touch1`. The branch carries the same dormant suggestions into the touch entry and preserves its Find action, the current sign-in and guest behavior, the unread dot, chat behavior, and published cache versions. Run the existing integrity generator for changed Social assets. Version the release assets and hashes together once the protected suggestion binding is ready.
+
+## Home Screen unread notification dot
+
+`work/home-unread-blue-dot` changes only the bell’s unread dot to blue (`#60a5fa`). The bell, placement, unread behavior and inbox controls are unchanged. The stylesheet and shell cache pins advance together. Synthetic Home Screen entry passed in mobile Chromium (iPhone 13 and Pixel 7) and WebKit (iPhone 13); all seven shell integrity and service worker security checks passed. Release on native Pages and verify the live shell, style and service worker. Retain #384 (`51628d2`) as the rollback baseline until the new revision is verified.
+
+## Guest sign-in visual correction
+
+`work/guest-layout` from #381 keeps the existing provider controls and logo in place. Only the OR and guest button styling changes, with a new shell version and verified integrity. The iPhone 13 Chromium sign-in screenshot differs only below Discord. Both iPhone 13 and Pixel 7 Chromium profiles passed sign-out, guest entry and fixture session return. 18 shell, worker and session tests passed. Release through native Pages and check the public worker and rendered sign-in. Keep the domain assignment independent.
+
+## Guest entry and installed identity
+
+`work/guest-continuity` from 6f6512b reuses the local deck action under the Google and Discord buttons on first paint and rerender. No account import, storage change, origin switch or new permissions. Local decks remain browser-local across sign-in. Settings links to Terms. The app title, preview and installation guidance now describe EverCraft and the limits of local sharing.
+
+Chromium iPhone 13 and Pixel 7 emulation passed sign-out, guest entry, simulated reauthentication with two reloads, all 24 cold starts, local persistence and profile preload. Update coherence passed. For the isolated recovery rehearsal use `git show 50105131682b5b8b61cff5b8322b5e44816d2aa6:app.js > /tmp/restore-app.js` after fetching #301, then `node tests/guest-origin-rehearsal.browser.cjs /tmp/restore-app.js`. That draft remains separate. Before any origin change verify protected account isolation, native backup recovery and offline launch on both phone platforms. Keep the old app and its storage reachable. See PR for release status.
+
+## Installed Social iPhone acceptance corrections
+
+Branch `work/social-acceptance` is based on #379 (`240b7c8`). Compare the touch modules against friends-motion, group-motion, motion-tools and emoji. The previous shell assets stay physically available for rollback. The updated picker opens a scrollable library under recent selections. Both chats share selection suppression on message surfaces, explicit Copy, compact actions and a borderless reply preview. Only the sender gets the existing attachment revocation action. Keyboard focus indicators remain distinct from touch. No service, authentication, data or release gate changes.
+
+Verification uses installed-group-dm.browser.cjs with virtual iPhone and Pixel clients, intercepted accounts, all ten picker tabs, selection and copy, keyboard viewport changes, gestures, recorded interactions and frame sampling. EVERCRAFT_SOCIAL_EVIDENCE is a screenshot path prefix and EVERCRAFT_MOTION_VIDEO is the local video directory. Run without recording for timing comparisons. See the PR for release evidence. Physical iOS selection callouts and keyboard behavior still need device confirmation. Persistent reactions remain gated pending verified installed service support.
 
 ## Installed Social conversation gestures
 

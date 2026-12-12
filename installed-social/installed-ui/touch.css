@@ -1,0 +1,121 @@
+/* Scope interaction styling to the installed Social surface. Keep keyboard
+   navigation visible, including after switching input methods in a dialog. */
+#staging-friends{--social-accent:#eee;--social-stroke:#ffffff15;--surface:#202022;--muted:#b6b6bb}
+#staging-friends :is(button,summary,[data-actions],.chat-quote){-webkit-tap-highlight-color:transparent}
+#staging-friends[data-pointing=true] :is(button,summary,[tabindex],dialog,input,textarea,select):focus{outline:none!important}
+#staging-friends:not([data-pointing]) :is(button,summary,[tabindex],input,select):focus-visible{outline:2px solid #f2f2f4!important;outline-offset:-2px}
+#staging-friends .social-thread [data-actions],#staging-friends .social-group-log [data-actions],
+#staging-friends [data-actions] *,#staging-friends .chat-quote,#staging-friends .chat-actions,#staging-friends .chat-viewer img{
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none
+}
+#staging-friends :is(input,textarea){-webkit-user-select:text;user-select:text}
+#staging-friends .social-header-inner .chat-pin-count{background:#29292c;color:#efeff0;border:0}
+#staging-friends .social-shell .social-scrollbox:not([style*="wallpaper"]){background:#111113}
+#staging-friends .social-shell :is(.social-card,.social-intro,.social-request-tabs,.social-friend-request-preference,.social-group-pane:not(.chat-open),.social-wallpaper-menu):not(.social-composer),
+#staging-friends .account-body>details{background:#1b1b1e;border-color:transparent;box-shadow:none}
+#staging-friends .social-shell :is(.social-conversations,.social-group-pane.chat-open){background:none;border:0;box-shadow:none}
+#staging-friends .social-shell :is(.social-search,input.social-search:focus,.social-group-pane input:not([type=checkbox])){background:#272729;color:white;border-color:transparent;box-shadow:none}
+#staging-friends .social-shell .social-conversations .social-conversation-row{background:none;border:0;border-radius:14px}
+#staging-friends .social-shell .social-conversations .social-conversation-row:active{background:#ffffff0e}
+#staging-friends .social-shell .social-request-tabs button[aria-selected=true]{background:#414144;color:white}
+#staging-friends .chat-sheet[open],#staging-friends .chat-sheet[open]>header{background:#19191b;border:0;box-shadow:none}
+#staging-friends .chat-sheet[open] .chat-pins{background:#242426;padding:.75rem}
+#staging-friends .chat-sheet[open] :is(button,summary,select){background:#303033;color:#f6f6f7;border:none;box-shadow:none}
+#staging-friends .chat-sheet .chat-pins div>button:first-child{flex:1;background:none;padding:.4rem}
+#staging-friends .chat-sheet .chat-pins div>button:last-child{flex:none;background:none;padding:.4rem;color:#d1d1d6}
+#staging-friends .chat-sheet.chat-actions[open]{display:flex;flex-direction:column;width:min(12.5rem,84vw);padding:3px 8px;gap:0;box-shadow:0 6px 32px #0006;border:0;border-radius:18px;background:#29292c}
+#staging-friends .chat-sheet.chat-actions[open]:has(.reaction-quick){width:min(calc(100vw - 24px),20.5rem)}
+#staging-friends .chat-sheet.chat-actions[open]:has(details[open]){width:min(calc(100vw - 24px),18rem)}
+#staging-friends .chat-sheet.chat-actions[open]>button,#staging-friends .chat-sheet.chat-actions[open] summary{
+  flex:none;min-height:44px;font-size:.94rem;padding:.45rem .55rem;background:none;font-weight:500;line-height:1.2;border-radius:10px
+}
+#staging-friends .chat-sheet.chat-actions[open]>button+button,#staging-friends .chat-actions details{border:none}
+#staging-friends .chat-sheet.chat-actions[open] button:active{background:#ffffff15}
+#staging-friends .chat-sheet.chat-actions[open] .chat-delete{color:#ff9696}
+#staging-friends .chat-sheet.chat-actions[open] .chat-copy::after{width:11px;height:13px;border:1.5px solid;border-radius:3px;mask:none;background:none;box-shadow:-3px 3px #29292c,-4px 4px #ddd;margin-right:3px}
+#staging-friends .chat-sheet.chat-actions[open] .chat-delete::after{display:none}
+#staging-friends .chat-sheet.chat-actions[open] .reaction-quick button{background:none;min-width:0;padding:0;flex:1}
+#staging-friends .chat-selected{outline:none;scale:1.025;filter:brightness(1.12)}
+#staging-friends .chat-actions::backdrop{background:#0002}
+#staging-friends .social-message-stack .social-bubble-meta{margin:0 0 3px 10px}
+#staging-friends .social-message-stack .social-bubble-meta time,#staging-friends .social-group-log strong time{font-size:.66rem;color:var(--muted)}
+#staging-friends .social-group-log strong{margin:0 0 3px 10px}
+#staging-friends .social-thread li .social-message-line>.social-bubble-avatar{height:26px;flex-basis:26px}
+#staging-friends .social-thread li[data-sender] .social-message-bubble,#staging-friends .social-group-pane .social-group-log ol li p{border:0;box-shadow:none}
+#staging-friends .chat-dock{padding-top:.32rem}
+#staging-friends[data-thread=true] .chat-dock .social-composer,
+#staging-friends[data-thread=true] .chat-dock .social-composer:focus-within{border:0;background:#262628;box-shadow:none;align-items:end}
+#staging-friends:not([data-pointing]) .chat-dock .social-composer:has(textarea:focus-visible){outline:2px solid #eee;outline-offset:1px}
+#staging-friends .chat-dock .chat-reply{display:flex;gap:.4rem;align-items:center;padding:.1rem 0 .4rem .8rem;border:0;background:none}
+#staging-friends .chat-dock .chat-reply[hidden]{display:none}
+#staging-friends .chat-dock .chat-reply>span{min-width:0;flex:1;color:var(--muted);line-height:1.38}
+#staging-friends .chat-dock .chat-reply button{padding:0;width:44px;height:44px;font:22px/1 system-ui;text-align:center;background:none;color:#ddd}
+#staging-friends .social-message-stack .chat-quote,#staging-friends .social-group-pane .social-group-log .chat-quote{
+  display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0 0 -5px;
+  padding:.46rem .85rem .68rem;border:0;border-radius:17px;background:#242426;color:#c7c7cb;font-size:.86rem;text-align:start;box-shadow:none
+}
+#staging-friends .chat-quote+ :is(.social-message-bubble,p){position:relative}
+#staging-friends .social-message-stack .social-dm-media{border-radius:18px;border:0;box-shadow:none;margin:0;min-height:0}
+#staging-friends .social-message-stack .social-dm-media:is([data-state=loading],[data-state=preview]){background:#252528}
+#staging-friends .social-message-stack .social-dm-media:is([data-state=gone],[data-state=failed]){aspect-ratio:auto!important;min-height:56px;background:#242426}
+#staging-friends .social-message-stack .social-dm-media .social-dm-image{display:block;border:0;box-shadow:none}
+#staging-friends .social-message-stack .social-message-bubble:has(.social-dm-media) p{background:none;color:#eee;padding:.25rem .35rem;margin:0;font-size:.92rem}
+#staging-friends .emoji-sheet[open]{border:0}
+#staging-friends .emoji-grid .emoji-all{grid-column:1/-1;align-self:end;padding:0 .3rem .45rem;font-size:.85rem;color:#ccc}
+#staging-friends .emoji-tabs{gap:0;justify-content:space-between}
+#staging-friends .emoji-tabs button{flex:1 0 33px;min-width:33px;width:auto}
+@media(prefers-reduced-motion:no-preference){
+  #staging-friends .chat-sheet.chat-actions[open]{animation:none}
+  #staging-friends .chat-sheet.chat-actions{opacity:0;scale:.94;transition:opacity .13s,scale .16s,display .16s allow-discrete,overlay .16s allow-discrete}
+  #staging-friends .chat-sheet.chat-actions[open]{opacity:1;scale:1}
+  #staging-friends .chat-sheet.chat-actions:not([open]){pointer-events:none}
+  @starting-style{#staging-friends .chat-sheet.chat-actions[open]{opacity:0;scale:.94}}
+  #staging-friends .chat-viewer[open]{animation:ec-focus .18s ease-out}
+  #staging-friends .emoji-sheet[open]{animation:ec-rise .16s ease-out}
+  @keyframes ec-focus{from{background:transparent}}
+  @keyframes ec-rise{from{translate:0 14px;opacity:.5}}
+}
+/* Use the same surfaces in inbox, contacts, group setup and customization.
+   Preserve the semantic request actions, user artwork and selected wallpapers. */
+#staging-friends .social-shell :is(.social-connect-card,.social-connect-card.social-share-panel,.social-group-pane:not(.chat-open) form,.social-group-pane fieldset,.social-connect-qr-card){
+  background:#1e1e21;border:none;box-shadow:none
+}
+#staging-friends .social-shell .social-add-page .social-connect-card.social-share-panel:not([hidden]){border:none;background:#1e1e21}
+#staging-friends .social-shell .social-add-page .btn,
+#staging-friends .social-shell .social-profile .btn,
+#staging-friends .social-shell .social-inbox-compose,
+#staging-friends .social-shell .social-friend-destinations .btn:last-child,
+#staging-friends .social-friend-group:not([role]) .social-contact-actions .btn,
+#staging-friends .social-shell .social-group-pane:not(.chat-open) li button{
+  border:none;background:#2d2d30;color:#f1f1f2;box-shadow:none
+}
+#staging-friends .social-shell .social-group-pane:not(.chat-open) li button::before,
+#staging-friends .social-shell .social-group-pane:not(.chat-open) fieldset label:has(:checked),
+#staging-friends .social-shell li:nth-child(n) .social-avatar,
+#staging-friends .social-shell .social-profile .social-avatar{background:#39393d;color:#eee;border:0}
+#staging-friends .social-shell .social-group-pane fieldset input{accent-color:#eee}
+#staging-friends .social-shell .social-connect-lookup input,
+#staging-friends .chat-sheet .chat-settings :is(select,input:not([type=checkbox])){border:0;background:#2a2a2d;color:#fafafa;box-shadow:none}
+#staging-friends .social-shell .social-friend-request-preference input:checked{background:#606065;border-color:#777}
+#staging-friends .social-shell .social-inbox-unread-dot{background:white}
+#staging-friends .social-shell .social-group-pane.chat-open .social-group-log strong{padding:0}
+#staging-friends .social-shell .social-group-pane.chat-open .social-group-log li:has(.chat-quote){max-width:80%}
+#staging-friends .social-shell .social-group-pane.chat-open .social-group-log li .chat-quote{min-width:0;width:fit-content;max-width:100%}
+#staging-friends .social-message-stack .chat-quote{box-sizing:border-box}
+#staging-friends .social-shell .social-group-pane.chat-open .social-group-log li[data-mine=true] .chat-quote{justify-self:end}
+/* Compact action rail. A second row only appears for media or moderation. */
+#staging-friends .chat-sheet.chat-actions[open]{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(15rem,calc(100vw - 24px));
+  padding:5px;align-content:start;grid-auto-rows:max-content
+}
+#staging-friends .chat-sheet.chat-actions[open]:not(:has(.chat-copy)){grid-template-columns:repeat(2,minmax(0,1fr));width:min(11rem,calc(100vw - 24px))}
+#staging-friends .chat-sheet.chat-actions[open]:has(.reaction-quick){width:min(20rem,calc(100vw - 24px))}
+#staging-friends .chat-sheet.chat-actions[open]>button:not(.chat-delete){
+  flex-direction:column-reverse;justify-content:center;gap:4px;padding:5px 0;min-height:54px;font-size:.79rem;text-align:center
+}
+#staging-friends .chat-sheet.chat-actions[open] .chat-copy::after{margin:0 0 4px 4px}
+#staging-friends .chat-sheet.chat-actions[open] :is(.chat-delete,details,.reaction-quick){grid-column:1/-1}
+#staging-friends .chat-sheet.chat-actions[open] :is(.chat-delete,summary){justify-content:center;font-size:.88rem}
+#staging-friends .chat-sheet.chat-actions[open] details[open]{padding:.2rem .4rem}
+#staging-friends [data-swipe]{will-change:transform}
+#staging-friends .chat-selected{filter:none}
