@@ -94,6 +94,29 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    assert.equal(await page.evaluate(()=>window.EvercraftAccount.snapshot().state),'signed-out');
    const library=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).decks);
    const before=await library();
+   await page.evaluate(()=>{
+     window.shared=[];
+     Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.shared.push(data)}});
+   });
+   await page.locator('[data-a=drawer]').first().click();
+   await page.locator('[data-a=share-application]').click();
+   await page.waitForFunction(()=>window.shared.length===1);
+   assert.equal(await page.evaluate(()=>window.shared[0].url),'https://joinevercraft.com/join/');
+   await page.locator('.drawer').waitFor({state:'detached'});
+   await page.goto(pageURL+'#/decks');
+   await page.locator('[data-dmore=gandalf]').first().click();
+   await page.locator('[data-a=sharedeck]').click();
+   await page.locator('[data-a=sharelist]').click();
+   assert.match(await page.locator('#extext').inputValue(),/99 Plains/);
+   await page.locator('[data-a=exshare]').click();
+   const exported=await page.evaluate(()=>window.shared[1]);
+   assert.match(exported.text,/99 Plains/);
+   assert(!exported.url&&!/https:|Sign-out keeps this fixture/.test(exported.text));
+   await page.goto(pageURL+'#/settings');
+   for(const route of ['privacy','terms'])await page.locator('a[href="https://joinevercraft.com/'+route+'/"]').waitFor();
+   await page.goto(pageURL+'#/home');
+   await page.locator('.home-masthead').waitFor();
+   assert.deepEqual(await library(),before);
    // Simulate a successful provider return. No provider credentials or real account.
    await page.evaluate(k=>localStorage.setItem(k,JSON.stringify({access:'b'.repeat(43),expires:Date.now()+120000})),key);
    for(let attempt=0;attempt<2;attempt++){

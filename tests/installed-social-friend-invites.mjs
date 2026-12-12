@@ -4,10 +4,10 @@ import {formatFriendCode,friendInviteLink,parseFriendInvite,scanFriendCamera} fr
 import createQr from '../installed-social/vendor/qrcode.mjs';
 import decodeQr from '../installed-social/vendor/jsqr.mjs';
 const code='AB12CD34EF56';
-const link=friendInviteLink(code);
+const link='https://evercrafting.github.io/evercraft-prototype/#/account-friends?friend='+code;
 test('accepts only canonical Evercraft friend codes and exact owned invite paths',()=>{
   assert.equal(formatFriendCode(' ab12-cd34-ef56 '),code);
-  assert.equal(link,'https://evercrafting.github.io/evercraft-prototype/#/account-friends?friend='+code);
+  assert.equal(friendInviteLink(code),branded);
   assert.equal(parseFriendInvite(link),code);
   assert.equal(parseFriendInvite('https://evercraft.evercraft-app.workers.dev/friends/add?friend='+code),code);
   for(const bad of [
@@ -21,7 +21,7 @@ test('accepts only canonical Evercraft friend codes and exact owned invite paths
   ]) assert.equal(parseFriendInvite(bad),null,bad);
 });
 const branded='https://joinevercraft.com/invite/#/account-friends?friend='+code;
-test('official links are receive-only and cannot smuggle another destination or parameter',()=>{
+test('official links cannot smuggle another destination or parameter',()=>{
   for(const path of ['','join/','invite/'])assert.equal(parseFriendInvite(branded.replace('invite/',path)),code);
   for(const bad of [
     branded+'&friend='+code,branded+'&redirect=https://example.org/',branded+'#extra',

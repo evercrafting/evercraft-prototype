@@ -21,7 +21,7 @@ for(const file of ['invite/social-v2.jpg','brand/evercraft-icon-small-red.svg','
   'fonts/InterVariable-Italic.woff2','fonts/InterVariable-latin.woff2','fonts/InterVariable-Italic-latin.woff2'])write(file);
 const template=read('join/index.html');
 for(const path of ['join/','invite/']){
-  let html=template.replaceAll(app+'join/',site+path).replaceAll(app,site)
+  let html=template.replaceAll(site+'join/',site+path)
     .replaceAll('../','/').replace('href="/#/signin"','href="'+app+'#/signin"')
     .replace('</head>','<meta name="referrer" content="no-referrer">\n<script defer src="/entry.js"></script>\n</head>')
     .replace('</style>','.helper a { color: inherit; }\n</style>')

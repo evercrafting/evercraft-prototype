@@ -45,6 +45,7 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    await page.goto(app.href+'#/help',{waitUntil:'commit'});
    await page.waitForFunction(()=>window.EvercraftAccount?.snapshot().state==='signed-in');
    const form=page.locator('[data-installed-feedback]'), send=form.getByRole('button',{name:'Submit',exact:true}), draft=form.locator('textarea');
+   assert.match(await form.locator('#feedback-disclosure').innerText(),/account email, this report and any attached screenshots/);
    await draft.fill('QA: dropped receipt');
    await form.locator('input[type=file]').setInputFiles({name:'qa.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==','base64')});
    await send.tap();

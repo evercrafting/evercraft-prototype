@@ -269,7 +269,7 @@ const results=[];
     console.log(device+': bottom confirmation gap (px) '+(visibleBottom-box.y-box.height));
   }
   await copyLink.click();
-  assert.match(await page.evaluate(()=>window.fixtureFriendClipboard),/AB12CD34EF56/);
+  assert.equal(await page.evaluate(()=>window.fixtureFriendClipboard),'https://joinevercraft.com/invite/#/account-friends?friend=AB12CD34EF56');
   if(qrMotionTest){
     const pill=screen.locator('.social-connect-copy-pill');
     assert.equal(await pill.textContent(),'Friend invite link copied');
@@ -504,6 +504,8 @@ const results=[];
   const drag=await ctx.newCDPSession(page);
   await drag.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:150,y:210}]});
   for(let y=232;y<330;y+=22)await drag.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:150,y}]});
+  // End the drag at rest so synthetic fling inertia cannot move the next reading position.
+  await page.waitForTimeout(200);
   await drag.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await drag.detach();
   await page.waitForFunction(()=>document.activeElement.tagName!=='TEXTAREA');
