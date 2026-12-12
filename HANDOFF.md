@@ -1,3 +1,11 @@
+## Best Synergies artwork queue and full-view recovery
+
+The Home Screen artwork follow-up starts from #389 (`593b901`). The older #56 retry is already represented in main. Do not replay its stale shell files.
+
+Rows request print-matched thumbnails before they enter the viewport, instead of competing for large images. Each successful batch member can paint even when a different card needs a slow exact-name lookup. In the carousel, the current card gets priority; it can display its own thumbnail while full-size art decodes, retry a transient metadata failure, and retry the exact printing after an image failure. The enlarged viewer can reuse the same printing's cached artwork and promote it in place. A known saved printing never borrows a different edition's artwork. Pricing, analysis, rankings, filters and saved decks are unchanged.
+
+Use `node tests/synergy-art-queue.browser.cjs` for the Hungry Ghoul regression, including the list with a held lookup and stalled full images, then a cold carousel card, enlarged view and return. The fixture supports mobile Chromium and WebKit; `--baseline` verifies the old blocked-list behavior. Native Pages is the only deployment route, #389 is the rollback, and exact shell/service-worker bytes must match after publication. Physical handset acceptance is separate.
+
 ## Finish-specific card pricing
 
 `work/card-pricing-resolution` starts from Pages #388. The previous deck summary treated a missing stored price as permanent, even when the exact card and finish had a public quote. Some legacy defaults also point to digital-only printings, which cannot have a paper price for that exact edition.
