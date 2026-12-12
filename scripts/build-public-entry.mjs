@@ -8,7 +8,7 @@ if(!process.argv[2]||(realpathSync(dirname(out))+sep).startsWith(root))throw Err
 mkdirSync(out);
 const site='https://joinevercraft.com/';
 const app='https://evercrafting.github.io/evercraft-prototype/';
-const hosted='https://evercraft.evercraft-app.workers.dev/';
+
 const read=file=>readFileSync(resolve(root,file),'utf8');
 function write(file,data){
   const dest=resolve(out,file);
@@ -20,16 +20,12 @@ for(const file of ['invite/social-v2.jpg','brand/evercraft-icon-small-red.svg','
   'img/decks-cloud-canyon.webp','fonts/inter.css','fonts/Inter-LICENSE.txt','fonts/InterVariable.woff2',
   'fonts/InterVariable-Italic.woff2','fonts/InterVariable-latin.woff2','fonts/InterVariable-Italic-latin.woff2'])write(file);
 const template=read('join/index.html');
-for(const path of ['','join/','invite/']){
+for(const path of ['join/','invite/']){
   let html=template.replaceAll(app+'join/',site+path).replaceAll(app,site)
     .replaceAll('../','/').replace('href="/#/signin"','href="'+app+'#/signin"')
     .replace('</head>','<meta name="referrer" content="no-referrer">\n<script defer src="/entry.js"></script>\n</head>')
     .replace('</style>','.helper a { color: inherit; }\n</style>')
-    .replace('</section>','<p class="helper"><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms of use</a></p></section>');
-  if(!path)html=html.replaceAll('Join EverCraft','EverCraft').replaceAll("You're invited to join EverCraft",'EverCraft · Commander Deck Builder')
-    .replace('You’re invited to join EverCraft','Build your Commander deck')
-    .replace('      EverCraft\n','      Open EverCraft\n')
-    .replace('Already a member? Use the same button to open EverCraft or sign in.','Already installed? Open your existing Home Screen app to keep using your saved decks.');
+    .replace('</section>','<p class="helper"><a href="/privacy/">Privacy Policy</a> · <a href="/terms/">Terms of Service</a></p></section>');
   if(!html.includes('href="'+app+'#/signin"')||!html.includes('rel="canonical" href="'+site+path+'"'))throw Error('Review changed landing template');
   write(path+'index.html',html);
 }
@@ -48,13 +44,49 @@ function updateInvitation(){
 updateInvitation();
 addEventListener('hashchange',updateInvitation);
 `);
-write('privacy/index.html',read('privacy.html').replace('./#/settings',app+'#/settings')
-  .replace('<h1>Privacy when you analyze a deck</h1>','<h1>EverCraft privacy</h1><p>This page links to the existing EverCraft app. Friend codes stay in the link fragment and pass to the app when you open an invitation.</p><h2>Privacy when you analyze a deck</h2>'));
-write('terms/index.html',`<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Terms of use · EverCraft</title><style>body{color-scheme:dark;background:#101216;color:white;font:1rem/1.6 system-ui;margin:3rem auto;max-width:36rem;padding:1rem}a{color:inherit}</style>
-</head><body><main><h1>EverCraft terms of use</h1><p><a href="${hosted}terms">Read the current EverCraft terms of use</a></p>
-<p><a href="/privacy/">Privacy</a> · <a href="/">Back to EverCraft</a></p></main></body></html>`);
+const footer=`<footer><div class="wrap"><nav aria-label="Footer"><a href="/">EverCraft</a><a href="${site}privacy/">Privacy Policy</a><a href="${site}terms/">Terms of Service</a><a href="/privacy/#contact">Contact</a></nav>
+<p>EverCraft is unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. It is not approved or endorsed by Wizards of the Coast. Portions of the materials used are property of Wizards of the Coast. © Wizards of the Coast LLC.</p></div></footer>`;
+function page(path,title,description,body){
+  const home=path==='';
+  const label=home?title:title+' · EverCraft';
+  write(path+'index.html',`<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101214">
+<meta name="referrer" content="no-referrer">
+<title>${label}</title>
+<meta name="description" content="${description}">
+<link rel="canonical" href="${site}${path}">
+<link rel="icon" href="/brand/evercraft-icon-small-red.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EverCraft">
+<meta property="og:title" content="${label}">
+<meta property="og:description" content="${description}">
+<meta property="og:url" content="${site}${path}">
+<meta property="og:image" content="${site}invite/social-v2.jpg">
+<meta property="og:image:alt" content="EverCraft, a Commander deck builder for your playgroup">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${label}">
+<meta name="twitter:description" content="${description}">
+<meta name="twitter:image" content="${site}invite/social-v2.jpg">
+<link rel="stylesheet" href="/fonts/inter.css">
+<link rel="stylesheet" href="/site.css">
+${home?'<script defer src="/entry.js"></script>':''}
+</head><body>
+<header><div class="wrap"><a class="identity" href="/"><img src="/brand/evercraft-icon-small-red.svg" width="32" height="32" alt=""><img src="/brand/evercraft-wordmark-ivory.svg" width="122" height="24" alt="EverCraft"></a>
+<nav aria-label="Main"><a href="${site}privacy/">Privacy Policy</a><a href="${site}terms/">Terms of Service</a></nav></div></header>
+${home?body:`<main class="wrap doc"><h1>${title}</h1><p class="date">Effective December 12, 2026</p>${body}</main>`}
+${footer}</body></html>`.replaceAll('{{app}}',app));
+}
+for(const file of ['home-citadel','deck-sky-aqueduct','deck-library','magic-eclipse'])write('img/'+file+'.webp');
+write('site.css',read('scripts/public-entry/site.css'));
+page('','EverCraft · Commander Deck Builder','Build and analyze Commander decks, explore card choices and connect with your playgroup.',read('scripts/public-entry/home.html'));
+page('privacy/','Privacy Policy','How EverCraft handles Google data, accounts, local decks and messages, and how to request deletion.',read('scripts/public-entry/privacy.html'));
+page('terms/','Terms of Service','Terms for building, analyzing and sharing decks and using EverCraft Social.',read('scripts/public-entry/terms.html'));
+const notice=read('privacy.html').split('<h1>Privacy when you analyze a deck</h1>')[1]?.split('<p><a href=')[0];
+if(!notice?.includes('Global Privacy Control'))throw Error('Review the current analysis disclosure');
+page('analyze/','Privacy when you analyze a deck','What Analyze shares, how grouped reports work and what stays on your device.',notice+'<p><a href="/privacy/">Read the full EverCraft Privacy Policy</a></p>');
 write('404.html','<!doctype html><title>EverCraft</title><h1>Page not found</h1><a href="/">Open EverCraft</a>');
 write('_headers',`/*
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'

@@ -1,6 +1,6 @@
-## Public domain entry rehearsal
+## Public entry and Google brand review
 
-`work/branded-entry-prep` includes the #384 Pages merge 51628d2. See docs/PUBLIC-ENTRY.md for the isolated build and activation order. Generated entry, invite, privacy and terms paths passed intercepted iPhone 13 and Pixel 7 Chromium tests. DNS binding, real TLS, QR client acceptance and provider verification remain open. The draft now accepts exact branded QR fragments in the installed reader, with legacy senders unchanged. Both QR formats passed offline. No workflow changes. Do not merge to deploy the static site.
+PR #382 incorporates main through 9c0021e. Publish only the static ZIP in docs/PUBLIC-ENTRY.md to the existing entry project. The homepage, Privacy Policy, Terms of Service, Analyze notice and invitation routes passed signed-out Chromium tests on desktop and iPhone 13 and Pixel 7 profiles. Confirm live responses and reviewer access practices before Google submission. No app migration or provider changes.
 
 ## Deck Overview stat-chip sizing
 
