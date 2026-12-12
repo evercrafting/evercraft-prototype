@@ -157,11 +157,14 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     const to=bar.hidden?0:bar.offsetHeight;
     if(from!==to)reveal=slot.animate([{height:from+'px'},{height:to+'px'}],motion);
   }
-  let slot;
+  let slot,replySource,replyName,replyText;
   function reset(){
     if(!target)return;
     const from=slot.offsetHeight;
-    target=null;prefix='';input.maxLength=2000;bar.hidden=true;bar.replaceChildren();resizePreview(from);
+    target=null;prefix='';input.maxLength=2000;
+    bar.hidden=true;replyName.textContent=replyText.textContent='';
+    replySource.removeAttribute('aria-label');
+    resizePreview(from);
   }
   // The viewer borrows the thread's current private blob, including thumbnail upgrades.
   const viewer=add(host,'dialog','','chat-viewer');
@@ -425,6 +428,15 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     if(button.isConnected&&!reduce.matches&&!signal.aborted)returns.set(button,button.animate([{transform},{transform:'none'}],motion));
     suppress={button,until:performance.now()+420};
   }
+  // App switching and system sheets can steal a touch without pointerup.
+  // Never open a suspended hold or commit a swipe on returning to the app.
+  const interrupt=()=>{
+    cancel();
+    if(viewer.open&&!leaving)resetView();
+  };
+  window.addEventListener('blur',interrupt,{signal});
+  window.addEventListener('pagehide',interrupt,{signal});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt();},{signal});
   scroll.addEventListener('click',e=>{
     if(e.detail&&suppress?.button.contains(e.target)&&performance.now()<suppress.until){
       e.preventDefault();e.stopImmediatePropagation();
@@ -498,16 +510,16 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   },{signal});
   scroll.addEventListener('pointerdown',e=>{
     cancel();suppress=null;
-    if(!e.isPrimary||e.button!==0)return;
+    if(!e.isPrimary||e.button!==0||covered()||document.hidden)return;
     const button=surface(e),id=ids.get(button),item=records.get(id);
     if(!item||button!==item.trigger)return;
     returns.get(button)?.cancel();
     const mine=item.row.dataset.sender==='self'||item.row.dataset.mine==='true';
     drag={button,id,top:scroll.scrollTop,pointer:e.pointerId,x:e.clientX,y:e.clientY,dir:mine?-1:1};
-    e.target.setPointerCapture(e.pointerId);
+    try{e.target.setPointerCapture(e.pointerId);}catch{cancel();return;}
     timer=setTimeout(()=>{
       cancel();
-      if(button.isConnected&&!viewer.open)options(id);
+      if(button.isConnected&&!covered()&&!document.hidden&&records.get(id)?.trigger===button)options(id);
     },380);
   },{signal});
   function track(e){
@@ -534,7 +546,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     if(drag?.pointer!==e.pointerId)return;
     const {button,id,ready}=drag;
     cancel();
-    if(ready&&button.isConnected&&records.get(id)?.trigger===button)reply(id);
+    if(ready&&!covered()&&!document.hidden&&button.isConnected&&records.get(id)?.trigger===button)reply(id);
   },{signal});
   for(const event of ['pointercancel','lostpointercapture'])scroll.addEventListener(event,e=>{
     if(drag?.pointer===e.pointerId)cancel();
@@ -543,21 +555,22 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     const item=records.get(id);
     if(!item||!input||signal.aborted)return;
     if(menu.open)menu.close();
+    if(target===id){input.focus({preventScroll:true});return;}
+    const entering=!target;
+    const from=entering?slot.offsetHeight:0;
     target=id;prefix='↪ ['+id+']\n';
     input.maxLength=2000-prefix.length;
-    const from=slot.offsetHeight;
-    bar.hidden=false;bar.replaceChildren();
-    add(bar,'i','').setAttribute('aria-hidden','true');
-    const label=add(bar,'span','');
-    add(label,'strong','Replying to '+(item.author==='You'?'yourself':item.author));
-    add(label,'span',preview(item));
-    const clear=action(bar,'×',()=>{reset();input.focus({preventScroll:true});});
-    clear.setAttribute('aria-label','Cancel reply');
-    resizePreview(from);
-    bar.getAnimations().forEach(a=>a.cancel());
+    replyName.textContent='Replying to '+(item.author==='You'?'yourself':item.author);
+    replyText.textContent=preview(item);
+    replySource.setAttribute('aria-label',replyName.textContent+'. '+replyText.textContent+'. Show original message');
+    bar.hidden=false;
+    // The preview is always two single lines. Changing the reply destination
+    // should not collapse the dock, rebuild controls or restart the reveal.
+    if(entering)resizePreview(from);
+    replySource.getAnimations().forEach(a=>a.cancel());
     if(!reduce.matches){
       const direction=item.row.dataset.mine==='true'||item.row.dataset.sender==='self'?1:-1;
-      bar.animate([{opacity:0,transform:'translate('+direction*12+'px,6px)'},{opacity:1,transform:'none'}],motion);
+      replySource.animate([{opacity:0,transform:'translate('+direction*12+'px,6px)'},{opacity:1,transform:'none'}],motion);
     }
     input.focus({preventScroll:true});
   }
@@ -599,7 +612,8 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   function update(entries){
     const before=records;
     records=new Map(entries.map(item=>[String(item.id),item]));
-    if(drag&&!drag.button.isConnected)cancel();
+    if(drag&&(!drag.button.isConnected||records.get(drag.id)?.trigger!==drag.button||
+      records.get(drag.id)?.body!==before.get(drag.id)?.body))cancel();
     if(suppress&&!suppress.button.isConnected)suppress=null;
     let changed=before.size!==records.size;
     const activeId=menu.dataset.message;
@@ -666,7 +680,13 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     slot=add(dock,'div','','reply-slot');
     bar=add(slot,'div','','chat-reply');bar.hidden=true;
     dock.prepend(slot);
-    bar.setAttribute('role','status');
+    add(bar,'i','').setAttribute('aria-hidden','true');
+    replySource=action(bar,'',()=>{if(target)jump(target);},'reply-source');
+    replyName=add(replySource,'strong','');
+    replyText=add(replySource,'span','');
+    replyText.setAttribute('aria-live','polite');
+    const clear=action(bar,'×',()=>{reset();input.focus({preventScroll:true});});
+    clear.setAttribute('aria-label','Cancel reply');
     field.setAttribute('inputmode','text');
     field.setAttribute('autocapitalize','sentences');
     field.autocomplete='off';

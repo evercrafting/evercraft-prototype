@@ -1,3 +1,8 @@
+#staging-friends .chat-dock .chat-reply button.reply-source{
+  display:block;flex:1;min-width:0;width:auto;height:44px;text-align:left;
+  font:inherit;line-height:1.38;color:var(--muted);border-radius:8px
+}
+#staging-friends .reply-source:active{opacity:.7}
 /* One navigation surface for direct and group chats. */
 #staging-friends .chat-sheet.conversation-info[open] {
   inset:var(--chat-offset,0px) 0 auto; margin:0 auto; padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom));

@@ -270,6 +270,19 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    console.log('Reply layout',settled);
    assert(settled.height>0&&settled.height===settled.preview);
   }
+  async function interruptGesture({p,screen},el){
+   await el.scrollIntoViewIfNeeded();
+   const box=await el.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+   await p.mouse.move(x,y);await p.mouse.down();
+   await p.evaluate(()=>window.dispatchEvent(new Event('blur')));
+   await p.waitForTimeout(450);await p.mouse.up();
+   assert.equal(await screen.locator('.chat-actions[open]').count(),0);
+   await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+65,y,{steps:5});
+   await screen.locator('[data-ready=true][data-swipe]').waitFor();
+   await p.evaluate(()=>window.dispatchEvent(new Event('blur')));
+   await p.mouse.up();
+   assert.equal(await screen.locator('[data-swipe],.chat-reply:visible,.chat-actions[open]').count(),0);
+  }
   async function hold({p,screen,ctx},el,drag=false){
    await el.scrollIntoViewIfNeeded();
    await p.waitForTimeout(320);
@@ -433,6 +446,22 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await groupDraft.fill('');
   await source.tap();
   assert.equal(await b.screen.locator('.chat-actions[open]').count(),0);
+  await interruptGesture(b,source);
+  // A remote edit can recycle the exact same group bubble under the finger.
+  // Its old drag must not target the replacement content.
+  const originalRow=messages.find(item=>item.seq===24);
+  const dragBox=await source.boundingBox();
+  const dragX=dragBox.x+dragBox.width/2,dragY=dragBox.y+dragBox.height/2;
+  await b.p.mouse.move(dragX,dragY);await b.p.mouse.down();
+  await b.p.mouse.move(dragX+66,dragY,{steps:5});
+  await b.screen.locator('[data-swipe][data-ready=true]').waitFor();
+  originalRow.body='Changed while dragging';
+  await b.screen.getByText(originalRow.body,{exact:true}).waitFor({timeout:15000});
+  assert.equal(await b.screen.locator('[data-swipe]').count(),0);
+  await b.p.mouse.up();
+  assert.equal(await b.screen.locator('.chat-reply:visible,.chat-actions[open]').count(),0);
+  originalRow.body='Earlier message 24';
+  await source.waitFor({timeout:15000});
   await hold(b,source,true);
   await hold(b,source);
   await capture(b,'hold');
@@ -670,20 +699,27 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await done(a);
   await hold(a,original);
   await a.screen.getByText('Reply',{exact:true}).tap();
-  await a.screen.locator('.chat-reply button').tap();
+  await a.screen.getByRole('button',{name:'Cancel reply',exact:true}).tap();
   assert.equal(await a.screen.locator('.chat-reply').isVisible(),false);
+  await interruptGesture(a,original);
   await swipe(a,original);
   await capture(a,'reply');
   assert(await a.screen.locator('.reply-slot').evaluate(el=>el.offsetHeight===el.firstChild.offsetHeight));
   assert.equal(await a.screen.locator('.chat-reply').evaluate(el=>getComputedStyle(el).borderBottomWidth),'0px');
+  const replyControl=await a.screen.locator('.reply-source').elementHandle();
   await draft.fill('Reply test');
+  await a.screen.getByRole('button',{name:/Existing private DM.*Show original message/}).tap();
+  assert.equal(await draft.inputValue(),'Reply test');
+  assert(await replyControl.evaluate(el=>el.isConnected));
+  await original.waitFor();
   await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
   await a.screen.locator('[data-message-id] .chat-quote').first().waitFor();
   assert.match(await a.screen.locator('.chat-quote').first().innerText(),/Existing private DM/);
   if(process.env.EVERCRAFT_GROUP_WALL_SHOT)await a.p.screenshot({path:process.env.EVERCRAFT_GROUP_WALL_SHOT+'.dm.png'});
   await a.p.emulateMedia({reducedMotion:'reduce'});
   await swipe(a,a.screen.getByText('Reply test',{exact:true}).last(),-1);
-  await a.screen.locator('.chat-reply button').tap();
+  assert(await replyControl.evaluate(el=>el.isConnected&&el.innerText.includes('Reply test')));
+  await a.screen.getByRole('button',{name:'Cancel reply',exact:true}).tap();
   await a.p.emulateMedia({reducedMotion:'no-preference'});
   await draft.focus();
   const viewport=a.p.viewportSize();
@@ -839,7 +875,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.getByRole('button',{name:'Close attachment'}).tap();
   await hold(a,media);
   await a.screen.getByText('Reply',{exact:true}).tap();
-  await a.screen.locator('.chat-reply button').tap();
+  await a.screen.getByRole('button',{name:'Cancel reply',exact:true}).tap();
   await media.tap();await full.waitFor();await full.tap();
   await full.waitFor({state:'hidden'});
   assert.equal(await a.screen.getByRole('button',{name:'Delete attachment'}).count(),0);
