@@ -83,6 +83,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     if(disposed)return;
     disposed=true;
     highlight?.cancel();
+    if(bar)finishPreview();
     alerts.dispose();info.dispose();picker.dispose();votes.dispose();dock?.remove();
     if(group)host.dataset.thread=previousThread;
     cancel();detach();resizeMenu.disconnect();viewer.remove();
@@ -156,22 +157,27 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     }
     for(const [id,item] of records)item.row.classList.toggle('chat-pinned',saved.includes(id));
   }
-  let reveal;
+  let reveal,closing,slot,replySource,replyName,replyText;
   const returns=new WeakMap();
-  function resizePreview(from){
-    reveal?.cancel();
-    if(reduce.matches)return;
-    const to=bar.hidden?0:bar.offsetHeight;
-    if(from!==to)reveal=slot.animate([{height:from+'px'},{height:to+'px'}],motion);
+  function finishPreview(){
+    closing=null;
+    reveal?.cancel();reveal=null;
+    bar.hidden=true;bar.inert=false;
+    replyName.textContent=replyText.textContent='';
+    replySource.removeAttribute('aria-label');
   }
-  let slot,replySource,replyName,replyText;
   function reset(){
     if(!target)return;
     const from=slot.offsetHeight;
-    target=null;prefix='';input.maxLength=2000;
-    bar.hidden=true;replyName.textContent=replyText.textContent='';
-    replySource.removeAttribute('aria-label');
-    resizePreview(from);
+    closing=target;target=null;prefix='';input.maxLength=2000;
+    // Stop encoding the reference immediately. Keep the visible content inside
+    // the shrinking slot until the last frame, with both controls inaccessible.
+    if(reduce.matches||!from||signal.aborted)return finishPreview();
+    bar.inert=true;
+    reveal?.cancel();
+    const exit=reveal=slot.animate([{height:from+'px',opacity:1},{height:'0px',opacity:0}],
+      {...motion,duration:165,fill:'forwards'});
+    exit.onfinish=()=>{if(reveal===exit)finishPreview();};
   }
   // The viewer borrows the thread's current private blob, including thumbnail upgrades.
   const viewer=add(host,'dialog','','chat-viewer');
@@ -521,7 +527,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     const button=surface(e),id=ids.get(button),item=records.get(id);
     if(!item||button!==item.trigger)return;
     returns.get(button)?.cancel();
-    const mine=item.row.dataset.sender==='self'||item.row.dataset.mine==='true';
+    const mine=ownMessage(item);
     drag={button,id,top:scroll.scrollTop,pointer:e.pointerId,x:e.clientX,y:e.clientY,dir:mine?-1:1};
     try{e.target.setPointerCapture(e.pointerId);}catch{cancel();return;}
     timer=setTimeout(()=>{
@@ -573,7 +579,14 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     bar.hidden=false;
     // The preview is always two single lines. Changing the reply destination
     // should not collapse the dock, rebuild controls or restart the reveal.
-    if(entering)resizePreview(from);
+    if(entering){
+      closing=null;bar.inert=false;
+      reveal?.cancel();reveal=null;
+      if(!reduce.matches){
+        const to=bar.offsetHeight;
+        if(from!==to)reveal=slot.animate([{height:from+'px'},{height:to+'px'}],motion);
+      }
+    }
     replySource.getAnimations().forEach(a=>a.cancel());
     if(!reduce.matches){
       const direction=ownMessage(item)?1:-1;
@@ -625,7 +638,11 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     let changed=before.size!==records.size;
     const activeId=menu.dataset.message;
     if(menu.open&&(records.get(activeId)?.trigger!==selected||before.get(activeId)?.body!==records.get(activeId)?.body))menu.close();
-    if(target&&(!records.has(target)||before.get(target)?.body!==records.get(target)?.body))reset();
+    const referenceId=target||closing;
+    if(referenceId&&(!records.has(referenceId)||before.get(referenceId)?.body!==records.get(referenceId)?.body)){
+      // Changed or revoked content must disappear even during an exit.
+      target=null;prefix='';input.maxLength=2000;finishPreview();
+    }
     for(const [id,item] of records){
       const button=item.trigger;
       const old=before.get(id);

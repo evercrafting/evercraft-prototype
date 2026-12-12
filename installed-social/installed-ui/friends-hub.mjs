@@ -135,12 +135,17 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
   },true);
   let viewportFrame;
   const syncViewport = () => {
-    if (dialog.open && window.visualViewport?.height) {
-      const viewport=window.visualViewport;
-      dialog.style.setProperty('--social-safe-height',viewport.height+'px');
-      dialog.toggleAttribute('data-keyboard',viewport.scale===1&&innerHeight-viewport.height>100);
-      dialog.style.setProperty('--chat-offset',Math.max(0,window.visualViewport.offsetTop)+'px');
-    }
+    const viewport=window.visualViewport;
+    if(!dialog.open||!viewport?.height)return;
+    // Browser magnification already pans and scales the entire layout. Keep
+    // the last keyboard geometry until zoom returns to normal.
+    const {height,offsetTop,scale}=viewport;
+    if(Math.abs(scale-1)>.01)return;
+    const keyboard=innerHeight-height>100;
+    const top=Math.max(0,offsetTop);
+    dialog.style.setProperty('--social-safe-height',height+'px');
+    dialog.style.setProperty('--chat-offset',top+'px');
+    dialog.toggleAttribute('data-keyboard',keyboard);
   };
   const queueViewport=()=>{
     if(!dialog.open||viewportFrame)return;

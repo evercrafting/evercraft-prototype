@@ -281,6 +281,36 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    console.log('Reply layout',settled);
    assert(settled.height>0&&settled.height===settled.preview);
   }
+  async function viewportJourney(user,group){
+   const sample=await user.screen.locator('.chat-dock').evaluate(async(dock,group)=>{
+     const viewport=visualViewport,shell=dock.closest('dialog'),input=dock.querySelector('textarea');
+     const log=shell.querySelector(group?'.social-group-log':'.social-scrollbox');
+     const next=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+     const full=viewport.height,keys=['height','offsetTop','scale'];
+     const frames=[];
+     try{
+       for(const [height,top,scale] of [[full,0,1],[full-100,16,1],[full-255,32,1],[full-325,46,1],[full/2,70,2],[full-325,46,1],[full-165,20,1],[full,0,1]]){
+         for(const [i,key] of keys.entries())Object.defineProperty(viewport,key,{configurable:true,value:[height,top,scale][i]});
+         viewport.dispatchEvent(new Event('resize'));viewport.dispatchEvent(new Event('scroll'));
+         await next();
+         const rect=shell.getBoundingClientRect();
+         frames.push({height:rect.height,top:rect.top,gap:Math.round(rect.bottom-dock.getBoundingClientRect().bottom),
+           remaining:Math.round(log.scrollHeight-log.scrollTop-log.clientHeight),focused:document.activeElement===input});
+       }
+     }finally{
+       for(const key of keys)delete viewport[key];
+       viewport.dispatchEvent(new Event('resize'));await next();
+     }
+     return frames;
+   },group);
+   console.log(group?'Group viewport':'DM viewport',JSON.stringify(sample));
+   assert(sample.every(f=>f.focused&&Math.abs(f.gap)<=1));
+   assert.equal(sample[3].top,46);
+   assert.equal(sample[3].height,sample[0].height-325);
+   assert.deepEqual(sample[7],sample[0]);
+   if(Math.abs(sample[0].remaining)<=1)assert(sample.every(f=>Math.abs(f.remaining)<=1));
+   assert.deepEqual(sample[4],sample[3],'magnification must not reflow the keyboard dock');
+  }
   async function interruptGesture({p,screen},el){
    await el.scrollIntoViewIfNeeded();
    const box=await el.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
@@ -490,6 +520,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await b.screen.getByRole('button',{name:'Pinned messages, 1'}).tap();
   await b.screen.getByText('Mira · Earlier message 24').tap();
   await swipe(b,source);
+  await viewportJourney(b,true);
   await b.screen.getByRole('textbox',{name:'Message',exact:true}).fill('See you Friday.');
   await b.screen.getByRole('button',{name:'Send',exact:true}).tap();
   await b.screen.getByText('See you Friday.',{exact:true}).waitFor();
@@ -728,10 +759,29 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await done(a);
   await hold(a,original);
   await a.screen.getByText('Reply',{exact:true}).tap();
-  await a.screen.getByRole('button',{name:'Cancel reply',exact:true}).tap();
-  assert.equal(await a.screen.locator('.chat-reply').isVisible(),false);
+  await a.screen.locator('.reply-slot').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+  await draft.fill('Keep this draft');
+  const closing=await a.screen.locator('.reply-slot').evaluate((el,record)=>{
+    el.querySelector('[aria-label="Cancel reply"]').click();
+    if(record){
+      const exit=el.getAnimations()[0];
+      exit.pause();exit.currentTime=35;
+    }
+    return {visible:!!el.firstChild.offsetHeight,locked:el.firstChild.hasAttribute('inert'),height:el.offsetHeight};
+  },!!process.env.EVERCRAFT_SOCIAL_EVIDENCE);
+  console.log('Closing reply',closing);
+  if(process.env.EVERCRAFT_SOCIAL_EVIDENCE){
+    await capture(a,'closing');
+    await a.screen.locator('.reply-slot').evaluate(el=>el.getAnimations()[0].play());
+  }
+  assert(closing.visible&&closing.locked&&closing.height>0);
+  await a.screen.locator('.chat-reply').waitFor({state:'hidden',timeout:1200});
+  assert.equal(await draft.inputValue(),'Keep this draft');
+  assert(await draft.evaluate(el=>document.activeElement===el&&el.maxLength===2000));
+  await draft.fill('');
   await interruptGesture(a,original);
   await swipe(a,original);
+  await viewportJourney(a,false);
   await capture(a,'reply');
   assert(await a.screen.locator('.reply-slot').evaluate(el=>el.offsetHeight===el.firstChild.offsetHeight));
   assert.equal(await a.screen.locator('.chat-reply').evaluate(el=>getComputedStyle(el).borderBottomWidth),'0px');
@@ -767,7 +817,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.locator('.hub-results a.chat-link-card').first().waitFor();
   await a.screen.locator('.hub-origin').first().tap();
   await a.screen.locator('.conversation-info[open]').waitFor({state:'detached'});
-  await capture(a,'link-return');
+  // Inspect the running animation before screenshot encoding can outlast it.
   assert(await link.evaluate(el=>{
     const row=el.closest('li'),target=row.querySelector('.social-message-bubble');
     const text=el.querySelector('span');
@@ -775,6 +825,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       !row.getAnimations().some(a=>a.effect.getKeyframes().some(f=>f.backgroundColor))&&
       text.offsetHeight<=Math.ceil(3*parseFloat(getComputedStyle(text).lineHeight));
   }));
+  await capture(a,'link-return');
   await draft.fill('Regular DM still sends');
   await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
   await a.screen.getByText('Regular DM still sends',{exact:true}).waitFor();
