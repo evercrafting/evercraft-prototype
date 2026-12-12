@@ -121,3 +121,26 @@ export function localAlerts(host,signal){
     }
   };
 }
+
+// Search only authorized text supplied by the active conversation. Keep match
+// offsets in the original case (some Unicode case folds change string length).
+export function messageMatcher(value){
+  const clean=text=>text.normalize('NFC').replace(/\s+/gu,' ').trim();
+  const term=clean(value);
+  const literal=term&&new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'iu');
+  const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
+  return text=>{
+    const message=clean(text);
+    if(!message)return null;
+    if(!literal)return {before:message,match:'',after:''};
+    const found=literal.exec(message);
+    if(!found)return null;
+    // Keep the match near the start even on small screens. Don't split a
+    // composed character or family emoji at the snippet boundary.
+    const offset=Math.max(0,found.index-12);
+    const start=offset?(segmenter?.segment(message).containing(offset)?.index??
+      (/[\uDC00-\uDFFF]/.test(message[offset])?offset-1:offset)):0;
+    return {before:(start?'…':'')+message.slice(start,found.index),
+      match:found[0],after:message.slice(found.index+found[0].length)};
+  };
+}

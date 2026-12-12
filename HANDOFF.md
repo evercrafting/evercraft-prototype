@@ -6,6 +6,10 @@ The member strip, roster and group bubbles share the existing friend-only avatar
 
 The viewer now uses image-local pinch zoom, bounded panning, keyboard zoom/reset and downward dismissal. A gallery launch animates from the selected thumbnail. The close control stays fixed and the original chat position is preserved. The default-off mobile journeys passed with Chromium two-contact injection and WebKit pointer simulation. Physical zoom and performance acceptance remain open. Keep #383 separate and preserve the existing release hold.
 
+### Conversation search on #386
+
+DMs and groups share literal search over authorized, loaded text. The input receives focus on entry. Filter by sender, use Enter to jump to the newest match, or tap a result. Long messages show the matched passage with the sender and time. Initial results render in batches of 30 and keep matching rows mounted. Older history still uses the existing explicit paging route where available. Group unread windows remain scoped to the loaded page. Verify longer history and physical keyboard dismissal before acceptance. No query storage or additional service requests.
+
 ### Gallery follow-up on #386
 
 The Media tab shows a three-column grid with stable thumbnail buttons and local GIF labels. The full-screen viewer follows the order of the surface it opened from. Swipe or use the arrow keys while at normal scale. Files still links to the original message. Neither the gallery nor the viewer owns private bytes. A denied full response discards the cached preview and closes its viewer. Check that historical backfill is silent, that adding or revoking a tile preserves neighboring elements, and that browsing returns to the original offset. Chromium and WebKit mobile fixtures cover the gallery and remote attachment removal. Repeat with protected participants after service admission. No protected switches changed.

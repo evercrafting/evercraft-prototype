@@ -1,4 +1,4 @@
-import {chatLinks as links,addLinkCard} from './chat-local.mjs';
+import {messageMatcher,chatLinks as links,addLinkCard} from './chat-local.mjs';
 import {sharedPinsReleased,textChangesReleased} from './pins-release.mjs';
 
 const paths={
@@ -33,7 +33,8 @@ function button(parent,title,handler,cls='hub-row',symbol){
   if(cls==='hub-row')icon(b,'next');
   return b;
 }
-const date=value=>Number.isFinite(Date.parse(value))?new Date(value).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+const stamp=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const date=value=>Number.isFinite(Date.parse(value))?stamp.format(new Date(value)):'';
 // All detail views are owned by one chat lifetime. Keep forms mounted and
 // clear derived content on close. Only the current authorized rows are used.
 export function conversationInfo({alerts,reload,forwarding,host,sheet,name,group,signal,addGroup,request,getRecords,plainBody,jump,expand,older}){
@@ -80,7 +81,8 @@ export function conversationInfo({alerts,reload,forwarding,host,sheet,name,group
     if(label==='Search conversation'||label==='Media, links and files')browse(label);
     if(label==='Pinned messages'){watchAttachments();syncPinPhotos();void refresh();}
     sheet.scrollTop=label?0:previous;
-    if(label)back.focus({preventScroll:true});
+    if(label==='Search conversation')searchPage.querySelector('input').focus({preventScroll:true});
+    else if(label)back.focus({preventScroll:true});
     else if(active?.isConnected)active.focus({preventScroll:true});
     const target=label?pages.get(label):main;
     if(target&&!matchMedia('(prefers-reduced-motion:reduce)').matches)
@@ -219,23 +221,87 @@ export function conversationInfo({alerts,reload,forwarding,host,sheet,name,group
     });
   }
   function clearBrowse(){attachments.disconnect();redraw=null;searchPage.replaceChildren();gallery.replaceChildren();}
-  function browse(label){
-    clearBrowse();
-    const search=label==='Search conversation',root=search?searchPage:gallery;
-    let query,category='Media';
-    if(search){
-      query=el(root,'input','hub-search');query.type='search';query.placeholder='Search conversation';query.maxLength=128;
-      query.setAttribute('aria-label',query.placeholder);query.oninput=()=>redraw();
-    }else{
-      const tabs=el(root,'div','hub-tabs');
-      for(const key of ['Media','Links','Files']){
-        const tab=button(tabs,key,()=>{
-          category=key;
-          for(const node of tabs.children)node.setAttribute('aria-pressed',String(tab===node));
-          redraw();
-        },'hub-tab');
-        tab.setAttribute('aria-pressed',String(key===category));
+  function searchHistory(){
+    const toolbar=el(searchPage,'div','hub-search-tools');
+    const query=el(toolbar,'input','hub-search');
+    query.type='search';query.placeholder='Search messages';query.maxLength=128;query.autocomplete='off';
+    query.setAttribute('aria-label','Search conversation');query.enterKeyHint='search';
+    const tabs=el(toolbar,'div','hub-tabs');
+    const summary=el(toolbar,'small','hub-search-summary');
+    summary.setAttribute('role','status');
+    const list=el(searchPage,'div','hub-results hub-matches');
+    const pageSize=30,rows=new Map();
+    let filter='All',limit=pageSize;
+    const more=button(searchPage,'More results',()=>{
+      const index=limit;
+      limit+=pageSize;redraw();
+      list.children[index]?.focus();
+    },'hub-load');
+    const reset=()=>{limit=pageSize;sheet.scrollTop=0;redraw();};
+    query.oninput=reset;
+    query.onkeydown=event=>{
+      if(event.key!=='Enter'||event.isComposing)return;
+      event.preventDefault();list.firstElementChild?.click();
+    };
+    for(const name of ['All','From me','From others']){
+      const tab=button(tabs,name,()=>{
+        filter=name;
+        for(const other of tabs.children)other.setAttribute('aria-pressed',String(other===tab));
+        reset();
+      },'hub-tab');
+      tab.setAttribute('aria-pressed',String(filter===name));
+    }
+    redraw=()=>{
+      const match=messageMatcher(query.value);
+      let total=0,cursor=list.firstChild;
+      const keep=new Set();
+      for(const [id,item] of [...getRecords()].reverse()){
+        const mine=group?item.row.dataset.mine==='true':item.row.dataset.sender==='self';
+        if(filter!=='All'&&mine!==(filter==='From me'))continue;
+        const snippet=match(plainBody(item.body));
+        if(!snippet)continue;
+        total++;
+        if(total>limit)continue;
+        keep.add(id);
+        let row=rows.get(id);
+        if(!row){
+          row=button(list,'',()=>{
+            const record=getRecords().get(id);
+            if(!record)return;
+            jump(id);
+            record.trigger.focus({preventScroll:true});
+          },'hub-result');
+          el(row,'small','');rows.set(id,row);
+        }
+        if(row===cursor)cursor=row.nextSibling;
+        else list.insertBefore(row,cursor);
+        const caption=row.firstElementChild;
+        const {before,match:hit,after}=snippet;
+        if(caption.textContent!==before+hit+after||caption.querySelector('mark')?.textContent!==(hit||undefined)){
+          caption.textContent=before;
+          if(hit)el(caption,'mark','',hit);
+          if(after)caption.append(after);
+        }
+        const info=[item.author,date(item.sentAt)].filter(Boolean).join(' · ');
+        if(row.lastChild.textContent!==info)row.lastChild.textContent=info;
       }
+      for(const [id,row] of rows)if(!keep.has(id)){row.remove();rows.delete(id);}
+      const status=(total===0?'No matches':total+' '+(total===1?'match':'matches'))+' in loaded messages';
+      if(summary.textContent!==status)summary.textContent=status;
+      more.hidden=total<=limit;
+    };
+    redraw();
+  }
+  function browseGallery(root){
+    let category='Media';
+    const tabs=el(root,'div','hub-tabs');
+    for(const key of ['Media','Links','Files']){
+      const tab=button(tabs,key,()=>{
+        category=key;
+        for(const node of tabs.children)node.setAttribute('aria-pressed',String(tab===node));
+        redraw();
+      },'hub-tab');
+      tab.setAttribute('aria-pressed',String(key===category));
     }
     watchAttachments();
     const list=el(root,'div','hub-results');
@@ -282,8 +348,7 @@ export function conversationInfo({alerts,reload,forwarding,host,sheet,name,group
       if(tiles.size)list.querySelector('.hub-empty')?.remove();
     }
     redraw=()=>{
-      const q=query?.value.trim().toLowerCase();
-      if(!search&&category==='Media'){
+      if(category==='Media'){
         if(!list.classList.contains('hub-media-grid')){
           list.replaceChildren();list.classList.add('hub-media-grid');
         }
@@ -293,9 +358,7 @@ export function conversationInfo({alerts,reload,forwarding,host,sheet,name,group
       list.replaceChildren();
       for(const [id,item] of [...getRecords()].reverse()){
         const text=plainBody(item.body);
-        if(search){
-          if(text&&(!q||text.toLowerCase().includes(q)))result(list,id,item);
-        }else if(category==='Links'){
+        if(category==='Links'){
           for(const url of links(text)){
             addLinkCard(list,url);
           }
@@ -305,9 +368,15 @@ export function conversationInfo({alerts,reload,forwarding,host,sheet,name,group
           else if(item.trigger.querySelector('.social-dm-media[data-state=loading]'))el(list,'small','','Loading attachment…');
         }
       }
-      if(!list.childElementCount)el(list,'p','hub-empty',search?'No matching messages':('No '+category.toLowerCase()+' in loaded messages'));
+      if(!list.childElementCount)el(list,'p','hub-empty','No '+category.toLowerCase()+' in loaded messages');
     };
     redraw();
+  }
+  function browse(label){
+    clearBrowse();
+    const search=label==='Search conversation',root=search?searchPage:gallery;
+    if(search)searchHistory();
+    else browseGallery(root);
     if(older){
       const load=button(root,'Load earlier messages',async()=>{
         load.disabled=true;load.textContent='Loading…';
