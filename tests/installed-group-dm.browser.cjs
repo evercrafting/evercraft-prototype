@@ -351,7 +351,15 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    await p.evaluate(()=>window.dispatchEvent(new Event('blur')));
    await p.mouse.up();
    assert.equal(await screen.locator('[data-reply-drag],.chat-reply:visible,.chat-actions[open]').count(),0);
-   await el.evaluate(node=>Promise.all(node.getAnimations().map(animation=>animation.finished)));
+   // The DM text lives inside the moving surface. Its own animation list is empty.
+   await el.evaluate(async node=>{
+     const surfaces=[node.closest('[data-actions]'),node.closest('#staging-friends').querySelector('.reply-cue')];
+     const pending=surfaces.flatMap(surface=>surface.getAnimations().map(animation=>animation.finished));
+     if(pending.length)await Promise.race([
+       Promise.all(pending),
+       new Promise((_,reject)=>setTimeout(()=>reject(Error('Swipe return stalled')),1200))
+     ]);
+   });
    assert.equal(await screen.locator('.reply-cue').evaluate(node=>getComputedStyle(node).opacity),'0');
   }
   async function hold({p,screen,ctx},el,drag=false){
