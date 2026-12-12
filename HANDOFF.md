@@ -1,3 +1,9 @@
+## Isolated voice preview and recording interruptions
+
+On work/social-conversation-state, the local voice experiment keeps a 44 px play control, scrubber, remaining time and recorder actions aligned at 320 and 390 px. A delayed grant after Cancel closes the track. Mute or track loss discards the interrupted recording. Run tests/voice-note.browser.cjs with an optional EVERCRAFT_VOICE_EVIDENCE directory. Chromium used generated audio through MediaRecorder and WPE WebKit exercised decoded PCM playback only. Neither test accessed a microphone or sent audio over the network. All 122 local checks passed.
+
+Keep this module outside the installed entry point and cache. Private transport, recording consent on hardware, authorization, limits, revocation, deletion and paired QA still require protected work. The latest Pages reference is now #395 (9685d8d). Preserve both cover updates during authorized integration. Keep #383 and #386 under their existing holds.
+
 ## Preserve keyboard focus across interrupted gestures
 
 On work/social-conversation-state, run EVERCRAFT_PAN=1 with tests/installed-group-dm.browser.cjs. Both mobile Chromium and WPE WebKit reproduced a false blur on 4f0c539 when lifting one finger and moving the other one pixel. The shared composer now abandons keyboard dismissal on additional contacts, interruption, cancellation and horizontal reply. Both engines kept the focused draft and reply through the injected contact change and dismissed on the next deliberate vertical drag. Short group and long direct offsets stayed at 0 and 1005 px. All 122 local checks passed.
