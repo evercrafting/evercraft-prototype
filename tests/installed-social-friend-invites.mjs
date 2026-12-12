@@ -20,8 +20,19 @@ test('accepts only canonical Evercraft friend codes and exact owned invite paths
     'https://evercraft.evercraft-app.workers.dev/friends/add?friend='+code+'#foreign',
   ]) assert.equal(parseFriendInvite(bad),null,bad);
 });
-test('the bundled encoder and offline decoder agree on the exact invite URL',()=>{
-  const make=createQr(0,'M');make.addData(link);make.make();
+const branded='https://joinevercraft.com/invite/#/account-friends?friend='+code;
+test('official links are receive-only and cannot smuggle another destination or parameter',()=>{
+  for(const path of ['','join/','invite/'])assert.equal(parseFriendInvite(branded.replace('invite/',path)),code);
+  for(const bad of [
+    branded+'&friend='+code,branded+'&redirect=https://example.org/',branded+'#extra',
+    branded.replace('/invite/', '/invite/?next=external'),branded.replace('/invite/','/other/'),
+    branded.replace('https:', 'http:'),branded.replace('.com/', '.com:444/'),
+    branded.replace('joinevercraft','user@joinevercraft'),branded.replace('.com/', '.com.example.org/'),
+    branded.replace(code,'ABC123'),branded.replace(code,code.toLowerCase())
+  ])assert.equal(parseFriendInvite(bad),null);
+});
+for(const url of [link,branded])test('offline QR round trip for '+new URL(url).hostname,()=>{
+  const make=createQr(0,'M');make.addData(url);make.make();
   assert.match(make.createDataURL(5,20),/^data:image\/gif;base64,/);
   const count=make.getModuleCount(), scale=5, border=4, width=(count+border*2)*scale;
   const rgba=new Uint8ClampedArray(width*width*4).fill(255);
@@ -31,7 +42,9 @@ test('the bundled encoder and offline decoder agree on the exact invite URL',()=
       rgba[pos]=rgba[pos+1]=rgba[pos+2]=0;
     }
   }
-  assert.equal(decodeQr(rgba,width,width,{inversionAttempts:'dontInvert'}).data,link);
+  const decoded=decodeQr(rgba,width,width,{inversionAttempts:'dontInvert'}).data;
+  assert.equal(decoded,url);
+  assert.equal(parseFriendInvite(decoded),code);
 });
 test('unavailable camera leaves the manual-code fallback',async()=>{
   const signal=new AbortController().signal,video={srcObject:null};

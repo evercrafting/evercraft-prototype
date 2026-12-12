@@ -1,6 +1,6 @@
 ## Public domain entry rehearsal
 
-`work/branded-entry-prep` starts at the #381 Pages merge 3e2497c. See docs/PUBLIC-ENTRY.md for the isolated build and activation order. Generated entry, invite, privacy and terms paths passed intercepted iPhone 13 and Pixel 7 Chromium tests. DNS binding, real TLS, QR client acceptance and provider verification remain open. No runtime or workflow changes. Do not merge this preparation to publish the domain.
+`work/branded-entry-prep` includes the #384 Pages merge 51628d2. See docs/PUBLIC-ENTRY.md for the isolated build and activation order. Generated entry, invite, privacy and terms paths passed intercepted iPhone 13 and Pixel 7 Chromium tests. DNS binding, real TLS, QR client acceptance and provider verification remain open. The draft now accepts exact branded QR fragments in the installed reader, with legacy senders unchanged. Both QR formats passed offline. No workflow changes. Do not merge to deploy the static site.
 
 ## Guest sign-in visual correction
 

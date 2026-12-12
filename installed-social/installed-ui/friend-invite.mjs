@@ -20,6 +20,9 @@ export function friendInviteLink(value) {
 export function parseFriendInvite(value){
   const direct=formatFriendCode(value);
   if(direct||typeof value!=='string'||value.length>350)return direct;
+  // Receive exact branded links before switching senders. Never navigate to scanned input.
+  const branded=/^https:\/\/joinevercraft\.com\/(?:invite\/|join\/)?#\/account-friends\?friend=([A-F0-9]{12})$/.exec(value.trim());
+  if(branded)return branded[1];
   try{
     const url=new URL(value.trim());
     if(url.username||url.password||url.protocol!=='https:')return null;

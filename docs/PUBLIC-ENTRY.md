@@ -2,6 +2,10 @@
 
 The first domain release is a static front door. The current app, authentication, deck links, service worker, local storage and installed shortcuts stay on their original origin. The site has no account API, automatic redirect, provider callbacks, manifest or service worker. A deliberate click opens the original app. The terms link points to the maintained legal document. Keep the existing QR and share targets until the recipient checks below pass.
 
+## Review package
+
+The prebuilt `_review/EverCraft-Public-Entry.zip` contains only the generated site and response headers. SHA-256 `823d43d856655322e34ec793abaa80ec5f4ab914f2bb30901c701197021e5719`. Use a separate static project for this archive. The installed reader code is excluded and needs its own review. Keep the existing host and sender URLs while domain activation is pending. The screenshot is the live #384 sign-in at iPhone 13 Chromium dimensions.
+
 ## Rehearsal
 
 From a clean checkout with Playwright and Chromium available, build to a fresh directory outside the repository. The test intercepts all requests and exercises the generated site under its intended HTTPS origin. It applies the generated headers and requires no real account.
