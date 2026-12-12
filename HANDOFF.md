@@ -1,3 +1,9 @@
+## Installed Social gestures and composer
+
+Branch `work/social-hold-viewer` follows #376 at `2813aa6`. Compare the new friends-hold, group-hold and hold-tools modules with friends-chat, group-chat and chat-tools. The new shell preserves the previous paths for older cached clients. Both conversations use the same composer dock. Hold a delivered message for Reply or Pin for me. Tap a direct photo or GIF for full view. Groups keep the text-only transport, member checks, moderation and shared backgrounds. Pins and nicknames remain personal.
+
+Virtual iPhone and Pixel checks cover held messages, movement cancellation, media viewing, draft retention, dock position, replies, pins and group controls. Chromium uses touch input and WebKit uses pointer holds and touch taps. The PR tracks release checks and exact deployment. Next verify the installed keyboard, safe areas and long-press feel on hardware after deployment.
+
 ## Installed Social conversation polish
 
 Branch `work/social-conversation-polish` starts at #367 (`7c166316`). The new Pages entry is `friends-chat.mjs`, derived from `friends-avatar.mjs`. Compare `group-chat.mjs` against `group-dm-pane.mjs`. Previous module paths remain byte-identical for cached clients. The Social Worker, capability switches, authentication and saved decks are unchanged.
