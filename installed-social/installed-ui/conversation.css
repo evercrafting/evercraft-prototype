@@ -1,0 +1,203 @@
+/* One rhythm for both timelines. Keep touch targets larger than their glyphs. */
+#staging-friends.evercraft-social-screen[open]{--chat-accent:#eeeef0;--chat-panel:#212123;--chat-ink:#fafafa}
+#staging-friends .social-header,#staging-friends[data-thread=true] .social-header,#staging-friends .chat-dock{background:#101011;border-color:transparent}
+#staging-friends .social-shell{background:#101011}
+#staging-friends .social-inbox-avatar,#staging-friends .social-header-avatar,#staging-friends .social-group-log li .social-bubble-avatar,#staging-friends .social-message-line>.social-bubble-avatar{background:#38383b;color:#fafafa}
+#staging-friends .social-snippet{color:#bcbcbf}
+#staging-friends nav button[aria-current=true],#staging-friends .chat-shortcuts button:first-child,#staging-friends .social-group-pane:not(.chat-open) form>button{background:#323234;color:white;border-color:#474749}
+#staging-friends[data-thread=true] .social-header-inner{min-height:52px;padding-block:.15rem}
+#staging-friends[data-thread=true] .chat-title{justify-content:flex-start;font-size:1.06rem;letter-spacing:-.015em}
+#staging-friends .chat-title::after,#staging-friends .social-exit{color:#eee}
+#staging-friends .social-thread ul,#staging-friends .social-group-pane .social-group-log ol{gap:10px}
+#staging-friends .social-thread li[data-grouped=true],#staging-friends .social-group-pane .social-group-log ol li[data-block=true]{margin-top:-8px}
+#staging-friends .social-thread li[data-grouped] .social-message-line>.social-bubble-avatar{visibility:visible}
+#staging-friends .social-thread li:has(+li[data-grouped=true]) .social-message-line>.social-bubble-avatar{visibility:hidden}
+#staging-friends .social-message-stack .social-message-bubble,#staging-friends .social-group-pane .social-group-log ol li p{background:#29292c;color:#fafafa}
+#staging-friends .social-message-stack .social-message-bubble:not([data-emoji]) p,
+#staging-friends .social-group-pane .social-group-log ol li p:not([data-emoji]){font-size:1rem;line-height:1.3;letter-spacing:normal;font-weight:400}
+#staging-friends li[data-sender=self] .social-message-stack .social-message-bubble,
+#staging-friends .social-group-pane .social-group-log ol li[data-mine=true] p{background:#f2f2f4;color:#151517}
+#staging-friends .social-group-log li strong,#staging-friends .social-bubble-meta strong{font-size:.74rem;font-weight:500;color:#c4c4c7}
+#staging-friends .social-group-log li strong time,#staging-friends .social-bubble-meta time{color:#adadb1}
+#staging-friends[data-thread=true] .chat-dock .social-composer{background:#262628;box-shadow:none;border-radius:1.5rem;border:0;padding-block:0;align-items:end}
+#staging-friends[data-thread=true] .chat-dock .social-composer .social-send-icon:not(:disabled){color:#131314}
+#staging-friends[data-thread=true] .chat-dock .social-composer .social-send-icon:not(:disabled)::before{background:#fafafa}
+#staging-friends[data-thread=true] .chat-dock .social-composer .social-send-icon:disabled::before{background:#38383b}
+#staging-friends .chat-reply span{display:block;text-align:left}
+#staging-friends .chat-reply strong{display:block;overflow:hidden;text-overflow:ellipsis;font-size:.8rem;color:white}
+#staging-friends .chat-reply button{background:none;color:white}
+#staging-friends .chat-actions>button::after{background:#eee}
+#staging-friends .chat-selected{outline:none;scale:1.018}
+#staging-friends:has(.chat-actions[open]) :is(.social-header,.chat-dock,.social-thread li:not(:has(.chat-selected)),.social-group-log li:not(:has(.chat-selected))){opacity:.38}
+#staging-friends [data-swipe]{position:relative;z-index:1}
+#staging-friends [data-swipe]::after{
+  content:'↩';position:absolute;top:50%;right:calc(100% + 10px);translate:0 -50%;
+  display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#343436;color:white;font:20px/1 system-ui;scale:.7
+}
+#staging-friends [data-swipe=left]::after{left:calc(100% + 10px);right:auto}
+#staging-friends [data-ready=true]::after{background:#eee;color:#171719;scale:1}
+#staging-friends .chat-viewer[open] img{animation:none}
+@media(prefers-reduced-motion:no-preference){
+  #staging-friends :is(.social-thread,.social-group-log,.chat-title){animation:ec-thread-in .22s cubic-bezier(.2,.8,.2,1)}
+  #staging-friends .social-group-pane:not(.chat-open)>div{animation:ec-list-in .19s ease-out}
+  #staging-friends .social-thread li[data-entering=true] .social-message-line,
+  #staging-friends .social-group-log li:is([data-arrival],[data-pending=pending]){animation:ec-deliver .23s cubic-bezier(.16,.85,.28,1);transform-origin:left bottom}
+  #staging-friends .social-thread li[data-sender=self] .social-message-line,#staging-friends .social-group-log li[data-mine=true]{transform-origin:right bottom}
+  #staging-friends :is([data-actions],.social-header,.chat-dock,.social-thread li,.social-group-log li){transition:opacity .14s,scale .14s}
+  #staging-friends [data-swipe]::after{transition:scale .1s}
+  #staging-friends button:active:not(:disabled,.social-conversation-row){scale:.96}
+  #staging-friends button{transition:scale .12s,background-color .14s}
+  @keyframes ec-thread-in{from{opacity:.4;transform:translateX(18px)}}
+  @keyframes ec-list-in{from{opacity:.4;transform:translateX(-15px)}}
+  @keyframes ec-deliver{from{opacity:.3;transform:translateY(10px) scale(.95)}}
+}
+/* Scope interaction styling to the installed Social surface. Keep keyboard
+   navigation visible, including after switching input methods in a dialog. */
+#staging-friends{--social-accent:#eee;--social-stroke:#ffffff15;--surface:#202022;--muted:#b6b6bb}
+#staging-friends :is(button,summary,[data-actions],.chat-quote,textarea,input,select,dialog){-webkit-tap-highlight-color:transparent}
+#staging-friends[data-pointing=true] :is(button,summary,[tabindex],dialog,input,textarea,select):focus{outline:none!important}
+#staging-friends:not([data-pointing]) :is(button,summary,[tabindex],input,select):focus-visible{outline:2px solid #f2f2f4!important;outline-offset:-2px}
+#staging-friends .social-thread [data-actions],#staging-friends .social-group-log [data-actions],
+#staging-friends :is(.social-message-line,.social-group-log li,.social-day,.chat-reply,.chat-title),#staging-friends [data-actions] *,#staging-friends .chat-quote,#staging-friends .chat-actions,#staging-friends .chat-viewer img{
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none
+}
+#staging-friends :is(input,textarea){-webkit-user-select:text;user-select:text}
+#staging-friends .social-header-inner .chat-pin-count{background:#29292c;color:#efeff0;border:0}
+#staging-friends .social-shell .social-scrollbox:not([style*="wallpaper"]){background:#101011}
+#staging-friends .social-shell :is(.social-card,.social-intro,.social-request-tabs,.social-friend-request-preference,.social-group-pane:not(.chat-open),.social-wallpaper-menu):not(.social-composer),
+#staging-friends .account-body>details{background:#19191b;border-color:transparent;box-shadow:none}
+#staging-friends .social-shell :is(.social-conversations,.social-group-pane.chat-open,.social-card.social-friend-group,.social-card.social-add-page){background:none;border:0;box-shadow:none}
+#staging-friends .social-shell :is(.social-search,input.social-search:focus,.social-group-pane input:not([type=checkbox])){background:#272729;color:white;border-color:transparent;box-shadow:none}
+#staging-friends .social-shell .social-conversations .social-conversation-row{background:none;border:0;border-radius:14px}
+#staging-friends .social-shell .social-conversations .social-conversation-row:active{background:#ffffff0e}
+#staging-friends .social-shell .social-request-tabs button[aria-selected=true]{background:#414144;color:white}
+#staging-friends .chat-sheet[open],#staging-friends .chat-sheet[open]>header{background:#19191b;border:0;box-shadow:none}
+#staging-friends .chat-sheet[open] .chat-pins{background:#242426;padding:.75rem}
+#staging-friends .chat-sheet[open] :is(button,summary,select){background:#303033;color:#f6f6f7;border:none;box-shadow:none}
+#staging-friends .chat-sheet .chat-pins div>button:first-child{flex:1;background:none;padding:.4rem}
+#staging-friends .chat-sheet .chat-pins div>button:last-child{flex:none;background:none;padding:.4rem;color:#d1d1d6}
+#staging-friends .chat-sheet.chat-actions[open]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(14rem,calc(100vw - 24px));padding:5px;gap:0;align-content:start;grid-auto-rows:max-content;box-shadow:0 6px 32px #0006;border:0;border-radius:18px;background:#29292c}
+#staging-friends .chat-sheet.chat-actions[open]:has(details[open]){width:min(calc(100vw - 24px),18rem)}
+#staging-friends .chat-sheet.chat-actions[open]>button,#staging-friends .chat-sheet.chat-actions[open] summary{
+  flex:none;min-height:44px;font-size:.94rem;padding:.45rem .55rem;background:none;font-weight:500;line-height:1.2;border-radius:10px
+}
+#staging-friends .chat-sheet.chat-actions[open]>button+button,#staging-friends .chat-actions details{border:none}
+#staging-friends .chat-sheet.chat-actions[open] button:active{background:#ffffff15}
+#staging-friends .chat-sheet.chat-actions[open] .chat-delete{color:#ff9696}
+#staging-friends .chat-sheet.chat-actions[open] .chat-copy::after{width:11px;height:13px;border:1.5px solid;border-radius:3px;mask:none;background:none;box-shadow:-3px 3px #29292c,-4px 4px #ddd;margin-right:3px}
+#staging-friends .chat-sheet.chat-actions[open] .chat-delete::after{display:none}
+#staging-friends .chat-sheet.chat-actions[open] .reaction-quick button{background:none;min-width:0;padding:0;flex:1}
+#staging-friends .social-message-stack .social-bubble-meta{margin:0 0 3px 10px}
+#staging-friends .social-message-stack .social-bubble-meta time,#staging-friends .social-group-log strong time{font-size:.66rem;color:var(--muted)}
+#staging-friends .social-group-log strong{margin:0 0 3px 10px}
+#staging-friends .social-thread li .social-message-line>.social-bubble-avatar{height:26px;flex-basis:26px}
+#staging-friends .social-thread li[data-sender] .social-message-bubble,#staging-friends .social-group-pane .social-group-log ol li p{border:0;box-shadow:none}
+#staging-friends .chat-dock{padding-top:.32rem}
+#staging-friends:not([data-pointing]) .chat-dock .social-composer:has(textarea:focus-visible){outline:2px solid #eee;outline-offset:1px}
+#staging-friends .chat-dock .chat-reply{display:flex;gap:.4rem;align-items:center;padding:.1rem 0 .4rem .8rem;border:0;background:none}
+#staging-friends .chat-dock .chat-reply[hidden]{display:none}
+#staging-friends .chat-dock .chat-reply>span{min-width:0;flex:1;color:var(--muted);line-height:1.38}
+#staging-friends .chat-dock .chat-reply button{padding:0;width:44px;height:44px;font:22px/1 system-ui;text-align:center;background:none;color:#ddd}
+#staging-friends .social-message-stack .chat-quote,#staging-friends .social-group-pane .social-group-log .chat-quote{
+  display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0 0 -5px;
+  padding:.46rem .85rem .68rem;border:0;border-radius:17px;background:#242426;color:#c7c7cb;font-size:.84rem;line-height:1.28;text-align:start;box-shadow:none
+}
+#staging-friends .chat-quote+ :is(.social-message-bubble,p){position:relative}
+#staging-friends .social-message-stack .social-dm-media{border-radius:18px;border:0;box-shadow:none;margin:0;min-height:0}
+#staging-friends .social-message-stack .social-dm-media:is([data-state=loading],[data-state=preview]){background:#252528}
+#staging-friends .social-message-stack .social-dm-media:is([data-state=gone],[data-state=failed]){aspect-ratio:auto!important;min-height:56px;background:#242426}
+#staging-friends .social-message-stack .social-dm-media .social-dm-image{display:block;border:0;box-shadow:none}
+#staging-friends .social-message-stack .social-message-bubble:has(.social-dm-media) p{background:none;color:#eee;padding:.25rem .35rem;margin:0;font-size:.92rem}
+#staging-friends .emoji-sheet[open]{border:0}
+#staging-friends .emoji-grid .emoji-all{grid-column:1/-1;align-self:end;padding:0 .3rem .45rem;font-size:.85rem;color:#ccc}
+#staging-friends .emoji-tabs{gap:0;justify-content:space-between}
+#staging-friends .emoji-tabs button{flex:1 0 33px;min-width:33px;width:auto}
+@media(prefers-reduced-motion:no-preference){
+  #staging-friends .chat-sheet.chat-actions[open]{animation:none}
+  #staging-friends .chat-sheet.chat-actions{opacity:0;scale:.94;transition:opacity .13s,scale .16s,display .16s allow-discrete,overlay .16s allow-discrete}
+  #staging-friends .chat-sheet.chat-actions[open]{opacity:1;scale:1}
+  #staging-friends .chat-sheet.chat-actions:not([open]){pointer-events:none}
+  @starting-style{#staging-friends .chat-sheet.chat-actions[open]{opacity:0;scale:.94}}
+  #staging-friends .chat-viewer[open]{animation:ec-focus .18s ease-out}
+  #staging-friends .emoji-sheet[open]{animation:ec-rise .16s ease-out}
+  @keyframes ec-focus{from{background:transparent}}
+  @keyframes ec-rise{from{translate:0 14px;opacity:.5}}
+}
+/* Use the same surfaces in inbox, contacts, group setup and customization.
+   Preserve the semantic request actions, user artwork and selected wallpapers. */
+#staging-friends .social-shell :is(.social-connect-card,.social-connect-card.social-share-panel,.social-group-pane:not(.chat-open) form,.social-group-pane fieldset,.social-connect-qr-card){
+  background:#1e1e21;border:none;box-shadow:none
+}
+#staging-friends .social-shell .social-add-page .social-connect-card.social-share-panel:not([hidden]){border:none;background:#1e1e21}
+#staging-friends .social-shell .social-add-page .btn,
+#staging-friends .social-shell .social-profile .btn,
+#staging-friends .social-shell .social-inbox-compose,
+#staging-friends .social-shell .social-friend-destinations .btn:last-child,
+#staging-friends .social-friend-group:not([role]) .social-contact-actions .btn,
+#staging-friends .social-shell .social-group-pane:not(.chat-open) li button{
+  border:none;background:#2d2d30;color:#f1f1f2;box-shadow:none
+}
+#staging-friends .social-shell .social-group-pane:not(.chat-open) li button::before,
+#staging-friends .social-shell .social-group-pane:not(.chat-open) fieldset label:has(:checked),
+#staging-friends .social-shell li:nth-child(n) .social-avatar,
+#staging-friends .social-shell .social-profile .social-avatar{background:#39393d;color:#eee;border:0}
+#staging-friends .social-shell .social-group-pane fieldset input{accent-color:#eee}
+#staging-friends .social-shell .social-connect-lookup input,
+#staging-friends .chat-sheet .chat-settings :is(select,input:not([type=checkbox])){border:0;background:#2a2a2d;color:#fafafa;box-shadow:none}
+#staging-friends .social-shell .social-friend-request-preference input:checked{background:#606065;border-color:#777}
+#staging-friends .social-shell .social-inbox-unread-dot{background:white}
+#staging-friends .social-shell .social-group-pane.chat-open .social-group-log strong{padding:0}
+#staging-friends .social-shell .social-group-pane.chat-open .social-group-log li:has(.chat-quote){max-width:80%}
+#staging-friends .social-shell .social-group-pane.chat-open .social-group-log li .chat-quote{min-width:0;width:fit-content;max-width:100%}
+#staging-friends .social-message-stack .chat-quote{box-sizing:border-box}
+#staging-friends .social-shell .social-group-pane.chat-open .social-group-log li[data-mine=true] .chat-quote{justify-self:end}
+/* Compact action rail. A second row only appears for media or moderation. */
+#staging-friends .chat-sheet.chat-actions[open]:not(:has(.chat-copy)){grid-template-columns:repeat(2,minmax(0,1fr));width:min(11rem,calc(100vw - 24px))}
+#staging-friends .chat-sheet.chat-actions[open]:has(.reaction-quick){width:min(20rem,calc(100vw - 24px))}
+#staging-friends .chat-sheet.chat-actions[open]>button:not(.chat-delete){
+  flex-direction:column-reverse;justify-content:center;gap:4px;padding:5px 0;min-height:54px;font-size:.79rem;text-align:center
+}
+#staging-friends .chat-sheet.chat-actions[open] .chat-copy::after{margin:0 0 4px 4px}
+#staging-friends .chat-sheet.chat-actions[open] :is(.chat-delete,details,.reaction-quick){grid-column:1/-1}
+#staging-friends .chat-sheet.chat-actions[open] :is(.chat-delete,summary){justify-content:center;font-size:.88rem}
+#staging-friends .chat-sheet.chat-actions[open] details[open]{padding:.2rem .4rem}
+#staging-friends [data-swipe]{will-change:transform}
+#staging-friends .social-header-inner .chat-title .social-header-avatar{flex:0 0 34px;height:34px;font-size:.78rem}
+#staging-friends .social-thread li>.social-day{color:#b4b4bb;font-weight:500;font-size:.74rem;margin:.55rem auto .7rem}
+#staging-friends .social-thread li>.social-day::before,#staging-friends .social-thread li>.social-day::after{display:none}
+#staging-friends .social-message-line .social-message-stack .social-message-bubble:not([data-emoji]):not(:has(.social-dm-media)),
+#staging-friends .social-group-pane.chat-open .social-group-log ol li p:not([data-emoji]){
+  padding:.43rem .8rem;overflow-wrap:anywhere;box-sizing:border-box
+}
+#staging-friends .social-message-stack .social-message-bubble:has(.social-dm-media){display:flex;flex-direction:column;gap:3px}
+#staging-friends .social-message-stack .social-message-bubble:has(.social-dm-media) p{order:1;align-self:start;line-height:1.3}
+#staging-friends [data-sender=self] .social-message-stack .social-message-bubble:has(.social-dm-media) p{align-self:end}
+#staging-friends .chat-viewer[open] img{touch-action:pinch-zoom}
+#staging-friends .chat-viewer::backdrop{background:transparent}
+#staging-friends .chat-viewer button{border:0;background:#28282bc9}
+#staging-friends .chat-sheet.chat-actions[open]>time{grid-column:1/-1;order:-2;padding:4px 0 1px;text-align:center;color:#bdbdc3;font-size:.72rem}
+#staging-friends .reply-slot{overflow:clip}
+#staging-friends .chat-dock .chat-reply{box-sizing:border-box;color:#ccc;font-size:.85rem}
+#staging-friends[data-keyboard] .chat-dock{padding-bottom:.35rem}
+#staging-friends .chat-dock .social-composer textarea::placeholder{color:#b3b3b9}
+#staging-friends .social-shell .social-request-row .social-request-icon[data-request-action=accept]{--request-face:#efeff1;color:#171719}
+#staging-friends .social-shell .social-request-row .social-request-icon:not([data-request-action=accept]){--request-face:#414143}
+#staging-friends .social-shell .social-card:is(.social-conversations,.social-friend-group:not([role]),.social-add-page){padding-inline:.2rem;background:transparent}
+#staging-friends .social-shell :is(.social-conversations,.social-friend-group:not([role])) li{border-color:transparent}
+#staging-friends .social-shell .social-conversations .social-conversation-label strong{font-size:1rem;letter-spacing:-.01em}
+#staging-friends .social-shell .social-conversations .social-snippet{font-size:.88rem;color:#b7b7bc}
+#staging-friends .social-shell :is(.social-profile,.social-group-pane,.social-card,.chat-shortcuts) :is(small,time,.chat-handle),
+#staging-friends .chat-sheet .chat-settings :is(p,small,label){color:#bcbcc2}
+#staging-friends .chat-sheet .chat-settings :is(input,select){font-size:16px;accent-color:#eee}
+#staging-friends .chat-identity{display:flex;align-items:center;gap:.65rem}
+#staging-friends .chat-sheet .chat-settings .chat-owner{background:#39393d;color:#eee;flex:none}
+#staging-friends .chat-sheet .chat-settings :is(button,summary){border-radius:14px;font-size:.95rem}
+#staging-friends .chat-sheet .chat-settings form{display:grid;gap:.45rem;min-width:0}
+#staging-friends .chat-sheet .chat-settings :is(input:not([type=checkbox]),select){box-sizing:border-box;max-width:100%;min-height:44px}
+#staging-friends .chat-sheet .chat-pins h3{margin:.25rem 0;font-size:1rem}
+#staging-friends .chat-sheet .chat-pins small{color:#b7b7bb}
+#staging-friends .chat-sheet .chat-pins p{margin:.4rem 0;font-size:.9rem}
+#staging-friends .chat-sheet[open]::backdrop{background:#0007}
+#staging-friends .chat-sheet.chat-actions[open]::backdrop{background:#0002}
+#staging-friends .social-shell .social-group-pane:not(.chat-open) summary,
+#staging-friends .social-shell .chat-shortcuts button:last-child{background:#eee;color:#171719}

@@ -152,7 +152,7 @@ const friendsEntry=html=>html.match(/installed-ui\/(friends[\w-]*\.mjs)\?/)[1];
     await healthy('new install',saved,newFriends);
     // 5. Additive rollback, before the rollback worker lands: the new client misses its new modules.
     root=rollback; workerUpdates=false; slowShell=true;
-    const newMissed=await evict(newKey,'-messaging\\.mjs$|-avatar\\.mjs$|/list-avatars|/peer-avatar-share|/group-dm-|/realtime-feed|/dm-|/avatar-view|/conversation-avatar|/catalog-client');
+    const newMissed=await evict(newKey,'conversation[.](mjs|css)$|conversation-tools[.]mjs$|-messaging\\.mjs$|-avatar\\.mjs$|/list-avatars|/peer-avatar-share|/group-dm-|/realtime-feed|/dm-|/avatar-view|/conversation-avatar|/catalog-client');
     assert(newMissed.length>=4,'evicted the new Social modules');
     await sameBytes('new client miss after rollback',candidate,newMissed);
     await healthy('new client after rollback deploy',saved,newFriends);

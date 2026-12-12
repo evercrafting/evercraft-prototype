@@ -1,0 +1,274 @@
+// System glyphs only. Reuse the same catalog in both chats and reaction menus.
+const segments=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
+const emoji=/^(?:\p{Regional_Indicator}{2}|[#*0-9]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier}|[\u{E0020}-\u{E007F}]|\u200D\p{Extended_Pictographic})*)$/u;
+export function emojiSize(text){
+  if(!segments||!text||text.length>150)return '';
+  let n=0;
+  for(const {segment} of segments.segment(text)){
+    if(!segment.trim())continue;
+    if(!emoji.test(segment)||++n>6)return '';
+  }
+  return n===1?'one':n?'few':'';
+}
+function add(parent,tag,cls,text=''){
+  const el=document.createElement(tag);
+  el.className=cls;el.textContent=text;parent.append(el);
+  return el;
+}
+function button(parent,text,label,handler){
+  const b=add(parent,'button','',text);
+  b.type='button';b.setAttribute('aria-label',label);b.title=label;b.onclick=handler;
+  return b;
+}
+const quick=['❤️','😂','🔥','😮','😢','👍'];
+const tones=['','🏻','🏼','🏽','🏾','🏿'];
+const categories=['◷','😀','👋','🐻','🍔','🚗','⚽','💡','🔣','🏁'];
+// OS emoji support can be newer than the browser's Unicode tables.
+const normalize=s=>s.toLowerCase().normalize('NFD').replace(/\p{Mark}/gu,'').replace(/[-_:]/g,' ');
+const aliases=new Map([['😂','lol laughing crying'],['❤️','love red heart'],['👍','yes like +1'],
+  ['🙏','please thank you prayer'],['🔥','lit hot'],['😢','sad crying'],['🎉','party celebrate']]);
+let catalog;
+async function load(){
+  if(catalog)return catalog;
+  const groups=(await import('./emoji-data.mjs')).default;
+  const entries=Object.values(groups).flat(),index=new Map(),terms=new Map();
+  for(const row of entries){
+    terms.set(row,normalize(row[1]+' '+(aliases.get(row[0])||'')));
+    for(const symbol of [row[0],...row[2]||[]]){
+      index.set(symbol,row);
+      index.set(symbol.replaceAll('️',''),row);
+    }
+  }
+  return catalog={groups,entries,index,terms};
+}
+export function emojiPicker(host,signal){
+  const sheet=add(host,'dialog','emoji-sheet');
+  sheet.setAttribute('aria-label','Emoji picker');
+  const head=add(sheet,'div','emoji-head');
+  const search=add(head,'input','');
+  search.type='search';search.placeholder='Search emojis';search.setAttribute('aria-label',search.placeholder);
+  search.autocomplete='off';search.maxLength=48;
+  const tone=button(head,'👋','Skin tone',()=>{toneList.hidden=!toneList.hidden;});
+  button(head,'×','Close emoji picker',()=>sheet.close());
+  const toneList=add(sheet,'div','emoji-tones');
+  toneList.hidden=true;
+  const label=add(sheet,'strong','emoji-label');label.setAttribute('aria-live','polite');
+  const grid=add(sheet,'div','emoji-grid');
+  const tabs=add(sheet,'div','emoji-tabs');
+  let key,tint=0,history=[],selected,choose,rev=0;
+  function save(){
+    if(key)try{localStorage.setItem(key,JSON.stringify({history,tint}));}catch{}
+  }
+  function account(namespace){
+    key=namespace;
+    try{
+      const data=JSON.parse(localStorage.getItem(key));
+      history=Array.isArray(data?.history)?data.history.filter(v=>typeof v==='string'&&v.length<=32).slice(0,24):[];
+      tint=Number.isInteger(data?.tint)&&tones[data.tint]!==undefined?data.tint:0;
+    }catch{history=[];tint=0;}
+  }
+  const toned=row=>tint&&row[2]?.[tint-1]||row[0];
+  function remember(value){
+    if(!value||!emoji.test(value))return;
+    history=[value,...history.filter(v=>v!==value)].slice(0,24);save();
+  }
+  tones.forEach((v,i)=>button(toneList,'👋'+v,['Default','Light','Medium light','Medium','Medium dark','Dark'][i]+' skin tone',()=>{
+    tint=i;save();toneList.hidden=true;draw();
+  }));
+  function draw(){
+    const {groups,entries,index,terms}=catalog;
+    const q=search.value.trim().toLowerCase();
+    const names=['Recent',...Object.keys(groups)];
+    const words=normalize(q).trim().split(/\s+/);
+    const recent=history.filter(v=>index.has(v)).map(v=>[v,index.get(v)[1]]);
+    const exact=index.get(q);
+    const rows=exact?[[exact[2]?.includes(q)?q:exact[0],exact[1]]]:
+      q?entries.filter(row=>words.every(word=>terms.get(row).includes(word))):
+      selected?groups[names[selected]]:entries;
+    // Recents occupy the first few cells. Keep the complete library in the same scroll surface.
+    const home=!selected&&!q;
+    tone.textContent='👋'+tones[tint];
+    [...toneList.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tint)));
+    label.textContent=q?(rows.length?'Search results':'No emojis found'):names[selected];
+    if(home)label.textContent=recent.length?'Recent':'All emojis';
+    for(const [i,tab] of [...tabs.children].entries())tab.setAttribute('aria-pressed',String(!q&&i===selected));
+    grid.replaceChildren();grid.scrollTop=0;
+    function cell(parent,row){
+      const symbol=toned(row);
+      button(parent,symbol,row[1],()=>{
+        if(!choose||choose(symbol)===false){label.textContent='Message is full';return;}
+        remember(symbol);sheet.close();
+      });
+    }
+    if(home&&recent.length){
+      for(const row of recent)cell(grid,row);
+      add(grid,'strong','emoji-all','All emojis');
+    }
+    let offset=0;
+    function page(){
+      const chunk=document.createDocumentFragment();
+      for(const row of rows.slice(offset,offset+84))cell(chunk,row);
+      offset+=84;grid.append(chunk);
+    }
+    page();
+    grid.onscroll=()=>{if(offset<rows.length&&grid.scrollHeight-grid.scrollTop-grid.clientHeight<180)page();};
+  }
+  search.oninput=()=>{if(catalog)draw();};
+  search.enterKeyHint='search';
+  search.spellcheck=false;
+  async function open(fn){
+    const token=++rev;
+    choose=fn;search.value='';toneList.hidden=true;
+    selected=0;
+    sheet.showModal();
+    label.textContent='Loading emojis…';
+    try{await load();}catch{label.textContent='Couldn’t load emojis. Reopen to retry.';return;}
+    if(signal.aborted||!sheet.open||token!==rev)return;
+    if(!tabs.children.length)['Recent',...Object.keys(catalog.groups)].forEach((name,i)=>{
+      button(tabs,categories[i],name,()=>{
+        selected=i;search.value='';toneList.hidden=true;draw();
+        tabs.children[i].scrollIntoView({block:'nearest',inline:'nearest'});
+      });
+    });
+    draw();
+    tabs.scrollLeft=0;
+  }
+  // Do not raise the system keyboard until the user explicitly taps search.
+  sheet.autofocus=true;
+  sheet.onclick=e=>{if(e.target===sheet&&e.clientY<sheet.getBoundingClientRect().top)sheet.close();};
+  sheet.onclose=()=>{if(!sheet.open){grid.replaceChildren();grid.onscroll=null;search.value='';choose=null;}};
+  function attach(input,send){
+    input.addEventListener('input',e=>{
+      if(e.isComposing||!e.data||e.data.length>32||emojiSize(e.data)!=='one')return;
+      remember(e.data);
+    },{signal});
+    const smile=button(send.parentNode,'','Choose emoji',()=>{
+      const start=input.selectionStart,end=input.selectionEnd;
+      open(symbol=>{
+        if(input.value.length-end+start+symbol.length>input.maxLength)return false;
+        input.setRangeText(symbol,start,end,'end');
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+        sheet.close();input.focus({preventScroll:true});
+      });
+    });
+    smile.className='emoji-open';
+    smile.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 14q4 5 8 0M9 9v.7M15 9v.7"/></svg>';
+    send.before(smile);
+  }
+  return {attach,account,open,remember,quick:()=>quick.map(v=>v==='👍'?v+tones[tint]:v),dispose:()=>sheet.remove()};
+}
+
+export function reactions({host,signal,picker,group,scroll,request,menu}){
+  const list=add(host,'dialog','chat-sheet reaction-list');
+  list.setAttribute('aria-label','Reactions');
+  const status=add(host,'div','reaction-status');
+  status.setAttribute('role','status');
+  let viewer,thread,names,records=new Map(),active=false,disabled=false,serial=0,notice,inspected;
+  const rows=new Map(),pending=new Map();
+  const kind=group?'group':'direct';
+  const votes=id=>rows.get(id)||new Map();
+  function details(id){
+    inspected=id;
+    const header=document.createElement('header');
+    list.replaceChildren(header);
+    add(header,'strong','','Reactions · '+votes(id).size);
+    button(header,'Done','Done',()=>list.close());
+    for(const [actor,symbol] of votes(id)){
+      const row=add(list,'div','reaction-person');
+      add(row,'span','',actor===viewer?'You':names?.get(actor)||'Participant');
+      add(row,'span','',symbol);
+      if(actor===viewer)button(row,'Remove','Remove reaction',()=>{list.close();change(id,symbol);});
+    }
+    if(!list.open)list.showModal();
+  }
+  function paint(id){
+    const item=records.get(id);
+    if(!item)return;
+    const old=item.row.querySelector('.reaction-counts');
+    if(!old&&!votes(id).size)return;
+    const counts=new Map();
+    for(const v of votes(id).values())counts.set(v,(counts.get(v)||0)+1);
+    const mine=votes(id).get(viewer);
+    const signature=JSON.stringify([[...counts],mine]);
+    if(old?.dataset.counts===signature)return;
+    const follow=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<30;
+    const before=item.row.getBoundingClientRect(),above=before.bottom<=scroll.getBoundingClientRect().top;
+    old?.remove();
+    if(counts.size){
+      const bar=document.createElement('div');bar.className='reaction-counts';bar.dataset.counts=signature;
+      for(const [v,n] of counts){
+        const b=button(bar,v+' '+n,(v===mine?'Remove ':'React with ')+v+', '+n,()=>change(id,v));
+        b.setAttribute('aria-pressed',String(v===mine));
+      }
+      button(bar,'•••','View reactions',()=>details(id));
+      item.trigger.after(bar);
+    }
+    if(follow)scroll.scrollTop=scroll.scrollHeight;
+    else if(above)scroll.scrollTop+=item.row.getBoundingClientRect().height-before.height;
+  }
+  async function change(id,symbol){
+    if(!active||!records.has(id)||pending.has(id)||signal.aborted||!emoji.test(symbol))return;
+    const map=votes(id),prior=map.get(viewer),next=prior===symbol?'':symbol;
+    rows.set(id,map);pending.set(id,true);serial++;
+    if(next){map.set(viewer,next);picker.remember(next);}else map.delete(viewer);
+    paint(id);
+    try{
+      await request('reactions.set',{kind,thread,target:id,symbol:next});
+    }catch{
+      if(!signal.aborted){
+        if(prior)map.set(viewer,prior);else map.delete(viewer);
+        paint(id);status.textContent='Couldn’t save reaction. Try again.';
+        clearTimeout(notice);notice=setTimeout(()=>status.textContent='',3000);
+      }
+    }finally{pending.delete(id);void refresh();}
+  }
+  async function refresh(){
+    const rev=++serial;
+    if(!viewer||!request||disabled||signal.aborted||!records.size)return;
+    const targets=[...records.keys()].reverse();
+    try{
+      for(let i=0;i<targets.length;i+=40){
+        const batch=targets.slice(i,i+40);
+        const data=await request('reactions.read',{kind,thread,targets:batch});
+        if(rev!==serial||signal.aborted)return;
+        if(!Array.isArray(data)||data.length>640)throw Error();
+        const result=new Map(batch.map(id=>[id,new Map()]));
+        for(const row of data){
+          if(!result.has(row.target)||typeof row.actor!=='string'||typeof row.symbol!=='string'||row.symbol.length>32||!emoji.test(row.symbol))throw Error();
+          result.get(row.target).set(row.actor,row.symbol);
+        }
+        active=true;
+        for(const [id,map] of result)if(!pending.has(id)){
+          rows.set(id,map);paint(id);
+        }
+        if(list.open&&result.has(inspected)){
+          if(votes(inspected).size)details(inspected);else list.close();
+        }
+      }
+    }catch(error){
+      if(signal.aborted||rev!==serial)return;
+      if(!active&&[400,403,404].includes(error.status))disabled=true;
+      active=false;rows.clear();list.close();menu.querySelector('.reaction-quick')?.remove();
+      for(const id of records.keys())paint(id);
+    }
+  }
+  function update(items){
+    records=items;
+    for(const id of rows.keys())if(!records.has(id))rows.delete(id);
+    if(list.open&&!records.has(inspected))list.close();
+    for(const id of rows.keys())paint(id);
+    void refresh();
+  }
+  function options(id){
+    if(!active||!records.has(id))return;
+    const line=add(menu,'div','reaction-quick');
+    for(const v of picker.quick()){
+      const b=button(line,v,'React '+v,()=>{menu.close();change(id,v);});
+      b.setAttribute('aria-pressed',String(votes(id).get(viewer)===v));
+    }
+    button(line,'+','More reactions',()=>{menu.close();picker.open(v=>change(id,v));});
+
+  }
+  return {update,refresh,options,identify:(me,key,people)=>{viewer=me;thread=key;names=people;void refresh();},
+    dispose:()=>{serial++;clearTimeout(notice);list.remove();status.remove();rows.clear();}};
+}

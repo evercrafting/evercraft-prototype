@@ -306,6 +306,10 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   assert((await groupDraft.boundingBox()).width>200);
   await picker(b).locator('.emoji-tabs button').first().waitFor();
   await capture(b,'picker');
+  const search=picker(b).getByPlaceholder('Search emojis');
+  await search.fill('👍🏾');
+  assert.equal(await picker(b).locator('.emoji-grid button').innerText(),'👍🏾');
+  await search.fill('');
   const tabs=picker(b).locator('.emoji-tabs button');
   assert.equal(await tabs.count(),10);
   for(let i=0;i<10;i++){
@@ -330,6 +334,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await hold(b,source,true);
   await hold(b,source);
   await capture(b,'hold');
+  assert(await b.screen.locator('.chat-actions[open] time').isVisible());
   const selected=b.screen.locator('.chat-selected');
   assert.equal(await selected.evaluate(el=>getComputedStyle(el).userSelect||getComputedStyle(el).webkitUserSelect),'none');
   assert.equal(await selected.evaluate(el=>el.dispatchEvent(new Event('selectstart',{bubbles:true,cancelable:true}))),false);
@@ -480,6 +485,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   assert.equal(await a.screen.locator('.chat-reply').isVisible(),false);
   await swipe(a,original);
   await capture(a,'reply');
+  assert(await a.screen.locator('.reply-slot').evaluate(el=>el.offsetHeight===el.firstChild.offsetHeight));
   assert.equal(await a.screen.locator('.chat-reply').evaluate(el=>getComputedStyle(el).borderBottomWidth),'0px');
   await draft.fill('Reply test');
   await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
@@ -513,6 +519,16 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await full.waitFor();
   assert.equal(await full.getAttribute('src'),await media.getAttribute('src'));
   assert.equal(await a.screen.locator('.chat-actions[open]').count(),0);
+  await capture(a,'viewer');
+  const rect=await full.boundingBox(),cx=rect.x+rect.width/2,cy=rect.y+rect.height/2;
+  const pull=async dy=>{
+    await a.p.mouse.move(cx,cy);await a.p.mouse.down();
+    await a.p.mouse.move(cx,cy+dy,{steps:6});await a.p.mouse.up();
+  };
+  await pull(35);await a.p.waitForTimeout(260);
+  assert(await full.isVisible());
+  await pull(118);await full.waitFor({state:'hidden',timeout:2000});
+  await media.tap();await full.waitFor();
   await a.screen.getByRole('button',{name:'Close attachment'}).tap();
   await hold(a,media);
   await a.screen.getByText('Reply',{exact:true}).tap();
