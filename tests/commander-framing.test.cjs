@@ -21,17 +21,28 @@ test("off-center subject and nonhuman dark silhouette are located deterministica
   const flat=new Uint8ClampedArray(n*n*4).fill(128);
   assert.equal(F.sample(flat),null,"do not assert a subject in a featureless image");
 });
-test("contain salient framing and guarantee edge-to-edge fill without excessive zoom",()=>{
+test("protect the top edge, aspect ratio and salient bounds on narrow and wide covers",()=>{
+  const ids=["img/ghoulcaller-gisa-art.webp","front:90eb0859-d24e-4703-8930-1cd4ac1fb3b6","front:91a7f124-79af-45c2-a43d-7004bbda3045","front:c47d09a5-a6d2-4bc2-bf65-b32e3c897c49","front:a934590b-5c70-4f07-af67-fbe817a99531"];
   for(const [width,height] of [[296,250],[388,250],[750,250],[72,52]]){
-    for(const key of ["img/ghoulcaller-gisa-art.webp","front:20094a0c-ea67-4c62-811a-5225f70d41f4","front:ab3d51a4-40f0-4606-b5f9-2686c12fd54b","front:08b2c1c8-52cd-4c7d-a15a-4703df31dd14","front:a934590b-5c70-4f07-af67-fbe817a99531"]){
-      const focus=F.explicitFrame(key);
-      assert(F.valid(focus),key);
+    for(const focus of [...ids.map(F.explicitFrame),F.sample(paintedSubject(37,6,6)),F.sample(paintedSubject(10,32,9)),null]){
       const g=F.layout(focus,626,457,width,height,{thumbnail:width===72});
-      assert(g.x<=0&&g.y<=0&&g.x+g.w>=.99999&&g.y+g.h>=.99999);
-      assert(g.y+focus.y*g.h>=0&&g.y+focus.y*g.h<=.80,key);
-      assert(g.w<=Math.max(1,(626/457)/(width/height))*1.18);
+      assert(g.y>=0,"source top pixels should not be cut off");
+      assert(Math.abs(g.w*width/(g.h*height)-626/457)<1e-8,"no stretch");
+      assert(g.w<=Math.max(1,(626/457)/(width/height))+1e-8,"cover never adds magnification");
+      if(g.contain)assert(g.x>=0&&g.x+g.w<=1.00001&&g.y+g.h<=1.00001);
+      else assert(g.x<=0&&g.x+g.w>=.99999&&g.y+g.h>=.99999);
+      if(focus){
+        const y1=Math.min(1,Math.max(.64,focus.y+focus.h*.52+.04));
+        const x0=Math.max(0,focus.x-focus.w*.52-.025),x1=Math.min(1,focus.x+focus.w*.52+.025);
+        assert(g.y+y1*g.h<=1.00001);
+        assert(g.x+x0*g.w>=-.00001&&g.x+x1*g.w<=1.00001);
+      }
     }
   }
+});
+test("wide tile fits the source when saliency is unavailable",()=>{
+  const g=F.layout(null,626,457,720,250);
+  assert(g.contain&&g.x>0&&g.y===0);
 });
 test("reviewed frames are bound to the exact trusted artwork URL",()=>{
   const id="909e62fa-4585-495e-812b-5df56af24610";

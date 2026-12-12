@@ -2304,3 +2304,6 @@ html[data-menu-pointer] .drawer [data-staging-social]:focus-visible{outline:none
 .overview-snapshot .overview-stat-note{margin:0;font-size:11px;line-height:1.3}
 
 #pkgrid [data-pid], #cdstrip [data-cdp], #pkprev img, .cdsheet #cdimg img { -webkit-touch-callout: none; }
+
+/* Keep automatic art level and protect its source top while the crop is calculated. */
+img[data-commander-frame] { object-position: 50% 0%; }

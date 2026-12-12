@@ -28,6 +28,11 @@
     "front:f3455651-e643-445e-9489-51e4e24fca4c":{x:0.65,y:0.42,w:0.63,h:0.63,z:1.04}, // Eddie Brock // Venom, Lethal Protector SPM #55
     "front:f5f80d82-d64c-466f-8874-9cfb00469f02":{x:0.51,y:0.34,w:0.7,h:0.65,z:1.02}, // Agent Venom SPM #49
     "front:560384fe-7be0-4b93-a515-2fe687ab2492":{x:0.5,y:0.38,w:0.77,h:0.66,z:1}, // Anti-Venom, Horrifying Healer SPM #1
+    "front:90eb0859-d24e-4703-8930-1cd4ac1fb3b6":{x:.55,y:.24,w:.76,h:.78,z:1}, // Nahiri, Forged in Fury MAT #36
+    "front:bc3c9437-a7e3-4098-992c-ffc929ee0e6e":{x:.57,y:.24,w:.76,h:.78,z:1}, // Nahiri MAT #136
+    "front:85eaf5e7-77dc-4842-a70c-ce4ac7f724df":{x:.65,y:.28,w:.67,h:.78,z:1}, // Sephiroth, Fabled SOLDIER FIN #115
+    "front:7f31721a-8fd4-46ca-bef9-d24ad4663a58":{x:.65,y:.28,w:.67,h:.78,z:1}, // Sephiroth PFIN #115s
+    "front:c47d09a5-a6d2-4bc2-bf65-b32e3c897c49":{x:.37,y:.21,w:.85,h:.84,z:1}, // Venom, King in Black MAR #22
     "front:91a7f124-79af-45c2-a43d-7004bbda3045":{x:0.55,y:0.18,w:0.63,h:0.68,z:1}, // Doctor Doom, King of Latveria PMEI #2026-26
     "front:ee609b68-5c9c-43e0-aff4-eb1bbc8b2911":{x:0.51,y:0.33,w:0.78,h:0.65,z:1}, // Emrakul, the Exigent Doom FRA #438
     "front:b9997d93-4c6f-49dd-8ff0-76901fe78859":{x:0.56,y:0.34,w:0.79,h:0.7,z:1}, // Doctor Doom, King of Latveria LMAR #7
@@ -158,13 +163,22 @@
     if(!imageWidth||!imageHeight||!width||!height)return null;
     const ratio=(imageWidth/imageHeight)/(width/height);
     const bw=Math.max(1,ratio),bh=Math.max(1,1/ratio);
-    const focus=valid(frame)?frame:fallback;
-    // Do not zoom if it would crop away the salient subject's surrounding silhouette.
-    const scale=thumbnail?1:Math.max(1,Math.min(focus.z,.92/Math.max(bw*focus.w,bh*focus.h)));
-    const w=bw*scale,h=bh*scale;
-    const x=clamp((thumbnail ? .50 : .53)-focus.x*w,1-w,0);
-    const y=clamp((thumbnail ? .47 : .36)-focus.y*h,1-h,0);
-    return {w,h,x,y,px:w>1?clamp(-x/(w-1),0,1):.5,py:h>1?clamp(-y/(h-1),0,1):.5};
+    const known=valid(frame);
+    const focus=known?frame:fallback;
+    // A contrast hotspot is not a head. Keep the original top edge, with space
+    // for the whole salient region. Only crop sides outside its protected box.
+    const x0=known?clamp(focus.x-focus.w*.52-.025,0,1):0;
+    const x1=known?clamp(focus.x+focus.w*.52+.025,0,1):1;
+    const y1=known?clamp(Math.max(.64,focus.y+focus.h*.52+.04),0,1):1;
+    const coverFits=bw*(x1-x0)<=1.000001&&bh*y1<=1.000001;
+    // On extreme aspect ratios or weak evidence, fit all the pixels instead
+    // of inventing a crop. Never add zoom to the source artwork.
+    const w=coverFits?bw:Math.min(1,ratio),h=coverFits?bh:Math.min(1,1/ratio);
+    const x=coverFits?clamp((thumbnail ? .50 : .53)-focus.x*w,
+      Math.max(1-w,-x0*w),Math.min(0,1-x1*w)):(1-w)/2;
+    const y=coverFits?0:(1-h)*(thumbnail ? .5 : .22);
+    return {w,h,x,y,contain:!coverFits,px:w>1?clamp(-x/(w-1),0,1):.5,
+      py:coverFits?0:(thumbnail ? .5 : .22)};
   }
   return {size,artKey,explicitFrame,raster,sample,layout,valid};
 });

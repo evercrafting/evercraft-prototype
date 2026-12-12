@@ -2064,7 +2064,7 @@ function deckCoverFrameAttributes(deck,source,thumbnail=false){
   return ' data-commander-frame="'+o(key)+'"'+(thumbnail?' data-commander-preview="1"':"")+
     (readable?' crossorigin="anonymous"':"");
 }
-const commanderFrameCacheKey="evercraft.commander-framing.v1";
+const commanderFrameCacheKey="evercraft.commander-framing.v2";
 const cachedCommanderFrames=new Map();
 try{
   const stored=JSON.parse(localStorage.getItem(commanderFrameCacheKey)||"[]");
@@ -2087,11 +2087,12 @@ function saveCommanderFrame(key,frame){
 function paintCommanderFrame(img){
   if(!img.isConnected||!img.naturalWidth||!img.commanderFrame)return;
   const thumbnail=img.dataset.commanderPreview==="1";
-  const rect=(thumbnail?img:img.parentElement).getBoundingClientRect();
-  const box=window.ECCommanderFraming.layout(img.commanderFrame,img.naturalWidth,img.naturalHeight,rect.width,rect.height,{thumbnail});
+  const target=thumbnail?img:img.parentElement;
+  const box=window.ECCommanderFraming.layout(img.commanderFrame===true?null:img.commanderFrame,
+    img.naturalWidth,img.naturalHeight,target.clientWidth,target.clientHeight,{thumbnail});
   if(!box)return;
   const pct=n=>(n*100).toFixed(3)+"%";
-  if(thumbnail){img.style.objectPosition=pct(box.px)+" "+pct(box.py);return;}
+  if(thumbnail){img.style.objectFit=box.contain?"contain":"cover";img.style.objectPosition=pct(box.px)+" "+pct(box.py);return;}
   // Position only the absolute background layer; the tile box, text and contents do not reflow.
   img.style.maxWidth="none";
   img.style.maxHeight="none";
@@ -2130,9 +2131,9 @@ function runCommanderFrameJobs(){
           }
         }
         if(frame)saveCommanderFrame(key,frame);
-      }catch(error){/* CORS-restricted or unavailable pixels: keep the existing cover presentation. */}
+      }catch(error){/* CORS-restricted or unavailable pixels: fit the source without guessing. */}
     }
-    if(frame)finishCommanderFrame(job,frame);
+    finishCommanderFrame(job,frame||true);
   }
   scheduleCommanderFrameJobs();
 }
