@@ -1,10 +1,14 @@
 ## Installed conversation gestures and layout
 
-Codex owns `work/social-gesture-refinement` on live #387 (`9c0021e`). PR #383 retains #384 guest styling and #385 notification CSS. Retain the #387 stats stylesheet. Use #387 for additive rollback, keeping new paths available. See the PR for exact mobile and cache verification. Independent review and production verification remain open. Compare the conversation modules to friends-touch, group-touch, touch-tools and emoji-touch. The active stylesheet replaces motion.css and touch.css. All previous resources remain available for cache misses and additive rollback. No storage, session, service, presence or reaction flag changes.
+Codex owns `work/social-gesture-refinement` on #388 (`1084b8d`). PR #383 retains #384 guest styling and #385 notification CSS. Retain the #387 stats stylesheet. Keep the #388 library heading and app pin. Use #388 for additive rollback, keeping new paths available. See the PR for exact mobile and cache verification. Independent review and production verification remain open. Compare the conversation modules to friends-touch, group-touch, touch-tools and emoji-touch. The active stylesheet replaces motion.css and touch.css. All previous resources remain available for cache misses and additive rollback. No storage, session, service, presence or reaction flag changes.
 
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Deck Library possessive heading
+
+`work/deck-library-possessive` appends a typographic possessive to the existing dynamic display name, on initial render and on account refresh. Unnamed guests still see “Your Library.” The two title spans, CSS, and entrance and return motion are unchanged. The app and shell cache pins advance together. Verify the published shell, app and worker and retain #387 as the rollback baseline.
 
 ## Deck Overview stat-chip sizing
 
