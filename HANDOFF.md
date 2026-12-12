@@ -1,3 +1,11 @@
+## One automatic artwork selection and frame across deck surfaces
+
+After #394, Home, Decks, Recent Decks, Overview, Decklist, and the commander-art picker use the same exact-print selection and source-space framing. The old Decklist-only edge detector and resize/load hooks are removed. Changing printing in Decklist replaces the image immediately and detached late loads cannot override it. The protected region keeps headroom; a short header favors an exact reviewed face or silhouette, while the Overview avoids cropping a tall hero as a zoomed wallpaper. Unknown art uses bounded local saliency; if competing candidates or the target geometry make a tight crop unsafe, it fits the artwork rather than guessing. No additional provider, art download, or paid inference is required for framing.
+
+Reviewed exact-printing head regions ship with the app and are shared by all devices. Other source positions are computed locally and cached by artwork; there is no synchronization service. The optional **Deck cover → Adjust framing** tool previews small nudges and saves them to the existing local deck, bound to that art identity; new printings do not inherit them. Reset returns to automatic, and existing custom art and manual records are untouched. The clean Jorge Molina Doom promo image is already cut across the hood upstream; the full corner card remains available and no art is fabricated or replaced.
+
+Phone tests exercise exact Gisa, Kaalia, Gandalf, both Chippy and Venom-print Skithiryx, Doom, Nahiri, Sephiroth, dragons, Gitrog and Emrakul, plus stale saved art, an in-place printing race, visible credits, custom covers, manual nudge/reset, and cache reload. Test both mobile browser engines, security, storage, speed, and offline update from #394. The shipped public shell, pins and service worker must be verified separately.
+
 ## Protect the top of automatic deck-cover artwork
 
 This follow-up to #393 preserves the original source top and avoids extra zoom. A cover crop is used only when it can retain the protected subject area; otherwise the complete art is fit within the existing tile. Covers use the same processing on Home and Decks, including drafts, and continue to honor custom art and manual crops. Existing prices, credits, dimensions, and animations remain unchanged. Recompute locally cached heuristics once after upgrade.

@@ -4,16 +4,21 @@ const {join}=require("node:path");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const fixtures=[
-  {key:"gisa",name:"Ghoulcaller Gisa",slug:"ghoulcaller-gisa",id:"909e62fa-4585-495e-812b-5df56af24610",artist:"Miguel Mercado",spec:"gisa-0.jpg"},
-  {key:"kaalia",name:"Kaalia of the Vast",slug:"kaalia-of-the-vast",id:"20094a0c-ea67-4c62-811a-5225f70d41f4",artist:"Abigail Larson",local:"img/tiles/kaalia-larson-cover.webp"},
-  {key:"venom",name:"Venom, Evil Unleashed",slug:"venom-evil-unleashed",id:"ab3d51a4-40f0-4606-b5f9-2686c12fd54b",artist:"Jesper Ejsing",spec:"venom-3.jpg"},
-  {key:"doom",name:"Doctor Doom",slug:"doctor-doom",id:"08b2c1c8-52cd-4c7d-a15a-4703df31dd14",artist:"Leonardo Vincent (Levinky)",spec:"doom-6.jpg"},
-  {key:"dragon",name:"Miirym, Sentinel Wyrm",slug:"miirym-sentinel-wyrm",id:"a934590b-5c70-4f07-af67-fbe817a99531",artist:"Kekai Kotaki",spec:"dragon-2.jpg"},
-  {key:"nahiri",name:"Nahiri, Forged in Fury",slug:"nahiri-forged-in-fury",id:"90eb0859-d24e-4703-8930-1cd4ac1fb3b6",artist:"Marta Nael",spec:"nahiri-36-art_crop.jpg",head:[.46,.04,.65,.25]},
-  {key:"doom-promo",name:"Doctor Doom, King of Latveria",slug:"doom-promo",id:"91a7f124-79af-45c2-a43d-7004bbda3045",artist:"Jorge Molina",spec:"doom-2026-26-art_crop.jpg",head:[.45,0,.71,.18]},
-  {key:"venom-black",name:"Skithiryx, the Blight Dragon",slug:"venom-black",id:"c47d09a5-a6d2-4bc2-bf65-b32e3c897c49",artist:"Ryan Stegman & JP Mayer",spec:"venom-22-art_crop.jpg",head:[.25,.03,.46,.35]},
-  {key:"sephiroth",name:"Sephiroth, Fabled SOLDIER",slug:"sephiroth-fabled-soldier",id:"85eaf5e7-77dc-4842-a70c-ce4ac7f724df",artist:"Wisnu Tan",spec:"seph-115-art_crop.jpg",head:[.55,.10,.72,.39]},
-  {key:"localtest",name:"Unreviewed monster fixture",slug:"unreviewed-monster",id:"f343da77-3a9a-4d07-bd09-1e217fdb84f3",artist:"Fixture",spec:"monster-0.jpg"}
+  {key:"gisa",name:"Ghoulcaller Gisa",slug:"ghoulcaller-gisa",id:"909e62fa-4585-495e-812b-5df56af24610",artist:"Miguel Mercado",spec:"gisa-art_crop.jpg",head:[.28,.16,.56,.45]},
+  {key:"kaalia",name:"Kaalia of the Vast",slug:"kaalia-of-the-vast",id:"20094a0c-ea67-4c62-811a-5225f70d41f4",artist:"Abigail Larson",local:"img/tiles/kaalia-larson-cover.webp",head:[.65,.22,.88,.56]},
+  {key:"venom",name:"Venom, Evil Unleashed",slug:"venom-evil-unleashed",id:"ab3d51a4-40f0-4606-b5f9-2686c12fd54b",artist:"Jesper Ejsing",spec:"venom-art_crop.jpg"},
+  {key:"doom",name:"Doctor Doom",slug:"doctor-doom",id:"08b2c1c8-52cd-4c7d-a15a-4703df31dd14",artist:"Leonardo Vincent (Levinky)",spec:"doom-art_crop.jpg"},
+  {key:"dragon",name:"Miirym, Sentinel Wyrm",slug:"miirym-sentinel-wyrm",id:"a934590b-5c70-4f07-af67-fbe817a99531",artist:"Kekai Kotaki",spec:"dragon-art_crop.jpg"},
+  {key:"nahiri",name:"Nahiri, Forged in Fury",slug:"nahiri-forged-in-fury",id:"90eb0859-d24e-4703-8930-1cd4ac1fb3b6",artist:"Marta Nael",spec:"nahiri-art_crop.jpg",head:[.46,.04,.65,.25]},
+  {key:"doom-promo",name:"Doctor Doom, King of Latveria",slug:"doom-promo",id:"91a7f124-79af-45c2-a43d-7004bbda3045",artist:"Jorge Molina",spec:"doom-promo-art_crop.jpg",head:[.45,0,.71,.18]},
+  {key:"venom-black",name:"Skithiryx, the Blight Dragon",slug:"venom-black",id:"c47d09a5-a6d2-4bc2-bf65-b32e3c897c49",artist:"Ryan Stegman & JP Mayer",spec:"venom-black-art_crop.jpg",head:[.25,.03,.46,.35]},
+  {key:"sephiroth",name:"Sephiroth, Fabled SOLDIER",slug:"sephiroth-fabled-soldier",id:"85eaf5e7-77dc-4842-a70c-ce4ac7f724df",artist:"Wisnu Tan",spec:"sephiroth-art_crop.jpg",head:[.55,.10,.72,.39]},
+  {key:"gandalf",name:"Gandalf the White",slug:"gandalf-the-white",id:"61741337-1f9d-42f2-8e79-c7bae436ec59",artist:"Kieran Yanner",spec:"gandalf-art_crop.jpg",local:"img/tiles/gandalf-yanner-cover.webp",head:[.23,.02,.48,.43]},
+  {key:"gitrog",name:"The Gitrog Monster",slug:"the-gitrog-monster",id:"b0a2f99c-3ea9-4fea-8524-389959cab4d2",artist:"Stephen Andrade",spec:"gitrog-art_crop.jpg",head:[.22,.14,.86,.59]},
+  {key:"emrakul",name:"Emrakul, the Exigent Doom",slug:"emrakul-the-exigent-doom",id:"ee609b68-5c9c-43e0-aff4-eb1bbc8b2911",artist:"Princess Hidir",spec:"emrakul-art_crop.jpg",head:[.34,.11,.68,.53]},
+  {key:"dragon-wide",name:"Miirym, Sentinel Wyrm (wide printing)",slug:"miirym-wide",id:"99ad63c7-0686-4f20-bc81-7b06df2bcb4a",artist:"Diego Andrade",spec:"dragon-wide-art_crop.jpg",head:[.64,.10,1,.74]},
+  {key:"skith",name:"Skithiryx, the Blight Dragon (Scars of Mirrodin)",slug:"skithiryx-the-blight-dragon",id:"c930c9cc-1b64-4f36-afe2-6bf120a74ce2",artist:"Chippy",spec:"skith-art_crop.jpg",head:[.36,.045,.67,.56]},
+  {key:"localtest",name:"Unreviewed monster fixture",slug:"unreviewed-monster",id:"f343da77-3a9a-4d07-bd09-1e217fdb84f3",artist:"Fixture",spec:"nahiri-alt-art_crop.jpg"}
 ];
 const uri=id=>"https://cards.scryfall.io/art_crop/front/"+id[0]+"/"+id[1]+"/"+id+".jpg";
 const visuals=process.env.EVERCRAFT_FRAME_IMAGES;
@@ -32,7 +37,7 @@ async function main(){
         if(url.pathname!=="/app.js")return route.continue();
         const r=await route.fetch(),source=await r.text(),mark="Gn(),markLocalShell()";
         assert.equal(source.split(mark).length,2);
-        return route.fulfill({response:r,body:source.replace(mark,"window.framingQA={decks:()=>h.decks};"+mark)});
+        return route.fulfill({response:r,body:source.replace(mark,"window.framingQA={decks:()=>h.decks,refresh:()=>refreshDecklistCommanderArt()};"+mark)});
       }
       if(url.hostname==="cards.scryfall.io"){
         const match=fixtures.find(f=>url.pathname.includes(f.id));
@@ -55,7 +60,7 @@ async function main(){
         const key="framing-"+f.key;
         // Include a stale art URL for Kaalia and no saved art URL for Gisa; both must use their exact selected printing.
         const stale="https://cards.scryfall.io/art_crop/front/9/0/909e62fa-4585-495e-812b-5df56af24610.jpg";
-        const art=f.key==="gisa"?undefined:f.key==="kaalia"?stale:
+        const art=f.key==="gisa"?"https://cards.scryfall.io/art_crop/front/2/0/20094a0c-ea67-4c62-811a-5225f70d41f4.jpg":f.key==="kaalia"?stale:
           "https://cards.scryfall.io/art_crop/front/"+f.id[0]+"/"+f.id[1]+"/"+f.id+".jpg";
         state.decks[key]={...seed,name:f.name,id:key,kind:"built",status:"draft",opened:now+90000-i,
           cmd:[f.slug],cards:{[f.slug]:1},pr:{[f.slug]:{id:f.id,set:"qa",cn:"1",finish:"nonfoil",artist:f.artist,art}},runs:[],cover:null};
@@ -65,13 +70,14 @@ async function main(){
       state.decks["framing-manual"]={...state.decks["framing-gisa"],name:"Manual fixture",id:"framing-manual",opened:now-7,
         cover:{art:"img/ghoulcaller-gisa-art.webp",n:"Manual selection",artist:"Custom credit",x:.18,y:.72,zoom:1.17}};
       localStorage.ec5=JSON.stringify(state);
-      localStorage.removeItem("evercraft.commander-framing.v2");
+      localStorage.removeItem("evercraft.commander-framing.v3");
     },fixtures);
     await page.goto(server.base+"?framing=1#/home");
     const home=page.locator("#dt-framing-gisa > img.bg");
     await home.waitFor();
     await home.evaluate(img=>img.decode());
     assert.match(await home.getAttribute("src"),new RegExp(fixtures[0].id));
+    await page.waitForFunction(()=>!!document.querySelector("#dt-framing-gisa > img.bg")?.style.left);
     const homePos=await home.evaluate(img=>img.style.left);
     assert(homePos,"the Home cover applies framing after image decode");
     assert.equal(await home.evaluate(img=>img.style.top),"0%");
@@ -94,8 +100,8 @@ async function main(){
       assert.match(await tile.locator(".dt-cr").textContent(),new RegExp(f.artist.replace(/[()]/g,"\\$&")));
       const image=await pic.getAttribute("src");
       const foreground=await tile.locator(".dt-card img").getAttribute("src");
-      if(f.key==="kaalia")assert.equal(foreground,"img/tiles/kaalia-larson-card.webp");
-      else assert(foreground.includes(f.id),"the corner card also uses the selected printing");
+      if(f.local)assert.equal(foreground,f.local.replace("-cover","-card"));
+      else assert(foreground.includes(f.id),"the corner card also uses the selected printing: "+f.key+" "+foreground);
       if(f.local)assert.equal(image,f.local);
       else assert.equal(image,uri(f.id));
       const fit=await pic.evaluate((img,head)=>{
@@ -114,13 +120,83 @@ async function main(){
         await tile.screenshot({path:join(process.env.EVERCRAFT_FRAME_OUTPUT,f.key+".png")});
       }
     }
+    async function inspectSurface(route,selector,f){
+      await page.evaluate(hash=>location.hash=hash,route);
+      const img=page.locator(selector);
+      await img.waitFor({state:"attached"});
+      await page.waitForFunction(selector=>document.querySelector(selector)?.style.objectFit==="fill",selector);
+      assert.equal(await img.getAttribute("src"),uri(f.id),"full deck view uses the exact source");
+      const head=await img.evaluate((img,bounds)=>{
+        const frame=img.getBoundingClientRect(),target=img.parentElement.getBoundingClientRect();
+        return {top:frame.top+frame.height*bounds[1]-target.top,
+          end:target.bottom-(frame.top+frame.height*bounds[3]),
+          left:frame.left+frame.width*bounds[0]-target.left,
+          right:target.right-(frame.left+frame.width*bounds[2]),
+          transform:getComputedStyle(img).transform};
+      },f.head);
+      assert(head.top>=-1&&head.end>=-1&&head.left>=-1&&head.right>=-1,JSON.stringify({route,head}));
+      assert.equal(head.transform,"none");
+      return img;
+    }
+    for(const f of fixtures.filter(f=>f.head)){
+      await inspectSurface("#/deck/framing-"+f.key,"#heroart",f);
+      if(process.env.EVERCRAFT_FRAME_OUTPUT&&["nahiri","doom-promo","gandalf","dragon-wide"].includes(f.key))
+        await page.locator(".deck-overview > .lay").screenshot({path:join(process.env.EVERCRAFT_FRAME_OUTPUT,"overview-"+f.key+".png")});
+      await inspectSurface("#/list/framing-"+f.key,".decklist-commander-art img",f);
+      if(process.env.EVERCRAFT_FRAME_OUTPUT&&["nahiri","doom-promo","gandalf","dragon-wide"].includes(f.key))
+        await page.locator("#listchrome").screenshot({path:join(process.env.EVERCRAFT_FRAME_OUTPUT,"decklist-"+f.key+".png")});
+    }
+    const nahiri=fixtures.find(f=>f.key==="nahiri");
+    await inspectSurface("#/deck/framing-nahiri","#heroart",nahiri);
+    await page.getByRole("button",{name:"Deck cover"}).click();
+    await page.getByRole("button",{name:"Adjust framing"}).click();
+    const range=page.getByRole("slider",{name:"Up / down"});
+    await range.focus();await range.press("ArrowLeft");
+    await page.getByRole("button",{name:"Save framing"}).click();
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks["framing-nahiri"].commanderArtNudge),{key:"front:"+nahiri.id,x:0,y:-1});
+    await page.reload();
+    await page.waitForFunction(()=>document.querySelector("#heroart")?.dataset.commanderNudge==="0,-1");
+    await page.getByRole("button",{name:"Deck cover"}).click();
+    await page.getByRole("button",{name:"Adjust framing"}).click();
+    await page.getByRole("button",{name:"Reset",exact:true}).click();
+    await page.getByRole("button",{name:"Save framing"}).click();
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks["framing-nahiri"].commanderArtNudge),undefined);
+    await page.evaluate(()=>location.hash="#/list/framing-nahiri");
+    await page.locator(".decklist-commander-art img").waitFor({state:"attached"});
+    const swapA="bc3c9437-a7e3-4098-992c-ffc929ee0e6e",swapB=nahiri.id;
+    await page.route(url=>url.href===uri(swapA),async route=>{
+      await new Promise(resolve=>setTimeout(resolve,300));
+      await route.fulfill({body:visuals?readFileSync(join(visuals,"nahiri-alt-art_crop.jpg")):vector,
+        contentType:visuals?"image/jpeg":"image/svg+xml",headers:{"Access-Control-Allow-Origin":"*"}}).catch(()=>{});
+    });
+    await page.evaluate(id=>{
+      const row=window.framingQA.decks()["framing-nahiri"].pr["nahiri-forged-in-fury"];
+      row.id=id; window.framingQA.refresh();
+    },swapA);
+    assert.equal(await page.locator(".decklist-commander-art img").getAttribute("src"),uri(swapA));
+    await page.evaluate(id=>{
+      const row=window.framingQA.decks()["framing-nahiri"].pr["nahiri-forged-in-fury"];
+      row.id=id; window.framingQA.refresh();
+    },swapB);
+    await page.waitForFunction(id=>document.querySelector(".decklist-commander-art img")?.src.includes(id)&&
+      document.querySelector(".decklist-commander-art img").style.objectFit==="fill",swapB);
+    await page.waitForTimeout(350);
+    assert.equal(await page.locator(".decklist-commander-art img").getAttribute("src"),uri(swapB));
+    await page.evaluate(()=>location.hash="#/deck/framing-manual");
+    await page.locator("#heroart").waitFor({state:"attached"});
+    assert.equal(await page.locator("#heroart").getAttribute("data-commander-frame"),null);
+    assert.equal(await page.locator("#heroart").getAttribute("src"),"img/ghoulcaller-gisa-art.webp");
+    await page.evaluate(()=>location.hash="#/list/framing-manual");
+    assert.equal(await page.locator(".decklist-commander-art img").getAttribute("data-commander-frame"),null);
+    assert.equal(await page.locator(".decklist-commander-art img").getAttribute("src"),"img/ghoulcaller-gisa-art.webp");
+    await page.evaluate(()=>location.hash="#/decks");
     const generic=page.locator("#dt-framing-localtest > img.bg");
     await generic.scrollIntoViewIfNeeded();
     await page.waitForFunction(id=>{
       const p=document.querySelector("#dt-framing-localtest > img.bg");
-      return p?.style.objectFit==="fill"&&JSON.parse(localStorage.getItem("evercraft.commander-framing.v2")||"[]").some(([key])=>key.includes(id));
+      return p?.style.objectFit==="fill"&&JSON.parse(localStorage.getItem("evercraft.commander-framing.v3")||"[]").some(([key])=>key.includes(id));
     },fixtures.at(-1).id);
-    const cached=await page.evaluate(()=>localStorage.getItem("evercraft.commander-framing.v2"));
+    const cached=await page.evaluate(()=>localStorage.getItem("evercraft.commander-framing.v3"));
     console.log("Automatic fallback snapshot:",cached);
     const manual=page.locator("#dt-framing-manual > img.bg");
     await manual.scrollIntoViewIfNeeded();
@@ -133,9 +209,9 @@ async function main(){
     await page.reload();
     await generic.scrollIntoViewIfNeeded();
     await page.waitForFunction(()=>document.querySelector("#dt-framing-localtest > img.bg")?.style.objectFit==="fill");
-    assert.equal(await page.evaluate(()=>localStorage.getItem("evercraft.commander-framing.v2")),cached);
+    assert.equal(await page.evaluate(()=>localStorage.getItem("evercraft.commander-framing.v3")),cached);
     assert.deepEqual(errors,[]);
-    console.log("Exact Nahiri, Doctor Doom promo, Venom, Sephiroth and prior commander covers; Home/Decks, drafts, manual covers, deterministic crop cache and reload passed.",JSON.stringify(geometry));
+    console.log("Exact selected printing throughout Home, Decks, Overview and Decklist; protected heads, fixed aspect, nudge/reset, custom cover, drafts and cache reload passed.",JSON.stringify(geometry));
   }finally{await browser.close();await server.close()}
 }
 main().catch(error=>{console.error(error);process.exitCode=1});

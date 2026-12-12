@@ -32,8 +32,9 @@ test("protect the top edge, aspect ratio and salient bounds on narrow and wide c
       if(g.contain)assert(g.x>=0&&g.x+g.w<=1.00001&&g.y+g.h<=1.00001);
       else assert(g.x<=0&&g.x+g.w>=.99999&&g.y+g.h>=.99999);
       if(focus){
-        const y1=Math.min(1,Math.max(.64,focus.y+focus.h*.52+.04));
-        const x0=Math.max(0,focus.x-focus.w*.52-.025),x1=Math.min(1,focus.x+focus.w*.52+.025);
+        const y1=focus.subject?Math.min(1,Math.max(.66,focus.subject[3]+.22)):Math.min(1,Math.max(.64,focus.y+focus.h*.52+.045));
+        const x0=Math.max(0,focus.subject?focus.subject[0]-.055:focus.x-focus.w*.52-.035);
+        const x1=Math.min(1,focus.subject?focus.subject[2]+.055:focus.x+focus.w*.52+.035);
         assert(g.y+y1*g.h<=1.00001);
         assert(g.x+x0*g.w>=-.00001&&g.x+x1*g.w<=1.00001);
       }
@@ -51,4 +52,16 @@ test("reviewed frames are bound to the exact trusted artwork URL",()=>{
   assert.equal(F.artKey("https://other.invalid/art_crop/front/9/0/"+id+".jpg"),null);
   assert.equal(F.artKey("img/../../profile.webp"),null);
   assert.equal(F.explicitFrame("back:"+id),null);
+});
+
+test("short header, full hero and nudge keep the exact art proportional",()=>{
+  const head=F.explicitFrame("front:90eb0859-d24e-4703-8930-1cd4ac1fb3b6");
+  const header=F.layout(head,626,457,390,170,{surface:"decklist"});
+  const overview=F.layout(head,626,457,390,520,{surface:"overview"});
+  assert(!header.contain&&header.y===0&&overview.contain);
+  assert(header.y+head.subject[3]*header.h<1);
+  assert(overview.y+head.subject[3]*overview.h<1);
+  const nudge=F.layout(head,626,457,390,170,{surface:"decklist",nudge:[0,-1]});
+  assert(nudge.y<header.y&&nudge.y+head.subject[3]*nudge.h<1);
+  assert.deepEqual(F.layout(head,626,457,390,170,{surface:"decklist",nudge:[99,-4]}),header);
 });
