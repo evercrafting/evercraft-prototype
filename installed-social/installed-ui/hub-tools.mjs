@@ -157,31 +157,62 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     }
     for(const [id,item] of records)item.row.classList.toggle('chat-pinned',saved.includes(id));
   }
-  let reveal,closing,slot,replySource,replyName,replyText;
+  let reveal,shiftRows,closing,slot,replySource,replyName,replyText,following=false;
   const returns=new WeakMap();
+  function stopMotion(){
+    reveal?.cancel();reveal=null;
+    shiftRows?.cancel();shiftRows=null;
+    slot.style.removeProperty('margin-top');
+  }
   function finishPreview(){
     closing=null;
-    reveal?.cancel();reveal=null;
+    stopMotion();
     bar.hidden=true;bar.inert=false;
     replyName.textContent=replyText.textContent='';
     replySource.removeAttribute('aria-label');
   }
+  function slidePreview(opening){
+    if(reduce.matches||signal.aborted){
+      if(opening)stopMotion();else finishPreview();
+      return;
+    }
+    // Keep the scroll viewport at its expanded size while the preview slides.
+    // The final reservation changes the grid once, never on each animation tick.
+    const height=bar.getBoundingClientRect().height;
+    const from=reveal?Math.max(0,Math.min(height,
+      dock.querySelector('form').getBoundingClientRect().top-slot.getBoundingClientRect().top
+    )):opening?0:height;
+    stopMotion();
+    if(!height){if(!opening)finishPreview();return;}
+    slot.style.marginTop=-height+'px';
+    const to=opening?height:0;
+    const timing={duration:opening?motion.duration:165,easing:opening?motion.easing:'linear',fill:'both'};
+    const frame=visible=>({
+      transform:'translateY('+(height-visible)+'px)',
+      clipPath:'inset(0 0 '+(height-visible)+'px 0)'
+    });
+    const stops=opening?[from,to]:[from,from*.94,to];
+    const keyframes=render=>stops.map((y,i)=>({
+      ...render(y),...(!opening&&i===1?{offset:.36,easing:motion.easing}:{})
+    }));
+    const animation=reveal=slot.animate(keyframes(y=>({
+      ...frame(y),opacity:opening||y===from?1:0
+    })),timing);
+    if(following){
+      // A reader looking at earlier messages keeps the same top row.
+      const rows=scroll.querySelector(group?':scope > ol':'.social-thread > ul');
+      if(rows)shiftRows=rows.animate(keyframes(y=>({transform:'translateY('+-y+'px)'})),timing);
+    }
+    animation.onfinish=()=>{
+      if(reveal!==animation)return;
+      if(opening)stopMotion();else finishPreview();
+    };
+  }
   function reset(){
     if(!target)return;
-    const from=slot.offsetHeight;
     closing=target;target=null;prefix='';input.maxLength=2000;
-    // Stop encoding the reference immediately. Keep the visible content inside
-    // the shrinking slot until the last frame, with both controls inaccessible.
-    if(reduce.matches||!from||signal.aborted)return finishPreview();
     bar.inert=true;
-    reveal?.cancel();
-    // Fade before the clip edge reaches the lettering.
-    const exit=reveal=slot.animate([
-      {height:from+'px',opacity:1},
-      {height:from*.94+'px',opacity:0,offset:.36,easing:motion.easing},
-      {height:'0px',opacity:0}
-    ],{duration:165,fill:'forwards'});
-    exit.onfinish=()=>{if(reveal===exit)finishPreview();};
+    slidePreview(false);
   }
   // The viewer borrows the thread's current private blob, including thumbnail upgrades.
   const viewer=add(host,'dialog','','chat-viewer');
@@ -592,7 +623,6 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     if(menu.open)menu.close();
     if(target===id){input.focus({preventScroll:true});return;}
     const entering=!target;
-    const from=entering?slot.offsetHeight:0;
     target=id;prefix='↪ ['+id+']\n';
     input.maxLength=2000-prefix.length;
     replyName.textContent='Replying to '+(ownMessage(item)?'yourself':item.author);
@@ -603,11 +633,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     // should not collapse the dock, rebuild controls or restart the reveal.
     if(entering){
       closing=null;bar.inert=false;
-      reveal?.cancel();reveal=null;
-      if(!reduce.matches){
-        const to=bar.offsetHeight;
-        if(from!==to)reveal=slot.animate([{height:from+'px'},{height:to+'px'}],motion);
-      }
+      slidePreview(true);
     }
     replySource.getAnimations().forEach(a=>a.cancel());
     if(!reduce.matches){
@@ -766,10 +792,10 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       const dy=Math.abs(e.touches[0]?.clientY-y);
       if(e.touches.length===1&&!drag?.sliding&&document.activeElement===input&&dy>12&&dy>Math.abs(e.touches[0].clientX-x))input.blur();
     },{passive:true,signal});
-    let bottom=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<36;
-    scroll.addEventListener('scroll',()=>{bottom=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<36;},{passive:true,signal});
+    following=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<36;
+    scroll.addEventListener('scroll',()=>{following=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<36;},{passive:true,signal});
     const resize=new ResizeObserver(()=>{
-      if(bottom&&!drag&&!signal.aborted)scroll.scrollTop=scroll.scrollHeight;
+      if(following&&!drag&&!signal.aborted)scroll.scrollTop=scroll.scrollHeight;
     });
     resize.observe(scroll);resize.observe(form);
     // Both clients use the same line metrics, resize scheduler and bottom anchor.

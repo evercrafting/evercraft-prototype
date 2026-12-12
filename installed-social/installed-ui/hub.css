@@ -1,3 +1,5 @@
+/* The moving preview covers older messages without moving their reading position. */
+#staging-friends .chat-dock .reply-slot{background:inherit}
 #staging-friends .chat-dock .chat-reply button.reply-source{
   display:block;flex:1;min-width:0;width:auto;height:44px;text-align:left;
   font:inherit;line-height:1.38;color:var(--muted);border-radius:8px

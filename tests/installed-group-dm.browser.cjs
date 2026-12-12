@@ -234,6 +234,10 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
      const frames=[],latencies=[];
      const sc=document.querySelector('#staging-friends');
      const events=new AbortController();
+     const viewport=sc.querySelector('.social-group-log')||sc.querySelector('.social-scrollbox');
+     const heights=[];
+     const observer=new ResizeObserver(([entry])=>heights.push(Math.round(entry.contentRect.height)));
+     observer.observe(viewport);
      const sample=now=>{frames.push(now);if(!events.signal.aborted)requestAnimationFrame(sample);};
      requestAnimationFrame(sample);
      sc.addEventListener('pointermove',()=>{
@@ -241,10 +245,10 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
        requestAnimationFrame(()=>latencies.push(performance.now()-t));
      },{signal:events.signal});
      window.endSample=()=>{
-       events.abort();
+       events.abort();observer.disconnect();
        const deltas=frames.slice(1).map((n,i)=>n-frames[i]);
        const median=a=>Math.round(a.sort((a,b)=>a-b)[a.length>>1]*10)/10;
-       return {frames:frames.length,medianFrameMs:median(deltas),over34ms:deltas.filter(n=>n>34).length,moveToRafMs:median(latencies),worstFrameMs:Math.round(Math.max(...deltas))};
+       return {heights,frames:frames.length,medianFrameMs:median(deltas),over34ms:deltas.filter(n=>n>34).length,moveToRafMs:median(latencies),worstFrameMs:Math.round(Math.max(...deltas))};
      };
    });
    const r=await el.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
@@ -265,7 +269,9 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    assert(await screen.locator('.chat-dock textarea').evaluate(el=>document.activeElement===el));
    assert.equal(await screen.locator('[data-swipe],.chat-actions[open],.chat-viewer[open]').count(),0);
    await p.waitForTimeout(320);
-   console.log('Swipe sample',idle,await p.evaluate(()=>window.endSample()));
+   const sample=await p.evaluate(()=>window.endSample());
+   console.log('Swipe sample',idle,sample);
+   assert(new Set(sample.heights).size<=2,'reply repeatedly resized the message viewport');
    // Keep the timing sample fixed. Check final geometry only once the actual
    // reveal finishes, including on a suspended or overloaded WebKit renderer.
    const slot=screen.locator('.reply-slot');
@@ -519,6 +525,27 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   assert(await b.screen.locator('.chat-title span:last-child').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'short group title fits beside pin count');
   await b.screen.getByRole('button',{name:'Pinned messages, 1'}).tap();
   await b.screen.getByText('Mira · Earlier message 24').tap();
+  // Interrupt an actual menu reply mid-flight. Both layers must move the
+  // same distance and the composer must stay fixed through the reversal.
+  await hold(b,source);
+  const midpoint=await b.screen.getByRole('button',{name:'Reply',exact:true}).evaluate(button=>{
+    const slot=document.querySelector('.reply-slot'),form=slot.nextElementSibling;
+    const rows=document.querySelector('.social-group-log ol');
+    const before=rows.lastElementChild.getBoundingClientRect().bottom;
+    const top=form.getBoundingClientRect().top;
+    button.click();
+    for(const part of [slot,rows])for(const animation of part.getAnimations()){
+      animation.pause();animation.currentTime=65;
+    }
+    return {distance:before-rows.lastElementChild.getBoundingClientRect().bottom,
+      visible:top-slot.getBoundingClientRect().top,drift:top-form.getBoundingClientRect().top};
+  });
+  console.log('Reply movement',midpoint);
+  assert(midpoint.visible>0&&Math.abs(midpoint.distance-midpoint.visible)<1&&Math.abs(midpoint.drift)<1);
+  await capture(b,'interrupted');
+  await b.screen.getByRole('button',{name:'Cancel reply',exact:true}).tap();
+  await b.screen.locator('.chat-reply').waitFor({state:'hidden',timeout:1500});
+  assert(await b.screen.locator('.social-group-log ol').evaluate(el=>!el.getAnimations().length));
   await swipe(b,source);
   await viewportJourney(b,true);
   await b.screen.getByRole('textbox',{name:'Message',exact:true}).fill('See you Friday.');

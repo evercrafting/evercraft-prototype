@@ -6,6 +6,10 @@ The member strip, roster and group bubbles share the existing friend-only avatar
 
 The viewer now uses image-local pinch zoom, bounded panning, keyboard zoom/reset and downward dismissal. A gallery launch animates from the selected thumbnail. The close control stays fixed and the original chat position is preserved. The default-off mobile journeys passed with Chromium two-contact injection and WebKit pointer simulation. Physical zoom and performance acceptance remain open. Keep #383 separate and preserve the existing release hold.
 
+### Reply layout profiling
+
+On 93c619c the Chromium phone fixture reported 14 message viewport sizes during each ordinary group and direct reply, including duplicate rounded values. The new path moves the preview and the list together while following the latest message. It reserves the final grid height once and leaves readers at their earlier offset. The candidate reported two sizes including the initial measurement, with 43 px of list and preview travel at the sampled interruption and no composer drift. Both controls become inert on dismissal. Keep testing attachment taps after rapid cancellation, including the original intercepted-tap failure from the initial experiment. Six repeated generated-media checks passed locally. See #386 for the exact source, WebKit results, recording limitations and outstanding review.
+
 ### Reply dismissal and viewport coordination
 
 In the installed journey, canceling a reply on e89a04e cleared its text with 51 px still reserved. The shared preview now becomes inert immediately, keeps its content through collapse and clears it synchronously on revocation or reduced motion. A new reply cancels the previous exit. Normal viewport updates read height and offset together and preserve the last normal geometry during browser magnification. Chromium passed the stepped viewport and focus checks for DMs and groups. See #386 for repeat recordings and WebKit results. The keyboard and zoom steps inject VisualViewport dimensions and cannot establish hardware acceptance. iOS controls its keyboard accessory row. Continue testing tap and vertical-pan dismissal on the installation.
