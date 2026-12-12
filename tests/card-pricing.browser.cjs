@@ -13,6 +13,8 @@ const digital = { ...exact, id: "7f530b33-6766-4310-a3f2-3a0ef40cc502", games:["
 const missing = { ...exact, id: "7f530b33-6766-4310-a3f2-3a0ef40cc503", oracle_id:"7f530b33-6766-4310-a3f2-3a0ef40cc504",
   collector_number:"812", prices: { usd: "4.00", usd_foil: "3.00bad" } };
 const fixtureResponse = { ...exact, image_uris: exact.image_uris };
+const gisa={...exact,id:"da82290c-fa87-4f02-a6af-4162574db6fa",oracle_id:"26c4ce07-59b3-4ded-94d9-71067ca15389",
+  name:"Ghoulcaller Gisa",set:"frc",collector_number:"20",finishes:["nonfoil"],prices:{usd:"3.10"}};
 const mark = "Gn(),markLocalShell()";
 
 async function main(){
@@ -40,7 +42,7 @@ async function main(){
           const wanted=(foilGaps?foilMissing:fixtureResponse);
           requested.push(...ids);
           if(ids.includes(exact.id)&&++batchAttempts===1&&gateway)return route.fulfill({status:503,json:{}});
-          const data=[wanted,related,digital,missing].filter(row=>ids.includes(row.id));
+          const data=[wanted,related,digital,missing,gisa].filter(row=>ids.includes(row.id));
           return route.fulfill({json:{object:"list",data,not_found:ids.filter(id=>!data.some(row=>row.id===id)).map(id=>({id}))}});
         }
         if(url.pathname==="/cards/search"){
@@ -48,27 +50,26 @@ async function main(){
           return route.fulfill({json:{data:q.includes(exact.oracle_id)?[foilGaps?foilMissing:exact,related]:[],has_more:false}});
         }
         if(url.pathname==="/cards/named")return route.fulfill({json:fixtureResponse});
-        if(url.pathname==="/cards/frc/20/en")return route.fulfill({json:{...exact,
-          id:"da82290c-fa87-4f02-a6af-4162574db6fa",oracle_id:"26c4ce07-59b3-4ded-94d9-71067ca15389",
-          name:"Ghoulcaller Gisa",set:"frc",collector_number:"20",finishes:["nonfoil"],prices:{usd:"3.10"}}});
+        if(url.pathname==="/cards/frc/20/en")return route.fulfill({json:gisa});
         return route.fulfill({status:404,headers:{"access-control-allow-origin":"*"},json:{object:"error"}});
       });
       const page=await context.newPage();
       page.setDefaultTimeout(10000);
       const errors=[];
       page.on("pageerror",error=>errors.push(error.message));
-      await page.goto(server.base+"#/list/gisa");
+      await page.goto(server.base+"#/decks");
       await page.waitForFunction(()=>!!window.pricingQA);
-      await page.getByRole("button",{name:"Add Cards",exact:true}).waitFor();
-      await page.evaluate(row=>{
+      await page.evaluate(({row,commander})=>{
         const state=JSON.parse(localStorage.ec5);
-        state.decks.pricefixture={...state.decks.gisa,id:"pricefixture",kind:"built",name:"Private pricing fixture",
-          cards:{"ghoulcaller-gisa":1,"sol-ring":1},runs:[],pr:{"sol-ring":{id:row.id,set:row.set,cn:row.collector_number,finish:"foil",usd:null}}};
+        const seed=window.pricingQA.unit().h.decks.gisa;
+        state.decks??={};
+        state.decks.pricefixture={...seed,id:"pricefixture",kind:"built",name:"Private pricing fixture",
+          cards:{"ghoulcaller-gisa":1,"sol-ring":1},runs:[],pr:{"sol-ring":{id:row.id,set:row.set,cn:row.collector_number,finish:"foil",usd:null},
+            "ghoulcaller-gisa":{id:commander.id,set:commander.set,cn:commander.collector_number,finish:"nonfoil",usd:null}}};
         localStorage.ec5=JSON.stringify(state);localStorage.removeItem("evercraft.public-price-quotes.v1");
-      },exact);
+      },{row:exact,commander:gisa});
       gateway=true;
-      await page.goto(server.base+"#/list/pricefixture");
-      await page.reload();
+      await page.goto(server.base+"?pricingQA=1#/list/pricefixture");
       await page.locator("#g-sol-ring button.open").tap();
       await page.waitForFunction(()=>document.querySelector("#vprice")?.textContent==="$18.25");
       assert(batchAttempts>=2,"Retries a gateway error");
