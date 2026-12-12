@@ -1,3 +1,8 @@
+## Installed Social emoji and reactions
+
+Branch `work/social-native-emoji` follows #377 at `2bafc98`. Compare friends-emoji, group-emoji and emoji-tools with friends-hold, group-hold and hold-tools. The previous physical paths remain intact for older shells. The composer uses the system keyboard and a searchable native Unicode picker with account-specific recents and tone preference on this device. The catalog adapts fully qualified Unicode Emoji 18.0 sequences and names under the notice embedded in emoji-data.mjs. Glyph availability depends on the OS.
+
+The reaction client is separate from text delivery. Leave reaction-release.mjs disabled until the installed messaging service has verified participant-scoped reads and writes. No reaction data goes in local storage or chat history. Use EVERCRAFT_REACTION_FIXTURE=1 with tests/installed-group-dm.browser.cjs for the synthetic enabled flow. Chromium and WebKit virtual journeys cover both conversations, tone, search, selection replacement, large emoji, participant counts, removal and a rejected write. The PR records exact production checks. Physical keyboard acceptance remains with the owner.
 ## Installed Social gestures and composer
 
 Branch `work/social-hold-viewer` follows #376 at `2813aa6`. Compare the new friends-hold, group-hold and hold-tools modules with friends-chat, group-chat and chat-tools. The new shell preserves the previous paths for older cached clients. Both conversations use the same composer dock. Hold a delivered message for Reply or Pin for me. Tap a direct photo or GIF for full view. Groups keep the text-only transport, member checks, moderation and shared backgrounds. Pins and nicknames remain personal.
