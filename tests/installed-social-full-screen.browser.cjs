@@ -315,8 +315,8 @@ const results=[];
     assert.equal(dims.listColor,'rgb(41, 42, 50)');
     assert.equal(dims.clip,false);
   }
-  await checkRequestDensity('accept','rgb(0, 131, 67)');
-  await checkRequestDensity('decline','rgb(65, 67, 75)');
+  await checkRequestDensity('accept','rgb(239, 239, 241)');
+  await checkRequestDensity('decline','rgb(65, 65, 67)');
 
   assert.equal(await screen.getByRole('heading',{name:/Your friends/}).count(),0);
   const receivedTab=screen.getByRole('tab',{name:'Received',exact:true});
@@ -327,7 +327,7 @@ const results=[];
   await sentTab.click();
   await screen.getByRole('button',{name:'Fixture sent friend',exact:true}).waitFor();
   assert.equal(await screen.getByRole('button',{name:'Accept Fixture incoming friend',exact:true}).count(),0);
-  await checkRequestDensity('cancel','rgb(65, 67, 75)');
+  await checkRequestDensity('cancel','rgb(65, 65, 67)');
   await screen.getByRole('button',{name:'Cancel request Fixture sent friend',exact:true}).click();
   await screen.getByText('No pending sent requests.',{exact:true}).waitFor();
   assert.equal(await sentTab.getAttribute('aria-selected'),'true');
@@ -414,6 +414,9 @@ const results=[];
   assert.equal(await send.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
   assert.equal(await send.evaluate(el=>el.matches(':focus-visible')),true);
   assert.equal(await send.evaluate(el=>getComputedStyle(el.closest('.social-composer')).borderTopWidth),'0px');
+  await send.press('x');
+  assert.equal(await send.evaluate(el=>getComputedStyle(el.closest('.social-composer')).outlineStyle),'none');
+  await send.press('Backspace');
   await page.keyboard.press('ArrowLeft');
   assert.equal(await send.evaluate(el=>getComputedStyle(el.closest('.social-composer')).outlineStyle),'solid');
   await page.goBack();
@@ -484,7 +487,8 @@ const results=[];
   const originalBubble=await committed.elementHandle();
   assert.equal(await screen.locator('.social-header-avatar').textContent(),'FF');
   assert((await screen.locator('.social-header-inner').boundingBox()).height<=57);
-  assert.equal(await screen.locator('.social-thread li[data-sender=self] .social-self-bubble img').count(),1);
+  assert.equal(await screen.locator('.social-thread li[data-sender=self] .social-self-bubble img').count(),0);
+  assert.equal(await screen.locator('.chat-settings .chat-owner img').count(),1);
   assert(await screen.locator('.social-thread li[data-sender=self] .social-message-bubble').last().evaluate(bubble=>{
    const edge=bubble.closest('.social-thread').getBoundingClientRect().right;
    return edge-bubble.getBoundingClientRect().right<4;
@@ -501,13 +505,19 @@ const results=[];
   await send.focus();
   const dock=screen.locator('.chat-dock');
   const bottom=await dock.boundingBox();
+  // A touch release can keep coasting beyond a fixed delay on a slow runner.
+  // Finish the kinetic scroll before testing the separate stationary reader.
+  await box.evaluate(el=>{
+    window.historyDragFinished=false;
+    el.addEventListener('scrollend',()=>{window.historyDragFinished=true;},{once:true});
+  });
   const drag=await ctx.newCDPSession(page);
   await drag.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:150,y:210}]});
   for(let y=232;y<330;y+=22)await drag.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:150,y}]});
   await drag.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await drag.detach();
   await page.waitForFunction(()=>document.activeElement.tagName!=='TEXTAREA');
-  await page.waitForTimeout(550);
+  await page.waitForFunction(()=>window.historyDragFinished,null,{timeout:5000});
   assert.equal((await dock.boundingBox()).y,bottom.y);
   assert.equal(await screen.locator('.chat-actions[open]').count(),0);
   const reading=await box.evaluate(e=>{e.scrollTop=Math.round((e.scrollHeight-e.clientHeight)*.26);return e.scrollTop});
@@ -515,7 +525,8 @@ const results=[];
   arriving.push({id:id(932),sender:peers[23].id,body:'Reply while reading history',sent_at:new Date(time+180000).toISOString()});
   const jump=screen.getByRole('button',{name:'1 new message ↓'});
   await jump.waitFor({timeout:12000});
-  assert(Math.abs(await box.evaluate(e=>e.scrollTop)-reading)<=3);
+  const afterArrival=await box.evaluate(e=>e.scrollTop);
+  assert(Math.abs(afterArrival-reading)<=3,'incoming reply moved reading position from '+reading+' to '+afterArrival);
   await jump.click();
   await jump.waitFor({state:'hidden'});
   assert.equal(await send.inputValue(),'I am still typing this');
@@ -529,7 +540,15 @@ const results=[];
    const box=document.querySelector('#staging-friends .social-scrollbox');
    const target=[...box.querySelectorAll('[data-social-peer]')].find(e=>e.querySelector('strong')?.textContent==='Fixture friend 24');
    return target && !box.querySelector('.account-body[aria-busy]') && Math.abs(box.scrollTop-y)<=2 && Math.abs(target.getBoundingClientRect().top-box.getBoundingClientRect().top-rowOffset)<=2;
-  },{y,rowOffset});
+  },{y,rowOffset}).catch(async error=>{
+    const current=await target.evaluate(e=>{
+      const box=e.closest('.social-scrollbox');
+      return {scroll:box.scrollTop,offset:e.getBoundingClientRect().top-box.getBoundingClientRect().top,
+        busy:!!box.querySelector('.account-body[aria-busy]'),height:box.clientHeight};
+    });
+    console.error('Inbox restoration',{y,rowOffset,current});
+    throw error;
+  });
   assert.equal(await target.evaluate(el=>el===document.activeElement),true);
   assert.deepEqual(await tabs.getByRole('button').allTextContents(),['Friends','Messages']);
   await exit.click();
@@ -620,9 +639,9 @@ const results=[];
   await page.locator('.profile-handle').getByText('@updated_profile',{exact:true}).waitFor();
   assert(calls.some(packet=>packet.action==='profile.update'&&packet.name==='Updated profile'&&packet.handle==='updated_profile'&&packet.requests===true&&packet.discoverable===false));
   await page.goto(home+'#/decks');
-  const library=page.getByRole('heading',{name:'Updated profile Library'});
+  const library=page.getByRole('heading',{name:'Updated profile’s Library',exact:true});
   await library.waitFor();
-  assert.equal(await library.locator('.deck-library-display-name').textContent(),'Updated profile');
+  assert.equal(await library.locator('.deck-library-display-name').textContent(),'Updated profile’s');
   const layout=await library.evaluate(el=>{
    const name=el.querySelector('.deck-library-display-name'), label=el.querySelector('.deck-library-label');
    return label.getBoundingClientRect().top>=name.getBoundingClientRect().bottom&&

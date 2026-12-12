@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import groups from '../installed-social/installed-ui/emoji-data.mjs';
-import {emojiSize} from '../installed-social/installed-ui/emoji.mjs';
+import {emojiSize} from '../installed-social/installed-ui/emoji-conversation.mjs';
 
 test('Unicode 18 catalog preserves all fully qualified sequences including mixed tones',()=>{
   const unique=new Set();

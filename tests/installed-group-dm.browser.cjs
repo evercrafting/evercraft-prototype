@@ -213,6 +213,20 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    assert.equal(await screen.locator('[data-swipe],.chat-actions[open],.chat-viewer[open]').count(),0);
    await p.waitForTimeout(320);
    console.log('Swipe sample',idle,await p.evaluate(()=>window.endSample()));
+   // Keep the timing sample fixed. Check final geometry only once the actual
+   // reveal finishes, including on a suspended or overloaded WebKit renderer.
+   const slot=screen.locator('.reply-slot');
+   const settled=await slot.evaluate(async el=>{
+     const active=el.getAnimations();
+     const start=performance.now();
+     if(active.length)await Promise.race([
+       Promise.all(active.map(animation=>animation.finished)),
+       new Promise((_,reject)=>setTimeout(()=>reject(Error('Reply animation stalled')),1000))
+     ]);
+     return {extraMs:Math.round(performance.now()-start),height:el.offsetHeight,preview:el.firstChild.offsetHeight};
+   });
+   console.log('Reply layout',settled);
+   assert(settled.height>0&&settled.height===settled.preview);
   }
   async function hold({p,screen,ctx},el,drag=false){
    await el.scrollIntoViewIfNeeded();
@@ -241,7 +255,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   }
   const openDm=async screen=>{
    await screen.locator('[data-social-peer]').first().tap();
-   await screen.getByText('Existing private DM',{exact:true}).waitFor();
+   await screen.locator('.social-message-bubble').getByText('Existing private DM',{exact:true}).waitFor();
   };
   const verifyGatedDm=async({assets,serverHasBundle,device,label})=>{
    const off=await enter(owner,false,device,{assets,serverHasBundle});
@@ -298,7 +312,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const first=a.screen.getByText('Earlier message 1',{exact:true});
   await first.evaluate(el=>{el.dataset.stabilityFixture='same-node';});
   await a.screen.getByRole('textbox',{name:'Message',exact:true}).evaluate(el=>{el.value='Still composing';});
-  const source=b.screen.locator('.social-group-log').getByText('Earlier message 24',{exact:true});
+  const source=b.screen.locator('.social-group-log p[data-actions]').filter({hasText:/^Earlier message 24$/});
   const choose=async user=>user.screen.getByRole('button',{name:'Choose emoji'}).tap();
   const picker=user=>user.screen.locator('.emoji-sheet[open]');
   const groupDraft=b.screen.locator('.chat-dock textarea');
@@ -306,6 +320,18 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   assert((await groupDraft.boundingBox()).width>200);
   await picker(b).locator('.emoji-tabs button').first().waitFor();
   await capture(b,'picker');
+  const search=picker(b).getByPlaceholder('Search emojis');
+  await search.fill('👍🏾');
+  assert.equal(await picker(b).locator('.emoji-grid button').innerText(),'👍🏾');
+  await search.fill('cracking face');
+  const newer=picker(b).getByRole('button',{name:'cracking face',exact:true});
+  assert(await newer.isVisible());
+  await capture(b,'unicode');
+  await newer.tap();
+  assert.equal(await groupDraft.inputValue(),'🫫');
+  await groupDraft.fill('');
+  await choose(b);
+  await picker(b).locator('.emoji-tabs button').first().waitFor();
   const tabs=picker(b).locator('.emoji-tabs button');
   assert.equal(await tabs.count(),10);
   for(let i=0;i<10;i++){
@@ -330,6 +356,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await hold(b,source,true);
   await hold(b,source);
   await capture(b,'hold');
+  assert(await b.screen.locator('.chat-actions[open] time').isVisible());
   const selected=b.screen.locator('.chat-selected');
   assert.equal(await selected.evaluate(el=>getComputedStyle(el).userSelect||getComputedStyle(el).webkitUserSelect),'none');
   assert.equal(await selected.evaluate(el=>el.dispatchEvent(new Event('selectstart',{bubbles:true,cancelable:true}))),false);
@@ -433,7 +460,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.locator('.social-header-avatar img').waitFor();
   await a.screen.locator('.social-bubble-avatar img').first().waitFor();
   const draft=a.screen.getByRole('textbox',{name:'Message',exact:true});
-  const original=a.screen.locator('.social-thread').getByText('Existing private DM',{exact:true});
+  const original=a.screen.locator('.social-thread .social-message-bubble').getByText('Existing private DM',{exact:true});
   await draft.fill('ab');
   await draft.evaluate(e=>e.setSelectionRange(1,1));
   await choose(a);
@@ -480,6 +507,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   assert.equal(await a.screen.locator('.chat-reply').isVisible(),false);
   await swipe(a,original);
   await capture(a,'reply');
+  assert(await a.screen.locator('.reply-slot').evaluate(el=>el.offsetHeight===el.firstChild.offsetHeight));
   assert.equal(await a.screen.locator('.chat-reply').evaluate(el=>getComputedStyle(el).borderBottomWidth),'0px');
   await draft.fill('Reply test');
   await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
@@ -513,6 +541,16 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await full.waitFor();
   assert.equal(await full.getAttribute('src'),await media.getAttribute('src'));
   assert.equal(await a.screen.locator('.chat-actions[open]').count(),0);
+  await capture(a,'viewer');
+  const rect=await full.boundingBox(),cx=rect.x+rect.width/2,cy=rect.y+rect.height/2;
+  const pull=async dy=>{
+    await a.p.mouse.move(cx,cy);await a.p.mouse.down();
+    await a.p.mouse.move(cx,cy+dy,{steps:6});await a.p.mouse.up();
+  };
+  await pull(35);await a.p.waitForTimeout(260);
+  assert(await full.isVisible());
+  await pull(118);await full.waitFor({state:'hidden',timeout:2000});
+  await media.tap();await full.waitFor();
   await a.screen.getByRole('button',{name:'Close attachment'}).tap();
   await hold(a,media);
   await a.screen.getByText('Reply',{exact:true}).tap();

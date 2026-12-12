@@ -80,7 +80,11 @@ const friendsEntry=html=>html.match(/installed-ui\/(friends[\w-]*\.mjs)\?/)[1];
       if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'},
         decks:{fixture:{id:'fixture',name:'Cache miss deck',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:10},pr:{},runs:[],status:'complete',newAt:{},created:1,edited:1,opened:1,visibility:'private'}}});
     });
-    page=context.pages()[0]||await context.newPage();
+    // Chromium can restore the prior route before addInitScript runs.
+    // Navigate a fresh tab in the same saved profile with the fixture installed.
+    const restored=context.pages();
+    page=await context.newPage();
+    for(const tab of restored)await tab.close();
     page.setDefaultTimeout(15000);
     page.on('pageerror',e=>pageErrors.push(e.message));
     await page.goto(base+'#/home');
@@ -159,7 +163,7 @@ const friendsEntry=html=>html.match(/installed-ui\/(friends[\w-]*\.mjs)\?/)[1];
     if(extraStyle)await sameBytes('new install stylesheet',candidate,[base+extraStyle]);
     // 5. Additive rollback, before the rollback worker lands: the new client misses its new modules.
     root=rollback; workerUpdates=false; slowShell=true;
-    const newMissed=await evict(newKey,'-messaging\\.mjs$|-avatar\\.mjs$|/list-avatars|/peer-avatar-share|/group-dm-|/realtime-feed|/dm-|/avatar-view|/conversation-avatar|/catalog-client');
+    const newMissed=await evict(newKey,'conversation[.](mjs|css)$|conversation-tools[.]mjs$|-messaging\\.mjs$|-avatar\\.mjs$|/list-avatars|/peer-avatar-share|/group-dm-|/realtime-feed|/dm-|/avatar-view|/conversation-avatar|/catalog-client');
     assert(newMissed.length>=4,'evicted the new Social modules');
     if(extraStyle){
       const styleMiss=await evict(newKey,extraStyle.replaceAll('.','\\.')+'$');
