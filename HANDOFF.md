@@ -1,3 +1,9 @@
+## Accessible attachment browsing
+
+On work/social-conversation-state, run EVERCRAFT_MEDIA_KEYS=1 with tests/installed-group-dm.browser.cjs. The previous viewer swallowed arrow keys while zoomed. The same bounded pan now works with arrow keys. At normal scale the counter includes Previous and Next actions for multiple authorized attachments only. Zooming hides both controls and moves focus to Close if needed. Both Chromium and WPE WebKit mobile profiles reached 3.375×, moved on both axes, switched between two synthetic GIFs and returned to the original 53 px offset with the draft intact. All 122 local checks passed. Verify assistive input, pinch and dismissal on installed hardware and real participant access loss separately.
+
+The held stack still starts from #393. Retain #398 (a71a368), its inline illustration helper and any subsequent Pages updates through the authorized integration route. No service or flag change.
+
 ## Conversation details navigation and safe areas
 
 On work/social-conversation-state, run EVERCRAFT_DETAILS_NAV=1 with tests/installed-group-dm.browser.cjs. Scrolling exposed a settings row above the sticky header on ee83b06. The header now paints the status area and keeps Back and the content clear of landscape cutouts. The dialog name and heading follow the active section. Both mobile Chromium and WPE WebKit returned from Notifications and sounds to the same row, focus and scroll offset in groups and DMs. Measurements inject a 47 px top and 52 px side inset. All 122 local checks passed. Check real insets, VoiceOver and TalkBack separately on hardware.

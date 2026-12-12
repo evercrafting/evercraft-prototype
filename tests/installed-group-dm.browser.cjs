@@ -631,6 +631,55 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     if(await user.screen.getByRole('button',{name:'Back to details'}).isVisible())await hub(user,'Back to details');
     await hub(user,'Done');
   };
+  if(process.env.EVERCRAFT_MEDIA_KEYS==='1'){
+    dmRows.unshift(...[57,58].map(n=>({id:id(n),sender:friend,body:'Fixture GIF '+n,has_attachment:true,sent_at:'2026-12-07T04:00:'+n+'.000Z'})));
+    await a.screen.getByRole('button',{name:'All group chats'}).tap();
+    await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+    await openDm(a.screen);
+    const view=a.screen.locator('.social-scrollbox');
+    const input=a.screen.locator('.chat-dock textarea');
+    await input.fill('Draft survives');
+    await a.screen.getByAltText('Message attachment').nth(1).waitFor();
+    const before=await view.evaluate(el=>el.scrollTop);
+    await details(a);await hub(a,'Media, links and files');
+    const tiles=a.screen.locator('.hub-tile');
+    await tiles.nth(1).locator('img').waitFor();
+    await tiles.first().tap();
+    const modal=a.screen.locator('.chat-viewer[open]');
+    const image=modal.locator('img:not(.chat-adjacent)');
+    const settle=()=>image.evaluate(el=>Promise.allSettled(el.closest('dialog').getAnimations({subtree:true}).map(a=>a.finished)));
+    const matrix=()=>image.evaluate(el=>{const m=new DOMMatrix(getComputedStyle(el).transform);return [m.a,m.e,m.f];});
+    await settle();
+    const url=await image.getAttribute('src');
+    await capture(a,'open');
+    await modal.getByRole('button',{name:'Next attachment'}).focus();
+    for(let i=0;i<3;i++)await a.p.keyboard.press('=');
+    await a.p.keyboard.press('ArrowRight');await a.p.keyboard.press('ArrowDown');
+    const [scale,x,y]=await matrix();
+    console.log('Zoom and pan',{scale,x,y});
+    assert.equal(await image.getAttribute('src'),url);
+    assert(await modal.getByRole('button',{name:'Close attachment'}).evaluate(el=>document.activeElement===el));
+    assert(await modal.locator('.chat-pager').isHidden());
+    await capture(a,'pan');
+    assert(scale>3&&x<0&&y<0,'keyboard can explore a magnified image on both axes');
+    await a.p.keyboard.press('0');
+    const prev=modal.getByRole('button',{name:'Previous attachment'});
+    const next=modal.getByRole('button',{name:'Next attachment'});
+    assert(await prev.isDisabled());
+    assert((await next.boundingBox()).width>=44);
+    await next.tap();await settle();
+    assert.notEqual(await image.getAttribute('src'),url);
+    assert(await next.isDisabled());
+    await capture(a,'second');
+    await prev.tap();await settle();
+    assert.equal(await image.getAttribute('src'),url);
+    await a.p.keyboard.press('Escape');await modal.waitFor({state:'detached'});
+    await done(a);
+    assert.equal(await input.inputValue(),'Draft survives');
+    assert.equal(await view.evaluate(el=>el.scrollTop),before);
+    console.log('Viewer closed, draft and position restored',before);
+    return;
+  }
   if(detailsNav){
     async function check(user,label){
       const {screen,p}=user;
@@ -1241,6 +1290,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await full.waitFor();
   assert.equal(await full.getAttribute('src'),await media.getAttribute('src'));
   assert.equal(await a.screen.locator('.chat-actions[open]').count(),0);
+  assert(await a.screen.locator('.chat-viewer[open] .chat-pager').isHidden(),'no navigation for a single attachment');
   await capture(a,'viewer');
   // A bounding box during the thumbnail transition is not the zoom surface.
   // Synchronize on the actual animations and deliberately pinch off center.

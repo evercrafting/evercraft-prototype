@@ -161,11 +161,20 @@ body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-
 }
 #staging-friends :is(.social-group-log li,.social-message-stack,.hub-results) a.chat-link-card strong{display:block;font:600 15px/1.3 system-ui;text-align:left;color:inherit}
 
-#staging-friends .chat-viewer .chat-media-count:not(:empty){
-  position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;translate:-50% 0;
-  border-radius:16px;padding:5px 12px;background:#151516cc;color:white;font-size:13px;
-  font-variant-numeric:tabular-nums;pointer-events:none
+#staging-friends .chat-viewer .chat-pager:not([hidden]){
+  position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;translate:-50% 0;
+  display:flex;align-items:center;border-radius:24px;background:#151516d9;color:white;
+  font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap
 }
+#staging-friends .chat-viewer .chat-pager button{
+  position:static;display:grid;place-items:center;background:transparent;width:44px;height:44px;padding:0
+}
+#staging-friends .chat-pager button::before{
+  content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;rotate:135deg
+}
+#staging-friends .chat-pager button:last-child::before{rotate:-45deg}
+#staging-friends .chat-pager button[aria-disabled=true]{opacity:.34}
+#staging-friends .chat-pager button:focus-visible{outline:2px solid white;outline-offset:-3px}
 
 /* Keep retry outside the message and the attachment's tap target. */
 #staging-friends :is(.social-message-stack,.social-group-log li) > .hub-delivery {

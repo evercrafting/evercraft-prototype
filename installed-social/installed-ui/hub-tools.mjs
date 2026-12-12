@@ -239,8 +239,24 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   image.alt='Full size attachment';
   const close=action(viewer,'×',dismissViewer);
   close.setAttribute('aria-label','Close attachment');
-  const counter=add(viewer,'span','','chat-media-count');
+  const pager=add(viewer,'div','','chat-pager');
+  function pageButton(step,label){
+    const button=action(pager,'',()=>{
+      if(!leaving&&!contacts.size&&zoom===1&&button.getAttribute('aria-disabled')!=='true')browseMedia(step);
+    });
+    button.setAttribute('aria-label',label);
+    return button;
+  }
+  const previousPage=pageButton(-1,'Previous attachment');
+  const counter=add(pager,'span','','chat-media-count');
+  const nextPage=pageButton(1,'Next attachment');
   counter.setAttribute('role','status');
+  function updatePager(){
+    const hidden=!counter.textContent||zoom>1;
+    if(pager.hidden===hidden)return;
+    if(hidden&&pager.contains(document.activeElement))close.focus({preventScroll:true});
+    pager.hidden=hidden;
+  }
   let source,origin,startX=0,fromGallery=false;
   function mediaPages(){
     const entries=[];
@@ -308,6 +324,11 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     }
     const label=pages.length>1&&index>=0?(index+1)+' of '+pages.length:'';
     if(counter.textContent!==label)counter.textContent=label;
+    // Keep keyboard focus stable at either edge. The same live list backs
+    // the buttons, pointer gestures and keyboard navigation.
+    updatePager();
+    previousPage.setAttribute('aria-disabled',String(index<=0));
+    nextPage.setAttribute('aria-disabled',String(index<0||index===pages.length-1));
   }
   function detach(){
     changes.disconnect();source=origin=null;resetView();image.removeAttribute('src');
@@ -361,6 +382,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   const contacts=new Map();
   function resetView(){
     dim(1);clearNeighbor();contacts.clear();pull=pinch=null;zoom=1;panX=panY=0;
+    updatePager();
     image.getAnimations().forEach(a=>a.cancel());
     image.style.transform='';
   }
@@ -370,7 +392,9 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     return {w,h,iw:Math.min(w,h*aspect),ih:Math.min(h,w/aspect)};
   }
   function place(scale,x,y,box){
+    const wasZoomed=zoom>1;
     zoom=Math.max(1,Math.min(5,scale));
+    if(wasZoomed!==(zoom>1))updatePager();
     const clamp=(value,max)=>Math.sign(value)*Math.min(Math.abs(value),Math.max(0,max));
     panX=clamp(x,(box.iw*zoom-box.w)/2);
     panY=clamp(y,(box.ih*zoom-box.h)/2);
@@ -381,9 +405,16 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
   }
   viewer.onkeydown=e=>{
-    if(leaving||e.ctrlKey||e.metaKey||e.altKey)return;
-    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
-      e.preventDefault();if(zoom===1)browseMedia(e.key==='ArrowRight'?1:-1);return;
+    if(leaving||contacts.size||e.ctrlKey||e.metaKey||e.altKey)return;
+    const dx=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft');
+    const dy=Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp');
+    if(dx||dy){
+      e.preventDefault();
+      if(zoom>1){
+        const box=bounds();
+        place(zoom,panX-dx*box.w/4,panY-dy*box.h/4,box);
+      }else if(dx)browseMedia(dx);
+      return;
     }
     if(!['+','=','-','0'].includes(e.key))return;
     e.preventDefault();
