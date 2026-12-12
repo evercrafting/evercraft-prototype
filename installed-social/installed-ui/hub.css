@@ -1,3 +1,12 @@
+#staging-friends [data-reply-drag]{position:relative;z-index:1;will-change:transform}
+#staging-friends .reply-cue{
+  pointer-events:none;position:fixed;z-index:2;opacity:0;display:grid;place-items:center;
+  width:32px;height:32px;border-radius:50%;background:#343436;color:white
+}
+#staging-friends .reply-cue.armed{background:#eee;color:#161618}
+#staging-friends .reply-cue::before{
+  content:'';width:21px;height:21px;background:currentColor;mask:var(--reply-icon) center/contain no-repeat
+}
 /* The moving preview covers older messages without moving their reading position. */
 #staging-friends .chat-dock .reply-slot{background:inherit}
 #staging-friends .chat-dock .chat-reply button.reply-source{

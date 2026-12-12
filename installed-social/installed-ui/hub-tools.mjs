@@ -86,7 +86,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     if(bar)finishPreview();
     alerts.dispose();info.dispose();picker.dispose();votes.dispose();dock?.remove();
     if(group)host.dataset.thread=previousThread;
-    cancel();detach();resizeMenu.disconnect();viewer.remove();
+    cancel();retreat?.cancel();cue.remove();detach();resizeMenu.disconnect();viewer.remove();
     selected?.classList.remove("chat-selected");menu.remove();sheet.remove();heading.removeAttribute('aria-label');}
   signal.addEventListener('abort',dispose,{once:true});
 
@@ -480,7 +480,21 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   }
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const motion={duration:215,easing:'cubic-bezier(.18,.82,.2,1)'};
-  let timer,drag,selected,suppress;
+  // Keep the cue in the exposed strip, even for text taller than the log.
+  // Read geometry once, before moving the bubble. Tracking needs no layout reads.
+  const cue=add(host,'span','','reply-cue');
+  cue.setAttribute('aria-hidden','true');
+  let timer,drag,selected,suppress,retreat;
+  function placeCue({button,dir,y}){
+    const box=button.getBoundingClientRect(),pane=scroll.getBoundingClientRect();
+    const top=Math.max(box.top,pane.top),bottom=Math.min(box.bottom,pane.bottom);
+    const inset=Math.min(17,(bottom-top)/2);
+    const center=Math.max(top+inset,Math.min(y,bottom-inset));
+    const edge=dir===1?box.left:box.right;
+    retreat?.cancel();
+    cue.style.left=edge-16+'px';
+    cue.style.top=center-16+'px';
+  }
   function cancel(){
     clearTimeout(timer);
     const active=drag;
@@ -489,8 +503,13 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     const {button}=active;
     const transform=button.style.transform;
     button.style.removeProperty('transform');
-    delete button.dataset.swipe;
-    delete button.dataset.ready;
+    delete button.dataset.replyDrag;
+    if(!disposed&&!reduce.matches&&!document.hidden&&active.distance>0){
+      retreat=cue.animate([{opacity:cue.style.opacity,transform:cue.style.transform},
+        {opacity:0,transform:'translateX(0) scale(.55)'}],{...motion,duration:125});
+    }
+    cue.style.removeProperty('opacity');
+    cue.style.removeProperty('transform');
     if(button.isConnected&&!reduce.matches&&!signal.aborted)returns.set(button,button.animate([{transform},{transform:'none'}],motion));
     suppress={button,until:performance.now()+420};
   }
@@ -597,12 +616,18 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       if(dx<dy*1.25)return cancel();
       clearTimeout(timer);
       drag.sliding=true;
-      button.dataset.swipe=dir===1?'right':'left';
+      placeCue(drag);
     }
     const distance=dx<=56?Math.max(0,dx):56+28*(1-Math.exp(-(dx-56)/28));
+    if(distance===drag.distance)return;
+    drag.distance=distance;
+    const progress=Math.min(1,distance/52);
+    cue.style.opacity=String(Math.min(1,Math.max(0,(distance-12)/30)));
+    cue.style.transform='translateX('+dir*Math.min(distance/2,30)+'px) scale('+(.55+.45*progress)+')';
     if(drag.ready!==(distance>=52)){
       drag.ready=distance>=52;
-      button.dataset.ready=String(drag.ready);
+      button.dataset.replyDrag=drag.ready?'armed':'tracking';
+      cue.classList.toggle('armed',drag.ready);
     }
     button.style.transform='translate3d('+distance*dir+'px,0,0)';
   }

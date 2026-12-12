@@ -218,6 +218,14 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    if(enable)await screen.getByRole('button',{name:viewer===owner?'+ New group':'Group chats',exact:true}).click();
    return {ctx,p,screen};
   }
+  async function checkCue(screen,box,y,direction){
+   const cue=screen.locator('.reply-cue.armed');
+   const rect=await cue.boundingBox();
+   const edge=direction===1?box.x:box.x+box.width;
+   assert(Math.abs(rect.y+rect.height/2-y)<3,JSON.stringify({rect,y}));
+   assert(Math.abs(rect.x+rect.width/2-edge-direction*30)<3,JSON.stringify({rect,edge}));
+   assert.equal(await cue.evaluate(el=>getComputedStyle(el).opacity),'1');
+  }
   async function swipe({p,screen,ctx},el,direction=1){
    await el.scrollIntoViewIfNeeded();
    const idle=await p.evaluate(()=>new Promise(resolve=>{
@@ -232,6 +240,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    }));
    await p.evaluate(()=>{
      const frames=[],latencies=[];
+     let down,up;
      const sc=document.querySelector('#staging-friends');
      const events=new AbortController();
      const viewport=sc.querySelector('.social-group-log')||sc.querySelector('.social-scrollbox');
@@ -240,7 +249,10 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
      observer.observe(viewport);
      const sample=now=>{frames.push(now);if(!events.signal.aborted)requestAnimationFrame(sample);};
      requestAnimationFrame(sample);
+     sc.addEventListener('pointerdown',()=>{down=performance.now();},{capture:true,signal:events.signal});
+     sc.addEventListener('pointerup',()=>{up=performance.now();},{capture:true,signal:events.signal});
      sc.addEventListener('pointermove',()=>{
+       if(!down||up)return;
        const t=performance.now();
        requestAnimationFrame(()=>latencies.push(performance.now()-t));
      },{signal:events.signal});
@@ -248,7 +260,15 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
        events.abort();observer.disconnect();
        const deltas=frames.slice(1).map((n,i)=>n-frames[i]);
        const median=a=>Math.round(a.sort((a,b)=>a-b)[a.length>>1]*10)/10;
-       return {heights,frames:frames.length,medianFrameMs:median(deltas),over34ms:deltas.filter(n=>n>34).length,moveToRafMs:median(latencies),worstFrameMs:Math.round(Math.max(...deltas))};
+       // Count intervals by their end timestamp. Report the first frame
+       // following release separately so a stall spanning pointerup is visible.
+       const phase=(start,end)=>{
+         const values=deltas.filter((_,i)=>frames[i+1]>=start&&frames[i+1]<end);
+         return values.length?{n:values.length,median:median(values),worst:Math.round(Math.max(...values))}:null;
+       };
+       const split={drag:phase(down,up),release:phase(up,up+215),
+         firstFrameAfterUp:Math.round(frames.find(t=>t>=up)-up)};
+       return {split,heights,frames:frames.length,medianFrameMs:median(deltas),over34ms:deltas.filter(n=>n>34).length,moveToRafMs:median(latencies),worstFrameMs:Math.round(Math.max(...deltas))};
      };
    });
    const r=await el.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
@@ -261,13 +281,14 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
      else await p.mouse.move(x+direction*dx,y);
      await p.waitForTimeout(22);
    }
-   assert.equal(await screen.locator('[data-swipe][data-ready=true]').count(),1);
+   assert.equal(await screen.locator('[data-reply-drag=armed]').count(),1);
+   await checkCue(screen,r,y,direction);
    assert((await el.boundingBox()).x*direction-r.x*direction>50);
    if(session){await touch('touchEnd');await session.detach();}
    else await p.mouse.up();
    await screen.locator('.chat-reply strong').waitFor({timeout:2000});
    assert(await screen.locator('.chat-dock textarea').evaluate(el=>document.activeElement===el));
-   assert.equal(await screen.locator('[data-swipe],.chat-actions[open],.chat-viewer[open]').count(),0);
+   assert.equal(await screen.locator('[data-reply-drag],.chat-actions[open],.chat-viewer[open]').count(),0);
    await p.waitForTimeout(320);
    const sample=await p.evaluate(()=>window.endSample());
    console.log('Swipe sample',idle,sample);
@@ -325,10 +346,13 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    await p.waitForTimeout(450);await p.mouse.up();
    assert.equal(await screen.locator('.chat-actions[open]').count(),0);
    await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+65,y,{steps:5});
-   await screen.locator('[data-ready=true][data-swipe]').waitFor();
+   await screen.locator('[data-reply-drag=armed]').waitFor();
+   await capture({p},screen===b.screen?'group-pull':'dm-pull');
    await p.evaluate(()=>window.dispatchEvent(new Event('blur')));
    await p.mouse.up();
-   assert.equal(await screen.locator('[data-swipe],.chat-reply:visible,.chat-actions[open]').count(),0);
+   assert.equal(await screen.locator('[data-reply-drag],.chat-reply:visible,.chat-actions[open]').count(),0);
+   await el.evaluate(node=>Promise.all(node.getAnimations().map(animation=>animation.finished)));
+   assert.equal(await screen.locator('.reply-cue').evaluate(node=>getComputedStyle(node).opacity),'0');
   }
   async function hold({p,screen,ctx},el,drag=false){
    await el.scrollIntoViewIfNeeded();
@@ -501,10 +525,26 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const dragX=dragBox.x+dragBox.width/2,dragY=dragBox.y+dragBox.height/2;
   await b.p.mouse.move(dragX,dragY);await b.p.mouse.down();
   await b.p.mouse.move(dragX+66,dragY,{steps:5});
-  await b.screen.locator('[data-swipe][data-ready=true]').waitFor();
-  originalRow.body='Changed while dragging';
+  await b.screen.locator('[data-reply-drag=armed]').waitFor();
+  originalRow.body='Changed while dragging '+('Long message line\n'.repeat(100))+'Last line';
   await b.screen.getByText(originalRow.body,{exact:true}).waitFor({timeout:15000});
-  assert.equal(await b.screen.locator('[data-swipe]').count(),0);
+  assert.equal(await b.screen.locator('[data-reply-drag]').count(),0);
+  await b.p.mouse.up();
+  assert.equal(await b.screen.locator('.chat-reply:visible,.chat-actions[open]').count(),0);
+  // The middle of a tall bubble can be several screens above the finger.
+  const tall=b.screen.locator('.social-group-log p[data-actions]').filter({hasText:'Changed while dragging'});
+  await tall.evaluate(el=>el.scrollIntoView({block:'end',behavior:'instant'}));
+  await b.p.waitForTimeout(250);
+  const longBox=await tall.boundingBox(),pane=await b.screen.locator('.social-group-log').boundingBox();
+  assert(longBox.y+longBox.height/2<pane.y,JSON.stringify({longBox,pane}));
+  const tx=longBox.x+longBox.width/2,ty=Math.min(longBox.y+longBox.height,pane.y+pane.height)-60;
+  await b.p.mouse.move(tx,ty);await b.p.mouse.down();
+  await b.p.mouse.move(tx+65,ty,{steps:5});
+  await b.screen.locator('[data-reply-drag=armed]').waitFor({timeout:2000});
+  await checkCue(b.screen,longBox,ty,1);
+  await capture(b,'tall');
+  await b.p.mouse.move(tx+12,ty,{steps:4});
+  await b.screen.locator('[data-reply-drag=tracking]').waitFor({timeout:2000});
   await b.p.mouse.up();
   assert.equal(await b.screen.locator('.chat-reply:visible,.chat-actions[open]').count(),0);
   originalRow.body='Earlier message 24';
