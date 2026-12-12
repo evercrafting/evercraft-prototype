@@ -1675,7 +1675,7 @@ html:has(.adder){overscroll-behavior-x:none}
 .viewer .slot[data-art-unavailable="true"]:not(.side) .slide[data-art-name]:not(:has(.hi.on))::after{content:"Artwork unavailable"}
 
 .notify-bell{position:relative;flex:0 0 44px;width:44px;height:44px;color:var(--text)}
-.notify-dot{position:absolute;right:7px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--chrome-accent);box-shadow:0 0 0 2px var(--bg)}
+.notify-dot{position:absolute;right:7px;top:6px;width:8px;height:8px;border-radius:50%;background:#60a5fa;box-shadow:0 0 0 2px var(--bg)}
 .sheet.notification-sheet{
   inset:0;
   max-width:none;
