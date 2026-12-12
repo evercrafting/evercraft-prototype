@@ -119,7 +119,7 @@ async function main(){
       await go("#/list/coverlive");
       await expectText(value.locator("dd").first(),"$1,573.70");
       latest=null;
-      await page.clock.setFixedTime(new Date(Date.now()+7*3600000));
+      await page.clock.setFixedTime(new Date((await page.evaluate(()=>Date.now()))+7*3600000));
       await page.evaluate(()=>dispatchEvent(new Event("online")));
       await value.getByText(/estimated or last known/).waitFor();
       await expectText(value.locator("dd").first(),"$1,573.70");
