@@ -2245,6 +2245,11 @@ function bindCommanderCoverFraming(root){
       if(framing.rotation(key)){
         const source=We(key.split(":")[1],"art_crop");
         img.dataset.commanderFrame=framing.artKey(source);
+        img.dataset.commanderSubstitute="1";
+        // The portrait and the bounded poster have different source geometry.
+        // Leave the stored crop alone and auto-frame only the substitute.
+        delete img.dataset.commanderCrop;
+        delete img.dataset.commanderNudge;
         delete img.dataset.commanderPainted;
         img.src=source;return;
       }
@@ -4553,7 +4558,7 @@ function openCoverFraming(){
   };
   sheet.querySelector("[data-frame-cancel]").onclick=()=>dismissSheet(sheet);
   save.onclick=()=>{
-    if(E!==deck||!deckUsesAutomaticCover(deck)||deckCoverFrameIdentity(deck,deckCoverSource(deck))!==key)return;
+    if(save.disabled||img.dataset.commanderSubstitute||E!==deck||!deckUsesAutomaticCover(deck)||deckCoverFrameIdentity(deck,deckCoverSource(deck))!==key)return;
     if(keepLegacy){K();return;}
     // Confirm live geometry rather than saving a crop that was not rendered.
     const normalized=draft?{x:+draft.x.toFixed(4),y:+draft.y.toFixed(4),z:Math.max(1,+draft.z.toFixed(4))}:null;
@@ -4572,7 +4577,17 @@ function openCoverFraming(){
     K();H(true);confirmSuccess(draft?"Framing saved":"Automatic framing restored");
   };
   const loadStatus=sheet.querySelector(".cover-framing-error");
-  img.addEventListener("commander-frame-ready",()=>{save.disabled=false;loadStatus.hidden=true;},{once:true});
+  img.addEventListener("commander-frame-ready",()=>{
+    if(img.dataset.commanderSubstitute){
+      // A cropped poster isn't a valid preview of changes to the saved original.
+      draft=null;keepLegacy=false;
+      sheet.querySelectorAll("[data-frame-reset],[data-crop-step]").forEach(control=>control.disabled=true);
+      loadStatus.textContent="Showing temporary artwork. Your saved framing is unchanged. Try again when the original artwork loads.";
+      loadStatus.hidden=false;
+      return;
+    }
+    save.disabled=false;loadStatus.hidden=true;
+  },{once:true});
   img.addEventListener("error",()=>{if(!img.hasAttribute("crossorigin"))loadStatus.hidden=false;});
   if(img.complete&&!img.naturalWidth&&!img.hasAttribute("crossorigin"))loadStatus.hidden=false;
   bindCommanderCoverFraming(sheet);

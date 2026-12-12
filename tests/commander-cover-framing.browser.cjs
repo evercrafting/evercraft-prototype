@@ -163,13 +163,53 @@ async function main(){
       if(process.env.EVERCRAFT_FRAME_OUTPUT&&["nahiri","doom-promo","gandalf","dragon-wide"].includes(f.key))
         await page.locator("#listchrome").screenshot({path:join(process.env.EVERCRAFT_FRAME_OUTPUT,"decklist-"+f.key+".png")});
     }
-    await page.route(gitrogOriginal,route=>route.abort(),{times:1});
+    // A substitute rendition has different geometry. Never apply or overwrite
+    // the composition saved for the clean painting, even if its URL fails.
+    const gitrog=fixtures.find(f=>f.key==="gitrog");
+    const storedCrop=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).decks["framing-gitrog"].commanderArtCrops);
+    const openGitrogEditor=async()=>{
+      await page.getByRole("button",{name:"Deck cover"}).click();
+      await page.getByRole("button",{name:"Adjust framing"}).click();
+      await page.waitForFunction(()=>document.querySelector(".cover-framing-preview img")?.dataset.commanderPainted==="1");
+      return page.locator(".cover-framing-preview");
+    };
+    await inspectSurface("#/deck/framing-gitrog","#heroart",gitrog);
+    const cleanEditor=await openGitrogEditor();
+    await page.waitForFunction(()=>!document.querySelector("[data-frame-save]")?.disabled);
+    await cleanEditor.press("+");
+    await cleanEditor.press("+");
+    await cleanEditor.press("End");
+    await cleanEditor.press("ArrowLeft");
+    await page.getByRole("button",{name:"Save",exact:true}).click();
+    const cleanCrop=await storedCrop();
+    assert(cleanCrop[0].z>1.2);
+    await page.route(gitrogOriginal,route=>route.abort());
     await page.goto(server.base+"?offline-art=1#/deck/framing-gitrog");
     await page.waitForFunction(()=>document.querySelector("#heroart")?.dataset.commanderPainted==="1");
     const fallback=page.locator("#heroart");
-    assert.equal(await fallback.getAttribute("src"),uri(fixtures.find(f=>f.key==="gitrog").id));
+    assert.equal(await fallback.getAttribute("src"),uri(gitrog.id));
     assert(await fallback.evaluate(coverage),"title-free catalog fallback still fills");
-    if(process.env.EVERCRAFT_FRAME_OUTPUT)await page.locator(".deck-overview > .lay").screenshot({path:join(process.env.EVERCRAFT_FRAME_OUTPUT,"overview-gitrog-fallback.png")});
+    const fallbackEditor=await openGitrogEditor();
+    await fallbackEditor.press("+");
+    await fallbackEditor.press("End");
+    const fallbackReset=page.getByRole("button",{name:"Reset",exact:true});
+    const resetEnabled=await fallbackReset.isEnabled();
+    if(resetEnabled)await fallbackReset.click();
+    else assert.match(await page.locator(".cover-framing-error").textContent(),/saved framing is unchanged/);
+    const fallbackSave=page.getByRole("button",{name:"Save",exact:true});
+    const fallbackFacts={cover:await fallback.getAttribute("data-commander-crop"),
+      preview:await fallbackEditor.locator("img").getAttribute("data-commander-crop"),saveEnabled:await fallbackSave.isEnabled(),resetEnabled};
+    if(fallbackFacts.saveEnabled)await fallbackSave.click();
+    else await page.getByRole("button",{name:"Cancel",exact:true}).click();
+    assert.deepEqual(await storedCrop(),cleanCrop,JSON.stringify(fallbackFacts));
+    assert.deepEqual(fallbackFacts,{cover:null,preview:null,saveEnabled:false,resetEnabled:false});
+    await page.unroute(gitrogOriginal);
+    await page.goto(server.base+"?recovered-art=1#/deck/framing-gitrog");
+    await page.waitForFunction(()=>document.querySelector("#heroart")?.dataset.commanderPainted==="1");
+    assert.equal(await fallback.getAttribute("src"),gitrogOriginal);
+    assert.equal(await fallback.getAttribute("data-commander-crop"),[cleanCrop[0].x,cleanCrop[0].y,cleanCrop[0].z].join(","));
+    assert(await fallback.evaluate(coverage));
+    assert.deepEqual(await storedCrop(),cleanCrop);
     const venom=fixtures.find(f=>f.key==="venom-black");
     await inspectSurface("#/deck/framing-venom-black","#heroart",venom);
     await page.getByRole("button",{name:"Deck cover"}).click();
