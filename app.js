@@ -6247,7 +6247,7 @@ function rememberPriceRow(raw,checkedAt=Date.now(),alias=null){
   while(priceQuotes.size>900)priceQuotes.delete(priceQuotes.keys().next().value);
   priceWrite=true;
 }
-function resolvePrice(subject,{refresh=true,estimate=true}={}){
+function resolvePrice(subject,{refresh=true,estimate=true,onRefresh}={}){
   if(!subject||!Object.hasOwn(Ne,subject.finish))return null;
   const key=exactPriceKey(subject),record=key&&priceQuotes.get(key);
   if(record){
@@ -6261,7 +6261,10 @@ function resolvePrice(subject,{refresh=true,estimate=true}={}){
   const oracle=record?.oracle||subject.oracle;
   const amount=row&&priceNumber(row.usd);
   const fresh=record&&age<priceFreshFor;
-  if(refresh&&key&&(!fresh||amount==null&&age>=priceMissingFor))queueExactPrice(key);
+  if(refresh&&key&&(!fresh||amount==null&&age>=priceMissingFor)){
+    queueExactPrice(key);
+    if(pricePending.has(key)||Date.now()>=(priceRetry.get(key)?.until||0))onRefresh?.();
+  }
 
   if(fresh&&amount!=null)return {amount,currency:"USD",kind:"market",label:"Scryfall"};
   const prior=row&&priceAge(row.lastAt)<priceKeepFor?priceNumber(row.last):null;
@@ -6283,7 +6286,11 @@ function resolvePrice(subject,{refresh=true,estimate=true}={}){
       candidates.sort((a,b)=>a-b);
       return {amount:candidates[Math.floor((candidates.length-1)/2)],currency:"USD",kind:"estimate",label:record.paper?"Estimate · other printing, same finish":"Estimate · paper printing, same finish"};
     }
-    if(refresh&&(!known||priceAge(known.checkedAt)>=priceFreshFor))queueComparablePrice(oracle);
+    if(refresh&&(!known||priceAge(known.checkedAt)>=priceFreshFor)){
+      queueComparablePrice(oracle);
+      const related="oracle:"+oracle;
+      if(priceUUID.test(oracle)&&(pricePending.has(related)||Date.now()>=(priceRetry.get(related)?.until||0)))onRefresh?.();
+    }
   }
   // Old snapshots have no provenance timestamp. Keep them only as a last-resort estimate.
   const legacy=record&&!row?null:priceNumber(subject.legacy);
@@ -6435,14 +6442,18 @@ window.addEventListener("online",()=>{quoteUI();planPriceRequests()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){quoteUI();planPriceRequests()}});
 setInterval(()=>{if(!document.hidden&&navigator.onLine!==false){quoteUI();planPriceRequests()}},30000);
 function deckPriceQuote(card,printing=ge(card)){return resolvePrice(priceSubject(card,printing))}
-function deckPriceSummary(cards,qty,{selected=ge,refresh=true}={}){
-  let cents=0,count=0,priced=0,foreign=0,estimated=0,missing=0,checking=0;
+function deckPriceSummary(cards,qty,{selected=ge,refresh=true,cover=false}={}){
+  let cents=0,count=0,priced=0,foreign=0,estimated=0,missing=0,checking=0,refreshing=false;
+  const scope=cover?new Map():null;
+  if(scope)for(const [slug,num] of Object.entries(qty))if(num>0)scope.set(slug,[slug,num]);
+  const onRefresh=cover?()=>{refreshing=true}:undefined;
   for(const card of cards){
     const quantity=qty[card.s]||0;
     if(!quantity)continue;
     count+=quantity;
     const subject=priceSubject(card,selected(card));
-    const quote=resolvePrice(subject,{refresh});
+    if(scope)scope.set(card.s,[card.s,quantity,exactPriceKey(subject),subject.finish]);
+    const quote=resolvePrice(subject,{refresh,onRefresh});
     if(quote?.currency==="USD"){
       cents+=Math.round(quote.amount*100)*quantity;priced+=quantity;
       if(quote.kind!=="market")estimated+=quantity;
@@ -6451,16 +6462,17 @@ function deckPriceSummary(cards,qty,{selected=ge,refresh=true}={}){
     else missing+=quantity;
   }
   const unresolved=Object.values(qty).reduce((sum,num)=>sum+(num>0?num:0),0)-count;
-  return {usd:cents/100,count:count+unresolved,priced,foreign,estimated,missing:missing+unresolved,checking};
+  const summary={usd:cents/100,count:count+unresolved,priced,foreign,estimated,missing:missing+unresolved,checking};
+  return scope?{...summary,refreshing,scope:JSON.stringify([...scope.keys()].sort().map(slug=>scope.get(slug)))}:summary;
 }
 function deckMarketDraft(deck){
   return deck.id===b.id?b:Ua[deck.id];
 }
-function deckMarketSummary(deck,{refresh=true}={}){
+function deckMarketSummary(deck,{refresh=true,cover=false}={}){
   const draft=deckMarketDraft(deck);
   const qty=draft?.qty||deck.cards||{};
   const selected=card=>draft?.pr?.[card.s]||deck.pr?.[card.s]||null;
-  return deckPriceSummary(Ve(qty,deck).map(row=>row.c),qty,{selected,refresh});
+  return deckPriceSummary(Ve(qty,deck).map(row=>row.c),qty,{selected,refresh,cover});
 }
 function deckMarketAmount(summary){
   return summary.priced?decklistUSD.format(summary.usd):"—";
@@ -6487,20 +6499,48 @@ function deckCoverState(deck){
   const complete=count===100&&(edited||deck.status!=="complete"?de(qty,deck).ok:true);
   return {count,complete};
 }
-function deckCoverPriceChip(deck){
-  const summary=deckMarketSummary(deck,{refresh:false});
-  return '<span class="chip"><b class="n" data-deck-cover-value="'+o(deck.id)+'" title="'+o(deckMarketAccessibleLabel(summary))+
-    '" aria-label="'+o(deckMarketAccessibleLabel(summary))+'">'+o(deckMarketAmount(summary))+'</b></span>';
+// Cover totals represent a complete pricing pass, not whichever provider batch arrived first.
+const deckCoverMarketSnapshots=new WeakMap();
+function deckCoverMarketSnapshot(deck,refresh){
+  const summary=deckMarketSummary(deck,{refresh,cover:true});
+  const previous=deckCoverMarketSnapshots.get(deck);
+  const prior=previous?.scope===summary.scope?previous:null;
+  const offline=navigator.onLine===false;
+  if(!refresh){
+    // A cover may be created before IntersectionObserver has started its quote pass.
+    return prior||((summary.priced===summary.count&&!summary.estimated)||offline?summary:null);
+  }
+  if(!offline&&(summary.refreshing||summary.checking))return prior;
+  deckCoverMarketSnapshots.set(deck,summary);
+  return summary;
 }
-let deckCoverPriceObserver;
+function deckCoverMarketLabel(summary){
+  return summary?deckMarketAccessibleLabel(summary):"Checking deck market value";
+}
+function deckCoverPriceChip(deck){
+  const summary=deckCoverMarketSnapshot(deck,false),label=deckCoverMarketLabel(summary);
+  return '<span class="chip"><b class="n" data-deck-cover-value="'+o(deck.id)+'" title="'+o(label)+
+    '" aria-label="'+o(label)+'">'+o(summary?deckMarketAmount(summary):"—")+'</b></span>';
+}
+let deckCoverPriceObserver,deckCoverPriceScreen,deckCoverScrollTimer,deckCoverScrollUntil=0;
 const nearDeckCoverPrices=new Set();
+function deckCoverPriceScrolled(){
+  deckCoverScrollUntil=performance.now()+220;
+  clearTimeout(deckCoverScrollTimer);
+  deckCoverScrollTimer=setTimeout(updateRenderedCoverMarkets,245);
+}
 function bindDeckCoverPrices(){
   deckCoverPriceObserver?.disconnect();
+  deckCoverPriceScreen?.removeEventListener("scroll",deckCoverPriceScrolled);
+  clearTimeout(deckCoverScrollTimer);
   nearDeckCoverPrices.clear();
-  if(M.base!=="home"&&M.base!=="decks")return;
+  if(M.base!=="home"&&M.base!=="decks"){deckCoverPriceScreen=null;deckCoverScrollUntil=0;return}
   const covers=[...document.querySelectorAll("[data-deck-cover-value]")];
   if(!covers.length)return;
   const screen=covers[0].closest("main.screen");
+  if(deckCoverPriceScreen!==screen)deckCoverScrollUntil=0;
+  deckCoverPriceScreen=screen;
+  screen?.addEventListener("scroll",deckCoverPriceScrolled,{passive:true});
   if(globalThis.IntersectionObserver){
     deckCoverPriceObserver=new IntersectionObserver(entries=>{
       let gained=false;
@@ -6518,10 +6558,13 @@ function bindDeckCoverPrices(){
   }
 }
 function updateRenderedCoverMarkets(){
+  const scrolling=performance.now()<deckCoverScrollUntil;
   for(const node of nearDeckCoverPrices){
     const deck=h.decks[node.dataset.deckCoverValue];
     if(!node.isConnected||!deck){nearDeckCoverPrices.delete(node);continue}
-    const summary=deckMarketSummary(deck),amount=deckMarketAmount(summary),label=deckMarketAccessibleLabel(summary);
+    const summary=deckCoverMarketSnapshot(deck,true);
+    if(scrolling)continue;
+    const amount=summary?deckMarketAmount(summary):"—",label=deckCoverMarketLabel(summary);
     if(node.textContent!==amount)node.textContent=amount;
     if(node.title!==label){node.title=label;node.setAttribute("aria-label",label)}
   }

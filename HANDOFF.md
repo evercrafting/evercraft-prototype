@@ -1,3 +1,11 @@
+## Stable deck cover market totals
+
+`work/deck-cover-price-stability` follows #391. The former Home/Decks renderer published intermediate subtotals after each public quote batch. In the 100-card fixture, the first 75 priced cards could appear as a finished cover total while the final batch was still in flight.
+
+Cover chips now hold the last finished total for the same card list, printing selections, and finishes while a refresh is in progress. A new unresolved cover starts with a dash rather than flashing a temporary subtotal. New settled figures appear after scrolling stops, without remounting the cover. Market refresh remains automatic, and Home and Decks share the same session snapshot. Decklist and Overview keep the exact-finish calculation and existing incomplete/estimated disclosures. No changes to CSS, artwork, animation, saved data, or provider cadence.
+
+Run `node tests/deck-cover-stability.browser.cjs` to hold the last batch of a 100-card deck, then simulate a market refresh while scrolling. `--baseline` verifies the older partial-price jump. Check this together with the deck cover and card pricing journeys, library/storage, security, and rollback against #391. Use the existing native Pages route and verify published bytes.
+
 ## Market value on completed deck covers
 
 `work/deck-cover-market` starts from live #390. Completed playable deck covers use the existing chip with a USD amount to the cent. Incomplete decks retain their existing draft/count display. Example-only covers without a priced decklist keep their existing count. Where there is no USD value, the cover shows a dash instead of inventing zero.
