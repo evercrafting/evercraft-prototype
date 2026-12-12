@@ -1054,7 +1054,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   assert.equal(await a.screen.locator('.social-thread-name').textContent(),'Rowan');
   await details(a);
   await hub(a,'Search');
-  const messageQuery=a.screen.getByLabel('Search conversation');
+  const messageQuery=a.screen.getByRole('searchbox',{name:'Search conversation',exact:true});
   assert(await messageQuery.evaluate(el=>document.activeElement===el));
   await messageQuery.fill('EXISTING   private');
   const hit=a.screen.locator('.hub-matches mark');
@@ -1348,7 +1348,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   if(testPins)await sharedPin(a,b,original);
   if(testText)await revise(a,b,'.social-thread','Regular DM still sends');
   await details(b);await hub(b,'Search');
-  await b.screen.getByLabel('Search conversation').fill('Existing private DM');
+  await b.screen.getByRole('searchbox',{name:'Search conversation',exact:true}).fill('Existing private DM');
   await b.screen.locator('.hub-matches mark').first().waitFor();
   revokeDirect=true;
   await b.p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));

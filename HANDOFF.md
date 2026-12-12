@@ -2,7 +2,7 @@
 
 On work/social-conversation-state, run EVERCRAFT_DETAILS_NAV=1 with tests/installed-group-dm.browser.cjs. Scrolling exposed a settings row above the sticky header on ee83b06. The header now paints the status area and keeps Back and the content clear of landscape cutouts. The dialog name and heading follow the active section. Both mobile Chromium and WPE WebKit returned from Notifications and sounds to the same row, focus and scroll offset in groups and DMs. Measurements inject a 47 px top and 52 px side inset. All 122 local checks passed. Check real insets, VoiceOver and TalkBack separately on hardware.
 
-The stack still starts on #393. Preserve #396 (1d274c5) and all later Pages changes during authorized integration. #383 and #386 retain their independent review and release holds.
+The search panel and its search field now share the accessible name Search conversation. The full group and DM fixtures must select the searchbox by role. The stack still starts on #393. Preserve #397 (c41ce63), including the inline cover helper, and all later Pages changes during authorized integration. #383 and #386 retain their independent review and release holds.
 
 ## Isolated voice preview and recording interruptions
 
