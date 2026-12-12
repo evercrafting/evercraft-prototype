@@ -3,12 +3,17 @@ const source=fs.readFileSync(process.env.EVERCRAFT_APP||require('node:path').res
 const unit=source.slice(source.indexOf('function readBackupAnalysisHistory('),source.indexOf('I["choose-browser-backup"]'));
 const card={id:"12345678-1234-1234-1234-123456789012",oracle_id:"correct",name:"Arcane Signet",set:"cmm",collector_number:"367",finishes:["nonfoil","foil"]};
 const input=()=>({format:"evercraft-browser-backup",version:1,data:{decks:{old:{name:"Old",cmd:["arcane-signet"],cards:{"arcane-signet":1},pr:{"arcane-signet":{set:"CMM",collector_number:367,finish:"foil"}}}},cards:{}}});
+const artUrl=(id,face="front")=>"https://cards.scryfall.io/art_crop/"+face+"/"+id[0]+"/"+id[1]+"/"+id+".jpg";
+const coverCode=source.slice(source.indexOf("function deckUsesAutomaticCover("),source.indexOf("function deckCoverFrameAttributes("))+
+ source.slice(source.indexOf("function exactArtworkPrinting("),source.indexOf("function upgradeArtworkPrinting("));
+const coverScope={window:{ECCommanderFraming:require("../commander-framing")},N:{cmdPrints:{}},
+ Rt:deck=>({art:deck.pr?.[deck.cmd[0]]?.art}),We:id=>artUrl(id)};
 function harness(result=[card]){
  const fetched=[];
  const vmctx={ N:{cards:{"arcane-signet":{n:"Arcane Signet",oid:"correct"},plains:{n:"Plains"}}},h:{cardDB:{}}, nt:s=>s.toLowerCase().replaceAll(' ','-'), ce:{tokens:{},stax:{}}, ee:()=>({n:"Arcane Signet",oid:"correct"}),
   Ee:async(url,req)=>{assert.equal(url,"https://api.scryfall.com/cards/collection");fetched.push(JSON.parse(req.body));return {data:result}},
-  Wr:(row,finish)=>({id:row.id,cn:row.collector_number,finish})};
- const f=vm.runInNewContext(unit+"\n({parseBackupDecks,prepareRestoredDeck})",vmctx);
+  Wr:(row,finish)=>({id:row.id,cn:row.collector_number,finish,...(row.art?{art:row.art}:{})})};
+ const f=vm.runInNewContext(coverCode+unit+"\n({parseBackupDecks,prepareRestoredDeck})",{...coverScope,...vmctx});
  return {scan:f.parseBackupDecks,parse:obj=>f.parseBackupDecks(obj).decks[0],prepare:f.prepareRestoredDeck,fetched};
 }
 test('legacy exact position is verified and canonical ID is restored',async()=>{
@@ -86,7 +91,7 @@ test("bundled cover resolves from exact public card identity and preserves a val
 });
 const exportCode=source.slice(source.indexOf("const browserRestoreByteLimit="),source.indexOf("function saveBrowserBackup("));
 const historyCode=source.slice(source.indexOf("function readBackupAnalysisHistory("),source.indexOf("function parseBackupDecks("));
-const exportsApi=vm.runInNewContext(exportCode+historyCode+"\n({makeBrowserBackup,makePortableDeckBackup,browserBackupBlob,canRestoreBrowserBackup,playtestOutcomeLabel,restoredBackupPlaytests})",{Blob,Oe:()=>"time",o:s=>String(s)});
+const exportsApi=vm.runInNewContext(coverCode+exportCode+historyCode+"\n({makeBrowserBackup,makePortableDeckBackup,browserBackupBlob,canRestoreBrowserBackup,playtestOutcomeLabel,restoredBackupPlaytests,readBackupCommanderFraming})",{...coverScope,Blob,Oe:()=>"time",o:s=>String(s)});
 test("full and portable export share a strict byte budget with the restore picker",()=>{
  const cap=8*1024*1024,{makeBrowserBackup,makePortableDeckBackup,browserBackupBlob,canRestoreBrowserBackup}=exportsApi;
  assert.equal(canRestoreBrowserBackup(new Blob(["a".repeat(cap)])),true);
@@ -150,6 +155,45 @@ test('portable export has the same restore compatibility gate',()=>{
  assert.equal(scan(makePortableDeckBackup(state,'old','date')).skipped,0);
  state.decks.old.cards.plains=1000;
  assert.equal(scan(makePortableDeckBackup(state,'old','date')).skipped,1);
+});
+test("full and portable backups round-trip only the active exact commander's verified framing",async()=>{
+ const key="front:"+card.id;
+ const crop={key,x:.12,y:-.23,z:1.35};
+ const nudge={key,x:-1,y:2};
+ const otherId="92345678-1234-1234-1234-123456789012";
+ const archive=input(), deck=archive.data.decks.old;
+ deck.pr["arcane-signet"]={id:card.id,finish:"foil",art:artUrl(card.id)};
+ const state={decks:{old:deck},cardDB:{},pins:[]};
+ const {makeBrowserBackup,makePortableDeckBackup,readBackupCommanderFraming}=exportsApi;
+ const {parse,prepare}=harness([{...card,art:artUrl(card.id)}]);
+ async function restoreFraming(file){
+  const backup=parse(JSON.parse(JSON.stringify(file)));
+  const verified=await prepare(backup);
+  assert.equal(verified.printings["arcane-signet"].id,card.id);
+  assert.equal(verified.printings["arcane-signet"].finish,"foil");
+  return JSON.parse(JSON.stringify(readBackupCommanderFraming({
+   kind:"import",cmd:backup.cmd,pr:verified.printings,...backup.commanderFraming
+  })));
+ }
+ for(const [source,expected] of [
+  [{commanderArtNudge:{...nudge,cachedUrl:"drop"}},{commanderArtNudge:nudge}],
+  [{commanderArtNudge:nudge,commanderArtCrops:[
+   {...crop,key:"front:"+otherId},{...crop,key:"back:"+card.id},{...crop,z:3.1},{...crop,cachedUrl:"drop"}
+  ]},{commanderArtCrops:[crop]}],
+  [{commanderArtNudge:{...nudge,x:1.2},commanderArtCrops:[{...crop,key:artUrl(card.id)},{...crop,key:"back:"+card.id},{...crop,y:"0.2"}]},{}]
+ ]){
+  delete deck.commanderArtNudge;
+  delete deck.commanderArtCrops;
+  Object.assign(deck,source);
+  const portable=makePortableDeckBackup(state,"old","date");
+  assert.deepEqual(await restoreFraming(makeBrowserBackup(state,"date")),expected);
+  assert.deepEqual(await restoreFraming(portable),expected);
+  assert.doesNotMatch(JSON.stringify(portable),/cachedUrl|scryfall\.io/);
+ }
+ deck.commanderArtCrops=[crop];
+ deck.cover={s:"arcane-signet",art:"https://invalid.example/custom.webp"};
+ assert.deepEqual(await restoreFraming(makeBrowserBackup(state,"date")),{});
+ assert.deepEqual(await restoreFraming(makePortableDeckBackup(state,"old","date")),{});
 });
 
 test('restore guard tracks the actual packed library bytes and rejects a newer tab',()=>{
@@ -215,13 +259,16 @@ test('restore identity follows the backed-up deck and its verified finish across
 
 test('a failed restore remains retryable and the persisted copy blocks a repeated restore',async()=>{
  const code=source.slice(source.indexOf('async function restoredDeckFingerprint('),source.indexOf('function settingsRow('));
- const backup=harness().parse(input());
+ const archive=input(), nudge={key:"front:"+card.id,x:1,y:0};
+ archive.data.decks.old.commanderArtNudge=nudge;
+ const {parse,prepare}=harness([{...card,art:artUrl(card.id)}]);
+ const backup=parse(archive);
  const initial={decks:{original:{name:'Existing',runs:[{score:65}]}},cardDB:{},pins:[],prefs:{target:4}};
  const messages=[];
  const storage={snapshot:JSON.stringify(initial),fail:true};
  const vmctx={h:initial,backupDecks:[backup],backupRead:1,I:{},TextEncoder,crypto:require('node:crypto').webcrypto,
   $n:'ec5',lastSavedLibrary:storage.snapshot,localStorage:{getItem:()=>storage.snapshot},
-  prepareRestoredDeck:async()=>({records:[],printings:{}}),resolveRestoredCover:async()=>null,
+  prepareRestoredDeck:prepare,resolveRestoredCover:async()=>null,readBackupCommanderFraming:exportsApi.readBackupCommanderFraming,
   X:()=>1700000000000,A:message=>messages.push(message),o:value=>value,K:()=>{},qt:()=>{},location:{},
   P:()=>{
    if(storage.fail)return false;
@@ -241,7 +288,9 @@ test('a failed restore remains retryable and the persisted copy blocks a repeate
  assert.match(messages.at(-1),/Private deck copy restored/);
  const saved=JSON.parse(storage.snapshot);
  assert.equal(saved.decks.original.runs[0].score,65);
- assert.equal(Object.values(saved.decks).find(deck=>deck.visibility==='private').name,'Old');
+ const restored=Object.values(saved.decks).find(deck=>deck.visibility==='private');
+ assert.equal(restored.name,'Old');
+ assert.deepEqual(restored.commanderArtNudge,nudge);
  vmctx.h=saved;
  vmctx.backupDecks=[backup];
  await restore({index:0},button);
