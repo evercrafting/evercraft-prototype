@@ -1,3 +1,7 @@
+## Deck Overview stat-chip sizing
+
+`work/deck-stat-chip-sizing` makes the shared Infinite combos chip match the adjacent deck stats, whether it says Found or None found. Its larger tap area, details sheet, combo detection, and saved data are unchanged. The shell adds a separate integrity-pinned stylesheet so older cached builds keep their exact assets. Use the existing approved Pages release lane and verify the served shell, stylesheet and worker. Keep #385 (`647a581`) as the additive rollback baseline.
+
 ## Home Screen unread notification dot
 
 `work/home-unread-blue-dot` changes only the bell’s unread dot to blue (`#60a5fa`). The bell, placement, unread behavior and inbox controls are unchanged. The stylesheet and shell cache pins advance together. Synthetic Home Screen entry passed in mobile Chromium (iPhone 13 and Pixel 7) and WebKit (iPhone 13); all seven shell integrity and service worker security checks passed. Release on native Pages and verify the live shell, style and service worker. Retain #384 (`51628d2`) as the rollback baseline until the new revision is verified.
