@@ -17,6 +17,11 @@ let groupShared=null,groupRevision=0,groupWrites=0,groupReads={};
 let created=false,active=false, backlog=false, marked=0, messages=[],calls=[];
 const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
 (async()=>{
+ const capture=async(user,name)=>{
+   if(!process.env.EVERCRAFT_SOCIAL_EVIDENCE)return;
+   await user.p.waitForTimeout(260);
+   await user.p.screenshot({path:process.env.EVERCRAFT_SOCIAL_EVIDENCE+'-'+name+'.png'});
+ };
  const browser=process.env.WEBKIT?await webkit.launch({executablePath:process.env.WEBKIT_BIN}):await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
  try{
   async function enter(viewer,enable,device,{assets=root,serverHasBundle=enable}={}){
@@ -162,7 +167,33 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   }
   async function swipe({p,screen,ctx},el,direction=1){
    await el.scrollIntoViewIfNeeded();
-   await p.waitForTimeout(300);
+   const idle=await p.evaluate(()=>new Promise(resolve=>{
+     const samples=[];
+     function frame(t){
+       samples.push(t);
+       if(samples.length<16)return requestAnimationFrame(frame);
+       const gaps=samples.slice(1).map((n,i)=>n-samples[i]).sort((a,b)=>a-b);
+       resolve({idleMedianMs:Math.round(gaps[7]*10)/10,idleWorstMs:Math.round(gaps.at(-1))});
+     }
+     requestAnimationFrame(frame);
+   }));
+   await p.evaluate(()=>{
+     const frames=[],latencies=[];
+     const sc=document.querySelector('#staging-friends');
+     const events=new AbortController();
+     const sample=now=>{frames.push(now);if(!events.signal.aborted)requestAnimationFrame(sample);};
+     requestAnimationFrame(sample);
+     sc.addEventListener('pointermove',()=>{
+       const t=performance.now();
+       requestAnimationFrame(()=>latencies.push(performance.now()-t));
+     },{signal:events.signal});
+     window.endSample=()=>{
+       events.abort();
+       const deltas=frames.slice(1).map((n,i)=>n-frames[i]);
+       const median=a=>Math.round(a.sort((a,b)=>a-b)[a.length>>1]*10)/10;
+       return {frames:frames.length,medianFrameMs:median(deltas),over34ms:deltas.filter(n=>n>34).length,moveToRafMs:median(latencies),worstFrameMs:Math.round(Math.max(...deltas))};
+     };
+   });
    const r=await el.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
    const session=process.env.WEBKIT?null:await ctx.newCDPSession(p);
    const touch=(type,dx)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:x+direction*dx,y}]});
@@ -181,6 +212,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    assert(await screen.locator('.chat-dock textarea').evaluate(el=>document.activeElement===el));
    assert.equal(await screen.locator('[data-swipe],.chat-actions[open],.chat-viewer[open]').count(),0);
    await p.waitForTimeout(320);
+   console.log('Swipe sample',idle,await p.evaluate(()=>window.endSample()));
   }
   async function hold({p,screen,ctx},el,drag=false){
    await el.scrollIntoViewIfNeeded();
@@ -272,6 +304,23 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const groupDraft=b.screen.locator('.chat-dock textarea');
   await choose(b);
   assert((await groupDraft.boundingBox()).width>200);
+  await picker(b).locator('.emoji-tabs button').first().waitFor();
+  await capture(b,'picker');
+  const tabs=picker(b).locator('.emoji-tabs button');
+  assert.equal(await tabs.count(),10);
+  for(let i=0;i<10;i++){
+    await tabs.nth(i).tap();
+    const title=await tabs.nth(i).getAttribute('aria-label');
+    assert.equal(await tabs.nth(i).getAttribute('aria-pressed'),'true',title);
+    const grid=picker(b).locator('.emoji-grid');
+    const count=await grid.locator('button').count();
+    assert(count>12,title+' populated');
+    assert(await grid.locator('button').first().isVisible());
+    if(i===0){
+      await grid.evaluate(el=>el.scrollTop=el.scrollHeight);
+      await b.p.waitForFunction(()=>document.querySelectorAll('.emoji-grid button').length>84);
+    }
+  }
   await picker(b).getByRole('button',{name:'Animals & Nature'}).tap();
   await picker(b).getByRole('button',{name:'dog face',exact:true}).tap();
   assert.equal(await groupDraft.inputValue(),'🐶');
@@ -279,6 +328,15 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await source.tap();
   assert.equal(await b.screen.locator('.chat-actions[open]').count(),0);
   await hold(b,source,true);
+  await hold(b,source);
+  await capture(b,'hold');
+  const selected=b.screen.locator('.chat-selected');
+  assert.equal(await selected.evaluate(el=>getComputedStyle(el).userSelect||getComputedStyle(el).webkitUserSelect),'none');
+  assert.equal(await selected.evaluate(el=>el.dispatchEvent(new Event('selectstart',{bubbles:true,cancelable:true}))),false);
+  assert.equal(await b.screen.locator('.chat-actions[open] .chat-delete').count(),0);
+  await b.p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copiedText=text;}}}));
+  await b.screen.getByRole('button',{name:'Copy',exact:true}).tap();
+  assert.equal(await b.p.evaluate(()=>window.copiedText),'Earlier message 24');
   await hold(b,source);
   await b.screen.getByText('Pin for me',{exact:true}).tap();
   assert(await b.screen.locator('.chat-title span:last-child').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'short group title fits beside pin count');
@@ -386,6 +444,9 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   assert.equal(await draft.inputValue(),'a👍🏾b');
   await draft.fill('');
   await choose(a);
+  await picker(a).locator('.emoji-all').waitFor();
+  assert((await picker(a).locator('.emoji-grid button').count())>80);
+  await capture(a,'recent');
   await picker(a).getByText('👍🏾',{exact:true}).first().tap();
   await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
   await a.screen.locator('[data-message-id] [data-emoji=one]').getByText('👍🏾',{exact:true}).waitFor();
@@ -409,6 +470,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await hold(a,original);
   await a.screen.getByText('Pin for me',{exact:true}).tap();
   await details(a);
+  await capture(a,'details');
   await a.screen.getByText('Pinned messages · 1').waitFor();
   await a.screen.getByText('Unpin',{exact:true}).tap();
   await done(a);
@@ -417,6 +479,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.locator('.chat-reply button').tap();
   assert.equal(await a.screen.locator('.chat-reply').isVisible(),false);
   await swipe(a,original);
+  await capture(a,'reply');
+  assert.equal(await a.screen.locator('.chat-reply').evaluate(el=>getComputedStyle(el).borderBottomWidth),'0px');
   await draft.fill('Reply test');
   await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
   await a.screen.locator('[data-message-id] .chat-quote').first().waitFor();
@@ -443,6 +507,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.getByAltText('Message attachment').waitFor();
   await a.p.waitForFunction(()=>document.querySelector('[data-message-id] .social-message-bubble:has(img)') && getComputedStyle(document.querySelector('[data-message-id] .social-message-bubble:has(img)')).backgroundImage==='none');
   const media=a.screen.getByAltText('Message attachment');
+  await capture(a,'media');
   await media.tap();
   const full=a.screen.locator('.chat-viewer[open] img');
   await full.waitFor();
@@ -453,6 +518,9 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.getByText('Reply',{exact:true}).tap();
   await a.screen.locator('.chat-reply button').tap();
   await media.tap();await full.waitFor();await full.tap();
+  await full.waitFor({state:'hidden'});
+  assert.equal(await a.screen.getByRole('button',{name:'Delete attachment'}).count(),0);
+  await hold(a,media);
   await a.screen.getByRole('button',{name:'Delete attachment'}).tap();
   await a.screen.getByAltText('Message attachment').waitFor({state:'detached'});
   await a.screen.getByLabel('Chat background',{exact:true}).tap();
