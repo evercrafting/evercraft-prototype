@@ -1,3 +1,7 @@
+## Guest sign-in visual correction
+
+`work/guest-layout` from #381 keeps the existing provider controls and logo in place. Only the OR and guest button styling changes, with a new shell version and verified integrity. The iPhone 13 Chromium sign-in screenshot differs only below Discord. Both iPhone 13 and Pixel 7 Chromium profiles passed sign-out, guest entry and fixture session return. 18 shell, worker and session tests passed. Release through native Pages and check the public worker and rendered sign-in. Keep the domain assignment independent.
+
 ## Guest entry and installed identity
 
 `work/guest-continuity` from 6f6512b reuses the local deck action under the Google and Discord buttons on first paint and rerender. No account import, storage change, origin switch or new permissions. Local decks remain browser-local across sign-in. Settings links to Terms. The app title, preview and installation guidance now describe EverCraft and the limits of local sharing.
