@@ -2,7 +2,7 @@ import {timeLabel} from './message-interaction-messaging.mjs';
 import {chatTools,plainBody,groupNickname,waitForRetry} from './hub-tools.mjs';
 // Inert candidate. Called only by a verified installed Social capability.
 // Uses the parent's account lifetime and never reads profiles or local media.
-export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,reactionRequest,create=false,initialPeer,friendChoices=[],signal,makeId=()=>crypto.randomUUID(),enabled=false,refreshMs=4000,feed=null,wallpaper=null}={}){
+export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friendAvatar,reactionRequest,create=false,initialPeer,friendChoices=[],signal,makeId=()=>crypto.randomUUID(),enabled=false,refreshMs=4000,feed=null,wallpaper=null}={}){
   if(enabled!==true||signal?.aborted)return null;
   if(!api||typeof viewer!=='string')throw TypeError('A verified group session is required.');
   const doc=root.ownerDocument, life=new AbortController();
@@ -126,7 +126,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,reacti
     let earlier=null;
     const loadOlder=()=>earlier?.();
     loadOlder.available=()=>!!earlier&&pinStart===undefined&&from===undefined&&more;
-    const tools=chatTools({forwarding,heading:title,name:g.title,scroll:logViewport,signal:at,group:true,reactionRequest,older:loadOlder});
+    const tools=chatTools({reload:()=>refreshThread({force:true}),forwarding,heading:title,name:g.title,scroll:logViewport,signal:at,group:true,reactionRequest,older:loadOlder});
     function groupTitle(label){
       tools.info.setName(label);
       if(tools.toggle.lastElementChild?.textContent===label&&tools.toggle.children.length===2)return;
@@ -290,10 +290,26 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,reacti
       // server's member list confirms this viewer. It lives and dies with this thread view; a failure never stops chat.
       void tools.identify(viewer,g.id,groupTitle,names);
       const roster=node('section',tools.info.members);
+      const eligible=new Set(friendChoices.map(person=>person.id));
+      const photo=(parent,person)=>{
+        if(friendAvatar&&eligible.has(person.id)&&person.id!==viewer)
+          return friendAvatar(parent,person.id,person.name,'hub-member-photo');
+      };
+      let rosterKey;
       const drawMembers=list=>{
-        tools.info.refreshMembers?.(list);tools.info.people(list);roster.replaceChildren();
+        const key=JSON.stringify(list);
+        if(key===rosterKey)return;
+        rosterKey=key;
+        tools.info.refreshMembers?.(list);tools.info.people(list,photo);roster.replaceChildren();
         node('h3',roster,'Members · '+list.length);
-        for(const m of list)node('p',roster,m.name+(m.id===g.owner?' · Owner':''));
+        for(const m of list){
+          const line=node('div',roster);line.className='hub-member-line';
+          if(!photo(line,m)){
+            const initials=node('span',line,m.name.split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('').toUpperCase());
+            initials.className='hub-member-photo';initials.setAttribute('aria-hidden','true');
+          }
+          node('span',line,m.name+(m.id===g.owner?' · Owner':''));
+        }
       };
       if(api.block){
         const area=tools.info.block;
@@ -370,7 +386,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,reacti
               const time=timeLabel(entry.sentAt);
               if(time)node('time',row.querySelector('strong'),time).dateTime=entry.sentAt;
               const initials=name.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('');
-              const badge=node('span',row,initials.toUpperCase());
+              const badge=photo(row,{id:entry.author,name})||node('span',row,initials.toUpperCase());
               badge.className='social-bubble-avatar';
               badge.setAttribute('aria-hidden','true');
             }
@@ -403,6 +419,15 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,reacti
         const byId=lastPage;
         tools.update(page.messages.map((entry,index)=>{
           const row=rowsBySeq.get(entry.seq),trigger=row.querySelector('p');
+          if(row.renderedBody!==entry.body){
+            if(row.renderedBody!==undefined){
+              trigger.textContent=plainBody(entry.body);
+              tools.size(trigger,trigger.textContent);
+              row.querySelector('.chat-quote')?.remove();
+              row.quoteContext=undefined;
+            }
+            row.renderedBody=entry.body;
+          }
           const prev=page.messages[index-1];
           const gap=Date.parse(entry.sentAt)-Date.parse(prev?.sentAt);
           const block=String(!!entry.author&&entry.author===prev?.author&&gap>=0&&gap<=300000&&
@@ -419,7 +444,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,reacti
               row.quoteContext=context?.body??'';
             }
           }
-          return {id:entry.seq,author:row.querySelector('strong').firstChild.textContent,body:entry.body,sentAt:entry.sentAt,trigger,row};
+          return {id:entry.seq,editable:entry.author===viewer,author:row.querySelector('strong').firstChild.textContent,body:entry.body,sentAt:entry.sentAt,trigger,row};
         }));
         const latest=page.messages.at(-1)?.seq??0;
         if(firstRender){

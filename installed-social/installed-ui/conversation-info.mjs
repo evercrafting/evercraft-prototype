@@ -1,4 +1,4 @@
-import {sharedPinsReleased} from './pins-release.mjs';
+import {sharedPinsReleased,textChangesReleased} from './pins-release.mjs';
 
 const paths={
   back:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',
@@ -38,7 +38,7 @@ const links=value=>[...new Set((value.match(/https?:\/\/[^\s<>"']+/gi)||[]).flat
 
 // All detail views are owned by one chat lifetime. Keep forms mounted and
 // clear derived content on close. Only the current authorized rows are used.
-export function conversationInfo({forwarding,host,sheet,name,group,signal,addGroup,request,getRecords,plainBody,jump,expand,older}){
+export function conversationInfo({reload,forwarding,host,sheet,name,group,signal,addGroup,request,getRecords,plainBody,jump,expand,older}){
   sheet.classList.add('conversation-info');
   const header=el(sheet,'header','hub-head');
   const back=button(header,'Done',()=>current?go():sheet.close(),'hub-icon-button','back');
@@ -74,6 +74,7 @@ export function conversationInfo({forwarding,host,sheet,name,group,signal,addGro
   function go(label=''){
     if(!current){previous=sheet.scrollTop;active=document.activeElement;}
     if(label!=='Forward text')clearForward();
+    if(label!=='Edit message'&&label!=='Remove message')clearRevision();
     clearBrowse();current=label;title.textContent=label||'Conversation details';
     main.hidden=!!label;more.hidden=!!label||actionRow.hidden;
     back.querySelector('.hub-label').textContent=label?'Back to details':'Done';
@@ -88,7 +89,7 @@ export function conversationInfo({forwarding,host,sheet,name,group,signal,addGro
       target.animate([{opacity:.45,translate:(label?12:-12)+'px 0'},{opacity:1,translate:'none'}],{duration:165,easing:'ease-out'});
   }
   sheet.addEventListener('cancel',e=>{if(current){e.preventDefault();go();}});
-  sheet.onclose=()=>{if(!sheet.open){current='';clearBrowse();clearForward();}};
+  sheet.onclose=()=>{if(!sheet.open){current='';clearBrowse();clearForward();clearRevision();}};
   function shortcut(label,symbol,handler){
     return button(shortcuts,label,handler,'hub-shortcut',symbol);
   }
@@ -139,13 +140,17 @@ export function conversationInfo({forwarding,host,sheet,name,group,signal,addGro
     actionRow.hidden=!controls.childElementCount;more.hidden=!!current||actionRow.hidden;
   });
   for(const node of [invite,nick,customize,controls,leave])observe.observe(node,{childList:true});
-  function people(list){
+  function people(list,photo){
     roster.replaceChildren();
     const head=el(roster,'div','hub-roster-head');
     el(head,'strong','','Members');
     button(head,'See all',()=>go('Members'),'hub-text');
     const strip=el(roster,'div','hub-strip');
-    for(const person of list.slice(0,5))button(strip,person.name,()=>go('Members'),'hub-shortcut','user');
+    for(const person of list.slice(0,5)){
+      const member=button(strip,person.name,()=>go('Members'),'hub-shortcut','user');
+      const circle=member.firstElementChild;
+      if(photo?.(circle,person))circle.querySelector('svg')?.remove();
+    }
   }
   const description=item=>(plainBody(item.body)||'Attachment').replace(/\s+/g,' ').slice(0,100);
   function result(parent,id,item,click=()=>jump(id)){
@@ -310,9 +315,59 @@ export function conversationInfo({forwarding,host,sheet,name,group,signal,addGro
       select.onchange=()=>{send.disabled=!select.value;};
     }catch{if(valid())status.textContent='Could not load friends.';}
   }
+  let revision;
+  function clearRevision(){
+    revision?.page.replaceChildren();
+    revision=null;
+  }
+  function changeText(menu,id,item,remove){
+    if(signal.aborted||getRecords().get(id)?.body!==item.body)return;
+    menu.close();clearRevision();
+    const label=remove?'Remove message':'Edit message';
+    const page=panel(label),value=plainBody(item.body);
+    const prefix=item.body.slice(0,item.body.length-value.length);
+    const active=revision={page,id,expected:item.body};
+    let field;
+    if(remove){
+      el(page,'p','','Remove this message for everyone? This cannot be undone.');
+      el(page,'p','hub-preview',value);
+    }else{
+      field=el(page,'textarea','hub-editor');
+      field.setAttribute('aria-label','Message text');
+      field.rows=4;field.maxLength=2000-prefix.length;field.value=value;
+    }
+    const note=el(page,'p','');note.setAttribute('role','status');
+    const submit=button(page,remove?'Remove for everyone':'Save changes',async()=>{
+      if(revision!==active||submit.disabled||signal.aborted)return;
+      const body=remove?null:prefix+field.value.trim();
+      if(!remove&&(!field.value.trim()||body===item.body)){
+        note.textContent='Enter new message text.';return;
+      }
+      const payload={kind:group?'group':'direct',thread,target:id,expected:item.body};
+      if(!remove)payload.body=body;
+      submit.disabled=true;
+      if(field)field.disabled=true;
+      try{
+        await request(remove?'text.remove':'text.edit',payload);
+        if(!signal.aborted)await reload();
+        if(active===revision&&sheet.open)sheet.close();
+      }catch{
+        if(active!==revision||signal.aborted)return;
+        note.textContent='Change unconfirmed. Check the latest message before retrying.';
+        submit.disabled=false;
+        if(field)field.disabled=false;
+      }
+    },'hub-load');
+    button(page,'Cancel',()=>sheet.close(),'hub-text');
+    sheet.showModal();go(label);field?.focus({preventScroll:true});
+  }
   function options(menu,id){
     const item=getRecords().get(id);
     const text=plainBody(item?.body);
+    if(textChangesReleased&&item?.editable&&thread&&text.trim()&&typeof request==='function'){
+      button(menu,'Edit',()=>changeText(menu,id,item,false),'hub-edit');
+      button(menu,'Remove',()=>changeText(menu,id,item,true),'hub-remove');
+    }
     if(forwarding&&text.trim()&&text.length<=2000&&plainBody(text)===text)
       button(menu,'Forward text',()=>{
         if(getRecords().get(id)?.body!==item.body)return;
@@ -322,10 +377,11 @@ export function conversationInfo({forwarding,host,sheet,name,group,signal,addGro
     const pinned=shared.some(p=>p.target===id);
     button(menu,pinned?'Unpin for everyone':'Pin for everyone',()=>{menu.close();void set(id,!pinned);},'hub-share-pin');
   }
-  function dispose(){thread=null;serial++;avatarChanges.disconnect();observe.disconnect();banner.remove();clearForward();clear();clearBrowse();}
+  function dispose(){thread=null;serial++;avatarChanges.disconnect();observe.disconnect();banner.remove();clearRevision();clearForward();clear();clearBrowse();}
   return {inPins:()=>sheet.open&&current==='Pinned messages',dispose,block,showBlock,open,identify,options,refresh,people,controls,invite,customize,nick,leave,members,
     pins:panel('Pinned messages'),setName:value=>identity.textContent=value,
     update:()=>{
+      if(revision&&getRecords().get(revision.id)?.body!==revision.expected){clearRevision();sheet.close();}
       if(source&&getRecords().get(source.id)?.body!==source.item.body){clearForward();sheet.close();}
       if(sheet.open)redraw?.();
     }};

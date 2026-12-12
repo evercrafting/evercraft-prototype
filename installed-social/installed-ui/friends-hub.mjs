@@ -894,7 +894,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     const groupRoot=node('section',null,content,{class:'social-group-pane','aria-label':'Group chats'});
     const friendChoices=people.filter(p=>p.relationship==='friend').map(p=>({id:p.id,name:p.display_name}));
     pane.mountGroupDmPane(groupRoot,{
-      back:exitButton,forwarding,reactionRequest:broker.action,
+      back:exitButton,forwarding,friendAvatar,reactionRequest:broker.action,
       enabled:true,create,initialPeer,heading:title,viewer:self.id,friendChoices,signal:started.signal,feed:accountFeed(),
       api:transport.groupDmTransport({enabled:true,action:broker.groupAction}),
       // Shared group wallpaper rides the same release flag as 1:1 shared wallpaper and only exists when the
@@ -1280,7 +1280,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
           }
           record.context=items;
         }
-        itemElements.push({id:item.id,author:friend?profile.display_name:'You',body:item.body,row:record.row,trigger:record.bubble,sentAt:item.sent_at,media:record});
+        itemElements.push({id:item.id,editable:!friend&&!item.optimistic&&!item.has_attachment,author:friend?profile.display_name:'You',body:item.body,row:record.row,trigger:record.bubble,sentAt:item.sent_at,media:record});
         active.add(key);
         if(record.row!==cursor)threadRows.insertBefore(record.row,cursor);
         cursor=record.row.nextSibling;
@@ -1385,7 +1385,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         markMessagePanel('groups');
         void open('messages',{groups:true,create:true,initialPeer:peer,focus:true});
       }:null;
-      tools=chatTools({forwarding,heading:title,name,scroll:scrollbox,signal:started.signal,reactionRequest:broker.action,older:loadOlder,addGroup});
+      tools=chatTools({reload:()=>refresh({incoming:true}),forwarding,heading:title,name,scroll:scrollbox,signal:started.signal,reactionRequest:broker.action,older:loadOlder,addGroup});
       const identity=node('div',null,tools.settings,{class:'chat-identity'});
       selfAvatar(identity,'chat-owner');
       node('small','Direct message · You and '+name,identity);
@@ -1827,7 +1827,9 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       started.signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
     }
     if(listAvatarServices){
-      const rows=bindListAvatars({root:content,enabled:true,signal:started.signal,...listAvatarServices});
+      // Group details are a sibling dialog. Share a single grant and lifetime
+      // for a friend's roster, message and member-list slots.
+      const rows=bindListAvatars({root:messagePanel==='groups'?dialog:content,enabled:true,signal:started.signal,...listAvatarServices});
       // Foreground revalidation of visible rows: on return to the app and on a slow timer while visible.
       // Only the small no-store grant is re-read; a 404 (stopped sharing, unfriended) erases the picture at once.
       if(rows){

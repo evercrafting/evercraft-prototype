@@ -50,11 +50,11 @@ export async function groupNickname(viewer,thread){
   }catch{return null;}
 }
 
-export function chatTools({forwarding,heading,name,scroll,signal,group=false,reactionRequest,older,addGroup}){
+export function chatTools({reload,forwarding,heading,name,scroll,signal,group=false,reactionRequest,older,addGroup}){
   const host=heading.closest('#staging-friends')||heading.parentNode;
   const sheet=add(host,'dialog','','chat-sheet');
   sheet.setAttribute('aria-label','Conversation details');
-  const info=conversationInfo({forwarding,host,sheet,name,group,signal,addGroup,request:reactionRequest,
+  const info=conversationInfo({reload,forwarding,host,sheet,name,group,signal,addGroup,request:reactionRequest,
     getRecords:()=>records,plainBody,jump,expand,older});
   const pins=add(info.pins,'section','','chat-pins');
   const settings=info.controls;
@@ -434,14 +434,16 @@ export function chatTools({forwarding,heading,name,scroll,signal,group=false,rea
     menu.showModal();position();
   }
   function update(entries){
+    const before=records;
     records=new Map(entries.map(item=>[String(item.id),item]));
     if(drag&&!drag.button.isConnected)cancel();
     if(suppress&&!suppress.button.isConnected)suppress=null;
-    if(menu.open&&records.get(menu.dataset.message)?.trigger!==selected)menu.close();
-    if(target&&!records.has(target))reset();
+    const activeId=menu.dataset.message;
+    if(menu.open&&(records.get(activeId)?.trigger!==selected||before.get(activeId)?.body!==records.get(activeId)?.body))menu.close();
+    if(target&&(!records.has(target)||before.get(target)?.body!==records.get(target)?.body))reset();
     for(const [id,item] of records){
       const button=item.trigger;
-      if(ids.get(button)!==id)gestures(button,id,item);
+      if(ids.get(button)!==id||before.get(id)?.body!==item.body)gestures(button,id,item);
       item.row.classList.toggle('chat-pinned',saved.includes(id));
     }
     votes.update(records);info.update();void info.refresh();

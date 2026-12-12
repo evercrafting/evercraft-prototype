@@ -56,3 +56,11 @@
 #staging-friends .chat-sheet.chat-actions[open] button.hub-forward:after{display:none}
 #staging-friends .hub-preview{line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
 #staging-friends .conversation-info .hub-panel button.hub-load{background:#303033;padding:8px 14px;border-radius:13px}
+#staging-friends .hub-member-line{display:flex;align-items:center;gap:12px;padding:6px 0;overflow-wrap:anywhere}
+#staging-friends .hub-member-photo{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;background:#29292b;border-radius:50%;overflow:hidden;font-size:13px}
+#staging-friends :is(.hub-member-photo,.social-group-log .social-bubble-avatar) img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+#staging-friends .social-group-pane .social-group-latest{color:#f6f6f7;background:#323234}
+#staging-friends .conversation-info .hub-editor{box-sizing:border-box;resize:vertical;max-height:45dvh;width:100%;border:none;border-radius:14px;background:#272729;color:white;font:inherit;padding:12px}
+#staging-friends .chat-sheet.chat-actions[open] .hub-remove{color:#ff9999}
+#staging-friends .chat-sheet.chat-actions[open] :is(.hub-edit,.hub-remove):after{display:none}
+#staging-friends .chat-sheet.chat-actions[open]:has(.hub-edit) .hub-forward{grid-column:auto}

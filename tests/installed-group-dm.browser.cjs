@@ -10,6 +10,7 @@ const names={[owner]:'Mira',[friend]:'Rowan'};
 const dmRows=[{id:id(55),sender:friend,body:'Existing private DM',sent_at:'2026-12-07T04:00:00.000Z',read_at:'2026-12-07T04:00:00.000Z'}];
 const gif=Buffer.from('R0lGODlhIAAgAPAAAIfO6wAAACH5BAAAAAAALAAAAAAgACAAAAIehI+py+0Po5y02ouz3rz7D4biSJbmiabqyrbuC5sFADs=','base64');
 const testVotes=process.env.EVERCRAFT_REACTION_FIXTURE==='1';
+const testText=process.env.EVERCRAFT_TEXT_FIXTURE==='1';
 const testPins=process.env.EVERCRAFT_PINS_FIXTURE==='1';
 const sharedPins=new Map();
 const reactionRows=new Map();
@@ -54,8 +55,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     if(u.origin===new URL(HOME).origin&&u.pathname.startsWith('/evercraft-prototype/')){
      const file=path.resolve(assets,u.pathname.slice('/evercraft-prototype/'.length)||'index.html');
      if(!file.startsWith(assets+path.sep))return route.abort();
-     if(testPins&&enable&&serverHasBundle&&file.endsWith('/pins-release.mjs'))
-       return route.fulfill({contentType:'application/javascript',body:'export const sharedPinsReleased=true;'});
+     if((testPins||testText)&&enable&&serverHasBundle&&file.endsWith('/pins-release.mjs'))
+       return route.fulfill({contentType:'application/javascript',body:`export const sharedPinsReleased=${testPins};export const textChangesReleased=${testText};`});
      if(testVotes&&enable&&file.endsWith('/reaction-release.mjs'))
        return route.fulfill({contentType:'application/javascript',body:'export const reactionsReleased=true;'});
      if(!enable&&file.endsWith('/group-dm-release.mjs'))
@@ -122,6 +123,16 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     const unavailable=()=>route.fulfill({status:404,headers,json:{data:null}});
     let data;
     switch(p.action){
+    case 'text.edit':
+    case 'text.remove':{
+      assert(testText&&serverHasBundle);
+      const multi=p.kind==='group';
+      if(multi?(!current||p.thread!==group):p.thread!==peer)return unavailable();
+      const row=(multi?messages:dmRows).find(r=>String(r.seq??r.id)===p.target);
+      if(!row||row.has_attachment||row.body!==p.expected||(row.sender??row.author)!==viewer)return unavailable();
+      row.body=p.action==='text.edit'?p.body:'Message removed';
+      data=null;break;
+    }
     case 'pins.read':
     case 'pins.set':{
       assert(testPins&&serverHasBundle);
@@ -305,9 +316,17 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   };
   await details(a);
   await a.screen.locator('.hub-strip button').nth(1).waitFor();
+  await a.screen.locator('.hub-strip .hub-member-photo img').waitFor({timeout:6000});
   await capture(a,'group-details');
   await hub(a,'See all');
   await a.screen.getByText('Members · 2').waitFor();
+  const memberAvatar=a.screen.locator('.hub-member-line img');
+  await memberAvatar.waitFor({timeout:6000});
+  avatarRevoked=true;
+  await a.p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await memberAvatar.waitFor({state:'detached',timeout:6000});
+  assert.equal(await a.screen.locator('.hub-strip .hub-member-photo img').count(),0);
+  avatarRevoked=false;
   await hub(a,'Back to details');
   await hub(a,'Nicknames');
   const nickname=a.screen.getByLabel('Group nickname · this device');
@@ -453,6 +472,23 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await b.screen.locator('.conversation-info').getByText('Sent',{exact:true}).waitFor();
   assert.equal(dmRows[0].body,'Earlier message 24');
   await done(b);
+  async function revise(writer,reader,selector,original){
+    const byText=(user,text)=>user.screen.locator(selector).getByText(text,{exact:true}).first();
+    const edited='Revised text';
+    await hold(writer,byText(writer,original));
+    await writer.screen.locator('.chat-actions[open]').getByText('Edit',{exact:true}).tap();
+    await writer.screen.getByLabel('Message text',{exact:true}).fill(edited);
+    await hub(writer,'Save changes');
+    await byText(writer,edited).waitFor({timeout:5000});
+    await byText(reader,edited).waitFor({timeout:14000});
+    await hold(writer,byText(writer,edited));
+    await writer.screen.locator('.chat-actions[open]').getByText('Remove',{exact:true}).tap();
+    await hub(writer,'Remove for everyone');
+    await byText(writer,'Message removed').waitFor({timeout:5000});
+    await byText(reader,'Message removed').waitFor({timeout:14000});
+    assert.equal(await byText(reader,edited).count(),0);
+  }
+  if(testText)await revise(a,b,'.social-group-log','Earlier message 23');
   // Shared group wallpaper: choosing a photo stays local; an explicit share reaches the other member's open thread
   // on its next foreground refresh; a clear removes it for both; the composer and scroll position are untouched.
   await details(a);await hub(a,'Customize');
@@ -632,7 +668,9 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.getByText('Shared wallpaper cleared.',{exact:true}).waitFor();
   await b.p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
   await b.screen.locator('.social-scrollbox[style*="--dm-shared-wallpaper"]').waitFor({state:'detached'});
-  if(testPins){await a.screen.getByLabel("Chat background",{exact:true}).tap();await sharedPin(a,b,original);}
+  if(testPins||testText)await a.screen.getByLabel('Chat background',{exact:true}).tap();
+  if(testPins)await sharedPin(a,b,original);
+  if(testText)await revise(a,b,'.social-thread','Regular DM still sends');
   await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
   backlog=true;
   messages=Array.from({length:65},(_,i)=>({
