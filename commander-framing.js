@@ -66,6 +66,27 @@
   function explicitFrame(key){
     return reviewed[key]||reviewed[key?.split(":").slice(0,2).join(":")]||null;
   }
+  // Browser canvas resizers use different filters. Box-average original pixels in software
+  // so the low-resolution input does not change between Chromium and WebKit.
+  function raster(rgba,width,height){
+    if(width<size||height<size||rgba.length!==width*height*4)return null;
+    const out=new Uint8ClampedArray(size*size*4);
+    for(let y=0;y<size;y++){
+      const y0=Math.floor(y*height/size),y1=Math.floor((y+1)*height/size);
+      for(let x=0;x<size;x++){
+        const x0=Math.floor(x*width/size),x1=Math.floor((x+1)*width/size);
+        const count=(y1-y0)*(x1-x0),target=(y*size+x)*4;
+        let r=0,g=0,b=0;
+        for(let iy=y0;iy<y1;iy++)for(let ix=x0;ix<x1;ix++){
+          const k=(iy*width+ix)*4;
+          r+=rgba[k];g+=rgba[k+1];b+=rgba[k+2];
+        }
+        out[target]=Math.round(r/count/4)*4;out[target+1]=Math.round(g/count/4)*4;
+        out[target+2]=Math.round(b/count/4)*4;out[target+3]=255;
+      }
+    }
+    return out;
+  }
   function sample(rgba){
     if(!rgba||rgba.length!==size*size*4)return null;
     const n=size*size,L=new Float32Array(n),C=new Float32Array(n),D=new Float32Array(n);
@@ -79,7 +100,7 @@
     }
     const [l0,c0,d0]=background.slice(0,3).map(v=>v/background[3]);
     const points=new Float32Array(n);
-    let peak=0,peakIndex=0,mean=0;
+    let peak=0,mean=0;
     for(let y=3;y<size-3;y++)for(let x=3;x<size-3;x++){
       const i=y*size+x;
       // Regional contrast favors shapes, edges and distinct colors, including dark silhouettes.
@@ -102,10 +123,16 @@
       let sum=0;
       for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)sum+=points[i+dy*size+dx];
       smooth[i]=sum/25;
-      if(smooth[i]>peak){peak=smooth[i];peakIndex=i;}
+      if(smooth[i]>peak)peak=smooth[i];
     }
     if(peak<13||peak<mean*1.19)return null;
-    const rx=peakIndex%size,ry=Math.floor(peakIndex/size);
+    // Blend near-tied salient areas instead of jumping between competing subjects.
+    let rx=0,ry=0,peaks=0;
+    for(let y=5;y<size-5;y++)for(let x=5;x<size-5;x++){
+      const weight=Math.max(0,smooth[y*size+x]-peak*.78)**2;
+      rx+=x*weight;ry+=y*weight;peaks+=weight;
+    }
+    rx/=peaks;ry/=peaks;
     const xMass=new Float32Array(size),yMass=new Float32Array(size);
     let total=0;
     for(let y=5;y<size-5;y++)for(let x=5;x<size-5;x++){
@@ -139,5 +166,5 @@
     const y=clamp((thumbnail ? .47 : .36)-focus.y*h,1-h,0);
     return {w,h,x,y,px:w>1?clamp(-x/(w-1),0,1):.5,py:h>1?clamp(-y/(h-1),0,1):.5};
   }
-  return {size,artKey,explicitFrame,sample,layout,valid};
+  return {size,artKey,explicitFrame,raster,sample,layout,valid};
 });

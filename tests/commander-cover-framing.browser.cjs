@@ -70,6 +70,7 @@ async function main(){
     const homePos=await home.evaluate(img=>img.style.left);
     assert(homePos,"the Home cover applies framing after image decode");
     await page.evaluate(()=>location.hash="#/decks");
+    await page.locator("#dlist").waitFor();
     const geometry={};
     for(const f of fixtures.slice(0,5)){
       const tile=page.locator("#dt-framing-"+f.key);

@@ -2119,12 +2119,15 @@ function runCommanderFrameJobs(){
     let frame=framing.explicitFrame(key)||cachedCommanderFrames.get(key);
     if(!frame){
       try{
-        const canvas=document.createElement("canvas");
-        canvas.width=canvas.height=framing.size;
-        const ctx=canvas.getContext("2d",{willReadFrequently:true});
-        if(ctx){
-          ctx.drawImage(job,0,0,framing.size,framing.size);
-          frame=framing.sample(ctx.getImageData(0,0,framing.size,framing.size).data);
+        const width=job.naturalWidth,height=job.naturalHeight;
+        if(width*height<=800000){
+          const canvas=document.createElement("canvas");
+          canvas.width=width;canvas.height=height;
+          const ctx=canvas.getContext("2d",{willReadFrequently:true});
+          if(ctx){
+            ctx.drawImage(job,0,0);
+            frame=framing.sample(framing.raster(ctx.getImageData(0,0,width,height).data,width,height));
+          }
         }
         if(frame)saveCommanderFrame(key,frame);
       }catch(error){/* CORS-restricted or unavailable pixels: keep the existing cover presentation. */}
