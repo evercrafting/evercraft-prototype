@@ -731,29 +731,21 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   letter-spacing:inherit;
   text-shadow:inherit;
 }
-.decklist-rename>span:first-child{min-width:0}
-.decklist-rename-icon{display:flex;flex:none;color:var(--soft)}
-.decklist-rename-icon svg{width:16px;height:16px}
-.decklist-rename:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:3px;border-radius:4px}
-.decklist-name-form{margin:0 0 10px}
-.decklist-name-row{display:flex;align-items:center;gap:6px}
-.decklist-name-row input{
-  min-width:0;
-  flex:1;
-  min-height:44px;
-  padding:8px 10px;
-  color:inherit;
-  background:var(--bg);
-  border:1px solid var(--chrome-accent);
-  border-radius:10px;
-  font:inherit;
-  font-size:16px;
-  font-weight:680;
+.decklist-title-text{position:relative;z-index:1;min-width:1ch;max-width:100%;outline:none;cursor:text;overflow-wrap:anywhere}
+.decklist-title-text:focus-visible:not([contenteditable]){outline:2px solid var(--chrome-accent);outline-offset:3px;border-radius:4px}
+.decklist-title-text[contenteditable]{
+  appearance:none;border:0;padding:0;background:transparent;font:inherit;color:inherit;
+  text-align:inherit;letter-spacing:inherit;text-shadow:inherit;caret-color:currentColor;
+  -webkit-user-select:text;user-select:text;-webkit-touch-callout:default;
 }
-.decklist-name-row input:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:1px}
-.decklist-name-row .btn{min-width:44px;min-height:44px;flex:none}
-.decklist-name-row .btn svg{width:16px;height:16px}
-#decklist-name-error{margin:6px 0 0;font-size:13px;color:var(--text)}
+.decklist-rename-slot{position:relative;width:16px;height:16px;flex:none}
+.decklist-rename-icon{
+  position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);
+  display:grid;place-items:center;width:44px;height:44px;color:var(--soft);
+}
+.decklist-rename-icon svg{width:16px;height:16px;pointer-events:none}
+.is-title-editing .decklist-rename-icon{color:#a6cdb9}
+.is-title-editing .decklist-rename-icon:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-4px;border-radius:10px}
 .decklist-stats{
   display:grid;
   grid-template-columns:minmax(0,.82fr) minmax(0,1fr) minmax(0,1.16fr);
@@ -2466,33 +2458,40 @@ body .ec-notice[inert] { pointer-events:none }
 .lb>.card-viewer-grip{top:calc(var(--sat) + 8px);z-index:4}
 .lb.is-card-pulling .lb-bg{transition:none}
 
-/* One tint, sheen, edge and backdrop treatment. Content (including artwork)
-   stays in front of the backdrop plane at full opacity with no filter. */
+/* Material taken from the existing EverCraft sidebar. The tint, saturation,
+   edge and depth are shared; only opacity/blur budgets vary by surface. */
 :root{
-  --ec-glass-rgb:22,26,30;
+  --ec-glass-rgb:var(--bg-rgb);
+  --ec-glass-tint:.70;
+  --ec-glass-diffusion:12px;
+  --ec-glass-saturation:1.14;
+  --ec-glass-depth:rgba(var(--shadow-rgb),.28);
   --ec-glass-sheen:linear-gradient(153deg,#ffffff0d 0%,#ffffff05 33%,transparent 70%);
-  --ec-glass-edge:#ffffff26;
+  --ec-glass-edge:rgba(255,255,255,.13);
 }
 :is(.card-detail-panel,.sheet,.drawer,:where(#dock) .cap-in,body .toast.ec-notice,.scan-price-result){
-  background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-opacity,.76));
+  background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-opacity,var(--ec-glass-tint)));
   border-color:var(--ec-glass-edge);
 }
-@supports ((backdrop-filter:blur(5px)) or (-webkit-backdrop-filter:blur(5px))){
+@supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
   :is(.card-detail-panel,.sheet:not(.notification-sheet),.drawer,:where(#dock) .cap-in,body .toast.ec-notice){
-    -webkit-backdrop-filter:blur(var(--ec-glass-blur,5px))!important;
-    backdrop-filter:blur(var(--ec-glass-blur,5px))!important;
+    -webkit-backdrop-filter:blur(var(--ec-glass-blur,var(--ec-glass-diffusion))) saturate(var(--ec-glass-saturation))!important;
+    backdrop-filter:blur(var(--ec-glass-blur,var(--ec-glass-diffusion))) saturate(var(--ec-glass-saturation))!important;
   }
 }
-.card-detail-panel{--ec-glass-opacity:.69;--ec-glass-blur:5px}
-.sheet{--ec-glass-opacity:.75}
+.card-detail-panel{
+  --ec-glass-opacity:.68;
+  box-shadow:0 8px 22px var(--ec-glass-depth),inset 0 1px #ffffff0b;
+}
+.sheet{--ec-glass-opacity:.74;--ec-glass-blur:8px}
 .sheet .sheet-chrome{background:transparent}
 .sheet .sheet-foot:not(.pk-foot){background-color:transparent}
 .sheet.notification-sheet{--ec-glass-opacity:.83}
-.drawer{--ec-glass-opacity:.73}
+.drawer{box-shadow:12px 0 32px var(--ec-glass-depth)}
 #dock .cap-in{--ec-glass-opacity:.78;--ec-glass-blur:4px}
-body .toast.ec-notice{--ec-glass-opacity:.75}
+body .toast.ec-notice{--ec-glass-opacity:.73;--ec-glass-blur:7px}
 body .toast.ec-notice.ec-notice-important{--ec-glass-edge:#e9c68450}
-.scan-price-result{--ec-glass-opacity:.68}
+.scan-price-result{--ec-glass-opacity:.70}
 .sc-panel:has(.scan-price-result){background:rgba(var(--bg-rgb),.46)}
 /* Smaller radius over scrolling content; never filter the active camera. */
 @media(pointer:coarse){
