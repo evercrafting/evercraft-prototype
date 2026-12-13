@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.username2-hub1-conversation1-touch1-motion1-emoji1-hold1-chat1-library-heading1-social-header1-library-display1-tools-heading1-home-greeting-stack1-home-title-scale1-username-lowercase1-library-motion1-page-title-motion1-library-stationary-fade1-score-profile1-username-help1-score-spacing1-phone-signin2-red-header1-red-menu1-printing-save1-score-sheet1-token-grid1-overview-score1-in-app-feedback1-profile-save1-profile-confirm2-printing-dates1-scan-camera-recovery1-caesar-dm1-composer-focus1-manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-cart-gap1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-verified-handle1-profile-gif-warm1-home-launch1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-tools-center1-camera-reopen1-social-return1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-messaging-bundle18-avatar-share1-guest2-unread-blue1-frame-illustration6-deck-stat-chip1-library-possessive1-card-pricing1-synergy-art1-deck-market-cover1-stable1-commander-framing6-source-recovery1-deck-save-rebase1-deck-new-badge1-deck-save-label1-deck-removal1-land-token-headings1-floating-notices1-card-panel1-card-glass2-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-sidebar-material1';
+var V='ec5.0.username2-hub1-conversation1-touch1-motion1-emoji1-hold1-chat1-library-heading1-social-header1-library-display1-tools-heading1-home-greeting-stack1-home-title-scale1-username-lowercase1-library-motion1-page-title-motion1-library-stationary-fade1-score-profile1-username-help1-score-spacing1-phone-signin2-red-header1-red-menu1-printing-save1-score-sheet1-token-grid1-overview-score1-in-app-feedback1-profile-save1-profile-confirm2-printing-dates1-scan-camera-recovery1-caesar-dm1-composer-focus1-manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-cart-gap1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-verified-handle1-profile-gif-warm1-home-launch1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-tools-center1-camera-reopen1-social-return1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-messaging-bundle18-avatar-share1-guest2-unread-blue1-frame-illustration6-deck-stat-chip1-library-possessive1-card-pricing1-synergy-art1-deck-market-cover1-stable1-commander-framing6-source-recovery1-deck-save-rebase1-deck-new-badge1-deck-save-label1-deck-removal1-land-token-headings1-floating-notices1-card-panel1-card-glass2-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-close-handoff1-frost-boundary1-notice-center1-cinematic-region1-sidebar-material1';
 var ART='ec5-tile-art-v1';
 // Match the classic script manifest and stylesheet in index.html.
 const SHELL=[
@@ -28,10 +28,10 @@ const SHELL=[
   'game-night-coach.js?v=5',
   'vendor/lz-string-1.5.0.min.js?v=1',
   'commander-framing.js?v=9',
-  'app.js?v=5.0.manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-profile-gif-warm1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-camera-reopen1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-guest1-library-possessive1-card-pricing1-synergy-art1-deck-market-cover1-stable1-commander-framing6-source-recovery1-deck-save-rebase1-deck-new-badge1-deck-save-label1-deck-removal1-land-token-headings1-floating-notices1-card-panel1-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3',
+  'app.js?v=5.0.manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-profile-gif-warm1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-camera-reopen1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-guest1-library-possessive1-card-pricing1-synergy-art1-deck-market-cover1-stable1-commander-framing6-source-recovery1-deck-save-rebase1-deck-new-badge1-deck-save-label1-deck-removal1-land-token-headings1-floating-notices1-card-panel1-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-close-handoff1-notice-center1',
   'data5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
   'owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
-  'styles.css?v=5.0.in-app-feedback1-caesar-dm1-composer-focus1-guided-stack1-cart-gap1-invite-copy1-tools-center1-menu-focus1-drawer-back1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-printing-hold1-unread-blue1-frame-illustration6-deck-save-rebase1-deck-new-badge1-land-token-headings1-floating-notices1-card-panel1-card-glass2-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-sidebar-material1',
+  'styles.css?v=5.0.in-app-feedback1-caesar-dm1-composer-focus1-guided-stack1-cart-gap1-invite-copy1-tools-center1-menu-focus1-drawer-back1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-printing-hold1-unread-blue1-frame-illustration6-deck-save-rebase1-deck-new-badge1-land-token-headings1-floating-notices1-card-panel1-card-glass2-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-close-handoff1-frost-boundary1-notice-center1-cinematic-region1-sidebar-material1',
   'deck-stat-chips.css',
   'fonts/inter.css',
   'fonts/InterVariable-latin.woff2',
@@ -106,6 +106,7 @@ const SHELL=[
   'installed-social/installed-ui/touch-tools.mjs',
   'installed-social/installed-ui/group-touch.mjs',
   'installed-social/installed-ui/friends-touch.mjs?v=touch1',
+  'installed-social/installed-ui/friends-notifications.mjs?v=notifications1',
   'installed-social/installed-ui/motion-tools.mjs',
   'installed-social/installed-ui/friends-motion.mjs?v=motion1',
   'installed-social/installed-ui/group-motion.mjs',
@@ -114,8 +115,8 @@ const SHELL=[
 ];
 // Generated by scripts/update-shell-integrity.cjs.
 const SHELL_INTEGRITY = {
-  "./": "sha256-RLvLtnbTZfuBdoDG60a1qm4meqbt3j1XRdmGzNvk5SM=",
-  "index.html": "sha256-RLvLtnbTZfuBdoDG60a1qm4meqbt3j1XRdmGzNvk5SM=",
+  "./": "sha256-P4U4fOliMXoro1WHpDJ5RG1RF5mba0A2+h3Qq2xRXKc=",
+  "index.html": "sha256-P4U4fOliMXoro1WHpDJ5RG1RF5mba0A2+h3Qq2xRXKc=",
   "score-lab/analyzer-beta.mjs?v=plan-beta-1": "sha256-N+9qQhZTuwMSU5RT7unJ6Cr33XFl+xLTr50MnjBt0Qk=",
   "installed-social/auth/bootstrap.mjs?v=phone-signin2": "sha256-gwbld8gP9A8gbWpQMsLkOzPUbUdfGJpYRwWoUaFIERs=",
   "installed-social/auth/settings.mjs?v=account-settings-session1": "sha256-c/XAJrQlOegOdVHqQkH/p130funfuYNRxLRqX5XyroA=",
@@ -139,10 +140,10 @@ const SHELL_INTEGRITY = {
   "game-night-coach.js?v=5": "sha256-kQvVLQC3iuhvdmlV8m9EG86Wk6g2iH84NhthKTq9KVE=",
   "vendor/lz-string-1.5.0.min.js?v=1": "sha256-lfTRy/CZ9XFhtmS8BIQm7D35JjeAGkx5EW6DMVqnh+c=",
   "commander-framing.js?v=9": "sha256-XOigi54qV3SBnLL1GQMd69Ni9zYb/i3tBj02gG4jhH8=",
-  "app.js?v=5.0.manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-profile-gif-warm1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-camera-reopen1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-guest1-library-possessive1-card-pricing1-synergy-art1-deck-market-cover1-stable1-commander-framing6-source-recovery1-deck-save-rebase1-deck-new-badge1-deck-save-label1-deck-removal1-land-token-headings1-floating-notices1-card-panel1-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3": "sha256-LwoSAdeZpsLN2uisogUqCVOg4RhxJ2KGJpIyTIMlQb4=",
+  "app.js?v=5.0.manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-profile-gif-warm1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-camera-reopen1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-guest1-library-possessive1-card-pricing1-synergy-art1-deck-market-cover1-stable1-commander-framing6-source-recovery1-deck-save-rebase1-deck-new-badge1-deck-save-label1-deck-removal1-land-token-headings1-floating-notices1-card-panel1-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-close-handoff1-notice-center1": "sha256-FW0LpMsZnmoe7MOwu+kfAO7GIo8/ANzSI+sN1qehjwE=",
   "data5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-F9a1AbO+OHsWt+wmfjqMW/NkPeg+BtoYN7OXU0gGs4o=",
   "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-MXbTgCh0L+6ugEnkcRK29/i2IaKcxWWUyVO+AoO/wJk=",
-  "styles.css?v=5.0.in-app-feedback1-caesar-dm1-composer-focus1-guided-stack1-cart-gap1-invite-copy1-tools-center1-menu-focus1-drawer-back1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-printing-hold1-unread-blue1-frame-illustration6-deck-save-rebase1-deck-new-badge1-land-token-headings1-floating-notices1-card-panel1-card-glass2-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-sidebar-material1": "sha256-uvvLGMn9rIRSrHiIMxTWEJTEfJuAy7p0V4Y1RzPOQtA=",
+  "styles.css?v=5.0.in-app-feedback1-caesar-dm1-composer-focus1-guided-stack1-cart-gap1-invite-copy1-tools-center1-menu-focus1-drawer-back1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-printing-hold1-unread-blue1-frame-illustration6-deck-save-rebase1-deck-new-badge1-land-token-headings1-floating-notices1-card-panel1-card-glass2-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-close-handoff1-frost-boundary1-notice-center1-cinematic-region1-sidebar-material1": "sha256-ItXGQEat0dLxRLooj1WxEkMr/s+0fGNOf4NNqUoPXO0=",
   "deck-stat-chips.css": "sha256-v4nQfmPC1jdFjDi1lS1aTjYzuntBANdI6Dqzr13R010=",
   "fonts/inter.css": "sha256-KzdjziY6EwqncIyTDw8sfIKcQWa4XWAXfpfvObQOGps=",
   "printing-thumbnails.js?v=1": "sha256-k8j6XOD4SAYuDyFv45k6Fs37vIMs77+9uTByMIuYLTI=",
@@ -186,14 +187,14 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/chat-local.mjs": "sha256-Tx9rNR/rW+2LgJhaQmVvryg5oLGfvfMKqfCZyAqCfIM=",
   "installed-social/installed-ui/hub.css": "sha256-9qedv9TD1wpEKAcoOgJM82//cOFqk7dFpkV+6wA5zNU=",
   "installed-social/installed-ui/hub-tools.mjs": "sha256-Zdy55J1tgG1Q4Ol5qTOhioFhfLgCascPS5w3iiSMGZw=",
-  "installed-social/installed-ui/friends-hub.mjs?v=hub1": "sha256-wqiNwjkZmda8DjgkQeF+MCiJGGgIV0M66vC5J3FLH2U=",
+  "installed-social/installed-ui/friends-hub.mjs?v=hub1": "sha256-Tkv476vVxdmJKSjm87R5lRNMAq2ksA/nVmJF8k33YMc=",
   "installed-social/installed-ui/group-hub.mjs": "sha256-iYg5VUFeZ5Qbhmc2jhu65zi2g8IMFCOVtP2zeDJIbQY=",
   "installed-social/installed-ui/conversation-info.mjs": "sha256-UFby5xne2+OlP0CS91amyBUTd5sxntoqCZq01KcSYr4=",
   "installed-social/installed-ui/pins-release.mjs": "sha256-t5p/T1RjsfLw4kV/kFwizFQW6g70WYE++uD0qDhg4o8=",
   "installed-social/installed-ui/conversation.css": "sha256-EfhN3brdvtmBIsnU+f5n5PGuAyQlanv8D2/+94TkTDU=",
   "installed-social/installed-ui/action-shade.mjs": "sha256-d/aIx82vwY8yt4dGqw6DclV3k3ruX++bJp0m+OrGfZk=",
   "installed-social/installed-ui/conversation-tools.mjs": "sha256-3DYNawane5W5dIvzco2TOMHcosjGwrOvsjLFpAlKRKI=",
-  "installed-social/installed-ui/friends-conversation.mjs?v=conversation1": "sha256-OPtjB9GJIgJYyiXiTY3+V7aLUBFfHqSOL9NtC/K9jXo=",
+  "installed-social/installed-ui/friends-conversation.mjs?v=conversation1": "sha256-eF8tFtkp1T6jdAO+Mq4/WF/jNbUoT/MFJ593csOO+dU=",
   "installed-social/installed-ui/group-conversation.mjs": "sha256-JllA1TcNxmckUM8fliW1olFFCgpbLLoIbLpSDE4u7iE=",
   "installed-social/installed-ui/emoji-conversation.mjs": "sha256-ZB3W5VqnG7W3J8vbOmtxfkPLrVDPTmOSH5aXgzBlVXM=",
   "installed-social/installed-ui/touch.css": "sha256-fu/d9JLSDe+jYfAM0LATbMmfTrDelkCUABH1Ek/qHVA=",
@@ -201,6 +202,7 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/touch-tools.mjs": "sha256-Gjo1W13hoDbff0lMFOQsSS+U6P0EZbgDcPxvS+BcLl0=",
   "installed-social/installed-ui/group-touch.mjs": "sha256-0gxB439SgfvcFmgHDpGMlkeh3SGe6yv2cL8TuWG+z+E=",
   "installed-social/installed-ui/friends-touch.mjs?v=touch1": "sha256-ZTI4hcGFL+Sb935YUjOVX6J5Q5d03rsgGnEY3E/1sOU=",
+  "installed-social/installed-ui/friends-notifications.mjs?v=notifications1": "sha256-/5QjPkr/4gtbIWJTdKtg2ahm0pitkvf8bNl/JFhVXyw=",
   "installed-social/installed-ui/motion-tools.mjs": "sha256-t3WlNvSkdXNeTmMPqMyjNehEAEVbb1FVXX04+jSd+e8=",
   "installed-social/installed-ui/friends-motion.mjs?v=motion1": "sha256-Ccq/KJrA7PVIhIq489B+BJyNnMbowR8GXLo7+JP8g+I=",
   "installed-social/installed-ui/group-motion.mjs": "sha256-BKRWS2Z3YM9h1eK4zpox+iI5nqIhkbwV1kAOllZOVCY=",

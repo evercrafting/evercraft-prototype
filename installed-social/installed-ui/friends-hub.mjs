@@ -1700,7 +1700,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
   const alertNames = { friend_request:'Friend request', friend_accepted:'Friend accepted', message:'Message', release:'Release reminder' };
   const bell = () => document.querySelector('.notify-bell[data-social-alerts]');
   const area = () => document.querySelector('.notification-sheet [data-social-notifications]');
-  let activity, activityStamp=0, activityRead, activityWrite;
+  let activity, activityStamp=0, activityRead, activityWrite, avatarScope, avatarRows;
   const currentSession = () => {
     const snap=accountSnapshot();
     return snap?.state==='signed-in' && Number.isSafeInteger(snap.generation) ? snap.generation : null;
@@ -1710,33 +1710,85 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     const status=area()?.querySelector('[role=status]');
     if(status){status.hidden=!message;status.textContent=message||'';}
   };
+  function endInboxAvatars(){
+    avatarRows?.clear();avatarScope?.controller.abort();avatarScope=avatarRows=undefined;
+  }
+  new MutationObserver(()=>{if(avatarScope&&!avatarScope.sheet.isConnected)endInboxAvatars();})
+    .observe(document.body,{childList:true});
   function clearActivity() {
+    endInboxAvatars();
     activityRead?.abort();activityWrite?.abort();
     activityRead=activityWrite=undefined;
     activity=undefined;activityStamp=0;
     renderActivity();
   }
+  const alertIconPaths={
+    friend_request:"M15 20H3v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6m10-4v8m-4-4h8",
+    friend_accepted:"M15 20H3v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6m7 0 2 2 4-5",
+    message:"M20 11.5a7.5 7.5 0 0 1-7.5 7.5H4l1.7-4.1A7.5 7.5 0 1 1 20 11.5Z",
+    release:"M12 3 3 8l9 5 9-5-9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"
+  };
+  function alertIcon(parent,kind){
+    const icon=node('span',null,parent,{class:'notify-row-icon','aria-hidden':'true'});
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');
+    svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.65');svg.setAttribute('stroke-linecap','round');
+    const path=document.createElementNS(svg.namespaceURI,'path');
+    path.setAttribute('d',alertIconPaths[kind]||alertIconPaths.message);svg.append(path);icon.append(svg);
+  }
+  function groupedActivity(rows){
+    const result=new Map();
+    for(const alert of [...rows].sort((a,b)=>(Date.parse(b.visible_at)||0)-(Date.parse(a.visible_at)||0))){
+      const actor=alert.actor_id;
+      const groupKey=alert.kind==='message'&&alert.actionable===true&&typeof actor==='string'&&contactId.test(actor)
+        ? 'dm:'+actor : alert.kind+':'+alert.subject_id;
+      if(!result.has(groupKey))result.set(groupKey,{key:groupKey,alerts:[]});
+      const group=result.get(groupKey);
+      if(!group.alerts.some(row=>row.subject_id===alert.subject_id))group.alerts.push(alert);
+    }
+    return [...result.values()];
+  }
   function renderActivity() {
     const generation=currentSession();
     const rows=bell() && generation!==null && activity?.generation===generation ? activity.rows : [];
-    const list=area()?.querySelector('ul');
-    if (list) {
-      list.replaceChildren();
-      list.hidden=!rows.length;
-      for (const alert of rows) {
-        const item=node('li',null,list,{class:alert.read_at?'notify-row':'notify-row unread'});
-        const action=button('',item,()=>void chooseActivity(alert,generation));
-        action.disabled=Boolean(activityWrite);
-        node('span',alert.kind==='message'?'•':'◦',action,{class:'notify-row-icon','aria-hidden':'true'});
-        const copy=node('span',null,action,{class:'notify-row-copy'});
-        const meta=node('span',null,copy,{class:'notify-row-meta'});
-        node('span',alertNames[alert.kind]||'Social activity',meta,{class:'notify-row-type'});
-        node('span','Unread',meta,{class:'notify-unread-label'+(alert.read_at?' is-read':'')});
-        node('b',alert.title||alertNames[alert.kind]||'Account notification',copy);
-        if (alert.kind==='friend_request') node('small','Open incoming requests to respond.',copy);
-        if (alert.kind==='message' && alert.actionable) node('small','Open in Messages.',copy);
+    const sheet=area()?.closest('.notification-sheet');
+    if(sheet){
+      if(avatarScope&&(avatarScope.sheet!==sheet||avatarScope.generation!==generation))endInboxAvatars();
+      if(!avatarScope&&listAvatarServices&&generation!==null){
+        const controller=new AbortController();
+        avatarScope={sheet,generation,controller};
+        avatarRows=bindListAvatars({root:sheet,enabled:true,signal:controller.signal,...listAvatarServices});
       }
-    }
+      const rendered=groupedActivity(rows).map(group=>{
+        const alert=group.alerts[0],peer=alert.actor_id;
+        const unread=group.alerts.filter(row=>!row.read_at);
+        const when=Date.parse(alert.visible_at),sender=activity?.friends?.get(peer);
+        const known=alert.actionable===true&&sender&&['message','friend_accepted'].includes(alert.kind);
+        const item=node('li',null,document.createDocumentFragment(),{class:'notify-row'+(unread.length?' unread':''),
+          'data-note-key':'social:'+group.key,'data-note-date':Number.isFinite(when)?String(when):'0'});
+        const action=button('',item,()=>void chooseActivity(alert,generation,group.alerts));
+        action.disabled=Boolean(activityWrite);
+        if(known)friendAvatar(action,peer,sender.display_name,'notify-row-icon notify-sender');
+        else alertIcon(action,alert.kind);
+        const copy=node('span',null,action,{class:'notify-row-copy'});
+        const heading=alert.kind==='message'?(sender?.display_name||alert.title||'New message'):
+          alert.kind==='friend_request'?'New friend request':alertNames[alert.kind]||'Social activity';
+        node('b',heading,copy);
+        const total=activity?.messageCounts?.get(peer);
+        if(alert.kind==='message'&&Number.isSafeInteger(total)&&total>0)
+          node('small',total+' unread '+(total===1?'message':'messages'),copy);
+        else if(alert.kind==='message'&&unread.length>1&&total===undefined)
+          node('small',unread.length+' unread notifications',copy);
+        else if(alert.kind==='message'&&alert.actionable)node('small',activity?.friends&&!sender?'Conversation unavailable':'Open conversation',copy);
+        else if(alert.kind==='friend_request')node('small',alert.title||'Open incoming requests',copy);
+        else if(alert.title&&heading!==alert.title)node('small',alert.title,copy);
+        const meta=node('span',null,action,{class:'notify-row-meta'});
+        node('time',null,meta);
+        node('span','Unread',meta,{class:'notify-unread-label'+(unread.length?'':' is-read')});
+        return item;
+      });
+      window.dispatchEvent(new CustomEvent('evercraft:notification-rows',{detail:{sheet,rows:rendered}}));
+    }else if(avatarScope)endInboxAvatars();
     void updateBadge(rows,generation);
   }
   let badgeRevision=0,badgeTimer;
@@ -1755,15 +1807,34 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       const muted=keys.map(k=>alertSettings(k+':alerts',localStorage).until);
       showBadge(muted.includes(0));
       const expires=Math.min(...muted.filter(time=>time>0));
-      if(Number.isFinite(expires))badgeTimer=setTimeout(()=>renderActivity(),Math.min(86400000,Math.max(1,expires-Date.now()+1)));
+      if(Number.isFinite(expires))badgeTimer=setTimeout(refreshBadge,Math.min(86400000,Math.max(1,expires-Date.now()+1)));
     }catch{if(revision===badgeRevision&&currentSession()===generation)showBadge(true);}
   }
-  window.addEventListener('evercraft:chat-alert-change',renderActivity);
-  window.addEventListener('storage',event=>{if(event.key?.endsWith(':alerts'))renderActivity();});
+  // A local mute does not change inbox contents or read status.
+  function refreshBadge(){
+    const generation=currentSession();
+    const rows=bell()&&generation!==null&&activity?.generation===generation?activity.rows:[];
+    void updateBadge(rows,generation);
+  }
+  window.addEventListener('evercraft:chat-alert-change',refreshBadge);
+  window.addEventListener('storage',event=>{if(event.key===null||event.key.endsWith(':alerts'))refreshBadge();});
+  async function enrichActivity(generation){
+    const state=activity, sheet=area()?.closest('.notification-sheet');
+    if(!state||state.generation!==generation||!area()||state.enriching)return;
+    state.enriching=true;
+    const safe=(view)=>api('/api/home-screen/social?'+new URLSearchParams({view}),null,avatarScope?.controller.signal).then(({data})=>data).catch(()=>null);
+    const [friends,threads]=await Promise.all([safe('friends'),safe('messages')]);
+    if(state!==activity||currentSession()!==generation||!sheet?.isConnected||area()?.closest('.notification-sheet')!==sheet)return;
+    state.friends=new Map((Array.isArray(friends)?friends:[]).filter(row=>row.relationship==='friend').map(row=>[row.id,row]));
+    state.messageCounts=new Map((Array.isArray(threads)?threads:[]).filter(row=>
+      Number.isSafeInteger(row.unread_messages)&&row.unread_messages>=0).map(row=>[row.peer,row.unread_messages]));
+    renderActivity();
+    avatarRows?.revalidate();
+  }
   async function refreshActivity(force=false) {
     const generation=currentSession();
     if (!bell() || generation===null) { clearActivity(); noteActivity(''); return; }
-    if (activityRead) { if (force) renderActivity(); return; }
+    if (activityRead || activityWrite) { if (force) renderActivity(); return; }
     if (!force && activity?.generation===generation && Date.now()-activityStamp < 20000) { renderActivity(); return; }
     const check = activityRead = new AbortController();
     try {
@@ -1772,6 +1843,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       activity = {generation,rows:Array.isArray(data)?data.slice(0,30):[]}; activityStamp=Date.now();
       noteActivity('');
       renderActivity();
+      if(area())void enrichActivity(generation);
     } catch(error) {
       if(check.signal.aborted || currentSession()!==generation) return;
       activity=undefined;
@@ -1779,11 +1851,13 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       noteActivity(error?.status===401 || error?.status===403 ? '' : 'Social alerts couldn’t load. Other notifications are still available.');
     } finally { if(activityRead===check)activityRead=undefined; }
   }
-  async function chooseActivity(alert,generation) {
+  async function chooseActivity(alert,generation,related=[alert]) {
     if (activityWrite || currentSession()!==generation || !bell()) return;
     const sheet=area()?.closest('.notification-sheet');
     if(!sheet) return;
-    const control = activityWrite = new AbortController();
+    // Never let an older read complete over a successful acknowledgement.
+    activityRead?.abort();activityRead=undefined;
+    const control=activityWrite=new AbortController();
     const actor=typeof alert.actor_id==='string' && contactId.test(alert.actor_id) ? alert.actor_id : null;
     let destination;
     noteActivity('Opening notification…');
@@ -1796,12 +1870,17 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         if (control.signal.aborted || currentSession()!==generation) return;
         if(Array.isArray(data) && data.some(p=>p.id===actor && p.relationship==='friend')) destination=['messages',actor];
       }
-      if(!alert.read_at && typeof alert.subject_id==='string' && contactId.test(alert.subject_id)) {
-        try {
-          await api('/api/home-screen/social',{operation:'read-inbox',kind:alert.kind,subject:alert.subject_id},control.signal);
+      const readable=(destination&&alert.kind==='message'?related:[alert]).filter(row=>!row.read_at&&
+        typeof row.subject_id==='string'&&contactId.test(row.subject_id));
+      for(let start=0;start<readable.length;start+=3){
+        const results=await Promise.allSettled(readable.slice(start,start+3).map(async row=>{
+          await api('/api/home-screen/social',{operation:'read-inbox',kind:row.kind,subject:row.subject_id},control.signal);
           if(control.signal.aborted || currentSession()!==generation) return;
-          alert.read_at=new Date().toISOString();
-        } catch(e) { if(control.signal.aborted || currentSession()!==generation) return; if(!destination) throw e; }
+          row.read_at=new Date().toISOString();
+        }));
+        if(control.signal.aborted||currentSession()!==generation)return;
+        const failure=results.find(result=>result.status==='rejected');
+        if(failure&&!destination)throw failure.reason;
       }
       if(control.signal.aborted || currentSession()!==generation) return;
       if(destination && sheet.isConnected && area()?.closest('.notification-sheet')===sheet) {
@@ -1824,6 +1903,8 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
   window.addEventListener('evercraft:notifications-mark-all',async()=>{
     const generation=currentSession();
     if(activityWrite || generation===null || !bell() || !activity?.rows.some(row=>!row.read_at)) return;
+    // Never let an older read complete over a successful acknowledgement.
+    activityRead?.abort();activityRead=undefined;
     const control=activityWrite=new AbortController();
     try {
       await api('/api/home-screen/social',{operation:'read-inbox'},control.signal);
