@@ -63,7 +63,7 @@ async function main() {
     for (const route of ["#/cards", "#/new/printings"]) {
       await page.goto(base + route);
       if (route === "#/cards") await page.getByRole("tab", { name: "New Printings", exact: true }).click();
-      const printing=page.locator(".printing-row").filter({hasText:"SLZ #94"}).filter({hasText:"Arcane Signet"});
+      const printing=page.locator(route === "#/cards" ? ".directory-results > li" : ".printing-row").filter({hasText:"SLZ #94"}).filter({hasText:"Arcane Signet"});
       const action=printing.locator(".frow");
       const grouped=await action.getAttribute("data-a")==="printing-decks";
       await action.click();
