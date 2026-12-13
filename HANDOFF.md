@@ -1,3 +1,7 @@
+## Notification compatibility after Home #446
+
+The Home release preview also reads reminders on initial load. Fill missing feed maps independently for saved inboxes. Preserve existing reminders and inbox entries. Keep the partial fixture and page error assertion in both profiles.
+
 ## Home compatibility on #422
 
 Retain #446 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.

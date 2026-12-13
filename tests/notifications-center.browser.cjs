@@ -27,6 +27,7 @@ async function verify(device,engine,options){
    document.addEventListener('DOMContentLoaded',()=>document.documentElement.style.setProperty('--sat','47px'));
   }
   localStorage.setItem('evercraft:installed-pilot:v1:session',JSON.stringify({access:'a'.repeat(43),expires:Date.now()+3600000}));
+  // Keep this older inbox without alerts or tests. Home must render release reminders without discarding its saved notices.
   if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'},profile:{avatar:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII='},decks:{fixture:{id:'fixture',name:'Disposable saved deck',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:10},pr:{},runs:[],status:'complete',newAt:{},created:1,edited:1,opened:1,visibility:'private',audiences:{friends:false,pods:[],discover:false}}},feed:{inboxReleases:{
     demo:{id:'release:demo',type:'Release',title:'Cards from yesterday',detail:'Scheduled release day is here.',date:yesterday}
   }}});
