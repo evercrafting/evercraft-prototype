@@ -6,9 +6,27 @@ The optional suggestion list is exercised through a local browser fixture. It de
 
 Reconciled with published Pages `8548ada` (#370), whose source tree matches `84e2f9c5` (#368) byte for byte and uses `friends-messaging.mjs`. The candidate extends Add a friend in that entry point and keeps the previous Friends module available for rollback. On iPhone 13 and Pixel 7 Chromium the full Social journey passed with and without the suggestion fixture, alongside 43 focused Node checks. The fixture selects with Enter, restores focus on Escape, cancels on connection loss, and exercises exact search when suggestions are unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive. The protected signed-in provider and badge acceptance gate the next integration.
 
-Pages now serves `0c9323c` (#400), with Social loading `friends-touch.mjs?v=touch1`. The branch carries the same dormant suggestions into the touch entry and preserves its Find action, the current sign-in and guest behavior, the unread dot, chat behavior, and published cache versions. Run the existing integrity generator for changed Social assets. Version the release assets and hashes together once the protected suggestion binding is ready.
+Pages now serves `41e96b7` (#404), with Social loading `friends-touch.mjs?v=touch1`. The branch carries the same dormant suggestions into the touch entry and preserves its Find action, the current sign-in and guest behavior, the unread dot, chat behavior, and published cache versions. Run the existing integrity generator for changed Social assets. Version the release assets and hashes together once the protected suggestion binding is ready.
 
 For WebKit coverage of Add a friend, run `EVERCRAFT_FIND_PEOPLE_WEBKIT=1 EVERCRAFT_FIND_PEOPLE_FIXTURE=1 node tests/installed-social-full-screen.browser.cjs` with the iPhone 13 profile and repeat with `EVERCRAFT_FIND_PEOPLE_FIXTURE=0`. This exercises lookup and suggestion interactions without the Chromium-specific gesture tests; the Chromium fixture still runs the complete Social journey.
+## Put MDFC totals in the Decklist Land heading
+
+Land retains its ordinary count and displays the effective count beside it whenever modal land-back cards contribute, for example **Land (36) 38 including MDFCs**. Counts use the existing land calculation and current draft quantities. Where there are only MDFCs, the header shows the zero regular-land count without an empty collapse control. The Land paragraph and redundant Tokens descriptions are removed. Real Tokens loading or error feedback remains. No analysis, pricing, deck storage, or card grouping changes.
+
+## Close card details when removing from Decklist
+
+Remove from deck updates the working list only, closes the viewer, and keeps the previous scroll position (adjusting for content removed above the viewport). The existing Save bar contains Undo and the current count; there are no removal toasts. Undo restores the previous quantity with the same selected printing and finish. Actual persistence and draft validation are still performed by Save.
+
+## Use one Save label on Decklist
+
+The edit bar always says **Save**. It still shows the exact card count and how many to add or cut, also available as the button's accessible description. Existing validation, incomplete deck status, and save confirmation are unchanged. The 100-card and 107-card cases use the same control and retain their separate persisted statuses.
+
+## Keep NEW visible for just-added cards
+
+Decklist marks a new card NEW immediately. The pending style identifies an unsaved edit; a successful deck or draft save starts the same 24-hour clock used for scanned cards. Existing cards, quantity-only updates, printing-only changes, and initial imported deck contents are not relabeled. Removal and Undo clear pending state, storage failure keeps it unsaved, and a running view drops expired labels without refreshing the app. Legality warnings remain visible. Earlier cards without a recorded timestamp are not backdated.
+
+Verify normal add, cancel/undo, draft save/reopen, legal save, scan commit/rollback, and the exact expiration boundary in mobile QA. The preceding Pages build remains the rollback.
+
 ## Save deck edits without a top banner
 
 Follow-up to #346 for the installed Pages Decklist. Save and Save draft recheck the stored library, retain newer saved metadata and other decks, and apply only the pending card and printing edits. Independent edits to the same deck can both persist; overlapping card or commander edits and unreadable storage stay unsaved and get feedback next to the save controls. The top library warning is removed. No storage schema, deck limit, provider, routing, or account change.
