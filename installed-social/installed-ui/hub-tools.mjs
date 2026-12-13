@@ -1,4 +1,4 @@
-import {mountReply} from './reply-preview.mjs';
+import {mountReply,bindReplyContacts} from './reply-preview.mjs';
 import {placeActions} from './action-shade.mjs';
 import {localAlerts,chatLinks,addLinkCard} from './chat-local.mjs';
 import {conversationInfo} from './conversation-info.mjs';
@@ -536,8 +536,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   // Read geometry once, before moving the bubble. Tracking needs no layout reads.
   const cue=add(host,'span','','reply-cue');
   cue.setAttribute('aria-hidden','true');
-  let timer,drag,selected,suppress,retreat,pan;
-  const clearPan=()=>{pan=null;};
+  let timer,drag,selected,suppress,retreat,clearPan;
   function placeCue(gesture){
     const {button,dir,y}=gesture;
     // A tap or vertical pan lets the previous return finish. Only take
@@ -603,15 +602,11 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   }
   reduce.addEventListener('change',()=>{if(reduce.matches)settleReply();},{signal});
   const interrupt=event=>{
-    clearPan();
     // A hidden page may freeze before the first frame of a return animation.
     if(event.type==='pagehide'||document.hidden)settleReply();
     else cancel();
     if(viewer.open&&!leaving)resetView();
   };
-  window.addEventListener('blur',interrupt,{signal});
-  window.addEventListener('pagehide',interrupt,{signal});
-  document.addEventListener('visibilitychange',event=>{if(document.hidden)interrupt(event);},{signal});
   scroll.addEventListener('click',e=>{
     if(e.detail&&suppress?.button.contains(e.target)&&performance.now()<suppress.until){
       e.preventDefault();e.stopImmediatePropagation();
@@ -687,7 +682,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       if(Math.max(Math.abs(dx),dy)<7)return;
       if(dx<dy*1.25)return cancel();
       clearTimeout(timer);
-      clearPan();
+      clearPan?.();
       drag.sliding=true;
       placeCue(drag);
     }
@@ -880,24 +875,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     scroll.addEventListener('mousedown',e=>{
       if(document.activeElement===field&&surface(e))e.preventDefault();
     },{signal});
-    // Never transfer a pan between fingers or resume it after a reply drag.
-    field.addEventListener('blur',clearPan,{signal});
-    scroll.addEventListener('touchstart',e=>{
-      const first=e.touches[0];
-      pan=e.touches.length===1&&document.activeElement===input
-        ?{id:first.identifier,x:first.clientX,y:first.clientY}:null;
-    },{passive:true,signal});
-    for(const type of ['touchend','touchcancel'])scroll.addEventListener(type,clearPan,{passive:true,signal});
-    scroll.addEventListener('touchmove',e=>{
-      if(!pan)return;
-      const point=e.touches[0];
-      if(e.touches.length!==1||point.identifier!==pan.id||drag?.sliding||document.activeElement!==input)return clearPan();
-      const dy=Math.abs(point.clientY-pan.y);
-      if(dy>12&&dy>Math.abs(point.clientX-pan.x)){
-        clearPan();
-        input.blur();
-      }
-    },{passive:true,signal});
+    clearPan=bindReplyContacts(scroll,field,()=>drag?.sliding,interrupt,signal);
     // Preparing the group list at pointerdown stalls the first drag frame
     // on WebKit. Hint while the small list is visible instead. Never promote
     // individual messages or ask for a full layer on long histories.
