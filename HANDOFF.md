@@ -1,3 +1,7 @@
+## Card grid compatibility on #422
+
+Retain #438 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
 ## Shared search compatibility on #422
 
 Retain #444 and its native search field, keyboard focus and touch dismissal. Keep the compact shell identifier. Verify Social search and installed upgrade on both engines before release. Existing authorization holds remain.
@@ -61,6 +65,10 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Shared card browsing surface
+
+`work/shared-card-browse-surface` gives equivalent full-card browsing grids one graphite field, responsive 8–10px horizontal and 10–12px vertical gutters, and a one-pixel inward hairline. It reuses the Decklist, Directory, New Releases, printing picker, Add Cards, and recommendation/upgrade boundaries rather than adding tile containers. The artwork pipeline, card ratio, tap targets, metadata, category headings, navigation materials, and near-black enlarged viewer remain unchanged. Validate the compared mobile snapshots and exact shell pins before Pages integration. Physical device appearance is separate.
 
 ## Standardize shared search field, focus and borders
 
