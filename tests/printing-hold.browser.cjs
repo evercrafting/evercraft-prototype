@@ -71,7 +71,8 @@ async function main() {
         assert.equal(await artwork.count(), 0);
       }
     }
-    assert.match(await promoRow.locator("img").getAttribute("src"), /\/(?:small|thumb)\//);
+    assert.equal(await promoRow.locator("img").getAttribute("src"), promo.image_uris.normal,
+      "a three-column picker tile on high-density mobile needs the exact normal rendition, not the 146px thumbnail");
     assert(!images.some(url => url.includes(promoId) && url.startsWith("/png/")));
     const nativeCalloutBlocked = await promoRow.locator("img").evaluate(image =>
       !image.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })));
