@@ -3151,12 +3151,8 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
 .deck-card-actions-list{display:grid;gap:8px;padding:8px 0 2px}
 .deck-card-actions-list .btn{justify-content:flex-start;text-align:left;min-height:44px}
 
-.decklist-layout-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.18fr) minmax(0,1fr);gap:5px;margin-block:8px;max-width:420px;margin-left:auto}
-.decklist-layout-bar .btn{min-height:44px;min-width:0;padding-inline:5px;gap:4px;justify-content:center;font-size:clamp(12px,3.5vw,14px)}
-.decklist-layout-bar .btn svg{width:13px;height:13px;flex:none}
 .decklist-price-notes span{display:block}
 .decklist-price-notes span+span{margin-top:2px}
-.decklist-layout-bar [aria-pressed=true]{background:var(--raise);border-color:var(--muted)}
 .decklist-row-copy{display:none}
 #listmain[data-decklist-layout=list] #decklist-results .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
 #listmain[data-decklist-layout=list] .gc>.open{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center;text-align:left;padding:6px 9px;min-height:44px}
@@ -3183,3 +3179,49 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
 .magic-printings .magic-preview-heading{margin-bottom:8px}
 .magic-printings .directory-layout{flex:none}
 .magic-printing-results .printing-row{min-width:0}
+
+/* The browsing options share the existing category rail instead of adding a toolbar. */
+#listmain .trow>.decklist-find{flex:1 1 0;min-width:0;gap:6px;padding-inline:8px}
+#listmain .decklist-find>label{display:grid;place-items:center;flex:none}
+#listmain .decklist-find>label svg{width:16px;height:16px}
+#listmain .decklist-find input::-webkit-search-cancel-button{display:none}
+#listmain .decklist-clear-find:not([hidden]){display:grid;place-items:center;flex:0 0 44px;height:44px;margin-inline-end:-8px;padding:0;border:0;background:none;color:var(--muted)}
+#listmain .decklist-clear-find svg{width:15px;height:15px}
+#listmain .trow{gap:6px}
+#listmain .trow>.addbtn{margin-inline-start:0;padding-inline:9px}
+#listmain .decklist-category-tools{display:flex;align-items:center;gap:5px;margin-top:3px}
+#listmain .decklist-category-tools>.jump{flex:1;min-width:0;margin:0;padding:0 7px 0 0;scroll-padding-inline:0 7px;position:relative;mask-image:linear-gradient(to right,#000 calc(100% - 7px),transparent)}
+#listmain .decklist-category-tools>.jump::after{display:none}
+#listmain .jump button{height:44px;background:none;border:1px solid transparent;border-radius:9px;padding-inline:8px}
+#listmain .jump button.on{background:rgba(var(--bg-rgb),.66);border-color:rgba(255,255,255,.15)}
+#listmain .decklist-options{display:grid;place-items:center;width:44px;height:44px;flex:none;padding:0;border:0;border-radius:10px;background:rgba(var(--bg-rgb),.62);color:var(--text)}
+#listmain .decklist-options svg{width:19px;height:19px}
+#listmain .decklist-options circle{fill:var(--bg)}
+#listmain .decklist-selection-bar{display:none}
+#listmain .decklist-selection-bar:not([hidden]){display:flex;margin-top:3px}
+#listmain .decklist-selection-bar>span{flex:1}
+#listmain .dsec{padding-top:4px}
+#listmain .dsec.tok{margin-top:4px}
+#listmain .dsec-h{min-height:44px;padding-inline:5px;gap:7px;border:0;border-radius:0;border-top:1px solid rgba(255,255,255,.1);background:transparent}
+#listmain button.dsec-h:active{background:rgba(255,255,255,.05)}
+#listmain .dsec-h h2{margin:0;font-size:15px}
+#listmain .dsec-h svg{width:14px;height:14px;margin-inline-start:auto;flex:none}
+.decklist-option-content{display:grid;gap:10px;padding-bottom:2px}
+.decklist-option-view,.decklist-option-footer{display:flex;flex-wrap:wrap;gap:5px}
+.decklist-option-view{padding:2px;border-radius:11px;background:rgba(var(--bg-rgb),.52);border:1px solid rgba(255,255,255,.12)}
+.decklist-option-view button,.decklist-option-rows button{min-width:0;min-height:44px;border:0;background:none;text-align:start;color:var(--soft);font:inherit;font-size:.87rem;display:flex;align-items:center;gap:5px;padding-inline:8px}
+.decklist-option-view button{flex:1;justify-content:center;border-radius:8px}
+.decklist-option-view button[aria-pressed=true]{background:rgba(255,255,255,.1);color:var(--text)}
+.decklist-option-rows button[aria-pressed=true]{color:var(--text);font-weight:650}
+.decklist-option-content [aria-hidden=true]{color:var(--chrome-accent)}
+.decklist-option-columns{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.decklist-option-columns h4{margin:0 0 2px;padding-inline:8px;color:var(--muted);font-size:.75rem;font-weight:650}
+.decklist-option-rows{display:grid;align-content:start}
+.decklist-option-rows button{justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.09)}
+.decklist-option-footer .btn{min-height:44px;flex:1 1 auto;font-size:.81rem;padding-inline:7px;white-space:nowrap}
+.sheet.decklist-option-sheet{--ec-glass-opacity:.83}
+.sheet-bg:has(+.decklist-option-sheet){background:rgba(var(--bg-rgb),.72)}
+.decklist-option-sheet .sheet-chrome .pk-head{align-items:center;justify-content:space-between;gap:4px}
+.decklist-option-sheet .pk-head h3{margin:0;font-size:1.2rem}
+.decklist-option-sheet .pk-head .ib{width:44px;height:44px}
+.decklist-option-footer .btn{background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.12)}
