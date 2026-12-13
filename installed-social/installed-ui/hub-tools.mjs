@@ -199,8 +199,11 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     // The final reservation changes the grid once, never on each animation tick.
     // A fresh preview has a known start and end. Only a reversal needs
     // the current visual fraction. Let CSS size both layers before focus.
-    let from=opening?0:1;
+    let from=opening?0:1,opacity=1;
     if(reveal){
+      // Dismissal fades before it collapses. Position alone cannot tell
+      // how visible the preview is when another reply interrupts that fade.
+      opacity=Number(getComputedStyle(slot).opacity);
       const rect=slot.getBoundingClientRect();
       const edge=dock.querySelector('form').getBoundingClientRect().top;
       if(rect.height)from=Math.max(0,Math.min(1,(edge-rect.top)/rect.height));
@@ -215,10 +218,10 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     });
     const stops=opening?[from,to]:[from,from*.94,to];
     const keyframes=render=>stops.map((y,i)=>({
-      ...render(y),...(!opening&&i===1?{offset:.36,easing:motion.easing}:{})
+      ...render(y,i),...(!opening&&i===1?{offset:.36,easing:motion.easing}:{})
     }));
-    const animation=reveal=slot.animate(keyframes(y=>({
-      ...frame(y),opacity:opening||y===from?1:0
+    const animation=reveal=slot.animate(keyframes((y,i)=>({
+      ...frame(y),opacity:i===0?opacity:opening?1:0
     })),timing);
     if(following){
       // A reader looking at earlier messages keeps the same top row.

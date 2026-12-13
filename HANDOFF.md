@@ -1,3 +1,7 @@
+## Reversing a reply dismissal on #386
+
+On 2f6ccf7 the composer flashed when a new reply interrupted the old preview after its fade. EVERCRAFT_PAN=1 now checks the reversal at 69 ms and measures pointer-up handler time separately from frame intervals. Chromium and Linux WebKit recorded both direct and group cases. Opacity now continues from zero, position changes by under 0.02 px, the preview reaches full opacity and the draft survives. The 141 local checks passed. Long WebKit frame intervals still need profiling on hardware. Keep the independent release holds, #383 and service flags unchanged.
+
 ## Pin history on #386
 
 With EVERCRAFT_PINS_FIXTURE=1 and EVERCRAFT_PIN_HISTORY=1 the intercepted direct and group histories lost focus on both Chromium and WebKit when another pin appeared or disappeared. The updated history retains the original button, opens its message and removes it on unpin. Keep personal pins private. Run protected paired checks separately before activation. The earlier WebKit reply crash did not recur in 32 paused and 16 running cycles on dc89d7d. Its cause remains open. Retain the independent release holds and all service flags.

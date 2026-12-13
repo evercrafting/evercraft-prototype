@@ -263,7 +263,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    }));
    await p.evaluate(()=>{
      const frames=[],latencies=[];
-     let down,up;
+     let down,up,handled;
      const sc=document.querySelector('#staging-friends');
      const events=new AbortController();
      const viewport=sc.querySelector('.social-group-log')||sc.querySelector('.social-scrollbox');
@@ -274,6 +274,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
      requestAnimationFrame(sample);
      sc.addEventListener('pointerdown',()=>{down=performance.now();},{capture:true,signal:events.signal});
      sc.addEventListener('pointerup',()=>{up=performance.now();},{capture:true,signal:events.signal});
+     sc.addEventListener('pointerup',()=>{handled=performance.now();},{signal:events.signal});
      sc.addEventListener('pointermove',()=>{
        if(!down||up)return;
        const t=performance.now();
@@ -290,7 +291,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
          return values.length?{n:values.length,median:median(values),worst:Math.round(Math.max(...values))}:null;
        };
        const split={drag:phase(down,up),release:phase(up,up+215),
-         firstFrameAfterUp:Math.round(frames.find(t=>t>=up)-up)};
+         handlerMs:Math.round(handled-up),firstFrameAfterUp:Math.round(frames.find(t=>t>=up)-up)};
        return {split,heights,frames:frames.length,medianFrameMs:median(deltas),over34ms:deltas.filter(n=>n>34).length,moveToRafMs:median(latencies),worstFrameMs:Math.round(Math.max(...deltas))};
      };
    });
@@ -865,7 +866,40 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       assert.equal(await screen.locator('.chat-reply').isVisible(),false,'two short drags cannot send a reply to the composer');
       const repeat={returning,pressed,grabbed,resting};
       console.log('Interrupted return',groupChat?'group':'direct',repeat);
-      return {samples:state.samples,focus,reopened,repeat};
+      // Reverse a dismissal after its fade, before the slot has collapsed.
+      const message=await source.elementHandle();
+      await swipe(user,source);
+      const reversal=await message.evaluate(el=>{
+        const slot=document.querySelector('.reply-slot');
+        const rows=el.closest('.social-thread')||el.closest('ol');
+        const freeze=time=>{
+          for(const part of [slot,rows])for(const animation of part.getAnimations()){
+            animation.pause();animation.currentTime=time;
+          }
+          return [Number(getComputedStyle(slot).opacity),slot.getBoundingClientRect().top];
+        };
+        slot.querySelector('[aria-label="Cancel reply"]').click();
+        const before=freeze(69);
+        el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));
+        const reply=[...document.querySelectorAll('.chat-actions[open] button')].find(b=>b.textContent==='Reply');
+        reply.click();
+        const after=freeze(0);
+        return {before,after};
+      });
+      console.log('Reversal',groupChat?'group':'direct',JSON.stringify(reversal));
+      await capture(user,groupChat?'group-reversal':'direct-reversal');
+      await message.evaluate(async el=>{
+        const slot=document.querySelector('.reply-slot');
+        for(const part of [slot,el.closest('.social-thread')||el.closest('ol')]){
+          for(const animation of part.getAnimations())animation.play();
+        }
+        await Promise.all(slot.getAnimations().map(animation=>animation.finished));
+      });
+      assert.equal(await screen.locator('.reply-slot').evaluate(el=>getComputedStyle(el).opacity),'1');
+      await clear.evaluate(el=>el.click());
+      await hidden();
+      assert.equal(await draft.inputValue(),'Keep this draft');
+      return {samples:state.samples,focus,reopened,repeat,reversal};
     }
     const short=await checkPan(b,true);
     for(let i=0;i<23;i++)dmRows.unshift({...dmRows.at(-1),id:id(600+i),sent_at:new Date(Date.parse(dmRows[0].sent_at)+10000).toISOString(),body:'Round '+i+' — Still meeting before the first game?'});
@@ -873,7 +907,10 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
     await openDm(a.screen);
     const long=await checkPan(a,false);
-    for(const {samples,focus,reopened,repeat} of [short,long]){
+    for(const {samples,focus,reopened,repeat,reversal} of [short,long]){
+      const {before,after}=reversal;
+      assert(Math.abs(before[0]-after[0])<.02,'reopening a closing preview must not flash');
+      assert(Math.abs(before[1]-after[1])<1,'reopening a closing preview must not jump');
       assert(repeat.returning>15&&Math.abs(repeat.pressed-repeat.returning)<1,'pressing a returning bubble must not snap it to rest');
       assert(repeat.grabbed>repeat.pressed&&repeat.grabbed<=repeat.pressed+31);
       assert.equal(repeat.resting,0);
