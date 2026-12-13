@@ -9779,11 +9779,11 @@ function getMagicSearchIndex(){
     ["precons",visiblePrecons().map(function(item){
       return {id:item.id,title:item.deck||item.title,subtitle:item.set.name,
         terms:[item.title].concat(item.commanders||[],(item.list||[]).map(row=>row[1])),
-        artwork:releaseArtwork[item.id]?.[0]};
+        artwork:productArtworkRecord(item)?.path};
     })],
     ["sl",visibleSecretDrops().map(function(item){
       return {id:item.id,title:item.title,subtitle:item.superdrop,terms:(item.cards?.length?item.cards:item.listedCards||[]).map(card=>card.n),
-        artwork:releaseArtwork[item.id]?.[0]};
+        artwork:productArtworkRecord(item)?.path};
     })]
   ];
   const index=groups.map(function([category,entries]){
@@ -10072,12 +10072,133 @@ const magicExpansionArtwork=Object.freeze({
     source:"https://magic.wizards.com/en/news/feature/collecting-nauctis-the-sunken-realm"
   }
 });
-function releaseArt(item,index,featured=false){
-  var art=releaseArtwork[item.id]||(item.artwork&&[item.artwork,"Official product artwork"]);
-  if(!art)return "";
-  return '<div class="release-art"><img src="'+o(art[0])+'" alt="'+o(art[1])+'" loading="'+
-    (featured||index===0?"eager":"lazy")+'"'+(featured?' fetchpriority="high"':"")+' decoding="async"></div>';
+// Only accept artwork explicitly sourced by the existing official-product feed.
+const wizardArtworkSpace="/s5n2t79q9icq/";
+function officialArtworkURL(value){
+  if(typeof value!=="string"||value.length>1000)return null;
+  try{
+    const url=new URL(value);
+    if(url.protocol!=="https:"||url.username||url.password||url.port||
+      !/\.(?:avif|webp|png|jpe?g)$/i.test(url.pathname))return null;
+    if(url.hostname!=="media.wizards.com"&&
+      !(url.hostname==="images.ctfassets.net"&&url.pathname.startsWith(wizardArtworkSpace)))return null;
+    return url.href;
+  }catch{return null}
 }
+function officialMarketingArt(value,kind){
+  if(value?.kind!==kind||!/^https:\/\/(?:www\.)?magic\.wizards\.com\/en\/news\/(?:feature|announcements)\/[a-z0-9-]+$/.test(value.source||""))return null;
+  const path=officialArtworkURL(value.path),width=Number(value.width),height=Number(value.height);
+  if(!path||!Number.isInteger(width)||!Number.isInteger(height)||width<960||width>4800||height<480||height>3000||
+     width/height<1.35||width/height>2.5)return null;
+  return {kind,path,width,height,source:value.source,
+    alt:typeof value.alt==="string"?value.alt.slice(0,180):"",
+    credit:typeof value.credit==="string"?value.credit.slice(0,140):""};
+}
+const curatedDropArtwork=Object.freeze({
+  "secret_lair:my-arrakis-my-superdrop:balance-of-power":["img/releases/secret-lair-dune-balance-of-power.webp", "Publisher promotional artwork: Secret Lair x Dune: Balance of Power", "https://secretlair.wizards.com/us/product/1255781/secret-lair-x-dune-balance-of-power", "Official drop artwork", 840, 840],
+  "secret_lair:my-arrakis-my-superdrop:deserts-of-arrakis":["img/releases/secret-lair-dune-deserts-of-arrakis.webp", "Publisher promotional artwork: Secret Lair x Dune: Deserts of Arrakis", "https://secretlair.wizards.com/us/product/1255783/secret-lair-x-dune-deserts-of-arrakis", "Official drop artwork", 840, 840],
+  "secret_lair:my-arrakis-my-superdrop:spice":["img/releases/secret-lair-dune-spice.webp", "Publisher promotional artwork: Secret Lair x Dune: Spice Halo Foil Edition", "https://secretlair.wizards.com/us/product/1255784/secret-lair-x-dune-spice-halo-foil-edition", "Official drop artwork", 840, 840],
+  "secret_lair:set-phasers-to-superdrop:assimilation":["img/releases/secret-lair-star-trek-assimilation.webp", "Publisher promotional artwork: Secret Lair x Star Trek: Assimilation", "https://secretlair.wizards.com/us/product/1255841/secret-lair-x-star-trek-assimilation", "Official drop artwork", 840, 840],
+  "secret_lair:set-phasers-to-superdrop:new-worlds":["img/releases/secret-lair-star-trek-new-worlds.webp", "Publisher promotional artwork: Secret Lair x Star Trek: New Worlds", "https://secretlair.wizards.com/us/product/1255843/secret-lair-x-star-trek-new-worlds", "Official drop artwork", 840, 840],
+  "secret_lair:set-phasers-to-superdrop:beam-me-up":["img/releases/secret-lair-star-trek-beam-me-up.webp", "Publisher promotional artwork: Secret Lair x Star Trek: Beam Me Up", "https://secretlair.wizards.com/us/product/1255845/secret-lair-x-star-trek-beam-me-up", "Official drop artwork", 840, 840],
+  "secret_lair:set-phasers-to-superdrop:tlhingan-mah":["img/releases/secret-lair-star-trek-tlhingan-mah.webp", "Publisher promotional artwork: Secret Lair x Star Trek: tlhIngan maH!", "https://secretlair.wizards.com/us/product/1255847/secret-lair-x-star-trek-tlhingan-mah", "Official drop artwork", 840, 840],
+  "secret_lair:set-phasers-to-superdrop:khaaaaaaaaan":["img/releases/secret-lair-star-trek-khaaaaaaaan.webp", "Publisher promotional artwork: Secret Lair x Star Trek: KHAAAAAAAAN", "https://secretlair.wizards.com/us/product/1255849/secret-lair-x-star-trek-khaaaaaaaan", "Official drop artwork", 840, 840],
+  "secret_lair:set-phasers-to-superdrop:lower-decks":["img/releases/secret-lair-star-trek-lower-decks.webp", "Publisher promotional artwork: Secret Lair x Star Trek: Lower Decks", "https://secretlair.wizards.com/us/product/1255851/secret-lair-x-star-trek-lower-decks", "Official drop artwork", 840, 840],
+  "secret_lair:doomsdrop":["img/releases/secret-lair-doomsdrop-teaser.webp", "Publisher promotional artwork: Doomsdrop", "https://secretlair.wizards.com/us/#doomsdrop", "Official drop teaser", 767, 500]
+});
+function dropPromotionFor(item){
+  const exact=curatedDropArtwork[item.id];
+  if(exact)return {kind:"drop",path:exact[0],alt:exact[1],source:exact[2],label:exact[3],width:exact[4],height:exact[5]};
+  return officialMarketingArt(item.promotionalArtwork,"drop");
+}
+function productArtworkRecord(item,includePromo=true){
+  const isLair=item.id.startsWith("secret_lair:");
+  const curated=releaseArtwork[item.id];
+  const remote=officialArtworkURL(item.artwork);
+  const fallback=curated&&{path:curated[0],alt:curated[1],kind:curated[1]==="Deck packaging"?"box":"product"};
+  const published=remote&&{path:remote,alt:isLair?"Official artwork for "+item.title:"Official box for "+(item.deck||item.title),kind:isLair?"product":"box"};
+  if(isLair&&includePromo){
+    const promo=dropPromotionFor(item);
+    if(promo)return {...promo,fallback:(fallback||published)?.path};
+  }
+  // A known exact bundled box is already optimized. Prefer a verified box to an
+  // old series-wide placeholder if the publisher now supplies one.
+  if(!isLair&&published&&fallback?.kind!=="box")return published;
+  return fallback||published||null;
+}
+function expansionArtworkFor(item){
+  const curated=magicExpansionArtwork[item.set.parent_set_code||item.set.code];
+  // Keep the credited, reviewed Nauctis presentation intact.
+  return curated||officialMarketingArt(item.expansionArtwork,"expansion");
+}
+function releaseArt(item,index,featured=false){
+  const art=productArtworkRecord(item);
+  if(!art)return "";
+  return '<div class="release-art'+(art.kind==="drop"?" release-drop-promo":"")+'"><img src="'+o(art.path)+
+    '" alt="'+o(art.alt)+'" loading="'+(featured||index===0?"eager":"lazy")+'"'+
+    (featured?' fetchpriority="high"':"")+(art.fallback?' data-release-art-fallback="'+o(art.fallback)+'"':"")+
+    (art.width?' width="'+art.width+'" height="'+art.height+'"':"")+' decoding="async"></div>';
+}
+Bt.addEventListener("error",event=>{
+  const image=event.target;
+  if(!image.matches?.(".magic-screen .release-art img,.magic-screen .magic-expansion-hero img"))return;
+  const fallback=image.dataset.releaseArtFallback;
+  if(fallback){
+    delete image.dataset.releaseArtFallback;
+    image.closest(".release-art")?.classList.remove("release-drop-promo");
+    const source=image.closest(".release-top")?.querySelector(".release-drop-attribution");
+    if(source)source.remove();
+    image.src=fallback;
+    return;
+  }
+  const feature=image.closest(".magic-feature");
+  if(image.closest(".magic-expansion-hero")){
+    image.closest("figure").remove();
+    feature?.classList.remove("has-expansion-art");
+    return;
+  }
+  const top=image.closest(".release-top");
+  top?.classList.remove("has-art");
+  top?.querySelector(".release-drop-attribution")?.remove();
+  image.closest(".release-art").remove();
+},true);
+// Future same-origin or CORS-enabled official boxes automatically get a
+// bounded color sample. Keep the neutral fallback for unavailable/tainted art.
+const productBoxSwatches=new Map();
+Bt.addEventListener("load",event=>{
+  const image=event.target;
+  if(!image.matches?.(".magic-screen .precon-release .release-art img"))return;
+  const card=image.closest(".precon-release");
+  if(getComputedStyle(card).getPropertyValue("--precon-swatch").trim())return;
+  const source=image.currentSrc;
+  const apply=swatch=>{if(card.isConnected&&image.currentSrc===source&&swatch)card.style.setProperty("--precon-swatch",swatch)};
+  if(productBoxSwatches.has(source)){apply(productBoxSwatches.get(source));return;}
+  const sample=()=>{
+    if(!card.isConnected||image.currentSrc!==source)return;
+    let swatch=null;
+    try{
+      const canvas=document.createElement("canvas");
+      canvas.width=canvas.height=18;
+      const context=canvas.getContext("2d",{willReadFrequently:true});
+      context.drawImage(image,0,0,18,18);
+      const pixels=context.getImageData(0,0,18,18).data,bins=new Map();
+      for(let offset=0;offset<pixels.length;offset+=4){
+        const [r,g,b,a]=pixels.slice(offset,offset+4);
+        const hi=Math.max(r,g,b),lo=Math.min(r,g,b);
+        if(a<200||hi<46||lo>192||hi-lo<24)continue;
+        const key=[r,g,b].map(v=>Math.floor(v/56)).join("-");
+        const bin=bins.get(key)||[0,0,0,0];bin[0]++;bin[1]+=r;bin[2]+=g;bin[3]+=b;bins.set(key,bin);
+      }
+      const [count,r,g,b]=[...bins.values()].sort((a,b)=>b[0]-a[0])[0]||[];
+      if(count>3)swatch="rgb("+[r,g,b].map(v=>Math.round(v/count*.72)).join(" ")+")";
+    }catch{}
+    if(productBoxSwatches.size>=24)productBoxSwatches.delete(productBoxSwatches.keys().next().value);
+    productBoxSwatches.set(source,swatch);
+    apply(swatch);
+  };
+  if(window.requestIdleCallback)window.requestIdleCallback(sample,{timeout:750});
+  else setTimeout(sample,200);
+},true);
 function releaseLink(item,tab,title){
   return '<h3><a href="#/new/'+tab+'?release='+encodeURIComponent(item.id)+'">'+o(title)+'</a></h3>';
 }
@@ -10125,9 +10246,7 @@ function secretLairReleaseStatus(item,now=Date.now()){
   return schedule?.at<=now?"Release already started":"Check availability";
 }
 function releaseReminderStatus(checked,isLair=false,pending=false){
-  if(isLair)return pending?(checked?"Saved. Waiting for sale time.":"In-app inbox once the time is confirmed.")
-    :(checked?"Saved to this device’s inbox":"In-app notification only");
-  return checked?"Saved for this inbox":"Remind me";
+  return checked?"Reminder set":"Remind me";
 }
 function releaseReminder(item,date,isLair=false){
   if(isLair?!secretLairCanRemind(item):!date||!Number.isFinite(Date.parse(date))||releaseDatePassed(date))return "";
@@ -10137,7 +10256,8 @@ function releaseReminder(item,date,isLair=false){
   return '<label class="release-reminder"><input type="checkbox" data-alert="'+o(item.id)+'" data-alert-title="'+o(title)+
     '" aria-label="'+o(magicReminderLabel(title))+'"'+(isLair?' data-alert-kind="sl"':"")+
     (pending?' data-alert-pending':"")+(checked?" checked":"")+'><span class="magic-bell-face">'+notificationBell+
-    '<small>'+releaseReminderStatus(checked,isLair,pending)+'</small></span></label>';
+    '<small>'+releaseReminderStatus(checked,isLair,pending)+'</small></span>'+
+    (isLair?'<span class="vh">'+(pending?"In-app inbox once the time is confirmed.":"In-app notification only.")+'</span>':"")+'</label>';
 }
 function magicReminderLabel(title){
   return "Remind me at release: "+title;
@@ -10190,13 +10310,13 @@ function magicReleaseCountdown(day,now=todayReleaseDay()){
   return remaining>0?(remaining===1?"Tomorrow":remaining+" days away"):remaining===0?"Release day":"";
 }
 function magicFeaturedRelease(){
-  const next=visiblePrecons().find(item=>releaseDay(item.released)>todayReleaseDay()&&releaseArtwork[item.id]);
+  const next=visiblePrecons().find(item=>releaseDay(item.released)>todayReleaseDay()&&(productArtworkRecord(item)||expansionArtworkFor(item)));
   if(!next)return "";
-  const expansion=magicExpansionArtwork[next.set.parent_set_code||next.set.code];
+  const expansion=expansionArtworkFor(next);
   const title=next.deck||next.title;
   const banner=expansion?'<figure class="magic-expansion-hero"><img src="'+o(expansion.path)+'" alt="'+o(expansion.alt)+
-    '" width="960" height="540" loading="eager" decoding="async" fetchpriority="high"><figcaption>'+
-    o(expansion.credit)+' · '+releaseSource(expansion.source,"Official set artwork")+'</figcaption></figure>':"";
+    '" width="'+(expansion.width||960)+'" height="'+(expansion.height||540)+'" loading="eager" decoding="async" fetchpriority="high"><figcaption>'+
+    (expansion.credit?o(expansion.credit)+' · ':"")+releaseSource(expansion.source,"Official set artwork")+'</figcaption></figure>':"";
   return '<article class="magic-feature'+(expansion?" has-expansion-art":"")+'">'+banner+
     '<div class="magic-feature-art">'+releaseArt(next,0,!expansion)+'</div>'+
     '<div class="magic-feature-copy"><p class="magic-kicker">'+(expansion?"Upcoming expansion":"Upcoming Commander release")+'</p>'+
@@ -10262,16 +10382,20 @@ function releaseSource(value,label){
   const url=publicHttpsUrl(value);
   return url?'<a class="link release-source" href="'+o(url)+'" target="_blank" rel="noopener noreferrer">'+o(label)+' ↗</a>':"";
 }
-function releaseDetails(item,label,body){
-  return '<details class="release-details"'+(M.q.release===item.id?" open":"")+'><summary>'+o(label)+'</summary><div>'+body+'</div></details>';
+function releaseDetails(item,label,body,openOnLink=true){
+  return '<details class="release-details"'+(openOnLink&&M.q.release===item.id?" open":"")+'><summary>'+o(label)+'</summary><div>'+body+'</div></details>';
 }
 function releaseMoney(amount){
   return typeof amount==="number"?"$"+amount.toFixed(2):"";
 }
 function releaseCard(item,index,tab,title,group,meta,status,body){
   var art=releaseArt(item,index);
-  return '<article class="fitem box release-card" data-release-id="'+o(item.id)+'" tabindex="-1">'+
-    '<div class="release-top'+(art?" has-art":"")+'">'+art+'<div class="release-heading">'+
+  const promotion=tab==="sl"?dropPromotionFor(item):null;
+  const credit=promotion?'<div class="release-drop-attribution">'+(promotion.credit?o(promotion.credit)+" · ":"")+
+    releaseSource(promotion.source,promotion.label||"Official drop artwork")+'</div>':"";
+  const individualPrecon=tab==="precons"&&!!item.deck;
+  return '<article class="fitem box release-card'+(individualPrecon?" precon-release":"")+'" data-release-id="'+o(item.id)+'" tabindex="-1">'+
+    '<div class="release-top'+(art?" has-art":"")+'">'+art+credit+'<div class="release-heading">'+
     '<p class="release-group">'+o(group||"")+'</p>'+releaseLink(item,tab,title)+
     (meta?'<div class="release-meta magic-product-meta">'+meta+'</div>':"")+
     '<p class="release-status">'+o(status)+'</p></div></div>'+body+'</article>';
@@ -10295,7 +10419,7 @@ function nu(){
       o(item.released)+'">'+o(countdown)+'</span>':"")+magicPreconIdentity(item.colors)+
       (price?'<span>'+o(price)+' MSRP</span>':"");
     return releaseCard(item,index,"precons",title,item.set.name,meta,confirmed?"Decklist available":item.status==="list_pending"?"Decklist pending":"Announced",
-      releaseDetails(item,confirmed?count+"-card decklist":"Details",details||'<p>Details are pending.</p>')+releaseReminder(item,item.released));
+      releaseDetails(item,confirmed?count+"-card decklist":"Details",details||'<p>Details are pending.</p>',!item.deck)+releaseReminder(item,item.released));
    });
 }
 function au(){

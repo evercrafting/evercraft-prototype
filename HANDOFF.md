@@ -1,3 +1,7 @@
+## Refine the existing New in Magic product presentation
+
+Keep the credited Nauctis expansion feature intact. Future editorial art is admitted through the existing official product feed only when tied to the exact expansion or named drop, with publisher provenance and safe image handling. Surprise failures fall back to product packaging or text. Individual precon tiles keep the original exact box, restrained accent, verified date/MSRP/availability and collapsed details. Secret Lair uses exact official SKU promotional artwork where proven and labels Doomsdrop's official teaser without inventing a product. “Reminder set” is display copy; the existing saved/reminder and delivery paths are unchanged.
+
 ## Finish the existing discovery and Library refinement
 
 The Card Directory browsing toolbar now scrolls with its own content. The header retains the existing primary-page backdrop and the dock retains its floating behavior. The five primary routes use the same single-layer immersive treatment. The three approved paintings use responsive WebP with an offline mobile rendition; see [Artwork standards](docs/ARTWORK-STANDARDS.md). Home and Tools preserve their original art, while the Tools-only CSS blur is removed. Commander Overview remains unchanged.

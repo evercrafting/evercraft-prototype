@@ -97,7 +97,7 @@ test("the announced date stays eligible through the official store's full calend
 test("a saved announcement delivers after a verified time is published for the same drop",()=>{
   const f=fixture([dayless]);
   f.feed.alerts[dayless.id]=true;
-  assert.match(f.releaseReminder(dayless,null,true),/Saved\. Waiting for sale time/);
+  assert.match(f.releaseReminder(dayless,null,true),/Reminder set/);
   assert.equal(f.inboxItems().filter(item=>item.type==="Release").length,0);
   f.box.G.sl=[{...dayless,start:known.start}];
   f.advance("2026-12-18T17:30:00Z");
