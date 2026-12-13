@@ -1486,14 +1486,14 @@ function Vl(e,t,registry){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F
       timedOut?"dependency-timeout":"dependency-unavailable");
   });
   return true;
-}function ia(e){e=e||E;var t=ue(e);if(!t)return null;if(t.engine||t.from==="engine")return Fl(t);var n=$e(t.list,Object.assign({},e,{cards:t.list}));return n.valid?n:null}function fr(e){var t=Ft(E.cmd.map(function(n){return ee(n)}).filter(Boolean));return(e.ci||[]).every(function(n){return t.indexOf(n)>-1})}function Jl(e){return!e.legal||e.legal==="legal"}function Xl(e){if(!e)return null;var t=typeof Se!="undefined"?Se[e.s]:null,n=e.legal,a=!!(e.preview||t&&t.status==="preview"||n==="pending_release"||n==="unknown_until_release"||n==="not_yet"),r=e.released||t&&t.released;if(!a&&r){var s=/^\d{4}-\d{2}-\d{2}/.test(r)?new Date(r.slice(0,10)+"T12:00:00Z"):new Date(r);!isNaN(s)&&s.getTime()>Date.now()&&(a=!0)}return a?{d:r}:null}function Xs(e){var t=e&&e.legal;if(t==="banned")return{k:"banned",t:"Banned"};if(t==="unverified")return{k:"notlegal",t:"Legality unverified"};var n=Xl(e);if(n){var a="Not yet legal";return n.d&&(a+=" (releases "+Ot(n.d)+")"),{k:"notlegal",t:a}}return t==="legal"||!t?{k:"legal",t:"Legal"}:{k:"notlegal",t:"Not legal"}}function Zs(e){var t=Xs(e);return'<span class="cmdleg '+t.k+'">Commander \xB7 '+o(t.t)+"</span>"}function Sn(e){var t=[];return E.cmd.indexOf(e.s)>-1||(fr(e)||t.push("Outside "+o(Ae()[0])+"\u2019s color identity"),Jl(e)||t.push(e.legal==="banned"?"Banned in Commander":"Not legal in Commander")),t}function Ut(e){return e===100?"100 / 100":e+" / 100 \xB7 "+(e>100?"cut "+(e-100):"add "+(100-e))}function pr(e,t,n,a){var r=b.qty[e]||0;t=Math.max(0,t),t!==r&&(b.hist.push({t:"q",s:e,prev:r}),b.qty[e]=t,n&&A(n,a!==!1),On(e))}function Qs(e,t){var n=F[e],a=b.qty[e]||0;if(n){if(t>0&&a>=Fe(n)){A(Fe(n)>1?o(n.n)+": a deck can have up to "+Fe(n)+" copies.":"Already in this deck. Commander decks are singleton.",!1);return}if(!(t<0&&a===0)){if(t<0&&E.cmd.indexOf(e)>-1){A("This is your commander. Change commanders from Deck settings.",!1);return}pr(e,a+t,t<0?a===1?o(n.n)+" cut from the deck":"Removed a copy of "+o(n.n):a===0?o(n.n)+" is back in":"Added a copy of "+o(n.n))}}}function mr(e,t){t=t||{};var n=F[e.s];if(n&&(b.qty[n.s]||0)>=Fe(n))return t.silent||A("Already in this deck. Commander decks are singleton.",!1),"dupe";n=Ga(e);var a=b.qty[n.s]||0;b.hist.push({t:"add",s:n.s,prev:a,prevPr:b.pr[n.s]||null}),b.qty[n.s]=a+1,b.base[n.s]===void 0&&(b.base[n.s]=0),t.pr&&(b.pr[n.s]=t.pr);var r=Sn(n),s=ke();return t.silent||A(r.length?'<b class="warn">'+o(n.n)+" added, with "+(r.length>1?"issues":"an issue")+":</b> "+o(r.join(". "))+".":"Added "+o(n.n)+" \xB7 "+Ut(s),!0),On(n.s,!0),"added"}function Zl(){var e=b.hist.pop();if(e?.t==="decklist-batch"){
+}function ia(e){e=e||E;var t=ue(e);if(!t)return null;if(t.engine||t.from==="engine")return Fl(t);var n=$e(t.list,Object.assign({},e,{cards:t.list}));return n.valid?n:null}function fr(e){var t=Ft(E.cmd.map(function(n){return ee(n)}).filter(Boolean));return(e.ci||[]).every(function(n){return t.indexOf(n)>-1})}function Jl(e){return!e.legal||e.legal==="legal"}function Xl(e){if(!e)return null;var t=typeof Se!="undefined"?Se[e.s]:null,n=e.legal,a=!!(e.preview||t&&t.status==="preview"||n==="pending_release"||n==="unknown_until_release"||n==="not_yet"),r=e.released||t&&t.released;if(!a&&r){var s=/^\d{4}-\d{2}-\d{2}/.test(r)?new Date(r.slice(0,10)+"T12:00:00Z"):new Date(r);!isNaN(s)&&s.getTime()>Date.now()&&(a=!0)}return a?{d:r}:null}function Xs(e){var t=e&&e.legal;if(t==="banned")return{k:"banned",t:"Banned"};if(t==="unverified")return{k:"notlegal",t:"Legality unverified"};var n=Xl(e);if(n){var a="Not yet legal";return n.d&&(a+=" (releases "+Ot(n.d)+")"),{k:"notlegal",t:a}}return t==="legal"||!t?{k:"legal",t:"Legal"}:{k:"notlegal",t:"Not legal"}}function Zs(e){var t=Xs(e);return'<span class="cmdleg '+t.k+'">Commander \xB7 '+o(t.t)+"</span>"}function Sn(e){var t=[];return E.cmd.indexOf(e.s)>-1||(fr(e)||t.push("Outside "+o(Ae()[0])+"\u2019s color identity"),Jl(e)||t.push(e.legal==="banned"?"Banned in Commander":"Not legal in Commander")),t}function Ut(e){return e===100?"100 / 100":e+" / 100 \xB7 "+(e>100?"cut "+(e-100):"add "+(100-e))}function pr(e,t,n,a){var r=b.qty[e]||0;t=Math.max(0,t),t!==r&&(b.hist.push({t:"q",s:e,prev:r}),b.qty[e]=t,n&&A(n,a!==!1),On(e))}function Qs(e,t){var n=F[e],a=b.qty[e]||0;if(n){if(t>0&&a>=Fe(n)){A(Fe(n)>1?o(n.n)+": a deck can have up to "+Fe(n)+" copies.":"Already in this deck. Commander decks are singleton.",!1);return}if(!(t<0&&a===0)){if(t<0&&E.cmd.indexOf(e)>-1){A("This is your commander. Change commanders from Deck settings.",!1);return}pr(e,a+t,t<0?a===1?o(n.n)+" cut from the deck":"Removed a copy of "+o(n.n):a===0?o(n.n)+" is back in":"Added a copy of "+o(n.n))}}}function mr(e,t){t=t||{};var n=F[e.s];if(n&&(b.qty[n.s]||0)>=Fe(n))return t.silent||A("Already in this deck. Commander decks are singleton.",!1),"dupe";n=Ga(e);var a=b.qty[n.s]||0;b.hist.push({t:"add",s:n.s,prev:a,prevPr:b.pr[n.s]||null}),b.qty[n.s]=a+1,b.base[n.s]===void 0&&(b.base[n.s]=0),t.pr&&(b.pr[n.s]=t.pr);var r=Sn(n),s=ke();return t.silent||A(r.length?'<b class="warn">'+o(n.n)+" added, with "+(r.length>1?"issues":"an issue")+":</b> "+o(r.join(". "))+".":"Added "+o(n.n)+" \xB7 "+Ut(s),!0),On(n.s,!0),"added"}function Zl(quiet=false){var e=b.hist.pop();if(e?.t==="decklist-batch"){
   for(const {slug,count,printing} of e.rows){
     b.qty[slug]=count;
     if(printing!==undefined)b.pr[slug]=printing;else delete b.pr[slug];
   }
   if(M.base==="list")Pr(e.rows[0].slug,true);else On(e.rows[0].slug,true);
   ua();return;
-}if(e?.t==="remove"){b.qty[e.s]=e.prev;if(e.pr!==undefined)b.pr[e.s]=e.pr;if(M.base==="list")updateDecklistMembership(e.s);else On(e.s,true);ua();return}if(!e){A("Nothing to undo",!1);return}e.t==="q"?b.qty[e.s]=e.prev:e.t==="add"?(b.qty[e.s]=e.prev,e.prevPr?b.pr[e.s]=e.prevPr:delete b.pr[e.s]):e.t==="pr"?e.prev?b.pr[e.s]=e.prev:delete b.pr[e.s]:e.t==="swap"&&e.prev.forEach(function(t){b.qty[t.s]=t.q}),A("Undone \xB7 "+o(e.t==="pr"?"printing restored":e.t==="swap"?"swap reversed":F[e.s]?F[e.s].n:"edit"),!1),e.t==="pr"&&M.base==="list"&&F[e.s]?(refreshDeckPrinting(F[e.s]),zr(),Xt()):On(e.s,!0),ua()}const deckNewCardDuration=24*60*60*1000;
+}if(e?.t==="remove"){b.qty[e.s]=e.prev;if(e.pr!==undefined)b.pr[e.s]=e.pr;if(M.base==="list")updateDecklistMembership(e.s);else On(e.s,true);ua();return}if(!e){A("Nothing to undo",!1);return}e.t==="q"?b.qty[e.s]=e.prev:e.t==="add"?(b.qty[e.s]=e.prev,e.prevPr?b.pr[e.s]=e.prevPr:delete b.pr[e.s]):e.t==="pr"?e.prev?b.pr[e.s]=e.prev:delete b.pr[e.s]:e.t==="swap"&&e.prev.forEach(function(t){b.qty[t.s]=t.q}) ,(!quiet)&&A("Undone \xB7 "+o(e.t==="pr"?"printing restored":e.t==="swap"?"swap reversed":F[e.s]?F[e.s].n:"edit"),!1),e.t==="pr"&&M.base==="list"&&F[e.s]?(refreshDeckPrinting(F[e.s]),zr(),Xt()):On(e.s,!0),ua()}const deckNewCardDuration=24*60*60*1000;
 function deckNewCardTimes(before,after,previousTimes,savedAt){
   const times={...previousTimes};
   for(const slug of Object.keys(after)){
@@ -1613,7 +1613,7 @@ function syncFloatingNotice(){
   const scope=noticeScope(),queue=floatingNotices.get(scope)||[];
   for(const spec of queue)if(spec.retry&&!Dt())removeFloatingNotice(spec);
   const modal=document.querySelector(".viewer,.sheet,.lb");
-  if(floatingNotice&&(floatingNotice.spec.scope!==scope||
+  if(floatingNotice&&(!floatingNotice.node.isConnected||floatingNotice.spec.scope!==scope||
     floatingNotice.spec.retry&&(!(floatingNotices.get(scope)||[]).includes(floatingNotice.spec)||modal))){
     closeFloatingNotice({restore:false});
   }
@@ -1648,7 +1648,22 @@ function renderFloatingNotice(spec){
   if(action||persistent){
     const controls=document.createElement("div");
     controls.className="ec-notice-actions";
-    if(action)controls.innerHTML=retry?'<button class="btn sm pri" data-a="save">Retry</button>':'<button class="btn sm" data-a="undo">Undo</button>';
+    if(spec.undo){
+      const undo=document.createElement("button");
+      undo.type="button";
+      undo.className="btn sm";
+      undo.textContent="Undo";
+      undo.addEventListener("click",spec.undo,{once:true});
+      controls.append(undo);
+      if(spec.link){
+        const deck=document.createElement("a");
+        deck.className="link ec-notice-open-deck";
+        deck.textContent="Open Decklist";
+        deck.href=spec.link;
+        controls.append(deck);
+      }
+      node.classList.add("discovery-add-notice");
+    }else if(action)controls.innerHTML=retry?'<button class="btn sm pri" data-a="save">Retry</button>':'<button class="btn sm" data-a="undo">Undo</button>';
     if(persistent){
       const dismiss=document.createElement("button");
       dismiss.type="button";
@@ -1660,7 +1675,9 @@ function renderFloatingNotice(spec){
     }
     node.append(controls);
   }
-  document.body.append(node);
+  const host=spec.container?.isConnected?spec.container:document.body;
+  host.append(node);
+  if(spec.container)heading.setAttribute("role","status");
   const current=floatingNotice={spec,node,timer:0,previousFocus:document.activeElement};
   const announcement=document.getElementById("success-announcement");
   if(announcement){
@@ -1810,6 +1827,8 @@ function le(content,classes){
 function K(restore=true,sync=true){
   const sheet=document.querySelector(".sheet");
   if(!sheet)return;
+  const child=document.querySelector(".discovery-deck-selector");
+  if(child?.open)child.close();
   const inbox=sheet.classList.contains("notification-sheet");
   const trigger=coreModalStates.get(sheet)?.trigger;
   xn();
@@ -1989,7 +2008,29 @@ window.EvercraftLocalChatAvatar=function(){
   return template.content.firstElementChild;
 };
 
-function tc(){return'<a class="brand" href="#/home" aria-label="Evercraft home"><img class="i" src="brand/evercraft-icon-small-red.svg" alt="" width="28" height="28"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft" width="88" height="17"></a>'}// Social may restore focus to the menu trigger after its drawer link is removed.
+function tc(){return'<a class="brand" href="#/home" aria-label="Evercraft home"><img class="i" src="brand/evercraft-icon-small-red.svg" alt="" width="28" height="28"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft" width="88" height="17"></a>'}// Text fields normally match :focus-visible after a tap. Preserve native focus
+// and caret behavior; only the shared visual ring uses navigation modality.
+function rememberFieldPointer(event){
+  const root=document.documentElement,kind=event.pointerType||(event.type==="touchstart"?"touch":"mouse");
+  if(root.getAttribute("data-ec-input-pointer")!==kind)root.setAttribute("data-ec-input-pointer",kind);
+}
+document.addEventListener("pointerdown",rememberFieldPointer,{capture:true,passive:true});
+if(!window.PointerEvent)document.addEventListener("touchstart",rememberFieldPointer,{capture:true,passive:true});
+document.addEventListener("keydown",event=>{
+  if(event.key==="Tab")document.documentElement.removeAttribute("data-ec-input-pointer");
+},true);
+document.addEventListener("keydown",event=>{
+  if(event.key!=="Enter"||event.defaultPrevented||event.isComposing||event.keyCode===229||
+     event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
+     document.documentElement.getAttribute("data-ec-input-pointer")!=="touch")return;
+  const field=event.target;
+  if(field!==document.activeElement||field.form||!field.matches?.('.search input[type="search"]:not([readonly])'))return;
+  // Live-filtering fields have no form to submit. The mobile Search key
+  // dismisses the keyboard; the mounted field, query and results stay put.
+  event.preventDefault();
+  field.blur();
+});
+// Social may restore focus to the menu trigger after its drawer link is removed.
 document.addEventListener("pointerdown",event=>{
   if(event.target.closest?.('[data-a="drawer"],.drawer,.dr-bg,#staging-friends'))
     document.documentElement.setAttribute("data-menu-pointer","true");
@@ -3300,7 +3341,7 @@ async function Ee(url,options={}){
     throw signal.aborted&&signal.reason?signal.reason:error;
   }finally{if(controller)clearTimeout(deadline)}
 }
-function Mc(e){return e.card_faces&&!e.image_uris?e.card_faces[0]:e}function Ke(e){return e.image_uris||e.card_faces&&e.card_faces[0].image_uris||{}}function Lc(e){var t=(e||"").split("//")[0];return/Creature/.test(t)?"Creature":/Planeswalker/.test(t)?"Planeswalker":/Land/.test(t)?"Land":/Instant/.test(t)?"Instant":/Sorcery/.test(t)?"Sorcery":/Artifact/.test(t)?"Artifact":/Battle/.test(t)?"Battle":"Enchantment"}function Wt(e){rememberPriceRow(e,priceReceivedAt.get(e)||Date.now());var t=Mc(e),n=Ke(e),a=(e.finishes||["nonfoil"])[0],r=e.card_faces||[],s=e.layout==="modal_dfc"&&r.length>1&&/Land/.test(r[1].type_line||"")&&!/Land/.test(r[0].type_line||""),i=r[1]&&r[1].image_uris;return{s:nt(e.name),n:e.name,q:0,tl:e.type_line||t.type_line||"",mc:t.mana_cost||e.mana_cost||"",mv:e.cmc||0,usd:Hr(e,a),purchase:e.purchase_uris&&e.purchase_uris.tcgplayer||null,set:(e.set||"").toUpperCase(),setName:e.set_name,cn:e.collector_number,artist:e.artist||"",gc:!!e.game_changer,uri:(e.scryfall_uri||"").split("?")[0],oid:e.oracle_id,sid:e.id,lang:e.lang,any:/A deck can have any number of cards named/.test(e.oracle_text||t.oracle_text||"")?1:0,fin:[a],remote:{small:n.small,normal:n.normal,large:n.large||n.normal,art:n.art_crop},remoteBack:i?{normal:i.normal,large:i.large}:null,ci:e.color_identity||[],legal:(e.legalities||{}).commander||"legal",sec:Lc(e.type_line),mdfcLand:s,back:0,ot:e.oracle_text||r.map(function(l){return l.oracle_text||""}).join(`
+function Mc(e){return e.card_faces&&!e.image_uris?e.card_faces[0]:e}function Ke(e){return e.image_uris||e.card_faces&&e.card_faces[0].image_uris||{}}function Lc(e){var t=(e||"").split("//")[0];return/Creature/.test(t)?"Creature":/Planeswalker/.test(t)?"Planeswalker":/Land/.test(t)?"Land":/Instant/.test(t)?"Instant":/Sorcery/.test(t)?"Sorcery":/Artifact/.test(t)?"Artifact":/Battle/.test(t)?"Battle":"Enchantment"}function Wt(e){rememberPriceRow(e,priceReceivedAt.get(e)||Date.now());var t=Mc(e),n=Ke(e),a=(e.finishes||["nonfoil"])[0],r=e.card_faces||[],s=e.layout==="modal_dfc"&&r.length>1&&/Land/.test(r[1].type_line||"")&&!/Land/.test(r[0].type_line||""),i=r[1]&&r[1].image_uris;return{s:nt(e.name),n:e.name,q:0,tl:e.type_line||t.type_line||"",mc:t.mana_cost||e.mana_cost||"",mv:e.cmc||0,usd:Hr(e,a),purchase:e.purchase_uris&&e.purchase_uris.tcgplayer||null,set:(e.set||"").toUpperCase(),setName:e.set_name,cn:e.collector_number,artist:e.artist||"",gc:!!e.game_changer,uri:(e.scryfall_uri||"").split("?")[0],oid:e.oracle_id,sid:e.id,lang:e.lang,any:/A deck can have any number of cards named/.test(e.oracle_text||t.oracle_text||"")?1:0,fin:[a],remote:{small:n.small,normal:n.normal,large:n.large||n.normal,art:n.art_crop},remoteBack:i?{normal:i.normal,large:i.large}:null,ci:e.color_identity,legal:e.legalities?.commander||"unverified",sec:Lc(e.type_line),mdfcLand:s,back:0,ot:e.oracle_text||r.map(function(l){return l.oracle_text||""}).join(`
 //
 `),faces:(r.length?r:[e]).map(function(l){return{n:l.name,tl:l.type_line||"",mc:l.mana_cost||"",ot:l.oracle_text||""}}),kw:e.keywords||[],layout:e.layout,produced:e.produced_mana||[],tcg:e.tcgplayer_id||null,tcgE:e.tcgplayer_etched_id||null,pt:!!(e.power||r[0]&&r[0].power),released:e.released_at,preview:!!(e.preview&&e.preview.previewed_at)&&new Date(e.released_at)>new Date}}function Ac(e,t,n){var a=e.trim().toLowerCase(),r={};(n||[]).forEach(function(i,l){r[i.toLowerCase()]=l});function s(i){var l=i.n.toLowerCase(),c=l.split(" // ")[0];return l===a||c===a?0:c.indexOf(a)===0?1:(" "+c).indexOf(" "+a)>-1?2:r[l]!==void 0?3+r[l]/100:4}return t.map(function(i,l){return[s(i),l,i]}).sort(function(i,l){return i[0]-l[0]||i[1]-l[1]}).map(function(i){return i[2]})}function readRecentEntry(entries,key){
   const value=entries.get(key);
@@ -3354,7 +3395,7 @@ function warmSearchCards(cards){
     Te(card,false,null),Te(card,true,null),reverseFaceArtwork(card,null,true)
   ]));
 }
-function gi(e,t){var n=Ic(e,t),a=t==="add"&&He.added[e.s];return'<li><button class="sr'+(a?" done":"")+'" data-'+(t==="add"?"addpick":t==="cmd"?"cmdpick":"cxpick")+'="'+o(e.s)+'"><img data-lb data-lbs="'+o(e.s)+'" src="'+o(searchCardThumbnail(e))+'" alt="Enlarge '+o(e.n)+'" width="146" height="204" loading="lazy" decoding="async"><span class="sr-t"><b>'+o(e.n)+"</b><small>"+o(e.tl)+" "+un(e.mc)+"</small>"+(n.length?'<span class="flags">'+n.map(function(r){return'<em class="'+r[0]+'">'+o(r[1])+"</em>"}).join("")+"</span>":"")+'</span><span class="sr-r"><span class="n">'+livePriceMarkup(e)+"</span>"+(t==="add"?a?'<i class="addok" aria-live="polite">'+m.check+"Added</i>":'<i class="addic" aria-hidden="true">'+m.plus+"</i>":"")+"</span></button></li>"}function catalogStatus(text, loading=false){
+function gi(e,t){if(t==="add")return adderResult(e);var n=Ic(e,t),a=t==="add"&&He.added[e.s];return'<li><button class="sr'+(a?" done":"")+'" data-'+(t==="add"?"addpick":t==="cmd"?"cmdpick":"cxpick")+'="'+o(e.s)+'"><img data-lb data-lbs="'+o(e.s)+'" src="'+o(searchCardThumbnail(e))+'" alt="Enlarge '+o(e.n)+'" width="146" height="204" loading="lazy" decoding="async"><span class="sr-t"><b>'+o(e.n)+"</b><small>"+o(e.tl)+" "+un(e.mc)+"</small>"+(n.length?'<span class="flags">'+n.map(function(r){return'<em class="'+r[0]+'">'+o(r[1])+"</em>"}).join("")+"</span>":"")+'</span><span class="sr-r"><span class="n">'+livePriceMarkup(e)+"</span>"+(t==="add"?a?'<i class="addok" aria-live="polite">'+m.check+"Added</i>":'<i class="addic" aria-hidden="true">'+m.plus+"</i>":"")+"</span></button></li>"}function catalogStatus(text, loading=false){
   return '<p class="empty catalog-status" role="status">'+
     (loading?'<span class="spin" aria-hidden="true"></span>':"")+o(text)+'</p>';
 }
@@ -3551,7 +3592,9 @@ let adderHistorySequence=0;
 function Bc(){
   if(document.querySelector(".adder"))return;
   He.y=re();
-  He.anchor=bi();
+  const anchor=bi(),main=document.getElementById("listmain");
+  He.anchor=anchor&&main?{id:anchor.id,top:anchor.top-main.getBoundingClientRect().top}:null;
+  He.restorationCancelled=false;
   He.trigger=document.activeElement;
   He.overflow=document.documentElement.style.overflow;
   He.inert=Bt.inert;
@@ -3559,11 +3602,16 @@ function Bc(){
   He.overview=M.base==="list"?"#/deck/"+E.id:null;
   He.returnGuardUntil=0;
   He.historyEntry=null;
+  He.scrollMode=null;
   He.added={};
+  He.lastAdd=null;
+  He.deck=E;
   if(M.base==="list"){
     const entry=++adderHistorySequence;
     const state={...history.state,evercraftAdder:entry};
     try{
+      He.scrollMode=history.scrollRestoration;
+      history.scrollRestoration="manual";
       // Native edge-back should dismiss this picker before it leaves the decklist.
       if(history.state?.evercraftAdder)history.replaceState(state,"");
       else history.pushState(state,"");
@@ -3575,14 +3623,15 @@ function Bc(){
   dialog.setAttribute("role","dialog");
   dialog.setAttribute("aria-modal","true");
   dialog.setAttribute("aria-labelledby","add-title");
-  dialog.innerHTML='<header class="ad-chrome"><div class="ad-top">'+
+  const cover=deckCoverSource(E);
+  dialog.innerHTML='<header class="ad-chrome">'+(cover?'<div class="ad-cover" aria-hidden="true"><img src="'+o(cover)+'" alt="" fetchpriority="high" decoding="async"'+deckCoverFrameAttributes(E,cover,"decklist")+'></div>':'')+'<div class="ad-top">'+
     '<button class="ib ad-back" type="button" data-a="closeadder" aria-label="Back to decklist">'+m.back+'</button>'+
     '<div class="ad-t"><h2 id="add-title">Add cards</h2><small class="dk">'+o(E.name)+'</small></div>'+
     '<span id="adcount" class="ad-count"></span></div>'+
     '<div class="ad-controls"><label class="search ad-s">'+m.search+
     '<span class="vh">Search cards</span><input id="aq" type="search" placeholder="Search by card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
     '<button class="ib deck-scan-trigger ad-scan" type="button" data-a="scan" data-m="adder" aria-label="Scan into this deck">'+m.cam+'</button></div></header>'+
-    '<div class="ad-res" id="ares"></div>';
+    '<div class="ad-res" id="ares"></div><div class="ad-feedback" id="ad-feedback" hidden><span role="status"></span><button type="button" data-a="adderundo" hidden>Undo</button></div>';
   const viewport=document.createElement("div");
   viewport.className="adder-viewport";
   viewport.appendChild(dialog);
@@ -3592,6 +3641,7 @@ function Bc(){
   Bt.inert=true;
   Ar();
   ua();
+  bindCommanderCoverFraming(dialog);
   const input=dialog.querySelector("#aq"),results=dialog.querySelector("#ares");
   bindAdderSwipe(dialog);
   const empty='<p class="ad-status">Type a card name, or use the camera to scan.</p>';
@@ -3619,7 +3669,7 @@ function Bc(){
     if(heading&&!title)list.insertAdjacentHTML("beforebegin",'<h3 class="ad-results-title">'+o(heading)+'</h3>');
     else if(!heading)title?.remove();
 
-    const rows=new Map([...list.children].map(row=>[row.firstElementChild.dataset.addpick,row]));
+    const rows=new Map([...list.children].map(row=>[row.dataset.adderRow,row]));
     const wanted=new Map(cards.map(card=>[card.s,card]));
     const anchor=results.scrollTop>0?[...rows].find(([slug,row])=>
       wanted.has(slug)&&row.getBoundingClientRect().bottom>results.getBoundingClientRect().top)?.[1]:null;
@@ -3681,11 +3731,12 @@ const sheetTextEntry='textarea:not([readonly]),input:not([type]):not([readonly])
 let keyboardSheet;
 function fitKeyboardSheet(viewport){
   const field=document.activeElement;
-  const focused=field?.matches(sheetTextEntry)?field.closest(".sheet:not(.scratch-builder):not(.notification-sheet)"):null;
+  const focused=field?.matches(sheetTextEntry)?field.closest(".sheet:not(.scratch-builder):not(.notification-sheet),.discovery-deck-selector"):null;
   if(!focused&&!keyboardSheet)return;
   const height=document.documentElement.clientHeight;
   const top=Math.max(0,viewport.offsetTop);
-  const keyboardVisible=Math.abs(viewport.scale-1)<.01&&height-viewport.height>1;
+  // A browser-toolbar adjustment or subpixel viewport change is not a keyboard.
+  const keyboardVisible=Math.abs(viewport.scale-1)<.01&&height-viewport.height>=64;
   const next=keyboardVisible?(focused||(keyboardSheet?.isConnected?keyboardSheet:null)):null;
   if(keyboardSheet!==next){
     keyboardSheet?.classList.remove("sheet-keyboard");
@@ -3725,7 +3776,7 @@ function scheduleSearchViewport(){
 window.visualViewport?.addEventListener("resize",scheduleSearchViewport);
 window.visualViewport?.addEventListener("scroll",scheduleSearchViewport);
 function scheduleSheetFocusViewport(event){
-  if(event.target.closest?.(".sheet"))scheduleSearchViewport();
+  if(event.target.closest?.(".sheet,.discovery-deck-selector"))scheduleSearchViewport();
 }
 document.addEventListener("focusin",scheduleSheetFocusViewport);
 document.addEventListener("focusout",scheduleSheetFocusViewport);
@@ -3733,7 +3784,62 @@ function ua(){
   const count=document.getElementById("adcount");
   if(count&&E)count.textContent=ke()+" / 100";
 }
-function Oc(e,t,printing){var n=te[e];if(n){Zn([Te(n),Te(n,true)],true);var a=mr(n,{silent:!0,pr:printing}),r=t&&t.closest("li");if(a==="added"){He.added[e]=1;var s=Sn(F[e]);if(r){var i=document.createElement("div");i.innerHTML=gi(n,"add");const focused=r.contains(document.activeElement),next=i.firstChild;r.replaceWith(next);if(focused)next.querySelector(".sr").focus({preventScroll:true})}var l=ke();Ct("Added "+n.n+". "+l+" of 100."),s.length&&A('<b class="warn">'+o(n.n)+" added, with "+(s.length>1?"issues":"an issue")+":</b> "+o(s.join(". "))+".",!0)}else{if(r){var c=r.querySelector(".sr");c.classList.add("shake","dupe");var u=c.querySelector(".sr-r");u&&!u.querySelector(".already")&&u.insertAdjacentHTML("beforeend",'<i class="already" aria-live="polite">Already in this deck</i>')}Ct(n.n+": already in this deck.")}ua()}}function Ct(e){var t=document.getElementById("live");t||(t=document.createElement("div"),t.id="live",t.className="vh",t.setAttribute("aria-live","polite"),document.body.appendChild(t)),t.textContent=e}function bindAdderSwipe(results){
+function adderResult(card){
+  const flags=Ic(card,"add").filter(([k])=>k.startsWith("cmdleg")||k==="bad"), name=o(card.n), slug=o(card.s);
+  return '<li data-adder-row="'+slug+'"><div class="sr ad-result"><button type="button" class="ad-inspect" data-a="adderinspect" data-s="'+slug+'" aria-label="Inspect '+name+'"><img src="'+o(searchCardThumbnail(card))+'" alt="" width="146" height="204" loading="lazy" decoding="async"><span class="sr-t"><b>'+name+'</b><small>'+o(card.tl)+' '+un(card.mc)+'</small><span class="flags">'+flags.map(([k,v])=>'<em class="'+k+'">'+o(v)+'</em>').join("")+'</span><small class="ad-membership">'+o(adderMembership(card))+'</small></span></button><button type="button" class="ad-result-add" data-addpick="'+slug+'" aria-label="Choose a printing for '+name+'">'+m.plus+'</button></div></li>';
+}
+function adderMembership(card){
+  const count=Object.entries(b.qty).reduce((sum,[slug,n])=>sum+((slug===card.s||card.oid&&ee(slug)?.oid===card.oid)?n:0),0);
+  return count?(He.added[card.s]?"Added":"In this deck")+(count>1?" · "+count:""):"";
+}
+function updateAdderRow(slug){
+  const row=[...document.querySelectorAll("[data-adder-row]")].find(row=>row.dataset.adderRow===slug);
+  if(row&&te[slug])row.querySelector(".ad-membership").textContent=adderMembership(te[slug]);
+}
+function showAdderFeedback(message,undo=false){
+  const feedback=document.getElementById("ad-feedback");
+  if(!feedback)return;
+  feedback.hidden=false;
+  feedback.querySelector("[role=status]").textContent=message;
+  feedback.querySelector("button").hidden=!undo;
+}
+function undoAdderAddition(){
+  const undo=He.lastAdd;
+  if(!undo||undo.deck!==E||b.hist.at(-1)!==undo.change){showAdderFeedback("Use Undo in Decklist to reverse the latest edit.");return}
+  Zl(true);delete He.added[undo.slug];He.lastAdd=null;updateAdderRow(undo.slug);showAdderFeedback("Addition undone");
+}
+function applyAdderPrinting(){
+  const {s,sel,fin}=O;
+  const context={printing:sel?.id,finish:fin,deck:E?.id,cards:{...b.qty},pr:{...b.pr}};
+  const confirmed=deckSaveEqual(O.adderApproval,context);
+  const result=Oc(s,sel,fin,confirmed);
+  if(result.added){K();return;}
+  const use=document.getElementById("pkuse");
+  if(!use)return;
+  if(!result.draft)use.textContent="Add this printing";
+  let status=use.parentElement.querySelector(".adder-printing-status");
+  if(!status){status=document.createElement("p");status.className="adder-printing-status";status.setAttribute("role","status");use.parentElement.prepend(status)}
+  status.textContent=result.reason;
+  O.adderApproval=result.draft?context:null;
+  if(result.draft)use.textContent="Add to draft";
+}
+function Oc(slug,printing,finish,confirmed=false){
+  const card=te[slug]||$(slug);
+  if(card&&Xl(card))return {reason:"Not released yet."};
+  const selection=card?discoverySelection({c:card,p:printing,fin:finish}):null;
+  if(!selection||!E||He.deck!==E||b.id!==E.id||!document.querySelector(".adder"))
+    return {reason:"Choose a verified printing and finish first."};
+  const eligibility=deckAdditionEligibility({...E,cards:b.qty,pr:{...E.pr,...b.pr}},selection.card,selection.print);
+  if(eligibility.reason)return eligibility;
+  const issues=!!E.unresolved?.length||ta(Vl(b.qty,E)).issues.some(issue=>issue.code!=="count");
+  if(!confirmed&&(eligibility.draft||issues))return {draft:true,reason:eligibility.draft?
+    "This makes "+(eligibility.size+1)+" / 100 cards. Add to the draft?":"This deck has construction issues. Add to the draft?"};
+  const n={...selection.card,s:eligibility.slug};
+  if(mr(n,{silent:true,pr:selection.print})!=="added")return {reason:"Already in this deck."};
+  He.added[slug]=1;He.lastAdd={deck:E,slug,change:b.hist.at(-1)};
+  updateAdderRow(slug);showAdderFeedback(n.n+" added",true);
+  Ct(n.n+" added. "+ke()+" of 100.");return {added:true};
+}function Ct(e){var t=document.getElementById("live");t||(t=document.createElement("div"),t.id="live",t.className="vh",t.setAttribute("aria-live","polite"),document.body.appendChild(t)),t.textContent=e}function bindAdderSwipe(results){
   let swipe;
   results.addEventListener("touchstart",event=>{
     const touch=event.touches[0];
@@ -3765,12 +3871,18 @@ function Oc(e,t,printing){var n=te[e];if(n){Zn([Te(n),Te(n,true)],true);var a=mr
   results.addEventListener("touchcancel",()=>{swipe=null},{passive:true});
 }
 function restoreAdderPosition(){
-  ve(He.y);
+  const main=document.getElementById("listmain");
+  if(!main||location.hash!==He.route||He.restorationCancelled)return;
   const anchor=He.anchor&&document.getElementById(He.anchor.id);
-  if(anchor){
-    const delta=anchor.getBoundingClientRect().top-He.anchor.top;
-    if(Math.abs(delta)>.5)Vn(delta);
-  }
+  // Keep the same surviving card at the same visible position, even when
+  // the Decklist header or card rows changed behind Add Cards.
+  const target=anchor?main.scrollTop+anchor.getBoundingClientRect().top-main.getBoundingClientRect().top-He.anchor.top:He.y;
+  if(Math.abs(target-main.scrollTop)>.5)main.scrollTo({top:Math.max(0,target),behavior:"instant"});
+}
+function finishAdderHistory(){
+  const mode=He.scrollMode;
+  He.scrollMode=null;
+  if(mode!==null)try{history.scrollRestoration=mode}catch{}
 }
 function dismissAdder(){
   const dialog=document.querySelector(".adder");
@@ -3788,7 +3900,8 @@ window.addEventListener("popstate",()=>{
     // A native edge-back can land while the in-app close is consuming its history entry.
     try{history.pushState({...history.state,evercraftAdder:null},"",He.route)}catch{location.replace(He.route)}
   }
-  if(!dialog||He.historyEntry===null||history.state?.evercraftAdder===He.historyEntry||location.hash!==He.route)return;
+  if(He.historyEntry===null||history.state?.evercraftAdder===He.historyEntry||location.hash!==He.route)return;
+  if(!dialog){restoreAdderPosition();finishAdderHistory();return;}
   if(j?.mode==="adder")Ba();
   if(!dialog.dataset.backPending)Ir();
 });
@@ -3819,7 +3932,18 @@ function Ir(){
   restoreAdderPosition();
   He.trigger?.focus({preventScroll:true});
   document.querySelector(".toast.hi")?.classList.remove("hi");
-  oa();
+  const closedEntry=He.historyEntry, route=He.route;
+  const cancel=new AbortController();
+  const stop=()=>{He.restorationCancelled=true;cancel.abort()};
+  const main=document.getElementById("listmain");
+  for(const event of ["pointerdown","wheel","keydown"])main?.addEventListener(event,stop,{signal:cancel.signal,passive:true});
+  requestAnimationFrame(()=>{
+    cancel.abort();
+    if(location.hash!==route||He.historyEntry!==closedEntry||document.querySelector(".adder"))return;
+    restoreAdderPosition();
+    if(!dialog.dataset.backPending||history.state?.evercraftAdder!==closedEntry)finishAdderHistory();
+    Tn(true);
+  });
 }var Et={q:""};
 function qc(){
   return ae({})+'<main class="screen cards-page directory-page">'+primaryArtwork("cards","directory-hero")+
@@ -3846,7 +3970,15 @@ function directoryPreviewNotice(card,feed){
     '</div>';
 }
 function Br(){return Jd()}
-var q={};function ut(e,t){t=t||{};var n=t.directoryCard||$(e);if(n){var a=Object.keys(h.decks).map(function(l){return h.decks[l]}).filter(function(l){return l.kind!=="showcase"}),r=t.deck||(E&&E.kind!=="showcase"?E.id:Mn());(!h.decks[r]||h.decks[r].kind==="showcase")&&(r=a[0]&&a[0].id),q={s:e,c:n,p:null,tileArt:t.tileArt,tileFull:t.tileFull,tileReleaseGroup:t.tileReleaseGroup,directory:(M.base==="cards"&&!!t.directoryCard)||!!t.directoryCard?.directoryPrintingRow,fin:n.fin&&n.fin[0]||"nonfoil",deck:r,cameraMatch:!!t.cameraMatch,scanReference:t.scanReference||"",scanPrinting:t.scanPrinting||null};var s=De(n,M.base==="cards"?directoryFitDecks():undefined),i=Se[n.s];le('<div class="cd"><button class="ib cdx" data-a="closesheet" aria-label="Close card detail">'+m.x+'</button><div class="cd-head"><div class="cd-img" id="cdimg">'+yi()+'</div><div class="cd-meta card-detail-panel"><h3>'+o(n.n)+'</h3><p class="tl2">'+o(n.tl)+" "+un(n.mc)+'</p><p class="cd-leg" id="cdleg">'+Zs(n)+"</p>"+(isDeckGameChanger(n,E)?'<p><span class="gcword">Game Changer</span></p>':"")+(t.directoryCard?directoryPreviewNotice(n,i):(i&&i.status==="preview"?'<p class="pv"><span class="tag iris">Preview</span> '+o(i.setName||"")+(i.released?" \xB7 releases "+o(Ot(i.released)):"")+(i.source?' \xB7 <a class="link" ' + externalHref(i.source.url) + ' target="_blank" rel="noopener noreferrer">'+o(i.source.label)+"</a>":"")+"</p>":""))+'<div class="cd-price prc"><span class="prc-r"'+(t.cameraMatch?' id="scan-confirmed-price" hidden':"")+'><span id="cdtcgw">'+$a(n,Or(),"cdtcg")+"</span>"+livePriceMarkup(n,null,q.fin,{tag:"b",id:"cdprice",split:true,directoryDetail:q.directory,preorder:n.preview||i&&i.status==="preview"})+'</span><small id="cdfin">'+Ne[q.fin]+' \xB7 <span id="cdset">'+o(n.set+" #"+n.cn)+'</span></small></div>'+(q.directory?'<div class="directory-detail-actions"><button type="button" class="btn" data-a="directory-detail-enlarge">View full screen</button>'+directoryPrintingActions(n.directoryPrintingRow)+'</div>':"")+'</div></div>'+(t.directoryCard?'<h4 class="h3 directory-printings-heading">Printings</h4>':'<h4 class="h3" style="margin-top:14px">Printings <small class="mut">alt art, promos, Secret Lair, finishes</small></h4>')+'<div class="strip" id="cdstrip"><span class="ph"></span><span class="ph"></span><span class="ph"></span><span class="ph"></span></div>'+(t.directoryCard?'<h4 class="h3 directory-finish-heading">Finish</h4>':'')+'<div class="fin" id="cdfins" role="radiogroup" aria-label="Finish"></div>'+(M.base==="scan"?'<div class="scan-price-actions"><button id="scan-price-save" class="btn pri" data-a="save-price-check" disabled'+(t.cameraMatch?" hidden":"")+'>Save price check</button>'+(t.cameraMatch?'<p class="credit">Select the artwork on your card, then confirm its set, collector number, and finish.</p>'+(t.scanReference?'<div class="scan-print-reference">'+scanReferenceMarkup(t.scanReference)+'<span>Your scan</span></div>':"")+'<button id="scan-confirm-printing" class="btn pri" data-a="confirm-camera-printing" disabled>Confirm printing and view price</button>':"")+'<p id="scan-price-status" class="credit" role="status"></p></div>':"")+cardDeckFitDetails(s,M.base==="cards"?n:null)+(n.preview?(t.directoryCard?'<p class="credit directory-preview-action-note">Save to Test Next or preview a swap now. You can apply it after release if it’s Commander legal.</p>':'<p class="callout" style="margin-top:12px">Preview card: you can save it to Test Next or preview a swap now. Apply unlocks after release, and only if the card is legal in Commander.</p>'):"")+cardDeckAction(a,r,n.preview)+'<p class="cd-links"><a class="link" href="#/tools/ask?card='+o(n.s)+'" data-a="askcard" data-s="'+o(n.s)+'">Ask about this card</a> \xB7 <a class="link" id="cd-scryfall" '+(t.priceCheck||t.scanPrinting?'aria-disabled="true"':externalHref(n.uri,scryfallHosts))+' target="_blank" rel="noopener noreferrer">View on Scryfall</a></p></div>',"picker cdsheet"+(t.directoryCard?" directory-card-detail":"")),refreshPreviewFaceControl(document.getElementById("cdimg"),document.querySelector(".cd-meta")),t.sheetY&&requestAnimationFrame(function(){vr(t.sheetY)});
+var q={};function ut(e,t){t=t||{};var n=t.directoryCard||$(e);if(n){var a=Object.keys(h.decks).map(function(l){return h.decks[l]}).filter(function(l){return l.kind!=="showcase"}),r=t.deck||(E&&E.kind!=="showcase"?E.id:Mn());(!h.decks[r]||h.decks[r].kind==="showcase")&&(r=a[0]&&a[0].id),q={s:e,c:n,p:null,tileArt:t.tileArt,tileFull:t.tileFull,tileReleaseGroup:t.tileReleaseGroup,directoryFace:t.directoryFace||null,directory:(M.base==="cards"&&!!t.directoryCard)||!!t.directoryCard?.directoryPrintingRow,fin:Ne[t.returnFinish]?t.returnFinish:n.fin&&n.fin[0]||"nonfoil",deck:r,cameraMatch:!!t.cameraMatch,scanReference:t.scanReference||"",scanPrinting:t.scanPrinting||null};var s=De(n,M.base==="cards"?directoryFitDecks():undefined),i=Se[n.s];le('<div class="cd"><button class="ib cdx" data-a="closesheet" aria-label="Close card detail">'+m.x+'</button><div class="cd-head"><div class="cd-img" id="cdimg">'+yi()+'</div><div class="cd-meta card-detail-panel"><h3>'+o(n.n)+'</h3><p class="tl2">'+o(n.tl)+" "+un(n.mc)+'</p><p class="cd-leg" id="cdleg">'+Zs(n)+"</p>"+(isDeckGameChanger(n,E)?'<p><span class="gcword">Game Changer</span></p>':"")+(t.directoryCard?directoryPreviewNotice(n,i):(i&&i.status==="preview"?'<p class="pv"><span class="tag iris">Preview</span> '+o(i.setName||"")+(i.released?" \xB7 releases "+o(Ot(i.released)):"")+(i.source?' \xB7 <a class="link" ' + externalHref(i.source.url) + ' target="_blank" rel="noopener noreferrer">'+o(i.source.label)+"</a>":"")+"</p>":""))+'<div class="cd-price prc"><span class="prc-r"'+(t.cameraMatch?' id="scan-confirmed-price" hidden':"")+'><span id="cdtcgw">'+$a(n,Or(),"cdtcg")+"</span>"+livePriceMarkup(n,null,q.fin,{tag:"b",id:"cdprice",split:true,directoryDetail:q.directory,preorder:n.preview||i&&i.status==="preview"})+'</span><small id="cdfin">'+Ne[q.fin]+' \xB7 <span id="cdset">'+o(n.set+" #"+n.cn)+'</span></small></div>'+(M.base!=="scan"?'<div id="discovery-card-action">'+discoveryAction(n,i)+'</div>':"")+(M.base!=="scan"?'<div class="directory-detail-actions"><button type="button" class="btn" data-a="directory-detail-enlarge">View full screen</button>'+directoryPrintingActions(n.directoryPrintingRow)+'</div>':"")+'</div></div>'+(t.directoryCard?'<h4 class="h3 directory-printings-heading">Printings</h4>':'<h4 class="h3" style="margin-top:14px">Printings <small class="mut">alt art, promos, Secret Lair, finishes</small></h4>')+'<div class="strip" id="cdstrip"><span class="ph"></span><span class="ph"></span><span class="ph"></span><span class="ph"></span></div>'+(t.directoryCard?'<h4 class="h3 directory-finish-heading">Finish</h4>':'')+'<div class="fin" id="cdfins" role="radiogroup" aria-label="Finish"></div>'+(M.base==="scan"?'<div class="scan-price-actions"><button id="scan-price-save" class="btn pri" data-a="save-price-check" disabled'+(t.cameraMatch?" hidden":"")+'>Save price check</button>'+(t.cameraMatch?'<p class="credit">Select the artwork on your card, then confirm its set, collector number, and finish.</p>'+(t.scanReference?'<div class="scan-print-reference">'+scanReferenceMarkup(t.scanReference)+'<span>Your scan</span></div>':"")+'<button id="scan-confirm-printing" class="btn pri" data-a="confirm-camera-printing" disabled>Confirm printing and view price</button>':"")+'<p id="scan-price-status" class="credit" role="status"></p></div>':"")+cardDeckFitDetails(s,M.base==="scan"?null:n)+'<p class="cd-links"><a class="link" href="#/tools/ask?card='+o(n.s)+'" data-a="askcard" data-s="'+o(n.s)+'">Ask about this card</a> \xB7 <a class="link" id="cd-scryfall" '+(t.priceCheck||t.scanPrinting?'aria-disabled="true"':externalHref(n.uri,scryfallHosts))+' target="_blank" rel="noopener noreferrer">View on Scryfall</a></p></div>',"picker cdsheet"+(t.directoryCard?" directory-card-detail":"")),refreshPreviewFaceControl(document.getElementById("cdimg"),document.querySelector(".cd-meta")),t.sheetY&&requestAnimationFrame(function(){vr(t.sheetY)});
+    const action=document.getElementById("discovery-card-action");
+    action?.addEventListener("change",event=>{
+      const input=event.target;
+      if(!input.matches("input[data-alert]"))return;
+      const id=input.dataset.alert;
+      if(!setMagicReleaseReminder(id,input.checked,false))input.checked=!!h.feed.alerts[id];
+      input.closest(".release-reminder").querySelector("small").textContent=releaseReminderStatus(input.checked);
+    });
     var opened=q,requested=t.priceCheck,scanned=t.scanPrinting;
     q.cameraPrintingChosen=!!scanned;
     var exact=requested?Ee(printingApi(requested.set,String(requested.cn))).catch(()=>null):Promise.resolve(null);
@@ -3861,7 +3993,7 @@ var q={};function ut(e,t){t=t||{};var n=t.directoryCard||$(e);if(n){var a=Object
       if(scanned)q.cameraPrintingChosen=true;
       qr();
       if(requested&&!selected)A("Saved printing unavailable. Confirm a printing to continue.",false);
-    }).catch(function(){var l=document.getElementById("cdstrip");l&&(l.innerHTML='<p class="empty">Printings didn\u2019t load. The default printing is shown.</p>')})}}function priceHistoryMarkup(){
+    }).catch(function(){if(q!==opened)return;var l=document.getElementById("cdstrip");l&&(l.innerHTML='<p class="empty">Printings didn\u2019t load. The default printing is shown.</p>')})}}function priceHistoryMarkup(){
   if(!Array.isArray(h.priceChecks)||!h.priceChecks.length)return "";
   return '<section class="price-history"><h2 class="h3">Recent price checks</h2>'+h.priceChecks.map(function(row,index){
     return '<button class="printbtn" data-a="reopen-price-check" data-index="'+index+'">'+m.tcg+
@@ -3902,13 +4034,29 @@ function Or(){return q.p?Wr(q.p,q.fin):null}function detailPrintingArtwork(print
   const images=Ke(printing);
   return images.normal||images.large||images.small||"";
 }
-function yi(){var e=q.cameraMatch&&!q.cameraPrintingChosen?(q.scanPrinting?detailPrintingArtwork(q.scanPrinting):q.scanReference):q.p?detailPrintingArtwork(q.p):q.tileArt||Te(q.c,false,null);if(!e)return '<p class="credit">'+(q.p?"Artwork unavailable for this printing":"Choose a printing")+'</p>';return'<img class="cardimg" data-lb data-lbs="'+o(q.c.s)+'" src="'+o(e)+'" alt="'+o(q.c.n)+'" width="488" height="680">'}function qr(){var e=document.getElementById("cdstrip");if(e){var t=q.p;t&&t.finishes.indexOf(q.fin)<0&&(q.fin=t.finishes[0]),e.className="strip"+(q.list&&q.list.length<2?" one":""),e.innerHTML=q.list.slice(0,40).map(function(a){var r=t&&a.id===t.id;return'<button data-cdp="'+a.id+'" class="'+(r?"on":"")+'" aria-pressed="'+r+'"><img'+displayedCardAttrs(Ke(a),84)+' alt="'+o(a.set_name)+" #"+o(a.collector_number)+'" width="146" height="204" loading="lazy"><span>'+o(a.set.toUpperCase())+" #"+o(a.collector_number)+"</span>"+(St(a)[0]?"<em>"+o(St(a)[0])+"</em>":"")+"</button>"}).join("");var n=document.getElementById("cdfins");n&&t&&(n.innerHTML=t.finishes.filter(function(a){return Ne[a]}).map(function(a){return'<button role="radio" aria-checked="'+(q.fin===a)+'" class="'+(q.fin===a?"on":"")+'" data-cdf="'+a+'">'+Ne[a]+(cameraPriceVisible()?livePriceMarkup(q.c,t,a,{tag:"b",preorder:q.c?.preview}):"")+"</button>"}).join("")),Dc()}}function Dc(){var e=q.p;var save=document.getElementById("scan-price-save"),status=document.getElementById("scan-price-status");var showPrice=cameraPriceVisible(),price=document.getElementById("scan-confirmed-price"),confirm=document.getElementById("scan-confirm-printing");
+function directoryDetailBack(){
+  const face=q.directoryFace;
+  return face?.id&&(q.p?.id||q.c.sid)===face.id?face.url:"";
+}
+function directoryDetailArtName(){
+  return directoryDetailBack()?q.c.faces?.[1]?.n||q.c.n:q.c.n;
+}
+function yi(){var e=directoryDetailBack()||(q.cameraMatch&&!q.cameraPrintingChosen?(q.scanPrinting?detailPrintingArtwork(q.scanPrinting):q.scanReference):q.p?detailPrintingArtwork(q.p):q.tileArt||Te(q.c,false,null));if(!e)return '<p class="credit">'+(q.p?"Artwork unavailable for this printing":"Choose a printing")+'</p>';return'<img class="cardimg" data-lb data-lbs="'+o(q.c.s)+'" src="'+o(e)+'" alt="'+o(directoryDetailArtName())+'" width="488" height="680">'}function qr(){var e=document.getElementById("cdstrip");
+  if(q.p?.finishes?.length&&!q.p.finishes.includes(q.fin))q.fin=q.p.finishes[0];
+  const primary=document.getElementById("discovery-card-action");
+  if(primary){
+    const next=discoveryAction(q.c,Se[q.c.s]);
+    if((!!next)!==!!primary.firstElementChild)primary.innerHTML=next;
+    const status=document.getElementById("cdleg");
+    const exact=discoverySelection(q)?.card;
+    if(status&&exact&&!exact.preview)status.innerHTML=Zs({...exact,legal:exact.legal||"unverified"});
+  }if(e){var t=q.p;t&&t.finishes.indexOf(q.fin)<0&&(q.fin=t.finishes[0]),e.className="strip"+(q.list&&q.list.length<2?" one":""),e.innerHTML=q.list.slice(0,40).map(function(a){var r=t&&a.id===t.id;return'<button data-cdp="'+a.id+'" class="'+(r?"on":"")+'" aria-pressed="'+r+'"><img'+displayedCardAttrs(Ke(a),84)+' alt="'+o(a.set_name)+" #"+o(a.collector_number)+'" width="146" height="204" loading="lazy"><span>'+o(a.set.toUpperCase())+" #"+o(a.collector_number)+"</span>"+(St(a)[0]?"<em>"+o(St(a)[0])+"</em>":"")+"</button>"}).join("");var n=document.getElementById("cdfins");n&&t&&(n.innerHTML=t.finishes.filter(function(a){return Ne[a]}).map(function(a){return'<button role="radio" aria-checked="'+(q.fin===a)+'" class="'+(q.fin===a?"on":"")+'" data-cdf="'+a+'">'+Ne[a]+(cameraPriceVisible()?livePriceMarkup(q.c,t,a,{tag:"b",preorder:q.c?.preview}):"")+"</button>"}).join("")),Dc()}}function Dc(){var e=q.p;var save=document.getElementById("scan-price-save"),status=document.getElementById("scan-price-status");var showPrice=cameraPriceVisible(),price=document.getElementById("scan-confirmed-price"),confirm=document.getElementById("scan-confirm-printing");
   if(price)price.hidden=!showPrice;
   if(confirm){confirm.hidden=showPrice;confirm.disabled=!e||!q.fin||!q.cameraPrintingChosen}
   if(save){save.disabled=!e||!q.fin||!showPrice;save.hidden=!!q.cameraMatch&&!showPrice}
-  if(status)status.textContent="";if(e){var t=document.getElementById("cdimg"),n=q.cameraMatch&&!q.cameraPrintingChosen?q.scanReference:detailPrintingArtwork(e);
+  if(status)status.textContent="";if(e){var t=document.getElementById("cdimg"),n=directoryDetailBack()||(q.cameraMatch&&!q.cameraPrintingChosen?q.scanReference:detailPrintingArtwork(e));
   if(t){
-    if(t.querySelector("img")&&n)Za(t,n,q.c.n);
+    if(t.querySelector("img")&&n)Za(t,n,directoryDetailArtName());
     else{
       delete t.artworkRequest;
       t.innerHTML=yi();
@@ -3923,29 +4071,210 @@ function yi(){var e=q.cameraMatch&&!q.cameraPrintingChosen?(q.scanPrinting?detai
     a.outerHTML=livePriceMarkup(q.c,e,q.fin,{tag:"b",id:"cdprice",split:!!a.closest(".directory-card-detail"),directoryDetail:q.directory,preorder:q.c?.preview});
   }var s=document.getElementById("cdset");s&&(s.textContent=e.set.toUpperCase()+" #"+e.collector_number+" \xB7 "+e.set_name);var i=document.getElementById("cdfin");i&&(i.firstChild.textContent=Ne[q.fin]+" \xB7 ");var source=document.getElementById("cd-scryfall");if(source){const uri=e.scryfall_uri?.split("?")[0];if(uri||!source.hasAttribute("aria-disabled")){const destination=publicHttpsUrl(uri||q.c.uri,scryfallHosts);
     if(destination){source.href=destination;source.removeAttribute("aria-disabled")}
-    else{source.removeAttribute("href");source.setAttribute("aria-disabled","true")}}}var l=document.getElementById("cdtcgw");l&&(l.innerHTML=$a(q.c,Or(),"cdtcg"))}refreshPreviewFaceControl(document.getElementById("cdimg"),document.querySelector(".cd-meta"))}function cardDeckAction(decks,preferred,preview){
-  const label=preview?"Save to Test Next":"Add to deck";
-  const icon=preview?m.flask:m.plus;
-  if(!decks.length)return '<p class="credit">Create a deck to '+(preview?'save this preview.':'add this card.')+'</p>';
-  const action=preview?"cdtest":"cdadd";
-  const choices=[...decks].sort((a,b)=>Number(b.id===preferred)-Number(a.id===preferred)||a.name.localeCompare(b.name));
-  return '<div class="cd-add"><button type="button" class="btn pri" data-a="cdtargets" aria-controls="card-deck-targets" aria-expanded="false">'+
-    icon+label+'</button><div class="card-deck-targets" id="card-deck-targets" hidden>'+
-    '<p class="credit">'+(preview?"Save this preview to":"Add this card to")+'</p>'+
-    '<ul>'+choices.map(deck=>'<li><button type="button" class="card-deck-target" data-a="'+action+'" data-d="'+o(deck.id)+
-      '" aria-label="'+o(label+": "+deck.name)+'"><span>'+o(deck.name)+'</span>'+m.next+'</button></li>').join("")+'</ul></div></div>';
+    else{source.removeAttribute("href");source.setAttribute("aria-disabled","true")}}}var l=document.getElementById("cdtcgw");l&&(l.innerHTML=$a(q.c,Or(),"cdtcg"))}refreshPreviewFaceControl(document.getElementById("cdimg"),document.querySelector(".cd-meta"))}function discoveryReminder(card,feed){
+  const exact=card.feedId?card:feed;
+  if(!exact?.feedId||card.sid&&exact.sid&&card.sid!==exact.sid)return "";
+  return releaseReminder({id:exact.feedId,n:card.n},exact.relState==="confirmed"?exact.released:null);
 }
-I.cdtargets=function(data,button){
-  const targets=document.getElementById(button.getAttribute("aria-controls"));
-  targets.hidden=!targets.hidden;
-  button.setAttribute("aria-expanded",String(!targets.hidden));
-  if(!targets.hidden){
-    const first=targets.querySelector("button");
-    first.focus({preventScroll:true});
-    first.scrollIntoView({block:"nearest"});
+function discoveryAction(card,feed){
+  if(Xl(card))return discoveryReminder(card,feed);
+  if(!Object.values(h.decks).some(discoveryDeckAllowed))return "";
+  const selection=discoverySelection(q);
+  if(selection?.card.legal!=="legal"||Xl(selection.card)||!discoveryIdentityKnown(selection.card))return "";
+  return '<button type="button" class="btn pri discovery-add" data-a="cdtargets" aria-haspopup="dialog">'+m.plus+'Add to Deck</button>';
+}
+function discoveryIdentityKnown(card){
+  return Array.isArray(card?.ci)&&card.ci.every(color=>["W","U","B","R","G"].includes(color));
+}
+function discoveryDeckAllowed(deck){return !!deck&&deck.kind!=="showcase";}
+function discoveryDeckHasDraft(id){return b.id===id?!!Dt():Object.hasOwn(Ua,id);}
+function discoveryDeckCommanderArt(deck){
+  if(!Array.isArray(deck.cmd)||!deck.cmd.length||!deckSaveRecord(deck.pr))return "";
+  const source=deckCoverSource(deck)||deckCommanderImage(deck);
+  return source?'<span class="discovery-deck-thumb"><img src="'+o(source)+'" alt="" width="48" height="48" loading="lazy" decoding="async"'+
+    deckCoverFrameAttributes(deck,source,"tile")+'></span>':"";
+}
+function deckAdditionEligibility(deck,card,print){
+  const reject=reason=>({reason});
+  if(!discoveryDeckAllowed(deck)||!deckSaveRecord(deck.cards)||!deckSaveRecord(deck.pr))return reject("Deck unavailable");
+  if(!card||!exactArtworkPrinting(print?.id)||!["nonfoil","foil","etched"].includes(print.finish))return reject("Choose a verified printing and finish");
+  if(Xl(card))return reject("Not released yet");
+  if(card.legal!=="legal")return reject(card.legal==="banned"?"Banned in Commander":
+    !card.legal||card.legal==="unverified"?"Commander legality unverified":"Not legal in Commander");
+  if(!discoveryIdentityKnown(card))return reject("Card color identity unverified");
+  if(!Array.isArray(deck.cmd)||deck.cmd.length<1||deck.cmd.length>2||
+     deck.cmd.some(slug=>!Object.hasOwn(deck.cards,slug)||deck.cards[slug]!==1))return reject("Fix the commander configuration first");
+  const commanders=deck.cmd.map(ee);
+  if(commanders.some(cmd=>!discoveryIdentityKnown(cmd)||cmd.legal!=="legal"||Xl(cmd))||
+     new Set(deck.cmd).size!==deck.cmd.length||
+     commanders.some(cmd=>!yt(cmd)&&!(commanders.length===2&&Nt(cmd)))||
+     commanders.length===2&&!nr(...commanders).ok)return reject("Fix the commander configuration first");
+  const colors=Ft(commanders);
+  if(card.ci.some(color=>!colors.includes(color)))return reject("Outside commander color identity");
+  let copies=0,slug=card.s,size=0,existing=[];
+  for(const [key,count] of Object.entries(deck.cards)){
+    if(!Number.isSafeInteger(count)||count<0)return reject("Review the saved deck in Decklist first");
+    size+=count;
+    if(!count)continue;
+    const owned=ee(key);
+    if(key===card.s||card.oid&&owned?.oid===card.oid||
+       owned?.n&&owned.n.toLowerCase()===card.n.toLowerCase()){
+      if(deck.cmd.includes(key))return reject("Already in the command zone");
+      copies+=count;slug=key;existing.push(key);
+    }
   }
-};
-function Rc(e){var t=q.c;if(h.decks[e]&&vt(e)){var n=Or(),a=t;q.p&&!(q.p.set.toUpperCase()===t.set&&q.p.collector_number===t.cn&&q.fin===hn(t))||(n=null);var r=mr(a,{pr:n,silent:!0});K(),r==="added"?A("Added "+o(t.n)+(n?" ("+o(n.set.toUpperCase()+" #"+n.cn)+")":"")+" to "+o(E.name)+" \xB7 "+Ut(ke())+'. <a class="link" href="#/list/'+o(E.id)+'">Open Decklist</a>',!0):A(o(t.n)+" is already in "+o(E.name)+".",!1)}}var Z={};function Nc(){
+  if(copies>=Fe(card))return reject(Fe(card)===1?"Already in this deck":"Copy limit reached");
+  if(existing.length>1)return reject("Review the existing copies in Decklist first");
+  const existingPrint=deck.pr[slug]||ee(slug);
+  if(copies&&(!existingPrint||print.id!==(existingPrint.id||existingPrint.sid)||
+     print.finish!==(existingPrint.finish||existingPrint.fin?.[0])))
+    return reject("Existing copies use a different printing or finish");
+  return {slug,count:copies,size,draft:size>=100};
+}
+function discoveryDeckEligibility(deck,card,print){
+  if(discoveryDeckHasDraft(deck.id))return {reason:"Save or undo edits in Decklist first"};
+  return deckAdditionEligibility(deck,card,print);
+}
+function discoverySelection(context){
+  let card=context.c,printing=context.p,finish=context.fin;
+  if(!card||Xl(card))return null;
+  if(printing){
+    if(card.oid&&printing.oracle_id!==card.oid||
+       !card.oid&&nt(printing.name)!==card.s||
+       !printing.finishes?.includes(finish)||!exactArtworkPrinting(printing.id))return null;
+    card={...Wt(printing),s:card.s,ci:printing.color_identity,legal:printing.legalities?.commander,
+      released:printing.released_at||card.released,preview:false};
+    return {card,print:Wr(printing,finish)};
+  }
+  if(!exactArtworkPrinting(card.sid)||!card.set||!card.cn||!card.fin?.includes(finish))return null;
+  return {card,print:{id:card.sid,set:card.set.toLowerCase(),set_name:card.setName,cn:card.cn,finish,lang:card.lang||"en",
+    normal:card.remote?.normal||We(card.sid),large:card.remote?.large||We(card.sid,"large"),
+    small:card.remote?.small,art:card.remote?.art,artist:card.artist,reverse:card.remoteBack,layout:card.layout,
+    purchase:card.purchase,tcg:card.tcg,tcgE:card.tcgE}};
+}
+function commitDiscoveryAddition(deck,selection,approval){
+  const expected=readLibraryForSave();
+  if(expected!==lastSavedLibrary||h.decks[deck.id]!==deck||!deckSaveEqual(deck,approval.deck))return {reason:"The saved deck changed. Reload to review the latest copy."};
+  const eligibility=discoveryDeckEligibility(deck,selection.card,selection.print);
+  if(eligibility.reason)return eligibility;
+  if(!deckSaveEqual(eligibility,approval.eligibility))return {reason:"The deck changed. Choose it again to review the new card count."};
+  const {slug,count}=eligibility,edited=X();
+  const cards={...deck.cards,[slug]:count+1},pr={...deck.pr};
+  if(!count)pr[slug]=selection.print;
+  const cardDB={...h.cardDB};
+  if(!count)qt({...selection.card,s:slug},cardDB);
+  const value={...deck,cards,pr,newAt:deckNewCardTimes(deck.cards,cards,deck.newAt,edited),edited};
+  const validation=ta(Vl(cards,value,cardDB).map(row=>row.c?.s===slug?{...row,c:selection.card}:row));
+  value.status=validation.ok&&!deck.unresolved?.length?"complete":"draft";
+  const candidate={...h,decks:{...h.decks,[deck.id]:value},cardDB};
+  xs({expected,library:candidate});
+  h=candidate;
+  if(b.id===deck.id)vt(deck.id,true);
+  return {before:deck,after:value};
+}
+function undoDiscoveryAddition(change){
+  const {before,after}=change;
+  const expected=readLibraryForSave();
+  if(expected!==lastSavedLibrary||!deckSaveEqual(h.decks[after.id],after)||discoveryDeckHasDraft(after.id))
+    throw deckSaveError("DeckEditConflict","The deck changed after this addition. Review it in Decklist.");
+  const candidate={...h,decks:{...h.decks,[after.id]:before}};
+  xs({expected,library:candidate});
+  h=candidate;
+  if(b.id===after.id)vt(after.id,true);
+}
+let discoveryRecentDeck="";
+I.cdtargets=function(data,button){
+  const detail=button.closest(".cdsheet"),context=q,selection=discoverySelection(context);
+  if(!detail||!selection){
+    A({title:"Printing couldn’t be verified",detail:"Choose a printing and finish, then try again."},false);
+    return;
+  }
+  if(document.querySelector(".discovery-deck-selector"))return;
+  const dialog=document.createElement("dialog");
+  dialog.className="discovery-deck-selector";
+  dialog.setAttribute("aria-labelledby","discovery-deck-selector-title");
+  dialog.innerHTML='<div class="discovery-selector-frame"><div class="grab" aria-hidden="true"></div>'+
+    '<header class="pk-head"><div><h2 id="discovery-deck-selector-title">Add to Deck</h2><small></small></div>'+
+    '<button type="button" class="ib" aria-label="Close deck selection" autofocus>'+m.x+'</button></header>'+
+    '<label class="search">'+m.search+'<span class="vh">Search decks</span><input type="search" placeholder="Search decks" autocomplete="off"></label>'+
+    '<div class="discovery-selector-scroll"><div class="discovery-selector-decks" role="group" aria-label="Destination decks"></div></div>'+
+    '<footer><p role="status"></p><button class="btn pri" type="button" disabled>Add to Deck</button></footer></div>';
+  dialog.querySelector("header small").textContent=selection.card.n+" · "+selection.print.set.toUpperCase()+" #"+selection.print.cn+" · "+Ne[selection.print.finish];
+  const close=dialog.querySelector("header button"),search=dialog.querySelector("input"),
+    list=dialog.querySelector(".discovery-selector-decks"),submit=dialog.querySelector("footer button"),
+    live=dialog.querySelector("footer p");
+  const scroll=dialog.querySelector(".discovery-selector-scroll");
+  const choices=Object.values(h.decks).filter(discoveryDeckAllowed).map(deck=>({
+    deck, eligibility:discoveryDeckEligibility(deck,selection.card,selection.print), commanders:Array.isArray(deck.cmd)?Ae(deck).join(" + "):""
+  }));
+  let rows=[],approval=null,saving=false;
+  function draw(){
+    const needle=search.value.toLocaleLowerCase().trim();
+    rows=choices.filter(({deck,commanders})=>(deck.name+" "+commanders).toLocaleLowerCase().includes(needle));
+    function rank(row){return row.eligibility.reason?3:row.eligibility.draft?2:row.deck.id===discoveryRecentDeck?0:1;}
+    rows.sort((a,b)=>rank(a)-rank(b)||a.deck.name.localeCompare(b.deck.name)||a.commanders.localeCompare(b.commanders)||a.deck.id.localeCompare(b.deck.id));
+    list.innerHTML=rows.length?rows.map(({deck,eligibility,commanders},index)=>{
+      const summary=[commanders,deck.plan?ce[deck.plan]?.label:""].filter(Boolean).join(" · ");
+      return '<button type="button" data-deck-row="'+index+'" aria-pressed="false"'+(eligibility.reason?' disabled':"")+'>'+
+        discoveryDeckCommanderArt(deck)+'<span class="discovery-deck-copy"><b>'+o(deck.name)+'</b><small>'+o(summary)+'</small>'+
+        '<small class="'+(eligibility.reason?"":"discovery-compatible")+'">'+o(eligibility.reason||((eligibility.size)+" / 100"+(eligibility.draft?" · Draft only":"")))+'</small></span>'+
+        '<span class="discovery-deck-colors" aria-label="'+o(Ft(Array.isArray(deck.cmd)?deck.cmd.map(ee).filter(Boolean):[]).join(", ")||"Colorless")+'">'+un(Ft(Array.isArray(deck.cmd)?deck.cmd.map(ee).filter(Boolean):[]).map(color=>"{"+color+"}").join(""))+'</span></button>';
+    }).join(""):'<p class="credit">No decks match your search.</p>';
+    bindCommanderCoverFraming(list);
+    approval=null;submit.disabled=true;submit.textContent="Add to Deck";live.textContent="";
+  }
+  list.addEventListener("click",event=>{
+    const row=event.target.closest("[data-deck-row]");
+    if(!row||row.disabled)return;
+    const choice=rows[Number(row.dataset.deckRow)];
+    if(!choice||choice.eligibility.reason)return;
+    list.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed","false");
+    row.setAttribute("aria-pressed","true");
+    approval={...choice,deck:JSON.parse(JSON.stringify(choice.deck)),reference:choice.deck};
+    const {size,draft}=choice.eligibility;
+    const existingIssues=!!choice.deck.unresolved?.length||ta(Vl(choice.deck.cards,choice.deck,h.cardDB)).issues.some(issue=>issue.code!=="count");
+    live.textContent=draft?"This makes "+(size+1)+" / 100 cards. Remove "+(size+1-100)+(size===100?" card":" cards")+" to meet the size limit.":
+      existingIssues?"This deck still has construction issues. It will stay a draft.":"";
+    submit.textContent=draft?"Add to Draft":"Add to Deck";
+    submit.disabled=false;
+  });
+  search.addEventListener("input",()=>{draw();scroll.scrollTop=0});
+  submit.addEventListener("click",()=>{
+    if(saving||!approval||q!==context||!detail.isConnected)return;
+    const latest=discoverySelection(context);
+    if(!latest||!deckSaveEqual(latest.print,selection.print)||!deckSaveEqual(latest.card,selection.card)){
+      live.textContent="The printing or finish changed. Close and choose it again.";
+      submit.disabled=true;
+      return;
+    }
+    saving=true;submit.disabled=true;
+    let result;
+    try{result=commitDiscoveryAddition(approval.reference,selection,approval);}
+    catch(error){result={reason:error?.name==="LibraryConflictError"?"Saved decks changed. Reload to review the latest copy.":"Couldn’t add this card. Your deck wasn’t changed."};}
+    finally{saving=false}
+    if(result.reason){live.textContent=result.reason;return;}
+    discoveryRecentDeck=result.after.id;
+    dialog.close();
+    const detailText=result.after.status==="draft"?"Saved as a draft · "+br(result.after)+" / 100":"";
+    A({title:selection.card.n+" added to "+result.after.name,detail:detailText,container:detail,
+      link:"#/list/"+encodeURIComponent(result.after.id),
+      undo:()=>{
+        try{undoDiscoveryAddition(result);A({title:"Addition undone",container:detail},false,true);}
+        catch(error){A({title:"Couldn’t undo the addition",container:detail,detail:error?.name==="DeckEditConflict"?error.message:"Saved decks weren’t changed."},false);}
+      }},true);
+  });
+  draw();
+  document.body.append(dialog);
+  dialog.showModal();
+  dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close()});
+  dialog.addEventListener("keydown",event=>{if(event.key==="Escape")event.stopPropagation()});
+  dialog.addEventListener("close",()=>{
+    dialog.remove();
+    if(button.isConnected)button.focus({preventScroll:true});
+  },{once:true});
+  close.addEventListener("click",()=>dialog.close());
+}
+var Z={};function Nc(){
   le('<div class="create-deck-heading"><h3>New Deck</h3><button class="ib" data-a="closesheet" aria-label="Close New Deck">'+m.x+'</button></div>'+
     '<div class="create-deck-options">'+
       '<button class="printbtn create-deck-option" data-a="ndscratch"><span class="create-deck-icon" aria-hidden="true">'+m.newd+'</span><span><b>Build from scratch</b><small>Choose a commander and start with an empty list</small></span>'+m.next+'</button>'+
@@ -5518,15 +5847,52 @@ function decklistSearchResults(sections=pa(),empty=true){
   }).join("");
   return results||(empty&&query?'<p class="empty">No card in this deck matches “'+o(b.q)+'”.</p>':"");
 }
+let decklistSearchAnchor=null;
+function decklistFind(){
+  return '<div class="search decklist-find"><label for="q" aria-hidden="true">'+m.search+'</label>'+
+    '<input id="q" type="search" aria-label="Find in Deck" placeholder="Find in Deck" value="'+o(b.q)+'" autocomplete="off" enterkeyhint="search">'+
+    '<button type="button" class="decklist-clear-find" aria-label="Clear Find in Deck"'+(b.q?"":" hidden")+'>'+m.x+'</button></div>';
+}
+function bindDecklistFind(input){
+  const clear=input.parentElement.querySelector(".decklist-clear-find");
+  const update=()=>{
+    clear.hidden=!input.value;
+    updateDecklistSearch(input);
+  };
+  input.addEventListener("input",update);
+  clear.addEventListener("click",()=>{
+    input.value="";
+    input.focus({preventScroll:true});
+    update();
+  });
+  input.addEventListener("keydown",event=>{
+    if(event.isComposing||document.querySelector(".viewer,.sheet,.drawer")||!["Escape","Enter"].includes(event.key))return;
+    event.preventDefault();
+    if(event.key==="Escape"&&input.value){
+      input.value="";
+      update();
+    }
+    input.blur();
+  });
+}
 function updateDecklistSearch(input){
   const results=document.getElementById("decklist-results");
   if(!results||b.q===input.value)return;
+  const main=document.getElementById("listmain"),query=input.value.trim(),wasSearching=!!b.q.trim();
+  if(query&&!wasSearching)decklistSearchAnchor={deck:b.id,y:main.scrollTop,tile:bi()};
   b.q=input.value;
   results.innerHTML=decklistSearchResults();
   Xn(results);
   Qa(results);
   refreshDecklistSelection();
   refreshDeckNewCardBadges();
+  if(!query&&wasSearching&&decklistSearchAnchor?.deck===b.id){
+    const {y,tile}=decklistSearchAnchor;
+    decklistSearchAnchor=null;
+    main.scrollTop=y;
+    const restored=tile&&document.getElementById(tile.id);
+    if(restored?.offsetParent)main.scrollTop+=restored.getBoundingClientRect().top-tile.top;
+  }
   ha();
 }
 function decklistJumpButtons(n){return n.map(function(i){return'<button data-jump="'+i+'">'+o(decklistSectionLabel(i))+' <span class="n" data-cnt="'+i+'">'+Wa(decklistCards(i))+"</span></button>"}).join("")+'<button data-jump="Tokens">Tokens <span class="n" data-cnt="Tokens">'+on().length+'</span></button>'}
@@ -5548,22 +5914,19 @@ function refreshDecklistSelection(){
     if(selection)button.setAttribute("aria-pressed",String(selected));
     else button.removeAttribute("aria-pressed");
   }
-  const mode=main.querySelector("[data-a=decklist-select]");
-  if(mode){
-    mode.textContent=selection?"Done selecting":"Select";
-    mode.setAttribute("aria-pressed",String(!!selection));
-  }
   const bar=main.querySelector("#decklist-selection");
   if(bar){
     bar.hidden=!selection;
     bar.querySelector("span").textContent=(selection?.size||0)+" selected";
-    bar.querySelector("button").disabled=![...(selection||[])].some(slug=>!decklistProtected(slug));
+    bar.querySelector("[data-a=decklist-batch-confirm]").disabled=![...(selection||[])].some(slug=>b.qty[slug]>0&&!decklistProtected(slug));
   }
 }
 I["decklist-select"]=function(){
   if(M.base!=="list")return;
+  K(false);
   decklistSelection=decklistSelected()?null:{deck:b.id,cards:new Set()};
   refreshDecklistSelection();
+  document.querySelector(decklistSelected()?'#decklist-selection [data-a=decklist-select]':'#listmain [data-a=decklist-organize]')?.focus({preventScroll:true});
 };
 document.addEventListener("click",event=>{
   const button=event.target.closest?.("#decklist-results .gc>.open"),selection=decklistSelected();
@@ -5605,14 +5968,16 @@ I["decklist-batch-remove"]=function(){
 function decklistLayout(){
   return h.prefs.decklistLayout==="list"?"list":"grid";
 }
-function decklistLayoutControls(){
-  return '<div class="decklist-layout-bar" role="group" aria-label="Decklist layout">'+
-    ["grid","list"].map(layout=>'<button type="button" class="btn sm" data-a="decklist-layout" data-v="'+layout+'" aria-pressed="'+(decklistLayout()===layout)+'">'+
-      (layout==="grid"?m.grid:m.list||"")+(layout==="grid"?"Grid":"List")+"</button>").join("")+'<button type="button" class="btn sm" data-a="decklist-organize">Organize</button><button type="button" class="btn sm" aria-pressed="false" data-a="decklist-select">Select</button></div>'+
-    '<div class="decklist-selection-bar" id="decklist-selection" hidden><span role="status">0 selected</span><button type="button" class="btn sm" data-a="decklist-batch-confirm" disabled>Remove</button></div>';
+function decklistCategoryControls(sections){
+  const options=D+'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
+  return '<div class="decklist-category-tools"><div class="jump" id="jump" role="navigation" aria-label="Jump to section">'+decklistJumpButtons(sections)+'</div>'+
+    '<button type="button" class="decklist-options" aria-label="Decklist options" title="Decklist options" aria-haspopup="dialog" data-a="decklist-organize">'+options+'</button></div>'+
+    '<div class="decklist-selection-bar" id="decklist-selection" hidden><span role="status">0 selected</span>'+
+    '<button type="button" class="btn sm" data-a="decklist-batch-confirm" disabled>Remove</button><button type="button" class="btn sm" data-a="decklist-select">Done</button></div>';
 }
-I["decklist-layout"]=function({v},button){
-  if(M.base!=="list"||!["grid","list"].includes(v)||decklistLayout()===v)return;
+I["decklist-layout"]=function({v}){
+  if(M.base!=="list"||!["grid","list"].includes(v))return;
+  if(decklistLayout()===v){K();return}
   const main=document.getElementById("listmain"),anchor=bi();
   if(!main)return;
   const previous=h.prefs.decklistLayout;
@@ -5623,21 +5988,24 @@ I["decklist-layout"]=function({v},button){
     return;
   }
   main.dataset.decklistLayout=v;
-  for(const option of button.parentElement.querySelectorAll("[data-v]"))
-    option.setAttribute("aria-pressed",String(option.dataset.v===v));
   const tile=anchor&&document.getElementById(anchor.id);
   if(tile)main.scrollTop+=tile.getBoundingClientRect().top-anchor.top;
+  K();
 };
 function decklistOrganizeOptions(values,selected,action){
-  return Object.entries(values).map(([key,label])=>'<button type="button" class="btn" data-a="'+action+'" data-v="'+key+
-    '" aria-pressed="'+(key===selected)+'">'+o(label)+'</button>').join("");
+  return Object.entries(values).map(([key,label])=>'<button type="button" data-a="'+action+'" data-v="'+key+
+    '" aria-pressed="'+(key===selected)+'">'+o(label)+(key===selected?'<span aria-hidden="true">✓</span>':'')+'</button>').join("");
 }
 I["decklist-organize"]=function(){
-  le('<div class="pk-head"><h3>Organize cards</h3><button type="button" class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
-    '<div class="deck-card-actions-list"><h4>Group by</h4>'+decklistOrganizeOptions(decklistGroups,decklistGroup(),"decklist-set-group")+
-    '<h4>Sort by</h4>'+decklistOrganizeOptions(decklistSorts,decklistSort(),"decklist-set-sort")+
-    '<p class="credit">Color uses Commander color identity. Role grouping uses your current saved analysis and lists each card once. Evidence groups are examples, not scored role totals. Price sorts available USD amounts high to low; amounts may be estimates.</p>'+
-    '<button type="button" class="btn" data-a="decklist-expand-all">Expand all</button><button type="button" class="btn" data-a="decklist-collapse-all">Collapse all</button></div>',"picker deck-card-actions");
+  if(M.base!=="list")return;
+  le('<div class="pk-head"><h3>Decklist options</h3><button type="button" class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
+    '<div class="decklist-option-content"><div class="decklist-option-view" role="group" aria-label="Card view">'+decklistOrganizeOptions({grid:"Grid",list:"List"},decklistLayout(),"decklist-layout")+'</div>'+
+    '<div class="decklist-option-columns"><div><h4 id="decklist-group-title">Group by</h4><div class="decklist-option-rows" role="group" aria-labelledby="decklist-group-title">'+
+    decklistOrganizeOptions(decklistGroups,decklistGroup(),"decklist-set-group")+'</div></div>'+
+    '<div><h4 id="decklist-sort-title">Sort by</h4><div class="decklist-option-rows" role="group" aria-labelledby="decklist-sort-title">'+
+    decklistOrganizeOptions(decklistSorts,decklistSort(),"decklist-set-sort")+'</div></div></div>'+
+    '<div class="decklist-option-footer"><button type="button" class="btn sm" data-a="decklist-expand-all">Expand all</button><button type="button" class="btn sm" data-a="decklist-collapse-all">Collapse all</button>'+
+    (decklistSelected()?'':'<button type="button" class="btn sm" data-a="decklist-select">Select cards</button>')+'</div></div>',"picker decklist-option-sheet");
 };
 function changeDecklistOrganization(key,value,options){
   if(M.base!=="list"||!Object.hasOwn(options,value))return;
@@ -5671,7 +6039,7 @@ function toggleAllDecklistSections(close){
 }
 I["decklist-expand-all"]=()=>toggleAllDecklistSections(false);
 I["decklist-collapse-all"]=()=>toggleAllDecklistSections(true);
-function ud(){var n=pa(),r=ke(),s=de(b.qty),art=decklistCommanderArt();return'<main class="screen" id="listmain" data-decklist-layout="'+decklistLayout()+'"><div class="list-chrome" id="listchrome"><div class="decklist-commander-art" aria-hidden="true">'+decklistCommanderImage(E,art)+'</div>'+ae({back:"#/deck/"+b.id,backLabel:"Overview",title:"Decklist"})+'<div class="tools"><div class="decklist-summary">'+decklistRenameTitle(E)+'<dl id="decklist-stats" class="decklist-stats">'+Pi()+'</dl></div><div class="trow">'+deckSearch("q","Find a card in this deck","Find a card",b.q)+'<button class="btn deck-scan-trigger" type="button" data-a="scan-deck" aria-label="Scan cards" title="Scan cards">'+m.cam+'</button><button class="btn sm pri addbtn" data-a="adder">'+m.plus+'Add Cards</button></div>'+decklistLayoutControls()+'<div class="jump" id="jump" role="navigation" aria-label="Jump to section">'+decklistJumpButtons(n)+'</div></div></div>'+(r!==100||!s.ok?'<div class="vstrip" id="vstrip">'+ji()+"</div>":"")+'<div id="decklist-results" style="display:contents">'+decklistSearchResults(n)+'</div>'+Ho()+(r<20?'<div class="emptydeck"><p>'+(r===1?"Just the commander so far.":r+" cards so far.")+" Tap <b>+ Add Cards</b> and keep typing names; search stays open.</p></div>":"")+se+'</main><button class="decklist-return" id="decklist-return" type="button" aria-label="Back to deck controls" hidden>'+D+'<path d="m6 15 6-6 6 6"/></svg></button>'}function ji(){var e=de(b.qty),t=ke();return'<b class="n">'+t+' / 100</b><span id="vfix">'+(e.ok?"Ready to save and analyze":e.issues.length===1&&e.issues[0].code!=="singleton"?o(e.fix):'<span class="vis">'+e.issues.map(function(n){return n.code==="singleton"&&n.s?'<button class="vdup" data-a="dupopen" data-s="'+o(n.s)+'">'+m.warn+"<span>"+o(n.msg)+"</span>"+m.next+"</button>":'<span class="vi">'+o(n.msg)+"</span>"}).join("")+"</span>")+"</span>"+(tt?'<button class="btn sm" data-a="tfill" data-n="99">Test: fill to 99</button><button class="btn sm" data-a="tfill" data-n="100">Test: fill to 100</button>':"")}var decklistUSD=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
+function ud(){var n=pa(),r=ke(),s=de(b.qty),art=decklistCommanderArt();return'<main class="screen" id="listmain" data-decklist-layout="'+decklistLayout()+'"><div class="list-chrome" id="listchrome"><div class="decklist-commander-art" aria-hidden="true">'+decklistCommanderImage(E,art)+'</div>'+ae({back:"#/deck/"+b.id,backLabel:"Overview",title:"Decklist"})+'<div class="tools"><div class="decklist-summary">'+decklistRenameTitle(E)+'<dl id="decklist-stats" class="decklist-stats">'+Pi()+'</dl></div><div class="trow">'+decklistFind()+'<button class="btn deck-scan-trigger" type="button" data-a="scan-deck" aria-label="Scan cards" title="Scan cards">'+m.cam+'</button><button class="btn sm pri addbtn" data-a="adder">'+m.plus+'Add Cards</button></div>'+decklistCategoryControls(n)+'</div></div>'+(r!==100||!s.ok?'<div class="vstrip" id="vstrip">'+ji()+"</div>":"")+'<div id="decklist-results" style="display:contents">'+decklistSearchResults(n)+'</div>'+Ho()+(r<20?'<div class="emptydeck"><p>'+(r===1?"Just the commander so far.":r+" cards so far.")+" Tap <b>+ Add Cards</b> and keep typing names; search stays open.</p></div>":"")+se+'</main><button class="decklist-return" id="decklist-return" type="button" aria-label="Back to deck controls" hidden>'+D+'<path d="m6 15 6-6 6 6"/></svg></button>'}function ji(){var e=de(b.qty),t=ke();return'<b class="n">'+t+' / 100</b><span id="vfix">'+(e.ok?"Ready to save and analyze":e.issues.length===1&&e.issues[0].code!=="singleton"?o(e.fix):'<span class="vis">'+e.issues.map(function(n){return n.code==="singleton"&&n.s?'<button class="vdup" data-a="dupopen" data-s="'+o(n.s)+'">'+m.warn+"<span>"+o(n.msg)+"</span>"+m.next+"</button>":'<span class="vi">'+o(n.msg)+"</span>"}).join("")+"</span>")+"</span>"+(tt?'<button class="btn sm" data-a="tfill" data-n="99">Test: fill to 99</button><button class="btn sm" data-a="tfill" data-n="100">Test: fill to 100</button>':"")}var decklistUSD=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
 function Pi(){
   var count=ke();
   var lands=kn(Ve(b.qty));
@@ -8656,7 +9024,7 @@ function warmPrintingFromControl(event){
 }
 document.addEventListener("pointerdown",warmPrintingFromControl,{passive:true});
 document.addEventListener("focusin",warmPrintingFromControl);
-function Qi(e,requested){var t=$(e);if(!t)return;var n=!!F[e]&&((b.base[e]||0)>0||(b.qty[e]||0)>0);var picker=O={s:e,f:"All",sel:null,fin:null,mine:n,t0:performance.now()};le('<div class="pk-head"><div><h3>Choose a printing</h3><small>'+o(t.n)+' \xB7 paper printings from Scryfall</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="pk-prev" id="pkprev"></div><div class="pk-filter" id="pkf"></div><div class="pk-list"><div class="pk-grid" id="pkgrid">'+Array(7).join('<div class="ph"><span class="pim"></span><b></b><span></span></div>')+'</div></div><div class="pk-foot"><button class="btn" data-a="closesheet">Cancel</button><button class="btn pri" id="pkuse" data-a="useprint" disabled>'+(n?"Use this printing":"Add this printing to "+o(E.name))+"</button></div>","picker"),wa(t,null);function show(printings,exact){
+function Qi(e,requested){var t=requested?.adder?(te[e]||$(e)):$(e);if(!t)return;var n=!requested?.adder&&!!F[e]&&((b.base[e]||0)>0||(b.qty[e]||0)>0);var picker=O={s:e,f:"All",sel:null,fin:null,mine:n,adder:!!requested?.adder,t0:performance.now()};const exactRequest=requested?.set?requested:null;le('<div class="pk-head"><div><h3>Choose a printing</h3><small>'+o(t.n)+' \xB7 paper printings from Scryfall</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="pk-prev" id="pkprev"></div><div class="pk-filter" id="pkf"></div><div class="pk-list"><div class="pk-grid" id="pkgrid">'+Array(7).join('<div class="ph"><span class="pim"></span><b></b><span></span></div>')+'</div></div><div class="pk-foot"><button class="btn" data-a="closesheet">Cancel</button><button class="btn pri" id="pkuse" data-a="useprint" disabled>'+(n?"Use this printing":"Add this printing to "+o(E.name))+"</button></div>","picker"),wa(t,null);function show(printings,exact){
   if(O!==picker||!document.getElementById("pkgrid"))return;
   picker.rendered=true;
   O.list=Zi(t,printings);
@@ -8668,17 +9036,17 @@ function Qi(e,requested){var t=$(e);if(!t)return;var n=!!F[e]&&((b.base[e]||0)>0
   O.fin=O.sel?.finishes.includes(finish)?finish:O.sel?.finishes.includes(hn(t))?hn(t):O.sel?.finishes[0];
   eo();to();wa(t,O.sel);
   O.ready=performance.now();
-  if(requested&&!exact)A("That printing is unavailable. Choose from the available printings.",false);
+  if(exactRequest&&!exact)A("That printing is unavailable. Choose from the available printings.",false);
 }
-const requestedRow=rows=>requested&&rows.find(row=>row.set===requested.set.toLowerCase()&&String(row.collector_number)===requested.cn);
+const requestedRow=rows=>exactRequest&&rows.find(row=>row.set===exactRequest.set.toLowerCase()&&String(row.collector_number)===exactRequest.cn&&(!exactRequest.id||row.id===exactRequest.id));
 var list=Ur(t,rows=>{
   if(picker.rendered)return;
   const exact=requestedRow(rows);
-  if(!requested||exact)show(rows,exact);
+  if(!exactRequest||exact)show(rows,exact);
 });
-if(requested){
-  var exact=Ee(printingApi(requested.set,requested.cn)).then(function(row){
-    return isPaperPrintingFor(row,t.oid)&&row.set===requested.set.toLowerCase()&&row.collector_number===requested.cn?row:null;
+if(exactRequest){
+  var exact=Ee(printingApi(exactRequest.set,exactRequest.cn)).then(function(row){
+    return isPaperPrintingFor(row,t.oid)&&row.set===exactRequest.set.toLowerCase()&&row.collector_number===exactRequest.cn&&(!exactRequest.id||row.id===exactRequest.id)?row:null;
   }).catch(()=>null);
   exact.then(row=>{if(row&&!picker.rendered)show([row],row)});
   Promise.all([list.catch(()=>[]),exact]).then(function([rows,selected]){
@@ -8730,7 +9098,7 @@ function wa(e,t){var n=document.getElementById("pkprev");if(n){var a,r=e.n,s;if(
   if(E.cmd[0]===card.s)refreshDecklistCommanderArt();
   Tn();
 }
-function Fd(){var e=$(O.s),t=O.sel;if(t){if(!O.mine){var n=te[e.s]||Wt(t);K(),mr(n,{pr:Wr(t,O.fin)});return}var a=b.pr[e.s]||null;b.hist.push({t:"pr",s:e.s,prev:a}),b.pr[e.s]=Wr(t,O.fin),K(),M.base==="list"?refreshDeckPrinting(e):On(e.s,!0),Jt(),L.back=false,zr(),Xt(),_d()}}var Ca=null;function _d(){var e=Ca;if(Ca=null,!(!e||M.base!=="list"||document.querySelector(".viewer"))){var t=document.getElementById("g-"+e.s);if(!t){ve(e.y);return}var n=t.getBoundingClientRect().top-e.top;Math.abs(n)>.5&&Vn(n);var a=getComputedStyle(document.documentElement).getPropertyValue("--chrome-accent").trim();t.animate([{boxShadow:"0 0 0 3px "+a},{boxShadow:"0 0 0 0 transparent"}],{duration:1100,easing:"ease-out"})}}document.addEventListener("load",function(e){var t=e.target;t.tagName==="IMG"&&t.parentNode&&t.parentNode.classList&&t.parentNode.classList.contains("pim")&&t.classList.add("on")},!0);var W=null,Xe=null,Ea=0;function no(e){if(!e)return e;if(/^https:\/\/cards\.scryfall\.io\/(small|normal)\//.test(e))return e.replace(/\/(small|normal)\//,"/large/");if(/^https:\/\/api\.scryfall\.com\/cards\//.test(e)&&/format=image/.test(e))return/version=/.test(e)?e.replace(/version=(?!png\b)[a-z_]+/,"version=large"):e+"&version=large";var t=e.match(/^(.*\/)?img\/(?:t\/)?([a-z0-9-]+?)(-back)?(-lg)?\.webp(.*)$/);return t?(t[1]||"")+"img/"+t[2]+(t[3]||"")+"-lg.webp":e}var cardArtObserver=typeof IntersectionObserver==="function"?new IntersectionObserver(function(entries){
+function Fd(){var e=$(O.s),t=O.sel;if(t){if(O.adder){applyAdderPrinting();return}if(!O.mine){var n=te[e.s]||Wt(t);K(),mr(n,{pr:Wr(t,O.fin)});return}var a=b.pr[e.s]||null;b.hist.push({t:"pr",s:e.s,prev:a}),b.pr[e.s]=Wr(t,O.fin),K(),M.base==="list"?refreshDeckPrinting(e):On(e.s,!0),Jt(),L.back=false,zr(),Xt(),_d()}}var Ca=null;function _d(){var e=Ca;if(Ca=null,!(!e||M.base!=="list"||document.querySelector(".viewer"))){var t=document.getElementById("g-"+e.s);if(!t){ve(e.y);return}var n=t.getBoundingClientRect().top-e.top;Math.abs(n)>.5&&Vn(n);var a=getComputedStyle(document.documentElement).getPropertyValue("--chrome-accent").trim();t.animate([{boxShadow:"0 0 0 3px "+a},{boxShadow:"0 0 0 0 transparent"}],{duration:1100,easing:"ease-out"})}}document.addEventListener("load",function(e){var t=e.target;t.tagName==="IMG"&&t.parentNode&&t.parentNode.classList&&t.parentNode.classList.contains("pim")&&t.classList.add("on")},!0);var W=null,Xe=null,Ea=0;function no(e){if(!e)return e;if(/^https:\/\/cards\.scryfall\.io\/(small|normal)\//.test(e))return e.replace(/\/(small|normal)\//,"/large/");if(/^https:\/\/api\.scryfall\.com\/cards\//.test(e)&&/format=image/.test(e))return/version=/.test(e)?e.replace(/version=(?!png\b)[a-z_]+/,"version=large"):e+"&version=large";var t=e.match(/^(.*\/)?img\/(?:t\/)?([a-z0-9-]+?)(-back)?(-lg)?\.webp(.*)$/);return t?(t[1]||"")+"img/"+t[2]+(t[3]||"")+"-lg.webp":e}var cardArtObserver=typeof IntersectionObserver==="function"?new IntersectionObserver(function(entries){
   entries.forEach(function(entry){
     if(!entry.isIntersecting)return;
     cardArtObserver.unobserve(entry.target);
@@ -9044,6 +9412,12 @@ function enlargedSelection(image){
       q.p.set?.toLowerCase()===q.c.set?.toLowerCase()&&String(q.p.collector_number)===String(q.c.cn));
     const group=q.directory&&currentExact?q.tileReleaseGroup:null;
     const release=group?{release:true,releaseGroup:group,key:releaseViewerKey(q.c)}:{};
+    const back=directoryDetailBack();
+    if(q.directory&&back){
+      const printing=q.p?Wr(q.p,q.fin):releaseViewerEntry(q.c,q.tileFull,q.c.sid,releaseViewerKey(q.c)).printing;
+      return {card:q.c,printing,printingPreview:[back],back:true,
+        front:q.p?detailPrintingArtwork(q.p):q.tileFull||q.tileArt||Te(q.c,true,null),...release,directoryDetail:true};
+    }
     if(q.p)return {...printingPreviewSelection(q.c,q.p,q.fin),...release,directoryDetail:q.directory};
     if(q.directory){
       const sources=[...new Set([q.tileFull,enlargedArtwork(image)].filter(Boolean))];
@@ -9076,6 +9450,7 @@ function refreshPreviewFaceControl(container,target){
   const image=container.querySelector("img");
   const selected=image&&enlargedSelection(image);
   button.hidden=!reverseFaceArtwork(selected?.card,selected?.printing,true);
+  button.querySelector("span").textContent=selected?.back?"View front face":"View back face";
   button.dataset.preview=container.id;
 }
 I.previewface=data=>{
@@ -9083,7 +9458,7 @@ I.previewface=data=>{
   if(image)Sa(image,true);
 };
 const lightboxReducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
-let lightboxHistorySequence=0;
+let lightboxHistorySequence=0,sharedViewerPop=null;
 const lightboxHistoryEpoch=Math.random().toString(36).slice(2);
 function visibleCardRect(element){
   if(!element?.isConnected)return null;
@@ -9107,19 +9482,30 @@ function stopSharedMotion(view){
   view.sharedMotion=null;
   old.forEach(animation=>{animation.onfinish=null;animation.cancel();});
 }
-function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo,duration,done}){
+function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo,duration,returningSwipe=false,done}){
   stopSharedMotion(view);
   const image=view.img,bg=view.d.querySelector(".lb-bg"),surface=view.sourceContent;
-  const timing={duration,easing:"cubic-bezier(.24,.72,.26,1)",fill:"both"};
+  // A fling already moved down under the finger. Starting the upward return at
+  // the full ease-out speed teleports the bitmap in the opposite direction.
+  // A captured swipe starts the return gently, independently of pull opacity.
+  const timing={duration,easing:returningSwipe?"cubic-bezier(.31,.04,.35,1)":"cubic-bezier(.24,.72,.26,1)",fill:"both"};
+  view.d.classList.add("is-shared-moving");
   const start=sharedCardMatrix(from,view.f),end=sharedCardMatrix(to,view.f);
   image.style.transformOrigin="0 0";
   image.style.transform=end;
   bg.style.opacity=shadeTo;
   if(surface)surface.style.opacity=surfaceTo;
-  view.d.classList.add("is-shared-moving");
   const art=image.animate([{transform:start},{transform:end}],timing);
-  const backdrop=bg.animate([{opacity:shadeFrom},{opacity:shadeTo}],timing);
-  const underlay=surface?.animate([{opacity:surfaceFrom},{opacity:surfaceTo}],timing);
+  // Keep the release frame's shade at first while the bitmap establishes its
+  // return trajectory. Near the source, reveal the restored regular controls
+  // and shade together rather than exposing the deck at the point of reversal.
+  const returnOpacity=returningSwipe?{duration,easing:"cubic-bezier(.35,0,.36,1)",fill:"both"}:timing;
+  const shadeFrames=returningSwipe?[{opacity:shadeFrom},{offset:.24,opacity:shadeFrom},{opacity:shadeTo}]:
+    [{opacity:shadeFrom},{opacity:shadeTo}];
+  const surfaceFrames=returningSwipe?[{opacity:surfaceFrom},{offset:.37,opacity:surfaceFrom},{opacity:surfaceTo}]:
+    [{opacity:surfaceFrom},{opacity:surfaceTo}];
+  const backdrop=bg.animate(shadeFrames,returnOpacity);
+  const underlay=surface?.animate(surfaceFrames,returnOpacity);
   const controls=[...view.d.querySelectorAll(".lb-x,.lb-flip,.card-viewer-grip")].map(el=>
     el.animate([{opacity:shadeFrom},{opacity:shadeTo}],timing));
   const motions=[art,backdrop,underlay,...controls].filter(Boolean);
@@ -9188,6 +9574,48 @@ function stopLightboxWork(view){
   view.exiting?.remove();view.exiting=null;
   for(const image of view.d.querySelectorAll(".lb-stage .lb-img"))if(image!==view.img)image.remove();
 }
+function restoreDirectoryFullscreenDetail(view){
+  const source=view.directoryDetailSource;
+  const selected=view.releaseCards?.[view.i];
+  if(!source?.sheet.isConnected||q!==source.detail||source.route!==location.hash||
+     !selected||selected.card!==view.c)return;
+  const original=q.p?.id||q.c.sid;
+  const destination=view.printing?.id||selected.card.sid;
+  const originalKey=q.p?.set&&q.p?.collector_number
+    ?q.p.set.toLowerCase()+"/"+q.p.collector_number:releaseViewerKey(q.c);
+  const samePrinting=original&&destination?original===destination:originalKey===selected.key;
+  const finish=view.printing?.finish||selected.card.fin?.[0]||"nonfoil";
+  const face=view.back&&destination&&view.lo?{id:destination,url:view.lo}:null;
+  if(q.s===selected.card.s&&samePrinting&&q.fin===finish){
+    const prior=directoryDetailBack();
+    q.directoryFace=face;
+    if(prior!==directoryDetailBack()){
+      const image=source.sheet.querySelector("#cdimg");
+      if(image){
+        delete image.artworkRequest;
+        image.innerHTML=yi();
+        refreshPreviewFaceControl(image,source.sheet.querySelector(".cd-meta"));
+      }
+    }
+    return;
+  }
+  // Let the replacement sheet inherit the original grid trigger and keep the
+  // grid mounted. Swap in the current exact card before the next painted frame.
+  source.sheet.querySelector(".cdx")?.focus({preventScroll:true});
+  ut(selected.card.s,{directoryCard:selected.card,
+    tileArt:view.front||selected.printing?.large,
+    tileFull:view.preferredFront||view.front||selected.printing?.large,
+    tileReleaseGroup:source.group,returnFinish:finish,directoryFace:face});
+  const replacement=document.querySelector(".cdsheet");
+  if(replacement){
+    // The fullscreen motion already brought this detail into view. Do not
+    // replay a second sheet entrance or backdrop fade at the same handoff.
+    replacement.style.animation="none";
+    if(replacement.previousElementSibling?.classList.contains("sheet-bg"))
+      replacement.previousElementSibling.style.animation="none";
+  }
+  view.restoredDirectoryControl=replacement?.querySelector('[data-a="directory-detail-enlarge"]');
+}
 function promoteSharedReturn(view,restore=true){
   if(view.artworkReturned)return;
   view.artworkReturned=true;
@@ -9217,6 +9645,7 @@ function promoteSharedReturn(view,restore=true){
       for(const slot of L.slots)if(!slot.hi.classList.contains("on"))Dd(slot,true);
   }
   releaseCoreModal(view.d,false);
+  if(restore)restoreDirectoryFullscreenDetail(view);
 }
 function finishSharedLightbox(view,{restore=true}={}){
   if(view.finished)return;
@@ -9235,7 +9664,8 @@ function finishSharedLightbox(view,{restore=true}={}){
   if(reopen)ut(view.c.s,{sheetY:view.sheetY});
   else if(view.sheetY!=null)vr(view.sheetY);
   if(Math.abs(re()-view.y)>1)ve(view.y);
-  const focus=view.src?.isConnected?view.src:document.querySelector(".v-top button");
+  const focus=view.restoredDirectoryControl?.isConnected?view.restoredDirectoryControl:
+    view.src?.isConnected?view.src:document.querySelector(".v-top button");
   try{focus?.focus({preventScroll:true});}catch(error){}
   if(view.reopen?.isConnected){
     const wanted=view.reopen;
@@ -9319,12 +9749,17 @@ function openDecodedCard(e,r,image,selection){
   document.body.appendChild(k);var reverse=reverseFaceArtwork(l,p,true),x=Vr(s,!!reverse);updateFaceControl(k.querySelector(".lb-flip"),reverse,i);C.style.cssText="left:"+x.x+"px;top:"+x.y+"px;width:"+x.w+"px;height:"+x.h+"px",W={d:k,img:C,src:f,srcImg:e,y:v,sheetY:g,f:x,s:1,tx:0,ty:0,t0:y,red:w,c:l,back:i,ar:s,opened:0,lo:r};var T=Hd(e,a);W.list=T.list,W.i=T.i,W.fromCD=T.fromCD;
   const view=W;
   view.directoryDetail=selection.directoryDetail===true;
+  const directorySheet=view.directoryDetail&&e.closest(".cdsheet");
+  if(directorySheet&&selection.releaseGroup){
+    view.directoryDetailSource={sheet:directorySheet,detail:q,route:location.hash,group:selection.releaseGroup};
+  }
   view.sourceSurface=sourceSurface;
   // Fade the controls and neighboring cards, not the original deck scrim.
   // Otherwise cross-fading the entire dialog exposes the deck behind both portals.
   view.sourceContent=sourceSurface?.querySelector(".v-content");
   view.sourceOpacity=view.sourceContent?.style.opacity||"";
   view.previousHistory=history.state;
+  view.sourceHref=location.href;
   view.historyKey="card-"+lightboxHistoryEpoch+"-"+(++lightboxHistorySequence);
   if(sourceSurface){
     freezeViewerArtwork(sourceSurface);
@@ -9337,7 +9772,8 @@ function openDecodedCard(e,r,image,selection){
     const list=selection.releaseGroup?document.querySelector('[data-release-group="'+selection.releaseGroup+'"]'):e.closest("[data-release-group],.flist");
     const entries=releaseViewerEntries(list);
     const index=entries.findIndex(item=>item.key===selection.key);
-    W.releaseCards=index>=0?entries:[selection];
+    W.releaseCards=index>=0?entries.map((entry,i)=>i===index?
+      {...entry,printing:{...entry.printing,...selection.printing,finish:view.directoryDetailSource?q.fin:selection.printing?.finish||entry.card.fin?.[0]}}:entry):[selection];
     W.list=W.releaseCards.map(item=>item.card.s);
     W.i=Math.max(0,index);
   }
@@ -9355,7 +9791,7 @@ function openDecodedCard(e,r,image,selection){
       if(slot.hi.complete&&slot.hi.naturalWidth&&slot.hi.dataset.viewerArt)W.tileArt.set(slot.el.dataset.s,slot.hi.dataset.viewerArt);
     }
   }
-  W.front=i?(M.base==="upgrades"?upgradeImage(l):Te(l,true,W.deck)):r;
+  W.front=i?(selection.front||(M.base==="upgrades"?upgradeImage(l):Te(l,true,W.deck))):r;
   if(carousel)W.preferredFront=M.base==="upgrades"?upgradeImage(l):Te(l,true,W.deck);
   if(e.closest(".slot")&&L.ctx?.synergy){W.synergy=L.ctx.synergy.slice();W.deck=E}
   Zn([reverse],true);
@@ -9447,7 +9883,7 @@ function ro(e){if(e.s<=1){e.s=1,e.tx=0,e.ty=0;return}var t=(e.f.w*e.s-e.f.w)/2+4
   function finishPull(dismiss,speed=0){
     if(dismiss&&visibleCardRect(t.srcImg)){
       markCardViewerSwipe();
-      en(false,false);
+      en(false,false,true);
       return;
     }
     const from=readCardPull(stage,shade);
@@ -9510,7 +9946,11 @@ draw()}}});function u(d){if(!n[d.pointerId])return;flush();var f=n[d.pointerId],
       }
       Ze(t,false);
     }
-    f=n[d.pointerId];if(delete n[d.pointerId],Object.keys(n).length<2&&(a=null),Object.keys(n).length||(r=null),s&&t.s===1&&f){var p=d.clientX-s.x,y=d.clientY-s.y,v=Math.max(16,performance.now()-s.t),g=p/v,k=s.axis==="x"&&Math.abs(p)>=Math.abs(y)*1.2,C=k&&(Math.abs(p)>64||Math.abs(p)>20&&Math.abs(g)>.4),vertical=s.axis==="y",speed=vertical?cardPullSpeed(s):0,x=vertical&&shouldDismissCardPull(y,p,speed,e.clientHeight);if(C&&t.list&&t.list.length>1){t.tx=t.slide?0:s.paintedX;t.ty=0;s=null;if(stepEnlarged(t,p<0?1:-1))return;clearEnlargedDragPreview(t);t.tx=0,t.ty=0,Ze(t,!0);return}s=null;clearEnlargedDragPreview(t);if(vertical){finishPull(x,speed);return}t.tx=0,t.ty=0,Ze(t,!0);return}s=null}e.addEventListener("pointerup",u),e.addEventListener("pointercancel",u),e.addEventListener("lostpointercapture",d=>{if(d.target===e)u(d)}),e.addEventListener("click",function(d){if(t.phase==="closing"){if(d.target===t.img)startSharedEntry(t,visibleCardRect(t.img));return;}if(closing||t.phase==="leaving")return;if(d.target.closest(".lb-x")){en();return}if(d.target.closest(".lb-flip")){Gd();return}if(l){l=!1;return}var f=performance.now();if(d.target===t.img){if(f-i<320){i=0,t.s>1?(t.s=1,t.tx=0,t.ty=0):Jr(t,2.5,d.clientX,d.clientY),Ze(t,!0),e.dataset.zoom=t.s.toFixed(2);return}i=f;return}if(t.s>1){t.s=1,t.tx=0,t.ty=0,Ze(t,!0);return}en()}),e.addEventListener("dblclick",function(d){d.preventDefault()}),e.addEventListener("wheel",function(d){d.preventDefault(),Jr(t,t.s*Math.exp(-d.deltaY*.0022),d.clientX,d.clientY),Ze(t,!1),e.dataset.zoom=t.s.toFixed(2)},{passive:!1}),e.addEventListener("touchmove",function(d){d.preventDefault()},{passive:!1}),e.addEventListener("keydown",function(d){if(d.key==="Tab"){var f=[].slice.call(e.querySelectorAll("button:not([hidden])")),p=f.indexOf(document.activeElement);d.preventDefault(),f[(p+(d.shiftKey?-1:1)+f.length)%f.length].focus();return}if(d.key==="ArrowLeft"&&t.list&&t.i>0){d.preventDefault(),stepEnlarged(t,-1);return}if(d.key==="ArrowRight"&&t.list&&t.i<t.list.length-1){d.preventDefault(),stepEnlarged(t,1);return}d.key==="Escape"&&(d.preventDefault(),en())})}function enlargedReverse(view){
+    f=n[d.pointerId];if(delete n[d.pointerId],Object.keys(n).length<2&&(a=null),Object.keys(n).length||(r=null),s&&t.s===1&&f){var p=d.clientX-s.x,y=d.clientY-s.y,v=Math.max(16,performance.now()-s.t),g=p/v,k=s.axis==="x"&&Math.abs(p)>=Math.abs(y)*1.2,C=k&&(Math.abs(p)>64||Math.abs(p)>20&&Math.abs(g)>.4),vertical=s.axis==="y",speed=vertical?cardPullSpeed(s):0,x=vertical&&shouldDismissCardPull(y,p,speed,e.clientHeight);if(C&&t.list&&t.list.length>1){t.tx=t.slide?0:s.paintedX;t.ty=0;s=null;if(stepEnlarged(t,p<0?1:-1))return;clearEnlargedDragPreview(t);t.tx=0,t.ty=0,Ze(t,!0);return}s=null;clearEnlargedDragPreview(t);if(vertical){finishPull(x,speed);return}t.tx=0,t.ty=0,Ze(t,!0);return}s=null}e.addEventListener("pointerup",u),e.addEventListener("pointercancel",u),e.addEventListener("lostpointercapture",d=>{if(d.target===e)u(d)}),e.addEventListener("click",function(d){if(t.phase==="closing"){if(d.target===t.img)startSharedEntry(t,visibleCardRect(t.img));return;}if(closing||t.phase==="leaving")return;if(d.target.closest(".lb-x")){en();return}if(d.target.closest(".lb-flip")){Gd();return}if(l){l=!1;return}var f=performance.now();if(d.target===t.img){if(f-i<320){i=0,t.s>1?(t.s=1,t.tx=0,t.ty=0):Jr(t,2.5,d.clientX,d.clientY),Ze(t,!0),e.dataset.zoom=t.s.toFixed(2);return}i=f;return}if(t.s>1){t.s=1,t.tx=0,t.ty=0,Ze(t,!0);return}en()}),e.addEventListener("dblclick",function(d){d.preventDefault()}),e.addEventListener("wheel",function(d){d.preventDefault(),Jr(t,t.s*Math.exp(-d.deltaY*.0022),d.clientX,d.clientY),Ze(t,!1),e.dataset.zoom=t.s.toFixed(2)},{passive:!1}),e.addEventListener("touchmove",function(d){d.preventDefault()},{passive:!1}),e.addEventListener("keydown",function(d){if(d.key==="Tab"){var f=[].slice.call(e.querySelectorAll("button:not([hidden])")),p=f.indexOf(document.activeElement);d.preventDefault(),f[(p+(d.shiftKey?-1:1)+f.length)%f.length].focus();return}if(d.key==="ArrowLeft"||d.key==="ArrowRight"){
+  d.preventDefault();d.stopPropagation();
+  if(t.list&&(d.key==="ArrowLeft"?t.i>0:t.i<t.list.length-1))stepEnlarged(t,d.key==="ArrowLeft"?-1:1);
+  return;
+}d.key==="Escape"&&(d.preventDefault(),en())})}function enlargedReverse(view){
   return reverseFaceArtwork(view.c,view.printing,true);
 }
 async function Gd(){
@@ -9557,11 +9997,14 @@ async function Gd(){
     }
   }
 }
-function en(fromHistory=false,instant=false){
+function en(fromHistory=false,instant=false,returningSwipe=false){
   const view=W;
   if(!view)return;
   if(view.phase==="leaving"){if(fromHistory)finishSharedLightbox(view);return;}
   if(view.phase==="closing"&&!fromHistory)return;
+  // X or Back can interrupt the spring after a cancelled pull. It still owns
+  // a displaced stage and the same partial matte as a committed swipe.
+  returningSwipe=returningSwipe||view.d.classList.contains("is-card-pulling");
   const from=visibleCardRect(view.img);
   const bg=view.d.querySelector(".lb-bg"),surface=view.sourceContent;
   const shadeFrom=Number(getComputedStyle(bg).opacity);
@@ -9578,12 +10021,34 @@ function en(fromHistory=false,instant=false){
   if(instant||view.red||lightboxReducedMotion.matches||!from||!target||!view.img.animate){
     leaveSharedHistory(view,fromHistory);return;
   }
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.w-b.w,a.h-b.h);
+  const whole=distance(view.f,target);
+  const progress=whole?Math.min(1,distance(from,target)/whole):1;
   animateSharedCard(view,{from,to:target,shadeFrom,shadeTo:0,surfaceFrom,surfaceTo:1,
-    duration:shadeFrom>.95?225:Math.max(110,225*shadeFrom),done:()=>leaveSharedHistory(view,fromHistory)});
+    returningSwipe,
+    duration:returningSwipe?Math.min(255,220+Math.max(0,from.y-view.f.y)*.16):
+      Math.max(110,225*progress),
+    done:()=>leaveSharedHistory(view,fromHistory)});
 }
 addEventListener("popstate",event=>{
-  if(W&&event.state?.lb!==W.historyKey)en(true);
+  const view=W;
+  if(!view||event.state?.lb===view.historyKey)return;
+  if(view.sourceSurface?.isConnected&&location.href===view.sourceHref){
+    // The fullscreen history entry can emit hashchange after popstate. This
+    // is the same regular viewer: don't let its old origin URL reopen card one.
+    const receipt=sharedViewerPop={view,href:location.href};
+    setTimeout(()=>{if(sharedViewerPop===receipt)sharedViewerPop=null;},600);
+  }
+  en(true);
 });
+function consumesSharedViewerPop(event){
+  const receipt=sharedViewerPop;
+  if(!receipt)return false;
+  sharedViewerPop=null;
+  if(!receipt.view.sourceSurface?.isConnected)return false;
+  if(W!==receipt.view&&!receipt.view.finished)return false;
+  return event.newURL===receipt.href;
+}
 addEventListener("keydown",event=>{
   if(event.key!=="Escape")return;
   pendingCardOpen=null;
@@ -9592,11 +10057,13 @@ addEventListener("keydown",event=>{
 document.addEventListener("pointerdown",function(e){Xe={x:e.clientX,y:e.clientY,t:performance.now(),touch:e.pointerType==="touch"};var image=Wd(e.target);if(image&&ao(image,e))Zn([enlargedArtwork(image)],true)},!0);var xt=0,lightboxTapSource=null;function Wd(e){if(!e||!e.closest)return null;var t=e.closest("img")||e.closest(".fr-th")?.querySelector("img");if(!t){var n=e.closest(".slot .slide");n&&(t=n.querySelector("img.hi.on")||n.querySelector("img.lo"))}return t}document.addEventListener("pointerup",function(e){if(!(e.pointerType!=="touch"||!Xe||!Xe.touch||W)&&!(performance.now()-Xe.t>500||Math.hypot(e.clientX-Xe.x,e.clientY-Xe.y)>10)){var t=Wd(e.target);!t||!ao(t,e)||(Ea=e.timeStamp||0,xt=performance.now(),lightboxTapSource=t.closest(".slide,.pim,.cd-img")||t,Sa(t))}},!0),document.addEventListener("touchend",function(e){xt&&performance.now()-xt<400&&lightboxTapSource?.contains(e.target)&&e.cancelable&&(e.preventDefault(),xt=0,lightboxTapSource=null)},{capture:!0,passive:!1}),document.addEventListener("click",function(e){if(xt&&performance.now()-xt<700&&lightboxTapSource?.contains(e.target)){xt=0;lightboxTapSource=null;e.preventDefault();e.stopImmediatePropagation();return}xt=0;lightboxTapSource=null;var t=e.target&&e.target.closest?e.target:null;if(t){var n=Wd(t);n&&(e.detail&&Xe&&Math.hypot(e.clientX-Xe.x,e.clientY-Xe.y)>10||ao(n,e)&&(Ea=e.timeStamp||0,e.preventDefault(),e.stopImmediatePropagation(),Sa(n)))}},!0),I.enlarge=function(e){var t=document.querySelector(e.t||""),n=t&&(t.tagName==="IMG"?t:t.querySelector("img"));n&&Sa(n)},document.addEventListener("keydown",function(e){if(!(W||e.key!=="Enter"&&e.key!==" ")){var t=e.target;if(!(!t||!t.matches||!t.matches("[data-lb][tabindex]"))){var n=t.querySelector("img");n&&(e.preventDefault(),Sa(n))}}});var G=null,Se={},Fn=null;
 function applyReleaseFeed(e,background=false){
   magicSearchIndex=undefined;
-if(G=e,Se={},e.previews.forEach(function(a){var r=a.card,s=a.rel_state==="confirmed"&&releaseDay(a.released)<=todayReleaseDay(),i={s:r.s,n:r.n,tl:r.tl,mc:r.mc,mv:r.mv,ot:r.ot,ci:r.ci,kw:r.kw,gc:r.gc,uri:r.uri,oid:r.oid,sid:r.sid,set:(a.set.code||"").toUpperCase(),setName:a.set.name,cn:r.cn,legal:s?r.legal||"legal":r.legal||"pending_release",faces:r.faces?.length?r.faces:[{n:r.n,tl:r.tl,mc:r.mc,ot:r.ot}],layout:r.layout||"normal",produced:[],usd:null,fin:["nonfoil"],remote:r.sid?{small:mn(r.sid,"small"),normal:mn(r.sid,"normal"),large:mn(r.sid,"large"),art:mn(r.sid,"art_crop")}:null,preview:!s,status:s?"released":"preview",statusLabel:s?"New release":"Preview",released:a.released,relState:a.rel_state,source:a.source?{url:a.source,label:"Official source"}:null,pv:a.pv,feedId:a.id,reprint:r.reprint};Se[r.s]=i,te[r.s]||(te[r.s]=i)}),e.fitsG.forEach(function(a){var r=Se[nt(a.n)];r&&a.usd!=null&&r.usd==null&&(r.usd=a.usd)}),warmCardFeedArt(),syncSecretLairReminders(),M.base==="cards"){ts()}else if(M.base==="new")refreshMagicFeed();
+if(G=e,Se={},e.previews.forEach(function(a){var r=a.card,s=a.rel_state==="confirmed"&&releaseDay(a.released)<=todayReleaseDay(),i={s:r.s,n:r.n,tl:r.tl,mc:r.mc,mv:r.mv,ot:r.ot,ci:r.ci,kw:r.kw,gc:r.gc,uri:r.uri,oid:r.oid,sid:r.sid,set:(a.set.code||"").toUpperCase(),setName:a.set.name,cn:r.cn,legal:s?r.legal||"unverified":r.legal||"pending_release",faces:r.faces?.length?r.faces:[{n:r.n,tl:r.tl,mc:r.mc,ot:r.ot}],layout:r.layout||"normal",produced:[],usd:null,fin:["nonfoil"],remote:r.sid?{small:mn(r.sid,"small"),normal:mn(r.sid,"normal"),large:mn(r.sid,"large"),art:mn(r.sid,"art_crop")}:null,preview:!s,status:s?"released":"preview",statusLabel:s?"New release":"Preview",released:a.released,relState:a.rel_state,source:a.source?{url:a.source,label:"Official source"}:null,pv:a.pv,feedId:a.id,reprint:r.reprint};Se[r.s]=i,te[r.s]||(te[r.s]=i)}),e.fitsG.forEach(function(a){var r=Se[nt(a.n)];r&&a.usd!=null&&r.usd==null&&(r.usd=a.usd)}),warmCardFeedArt(),syncSecretLairReminders(),M.base==="cards"){ts()}else if(M.base==="new")refreshMagicFeed();
 else if(M.base==="home"){updateHomeCardFeed();refreshHomeReleases()}else if(!background&&M.base==="upgrades")H(!0);return e
 }
 const bundledReleaseUrl="feed5.json?v=zeta-sale-details1";
 const releaseRefreshInterval=30*60*1000;
+const bundledReleaseRetryDelays=[700,2600,8000];
+let bundledReleaseRetry,bundledReleaseRetryAttempt=0;
 let lastReleaseCheck=0,lastBundledReleaseCheck=0,bundledReleaseFeed,sharedReleaseFeed,sharedReleaseSignature,printingArt={};
 function fetchCurrentJson(url,signal){
   return fetch(url,{cache:"no-cache",signal}).then(response=>{
@@ -9604,19 +10071,57 @@ function fetchCurrentJson(url,signal){
     return response.json();
   });
 }
+function validSecretLairRows(rows){
+  if(!Array.isArray(rows))return false;
+  const ids=new Set();
+  return rows.every(item=>{
+    if(!item||typeof item.id!=="string"||!/^secret_lair:[a-z0-9:_-]+$/i.test(item.id)||
+       ids.has(item.id)||typeof item.title!=="string"||!item.title.trim()||
+       typeof item.source!=="string"||(item.start!=null&&typeof item.start!=="string"))return false;
+    let source;
+    try{source=new URL(item.source)}catch{return false}
+    if(source.protocol!=="https:"||source.username||source.password||source.port||
+       !["magic.wizards.com","www.magic.wizards.com","secretlair.wizards.com"].includes(source.hostname))return false;
+    ids.add(item.id);
+    return true;
+  });
+}
 function validBundledReleases(feed){
-  return !!feed&&["previews","prints","precons","sl"].every(key=>Array.isArray(feed[key]));
+  return !!feed&&["previews","prints","precons"].every(key=>Array.isArray(feed[key]))&&validSecretLairRows(feed.sl);
+}
+function retainBundledAnnouncements(previous,next){
+  // The scheduled product scraper is partial. Keep already confirmed pending
+  // announcements if a reduced bundled snapshot omits them; an explicit row
+  // for the same ID (including a publisher cancellation) always wins.
+  if(next.sl.length>=previous.sl.length)return next;
+  const ids=new Set(next.sl.map(item=>item.id));
+  const missing=previous.sl.filter(item=>!ids.has(item.id)&&secretLairSchedule(item)?.pending);
+  return missing.length?{...next,sl:[...next.sl,...missing]}:next;
+}
+function scheduleBundledReleaseRetry(){
+  if(!bundledReleaseFeed?.error||bundledReleaseRetry||
+     bundledReleaseRetryAttempt>=bundledReleaseRetryDelays.length)return;
+  bundledReleaseRetry=setTimeout(()=>{
+    bundledReleaseRetry=null;
+    if(bundledReleaseFeed?.error)refreshSharedReleases(true,true,true);
+  },bundledReleaseRetryDelays[bundledReleaseRetryAttempt++]);
 }
 const officialProductUrl="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/product-data/products.json";
 const officialProductKey="ec5-official-products-v1";
 let officialProducts,officialProductSignature;
 function validOfficialProducts(value){
-  return value?.schema===1&&["precons","sl"].every(kind=>Array.isArray(value[kind])&&
+  return value?.schema===1&&validSecretLairRows(value.sl)&&["precons","sl"].every(kind=>Array.isArray(value[kind])&&
     value[kind].every(item=>typeof item.id==="string"&&typeof item.title==="string"&&
       /^https:\/\/(?:www\.)?magic\.wizards\.com\/en\/news\//.test(item.source)));
 }
 function saveOfficialProducts(value){
   if(!validOfficialProducts(value))return false;
+  const ids=new Set(value.sl.map(item=>item.id));
+  // A partial publisher scan cannot erase its previously verified announcement
+  // or cancellation. A later, explicit update with the same ID replaces it.
+  const retained=(officialProducts?.sl||[]).filter(item=>!ids.has(item.id)&&
+    (value.sl.length<officialProducts.sl.length&&secretLairSchedule(item)?.pending||/^(?:cancell?ed(?:_sale)?|postponed)$/.test(item.status||"")));
+  if(retained.length)value={...value,sl:[...value.sl,...retained]};
   const signature=JSON.stringify(value);
   if(signature===officialProductSignature)return false;
   officialProducts=value;
@@ -9677,23 +10182,27 @@ function releaseFeedActive(){
     (h.feed.releaseRemindersPaused!==true&&Object.entries(h.feed.alerts||{}).some(([id,enabled])=>
       enabled&&!h.feed.inboxReleases?.[id]));
 }
-function refreshSharedReleases(checkBundled=true,manual=false){
+function refreshSharedReleases(checkBundled=true,manual=false,onlyBundled=false){
   if(releaseRefreshRequest)return releaseRefreshRequest;
   const now=Date.now();
   if(!bundledReleaseFeed||!manual&&(document.hidden||!releaseFeedActive()||now-lastReleaseCheck<releaseRefreshInterval))return;
-  releaseRefreshRequest=readSharedReleases(checkBundled&&(bundledReleaseFeed.error||now-lastBundledReleaseCheck>=releaseRefreshInterval))
-    .finally(()=>{releaseRefreshRequest=null});
+  releaseRefreshRequest=readSharedReleases(!!bundledReleaseFeed.error||
+    checkBundled&&now-lastBundledReleaseCheck>=releaseRefreshInterval,onlyBundled)
+    .finally(()=>{
+      releaseRefreshRequest=null;
+      scheduleBundledReleaseRetry();
+    });
   return releaseRefreshRequest;
 }
-async function readSharedReleases(checkBundled){
+async function readSharedReleases(checkBundled,onlyBundled=false){
   lastReleaseCheck=Date.now();
   const controller=new AbortController();
   const deadline=setTimeout(()=>controller.abort(),6500);
   try {
     const [live,bundled,products]=await Promise.allSettled([
-      fetchCurrentJson(sharedCardData+"releases.json",controller.signal),
+      onlyBundled?null:fetchCurrentJson(sharedCardData+"releases.json",controller.signal),
       checkBundled?fetchCurrentJson(bundledReleaseUrl,controller.signal):null,
-      fetchCurrentJson(officialProductUrl,controller.signal)
+      onlyBundled?null:fetchCurrentJson(officialProductUrl,controller.signal)
     ]);
     let changed=saveOfficialProducts(products.value);
     const next=live.value;
@@ -9711,7 +10220,10 @@ async function readSharedReleases(checkBundled){
     if(validBundledReleases(productFeed)&&!productFeed.error)lastBundledReleaseCheck=Date.now();
     if(validBundledReleases(productFeed)&&!productFeed.error&&
        (bundledReleaseFeed.error||productFeed.generated>bundledReleaseFeed.generated)){
-      bundledReleaseFeed=productFeed;
+      bundledReleaseFeed=retainBundledAnnouncements(bundledReleaseFeed,productFeed);
+      bundledReleaseRetryAttempt=0;
+      clearTimeout(bundledReleaseRetry);
+      bundledReleaseRetry=null;
       changed=true;
     }
     if(changed)applyReleaseFeed(mergedReleaseFeed(),true);
@@ -9725,11 +10237,13 @@ function Xr(){
     fetch("printing-art.json?v=1",{signal:globalThis.AbortSignal?.timeout?.(4000)}).then(response=>response.ok?response.json():{}).catch(()=>({}))
   ]).then(([feed,art])=>{
     printingArt=art&&typeof art==="object"?art:{};
-    bundledReleaseFeed=validBundledReleases(feed)?feed:{error:1,previews:[],precons:[],sl:[],prints:[],fitsG:[],printsG:[]};
+    bundledReleaseFeed=validBundledReleases(feed)&&!feed.error?feed:{error:1,previews:[],precons:[],sl:[],prints:[],fitsG:[],printsG:[]};
     if(!bundledReleaseFeed.error)lastBundledReleaseCheck=Date.now();
     try{saveOfficialProducts(JSON.parse(localStorage.getItem(officialProductKey)))}catch{}
     applyReleaseFeed(mergedReleaseFeed());
-    refreshSharedReleases(false);
+    // A successful partial feed is not proof that no announcements exist.
+    // Retry the bundled source immediately instead of waiting 30 minutes.
+    refreshSharedReleases(!!bundledReleaseFeed.error,!!bundledReleaseFeed.error);
     return bundledReleaseFeed;
   });
   return Fn;
@@ -9897,14 +10411,14 @@ function directoryFitReason(why){
   return text&&!/[.!?]$/.test(text)?text+".":text;
 }
 function directoryFitRows(items,card){
-  return '<ul class="fits">'+items.map(({deck,why,src})=>'<li><b>'+o(deck.name)+'</b><p>'+
+  return  '<ul class="fits">'+items.map(({deck,why,src})=>'<li>'+discoveryDeckCommanderArt(deck)+'<div><b>'+o(deck.name)+'</b><p>'+
     o(card?directoryFitReason(why):why)+'</p>'+
-    (src==="new-release"?'<small>New reveal checked against your last completed analysis.</small>':"")+'</li>').join("")+'</ul>';
+    (src==="new-release"?'<small>New reveal checked against your last completed analysis.</small>':"")+'</div></li>').join("")+'</ul>';
 }
 function cardDeckFitDetails(matches,card=null){
   const strategy=card?directoryStrategyMarkup(directoryCardStrategy(card)):"";
   if(!matches.length&&!strategy)return "";
-  const role=strategy?'<section class="directory-card-strategy"><h4 class="h3 card-fit-heading">Card strategy</h4>'+strategy+'</section>':"";
+  const role=strategy? '<details class="directory-card-strategy"><summary>Card Strategy '+m.next+'</summary>'+strategy+'</details>' :"";
   return role+(matches.length?'<h4 class="h3 card-fit-heading">Fits your decks</h4>'+directoryFitRows(matches.slice(0,3),card)+
     (matches.length>3?'<details class="card-fit-more"><summary>'+ (matches.length-3)+' more matching decks</summary>'+directoryFitRows(matches.slice(3),card)+'</details>':''):"");
 }
@@ -10348,9 +10862,6 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const reminder=magicPreview&&exact.feedId?releaseReminder({id:exact.feedId,n:exact.n},exact.released):"";
   return '<li class="fitem-row'+(magicPrinting?" printing-row":"")+'"'+(magicPreview&&exact.feedId?' data-release-id="'+o(exact.feedId)+'" tabindex="-1"':"")+'>'+action+enlarge+reminder+'</li>';
 }
-function directoryTestPrinting(card){
-  return {id:card.sid||"",set:card.set||"",cn:String(card.cn??""),lang:card.lang||"en",finish:card.fin?.[0]||""};
-}
 function directoryRecommendation(card,key,image,matches){
   const strategy=directoryCardStrategy(card);
   const preview=!!card.preview;
@@ -10369,35 +10880,15 @@ function directoryRecommendation(card,key,image,matches){
   const names=matches.map(({deck})=>deck.name).join(" · ");
   const summary=strategy.summary||directoryFitReason(matches[0].why);
   const drawback=strategy.limit;
-  const save=deck=>{
-    const saved=testNextHas(deck,"",card.n,directoryTestPrinting(card));
-    const label=saved?"Saved to Test Next":"Save to Test Next";
-    return '<button type="button" class="btn directory-rec-save" data-a="cxrecommendtest" data-k="'+o(key)+
-    '" data-d="'+o(deck.id)+'" aria-label="'+o(label+": "+deck.name)+'">'+m.flask+
-    '<span>'+o(label)+(matches.length>1?' · '+o(deck.name):"")+'</span></button>';
-  };
-  const saveMarkup=matches.length===1?save(matches[0].deck):
-    '<details class="directory-rec-choose"><summary class="btn directory-rec-save">'+m.flask+
-    '<span>Save to Test Next</span>'+m.next+'</summary><div>'+matches.map(({deck})=>save(deck)).join("")+'</div></details>';
   return '<li class="directory-rec">'+details+'<div class="directory-rec-fit"><b>Potential fit for '+matches.length+
     (matches.length===1?" deck":" decks")+'</b><p class="directory-rec-decks">'+o(names)+'</p><p>'+o(summary)+'</p>'+
     (drawback?'<p class="directory-rec-tradeoff"><b>Trade-off:</b> '+o(drawback)+'</p>':"")+
     '<small class="directory-rec-note">A fit to test, not a verified upgrade.</small></div><details class="directory-rec-why"><summary>Why it fits '+m.next+
     '</summary>'+
-    directoryFitRows(matches,card)+'</details>'+saveMarkup+'</li>';
+    directoryFitRows(matches,card)+'</details></li>';
 }
-I.cxrecommendtest=function({k,d},button){
-  if(M.base!=="cards")return;
-  const card=Et.exactCards?.get(k);
-  const match=card&&De(card,directoryFitDecks()).find(row=>row.deck.id===d);
-  if(!match){A("This fit is out of date. Analyze your current deck to check it again.",false);return;}
-  if(fa("",card.n,directoryFitReason(match.why),"directory",match.deck,directoryTestPrinting(card))){
-    button.querySelector("span").textContent="Saved to Test Next"+(button.closest(".directory-rec-choose")?" · "+match.deck.name:"");
-    button.setAttribute("aria-label","Saved to Test Next: "+match.deck.name);
-  }
-};
 I["directory-detail-enlarge"]=function(data,button){
-  const image=button.closest(".directory-card-detail")?.querySelector("#cdimg img");
+  const image=button.closest(".cdsheet")?.querySelector("#cdimg img");
   if(image){q.directoryFullscreenButton=button;Sa(image);}
   else A("Artwork unavailable for this printing.",false);
 };
@@ -11417,7 +11908,10 @@ function secretLairBrowseGroups(drops,now=Date.now()){
   }
   scheduled.sort((a,b)=>releaseDay(a.start)-releaseDay(b.start)||
     (secretLairReminderAt(a)||Infinity)-(secretLairReminderAt(b)||Infinity)||a.title.localeCompare(b.title));
-  announced.sort((a,b)=>a.title.localeCompare(b.title));
+  // A publication date is distinct from a sale date. Without verified
+  // announcement dates, preserve the publisher/catalog input order.
+  const published=item=>secretLairExactTime(item.announcedAt)||releaseDay(item.announcedAt)||0;
+  announced.sort((a,b)=>published(b)-published(a));
   recent.sort(releaseTimeline(item=>item.start));
   other.sort((a,b)=>a.title.localeCompare(b.title));
   return [["Scheduled drops",scheduled],["Drop announcements",announced],["Recent drops",recent],["Other drops",other]]
@@ -11472,7 +11966,7 @@ function au(){
   }
   let index=0;
   return groups.map(([label,items])=>'<section class="magic-lair-state"><h2 class="vh2">'+o(label)+'</h2>'+
-    [...magicGroupBy(items,item=>item.superdrop||"")].map(([series,rows])=>'<div class="magic-lair-series">'+
+    [...magicGroupBy(items,item=>label==="Drop announcements"?"":item.superdrop||"")].map(([series,rows])=>'<div class="magic-lair-series">'+
       (series?'<h3>'+o(series)+'</h3>':"")+
       '<div class="magic-product-grid">'+rows.map(item=>render(item,index++)).join("")+'</div></div>').join("")+'</section>').join("");
 }
@@ -11482,7 +11976,7 @@ function animateSectionTitle(){
     revealText(Bt.querySelector(".deck-library-count"),{rise:true});
     return;
   }
-  const title=Bt.querySelector(".cards-page .cards-masthead h1, .tools-hub .tools-hero h1, .bar:has(+ .tool-workspace) .bar-title");
+  const title=Bt.querySelector(".cards-page #cards-title, .tools-hub .tools-hero h1, .bar:has(+ .tool-workspace) .bar-title");
   revealText(title,{rise:true});
 }
 function focusReleaseCard(id){
@@ -13556,16 +14050,10 @@ function Bo(name,printing){
     }
     if(session.mode==="adder"){
       if(session.deck!==E||!document.querySelector(".adder"))return;
-      if(ke()>=100||((b.qty[card.s]||0)>=Fe(card))){
-        session.el.querySelector("#scst").textContent=ke()>=100?"This deck already has 100 cards.":card.n+" is already in this deck.";
-        return;
-      }
+      if(!printing?.id){session.el.querySelector("#scst").textContent="Printing not confirmed. Scan again or search by name.";return}
       te[card.s]=card;
-      Oc(card.s,null,deckPrinting);
       Ba();
-      const search=document.getElementById("aq");
-      if(search&&search.value.trim().length<2)search.dispatchEvent(new Event("input"));
-      confirmSuccess(card.n+" added");
+      Qi(card.s,{adder:true,id:printing.id,set:printing.set,cn:String(printing.collector_number)});
       return;
     }
     if(session.mode==="deck"){
@@ -14760,7 +15248,7 @@ function H(e){var t=re(),titleEntry=(M.base==="new"&&!Bt.querySelector(".magic-s
   else if(e.base==="home"||e.base==="decks")warmLibraryArtwork(e.base);
   Aa();
   var s=e.base==="list"&&b.scroll["list"+e.id]||e.base==="new"&&!e.q.release&&b.scroll["new"+(e.id||"")]||0;if(ve(s),e.anchor){var i=document.getElementById(e.anchor);i&&ve(i.getBoundingClientRect().top+re()-70)}e.base==="upgrades"&&Y.focus&&Pu(Y.focus)  }settleViewerRoute();if(retiringViewer&&location.hash===retiringViewer.from)return;
-  e.card&&($(e.card)||e.base==="upgrades"&&L.ctx?.synergy?.some(name=>synergyCard(name).s===e.card))&&et[e.base]?(document.querySelector(".viewer")||(b.scroll[M.base]=re()),Ji(M.base,e.card),e.q.print&&!document.querySelector(".sheet")&&setTimeout(function(){if(M.base===e.base&&b.id===e.id&&L.list[L.i]?.s===e.card)Qi(e.card,e.q.set&&e.q.cn?{set:e.q.set,cn:e.q.cn,finish:e.q.finish}:null)},60)):document.querySelector(".viewer")&&Rd()}window.addEventListener("hashchange",function(){pendingCardOpen=null;decklistRemovalClosing=false;Gn();refreshInboxBell()});function Pu(e){var t=pt();if(!(!t||!t.valid)){var n=(t.feed||[]).concat(t.list).filter(function(r){return r.inC.s===e})[0];if(!n){A("That swap isn\u2019t in this deck\u2019s current upgrades.",!1);return}Y.batch=[n.out.s+">"+n.inC.s],H(!0);var a=document.getElementById("batch");a&&setTimeout(function(){ve(a.getBoundingClientRect().top+re()-80)},30)}}var Lt=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault(),Lt=e}),window.addEventListener("appinstalled",function(){Lt=null,confirmSuccess("EverCraft installed")});function Qo(){return window.matchMedia&&matchMedia("(display-mode: standalone)").matches||navigator.standalone===!0}function Ru(){var e=navigator.userAgent;return/iPhone|iPad|iPod/.test(e)||/Macintosh/.test(e)&&navigator.maxTouchPoints>1?"ios":/Android/.test(e)?"android":"desktop"}function Nu(){ct();var e=Ru(),t=e==="ios"&&!/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent),n=e==="ios"?t?["Tap the <b>\u22EF</b> button in Safari\u2019s toolbar, then <b>Share</b>. (On iOS 18 and earlier, tap <b>Share</b> directly.)","Scroll down and tap <b>Add to Home Screen</b>.","Make sure <b>Open as Web App</b> is on.","Tap <b>Add</b>. Evercraft opens full screen from your Home Screen."]:["Open this page in <b>Safari</b>: other iPhone browsers can\u2019t always add a full-screen web app.","In Safari tap <b>\u22EF</b>, then <b>Share</b> \u2192 <b>Add to Home Screen</b>.","Turn on <b>Open as Web App</b>, then tap <b>Add</b>."]:e==="android"?["Tap <b>Install EverCraft</b> below if it appears.","Otherwise open Chrome\u2019s <b>\u22EE</b> menu and tap <b>Add to Home screen</b>, then <b>Install</b>. (Recent Chrome labels it <b>Install and create shortcut</b>.)","Evercraft opens from its own icon, without the browser bar."]:["In Chrome or Edge, use <b>Install EverCraft</b> below or the install icon in the address bar.","In Safari on a Mac, choose <b>File \u2192 Add to Dock</b>.","Firefox on desktop doesn\u2019t install web apps."];le('<div class="pk-head"><div><h3>Install EverCraft</h3><small>'+(e==="ios"?"iPhone":e==="android"?"Android":"Desktop")+' \xB7 free, no app store needed</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><ol class="isteps">'+n.map(function(a){return"<li>"+a+"</li>"}).join("")+"</ol>"+(Lt?'<button class="btn pri" data-a="bip" style="width:100%;margin-top:12px">'+m.install+"Install EverCraft</button>":"")+'<p class="credit" style="margin-top:10px">Your decks stay in this browser. A Home Screen installation may have separate storage. Keep the original app and back up your decks before switching.</p>',"picker")}if("serviceWorker" in navigator&&location.protocol!=="file:"){
+  e.card&&($(e.card)||e.base==="upgrades"&&L.ctx?.synergy?.some(name=>synergyCard(name).s===e.card))&&et[e.base]?(document.querySelector(".viewer")||(b.scroll[M.base]=re()),Ji(M.base,e.card),e.q.print&&!document.querySelector(".sheet")&&setTimeout(function(){if(M.base===e.base&&b.id===e.id&&L.list[L.i]?.s===e.card)Qi(e.card,e.q.set&&e.q.cn?{set:e.q.set,cn:e.q.cn,finish:e.q.finish}:null)},60)):document.querySelector(".viewer")&&Rd()}window.addEventListener("hashchange",function(event){if(consumesSharedViewerPop(event))return;pendingCardOpen=null;decklistRemovalClosing=false;Gn();refreshInboxBell()});function Pu(e){var t=pt();if(!(!t||!t.valid)){var n=(t.feed||[]).concat(t.list).filter(function(r){return r.inC.s===e})[0];if(!n){A("That swap isn\u2019t in this deck\u2019s current upgrades.",!1);return}Y.batch=[n.out.s+">"+n.inC.s],H(!0);var a=document.getElementById("batch");a&&setTimeout(function(){ve(a.getBoundingClientRect().top+re()-80)},30)}}var Lt=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault(),Lt=e}),window.addEventListener("appinstalled",function(){Lt=null,confirmSuccess("EverCraft installed")});function Qo(){return window.matchMedia&&matchMedia("(display-mode: standalone)").matches||navigator.standalone===!0}function Ru(){var e=navigator.userAgent;return/iPhone|iPad|iPod/.test(e)||/Macintosh/.test(e)&&navigator.maxTouchPoints>1?"ios":/Android/.test(e)?"android":"desktop"}function Nu(){ct();var e=Ru(),t=e==="ios"&&!/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent),n=e==="ios"?t?["Tap the <b>\u22EF</b> button in Safari\u2019s toolbar, then <b>Share</b>. (On iOS 18 and earlier, tap <b>Share</b> directly.)","Scroll down and tap <b>Add to Home Screen</b>.","Make sure <b>Open as Web App</b> is on.","Tap <b>Add</b>. Evercraft opens full screen from your Home Screen."]:["Open this page in <b>Safari</b>: other iPhone browsers can\u2019t always add a full-screen web app.","In Safari tap <b>\u22EF</b>, then <b>Share</b> \u2192 <b>Add to Home Screen</b>.","Turn on <b>Open as Web App</b>, then tap <b>Add</b>."]:e==="android"?["Tap <b>Install EverCraft</b> below if it appears.","Otherwise open Chrome\u2019s <b>\u22EE</b> menu and tap <b>Add to Home screen</b>, then <b>Install</b>. (Recent Chrome labels it <b>Install and create shortcut</b>.)","Evercraft opens from its own icon, without the browser bar."]:["In Chrome or Edge, use <b>Install EverCraft</b> below or the install icon in the address bar.","In Safari on a Mac, choose <b>File \u2192 Add to Dock</b>.","Firefox on desktop doesn\u2019t install web apps."];le('<div class="pk-head"><div><h3>Install EverCraft</h3><small>'+(e==="ios"?"iPhone":e==="android"?"Android":"Desktop")+' \xB7 free, no app store needed</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><ol class="isteps">'+n.map(function(a){return"<li>"+a+"</li>"}).join("")+"</ol>"+(Lt?'<button class="btn pri" data-a="bip" style="width:100%;margin-top:12px">'+m.install+"Install EverCraft</button>":"")+'<p class="credit" style="margin-top:10px">Your decks stay in this browser. A Home Screen installation may have separate storage. Keep the original app and back up your decks before switching.</p>',"picker")}if("serviceWorker" in navigator&&location.protocol!=="file:"){
   const registerShell=()=>navigator.serviceWorker.register("sw.js").catch(()=>recordDiagnostic("update.registration-failed"));
   let reconnectCheck;
   window.addEventListener("online",()=>{
@@ -15234,7 +15722,7 @@ function bindProfileMedia(preview){
     };
   });
 }
-function _u(){bindDeckSearch("dq","Search decks");bindDeckSearch("q","Find a card in this deck");var e=document.getElementById("q");e&&e.addEventListener("input",function(){updateDecklistSearch(e)});var t=document.getElementById("dq");t&&t.addEventListener("input",function(){wt.q=t.value,renderDeckLibraryResults()});var n=document.getElementById("dsort");n&&n.addEventListener("change",function(){wt.sort=n.value,renderDeckLibraryResults()});var a=document.getElementById("cq");if(a){
+function _u(){bindDeckSearch("dq","Search decks");var e=document.getElementById("q");if(e)bindDecklistFind(e);var t=document.getElementById("dq");t&&t.addEventListener("input",function(){wt.q=t.value,renderDeckLibraryResults()});var n=document.getElementById("dsort");n&&n.addEventListener("change",function(){wt.sort=n.value,renderDeckLibraryResults()});var a=document.getElementById("cq");if(a){
   var results=document.getElementById("cres");
   if(M.base==="new"){
     var route=M.id;
@@ -15300,7 +15788,7 @@ function _u(){bindDeckSearch("dq","Search decks");bindDeckSearch("q","Find a car
     const synergy=filteredSynergyCandidates(E).map(candidate=>candidate.name);
     return {synergy,synergyIndex:new Map(synergy.map((name,index)=>[nt(name),index]))};
   }
-  var n=e.closest("section,.sheet,.pair")||document;if(t==="up"){var a=e.closest(".pair");return a?[].map.call(a.querySelectorAll("[data-card]"),function(r){return r.dataset.card}):[e.dataset.card]}return[].map.call(n.querySelectorAll('[data-card][data-ctx="'+t+'"]'),function(r){return r.dataset.card})}function Uu(){var e=window.SpeechRecognition||window.webkitSpeechRecognition,t=document.getElementById("ntext"),n=document.querySelector("[data-a=dictate]");if(!(!e||!t)){var a=new e;a.lang="en-US",a.interimResults=!0;var r=t.value?t.value.trim()+" ":"";n&&n.classList.add("on"),a.onresult=function(s){for(var i="",l=0;l<s.results.length;l++)i+=s.results[l][0].transcript;t.value=r+i},a.onend=a.onerror=function(){n&&n.classList.remove("on")};try{a.start(),Ct("Listening")}catch(s){}}}document.addEventListener("click",function(e){var t=e.target.closest("[data-card],[data-inc],[data-dec],[data-more],[data-dmore],[data-print],[data-sec],[data-jump],[data-pid],[data-pf],[data-fin],[data-addpick],[data-cxpick],[data-cmdpick],[data-slcard],[data-cov],[data-cdp],[data-cdf],[data-goal],[data-pcmd],[data-precon],[data-precon-f],[data-a]");if(t&&!(t.tagName==="A"&&t.getAttribute("target")==="_blank")){var n=t.dataset;if(n.card){if(e.preventDefault(),K(),document.querySelector(".viewer")){var a=L.list.findIndex(function(U){return U.s===n.card});if(a>-1){Jt(),L.i=a,zr(),Xt(),ka(L.list[a]);return}}if(!et[M.base]){ut(n.card,{tileArt:displayedCardArt(t)});return}if(decklistRemovalClosing)return;if(retiringViewer){retiringViewer.queued=t;return}rememberViewerTiles(t),L.ctx=n.ctx?Hu(t):null,n.ctx&&M.base==="deck"&&(L.ctx=null),L.fromApp=!0,location.hash="#/"+M.base+"/"+b.id+"/c/"+n.card;return}if(n.inc){e.preventDefault(),Qs(n.inc,1);return}if(n.dec){e.preventDefault(),Qs(n.dec,-1);return}if(n.more){e.preventDefault(),Nd(n.more);return}if(n.dmore){e.preventDefault(),pc(n.dmore);return}if(t.hasAttribute("data-print")){e.preventDefault();var r=n.cur?L.list[L.i].s:n.print;if(!n.cur&&M.base==="list"){var s=document.getElementById("g-"+r)||t;Ca={s:r,y:re(),top:s.getBoundingClientRect().top}}else Ca=null;Qi(r);return}if(n.sec){e.preventDefault(),Ri(n.sec);return}if(n.jump){e.preventDefault(),pd(n.jump);return}if(n.pid){var i=O.list.filter(function(U){return U.id===n.pid})[0];O.sel=i,O.fin=i.finishes.indexOf(O.fin)>-1?O.fin:i.finishes[0],document.querySelectorAll("#pkgrid button").forEach(function(U){var Re=U.dataset.pid===i.id;U.classList.toggle("on",Re),U.setAttribute("aria-pressed",Re)}),wa($(O.s),i);return}if(n.pf){O.f=n.pf,eo(),to();return}if(n.fin){O.fin=n.fin,wa($(O.s),O.sel);return}if(n.addpick){e.preventDefault(),Oc(n.addpick,t);return}if(n.cxpick){e.preventDefault(),ut(n.cxpick,{tileArt:displayedCardArt(t),tileFull:t.querySelector("img[data-release-art]")?.dataset.releaseArt,tileReleaseGroup:t.closest('[data-release-group="directory"],[data-release-group="printings"]')?.dataset.releaseGroup,directoryCard:M.base==="cards"?Et.exactCards?.get(t.dataset.directoryExact):M.base==="new"?(magicPrintingExactCards.get(t.dataset.magicPrintingExact)||magicPreviewExactCards.get(t.dataset.magicPreviewExact)):null});return}if(n.cmdpick){e.preventDefault(),_c(n.cmdpick);return}if(n.slcard){e.preventDefault();var l=null;G.sl.forEach(function(U){U.cards.forEach(function(Re){Re.s===n.slcard&&!l&&(l=po(Re,U))})}),l&&ut(l.s);return}if(n.cov){sd(n.cov);return}if(n.cdp){var c=(q.list||[]).filter(function(U){return U.id===n.cdp})[0];if(c){if(q.p?.id!==c.id)q.confirmedPrinting=null;q.cameraPrintingChosen=true;q.p=c;qr()}return}if(n.cdf){if(q.fin!==n.cdf)q.confirmedPrinting=null;q.fin=n.cdf;qr();return}if(n.goal){Y.goal=n.goal,Y.all=!1,H(!0);return}if(n.pcmd){B.cmd=n.pcmd;B.run=null;if(B.openAfterCheck&&canOpenImportedDeck()&&openImportedDeck())return;renderImportReview(false);return}if(n.precon){var d=N.precons[+n.precon];B.text=d.text;var f=document.getElementById("ptext");f&&(f.value=d.text),Bn();return}if(n.preconF!==void 0){var p=G.precons[+n.preconF];if(!visiblePrecons().includes(p))return;B.text=ru(p),B.saved=null;var y=n.go;location.hash="#/import",setTimeout(function(){var U=document.getElementById("ptext");U&&(U.value=B.text),y==="import"?Bn():zu(y)},40);return}var v=n.a;if(v&&I[v]){e.preventDefault(),I[v](n,t,e);return}if(v==="google"||v==="signout")return;if(v==="drawer"){openDrawerFromInput();return}if(v==="closedrawer"){t.matches("a[href]")?ct():closeDrawerFromInput();return}if(v==="newdeck"){ct(),Nc();return}if(v==="ndscratch"){Fc();return}if(v==="ndscan"){Fc(true);return}if(v==="ndcreate"){zc();return}if(v==="ndrm"){Z.cmd.splice(+n.i,1),Z.cmd.length<2&&(Z.pair=null),Si();return}if(v==="import"){ct(),K(),B.saved=null,location.hash="#/import";return}if(v==="install"){Nu();return}if(v==="bip"){Lt&&(Lt.prompt(),Lt.userChoice.then(function(){Lt=null,K()}));return}if(v==="soon"){A("Friends and Pods are coming soon, after the core deck flow.",!1);return}if(v==="other"){A("This showcase tile is here to judge the design with other art. Its list isn\u2019t loaded, so it can\u2019t open.",!1);return}if(v==="analyze"){if(Kl(n.go==="1"||M.base==="deck"||M.base==="upgrades")&&!ot.entryDeck)H(!0);return}if(v==="adder"){Bc();return}if(v==="closeadder"){dismissAdder();return}if(v==="undo"){Zl();return}if(v==="save"){Ql();return}if(v==="tfill"){Hi(+n.n);return}if(v==="prev"){Nn(-1);return}if(v==="next"){Nn(1);return}if(v==="close"){const viewer=t.closest(".viewer");if(viewer?.closePresentation)viewer.closePresentation();else navigateCardViewerClose();return}if(v==="flip"){flipViewerFace();return}if(v==="remove"){if(M.base==="list"){removeDecklistCard(n.s);return}K();var g=n.s;if(F[g]&&b.qty[g]>0&&!E.cmd.includes(g))pr(g,0,o(F[g].n)+" removed from the deck");return}if(v==="useprint"){Fd();return}if(v==="infinite-combos"){showInfiniteCombos(E);return}if(v==="cover"){rd();return}if(v==="cover-framing"){openCoverFraming();return}if(v==="covreset"){E.cover?(E.cover=null,P(),K(),H(!0),confirmSuccess("Commander artwork restored")):K();return}if(v==="planok"){var w=ia();E.plan=w?w.detected.id:E.plan,E.planOk=!0,P(),H(!0),confirmSuccess("Plan confirmed");return}if(v==="plan"){var k=ia();le('<h3>What does this deck do?</h3><p class="mut" style="margin-top:4px;font-size:14px">EverCraft Scores the Game Plan section against the plan you pick. Changing it asks for a recalculation.</p><div style="display:grid;gap:8px;margin-top:12px">'+Object.keys(ce).map(function(U){var Re=(E.plan||k&&k.detected.id)===U;return'<button class="printbtn" data-a="setplan" data-v="'+U+'" style="margin:0"><span><b>'+o(ce[U].label)+"</b><small>"+(k&&k.detected.id===U?"Detected":"")+"</small></span>"+(Re?m.check:"")+"</button>"}).join("")+"</div>");return}if(v==="setplan"){E.plan=n.v,E.planOk=!0,jn={},P(),K(),H(!0),A("Plan set to "+o((ce[n.v]?.label||n.v))+". Reanalyze to score it against this plan.",!1);return}if(v==="caesar-open"){openCaesar(t);return}if(v==="caesar-close"){caesarChat?.close();return}if(v==="caesar-reset"){const chat=caesarChat;chat.turns=[];chat.pending=false;chat.dialog.querySelector(".caesar-thread").replaceChildren();chat.dialog.querySelector(".caesar-form textarea").value="";chat.dialog.querySelector(".caesar-status").replaceChildren();refreshCaesar();chat.dialog.querySelector(".caesar-header button").focus();return}if(v==="nretry"){Bi(Number(n.i));return}if(v==="dictate"){Uu();return}if(v==="ntest"){testGameNightSwap(Number(n.i),Number(n.r));return}if(v==="nreplyopen"){openNoteReply(t);return}if(v==="nreplysend"){postNoteReply(Number(n.i));return}if(v==="trec"){var T=E.tests[+n.i];T&&(T.status=n.v,P(),H(!0));return}if(v==="upall"){Y.all=!Y.all,H(!0);return}if(v==="upbatch"){var z=Y.batch.indexOf(n.p);z>-1?Y.batch.splice(z,1):Y.batch.push(n.p),H(!0);return}if(v==="upclear"){Y.batch=[],H(!0);return}if(v==="uppreview"){K(),Y.batch=[n.p],H(!0);var J=document.getElementById("batch");J&&ve(J.getBoundingClientRect().top+re()-80,{behavior:"smooth"});return}if(v==="updetail"){Id(n.p);return}if(v==="uptest"){var fe=ga(n.p);K(),fe&&fa(fe.out.n,fe.inC.n,Ge(fe).why,"upgrades");return}if(v==="upapply"){var pe=Y.batch.map(ga).filter(Boolean);if(!pe.length||pe.length!==Y.batch.length||upgradeDraftIssues(pe).length||!$e(Ld(pe)).valid)return;var Pe=[];pe.forEach(function(U){[U.out.s,U.inC.s].forEach(function(Re){Pe.some(function(Ju){return Ju.s===Re})||Pe.push({s:Re,q:b.qty[Re]||0})})}),pe.forEach(function(U){Ga(U.inC),b.qty[U.out.s]=Math.max(0,(b.qty[U.out.s]||0)-1),b.qty[U.inC.s]=1,b.base[U.inC.s]===void 0&&(b.base[U.inC.s]=0)}),b.hist.push({t:"swap",s:pe[0].inC.s,prev:Pe}),Y.batch=[],H(!0),A("Applied "+pe.length+" swap"+(pe.length>1?"s":"")+" to your draft. Save to keep "+(pe.length>1?"them":"it")+".",!0);return}if(v==="cdadd"){Rc(n.d);return}if(v==="cdtest"){var ht=n.d;if(!h.decks[ht]||!vt(ht))return;var oe=De(q.c).filter(function(U){return U.deck.id===ht})[0];K(),fa(oe&&oe.out?oe.out.n:"",q.c.n,oe?oe.why:"Preview card saved to try once it\u2019s released.","preview");return}if(v==="pin"){var Be=n.id,It=h.pins.indexOf(Be);It>-1?h.pins.splice(It,1):h.pins.unshift(Be),P(),K(),H(!0),confirmSuccess(It>-1?"Deck unpinned":"Deck pinned");return}if(v==="deldeck"){var _a=h.decks[n.id];le("<h3>Delete "+o(_a.name)+'?</h3><p class="mut" style="margin-top:6px;font-size:14px">It is removed from this browser, with its notes and analysis history. This can\u2019t be undone.</p><div class="acts"><button class="btn" data-a="closesheet">Cancel</button><button class="btn pri danger" data-a="deldeckgo" data-id="'+o(n.id)+'">Delete</button></div>');return}if(v==="deldeckgo"){delete h.decks[n.id],h.pins=h.pins.filter(function(U){return U!==n.id}),b.id===n.id&&(b.id=null),P(),K(),location.hash="#/decks",H(!0),A("Deck deleted.",!1);return}if(v==="export"){K(),Zc(n.id);return}if(v==="excopy"){var Wn=document.getElementById("extext");Wn&&(navigator.clipboard?navigator.clipboard.writeText(Wn.value):Promise.reject()).then(function(){confirmSuccess("Decklist copied")}).catch(function(){Wn.select();try{document.execCommand("copy"),confirmSuccess("Decklist copied")}catch(U){A("Select the text and copy it.",!1)}});return}if(v==="exshare"){var tl=document.getElementById("extext");tl&&navigator.share&&navigator.share({title:"Decklist",text:tl.value}).catch(function(){});return}if(v==="psample"){B.text=xi;var nl=document.getElementById("ptext");nl&&(nl.value=xi),Bn();return}if(v==="ppreview"){Bn();return}if(v==="panalyze"){var al=Yt();if(!al||!al.ok)return;var rl=Mi(),u=document.getElementById("pprev");u&&(u.innerHTML=ft()),Xn(u||Bt),(!rl||!rl.valid)&&A("Analysis didn\u2019t finish. Check the list and try again.",!1);return}if(v==="psave"){openImportedDeck();return}if(v==="pdiscard"){var Gu=B.saved;B={text:"",rows:null,items:null,missing:[],busy:!1,saved:null,cmd:null,run:null,draft:null},location.hash="#/decks";return}if(v==="pfmedia"){openProfileMediaMenu(n.key);return}
+  var n=e.closest("section,.sheet,.pair")||document;if(t==="up"){var a=e.closest(".pair");return a?[].map.call(a.querySelectorAll("[data-card]"),function(r){return r.dataset.card}):[e.dataset.card]}return[].map.call(n.querySelectorAll('[data-card][data-ctx="'+t+'"]'),function(r){return r.dataset.card})}function Uu(){var e=window.SpeechRecognition||window.webkitSpeechRecognition,t=document.getElementById("ntext"),n=document.querySelector("[data-a=dictate]");if(!(!e||!t)){var a=new e;a.lang="en-US",a.interimResults=!0;var r=t.value?t.value.trim()+" ":"";n&&n.classList.add("on"),a.onresult=function(s){for(var i="",l=0;l<s.results.length;l++)i+=s.results[l][0].transcript;t.value=r+i},a.onend=a.onerror=function(){n&&n.classList.remove("on")};try{a.start(),Ct("Listening")}catch(s){}}}document.addEventListener("click",function(e){var t=e.target.closest("[data-card],[data-inc],[data-dec],[data-more],[data-dmore],[data-print],[data-sec],[data-jump],[data-pid],[data-pf],[data-fin],[data-addpick],[data-cxpick],[data-cmdpick],[data-slcard],[data-cov],[data-cdp],[data-cdf],[data-goal],[data-pcmd],[data-precon],[data-precon-f],[data-a]");if(t&&!(t.tagName==="A"&&t.getAttribute("target")==="_blank")){var n=t.dataset;if(n.card){if(e.preventDefault(),K(),document.querySelector(".viewer")){var a=L.list.findIndex(function(U){return U.s===n.card});if(a>-1){Jt(),L.i=a,zr(),Xt(),ka(L.list[a]);return}}if(!et[M.base]){ut(n.card,{tileArt:displayedCardArt(t)});return}if(decklistRemovalClosing)return;if(retiringViewer){retiringViewer.queued=t;return}rememberViewerTiles(t),L.ctx=n.ctx?Hu(t):null,n.ctx&&M.base==="deck"&&(L.ctx=null),L.fromApp=!0,location.hash="#/"+M.base+"/"+b.id+"/c/"+n.card;return}if(n.inc){e.preventDefault(),Qs(n.inc,1);return}if(n.dec){e.preventDefault(),Qs(n.dec,-1);return}if(n.more){e.preventDefault(),Nd(n.more);return}if(n.dmore){e.preventDefault(),pc(n.dmore);return}if(t.hasAttribute("data-print")){e.preventDefault();var r=n.cur?L.list[L.i].s:n.print;if(!n.cur&&M.base==="list"){var s=document.getElementById("g-"+r)||t;Ca={s:r,y:re(),top:s.getBoundingClientRect().top}}else Ca=null;Qi(r);return}if(n.sec){e.preventDefault(),Ri(n.sec);return}if(n.jump){e.preventDefault(),pd(n.jump);return}if(n.pid){var i=O.list.filter(function(U){return U.id===n.pid})[0];O.sel=i,O.fin=i.finishes.indexOf(O.fin)>-1?O.fin:i.finishes[0],document.querySelectorAll("#pkgrid button").forEach(function(U){var Re=U.dataset.pid===i.id;U.classList.toggle("on",Re),U.setAttribute("aria-pressed",Re)}),wa($(O.s),i);return}if(n.pf){O.f=n.pf,eo(),to();return}if(n.fin){O.fin=n.fin,O.adderApproval=null,wa($(O.s),O.sel);return}if(n.addpick){e.preventDefault();if(document.querySelector(".adder"))Qi(n.addpick,{adder:true});return}if(n.a==="adderinspect"){const card=te[n.s];if(card&&document.querySelector(".adder"))ut(card.s,{directoryCard:card,tileArt:displayedCardArt(t)});return}if(n.a==="adderundo"){undoAdderAddition();return}if(n.cxpick){e.preventDefault(),ut(n.cxpick,{tileArt:displayedCardArt(t),tileFull:t.querySelector("img[data-release-art]")?.dataset.releaseArt,tileReleaseGroup:t.closest('[data-release-group="directory"],[data-release-group="printings"]')?.dataset.releaseGroup,directoryCard:M.base==="cards"?Et.exactCards?.get(t.dataset.directoryExact):M.base==="new"?(magicPrintingExactCards.get(t.dataset.magicPrintingExact)||magicPreviewExactCards.get(t.dataset.magicPreviewExact)):null});return}if(n.cmdpick){e.preventDefault(),_c(n.cmdpick);return}if(n.slcard){e.preventDefault();var l=null;G.sl.forEach(function(U){U.cards.forEach(function(Re){Re.s===n.slcard&&!l&&(l=po(Re,U))})}),l&&ut(l.s);return}if(n.cov){sd(n.cov);return}if(n.cdp){var c=(q.list||[]).filter(function(U){return U.id===n.cdp})[0];if(c){if(q.p?.id!==c.id){q.confirmedPrinting=null;q.directoryFace=null;}q.cameraPrintingChosen=true;q.p=c;qr()}return}if(n.cdf){if(q.fin!==n.cdf)q.confirmedPrinting=null;q.fin=n.cdf;qr();return}if(n.goal){Y.goal=n.goal,Y.all=!1,H(!0);return}if(n.pcmd){B.cmd=n.pcmd;B.run=null;if(B.openAfterCheck&&canOpenImportedDeck()&&openImportedDeck())return;renderImportReview(false);return}if(n.precon){var d=N.precons[+n.precon];B.text=d.text;var f=document.getElementById("ptext");f&&(f.value=d.text),Bn();return}if(n.preconF!==void 0){var p=G.precons[+n.preconF];if(!visiblePrecons().includes(p))return;B.text=ru(p),B.saved=null;var y=n.go;location.hash="#/import",setTimeout(function(){var U=document.getElementById("ptext");U&&(U.value=B.text),y==="import"?Bn():zu(y)},40);return}var v=n.a;if(v&&I[v]){e.preventDefault(),I[v](n,t,e);return}if(v==="google"||v==="signout")return;if(v==="drawer"){openDrawerFromInput();return}if(v==="closedrawer"){t.matches("a[href]")?ct():closeDrawerFromInput();return}if(v==="newdeck"){ct(),Nc();return}if(v==="ndscratch"){Fc();return}if(v==="ndscan"){Fc(true);return}if(v==="ndcreate"){zc();return}if(v==="ndrm"){Z.cmd.splice(+n.i,1),Z.cmd.length<2&&(Z.pair=null),Si();return}if(v==="import"){ct(),K(),B.saved=null,location.hash="#/import";return}if(v==="install"){Nu();return}if(v==="bip"){Lt&&(Lt.prompt(),Lt.userChoice.then(function(){Lt=null,K()}));return}if(v==="soon"){A("Friends and Pods are coming soon, after the core deck flow.",!1);return}if(v==="other"){A("This showcase tile is here to judge the design with other art. Its list isn\u2019t loaded, so it can\u2019t open.",!1);return}if(v==="analyze"){if(Kl(n.go==="1"||M.base==="deck"||M.base==="upgrades")&&!ot.entryDeck)H(!0);return}if(v==="adder"){Bc();return}if(v==="closeadder"){dismissAdder();return}if(v==="undo"){Zl();return}if(v==="save"){Ql();return}if(v==="tfill"){Hi(+n.n);return}if(v==="prev"){Nn(-1);return}if(v==="next"){Nn(1);return}if(v==="close"){const viewer=t.closest(".viewer");if(viewer?.closePresentation)viewer.closePresentation();else navigateCardViewerClose();return}if(v==="flip"){flipViewerFace();return}if(v==="remove"){if(M.base==="list"){removeDecklistCard(n.s);return}K();var g=n.s;if(F[g]&&b.qty[g]>0&&!E.cmd.includes(g))pr(g,0,o(F[g].n)+" removed from the deck");return}if(v==="useprint"){Fd();return}if(v==="infinite-combos"){showInfiniteCombos(E);return}if(v==="cover"){rd();return}if(v==="cover-framing"){openCoverFraming();return}if(v==="covreset"){E.cover?(E.cover=null,P(),K(),H(!0),confirmSuccess("Commander artwork restored")):K();return}if(v==="planok"){var w=ia();E.plan=w?w.detected.id:E.plan,E.planOk=!0,P(),H(!0),confirmSuccess("Plan confirmed");return}if(v==="plan"){var k=ia();le('<h3>What does this deck do?</h3><p class="mut" style="margin-top:4px;font-size:14px">EverCraft Scores the Game Plan section against the plan you pick. Changing it asks for a recalculation.</p><div style="display:grid;gap:8px;margin-top:12px">'+Object.keys(ce).map(function(U){var Re=(E.plan||k&&k.detected.id)===U;return'<button class="printbtn" data-a="setplan" data-v="'+U+'" style="margin:0"><span><b>'+o(ce[U].label)+"</b><small>"+(k&&k.detected.id===U?"Detected":"")+"</small></span>"+(Re?m.check:"")+"</button>"}).join("")+"</div>");return}if(v==="setplan"){E.plan=n.v,E.planOk=!0,jn={},P(),K(),H(!0),A("Plan set to "+o((ce[n.v]?.label||n.v))+". Reanalyze to score it against this plan.",!1);return}if(v==="caesar-open"){openCaesar(t);return}if(v==="caesar-close"){caesarChat?.close();return}if(v==="caesar-reset"){const chat=caesarChat;chat.turns=[];chat.pending=false;chat.dialog.querySelector(".caesar-thread").replaceChildren();chat.dialog.querySelector(".caesar-form textarea").value="";chat.dialog.querySelector(".caesar-status").replaceChildren();refreshCaesar();chat.dialog.querySelector(".caesar-header button").focus();return}if(v==="nretry"){Bi(Number(n.i));return}if(v==="dictate"){Uu();return}if(v==="ntest"){testGameNightSwap(Number(n.i),Number(n.r));return}if(v==="nreplyopen"){openNoteReply(t);return}if(v==="nreplysend"){postNoteReply(Number(n.i));return}if(v==="trec"){var T=E.tests[+n.i];T&&(T.status=n.v,P(),H(!0));return}if(v==="upall"){Y.all=!Y.all,H(!0);return}if(v==="upbatch"){var z=Y.batch.indexOf(n.p);z>-1?Y.batch.splice(z,1):Y.batch.push(n.p),H(!0);return}if(v==="upclear"){Y.batch=[],H(!0);return}if(v==="uppreview"){K(),Y.batch=[n.p],H(!0);var J=document.getElementById("batch");J&&ve(J.getBoundingClientRect().top+re()-80,{behavior:"smooth"});return}if(v==="updetail"){Id(n.p);return}if(v==="uptest"){var fe=ga(n.p);K(),fe&&fa(fe.out.n,fe.inC.n,Ge(fe).why,"upgrades");return}if(v==="upapply"){var pe=Y.batch.map(ga).filter(Boolean);if(!pe.length||pe.length!==Y.batch.length||upgradeDraftIssues(pe).length||!$e(Ld(pe)).valid)return;var Pe=[];pe.forEach(function(U){[U.out.s,U.inC.s].forEach(function(Re){Pe.some(function(Ju){return Ju.s===Re})||Pe.push({s:Re,q:b.qty[Re]||0})})}),pe.forEach(function(U){Ga(U.inC),b.qty[U.out.s]=Math.max(0,(b.qty[U.out.s]||0)-1),b.qty[U.inC.s]=1,b.base[U.inC.s]===void 0&&(b.base[U.inC.s]=0)}),b.hist.push({t:"swap",s:pe[0].inC.s,prev:Pe}),Y.batch=[],H(!0),A("Applied "+pe.length+" swap"+(pe.length>1?"s":"")+" to your draft. Save to keep "+(pe.length>1?"them":"it")+".",!0);return}if(v==="pin"){var Be=n.id,It=h.pins.indexOf(Be);It>-1?h.pins.splice(It,1):h.pins.unshift(Be),P(),K(),H(!0),confirmSuccess(It>-1?"Deck unpinned":"Deck pinned");return}if(v==="deldeck"){var _a=h.decks[n.id];le("<h3>Delete "+o(_a.name)+'?</h3><p class="mut" style="margin-top:6px;font-size:14px">It is removed from this browser, with its notes and analysis history. This can\u2019t be undone.</p><div class="acts"><button class="btn" data-a="closesheet">Cancel</button><button class="btn pri danger" data-a="deldeckgo" data-id="'+o(n.id)+'">Delete</button></div>');return}if(v==="deldeckgo"){delete h.decks[n.id],h.pins=h.pins.filter(function(U){return U!==n.id}),b.id===n.id&&(b.id=null),P(),K(),location.hash="#/decks",H(!0),A("Deck deleted.",!1);return}if(v==="export"){K(),Zc(n.id);return}if(v==="excopy"){var Wn=document.getElementById("extext");Wn&&(navigator.clipboard?navigator.clipboard.writeText(Wn.value):Promise.reject()).then(function(){confirmSuccess("Decklist copied")}).catch(function(){Wn.select();try{document.execCommand("copy"),confirmSuccess("Decklist copied")}catch(U){A("Select the text and copy it.",!1)}});return}if(v==="exshare"){var tl=document.getElementById("extext");tl&&navigator.share&&navigator.share({title:"Decklist",text:tl.value}).catch(function(){});return}if(v==="psample"){B.text=xi;var nl=document.getElementById("ptext");nl&&(nl.value=xi),Bn();return}if(v==="ppreview"){Bn();return}if(v==="panalyze"){var al=Yt();if(!al||!al.ok)return;var rl=Mi(),u=document.getElementById("pprev");u&&(u.innerHTML=ft()),Xn(u||Bt),(!rl||!rl.valid)&&A("Analysis didn\u2019t finish. Check the list and try again.",!1);return}if(v==="psave"){openImportedDeck();return}if(v==="pdiscard"){var Gu=B.saved;B={text:"",rows:null,items:null,missing:[],busy:!1,saved:null,cmd:null,run:null,draft:null},location.hash="#/decks";return}if(v==="pfmedia"){openProfileMediaMenu(n.key);return}
 if(v==="pfmediachoose"){
   K();
   document.getElementById(n.key==="banner"?"bannerup":"avup")?.click();
@@ -15325,4 +15813,4 @@ if(v==="pfmediaremove"){
   return;
 }
 if(v==="pfsave"){void saveEditedProfile(t);return}
-if(v==="acc"){var Vu=t.parentNode,$u=Vu.classList.toggle("open");t.setAttribute("aria-expanded",$u);return}if(v==="scoreinfo"){Yl();return}}}),document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.querySelector(".drawer")&&!document.querySelector("#staging-friends[open]"))return closeDrawerFromInput();if(document.querySelector(".sheet"))return dismissSheet();if(document.querySelector(".adder"))return dismissAdder();document.querySelector(".viewer")&&document.querySelector(".v-top [data-a=close]").click();return}!document.querySelector(".viewer")||document.querySelector(".sheet")||(e.key==="ArrowRight"&&Nn(1),e.key==="ArrowLeft"&&Nn(-1))}),window.addEventListener("resize",function(){document.querySelector(".viewer")&&ba(!1)}),tt&&(window.__ec={ring:Jn,loadEngine:lr,runEngineOn:cr,ENGINE_COMMIT:zt,ENG:V,parseOracleTokens:ir,tkList:on,tkSig:kt,tkEnsure:Ra,loadImg:bn,imgCached:Ps,scryCdn:We,prefetchImgs:Zn,persistSafe:P,canView:di,activeShares:dt,createShare:ui,makePrivate:fi,revokeShares:Er,isPrivate:An,visEnsure:qe,shareUrl:Cr,viewerOf:li,LB:function(){return W},OCR:function(){return Oo},scanNames:os,scanMatch:To,PT:function(){return S},SCN:function(){return j},src:Te,getCard:$,openDeck:vt,PS:B,AD:He,V:L,st:b,SV:h,anState:Ht,lastRun:ue,PK:function(){return O},CD:function(){return q},UP:Y,FEED:function(){return G},fitsFor:De,upFor:pt,deckArt:Rt,total:ke,changes:Dt,validateDeck:ta,by:function(){return F},DK:function(){return E},FAULT:at,cur:M,analyze:$e}),location.hash||history.replaceState(null,"",location.pathname+location.search+"#/home");function lf(){Object.keys(h.decks).forEach(function(e){var t=h.decks[e];if(!(t.kind!=="sample"||t.runs&&t.runs.length)){var n=de(t.cards,t);if(n.ok){var a=$e(t.cards,t);!a||a.valid===!1||(t.runs=t.runs||[],t.runs.push({at:X(),key:it(t),from:"sample",score:a.score,bracket:a.bracket,plan:a.plan,count:n.count,list:Object.assign({},t.cards),incomplete:a.incomplete,swing:null}))}}}),P()}Gn(),markLocalShell(),refreshInboxBell()})();
+if(v==="acc"){var Vu=t.parentNode,$u=Vu.classList.toggle("open");t.setAttribute("aria-expanded",$u);return}if(v==="scoreinfo"){Yl();return}}}),document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.querySelector(".drawer")&&!document.querySelector("#staging-friends[open]"))return closeDrawerFromInput();if(document.querySelector(".sheet"))return dismissSheet();if(document.querySelector(".adder"))return dismissAdder();document.querySelector(".viewer")&&document.querySelector(".v-top [data-a=close]").click();return}W||!document.querySelector(".viewer")||document.querySelector(".sheet")||(e.key==="ArrowRight"&&Nn(1),e.key==="ArrowLeft"&&Nn(-1))}),window.addEventListener("resize",function(){document.querySelector(".viewer")&&ba(!1)}),tt&&(window.__ec={ring:Jn,loadEngine:lr,runEngineOn:cr,ENGINE_COMMIT:zt,ENG:V,parseOracleTokens:ir,tkList:on,tkSig:kt,tkEnsure:Ra,loadImg:bn,imgCached:Ps,scryCdn:We,prefetchImgs:Zn,persistSafe:P,canView:di,activeShares:dt,createShare:ui,makePrivate:fi,revokeShares:Er,isPrivate:An,visEnsure:qe,shareUrl:Cr,viewerOf:li,LB:function(){return W},OCR:function(){return Oo},scanNames:os,scanMatch:To,PT:function(){return S},SCN:function(){return j},src:Te,getCard:$,openDeck:vt,PS:B,AD:He,V:L,st:b,SV:h,anState:Ht,lastRun:ue,PK:function(){return O},CD:function(){return q},UP:Y,FEED:function(){return G},fitsFor:De,upFor:pt,deckArt:Rt,total:ke,changes:Dt,validateDeck:ta,by:function(){return F},DK:function(){return E},FAULT:at,cur:M,analyze:$e}),location.hash||history.replaceState(null,"",location.pathname+location.search+"#/home");function lf(){Object.keys(h.decks).forEach(function(e){var t=h.decks[e];if(!(t.kind!=="sample"||t.runs&&t.runs.length)){var n=de(t.cards,t);if(n.ok){var a=$e(t.cards,t);!a||a.valid===!1||(t.runs=t.runs||[],t.runs.push({at:X(),key:it(t),from:"sample",score:a.score,bracket:a.bracket,plan:a.plan,count:n.count,list:Object.assign({},t.cards),incomplete:a.incomplete,swing:null}))}}}),P()}Gn(),markLocalShell(),refreshInboxBell()})();
