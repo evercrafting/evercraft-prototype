@@ -1995,24 +1995,29 @@ function ai(){return'<button class="ib" data-a="drawer" aria-label="Open menu" a
     return;
   }
   if(!id)return;
-  const isLair=input.dataset.alertKind==="sl";
-  if(isLair&&input.checked){
-    const drop=G?.sl?.find(item=>item.id===id);
-    if(!secretLairCanRemind(drop)){
-      input.checked=!!h.feed.alerts[id];
-      A("This drop is no longer upcoming.",false);
-      syncSecretLairReminders();
-      return;
-    }
+  if(!setMagicReleaseReminder(id,input.checked,input.dataset.alertKind==="sl")){
+    input.checked=!!h.feed.alerts[id];
+  }
+});
+function setMagicReleaseReminder(id,enabled,isLair){
+  if(isLair&&enabled&&!secretLairCanRemind(G?.sl?.find(item=>item.id===id))){
+    A("This drop is no longer upcoming.",false);
+    syncSecretLairReminders();
+    return false;
   }
   const previous=h.feed.alerts[id];
-  h.feed.alerts[id]=input.checked;
-  if(!P()){h.feed.alerts[id]=previous;input.checked=!!previous;A("Couldn’t save this reminder.",false);return}
+  h.feed.alerts[id]=enabled;
+  if(!P()){
+    h.feed.alerts[id]=previous;
+    A("Couldn’t save this reminder.",false);
+    return false;
+  }
   updateMagicReminderLabels(id);
   refreshMagicReminderList();
   if(isLair)syncSecretLairReminders();
-  confirmSuccess(input.checked?"Release reminder saved":"Release reminder off");
-});
+  confirmSuccess(enabled?"Release reminder saved":"Release reminder off");
+  return true;
+}
 function inboxItems(){
   const entries=[{id:"news:inbox",type:"News",title:"Notification center is here",detail:"Find release reminders and social updates in one place.",date:Date.UTC(2026,11,3)}];
   const seen=h.feed.inboxRead||{};
@@ -2276,12 +2281,16 @@ function syncSecretLairReminders(){
       if(document.activeElement===input)card?.focus({preventScroll:true});
       if(drop&&card?.classList.contains("release-card")){
         card.querySelector(".release-status").textContent=secretLairReleaseStatus(drop,now);
+        const date=card.querySelector(".magic-meta-date");
+        if(date)date.outerHTML=secretLairBrowseDate(drop,now);
+        card.querySelector("[data-magic-lair-countdown]")?.remove();
         card.querySelector(".release-details .release-source")?.remove();
         reminder.insertAdjacentHTML("beforebegin",releaseSource(drop.url||drop.source,"Check official availability"));
       }
       reminder.remove();
     }
   }
+  if(Bt.querySelector(".magic-reminder-manager[open]"))refreshMagicReminderList();
   if(Number.isFinite(nextDue))secretLairReminderTimer=setTimeout(syncSecretLairReminders,Math.min(nextDue-now,21600000));
 }
 window.addEventListener("pageshow",syncSecretLairReminders);
@@ -2316,7 +2325,7 @@ function accountSocialMenu(){
   return '<p class="dr-h">Social</p><a data-staging-social="friends" href="#/account-friends">'+m.people+
     '<span>Social</span>'+m.next+'</a>';
 }
-var cc=[["Quick Actions",[["newdeck","New Deck",m.newd],["import","Import Deck",m.imp]]],["Discover",[["install","Install EverCraft",m.install,"inst"],["share-application","Share EverCraft",m.link]]],["Social",[["./social-preview.html?view=friends","Friends",m.people,"social"],["./social-preview.html?view=pods","Pods",menuPods,"social"]]],["Resources",[["#/tools/ask","Ask a Rules Question",m.book],["#/tools","Tools",m.tools],["#/guide/brackets","Commander Brackets Guide",menuBrackets],["#/guide/score","How EverCraft Score Works",m.gauge]]],["Account",[["#/profile","Profile",m.user],["#/settings","Settings",m.gear],["#/help","Help & Feedback",m.help]]]];function dc(instant=false){if(document.querySelector(".drawer"))return;xn();var e=document.createElement("div");e.className="dr-bg",e.dataset.a="closedrawer";var t=document.createElement("aside");t.className="drawer",t.setAttribute("role","dialog"),t.setAttribute("aria-modal","true"),t.setAttribute("aria-label","Menu"),t.innerHTML='<div class="dr-top"><img src="brand/evercraft-icon-small-red.svg" alt="" width="34" height="34"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft" width="98" height="19"><button class="ib" data-a="closedrawer" aria-label="Close menu">'+m.x+'</button></div><a class="dr-acct" href="#/profile" data-a="closedrawer">'+Gt("lg")+"<div><b>"+o(window.EvercraftAccount?.snapshot().name||lt())+'</b><small>'+o(window.EvercraftAccount?.snapshot().state==="signed-in"?"Signed in":"Decks on this device")+'</small></div></a><nav class="dr-nav"><a href="#/new" data-a="closedrawer">'+m.spark+'<span>New in Magic</span>'+m.next+'</a>'+(accountSocialBeta?accountSocialMenu():"")+cc.filter(a=>!accountSocialBeta||a[0]!=="Social").map(function(a){var r=a[1].filter(function(s){return!(s[3]==="inst"&&Qo())&&!(accountSocialBeta&&s[0]==="#/profile")});return r.length?'<p class="dr-h">'+a[0]+"</p>"+r.map(function(s){return s[3]==="social"||s[0][0]==="#"?'<a href="'+s[0]+'" data-a="closedrawer">'+s[2]+"<span>"+s[1]+"</span>"+m.next+"</a>":'<button data-a="'+s[0]+'">'+s[2]+"<span>"+s[1]+"</span>"+m.next+"</button>"}).join(""):""}).join("")+'<button class="out" data-a="signout">'+m.out+"<span>Sign Out</span></button></nav>",document.body.appendChild(e),document.body.appendChild(t);
+var cc=[["Quick Actions",[["newdeck","New Deck",m.newd],["import","Import Deck",m.imp]]],["Discover",[["install","Install EverCraft",m.install,"inst"],["share-application","Share EverCraft",m.link]]],["Social",[["./social-preview.html?view=friends","Friends",m.people,"social"],["./social-preview.html?view=pods","Pods",menuPods,"social"]]],["Resources",[["#/tools/ask","Ask a Rules Question",m.book],["#/tools","Tools",m.tools],["#/guide/brackets","Commander Brackets Guide",menuBrackets],["#/guide/score","How EverCraft Score Works",m.gauge]]],["Account",[["#/profile","Profile",m.user],["#/settings","Settings",m.gear],["#/help","Help & Feedback",m.help]]]];function dc(instant=false){if(document.querySelector(".drawer"))return;xn();var e=document.createElement("div");e.className="dr-bg",e.dataset.a="closedrawer";var t=document.createElement("aside");t.className="drawer",t.setAttribute("role","dialog"),t.setAttribute("aria-modal","true"),t.setAttribute("aria-label","Menu"),t.innerHTML='<div class="dr-top"><img src="brand/evercraft-icon-small-red.svg" alt="" width="34" height="34"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft" width="98" height="19"><button class="ib" data-a="closedrawer" aria-label="Close menu">'+m.x+'</button></div><a class="dr-acct" href="#/profile" data-a="closedrawer">'+Gt("lg")+"<div><b>"+o(window.EvercraftAccount?.snapshot().name||lt())+'</b><small>'+o(window.EvercraftAccount?.snapshot().state==="signed-in"?"Signed in":"Decks on this device")+'</small></div></a><nav class="dr-nav"><a href="#/new" data-a="closedrawer">'+m.spark+'<span>New Releases</span>'+m.next+'</a>'+(accountSocialBeta?accountSocialMenu():"")+cc.filter(a=>!accountSocialBeta||a[0]!=="Social").map(function(a){var r=a[1].filter(function(s){return!(s[3]==="inst"&&Qo())&&!(accountSocialBeta&&s[0]==="#/profile")});return r.length?'<p class="dr-h">'+a[0]+"</p>"+r.map(function(s){return s[3]==="social"||s[0][0]==="#"?'<a href="'+s[0]+'" data-a="closedrawer">'+s[2]+"<span>"+s[1]+"</span>"+m.next+"</a>":'<button data-a="'+s[0]+'">'+s[2]+"<span>"+s[1]+"</span>"+m.next+"</button>"}).join(""):""}).join("")+'<button class="out" data-a="signout">'+m.out+"<span>Sign Out</span></button></nav>",document.body.appendChild(e),document.body.appendChild(t);
   const reveal=()=>{t.classList.add("on");e.classList.add("on");};
   if(instant)reveal();else requestAnimationFrame(reveal);
   t.querySelector("[data-a=closedrawer]")?.focus({preventScroll:true});
@@ -9466,10 +9475,19 @@ function warmDirectoryIntent(event){
 }
 document.addEventListener("error",event=>{
   const image=event.target;
-  if(!image.dataset?.feedFallback)return;
-  const alternate=image.dataset.feedFallback;
-  delete image.dataset.feedFallback;
-  if(alternate!==image.getAttribute("src"))image.src=alternate;
+  const alternate=image.dataset?.feedFallback;
+  if(alternate){
+    delete image.dataset.feedFallback;
+    if(alternate!==image.getAttribute("src")){
+      image.src=alternate;
+      return;
+    }
+  }
+  if(image.hasAttribute?.("data-magic-preview-thumb")){
+    image.hidden=true;
+    const label=image.nextElementSibling;
+    if(label?.classList.contains("magic-preview-art-placeholder"))label.hidden=false;
+  }
 },true);
 var magicThumbnailsWarmed=false;
 function warmMagicThumbnails(){
@@ -9498,7 +9516,7 @@ function releaseViewerEntries(list){
   if(group==="directory")return (Et.releaseViewer||[]).map(row=>row.targets?
     releaseViewerEntry(directoryPrintingCard(row),directoryPrintingArtwork(row),row.sid,String(row.set).toLowerCase()+"/"+row.cn):
     feedCard(row)).filter(row=>row.printing.large);
-  if(group==="previews")return Ma().map(feedCard).filter(row=>row.printing.large);
+  if(group==="previews")return magicPreviewPresentationGroups(Ma()).flatMap(group=>group.rows).map(feedCard).filter(row=>row.printing.large);
   if(group==="releases")return oo().map(feedCard).filter(row=>row.printing.large);
   if(group==="printings")return Qr().map(printing);
   if(group==="lair")return Kd().map(({k,drop})=>feedCard(po(k,drop))).filter(row=>row.printing.large);
@@ -9569,38 +9587,42 @@ function directoryPrintingCard(row){
   return {...row.card,set:row.set,cn:row.cn,sid:row.sid||"",setName:row.set.toUpperCase(),uri:row.uri||null,
     usd:null,lang:row.lang||"en",remote:{small:newPrintingRemoteThumbnail(row)},fin:row.finishes||[]};
 }
-function directoryCard(card,list,matches=[],index=0,printing=null,recommended=false){
+function directoryCard(card,list,matches=[],index=0,printing=null,recommended=false,options={}){
+  const magicPreview=options.magicPreview===true;
   const exact=printing?directoryPrintingCard(printing):card;
   const primary=printing?newPrintingThumbnail(printing):feedThumbnail(exact)||searchCardThumbnail(exact);
   const url=primary&&Ps(primary)?primary:printing?primary:(exact.remote?.normal||primary);
   const fallback=primary!==url?primary:feedAlternateThumbnail(exact);
   const key=exact.sid||exact.set+"/"+exact.cn+":"+exact.s;
-  Et.exactCards.set(key,exact);
+  if(magicPreview)magicPreviewExactCards.set(key,exact);
+  else Et.exactCards.set(key,exact);
   const large=printing?directoryPrintingArtwork(printing):releaseViewerArt(exact);
   const eager=index<6&&!navigator.connection?.saveData;
-  const image=url?'<img src="'+o(url)+'"'+(fallback&&fallback!==url?' data-feed-fallback="'+o(fallback)+'"':"")+
+  const placeholder='<span class="magic-preview-art-placeholder" aria-hidden="true"'+(url?' hidden':"")+'>'+m.image+'<span>Art unavailable</span></span>';
+  const image=url?'<img src="'+o(url)+'"'+(magicPreview?' data-magic-preview-thumb':"")+(fallback&&fallback!==url?' data-feed-fallback="'+o(fallback)+'"':"")+
     (large?' data-directory-art="'+o(key)+'" data-lbs="'+o(exact.s)+'" data-release-key="'+o(printing?String(printing.set).toLowerCase()+"/"+printing.cn:releaseViewerKey(exact))+'" data-release-art="'+o(large)+'" data-release-sid="'+o(exact.sid||"")+'"':"")+
-    ' alt="" width="146" height="204" loading="'+(eager?"eager":"lazy")+'" decoding="async"'+(index<3&&eager?' fetchpriority="high"':"")+'>':'<span>Art unavailable</span>';
+    ' alt="" width="146" height="204" loading="'+(eager?"eager":"lazy")+'" decoding="async"'+(index<3&&eager?' fetchpriority="high"':"")+'>'+(magicPreview?placeholder:""):(magicPreview?placeholder:'<span>Art unavailable</span>');
   const title='<b>'+o(exact.n)+'</b>';
   const finish=Ne[exact.fin?.[0]]||"";
   const language=exact.lang&&exact.lang!=="en"?exact.lang.toUpperCase():"";
-  const subtitle=[exact.preview&&exact.released?"Releases "+Ot(exact.released):"",!exact.preview&&finish,language].filter(Boolean).join(" · ");
-  const edition=[exact.setName||exact.set,exact.cn?"#"+exact.cn:""].filter(Boolean).join(" · ");
+  const subtitle=[!magicPreview&&exact.preview&&exact.released?"Releases "+Ot(exact.released):"",!exact.preview&&finish,language].filter(Boolean).join(" · ");
+  const edition=[magicPreview?exact.set.toUpperCase():exact.setName||exact.set,exact.cn?"#"+exact.cn:""].filter(Boolean).join(" · ");
   const match=matches[0];
   const fit=match?'<span class="card-fit-line"><em class="fits1">Could fit '+o(match.deck.name.split(/[:,]/)[0])+'</em>'+(matches.length>1?'<span class="card-fit-count">+'+(matches.length-1)+' more</span>':"")+'</span>':"";
-  const printMeta=[printing&&exact.set.toUpperCase()+" #"+exact.cn,!exact.preview&&finish,language].filter(Boolean).join(" · ");
+  const printMeta=[(printing||magicPreview)&&exact.set&&exact.cn&&exact.set.toUpperCase()+" #"+exact.cn,!exact.preview&&finish,language].filter(Boolean).join(" · ");
   const printLabel=printMeta?'<small class="directory-print-id">'+o(printMeta)+'</small>':"";
   const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(Xs(exact).t)+'</small>'+(subtitle?'<small>'+o(subtitle)+'</small>':"")+fit+
     (recommended&&match?'<small>'+o(Zd(match.why))+'</small>':"")+'</span>':'<span class="directory-card-name">'+title+'</span>'+printLabel+fit;
-  const price=exact.preview?'<small class="directory-preview">Preview</small>':livePriceMarkup(exact,null,exact.fin?.[0]);
-  const attr='data-cxpick="'+o(exact.s)+'" data-directory-exact="'+o(key)+'"';
-  const body='<span class="directory-card-art">'+image+'</span>'+caption+'<span class="directory-price">'+price+'</span>';
+  const price=magicPreview?"":'<span class="directory-price">'+(exact.preview?'<small class="directory-preview">Preview</small>':livePriceMarkup(exact,null,exact.fin?.[0]))+'</span>';
+  const attr='data-cxpick="'+o(exact.s)+'" '+(magicPreview?'data-magic-preview-exact':'data-directory-exact')+'="'+o(key)+'"';
+  const body='<span class="directory-card-art">'+image+'</span>'+caption+price;
   const target=printing?.targets?.values().next().value;
   const action=printing?(printing.targets.size===1?'<a class="directory-card frow" href="'+o(newPrintingDeckLink(printing,target))+'">'+body+'</a>':
     '<button class="directory-card frow" data-a="printing-decks" data-set="'+o(printing.set)+'" data-cn="'+o(printing.cn)+'">'+body+'</button>'):
     '<button type="button" class="directory-card frow" '+attr+'>'+body+'</button>';
   const enlarge=large&&url&&!recommended?'<button type="button" class="directory-enlarge" data-a="directory-enlarge" aria-label="Enlarge '+o(exact.n)+' artwork"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg></button>':"";
-  return '<li class="'+(recommended?"directory-rec":"fitem-row")+'">'+action+enlarge+'</li>';
+  const reminder=magicPreview&&exact.feedId?releaseReminder({id:exact.feedId,n:exact.n},exact.released):"";
+  return '<li class="'+(recommended?"directory-rec":"fitem-row")+'"'+(magicPreview&&exact.feedId?' data-release-id="'+o(exact.feedId)+'" tabindex="-1"':"")+'>'+action+enlarge+reminder+'</li>';
 }
 I["directory-enlarge"]=function(action,button){
   const art=button.closest("li")?.querySelector("img[data-directory-art]");
@@ -9613,7 +9635,7 @@ function Jd(){
   const list=h.prefs.cxLayout==="list",fits=!!h.prefs.cxFits,limit=Et.lim||12;
   const allDecks=view==="printings"?[]:discoveryDecks();
   const decks=directoryFitDecks(allDecks);
-  if(!G){Xr();return directoryToolbar(view,allDecks,decks,0)+catalogStatus('Loading what’s new in Magic…',true)}
+  if(!G){Xr();return directoryToolbar(view,allDecks,decks,0)+catalogStatus('Loading new releases…',true)}
   if(G.error)return directoryToolbar(view,allDecks,decks,0)+directoryEmpty("What’s new didn’t load","You can still search the full card catalog.");
   const cards=view==="printings"?Qr().map(printing=>({card:printing.card,printing,matches:[]})):
     (view==="upcoming"?Ma():lo()).map(card=>({card,matches:De(card,decks)}));
@@ -9805,7 +9827,7 @@ function Xd(){
     }
     return picked.length===3;
   });
-  var heading='<h2 class="vh2">New for your decks <a class="link" href="#/new">New in Magic '+m.next+'</a></h2>';
+  var heading='<h2 class="vh2">New for your decks <a class="link" href="#/new">New Releases '+m.next+'</a></h2>';
   if(!picked.length)return heading+'<p class="credit">'+(decks.length?"No releases from the last 30 days have a checked fit yet.":"Analyze a saved deck to get new card matches.")+'</p>';
   feedEagerRemaining=3;
   return heading+'<ul class="flist compact">'+picked.map(function({card,fit}){
@@ -10030,17 +10052,17 @@ function Qd(route){
   var detail=route==="releases"||route==="printings"?route:null;
   return ae({})+'<main class="screen cards-page magic-screen">'+primaryArtwork("new","magic-original-art")+'<div class="sec cards-surface">'+
     '<section class="cards-masthead magic-masthead" aria-labelledby="cards-title">'+
-    '<div class="magic-title-row"><div><p class="magic-kicker">Magic: The Gathering</p><h1 id="cards-title">New in Magic</h1></div>'+
+    '<div class="magic-title-row"><div><p class="magic-kicker">WHAT’S NEXT</p><h1 id="cards-title">New Releases</h1></div>'+
     magicReminderManager()+'</div>'+
     '<label class="search big">'+m.search+'<span class="vh">Search new releases</span>'+
     '<input id="cq" type="search" placeholder="Search new releases" value="'+o(magicSearch)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label></section>'+
-    '<div class="cxbar"><div class="seg magic-tabs" role="tablist" aria-label="New in Magic">'+
+    '<div class="cxbar"><div class="seg magic-tabs" role="tablist" aria-label="New Releases">'+
       Object.keys(fo).map(function(key){
         return '<a role="tab" id="magic-tab-'+key+'" aria-controls="cres" tabindex="'+(tab===key?"0":"-1")+
           '" data-magic-tab="'+key+'" href="#/new/'+key+'" class="'+(tab===key?"on":"")+'" aria-selected="'+(tab===key)+'">'+fo[key]+'</a>';
       }).join("")+
     '</div></div><section class="feed cres" id="cres" role="tabpanel" aria-labelledby="magic-tab-'+tab+'" aria-live="polite">'+magicFeed(tab,detail)+'</section></div>'+
-    '<section class="sec"><details class="admin"><summary>Admin \xB7 add an official source link</summary><p class="credit">If automation misses a reveal, paste the official Wizards or Secret Lair link. In this prototype it is kept in this browser for review; the backend will verify and merge it.</p><label class="fld"><span>Official link</span><input id="adminurl" type="url" placeholder="https://magic.wizards.com/\u2026"></label><button class="btn sm" data-a="adminadd">Queue for review</button>'+(h.feed.admin&&h.feed.admin.length?'<ul class="mut">'+h.feed.admin.map(function(a){return"<li>"+o(a)+" \xB7 pending review</li>"}).join("")+"</ul>":"")+'</details><p class="legal">'+o(G&&G.notice||"")+" Card facts and card images from Scryfall. Product imagery accompanies official release listings. All artwork belongs to its respective rights holders.</p></section></main>";
+    '<section class="sec"><details class="admin"><summary>Admin \xB7 add an official source link</summary><p class="credit">If automation misses a reveal, paste the official Wizards or Secret Lair link. In this prototype it is kept in this browser for review; the backend will verify and merge it.</p><label class="fld"><span>Official link</span><input id="adminurl" type="url" placeholder="https://magic.wizards.com/\u2026"></label><button class="btn sm" data-a="adminadd">Queue for review</button>'+(h.feed.admin&&h.feed.admin.length?'<ul class="mut">'+h.feed.admin.map(function(a){return"<li>"+o(a)+" \xB7 pending review</li>"}).join("")+"</ul>":"")+'</details><p class="legal">'+o(G&&G.notice||"")+" Card facts and images from Scryfall. Product imagery belongs to its respective rights holders. <a class=\"link\" href=\"./privacy.html#artwork-credits\">Legal &amp; artwork credits</a></p></section></main>";
 }
 function eu(e){var t=Ma(),n=oo(),a=Qr(),r=Kd();return(e!=="printings"&&e!=="releases"?magicPreviewGroups(t):"")+(e!=="printings"?'<h2 class="vh2">New Releases that fit your decks \xB7 '+n.length+'</h2><ul class="flist" data-release-group="releases">'+n.slice(0,30).map(function(s){return es(s,{showFits:true})}).join("")+"</ul>":"")+(e!=="releases"?'<h2 class="vh2">New Printings of cards you run \xB7 '+a.length+'</h2><ul class="flist" data-release-group="printings">'+a.map(uo).join("")+"</ul>":"")+(e!=="releases"&&r.length?'<h2 class="vh2">Mechanically new in Secret Lair</h2><ul class="flist" data-release-group="lair">'+r.slice(0,8).map(function(s){var i=po(s.k,s.drop),l=De(i);return'<li class="fitem-row">'+Ta(i)+'<button class="frow" data-slcard="'+o(s.k.s)+'"><span class="fr-t"><b>'+o(s.k.n)+"</b><small>"+o(s.drop.title)+" \xB7 Commander: "+o(String(s.k.legal||"unknown").replace(/_/g," "))+"</small>"+(l.length?'<em class="fits1">Could fit '+o(io(l))+"</em>":"")+"</span>"+m.next+"</button></li>"}).join("")+"</ul>":"")}function po(e,t){var n=Se[e.s];return n||(n={s:e.s,n:e.n,tl:e.tl||"",mc:"",mv:0,ot:e.ot||"",ci:e.ci||[],kw:[],gc:!1,uri:e.uri,oid:e.oid,set:(e.set||"").toUpperCase(),setName:t.title,cn:e.cn,legal:e.legal==="legal"?"legal":"not_legal",faces:[{n:e.n,tl:e.tl||"",mc:"",ot:e.ot||""}],layout:"normal",produced:[],usd:null,fin:(e.finishes||["nonfoil"]).slice(0,1),preview:e.legal!=="legal",status:e.legal==="legal"?"released":"preview",statusLabel:"Secret Lair",source:{url:t.url,label:"Official drop"}},Se[e.s]=n,te[e.s]=n,n),n.remote=revealImage(n),n}var releaseArtwork={
   "precon:nac:merfolk-regiment": [
@@ -10206,6 +10228,9 @@ Bt.addEventListener("error",event=>{
   if(fallback){
     delete image.dataset.releaseArtFallback;
     image.closest(".release-art")?.classList.remove("release-drop-promo");
+    image.removeAttribute("width");
+    image.removeAttribute("height");
+    image.alt="Official product artwork";
     const source=image.closest(".release-top")?.querySelector(".release-drop-attribution");
     if(source)source.remove();
     image.src=fallback;
@@ -10271,6 +10296,11 @@ function releaseDatePassed(date){
   }
   return new Date(date).getTime()<=Date.now();
 }
+function secretLairExactTime(value){
+  if(typeof value!=="string"||!Number.isFinite(releaseDay(value))||
+     !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value))return NaN;
+  return Date.parse(value);
+}
 function secretLairSchedule(item){
   if(!item?.id||!item.source||/^(?:cancell?ed(?:_sale)?|postponed|ended|sale_ended|sold_out)$/.test(item.status||""))return null;
   const start=item.start;
@@ -10278,8 +10308,7 @@ function secretLairSchedule(item){
   if(typeof start!=="string"||!Number.isFinite(releaseDay(start)))return null;
   // A verified calendar date is not a sale time. Don't import an earlier drop’s time or default to midnight.
   if(/^\d{4}-\d{2}-\d{2}$/.test(start))return {day:start};
-  if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(start))return null;
-  const at=Date.parse(start);
+  const at=secretLairExactTime(start);
   return Number.isFinite(at)?{at}:null;
 }
 function secretLairReminderAt(item){
@@ -10288,22 +10317,31 @@ function secretLairReminderAt(item){
 const secretLairStoreDate=new Intl.DateTimeFormat("en-US",{
   timeZone:"America/Los_Angeles",year:"numeric",month:"numeric",day:"numeric"
 });
+function secretLairStoreDay(now){
+  const fields=Object.fromEntries(secretLairStoreDate.formatToParts(now).map(part=>[part.type,part.value]));
+  return Date.UTC(+fields.year,+fields.month-1,+fields.day);
+}
 function secretLairCanRemind(item,now=Date.now()){
   const schedule=secretLairSchedule(item);
   if(!schedule)return false;
   if(schedule.pending)return true;
   if(!schedule.day)return schedule.at>now;
-  const fields=Object.fromEntries(secretLairStoreDate.formatToParts(now).map(part=>[part.type,part.value]));
-  return releaseDay(schedule.day)>=Date.UTC(+fields.year,+fields.month-1,+fields.day);
+  return releaseDay(schedule.day)>=secretLairStoreDay(now);
+}
+function secretLairEndPassed(value,now){
+  if(/^\d{4}-\d{2}-\d{2}$/.test(value||""))return releaseDay(value)<secretLairStoreDay(now);
+  return secretLairExactTime(value)<=now;
 }
 function secretLairReleaseStatus(item,now=Date.now()){
   const schedule=secretLairSchedule(item);
   if(/^(?:cancell?ed(?:_sale)?)$/.test(item.status||""))return "Drop cancelled";
   if(item.status==="postponed")return "Drop postponed";
-  if(/^(?:ended|sale_ended|sold_out)$/.test(item.status||"")||Date.parse(item.end||"")<=now)return "Sale ended";
+  if(item.status==="sold_out")return "Sold out";
+  if(/^(?:ended|sale_ended)$/.test(item.status||"")||secretLairEndPassed(item.end,now))return "Sale ended";
   if(schedule?.pending)return "Sale date to be announced";
   if(secretLairCanRemind(item,now))return schedule.day?"Sale time to be announced":"Upcoming";
-  return schedule?.at<=now?"Release already started":"Check availability";
+  if(schedule?.day)return "Sale date passed";
+  return "Availability unverified";
 }
 function releaseReminderStatus(checked,isLair=false,pending=false){
   return checked?"Reminder set":"Remind me";
@@ -10331,30 +10369,51 @@ function updateMagicReminderLabels(id){
       input.checked,input.dataset.alertKind==="sl",input.hasAttribute("data-alert-pending"));
   }
 }
+const releaseCalendarClock='<svg class="magic-calendar-clock" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v4m8-4v4M4 10h15m.5.5V6A1.5 1.5 0 0 0 18 4.5H6A2 2 0 0 0 4 6.5v12A1.5 1.5 0 0 0 5.5 20H11"/><circle cx="17.5" cy="17.5" r="4.5"/><path d="M17.5 15v2.5l1.5 1"/></svg>';
 function magicReminderManager(){
-  return '<details class="magic-reminder-manager"'+(M.q["notification-test"]==="opened"?" open":"")+'><summary aria-label="Release reminders">'+notificationBell+'</summary>'+
+  return '<details class="magic-reminder-manager"'+(M.q["notification-test"]==="opened"?" open":"")+'><summary aria-label="Release reminders">'+releaseCalendarClock+'</summary>'+
     '<div class="magic-reminder-panel"><h2>Release reminders</h2>'+
-    '<label class="tog"><span><b>In-app reminders</b><small>This device only. Pausing keeps your saved reminders.</small></span>'+
-    '<input type="checkbox" aria-label="Magic release reminders" data-release-reminders-setting'+
-      (h.feed.releaseRemindersPaused!==true?' checked':'')+'><i></i></label>'+
+    '<label class="magic-reminder-setting"><span><b>In-app reminders</b><small>Saved in this browser. Pausing keeps your reminders.</small></span>'+
+    '<span class="magic-switch"><input type="checkbox" role="switch" aria-label="Magic release reminders" data-release-reminders-setting'+
+      (h.feed.releaseRemindersPaused!==true?' checked':'')+'><span aria-hidden="true"></span></span></label>'+
     '<div data-magic-saved>'+magicSavedReminders()+'</div>'+phoneNotificationTest()+'</div></details>';
 }
 function refreshMagicReminderList(){
   const target=Bt.querySelector("[data-magic-saved]");
-  if(target)target.innerHTML=magicSavedReminders();
+  if(!target)return;
+  const markup=magicSavedReminders();
+  if(target.magicReminderMarkup!==markup){
+    target.innerHTML=markup;
+    target.magicReminderMarkup=markup;
+  }
 }
 function magicSavedReminders(){
   const saved=h.feed.alerts||{};
   if(!G||G.error)return '<p class="magic-empty">'+(G?.error?"Release reminders couldn’t load.":"Loading saved reminders…")+'</p>';
   const entries=[["previews",G.previews],["precons",G.precons],["sl",G.sl]].flatMap(([tab,items])=>
-    items.filter(item=>saved[item.id]&&(tab==="sl"?secretLairCanRemind(item):!releaseDatePassed(item.released)))
-    .map(item=>({tab,item,date:tab==="sl"?item.start:item.released})));
-  entries.sort((a,b)=>(releaseDay(a.date)||Infinity)-(releaseDay(b.date)||Infinity)||a.item.id.localeCompare(b.item.id));
+    items.filter(item=>saved[item.id]&&(tab==="sl"?secretLairCanRemind(item):Number.isFinite(releaseDay(item.released))&&!releaseDatePassed(item.released)))
+    .map(item=>({tab,item,date:tab==="sl"?item.start:item.released,title:item.deck||item.title||item.card?.n||"Release"})));
   if(!entries.length)return '<p class="magic-empty">No upcoming reminders saved. Tap a release bell to add one.</p>';
-  return '<h3>Saved reminders <span>'+entries.length+'</span></h3><ul>'+entries.map(({tab,item,date})=>
-    '<li><a href="#/new/'+tab+'?release='+encodeURIComponent(item.id)+'"><b>'+
-      o(item.deck||item.title||item.card?.n)+'</b><small>'+o(date?mo(date):"Date to be announced")+'</small>'+m.next+'</a></li>').join("")+'</ul>';
+  const dated=entries.filter(row=>Number.isFinite(releaseDay(row.date))).sort((a,b)=>
+    releaseDay(a.date)-releaseDay(b.date)||((secretLairExactTime(a.date)||Infinity)-(secretLairExactTime(b.date)||Infinity))||
+    a.title.localeCompare(b.title)||a.item.id.localeCompare(b.item.id));
+  const undated=entries.filter(row=>!Number.isFinite(releaseDay(row.date))).sort((a,b)=>a.title.localeCompare(b.title));
+  const group=(heading,rows)=>rows.length?'<h4>'+heading+'</h4><ul>'+rows.map(({tab,item,date,title})=>
+    '<li><a href="#/new/'+tab+'?release='+encodeURIComponent(item.id)+'"><b>'+o(title)+'</b><small>'+
+      (date?'<time datetime="'+o(date)+'">'+o(mo(date))+'</time>':"Date to be announced")+
+      '</small>'+m.next+'</a><button type="button" class="magic-reminder-remove" data-a="magic-reminder-remove" data-v="'+o(item.id)+
+      '" aria-label="Remove reminder for '+o(title)+'">'+m.x+'</button></li>').join("")+'</ul>':"";
+  return '<h3>Saved reminders <span>'+entries.length+'</span></h3>'+group("Scheduled",dated)+group("Date to be announced",undated);
 }
+I["magic-reminder-remove"]=function({v},button){
+  const manager=button.closest(".magic-reminder-manager");
+  if(!manager?.open||!h.feed.alerts[v])return;
+  const before=[...manager.querySelectorAll(".magic-reminder-remove")];
+  const index=before.indexOf(button);
+  if(index<0||!setMagicReleaseReminder(v,false,G?.sl?.some(item=>item.id===v)))return;
+  const after=manager.querySelectorAll(".magic-reminder-remove");
+  (after[index]||after[index-1]||manager.querySelector("summary"))?.focus({preventScroll:true});
+};
 function refreshMagicCountdowns(){
   if(M.base!=="new"||document.hidden)return;
   for(const element of Bt.querySelectorAll("[data-magic-countdown],[data-magic-lair-countdown]")){
@@ -10422,18 +10481,57 @@ function magicGroupBy(items,keyOf){
   }
   return groups;
 }
-function magicPreviewGroups(cards){
-  const heading='<h2 class="vh2 magic-section-title">Recently revealed <span class="n">'+cards.length+'</span></h2>';
-  if(!cards.length)return heading+'<p class="empty">No recent card reveals. Check Commander Precons or Secret Lair for upcoming products.</p>';
-  // Date order applies to expansions; the feed still orders reveals within
-  // an expansion by preview date, rather than by its internal card IDs.
-  const groups=[...magicGroupBy(cards,item=>item.setName)]
-    .map(([name,rows])=>({id:name,rows,release:rows[0].released}))
-    .sort(releaseTimeline(group=>group.release));
-  return heading+groups.map(({id:name,rows})=>
-    '<section class="magic-group"><h3>'+o(name)+'</h3><ul class="flist" data-release-group="previews">'+
-    rows.map(card=>es(card)).join("")+'</ul></section>').join("");
+const magicPreviewExactCards=new Map();
+function magicPreviewPresentationGroups(cards){
+  const releaseMetadata=new Map((G?.previews||[]).map(entry=>[entry.id,entry.set]));
+  // Combine related products only when the existing release catalog declares
+  // the same parent and release date. Never infer a date or movement between sets.
+  const groups=new Map();
+  for(const card of cards){
+    const set=releaseMetadata.get(card.feedId);
+    const code=set?.parent_set_code||set?.code||card.set;
+    const day=Number.isFinite(releaseDay(card.released))?card.released:"";
+    const key=String(code||card.setName).toLowerCase()+"|"+day;
+    if(!groups.has(key))groups.set(key,{id:key,title:card.setName||card.set,rows:[],release:day});
+    const group=groups.get(key);
+    if(set?.code===code&&card.setName)group.title=card.setName;
+    else if(!group.rows.length&&set?.parent_set_code)group.title=String(group.title).replace(/ Commander$/,"");
+    group.rows.push(card);
+  }
+  const byReveal=(a,b)=>String(b.pv?.previewed_at||"").localeCompare(String(a.pv?.previewed_at||""))||
+    a.n.localeCompare(b.n)||String(a.sid||a.s).localeCompare(String(b.sid||b.s));
+  return [...groups.values()].sort(releaseTimeline(group=>group.release)).map(group=>{
+    group.rows.sort(byReveal);
+    return group;
+  });
 }
+function magicPreviewGroups(cards){
+  magicPreviewExactCards.clear();
+  const list=h.prefs.magicPreviewLayout==="list";
+  const toggle='<div class="directory-layout" role="group" aria-label="Preview card layout">'+
+    ["list","grid"].map(layout=>'<button type="button" data-a="magic-preview-layout" data-v="'+layout+
+      '" aria-pressed="'+(layout===(list?"list":"grid"))+'" aria-label="Preview '+layout+' view">'+directoryIcon(layout)+'</button>').join("")+'</div>';
+  const heading='<div class="magic-preview-heading"><h2 class="vh2 magic-section-title">Recently revealed <span class="n">'+cards.length+'</span></h2>'+toggle+'</div>';
+  if(!cards.length)return heading+'<p class="empty">No recent card reveals. Check Commander Precons or Secret Lair for upcoming products.</p>';
+  const decks=directoryFitDecks(discoveryDecks());
+  let index=0;
+  return heading+magicPreviewPresentationGroups(cards).map(({title,rows,release})=>
+    '<section class="magic-group magic-preview-group"><div class="magic-preview-group-heading"><h3>'+o(title)+'</h3>'+
+    magicReleaseDate(release,"Release")+'</div><ul class="directory-results magic-preview-results '+(list?"directory-list":"directory-grid")+'" data-release-group="previews">'+
+    rows.map(card=>directoryCard(card,list,De(card,decks),index++,null,false,{magicPreview:true})).join("")+'</ul></section>').join("");
+}
+I["magic-preview-layout"]=function({v}){
+  if(M.base!=="new"||!["list","grid"].includes(v))return;
+  h.prefs.magicPreviewLayout=v;
+  P();
+  const screen=Bt.querySelector(".magic-screen");
+  const old=screen?.querySelector(".magic-preview-heading");
+  const position=old?.getBoundingClientRect().top;
+  refreshMagicFeed();
+  const next=screen?.querySelector(".magic-preview-heading");
+  if(next&&Number.isFinite(position))ve(re()+next.getBoundingClientRect().top-position);
+  next?.querySelector('[data-v="'+v+'"]')?.focus({preventScroll:true});
+};
 function magicProductGroups(items,keyOf,render){
   return [...magicGroupBy(items,keyOf)].map(([name,rows])=>'<section class="magic-product-group"><h2 class="vh2">'+
     o(name)+'</h2><div class="magic-product-grid">'+rows.map(render).join("")+'</div></section>').join("");
@@ -10454,7 +10552,7 @@ function releaseCard(item,index,tab,title,group,meta,status,body){
   const credit=promotion?'<div class="release-drop-attribution">'+(promotion.credit?o(promotion.credit)+" · ":"")+
     releaseSource(promotion.source,promotion.label||"Official drop artwork")+'</div>':"";
   const individualPrecon=tab==="precons"&&!!item.deck;
-  return '<article class="fitem box release-card'+(individualPrecon?" precon-release":"")+'" data-release-id="'+o(item.id)+'" tabindex="-1">'+
+  return '<article class="fitem box release-card'+(individualPrecon?" precon-release":tab==="sl"?" lair-release":"")+'" data-release-id="'+o(item.id)+'" tabindex="-1">'+
     '<div class="release-top'+(art?" has-art":"")+'">'+art+credit+'<div class="release-heading">'+
     '<p class="release-group">'+o(group||"")+'</p>'+releaseLink(item,tab,title)+
     (meta?'<div class="release-meta magic-product-meta">'+meta+'</div>':"")+
@@ -10478,19 +10576,40 @@ function nu(){
     var meta=magicReleaseDate(item.released,"")+(countdown?'<span class="magic-countdown" data-magic-countdown="'+
       o(item.released)+'">'+o(countdown)+'</span>':"")+magicPreconIdentity(item.colors)+
       (price?'<span>'+o(price)+' MSRP</span>':"");
+    const actions=releaseDetails(item,confirmed?count+"-card decklist":"Details",details||'<p>Details are pending.</p>',!item.deck)+releaseReminder(item,item.released);
     return releaseCard(item,index,"precons",title,item.set.name,meta,confirmed?"Decklist available":item.status==="list_pending"?"Decklist pending":"Announced",
-      releaseDetails(item,confirmed?count+"-card decklist":"Details",details||'<p>Details are pending.</p>',!item.deck)+releaseReminder(item,item.released));
+      item.deck?'<div class="precon-actions">'+actions+'</div>':actions);
    });
 }
+function secretLairBrowseGroups(drops,now=Date.now()){
+  const scheduled=[],announced=[],recent=[],other=[];
+  for(const item of drops){
+    const schedule=secretLairSchedule(item);
+    if(schedule?.pending){announced.push(item);continue}
+    if(secretLairCanRemind(item,now)){scheduled.push(item);continue}
+    const day=releaseDay(item.start);
+    if(Number.isFinite(day)&&day<=secretLairStoreDay(now))recent.push(item);
+    else other.push(item);
+  }
+  scheduled.sort((a,b)=>releaseDay(a.start)-releaseDay(b.start)||
+    (secretLairReminderAt(a)||Infinity)-(secretLairReminderAt(b)||Infinity)||a.title.localeCompare(b.title));
+  announced.sort((a,b)=>a.title.localeCompare(b.title));
+  recent.sort(releaseTimeline(item=>item.start));
+  other.sort((a,b)=>a.title.localeCompare(b.title));
+  return [["Scheduled drops",scheduled],["Awaiting a sale date",announced],["Recent drops",recent],["Other drops",other]]
+    .filter(([,items])=>items.length);
+}
+function secretLairBrowseDate(item,now=Date.now()){
+  const schedule=secretLairSchedule(item);
+  if(schedule?.at)return magicReleaseDate(item.start,schedule.at>now?"Starts":"Started");
+  const dateOnly=/^\d{4}-\d{2}-\d{2}$/.test(item.start||"");
+  if(dateOnly||Number.isFinite(secretLairExactTime(item.start)))return magicReleaseDate(item.start,"Sale date");
+  return "";
+}
 function au(){
-  var matches=Qr();
-  // Upcoming drops get the first slots; preserve recent-drop order below them.
-  const drops=visibleSecretDrops();
-  const upcoming=drops.filter(item=>secretLairCanRemind(item))
-    .sort((a,b)=>(releaseDay(a.start)||Infinity)-(releaseDay(b.start)||Infinity)||
-      Date.parse(a.start)-Date.parse(b.start)||a.title.localeCompare(b.title));
-   return magicProductGroups([...upcoming,...drops.filter(item=>!upcoming.includes(item)).sort(releaseTimeline(item=>item.start))],
-     item=>item.superdrop||"Other drops",function(item,index){
+  const matches=Qr();
+  const groups=secretLairBrowseGroups(visibleSecretDrops());
+  function render(item,index){
     var list=item.cards?.length?item.cards:item.listedCards||[], match=matches.find(row=>row.sl===item);
     var status=secretLairReleaseStatus(item);
     var reminder=releaseReminder(item,item.start,true);
@@ -10498,11 +10617,13 @@ function au(){
     var prices=(item.price||[]).map(edition=>releaseMoney(edition.usd)).filter(Boolean);
     const schedule=secretLairSchedule(item);
     const countdown=magicSecretLairCountdown(schedule);
-    var meta=magicReleaseDate(item.start,"Starts")+
+    var meta=secretLairBrowseDate(item)+
       (countdown?'<span class="magic-countdown" data-magic-lair-countdown="'+o(item.id)+'">'+o(countdown)+'</span>':"")+
       (prices[0]?'<span>'+o((prices.length>1?"From ":"")+prices[0])+'</span>':"");
+    const endDay=/^\d{4}-\d{2}-\d{2}$/.test(item.end||"")&&Number.isFinite(releaseDay(item.end));
+    const timedEnd=Number.isFinite(secretLairExactTime(item.end));
     var details=(item.price||[]).map(edition=>'<p><strong>'+o(edition.edition)+'</strong> '+releaseMoney(edition.usd)+'</p>').join("")+
-      (item.end?'<p><strong>Sale ends</strong> '+o(mo(item.end))+'</p>':"")+
+      (endDay||timedEnd?'<p>'+magicReleaseDate(item.end,endDay?"End date":"Sale ends")+'</p>':"")+
       (item.packSummary?'<p>'+o(item.packSummary)+'</p>':"")+
       (item.saleNote?'<p>'+o(item.saleNote)+'</p>':"")+
       (/^https:\/\/(?:www\.)?magic\.wizards\.com\/en\/news\//.test(item.updateSource||"")?releaseSource(item.updateSource,"Official sale update"):"")+
@@ -10512,7 +10633,12 @@ function au(){
     return releaseCard(item,index,"sl",title,item.superdrop,meta,status,
       releaseDetails(item,item.packSummary?"Pack and sale details":list.length?list.length+" cards · Details":"Details",details)+
        (reminder||releaseSource(item.url||item.source,"Check official availability")));
-   });
+  }
+  let index=0;
+  return groups.map(([label,items])=>'<section class="magic-lair-state"><h2 class="vh2">'+o(label)+'</h2>'+
+    [...magicGroupBy(items,item=>item.superdrop||"")].map(([series,rows])=>'<div class="magic-lair-series">'+
+      (series?'<h3>'+o(series)+'</h3>':"")+
+      '<div class="magic-product-grid">'+rows.map(item=>render(item,index++)).join("")+'</div></div>').join("")+'</section>').join("");
 }
 function animateSectionTitle(){
   if(M.base==="decks"){
@@ -14338,7 +14464,7 @@ function _u(){bindDeckSearch("dq","Search decks");bindDeckSearch("q","Find a car
     const synergy=filteredSynergyCandidates(E).map(candidate=>candidate.name);
     return {synergy,synergyIndex:new Map(synergy.map((name,index)=>[nt(name),index]))};
   }
-  var n=e.closest("section,.sheet,.pair")||document;if(t==="up"){var a=e.closest(".pair");return a?[].map.call(a.querySelectorAll("[data-card]"),function(r){return r.dataset.card}):[e.dataset.card]}return[].map.call(n.querySelectorAll('[data-card][data-ctx="'+t+'"]'),function(r){return r.dataset.card})}function Uu(){var e=window.SpeechRecognition||window.webkitSpeechRecognition,t=document.getElementById("ntext"),n=document.querySelector("[data-a=dictate]");if(!(!e||!t)){var a=new e;a.lang="en-US",a.interimResults=!0;var r=t.value?t.value.trim()+" ":"";n&&n.classList.add("on"),a.onresult=function(s){for(var i="",l=0;l<s.results.length;l++)i+=s.results[l][0].transcript;t.value=r+i},a.onend=a.onerror=function(){n&&n.classList.remove("on")};try{a.start(),Ct("Listening")}catch(s){}}}document.addEventListener("click",function(e){var t=e.target.closest("[data-card],[data-inc],[data-dec],[data-more],[data-dmore],[data-print],[data-sec],[data-jump],[data-pid],[data-pf],[data-fin],[data-addpick],[data-cxpick],[data-cmdpick],[data-slcard],[data-cov],[data-cdp],[data-cdf],[data-goal],[data-pcmd],[data-precon],[data-precon-f],[data-a]");if(t&&!(t.tagName==="A"&&t.getAttribute("target")==="_blank")){var n=t.dataset;if(n.card){if(e.preventDefault(),K(),document.querySelector(".viewer")){var a=L.list.findIndex(function(U){return U.s===n.card});if(a>-1){Jt(),L.i=a,zr(),Xt(),ka(L.list[a]);return}}if(!et[M.base]){ut(n.card,{tileArt:displayedCardArt(t)});return}if(decklistRemovalClosing)return;if(retiringViewer){retiringViewer.queued=t;return}rememberViewerTiles(t),L.ctx=n.ctx?Hu(t):null,n.ctx&&M.base==="deck"&&(L.ctx=null),L.fromApp=!0,location.hash="#/"+M.base+"/"+b.id+"/c/"+n.card;return}if(n.inc){e.preventDefault(),Qs(n.inc,1);return}if(n.dec){e.preventDefault(),Qs(n.dec,-1);return}if(n.more){e.preventDefault(),Nd(n.more);return}if(n.dmore){e.preventDefault(),pc(n.dmore);return}if(t.hasAttribute("data-print")){e.preventDefault();var r=n.cur?L.list[L.i].s:n.print;if(!n.cur&&M.base==="list"){var s=document.getElementById("g-"+r)||t;Ca={s:r,y:re(),top:s.getBoundingClientRect().top}}else Ca=null;Qi(r);return}if(n.sec){e.preventDefault(),Ri(n.sec);return}if(n.jump){e.preventDefault(),pd(n.jump);return}if(n.pid){var i=O.list.filter(function(U){return U.id===n.pid})[0];O.sel=i,O.fin=i.finishes.indexOf(O.fin)>-1?O.fin:i.finishes[0],document.querySelectorAll("#pkgrid button").forEach(function(U){var Re=U.dataset.pid===i.id;U.classList.toggle("on",Re),U.setAttribute("aria-pressed",Re)}),wa($(O.s),i);return}if(n.pf){O.f=n.pf,eo(),to();return}if(n.fin){O.fin=n.fin,wa($(O.s),O.sel);return}if(n.addpick){e.preventDefault(),Oc(n.addpick,t);return}if(n.cxpick){e.preventDefault(),ut(n.cxpick,{tileArt:displayedCardArt(t),directoryCard:M.base==="cards"?Et.exactCards?.get(t.dataset.directoryExact):null});return}if(n.cmdpick){e.preventDefault(),_c(n.cmdpick);return}if(n.slcard){e.preventDefault();var l=null;G.sl.forEach(function(U){U.cards.forEach(function(Re){Re.s===n.slcard&&!l&&(l=po(Re,U))})}),l&&ut(l.s);return}if(n.cov){sd(n.cov);return}if(n.cdp){var c=(q.list||[]).filter(function(U){return U.id===n.cdp})[0];if(c){if(q.p?.id!==c.id)q.confirmedPrinting=null;q.cameraPrintingChosen=true;q.p=c;qr()}return}if(n.cdf){if(q.fin!==n.cdf)q.confirmedPrinting=null;q.fin=n.cdf;qr();return}if(n.goal){Y.goal=n.goal,Y.all=!1,H(!0);return}if(n.pcmd){B.cmd=n.pcmd;B.run=null;if(B.openAfterCheck&&canOpenImportedDeck()&&openImportedDeck())return;renderImportReview(false);return}if(n.precon){var d=N.precons[+n.precon];B.text=d.text;var f=document.getElementById("ptext");f&&(f.value=d.text),Bn();return}if(n.preconF!==void 0){var p=G.precons[+n.preconF];if(!visiblePrecons().includes(p))return;B.text=ru(p),B.saved=null;var y=n.go;location.hash="#/import",setTimeout(function(){var U=document.getElementById("ptext");U&&(U.value=B.text),y==="import"?Bn():zu(y)},40);return}var v=n.a;if(v&&I[v]){e.preventDefault(),I[v](n,t,e);return}if(v==="google"||v==="signout")return;if(v==="drawer"){openDrawerFromInput();return}if(v==="closedrawer"){t.matches("a[href]")?ct():closeDrawerFromInput();return}if(v==="newdeck"){ct(),Nc();return}if(v==="ndscratch"){Fc();return}if(v==="ndscan"){Fc(true);return}if(v==="ndcreate"){zc();return}if(v==="ndrm"){Z.cmd.splice(+n.i,1),Z.cmd.length<2&&(Z.pair=null),Si();return}if(v==="import"){ct(),K(),B.saved=null,location.hash="#/import";return}if(v==="install"){Nu();return}if(v==="bip"){Lt&&(Lt.prompt(),Lt.userChoice.then(function(){Lt=null,K()}));return}if(v==="soon"){A("Friends and Pods are coming soon, after the core deck flow.",!1);return}if(v==="other"){A("This showcase tile is here to judge the design with other art. Its list isn\u2019t loaded, so it can\u2019t open.",!1);return}if(v==="analyze"){if(Kl(n.go==="1"||M.base==="deck"||M.base==="upgrades")&&!ot.entryDeck)H(!0);return}if(v==="adder"){Bc();return}if(v==="closeadder"){dismissAdder();return}if(v==="undo"){Zl();return}if(v==="save"){Ql();return}if(v==="tfill"){Hi(+n.n);return}if(v==="prev"){Nn(-1);return}if(v==="next"){Nn(1);return}if(v==="close"){const viewer=t.closest(".viewer");if(viewer?.closePresentation)viewer.closePresentation();else navigateCardViewerClose();return}if(v==="flip"){flipViewerFace();return}if(v==="remove"){if(M.base==="list"){removeDecklistCard(n.s);return}K();var g=n.s;if(F[g]&&b.qty[g]>0&&!E.cmd.includes(g))pr(g,0,o(F[g].n)+" removed from the deck");return}if(v==="useprint"){Fd();return}if(v==="infinite-combos"){showInfiniteCombos(E);return}if(v==="cover"){rd();return}if(v==="cover-framing"){openCoverFraming();return}if(v==="covreset"){E.cover?(E.cover=null,P(),K(),H(!0),confirmSuccess("Commander artwork restored")):K();return}if(v==="planok"){var w=ia();E.plan=w?w.detected.id:E.plan,E.planOk=!0,P(),H(!0),confirmSuccess("Plan confirmed");return}if(v==="plan"){var k=ia();le('<h3>What does this deck do?</h3><p class="mut" style="margin-top:4px;font-size:14px">EverCraft Scores the Game Plan section against the plan you pick. Changing it asks for a recalculation.</p><div style="display:grid;gap:8px;margin-top:12px">'+Object.keys(ce).map(function(U){var Re=(E.plan||k&&k.detected.id)===U;return'<button class="printbtn" data-a="setplan" data-v="'+U+'" style="margin:0"><span><b>'+o(ce[U].label)+"</b><small>"+(k&&k.detected.id===U?"Detected":"")+"</small></span>"+(Re?m.check:"")+"</button>"}).join("")+"</div>");return}if(v==="setplan"){E.plan=n.v,E.planOk=!0,jn={},P(),K(),H(!0),A("Plan set to "+o((ce[n.v]?.label||n.v))+". Reanalyze to score it against this plan.",!1);return}if(v==="caesar-open"){openCaesar(t);return}if(v==="caesar-close"){caesarChat?.close();return}if(v==="caesar-reset"){const chat=caesarChat;chat.turns=[];chat.pending=false;chat.dialog.querySelector(".caesar-thread").replaceChildren();chat.dialog.querySelector(".caesar-form textarea").value="";chat.dialog.querySelector(".caesar-status").replaceChildren();refreshCaesar();chat.dialog.querySelector(".caesar-header button").focus();return}if(v==="nretry"){Bi(Number(n.i));return}if(v==="dictate"){Uu();return}if(v==="ntest"){testGameNightSwap(Number(n.i),Number(n.r));return}if(v==="nreplyopen"){openNoteReply(t);return}if(v==="nreplysend"){postNoteReply(Number(n.i));return}if(v==="trec"){var T=E.tests[+n.i];T&&(T.status=n.v,P(),H(!0));return}if(v==="upall"){Y.all=!Y.all,H(!0);return}if(v==="upbatch"){var z=Y.batch.indexOf(n.p);z>-1?Y.batch.splice(z,1):Y.batch.push(n.p),H(!0);return}if(v==="upclear"){Y.batch=[],H(!0);return}if(v==="uppreview"){K(),Y.batch=[n.p],H(!0);var J=document.getElementById("batch");J&&ve(J.getBoundingClientRect().top+re()-80,{behavior:"smooth"});return}if(v==="updetail"){Id(n.p);return}if(v==="uptest"){var fe=ga(n.p);K(),fe&&fa(fe.out.n,fe.inC.n,Ge(fe).why,"upgrades");return}if(v==="upapply"){var pe=Y.batch.map(ga).filter(Boolean);if(!pe.length||pe.length!==Y.batch.length||upgradeDraftIssues(pe).length||!$e(Ld(pe)).valid)return;var Pe=[];pe.forEach(function(U){[U.out.s,U.inC.s].forEach(function(Re){Pe.some(function(Ju){return Ju.s===Re})||Pe.push({s:Re,q:b.qty[Re]||0})})}),pe.forEach(function(U){Ga(U.inC),b.qty[U.out.s]=Math.max(0,(b.qty[U.out.s]||0)-1),b.qty[U.inC.s]=1,b.base[U.inC.s]===void 0&&(b.base[U.inC.s]=0)}),b.hist.push({t:"swap",s:pe[0].inC.s,prev:Pe}),Y.batch=[],H(!0),A("Applied "+pe.length+" swap"+(pe.length>1?"s":"")+" to your draft. Save to keep "+(pe.length>1?"them":"it")+".",!0);return}if(v==="cdadd"){Rc(n.d);return}if(v==="cdtest"){var ht=n.d;if(!h.decks[ht]||!vt(ht))return;var oe=De(q.c).filter(function(U){return U.deck.id===ht})[0];K(),fa(oe&&oe.out?oe.out.n:"",q.c.n,oe?oe.why:"Preview card saved to try once it\u2019s released.","preview");return}if(v==="pin"){var Be=n.id,It=h.pins.indexOf(Be);It>-1?h.pins.splice(It,1):h.pins.unshift(Be),P(),K(),H(!0),confirmSuccess(It>-1?"Deck unpinned":"Deck pinned");return}if(v==="deldeck"){var _a=h.decks[n.id];le("<h3>Delete "+o(_a.name)+'?</h3><p class="mut" style="margin-top:6px;font-size:14px">It is removed from this browser, with its notes and analysis history. This can\u2019t be undone.</p><div class="acts"><button class="btn" data-a="closesheet">Cancel</button><button class="btn pri danger" data-a="deldeckgo" data-id="'+o(n.id)+'">Delete</button></div>');return}if(v==="deldeckgo"){delete h.decks[n.id],h.pins=h.pins.filter(function(U){return U!==n.id}),b.id===n.id&&(b.id=null),P(),K(),location.hash="#/decks",H(!0),A("Deck deleted.",!1);return}if(v==="export"){K(),Zc(n.id);return}if(v==="excopy"){var Wn=document.getElementById("extext");Wn&&(navigator.clipboard?navigator.clipboard.writeText(Wn.value):Promise.reject()).then(function(){confirmSuccess("Decklist copied")}).catch(function(){Wn.select();try{document.execCommand("copy"),confirmSuccess("Decklist copied")}catch(U){A("Select the text and copy it.",!1)}});return}if(v==="exshare"){var tl=document.getElementById("extext");tl&&navigator.share&&navigator.share({title:"Decklist",text:tl.value}).catch(function(){});return}if(v==="psample"){B.text=xi;var nl=document.getElementById("ptext");nl&&(nl.value=xi),Bn();return}if(v==="ppreview"){Bn();return}if(v==="panalyze"){var al=Yt();if(!al||!al.ok)return;var rl=Mi(),u=document.getElementById("pprev");u&&(u.innerHTML=ft()),Xn(u||Bt),(!rl||!rl.valid)&&A("Analysis didn\u2019t finish. Check the list and try again.",!1);return}if(v==="psave"){openImportedDeck();return}if(v==="pdiscard"){var Gu=B.saved;B={text:"",rows:null,items:null,missing:[],busy:!1,saved:null,cmd:null,run:null,draft:null},location.hash="#/decks";return}if(v==="adminadd"){var ol=document.getElementById("adminurl"),ws=ol&&ol.value.trim();if(!ws||!/^https:\/\/(magic\.wizards\.com|secretlair\.wizards\.com|www\.wizards\.com)\//.test(ws)){A("Use an official Wizards of the Coast or Secret Lair link.",!1);return}h.feed.admin=(h.feed.admin||[]).concat([ws]),P(),H(!0),A("Queued for review in this browser (simulated). The backend checks and merges official links.",!1);return}if(v==="pfmedia"){openProfileMediaMenu(n.key);return}
+  var n=e.closest("section,.sheet,.pair")||document;if(t==="up"){var a=e.closest(".pair");return a?[].map.call(a.querySelectorAll("[data-card]"),function(r){return r.dataset.card}):[e.dataset.card]}return[].map.call(n.querySelectorAll('[data-card][data-ctx="'+t+'"]'),function(r){return r.dataset.card})}function Uu(){var e=window.SpeechRecognition||window.webkitSpeechRecognition,t=document.getElementById("ntext"),n=document.querySelector("[data-a=dictate]");if(!(!e||!t)){var a=new e;a.lang="en-US",a.interimResults=!0;var r=t.value?t.value.trim()+" ":"";n&&n.classList.add("on"),a.onresult=function(s){for(var i="",l=0;l<s.results.length;l++)i+=s.results[l][0].transcript;t.value=r+i},a.onend=a.onerror=function(){n&&n.classList.remove("on")};try{a.start(),Ct("Listening")}catch(s){}}}document.addEventListener("click",function(e){var t=e.target.closest("[data-card],[data-inc],[data-dec],[data-more],[data-dmore],[data-print],[data-sec],[data-jump],[data-pid],[data-pf],[data-fin],[data-addpick],[data-cxpick],[data-cmdpick],[data-slcard],[data-cov],[data-cdp],[data-cdf],[data-goal],[data-pcmd],[data-precon],[data-precon-f],[data-a]");if(t&&!(t.tagName==="A"&&t.getAttribute("target")==="_blank")){var n=t.dataset;if(n.card){if(e.preventDefault(),K(),document.querySelector(".viewer")){var a=L.list.findIndex(function(U){return U.s===n.card});if(a>-1){Jt(),L.i=a,zr(),Xt(),ka(L.list[a]);return}}if(!et[M.base]){ut(n.card,{tileArt:displayedCardArt(t)});return}if(decklistRemovalClosing)return;if(retiringViewer){retiringViewer.queued=t;return}rememberViewerTiles(t),L.ctx=n.ctx?Hu(t):null,n.ctx&&M.base==="deck"&&(L.ctx=null),L.fromApp=!0,location.hash="#/"+M.base+"/"+b.id+"/c/"+n.card;return}if(n.inc){e.preventDefault(),Qs(n.inc,1);return}if(n.dec){e.preventDefault(),Qs(n.dec,-1);return}if(n.more){e.preventDefault(),Nd(n.more);return}if(n.dmore){e.preventDefault(),pc(n.dmore);return}if(t.hasAttribute("data-print")){e.preventDefault();var r=n.cur?L.list[L.i].s:n.print;if(!n.cur&&M.base==="list"){var s=document.getElementById("g-"+r)||t;Ca={s:r,y:re(),top:s.getBoundingClientRect().top}}else Ca=null;Qi(r);return}if(n.sec){e.preventDefault(),Ri(n.sec);return}if(n.jump){e.preventDefault(),pd(n.jump);return}if(n.pid){var i=O.list.filter(function(U){return U.id===n.pid})[0];O.sel=i,O.fin=i.finishes.indexOf(O.fin)>-1?O.fin:i.finishes[0],document.querySelectorAll("#pkgrid button").forEach(function(U){var Re=U.dataset.pid===i.id;U.classList.toggle("on",Re),U.setAttribute("aria-pressed",Re)}),wa($(O.s),i);return}if(n.pf){O.f=n.pf,eo(),to();return}if(n.fin){O.fin=n.fin,wa($(O.s),O.sel);return}if(n.addpick){e.preventDefault(),Oc(n.addpick,t);return}if(n.cxpick){e.preventDefault(),ut(n.cxpick,{tileArt:displayedCardArt(t),directoryCard:M.base==="cards"?Et.exactCards?.get(t.dataset.directoryExact):M.base==="new"?magicPreviewExactCards.get(t.dataset.magicPreviewExact):null});return}if(n.cmdpick){e.preventDefault(),_c(n.cmdpick);return}if(n.slcard){e.preventDefault();var l=null;G.sl.forEach(function(U){U.cards.forEach(function(Re){Re.s===n.slcard&&!l&&(l=po(Re,U))})}),l&&ut(l.s);return}if(n.cov){sd(n.cov);return}if(n.cdp){var c=(q.list||[]).filter(function(U){return U.id===n.cdp})[0];if(c){if(q.p?.id!==c.id)q.confirmedPrinting=null;q.cameraPrintingChosen=true;q.p=c;qr()}return}if(n.cdf){if(q.fin!==n.cdf)q.confirmedPrinting=null;q.fin=n.cdf;qr();return}if(n.goal){Y.goal=n.goal,Y.all=!1,H(!0);return}if(n.pcmd){B.cmd=n.pcmd;B.run=null;if(B.openAfterCheck&&canOpenImportedDeck()&&openImportedDeck())return;renderImportReview(false);return}if(n.precon){var d=N.precons[+n.precon];B.text=d.text;var f=document.getElementById("ptext");f&&(f.value=d.text),Bn();return}if(n.preconF!==void 0){var p=G.precons[+n.preconF];if(!visiblePrecons().includes(p))return;B.text=ru(p),B.saved=null;var y=n.go;location.hash="#/import",setTimeout(function(){var U=document.getElementById("ptext");U&&(U.value=B.text),y==="import"?Bn():zu(y)},40);return}var v=n.a;if(v&&I[v]){e.preventDefault(),I[v](n,t,e);return}if(v==="google"||v==="signout")return;if(v==="drawer"){openDrawerFromInput();return}if(v==="closedrawer"){t.matches("a[href]")?ct():closeDrawerFromInput();return}if(v==="newdeck"){ct(),Nc();return}if(v==="ndscratch"){Fc();return}if(v==="ndscan"){Fc(true);return}if(v==="ndcreate"){zc();return}if(v==="ndrm"){Z.cmd.splice(+n.i,1),Z.cmd.length<2&&(Z.pair=null),Si();return}if(v==="import"){ct(),K(),B.saved=null,location.hash="#/import";return}if(v==="install"){Nu();return}if(v==="bip"){Lt&&(Lt.prompt(),Lt.userChoice.then(function(){Lt=null,K()}));return}if(v==="soon"){A("Friends and Pods are coming soon, after the core deck flow.",!1);return}if(v==="other"){A("This showcase tile is here to judge the design with other art. Its list isn\u2019t loaded, so it can\u2019t open.",!1);return}if(v==="analyze"){if(Kl(n.go==="1"||M.base==="deck"||M.base==="upgrades")&&!ot.entryDeck)H(!0);return}if(v==="adder"){Bc();return}if(v==="closeadder"){dismissAdder();return}if(v==="undo"){Zl();return}if(v==="save"){Ql();return}if(v==="tfill"){Hi(+n.n);return}if(v==="prev"){Nn(-1);return}if(v==="next"){Nn(1);return}if(v==="close"){const viewer=t.closest(".viewer");if(viewer?.closePresentation)viewer.closePresentation();else navigateCardViewerClose();return}if(v==="flip"){flipViewerFace();return}if(v==="remove"){if(M.base==="list"){removeDecklistCard(n.s);return}K();var g=n.s;if(F[g]&&b.qty[g]>0&&!E.cmd.includes(g))pr(g,0,o(F[g].n)+" removed from the deck");return}if(v==="useprint"){Fd();return}if(v==="infinite-combos"){showInfiniteCombos(E);return}if(v==="cover"){rd();return}if(v==="cover-framing"){openCoverFraming();return}if(v==="covreset"){E.cover?(E.cover=null,P(),K(),H(!0),confirmSuccess("Commander artwork restored")):K();return}if(v==="planok"){var w=ia();E.plan=w?w.detected.id:E.plan,E.planOk=!0,P(),H(!0),confirmSuccess("Plan confirmed");return}if(v==="plan"){var k=ia();le('<h3>What does this deck do?</h3><p class="mut" style="margin-top:4px;font-size:14px">EverCraft Scores the Game Plan section against the plan you pick. Changing it asks for a recalculation.</p><div style="display:grid;gap:8px;margin-top:12px">'+Object.keys(ce).map(function(U){var Re=(E.plan||k&&k.detected.id)===U;return'<button class="printbtn" data-a="setplan" data-v="'+U+'" style="margin:0"><span><b>'+o(ce[U].label)+"</b><small>"+(k&&k.detected.id===U?"Detected":"")+"</small></span>"+(Re?m.check:"")+"</button>"}).join("")+"</div>");return}if(v==="setplan"){E.plan=n.v,E.planOk=!0,jn={},P(),K(),H(!0),A("Plan set to "+o((ce[n.v]?.label||n.v))+". Reanalyze to score it against this plan.",!1);return}if(v==="caesar-open"){openCaesar(t);return}if(v==="caesar-close"){caesarChat?.close();return}if(v==="caesar-reset"){const chat=caesarChat;chat.turns=[];chat.pending=false;chat.dialog.querySelector(".caesar-thread").replaceChildren();chat.dialog.querySelector(".caesar-form textarea").value="";chat.dialog.querySelector(".caesar-status").replaceChildren();refreshCaesar();chat.dialog.querySelector(".caesar-header button").focus();return}if(v==="nretry"){Bi(Number(n.i));return}if(v==="dictate"){Uu();return}if(v==="ntest"){testGameNightSwap(Number(n.i),Number(n.r));return}if(v==="nreplyopen"){openNoteReply(t);return}if(v==="nreplysend"){postNoteReply(Number(n.i));return}if(v==="trec"){var T=E.tests[+n.i];T&&(T.status=n.v,P(),H(!0));return}if(v==="upall"){Y.all=!Y.all,H(!0);return}if(v==="upbatch"){var z=Y.batch.indexOf(n.p);z>-1?Y.batch.splice(z,1):Y.batch.push(n.p),H(!0);return}if(v==="upclear"){Y.batch=[],H(!0);return}if(v==="uppreview"){K(),Y.batch=[n.p],H(!0);var J=document.getElementById("batch");J&&ve(J.getBoundingClientRect().top+re()-80,{behavior:"smooth"});return}if(v==="updetail"){Id(n.p);return}if(v==="uptest"){var fe=ga(n.p);K(),fe&&fa(fe.out.n,fe.inC.n,Ge(fe).why,"upgrades");return}if(v==="upapply"){var pe=Y.batch.map(ga).filter(Boolean);if(!pe.length||pe.length!==Y.batch.length||upgradeDraftIssues(pe).length||!$e(Ld(pe)).valid)return;var Pe=[];pe.forEach(function(U){[U.out.s,U.inC.s].forEach(function(Re){Pe.some(function(Ju){return Ju.s===Re})||Pe.push({s:Re,q:b.qty[Re]||0})})}),pe.forEach(function(U){Ga(U.inC),b.qty[U.out.s]=Math.max(0,(b.qty[U.out.s]||0)-1),b.qty[U.inC.s]=1,b.base[U.inC.s]===void 0&&(b.base[U.inC.s]=0)}),b.hist.push({t:"swap",s:pe[0].inC.s,prev:Pe}),Y.batch=[],H(!0),A("Applied "+pe.length+" swap"+(pe.length>1?"s":"")+" to your draft. Save to keep "+(pe.length>1?"them":"it")+".",!0);return}if(v==="cdadd"){Rc(n.d);return}if(v==="cdtest"){var ht=n.d;if(!h.decks[ht]||!vt(ht))return;var oe=De(q.c).filter(function(U){return U.deck.id===ht})[0];K(),fa(oe&&oe.out?oe.out.n:"",q.c.n,oe?oe.why:"Preview card saved to try once it\u2019s released.","preview");return}if(v==="pin"){var Be=n.id,It=h.pins.indexOf(Be);It>-1?h.pins.splice(It,1):h.pins.unshift(Be),P(),K(),H(!0),confirmSuccess(It>-1?"Deck unpinned":"Deck pinned");return}if(v==="deldeck"){var _a=h.decks[n.id];le("<h3>Delete "+o(_a.name)+'?</h3><p class="mut" style="margin-top:6px;font-size:14px">It is removed from this browser, with its notes and analysis history. This can\u2019t be undone.</p><div class="acts"><button class="btn" data-a="closesheet">Cancel</button><button class="btn pri danger" data-a="deldeckgo" data-id="'+o(n.id)+'">Delete</button></div>');return}if(v==="deldeckgo"){delete h.decks[n.id],h.pins=h.pins.filter(function(U){return U!==n.id}),b.id===n.id&&(b.id=null),P(),K(),location.hash="#/decks",H(!0),A("Deck deleted.",!1);return}if(v==="export"){K(),Zc(n.id);return}if(v==="excopy"){var Wn=document.getElementById("extext");Wn&&(navigator.clipboard?navigator.clipboard.writeText(Wn.value):Promise.reject()).then(function(){confirmSuccess("Decklist copied")}).catch(function(){Wn.select();try{document.execCommand("copy"),confirmSuccess("Decklist copied")}catch(U){A("Select the text and copy it.",!1)}});return}if(v==="exshare"){var tl=document.getElementById("extext");tl&&navigator.share&&navigator.share({title:"Decklist",text:tl.value}).catch(function(){});return}if(v==="psample"){B.text=xi;var nl=document.getElementById("ptext");nl&&(nl.value=xi),Bn();return}if(v==="ppreview"){Bn();return}if(v==="panalyze"){var al=Yt();if(!al||!al.ok)return;var rl=Mi(),u=document.getElementById("pprev");u&&(u.innerHTML=ft()),Xn(u||Bt),(!rl||!rl.valid)&&A("Analysis didn\u2019t finish. Check the list and try again.",!1);return}if(v==="psave"){openImportedDeck();return}if(v==="pdiscard"){var Gu=B.saved;B={text:"",rows:null,items:null,missing:[],busy:!1,saved:null,cmd:null,run:null,draft:null},location.hash="#/decks";return}if(v==="adminadd"){var ol=document.getElementById("adminurl"),ws=ol&&ol.value.trim();if(!ws||!/^https:\/\/(magic\.wizards\.com|secretlair\.wizards\.com|www\.wizards\.com)\//.test(ws)){A("Use an official Wizards of the Coast or Secret Lair link.",!1);return}h.feed.admin=(h.feed.admin||[]).concat([ws]),P(),H(!0),A("Queued for review in this browser (simulated). The backend checks and merges official links.",!1);return}if(v==="pfmedia"){openProfileMediaMenu(n.key);return}
 if(v==="pfmediachoose"){
   K();
   document.getElementById(n.key==="banner"?"bannerup":"avup")?.click();

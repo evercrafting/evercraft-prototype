@@ -2677,20 +2677,46 @@ body.chrome #app>.bar:not(.over)+.directory-page .directory-hero{margin-top:calc
 .magic-screen .magic-reminder-manager>summary::-webkit-details-marker{display:none}
 .magic-screen .magic-reminder-panel{
   position:absolute;box-sizing:border-box;top:calc(100% + 8px);inset-inline-end:0;width:min(330px,calc(100vw - 32px));
-  max-height:min(52vh,380px);overflow:auto;overscroll-behavior:contain;
+  max-height:min(56vh,410px);overflow:auto;overscroll-behavior:contain;
   border:1px solid var(--ec-glass-edge);border-radius:16px;padding:13px 14px;
-  background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),.82);
+  background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),.94);
   -webkit-backdrop-filter:blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation));
   backdrop-filter:blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation));
-  box-shadow:0 12px 30px var(--ec-glass-depth)
+  box-shadow:0 12px 34px var(--ec-glass-depth),0 2px 9px rgba(0,0,0,.35)
 }
-.magic-screen .magic-reminder-panel h2{font-size:17px}
-.magic-screen .magic-reminder-panel h3{display:flex;justify-content:space-between;font-size:13px;margin:10px 0}
+.magic-screen .magic-reminder-panel h2{font-size:17px;letter-spacing:-.015em}
+.magic-screen .magic-reminder-setting{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  min-height:52px;padding:7px 0 9px;border-bottom:1px solid var(--line);cursor:pointer
+}
+.magic-screen .magic-reminder-setting b,.magic-screen .magic-reminder-setting small{display:block}
+.magic-screen .magic-reminder-setting b{font-size:13px}
+.magic-screen .magic-reminder-setting small{margin-top:3px;line-height:1.3}
+.magic-screen .magic-switch{position:relative;flex:0 0 48px;height:44px;display:grid;place-items:center}
+.magic-screen .magic-switch input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.magic-screen .magic-switch>span{
+  pointer-events:none;display:block;width:44px;height:26px;border:1px solid var(--ec-glass-edge);
+  border-radius:99px;background:rgba(255,255,255,.12);position:relative;
+}
+.magic-screen .magic-switch>span::after{
+  content:"";position:absolute;width:18px;height:18px;top:3px;left:3px;border-radius:50%;
+  background:#f1f3f3;box-shadow:0 1px 2px rgba(0,0,0,.28)
+}
+.magic-screen .magic-switch input:checked+span{background:#2c6b57;border-color:#5a9a86}
+.magic-screen .magic-switch input:checked+span::after{transform:translateX(18px)}
+.magic-screen .magic-switch input:focus-visible+span{outline:2px solid var(--chrome-accent);outline-offset:2px}
+.magic-screen .magic-reminder-panel h3{display:flex;justify-content:space-between;font-size:13px;margin:10px 0 4px}
+.magic-screen .magic-reminder-panel h4{color:var(--soft);font-size:11px;letter-spacing:.04em;margin:9px 0 3px}
 .magic-screen .magic-reminder-panel ul{display:grid;padding:0}
-.magic-screen .magic-reminder-panel li{list-style:none;border-top:1px solid var(--line)}
+.magic-screen .magic-reminder-panel li{
+  list-style:none;display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;border-bottom:1px solid var(--line)
+}
 .magic-screen .magic-reminder-panel li a{display:grid;grid-template-columns:minmax(0,1fr) 18px;align-items:center;min-height:48px;padding:5px 0;font-size:13px}
-.magic-screen .magic-reminder-panel li b,.magic-screen .magic-reminder-panel li small{grid-column:1}
-.magic-screen .magic-reminder-panel li svg{grid-column:2;grid-row:1/3;width:16px}
+.magic-screen .magic-reminder-panel li b,.magic-screen .magic-reminder-panel li small{grid-column:1;overflow-wrap:anywhere}
+.magic-screen .magic-reminder-panel li a svg{grid-column:2;grid-row:1/3;width:16px}
+.magic-screen .magic-reminder-remove{display:grid;place-items:center;min-width:44px;min-height:44px;color:var(--soft);border-radius:8px}
+.magic-screen .magic-reminder-remove svg{width:15px;height:15px}
+.magic-screen .magic-reminder-remove:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-2px}
 .magic-screen .magic-reminder-panel :is(small,.magic-empty){color:var(--soft);font-size:12px}
 .magic-screen .magic-empty{padding-block:12px}
 .magic-screen .magic-reminder-panel .admin{margin:0;padding:0;border:0;background:none}
@@ -2927,15 +2953,22 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
     linear-gradient(163deg,color-mix(in srgb,var(--precon-swatch,#282e33) 24%,var(--precon-ink)),var(--precon-ink) 77%);
   border-color:var(--ec-glass-edge);
 }
-.magic-screen .precon-release .release-top{padding:8px 14px 7px}
-.magic-screen .precon-release .release-top.has-art{gap:6px;padding-top:8px}
-.magic-screen .precon-release .release-art{height:clamp(165px,55vw,263px)}
+.magic-screen .precon-release .release-top{padding:6px 12px 4px}
+.magic-screen .precon-release .release-top.has-art{gap:4px;padding-top:5px}
+.magic-screen .precon-release .release-art{height:clamp(185px,61.6vw,295px)}
 .magic-screen .precon-release .release-heading h3{
   font-size:clamp(19px,5.3vw,25px);line-height:1.14;
 }
 .magic-screen .precon-release .magic-product-meta{gap:2px 9px;margin-block:5px 4px}
 .magic-screen .precon-release .release-status{font-size:12px;font-weight:600;margin-top:3px}
-.magic-screen .precon-release .release-details{margin-inline:14px}
+.magic-screen .precon-actions{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;
+  column-gap:8px;margin-inline:12px;padding-block:2px 4px;border-top:1px solid var(--line)
+}
+.magic-screen .precon-actions>.release-details{margin:0;min-width:0;border:0}
+.magic-screen .precon-actions>.release-details[open]{grid-column:1/-1}
+.magic-screen .precon-actions>.release-reminder{grid-column:2;justify-self:end;align-self:end}
+.magic-screen .precon-actions .release-details>div{overflow-wrap:anywhere}
 .magic-screen .precon-release .release-details>summary{
   min-height:44px;padding-block:10px;
 }
@@ -2943,4 +2976,74 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
 .magic-screen .precon-release .release-details>summary:focus-visible{
   outline:2px solid var(--chrome-accent);outline-offset:-2px;border-radius:4px;
 }
-.magic-screen .precon-release .release-reminder{margin-bottom:7px}
+
+/* Preview cards use the Directory card geometry, not the product-row layout. */
+.magic-screen .magic-preview-heading,.magic-screen .magic-preview-group-heading{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+}
+.magic-screen .magic-preview-heading{margin:19px 0 3px}
+.magic-screen .magic-preview-heading .magic-section-title{padding:0;margin:0;gap:6px}
+.magic-screen .magic-preview-group-heading{justify-content:flex-start;align-items:baseline;flex-wrap:wrap;margin:13px 0 7px}
+.magic-screen .magic-preview-group-heading h3{padding:0;text-transform:none;letter-spacing:0;font-size:14px}
+.magic-screen .magic-preview-group-heading .magic-meta-date{font-size:11px;color:var(--muted)}
+.magic-screen .magic-preview-results>.fitem-row{
+  display:block;height:auto;min-height:0;padding:0;border:0;overflow:visible;min-width:0;
+}
+.magic-screen .magic-preview-results>.fitem-row>.directory-card.frow{
+  position:static;height:auto;min-height:0;padding:0;
+}
+.magic-screen .magic-preview-results.directory-list>.fitem-row{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:0;
+}
+.magic-screen .magic-preview-results.directory-list>.fitem-row>.directory-card.frow{padding-block:8px}
+.magic-screen .magic-preview-results.directory-list>.fitem-row:has(>.directory-enlarge)>.directory-card.frow{padding-inline-end:44px}
+.magic-screen .magic-preview-results.directory-list .directory-enlarge{right:44px}
+.magic-screen .magic-preview-results.directory-list>.fitem-row:not(:has(>.release-reminder)) .directory-enlarge{right:0}
+.magic-screen .magic-preview-results.directory-grid{row-gap:10px;grid-auto-rows:1fr}
+.magic-screen .magic-preview-results.directory-grid>.fitem-row{
+  display:flex;flex-direction:column;
+}
+.magic-screen .magic-preview-results.directory-grid .directory-card-name b{display:inline}
+.magic-screen .magic-preview-results.directory-grid .release-reminder{align-self:flex-end;margin-block-start:auto}
+.magic-screen .magic-preview-results .release-reminder[hidden]{display:none}
+.magic-preview-results :is(img,.magic-preview-art-placeholder)[hidden]{display:none}
+.magic-preview-art-placeholder{
+  display:grid;justify-items:center;align-content:center;gap:5px;
+  width:100%;height:100%;padding:4px;color:var(--muted);font-size:11px;text-align:center;
+}
+.magic-preview-art-placeholder svg{width:18px;height:18px}
+
+/* Secret Lair only: show the whole verified product image in its own aspect
+   ratio, with its source beside it instead of a separate tall link row. */
+.magic-screen .magic-lair-state + .magic-lair-state{margin-top:12px}
+.magic-screen .magic-lair-state>h2{
+  padding:8px 2px 7px;font-size:18px;letter-spacing:-.02em;color:var(--text);
+}
+.magic-screen .magic-lair-series + .magic-lair-series{margin-top:11px}
+.magic-screen .magic-lair-series>h3{
+  margin:0 2px 7px;color:var(--soft);font-size:12px;font-weight:620;line-height:1.35;
+}
+.magic-screen .lair-release .release-top{padding:11px 13px 7px}
+.magic-screen .lair-release .release-top.has-art{gap:7px}
+.magic-screen .lair-release .release-art{height:clamp(112px,44vw,210px)}
+.magic-screen .lair-release .release-drop-promo{
+  height:auto;max-height:none;aspect-ratio:auto;
+}
+.magic-screen .lair-release .release-drop-promo img{
+  width:auto;height:auto;max-width:100%;max-height:clamp(158px,68vw,270px);
+}
+.magic-screen .lair-release .release-drop-attribution{
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 6px;margin:0;
+}
+.magic-screen .lair-release .release-drop-attribution .release-source{
+  min-height:44px;margin-block:-7px -5px;
+}
+.magic-screen .lair-release .release-heading h3{
+  font-size:clamp(18px,5vw,24px);line-height:1.16;
+}
+.magic-screen .lair-release .magic-product-meta{margin-block:4px 2px;gap:2px 8px}
+.magic-screen .lair-release .release-status{margin-top:3px}
+.magic-screen .lair-release .release-details{margin-inline:13px}
+.magic-screen .lair-release .release-details>summary{min-height:44px;padding-block:10px}
+.magic-screen .lair-release>.release-source,.magic-screen .lair-release>.release-reminder{margin-inline:13px}
+.magic-screen .lair-release>.release-reminder{margin-bottom:7px}
