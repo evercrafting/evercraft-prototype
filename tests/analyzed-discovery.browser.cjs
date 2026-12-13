@@ -91,7 +91,7 @@ async function main() {
     await add.tap();
     await cardSheet.getByRole("button",{name:"Add to deck: Second token deck",exact:true}).tap();
     await cardSheet.waitFor({state:"hidden"});
-    await page.getByText(/Added Spot, Felis catus.*Second token deck/).waitFor();
+    await page.locator("#success-announcement").getByText(/Added Spot, Felis catus.*Second token deck/).waitFor();
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gandalf.cards["spot-felis-catus"]),undefined);
     await page.clock.setFixedTime(new Date("2026-12-08T18:00:00Z"));
     await page.goto(base+"#/deck/gisa");

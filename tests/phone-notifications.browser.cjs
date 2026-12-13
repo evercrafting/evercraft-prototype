@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const {useLocalLibrary}=require("./support/local-home-screen.cjs");
 const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
 
 (async()=>{
@@ -6,7 +7,8 @@ const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playw
   const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
   try{
     const context=await browser.newContext({...devices["iPhone 13"]});
-    await context.addInitScript(()=>{if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:"QA"}})});
+    await useLocalLibrary(context,"Phone notification QA");
+    await context.route(url=>url.origin!==new URL(base).origin,route=>route.abort());
     const page=await context.newPage();
     page.setDefaultTimeout(7000);
     page.on("pageerror",error=>console.error(error));
@@ -34,6 +36,7 @@ const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playw
         window.testNotifications.filter(item=>item.tag===tag);
     });
     assert.equal(await page.evaluate(()=>window.permissionPrompts),0);
+    await page.getByLabel("Release reminders",{exact:true}).click();
     await page.getByText("Phone notifications",{exact:true}).click();
     const button=page.getByRole("button",{name:"Send test notification"});
     await button.click();
