@@ -353,7 +353,7 @@
     const upper=torso?Math.min(torso[1],face[1]):face[1];
     return lower<=upper?clamp(preference,lower,upper):clamp(preference,face[0],face[1]);
   }
-  function layout(frame,imageWidth,imageHeight,width,height,{thumbnail=false,surface="tile",nudge,crop,window}={}){
+  function layout(frame,imageWidth,imageHeight,width,height,{thumbnail=false,surface="tile",nudge,crop,window,adaptive=false}={}){
     if(![imageWidth,imageHeight,width,height].every(n=>number(n,1e-5,1e7)))return null;
     if(validBox(window)){
       imageWidth*=window[2]-window[0];imageHeight*=window[3]-window[1];
@@ -375,6 +375,17 @@
     const x=placeAxis(w,headX,thumbnail?.50:header?.55:.53,head&&[head[0],head[2]],.055,body&&[body[0],body[2]]);
     const y=placeAxis(h,headY,header?.32:overview?.29:.25,head&&[head[1],head[3]],header?.044:.06,
       body&&[body[1],body[3]]);
+    // A cover-crop can magnify a face even at scale 1 when the viewport
+    // and illustration have very different proportions. Fit the illustration
+    // first, then use the same illustration to blend the remaining edges.
+    // Saved legacy crops stay in their original cover-based coordinates.
+    if(adaptive&&!thumbnail&&!nudge&&(!validCrop(crop)||crop.a===true)){
+      const fit=Math.min(1/w,1/h),fw=w*fit,fh=h*fit;
+      const b={w:fw,h:fh,x:clamp(.5-headX*fw,0,1-fw),
+        y:clamp((overview?.13:header?.32:.40)-headY*fh,0,1-fh),adaptive:true};
+      const box=validCrop(crop)?manualBox(b,crop):b;
+      return {...box,adaptive:true,background:{w,h,x,y}};
+    }
     let box={w,h,x,y};
     if(Array.isArray(nudge)&&nudge.length===2&&nudge.every(n=>Number.isInteger(n)&&Math.abs(n)<=2)){
       box.x=clamp(x+nudge[0]*.042,1-w,0);
@@ -394,22 +405,31 @@
       box.x<=1e-7&&box.y<=1e-7&&box.x+box.w>=1-1e-7&&box.y+box.h>=1-1e-7;
   }
   const zoom=z=>clamp(z,1,3);
+  function boundAxis(position,span){
+    return clamp(position,Math.min(0,1-span),Math.max(0,1-span));
+  }
+  function coverageLayers(box){
+    if(fullCoverage(box))return true;
+    if(!box?.adaptive||!fullCoverage(box.background))return false;
+    return [[box.x,box.w],[box.y,box.h]].every(([offset,span])=>
+      Number.isFinite(offset)&&Number.isFinite(span)&&span>0&&Math.abs(offset-boundAxis(offset,span))<1e-7);
+  }
   function manualBox(base,crop){
     const z=zoom(crop.z),w=base.w*z,h=base.h*z;
-    const left=base.x+(base.w-w)/2+crop.x*base.w,top=base.y+(base.h-h)/2+crop.y*base.h;
-    return {w,h,x:clamp(left,1-w,0),y:clamp(top,1-h,0)};
+    const left=base.x+(base.w-w)/2+crop.x*(base.adaptive?1:base.w),top=base.y+(base.h-h)/2+crop.y*(base.adaptive?1:base.h);
+    return {w,h,x:boundAxis(left,w),y:boundAxis(top,h)};
   }
   function gestureCrop(base,crop,before,after,factor){
     const old=manualBox(base,crop),z=zoom(zoom(crop.z)*factor),w=base.w*z,h=base.h*z;
-    const x=clamp(after.x-(before.x-old.x)*w/old.w,1-w,0);
-    const y=clamp(after.y-(before.y-old.y)*h/old.h,1-h,0);
-    return {x:clamp((x-base.x-(base.w-w)/2)/base.w,-2,2),y:clamp((y-base.y-(base.h-h)/2)/base.h,-2,2),z};
+    const x=boundAxis(after.x-(before.x-old.x)*w/old.w,w);
+    const y=boundAxis(after.y-(before.y-old.y)*h/old.h,h);
+    return {x:clamp((x-base.x-(base.w-w)/2)/(base.adaptive?1:base.w),-2,2),y:clamp((y-base.y-(base.h-h)/2)/(base.adaptive?1:base.h),-2,2),z,...(base.adaptive?{a:true}:{})};
   }
   function verticalEndpoint(base,crop,which){
     const current=manualBox(base,crop),z=zoom(crop.z);
     const y=which==="top"?0:1-current.h;
-    return {x:clamp((current.x-base.x-(base.w-current.w)/2)/base.w,-2,2),
-      y:clamp((y-base.y-(base.h-current.h)/2)/base.h,-2,2),z};
+    return {x:clamp((current.x-base.x-(base.w-current.w)/2)/(base.adaptive?1:base.w),-2,2),
+      y:clamp((y-base.y-(base.h-current.h)/2)/(base.adaptive?1:base.h),-2,2),z,...(base.adaptive?{a:true}:{})};
   }
-  return {size,artKey,explicitFrame,raster,sample,layout,valid,validCrop,fullCoverage,gestureCrop,sourceWindow,imageBox,verticalEndpoint,sameIllustrationSource,rotation};
+  return {size,artKey,explicitFrame,raster,sample,layout,valid,validCrop,fullCoverage,coverageLayers,gestureCrop,sourceWindow,imageBox,verticalEndpoint,sameIllustrationSource,rotation};
 });

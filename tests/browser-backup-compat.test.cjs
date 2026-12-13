@@ -180,6 +180,8 @@ test("full and portable backups round-trip only the active exact commander's ver
   [{commanderArtNudge:nudge,commanderArtCrops:[
    {...crop,key:"front:"+otherId},{...crop,key:"back:"+card.id},{...crop,z:3.1},{...crop,cachedUrl:"drop"}
   ]},{commanderArtCrops:[crop]}],
+  [{commanderArtCrops:[{...crop,a:true}]},{commanderArtCrops:[{...crop,a:true}]}],
+  [{commanderArtCrops:[{...crop,a:"true"}]},{commanderArtCrops:[crop]}],
   [{commanderArtNudge:{...nudge,x:1.2},commanderArtCrops:[{...crop,key:artUrl(card.id)},{...crop,key:"back:"+card.id},{...crop,y:"0.2"}]},{}]
  ]){
   delete deck.commanderArtNudge;
@@ -255,6 +257,10 @@ test('restore identity follows the backed-up deck and its verified finish across
  const changed=parse(archive);
  assert.notEqual(await fingerprint(changed,(await prepare(changed)).printings),expected);
  assert.notEqual(await fingerprint({...original,sourceId:'other'},prepared.printings),expected);
+ const crop={key:"front:"+card.id,x:.12,y:-.23,z:1.35};
+ const legacy=await fingerprint(original,prepared.printings,{commanderArtCrops:[crop]});
+ const adaptive=await fingerprint(original,prepared.printings,{commanderArtCrops:[{...crop,a:true}]});
+ assert.notEqual(adaptive,legacy);
 });
 
 test('restore writes the copy and its verified missing cards together, and retries without a duplicate',async()=>{
@@ -272,7 +278,7 @@ test('restore writes the copy and its verified missing cards together, and retri
   $n:'ec5',lastSavedLibrary:storage.snapshot,localStorage:{getItem:()=>storage.snapshot},
   prepareRestoredDeck:async()=>({...(await prepare(parse(input()))),records:[missing]}),resolveRestoredCover:async()=>null,
   readBackupCommanderFraming:exportsApi.readBackupCommanderFraming,deckCoverSource:deck=>deck.pr[deck.cmd[0]].art,
-  X:()=>1700000000000,A:message=>messages.push(message),o:value=>value,K:()=>{},location:{},
+  X:()=>1700000000000,A:message=>messages.push(message),o:value=>value,K:()=>{},clearDeckRecoveryNotice:()=>{},location:{},
   persistedBackupCard:slug=>vmctx.h.cardDB[slug],
   qt:(card,registry)=>{registry[card.s]=card},
   P:({expected,library})=>{
@@ -291,7 +297,8 @@ test('restore writes the copy and its verified missing cards together, and retri
  const sheet={dataset:{backupRead:'1'},isConnected:true};
  const button={closest:()=>sheet,setAttribute(){},removeAttribute(){}};
  await restore({index:0},button);
- assert.match(messages.at(-1),/No deck was restored/);
+ assert.match(messages.at(-1).detail,/No deck was restored/);
+ assert.equal(messages.at(-1).persistent,true);
  assert.deepEqual(Object.keys(initial.decks),['original']);
  storage.fail=false;
  await restore({index:0},button);
@@ -305,6 +312,6 @@ test('restore writes the copy and its verified missing cards together, and retri
  vmctx.h=saved;
  vmctx.backupDecks=[backup];
  await restore({index:0},button);
- assert.match(messages.at(-1),/already in your saved decks/);
+ assert.match(messages.at(-1).detail,/already in your saved decks/);
  assert.equal(Object.keys(JSON.parse(storage.snapshot).decks).length,2);
 });
