@@ -570,8 +570,7 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
   text-shadow:0 2px 8px var(--bg);
 }
 .magic-screen .cards-masthead h1{font-size:clamp(30px,8vw,42px)}
-.cards-masthead .search.big{margin:0;background:rgba(var(--bg-rgb),.72);border-color:#ffffff45}
-.cards-masthead .search input::placeholder{color:#c5c8d0}
+.cards-masthead .search.big{margin:0}
 .cards-masthead .cards-hint{margin:7px 2px 0;color:var(--soft)}
 .cards-surface .cxbar{gap:8px;margin:12px 0 0}
 .cards-surface .cxbar .seg{
@@ -2667,10 +2666,9 @@ body.chrome #app>.bar:not(.over)+.directory-page .directory-hero{margin-top:calc
 .magic-screen .magic-title-row{display:flex;align-items:end;justify-content:space-between;gap:8px}
 .magic-screen .magic-kicker{margin:0;color:var(--soft);font-size:11px;font-weight:650;letter-spacing:.12em;text-transform:uppercase}
 .magic-screen .magic-title-row .magic-kicker{text-shadow:0 1px 3px var(--bg)}
-.magic-screen :is(.cards-masthead .search,.cards-surface .magic-tabs,.magic-reminder-manager>summary){
+.magic-screen :is(.cards-surface .magic-tabs,.magic-reminder-manager>summary){
   border-color:var(--ec-glass-edge);background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),.76)
 }
-.magic-screen .cards-masthead .search{border-radius:14px}
 .magic-screen .magic-tabs a.on{background:rgba(255,255,255,.12);box-shadow:none}
 .magic-screen :is(.magic-tabs a,.magic-reminder-manager>summary):focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-2px}
 .magic-screen .magic-reminder-manager{position:relative;flex:none;margin-bottom:8px;z-index:2}
@@ -3345,25 +3343,42 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
   --ec-control-surface:rgba(var(--panel-rgb),.69);--ec-control-selected:rgba(255,255,255,.12);
   --ec-input-focus:#8ec2e6;--ec-search-icon-size:18px;--ec-search-text-size:16px;
 }
+/* The original New Releases field sets the one search skin; rows own their dimensions. */
+:root{
+  --ec-search-radius:14px;
+  --ec-search-background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),.76);
+  --ec-search-stroke:var(--ec-control-stroke) solid var(--ec-glass-edge);
+  --ec-search-placeholder:#c5c8d0;
+}
 :root :is(.directory-search,.search:not(.directory-search .search)){
-  border:var(--ec-control-stroke) solid var(--ec-control-border);
-  background-color:var(--ec-control-surface);
-  border-radius:var(--ec-control-radius);
+  border:var(--ec-search-stroke);
+  background:var(--ec-search-background);
+  border-radius:var(--ec-search-radius);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
 }
-:root .directory-search{border-radius:var(--ec-control-radius-wide)}
-/* Keep the existing optical treatments; only the shared focus interaction changes. */
-.adder .ad-s{
-  --ec-control-surface:rgba(var(--ec-glass-rgb),.74);--ec-control-border:var(--ec-glass-edge);
+.adder .ad-controls .search.ad-s{
+  background:var(--ec-search-background);border:var(--ec-search-stroke);border-radius:var(--ec-search-radius);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
 }
-.magic-screen .cards-masthead .search{
-  --ec-control-surface:rgba(var(--ec-glass-rgb),.76);--ec-control-border:var(--ec-glass-edge);
-  --ec-control-radius:14px;
+:root .magic-screen .cards-masthead .search,
+:root #listmain .list-chrome .trow .decklist-find,
+:root .tool-workspace .tool-form > .search{
+  border:var(--ec-search-stroke);background:var(--ec-search-background);border-radius:var(--ec-search-radius);
 }
-.list-chrome .trow .decklist-find{
-  --ec-control-surface:rgba(var(--bg-rgb),.72);--ec-control-border:rgba(255,255,255,.16);
+
+/* Native form lookup uses the same skin without replacing its visible label or submit. */
+.profile-giphy-search .fld input[type=search]{
+  appearance:none;-webkit-appearance:none;
+  inline-size:100%;min-inline-size:0;min-block-size:44px;padding-inline:10px;
+  border:var(--ec-search-stroke);background:var(--ec-search-background);border-radius:var(--ec-search-radius);
+  font:inherit;font-size:var(--ec-search-text-size);color:inherit;
 }
-.tool-workspace .tool-form > .search{
-  --ec-control-surface:var(--bg);--ec-control-border:#b8d6c750;
+
+/* Keep the live frost sampling the scroll pane. Promote only the controls
+   while a software keyboard is reshaping the viewport, never the frost. */
+:root[data-ec-keyboard-header] body.chrome #app>.bar:not(.over):has(+main.screen) .bar-row{
+  isolation:isolate;
+  transform:translate3d(0,0,0);
 }
 
 :root :is(.directory-toolbar .directory-tabs,.magic-screen .cards-surface .magic-tabs){
@@ -3381,6 +3396,10 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
 :where(.search) input,.search input[type=search]{
   box-sizing:border-box;min-inline-size:0;padding-block:0;line-height:1.25;
   font-size:var(--ec-search-text-size);caret-color:currentColor;
+}
+/* Match the reference text tone without changing placeholder copy or native selection. */
+:root :is(.search input,.profile-giphy-search input[type=search])::placeholder{
+  color:var(--ec-search-placeholder);opacity:1;
 }
 input[type=search]::-webkit-search-decoration{display:none}
 :root:not([data-ec-input-pointer]) :is(.directory-search,.search:not(.directory-search .search)):has(input:focus-visible){
@@ -3520,4 +3539,161 @@ input[type=search]::-webkit-search-decoration{display:none}
 .dtile > .deck-tile-art:has(> img[data-commander-cinematic]){
   min-inline-size:100%;
   max-inline-size:100%;
+}
+
+/* Home uses the shared cover renderer, with the cover itself as the feature. */
+.home-page .dtile.home-resume-tile.live{
+  min-height:0;max-height:none;height:auto;aspect-ratio:auto;display:block;background:var(--bg2);
+}
+.home-page .dtile.home-resume-tile>.deck-tile-art{
+  position:relative;inset:auto;z-index:auto;width:100%;height:auto;aspect-ratio:var(--ec-art-ratio,1.5);
+  max-height:clamp(200px,68vw,315px);
+}
+.home-page .dtile.home-resume-tile>.deck-tile-art::after,
+.home-page .dtile.home-resume-tile>.sh{display:none}
+.home-page .dtile.home-resume-tile .dt-txt{padding:11px 14px 4px}
+.home-page .dtile.home-resume-tile .dt-txt h2{font-size:clamp(20px,5.5vw,29px);min-height:0}
+.home-page .dtile.home-resume-tile .dt-meta{padding-inline-end:83px}
+.home-page .dtile.home-resume-tile .dt-flags{inset:auto 51px 21px auto}
+.home-page .dtile.home-resume-tile .dt-more{inset:auto 6px 11px auto}
+.home-page .dtile.home-resume-tile .dt-cr{font-size:11px;color:var(--muted)}
+.home-page .home-onboarding{display:flex;flex-wrap:wrap;gap:8px;padding:14px var(--list-gutter)}
+.home-page .home-onboarding button{flex:1 1 130px;justify-content:center;min-height:44px}
+.home-page .row-deck.recent-deck{
+  display:grid;grid-template-columns:clamp(82px,26vw,110px) minmax(0,1fr) 15px;
+  min-height:0;height:auto;gap:10px;margin-bottom:0;padding:8px 2px;
+  border:0;border-bottom:1px solid var(--ec-glass-edge);border-radius:0;background:transparent;
+}
+.home-page .recent-deck-art{
+  width:100%;height:auto;aspect-ratio:25/17;margin:0;border-radius:9px;overflow:hidden;background:var(--panel);
+}
+.home-page .recent-deck-art>img,.home-page .recent-deck-art>.recent-deck-placeholder{
+  display:block;width:100%;height:100%;object-fit:cover;margin:0;
+}
+.home-page .recent-deck-art>.recent-deck-placeholder{display:grid}
+.home-page .recent-deck-name>.when{display:block;margin:3px 0 0;padding:0;font-size:11px}
+.home-page .recent-deck-next{margin:0;color:var(--muted)}
+.home-page .home-all-decks{margin:10px var(--list-gutter);min-height:44px;display:inline-flex;align-items:center;gap:5px}
+.home-page .home-discover,.home-page .home-coming,.home-page .home-fits{margin:22px var(--list-gutter) 0}
+.home-page .home-discover>.vh2,.home-page .home-coming>.vh2,.home-page .home-fits>.vh2{margin:0 0 8px}
+.home-page .home-discover-note{margin:0 0 12px;color:var(--muted);font-size:13px}
+.home-page :is(.home-commander-grid,.home-fit-list){list-style:none;margin:0;padding:0}
+.home-page .home-commander-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.home-page .home-commander-grid li{min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.home-page .home-commander-grid li>button:first-child{display:grid;gap:5px;width:100%;min-width:0;padding:0;text-align:start;background:none;border:0;color:var(--text)}
+.home-page .home-commander-grid img,.home-page .home-fit-card img{display:block;width:100%;height:auto;aspect-ratio:488/680;border-radius:8px;background:var(--panel)}
+.home-page .home-commander-grid b{font-size:13px;overflow-wrap:anywhere}
+.home-page .home-commander-grid small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.home-page .home-build{margin-top:auto;min-height:44px;text-align:start;font-size:12px}
+.home-page .home-fit-list{display:grid;gap:8px}
+.home-page .home-fit-card{
+  display:grid;grid-template-columns:clamp(65px,23vw,94px) minmax(0,1fr);
+  gap:12px;align-items:center;text-align:start;width:100%;padding:8px 0;
+  color:var(--text);background:none;border:0;border-bottom:1px solid var(--ec-glass-edge);
+}
+.home-page .home-fit-card>span{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere;font-size:13px;line-height:1.35}
+.home-page .home-fit-card small{font-size:12px;color:var(--muted)}
+.home-page .home-fit-card strong{color:var(--soft);font-weight:600}
+.home-page .home-coming .magic-feature{margin-inline:0}
+.home-page .home-coming .magic-feature:not(.has-expansion-art):not(:has(.magic-feature-art>div)){grid-template-columns:minmax(0,1fr)}
+.home-page .home-coming .magic-feature:not(:has(.magic-feature-art>div)) .magic-feature-art{display:none}
+.home-page .home-discover-note{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px}
+.home-page .home-discover-note a{display:inline-flex;gap:4px;align-items:center}
+.home-page .home-fit-list li:has(>.release-reminder){display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px;align-items:center}
+.home-page .home-fit-list .magic-bell-face{padding:5px;border:0}
+.home-page .home-fit-list .magic-bell-face small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.home-page .home-fit-list .release-reminder input:checked+.magic-bell-face{background:color-mix(in srgb,var(--pos) 12%,transparent)}
+.home-page .home-coming-label{display:inline-flex;align-items:center;gap:6px}
+.home-page .home-coming-label svg{width:16px;height:16px}
+.home-page .home-coming .magic-feature.has-expansion-art{
+  grid-template-columns:minmax(86px,.68fr) minmax(0,1.32fr);gap:0 10px;
+}
+.home-page .home-coming .magic-expansion-hero{
+  grid-column:1;align-self:center;padding:12px 0 8px 12px;
+}
+.home-page .home-coming .magic-expansion-hero img{border-radius:7px}
+.home-page .home-coming .magic-expansion-hero figcaption{display:block;border:0;padding:4px 0 0;min-height:0;line-height:1.3}
+.home-page .home-coming .magic-expansion-hero .release-source{display:inline-flex;align-items:center;min-height:40px}
+.home-page .home-coming .release-product-actions .magic-bell-face{gap:4px;padding-inline:5px}
+.home-page .home-coming .release-product-actions .magic-bell-face small{white-space:nowrap}
+
+/* The three approved discovery/library paintings live below the shared glass.
+   Reuse the established first-screen landmarks instead of letting the image
+   dimensions move headings, search, or the first content further down. */
+.primary-artwork.approved-primary-art{
+  isolation:isolate;
+  overflow:visible;
+  background:transparent;
+}
+.primary-artwork.approved-primary-art::after{display:none}
+.primary-artwork.approved-primary-art::before{
+  content:"";
+  display:block;
+  aspect-ratio:1672/941;
+}
+.approved-primary-art .approved-art-plane{
+  position:absolute;
+  inset:0 0 auto;
+  pointer-events:none;
+}
+.approved-primary-art .approved-art-plane::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:var(--approved-bottom-fade);
+}
+body .cards-page .primary-artwork.approved-primary-art .approved-art-plane .primary-artwork-image,
+body .decks-screen .deck-masthead .primary-artwork.approved-primary-art .approved-art-plane .primary-artwork-image{
+  width:100%;
+  height:auto;
+  min-height:0;
+  max-height:none;
+  aspect-ratio:var(--approved-art-ratio);
+  object-fit:contain;
+  object-position:center;
+  filter:none;
+}
+.directory-page .directory-hero.approved-primary-art{
+  --approved-art-ratio:1448/1086;
+  --approved-bottom-fade:linear-gradient(to bottom,transparent 50%,rgba(var(--bg-rgb),.10) 62%,rgba(var(--bg-rgb),.70) 84%,var(--bg));
+}
+.directory-hero.approved-primary-art::before{max-height:344px}
+.ios-home-screen body.chrome .directory-page .directory-hero.approved-primary-art::before{
+  min-height:calc(var(--glass-bar-height) + clamp(98px,27vw,120px));
+  max-height:max(344px,calc(var(--glass-bar-height) + 120px));
+}
+.magic-screen .magic-original-art.approved-primary-art{
+  --approved-art-ratio:1672/941;
+  --approved-bottom-fade:linear-gradient(to bottom,transparent 62%,rgba(var(--bg-rgb),.15) 74%,rgba(var(--bg-rgb),.66) 89%,var(--bg));
+}
+.magic-original-art.approved-primary-art::before{max-height:365px}
+.ios-home-screen body.chrome .magic-screen .magic-original-art.approved-primary-art::before{
+  min-height:calc(var(--glass-bar-height) + 78px)
+}
+.decks-screen .library-original-art.approved-primary-art{
+  --approved-art-ratio:1672/941;
+  --approved-bottom-fade:linear-gradient(to bottom,transparent 61%,rgba(var(--bg-rgb),.16) 72%,rgba(var(--bg-rgb),.7) 88%,var(--bg));
+}
+.library-original-art.approved-primary-art::before{max-height:360px}
+/* Keep ordinary Library controls above the decoration, including the row
+   that otherwise participates in normal (unpositioned) grid/flex painting. */
+.decks-screen .deck-masthead:has(.approved-primary-art)
+  :is(.deck-library-name,.deck-masthead-row,.libtools){position:relative;z-index:1}
+/* Keep the installed status sampler’s shallow shade, but let it sample the
+   same dark palette rather than stamp a hard solid line across these routes. */
+.ios-home-screen body.chrome:has(#app > .primary-header-frost + .bar:not(.over) + main.screen .approved-primary-art):not(:has(> :is(.adder-viewport,.sheet,.sheet-bg,.viewer,.lb,.drawer,.scanv,[aria-modal=true]),dialog[open]))
+  > .system-status-fill{background-color:transparent}
+
+/* Full-bleed discovery artwork: the same painting reaches the native status
+   area. Grade only the existing glass material so the upper scene remains
+   readable without losing the proper frost in the navigation action row. */
+body.chrome #app:has(>main.screen .approved-primary-art)>.primary-header-frost{
+  mask-image:linear-gradient(to bottom,rgba(0,0,0,.12),rgba(0,0,0,.18) max(0px,calc(100% - 66px)),#000 max(0px,calc(100% - 48px)));
+}
+body.chrome #app>.bar:not(.over):has(+main.screen .approved-primary-art){
+  background:
+    radial-gradient(ellipse 44% 60px at 5% 25px,rgba(var(--bg-rgb),.56) 43%,transparent 100%),
+    radial-gradient(ellipse 44% 60px at 95% 25px,rgba(var(--bg-rgb),.56) 43%,transparent 100%),
+    linear-gradient(to bottom,rgba(var(--bg-rgb),.32),rgba(var(--bg-rgb),.25) max(0px,calc(100% - 64px)),rgba(var(--bg-rgb),.48) max(0px,calc(100% - 48px)))!important;
 }

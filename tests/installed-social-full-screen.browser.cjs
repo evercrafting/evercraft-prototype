@@ -181,7 +181,10 @@ const useWebKit=findPeopleWebKit||(searchOnly&&process.env.EVERCRAFT_QA_ENGINE==
     const searchChrome=()=>input.evaluate((field,ownBorder)=>{
       const wrap=ownBorder?field:field.closest(".social-search-field");
       const box=field.getBoundingClientRect(),icon=wrap.querySelector("svg")?.getBoundingClientRect();
+      const painted=getComputedStyle(wrap);
       return {active:field===document.activeElement,font:getComputedStyle(field).fontSize,
+        skin:[painted.backgroundColor,painted.borderColor,painted.borderWidth,painted.borderRadius,
+          getComputedStyle(field,"::placeholder").color],
         outline:getComputedStyle(wrap).outlineStyle,focus:getComputedStyle(wrap).outlineColor,
         width:box.width,height:box.height,matchedIcon:!icon||Math.abs((box.top+box.height/2)-(icon.top+icon.height/2))<1};
     },ownBorder);
@@ -191,6 +194,25 @@ const useWebKit=findPeopleWebKit||(searchOnly&&process.env.EVERCRAFT_QA_ENGINE==
     assert(after.active&&after.matchedIcon,"A tap activates the actual centered Social input");
     assert.equal(after.font,"16px");
     assert.equal(after.outline,"none");
+    assert.deepEqual(after.skin.slice(0,4),["rgba(16, 18, 20, 0.76)","rgba(255, 255, 255, 0.13)","1px","14px"],
+      "Social uses the historical search skin on all existing entry points");
+    if(useWebKit){
+      // WPE 26 reports the input text color for ::placeholder. Check the actual paint.
+      const screenshot=await input.screenshot({animations:"disabled",caret:"hide"});
+      const paintsPlaceholder=await input.evaluate(async (_,encoded)=>{
+        const bytes=Uint8Array.from(atob(encoded),character=>character.charCodeAt(0));
+        const bitmap=await createImageBitmap(new Blob([bytes],{type:"image/png"}));
+        const canvas=new OffscreenCanvas(bitmap.width,bitmap.height);
+        const context=canvas.getContext("2d");
+        context.drawImage(bitmap,0,0);
+        const {data}=context.getImageData(0,0,canvas.width,canvas.height);
+        bitmap.close();
+        return data.some((red,index)=>index%4===0&&red===197&&data[index+1]===200&&data[index+2]===208);
+      },screenshot.toString("base64"));
+      assert(paintsPlaceholder,"Social paints the historical placeholder color");
+    }else{
+      assert.equal(after.skin[4],"rgb(197, 200, 208)","Social uses the historical placeholder color");
+    }
     assert.deepEqual([before.width,before.height],[after.width,after.height]);
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Tab");
