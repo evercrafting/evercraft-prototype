@@ -57,7 +57,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       const restored=()=>page.waitForFunction(()=>document.querySelector(".viewer .v-content")&&
         getComputedStyle(document.querySelector(".viewer .v-content")).transform==="none");
       const browse=page.getByRole("button",{name:/^Sol Ring.*open card detail/i});
-      await page.goto(server.base+"#/list/gisa");
+      await page.goto(server.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
       await browse.scrollIntoViewIfNeeded();
       const scroll=()=>page.locator("#listmain").evaluate(el=>el.scrollTop);
       const starting=await scroll();
@@ -100,8 +100,9 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       });
       await pull(grip,{dy:153});
       await page.waitForFunction(()=>window.releaseViewerHistory);
-      assert.deepEqual(await part.evaluate(el=>[getComputedStyle(el.querySelector(".v-content")).opacity,
-        getComputedStyle(el.querySelector(".scrim")).opacity]),["0","0"],"finished swipe must not repaint the outgoing viewer while history is pending");
+      assert.equal(await part.count(),0,"the outgoing portal must be detached while history still waits");
+      await page.evaluate(()=>dispatchEvent(new HashChangeEvent("hashchange")));
+      assert.equal(await part.count(),0,"a late routing refresh cannot resurrect the retired viewer");
       await page.evaluate(()=>window.releaseViewerHistory());
 
       await part.waitFor({state:"detached"});
@@ -142,7 +143,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       });
       await close().tap();
       await page.waitForFunction(()=>window.releaseButtonHistory);
-      assert.equal(await part.locator(".v-content").evaluate(el=>getComputedStyle(el).opacity),"0","close button must hold the invisible endpoint too");
+      assert.equal(await part.count(),0,"the close button must also fully detach before history");
       await page.evaluate(()=>window.releaseButtonHistory());
       await part.waitFor({state:"detached"});
       assert.equal(await scroll(),starting);
