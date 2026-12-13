@@ -1,3 +1,9 @@
+## Serialize shared card viewer transitions
+
+`work/viewer-shared-transition` follows #413. One decoded bitmap and one overlay are owned from entry through history-backed close. The selected card starts at the real viewport box, then moves on compositor transforms while the surrounding viewer fades. Close reverses from the currently painted box, retargets the active underlying card after navigation, and releases history/modal/gesture resources before a new open. Rapid reverse reuses the same node; obsolete asynchronous loads and incoming/outgoing animation layers cannot take over. App pull and glass behavior remain intact. The separate deck artwork regression follows this release.
+
+Stress rapid open/back/close and reversal, current image identity and viewport geometry, delayed neighbor, rapid swipes, pinch, DFC, scroll anchor, reduced motion, and unchanged printing actions in iPhone/Pixel Chromium and iPhone WebKit. Compare captured rendered frames, measure virtual frame pacing, and verify the exact #413 rollback and published pins. Native 120 Hz is not claimed without a physical device.
+
 ## Use the EverCraft sidebar's glass material
 
 `work/sidebar-glass-material` anchors the already shared material to the sidebar's actual charcoal theme color, 70% default tint, 12 px diffusion at 1.14 saturation, 13% white edge and existing shadow depth. The priority card detail panel uses the same material at 68% tint. Sheets, snackbars and the floating dock apply smaller diffusion budgets where they move; live scanner uses the same transparent tint without filtering camera frames. No changes to artwork, navigation, input, size, application code or state.
