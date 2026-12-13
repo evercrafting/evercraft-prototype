@@ -1,6 +1,6 @@
 ## Message actions on #427
 
-Recheck magnification with the keyboard visible in direct and group chats. Keep all #427 paths available for rollback. Independent release authorization and device acceptance remain open.
+The phone fixture exposed a second failure on #383. Zoom resized the entire chat and dismissed its menu. Reused the conversation hub’s scale guard to preserve layout during zoom. Recheck magnification with the keyboard visible in direct and group chats. Keep all #427 paths available for rollback. Independent release authorization and device acceptance remain open.
 
 ## Reply composer on #423
 

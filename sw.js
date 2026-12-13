@@ -199,7 +199,7 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/reply-preview.mjs": "sha256-z4APWLKrRfCYuYKJJaut0p95Ksd0RfK8euez3Q+VjeE=",
   "installed-social/installed-ui/action-shade.mjs": "sha256-8417r57OKdlQ0Brhu8QjOMAudUmcr3Qc2XF9WmHrDbk=",
   "installed-social/installed-ui/conversation-tools.mjs": "sha256-1H5EYN59VE5Iz/6rJkfAxzjiCcVekHHMhzrqo8L6gXA=",
-  "installed-social/installed-ui/friends-conversation.mjs?v=conversation1": "sha256-eF8tFtkp1T6jdAO+Mq4/WF/jNbUoT/MFJ593csOO+dU=",
+  "installed-social/installed-ui/friends-conversation.mjs?v=conversation1": "sha256-t5tv9pPlVHXM5/T3cbqX36ZtPELnRK8CgIQtMGcK1G8=",
   "installed-social/installed-ui/group-conversation.mjs": "sha256-JllA1TcNxmckUM8fliW1olFFCgpbLLoIbLpSDE4u7iE=",
   "installed-social/installed-ui/emoji-conversation.mjs": "sha256-ZB3W5VqnG7W3J8vbOmtxfkPLrVDPTmOSH5aXgzBlVXM=",
   "installed-social/installed-ui/touch.css": "sha256-fu/d9JLSDe+jYfAM0LATbMmfTrDelkCUABH1Ek/qHVA=",
