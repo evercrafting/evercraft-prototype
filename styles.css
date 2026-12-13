@@ -570,8 +570,7 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
   text-shadow:0 2px 8px var(--bg);
 }
 .magic-screen .cards-masthead h1{font-size:clamp(30px,8vw,42px)}
-.cards-masthead .search.big{margin:0;background:rgba(var(--bg-rgb),.72);border-color:#ffffff45}
-.cards-masthead .search input::placeholder{color:#c5c8d0}
+.cards-masthead .search.big{margin:0}
 .cards-masthead .cards-hint{margin:7px 2px 0;color:var(--soft)}
 .cards-surface .cxbar{gap:8px;margin:12px 0 0}
 .cards-surface .cxbar .seg{
@@ -2667,10 +2666,9 @@ body.chrome #app>.bar:not(.over)+.directory-page .directory-hero{margin-top:calc
 .magic-screen .magic-title-row{display:flex;align-items:end;justify-content:space-between;gap:8px}
 .magic-screen .magic-kicker{margin:0;color:var(--soft);font-size:11px;font-weight:650;letter-spacing:.12em;text-transform:uppercase}
 .magic-screen .magic-title-row .magic-kicker{text-shadow:0 1px 3px var(--bg)}
-.magic-screen :is(.cards-masthead .search,.cards-surface .magic-tabs,.magic-reminder-manager>summary){
+.magic-screen :is(.cards-surface .magic-tabs,.magic-reminder-manager>summary){
   border-color:var(--ec-glass-edge);background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),.76)
 }
-.magic-screen .cards-masthead .search{border-radius:14px}
 .magic-screen .magic-tabs a.on{background:rgba(255,255,255,.12);box-shadow:none}
 .magic-screen :is(.magic-tabs a,.magic-reminder-manager>summary):focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-2px}
 .magic-screen .magic-reminder-manager{position:relative;flex:none;margin-bottom:8px;z-index:2}
@@ -3345,11 +3343,12 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
   --ec-control-surface:rgba(var(--panel-rgb),.69);--ec-control-selected:rgba(255,255,255,.12);
   --ec-input-focus:#8ec2e6;--ec-search-icon-size:18px;--ec-search-text-size:16px;
 }
-/* Card Directory sets the painted skin; nearby controls own dimensions only. */
+/* The original New Releases field sets the one search skin; rows own their dimensions. */
 :root{
-  --ec-search-radius:var(--ec-control-radius-wide);
-  --ec-search-background:var(--ec-glass-sheen),var(--ec-control-surface);
-  --ec-search-stroke:var(--ec-control-stroke) solid var(--ec-control-border);
+  --ec-search-radius:14px;
+  --ec-search-background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),.76);
+  --ec-search-stroke:var(--ec-control-stroke) solid var(--ec-glass-edge);
+  --ec-search-placeholder:#c5c8d0;
 }
 :root :is(.directory-search,.search:not(.directory-search .search)){
   border:var(--ec-search-stroke);
@@ -3397,6 +3396,10 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
 :where(.search) input,.search input[type=search]{
   box-sizing:border-box;min-inline-size:0;padding-block:0;line-height:1.25;
   font-size:var(--ec-search-text-size);caret-color:currentColor;
+}
+/* Match the reference text tone without changing placeholder copy or native selection. */
+:root :is(.search input,.profile-giphy-search input[type=search])::placeholder{
+  color:var(--ec-search-placeholder);opacity:1;
 }
 input[type=search]::-webkit-search-decoration{display:none}
 :root:not([data-ec-input-pointer]) :is(.directory-search,.search:not(.directory-search .search)):has(input:focus-visible){
