@@ -3570,7 +3570,8 @@ let adderHistorySequence=0;
 function Bc(){
   if(document.querySelector(".adder"))return;
   He.y=re();
-  He.anchor=bi();
+  const anchor=bi(),grid=document.getElementById("decklist-results");
+  He.anchor=anchor&&grid?{id:anchor.id,contentTop:anchor.top-grid.getBoundingClientRect().top}:null;
   He.trigger=document.activeElement;
   He.overflow=document.documentElement.style.overflow;
   He.inert=Bt.inert;
@@ -3578,6 +3579,7 @@ function Bc(){
   He.overview=M.base==="list"?"#/deck/"+E.id:null;
   He.returnGuardUntil=0;
   He.historyEntry=null;
+  He.scrollMode=null;
   He.added={};
   He.lastAdd=null;
   He.deck=E;
@@ -3585,6 +3587,8 @@ function Bc(){
     const entry=++adderHistorySequence;
     const state={...history.state,evercraftAdder:entry};
     try{
+      He.scrollMode=history.scrollRestoration;
+      history.scrollRestoration="manual";
       // Native edge-back should dismiss this picker before it leaves the decklist.
       if(history.state?.evercraftAdder)history.replaceState(state,"");
       else history.pushState(state,"");
@@ -3843,12 +3847,18 @@ function Oc(slug,printing,finish,confirmed=false){
   results.addEventListener("touchcancel",()=>{swipe=null},{passive:true});
 }
 function restoreAdderPosition(){
-  ve(He.y);
+  const main=document.getElementById("listmain"),grid=document.getElementById("decklist-results");
+  if(!main||location.hash!==He.route)return;
   const anchor=He.anchor&&document.getElementById(He.anchor.id);
-  if(anchor){
-    const delta=anchor.getBoundingClientRect().top-He.anchor.top;
-    if(Math.abs(delta)>.5)Vn(delta);
-  }
+  // Measure changes inside the card grid, not the changing viewport/header
+  // geometry while focus, Save bar and the mobile keyboard settle.
+  const delta=anchor&&grid?anchor.getBoundingClientRect().top-grid.getBoundingClientRect().top-He.anchor.contentTop:0;
+  main.scrollTo({top:Math.max(0,He.y+delta),behavior:"instant"});
+}
+function finishAdderHistory(){
+  const mode=He.scrollMode;
+  He.scrollMode=null;
+  if(mode!==null)try{history.scrollRestoration=mode}catch{}
 }
 function dismissAdder(){
   const dialog=document.querySelector(".adder");
@@ -3866,7 +3876,8 @@ window.addEventListener("popstate",()=>{
     // A native edge-back can land while the in-app close is consuming its history entry.
     try{history.pushState({...history.state,evercraftAdder:null},"",He.route)}catch{location.replace(He.route)}
   }
-  if(!dialog||He.historyEntry===null||history.state?.evercraftAdder===He.historyEntry||location.hash!==He.route)return;
+  if(He.historyEntry===null||history.state?.evercraftAdder===He.historyEntry||location.hash!==He.route)return;
+  if(!dialog){restoreAdderPosition();finishAdderHistory();return;}
   if(j?.mode==="adder")Ba();
   if(!dialog.dataset.backPending)Ir();
 });
@@ -3897,7 +3908,13 @@ function Ir(){
   restoreAdderPosition();
   He.trigger?.focus({preventScroll:true});
   document.querySelector(".toast.hi")?.classList.remove("hi");
-  oa();
+  const closedEntry=He.historyEntry, route=He.route;
+  requestAnimationFrame(()=>{
+    if(location.hash!==route||He.historyEntry!==closedEntry||document.querySelector(".adder"))return;
+    restoreAdderPosition();
+    if(!dialog.dataset.backPending||history.state?.evercraftAdder!==closedEntry)finishAdderHistory();
+    Tn(true);
+  });
 }var Et={q:""};
 function qc(){
   return ae({})+'<main class="screen cards-page directory-page">'+primaryArtwork("cards","directory-hero")+
