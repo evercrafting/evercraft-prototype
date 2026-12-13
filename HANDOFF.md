@@ -1,3 +1,11 @@
+## Refine the existing Notifications center
+
+`work/notification-center-rows` follows the foreground-compositing release #417. The existing bell and sheet retain their route, focus restoration, safe areas, and read and dismissal paths. One compact Today/Earlier list presents local and Social alerts with All/Unread filters, notification-only dismiss (current open view), and an accessible Mark all as read icon. The sidebar glass tokens are reused; text, icons, and shared media sit above the glass. No new notification store, backend, permission, or write endpoint.
+
+Authorized direct-message alerts group by verified peer; the total comes from the existing conversation list, with a notification-only count if the conversation total is unavailable. Existing read operations acknowledge the relevant alert IDs. The private friend-avatar broker remains the authority, including its GIF still rendition for reduced motion. No grant is requested for pending, blocked, stale, or unverified senders. Coordinated on Release Desk #44.
+
+Release gate: examine real rendered output on iPhone-profile WebKit and Pixel-profile Chromium, run signed-in fixtures for grouping, filtering, photo/GIF eligibility, stale alerts, row dismissal, routing, Mark all and focus return; check exact Pages artifacts and same-install rollback. No physical-handset result is inferred from profiles.
+
 ## Keep active foreground controls outside the page frost
 
 `work/foreground-glass-boundary` follows the card-close fix. The unchanged 10px page frost only paints when the page owns the viewport. Body-mounted modal surfaces keep their existing materials and order. The existing 12px installed iOS status color strip remains available for full-screen sheets or Add Cards even when Decklist lacks a top-level bar. Fonts, positions, artwork and motion are unchanged. Confirm the background plane is inactive behind portals and returns unchanged after dismissal, with matched before/after mobile stills and no physical iOS compositor claim.
