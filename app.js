@@ -2028,49 +2028,159 @@ function refreshInboxBell(items){
   bell.querySelector(".notify-dot").hidden=!unread&&!socialBellUnread;
   bell.setAttribute("aria-label",unread?"Notifications, "+unread+" unread"+(socialBellUnread?", plus new Social activity":""):socialBellUnread?"Notifications, new Social activity":"Notifications");
 }
-const inboxDate=new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+const inboxDate=new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric"});
+const inboxClock=new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"});
+const inboxPanels=new WeakMap();
 function localReleaseRoute(value){
   return typeof value==="string"&&/^#\/new\/(?:previews|precons|sl)(?:\?|$)/.test(value)?value:"";
 }
+function inboxTimestamp(date,today){
+  if(!Number.isFinite(date)||date<=0)return "";
+  return (today?inboxClock:inboxDate).format(date);
+}
 function inboxItemRow(item){
-    const destination=localReleaseRoute(item.href);
-    const icon=item.type==="Release"?notificationBell:item.type==="News"?m.spark:m.people;
-    const date=item.date&&Number.isFinite(new Date(item.date).getTime())?new Date(item.date):null;
-    return '<li class="notify-row'+(item.unread?" unread":"")+'">'+
-      (destination?'<a href="'+o(destination)+'" data-a="read-inbox" data-id="'+o(item.id)+'" data-href="'+o(destination)+'">':'<button type="button" data-a="read-inbox" data-id="'+o(item.id)+'">')+
-      '<span class="notify-row-icon" aria-hidden="true">'+icon+'</span><span class="notify-row-copy">'+
-      '<span class="notify-row-meta"><span class="notify-row-type">'+o(item.type)+'</span>'+
-      (date?'<time datetime="'+date.toISOString()+'">'+o(inboxDate.format(date))+'</time>':"")+
-      '<span class="notify-unread-label '+(item.unread?"":"is-read")+'">Unread</span></span>'+
-      '<b>'+o(item.title)+'</b><small>'+o(item.detail)+'</small></span>'+
-      (destination?m.next:"")+(destination?'</a>':'</button>')+'</li>';
+  const destination=localReleaseRoute(item.href);
+  const icon=item.type==="Release"?m.layers:item.type==="News"?m.spark:notificationBell;
+  return '<li class="notify-row'+(item.unread?" unread":"")+'" data-note-key="'+o("local:"+item.id)+'" data-note-date="'+
+    (Number.isFinite(item.date)?item.date:0)+'">'+
+    (destination?'<a href="'+o(destination)+'" data-a="read-inbox" data-id="'+o(item.id)+'" data-href="'+o(destination)+'">':
+      '<button type="button" data-a="read-inbox" data-id="'+o(item.id)+'">')+
+    '<span class="notify-row-icon" aria-hidden="true">'+icon+'</span><span class="notify-row-copy"><b>'+o(item.title)+
+    '</b><small>'+o(item.detail)+'</small></span><span class="notify-row-meta"><time></time>'+
+    '<span class="notify-unread-label '+(item.unread?"":"is-read")+'">Unread</span></span>'+
+    (destination?"</a>":"</button>")+'</li>';
+}
+function renderInboxLayout(sheet=document.querySelector(".notification-sheet")){
+  const state=sheet&&inboxPanels.get(sheet);
+  if(!state)return;
+  const today=new Date();today.setHours(0,0,0,0);
+  const groups=[[],[]];
+  const rows=[...state.local.values(),...state.social].sort((a,b)=>+b.dataset.noteDate-+a.dataset.noteDate);
+  for(const row of rows){
+    if(state.hidden.has(row.dataset.noteKey)||(state.filter==="unread"&&!row.classList.contains("unread")))continue;
+    const date=Number(row.dataset.noteDate),index=date>=+today?0:1;
+    const time=row.querySelector("time");
+    if(time){
+      time.textContent=inboxTimestamp(date,!index);
+      if(date>0&&Number.isFinite(date))time.dateTime=new Date(date).toISOString();
+    }
+    if(!row.querySelector(".notify-hide")){
+      const hide=document.createElement("button");
+      hide.className="notify-hide";hide.type="button";
+      hide.setAttribute("aria-label","Hide notification from this view");
+      hide.innerHTML=m.x;
+      hide.onclick=()=>hideInboxRow(row,sheet);
+      row.append(hide);
+    }
+    groups[index].push(row);
+  }
+  for(const [index,list] of [...sheet.querySelectorAll("[data-note-group]")].entries()){
+    list.parentElement.hidden=!groups[index].length;
+    // Reuse actual rows, preserving authorized artwork and attached click handlers.
+    const wanted=new Set(groups[index]);
+    for(const row of [...list.children])if(!wanted.has(row))row.remove();
+    for(const [n,row] of groups[index].entries())if(list.children[n]!==row)list.insertBefore(row,list.children[n]||null);
+  }
+  const empty=sheet.querySelector(".notify-empty");
+  empty.hidden=groups.some(list=>list.length);
+  empty.textContent=state.filter==="unread"?"No unread notifications.":"No notifications yet.";
+  for(const button of sheet.querySelectorAll("[data-inbox-filter]"))
+    button.setAttribute("aria-pressed",String(button.dataset.inboxFilter===state.filter));
+  const mark=sheet.querySelector('[data-a="read-all-inbox"]');
+  const unread=rows.some(row=>row.classList.contains("unread"));
+  if(!unread&&document.activeElement===mark)sheet.querySelector('[data-a="closesheet"]').focus({preventScroll:true});
+  mark.disabled=!unread;
+}
+function hideInboxRow(row,sheet){
+  const state=inboxPanels.get(sheet);
+  if(!state||state.hidden.has(row.dataset.noteKey))return;
+  state.hidden.add(row.dataset.noteKey);
+  const active=row.contains(document.activeElement);
+  const finish=()=>{
+    if(!sheet.isConnected)return;
+    renderInboxLayout(sheet);
+    if(active)sheet.querySelector('[data-inbox-filter][aria-pressed="true"]')?.focus({preventScroll:true});
+  };
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches||!row.animate)finish();
+  else row.animate([{opacity:1,transform:row.style.transform||"none"},{opacity:0,transform:"translateX(-100px)"}],
+    {duration:140,easing:"ease-out",fill:"both"}).finished.then(finish,finish);
+}
+function inboxRowsGesture(sheet){
+  let drag,suppressUntil=0;
+  const content=sheet.querySelector(".notify-content");
+  content.addEventListener("pointerdown",event=>{
+    if(event.pointerType!=="touch"||!event.isPrimary)return;
+    const row=event.target.closest(".notify-row");
+    if(row)drag={row,id:event.pointerId,x:event.clientX,y:event.clientY,dx:0,active:false};
+  });
+  content.addEventListener("pointermove",event=>{
+    if(!drag||drag.id!==event.pointerId)return;
+    const x=event.clientX-drag.x,y=event.clientY-drag.y;
+    if(!drag.active&&Math.max(Math.abs(x),Math.abs(y))>9){
+      if(x>=-9||Math.abs(x)<Math.abs(y)*1.4){drag=null;return;}
+      drag.active=true;
+      try{content.setPointerCapture(event.pointerId);}catch{}
+    }
+    if(drag.active){
+      drag.dx=x;
+      if(!matchMedia("(prefers-reduced-motion: reduce)").matches)
+        drag.row.style.transform="translateX("+Math.max(-85,Math.min(0,x))+"px)";
+    }
+  },{passive:true});
+  function end(event){
+    if(!drag||drag.id!==event.pointerId)return;
+    const held=drag;drag=null;
+    if(held.active)suppressUntil=performance.now()+300;
+    if(event.type==="pointerup"&&held.active&&held.dx< -59)hideInboxRow(held.row,sheet);
+    else held.row.style.transform="";
+  }
+  for(const event of ["pointerup","pointercancel","lostpointercapture"])content.addEventListener(event,end);
+  content.addEventListener("click",event=>{
+    if(event.detail&&performance.now()<suppressUntil){event.preventDefault();event.stopImmediatePropagation();}
+  },true);
+}
+function setLocalInbox(sheet,items){
+  const state=sheet&&inboxPanels.get(sheet);
+  if(!state)return;
+  const next=new Map();
+  for(const item of items){
+    let row=state.local.get(item.id);
+    if(!row){const tmp=document.createElement("template");tmp.innerHTML=inboxItemRow(item);row=tmp.content.firstElementChild;}
+    row.classList.toggle("unread",item.unread);
+    row.querySelector(".notify-unread-label").classList.toggle("is-read",!item.unread);
+    next.set(item.id,row);
+  }
+  state.local=next;renderInboxLayout(sheet);
 }
 function openInbox(){
-  const items=inboxItems();
-  const rows=items.map(inboxItemRow).join("");
-  const sheet=le('<header class="pk-head notify-header"><h3 id="inbox-title">Notifications</h3><button class="ib" data-a="closesheet" aria-label="Close notifications">'+m.x+'</button></header>'+
-    '<div class="notify-content"><div class="notify-actions"><button class="link" data-a="read-all-inbox"'+(items.some(item=>item.unread)?"":" disabled")+'>Mark all as read</button></div>'+
-    (accountSocialBeta?'<div data-social-notifications><p role="status" class="mut" hidden></p><ul class="notify-list" aria-label="Social notifications" hidden></ul></div>':"")+
-    '<ul class="notify-list" data-local-notifications>'+rows+'</ul></div>',"notification-sheet");
+  const sheet=le('<header class="pk-head notify-header"><h3 id="inbox-title">Notifications</h3><div class="notify-header-actions">'+
+    '<button type="button" class="ib" data-a="read-all-inbox" aria-label="Mark all as read" title="Mark all as read" disabled>'+m.check+
+    '</button><button class="ib" data-a="closesheet" aria-label="Close notifications">'+m.x+'</button></div></header>'+
+    '<div class="notify-content"><div class="notify-actions" role="group" aria-label="Filter notifications">'+
+    '<button type="button" data-inbox-filter="all" aria-pressed="true">All</button><button type="button" data-inbox-filter="unread" aria-pressed="false">Unread</button></div>'+
+    (accountSocialBeta?'<div data-social-notifications><p role="status" class="mut" hidden></p></div>':"")+
+    '<section hidden><h4>Today</h4><ul class="notify-list" data-note-group="today"></ul></section>'+
+    '<section hidden><h4>Earlier</h4><ul class="notify-list" data-note-group="earlier"></ul></section><p class="mut notify-empty" hidden></p></div>',"notification-sheet");
+  inboxPanels.set(sheet,{filter:"all",hidden:new Set(),local:new Map(),social:[]});
+  for(const control of sheet.querySelectorAll("[data-inbox-filter]"))control.onclick=()=>{
+    inboxPanels.get(sheet).filter=control.dataset.inboxFilter;renderInboxLayout(sheet);
+  };
+  inboxRowsGesture(sheet);
   sheet.setAttribute("aria-labelledby","inbox-title");
   sheet.querySelector('[data-a="closesheet"]').focus({preventScroll:true});
+  setLocalInbox(sheet,inboxItems());
   window.dispatchEvent(new Event("evercraft:notifications-open"));
 }
 function refreshOpenInbox(){
   const sheet=document.querySelector(".notification-sheet");
-  if(!sheet)return;
-  const seen=h.feed.inboxRead||{};
-  sheet.querySelectorAll('[data-a="read-inbox"]').forEach(control=>{
-    const read=!!seen[control.dataset.id];
-    control.closest(".notify-row").classList.toggle("unread",!read);
-    control.querySelector(".notify-unread-label").classList.toggle("is-read",read);
-  });
-  const markAll=sheet.querySelector('[data-a="read-all-inbox"]');
-  if(!sheet.querySelector(".notify-row.unread")&&document.activeElement===markAll){
-    sheet.querySelector('[data-a="closesheet"]').focus({preventScroll:true});
-  }
-  markAll.disabled=!sheet.querySelector(".notify-row.unread");
+  if(sheet)setLocalInbox(sheet,inboxItems());
 }
+window.addEventListener("evercraft:notification-rows",event=>{
+  const {sheet,rows}=event.detail||{},state=sheet&&inboxPanels.get(sheet);
+  if(!state||!sheet.isConnected||!Array.isArray(rows))return;
+  state.social=rows;
+  renderInboxLayout(sheet);
+});
 function markInboxRead(ids){
   const previous=h.feed.inboxRead;
   const unread=ids.filter(id=>!previous?.[id]);
@@ -2108,26 +2218,8 @@ function syncSecretLairReminders(){
   if(document.hidden)return;
   const items=inboxItems();
   refreshInboxBell(items);
-  const local=document.querySelector(".notification-sheet [data-local-notifications]");
-  if(local){
-    const byId=new Map([...local.querySelectorAll("[data-id]")].map(control=>[control.dataset.id,control.closest("li")]));
-    let next=null;
-    for(let index=items.length-1;index>=0;index--){
-      const item=items[index];
-      let row=byId.get(item.id);
-      if(!row){
-        if(next){
-          next.insertAdjacentHTML("beforebegin",inboxItemRow(item));
-          row=next.previousElementSibling;
-        }else{
-          local.insertAdjacentHTML("beforeend",inboxItemRow(item));
-          row=local.lastElementChild;
-        }
-      }
-      next=row;
-    }
-    refreshOpenInbox();
-  }
+  const sheet=document.querySelector(".notification-sheet");
+  if(sheet)setLocalInbox(sheet,items);
   let nextDue=Infinity;
   const now=Date.now();
   const drops=G?.error?[]:(G?.sl||[]);

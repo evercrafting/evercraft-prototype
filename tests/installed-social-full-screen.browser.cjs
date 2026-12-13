@@ -576,7 +576,7 @@ const results=[];
    await notificationsSheet.getByRole('button',{name:/Fixture stale message/}).click();
    await notificationsSheet.getByText('This conversation is no longer available.').waitFor();
    assert.equal(calls.filter(x=>x.action==='messages.thread').length,threadCallsBefore);
-   await notificationsSheet.getByRole('button',{name:/Fixture eligible message/}).click();
+   await notificationsSheet.getByRole('button',{name:/Fixture friend 1|Fixture eligible message/}).click();
    await screen.getByRole('region',{name:'Message history'}).waitFor();
    await page.waitForURL(url=>url.hash==='#/account-messages');
    assert(calls.some(x=>x.action==='messages.thread' && x.peer===peers[0].id));
@@ -620,9 +620,9 @@ const results=[];
   await page.locator('.profile-handle').getByText('@updated_profile',{exact:true}).waitFor();
   assert(calls.some(packet=>packet.action==='profile.update'&&packet.name==='Updated profile'&&packet.handle==='updated_profile'&&packet.requests===true&&packet.discoverable===false));
   await page.goto(home+'#/decks');
-  const library=page.getByRole('heading',{name:'Updated profile Library'});
+  const library=page.getByRole('heading',{name:'Updated profile’s Library'});
   await library.waitFor();
-  assert.equal(await library.locator('.deck-library-display-name').textContent(),'Updated profile');
+  assert.equal(await library.locator('.deck-library-display-name').textContent(),'Updated profile’s');
   const layout=await library.evaluate(el=>{
    const name=el.querySelector('.deck-library-display-name'), label=el.querySelector('.deck-library-label');
    return label.getBoundingClientRect().top>=name.getBoundingClientRect().bottom&&
