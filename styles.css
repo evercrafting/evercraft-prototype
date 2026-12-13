@@ -3613,3 +3613,84 @@ input[type=search]::-webkit-search-decoration{display:none}
 .home-page .home-coming .magic-expansion-hero .release-source{display:inline-flex;align-items:center;min-height:40px}
 .home-page .home-coming .release-product-actions .magic-bell-face{gap:4px;padding-inline:5px}
 .home-page .home-coming .release-product-actions .magic-bell-face small{white-space:nowrap}
+
+/* The three approved discovery/library paintings live below the shared glass.
+   Reuse the established first-screen landmarks instead of letting the image
+   dimensions move headings, search, or the first content further down. */
+.primary-artwork.approved-primary-art{
+  isolation:isolate;
+  overflow:visible;
+  background:transparent;
+}
+.primary-artwork.approved-primary-art::after{display:none}
+.primary-artwork.approved-primary-art::before{
+  content:"";
+  display:block;
+  aspect-ratio:1672/941;
+}
+.approved-primary-art .approved-art-plane{
+  position:absolute;
+  inset:0 0 auto;
+  pointer-events:none;
+}
+.approved-primary-art .approved-art-plane::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:var(--approved-bottom-fade);
+}
+body .cards-page .primary-artwork.approved-primary-art .approved-art-plane .primary-artwork-image,
+body .decks-screen .deck-masthead .primary-artwork.approved-primary-art .approved-art-plane .primary-artwork-image{
+  width:100%;
+  height:auto;
+  min-height:0;
+  max-height:none;
+  aspect-ratio:var(--approved-art-ratio);
+  object-fit:contain;
+  object-position:center;
+  filter:none;
+}
+.directory-page .directory-hero.approved-primary-art{
+  --approved-art-ratio:1448/1086;
+  --approved-bottom-fade:linear-gradient(to bottom,transparent 50%,rgba(var(--bg-rgb),.10) 62%,rgba(var(--bg-rgb),.70) 84%,var(--bg));
+}
+.directory-hero.approved-primary-art::before{max-height:344px}
+.ios-home-screen body.chrome .directory-page .directory-hero.approved-primary-art::before{
+  min-height:calc(var(--glass-bar-height) + clamp(98px,27vw,120px));
+  max-height:max(344px,calc(var(--glass-bar-height) + 120px));
+}
+.magic-screen .magic-original-art.approved-primary-art{
+  --approved-art-ratio:1672/941;
+  --approved-bottom-fade:linear-gradient(to bottom,transparent 62%,rgba(var(--bg-rgb),.15) 74%,rgba(var(--bg-rgb),.66) 89%,var(--bg));
+}
+.magic-original-art.approved-primary-art::before{max-height:365px}
+.ios-home-screen body.chrome .magic-screen .magic-original-art.approved-primary-art::before{
+  min-height:calc(var(--glass-bar-height) + 78px)
+}
+.decks-screen .library-original-art.approved-primary-art{
+  --approved-art-ratio:1672/941;
+  --approved-bottom-fade:linear-gradient(to bottom,transparent 61%,rgba(var(--bg-rgb),.16) 72%,rgba(var(--bg-rgb),.7) 88%,var(--bg));
+}
+.library-original-art.approved-primary-art::before{max-height:360px}
+/* Keep ordinary Library controls above the decoration, including the row
+   that otherwise participates in normal (unpositioned) grid/flex painting. */
+.decks-screen .deck-masthead:has(.approved-primary-art)
+  :is(.deck-library-name,.deck-masthead-row,.libtools){position:relative;z-index:1}
+/* Keep the installed status sampler’s shallow shade, but let it sample the
+   same dark palette rather than stamp a hard solid line across these routes. */
+.ios-home-screen body.chrome:has(#app > .primary-header-frost + .bar:not(.over) + main.screen .approved-primary-art):not(:has(> :is(.adder-viewport,.sheet,.sheet-bg,.viewer,.lb,.drawer,.scanv,[aria-modal=true]),dialog[open]))
+  > .system-status-fill{background-color:transparent}
+
+/* Full-bleed discovery artwork: the same painting reaches the native status
+   area. Grade only the existing glass material so the upper scene remains
+   readable without losing the proper frost in the navigation action row. */
+body.chrome #app:has(>main.screen .approved-primary-art)>.primary-header-frost{
+  mask-image:linear-gradient(to bottom,rgba(0,0,0,.12),rgba(0,0,0,.18) max(0px,calc(100% - 66px)),#000 max(0px,calc(100% - 48px)));
+}
+body.chrome #app>.bar:not(.over):has(+main.screen .approved-primary-art){
+  background:
+    radial-gradient(ellipse 44% 60px at 5% 25px,rgba(var(--bg-rgb),.56) 43%,transparent 100%),
+    radial-gradient(ellipse 44% 60px at 95% 25px,rgba(var(--bg-rgb),.56) 43%,transparent 100%),
+    linear-gradient(to bottom,rgba(var(--bg-rgb),.32),rgba(var(--bg-rgb),.25) max(0px,calc(100% - 64px)),rgba(var(--bg-rgb),.48) max(0px,calc(100% - 48px)))!important;
+}
