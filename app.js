@@ -2241,7 +2241,7 @@ window.addEventListener("popstate",()=>{
 function ct(){var e=document.querySelector(".drawer");document.querySelectorAll(".drawer,.dr-bg").forEach(function(t){t.remove()}),e&&oa()}function uc(){return'<main class="signin"><div class="si-col"><img class="si-logo" src="brand/evercraft-logo-ivory.svg" alt="EverCraft" width="1218" height="884" fetchpriority="high"><p class="si-w">Sign in to open your Grimoire.</p><button class="gbtn" data-a="google" data-verified-auth>'+cl+'<span>Continue with Google</span></button><button class="gbtn" data-a="google" data-verified-auth data-oauth-provider="discord" hidden disabled><span>Continue with Discord</span></button><div class="si-or">OR</div><button class="si-guest" type="button" data-evercraft-local>Continue as guest</button></div><p class="si-note"><button class="btn" type="button" data-evercraft-retry>Retry account check</button></p><p class="si-note" role="status" data-auth-status></p></main>'}function br(e){if(e.kind==="showcase")return e.count;var t=0;for(var n in e.cards)t+=e.cards[n];return t}function si(e){return e.kind==="showcase"?e.price:deckMarketSummary(e,{refresh:false}).usd}function ii(e){return ee(e.cmd[0])}function deckTileImage(source,cover,commander){
   return window.EC5TileAsset?.(source,cover,commander)||source||"";
 }
-// Only automatic commander art is framed; user-selected covers and manual crop records stay untouched.
+// Commander and alternate covers use their exact art. Keep legacy explicit positioning untouched.
 function deckUsesAutomaticCover(deck){
   return deck.kind!=="showcase"&&!deck.cover&&!deck.coverCrop&&!deck.coverPosition;
 }
@@ -2270,13 +2270,18 @@ function deckCoverSource(deck,art=Rt(deck).art){
   }
   return art||"";
 }
+function deckCanFrameCover(deck){
+  return deckUsesAutomaticCover(deck)||!!(deck.cover&&!deck.coverCrop&&!deck.coverPosition&&
+    !["x","y","zoom","z","position","crop"].some(key=>deck.cover[key]!=null));
+}
 function deckTileCoverSource(deck,art=Rt(deck).art){
   const source=deckCoverSource(deck,art);
-  return deckUsesAutomaticCover(deck)?source:deckTileImage(source,true,deck.cmd?.[0]);
+  return deckCanFrameCover(deck)?source:deckTileImage(source,true,deck.cmd?.[0]);
 }
 function deckCoverFrameIdentity(deck,source){
   const framing=window.ECCommanderFraming,key=framing?.artKey(source);
   if(!key)return null;
+  if(deck.cover)return "cover:"+key.split(":").slice(0,2).join(":");
   const selected=deck.pr?.[deck.cmd?.[0]]?.id;
   return !key.includes(":")&&exactArtworkPrinting(selected)?"front:"+selected.toLowerCase():key.split(":").slice(0,2).join(":");
 }
@@ -2291,14 +2296,14 @@ function deckCoverManualCrop(deck,source){
     deck.commanderArtCrops.find(row=>row?.key===key&&window.ECCommanderFraming?.validCrop(row)):null;
 }
 function deckCoverFrameAttributes(deck,source,surface="tile"){
-  if(!deckUsesAutomaticCover(deck))return "";
+  if(!deckCanFrameCover(deck))return "";
   const framing=window.ECCommanderFraming,key=framing?.artKey(source);
   if(!key)return "";
   const exact=framing.explicitFrame(key),readable=/^(front|back):/.test(key)&&!exact;
   const crop=deckCoverManualCrop(deck,source),nudge=crop?null:deckCoverNudge(deck,source);
   return ' data-commander-frame="'+o(key)+'" data-commander-surface="'+surface+'"'+
     (framing.sourceWindow(key)||framing.rotation(key)?' data-commander-illustration-window="1"':"")+
-    (crop?' data-commander-crop="'+[crop.x,crop.y,crop.z].join(",")+'"':"")+
+    (crop?' data-commander-crop="'+[crop.x,crop.y,crop.z,crop.a===true?1:0].join(",")+'"':"")+
     (nudge?' data-commander-nudge="'+nudge.x+','+nudge.y+'"':"")+
     (readable?' crossorigin="anonymous"':"");
 }
@@ -2329,41 +2334,73 @@ function commanderArtSize(img){
 function commanderIllustrationWindow(img){
   return window.ECCommanderFraming.sourceWindow(img.dataset.commanderFrame,img.naturalWidth,img.naturalHeight);
 }
+function positionCommanderLayer(img,box,rotated,target){
+  const pct=n=>(n*100).toFixed(4)+"%";
+  Object.assign(img.style,{maxWidth:"none",maxHeight:"none",right:"auto",bottom:"auto",objectFit:"fill",transform:"none"});
+  if(rotated){
+    const vw=target.clientWidth,vh=target.clientHeight,w=box.w*vw,h=box.h*vh;
+    Object.assign(img.style,{width:h+"px",height:w+"px",
+      left:(box.x*vw+(w-h)/2)+"px",top:(box.y*vh+(h-w)/2)+"px",transform:"rotate(-90deg)"});
+  }else Object.assign(img.style,{width:pct(box.w),height:pct(box.h),left:pct(box.x),top:pct(box.y)});
+}
 function paintCommanderFrame(img){
   if(!img.isConnected||!img.naturalWidth||!img.commanderFrame)return;
-  const surface=img.dataset.commanderSurface;
-  const thumbnail=surface==="thumbnail",thumbnailBox=surface==="thumbnail-box";
+  const surface=img.dataset.commanderSurface,thumbnail=surface==="thumbnail";
   const target=thumbnail?img:img.parentElement;
   const nudge=img.dataset.commanderNudge?.split(",").map(Number);
   const values=img.dataset.commanderCrop?.split(",").map(Number);
-  const crop=values?.length===3?{x:values[0],y:values[1],z:values[2]}:null;
+  const crop=values?.length>=3?{x:values[0],y:values[1],z:values[2],a:values[3]===1}:null;
   const framing=window.ECCommanderFraming,windowBox=commanderIllustrationWindow(img);
   const framed=framing.layout(img.commanderFrame===true?null:img.commanderFrame,
-    ...commanderArtSize(img),target.clientWidth,target.clientHeight,{thumbnail:thumbnail||thumbnailBox,surface,nudge,crop,window:windowBox});
+    ...commanderArtSize(img),target.clientWidth,target.clientHeight,
+    {thumbnail,surface,nudge,crop,window:windowBox,adaptive:true});
   const box=framing.imageBox(framed,windowBox);
   if(!box)return;
-  const pct=n=>(n*100).toFixed(3)+"%";
   img.dataset.commanderPainted="1";
-  if(thumbnail){img.style.objectFit="cover";img.style.objectPosition=pct(framed.px)+" "+pct(framed.py);return;}
-  img.style.transform="none";
-  // Position only the absolute background layer; the tile box, text and contents do not reflow.
-  if(framing.rotation(img.dataset.commanderFrame)){
-    const vw=target.clientWidth,vh=target.clientHeight,w=box.w*vw,h=box.h*vh;
-    img.style.maxWidth="none";img.style.maxHeight="none";
-    img.style.width=h+"px";img.style.height=w+"px";
-    img.style.left=(box.x*vw+(w-h)/2)+"px";img.style.top=(box.y*vh+(h-w)/2)+"px";
-    img.style.right="auto";img.style.bottom="auto";
-    img.style.transform="rotate(-90deg)";img.style.objectFit="fill";return;
+  if(thumbnail){img.style.objectFit="cover";img.style.objectPosition=framed.px*100+"% "+framed.py*100+"%";return;}
+  const rotated=!!framing.rotation(img.dataset.commanderFrame);
+  positionCommanderLayer(img,box,rotated,target);
+  const [l,t,r,b]=windowBox||[0,0,1,1];
+  const clip=windowBox?"inset("+[t,1-r,1-b,l].map(n=>n*100+"%").join(" ")+")":"";
+  img.style.clipPath=clip;
+  let blend=img.commanderBlend;
+  const needsBlend=framed.adaptive&&!framing.fullCoverage(framed);
+  if(needsBlend){
+    if(!blend){
+      blend=img.commanderBlend=document.createElement("span");
+      blend.className="commander-art-blend";
+      blend.setAttribute("aria-hidden","true");
+      const echo=document.createElement("img");
+      echo.alt="";echo.draggable=false;
+      blend.append(echo);
+      img.before(blend);
+    }
+    const echo=blend.firstElementChild;
+    const source=img.currentSrc||img.src;
+    if(echo.src!==source){
+      if(img.crossOrigin)echo.crossOrigin=img.crossOrigin;
+      echo.src=source;
+    }
+    positionCommanderLayer(echo,framing.imageBox(framed.background,windowBox),rotated,target);
+    echo.style.clipPath=clip;
+    blend.hidden=false;
+    img.dataset.adaptiveArt="1";
+    // Feather only where the real illustration ends inside the viewport.
+    const horizontal=framed.w<1-1e-7,vertical=framed.h<1-1e-7;
+    const edge=(horizontal&&!rotated)||(vertical&&rotated), stops=edge?[l,r]:[t,b];
+    const feather=Math.min((stops[1]-stops[0])*.10,.055);
+    const first=horizontal?framed.x:framed.y;
+    const last=horizontal?framed.x+framed.w:framed.y+framed.h;
+    const reverse=rotated&&vertical;
+    const fadeStart=reverse?last<1-1e-7:first>1e-7;
+    const fadeEnd=reverse?first>1e-7:last<1-1e-7;
+    img.style.maskImage="linear-gradient("+(edge?"90deg":"180deg")+",transparent "+stops[0]*100+"%,#000 "+
+      (stops[0]+(fadeStart?feather:0))*100+"%,#000 "+(stops[1]-(fadeEnd?feather:0))*100+"%,transparent "+stops[1]*100+"%)";
+  }else{
+    if(blend)blend.hidden=true;
+    delete img.dataset.adaptiveArt;
+    img.style.maskImage="";
   }
-  img.style.maxWidth="none";
-  img.style.maxHeight="none";
-  img.style.width=pct(box.w);
-  img.style.height=pct(box.h);
-  img.style.left=pct(box.x);
-  img.style.top=pct(box.y);
-  img.style.right="auto";
-  img.style.bottom="auto";
-  img.style.objectFit="fill";
 }
 function finishCommanderFrame(img,frame){
   img.commanderFrame=frame;
@@ -2419,7 +2456,7 @@ function bindCommanderCoverFraming(root){
   if(!commanderFrameResize&&globalThis.ResizeObserver){
     commanderFrameResize=new ResizeObserver(entries=>{
       for(const {target} of entries){
-        const img=target.tagName==="IMG"?target:target.querySelector("img[data-commander-frame]");
+        const img=target.tagName==="IMG"?target:target.querySelector(":scope > img[data-commander-frame]");
         if(img)paintCommanderFrame(img);
       }
     });
@@ -2626,7 +2663,7 @@ function renderRecentDeck(deck,showRecency) {
   var elapsed = showRecency&&deck.opened ? Math.max(0, (Date.now()-deck.opened)/60000) : null;
   var when = elapsed === null ? "" : elapsed < 1 ? "Just now" : elapsed < 60 ? Math.floor(elapsed)+" m ago" : elapsed < 1440 ? Math.floor(elapsed/60)+" h ago" : Math.floor(elapsed/1440)+" d ago";
   return '<'+tag+' class="row-deck recent-deck" id="recent-'+o(deck.id)+'">'+
-    (cover ? (deckUsesAutomaticCover(deck)&&window.ECCommanderFraming?.artKey(cover)?'<span class="recent-deck-art"><img src="'+o(cover)+'" alt="" width="72" height="52"'+deckCoverFrameAttributes(deck,cover,"thumbnail-box")+'></span>':'<img src="'+o(cover)+'" alt="" width="72" height="52">') : '<span class="recent-deck-placeholder" aria-hidden="true">'+m.grid+'</span>')+
+    (cover ? (deckCanFrameCover(deck)&&window.ECCommanderFraming?.artKey(cover)?'<span class="recent-deck-art"><img src="'+o(cover)+'" alt="" width="72" height="52"'+deckCoverFrameAttributes(deck,cover,"thumbnail-box")+'></span>':'<img src="'+o(cover)+'" alt="" width="72" height="52">') : '<span class="recent-deck-placeholder" aria-hidden="true">'+m.grid+'</span>')+
     '<div class="recent-deck-name"><b>'+o(deck.name)+'</b>'+deckCommanderLabel(commander,colors,true)+'</div>'+
     (when ? '<span class="when">'+o(when)+'</span>' : '')+(showcase ? '</button>' : '</a>');
 }
@@ -4284,7 +4321,7 @@ function Ii(e){var t=E;if(!e)return'<section class="sec flow"><h2 class="h3">Wha
 window.addEventListener("resize",()=>document.querySelector(".cover-framing-sheet")?.syncCoverAspect?.(),{passive:true});
 function openCoverFraming(){
   const deck=E,source=deckCoverSource(deck),key=deckCoverFrameIdentity(deck,source),framing=window.ECCommanderFraming;
-  if(!key||!deckUsesAutomaticCover(deck))return;
+  if(!key||!deckCanFrameCover(deck))return;
   const prior=deckCoverManualCrop(deck,source),legacy=deckCoverNudge(deck,source);
   const sheet=le('<div class="pk-head"><div><h3>Adjust framing</h3><small>Drag to move · Pinch to zoom</small></div></div>'+
     '<div class="cover-framing-preview" tabindex="0" role="group" aria-label="Cover crop preview" aria-describedby="cover-framing-keys">'+
@@ -4306,7 +4343,7 @@ function openCoverFraming(){
   const dimensions=()=>[...commanderArtSize(img),view.clientWidth,view.clientHeight];
   const framed=(options={})=>framing.layout(img.commanderFrame===true?null:img.commanderFrame,
     ...dimensions(),{...options,window:commanderIllustrationWindow(img)});
-  const base=()=>framed();
+  const base=()=>framed({adaptive:!keepLegacy&&(!draft||draft.a===true)});
   function readLegacy(){
     const b=base();
     if(keepLegacy&&b){
@@ -4318,7 +4355,7 @@ function openCoverFraming(){
   function paint(){
     raf=0;
     if(!view.isConnected)return;
-    if(draft)img.dataset.commanderCrop=[draft.x,draft.y,draft.z].join(",");
+    if(draft)img.dataset.commanderCrop=[draft.x,draft.y,draft.z,draft.a===true?1:0].join(",");
     else delete img.dataset.commanderCrop;
     if(!keepLegacy)delete img.dataset.commanderNudge;
     paintCommanderFrame(img);
@@ -4384,11 +4421,11 @@ function openCoverFraming(){
   };
   sheet.querySelector("[data-frame-cancel]").onclick=()=>dismissSheet(sheet);
   save.onclick=()=>{
-    if(save.disabled||img.dataset.commanderSubstitute||E!==deck||!deckUsesAutomaticCover(deck)||deckCoverFrameIdentity(deck,deckCoverSource(deck))!==key)return;
+    if(save.disabled||img.dataset.commanderSubstitute||E!==deck||!deckCanFrameCover(deck)||deckCoverFrameIdentity(deck,deckCoverSource(deck))!==key)return;
     if(keepLegacy){K();return;}
     // Confirm live geometry rather than saving a crop that was not rendered.
-    const normalized=draft?{x:+draft.x.toFixed(4),y:+draft.y.toFixed(4),z:Math.max(1,+draft.z.toFixed(4))}:null;
-    if(!framing.fullCoverage(framed({crop:normalized})))return;
+    const normalized=draft?{x:+draft.x.toFixed(4),y:+draft.y.toFixed(4),z:Math.max(1,+draft.z.toFixed(4)),...(draft.a===true?{a:true}:{})}:null;
+    if(!framing.coverageLayers(framed({crop:normalized,adaptive:true})))return;
     draft=normalized;paint();
     const previous=deck.commanderArtCrops,previousNudge=deck.commanderArtNudge;
     const rows=(Array.isArray(previous)?previous:[]).filter(row=>row?.key!==key&&typeof row?.key==="string"&&row.key.length<128&&framing.validCrop(row));
@@ -4418,7 +4455,7 @@ function openCoverFraming(){
   if(img.complete&&!img.naturalWidth&&!img.hasAttribute("crossorigin"))loadStatus.hidden=false;
   bindCommanderCoverFraming(sheet);
 }
-function rd(){var auto=Object.assign({},E,{cover:null,coverCrop:null,coverPosition:null}),e=Rt(auto),source=deckCoverSource(auto),t=E.cover,n=Pt().filter(function(a){return!/Basic Land/.test(a.tl)&&E.cmd.indexOf(a.s)<0&&b.base[a.s]>0});const sheet=le('<div class="pk-head"><div><h3>Deck cover</h3><small>Artwork on Home, Decks, Overview and Decklist</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><button class="covuse'+(t?"":" on")+'" data-a="covreset">'+(source?'<span class="cover-choice-image"><img src="'+o(source)+'" alt="" width="96" height="70"'+deckCoverFrameAttributes(auto,source,"thumbnail-box")+'></span>':"")+"<span><b>Use commander art</b><small>Follows the commander\u2019s saved printing"+(e.artist?" \xB7 Art by "+o(e.artist):"")+'</small></span>' +(t?"":m.check)+'</button>'+(deckUsesAutomaticCover(E)&&window.ECCommanderFraming?.artKey(source)?'<button class="cover-framing-open" data-a="cover-framing">'+m.image+'<span>Adjust framing</span>'+m.next+'</button>':"")+'<p class="h3 cover-art-heading">Artwork from this deck</p><div class="pk-list"><div class="pk-grid cov">'+n.map(function(a){return'<button data-cov="'+a.s+'" class="'+(t&&t.s===a.s?"on":"")+'" aria-pressed="'+!!(t&&t.s===a.s)+'">'+be(a,{saved:!0,decorative:true})+"<b>"+o(a.n)+"</b></button>"}).join("")+"</div></div>","picker cover-art-sheet");bindCommanderCoverFraming(sheet)}function sd(e){var t=F[e],n=E.pr[e],a=E,r=document.querySelector('[data-cov="'+e+'"]');r&&r.classList.add("wait");var s=n&&n.art?Promise.resolve({art:n.art,artist:n.artist}):t.remote&&t.remote.art?Promise.resolve({art:t.remote.art,artist:t.artist}):Ee("https://api.scryfall.com/cards/"+t.set.toLowerCase()+"/"+encodeURIComponent(t.cn)).then(function(i){return{art:Ke(i).art_crop,artist:i.artist}});s.then(function(i){return Pn(i.art).then(function(){return Ds(i.art)}).then(function(l){a.cover={s:e,n:t.n,art:i.art,artist:i.artist,col:l},P(),K(),H(!0),A("Deck cover set to "+o(t.n)+". Choose Use commander art to go back.",!1)})}).catch(function(){r&&r.classList.remove("wait"),A("Scryfall didn\u2019t answer. Try again.",!1)})}let caesarChat = null;
+function rd(){var auto=Object.assign({},E,{cover:null,coverCrop:null,coverPosition:null}),e=Rt(auto),source=deckCoverSource(auto),t=E.cover,n=Pt().filter(function(a){return!/Basic Land/.test(a.tl)&&E.cmd.indexOf(a.s)<0&&b.base[a.s]>0});const sheet=le('<div class="pk-head"><div><h3>Deck cover</h3><small>Artwork on Home, Decks, Overview and Decklist</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><button class="covuse'+(t?"":" on")+'" data-a="covreset">'+(source?'<span class="cover-choice-image"><img src="'+o(source)+'" alt="" width="96" height="70"'+deckCoverFrameAttributes(auto,source,"thumbnail-box")+'></span>':"")+"<span><b>Use commander art</b><small>Follows the commander\u2019s saved printing"+(e.artist?" \xB7 Art by "+o(e.artist):"")+'</small></span>' +(t?"":m.check)+'</button>'+(deckCanFrameCover(E)&&window.ECCommanderFraming?.artKey(deckCoverSource(E))?'<button class="cover-framing-open" data-a="cover-framing">'+m.image+'<span>Adjust framing</span>'+m.next+'</button>':"")+'<p class="h3 cover-art-heading">Artwork from this deck</p><div class="pk-list"><div class="pk-grid cov">'+n.map(function(a){return'<button data-cov="'+a.s+'" class="'+(t&&t.s===a.s?"on":"")+'" aria-pressed="'+!!(t&&t.s===a.s)+'">'+be(a,{saved:!0,decorative:true})+"<b>"+o(a.n)+"</b></button>"}).join("")+"</div></div>","picker cover-art-sheet");bindCommanderCoverFraming(sheet)}function sd(e){var t=F[e],n=E.pr[e],a=E,r=document.querySelector('[data-cov="'+e+'"]');r&&r.classList.add("wait");var s=n&&n.art?Promise.resolve({art:n.art,artist:n.artist}):t.remote&&t.remote.art?Promise.resolve({art:t.remote.art,artist:t.artist}):Ee("https://api.scryfall.com/cards/"+t.set.toLowerCase()+"/"+encodeURIComponent(t.cn)).then(function(i){return{art:Ke(i).art_crop,artist:i.artist}});s.then(function(i){return Pn(i.art).then(function(){return Ds(i.art)}).then(function(l){a.cover={s:e,n:t.n,art:i.art,artist:i.artist,col:l},P(),K(),H(!0),A("Deck cover set to "+o(t.n)+". Choose Use commander art to go back.",!1)})}).catch(function(){r&&r.classList.remove("wait"),A("Scryfall didn\u2019t answer. Try again.",!1)})}let caesarChat = null;
 function caesarAvatar(){
   return '<img class="caesar-avatar" src="img/ask-caesar.webp" alt="" width="42" height="42">';
 }
@@ -4825,7 +4862,7 @@ function refreshDecklistCommanderArt(){
   const layer=document.querySelector(".decklist-commander-art");
   if(!layer)return;
   const source=decklistCommanderArt();
-  if(layer.querySelector("img")?.getAttribute("src")===source)return;
+  if(layer.querySelector(":scope > img")?.getAttribute("src")===source)return;
   layer.innerHTML=decklistCommanderImage(E,source);
   bindCommanderCoverFraming(layer);
 }
