@@ -84,7 +84,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   assert.equal(await bell.evaluate(e=>getComputedStyle(e).outlineColor),"rgb(96, 165, 250)");
   await p.getByRole("button",{name:"Open menu"}).first().evaluate(el=>el.click());
   const drawer=p.locator(".drawer");await drawer.waitFor();await expectFrost(false);
-  await drawer.locator("[data-a=closedrawer]").evaluate(el=>el.click());
+  await drawer.getByRole("button",{name:"Close menu"}).evaluate(el=>el.click());
   await drawer.waitFor({state:"detached"});await expectFrost(true);
   await navigate("list/gisa");await expectFrost(false);
   await p.locator('[data-a="adder"]').first().evaluate(el=>el.click());
@@ -103,6 +103,25 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   await full.locator(".lb-x").evaluate(el=>el.click());await full.waitFor({state:"detached"});
   await viewer.locator(".v-close").evaluate(el=>el.click());await viewer.waitFor({state:"detached"});
   await navigate("home");await expectFrost(true);
+  // A native dialog mounted below app markup is not part of the core sheet API.
+  await p.evaluate(()=>{
+    const d=document.createElement("dialog");d.id="qa-native-layer";
+    d.setAttribute("aria-label","Fixture native overlay");
+    d.innerHTML="<p>Native overlay fixture</p>";
+    document.getElementById("app").append(d);d.showModal();
+  });
+  await p.waitForFunction(()=>!document.querySelector(".primary-header-frost"),undefined,{polling:32});
+  await expectFrost(false);await sharp(p.locator("#qa-native-layer p"));
+  await p.locator("#qa-native-layer").evaluate(d=>d.close());
+  await p.waitForFunction(()=>!!document.querySelector(".primary-header-frost"),undefined,{polling:32});
+  await expectFrost(true);
+  await p.locator("#qa-native-layer").evaluate(d=>d.remove());
+  await p.emulateMedia({reducedMotion:"no-preference"});
+  await touchOpen();
+  await sheet.getByRole("button",{name:"Close notifications"}).evaluate(el=>el.click());
+  if(await sheet.count())await expectFrost(false);
+  await sheet.waitFor({state:"detached"});await expectFrost(true);
+  assert.equal(await bell.evaluate(e=>getComputedStyle(e).outlineStyle),"none");
   assert.deepEqual(errors,[]);
   console.log(wk?"WebKit":"Chromium","PASS: only five primary routes retain page frost, secondary routes and active portals detach it, viewer foreground sharp, swipe/tap bell without outline, accessible blue keyboard focus");
  }finally{await browser.close();await server.close();}
