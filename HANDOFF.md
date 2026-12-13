@@ -39,6 +39,7 @@ Use [Analyzer presentation standard](docs/ANALYZER-PRESENTATION.md) for hierarch
 ## Improve Card Directory’s personalized recommendations
 
 ## Decklist workspace
+- #432 verified live from `78de90a8`. Follow-up `work/decklist-control-polish` keeps a stable Find in Deck / camera / Add Cards row, puts view, organization and Select cards behind one control on the existing category rail, and uses lighter section headers. Selection actions appear only while active. Existing Add Cards and scanner flows remain independently owned, unchanged in this lane. See the acceptance checklist for occupied space, search/scroll, and modal tests.
 - One work item: [Decklist acceptance checklist](docs/DECKLIST-ACCEPTANCE.md). Reuse existing viewer, picker, scanner and saved-deck contracts; no score or ring changes.
 - Draft changes: contextual printing on cards without dedicated icons/spacing, remembered list view and organization, and confirmed batch-removal Undo with commander/protection guards. Role grouping requires the authoritative saved-analysis role trace and otherwise shows unverified.
 - Before release: pass exact mobile Chromium/WebKit matrix including printing, saved deck regression and serial Pages upgrade/rollback. Keep physical camera and permission behavior explicitly separate from virtual tests. No production claim from a local checkpoint.
