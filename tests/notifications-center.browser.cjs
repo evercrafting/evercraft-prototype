@@ -104,8 +104,11 @@ async function verify(device,engine,options){
    event('pointerdown',first);
    for(const pos of moves.slice(1))event('pointermove',pos);
    event('pointerup',moves.at(-1));
+   // Consume only the compatibility click from this swipe.
+   return !target.querySelector('button').dispatchEvent(
+     new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}));
  };
- await reject.evaluate(touch,[[170,80],[125,81],[75,81]]);
+ assert(await reject.evaluate(touch,[[170,80],[125,81],[75,81]]));
  await reject.waitFor({state:'hidden'});
  assert.equal(mark().length,0);assert(!calls.some(p=>p.action==='messages.thread'));
  await panel.getByRole('button',{name:'Unread',exact:true}).tap();
@@ -121,7 +124,8 @@ async function verify(device,engine,options){
  assert(calls.some(p=>p.action==='messages.thread'&&p.peer===peer.id));
  await page.getByRole('button',{name:'Back to Messages'}).tap();
  await page.getByRole('button',{name:'Back to Evercraft'}).tap();
- await bell.tap({force:true});
+ await page.locator('#staging-friends').waitFor({state:'hidden'});
+ await bell.tap();
  await panel.getByRole('button',{name:'Mark all as read'}).tap();
  await panel.getByRole('button',{name:'Unread',exact:true}).tap();
  await panel.getByText('No unread notifications.').waitFor();

@@ -2109,6 +2109,9 @@ function inboxRowsGesture(sheet){
   let drag,suppressUntil=0;
   const content=sheet.querySelector(".notify-content");
   content.addEventListener("pointerdown",event=>{
+    // Only the compatibility click from the completed swipe is stale.
+    // A new primary contact may immediately filter or open another row.
+    if(event.isPrimary)suppressUntil=0;
     if(event.pointerType!=="touch"||!event.isPrimary)return;
     const row=event.target.closest(".notify-row");
     if(row)drag={row,id:event.pointerId,x:event.clientX,y:event.clientY,dx:0,active:false};

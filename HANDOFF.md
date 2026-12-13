@@ -1,3 +1,7 @@
+## Notification swipe follow-up on #420
+
+A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
 ## Make the two card viewer handoffs atomic
 
 The owner’s 123-frame recording captures the regular card viewer reappearing after the deck is already visible. The delayed Back fixture now requires physical DOM teardown before asynchronous routing, including a late hash refresh. The full-screen path also had a separately reproduced race: a delayed decoded DFC face could still start a rotation on a closing bitmap. Close now invalidates the decode generation, cancels all owned face/carousel animations and hands the already-decoded image back directly to the regular viewer. Keep the original deck scrim in place while the shared transition fades the controls, so it never exposes the deck through two changing mattes. Reduce composited layers by moving the carousel as a unit and tinting side previews without per-card filters. Existing reduced-motion behavior, printing controls, glass design and scroll anchors remain. An idempotent completion fallback prevents a WebKit compositor event that never arrives from stranding a modal. No role or account changes.
