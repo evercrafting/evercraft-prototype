@@ -1,3 +1,7 @@
+## Refine Deck Analyzer as a dashboard
+
+Use [Analyzer presentation standard](docs/ANALYZER-PRESENTATION.md) for hierarchy, accessibility, shared CSS material, score transparency, art and privacy. Keep the molten dial and its existing lifecycle. Strategy, separate bracket and Find Upgrades now lead; score/Deck snapshot/roles use disclosures backed by the saved report and exact deck list, estimated combos explicitly remain partial, and completed comparable history can show score change. The scoring engine, recommendation pipeline, storage, privacy controls and release data are unchanged. Candidate branch: `work/deck-analyzer-dashboard`. Release after mobile Chromium/WebKit visual and interaction checks, Playwright score/history/feedback regressions, versioned Pages and rollback verification, then separate physical handset QA.
+
 ## Improve Card Directory’s personalized recommendations
 
 `work/card-directory-recommendations` preserves the current Analyze gate, fit candidates, ranking and scoring. The recommendation uses the exact Directory printing and visible date, existing Commander status and per-deck details, with package-specific constraints and a clear distinction between a fit to test and a verified upgrade. Test Next records the exact displayed printing and selected matching deck without applying a swap or editing quantities. Existing local browser persistence and required legal notices are unchanged. Verify the mobile Directory and multiple match targets before native Pages release.
