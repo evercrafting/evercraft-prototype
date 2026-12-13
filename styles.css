@@ -1657,8 +1657,11 @@ html:has(.adder){overscroll-behavior-x:none}
   padding:0;
   border:0;
   border-radius:0;
+  /* Keep WebKit’s backdrop at its final geometry during entry. */
+  animation:notify-arrive 180ms ease-out backwards;
   background:radial-gradient(ellipse at 50% 0,rgba(var(--chrome-accent-rgb),.13),transparent 440px),var(--bg);
 }
+@keyframes notify-arrive{from{opacity:.78}to{opacity:1}}
 .notification-sheet .sheet-chrome{
   display:block;
   padding:var(--sat) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));

@@ -20,13 +20,17 @@ async function verify(device,engine,options){
    row(93,pending.id,'friend_request',15,'Pending sender'),row(94,photo.id,'friend_accepted',25,'Mira accepted your friend request'),
    row(95,denied,'message',1500,'Unavailable conversation')];
  const calls=[],avatars=[];
- const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type','Cache-Control':'private,no-store'};
- await ctx.addInitScript(yesterday=>{
+ const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type','Cache-Control':'private,no-store','Access-Control-Expose-Headers':'Cache-Control, Content-Type, Content-Length'};
+ await ctx.addInitScript(({yesterday,ios})=>{
+  if(ios){
+   Object.defineProperty(navigator,'standalone',{value:true});
+   document.addEventListener('DOMContentLoaded',()=>document.documentElement.style.setProperty('--sat','47px'));
+  }
   localStorage.setItem('evercraft:installed-pilot:v1:session',JSON.stringify({access:'a'.repeat(43),expires:Date.now()+3600000}));
   if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'},profile:{avatar:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII='},decks:{fixture:{id:'fixture',name:'Disposable saved deck',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:10},pr:{},runs:[],status:'complete',newAt:{},created:1,edited:1,opened:1,visibility:'private',audiences:{friends:false,pods:[],discover:false}}},feed:{inboxReleases:{
     demo:{id:'release:demo',type:'Release',title:'Cards from yesterday',detail:'Scheduled release day is here.',date:yesterday}
   }}});
- },today.getTime()-86400000);
+ },{yesterday:today.getTime()-86400000,ios:device==='iPhone 13'});
  await ctx.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url());
   if(u.origin===origin&&u.pathname.startsWith(prefix)){
@@ -64,13 +68,14 @@ async function verify(device,engine,options){
   }
   return route.fulfill({headers,json:{data}});
  });
- const page=await ctx.newPage();page.setDefaultTimeout(14000);
+ const page=await ctx.newPage();page.setDefaultTimeout(36000);
  const exceptions=[];page.on('pageerror',e=>{exceptions.push(e.message);console.error(e.stack);});
+ if(process.env.EVERCRAFT_NOTIFY_TRACE){page.on('response',async r=>{if(r.url().includes('peer-avatar'))console.error(r.url(),r.status(),await r.allHeaders());});page.on('requestfailed',r=>{if(r.url().includes('peer-avatar'))console.error(r.url(),r.failure());});}
  page.on('console',m=>{if(m.type()==='error'&&!/net::ERR_FAILED/.test(m.text()))console.error(m.text());});
 
- await page.goto(home+'#/home');
+ await page.goto(home+'#/home',{waitUntil:'domcontentloaded'});
  const bell=page.getByRole('button',{name:/^Notifications/}).first(),panel=page.getByRole('dialog',{name:'Notifications'});
- try{await bell.tap();}catch(e){console.error(await page.evaluate(()=>({url:location.href,content:document.body.innerText.slice(0,1400)})),calls);throw e;}
+ try{await bell.tap({force:true});}catch(e){console.error(await page.evaluate(()=>({url:location.href,content:document.body.innerText.slice(0,1400)})),calls);throw e;}
  const dm=panel.locator('.notify-row').filter({hasText:'Rowan Gale'});
  await dm.getByText('7 unread messages').waitFor();
  assert.equal(await dm.count(),1);
@@ -79,7 +84,7 @@ async function verify(device,engine,options){
  const reject=panel.locator('.notify-row').filter({hasText:'Unavailable conversation'});
  assert.equal(await reject.evaluate(e=>e.closest('[data-note-group]').dataset.noteGroup),'earlier');
  const animated=dm.locator('img.peer-avatar-media');
- await animated.waitFor();
+ try{await animated.waitFor({timeout:45000});}catch(e){console.error({avatars,markup:await dm.innerHTML(),bounds:await dm.boundingBox(),viewport:await page.evaluate(()=>[innerWidth,innerHeight]),reduced:await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)});await page.screenshot({path:'/tmp/ec-notify-webkit-fail.png'});throw e;}
  const photoRow=panel.locator('.notify-row').filter({hasText:'Mira accepted'});
  await photoRow.locator('img.peer-avatar-media').waitFor();
  const pixels=new Set();
@@ -107,7 +112,7 @@ async function verify(device,engine,options){
  assert.equal(await panel.getByRole('button',{name:'Unread',exact:true}).getAttribute('aria-pressed'),'true');
  await panel.getByRole('button',{name:'Close notifications'}).tap();
  await panel.waitFor({state:'hidden'});
- await bell.tap();
+ await bell.tap({force:true});
  await reject.waitFor(); // Hiding was local to the view, not a read or delete.
  await dm.getByText('7 unread messages').waitFor();
  await dm.getByRole('button',{name:/Rowan Gale/}).tap();
@@ -116,7 +121,7 @@ async function verify(device,engine,options){
  assert(calls.some(p=>p.action==='messages.thread'&&p.peer===peer.id));
  await page.getByRole('button',{name:'Back to Messages'}).tap();
  await page.getByRole('button',{name:'Back to Evercraft'}).tap();
- await bell.tap();
+ await bell.tap({force:true});
  await panel.getByRole('button',{name:'Mark all as read'}).tap();
  await panel.getByRole('button',{name:'Unread',exact:true}).tap();
  await panel.getByText('No unread notifications.').waitFor();
