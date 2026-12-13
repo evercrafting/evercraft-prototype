@@ -65,8 +65,18 @@ const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs
   assert.equal(await p.evaluate(()=>window.lateLayerTurns||0),0,'decoded DFC reverse must not rotate an image already closing');
   assert.equal(await p.locator('.lb-img').first().evaluate(img=>img.currentSrc),frozen);
   await shot('shared-return');
-  await p.evaluate(()=>{window.holdReturn=false;for(const a of document.getAnimations())if(a.playState==='paused')a.play();});
-  await p.locator('.lb').waitFor({state:'detached'});
+  await p.evaluate(()=>{
+    window.returningBitmap=document.querySelector('.lb-img');
+    const back=history.back.bind(history);
+    history.back=()=>{window.resumeSharedHistory=()=>{history.back=back;back();};};
+    window.holdReturn=false;
+    for(const animation of document.getAnimations())if(animation.playState==='paused')animation.play();
+  });
+  await p.waitForFunction(()=>window.resumeSharedHistory);
+  assert.equal(await p.locator('.lb').count(),0,'enlarged portal must be retired before async Back');
+  assert(await display.evaluate(img=>img===window.returningBitmap),'the same decoded bitmap is handed back to the regular slot');
+  await p.evaluate(()=>window.resumeSharedHistory());
+  await p.waitForFunction(()=>!viewerProbe.phase());
   await p.locator('.viewer .v-close').evaluate(el=>el.click());
   await p.locator('.viewer.v-dismissing').waitFor({state:'attached'});
   if(process.env.EVERCRAFT_LAYER_SHOTS)await shot('regular-exit');
