@@ -104,8 +104,11 @@ async function verify(device,engine,options){
    event('pointerdown',first);
    for(const pos of moves.slice(1))event('pointermove',pos);
    event('pointerup',moves.at(-1));
+   // Consume only the compatibility click from this swipe.
+   return !target.querySelector('button').dispatchEvent(
+     new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}));
  };
- await reject.evaluate(touch,[[170,80],[125,81],[75,81]]);
+ assert(await reject.evaluate(touch,[[170,80],[125,81],[75,81]]));
  await reject.waitFor({state:'hidden'});
  assert.equal(mark().length,0);assert(!calls.some(p=>p.action==='messages.thread'));
  await panel.getByRole('button',{name:'Unread',exact:true}).tap();
@@ -121,12 +124,34 @@ async function verify(device,engine,options){
  assert(calls.some(p=>p.action==='messages.thread'&&p.peer===peer.id));
  await page.getByRole('button',{name:'Back to Messages'}).tap();
  await page.getByRole('button',{name:'Back to Evercraft'}).tap();
- await bell.tap({force:true});
+ await page.locator('#staging-friends').waitFor({state:'hidden'});
+ await bell.tap();
  await panel.getByRole('button',{name:'Mark all as read'}).tap();
  await panel.getByRole('button',{name:'Unread',exact:true}).tap();
  await panel.getByText('No unread notifications.').waitFor();
  assert.equal(mark().filter(p=>!p.subject).length,1);
  assert(!calls.some(p=>/delete|friends\.change|messages\.send/.test(p.action)));
+ // A mute applies to the badge only. Do not mark the notification read,
+ // discard the authorized avatar, or remount the open conversation row.
+ delete alerts[0].read_at;
+ await page.evaluate(()=>window.dispatchEvent(new Event('evercraft:notifications-open')));
+ await dm.getByText('7 unread messages').waitFor();
+ const key='ec:chat:'+Array.from(require('node:crypto').createHash('sha256')
+   .update(JSON.stringify([id(1),false,peer.id])).digest()).join('.')+':alerts';
+ const rowBefore=await dm.elementHandle();
+ const changes=await page.evaluate(async key=>{
+   async function badge(until){
+     localStorage.setItem(key,JSON.stringify({until}));
+     return new Promise(resolve=>{
+       window.addEventListener('evercraft:social-notifications-changed',e=>resolve(e.detail.unread),{once:true});
+       window.dispatchEvent(new Event('evercraft:chat-alert-change'));
+     });
+   }
+   return [await badge(-1),await badge(0)];
+ },key);
+ assert.deepEqual(changes,[false,true]);
+ assert(await dm.evaluate((el,before)=>el===before,rowBefore));
+ assert.equal(mark().length,3);
  assert.deepEqual(exceptions,[]);
  await ctx.close();
  console.log(device+': grouped unread counts, animated + static shared avatars, isolated dismiss, authorized routing, mark all, crisp glass');
