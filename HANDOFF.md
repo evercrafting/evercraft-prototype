@@ -1,3 +1,7 @@
+## Match Card Directory search and isolate primary navigation during software-keyboard opening
+
+The shared Directory search paint does not set other fields' dimensions. All existing fields preserve native focus and search; the printing picker still has native filters rather than a text input. With visual-viewport contraction during primary-page text entry, the toolbar controls get their own temporary paint plane while background frost remains in place. Verify both mobile browser engines, simulated keyboard viewport transitions, Social and exact PWA rollout/rollback. Physical iPhone compositing is separate evidence.
+
 ## Refine Home around your decks and verified discovery
 
 `work/home-cinematic` preserves the approved Home masthead, existing local library and shared artwork framing. Last Opened is exact cover first, with information below and no miniature overlay. Recent Decks is one grouped ID-keyed list. The lower Home modules use the existing Directory evidence, catalog art/creator and release/reminder implementation; no new source or storage. See [Home presentation acceptance](docs/HOME-ACCEPTANCE.md) for release and fallback requirements. Inspect the exact #434 framing contract before the serial Pages release. No physical-device PASS from virtual testing.
