@@ -1,3 +1,7 @@
+## Home compatibility on #422
+
+Retain #446 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
 ## Overview compatibility on #422
 
 Retain #434 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
@@ -73,6 +77,10 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Refine Home around your decks and verified discovery
+
+`work/home-cinematic` preserves the approved Home masthead, existing local library and shared artwork framing. Last Opened is exact cover first, with information below and no miniature overlay. Recent Decks is one grouped ID-keyed list. The lower Home modules use the existing Directory evidence, catalog art/creator and release/reminder implementation; no new source or storage. See [Home presentation acceptance](docs/HOME-ACCEPTANCE.md) for release and fallback requirements. Inspect the exact #434 framing contract before the serial Pages release. No physical-device PASS from virtual testing.
 
 ## Overview, automatic cover and Playtest
 
