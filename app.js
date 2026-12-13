@@ -5237,7 +5237,26 @@ function testGameNightSwap(index,replyIndex){
   fa(swap.cut,swap.add,swap.reason,"note");
   H(true);
 }
-function cd(){var e=E.tests||[];return e.length?'<section class="sec" id="tests"><h2 class="h3">Test next</h2><ul class="tests">'+e.map(function(t,n){return'<li class="box'+(t.status!=="testing"?" done":"")+'"><div><b>'+o(t.out?t.out+" \u2192 "+t.inn:t.inn)+"</b><p>"+o(t.why)+'</p><small class="mut">'+(t.status==="testing"?"Saved "+Oe(t.at)+" \xB7 not applied":t.status==="helped"?"Tested \xB7 helped":t.status==="nohelp"?"Tested \xB7 didn\u2019t help":"Dismissed")+"</small></div>"+(t.status==="testing"?'<div class="prow"><button class="btn sm" data-a="trec" data-i="'+n+'" data-v="helped">Helped</button><button class="btn sm" data-a="trec" data-i="'+n+'" data-v="nohelp">Didn\u2019t help</button><button class="btn sm" data-a="trec" data-i="'+n+'" data-v="dismissed">Dismiss</button></div>':"")+"</li>"}).join("")+'</ul><p class="credit">Test Next only records the idea. Apply swaps from Upgrades.</p></section>':""}function fa(e,t,n,a){var r=E;if(r.tests.some(function(s){return s.status==="testing"&&s.inn===t&&s.out===e})){A("Already in Test next.",!1);return}r.tests.push({out:e,inn:t,why:n,at:X(),status:"testing",src:a||""}),P(),A("Saved to Test next on the Overview. Nothing in the deck changed.",!1)}function Oi(e,t){var n=b.qty[e.s]||0,r=Sn(e),s=Fe(e),i=n>s,gameChanger=isDeckGameChanger(e,E);return'<div class="gc'+(n===0?" out":"")+'" id="g-'+e.s+'"><button class="open" data-card="'+e.s+'" aria-label="'+o(e.n)+(n>1?", "+n+" copies"+(i?", more than Commander allows":""):"")+(gameChanger?", Game Changer":"")+', open card detail">'+be(e,{thumb:1,deckTile:true})+"</button>"+(n>1?'<span class="qb n'+(i?" bad":"")+'"'+(i?' title="'+o(e.n)+" has "+n+" copies. Keep "+(s===1?"one":s)+'."':"")+">"+(i?m.warn:"")+n+"\xD7</span>":"")+(r.length?'<span class="flag" title="'+o(r.join(". "))+'">'+(e.legal==="banned"?"Banned":fr(e)?"Not legal":"Off-color")+"</span>":"")+deckNewCardBadge(e.s,n)+'<div class="pl3">'+(gameChanger?gameChangerBadge():"")+'<button class="pchg" data-print="'+e.s+'" aria-label="Change printing of '+o(e.n)+'" title="Change printing">'+m.layers+"</button></div></div>"}function decklistCards(section){return jt(section).filter(card=>b.qty[card.s]>0)}function decklistLandStats(){return kn(Ve(b.qty))}
+function cd(){var e=E.tests||[];return e.length?'<section class="sec" id="tests"><h2 class="h3">Test next</h2><ul class="tests">'+e.map(function(t,n){return'<li class="box'+(t.status!=="testing"?" done":"")+'"><div><b>'+o(t.out?t.out+" \u2192 "+t.inn:t.inn)+"</b><p>"+o(t.why)+'</p><small class="mut">'+(t.status==="testing"?"Saved "+Oe(t.at)+" \xB7 not applied":t.status==="helped"?"Tested \xB7 helped":t.status==="nohelp"?"Tested \xB7 didn\u2019t help":"Dismissed")+"</small></div>"+(t.status==="testing"?'<div class="prow"><button class="btn sm" data-a="trec" data-i="'+n+'" data-v="helped">Helped</button><button class="btn sm" data-a="trec" data-i="'+n+'" data-v="nohelp">Didn\u2019t help</button><button class="btn sm" data-a="trec" data-i="'+n+'" data-v="dismissed">Dismiss</button></div>':"")+"</li>"}).join("")+'</ul><p class="credit">Test Next only records the idea. Apply swaps from Upgrades.</p></section>':""}function testNextHas(deck,out,name,printing){
+  const samePrint=row=>!printing||!row.printing||
+    ["id","set","cn","lang","finish"].every(key=>row.printing[key]===printing[key]);
+  return (deck.tests||[]).some(row=>row.status==="testing"&&row.inn===name&&row.out===out&&samePrint(row));
+}
+function fa(out,name,why,source,deck=E,printing=null){
+  const tests=deck.tests||(deck.tests=[]);
+  if(testNextHas(deck,out,name,printing)){
+    A("Already in Test Next.",false);
+    return false;
+  }
+  tests.push({out,inn:name,why,at:X(),status:"testing",src:source||"",...(printing?{printing}:{})});
+  if(!P()){
+    tests.pop();
+    A("Couldn’t save to Test Next. Please try again.",false);
+    return false;
+  }
+  A("Saved to Test Next on the Overview. Nothing in the deck changed.",false);
+  return true;
+}function Oi(e,t){var n=b.qty[e.s]||0,r=Sn(e),s=Fe(e),i=n>s,gameChanger=isDeckGameChanger(e,E);return'<div class="gc'+(n===0?" out":"")+'" id="g-'+e.s+'"><button class="open" data-card="'+e.s+'" aria-label="'+o(e.n)+(n>1?", "+n+" copies"+(i?", more than Commander allows":""):"")+(gameChanger?", Game Changer":"")+', open card detail">'+be(e,{thumb:1,deckTile:true})+"</button>"+(n>1?'<span class="qb n'+(i?" bad":"")+'"'+(i?' title="'+o(e.n)+" has "+n+" copies. Keep "+(s===1?"one":s)+'."':"")+">"+(i?m.warn:"")+n+"\xD7</span>":"")+(r.length?'<span class="flag" title="'+o(r.join(". "))+'">'+(e.legal==="banned"?"Banned":fr(e)?"Not legal":"Off-color")+"</span>":"")+deckNewCardBadge(e.s,n)+'<div class="pl3">'+(gameChanger?gameChangerBadge():"")+'<button class="pchg" data-print="'+e.s+'" aria-label="Change printing of '+o(e.n)+'" title="Change printing">'+m.layers+"</button></div></div>"}function decklistCards(section){return jt(section).filter(card=>b.qty[card.s]>0)}function decklistLandStats(){return kn(Ve(b.qty))}
 function pa(){return fn.filter(section=>decklistCards(section).length||section==="Land"&&decklistLandStats().mdfc)}
 function qi(section,staticHeading=false){
   const stats=section==="Land"?decklistLandStats():null;
@@ -9219,29 +9238,41 @@ I.cxfitall=function(){h.prefs.cxFitExcluded=[];updateDirectoryFitOptions()};
 function directoryCardStrategy(card){
   const rule=(card.ot||"").replace(/\([^)]*\)/g,"");
   let roles=upgradeRoleEvidence(card).slice(0,3);
-  let limit="";
+  let limit="",summary="";
   if(/another nontoken creature dies while you.re the monarch, you may pay 1 life\. If you do, create a Treasure token/i.test(rule)){
     roles=["conditional Treasure production","repeatable creature removal"];
+    summary="Can make Treasures and remove creatures.";
     limit="Token deaths don’t qualify. You must be the monarch and pay 1 life for each Treasure.";
   }else if(/draw a card for each sin counter[^.]*you lose 1 life for each card in your hand/i.test(rule)){
     roles=["repeatable card draw"];
+    summary="A conditional draw engine.";
     limit="After drawing, lose 1 life for every card in your hand.";
   }else if(/whenever a player loses life during your turn[^.]*create[^.]*Zombie creature tokens/i.test(rule)&&/only once each turn/i.test(rule)&&/tapped/i.test(rule)){
     roles=["Zombie token production"];
+    summary="Makes Zombie tokens when a player loses life.";
     limit="The trigger is limited to once each turn, on your turn. The Zombies enter tapped.";
   }
-  return [roles.length?'<p><b>Role:</b> '+o(ne(roles))+'.</p>':"",
-    limit?'<p><b>Trade-off:</b> '+o(limit)+'</p>':""].join("");
+  return {roles,limit,summary};
+}
+function directoryStrategyMarkup({roles,limit}){
+  return (roles.length?'<p><b>Role:</b> '+o(ne(roles))+'.</p>':"")+
+    (limit?'<p><b>Trade-off:</b> '+o(limit)+'</p>':"");
+}
+function directoryFitReason(why){
+  const text=String(why||"").replace(/ Preview\. Recheck at release\.$/,"").trim();
+  return text&&!/[.!?]$/.test(text)?text+".":text;
+}
+function directoryFitRows(items,card){
+  return '<ul class="fits">'+items.map(({deck,why,src})=>'<li><b>'+o(deck.name)+'</b><p>'+
+    o(card?directoryFitReason(why):why)+'</p>'+
+    (src==="new-release"?'<small>New reveal checked against your last completed analysis.</small>':"")+'</li>').join("")+'</ul>';
 }
 function cardDeckFitDetails(matches,card=null){
-  const strategy=card?directoryCardStrategy(card):"";
+  const strategy=card?directoryStrategyMarkup(directoryCardStrategy(card)):"";
   if(!matches.length&&!strategy)return "";
   const role=strategy?'<section class="directory-card-strategy"><h4 class="h3 card-fit-heading">Card strategy</h4>'+strategy+'</section>':"";
-  const rows=items=>'<ul class="fits">'+items.map(({deck,why,src})=>'<li><b>'+o(deck.name)+'</b><p>'+
-    o(card?why.replace(/ Preview\. Recheck at release\.$/,""):why)+'</p>'+
-    (src==="new-release"?'<small>New reveal checked against your last completed analysis.</small>':"")+'</li>').join("")+'</ul>';
-  return role+(matches.length?'<h4 class="h3 card-fit-heading">Fits your decks</h4>'+rows(matches.slice(0,3))+
-    (matches.length>3?'<details class="card-fit-more"><summary>'+ (matches.length-3)+' more matching decks</summary>'+rows(matches.slice(3))+'</details>':''):"");
+  return role+(matches.length?'<h4 class="h3 card-fit-heading">Fits your decks</h4>'+directoryFitRows(matches.slice(0,3),card)+
+    (matches.length>3?'<details class="card-fit-more"><summary>'+ (matches.length-3)+' more matching decks</summary>'+directoryFitRows(matches.slice(3),card)+'</details>':''):"");
 }
 function io(e){var t=e.map(function(n){return n.deck.name.split(":")[0].split(",")[0]});return t=t.filter(function(n,a){return t.indexOf(n)===a}),t.length>2?t.slice(0,2).join(", ")+" and "+(t.length-2)+" more":t.join(" and ")}const releaseDayMs=86400000;
 const releaseWindows={cards:30,printings:45,precons:30,secretLair:14};
@@ -9611,6 +9642,7 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const image=url?'<img src="'+o(url)+'"'+(magicPreview?' data-magic-preview-thumb':"")+(fallback&&fallback!==url?' data-feed-fallback="'+o(fallback)+'"':"")+
     (large?' data-directory-art="'+o(key)+'" data-lbs="'+o(exact.s)+'" data-release-key="'+o(printing?String(printing.set).toLowerCase()+"/"+printing.cn:releaseViewerKey(exact))+'" data-release-art="'+o(large)+'" data-release-sid="'+o(exact.sid||"")+'"':"")+
     ' alt="" width="146" height="204" loading="'+(eager?"eager":"lazy")+'" decoding="async"'+(index<3&&eager?' fetchpriority="high"':"")+'>'+(magicPreview?placeholder:""):(magicPreview?placeholder:'<span>Art unavailable</span>');
+  if(recommended)return directoryRecommendation(exact,key,image,matches);
   const title='<b>'+o(exact.n)+'</b>';
   const finish=Ne[exact.fin?.[0]]||"";
   const language=exact.lang&&exact.lang!=="en"?exact.lang.toUpperCase():"";
@@ -9621,7 +9653,7 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const printMeta=[(printing||magicPreview)&&exact.set&&exact.cn&&exact.set.toUpperCase()+" #"+exact.cn,!exact.preview&&finish,language].filter(Boolean).join(" · ");
   const printLabel=printMeta?'<small class="directory-print-id">'+o(printMeta)+'</small>':"";
   const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(Xs(exact).t)+'</small>'+(subtitle?'<small>'+o(subtitle)+'</small>':"")+fit+
-    (recommended&&match?'<small>'+o(Zd(match.why))+'</small>':"")+'</span>':'<span class="directory-card-name">'+title+'</span>'+printLabel+fit;
++'</span>':'<span class="directory-card-name">'+title+'</span>'+printLabel+fit;
   const price=magicPreview?"":'<span class="directory-price">'+(exact.preview?'<small class="directory-preview">Preview</small>':livePriceMarkup(exact,null,exact.fin?.[0],{directory:true}))+'</span>';
   const attr='data-cxpick="'+o(exact.s)+'" '+(magicPreview?'data-magic-preview-exact':'data-directory-exact')+'="'+o(key)+'"';
   const body='<span class="directory-card-art">'+image+'</span>'+caption+price;
@@ -9629,10 +9661,58 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const action=printing?(printing.targets.size===1?'<a class="directory-card frow" href="'+o(newPrintingDeckLink(printing,target))+'">'+body+'</a>':
     '<button class="directory-card frow" data-a="printing-decks" data-set="'+o(printing.set)+'" data-cn="'+o(printing.cn)+'">'+body+'</button>'):
     '<button type="button" class="directory-card frow" '+attr+'>'+body+'</button>';
-  const enlarge=large&&url&&!recommended?'<button type="button" class="directory-enlarge" data-a="directory-enlarge" aria-label="Enlarge '+o(exact.n)+' artwork"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg></button>':"";
+  const enlarge=large&&url?'<button type="button" class="directory-enlarge" data-a="directory-enlarge" aria-label="Enlarge '+o(exact.n)+' artwork"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg></button>':"";
   const reminder=magicPreview&&exact.feedId?releaseReminder({id:exact.feedId,n:exact.n},exact.released):"";
-  return '<li class="'+(recommended?"directory-rec":"fitem-row")+'"'+(magicPreview&&exact.feedId?' data-release-id="'+o(exact.feedId)+'" tabindex="-1"':"")+'>'+action+enlarge+reminder+'</li>';
+  return '<li class="fitem-row"'+(magicPreview&&exact.feedId?' data-release-id="'+o(exact.feedId)+'" tabindex="-1"':"")+'>'+action+enlarge+reminder+'</li>';
 }
+function directoryTestPrinting(card){
+  return {id:card.sid||"",set:card.set||"",cn:String(card.cn??""),lang:card.lang||"en",finish:card.fin?.[0]||""};
+}
+function directoryRecommendation(card,key,image,matches){
+  const strategy=directoryCardStrategy(card);
+  const preview=!!card.preview;
+  const legality=Xs(card);
+  // The preview date belongs here once, not again in the Commander status.
+  const date=preview&&card.relState==="confirmed"&&card.released?Ot(card.released):"";
+  const legalText=preview?legality.t.replace(/ \(releases .*\)$/,""):legality.t;
+  const printing=[card.set&&String(card.set).toUpperCase(),card.cn&&"#"+card.cn].filter(Boolean).join(" ");
+  const finish=Ne[card.fin?.[0]];
+  const details='<button type="button" class="directory-rec-card" data-cxpick="'+o(card.s)+
+    '" data-directory-exact="'+o(key)+'"><span class="directory-card-art">'+image+'</span><span class="directory-rec-meta">'+
+    '<b class="directory-rec-name">'+o(card.n)+'</b>'+
+    '<small>'+o([preview?"Preview":"",date,printing,finish].filter(Boolean).join(" · "))+'</small>'+
+    '<span class="cmdleg '+legality.k+'">Commander · '+o(legalText)+'</span>'+
+    (preview?"":'<span class="directory-rec-price">'+livePriceMarkup(card,null,card.fin?.[0],{directory:true})+'</span>')+'</span></button>';
+  const names=matches.map(({deck})=>deck.name).join(" · ");
+  const summary=strategy.summary||directoryFitReason(matches[0].why);
+  const drawback=strategy.limit;
+  const save=deck=>{
+    const saved=testNextHas(deck,"",card.n,directoryTestPrinting(card));
+    const label=saved?"Saved to Test Next":"Save to Test Next";
+    return '<button type="button" class="btn directory-rec-save" data-a="cxrecommendtest" data-k="'+o(key)+
+    '" data-d="'+o(deck.id)+'" aria-label="'+o(label+": "+deck.name)+'">'+m.flask+
+    '<span>'+o(label)+(matches.length>1?' · '+o(deck.name):"")+'</span></button>';
+  };
+  const saveMarkup=matches.length===1?save(matches[0].deck):
+    '<details class="directory-rec-choose"><summary class="btn directory-rec-save">'+m.flask+
+    '<span>Save to Test Next</span>'+m.next+'</summary><div>'+matches.map(({deck})=>save(deck)).join("")+'</div></details>';
+  return '<li class="directory-rec">'+details+'<div class="directory-rec-fit"><b>Potential fit for '+matches.length+
+    (matches.length===1?" deck":" decks")+'</b><p class="directory-rec-decks">'+o(names)+'</p><p>'+o(summary)+'</p>'+
+    (drawback?'<p class="directory-rec-tradeoff"><b>Trade-off:</b> '+o(drawback)+'</p>':"")+
+    '<small class="directory-rec-note">A fit to test, not a verified upgrade.</small></div><details class="directory-rec-why"><summary>Why it fits '+m.next+
+    '</summary>'+
+    directoryFitRows(matches,card)+'</details>'+saveMarkup+'</li>';
+}
+I.cxrecommendtest=function({k,d},button){
+  if(M.base!=="cards")return;
+  const card=Et.exactCards?.get(k);
+  const match=card&&De(card,directoryFitDecks()).find(row=>row.deck.id===d);
+  if(!match){A("This fit is out of date. Analyze your current deck to check it again.",false);return;}
+  if(fa("",card.n,directoryFitReason(match.why),"directory",match.deck,directoryTestPrinting(card))){
+    button.querySelector("span").textContent="Saved to Test Next"+(button.closest(".directory-rec-choose")?" · "+match.deck.name:"");
+    button.setAttribute("aria-label","Saved to Test Next: "+match.deck.name);
+  }
+};
 I["directory-enlarge"]=function(action,button){
   const art=button.closest("li")?.querySelector("img[data-directory-art]");
   if(art)Sa(art);
@@ -9671,7 +9751,7 @@ function Jd(){
       upcomingFallback.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory">'+
         upcomingFallback.map((card,index)=>directoryCard(card,list,[],index)).join("")+'</ul>'+
         '<p class="directory-browse-note">No recent releases. <button class="link" data-a="cxsearchfocus">Search all cards</button></p>':empty)+'</section>'+
-    (recommended.length?'<section class="directory-section directory-personal"><h2 class="directory-heading">Recommended for you</h2><ul class="directory-results directory-list">'+
+    (recommended.length?'<section class="directory-section directory-personal"><h2 class="directory-heading">Recommended for you</h2><ul class="directory-results directory-recommendations">'+
       recommended.map(({card,matches})=>directoryCard(card,true,matches,12,null,true)).join("")+'</ul></section>':"");
 }
 I.cxsearchfocus=function(){document.getElementById("cq")?.focus()};

@@ -3060,3 +3060,34 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
   display:flex;width:max-content;max-width:calc(100% - 26px);
   margin:0 13px 7px auto;
 }
+
+/* Personalized Directory cards reuse the exact-print artwork and price/detail route. */
+.directory-results.directory-recommendations{display:grid;gap:12px}
+.directory-recommendations>.directory-rec{padding:13px;border:1px solid var(--ec-glass-edge);border-radius:16px;background:#ffffff07}
+.directory-rec-card{display:grid;grid-template-columns:clamp(90px,30%,128px) minmax(0,1fr);align-items:center;text-align:left;
+  gap:13px;width:100%;padding:0;border:0;background:none;color:var(--text);border-radius:8px}
+.directory-rec-meta{display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}
+.directory-rec-name{font-size:19px;line-height:1.18}
+.directory-rec-meta small,.directory-rec-decks,.directory-rec-note{font-size:13px;line-height:1.4;color:var(--muted)}
+.directory-rec-meta .cmdleg{width:fit-content;max-width:100%;white-space:normal;font-size:13px;line-height:1.38}
+.directory-rec-fit{margin-top:13px;display:grid;gap:5px;line-height:1.45;font-size:14px;overflow-wrap:anywhere}
+.directory-rec-fit p,.directory-rec-note{margin:0}
+.directory-rec-fit>b{color:var(--soft)}
+.directory-rec-tradeoff{color:var(--muted)}
+.directory-rec-why{border-top:1px solid var(--ec-glass-edge);margin-top:12px}
+.directory-rec-why summary,.directory-rec-choose summary{display:flex;align-items:center;justify-content:space-between;
+  min-height:44px;gap:8px;cursor:pointer;list-style:none}
+.directory-rec-why summary::-webkit-details-marker,.directory-rec-choose summary::-webkit-details-marker{display:none}
+.directory-rec-why summary svg,.directory-rec-choose summary svg{width:16px;flex:none}
+.directory-rec-why[open] summary svg,.directory-rec-choose[open] summary svg:last-child{transform:rotate(90deg)}
+.directory-rec-why .fits{padding-inline-start:0;margin:8px 0;list-style:none}
+.directory-rec-why .fits li{padding:8px 0;border:0;border-radius:0;background:none;overflow-wrap:anywhere}
+.directory-rec-why .fits li+li{border-top:1px solid var(--ec-glass-edge)}
+.directory-rec-why .fits p{margin:3px 0 0;line-height:1.45}
+.btn.directory-rec-save{width:100%;min-height:44px;justify-content:center;margin-top:4px;white-space:normal}
+.directory-rec-choose>div{display:grid;gap:4px;padding-top:4px}
+.directory-page .directory-personal{margin-bottom:10px}
+.directory-page .directory-surface:has(.directory-personal){padding-bottom:4px}
+.directory-page .directory-footer{padding-inline:var(--list-gutter)}
+.directory-page .directory-footer .legal{margin-block:8px 0;padding:0}
+.directory-rec-price{font-size:14px;font-weight:650}
