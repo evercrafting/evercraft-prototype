@@ -3015,7 +3015,7 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
 .magic-screen .magic-preview-results.directory-grid .directory-card-name b{display:inline}
 .magic-screen .magic-preview-results.directory-grid .release-reminder{align-self:flex-end;margin-block-start:auto}
 .magic-screen .magic-preview-results .release-reminder[hidden]{display:none}
-.magic-preview-results :is(img,.magic-preview-art-placeholder)[hidden]{display:none}
+.directory-card-art :is(img,.magic-preview-art-placeholder)[hidden]{display:none}
 .magic-preview-art-placeholder{
   display:grid;justify-items:center;align-content:center;gap:5px;
   width:100%;height:100%;padding:4px;color:var(--muted);font-size:11px;text-align:center;
@@ -3170,3 +3170,16 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
 .decklist-selection-bar:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px}
 .decklist-selection-bar .btn{min-height:44px}
 #decklist-results .decklist-selected>.open{outline:2px solid var(--chrome-accent);outline-offset:-2px}
+
+/* Directory only: all tile artwork is unobstructed; zoom lives in the detail sheet. */
+.directory-toolbar .directory-tabs button{padding:4px 5px;font-size:clamp(11px,3.2vw,14px);line-height:1.15;text-wrap:balance;white-space:normal}
+.directory-deck-button{display:inline-flex;align-items:center;gap:4px;font-weight:640}
+.directory-deck-button svg{width:13px;height:13px;flex:none}
+.directory-fit-status{margin:3px 2px 0;font-size:12px;line-height:1.35;color:var(--muted)}
+.directory-card-detail .directory-detail-actions{display:grid;gap:5px;margin-top:8px;min-width:0}
+.directory-card-detail .directory-detail-actions .btn{min-height:44px;white-space:normal;font-size:13px}
+.directory-card-detail .directory-fx-detail{display:block;flex-basis:100%;font-size:12px;line-height:1.42;color:var(--muted)}
+.directory-card-detail .directory-fx-detail:empty{display:none}
+.magic-printings .magic-preview-heading{margin-bottom:8px}
+.magic-printings .directory-layout{flex:none}
+.magic-printing-results .printing-row{min-width:0}

@@ -57,7 +57,7 @@ async function main() {
       await page.getByRole("heading", { name: "Home", exact: true }).waitFor();
       await page.locator("#dock").getByRole("link", { name: "Cards", exact: true }).tap();
       await page.getByRole("heading", { name: "Card Directory" }).waitFor();
-      for (const name of ["Upcoming", "New Printings", "Just Released"]) {
+      for (const name of ["Upcoming Cards", "New Printings", "Recently Released"]) {
         const tab = page.getByRole("tab", { name, exact: true });
         await tab.tap();
         assert.equal(await tab.getAttribute("aria-selected"), "true");
