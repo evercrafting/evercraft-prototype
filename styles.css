@@ -731,29 +731,21 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   letter-spacing:inherit;
   text-shadow:inherit;
 }
-.decklist-rename>span:first-child{min-width:0}
-.decklist-rename-icon{display:flex;flex:none;color:var(--soft)}
-.decklist-rename-icon svg{width:16px;height:16px}
-.decklist-rename:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:3px;border-radius:4px}
-.decklist-name-form{margin:0 0 10px}
-.decklist-name-row{display:flex;align-items:center;gap:6px}
-.decklist-name-row input{
-  min-width:0;
-  flex:1;
-  min-height:44px;
-  padding:8px 10px;
-  color:inherit;
-  background:var(--bg);
-  border:1px solid var(--chrome-accent);
-  border-radius:10px;
-  font:inherit;
-  font-size:16px;
-  font-weight:680;
+.decklist-title-text{position:relative;z-index:1;min-width:1ch;max-width:100%;outline:none;cursor:text;overflow-wrap:anywhere}
+.decklist-title-text:focus-visible:not([contenteditable]){outline:2px solid var(--chrome-accent);outline-offset:3px;border-radius:4px}
+.decklist-title-text[contenteditable]{
+  appearance:none;border:0;padding:0;background:transparent;font:inherit;color:inherit;
+  text-align:inherit;letter-spacing:inherit;text-shadow:inherit;caret-color:currentColor;
+  -webkit-user-select:text;user-select:text;-webkit-touch-callout:default;
 }
-.decklist-name-row input:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:1px}
-.decklist-name-row .btn{min-width:44px;min-height:44px;flex:none}
-.decklist-name-row .btn svg{width:16px;height:16px}
-#decklist-name-error{margin:6px 0 0;font-size:13px;color:var(--text)}
+.decklist-rename-slot{position:relative;width:16px;height:16px;flex:none}
+.decklist-rename-icon{
+  position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);
+  display:grid;place-items:center;width:44px;height:44px;color:var(--soft);
+}
+.decklist-rename-icon svg{width:16px;height:16px;pointer-events:none}
+.is-title-editing .decklist-rename-icon{color:#a6cdb9}
+.is-title-editing .decklist-rename-icon:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-4px;border-radius:10px}
 .decklist-stats{
   display:grid;
   grid-template-columns:minmax(0,.82fr) minmax(0,1fr) minmax(0,1.16fr);
