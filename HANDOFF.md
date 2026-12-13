@@ -1,3 +1,7 @@
+## Overview compatibility on #383
+
+Retain #434 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
 ## Analyzer compatibility on #383
 
 Retain #436 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
@@ -97,6 +101,10 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Overview, automatic cover and Playtest
+
+Overview separates identity, current-only assessment, editing and Playtest. The shared bounded cover analysis uses only the selected art. Manual framing controls are retired after visual acceptance: the renderer no longer applies legacy crop fields, but does not delete or rewrite them. Use the same-illustration title-free recovery where available; do not invent a missing hood or substitute a different printing. Playtest now distinguishes manual goldfishing and known-bottom odds; choice of an explicit eligible cut and verified exact saved printing remain in temporary Playtest state, not the saved deck. The slug-based simulator now declines a verified exact trial if existing copies use another printing or finish, rather than drawing the new art for every copy. The draft hand and Test Next record stay unchanged for mixed printing, preview, or unverified Commander legality. Exact same-print basic-land trials remain supported. Run `tests/playtest-trial-printing.browser.cjs` through Overview → Playtest. See [the unified acceptance checklist](docs/DECK-OVERVIEW-ACCEPTANCE.md). #433 remains the immediate rollback candidate until live proof.
 
 ## Deck Analyzer final density pass
 
