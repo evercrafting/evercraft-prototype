@@ -3224,3 +3224,9 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
 .deck-overview .analysis-art-list .analysis-card-link .img-fallback{
   color:transparent;font-size:0;overflow:hidden;background:var(--surface,#22292d)
 }
+
+/* A capped block size must not narrow the cover plane (WebKit aspect transfer). */
+.dtile > .deck-tile-art:has(> img[data-commander-cinematic]){
+  min-inline-size:100%;
+  max-inline-size:100%;
+}
