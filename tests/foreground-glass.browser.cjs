@@ -75,6 +75,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
    else await sheet.getByRole("button",{name:"Close notifications"}).evaluate(el=>el.click());
    await sheet.waitFor({state:"detached"});await expectFrost(true);
    assert.equal(await bell.evaluate(e=>getComputedStyle(e).outlineStyle),"none");
+   if(i===0)await shot("home-after-notification-swipe");
   }
   await bell.press("Enter");
   await sheet.waitFor();await expectFrost(false);
