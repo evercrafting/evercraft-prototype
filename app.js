@@ -2910,59 +2910,133 @@ I.renamesave=function(data){
   confirmSuccess("Deck renamed");
 };
 function decklistRenameTitle(deck){
-  return '<h1><button type="button" class="decklist-rename" data-a="rename-inline" data-id="'+o(deck.id)+
-    '" aria-label="Rename deck: '+o(deck.name)+'"><span>'+o(deck.name)+
-    '</span><span class="decklist-rename-icon" aria-hidden="true">'+m.pencil+'</span></button></h1>'+
-    '<form class="decklist-name-form" hidden><div class="decklist-name-row">'+
-    '<input type="text" aria-label="Deck name" aria-describedby="decklist-name-error" maxlength="80" autocomplete="off" enterkeyhint="done">'+
-    '<button type="submit" class="btn sm pri">Save</button>'+
-    '<button type="button" class="btn sm" aria-label="Cancel rename">'+m.x+'</button></div>'+
-    '<p id="decklist-name-error" role="status" hidden></p></form>';
+  return '<h1 class="decklist-title"><span class="decklist-rename">'+
+    '<span class="decklist-title-text" role="button" tabindex="0" data-a="rename-inline" data-id="'+o(deck.id)+
+    '" aria-label="Rename deck: '+o(deck.name)+'">'+o(deck.name)+'</span>'+
+    '<span class="decklist-rename-slot"><button type="button" class="decklist-rename-icon" data-a="rename-inline" data-id="'+
+    o(deck.id)+'" aria-label="Edit deck name">'+m.pencil+'</button></span></span></h1>'+
+    '<p class="vh" id="decklist-name-error" role="status"></p>';
 }
-I["rename-inline"]=function(data,button){
+function deckTitleSelectionAt(title,event){
+  if(!event||!event.detail||!Number.isFinite(event.clientX))return null;
+  const point=document.caretPositionFromPoint?.(event.clientX,event.clientY);
+  const range=point?document.createRange():document.caretRangeFromPoint?.(event.clientX,event.clientY);
+  if(point)try{range.setStart(point.offsetNode,point.offset);range.collapse(true)}catch(error){return null}
+  return range&&title.contains(range.startContainer)?range.cloneRange():null;
+}
+I["rename-inline"]=function(data,trigger,event){
   const deck=h.decks[data.id];
   if(!deck||M.base!=="list"||b.id!==deck.id)return;
-  const title=button.closest("h1"),form=title.nextElementSibling;
-  const input=form.querySelector("input"),error=form.querySelector("p");
-  function clearError(){
-    error.hidden=true;
-    error.textContent="";
-    input.removeAttribute("aria-invalid");
+  const heading=trigger.closest(".decklist-title"),title=heading?.querySelector(".decklist-title-text");
+  if(!title||title.isContentEditable)return;
+  const confirm=heading.querySelector(".decklist-rename-icon"),status=document.getElementById("decklist-name-error");
+  const art=document.querySelector(".decklist-commander-art");
+  const caret=deckTitleSelectionAt(title,event);
+  const initialHeight=heading.getBoundingClientRect().height;
+  const artHeight=art?.getBoundingClientRect().height;
+  const pencil=confirm.innerHTML;
+  const priorArtHeight=art?.style.height||"";
+  const listeners=new AbortController();
+  const listen=(node,name,fn,options={})=>node.addEventListener(name,fn,{...options,signal:listeners.signal});
+  let composing=false,finished=false;
+  const announce=message=>{if(status)status.textContent=message;};
+  function focusTitle(){
+    try{title.focus({preventScroll:true});}catch(error){title.focus();}
   }
-  function finish(){
-    clearError();
-    form.hidden=true;
-    title.hidden=false;
-    button.focus({preventScroll:true});
+  function finish(name,{focus=false}={}){
+    if(finished)return;
+    finished=true;listeners.abort();
+    title.textContent=name;
+    for(const attr of ["contenteditable","enterkeyhint","inputmode","spellcheck","autocorrect","autocomplete","aria-multiline","aria-invalid","aria-describedby"])
+      title.removeAttribute(attr);
+    title.setAttribute("role","button");
+    title.setAttribute("aria-label","Rename deck: "+name);
+    title.dataset.a="rename-inline";
+    confirm.dataset.a="rename-inline";
+    confirm.setAttribute("aria-label","Edit deck name");
+    confirm.innerHTML=pencil;
+    heading.classList.remove("is-title-editing");
+    heading.style.minHeight="";
+    if(art)art.style.height=priorArtHeight;
+    announce("");
+    if(focus){title.blur();focusTitle();}
   }
-  form.onsubmit=function(event){
-    event.preventDefault();
-    const name=input.value.trim();
-    if(!name||!storeDeckName(deck,name)){
-      error.textContent=name?"Couldn’t save this deck name. Try again.":"Enter a deck name.";
-      error.hidden=false;
-      if(!name)input.setAttribute("aria-invalid","true");
-      input.focus({preventScroll:true});
-      return;
+  function save(){
+    if(finished||composing)return;
+    const name=title.textContent.replace(/[\r\n]+/g," ").trim();
+    if(!name||Array.from(name).length>80||!storeDeckName(deck,name)){
+      title.setAttribute("aria-invalid","true");
+      announce(!name?"Enter a deck name.":Array.from(name).length>80?"Use 80 characters or fewer.":"Couldn’t save this deck name. Try again.");
+      focusTitle();return;
     }
-    button.firstElementChild.textContent=name;
-    button.setAttribute("aria-label","Rename deck: "+name);
-    finish();
-  };
-  form.onkeydown=function(event){
-    if(event.key==="Escape"&&!event.isComposing){
-      event.preventDefault();
-      finish();
+    finish(name,{focus:true});
+  }
+  function insertPlain(text){
+    const value=text.replace(/[\r\n\t]+/g," ");
+    if(!value)return;
+    if(document.execCommand?.("insertText",false,value))return;
+    const selection=getSelection();
+    const range=selection?.rangeCount?selection.getRangeAt(0):null;
+    if(!range||!title.contains(range.commonAncestorContainer))return;
+    range.deleteContents();
+    const node=document.createTextNode(value);
+    range.insertNode(node);range.setStartAfter(node);range.collapse(true);
+    selection.removeAllRanges();selection.addRange(range);
+  }
+  heading.style.minHeight=initialHeight+"px";
+  if(artHeight)art.style.height=artHeight+"px";
+  heading.classList.add("is-title-editing");
+  delete title.dataset.a;delete confirm.dataset.a;
+  title.setAttribute("contenteditable","plaintext-only");
+  if(!title.isContentEditable)title.setAttribute("contenteditable","true");
+  title.setAttribute("role","textbox");
+  title.setAttribute("aria-label","Deck name");
+  title.setAttribute("aria-multiline","false");
+  title.setAttribute("aria-describedby","decklist-name-error");
+  for(const [attribute,value] of [["enterkeyhint","done"],["inputmode","text"],["spellcheck","false"],
+    ["autocorrect","off"],["autocomplete","off"]])title.setAttribute(attribute,value);
+  confirm.setAttribute("aria-label","Save deck name");
+  confirm.innerHTML=m.check;
+  listen(title,"compositionstart",()=>{composing=true;});
+  listen(title,"compositionend",()=>{composing=false;});
+  listen(title,"beforeinput",event=>{
+    if(!composing&&!event.isComposing&&/^(insertParagraph|insertLineBreak)$/.test(event.inputType)){
+      event.preventDefault();save();
     }
-  };
-  input.oninput=clearError;
-  form.querySelector('[type="button"]').onclick=finish;
-  input.value=deck.name;
-  title.hidden=true;
-  form.hidden=false;
-  input.focus({preventScroll:true});
-  input.select();
+  });
+  listen(title,"keydown",event=>{
+    if(composing||event.isComposing||event.keyCode===229)return;
+    if(event.key==="Enter"){event.preventDefault();save();}
+    if(event.key==="Escape"){event.preventDefault();finish(deck.name,{focus:true});}
+  });
+  listen(title,"input",()=>{title.removeAttribute("aria-invalid");announce("");});
+  listen(title,"paste",event=>{
+    const text=event.clipboardData?.getData("text/plain");
+    if(text==null)return;
+    event.preventDefault();insertPlain(text);
+  });
+  listen(title,"drop",event=>event.preventDefault());
+  listen(heading,"focusout",event=>{
+    if(!heading.contains(event.relatedTarget))finish(deck.name);
+  });
+  listen(document,"pointerdown",event=>{
+    if(!heading.contains(event.target)){finish(deck.name);title.blur();}
+  },{capture:true});
+  listen(window,"hashchange",()=>finish(deck.name));
+  listen(confirm,"pointerdown",event=>event.preventDefault());
+  listen(confirm,"click",event=>{event.preventDefault();event.stopPropagation();save();});
+  focusTitle();
+  const selected=getSelection();
+  const position=caret||document.createRange();
+  if(!caret){position.selectNodeContents(title);position.collapse(false);}
+  selected?.removeAllRanges();selected?.addRange(position);
 };
+document.addEventListener("keydown",event=>{
+  const title=event.target.closest?.(".decklist-title-text[data-a='rename-inline']");
+  if(event.defaultPrevented||!title||!["Enter"," "].includes(event.key))return;
+  event.preventDefault();
+  I["rename-inline"](title.dataset,title,event);
+});
 function pi(e){var t=h.decks[e];if(t){qe(t);var n=dt(e),a=n[0]&&n[0].token,r=a?Cr(a):"";le('<div data-share-id="'+o(e)+'"><h3>Share deck</h3><p class="mut" style="margin-top:6px;font-size:14px">A read-only link lets someone view this deck. It does not add Friends or Pods, and it is not the same as exporting the plain-text list.</p>'+(a?'<label class="fld" style="margin-top:14px"><span>Read-only link</span><input id="shareurl" class="share-url" type="text" readonly value="'+o(r)+'"></label><div class="acts"><button class="btn" data-a="sharecopy" data-id="'+o(e)+'">Copy link</button>'+(navigator.share?'<button class="btn pri" data-a="shareshare" data-id="'+o(e)+'">Share</button>':"")+'</div><p class="credit">This link is active. Anyone who has it can view the deck until you make the deck private, revoke the link, or delete the deck.</p>':'<div class="acts"><button class="btn pri" data-a="sharecreate" data-id="'+o(e)+'">Create a read-only link</button></div><p class="credit">No link is active. Creating one grants access through that link only.</p>')+'<p class="credit">This link works only in this browser. Export the decklist to share it with someone else.</p></div>')}}I.sharedeck=function(e){pi(e.id)},I.sharecreate=function(e){ui(e.id),pi(e.id)},I.sharecopy=function(e){var t=document.getElementById("shareurl");Cc(t?t.value:Cr(dt(e.id)[0].token),"Link copied.")},I.shareshare=function(e){var t=h.decks[e.id],n=document.getElementById("shareurl"),a=n?n.value:"";navigator.share&&navigator.share({title:t?t.name:"EverCraft deck",text:"A read-only EverCraft deck.",url:a}).catch(function(){})};function da(e){var t=h.decks[e];if(t){qe(t);var n=t.audiences,a=An(t),r=dt(e).length,s='<label class="vis-opt'+(n.friends?" on":"")+'"><input type="checkbox" data-vis="friend" data-id="'+o(e)+'"'+(n.friends?" checked":"")+"><span><b>Friends</b><small>"+o((h.social.friends||[]).map(function(l){return l.name}).join(", ")||"Your friends")+"</small></span></label>";(h.social.pods||[]).forEach(function(l){var c=n.pods.indexOf(l.id)>-1;s+='<label class="vis-opt'+(c?" on":"")+'"><input type="checkbox" data-vis="pod" data-id="'+o(e)+'" data-pod="'+o(l.id)+'"'+(c?" checked":"")+"><span><b>"+o(l.name)+"</b><small>"+o((l.members||[]).map(function(u){return u.name}).join(", "))+"</small></span></label>"});var i=Sr(t,"owner");le('<div data-share-id="'+o(e)+'"><h3>Visibility</h3><p class="vis-line" id="visline">'+o(wr(t))+'</p><div class="vis-opts">'+s+'</div><p class="credit">You can choose more than one audience. Discover is not in this menu yet.</p>'+(r?'<p class="credit">A read-only share link is active.</p>':'<p class="credit">No share link is active. Create one from Share deck.</p>')+(a?"":'<div class="acts"><button class="btn" data-a="visprivate" data-id="'+o(e)+'">Make private</button></div>')+'<div class="simbox"><p class="eyebrow">Simulated access check</p><label class="fld"><span>View as</span><select id="simview" data-id="'+o(e)+'"><option value="owner">You (owner)</option><option value="friend">A friend (Alex Rivera)</option><option value="pod-a">A member of Pod A (Sam Chen)</option><option value="pod-b">A member of Pod B (Riley Cole)</option><option value="link">Anyone with the active link</option><option value="stranger">Someone else</option></select></label><p id="simres">'+i+'</p><p class="credit">This check runs in this browser only. It is not server enforcement.</p></div></div>')}}function Sr(e,t){var n=(dt(e.id)[0]||{}).token,a=di(e,li(t,n));return t==="link"&&!n?"Cannot view this deck. No share link is active.":a?"Can view this deck.":"Cannot view this deck."}function tf(e){var t=h.decks[e],n=document.getElementById("visline"),a=document.getElementById("simres"),r=document.getElementById("simview");t&&(n&&(n.textContent=wr(t)),a&&r&&(a.textContent=Sr(t,r.value).replace(/<[^>]+>/g,"")))}I.vis=function(e){da(e.id)},I.visfriend=function(e){var t=h.decks[e.id];t&&(qe(t),t.audiences.friends=!t.audiences.friends,t.visibility=An(t)?"private":"shared",P(),da(e.id))},I.vispod=function(e){var t=h.decks[e.id];if(t){qe(t);var n=t.audiences.pods.indexOf(e.pod);n>-1?t.audiences.pods.splice(n,1):t.audiences.pods.push(e.pod),t.visibility=An(t)?"private":"shared",P(),da(e.id)}},I.visprivate=function(e){fi(e.id),da(e.id)},I.deldeck=function(e){var t=h.decks[e.id];t&&le("<h3>Delete "+o(t.name)+'?</h3><p class="mut" style="margin-top:6px;font-size:14px">This removes <b>'+o(t.name)+'</b> from My Decks, Pinned, Recent and any shared views, and revokes its links. This can\u2019t be undone.</p><div class="acts"><button class="btn" data-a="closesheet">Cancel</button><button class="btn danger" data-a="deldeckgo" data-id="'+o(e.id)+'">Delete deck</button></div>')},I.deldeckgo=function(e){var t=e.id,n=h.decks[t];if(!n){K();return}Er(t),delete h.decks[t],h.pins=h.pins.filter(function(a){return a!==t}),b.id===t&&(b.id=null,E=null,Ha=""),P(),K(),location.hash="#/decks",H(!0),confirmSuccess("Deck deleted")};function Sc(){return ae({back:"#/home",backLabel:"Home",title:"Shared deck"})+'<main class="screen share-page"><h1>This link is no longer active</h1><p class="mut">The owner made this deck private, revoked the link, or deleted the deck. Ask them for a new link if you still need it.</p><p class="credit">This preview is available only in this browser.</p></main>'}function xc(){var e=M.id,t=e&&h.shares[e],n=t&&!t.revoked&&h.decks[t.deckId];if(!n)return Sc();qe(n);var a=Ae(n),r=[],s=n.cards||{};Object.keys(s).forEach(function(l){var c=ee(l);c&&r.push({c,q:s[l]})}),r.sort(function(l,c){return l.c.n.localeCompare(c.c.n)});var i=r.map(function(l){return"<li><b>"+o(l.c.n)+"</b><span>"+l.q+"</span></li>"}).join("");return ae({back:"#/home",backLabel:"Home",title:"Shared deck"})+'<main class="screen share-page"><p class="eyebrow">Read-only shared deck</p><h1>'+o(n.name)+'</h1><p class="mut">Commander: <b>'+o(a.join(" + ")||"\u2014")+"</b> \xB7 "+br(n)+' cards</p><ul class="share-list">'+i+'</ul><p class="credit">You can view this deck through the link. You can\u2019t edit it. This is a local preview.</p></main>'}yc(),document.addEventListener("change",function(e){var t=e.target;if(t){if(t.id==="simview"){var n=t.getAttribute("data-id")||ci(),a=h.decks[n],r=document.getElementById("simres");a&&r&&(r.textContent=Sr(a,t.value))}t.getAttribute&&t.getAttribute("data-vis")==="friend"&&I.visfriend(t.dataset),t.getAttribute&&t.getAttribute("data-vis")==="pod"&&I.vispod(t.dataset)}}),document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target&&e.target.id==="renamein"){e.preventDefault();var t=e.target.closest("[data-share-id]");I.renamesave({id:t&&t.getAttribute("data-share-id")})}});function mi(){
   return ae({})+'<main class="screen tools-page tools-hub">'+
     '<div class="tools-hero"><h1>Tools</h1></div><nav class="tools-grid" aria-label="Table tools">'+
