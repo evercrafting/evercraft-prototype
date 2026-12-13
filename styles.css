@@ -1437,9 +1437,9 @@ details.synergy-candidates{
 /* The commander cover shows the artwork crop in its original proportions. */
 .lay-art-commander img{
   display:block;
-  height:auto;
-  max-height:480px;
-  object-fit:contain;
+  height:100%;
+  max-height:none;
+  object-fit:cover;
   object-position:center top;
   transform:none;
   mask-image:linear-gradient(#000 72%,transparent);
