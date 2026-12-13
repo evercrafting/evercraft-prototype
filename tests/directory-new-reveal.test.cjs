@@ -50,3 +50,21 @@ test("other release surfaces do not change their saved matches",()=>{
   assert.equal(fits(creature).length,0);
   env.M.base="cards";
 });
+
+test("Home explicitly rechecks only confirmed, later previews; prior negatives and other screens stay guarded",()=>{
+  const previous=env.M.base;env.M.base="home";
+  try{
+    const preview={...creature,preview:true,legal:"pending_release",released:"2027-01-20",
+      pv:{previewed_at:"2026-11-29",outlet_url:"https://example.test/confirmed"}};
+    const home=(card,deck=context())=>env.De(card,[deck],{homeReveal:true});
+    assert.equal(env.De(preview,[context()]).length,0,"plain call must not broaden route gates");
+    assert.match(home(preview)[0].why,/Ghoulcaller Gisa/);
+    assert.equal(home(preview,context({recommendations:{fits:{},checkedReveals:[preview.oid]}})).length,0);
+    assert.equal(home(preview,context({at:Date.parse("2026-11-29")})).length,0);
+    assert.equal(home({...preview,pv:{previewed_at:"2026-12-14"}}).length,0);
+    assert.equal(home({...preview,pv:null}).length,0);
+    assert.equal(home({...preview,relState:"unconfirmed"}).length,0);
+    assert.equal(home({...preview,infinite:true}).length,0);
+    assert.equal(home({...preview,preview:false,legal:"legal"}).length,0);
+  }finally{env.M.base=previous}
+});

@@ -1,0 +1,14 @@
+{
+  "manual": true,
+  "at": 1797181200000,
+  "score": 6,
+  "bracket": 1,
+  "key": "608c72c5|auto|0.5.0",
+  "inputsKey": "[\"608c72c5|auto|0.5.0\",{\"protected\":[],\"confirmedPlan\":null,\"noInfinite\":true}]",
+  "count": 100,
+  "engine": {
+    "scoreEvidence": {
+      "version": "plan-3.0.0"
+    }
+  }
+}
