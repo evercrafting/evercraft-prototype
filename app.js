@@ -11681,7 +11681,7 @@ function animateSectionTitle(){
     revealText(Bt.querySelector(".deck-library-count"),{rise:true});
     return;
   }
-  const title=Bt.querySelector(".cards-page .cards-masthead h1, .tools-hub .tools-hero h1, .bar:has(+ .tool-workspace) .bar-title");
+  const title=Bt.querySelector(".cards-page #cards-title, .tools-hub .tools-hero h1, .bar:has(+ .tool-workspace) .bar-title");
   revealText(title,{rise:true});
 }
 function focusReleaseCard(id){
