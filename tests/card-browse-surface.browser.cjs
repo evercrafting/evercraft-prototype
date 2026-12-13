@@ -79,7 +79,9 @@ async function readGrid(page,selector){
      assert.equal(await full.evaluate(node=>getComputedStyle(node).outlineWidth),"0px");
      await page.getByRole("button",{name:"Close enlarged card"}).evaluate(button=>button.click());
      await lightbox.waitFor({state:"detached"});
-     await page.goto(server.base+"#/list/fixture",{waitUntil:"domcontentloaded"});
+     // The Decklist size comparison is an independent load, not a WebKit
+     // history/back timing test after the shared lightbox retires.
+     await page.goto(server.base+"?browse-deck-qa=1#/list/fixture",{waitUntil:"domcontentloaded"});
      const deck="#decklist-results .grid:has(> .gc:nth-child(3))";
      await page.locator(deck).first().waitFor();
      outcomes[version].deck=await readGrid(page,deck);
