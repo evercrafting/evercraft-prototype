@@ -1,3 +1,7 @@
+## Keep active foreground controls outside the page frost
+
+`work/foreground-glass-boundary` follows the card-close fix. The unchanged 10px page frost only paints when the page owns the viewport. Body-mounted modal surfaces keep their existing materials and order. The existing 12px installed iOS status color strip remains available for full-screen sheets or Add Cards even when Decklist lacks a top-level bar. Fonts, positions, artwork and motion are unchanged. Confirm the background plane is inactive behind portals and returns unchanged after dismissal, with matched before/after mobile stills and no physical iOS compositor claim.
+
 ## Keep card dismissal continuous through navigation
 
 `work/card-close-handoff` follows #415. The ordinary card viewer commits its invisible endpoint before the browser's asynchronous Back step. The close button shares the shorter fade/slide, the swipe settles from the actual release coordinates, and returning to Decklist no longer scrolls to or repaints the last card with a highlight. The enlarged shared element, pricing, data and artwork are unchanged. Delayed-history regression, mobile touch/scroll, reduced motion and same-install rollback are the release checks. #415 is the exact rollback.
