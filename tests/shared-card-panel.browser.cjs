@@ -42,6 +42,20 @@ const fixture={id:"gandalf",name:"Card panel QA",kind:"sample",cmd:["gandalf-the
    await thumb.evaluate(img=>img.decode());
    const top=()=>panel.evaluate(el=>el.getBoundingClientRect().top+el.closest(".v-body").scrollTop);
    const start=await top();
+   const surface=await panel.evaluate(el=>{
+     const css=getComputedStyle(el);
+     return {background:css.backgroundImage,blur:css.backdropFilter||css.webkitBackdropFilter||"none",animation:css.animationName};
+   });
+   assert.match(surface.background,/linear-gradient/);
+   assert(["none","blur(6px)"].includes(surface.blur),surface.blur);
+   assert.equal(surface.animation,"none");
+   const mini=await thumb.boundingBox();
+   assert(mini.width>=34&&mini.height>=48,JSON.stringify(mini));
+   const legality=await panel.locator(".cmdleg.legal").evaluate(el=>getComputedStyle(el).color);
+   assert.equal(legality,"rgb(217, 234, 223)");
+   const remove=panel.getByRole("button",{name:/Remove from deck/});
+   assert((await remove.boundingBox()).height>=44);
+   assert.equal(await remove.evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(0, 0, 0, 0)");
    const box=await panel.boundingBox();
    assert(box.x>=10&&box.x+box.width<321);
    await panel.evaluate(el=>window.viewerPanel=el);
@@ -59,7 +73,16 @@ const fixture={id:"gandalf",name:"Card panel QA",kind:"sample",cmd:["gandalf-the
      await thumb.evaluate(img=>img.decode());
    }
    await panel.getByRole("button",{name:/Change printing/}).tap();
-   await page.locator(".sheet").waitFor();
+   const picker=page.locator(".sheet").filter({has:page.locator("#pkprev")});
+   await picker.waitFor();
+   const sheetSurface=await picker.evaluate(el=>{
+     const css=getComputedStyle(el);
+     return [css.backgroundImage,css.backdropFilter||css.webkitBackdropFilter||"none"];
+   });
+   assert.match(sheetSurface[0],/linear-gradient/);
+   assert.equal(sheetSurface[1],"none");
+   assert((await picker.getByRole("button",{name:"Close",exact:true}).boundingBox()).height>=44);
+   if(process.env.EVERCRAFT_PICKER_SCREENSHOT&&!wk)await picker.screenshot({path:process.env.EVERCRAFT_PICKER_SCREENSHOT});
    await page.locator(".sheet").getByRole("button",{name:"Close",exact:true}).tap();
    await panel.getByRole("button",{name:/Remove from deck/}).tap();
    await viewer.waitFor({state:"detached"});

@@ -1,3 +1,9 @@
+## Final card glass refinement
+
+`work/card-glass-polish` follows live #406. Shared smoked sheen, restrained border, stronger title and Commander legality contrast, more compact details, a 36 px exact-print thumbnail and a quieter 44 px Remove control. The printing picker uses the same treatment without applying a blur to its scrolling grid. App logic, gestures, prices, purchase links, selected art and stored decks are unchanged.
+
+Verify 320 px iPhone, Android Chromium and iPhone WebKit; check visual hierarchy, repeated transitions, exact finish/cart and unchanged removal. Confirm shell integrity, upgrade/rollback to #406 and exact served assets before reporting live.
+
 ## Refine the shared card detail panel
 
 `work/shared-card-panel` follows the floating-notification release without changing the install origin or data. The existing full-card viewer and directory/scan sheet share smoked charcoal surfaces and clearer market price emphasis. The viewer retains mounted panel regions during carousel movement, avoids replacing unchanged controls, and shows a small exact-printing thumbnail while reusing the current artwork pipeline. No change to price, finish, purchase-link, legality, or deck persistence calculations. Remove still closes to the saved editor position and keeps Undo in Save.
