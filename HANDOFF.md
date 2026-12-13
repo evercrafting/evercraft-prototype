@@ -1,3 +1,7 @@
+## Social shell and floating notices on #405
+
+#386 preserves the published notice behavior and new shell pins. The #404 reconciliation passed local Social, shell, offline update and rollback checks. Use #405 for additive rollback. Earlier baselines below are historical. Keep the release and protected service holds and record the new browser results on the PR.
+
 ## Social review on the #404 installed shell
 
 #386 retains its Social modules unchanged. Verify the new shell digests, offline updates, saved drafts, badge expiry and both mobile messaging journeys. Record results on the PR. Independent authorization, hardware checks and protected service holds remain open.
@@ -154,6 +158,10 @@ Both composers use native field sizing where supported with one measured fallbac
 
 The separate voice-note module has no installed import, cache entry or approved upload path. Run tests/voice-note.browser.cjs for local capture with generated audio in Chromium, waveform, playback, seeking, cancellation and retry. The Linux WebKit build lacks MediaRecorder and tests generated PCM playback and control omission only. A reviewed audio envelope, broker authorization, content verification, storage, deletion and cross-platform playback tests are still required before wiring this into the composer. Do not send audio through the image or text endpoints.
 
+## Social shell and floating notices on #405
+
+#383 preserves the published notice behavior and new shell pins. The #404 reconciliation passed local Social, shell, offline update and rollback checks. Use #405 for additive rollback. Earlier baselines below are historical. Keep the release and protected service holds and record the new browser results on the PR.
+
 ## Social review on the #404 installed shell
 
 #383 retains its Social modules unchanged. Verify the new shell digests, offline updates, saved drafts, badge expiry and both mobile messaging journeys. Record results on the PR. Independent authorization, hardware checks and protected service holds remain open.
@@ -162,11 +170,17 @@ The separate voice-note module has no installed import, cache entry or approved 
 
 #383 tracks the fixed swipe sample separately from settled reply geometry. After the overloaded WebKit failure on #389, keep reporting extra settle time and verify both chat types, reduced motion and hardware keyboard transitions. The additional wait is bounded and does not certify motion performance.
 
-Codex owns `work/social-gesture-refinement` on #404 (`41e96b7`). PR #383 retains #384 guest styling and #385 notification CSS. Retain the #387 stats stylesheet. Keep the #388 library heading and app pin. Preserve the #389 pricing resolver and cache pins. Keep #390 artwork and cache pins. Preserve #391 market covers. Retain #392 stable prices and #393 Commander framing. Preserve #399 source recovery, cover editing and privacy updates. Retain #400 through #404 Decklist save, NEW badge, removal and heading changes. Use #404 for additive rollback, keeping new paths available. See the PR for exact mobile and cache verification. Independent review and production verification remain open. Compare the conversation modules to friends-touch, group-touch, touch-tools and emoji-touch. The active stylesheet replaces motion.css and touch.css. All previous resources remain available for cache misses and additive rollback. No storage, session, service, presence or reaction flag changes.
+Codex owns `work/social-gesture-refinement` on #405 (`1c69369`). PR #383 retains #384 guest styling and #385 notification CSS. Retain the #387 stats stylesheet. Keep the #388 library heading and app pin. Preserve the #389 pricing resolver and cache pins. Keep #390 artwork and cache pins. Preserve #391 market covers. Retain #392 stable prices and #393 Commander framing. Preserve #399 source recovery, cover editing and privacy updates. Retain #400 through #404 Decklist save, NEW badge, removal and heading changes. Keep #405 floating confirmations and persistent actionable warnings. Use #405 for additive rollback, keeping new paths available. See the PR for exact mobile and cache verification. Independent review and production verification remain open. Compare the conversation modules to friends-touch, group-touch, touch-tools and emoji-touch. The active stylesheet replaces motion.css and touch.css. All previous resources remain available for cache misses and additive rollback. No storage, session, service, presence or reaction flag changes.
 
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Unify floating app notifications
+
+`work/floating-notices` continues Pages #404. The existing app feedback path now uses one smoked-glass presenter with short, duplicate-resistant confirmations and persistent, scoped, actionable warnings. A failed deck save stays above the existing Save bar; Retry is never offered for the wrong deck, and dismissal does not discard edits. Removal Undo stays in the Save bar. No notification feed, push, account, or storage format change.
+
+Verify `tests/floating-notices.browser.cjs`, existing export/Save/Remove, mobile Chromium and WebKit, shell integrity and offline rollback before the normal Pages publish. Exact #404 is the rollback. Hardware acceptance is separate. The shared card-detail redesign follows this release rather than sharing this change.
 
 ## Put MDFC totals in the Decklist Land heading
 
