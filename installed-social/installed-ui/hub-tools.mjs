@@ -865,6 +865,29 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
         input.blur();
       }
     },{passive:true,signal});
+    // Preparing the group list at pointerdown stalls the first drag frame
+    // on WebKit. Hint while the small list is visible instead. Never promote
+    // individual messages or ask for a full layer on long histories.
+    const groupRows=group&&scroll.querySelector(':scope > ol');
+    if(groupRows){
+      let area=0;
+      const prepare=()=>{
+        const pixels=area*window.devicePixelRatio**2;
+        const enabled=!signal.aborted&&!reduce.matches&&!document.hidden&&pixels>0&&pixels<=4_000_000;
+        if(enabled)groupRows.style.willChange='transform';
+        else groupRows.style.removeProperty('will-change');
+      };
+      const measure=new ResizeObserver(([entry])=>{
+        const size=entry.borderBoxSize?.[0];
+        area=size?size.inlineSize*size.blockSize:entry.contentRect.width*entry.contentRect.height;
+        prepare();
+      });
+      measure.observe(groupRows);
+      reduce.addEventListener('change',prepare,{signal});
+      document.addEventListener('visibilitychange',prepare,{signal});
+      window.addEventListener('resize',prepare,{signal});
+      signal.addEventListener('abort',()=>{measure.disconnect();prepare();},{once:true});
+    }
     // Width changes rewrap older rows. Remember a visible message instead
     // of an absolute scrollTop, without measuring every row on every pan.
     let width=scroll.clientWidth,anchor,nearby,settle,restored;

@@ -1,3 +1,9 @@
+## Group reply timing
+
+On work/social-conversation-state, run EVERCRAFT_REPLY_PACING=1 with tests/installed-group-dm.browser.cjs. Preparing the group list transform at pointerdown moved the WebKit stall into tracking. An observer now hints before the gesture for small lists only and releases the hint on reduced motion, hidden document, large histories or teardown. Four alternating runs without video on a Pixel viewport in WPE WebKit exercised 12 replies per build. The median longest frame during release fell from 78 ms to 32.5 ms, with the single worst interval falling from 122 to 64 ms. Median tracking intervals rose from 16 to 18 ms. Six Chromium replies per build retained 16.7 ms medians. All 122 local checks passed. Verify frame timing, memory and first-open behavior on hardware. Direct message motion is unchanged.
+
+The stack remains held on the original #393 baseline. Preserve #399 (e00daa1) including the cover recovery changes through authorized integration. Keep existing service and independent review requirements.
+
 ## Accessible attachment browsing
 
 On work/social-conversation-state, run EVERCRAFT_MEDIA_KEYS=1 with tests/installed-group-dm.browser.cjs. The previous viewer swallowed arrow keys while zoomed. The same bounded pan now works with arrow keys. At normal scale the counter includes Previous and Next actions for multiple authorized attachments only. Zooming hides both controls and moves focus to Close if needed. Both Chromium and WPE WebKit mobile profiles reached 3.375×, moved on both axes, switched between two synthetic GIFs and returned to the original 53 px offset with the draft intact. All 122 local checks passed. Verify assistive input, pinch and dismissal on installed hardware and real participant access loss separately.

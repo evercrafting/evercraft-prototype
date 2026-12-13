@@ -538,6 +538,34 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     return;
   }
   await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
+  if(process.env.EVERCRAFT_REPLY_PACING==='1'){
+    const row=b.screen.locator('.social-group-log p[data-actions]').filter({hasText:/^Earlier message 24$/});
+    await row.waitFor();
+    await b.p.waitForTimeout(700);
+    const list=b.screen.locator('.social-group-log ol');
+    const layer=()=>list.evaluate(el=>[el.offsetWidth,el.offsetHeight,devicePixelRatio,getComputedStyle(el).willChange]);
+    console.log('Group surface',await layer());
+    for(let i=0;i<6;i++){
+      await swipe(b,row);
+      await b.screen.getByRole('button',{name:'Cancel reply',exact:true}).tap();
+      await b.screen.locator('.chat-reply').waitFor({state:'hidden'});
+      await b.p.waitForTimeout(220);
+    }
+    await b.p.emulateMedia({reducedMotion:'reduce'});
+    await b.p.waitForFunction(()=>getComputedStyle(document.querySelector('.social-group-log ol')).willChange==='auto');
+    await list.evaluate(el=>el.style.minHeight='6000px');
+    await b.p.emulateMedia({reducedMotion:'no-preference'});
+    await b.p.waitForTimeout(250);
+    assert.equal((await layer())[3],'auto','never preallocate a tall history');
+    console.log('Large surface',await layer());
+    await list.evaluate(el=>el.style.removeProperty('min-height'));
+    await b.p.waitForFunction(()=>getComputedStyle(document.querySelector('.social-group-log ol')).willChange==='transform');
+    const original=await list.elementHandle();
+    await b.screen.getByRole('button',{name:'All group chats'}).tap();
+    await list.waitFor({state:'detached'});
+    assert.equal(await original.evaluate(el=>el.style.willChange),'','cleanup on conversation exit');
+    return;
+  }
   if(panCheck){
     async function checkPan(user,groupChat){
       const {screen}=user;
