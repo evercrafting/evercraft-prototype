@@ -2351,3 +2351,6 @@ img[data-commander-frame] { object-position: 50% 0%; }
 img[data-commander-illustration-window]:not([data-commander-painted]){visibility:hidden}
 .covuse>.cover-choice-image{position:relative;display:block;flex:0 0 96px;height:70px;overflow:hidden;border-radius:9px}
 .cover-choice-image>img[data-commander-frame]{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;border-radius:0}
+
+/* Keep both the legality warning and NEW visible on a newly added card. */
+.gc .flag + .newtag{top:calc(6% + 26px)}
