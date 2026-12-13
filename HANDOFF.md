@@ -1,3 +1,7 @@
+## Decklist compatibility on #386
+
+Retain #432 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
 ## Installed diagnostics and the #431 shell on #386
 
 The accumulating worker identifier exceeded the installed diagnostic limit. A short digest now represents the historical labels between chat1 and diagnostics1 in the worker identifier and matching HTML marker. Retain the full app and stylesheet URLs. Run install-update and verify both build values on the phone. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.
@@ -245,6 +249,12 @@ For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_M
 Use [Analyzer presentation standard](docs/ANALYZER-PRESENTATION.md) for hierarchy, accessibility, shared CSS material, score transparency, art and privacy. Keep the molten dial and its existing lifecycle. Strategy, separate bracket and Find Upgrades now lead; score/Deck snapshot/roles use disclosures backed by the saved report and exact deck list, estimated combos explicitly remain partial, and completed comparable history can show score change. The scoring engine, recommendation pipeline, storage, privacy controls and release data are unchanged. Candidate branch: `work/deck-analyzer-dashboard`. Release after mobile Chromium/WebKit visual and interaction checks, Playwright score/history/feedback regressions, versioned Pages and rollback verification, then separate physical handset QA.
 
 ## Improve Card Directory’s personalized recommendations
+
+## Decklist workspace
+- One work item: [Decklist acceptance checklist](docs/DECKLIST-ACCEPTANCE.md). Reuse existing viewer, picker, scanner and saved-deck contracts; no score or ring changes.
+- Draft changes: contextual printing on cards without dedicated icons/spacing, remembered list view and organization, and confirmed batch-removal Undo with commander/protection guards. Role grouping requires the authoritative saved-analysis role trace and otherwise shows unverified.
+- Before release: pass exact mobile Chromium/WebKit matrix including printing, saved deck regression and serial Pages upgrade/rollback. Keep physical camera and permission behavior explicitly separate from virtual tests. No production claim from a local checkpoint.
+
 
 `work/card-directory-recommendations` preserves the current Analyze gate, fit candidates, ranking and scoring. The recommendation uses the exact Directory printing and visible date, existing Commander status and per-deck details, with package-specific constraints and a clear distinction between a fit to test and a verified upgrade. Test Next records the exact displayed printing and selected matching deck without applying a swap or editing quantities. Existing local browser persistence and required legal notices are unchanged. Verify the mobile Directory and multiple match targets before native Pages release.
 
