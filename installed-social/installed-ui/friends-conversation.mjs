@@ -197,9 +197,11 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     return input;
   }
   function search(parent, label, value = '') {
-    const input = node('input', null, parent, {
+    const wrapper = node('label', null, parent, {class:'search social-search-field'});
+    sectionIcon(node('span',null,wrapper,{'aria-hidden':'true'}),'search');
+    const input = node('input', null, wrapper, {
       type:'search', placeholder:label, 'aria-label':label, maxlength:'80', autocomplete:'off',
-      class:'social-search'
+      enterkeyhint:'search', class:'social-search'
     });
     input.value = value;
     return input;
@@ -908,7 +910,6 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       const heading = node('div',null,view,{class:'social-inbox-heading'});
       node('h3','Messages',heading);
       const searchField = node('div',null,view,{class:'social-inbox-search'});
-      sectionIcon(node('span',null,searchField,{class:'social-inbox-search-icon','aria-hidden':'true'}),'search');
       const filter = search(searchField,'Search conversations',conversationFilter);
       if(installedGroupDmReleased){
         const shortcuts=node('div',null,view,{class:'chat-shortcuts'});
