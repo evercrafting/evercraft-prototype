@@ -1,0 +1,73 @@
+const assert=require("node:assert/strict");
+const path=require("node:path");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {useLocalLibrary,serveHomeScreen}=require("./support/local-home-screen.cjs");
+const print=require("./fixtures/viewer-printings.json")[0];
+const slug="phyrexian-altar";
+const registry={[slug]:{s:slug,n:print.name,tl:print.type_line,mc:print.mana_cost,mv:print.cmc,ci:print.color_identity,legal:"legal",oid:print.oracle_id,sid:print.id,fin:print.finishes,set:print.set,cn:print.collector_number,artist:print.artist,uri:print.scryfall_uri,remote:print.image_uris}};
+const printing={id:print.id,set:print.set,cn:print.collector_number,set_name:print.set_name,finish:"foil",
+  normal:print.image_uris.normal,large:print.image_uris.large,usd:60.90,prices:print.prices,
+  tcg:print.tcgplayer_id,artist:print.artist,uri:print.scryfall_uri};
+const fixture={id:"gandalf",name:"Card panel QA",kind:"sample",cmd:["gandalf-the-white"],cards:{"gandalf-the-white":1,
+  "phyrexian-altar":1,"sol-ring":1,"arcane-signet":1,plains:96},pr:{"phyrexian-altar":printing},runs:[],notes:[],newAt:{}};
+(async()=>{
+ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
+ const server=await serveHomeScreen(()=>path.resolve(__dirname,".."));
+ const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+ try {
+  for(const device of wk?["iPhone 13"]:["iPhone 13","Pixel 7"]){
+   const base=new URL(server.base);
+   const context=await browser.newContext({...devices[device],viewport:{width:320,height:720},serviceWorkers:"block"});
+   await useLocalLibrary(context,"Card panel QA",{decks:{gandalf:fixture},cardDB:registry});
+   const art=path.resolve(__dirname,"../img/sol-ring.webp");
+   await context.route(url=>url.origin!==base.origin,route=>{
+     const url=new URL(route.request().url());
+     if(url.hostname==="cards.scryfall.io"&&url.pathname.includes(print.id))return route.fulfill({path:art,contentType:"image/webp"});
+     if(url.hostname==="api.scryfall.com"&&(url.pathname.includes(print.id)||url.search.toLowerCase().includes("phyrexian")))
+       return route.fulfill({json:url.pathname.includes(print.id)?print:{object:"list",data:[print],has_more:false}});
+     return route.abort();
+   });
+   const page=await context.newPage(),errors=[]; page.setDefaultTimeout(9000);
+   page.on("pageerror",e=>errors.push(e.message));
+   await page.goto(base.href+"#/list/gandalf");
+   await page.locator("#g-phyrexian-altar button.open").tap();
+   const viewer=page.getByRole("dialog",{name:"Card viewer"});
+   const panel=viewer.locator(".card-detail-panel");
+   await panel.getByRole("heading",{name:"Phyrexian Altar",exact:true}).waitFor();
+   assert.match(await panel.locator("#vprint").innerText(),/Foil/);
+   assert.match(await panel.locator("#vtcg").getAttribute("href"),new RegExp(print.tcgplayer_id+".*Printing=Foil"));
+   assert.match(await panel.locator("#vprice").innerText(),/\$60\.90/);
+   const thumb=panel.locator(".card-panel-mini img");
+   assert.equal(await thumb.getAttribute("src"),print.image_uris.normal);
+   await thumb.evaluate(img=>img.decode());
+   const top=()=>panel.evaluate(el=>el.getBoundingClientRect().top+el.closest(".v-body").scrollTop);
+   const start=await top();
+   const box=await panel.boundingBox();
+   assert(box.x>=10&&box.x+box.width<321);
+   await panel.evaluate(el=>window.viewerPanel=el);
+   if(process.env.EVERCRAFT_PANEL_SCREENSHOT&&!wk)await panel.screenshot({path:process.env.EVERCRAFT_PANEL_SCREENSHOT});
+   const next=viewer.getByRole("button",{name:"Next card"});
+   const prev=viewer.getByRole("button",{name:"Previous card"});
+   for(let i=0;i<3;i++){
+     await next.press("Enter");
+     assert.notEqual(await panel.locator("#vname").innerText(),"Phyrexian Altar");
+     assert(await panel.evaluate(el=>el===window.viewerPanel));
+     assert(Math.abs(await top()-start)<=1,"panel layout must remain anchored below the carousel");
+     await prev.press("Enter");
+     assert.equal(await panel.locator("#vname").innerText(),"Phyrexian Altar");
+     assert.equal(await thumb.getAttribute("src"),print.image_uris.normal);
+     await thumb.evaluate(img=>img.decode());
+   }
+   await panel.getByRole("button",{name:/Change printing/}).tap();
+   await page.locator(".sheet").waitFor();
+   await page.locator(".sheet").getByRole("button",{name:"Close",exact:true}).tap();
+   await panel.getByRole("button",{name:/Remove from deck/}).tap();
+   await viewer.waitFor({state:"detached"});
+   await page.locator("#ubundo").tap();
+   assert.equal(await page.locator("#g-phyrexian-altar").isVisible(),true);
+   assert.deepEqual(errors,[]);
+   console.log(device,"PASS: exact thumbnail, foil quote and purchase link, stable swipe panel, printings, removal and Undo");
+   await context.close();
+  }
+ }finally{await browser.close();await server.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});

@@ -1,3 +1,9 @@
+## Refine the shared card detail panel
+
+`work/shared-card-panel` follows the floating-notification release without changing the install origin or data. The existing full-card viewer and directory/scan sheet share smoked charcoal surfaces and clearer market price emphasis. The viewer retains mounted panel regions during carousel movement, avoids replacing unchanged controls, and shows a small exact-printing thumbnail while reusing the current artwork pipeline. No change to price, finish, purchase-link, legality, or deck persistence calculations. Remove still closes to the saved editor position and keeps Undo in Save.
+
+Verify the narrow mobile viewport, decoded exact selected thumbnail, foil and purchase accuracy, repeated image transitions, DFC, printing picker, exact removal and Undo, and same-build cache rollback. Physical device acceptance is separate. Use the normal protected Pages path and match served shell, app, CSS and worker.
+
 ## Unify floating app notifications
 
 `work/floating-notices` continues Pages #404. The existing app feedback path now uses one smoked-glass presenter with short, duplicate-resistant confirmations and persistent, scoped, actionable warnings. A failed deck save stays above the existing Save bar; Retry is never offered for the wrong deck, and dismissal does not discard edits. Removal Undo stays in the Save bar. No notification feed, push, account, or storage format change.
