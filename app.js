@@ -9277,19 +9277,30 @@ function stopSharedMotion(view){
   view.sharedMotion=null;
   old.forEach(animation=>{animation.onfinish=null;animation.cancel();});
 }
-function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo,duration,done}){
+function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo,duration,returningSwipe=false,done}){
   stopSharedMotion(view);
   const image=view.img,bg=view.d.querySelector(".lb-bg"),surface=view.sourceContent;
-  const timing={duration,easing:"cubic-bezier(.24,.72,.26,1)",fill:"both"};
+  // A fling already moved down under the finger. Starting the upward return at
+  // the full ease-out speed teleports the bitmap in the opposite direction.
+  // A captured swipe starts the return gently, independently of pull opacity.
+  const timing={duration,easing:returningSwipe?"cubic-bezier(.31,.04,.35,1)":"cubic-bezier(.24,.72,.26,1)",fill:"both"};
+  view.d.classList.add("is-shared-moving");
   const start=sharedCardMatrix(from,view.f),end=sharedCardMatrix(to,view.f);
   image.style.transformOrigin="0 0";
   image.style.transform=end;
   bg.style.opacity=shadeTo;
   if(surface)surface.style.opacity=surfaceTo;
-  view.d.classList.add("is-shared-moving");
   const art=image.animate([{transform:start},{transform:end}],timing);
-  const backdrop=bg.animate([{opacity:shadeFrom},{opacity:shadeTo}],timing);
-  const underlay=surface?.animate([{opacity:surfaceFrom},{opacity:surfaceTo}],timing);
+  // Keep the release frame's shade at first while the bitmap establishes its
+  // return trajectory. Near the source, reveal the restored regular controls
+  // and shade together rather than exposing the deck at the point of reversal.
+  const returnOpacity=returningSwipe?{duration,easing:"cubic-bezier(.35,0,.36,1)",fill:"both"}:timing;
+  const shadeFrames=returningSwipe?[{opacity:shadeFrom},{offset:.24,opacity:shadeFrom},{opacity:shadeTo}]:
+    [{opacity:shadeFrom},{opacity:shadeTo}];
+  const surfaceFrames=returningSwipe?[{opacity:surfaceFrom},{offset:.37,opacity:surfaceFrom},{opacity:surfaceTo}]:
+    [{opacity:surfaceFrom},{opacity:surfaceTo}];
+  const backdrop=bg.animate(shadeFrames,returnOpacity);
+  const underlay=surface?.animate(surfaceFrames,returnOpacity);
   const controls=[...view.d.querySelectorAll(".lb-x,.lb-flip,.card-viewer-grip")].map(el=>
     el.animate([{opacity:shadeFrom},{opacity:shadeTo}],timing));
   const motions=[art,backdrop,underlay,...controls].filter(Boolean);
@@ -9617,7 +9628,7 @@ function ro(e){if(e.s<=1){e.s=1,e.tx=0,e.ty=0;return}var t=(e.f.w*e.s-e.f.w)/2+4
   function finishPull(dismiss,speed=0){
     if(dismiss&&visibleCardRect(t.srcImg)){
       markCardViewerSwipe();
-      en(false,false);
+      en(false,false,true);
       return;
     }
     const from=readCardPull(stage,shade);
@@ -9727,11 +9738,14 @@ async function Gd(){
     }
   }
 }
-function en(fromHistory=false,instant=false){
+function en(fromHistory=false,instant=false,returningSwipe=false){
   const view=W;
   if(!view)return;
   if(view.phase==="leaving"){if(fromHistory)finishSharedLightbox(view);return;}
   if(view.phase==="closing"&&!fromHistory)return;
+  // X or Back can interrupt the spring after a cancelled pull. It still owns
+  // a displaced stage and the same partial matte as a committed swipe.
+  returningSwipe=returningSwipe||view.d.classList.contains("is-card-pulling");
   const from=visibleCardRect(view.img);
   const bg=view.d.querySelector(".lb-bg"),surface=view.sourceContent;
   const shadeFrom=Number(getComputedStyle(bg).opacity);
@@ -9748,8 +9762,14 @@ function en(fromHistory=false,instant=false){
   if(instant||view.red||lightboxReducedMotion.matches||!from||!target||!view.img.animate){
     leaveSharedHistory(view,fromHistory);return;
   }
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.w-b.w,a.h-b.h);
+  const whole=distance(view.f,target);
+  const progress=whole?Math.min(1,distance(from,target)/whole):1;
   animateSharedCard(view,{from,to:target,shadeFrom,shadeTo:0,surfaceFrom,surfaceTo:1,
-    duration:shadeFrom>.95?225:Math.max(110,225*shadeFrom),done:()=>leaveSharedHistory(view,fromHistory)});
+    returningSwipe,
+    duration:returningSwipe?Math.min(255,220+Math.max(0,from.y-view.f.y)*.16):
+      Math.max(110,225*progress),
+    done:()=>leaveSharedHistory(view,fromHistory)});
 }
 addEventListener("popstate",event=>{
   if(W&&event.state?.lb!==W.historyKey)en(true);
