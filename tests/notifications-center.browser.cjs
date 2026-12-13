@@ -87,9 +87,31 @@ async function verify(device,engine,options){
  try{await animated.waitFor({timeout:45000});}catch(e){console.error({avatars,markup:await dm.innerHTML(),bounds:await dm.boundingBox(),viewport:await page.evaluate(()=>[innerWidth,innerHeight]),reduced:await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)});await page.screenshot({path:'/tmp/ec-notify-webkit-fail.png'});throw e;}
  const photoRow=panel.locator('.notify-row').filter({hasText:'Mira accepted'});
  await photoRow.locator('img.peer-avatar-media').waitFor();
- const pixels=new Set();
- for(let i=0;i<6;i++){pixels.add((await animated.screenshot()).toString('base64'));await page.waitForTimeout(170);}
- assert(pixels.size>1,'animated shared avatar renders multiple frames');
+ // The test GIF alternates every 200 ms. A fixed capture interval plus
+ // screenshot overhead can land on the same frame for every sample.
+ // Check the rendered center against both fixture colors, so unrelated
+ // motion or an outline cannot make a static avatar pass.
+ const frames=new Set();
+ for(const delay of [0,65,120,195,40,155,260,90,210,35,135,290]){
+   if(delay)await page.waitForTimeout(delay);
+   const shot=await animated.screenshot();
+   const color=await page.evaluate(async data=>{
+     const image=new Image();
+     image.src='data:image/png;base64,'+data;
+     await image.decode();
+     const canvas=document.createElement('canvas');
+     canvas.width=canvas.height=1;
+     const ctx=canvas.getContext('2d');
+     ctx.drawImage(image,Math.floor(image.width/2),Math.floor(image.height/2),1,1,0,0,1,1);
+     return Array.from(ctx.getImageData(0,0,1,1).data);
+   },shot.toString('base64'));
+   for(const [name,rgb] of [['red',[220,40,40]],['blue',[40,90,220]]]){
+     if(color[3]===255&&rgb.every((n,i)=>Math.abs(n-color[i])<=8))frames.add(name);
+   }
+   if(frames.size===2)break;
+ }
+ console.log(device,'rendered avatar frames',Array.from(frames));
+ assert.equal(frames.size,2,'animated shared avatar renders both fixture colors');
  assert(!avatars.some(([actor])=>actor===pending.id||actor===denied),'never request media for pending or unavailable senders');
  const box=await dm.locator('.notify-row-icon').boundingBox();
  assert.equal(box.width,46);assert.equal(box.height,46);

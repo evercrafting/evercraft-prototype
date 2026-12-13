@@ -1,3 +1,7 @@
+## Animated notification avatar evidence on #422
+
+Fixed-cadence screenshots sometimes caught just one GIF color in WebKit, including the local #442 combination with #383. The notification test now varies capture times and requires both actual fixture colors at the rendered image center. Chromium and WPE WebKit passed. A disposable single-frame control failed as expected on Chromium. This changes only test coverage. Keep the notification handler behind the existing review and rollback holds.
+
 ## Viewer return compatibility on #422
 
 Retain #442 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
