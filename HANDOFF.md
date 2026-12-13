@@ -1,3 +1,7 @@
+## Secret Lair feed compatibility on #383
+
+Retain #443 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
 ## Discovery detail compatibility on #383
 
 Retain #437 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
@@ -63,6 +67,10 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Recover missing Secret Lair announcements
+
+`work/keep-current-secret-lair-announcements` restores the existing Secret Lair catalog after an initial bundled-feed failure. The partial official scraper does not include pending Doomsdrop, so its successful refresh alone could previously leave only Recent Drops until the 30-minute timer. The installed worker returns its valid last-good feed after a bounded live probe; uncontrolled pages retry the bundled source immediately and on a bounded short schedule. Preserve known announcements when a partial snapshot omits them, but honor any explicit cancellation/update for the same ID. Order announcements by verified `announcedAt` when available, never by an invented sale date. The Doomsdrop reminder key, title, undated state, sale disclosures, stored preferences, and purchase behavior do not change. Verify cold/transient recovery, stale/reduced snapshots, cancellation, and both mobile browser engines before the serial Pages release.
 
 ## Make discovery card details and Add to Deck safe and compact
 
