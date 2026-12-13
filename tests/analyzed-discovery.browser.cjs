@@ -30,7 +30,7 @@ async function main() {
     await page.goto(base+"#/cards");
     const fits=page.locator('[data-a="cxfits"]');
     await fits.waitFor();
-    assert.match(await fits.innerText(),/0/);
+    assert.equal(await fits.locator(".n").count(),0);
     await fits.click();
     await page.getByText(/Analyze a saved deck first/).waitFor();
     await page.goto(base+"#/analysis/gandalf");
@@ -98,7 +98,7 @@ async function main() {
     await page.getByRole("button",{name:"Analyze deck",exact:true}).click();
     await page.getByRole("status").filter({hasText:"Analysis ready"}).first().waitFor();
     await page.goto(base+"#/cards");
-    await page.getByRole("tab",{name:"Upcoming",exact:true}).click();
+    await page.getByRole("tab",{name:"Upcoming Cards",exact:true}).click();
     const hela=page.locator(".fitem-row").filter({hasText:"Hela, Mistress of Darkness"});
     const darkhold=page.locator(".fitem-row").filter({hasText:"The Darkhold"});
     await hela.getByText(/Could fit Ghoulcaller Gisa/).waitFor();

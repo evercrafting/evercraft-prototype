@@ -1,0 +1,166 @@
+[
+  {
+    "name": "Sol Ring",
+    "id": "cfe1bf8d-3fa3-4f51-b937-ff1e2a8551af",
+    "oracle_id": "6ad8011d-3471-4369-9d68-b264cc027487",
+    "set": "pw26",
+    "collector_number": "25",
+    "released_at": "2026-12-11",
+    "finishes": [
+      "foil"
+    ],
+    "scryfall_uri": "https://scryfall.com/card/pw26/25/sol-ring?utm_source=api",
+    "image_status": "highres_scan",
+    "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/c/f/cfe1bf8d-3fa3-4f51-b937-ff1e2a8551af.jpg?1796390519",
+      "normal": "https://cards.scryfall.io/normal/front/c/f/cfe1bf8d-3fa3-4f51-b937-ff1e2a8551af.jpg?1796390519",
+      "large": "https://cards.scryfall.io/large/front/c/f/cfe1bf8d-3fa3-4f51-b937-ff1e2a8551af.jpg?1796390519",
+      "png": "https://cards.scryfall.io/png/front/c/f/cfe1bf8d-3fa3-4f51-b937-ff1e2a8551af.png?1796390519",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/c/f/cfe1bf8d-3fa3-4f51-b937-ff1e2a8551af.jpg?1796390519",
+      "border_crop": "https://cards.scryfall.io/border_crop/front/c/f/cfe1bf8d-3fa3-4f51-b937-ff1e2a8551af.jpg?1796390519",
+      "thumb": "https://cards.scryfall.io/thumb/front/c/f/cfe1bf8d-3fa3-4f51-b937-ff1e2a8551af.webp?1796390519",
+      "grid": "https://cards.scryfall.io/grid/front/c/f/cfe1bf8d-3fa3-4f51-b937-ff1e2a8551af.webp?1796390519",
+      "display": "https://cards.scryfall.io/display/front/c/f/cfe1bf8d-3fa3-4f51-b937-ff1e2a8551af.webp?1796390519",
+      "art": "https://cards.scryfall.io/art/front/c/f/cfe1bf8d-3fa3-4f51-b937-ff1e2a8551af.webp?1796390519",
+      "crop": "https://cards.scryfall.io/crop/front/c/f/cfe1bf8d-3fa3-4f51-b937-ff1e2a8551af.webp?1796390519",
+      "jpeg": "https://cards.scryfall.io/normal/front/c/f/cfe1bf8d-3fa3-4f51-b937-ff1e2a8551af.jpg?1796390519"
+    }
+  },
+  {
+    "name": "Balefire Dragon",
+    "id": "805d68e6-3f52-4288-9b0a-8be506cc619e",
+    "oracle_id": "3d783beb-9ca6-4681-9276-fc3ad13b993f",
+    "set": "sld",
+    "collector_number": "2902",
+    "released_at": "2026-11-13",
+    "finishes": [
+      "nonfoil",
+      "foil"
+    ],
+    "scryfall_uri": "https://scryfall.com/card/sld/2902/balefire-dragon?utm_source=api",
+    "image_status": "highres_scan",
+    "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/8/0/805d68e6-3f52-4288-9b0a-8be506cc619e.jpg?1793708260",
+      "normal": "https://cards.scryfall.io/normal/front/8/0/805d68e6-3f52-4288-9b0a-8be506cc619e.jpg?1793708260",
+      "large": "https://cards.scryfall.io/large/front/8/0/805d68e6-3f52-4288-9b0a-8be506cc619e.jpg?1793708260",
+      "png": "https://cards.scryfall.io/png/front/8/0/805d68e6-3f52-4288-9b0a-8be506cc619e.png?1793708260",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/8/0/805d68e6-3f52-4288-9b0a-8be506cc619e.jpg?1793708260",
+      "border_crop": "https://cards.scryfall.io/border_crop/front/8/0/805d68e6-3f52-4288-9b0a-8be506cc619e.jpg?1793708260",
+      "thumb": "https://cards.scryfall.io/thumb/front/8/0/805d68e6-3f52-4288-9b0a-8be506cc619e.webp?1793708260",
+      "grid": "https://cards.scryfall.io/grid/front/8/0/805d68e6-3f52-4288-9b0a-8be506cc619e.webp?1793708260",
+      "display": "https://cards.scryfall.io/display/front/8/0/805d68e6-3f52-4288-9b0a-8be506cc619e.webp?1793708260",
+      "art": "https://cards.scryfall.io/art/front/8/0/805d68e6-3f52-4288-9b0a-8be506cc619e.webp?1793708260",
+      "crop": "https://cards.scryfall.io/crop/front/8/0/805d68e6-3f52-4288-9b0a-8be506cc619e.webp?1793708260",
+      "jpeg": "https://cards.scryfall.io/normal/front/8/0/805d68e6-3f52-4288-9b0a-8be506cc619e.jpg?1793708260"
+    }
+  },
+  {
+    "name": "Halo Fountain",
+    "id": "e881bf86-4e57-4995-a498-261ad0addc10",
+    "oracle_id": "36a9de4c-8073-475d-8679-e50844eef09e",
+    "set": "sld",
+    "collector_number": "2926",
+    "released_at": "2026-11-30",
+    "finishes": [
+      "foil"
+    ],
+    "scryfall_uri": "https://scryfall.com/card/sld/2926/halo-fountain?utm_source=api",
+    "image_status": "highres_scan",
+    "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/e/8/e881bf86-4e57-4995-a498-261ad0addc10.jpg?1796042354",
+      "normal": "https://cards.scryfall.io/normal/front/e/8/e881bf86-4e57-4995-a498-261ad0addc10.jpg?1796042354",
+      "large": "https://cards.scryfall.io/large/front/e/8/e881bf86-4e57-4995-a498-261ad0addc10.jpg?1796042354",
+      "png": "https://cards.scryfall.io/png/front/e/8/e881bf86-4e57-4995-a498-261ad0addc10.png?1796042354",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/e/8/e881bf86-4e57-4995-a498-261ad0addc10.jpg?1796042354",
+      "border_crop": "https://cards.scryfall.io/border_crop/front/e/8/e881bf86-4e57-4995-a498-261ad0addc10.jpg?1796042354",
+      "thumb": "https://cards.scryfall.io/thumb/front/e/8/e881bf86-4e57-4995-a498-261ad0addc10.webp?1796042354",
+      "grid": "https://cards.scryfall.io/grid/front/e/8/e881bf86-4e57-4995-a498-261ad0addc10.webp?1796042354",
+      "display": "https://cards.scryfall.io/display/front/e/8/e881bf86-4e57-4995-a498-261ad0addc10.webp?1796042354",
+      "art": "https://cards.scryfall.io/art/front/e/8/e881bf86-4e57-4995-a498-261ad0addc10.webp?1796042354",
+      "crop": "https://cards.scryfall.io/crop/front/e/8/e881bf86-4e57-4995-a498-261ad0addc10.webp?1796042354",
+      "jpeg": "https://cards.scryfall.io/normal/front/e/8/e881bf86-4e57-4995-a498-261ad0addc10.jpg?1796042354"
+    }
+  },
+  {
+    "name": "Sol Ring",
+    "id": "735e5edb-5723-4863-aaad-42f0583a08fa",
+    "oracle_id": "6ad8011d-3471-4369-9d68-b264cc027487",
+    "set": "slp",
+    "collector_number": "59",
+    "released_at": "2026-12-04",
+    "finishes": [
+      "foil"
+    ],
+    "scryfall_uri": "https://scryfall.com/card/slp/59/sol-ring?utm_source=api",
+    "image_status": "highres_scan",
+    "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/7/3/735e5edb-5723-4863-aaad-42f0583a08fa.jpg?1796487324",
+      "normal": "https://cards.scryfall.io/normal/front/7/3/735e5edb-5723-4863-aaad-42f0583a08fa.jpg?1796487324",
+      "large": "https://cards.scryfall.io/large/front/7/3/735e5edb-5723-4863-aaad-42f0583a08fa.jpg?1796487324",
+      "png": "https://cards.scryfall.io/png/front/7/3/735e5edb-5723-4863-aaad-42f0583a08fa.png?1796487324",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/7/3/735e5edb-5723-4863-aaad-42f0583a08fa.jpg?1796487324",
+      "border_crop": "https://cards.scryfall.io/border_crop/front/7/3/735e5edb-5723-4863-aaad-42f0583a08fa.jpg?1796487324",
+      "thumb": "https://cards.scryfall.io/thumb/front/7/3/735e5edb-5723-4863-aaad-42f0583a08fa.webp?1796487324",
+      "grid": "https://cards.scryfall.io/grid/front/7/3/735e5edb-5723-4863-aaad-42f0583a08fa.webp?1796487324",
+      "display": "https://cards.scryfall.io/display/front/7/3/735e5edb-5723-4863-aaad-42f0583a08fa.webp?1796487324",
+      "art": "https://cards.scryfall.io/art/front/7/3/735e5edb-5723-4863-aaad-42f0583a08fa.webp?1796487324",
+      "crop": "https://cards.scryfall.io/crop/front/7/3/735e5edb-5723-4863-aaad-42f0583a08fa.webp?1796487324",
+      "jpeg": "https://cards.scryfall.io/normal/front/7/3/735e5edb-5723-4863-aaad-42f0583a08fa.jpg?1796487324"
+    }
+  },
+  {
+    "name": "Austere Command",
+    "id": "0df80d6b-fbd7-4d5b-b991-c2b6f8da2511",
+    "oracle_id": "09cc8709-fe10-472a-b05c-e89f3523018d",
+    "set": "trc",
+    "collector_number": "213",
+    "released_at": "2026-11-13",
+    "finishes": [
+      "nonfoil"
+    ],
+    "scryfall_uri": "https://scryfall.com/card/trc/213/austere-command?utm_source=api",
+    "image_status": "highres_scan",
+    "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/0/d/0df80d6b-fbd7-4d5b-b991-c2b6f8da2511.jpg?1793359616",
+      "normal": "https://cards.scryfall.io/normal/front/0/d/0df80d6b-fbd7-4d5b-b991-c2b6f8da2511.jpg?1793359616",
+      "large": "https://cards.scryfall.io/large/front/0/d/0df80d6b-fbd7-4d5b-b991-c2b6f8da2511.jpg?1793359616",
+      "png": "https://cards.scryfall.io/png/front/0/d/0df80d6b-fbd7-4d5b-b991-c2b6f8da2511.png?1793359616",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/0/d/0df80d6b-fbd7-4d5b-b991-c2b6f8da2511.jpg?1793359616",
+      "border_crop": "https://cards.scryfall.io/border_crop/front/0/d/0df80d6b-fbd7-4d5b-b991-c2b6f8da2511.jpg?1793359616",
+      "thumb": "https://cards.scryfall.io/thumb/front/0/d/0df80d6b-fbd7-4d5b-b991-c2b6f8da2511.webp?1793359616",
+      "grid": "https://cards.scryfall.io/grid/front/0/d/0df80d6b-fbd7-4d5b-b991-c2b6f8da2511.webp?1793359616",
+      "display": "https://cards.scryfall.io/display/front/0/d/0df80d6b-fbd7-4d5b-b991-c2b6f8da2511.webp?1793359616",
+      "art": "https://cards.scryfall.io/art/front/0/d/0df80d6b-fbd7-4d5b-b991-c2b6f8da2511.webp?1793359616",
+      "crop": "https://cards.scryfall.io/crop/front/0/d/0df80d6b-fbd7-4d5b-b991-c2b6f8da2511.webp?1793359616",
+      "jpeg": "https://cards.scryfall.io/normal/front/0/d/0df80d6b-fbd7-4d5b-b991-c2b6f8da2511.jpg?1793359616"
+    }
+  },
+  {
+    "name": "Arcane Signet",
+    "id": "795df2ee-fbfc-4961-852c-e3ec50cc52da",
+    "oracle_id": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+    "set": "trc",
+    "collector_number": "485",
+    "released_at": "2026-11-13",
+    "finishes": [
+      "nonfoil",
+      "foil"
+    ],
+    "scryfall_uri": "https://scryfall.com/card/trc/485/arcane-signet?utm_source=api",
+    "image_status": "highres_scan",
+    "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117",
+      "normal": "https://cards.scryfall.io/normal/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117",
+      "large": "https://cards.scryfall.io/large/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117",
+      "png": "https://cards.scryfall.io/png/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.png?1793021117",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117",
+      "border_crop": "https://cards.scryfall.io/border_crop/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117",
+      "thumb": "https://cards.scryfall.io/thumb/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.webp?1793021117",
+      "grid": "https://cards.scryfall.io/grid/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.webp?1793021117",
+      "display": "https://cards.scryfall.io/display/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.webp?1793021117",
+      "art": "https://cards.scryfall.io/art/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.webp?1793021117",
+      "crop": "https://cards.scryfall.io/crop/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.webp?1793021117",
+      "jpeg": "https://cards.scryfall.io/normal/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117"
+    }
+  }
+]

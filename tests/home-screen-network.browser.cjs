@@ -55,7 +55,7 @@ async function run(browser, profile) {
     await delay(950);
     const library = { ...requests };
     await page.locator('a[href="#/cards"]').first().tap();
-    await page.getByRole("tab", { name: "Just Released" }).waitFor();
+    await page.getByRole("tab", { name: "Recently Released" }).waitFor();
     assert.equal(requests.feed, 1);
     assert.equal(requests.art, 1);
     await page.locator('a[href="#/tools"]').first().tap();
@@ -96,7 +96,7 @@ async function run(browser, profile) {
       const discoveryRefresh = page.waitForRequest(request => new URL(request.url()).pathname.endsWith("/card-data/releases.json"));
       await jump("#/cards");
       await discoveryRefresh;
-      await page.getByRole("tab", { name: "Just Released" }).waitFor();
+      await page.getByRole("tab", { name: "Recently Released" }).waitFor();
     }
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ profile, libraryFeedRequests: library.feed + library.art + library.releases + library.products,

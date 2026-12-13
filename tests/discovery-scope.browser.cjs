@@ -63,7 +63,7 @@ function realArt(url){
   const before=await saved();assert(before.deck);
   await check("Card Directory","cards",true);
   await p.locator('#cq').waitFor();
-  await p.getByRole('tab',{name:"Just Released",exact:true}).waitFor();
+  await p.getByRole('tab',{name:"Recently Released",exact:true}).waitFor();
   await shot('directory');
   if(process.env.EVERCRAFT_DISCOVERY_CANDIDATE){
     const filters=p.getByRole('button',{name:/Advanced filters/});
@@ -75,7 +75,7 @@ function realArt(url){
       await filterDialog.getByLabel(label).first().waitFor();
     await filterDialog.getByRole('button',{name:'Close',exact:true}).evaluate(el=>el.click());
     await filterDialog.waitFor({state:'detached'});
-    await p.getByRole('tab',{name:'Upcoming',exact:true}).evaluate(el=>el.click());
+    await p.getByRole('tab',{name:'Upcoming Cards',exact:true}).evaluate(el=>el.click());
     const cards=p.locator('.directory-grid .directory-card');
     await cards.first().waitFor();
     assert((await cards.count())>=3);
@@ -92,7 +92,7 @@ function realArt(url){
     await p.locator('.directory-list .directory-card').first().waitFor();
     await go('home');await go('cards');
     assert.equal(await list.getAttribute('aria-pressed'),'true');
-    assert.equal(await p.getByRole('tab',{name:'Upcoming',exact:true}).getAttribute('aria-selected'),'true');
+    assert.equal(await p.getByRole('tab',{name:'Upcoming Cards',exact:true}).getAttribute('aria-selected'),'true');
     await grid.evaluate(el=>el.click());
   }
   for(const [route,title] of [["new","Card Previews"],["new/precons","Commander Precons"],["new/sl","Secret Lair"]]){
