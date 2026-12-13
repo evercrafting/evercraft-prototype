@@ -20,6 +20,7 @@ test('per-chat mute expiry and account isolation retain independent sound and no
   assert.deepEqual(alertSettings('one',storage,600),{until:0,sound:true,notice:false});
   assert.deepEqual(alertSettings('two',storage,400),{until:0,sound:false,notice:true});
   assert.equal(alertSettings('x',{getItem:()=>'{bad'}).until,0);
+  assert.equal(alertSettings('x',{getItem:()=>'{"until":9007199254740991}'}).until,0);
   assert.equal(alertSettings('x',{getItem:()=>'{"until":-1}'}).until,-1);
 });
 test('search treats metacharacters as text and keeps Unicode case offsets and spaces aligned',()=>{

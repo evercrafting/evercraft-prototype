@@ -1,3 +1,7 @@
+## Mute expiry on #386
+
+At 320 px on Chromium and Linux WebKit the previous 24-hour mute showed only a time and expiry dropped keyboard focus to the document. The direct and group fixtures now show the date, retain the end time across reopening and restore focus to Back to details. Run EVERCRAFT_MUTE_RESUME=1 and repeat on installed devices. Notice preferences remain on this device. Keep protected settings and all release holds unchanged.
+
 ## Preserve the #429 release artwork on #386
 
 Keep the New Releases artwork, Directory prices and the matching app URL and integrity entries. Repeat phone upgrades and notification routing before integration. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.

@@ -125,6 +125,8 @@ export function conversationInfo({alerts,reload,forwarding,host,sheet,name,group
   muteRow.insertBefore(stateLabel,muteRow.children[2]);
   const descriptionText=group?'Silences sounds and new message notices while this chat is open.':'Silences sounds, new message notices and this chat’s contribution to the Social bell badge on this device.';
   el(mutePage,'p','hub-explain',descriptionText+' Unread messages stay in your inbox.');
+  const muteStatus=el(mutePage,'p','hub-mute-status');
+  muteStatus.setAttribute('role','status');
   const muteList=el(mutePage,'div','hub-rows');
   const alertNote=el(mutePage,'small','');alertNote.setAttribute('role','status');
   const durations=[['Unmute',0],['15 minutes',15],['1 hour',60],['8 hours',480],['24 hours',1440],['Until I turn it back on',-1]];
@@ -149,10 +151,17 @@ export function conversationInfo({alerts,reload,forwarding,host,sheet,name,group
     muteRow.hidden=soundRow.hidden=false;
     clearTimeout(expiry);
     if(values.until>0)expiry=setTimeout(alerts.refresh,Math.max(1,Math.min(86400000,values.until-Date.now()+1)));
-    muteList.firstElementChild.hidden=!values.until;
-    stateLabel.textContent=values.until===-1?'Muted':values.until?'Until '+new Date(values.until).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
+    const unmute=muteList.firstElementChild;
+    // If the timer expires during keyboard navigation, return to a safe
+    // control rather than leaving focus on the document or a new mute.
+    if(!values.until&&document.activeElement===unmute)back.focus({preventScroll:true});
+    unmute.hidden=!values.until;
+    const end=values.until>0?stamp.format(new Date(values.until)):'';
+    const status=end?'Muted until '+end:values.until?'Muted until you unmute':'Not muted';
+    if(muteStatus.textContent!==status)muteStatus.textContent=status;
+    stateLabel.textContent=end?'Until '+end:values.until?'Muted':'';
     for(const [key,b] of prefs)b.setAttribute('aria-checked',String(values[key]));
-    soundNote.textContent=values.until?'Muted. Your choices resume when you unmute.':'';
+    soundNote.textContent=values.until?status+'. Your choices resume when the mute ends.':'';
   }
   if(addGroup)button(actions,'Create a group chat',addGroup,'hub-row','group');
   const controls=panel('Actions');

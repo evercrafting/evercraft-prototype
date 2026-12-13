@@ -68,7 +68,7 @@ export function alertSettings(key,storage,now=Date.now()){
   let saved;
   try{saved=JSON.parse(storage.getItem(key)||'{}');}catch{}
   const until=saved?.until;
-  return {until:until===-1||Number.isSafeInteger(until)&&until>now?until:0,
+  return {until:until===-1||Number.isSafeInteger(until)&&until<=8.64e15&&until>now?until:0,
     sound:saved?.sound===true,notice:saved?.notice!==false};
 }
 export function localAlerts(host,signal){
@@ -104,6 +104,7 @@ export function localAlerts(host,signal){
     if(!key||disposed)return;
     try{const prefs=current();if(prefs.until||!prefs.notice)hide();listener?.(prefs);}catch{}
   }
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();},{signal});
   window.addEventListener('storage',e=>{if(!e.key||e.key===key)refresh();},{signal});
   function dispose(){
     if(disposed)return;

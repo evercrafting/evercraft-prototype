@@ -983,6 +983,49 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     if(await user.screen.getByRole('button',{name:'Back to details'}).isVisible())await hub(user,'Back to details');
     await hub(user,'Done');
   };
+  if(process.env.EVERCRAFT_MUTE_RESUME==='1'){
+    const results=[];
+    for(const [user,kind] of [[b,'group'],[a,'direct']]){
+      const {screen,p}=user;
+      if(user===a){
+        await screen.getByRole('button',{name:'All group chats'}).tap();
+        await screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(screen);
+      }
+      await p.setViewportSize({width:320,height:700});
+      await details(user);
+      await hub(user,'Mute chat');await hub(user,'24 hours');
+      const row=screen.getByRole('button',{name:/^Mute chat Until/});
+      await row.waitFor();
+      await row.scrollIntoViewIfNeeded();
+      const label=await row.locator('.hub-setting-value').innerText();
+      const fits=await row.evaluate(el=>el.scrollWidth<=el.clientWidth+1);
+      await capture(user,kind+'-until');
+      await done(user);await details(user);await row.tap();
+      const unmute=screen.getByRole('button',{name:'Unmute',exact:true});
+      await unmute.waitFor();
+      await capture(user,kind+'-muted');
+      const end=await p.evaluate(()=>{
+        const key=Object.keys(localStorage).find(k=>k.endsWith(':alerts')&&JSON.parse(localStorage[k]).until>Date.now());
+        const prefs=JSON.parse(localStorage[key]);
+        const stamp=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+        const end=stamp.format(new Date(prefs.until));
+        // Simulate a second tab shortening this fixture's mute.
+        localStorage.setItem(key,JSON.stringify({...prefs,until:Date.now()+1500}));
+        window.dispatchEvent(new StorageEvent('storage',{key}));
+        return end;
+      });
+      await unmute.focus();
+      await unmute.waitFor({state:'hidden',timeout:5000});
+      const focus=await p.evaluate(()=>document.activeElement?.querySelector('.hub-label')?.textContent);
+      await screen.getByText('Not muted',{exact:true}).waitFor();
+      await capture(user,kind+'-resumed');
+      console.log(kind,JSON.stringify({label,end,focus:focus?.slice(0,30),fits}));
+      results.push(label.includes(end)&&fits&&focus==='Back to details');
+    }
+    assert(results.every(Boolean),'show the mute date and keep keyboard focus when a mute expires');
+    return;
+  }
   if(linkPreviews){
     const inspect=async(user,kind,card)=>{
       await card.waitFor();
