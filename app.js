@@ -9776,13 +9776,29 @@ function fetchCurrentJson(url,signal){
     return response.json();
   });
 }
+function validSecretLairRows(rows){
+  if(!Array.isArray(rows))return false;
+  const ids=new Set();
+  return rows.every(item=>{
+    if(!item||typeof item.id!=="string"||!/^secret_lair:[a-z0-9:_-]+$/i.test(item.id)||
+       ids.has(item.id)||typeof item.title!=="string"||!item.title.trim()||
+       typeof item.source!=="string"||(item.start!=null&&typeof item.start!=="string"))return false;
+    let source;
+    try{source=new URL(item.source)}catch{return false}
+    if(source.protocol!=="https:"||source.username||source.password||source.port||
+       !["magic.wizards.com","www.magic.wizards.com","secretlair.wizards.com"].includes(source.hostname))return false;
+    ids.add(item.id);
+    return true;
+  });
+}
 function validBundledReleases(feed){
-  return !!feed&&["previews","prints","precons","sl"].every(key=>Array.isArray(feed[key]));
+  return !!feed&&["previews","prints","precons"].every(key=>Array.isArray(feed[key]))&&validSecretLairRows(feed.sl);
 }
 function retainBundledAnnouncements(previous,next){
   // The scheduled product scraper is partial. Keep already confirmed pending
   // announcements if a reduced bundled snapshot omits them; an explicit row
   // for the same ID (including a publisher cancellation) always wins.
+  if(next.sl.length>=previous.sl.length)return next;
   const ids=new Set(next.sl.map(item=>item.id));
   const missing=previous.sl.filter(item=>!ids.has(item.id)&&secretLairSchedule(item)?.pending);
   return missing.length?{...next,sl:[...next.sl,...missing]}:next;
@@ -9799,7 +9815,7 @@ const officialProductUrl="https://raw.githubusercontent.com/evercrafting/evercra
 const officialProductKey="ec5-official-products-v1";
 let officialProducts,officialProductSignature;
 function validOfficialProducts(value){
-  return value?.schema===1&&["precons","sl"].every(kind=>Array.isArray(value[kind])&&
+  return value?.schema===1&&validSecretLairRows(value.sl)&&["precons","sl"].every(kind=>Array.isArray(value[kind])&&
     value[kind].every(item=>typeof item.id==="string"&&typeof item.title==="string"&&
       /^https:\/\/(?:www\.)?magic\.wizards\.com\/en\/news\//.test(item.source)));
 }
@@ -9809,7 +9825,7 @@ function saveOfficialProducts(value){
   // A partial publisher scan cannot erase its previously verified announcement
   // or cancellation. A later, explicit update with the same ID replaces it.
   const retained=(officialProducts?.sl||[]).filter(item=>!ids.has(item.id)&&
-    (secretLairSchedule(item)?.pending||/^(?:cancell?ed(?:_sale)?|postponed)$/.test(item.status||"")));
+    (value.sl.length<officialProducts.sl.length&&secretLairSchedule(item)?.pending||/^(?:cancell?ed(?:_sale)?|postponed)$/.test(item.status||"")));
   if(retained.length)value={...value,sl:[...value.sl,...retained]};
   const signature=JSON.stringify(value);
   if(signature===officialProductSignature)return false;
