@@ -9,6 +9,8 @@ async function checkActionRow(card){
   const summary=row.locator("summary");
   const check=async()=>{
     const rect=await row.boundingBox(), b=await button.boundingBox();
+    const pill=await row.locator(".magic-bell-face").boundingBox();
+    assert.ok(Math.abs(b.width-pill.width)<=1&&pill.height>=44,"same visible pill and tap target dimensions");
     assert.ok(b.width>=44&&b.height>=44,"accessible reminder target");
     assert.ok(Math.abs(rect.x+rect.width-b.x-b.width)<=2,"reminder at right gutter");
     if(await summary.count()){
