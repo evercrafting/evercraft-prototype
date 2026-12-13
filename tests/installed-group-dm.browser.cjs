@@ -615,6 +615,10 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     assert.equal(await b.screen.locator('.social-scrollbox').evaluate(el=>el.scrollTop),0);
     return;
   }
+  const cardURL='https://scryfall.com/card/ltr/19/gandalf-the-white';
+  const wrapped='Try this one ('+cardURL+').';
+  const linkPreviews=process.env.EVERCRAFT_LINK_PREVIEWS==='1';
+  if(linkPreviews)messages[0].body=wrapped;
   await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
   if(process.env.EVERCRAFT_PIN_HISTORY==='1'){
     assert(testPins);
@@ -979,6 +983,35 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     if(await user.screen.getByRole('button',{name:'Back to details'}).isVisible())await hub(user,'Back to details');
     await hub(user,'Done');
   };
+  if(linkPreviews){
+    const inspect=async(user,kind,card)=>{
+      await card.waitFor();
+      await capture(user,kind);
+      const result=await card.evaluate(node=>({
+        href:node.href,title:node.querySelector('strong').textContent,
+        print:node.querySelector('b')?.textContent,safe:node.referrerPolicy==='no-referrer'&&node.relList.contains('noopener')&&node.relList.contains('noreferrer'),
+        fits:node.scrollWidth<=node.clientWidth+1&&node.querySelector('strong').getBoundingClientRect().height>=16
+      }));
+      console.log(kind,result.href,result.title);
+      return result;
+    };
+    const results=[];
+    for(const [user,kind] of [[b,'group'],[a,'direct']]){
+      if(user===a){
+        dmRows.unshift({...dmRows[0],id:id(410),body:wrapped,sent_at:'2026-12-07T04:10:00.000Z'});
+        await a.screen.getByRole('button',{name:'All group chats'}).tap();
+        await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(a.screen);
+      }
+      await user.screen.getByText(wrapped,{exact:true}).waitFor();
+      results.push(await inspect(user,kind,user.screen.locator('.social-thread a.chat-link-card,.social-group-log a.chat-link-card')));
+      await details(user);await hub(user,'Media, links and files');
+      if(user===a)await hub(user,'Links');
+      results.push(await inspect(user,kind+'-gallery',user.screen.locator('.hub-source a.chat-link-card')));
+    }
+    for(const result of results)assert.deepEqual(result,{href:cardURL,title:'Gandalf the White',print:'LTR #19 · Mana value 5',safe:true,fits:true});
+    return;
+  }
   if(process.env.EVERCRAFT_MEDIA_KEYS==='1'){
     dmRows.unshift(...[57,58].map(n=>({id:id(n),sender:friend,body:'Fixture GIF '+n,has_attachment:true,sent_at:'2026-12-07T04:00:'+n+'.000Z'})));
     await a.screen.getByRole('button',{name:'All group chats'}).tap();
@@ -1595,7 +1628,6 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.p.waitForFunction(()=>document.querySelector('.social-composer').getBoundingClientRect().bottom<=window.visualViewport.height+2);
   await a.p.setViewportSize(viewport);
   await checkGrowth(draft);
-  const cardURL='https://scryfall.com/card/ltr/19/gandalf-the-white';
   await draft.fill(cardURL);
   await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
   const link=a.screen.locator('.social-thread a.chat-link-card').first();

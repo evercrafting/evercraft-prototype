@@ -1,12 +1,26 @@
 // No preview request is sent to a recipient's network. Only trusted catalogue
 // entries enrich a link. Other pages display their actual host and path.
 const candidates=/https?:\/\/[^\s<>"'\\\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]+/gi;
+// Only remove a closing delimiter when the author opened it outside
+// the URL. Keep balanced path segments, query values and IPv6 brackets.
+const wrappers=new Map([['(',')'],['[',']'],['{','}'],['“','”'],['‘','’'],['«','»']]);
+function destination(raw,opening){
+  const text=raw.replace(/[.,!?;]+$/,'');
+  const end=wrappers.get(opening);
+  if(!end||!text.endsWith(end))return text;
+  let balance=0;
+  for(const char of text){
+    if(char===opening)balance++;
+    if(char===end)balance--;
+  }
+  return balance<0?text.slice(0,-1):text;
+}
 export function chatLinks(value){
   const results=new Set();
   for(const m of (value||'').matchAll(candidates)){
     if(m.index&&/[a-z0-9@]/i.test(value[m.index-1]))continue;
     try{
-      const url=new URL(m[0].replace(/[.,!?;]+$/,''));
+      const url=new URL(destination(m[0],value[m.index-1]));
       if(!['https:','http:'].includes(url.protocol)||url.username||url.password||!url.hostname)continue;
       results.add(url.href);
     }catch{}
@@ -24,9 +38,12 @@ export function linkSummary(href,cards){
     }
     const card=index.get(url.origin+url.pathname);
     if(card){
-      const text=[card.mc,card.tl,card.ot].filter(Boolean).join(' · ');
+      const print=card.set&&card.cn?[card.set,'#'+card.cn].join(' '):'';
+      const cost=Number.isFinite(card.mv)?'Mana value '+card.mv:'';
+      const context=[print,cost].filter(Boolean).join(' · ');
+      const text=[card.tl,card.ot].filter(Boolean).join(' · ');
       const detail=text.length<=240?text:Array.from(text).slice(0,239).join('').replace(/\s+\S*$/u,'')+'…';
-      return {host:url.host,title:card.n,detail};
+      return {host:url.host,title:card.n,context,detail};
     }
   }
   return {host:url.host,title:url.pathname==='/'?url.origin:url.pathname,detail:''};
@@ -36,7 +53,7 @@ export function addLinkCard(parent,href){
   const a=document.createElement('a');
   a.className='chat-link-card';
   a.href=href;a.target='_blank';a.rel='noopener noreferrer nofollow';a.referrerPolicy='no-referrer';
-  for(const [tag,value] of [['small',summary.host+' ↗'],['strong',summary.title],['span',summary.detail]]){
+  for(const [tag,value] of [['small',summary.host],['strong',summary.title],['b',summary.context],['span',summary.detail]]){
     if(!value)continue;
     const part=document.createElement(tag);part.dir='ltr';part.textContent=value;a.append(part);
   }

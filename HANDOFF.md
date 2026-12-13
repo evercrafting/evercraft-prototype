@@ -1,3 +1,7 @@
+## Catalogue links in conversations and galleries on #386
+
+On 92bd512 a URL in parentheses opened the wrong path and lost its local preview on both surfaces. EVERCRAFT_LINK_PREVIEWS=1 now verifies direct and group destinations, title visibility, set, number, mana value, fit and referrer protection in Chromium and Linux WebKit. All eight combinations and 143 local tests passed. Metadata stays local. Arbitrary sites still get host and path only. Keep #383 independent and all service switches unchanged. Device and protected testing remain open.
+
 ## Reversing a reply dismissal on #386
 
 On 2f6ccf7 the composer flashed when a new reply interrupted the old preview after its fade. EVERCRAFT_PAN=1 now checks the reversal at 69 ms and measures pointer-up handler time separately from frame intervals. Chromium and Linux WebKit recorded both direct and group cases. Opacity now continues from zero, position changes by under 0.02 px, the preview reaches full opacity and the draft survives. The 141 local checks passed. Long WebKit frame intervals still need profiling on hardware. Keep the independent release holds, #383 and service flags unchanged.

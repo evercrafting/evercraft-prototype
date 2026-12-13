@@ -35,3 +35,17 @@ test('a match after the first hundred characters gets a grapheme-safe snippet',(
   assert.deepEqual(snippet,{before:'…'+family+'1234567890',match:'NEEDLE',after:'!'});
   assert.equal(messageMatcher('abc')(''),null);
 });
+test('prose wrappers leave link destinations intact, including balanced punctuation',()=>{
+  const url='https://example.org/Deck_(Commander)?filter=(rare)';
+  assert.deepEqual(chatLinks('('+url+'). “'+url+'” ['+url+']'),[url]);
+  assert.deepEqual(chatLinks('('+url),[url]);
+  assert.deepEqual(chatLinks('[https://[::1]]'),['https://[::1]/']);
+  assert.deepEqual(chatLinks('https://example.org/card) https://example.org/%29'),['https://example.org/card)','https://example.org/%29']);
+  assert.deepEqual(chatLinks('(https://a:b@example.org).'),[]);
+});
+test('print details come only from the matching local catalogue entry',()=>{
+  const uri='https://scryfall.com/card/abc/2/test';
+  const cards={test:{uri,n:'Test',set:'ABC',cn:'2',mv:0,tl:'Land'}};
+  assert.equal(linkSummary(uri+'?mv=9',cards).context,'ABC #2 · Mana value 0');
+  assert.equal(linkSummary(uri+'.invalid',cards).context,undefined);
+});
