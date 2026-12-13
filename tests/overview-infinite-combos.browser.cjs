@@ -50,7 +50,7 @@ async function main() {
       const page = await context.newPage();
       page.setDefaultTimeout(10000);
       await page.goto(base + "#/deck/gandalf");
-      const badge = page.getByRole("button", { name: "Infinite combos None found" });
+      const badge = page.getByRole("button", { name: "Infinite combos No reviewed matches" });
       await assertChipLayout(badge);
       await badge.tap();
       const sheet = page.getByRole("dialog", { name: "Infinite combos" });
