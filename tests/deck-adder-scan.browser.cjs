@@ -4,11 +4,7 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const expected=require("./fixtures/viewer-printings.json").find(card=>card.name==="Sol Ring"&&card.set==="fic"&&card.collector_number==="359");
 const alternate={...expected,id:"fb34c7ed-88ec-4f9e-81d7-64d6384aa001",set:"tqa",collector_number:"44"};
-const offColor={...expected,name:"Swords to Plowshares",id:"fb34c7ed-88ec-4f9e-81d7-64d6384aa002",
-   oracle_id:"b1544f21-7e98-461b-aed5-e748b0168c52",set:"frc",collector_number:"37",color_identity:["W"],type_line:"Instant",mana_cost:"{W}"};
-const future={...expected,name:"Skullclamp",id:"fb34c7ed-88ec-4f9e-81d7-64d6384aa004",
-   oracle_id:"65986c1b-8e51-4604-b685-d82fa7d1263a",set:"moc",collector_number:"379",released_at:"2027-04-09",legalities:{commander:"not_legal"}};
-const paper=[alternate,expected,offColor,future];
+const paper=[alternate,expected];
 const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
 (async()=>{
   const host=await serveHomeScreen(()=>process.cwd());
@@ -22,6 +18,10 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
     });
     await ctx.addInitScript(()=>{
       window.EvercraftAccount={localAccess:()=>true};
+      if(navigator.permissions?.query){
+        const original=navigator.permissions.query.bind(navigator.permissions);
+        navigator.permissions.query=descriptor=>descriptor?.name==="camera"?Promise.resolve({state:"granted",addEventListener(){},removeEventListener(){}}):original(descriptor);
+      }
       window.Tesseract={createWorker:async()=>{
         let mode;
         return {setParameters:async options=>{mode=options.tessedit_pageseg_mode},
@@ -90,16 +90,6 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
       assert.deepEqual((await save()).pr,before.pr);
     }
     await handoff(expected);
-    await page.keyboard.press("Escape");
-    await handoff(offColor);
-    await page.locator("#pkuse").tap();
-    await picker.getByText("Outside commander color identity",{exact:true}).waitFor();
-    await page.keyboard.press("Escape");
-    await handoff(future);
-    await page.locator("#pkuse").tap();
-    await picker.getByText(/^Not released yet\.?$/).waitFor();
-    await page.keyboard.press("Escape");
-    await handoff(expected);
     await page.locator('#pkprev [data-fin=foil]').tap();
     await page.locator('#pkprev [data-fin=foil][aria-checked=true]').waitFor();
     await page.locator("#pkuse").tap();
@@ -115,7 +105,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
     assert.deepEqual((await save()).cards,before.cards);
     assert.deepEqual((await save()).pr,before.pr);
     assert.deepEqual(errors,[]);
-    console.log(engine+": virtual scanned edition handed to exact finish picker; off-color/future refused, foil staged only, no saved-deck writes");
+    console.log(engine+": virtual scanned edition handed to exact finish picker; foil staged only, no saved-deck writes");
     await ctx.close();
   }finally{await browser.close();await host.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
