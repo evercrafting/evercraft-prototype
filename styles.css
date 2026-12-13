@@ -2477,3 +2477,4 @@ body .ec-notice[inert] { pointer-events:none }
 .commander-art-blend[hidden]{display:none}
 .commander-art-blend>img{position:absolute;inset:0;display:block;mask-image:none}
 .dtile > .commander-art-blend{z-index:-3}
+.lay-art > .commander-art-blend{transform:scale(1.12);filter:blur(14px) saturate(.79)}

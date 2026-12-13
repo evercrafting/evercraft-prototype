@@ -382,7 +382,7 @@
     if(adaptive&&!thumbnail&&!nudge&&(!validCrop(crop)||crop.a===true)){
       const fit=Math.min(1/w,1/h),fw=w*fit,fh=h*fit;
       const b={w:fw,h:fh,x:clamp(.5-headX*fw,0,1-fw),
-        y:clamp((overview?.19:header?.32:.40)-headY*fh,0,1-fh),adaptive:true};
+        y:clamp((overview?.13:header?.32:.40)-headY*fh,0,1-fh),adaptive:true};
       const box=validCrop(crop)?manualBox(b,crop):b;
       return {...box,adaptive:true,background:{w,h,x,y}};
     }
@@ -416,20 +416,20 @@
   }
   function manualBox(base,crop){
     const z=zoom(crop.z),w=base.w*z,h=base.h*z;
-    const left=base.x+(base.w-w)/2+crop.x*base.w,top=base.y+(base.h-h)/2+crop.y*base.h;
+    const left=base.x+(base.w-w)/2+crop.x*(base.adaptive?1:base.w),top=base.y+(base.h-h)/2+crop.y*(base.adaptive?1:base.h);
     return {w,h,x:boundAxis(left,w),y:boundAxis(top,h)};
   }
   function gestureCrop(base,crop,before,after,factor){
     const old=manualBox(base,crop),z=zoom(zoom(crop.z)*factor),w=base.w*z,h=base.h*z;
     const x=boundAxis(after.x-(before.x-old.x)*w/old.w,w);
     const y=boundAxis(after.y-(before.y-old.y)*h/old.h,h);
-    return {x:clamp((x-base.x-(base.w-w)/2)/base.w,-2,2),y:clamp((y-base.y-(base.h-h)/2)/base.h,-2,2),z,...(base.adaptive?{a:true}:{})};
+    return {x:clamp((x-base.x-(base.w-w)/2)/(base.adaptive?1:base.w),-2,2),y:clamp((y-base.y-(base.h-h)/2)/(base.adaptive?1:base.h),-2,2),z,...(base.adaptive?{a:true}:{})};
   }
   function verticalEndpoint(base,crop,which){
     const current=manualBox(base,crop),z=zoom(crop.z);
     const y=which==="top"?0:1-current.h;
-    return {x:clamp((current.x-base.x-(base.w-current.w)/2)/base.w,-2,2),
-      y:clamp((y-base.y-(base.h-current.h)/2)/base.h,-2,2),z,...(base.adaptive?{a:true}:{})};
+    return {x:clamp((current.x-base.x-(base.w-current.w)/2)/(base.adaptive?1:base.w),-2,2),
+      y:clamp((y-base.y-(base.h-current.h)/2)/(base.adaptive?1:base.h),-2,2),z,...(base.adaptive?{a:true}:{})};
   }
   return {size,artKey,explicitFrame,raster,sample,layout,valid,validCrop,fullCoverage,coverageLayers,gestureCrop,sourceWindow,imageBox,verticalEndpoint,sameIllustrationSource,rotation};
 });

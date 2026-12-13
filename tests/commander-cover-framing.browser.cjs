@@ -104,6 +104,9 @@ async function main(){
 
     };
     assert(await home.evaluate(coverage));
+    assert(await home.evaluate(img=>!img.dataset.adaptiveArt||
+      Number(getComputedStyle(img.previousElementSibling).zIndex)<Number(getComputedStyle(img).zIndex)),
+      "decorative blending must not obscure sharp illustration");
     const recent=page.locator("#recent-framing-nahiri img[data-commander-frame]");
     if(await recent.count()){
       await recent.scrollIntoViewIfNeeded();
@@ -398,7 +401,7 @@ async function main(){
     await page.waitForFunction(()=>document.querySelector("#heroart")?.dataset.adaptiveArt==="1");
     assert(await page.locator("#heroart").evaluate(coverage));
     assert.equal(await page.locator("#heroart").getAttribute("src"),"img/ghoulcaller-gisa-art.webp");
-    await page.getByRole("button",{name:"Deck cover"}).click();
+    await page.getByRole("button",{name:"Cover: Custom selection"}).click();
     await page.getByRole("button",{name:"Adjust framing"}).click();
     await page.waitForFunction(()=>!document.querySelector("[data-frame-save]")?.disabled);
     await page.locator(".cover-framing-preview").press("+");
