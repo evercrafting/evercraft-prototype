@@ -1,3 +1,7 @@
+## Refine Home around your decks and verified discovery
+
+`work/home-cinematic` preserves the approved Home masthead, existing local library and shared artwork framing. Last Opened is exact cover first, with information below and no miniature overlay. Recent Decks is one grouped ID-keyed list. The lower Home modules use the existing Directory evidence, catalog art/creator and release/reminder implementation; no new source or storage. See [Home presentation acceptance](docs/HOME-ACCEPTANCE.md) for release and fallback requirements. Inspect the exact #434 framing contract before the serial Pages release. No physical-device PASS from virtual testing.
+
 ## Restore Card Directory heading entrance
 
 `work/directory-title-motion` reconnects the Card Directory heading's existing ID to the shared text entrance used by Tools. It does not change the masthead, artwork, duration, easing, route, state or other animation behavior. Verify exact shared frames via the normal mobile navigation, no search/category replays, and the unchanged reduced-motion path. Release only after matching Pages shell verification and rollback.
