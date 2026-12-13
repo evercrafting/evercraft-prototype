@@ -24,11 +24,20 @@ const feed={...bundled,prints:editions.map(row=>[row.name,row.oracle_id,row.set,
           prefs:{cxView:"printings"},
           decks:{fixture:{id:"fixture",name:"Fixture deck",cmd:["gandalf-the-white"],cards:{plains:10,"sol-ring":1},pr:{},runs:[],status:"draft",newAt:{},visibility:"private",audiences:{discover:false,friends:false,pods:[]}}}
         });
-        let releaseComparable;
+        let releaseComparable,fxRequests=0;
+        const allowFx=process.env.EVERCRAFT_DIRECTORY_FX==="1";
         const gate=new Promise(resolve=>{releaseComparable=resolve;});
         await context.route(url=>url.origin!==new URL(server.base).origin,async route=>{
           const url=new URL(route.request().url());
           const json=(value,status=200)=>route.fulfill({json:value,status,headers:{"access-control-allow-origin":"*"}});
+          if(url.hostname==="data-api.ecb.europa.eu"){
+            fxRequests++;
+            assert.equal(url.pathname,"/service/data/EXR/D.USD.EUR.SP00.A");
+            assert.equal(route.request().headers().referer,undefined);
+            if(!allowFx)return route.abort();
+            return route.fulfill({contentType:"text/csv",headers:{"access-control-allow-origin":"*"},body:
+              "KEY,FREQ,CURRENCY,CURRENCY_DENOM,EXR_TYPE,EXR_SUFFIX,TIME_PERIOD,OBS_VALUE,OBS_STATUS\nEXR.D.USD.EUR.SP00.A,D,USD,EUR,SP00,A,2026-12-11,1.082,A"});
+          }
           if(url.hostname==="api.scryfall.com"){
             if(route.request().method()==="OPTIONS")return route.fulfill({status:204,headers:{"access-control-allow-origin":"*","access-control-allow-methods":"POST,GET","access-control-allow-headers":"content-type,accept"}});
             if(url.pathname==="/cards/collection"){
@@ -61,8 +70,24 @@ const feed={...bundled,prints:editions.map(row=>[row.name,row.oracle_id,row.set,
         const label=legacy?"$15.36 · Estimate · other printing, same finish":"$15.36 est.";
         await price.getByText(label,{exact:true}).waitFor().catch(async error=>{console.log(await price.innerText(),errors);throw error;});
         await page.locator(".directory-card").filter({hasText:"QB #59"}).locator(".directory-price").getByText("$337.50",{exact:true}).waitFor();
-        await page.locator(".directory-card").filter({hasText:"QC #8"}).locator(".directory-price").getByText(legacy?"€24.95 · Cardmarket":"€24.95",{exact:true}).waitFor();
-        assert.ok((await qa.getAttribute("href"))?.includes("fixture")||await qa.getAttribute("data-a")==="printing-decks");
+        await page.locator(".directory-card").filter({hasText:"QC #8"}).locator(".directory-price").getByText(legacy?"€24.95 · Cardmarket":allowFx?"≈$27.00":"No USD price",{exact:true}).waitFor();
+        if(!legacy){
+          assert.equal(fxRequests,1);
+          const qc=page.locator(".directory-card").filter({hasText:"QC #8"});
+          await qc.evaluate(el=>el.scrollIntoView({block:"center"}));
+          const point=await qc.evaluate(el=>{
+            const b=el.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2;
+            return {x,y,hit:el.contains(document.elementFromPoint(x,y))};
+          });
+          assert.equal(point.hit,true);
+          await page.touchscreen.tap(point.x,point.y);
+          const sheet=page.locator(".directory-card-detail");
+          await sheet.locator("#cdprice").getByText(/€24.95/).waitFor();
+          await sheet.getByText(allowFx?/2026-12-11.*Not a checkout rate/:/No USD conversion available/).waitFor();
+          await page.keyboard.press("Escape");
+          await sheet.waitFor({state:"detached"});
+        }
+        assert.equal(await qa.getAttribute("data-cxpick"),"sol-ring");
         const dimensions=await price.evaluate(el=>({height:el.offsetHeight,line:parseFloat(getComputedStyle(el).lineHeight)}));
         assert.equal(dimensions.height>dimensions.line*1.5,legacy,JSON.stringify(dimensions));
         if(process.env.EVERCRAFT_PRICE_SHOTS){
@@ -73,12 +98,23 @@ const feed={...bundled,prints:editions.map(row=>[row.name,row.oracle_id,row.set,
         await page.locator(".directory-list .directory-price").getByText(label,{exact:true}).waitFor();
         await page.getByRole("button",{name:"Grid view"}).tap();
         await price.getByText(label,{exact:true}).waitFor().catch(async error=>{console.log(await price.innerText(),errors);throw error;});
-        await page.getByRole("tab",{name:"Just Released",exact:true}).tap();
+        await page.getByRole("tab",{name:"Recently Released",exact:true}).tap();
         await page.locator("#cq").fill("Sol Ring");
         const row=page.locator('.directory-card[data-cxpick="sol-ring"]').first();
         await row.locator(".directory-price").getByText(label,{exact:true}).waitFor();
         await row.tap();
         await page.locator(".directory-card-detail #cdprice").getByText(/other printing, same finish/).waitFor();
+        if(allowFx&&!legacy){
+          await page.keyboard.press("Escape");
+          await page.locator(".directory-card-detail").waitFor({state:"detached"});
+          await page.getByRole("button",{name:"Advanced filters"}).evaluate(el=>el.click());
+          await page.getByLabel("Display currency").selectOption("EUR");
+          await page.getByRole("button",{name:"Apply filters"}).evaluate(el=>el.click());
+          await row.locator(".directory-price").getByText("≈€14.20 est.",{exact:true}).waitFor();
+          assert.match(await page.locator(".directory-footer").innerText(),/Directory prices use EUR/);
+          assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).prefs.cxCurrency),"EUR");
+          assert.equal(fxRequests,1);
+        }
         assert.deepEqual(errors,[]);
         console.log(engine+" "+width+": async same-finish estimate, exact foil, EUR, grid/list and full detail provenance PASS");
       }finally{await context.close();}
