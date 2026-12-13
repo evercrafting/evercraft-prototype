@@ -44,7 +44,7 @@ const feed={...JSON.parse(fs.readFileSync("feed5.json","utf8")),sl:[]};
       assert.deepEqual(await page.locator('article[data-release-id]').evaluateAll(rows=>rows.map(row=>row.dataset.releaseId)),
         [future.id,dateOnly.id,announced.id,past.id]);
       assert.equal(await checkbox(past).count(),0);
-      await tile(past).getByText("Release already started",{exact:true}).waitFor();
+      await tile(past).getByText("Availability unverified",{exact:true}).waitFor();
       await tile(past).getByRole("link",{name:/Check official availability/}).waitFor();
       await tile(announced).getByText("Sale date to be announced",{exact:true}).waitFor();
       await checkbox(future).check();

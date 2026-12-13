@@ -96,7 +96,7 @@ function realArt(url){
     await grid.evaluate(el=>el.click());
   }
   for(const [route,title] of [["new","Card Previews"],["new/precons","Commander Precons"],["new/sl","Secret Lair"]]){
-    await check("New in Magic",route,true);
+    await check("New Releases",route,true);
     await p.getByRole('tab',{name:new RegExp(title,"i")}).first().waitFor();
     if(process.env.EVERCRAFT_DISCOVERY_CANDIDATE&&route==="new"){
       await p.locator(".magic-feature .magic-feature-date time").first().waitFor();

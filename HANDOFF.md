@@ -1,3 +1,9 @@
+## Finish New Releases browsing and branding
+
+“WHAT’S NEXT / New Releases” replaces the former heading and menu label, not the existing `#/new` routes or release reminder IDs. Card Previews uses the shared three-column Directory card pattern with an independent list preference and a single date at each verified expansion heading. Individual precons retain exact artwork and their existing gradients and detail/price/source data; box art is about 12% larger and the reminder shares a compact footer with the disclosure. Secret Lair retains each verified image and source close by, grouping items by publisher schedule without treating a scheduled or past date as live inventory. The existing credited featured expansion is unchanged. The calendar-clock opens the same local reminder manager, with chronological saved entries, a separate undated group, individual removal and a native-style switch. No delivery or storage migration.
+
+See [Artwork standards](docs/ARTWORK-STANDARDS.md) for provenance, non-affiliation, embedded-notice and guest access requirements. Verify actual Chromium/WebKit screenshots, exact printing/reminder state, signed-out guest browsing, non-sticky tabs, and Pages upgrade/rollback before release. Routine physical-device acceptance remains separate.
+
 ## Refine Directory framing and check genuinely new reveals
 
 The original archive art remains visible below the existing mobile safe-area glass without another spacer. Grid artwork dimensions stay fixed; card titles can wrap to two lines and enlarge controls retain 44px targets. Directory detail sheets distinguish announcement/legality, source and exact finish/printing, and the footer describes local deck storage without treating the bundled date as a market quote.

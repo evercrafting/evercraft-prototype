@@ -1,0 +1,101 @@
+
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {useLocalLibrary,serveHomeScreen}=require("./support/local-home-screen.cjs");
+const feed=require("../feed5.json");
+let base=process.env.EVERCRAFT_TEST_URL;
+async function check(engine,device,width){
+  const browser=await engine.launch(engine===chromium?{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}:{});
+  try{
+    const context=await browser.newContext({...devices[device],viewport:{width,height:844},timezoneId:"America/Chicago",serviceWorkers:"block",reducedMotion:"reduce"});
+    await useLocalLibrary(context,"Previews QA");
+    await context.route(url=>url.origin!==new URL(base).origin,route=>{
+      const url=new URL(route.request().url());
+      const id=url.hostname==="cards.scryfall.io"&&url.pathname.match(/([a-f0-9-]{36})\.jpg$/)?.[1];
+      const file=id&&path.join(__dirname,"../img/upcoming",id+".webp");
+      return file&&fs.existsSync(file)?route.fulfill({path:file}):route.abort();
+    });
+    const page=await context.newPage();
+    page.setDefaultTimeout(45000);
+    const errors=[];
+    page.on("pageerror",error=>errors.push(error.message));
+    await page.clock.setFixedTime(new Date("2026-12-13T17:00:00Z"));
+    await page.goto(base+"#/home",{waitUntil:"domcontentloaded"});
+    await page.getByRole("heading",{name:"Home",exact:true}).waitFor();
+    await page.getByRole("button",{name:"Open menu"}).tap({force:true});
+    await page.getByRole("dialog",{name:"Menu"}).getByRole("link",{name:"New Releases",exact:true}).tap();
+    const groups=page.locator(".magic-preview-group");
+    await groups.first().waitFor();
+    const order=await groups.evaluateAll(rows=>rows.map(row=>[row.querySelector("h3").textContent,row.querySelector("time").dateTime,row.querySelectorAll("time").length]));
+    assert.deepEqual(order,[["Nauctis: The Sunken Realm","2027-02-05",1],["Marvel: Darkhold Destiny","2027-04-09",1]]);
+    const grid=page.locator(".magic-preview-results.directory-grid");
+    assert.equal((await grid.first().evaluate(el=>getComputedStyle(el).gridTemplateColumns)).split(" ").length,3);
+    assert.ok(await grid.first().locator(".directory-card-art").first().evaluate(el=>Math.abs(el.offsetWidth/el.offsetHeight-146/204)<.035));
+    await grid.first().locator(".magic-preview-art-placeholder:not([hidden])").first().waitFor({state:"visible"});
+    assert.equal(await grid.first().locator("img[data-magic-preview-thumb][hidden]").first().isVisible(),false);
+
+    assert.equal(await page.locator(".magic-preview-results").getByText(/Could fit /).count(),0,"unanalyzed decks must not get fit labels");
+    const exact=feed.previews.find(row=>row.card.n==="Gargantos, the Endbringer");
+    const card=page.locator('.magic-preview-results [data-release-id="'+exact.id+'"]');
+    assert.deepEqual(await card.locator("img").evaluate(img=>[img.dataset.releaseSid,img.dataset.releaseKey]),[exact.card.sid,exact.set.code+"/"+exact.card.cn]);
+    const previewName=card.getByRole("button",{name:/^Gargantos, the Endbringer/});
+    const bell=card.getByRole("checkbox",{name:/Remind me at release: Gargantos/});
+    assert.ok((await bell.boundingBox()).width>=44);
+    await bell.tap();
+    assert.equal(await bell.isChecked(),true);
+    await page.getByRole("button",{name:"Preview list view"}).tap();
+    assert.ok(await page.locator(".magic-preview-results.directory-list").count());
+    await page.reload({waitUntil:"domcontentloaded"});
+    await card.waitFor();
+    assert.equal(await page.getByRole("button",{name:"Preview list view"}).getAttribute("aria-pressed"),"true");
+    assert.equal(await bell.isChecked(),true);
+    await previewName.tap();
+    const detail=page.locator("body>.cdsheet");
+    await detail.getByText(/Commander.*Not yet legal/).waitFor();
+    await detail.getByRole("button",{name:"Save to Test Next",exact:true}).waitFor();
+    await detail.getByRole("button",{name:"Close card detail"}).tap();
+    await detail.waitFor({state:"detached"});
+    await card.getByRole("button",{name:/Enlarge Gargantos/}).tap();
+    const lightbox=page.locator(".lb");
+    await lightbox.waitFor();
+    const image=lightbox.locator(".lb-img").first();
+    await image.waitFor();
+    assert.match(await image.getAttribute("src"),new RegExp(exact.card.sid));
+    await lightbox.getByRole("button",{name:"Close enlarged card"}).tap();
+    await lightbox.waitFor({state:"detached"});
+    await page.getByRole("button",{name:"Preview grid view"}).tap();
+    if(process.env.EVERCRAFT_PREVIEW_SHOTS){
+      await page.locator(".magic-preview-heading").scrollIntoViewIfNeeded();
+      await page.screenshot({path:process.env.EVERCRAFT_PREVIEW_SHOTS+"/"+engine.name()+"-"+width+".png"});
+      await groups.last().locator("h3").evaluate(el=>el.scrollIntoView({block:"start"}));
+      await page.screenshot({path:process.env.EVERCRAFT_PREVIEW_SHOTS+"/"+engine.name()+"-"+width+"-darkhold.png"});
+    }
+    const samples=await page.evaluate(async ()=>{
+      const scroller=document.querySelector(".magic-screen"), toolbar=document.querySelector(".magic-preview-heading"), tabstrip=document.querySelector(".magic-tabs");
+      const records=[];
+      for(const top of [0,42,107,381,701,256,42,0]){
+        scroller.scrollTop=top;
+        await new Promise(resolve=>requestAnimationFrame(resolve));
+        records.push([scroller.scrollTop,toolbar.getBoundingClientRect().top,tabstrip.getBoundingClientRect().top]);
+      }
+      return records;
+    });
+    assert.ok(samples.some(row=>row[0]>300));
+    assert.ok(samples.every(row=>Math.abs(row[0]+row[1]-samples[0][1])<2&&Math.abs(row[0]+row[2]-samples[0][2])<2),"preview layout and category controls should move with the page");
+    await page.getByRole("tab",{name:"Commander Precons"}).tap();
+    await page.locator(".precon-release").first().waitFor();
+    assert.equal(await page.getByRole("button",{name:/Preview (grid|list) view/}).count(),0);
+    assert.deepEqual(errors,[]);
+    console.log(engine.name(),width,"Home menu, expansion chronology/date, true three-column geometry, exact detail/art, reminder persistence, and non-overlay browsing PASS");
+  }finally{await browser.close()}
+}
+(async()=>{
+  const server=base?null:await serveHomeScreen(()=>process.cwd());
+  base ||= server.base;
+  try{
+    if(process.env.EVERCRAFT_PREVIEW_ENGINE!=="webkit")await check(chromium,"Pixel 7",360);
+    if(process.env.EVERCRAFT_PREVIEW_ENGINE!=="chromium")await check(webkit,"iPhone 13",390);
+  }finally{await server?.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});
