@@ -1,3 +1,7 @@
+## Keep Card Directory price captions compact
+
+Directory grids, lists and New Printings share one compact quote presentation in initial render and async refresh. Keep amounts, currency and short estimate/last-verified marks; never include quote-comparison prose in a tile or pass an estimate off as exact. Full sources and estimate explanations remain in the existing price details. The quote resolver, exact printing/finish selection, upcoming labels and navigation do not change. Verify the same fixture in mobile Chromium and WebKit and confirm the Pages shell and service worker remain version-matched.
+
 ## Finish New Releases browsing and branding
 
 “WHAT’S NEXT / New Releases” replaces the former heading and menu label, not the existing `#/new` routes or release reminder IDs. Card Previews uses the shared three-column Directory card pattern with an independent list preference and a single date at each verified expansion heading. Individual precons retain exact artwork and their existing gradients and detail/price/source data; box art is about 12% larger and the reminder shares a compact footer with the disclosure. Secret Lair retains each verified image and source close by, grouping items by publisher schedule without treating a scheduled or past date as live inventory. The existing credited featured expansion is unchanged. The calendar-clock opens the same local reminder manager, with chronological saved entries, a separate undated group, individual removal and a native-style switch. No delivery or storage migration.
