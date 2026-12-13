@@ -38,6 +38,13 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   const bounds=await toolbar.locator(":scope > *").evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
   assert.equal(new Set(bounds.map(box=>Math.round(box.top))).size,1);
   assert(bounds.every(box=>box.height>=44&&box.width>=44));
+  assert(await find.evaluate(async input=>{
+    await document.fonts.ready;
+    const placeholder=getComputedStyle(input,"::placeholder");
+    const text=document.createElement("canvas").getContext("2d");
+    text.font=placeholder.fontSize+" "+getComputedStyle(input).fontFamily;
+    return text.measureText(input.placeholder).width+2<=input.clientWidth;
+  }),"The whole Find in Deck prompt fits without clipping even on a narrow phone");
   const openingTop=await main.locator("#decklist-results .dsec").first().evaluate(x=>x.getBoundingClientRect().top);
   const rowEnd=bounds[0].bottom;
   assert(openingTop-rowEnd<110,"Only one secondary category rail separates controls from the cards");

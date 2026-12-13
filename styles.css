@@ -3225,3 +3225,9 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
 .decklist-option-sheet .pk-head h3{margin:0;font-size:1.2rem}
 .decklist-option-sheet .pk-head .ib{width:44px;height:44px}
 .decklist-option-footer .btn{background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.12)}
+#listmain .decklist-find input{padding:0}
+@media(max-width:350px){
+  #listmain .trow>.addbtn{font-size:13px;gap:4px;padding-inline:8px}
+  #listmain .trow>.addbtn svg{width:15px;height:15px;flex:none}
+  #listmain .trow .decklist-find input::placeholder{font-size:13px}
+}
