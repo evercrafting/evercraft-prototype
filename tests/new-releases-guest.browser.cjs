@@ -6,14 +6,15 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
   const server=await serveHomeScreen(()=>process.cwd());
   const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
   try{
-    const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],serviceWorkers:"block"});
+    const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],serviceWorkers:"block",reducedMotion:"reduce"});
     await ctx.route(url=>url.origin!==new URL(server.base).origin,route=>route.abort());
     const page=await ctx.newPage();page.setDefaultTimeout(30000);
     await page.goto(server.base+"#/new/previews",{waitUntil:"domcontentloaded"});
     await page.getByRole("button",{name:"Continue as guest"}).tap();
     if(!page.url().includes("#/new")){
-      await page.getByRole("button",{name:"Open menu"}).tap();
-      await page.getByRole("dialog",{name:"Menu"}).getByRole("link",{name:"New Releases",exact:true}).tap();
+      await page.getByRole("heading",{name:"Home",exact:true}).waitFor();
+      await page.getByRole("button",{name:"Open menu"}).tap({force:true});
+      await page.getByRole("dialog",{name:"Menu"}).getByRole("link",{name:"New Releases",exact:true}).tap({force:true});
     }
     await page.getByRole("heading",{name:"New Releases",exact:true}).waitFor();
     await page.getByRole("tab",{name:"Commander Precons"}).tap();
@@ -21,10 +22,11 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     await page.getByRole("tab",{name:"Secret Lair"}).tap();
     await page.locator("[data-release-id='secret_lair:doomsdrop']").waitFor();
     await page.goto(server.base+"#/home",{waitUntil:"domcontentloaded"});
+    await page.getByRole("heading",{name:"Home",exact:true}).waitFor();
     await page.locator('#capnav a[href="#/cards"]').tap();
     await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
-    await page.getByRole("button",{name:"Open menu"}).tap();
-    await page.getByRole("dialog",{name:"Menu"}).getByRole("link",{name:"New Releases",exact:true}).tap();
+    await page.getByRole("button",{name:"Open menu"}).tap({force:true});
+    await page.getByRole("dialog",{name:"Menu"}).getByRole("link",{name:"New Releases",exact:true}).tap({force:true});
     const origin=new URL(server.base).origin;
     await page.getByRole("link",{name:"Legal & artwork credits"}).tap();
     await page.waitForURL(origin+"/privacy.html#artwork-credits");

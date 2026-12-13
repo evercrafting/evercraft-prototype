@@ -7,7 +7,7 @@ async function compare(engine,device,width){
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}:{});
   try{
     const context=await browser.newContext({...devices[device],viewport:{width,height:844},
-      timezoneId:"America/Chicago",serviceWorkers:"block"});
+      timezoneId:"America/Chicago",serviceWorkers:"block",reducedMotion:"reduce"});
     await useLocalLibrary(context,"Magic QA");
     await context.route(url=>url.origin!==new URL(base).origin,route=>route.abort());
     const page=await context.newPage();page.setDefaultTimeout(30000);
@@ -17,7 +17,7 @@ async function compare(engine,device,width){
     await page.goto(base+"#/home",{waitUntil:"domcontentloaded",timeout:60000});
     await page.getByRole("heading",{name:"Home",exact:true}).waitFor();
     await page.getByRole("button",{name:"Open menu"}).tap({force:true});
-    await page.getByRole("dialog",{name:"Menu"}).getByRole("link",{name:"New Releases",exact:true}).tap();
+    await page.getByRole("dialog",{name:"Menu"}).getByRole("link",{name:"New Releases",exact:true}).tap({force:true});
     await page.getByRole("heading",{name:"New Releases"}).waitFor();
     assert.equal(await page.locator(".magic-kicker").innerText(),"WHAT’S NEXT");
     assert.equal(await page.getByRole("searchbox",{name:"Search new releases"}).getAttribute("placeholder"),"Search new releases");
