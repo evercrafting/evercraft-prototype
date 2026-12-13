@@ -1,3 +1,7 @@
+## Improve Card Directory’s personalized recommendations
+
+`work/card-directory-recommendations` preserves the current Analyze gate, fit candidates, ranking and scoring. The recommendation uses the exact Directory printing and visible date, existing Commander status and per-deck details, with package-specific constraints and a clear distinction between a fit to test and a verified upgrade. Test Next records the exact displayed printing and selected matching deck without applying a swap or editing quantities. Existing local browser persistence and required legal notices are unchanged. Verify the mobile Directory and multiple match targets before native Pages release.
+
 ## Finish New Releases visual polish
 
 `work/new-releases-visual-finish` on published #427: Show complete official Secret Lair art at a wider natural size, keep the exact official link immediately below it, and avoid a repeated storefront link or stock claim. Timed delivery, IDs, grouping and saved data remain unchanged. Lower browsing shows meaningful sections without empty placeholders, retains dedicated-route feedback, reuses verified Commander legality labels, and removes the public simulated admin submission control without dropping local records. Only the New Releases route gets the clearer banner treatment and slightly tighter browsing spacing; the featured expansion and precon designs stay in place. Verify mobile rendering, links and reminder transitions, then independently verify the integrated Pages release. No new publishing authority or feed change.
