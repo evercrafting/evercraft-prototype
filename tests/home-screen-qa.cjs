@@ -7,9 +7,9 @@ const { serveHomeScreen } = require("./support/local-home-screen.cjs");
 
 const root = path.resolve(__dirname, "..");
 const unit = ["batch2-lands.test.cjs", "commander-legality.test.cjs", "mechanic-tokens.test.cjs",
-  "new-printing-dates.test.cjs", "deck-save-rebase.test.cjs", "rules-interactions.test.cjs", "shell-assets.test.cjs", "sw-card-art.cjs", "sw-launch-cache.cjs", "sw-security.cjs"];
+  "new-printing-dates.test.cjs", "deck-new-badge.test.cjs", "deck-save-rebase.test.cjs", "rules-interactions.test.cjs", "shell-assets.test.cjs", "sw-card-art.cjs", "sw-launch-cache.cjs", "sw-security.cjs"];
 const checks = {
-  consistency: "cross-system-integrity", provider: "provider-resilience", updateCoherence: "update-coherence", firstUse: "home-screen-first-use", diagnostics: "home-screen-diagnostics", operations: "recommendation-cache-operations", capacity: "deck-library-capacity", creation: "build-from-scratch", storage: "local-library-persistence", printings: "card-data-integrity",
+  consistency: "cross-system-integrity", provider: "provider-resilience", updateCoherence: "update-coherence", firstUse: "home-screen-first-use", diagnostics: "home-screen-diagnostics", operations: "recommendation-cache-operations", capacity: "deck-library-capacity", creation: "build-from-scratch", storage: "local-library-persistence", newBadge: "deck-new-badge", removal: "decklist-removal", landHeadings: "decklist-land-token-headings", printings: "card-data-integrity",
   exact: "exact-printing", printingHold: "printing-hold", exportConfirmation: "export-confirmation", artwork: "decklist-printing-warm", navigation: "card-directory-interruptions",
   gestures: "sheet-swipe", analysis: "analysis-snapshot", recommendations: "upgrade-filters",
   scanner: "scanner-confidence", scanDeck: "scan-new-deck", rules: "rules-sources", stack: "stack-touch",
