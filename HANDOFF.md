@@ -4,6 +4,8 @@ Retain #444 and its native search field, keyboard focus and touch dismissal. Kee
 
 Direct and group conversation search uses the same field. The touch Search key dismisses in place. Hardware keyboard users can tab into the field and press Enter to visit the first match. Check both paths and complete emoji highlighting with EVERCRAFT_SEARCH_CLUSTERS=1, including WebKit at 320px.
 
+Search uses one surface. Check inner borders and fill on Friends and Messages with EVERCRAFT_SOCIAL_SEARCH_ONLY=1. The shared field owns the keyboard ring. Preserve the old chat.css cache entry and existing security holds.
+
 ## Add Cards compatibility on #386
 
 Retain #439 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
