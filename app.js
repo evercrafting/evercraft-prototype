@@ -2008,7 +2008,18 @@ window.EvercraftLocalChatAvatar=function(){
   return template.content.firstElementChild;
 };
 
-function tc(){return'<a class="brand" href="#/home" aria-label="Evercraft home"><img class="i" src="brand/evercraft-icon-small-red.svg" alt="" width="28" height="28"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft" width="88" height="17"></a>'}// Social may restore focus to the menu trigger after its drawer link is removed.
+function tc(){return'<a class="brand" href="#/home" aria-label="Evercraft home"><img class="i" src="brand/evercraft-icon-small-red.svg" alt="" width="28" height="28"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft" width="88" height="17"></a>'}// Text fields normally match :focus-visible after a tap. Preserve native focus
+// and caret behavior; only the shared visual ring uses navigation modality.
+function rememberFieldPointer(){
+  const root=document.documentElement;
+  if(!root.hasAttribute("data-ec-input-pointer"))root.setAttribute("data-ec-input-pointer","");
+}
+document.addEventListener("pointerdown",rememberFieldPointer,{capture:true,passive:true});
+if(!window.PointerEvent)document.addEventListener("touchstart",rememberFieldPointer,{capture:true,passive:true});
+document.addEventListener("keydown",event=>{
+  if(event.key==="Tab")document.documentElement.removeAttribute("data-ec-input-pointer");
+},true);
+// Social may restore focus to the menu trigger after its drawer link is removed.
 document.addEventListener("pointerdown",event=>{
   if(event.target.closest?.('[data-a="drawer"],.drawer,.dr-bg,#staging-friends'))
     document.documentElement.setAttribute("data-menu-pointer","true");
@@ -3704,7 +3715,8 @@ function fitKeyboardSheet(viewport){
   if(!focused&&!keyboardSheet)return;
   const height=document.documentElement.clientHeight;
   const top=Math.max(0,viewport.offsetTop);
-  const keyboardVisible=Math.abs(viewport.scale-1)<.01&&height-viewport.height>1;
+  // A browser-toolbar adjustment or subpixel viewport change is not a keyboard.
+  const keyboardVisible=Math.abs(viewport.scale-1)<.01&&height-viewport.height>=64;
   const next=keyboardVisible?(focused||(keyboardSheet?.isConnected?keyboardSheet:null)):null;
   if(keyboardSheet!==next){
     keyboardSheet?.classList.remove("sheet-keyboard");
@@ -3744,7 +3756,7 @@ function scheduleSearchViewport(){
 window.visualViewport?.addEventListener("resize",scheduleSearchViewport);
 window.visualViewport?.addEventListener("scroll",scheduleSearchViewport);
 function scheduleSheetFocusViewport(event){
-  if(event.target.closest?.(".sheet"))scheduleSearchViewport();
+  if(event.target.closest?.(".sheet,.discovery-deck-selector"))scheduleSearchViewport();
 }
 document.addEventListener("focusin",scheduleSheetFocusViewport);
 document.addEventListener("focusout",scheduleSheetFocusViewport);

@@ -1,3 +1,7 @@
+## Standardize shared search field, focus and borders
+
+`work/search-field-foundation` on Pages #437 addresses the nested Directory ring and common search geometry without changing underlying search or persistence. See [search and input standard](docs/SEARCH-INPUT-STANDARD.md). Keep the same shared neutral controls and keyboard-only focus with #440 and Add Cards; release through the designated Pages lane after both browser engines, viewport, synthetic Social and installed update/rollback checks.
+
 ## Recover missing Secret Lair announcements
 
 `work/keep-current-secret-lair-announcements` restores the existing Secret Lair catalog after an initial bundled-feed failure. The partial official scraper does not include pending Doomsdrop, so its successful refresh alone could previously leave only Recent Drops until the 30-minute timer. The installed worker returns its valid last-good feed after a bounded live probe; uncontrolled pages retry the bundled source immediately and on a bounded short schedule. Preserve known announcements when a partial snapshot omits them, but honor any explicit cancellation/update for the same ID. Order announcements by verified `announcedAt` when available, never by an invented sale date. The Doomsdrop reminder key, title, undated state, sale disclosures, stored preferences, and purchase behavior do not change. Verify cold/transient recovery, stale/reduced snapshots, cancellation, and both mobile browser engines before the serial Pages release.

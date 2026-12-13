@@ -1,0 +1,105 @@
+const assert=require("node:assert/strict");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const mode=process.env.EVERCRAFT_QA_ENGINE||"chromium";
+const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
+(async()=>{
+ const host=await serveHomeScreen(()=>process.cwd());
+ const browser=await (mode==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+ try{
+  const ctx=await browser.newContext({...devices[mode==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:800},reducedMotion:"reduce",serviceWorkers:"block"});
+  await useLocalLibrary(ctx,"Field QA");
+  await ctx.route(url=>url.origin!==new URL(host.base).origin,route=>route.abort());
+  const page=await ctx.newPage();
+  page.setDefaultTimeout(15000);
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  const visit=(route)=>page.goto(host.base+route,{waitUntil:"domcontentloaded"});
+  const draw=input=>input.evaluate(el=>{
+    const w=el.closest(".directory-search")||el.closest(".search");
+    const local=el.closest(".search"),icon=local.querySelector("svg");
+    const field=getComputedStyle(el),outer=getComputedStyle(w),inner=getComputedStyle(local);
+    const position=node=>{
+      const r=node.getBoundingClientRect();
+      return [r.x,r.y,r.width,r.height].map(x=>Math.round(x*10)/10);
+    };
+    return {offsets:[position(w),position(el),position(icon)],focus:el===document.activeElement,
+      font:field.fontSize,border:outer.borderColor,width:outer.borderWidth,style:outer.outlineStyle,
+      color:outer.outlineColor,outerWidth:outer.outlineWidth,inner:outline(local!==w?inner:field),
+      iconCenter:position(icon)[1]+position(icon)[3]/2,
+      inputCenter:position(el)[1]+position(el)[3]/2};
+    function outline(s){return [s.outlineStyle,s.boxShadow]}
+  });
+  async function touch(input,{icon=false,keyboard=true}={}){
+    await input.waitFor();
+    await input.evaluate(el=>el.scrollIntoView({block:"nearest"}));
+    const before=await draw(input);
+    const target=icon?input.locator("xpath=ancestor::*[contains(concat(' ',normalize-space(@class),' '),' search ')][1]").locator("svg").first():input;
+    await target.tap();
+    const after=await draw(input);
+    assert(after.focus,"One tap activates the real search input");
+    assert.equal(after.style,"none","Touch does not draw a second border");
+    assert.deepEqual(after.inner,["none","none"]);
+    assert.deepEqual(after.offsets,before.offsets,"No moving field, icon or text on activation");
+    assert.equal(after.font,"16px","The actual text meets the iOS zoom threshold");
+    assert.equal(after.border,before.border,"The charcoal border does not brighten on touch");
+    assert.equal(after.width,before.width);
+    assert(Math.abs(after.inputCenter-after.iconCenter)<1,"Search icon and field share a centerline");
+    await page.keyboard.type("Sol");
+    assert.equal(await input.inputValue(),"Sol");
+    await input.fill("");
+    await input.tap();
+    assert.deepEqual((await draw(input)).offsets,before.offsets);
+    if(keyboard){
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Shift+Tab");
+      const tab=await draw(input);
+      assert(tab.focus,"Keyboard navigation returns to the search field");
+      assert.equal(tab.inner[0],"none","Keyboard still has only one focus indicator");
+      assert.deepEqual([tab.style,tab.outerWidth,tab.color],["solid","2px","rgb(142, 194, 230)"]);
+      assert.deepEqual(tab.offsets,before.offsets,"Keyboard focus changes styling without changing geometry");
+      await input.tap();
+      assert.equal((await draw(input)).style,"none","A subsequent tap returns to touch presentation");
+    }
+  }
+  await visit("#/cards");
+  await touch(page.locator("#cq"),{icon:true});
+  if(process.env.EVERCRAFT_SEARCH_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_SEARCH_SCREEN});
+  await visit("#/new");
+  await touch(page.locator("#cq"),{icon:true});
+  await visit("#/decks");
+  const field=page.locator("#dq");
+  await page.locator('[aria-controls="dq"]').tap();
+  assert(await field.evaluate(el=>el===document.activeElement),"Expandable Library search focuses on the opener tap");
+  await touch(field);
+  await page.keyboard.press("Escape");
+  assert(await field.isDisabled(),"Dismissal restores the existing collapsed Library control");
+  await visit("#/list/gisa");
+  const find=page.locator("#q");
+  const opener=page.locator('[aria-controls="q"]');
+  if(await opener.count()){
+    await opener.tap();
+    assert(await find.evaluate(el=>el===document.activeElement),"The legacy Decklist opener focuses on the same tap");
+  }
+  await touch(find);
+  await page.keyboard.press("Escape");
+  const title=page.locator(".decklist-title-text");
+  const name=await title.innerText();
+  await title.tap();
+  assert(await title.evaluate(el=>el.isContentEditable&&el===document.activeElement&&getComputedStyle(el).outlineStyle==="none"),
+    "The existing title opens its native inline caret without a second input or outline");
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type("Unsaved name");
+  await page.keyboard.press("Escape");
+  assert.equal(await title.innerText(),name,"Cancelling leaves the saved title unchanged");
+  assert.equal(await title.getAttribute("contenteditable"),null);
+  await page.getByRole("button",{name:"Add Cards",exact:true}).tap();
+  await page.getByRole("dialog",{name:"Add cards"}).waitFor();
+  await touch(page.locator("#aq"),{icon:true});
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog",{name:"Add cards"}).waitFor({state:"detached"});
+  await visit("#/tools/scan");
+  await touch(page.locator("#rq"),{icon:true});
+  assert.deepEqual(errors,[]);
+  console.log(mode,width,"Directory, New Releases, Library, Decklist, Add Cards and Price Scanner pointer/keyboard search focus, caret, geometry and activation: PASS");
+ }finally{await browser.close();await host.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});
