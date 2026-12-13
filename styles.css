@@ -2488,3 +2488,22 @@ body .ec-notice[inert] { pointer-events:none }
 .commander-art-blend>img{position:absolute;inset:0;display:block;mask-image:none}
 .dtile > .commander-art-blend{z-index:-3}
 .lay-art > .commander-art-blend{transform:scale(1.12);filter:blur(14px) saturate(.79)}
+
+/* The close glyph is quiet without shrinking its 44 px target. */
+.viewer .v-top .v-close,.lb .lb-x {
+  width:44px;height:44px;background:#14181b38;border:1px solid #ffffff14;
+  color:#d6d8da;border-radius:16px;display:grid;place-items:center;
+}
+.viewer .v-top .v-close svg,.lb .lb-x svg{width:17px;height:17px}
+.viewer .v-top .v-close:focus-visible,.lb .lb-x:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:2px}
+.v-content,.lb-stage{transform-origin:50% 0}
+.card-viewer-grip {
+  position:absolute;left:50%;top:calc(var(--sat) + 1px);transform:translateX(-50%);
+  z-index:1;width:128px;height:22px;text-align:center;touch-action:none;
+}
+.card-viewer-grip::before {
+  content:"";display:block;width:32px;height:3px;margin:3px auto 1px;border-radius:999px;background:#e4e7e97a;
+}
+.card-viewer-hint{display:block;color:#dadcdec9;font-size:10px;line-height:12px;pointer-events:none}
+.lb>.card-viewer-grip{top:calc(var(--sat) + 8px);z-index:4}
+.lb.is-card-pulling .lb-bg{transition:none}
