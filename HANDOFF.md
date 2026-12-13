@@ -1,3 +1,7 @@
+## Discovery detail compatibility on #422
+
+Retain #437 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
 ## New Releases compatibility on #422
 
 Retain #435 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
@@ -29,6 +33,12 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Make discovery card details and Add to Deck safe and compact
+
+`work/card-detail-add-integrated` follows Pages #435. The former discovery Add button opened an inline list and ran the generic draft mutator with validation messages silenced; opening the working copy then allowed an off-color draft to be saved. The shared overlay now puts the compact Add action with essential card metadata and opens one separate, searchable deck selector with exact commander covers, labels, color identity and counts. The card and its scroll state remain mounted. Discovery no longer writes Test Next records; existing deck-management, Upgrades, Playtest and saved Test Next records remain unchanged. Unreleased cards can use their existing verified release reminder.
+
+[Card detail and Add to Deck acceptance](docs/CARD-DETAIL-ACCEPTANCE.md) tracks the fail-closed rules guard, exact printing/finish confirmation, compatible intentional drafts, same-revision save/Undo, scoped state preservation, privacy and required installed Pages evidence. No provider, infrastructure, account, scoring or recommendation change is needed.
 
 ## Align New Releases product reminder controls
 

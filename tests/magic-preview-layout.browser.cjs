@@ -54,10 +54,12 @@ async function check(engine,device,width){
     await previewName.tap();
     const detail=page.locator("body>.cdsheet");
     await detail.getByText(/Commander.*Not yet legal/).waitFor();
-    await detail.getByRole("button",{name:"Save to Test Next",exact:true}).waitFor();
+    assert.equal(await detail.getByRole("button",{name:/Save to Test Next|Add to Deck/}).count(),0);
+ await detail.getByRole("checkbox",{name:/Remind me at release: Gargantos/}).waitFor();
     await detail.getByRole("button",{name:"Close card detail"}).tap();
     await detail.waitFor({state:"detached"});
-    await card.getByRole("button",{name:/Enlarge Gargantos/}).tap();
+    await previewName.tap();
+    await detail.locator("#cdimg img").tap();
     const lightbox=page.locator(".lb");
     await lightbox.waitFor();
     const image=lightbox.locator(".lb-img").first();
@@ -65,6 +67,7 @@ async function check(engine,device,width){
     assert.match(await image.getAttribute("src"),new RegExp(exact.card.sid));
     await lightbox.getByRole("button",{name:"Close enlarged card"}).tap();
     await lightbox.waitFor({state:"detached"});
+    await detail.getByRole("button",{name:"Close card detail"}).tap();
     await page.getByRole("button",{name:"Preview grid view"}).tap();
     if(process.env.EVERCRAFT_PREVIEW_SHOTS){
       await page.locator(".magic-preview-heading").scrollIntoViewIfNeeded();

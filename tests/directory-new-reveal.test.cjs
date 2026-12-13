@@ -6,7 +6,7 @@ const env={
   M:{base:"cards"},releaseDay:v=>typeof v==="string"?Date.parse(v):NaN,todayReleaseDay:()=>Date.parse("2026-12-13"),
   Ce:c=>c.bad??[],discoveryDecks:()=>[],isDeckGameChanger:c=>!!c.gc,upgradeDeckEvidence:()=>"",
   upgradeComboIssues:(d,b,a,c)=>c.infinite?["infinite"]:[],
-  ne:v=>v.join(" and "),o:String,upgradeRoleEvidence:()=>[]
+  ne:v=>v.join(" and "),o:String,upgradeRoleEvidence:()=>[],m:{next:""},discoveryDeckCommanderArt:()=>""
 };
 vm.createContext(env);vm.runInContext(fragment+explanation,env);
 const oracle="Whenever another nontoken creature dies while you’re the monarch, you may pay 1 life. If you do, create a Treasure token.";
@@ -22,7 +22,7 @@ test("new verified reveal uses the same analyzed deck and can show a named condi
   assert.equal(result.length,1); assert.equal(result[0].strength,"conditional"); assert.equal(result[0].src,"new-release");
   assert.match(result[0].why,/Ghoulcaller Gisa.*nontoken.*monarch.*costs 1 life/);
   const html=env.cardDeckFitDetails(result,creature);
-  assert.match(html,/Card strategy/);assert.match(html,/Token deaths don’t qualify/);assert.match(html,/New reveal checked/);
+  assert.match(html,/Card Strategy/);assert.match(html,/Token deaths don’t qualify/);assert.match(html,/New reveal checked/);
 });
 test("known negative, wrong color or existing copy, mass denial, illegal and forbidden infinite remain excluded",()=>{
   const old=context({recommendations:{fits:{},checkedReveals:[creature.oid]}});
