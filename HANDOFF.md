@@ -1,3 +1,7 @@
+## Apply the three approved primary-route paintings
+
+Three exact owner-approved masters and their delivery renditions are recorded in [Primary route artwork](docs/APPROVED-PRIMARY-ARTWORK.md). New Releases, Card Directory and Library each have a single native-aspect, full-bleed art plane reaching the status area. A localized scrim protects white status text, the action row retains shared 10px frost, and the bottom fades gently into charcoal. Existing title, search and category landmarks retain their baseline vertical positions, including installed safe-area views. Home and Tools are not changed. Use the mobile Chromium/WebKit pixel checks in `tests/approved-primary-artwork.browser.cjs` (with Playwright and pngjs available) to verify first paint, reloads, route switches, and content geometry. Confirm foreground keyboard/scroll after #447, and exact Pages runtime/rollback before reporting live.
+
 ## Match Card Directory search and isolate primary navigation during software-keyboard opening
 
 The shared Directory search paint does not set other fields' dimensions. All existing fields preserve native focus and search; the printing picker still has native filters rather than a text input. With visual-viewport contraction during primary-page text entry, the toolbar controls get their own temporary paint plane while background frost remains in place. Verify both mobile browser engines, simulated keyboard viewport transitions, Social and exact PWA rollout/rollback. Physical iPhone compositing is separate evidence.
