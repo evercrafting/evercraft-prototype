@@ -3311,3 +3311,26 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
   #listmain .trow>.addbtn svg{width:15px;height:15px;flex:none}
   #listmain .trow .decklist-find input::placeholder{font-size:13px}
 }
+
+/* Existing deck Add Cards: isolated cover tint, crisp controls, stable search rows. */
+.adder .ad-chrome{position:relative;isolation:isolate;overflow:hidden;background:var(--bg);border-bottom:1px solid var(--ec-glass-edge)}
+.adder .ad-cover{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.adder .ad-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.adder .ad-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(var(--ec-glass-rgb),.35),rgba(var(--ec-glass-rgb),.55) 56%,var(--bg))}
+.adder .ad-top,.adder .ad-controls{position:relative}
+.adder .ad-top{padding:2px 0}
+.adder :is(.ad-s,.ad-back,.ad-scan,.ad-count){background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),.74);border-color:var(--ec-glass-edge)}
+@supports ((backdrop-filter:blur(8px)) or (-webkit-backdrop-filter:blur(8px))){
+  .adder :is(.ad-s,.ad-back,.ad-scan,.ad-count){-webkit-backdrop-filter:blur(8px) saturate(var(--ec-glass-saturation));backdrop-filter:blur(8px) saturate(var(--ec-glass-saturation))}
+}
+.adder .ad-result{display:flex;align-items:center;gap:8px;padding:8px 0;border:0;border-bottom:1px solid var(--ec-glass-edge);background:transparent;border-radius:0}
+.adder .ad-inspect{display:flex;align-items:center;gap:12px;text-align:left;flex:1;min-width:0;background:none;border:0;padding:0;color:var(--text)}
+.adder .ad-inspect img{width:52px;height:auto;aspect-ratio:146/204;object-fit:contain;border-radius:5px;flex:none}
+.adder .ad-inspect .flags{margin-top:2px}
+.adder .ad-inspect .ad-membership{display:block;color:var(--chrome-accent);font-size:.75rem}
+.adder .ad-membership:empty{display:none}
+.adder .ad-result-add,.adder .ad-feedback button{min-width:44px;min-height:44px;display:grid;place-items:center;border-radius:12px;border:1px solid var(--ec-glass-edge);padding:0 8px;color:var(--text);background:rgba(var(--ec-glass-rgb),.8)}
+.adder .ad-feedback{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 16px max(6px,var(--sab,0px));min-height:48px;border-top:1px solid var(--ec-glass-edge);background:var(--bg2);flex:none}
+.adder .ad-feedback[hidden],.adder .ad-feedback button[hidden]{display:none}
+.picker .pk-foot:has(.adder-printing-status){flex-wrap:wrap}
+.picker .adder-printing-status{flex-basis:100%;margin:0;color:var(--muted);font-size:.875rem}
