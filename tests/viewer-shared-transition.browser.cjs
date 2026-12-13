@@ -94,16 +94,66 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   const before=await lb.getAttribute("aria-label");
   await lb.press("ArrowRight");
   await p.waitForFunction(before=>document.querySelector(".lb").getAttribute("aria-label")!==before,before);
+  const second=await art.getAttribute("alt");
+  const secondLabel=await lb.getAttribute("aria-label");
+  await lb.press("ArrowRight");
+  await p.waitForFunction(before=>document.querySelector(".lb").getAttribute("aria-label")!==before,secondLabel);
   const selected=await art.getAttribute("alt");
-  await close.evaluate(el=>el.click());
+  assert.equal(await p.locator("#vname").innerText(),"Sol Ring","Fullscreen arrows must not move the covered regular viewer");
+  await p.evaluate(()=>{
+    // Exercise both popstate and hashchange for a single fullscreen history
+    // exit; even when both fire, the old route must not reopen the first card.
+    history.replaceState(history.state,"",location.pathname+location.search+location.hash+"?fullscreen-fixture=1");
+    history.back();
+  });
   await lb.waitFor({state:"detached"});
   assert.equal(await p.locator("#vname").innerText(),selected);
+  await open();await settled();
+  // Touch navigation independently from keyboard ownership. Use native touch
+  // dispatch in Chromium; virtual WebKit exposes DOM touch pointers here.
+  const box=await art.boundingBox(),x=Math.round(box.x+box.width*.35),y=Math.round(box.y+box.height*.5);
+  if(web){
+    await lb.evaluate(async(el,{x,y})=>{
+      const fire=(type,clientX)=>el.dispatchEvent(new PointerEvent(type,{
+        pointerType:"touch",pointerId:4,isPrimary:true,bubbles:true,cancelable:true,clientX,clientY:y
+      }));
+      fire("pointerdown",x);
+      for(const dx of [25,65,105]){
+        fire("pointermove",x+dx);
+        await new Promise(requestAnimationFrame);
+      }
+      fire("pointerup",x+110);
+    },{x,y});
+  }else{
+    const cdp=await c.newCDPSession(p);
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y,id:4}]});
+    for(const dx of [25,65,105]){
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x+dx,y,id:4}]});
+      await p.waitForTimeout(16);
+    }
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    await cdp.detach();
+  }
+  await p.waitForFunction(name=>document.querySelector(".lb-img:not([aria-hidden])")?.alt===name,second);
+  await close.evaluate(el=>el.click());
+  await lb.waitFor({state:"detached"});
+  assert.equal(await p.locator("#vname").innerText(),second);
   assert.equal(await list.evaluate(el=>el===window.listNode&&el.scrollTop===window.listNode.scrollTop),true);
   assert.equal(await list.evaluate(el=>el.scrollTop),listBefore);
   await p.emulateMedia({reducedMotion:"reduce"});
   await open();await settled();
   assert.equal(await lb.evaluate(el=>el.querySelector(".lb-img").getAnimations().length),0);
   await close.evaluate(el=>el.click());await lb.waitFor({state:"detached"});
+  // A normal Back after minimizing still dismisses the regular card. An
+  // unrelated navigation must not be swallowed by the fullscreen receipt.
+  await p.evaluate(()=>history.back());
+  await viewer.waitFor({state:"detached"});
+  await p.waitForURL(/#\/list\/gisa$/);
+  assert.equal(await list.evaluate(el=>el.scrollTop),listBefore);
+  await p.evaluate(()=>location.hash="#/cards");
+  await p.locator("#cards-title").waitFor();
+  await p.evaluate(()=>history.back());
+  await p.waitForURL(/#\/list\/gisa$/);
   const max=await p.evaluate(()=>[window.maxViewerCount,window.maxArts]);
   assert.equal(max[0],1);
   assert(max[1]<=2,JSON.stringify(max));
