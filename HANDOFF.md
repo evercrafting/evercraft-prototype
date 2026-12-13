@@ -1,3 +1,9 @@
+## Clean artwork edges and unify smoked glass
+
+`work/clean-art-shared-glass` follows #410. The art renderer keeps aspect-correct, zoomed-out exact illustrations and manual/custom framing but removes the second filtered image entirely. Only the original illustration feathers into a charcoal gradient at exposed edges; no blurred strips, clone, stretched image or replacement printing. The viewer scrim is tint only. Shared surface tokens give card detail a 69% tint and bounded backdrop diffusion, with crisp text and imagery. Printing selectors, floating nav, menu, toast, sheets and scanner use the same treatment; motion paths and live video avoid unnecessary filtering.
+
+Inspect actual renders on iPhone WebKit and Pixel Chromium, including wide, portrait and unusual covers, no art clone/seams, visible controlled color transmission, contrast and preserved action hit targets. Re-run touch, printing/Undo, notification and cached rollback checks. No backend, asset-source, permission or layout changes. #410 is the exact rollback.
+
 ## Card viewer swipe dismissal
 
 `work/card-viewer-dismissal` follows #409. The existing viewer and image lightbox use quiet accessible 44 px close targets and a centered drag grip. The hint disappears after a successful downward swipe on that device. Vertical motion follows the finger with restrained scaling and progressive scrim reveal; release velocity chooses dismissal or a non-overshooting return. Horizontal carousel, pinch, card faces, information scrolling and existing navigation remain in place. No save, pricing, data, or authorization change.

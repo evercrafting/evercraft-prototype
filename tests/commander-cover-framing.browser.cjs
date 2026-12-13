@@ -94,19 +94,16 @@ async function main(){
       const crop=window.ECCommanderFraming.sourceWindow(img.dataset.commanderFrame,img.naturalWidth,img.naturalHeight)||[0,0,1,1];
       const rotated=window.ECCommanderFraming.rotation(img.dataset.commanderFrame);
       const aspect=rotated?img.naturalHeight/img.naturalWidth:img.naturalWidth/img.naturalHeight;
-      const blend=img.previousElementSibling;
       const filled=p.left+p.width*crop[0]<=c.left+e&&p.left+p.width*crop[2]>=c.right-e&&
         p.top+p.height*crop[1]<=c.top+e&&p.top+p.height*crop[3]>=c.bottom-e;
-      const echo=blend?.classList.contains("commander-art-blend")&&!blend.hidden&&blend.firstElementChild;
-      const back=echo?.getBoundingClientRect?.();
-      return Math.abs(p.width/p.height-aspect)<.03&&(filled||
-        !!(back&&echo.src===img.src&&back.left<=c.left+e&&back.right>=c.right-e&&back.top<=c.top+e&&back.bottom>=c.bottom-e));
+      const canvas=getComputedStyle(img.parentElement),sharp=getComputedStyle(img);
+      return Math.abs(p.width/p.height-aspect)<.03&&sharp.filter==="none"&&(filled||
+        !!(img.dataset.adaptiveArt&&canvas.backgroundImage.startsWith("linear-gradient")&&
+          sharp.maskImage.startsWith("linear-gradient")&&img.parentElement.querySelectorAll(":scope > .commander-art-blend").length===0));
 
     };
     assert(await home.evaluate(coverage));
-    assert(await home.evaluate(img=>!img.dataset.adaptiveArt||
-      Number(getComputedStyle(img.previousElementSibling).zIndex)<Number(getComputedStyle(img).zIndex)),
-      "decorative blending must not obscure sharp illustration");
+    assert.equal(await page.locator(".commander-art-blend").count(),0,"the selected illustration is never cloned");
     const recent=page.locator("#recent-framing-nahiri img[data-commander-frame]");
     if(await recent.count()){
       await recent.scrollIntoViewIfNeeded();

@@ -2363,32 +2363,16 @@ function paintCommanderFrame(img){
   const [l,t,r,b]=windowBox||[0,0,1,1];
   const clip=windowBox?"inset("+[t,1-r,1-b,l].map(n=>n*100+"%").join(" ")+")":"";
   img.style.clipPath=clip;
-  let blend=img.commanderBlend;
   const needsBlend=framed.adaptive&&!framing.fullCoverage(framed);
+  target.classList.toggle("has-adaptive-art",!!needsBlend);
   if(needsBlend){
-    if(!blend){
-      blend=img.commanderBlend=document.createElement("span");
-      blend.className="commander-art-blend";
-      blend.setAttribute("aria-hidden","true");
-      const echo=document.createElement("img");
-      echo.alt="";echo.draggable=false;
-      blend.append(echo);
-      img.before(blend);
-    }
-    const echo=blend.firstElementChild;
-    const source=img.currentSrc||img.src;
-    if(echo.src!==source){
-      if(img.crossOrigin)echo.crossOrigin=img.crossOrigin;
-      echo.src=source;
-    }
-    positionCommanderLayer(echo,framing.imageBox(framed.background,windowBox),rotated,target);
-    echo.style.clipPath=clip;
-    blend.hidden=false;
+    // Fade only the real illustration's interior edges into the charcoal
+    // surface. Never clone, stretch, blur or re-sample an extra copy.
     img.dataset.adaptiveArt="1";
-    // Feather only where the real illustration ends inside the viewport.
     const horizontal=framed.w<1-1e-7,vertical=framed.h<1-1e-7;
-    const edge=(horizontal&&!rotated)||(vertical&&rotated), stops=edge?[l,r]:[t,b];
-    const feather=Math.min((stops[1]-stops[0])*.10,.055);
+    const edge=(horizontal&&!rotated)||(vertical&&rotated),stops=edge?[l,r]:[t,b];
+    const axisPixels=horizontal?framed.w*target.clientWidth:framed.h*target.clientHeight;
+    const feather=(stops[1]-stops[0])*Math.min(.18,Math.max(.08,28/axisPixels));
     const first=horizontal?framed.x:framed.y;
     const last=horizontal?framed.x+framed.w:framed.y+framed.h;
     const reverse=rotated&&vertical;
@@ -2397,7 +2381,6 @@ function paintCommanderFrame(img){
     img.style.maskImage="linear-gradient("+(edge?"90deg":"180deg")+",transparent "+stops[0]*100+"%,#000 "+
       (stops[0]+(fadeStart?feather:0))*100+"%,#000 "+(stops[1]-(fadeEnd?feather:0))*100+"%,transparent "+stops[1]*100+"%)";
   }else{
-    if(blend)blend.hidden=true;
     delete img.dataset.adaptiveArt;
     img.style.maskImage="";
   }
@@ -6698,7 +6681,7 @@ function bindViewerPullToClose(carousel){
   let pull,raf=0,settle,closing=false;
   const reset=()=>{panel.style.transform="";backdrop.style.opacity="";};
   function close(){
-    reset();
+    reset();viewer.classList.remove("is-card-pulling");
     if(viewer.isConnected)viewer.querySelector(".v-top [data-a=close]").click();
   }
   function finish(event,cancel=false){
@@ -6714,13 +6697,13 @@ function bindViewerPullToClose(carousel){
     const speed=cardPullSpeed(finished);
     const dismiss=!cancel&&event.type==="touchend"&&shouldDismissCardPull(down,across,speed,viewer.clientHeight);
     if(dismiss)markCardViewerSwipe();
-    if(reduced.matches||!panel.animate){reset();if(dismiss)close();return;}
+    if(reduced.matches||!panel.animate){reset();viewer.classList.remove("is-card-pulling");if(dismiss)close();return;}
     const from=readCardPull(panel,backdrop);
     if(dismiss){closing=true;viewer.classList.add("v-dismissing");panel.inert=true;backdrop.inert=true;}
     const to=dismiss?{y:viewer.clientHeight*.84,scale:.91,shade:0}:{y:0,scale:1,shade:1};
     settle=settleCardPull(panel,backdrop,from,to,dismiss,speed,()=>{
       settle=null;
-      if(dismiss)close();else reset();
+      if(dismiss)close();else{reset();viewer.classList.remove("is-card-pulling");}
     });
     reset();
   }
@@ -6741,7 +6724,7 @@ function bindViewerPullToClose(carousel){
     if(!pull.dragging){
       if(Math.max(Math.abs(down),Math.abs(across))<7)return;
       if(down<7||down<Math.abs(across)*1.45||!event.cancelable){pull=null;return;}
-      pull.dragging=true;
+      pull.dragging=true;viewer.classList.add("is-card-pulling");
       if(settle){
         const current=readCardPull(panel,backdrop);
         settle.cancel();settle=null;
