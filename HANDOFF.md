@@ -1,3 +1,7 @@
+## Finish New Releases visual polish
+
+`work/new-releases-visual-finish` on published #427: Show complete official Secret Lair art at a wider natural size, keep the exact official link immediately below it, and avoid a repeated storefront link or stock claim. Timed delivery, IDs, grouping and saved data remain unchanged. Lower browsing shows meaningful sections without empty placeholders, retains dedicated-route feedback, reuses verified Commander legality labels, and removes the public simulated admin submission control without dropping local records. Only the New Releases route gets the clearer banner treatment and slightly tighter browsing spacing; the featured expansion and precon designs stay in place. Verify mobile rendering, links and reminder transitions, then independently verify the integrated Pages release. No new publishing authority or feed change.
+
 ## Keep Card Directory price captions compact
 
 Directory grids, lists and New Printings share one compact quote presentation in initial render and async refresh. Keep amounts, currency and short estimate/last-verified marks; never include quote-comparison prose in a tile or pass an estimate off as exact. Full sources and estimate explanations remain in the existing price details. The quote resolver, exact printing/finish selection, upcoming labels and navigation do not change. Verify the same fixture in mobile Chromium and WebKit and confirm the Pages shell and service worker remain version-matched.
