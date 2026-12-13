@@ -1,3 +1,7 @@
+## Add Cards compatibility on #422
+
+Retain #439 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
 ## Decklist control compatibility on #422
 
 Retain #440 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
@@ -2097,3 +2101,9 @@ The rounded composer shows focus in both one-to-one DMs and Ask Caesar, without 
 Home → deck → Analyze retains the stable score and offers an optional plan-specific Analyzer beta. The source switch analyzerBetaEnabled disables the panel. The beta reads the current manual result, stores no additional deck fields and uses the existing feedback and contribution contracts. On iPhone 13 and Pixel 7 Chromium profiles the bundled Gandalf deck gave 61/100 for the tokens plan, including after switching away and back. Storage and outbound writes stayed unchanged while interacting with the panel. The recommendation engine and #309 interfaces are unchanged. Physical handset and exact Pages release acceptance remain open.
 
 After merging the #309 release, its ranking regressions and both Analyzer phone profiles passed together. A fresh local Chromium service worker also served the beta module on its first import while offline. The worker limits this module route to the exact precached shell URL.
+
+### Add Cards safety and presentation
+
+`work/existing-deck-adder` stages additions only in the current Decklist draft, on top of the shared legality guard from #437. Existing-deck search/inspect/printing and scanner handoff reuse current components. Unauthorized card/printing/finish combinations never mutate the draft. Draft-only additions require explicit confirmation. Local in-memory VM verification covers draft staging, exact finish, release/color/legal gating and quantity exceptions. Before promotion, test both mobile engines on exact candidate, including actual rendered artwork, rapid search, scanner fallback, Undo, navigation restoration and no saved writes before Save. No physical device verification yet. Coordinate the Pages release and rollback through #44.
+
+Run `node tests/deck-adder-safety.test.cjs`, `node --test tests/shell-assets.test.cjs`, and `EVERCRAFT_QA_ENGINE=chromium|webkit node tests/deck-adder.browser.cjs` (one invocation per engine). The browser fixture uses an isolated local-only deck, controlled Scryfall data and simulated denial; no actual camera hardware or private user data.
