@@ -6,9 +6,33 @@ The optional suggestion list is exercised through a local browser fixture. It de
 
 Reconciled with published Pages `8548ada` (#370), whose source tree matches `84e2f9c5` (#368) byte for byte and uses `friends-messaging.mjs`. The candidate extends Add a friend in that entry point and keeps the previous Friends module available for rollback. On iPhone 13 and Pixel 7 Chromium the full Social journey passed with and without the suggestion fixture, alongside 43 focused Node checks. The fixture selects with Enter, restores focus on Escape, cancels on connection loss, and exercises exact search when suggestions are unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive. The protected signed-in provider and badge acceptance gate the next integration.
 
-Pages now serves `41e96b7` (#404), with Social loading `friends-touch.mjs?v=touch1`. The branch carries the same dormant suggestions into the touch entry and preserves its Find action, the current sign-in and guest behavior, the unread dot, chat behavior, and published cache versions. Run the existing integrity generator for changed Social assets. Version the release assets and hashes together once the protected suggestion binding is ready.
+Pages now serves `36eda1f` (#408), with Social loading `friends-touch.mjs?v=touch1`. The branch carries the same dormant suggestions into the touch entry and preserves its Find action, the current sign-in and guest behavior, the unread dot, chat behavior, and published cache versions. Run the existing integrity generator for changed Social assets. Version the release assets and hashes together once the protected suggestion binding is ready.
 
 For WebKit coverage of Add a friend, run `EVERCRAFT_FIND_PEOPLE_WEBKIT=1 EVERCRAFT_FIND_PEOPLE_FIXTURE=1 node tests/installed-social-full-screen.browser.cjs` with the iPhone 13 profile and repeat with `EVERCRAFT_FIND_PEOPLE_FIXTURE=0`. This exercises lookup and suggestion interactions without the Chromium-specific gesture tests; the Chromium fixture still runs the complete Social journey.
+## Adaptive deck artwork and final card detail polish
+
+`work/adaptive-deck-art-card-detail` follows live #407. Covers on Home, Decks, Overview, and Decklist fit the selected illustration at its original aspect ratio, then use a softly blended extension of the same asset where needed. Custom selected artwork follows the same layout unless it has explicit positioning. Saved manual and legacy positions remain intact; Reset returns to adaptive framing for the selected art. This does not change artwork sources, purchases, storage keys, or deck data. The shared card detail panel adds a quiet verified-legality check, trims vertical spacing, and slightly reveals more of the underlying surface without increasing blur.
+
+Check portrait, landscape, unusual crops, title-free Venom, exact-print switches, repeated drag/pinch, Reset, Cancel and saved framing in iPhone WebKit and Android Chromium. Recheck the shared card details at 320 px, exact foil/cart, printing picker, Remove and Undo. No mandatory protections, production services or account access changed. Exact #407 stays the rollback target; verify the released shell, app, style, framing module and service worker after native Pages deployment.
+
+## Final card glass refinement
+
+`work/card-glass-polish` follows live #406. Shared smoked sheen, restrained border, stronger title and Commander legality contrast, more compact details, a 36 px exact-print thumbnail and a quieter 44 px Remove control. The printing picker uses the same treatment without applying a blur to its scrolling grid. App logic, gestures, prices, purchase links, selected art and stored decks are unchanged.
+
+Verify 320 px iPhone, Android Chromium and iPhone WebKit; check visual hierarchy, repeated transitions, exact finish/cart and unchanged removal. Confirm shell integrity, upgrade/rollback to #406 and exact served assets before reporting live.
+
+## Refine the shared card detail panel
+
+`work/shared-card-panel` follows the floating-notification release without changing the install origin or data. The existing full-card viewer and directory/scan sheet share smoked charcoal surfaces and clearer market price emphasis. The viewer retains mounted panel regions during carousel movement, avoids replacing unchanged controls, and shows a small exact-printing thumbnail while reusing the current artwork pipeline. No change to price, finish, purchase-link, legality, or deck persistence calculations. Remove still closes to the saved editor position and keeps Undo in Save.
+
+Verify the narrow mobile viewport, decoded exact selected thumbnail, foil and purchase accuracy, repeated image transitions, DFC, printing picker, exact removal and Undo, and same-build cache rollback. Physical device acceptance is separate. Use the normal protected Pages path and match served shell, app, CSS and worker.
+
+## Unify floating app notifications
+
+`work/floating-notices` continues Pages #404. The existing app feedback path now uses one smoked-glass presenter with short, duplicate-resistant confirmations and persistent, scoped, actionable warnings. A failed deck save stays above the existing Save bar; Retry is never offered for the wrong deck, and dismissal does not discard edits. Removal Undo stays in the Save bar. No notification feed, push, account, or storage format change.
+
+Verify `tests/floating-notices.browser.cjs`, existing export/Save/Remove, mobile Chromium and WebKit, shell integrity and offline rollback before the normal Pages publish. Exact #404 is the rollback. Hardware acceptance is separate. The shared card-detail redesign follows this release rather than sharing this change.
+
 ## Put MDFC totals in the Decklist Land heading
 
 Land retains its ordinary count and displays the effective count beside it whenever modal land-back cards contribute, for example **Land (36) 38 including MDFCs**. Counts use the existing land calculation and current draft quantities. Where there are only MDFCs, the header shows the zero regular-land count without an empty collapse control. The Land paragraph and redundant Tokens descriptions are removed. Real Tokens loading or error feedback remains. No analysis, pricing, deck storage, or card grouping changes.
