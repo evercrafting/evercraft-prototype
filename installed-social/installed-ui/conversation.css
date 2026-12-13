@@ -77,6 +77,11 @@
 #staging-friends .social-shell :is(.social-card,.social-intro,.social-request-tabs,.social-friend-request-preference,.social-group-pane:not(.chat-open),.social-wallpaper-menu):not(.social-composer),
 #staging-friends .account-body>details{background:#19191b;border-color:transparent;box-shadow:none}
 #staging-friends .social-shell :is(.social-conversations,.social-group-pane.chat-open,.social-card.social-friend-group,.social-card.social-add-page){background:none;border:0;box-shadow:none}
+/* In the shared field the label owns focus, fill and hit area. Keep
+   standalone chat.css controls out of the inner text surface. */
+#staging-friends .social-shell .social-search-field input.social-search{
+  border:0;background:transparent;border-radius:0;min-height:0;box-shadow:none;color:inherit
+}
 #staging-friends .social-shell :is(.social-search:not(.social-search-field input),.social-group-pane input:not([type=checkbox])){background:#272729;color:white;border-color:transparent;box-shadow:none}
 #staging-friends .social-shell .social-conversations .social-conversation-row{background:none;border:0;border-radius:14px}
 #staging-friends .social-shell .social-conversations .social-conversation-row:active{background:#ffffff0e}

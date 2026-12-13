@@ -161,11 +161,18 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
       const box=field.getBoundingClientRect(),icon=wrap.querySelector("svg")?.getBoundingClientRect();
       return {active:field===document.activeElement,font:getComputedStyle(field).fontSize,
         outline:getComputedStyle(wrap).outlineStyle,focus:getComputedStyle(wrap).outlineColor,
-        width:box.width,height:box.height,matchedIcon:!icon||Math.abs((box.top+box.height/2)-(icon.top+icon.height/2))<1};
+        innerBorder:getComputedStyle(field).borderTopWidth,innerFill:getComputedStyle(field).backgroundColor,
+        innerRing:getComputedStyle(field).outlineStyle,width:box.width,height:box.height,matchedIcon:!icon||Math.abs((box.top+box.height/2)-(icon.top+icon.height/2))<1};
     },ownBorder);
+    function checkSurface(style){
+      if(!ownBorder)assert.deepEqual([style.innerBorder,style.innerFill,style.innerRing],
+        ['0px','rgba(0, 0, 0, 0)','none'],'Only the wrapper should paint search chrome');
+    }
     const before=await searchChrome();
+    checkSurface(before);
     await input.tap();
     const after=await searchChrome();
+    checkSurface(after);
     assert(after.active&&after.matchedIcon,"A tap activates the actual centered Social input");
     assert.equal(after.font,"16px");
     assert.equal(after.outline,"none");
@@ -173,6 +180,7 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Tab");
     const keyboard=await searchChrome();
+    checkSurface(keyboard);
     assert(keyboard.active&&keyboard.outline==="solid"&&keyboard.focus==="rgb(142, 194, 230)","Social keeps the shared keyboard navigation ring: "+JSON.stringify(keyboard));
   }
   await screen.getByRole('heading',{name:/Your friends/}).waitFor();
@@ -203,6 +211,10 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
     const filter=screen.getByRole('searchbox',{name:'Search conversations'});
     await assertSearchField(filter);
     await filter.fill('friend 24');
+    await filter.tap();
+    await page.keyboard.press('Enter');
+    assert.equal(await filter.inputValue(),'friend 24');
+    assert(await filter.evaluate(field=>field!==document.activeElement));
     assert.equal(await screen.locator('[data-social-peer]').count(),1);
     assert.equal(calls.filter(x=>x.action==='friends.change'||x.action==='messages.send').length,0);
     assert.equal(await stored(),deck);
