@@ -23,7 +23,7 @@ const fixture={id:"gandalf",name:"Card panel QA",kind:"sample",cmd:["gandalf-the
    await context.route(url=>url.origin!==base.origin,route=>{
      const url=new URL(route.request().url());
      if(url.hostname==="cards.scryfall.io"&&url.pathname.includes(print.id))return route.fulfill({path:art,contentType:"image/webp"});
-     if(url.hostname==="api.scryfall.com"&&(url.pathname.includes(print.id)||url.search.toLowerCase().includes("phyrexian")))
+     if(url.hostname==="api.scryfall.com"&&(url.pathname.includes(print.id)||url.searchParams.get("q")?.includes("oracleid:"+print.oracle_id)))
        return route.fulfill({json:url.pathname.includes(print.id)?print:{object:"list",data:[print],has_more:false}});
      return route.abort();
    });
@@ -75,6 +75,13 @@ const fixture={id:"gandalf",name:"Card panel QA",kind:"sample",cmd:["gandalf-the
    await panel.getByRole("button",{name:/Change printing/}).tap();
    const picker=page.locator(".sheet").filter({has:page.locator("#pkprev")});
    await picker.waitFor();
+   await picker.locator("#pkgrid [data-pid='"+print.id+"']").waitFor();
+   const fit=await picker.locator("#pkprev .fin button").evaluateAll(buttons=>buttons.every(button=>{
+     const quote=button.querySelector("b");
+     const outer=button.getBoundingClientRect(),inner=quote?.getBoundingClientRect();
+     return inner&&inner.top>=outer.top&&inner.bottom<=outer.bottom&&inner.right<=outer.right;
+   }));
+   assert(fit,"finish price remains inside its tap target at 320px");
    const sheetSurface=await picker.evaluate(el=>{
      const css=getComputedStyle(el);
      return [css.backgroundImage,css.backdropFilter||css.webkitBackdropFilter||"none"];

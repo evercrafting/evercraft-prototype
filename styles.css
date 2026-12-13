@@ -2456,3 +2456,10 @@ body .ec-notice[inert] { pointer-events:none }
   border-color:#d9d6cc8f; background:#ffffff0c;
 }
 .sheet.picker:has(#pkprev) .pk-foot { border-top:1px solid var(--card-panel-border); background:#1c1f23 }
+.sheet.picker:has(#pkprev) #pkprev .fin button {
+  height:auto; min-height:44px; padding:5px 7px; column-gap:5px;
+}
+.sheet.picker:has(#pkprev) #pkprev .fin button b {
+  min-width:0; font-size:.75rem; line-height:1.2; text-align:end; overflow-wrap:anywhere;
+}
+.sheet.picker:has(#pkprev) .pk-foot { padding-top:7px }
