@@ -1,3 +1,4 @@
+import {placeActions} from './action-shade.mjs';
 import {emojiPicker,reactions,emojiSize} from './emoji-conversation.mjs';
 import {reactionsReleased} from './reaction-release.mjs';
 // A reply transports only a reference. Resolve it against this viewer's current
@@ -59,6 +60,7 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
   const pins=add(sheet,'section','','chat-pins');
   const settings=add(sheet,'section','','chat-settings');
   const menu=add(host,'dialog','','chat-sheet chat-actions');
+  const actions=placeActions(menu,scroll);
   menu.setAttribute('aria-label','Message actions');
   const picker=emojiPicker(host,signal);
   const votes=reactions({host,signal,picker,group,scroll,menu,request:reactionsReleased?reactionRequest:null});
@@ -80,7 +82,7 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
     disposed=true;
     picker.dispose();votes.dispose();dock?.remove();
     if(group)host.dataset.thread=previousThread;
-    cancel();detach();resizeMenu.disconnect();viewer.remove();
+    cancel();detach();actions.dispose();viewer.remove();
     selected?.classList.remove("chat-selected");menu.remove();sheet.remove();heading.removeAttribute('aria-label');}
   signal.addEventListener('abort',dispose,{once:true});
 
@@ -281,23 +283,6 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
     const r=menu.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close();
   };
-  function position(){
-    if(!menu.open)return;
-    const box=records.get(menu.dataset.message)?.trigger.getBoundingClientRect();
-    if(!box)return;
-    const v=window.visualViewport;
-    const top=(v?.offsetTop||0)+12,left=(v?.offsetLeft||0)+12;
-    const bottom=top+(v?.height||innerHeight)-24,right=left+(v?.width||innerWidth)-24;
-    const h=menu.offsetHeight,w=menu.offsetWidth;
-    const below=box.bottom+7+h<=bottom||box.top-7-h<top&&box.top-top<bottom-box.bottom;
-    menu.style.top=Math.max(top,Math.min(bottom-h,below?box.bottom+7:box.top-h-7))+'px';
-    menu.style.left=Math.max(left,Math.min(right-w,box.left+box.width/2>innerWidth/2?box.right-w:box.left))+'px';
-    menu.style.transformOrigin=(box.left+box.width/2>innerWidth/2?'right ':'left ')+(below?'top':'bottom');
-  }
-  const resizeMenu=new ResizeObserver(position);
-  resizeMenu.observe(menu);
-  window.visualViewport?.addEventListener('resize',position,{signal});
-  window.visualViewport?.addEventListener('scroll',position,{signal});
   function gestures(button,id,item){
     button.dataset.actions='true';button.tabIndex=0;
     button.setAttribute('aria-label',item.author+' · '+preview(item)+'. Hold for message actions');
@@ -420,7 +405,7 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
       add(menu,'time',date.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})).dateTime=item.sentAt;
     }
     menu.dataset.message=id;
-    menu.showModal();position();
+    actions.show(selected);
   }
   function update(entries){
     records=new Map(entries.map(item=>[String(item.id),item]));
@@ -434,6 +419,7 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
       item.row.classList.toggle('chat-pinned',saved.includes(id));
     }
     votes.update(records);
+    if(menu.open)actions.schedule();
     if(sheet.open)drawPins();
   }
   function quote(parent,body,entries){

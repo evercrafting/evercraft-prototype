@@ -28,7 +28,13 @@
 #staging-friends .chat-reply button{background:none;color:white}
 #staging-friends .chat-actions>button::after{background:#eee}
 #staging-friends .chat-selected{outline:none;scale:1.018}
-#staging-friends:has(.chat-actions[open]) :is(.social-header,.chat-dock,.social-thread li:not(:has(.chat-selected)),.social-group-log li:not(:has(.chat-selected))){opacity:.38}
+/* A single cutout replaces one opacity animation per message. Keep it
+   behind the native dialog so outside taps still reach its backdrop. */
+#staging-friends .chat-shade{
+  position:fixed;inset:0;z-index:100;pointer-events:none;overflow:clip;opacity:0;visibility:hidden
+}
+#staging-friends .chat-shade:has(+.chat-actions[open]){opacity:1;visibility:visible}
+#staging-friends .chat-shade>div{position:absolute;box-shadow:0 0 0 150vmax #101011a0}
 /* The platform can render a Unicode return arrow as a blue emoji. Use one
    monochrome path for the gesture, the dock and quoted messages. */
 #staging-friends{--reply-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m10 5-6 6 6 6M5 11h8q7 0 7 8'/%3E%3C/svg%3E")}
@@ -46,7 +52,8 @@
   #staging-friends .social-thread li[data-entering=true] .social-message-line,
   #staging-friends .social-group-log li:is([data-arrival],[data-pending=pending]){animation:ec-deliver .23s cubic-bezier(.16,.85,.28,1);transform-origin:left bottom}
   #staging-friends .social-thread li[data-sender=self] .social-message-line,#staging-friends .social-group-log li[data-mine=true]{transform-origin:right bottom}
-  #staging-friends :is([data-actions],.social-header,.chat-dock,.social-thread li,.social-group-log li){transition:opacity .14s,scale .14s}
+  #staging-friends [data-actions]{transition:scale .14s}
+  #staging-friends .chat-shade{transition:opacity .14s,visibility .14s}
   #staging-friends [data-swipe]::after{transition:scale .1s}
   #staging-friends button:active:not(:disabled,.social-conversation-row){scale:.96}
   #staging-friends button{transition:scale .12s,background-color .14s}
