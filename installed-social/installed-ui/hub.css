@@ -67,7 +67,7 @@ body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-
   & .hub-tabs{background:#232325;padding:3px;border-radius:14px}
   & button.hub-tab{flex:1;min-height:38px}
   & button.hub-tab[aria-pressed=true]{background:#424245;border-radius:11px}
-  & .hub-panel input:not([type=file],[type=checkbox]){width:100%;background:#272729;color:white;border:0;font-size:16px;padding:12px;border-radius:12px;box-sizing:border-box}
+  & .hub-panel input:not([type=file],[type=checkbox],[type=search]){width:100%;background:#272729;color:white;border:0;font-size:16px;padding:12px;border-radius:12px;box-sizing:border-box}
   & .hub-source{min-width:0;margin-bottom:8px}
   & .hub-source button.hub-origin{width:100%;flex-direction:row-reverse;justify-content:space-between;text-align:left;font-size:13px;color:#c7c7cb;gap:6px;padding:0 6px}
   & .hub-origin .hub-icon svg{width:15px}
@@ -83,6 +83,8 @@ body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-
   & .hub-step .hub-icon svg{width:16px}
   & .hub-page-status{text-align:center}
   & .hub-search-tools{display:grid;gap:10px;position:sticky;top:50px;background:#101011;z-index:1;padding:4px 0}
+  & .hub-search-tools .social-search-field{--ec-control-surface:#272729;--ec-control-border:#ffffff14;color:#fafafa;display:flex;align-items:center;gap:8px;font-size:16px;min-height:44px}
+  & .hub-search-tools input.hub-search{background:transparent;color:inherit;border-radius:0;padding:0;min-height:42px;cursor:text}
   & .hub-search-tools .hub-tab{font-size:14px}
   & .hub-search-summary{padding-inline:4px}
   & .hub-matches button.hub-result{padding:10px 4px;gap:5px}

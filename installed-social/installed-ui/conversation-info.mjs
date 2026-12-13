@@ -299,7 +299,9 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
   }
   function searchHistory(){
     const toolbar=el(searchPage,'div','hub-search-tools');
-    const query=el(toolbar,'input','hub-search');
+    const field=el(toolbar,'label','search social-search-field');
+    icon(field,'search');
+    const query=el(field,'input','social-search hub-search');
     query.type='search';query.placeholder='Search messages';query.maxLength=128;query.autocomplete='off';
     query.setAttribute('aria-label','Search conversation');query.enterKeyHint='search';
     const tabs=el(toolbar,'div','hub-tabs');
@@ -317,7 +319,9 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
     const reset=()=>{history?.cancelSelection();limit=pageSize;sheet.scrollTop=0;redraw();};
     query.oninput=reset;
     query.onkeydown=event=>{
-      if(event.key!=='Enter'||event.isComposing)return;
+      if(event.key!=='Enter'||event.isComposing||event.keyCode===229||event.defaultPrevented)return;
+      // Let the shared touch Search handler dismiss the keyboard in place.
+      if(document.documentElement.dataset.ecInputPointer==='touch')return;
       event.preventDefault();list.firstElementChild?.click();
     };
     for(const name of ['All','From me','From others']){

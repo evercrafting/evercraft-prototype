@@ -1007,7 +1007,25 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
         const mark=screen.locator('.hub-matches mark').first();
         await mark.waitFor({state:'attached'});
         hits.push([await mark.textContent(),await mark.isVisible()]);
+        await input.tap();
+        const state=()=>input.evaluate(el=>{
+          const field=el.closest('.social-search-field'),rect=field.getBoundingClientRect();
+          return [document.activeElement===el,getComputedStyle(field).outlineStyle,
+            getComputedStyle(el).outlineStyle,rect.height,getComputedStyle(el).fontSize,el.value,getComputedStyle(el).backgroundColor];
+        });
+        const touched=await state();
+        console.log('Search geometry',touched);
+        assert.deepEqual(touched.slice(0,3),[true,'none','none']);
+        assert(touched[3]>=44&&touched[4]==='16px');
+        assert.equal(touched[6],'rgba(0, 0, 0, 0)');
         await capture(user,kind+'-'+key);
+        await p.keyboard.press('Enter');
+        assert.deepEqual(await state(),[false,...touched.slice(1)]);
+        assert(await mark.isVisible());
+        await input.tap();
+        await p.keyboard.press('Shift+Tab');await p.keyboard.press('Tab');
+        assert.deepEqual(await state(),[true,'solid',...touched.slice(2)]);
+        await capture(user,kind+'-'+key+'-keyboard');
       }
     }
     console.log('Search highlights',hits);
@@ -1726,7 +1744,10 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await hub(a,'From others');
   assert.equal(await hit.count(),1);
   await capture(a,'direct-search');
-  await messageQuery.press('Enter');
+  await messageQuery.focus();
+  await a.p.keyboard.press('Shift+Tab');await a.p.keyboard.press('Tab');
+  assert(await messageQuery.evaluate(el=>document.activeElement===el));
+  await a.p.keyboard.press('Enter');
   await a.screen.locator('.conversation-info[open]').waitFor({state:'detached'});
   await original.waitFor();
   assert(await original.evaluate(el=>document.activeElement===el.closest('[data-actions]')));

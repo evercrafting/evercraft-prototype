@@ -2,6 +2,8 @@
 
 Retain #444 and its native search field, keyboard focus and touch dismissal. Keep the compact shell identifier. Verify Social search and installed upgrade on both engines before release. Existing authorization holds remain.
 
+Direct and group conversation search uses the same field. The touch Search key dismisses in place. Hardware keyboard users can tab into the field and press Enter to visit the first match. Check both paths and complete emoji highlighting with EVERCRAFT_SEARCH_CLUSTERS=1, including WebKit at 320px.
+
 ## Add Cards compatibility on #386
 
 Retain #439 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
