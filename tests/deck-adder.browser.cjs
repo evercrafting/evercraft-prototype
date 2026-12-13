@@ -22,7 +22,7 @@ const rows=[match,overflow,off,upcoming];
       const ctx=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:690},serviceWorkers:"block",reducedMotion:"reduce"});
       const cmd="ghoulcaller-gisa";
       await useLocalLibrary(ctx,"QA",{
-        decks:{adderfixture:{id:"adderfixture",name:"Test Deck",cmd:[cmd],pr:{},cards:{[cmd]:1,swamp:90,"arcane-signet":1,"dark-ritual":1,"cabal-coffers":1,"ancient-tomb":1,"demonic-tutor":1,"damnation":1,"bitterblossom":1,"blood-artist":1},
+        decks:{adderfixture:{id:"adderfixture",name:"Test Deck",cmd:[cmd],pr:{},cards:{[cmd]:1,swamp:90,"arcane-signet":1,"cosmos-elixir":1,"horn-of-gondor":1,"idol-of-oblivion":1,"liquimetal-torque":1,"mind-stone":1,"fellwar-stone":1,"thought-vessel":1},
           status:"draft",runs:[],notes:[],tests:[],newAt:{},visibility:"private"}}
       });
       await ctx.addInitScript(()=>{
@@ -92,7 +92,10 @@ const rows=[match,overflow,off,upcoming];
       await page.keyboard.press("Escape");
       await choose(match,"foil");
       await page.locator("#pkuse").tap();
-      await picker.waitFor({state:"detached"});
+      await picker.waitFor({state:"detached"}).catch(async error=>{
+        console.error(await page.evaluate(()=>({reason:document.querySelector(".adder-printing-status")?.textContent,issues:ta(Vl(b.qty,E)).issues,selected:O.sel?.id,finish:O.fin,count:ke()})));
+        throw error;
+      });
       await adder.getByText(match.name+" added",{exact:true}).waitFor();
       assert.equal(await adder.locator("#adcount").textContent(),"100 / 100");
       assert.equal(await search.inputValue(),"Aether");
