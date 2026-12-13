@@ -21,6 +21,8 @@ let rejectNext=false,denyFull,thumbBytes;
 const fullDecision=new Promise(resolve=>{denyFull=resolve;});
 let shared,wallRevision=0,privateCalls=0,avatarRevoked=false;
 let groupShared=null,groupRevision=0,groupWrites=0,groupReads={};
+const searchClusters=process.env.EVERCRAFT_SEARCH_CLUSTERS==='1';
+const clusterMessage='Tonight 👩🏽‍💻 • family 👨‍👩‍👧‍👦 • bring the new deck';
 const detailsNav=process.env.EVERCRAFT_DETAILS_NAV==='1';
 const panCheck=process.env.EVERCRAFT_PAN==='1';
 const queuedRead=process.env.EVERCRAFT_QUEUED_READ==='1';
@@ -214,7 +216,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     case 'group.create':assert.equal(viewer,owner);assert.deepEqual(p.peers,[friend]);assert.equal(p.title,list.title);created=true;data=group;break;
     case 'group.accept':
       assert.equal(viewer,friend);assert.equal(p.invite_id,invite);active=true;data=group;
-      messages=Array.from({length:queuedRead||panCheck?3:24},(_,i)=>({seq:24-i,author:owner,body:rotation?'Round '+(24-i)+' — I can bring the spare commander decks. Is everyone still meeting at the store before the first game?':'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
+      messages=Array.from({length:queuedRead||panCheck?3:24},(_,i)=>({seq:24-i,author:owner,body:searchClusters&&i===2?clusterMessage:rotation?'Round '+(24-i)+' — I can bring the spare commander decks. Is everyone still meeting at the store before the first game?':'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
       break;
     case 'group.members':if(!current)return unavailable();data=[owner,...(active?[friend]:[])].map(user_id=>({user_id,display_name:names[user_id]}));break;
     case 'group.read':if(!current||revokeHistory&&p.before!==undefined)return unavailable();
@@ -987,6 +989,31 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     if(await user.screen.getByRole('button',{name:'Back to details'}).isVisible())await hub(user,'Back to details');
     await hub(user,'Done');
   };
+  if(searchClusters){
+    const hits=[];
+    for(const [user,kind] of [[b,'group'],[a,'direct']]){
+      const {screen,p}=user;
+      if(user===a){
+        dmRows.unshift({...dmRows[0],id:id(410),body:clusterMessage,sent_at:'2026-12-07T04:10:00.000Z'});
+        await screen.getByRole('button',{name:'All group chats'}).tap();
+        await screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(screen);
+      }
+      await p.setViewportSize({width:320,height:700});
+      await details(user);await hub(user,'Search');
+      const input=screen.getByRole('searchbox',{name:'Search conversation',exact:true});
+      for(const [key,term] of [['skin','👩'],['family','👧']]){
+        await input.fill(term);
+        const mark=screen.locator('.hub-matches mark').first();
+        await mark.waitFor({state:'attached'});
+        hits.push([await mark.textContent(),await mark.isVisible()]);
+        await capture(user,kind+'-'+key);
+      }
+    }
+    console.log('Search highlights',hits);
+    assert.deepEqual(hits,['👩🏽‍💻','👨‍👩‍👧‍👦','👩🏽‍💻','👨‍👩‍👧‍👦'].map(text=>[text,true]));
+    return;
+  }
   if(process.env.EVERCRAFT_PERSONAL_PINS==='1'){
     const checks=[];
     for(const [user,kind] of [[b,'group'],[a,'direct']]){

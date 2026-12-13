@@ -1,3 +1,9 @@
+## Conversation search highlights on #386
+
+Keep the full grapheme together when highlighting a match inside a family, flag, keycap or modified emoji. A partial match split the family into four faces in WebKit and produced an invisible mark in Chromium. Querying the trailing surrogate avoids a WebKit boundary error. Counting hits beyond the displayed page now skips snippet work.
+
+Run installed-group-dm.browser.cjs with EVERCRAFT_SEARCH_CLUSTERS=1. Direct and group phone fixtures in Chromium and WPE WebKit showed the full, visible matches at 320 px after the fix. Eight focused text tests passed. Hardware and protected acceptance remain open. No release switches changed.
+
 ## Directory title compatibility on #386
 
 Retain #441 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.

@@ -336,7 +336,7 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
       for(const [id,item] of [...(history?.entries()??getRecords())].reverse()){
         const mine=item.mine??(group?item.row.dataset.mine==='true':item.row.dataset.sender==='self');
         if(filter!=='All'&&mine!==(filter==='From me'))continue;
-        const snippet=match(plainBody(item.body));
+        const snippet=match(plainBody(item.body),total<limit);
         if(!snippet)continue;
         total++;
         if(total>limit)continue;

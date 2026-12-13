@@ -50,3 +50,13 @@ test('print details come only from the matching local catalogue entry',()=>{
   assert.equal(linkSummary(uri+'?mv=9',cards).context,'ABC #2 · Mana value 0');
   assert.equal(linkSummary(uri+'.invalid',cards).context,undefined);
 });
+test('partial emoji and combining character searches mark complete graphemes',()=>{
+  for(const [query,cluster] of [['👧','👨‍👩‍👧‍👦'],['👩','👩🏽‍💻'],['🇦','🇨🇦'],['1','1️⃣'],['q','q\u0301']]){
+    const find=messageMatcher(query);
+    const text='a '+cluster+' b';
+    assert.deepEqual(find(text),{before:'a ',match:cluster,after:' b'});
+    assert.equal(find(text,false),true);
+    assert.equal(find('other',false),false);
+  }
+  assert.equal(messageMatcher('')('recent',false),true);
+});

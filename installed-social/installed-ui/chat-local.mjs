@@ -146,23 +146,36 @@ export function localAlerts(host,signal){
 
 // Search only authorized text supplied by the active conversation. Keep match
 // offsets in the original case (some Unicode case folds change string length).
+let graphemes;
 export function messageMatcher(value){
   const clean=text=>text.normalize('NFC').replace(/\s+/gu,' ').trim();
   const term=clean(value);
   const literal=term&&new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'iu');
-  const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
-  return text=>{
+  if(!graphemes&&typeof Intl.Segmenter==='function')graphemes=new Intl.Segmenter(undefined,{granularity:'grapheme'});
+  return (text,preview=true)=>{
     const message=clean(text);
     if(!message)return null;
+    // Count matches beyond the visible page without allocating snippets.
+    if(!preview)return !literal||literal.test(message);
     if(!literal)return {before:message,match:'',after:''};
     const found=literal.exec(message);
     if(!found)return null;
     // Keep the match near the start even on small screens. Don't split a
     // composed character or family emoji at the snippet boundary.
-    const offset=Math.max(0,found.index-12);
-    const start=offset?(segmenter?.segment(message).containing(offset)?.index??
+    // A mark boundary inside a ligature can produce a zero-width highlight.
+    // Expand both ends, including a query inside a joined emoji or flag.
+    const parts=/[^\x00-\x7f]/.test(message)?graphemes?.segment(message):null;
+    // WebKit can include the preceding character when containing() is
+    // called on a leading surrogate. Query the other half of that pair.
+    const containing=i=>parts?.containing(message.codePointAt(i)>0xffff?i+1:i);
+    const first=containing(found.index)?.index??found.index;
+    const end=found.index+found[0].length;
+    const tail=containing(end-1);
+    const last=tail?tail.index+tail.segment.length:end;
+    const offset=Math.max(0,first-12);
+    const start=offset?(containing(offset)?.index??
       (/[\uDC00-\uDFFF]/.test(message[offset])?offset-1:offset)):0;
-    return {before:(start?'…':'')+message.slice(start,found.index),
-      match:found[0],after:message.slice(found.index+found[0].length)};
+    return {before:(start?'…':'')+message.slice(start,first),
+      match:message.slice(first,last),after:message.slice(last)};
   };
 }
