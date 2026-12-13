@@ -8995,7 +8995,7 @@ function enlargedSelection(image){
   if(image.closest("#cdimg")){
     const currentExact=!q.p||(q.c.sid?q.p.id===q.c.sid:
       q.p.set?.toLowerCase()===q.c.set?.toLowerCase()&&String(q.p.collector_number)===String(q.c.cn));
-    const group=q.directory&&q.tileReleaseGroup&&currentExact;
+    const group=q.directory&&currentExact?q.tileReleaseGroup:null;
     const release=group?{release:true,releaseGroup:group,key:releaseViewerKey(q.c)}:{};
     if(q.p)return {...printingPreviewSelection(q.c,q.p,q.fin),...release,directoryDetail:q.directory};
     if(q.directory){
@@ -10384,7 +10384,7 @@ function Jd(){
       '<button class="btn sm" data-a="cxsearchfocus">Search cards</button>');
   const recommended=!fits&&view!=="printings"?matched.slice().sort((a,b)=>(b.matches[0].strength==="strong")-(a.matches[0].strength==="strong")||b.matches[0].score-a.matches[0].score).slice(0,3):[];
   return directoryToolbar(view,allDecks,decks,matched.length,!fits&&view!=="printings"&&!decks.length?(allDecks.length?"Choose analyzed decks to check for fits.":"Analyze a saved deck to check for fits."):"")+'<section class="directory-section" id="directory-panel" role="tabpanel" aria-labelledby="directory-tab-'+view+'">'+
-    '<div class="directory-heading-row"><h2 class="directory-heading" tabindex="-1">'+(upcomingFallback.length?"Upcoming previews":view==="released"?"Discover cards":La[view])+'</h2>'+
+    '<div class="directory-heading-row"><h2 class="directory-heading" tabindex="-1">'+(upcomingFallback.length?La.upcoming:La[view])+'</h2>'+
     (view==="printings"?(size>limit?'<button type="button" class="link" data-a="cxallprint" aria-controls="directory-panel">See all '+m.next+'</button>':""):
       upcomingFallback.length?'<button class="link" data-a="cxv" data-v="upcoming">See all '+m.next+'</button>':'<a class="link" href="'+link+'">See all '+m.next+'</a>')+'</div>'+
     (visible.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory">'+

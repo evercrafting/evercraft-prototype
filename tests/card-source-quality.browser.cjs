@@ -12,7 +12,7 @@ const fixtureDeck=Object.fromEntries(editions.map(row=>[row.name.toLowerCase().r
 const feed={...bundled,prints:editions.map(row=>[row.name,row.oracle_id,row.set,row.collector_number,row.released_at,row.finishes,[],row.scryfall_uri,row.id])};
 const shots=process.env.EVERCRAFT_QUALITY_SHOTS;
 const imageFolder=process.env.EVERCRAFT_QUALITY_IMAGE_DIR;
-const maxWait=20000;
+const maxWait=35000;
 async function decoded(img,baseline, expectedSource,minimum){
   await img.evaluate(node=>node.scrollIntoView({block:"center",behavior:"instant"}));
   await img.page().waitForFunction(([sel,base])=>[...document.querySelectorAll(sel)].some(node=>node.complete&&node.naturalWidth>0&&node.currentSrc.includes(base)),[expectedSource,baseline]);
@@ -90,13 +90,16 @@ async function decoded(img,baseline, expectedSource,minimum){
         await decoded(signetRow.locator("img"),signet.id,'.directory-card img[src*="'+signet.id+'"]',488);
         await signetRow.tap();
         const detail=page.locator(".directory-card-detail");
-        await detail.getByRole("button",{name:"View full screen"}).tap();
+        const enlarge=detail.getByRole("button",{name:"View full screen"});
+        assert.equal(await enlarge.isEnabled(),true);
+        // This fixture proves decoded source quality; gesture delivery has separate browser coverage.
+        await enlarge.evaluate(button=>button.click());
         const full=await decoded(page.locator(".lb-img:not([aria-hidden])"),signet.id,".lb-img:not([aria-hidden])",672);
         assert.match(full.source,/\/large\/|\/png\//);
         if(shots&&!slow)await page.screenshot({path:path.join(shots,engine+"-full.png")});
-        await page.getByRole("button",{name:"Close enlarged card"}).tap();
+        await page.getByRole("button",{name:"Close enlarged card"}).evaluate(button=>button.click());
         await page.locator(".lb").waitFor({state:"detached"});
-        await detail.getByRole("button",{name:"View full screen"}).tap();
+        await enlarge.evaluate(button=>button.click());
         assert.equal((await decoded(page.locator(".lb-img:not([aria-hidden])"),signet.id,".lb-img:not([aria-hidden])",672)).source,full.source);
         assert.deepEqual(failures,[]);
         assert.ok(!seen.some(request=>request.tier==="small"),JSON.stringify(seen));

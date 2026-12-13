@@ -96,6 +96,8 @@ async function main() {
     await foundry.locator(".directory-card").tap();
     await page.getByRole("button",{name:"View full screen"}).tap();
     await exactArtwork(/trk\/295|a7758cc6-4e18-48a5-8720-5f42b5cd9d31/);
+    await page.waitForFunction(()=>window.__ec?.LB?.()?.phase==="open");
+    assert.ok(await page.evaluate(()=>window.__ec.LB().list.length>1),"shared print gallery retains its neighbors");
     const cdp=await context.newCDPSession(page);
     const {width,height}=page.viewportSize();
     const x=Math.round(width/2+60),y=Math.round(height/2);

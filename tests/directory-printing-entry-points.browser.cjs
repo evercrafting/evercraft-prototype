@@ -44,6 +44,14 @@ const feed={...bundled,prints:rows};
     await directory.locator(".directory-card").first().waitFor().catch(async error=>{
       console.error("Directory state:",(await page.locator("body").innerText()).slice(0,1200),errors);throw error;
     });
+    const labelBoxes=await page.locator(".directory-tabs").evaluate(tabs=>[...tabs.querySelectorAll("button")].map(button=>{
+      const range=document.createRange();
+      range.selectNodeContents(button);
+      return {size:button.getBoundingClientRect().height,rects:[...range.getClientRects()].map(r=>({left:r.left,right:r.right}))};
+    }));
+    assert.ok(labelBoxes.every(label=>label.size>=44&&label.rects.length<=2));
+    assert.ok(labelBoxes.slice(1).every((label,i)=>
+      Math.min(...label.rects.map(r=>r.left))-Math.max(...labelBoxes[i].rects.map(r=>r.right))>=6));
     assert.equal(await count(directory),12);
     await checkGrid(directory);
     const offset=await page.locator(".directory-page").evaluate(el=>{el.scrollTop=250;return el.scrollTop;});
