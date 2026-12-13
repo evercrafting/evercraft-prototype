@@ -1,3 +1,7 @@
+## Restore Card Directory heading entrance
+
+`work/directory-title-motion` reconnects the Card Directory heading's existing ID to the shared text entrance used by Tools. It does not change the masthead, artwork, duration, easing, route, state or other animation behavior. Verify exact shared frames via the normal mobile navigation, no search/category replays, and the unchanged reduced-motion path. Release only after matching Pages shell verification and rollback.
+
 ## Align New Releases product reminder controls
 
 `work/release-reminder-alignment` puts the existing reminder switch at the right of one shared action row for featured expansions, Commander precons and Secret Lair. Existing Details stays at left; expansion content flows under the controls without moving the reminder into a second row. Cards without a verified reminder time keep their existing visibility and availability rules. The product artwork, source links, delivery, storage and IDs are unchanged. Verify the normal mobile menu entry, tap targets, opened and closed Details, and saved state through a reload in Chromium and WebKit, then confirm the protected Pages revision and rollback. Physical handset testing is separate.
