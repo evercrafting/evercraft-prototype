@@ -5,9 +5,9 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
 const expected=require("./fixtures/viewer-printings.json").find(card=>card.name==="Sol Ring"&&card.set==="fic"&&card.collector_number==="359");
 const alternate={...expected,id:"fb34c7ed-88ec-4f9e-81d7-64d6384aa001",set:"tqa",collector_number:"44"};
 const offColor={...expected,name:"Swords to Plowshares",id:"fb34c7ed-88ec-4f9e-81d7-64d6384aa002",
-  oracle_id:"fb34c7ed-88ec-4f9e-81d7-64d6384aa003",set:"tqa",collector_number:"51",color_identity:["W"],type_line:"Instant",mana_cost:"{W}"};
+   oracle_id:"b1544f21-7e98-461b-aed5-e748b0168c52",set:"frc",collector_number:"37",color_identity:["W"],type_line:"Instant",mana_cost:"{W}"};
 const future={...expected,name:"Skullclamp",id:"fb34c7ed-88ec-4f9e-81d7-64d6384aa004",
-  oracle_id:"fb34c7ed-88ec-4f9e-81d7-64d6384aa005",set:"tqa",collector_number:"52",released_at:"2027-04-09",legalities:{commander:"not_legal"}};
+   oracle_id:"65986c1b-8e51-4604-b685-d82fa7d1263a",set:"moc",collector_number:"379",released_at:"2027-04-09",legalities:{commander:"not_legal"}};
 const paper=[alternate,expected,offColor,future];
 const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
 (async()=>{
@@ -59,7 +59,9 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
       if(url.hostname==="cards.scryfall.io")return route.fulfill({path:path.join(__dirname,"../img/sol-ring-lg.webp"),contentType:"image/webp"});
       return route.abort();
     });
+    const events=[];
     const page=await ctx.newPage(), errors=[];
+    page.on("request",request=>{if(new URL(request.url()).hostname==="api.scryfall.com")events.push(request.url())});
     page.on("pageerror",error=>errors.push(error.message));
     await page.clock.setFixedTime(new Date("2026-12-13T19:00:00Z"));
     page.setDefaultTimeout(24000);
@@ -74,7 +76,10 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
     async function handoff(card){
       await page.evaluate(value=>{window.scanQA=value},{name:card.name,footer:card.collector_number+" "+card.set.toUpperCase()+" EN"});
       await add.getByRole("button",{name:"Scan into this deck"}).tap();
-      await scanner.getByText("Matched printing",{exact:true}).waitFor();
+      await scanner.getByText("Matched printing",{exact:true}).waitFor().catch(async error=>{
+        console.error("Scanner fixture",card.name,card.set,card.collector_number,await scanner.innerText().catch(()=>"Scanner detached"),events,await page.evaluate(()=>({track:window.scanQATrack?.readyState,capture:typeof HTMLCanvasElement.prototype.captureStream})));
+        throw error;
+      });
       await scanner.getByRole("button",{name:card.name,exact:true}).tap();
       await scanner.waitFor({state:"detached"});
       await picker.getByRole("heading",{name:"Choose a printing"}).waitFor();
@@ -84,6 +89,8 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
       assert.deepEqual((await save()).cards,before.cards);
       assert.deepEqual((await save()).pr,before.pr);
     }
+    await handoff(expected);
+    await page.keyboard.press("Escape");
     await handoff(offColor);
     await page.locator("#pkuse").tap();
     await picker.getByText("Outside commander color identity",{exact:true}).waitFor();
