@@ -1,12 +1,16 @@
-## Bell integration on #421
+## Reply composer on #423
+
+#386 shares a persistent reply source and cancel button between the direct and group composer implementations. Verify that cancel after blur leaves the keyboard dismissed, keyboard users can return to the draft and opening the original leaves the draft intact. Keep #423 assets for additive rollback and respect the existing authorization holds.
+
+## Bell integration on #423
 
 Retain #418 grouping, avatar lifetime, read routing and session checks when changing the conversation entry. Recompute only the local badge when mute settings change. Run notifications-center and installed-group-dm on both engines, plus upgrade and rollback. Keep independent authorization holds.
 
-## Message action rendering and #421 compatibility
+## Message action rendering and #423 compatibility
 
 The first combined WebKit run caught a shared selector hiding the media background during drag. Keep the action dimmer separate and verify the viewer background is visible and follows the finger without a CSS opacity transition.
 
-#386 preserves the artwork, scanner, viewer, deck title, shared panel and viewer motion changes through #421. A 24-message group previously created 23 opacity transitions when dismissing the actions menu. Keep the selected content in place and use one clipped shade in direct and group conversations. Check both engines, a tall message and return from the menu. Keep the #421 additive rollback reference and all independent authorization and protected service holds. Earlier baselines below are historical.
+#386 preserves the artwork, scanner, viewer, deck title, shared panel and viewer motion changes through #423. A 24-message group previously created 23 opacity transitions when dismissing the actions menu. Keep the selected content in place and use one clipped shade in direct and group conversations. Check both engines, a tall message and return from the menu. Keep the #423 additive rollback reference and all independent authorization and protected service holds. Earlier baselines below are historical.
 
 ## Interrupting a returning message
 
@@ -156,23 +160,33 @@ Both composers use native field sizing where supported with one measured fallbac
 
 The separate voice-note module has no installed import, cache entry or approved upload path. Run tests/voice-note.browser.cjs for local capture with generated audio in Chromium, waveform, playback, seeking, cancellation and retry. The Linux WebKit build lacks MediaRecorder and tests generated PCM playback and control omission only. A reviewed audio envelope, broker authorization, content verification, storage, deletion and cross-platform playback tests are still required before wiring this into the composer. Do not send audio through the image or text endpoints.
 
-## Bell integration on #421
+## Reply composer on #423
+
+#383 shares a persistent reply source and cancel button between the direct and group composer implementations. Verify that cancel after blur leaves the keyboard dismissed, keyboard users can return to the draft and opening the original leaves the draft intact. Keep #423 assets for additive rollback and respect the existing authorization holds.
+
+## Bell integration on #423
 
 Retain #418 grouping, avatar lifetime, read routing and session checks when changing the conversation entry. Run notifications-center and installed-group-dm on both engines, plus upgrade and rollback. Keep independent authorization holds.
 
-## Message action rendering and #421 compatibility
+## Message action rendering and #423 compatibility
 
-#383 preserves the artwork, scanner, viewer, deck title, shared panel and viewer motion changes through #421. A 24-message group previously created 23 opacity transitions when dismissing the actions menu. Keep the selected content in place and use one clipped shade in direct and group conversations. Check both engines, a tall message and return from the menu. Keep the #421 additive rollback reference and all independent authorization and protected service holds. Earlier baselines below are historical.
+#383 preserves the artwork, scanner, viewer, deck title, shared panel and viewer motion changes through #423. A 24-message group previously created 23 opacity transitions when dismissing the actions menu. Keep the selected content in place and use one clipped shade in direct and group conversations. Check both engines, a tall message and return from the menu. Keep the #423 additive rollback reference and all independent authorization and protected service holds. Earlier baselines below are historical.
 
 ## Installed conversation gestures and layout
 
 #383 tracks the fixed swipe sample separately from settled reply geometry. After the overloaded WebKit failure on #389, keep reporting extra settle time and verify both chat types, reduced motion and hardware keyboard transitions. The additional wait is bounded and does not certify motion performance.
 
-Codex owns `work/social-gesture-refinement` on #421 (`49a598f`). PR #383 retains #384 guest styling and #385 notification CSS. Retain the #387 stats stylesheet. Keep the #388 library heading and app pin. Preserve the #389 pricing resolver and cache pins. Keep #390 artwork and cache pins. Preserve #391 market covers. Retain #392 stable prices and #393 Commander framing. Preserve #399 source recovery, cover editing and privacy updates. Retain #400 through #404 Decklist save, NEW badge, removal and heading changes. Keep #405 floating confirmations and persistent actionable warnings. Retain the shared card panel and use #421 for additive rollback, keeping new paths available. See the PR for exact mobile and cache verification. Independent review and production verification remain open. Compare the conversation modules to friends-touch, group-touch, touch-tools and emoji-touch. The active stylesheet replaces motion.css and touch.css. All previous resources remain available for cache misses and additive rollback. No storage, session, service, presence or reaction flag changes.
+Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains #384 guest styling and #385 notification CSS. Retain the #387 stats stylesheet. Keep the #388 library heading and app pin. Preserve the #389 pricing resolver and cache pins. Keep #390 artwork and cache pins. Preserve #391 market covers. Retain #392 stable prices and #393 Commander framing. Preserve #399 source recovery, cover editing and privacy updates. Retain #400 through #404 Decklist save, NEW badge, removal and heading changes. Keep #405 floating confirmations and persistent actionable warnings. Retain the shared card panel and use #423 for additive rollback, keeping new paths available. See the PR for exact mobile and cache verification. Independent review and production verification remain open. Compare the conversation modules to friends-touch, group-touch, touch-tools and emoji-touch. The active stylesheet replaces motion.css and touch.css. All previous resources remain available for cache misses and additive rollback. No storage, session, service, presence or reaction flag changes.
 
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Refresh Card Directory and New in Magic discovery
+
+The existing Cards route keeps exact printing, finish, price and legality, with full-card three-column grid/List preferences, exact artwork enlargement, a single advanced filter sheet, scroll state and recommendations from the existing saved-deck analysis. If Just Released has no recent entries, the first visible artwork is clearly labeled Upcoming previews, not presented as released inventory. New in Magic uses the unchanged official feed, an artwork-led feature, confirmed-date calculations, grouped previews/products and one reminder control with access to existing saved reminders and settings. No new backend, data source, overlay framework, or permission. Styles are scoped to Cards and New in Magic and reuse the sidebar glass tokens.
+
+Release evidence belongs on the integration PR: mobile Chromium and WebKit screenshots and regressions, exact Pages bytes, the prior published revision as rollback, and separate physical device acceptance. Keep release dates without a confirmed time as calendar dates rather than inventing a sale time.
 
 ## Scope page-header frost to the five primary routes
 

@@ -1,3 +1,4 @@
+import {mountReply} from './reply-preview.mjs';
 import {placeActions} from './action-shade.mjs';
 import {localAlerts,chatLinks,addLinkCard} from './chat-local.mjs';
 import {conversationInfo} from './conversation-info.mjs';
@@ -159,7 +160,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     }
     for(const [id,item] of records)item.row.classList.toggle('chat-pinned',saved.includes(id));
   }
-  let replyHeight=0,reveal,shiftRows,sourceMotion,closing,slot,replySource,replyName,replyText,following=false;
+  let replyHeight=0,reveal,shiftRows,sourceMotion,closing,slot,replySource,replyView,following=false;
   const returns=new Map();
   function stopMotion(){
     reveal?.cancel();reveal=null;
@@ -180,9 +181,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     stopSource();
     closing=null;
     stopMotion();
-    bar.hidden=true;bar.inert=false;
-    replyName.textContent=replyText.textContent='';
-    replySource.removeAttribute('aria-label');
+    replyView.clear();
   }
   function slidePreview(opening){
     if(reduce.matches||signal.aborted){
@@ -731,10 +730,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     const entering=!target;
     target=id;prefix='↪ ['+id+']\n';
     input.maxLength=2000-prefix.length;
-    replyName.textContent='Replying to '+(ownMessage(item)?'yourself':item.author);
-    replyText.textContent=preview(item);
-    replySource.setAttribute('aria-label',replyName.textContent+'. '+replyText.textContent+'. Show original message');
-    bar.hidden=false;
+    replyView.show(ownMessage(item)?'yourself':item.author,preview(item));
     // The preview is always two single lines. Changing the reply destination
     // should not collapse the dock, rebuild controls or restart the reveal.
     if(entering){
@@ -869,22 +865,8 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     // The keyboard resizes the shell. Only the middle row scrolls.
     dock=add(host.querySelector('.social-shell'),'div','','chat-dock');
     dock.append(form);
-    slot=add(dock,'div','','reply-slot');
-    bar=add(slot,'div','','chat-reply');bar.hidden=true;
-    dock.prepend(slot);
-    add(bar,'i','').setAttribute('aria-hidden','true');
-    replySource=action(bar,'',()=>{if(target)jump(target);},'reply-source');
-    replyName=add(replySource,'strong','');
-    replyText=add(replySource,'span','');
-    replyText.setAttribute('aria-live','polite');
-    const clear=action(bar,'×',event=>{
-      reset();
-      // Mouse and touch keep an active draft focused via mousedown below.
-      // Only keyboard or assistive activation should move focus back from
-      // the disappearing control after the user dismissed the keyboard.
-      if(event.detail===0&&document.activeElement!==field)field.focus({preventScroll:true});
-    });
-    clear.setAttribute('aria-label','Cancel reply');
+    replyView=mountReply(dock,field,()=>{if(target)jump(target);},reset,signal);
+    ({slot,bar,source:replySource}=replyView);
     field.setAttribute('inputmode','text');
     field.setAttribute('autocapitalize','sentences');
     field.autocomplete='off';

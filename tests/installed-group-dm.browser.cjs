@@ -1382,7 +1382,10 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.p.emulateMedia({reducedMotion:'reduce'});
   await swipe(a,a.screen.getByText('Reply test',{exact:true}).last(),-1);
   assert(await replyControl.evaluate(el=>el.isConnected&&el.innerText.includes('Reply test')));
+  await draft.evaluate(el=>el.blur());
   await a.screen.getByRole('button',{name:'Cancel reply',exact:true}).tap();
+  assert(await draft.evaluate(el=>document.activeElement!==el),'touch cancel must not reopen the keyboard');
+  assert(await replyControl.evaluate(el=>el.isConnected&&!el.textContent&&!el.hasAttribute('aria-label')));
   await a.p.emulateMedia({reducedMotion:'no-preference'});
   await draft.focus();
   const viewport=a.p.viewportSize();

@@ -1,0 +1,74 @@
+const assert=require("node:assert/strict");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {useLocalLibrary}=require("./support/local-home-screen.cjs");
+const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8561/";
+const screenshot=process.env.EVERCRAFT_QA_SCREENSHOTS;
+async function compare(engine,device,width){
+  const browser=await engine.launch(engine===chromium?{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}:{});
+  try{
+    const context=await browser.newContext({...devices[device],viewport:{width,height:844},
+      timezoneId:"America/Chicago",serviceWorkers:"block"});
+    await useLocalLibrary(context,"Magic QA");
+    await context.route(url=>url.origin!==new URL(base).origin,route=>route.abort());
+    const page=await context.newPage();page.setDefaultTimeout(10000);
+    const errors=[];
+    page.on("pageerror",error=>{errors.push(error.message);console.error(error.message)});
+    await page.clock.setFixedTime(new Date("2026-12-13T17:00:00Z"));
+    await page.goto(base+"#/home");
+    await page.getByRole("button",{name:"Open menu"}).tap();
+    await page.getByRole("dialog",{name:"Menu"}).getByRole("link",{name:"New in Magic",exact:true}).tap();
+    await page.getByRole("heading",{name:"New in Magic"}).waitFor();
+    const hero=page.locator(".magic-feature");
+    await hero.waitFor();
+    assert.match(await hero.textContent(),/Blood in the Water.*Feb.*54 days away/);
+    await hero.locator("img").evaluate(img=>img.decode());
+    assert.equal(await hero.locator("img").evaluate(img=>getComputedStyle(img).objectFit),"contain");
+    assert.equal(await page.locator(".cards-surface").evaluate(el=>getComputedStyle(el,"::before").filter),"none");
+    const documentFits=()=>page.evaluate(()=>document.documentElement.scrollWidth===innerWidth);
+    assert.equal(await documentFits(),true);
+    const capture=async name=>{if(screenshot)await page.screenshot({path:screenshot+"/"+engine.name()+"-"+width+"-"+name+".png"})};
+    await capture("previews");
+    const reminder=hero.getByRole("checkbox",{name:/Remind me at release/});
+    await reminder.tap();
+    assert.equal(await reminder.isChecked(),true);
+    const manage=page.getByLabel("Release reminders",{exact:true});
+    await manage.tap();
+    await page.getByRole("heading",{name:"Saved reminders 1"}).waitFor();
+    const pause=page.getByRole("checkbox",{name:"Magic release reminders"});
+    await pause.uncheck();
+    await capture("saved");
+    await manage.focus();
+    await page.keyboard.press("Escape");
+    assert.equal(await manage.evaluate(el=>el.parentNode.open),false);
+    await page.reload();
+    await manage.tap();
+    assert.equal(await pause.isChecked(),false);
+    await page.getByRole("heading",{name:"Saved reminders 1"}).waitFor();
+    await page.locator("[data-magic-saved]").getByRole("link",{name:/Blood in the Water/}).tap();
+    const item=page.locator('[data-release-id="precon:nac:blood-in-the-water"]');
+    await item.waitFor();
+    await page.waitForFunction(()=>document.activeElement.dataset.releaseId==="precon:nac:blood-in-the-water");
+    assert.equal(await item.getByRole("checkbox").isChecked(),true);
+    await item.locator("img").evaluate(img=>img.decode());
+    await capture("precons");
+    await page.getByRole("tab",{name:"Secret Lair"}).tap();
+    await page.locator(".magic-product-group .release-card").first().waitFor();
+    await capture("lair");
+    assert.equal(await documentFits(),true);
+    const search=page.getByRole("searchbox",{name:"Search new releases"});
+    await search.fill("merfolk regiment");
+    const result=page.locator(".magic-result").getByRole("link",{name:/Merfolk Regiment/}).first();
+    await result.waitFor();
+    assert.ok((await result.boundingBox()).width>180);
+    await search.fill("zqtxy nonexistent");
+    await page.getByRole("button",{name:"Clear search"}).tap();
+    assert.equal(await search.inputValue(),"");
+    assert.deepEqual(errors,[]);
+    console.log(engine.name()+" "+width+"px: verified Home menu entry, crisp header/art, calendar countdown, search, product groups, reminder setting/save/reopen/deep link.");
+  }finally{await browser.close()}
+}
+(async()=>{
+  await compare(webkit,"iPhone 13",390);
+  await compare(chromium,"Pixel 7",360);
+  await compare(webkit,"iPhone 13",320);
+})().catch(error=>{console.error(error);process.exitCode=1});
