@@ -503,19 +503,19 @@ body.chrome #app>.bar:has(+main.screen){
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
-/* The page's live backdrop belongs to the page, not a sibling portal.
-   Stop sampling it while a foreground surface owns the viewport. The
-   foreground surface keeps its existing glass treatment and z-order. */
-body.chrome:not(.viewing):not(:has(> :is(.adder-viewport,.sheet,.drawer,.viewer,.lb,.scanv,dialog[open]))) #app:has(>.bar+main.screen)::before{
+/* The page frost is a real, removable layer below the header controls.
+   The selector is also a same-paint guard during native dialog mounting. */
+#app > .primary-header-frost{
   z-index:19;
-  content:"";
   position:absolute;
   inset:0 0 auto;
   height:var(--glass-bar-height);
   pointer-events:none;
-  -webkit-backdrop-filter:blur(10px) saturate(1.16);
-  backdrop-filter:blur(10px) saturate(1.16);
+  -webkit-backdrop-filter:blur(10px) saturate(1.16)!important;
+  backdrop-filter:blur(10px) saturate(1.16)!important;
 }
+body:has(> :is(.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]),dialog[open])
+  #app > .primary-header-frost{display:none;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .bar .bar-row{position:relative;z-index:1}
 .bar .brand .w{width:88px;height:auto;aspect-ratio:1203 / 231}
 .bar .avbtn .nav-avatar{width:36px;height:36px;overflow:hidden}
@@ -1648,6 +1648,12 @@ html:has(.adder){overscroll-behavior-x:none}
 .viewer .slot[data-art-unavailable="true"]:not(.side) .slide[data-art-name]:not(:has(.hi.on))::after{content:"Artwork unavailable"}
 
 .notify-bell{position:relative;flex:0 0 44px;width:44px;height:44px;color:var(--text)}
+/* Safari may classify restored focus after a touch swipe as focus-visible.
+   Keep the accessible focus target without drawing a ring for pointer input. */
+.notify-bell:focus{outline:none}
+.notify-bell:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
+html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
+
 .notify-dot{position:absolute;right:7px;top:6px;width:8px;height:8px;border-radius:50%;background:#60a5fa;box-shadow:0 0 0 2px var(--bg)}
 .sheet.notification-sheet{
   inset:0;
