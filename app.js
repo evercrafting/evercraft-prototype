@@ -14112,9 +14112,14 @@ function playtestDeckContents(){
   const quantities=Object.keys(b.qty).filter(slug=>F[slug]&&b.qty[slug]>0).sort();
   return JSON.stringify([E.cmd,quantities.map(slug=>[slug,b.qty[slug]])]);
 }
+function playtestTrialCopiesMatch(card,exact){
+  if(!exact||!(b.qty[card.s]>0))return true;
+  const current=ge(card);
+  return (current?.id||(!current&&card.sid))===exact.id&&hn(card)===exact.finish;
+}
 function syncPlaytestDeck(){
   if(S.id!==E.id){Na();return}
-  if(S.contents===playtestDeckContents()&&(!S.trial||playtestTrialAllowed(S.trial.out,S.trial.inn)))return;
+  if(S.contents===playtestDeckContents()&&(!S.trial||playtestTrialAllowed(S.trial.out,S.trial.inn)&&playtestTrialCopiesMatch(playtestKnownCard(S.trial.inn),S.trial.exact)))return;
   const wasPlaying=S.phase!=="start";
   Na();
   S.deckChanged=wasPlaying;
@@ -14584,7 +14589,7 @@ async function beginPlaytestTrial(swap){
   pendingPlaytestTrial=request;
   const current=()=>pendingPlaytestTrial===request&&M.base==="play"&&E===request.deck&&S===request.state;
   try{
-    let exact=null;
+    let exact=null,legalCard=card;
     if(swap.printing){
       const pick=swap.printing;
       if(!exactArtworkPrinting(pick.id)||!Object.hasOwn(Ne,pick.finish))throw Error("Invalid saved edition");
@@ -14596,8 +14601,17 @@ async function beginPlaytestTrial(swap){
           String(raw.collector_number)!==String(pick.cn)||raw.lang!==pick.lang||!raw.games?.includes("paper")||
           !raw.finishes?.includes(pick.finish))throw Error("Printing no longer verifies");
       exact={id:raw.id,set:raw.set,cn:raw.collector_number,lang:raw.lang,finish:pick.finish};
+      legalCard={...card,preview:false,legal:raw.legalities?.commander,released:raw.released_at};
     }
     if(!current()||!playtestTrialAllowed(swap.out,swap.inn))return;
+    if(Xl(legalCard)||legalCard.legal!=="legal"||exact&&!/^\d{4}-\d{2}-\d{2}$/.test(legalCard.released||"")){
+      A("Release or Commander legality isn’t verified. Kept in Test Next; your current playtest is unchanged.",false);
+      return;
+    }
+    if(!playtestTrialCopiesMatch(card,exact)){
+      A("Playtest can’t mix printings or finishes of the same card yet. Kept in Test Next; your hand is unchanged.",false);
+      return;
+    }
     if(!$(card.s))te[card.s]=card;
     S.trial={...swap,exact};
     Na(true);

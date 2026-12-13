@@ -10,13 +10,22 @@ const exact={id:printing.id,set:printing.set,cn:printing.collector_number,lang:p
   try{
     const context=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width:320,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
     await useLocalLibrary(context,"Playtest QA");
-    let seen=0,valid=false;
+    const plainsOracle="bc71ebf6-2056-41f7-be35-b2e5c34afa99";
+    const original={id:"1fed32ce-59df-4bbd-b117-c1ba764bec17",set:"qa1",cn:"20",lang:"en",finish:"nonfoil"};
+    const alternate={id:"853b96cc-bd10-4b00-99b5-bd867badb7ff",set:"qa2",cn:"21",lang:"en",finish:"foil"};
+    let seen=0,valid=false,releaseFixture=null;
     await context.route(url=>url.origin!==new URL(server.base).origin,async route=>{
       const url=new URL(route.request().url());
+      const plains=[original,alternate].find(entry=>url.pathname==="/cards/"+entry.id);
+      if(url.hostname==="api.scryfall.com"&&plains){
+        const row={...printing,...plains,name:"Plains",oracle_id:plainsOracle,type_line:"Basic Land — Plains",
+          collector_number:plains.cn,legalities:{commander:"legal"},released_at:"2025-01-01",finishes:["nonfoil","foil"]};
+        return route.fulfill({json:row,headers:{"access-control-allow-origin":"*"}});
+      }
       if(url.hostname==="api.scryfall.com"&&url.pathname==="/cards/"+exact.id){
         seen++;
         return route.fulfill({json:{...printing,lang:exact.lang,prices:printing.prices,
-          collector_number:valid?printing.collector_number:"unverified"},headers:{"access-control-allow-origin":"*"}});
+          collector_number:valid?printing.collector_number:"unverified",...releaseFixture},headers:{"access-control-allow-origin":"*"}});
       }
       if(url.hostname==="cards.scryfall.io")return route.fulfill({path:path.join(__dirname,"../img/sol-ring-lg.webp")});
       return route.abort();
@@ -78,6 +87,53 @@ const exact={id:printing.id,set:printing.set,cn:printing.collector_number,lang:p
       const {cards,pr,tests,protect}=JSON.parse(localStorage.ec5).decks.gandalf;return {cards,pr,tests,protect};
     }),saved);
     assert.equal(seen,2);
+    const mixedBefore=await page.evaluate(({incoming,original,alternate})=>{
+      const state=JSON.parse(localStorage.ec5),deck=state.decks.gandalf;
+      deck.cards={"gandalf-the-white":1,plains:2,"sol-ring":1,"arcane-signet":1,"cosmos-elixir":1,"horn-of-gondor":1,"idol-of-oblivion":1};
+      deck.pr={plains:{...original,set_name:"Original Plains"}};
+      deck.protect=[];
+      deck.tests=[
+        {out:"Arcane Signet",inn:"Plains",status:"testing",why:"Mixed-print trial fixture",printing:alternate},
+        {out:"Sol Ring",inn:"Plains",status:"testing",why:"Same-print trial fixture",printing:original},
+        {out:"Cosmos Elixir",inn:"Phyrexian Altar",status:"testing",why:"Release verification fixture",printing:incoming}
+      ];
+      localStorage.ec5=JSON.stringify(state);
+      return {cards:deck.cards,pr:deck.pr,tests:deck.tests};
+    },{incoming:exact,original,alternate});
+    await page.goto(server.base+"#/deck/gandalf");
+    await page.reload({waitUntil:"domcontentloaded"});
+    await page.getByRole("link",{name:"Playtest",exact:true}).tap();
+    await page.getByRole("button",{name:"Draw seven",exact:true}).tap();
+    await page.waitForFunction(()=>!document.querySelector(".pt-dealing"));
+    const hand=()=>page.locator(".pt-hand .pt-c").evaluateAll(entries=>entries.map(el=>({text:el.innerText,art:el.querySelector("img")?.getAttribute("src")})));
+    const originalHand=await hand();
+    const plainsArtwork=()=>page.locator(".pt-hand img[alt='Plains']").evaluateAll(images=>images.map(image=>image.getAttribute("src")));
+    assert.equal((await plainsArtwork()).length,2,"both original Plains should be in the hand");
+    assert((await plainsArtwork()).every(url=>url.includes(original.id)));
+    await page.getByText("Trial swaps & notes",{exact:true}).tap();
+    const mixed=page.getByRole("button",{name:/Mixed-print trial fixture/});
+    await mixed.tap();
+    await page.locator(".ec-notice-title").filter({hasText:/can’t mix printings or finishes/}).waitFor();
+    assert.equal(await trial.count(),0);
+    assert.deepEqual(await hand(),originalHand,"reject mixed printing without replacing or resetting either copy");
+    const gated=page.getByRole("button",{name:/Release verification fixture/});
+    for(const override of [{released_at:"2099-04-09"},{legalities:{}}]){
+      releaseFixture=override;
+      await gated.tap();
+      await page.locator(".ec-notice-title").filter({hasText:/Release or Commander legality isn’t verified/}).waitFor();
+      assert.equal(await trial.count(),0);
+      assert.deepEqual(await hand(),originalHand);
+    }
+    await page.getByRole("button",{name:/Same-print trial fixture/}).tap();
+    await trial.getByText(/QA1 #20 · Non-foil/).waitFor();
+    await page.getByRole("button",{name:"Draw seven",exact:true}).tap();
+    await page.waitForFunction(()=>!document.querySelector(".pt-dealing"));
+    assert.equal((await plainsArtwork()).length,3,"allowed basic-land trial adds one third copy");
+    assert((await plainsArtwork()).every(url=>url.includes(original.id)));
+    assert.deepEqual(await page.evaluate(()=>{
+      const {cards,pr,tests}=JSON.parse(localStorage.ec5).decks.gandalf;return {cards,pr,tests};
+    }),mixedBefore,"every trial path leaves both saved originals and Test Next unchanged");
+
     assert.deepEqual(errors,[]);
     console.log(engine+" 320: explicit eligible cut, blocked protected paired trial, exact-print rejection/retry/foil, temporary hand and unchanged saved deck PASS");
   }finally{await browser.close();await server.close();}
