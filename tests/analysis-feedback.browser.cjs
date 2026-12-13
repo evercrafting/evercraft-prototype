@@ -35,7 +35,7 @@ const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playw
       return el.closest(".analysis-summary")&&getComputedStyle(el).position!=="fixed"&&
         box.top>=0&&box.bottom<=dock.top+1;
     }),"the invitation stays in the score panel above the dock");
-    await prompt.getByRole("button",{name:/Give feedback/}).click();
+    await prompt.getByRole("button",{name:"Give analysis feedback",exact:true}).click();
     const sheet=page.getByRole("dialog",{name:"How did the analysis do?"});
     await sheet.waitFor();
     assert.equal(await prompt.count(),0);

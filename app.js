@@ -5480,7 +5480,7 @@ function ha(){
   if(first)Ni(first.dataset.jump);
 }
 var Nr=0;window.addEventListener("scroll",function(){Nr||(Nr=requestAnimationFrame(function(){Nr=0,ha()}))},{passive:!0});function Hi(e){var t=E.cmd.map(function(l){return F[l]}),n=Ft(t),a={W:"plains",U:"island",B:"swamp",R:"mountain",G:"forest"}[n[0]]||"wastes",r={plains:"Plains",island:"Island",swamp:"Swamp",mountain:"Mountain",forest:"Forest",wastes:"Wastes"},s=ee(a)||{s:a,n:r[a],tl:"Basic Land \u2014 "+r[a],mc:"",mv:0,usd:.25,set:"FDN",cn:"",ci:[],legal:"legal",ot:"",faces:[{n:r[a],tl:"Basic Land \u2014 "+r[a],mc:"",ot:""}],produced:n.length?[n[0]]:["C"],remote:null,layout:"normal",kw:[]};if(!s.remote&&a!=="plains"){A("Test helper needs a basic for this color; fetching from Scryfall\u2026",!1),Ee("https://api.scryfall.com/cards/named?exact="+r[a]).then(function(l){var c=Wt(l);te[c.s]=c,qt(c),Hi(e)});return}var i=e-ke();if(i<=0){A("Already at "+ke()+".",!1);return}Ga(s),b.hist.push({t:"q",s:s.s,prev:b.qty[s.s]||0}),b.qty[s.s]=(b.qty[s.s]||0)+i,b.base[s.s]===void 0&&(b.base[s.s]=0),A("Test helper: pasted "+i+" "+r[a]+" \xB7 "+Ut(ke()),!0),On(s.s,!0)}function analysisCardLink(card,label,context,count=1,art=false){
-  const image=art&&card?.tl?be(card,{saved:true,thumb:true,decorative:true}):"";
+  const image=art&&card?.tl?'<span class="analysis-card-thumb" aria-hidden="true">'+be(card,{saved:true,thumb:true,decorative:true})+'</span>':"";
   return card?.tl?'<button type="button" class="analysis-card-link" data-card="'+o(card.s)+'" data-ctx="'+o(context)+'">'+image+'<span>'+o(label)+'</span>'+
     (count>1?'<small>×'+count+'</small>':"")+'</button>':'<span class="analysis-card-label">'+o(label)+'</span>';
 }
@@ -5560,7 +5560,10 @@ document.addEventListener("toggle",event=>{
   const details=event.target;
   if(!details.open||!details.closest?.(".analysis-screen"))return;
   for(const template of details.querySelectorAll("template.analysis-lazy-evidence")){
-    if(template.closest("details")===details)template.replaceWith(template.content);
+    if(template.closest("details")!==details)continue;
+    const content=template.content.firstElementChild;
+    template.replaceWith(template.content);
+    if(content)Qa(content);
   }
 },true);
 function analysisRowsFor(roles,keys){
@@ -6182,7 +6185,7 @@ function showAnalysisFeedbackPrompt(deck,run){
   entry.hidden=true;
   slot.insertAdjacentHTML("beforeend",
     '<aside class="analysis-feedback-prompt" aria-label="Analysis feedback invitation">'+
-    '<button class="analysis-feedback-prompt-action" type="button" data-a="analysisfeedback">'+
+    '<button class="analysis-feedback-prompt-action" type="button" data-a="analysisfeedback" aria-label="Give analysis feedback">'+
     '<strong>Did the analysis fit?</strong><span>Give feedback</span></button>'+
     '<button class="ib" type="button" data-a="analysis-feedback-dismiss" aria-label="Dismiss feedback prompt">'+m.x+'</button></aside>');
 }
