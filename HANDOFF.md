@@ -1,3 +1,7 @@
+## Use one Save label on Decklist
+
+The edit bar always says **Save**. It still shows the exact card count and how many to add or cut, also available as the button's accessible description. Existing validation, incomplete deck status, and save confirmation are unchanged. The 100-card and 107-card cases use the same control and retain their separate persisted statuses.
+
 ## Keep NEW visible for just-added cards
 
 Decklist marks a new card NEW immediately. The pending style identifies an unsaved edit; a successful deck or draft save starts the same 24-hour clock used for scanned cards. Existing cards, quantity-only updates, printing-only changes, and initial imported deck contents are not relabeled. Removal and Undo clear pending state, storage failure keeps it unsaved, and a running view drops expired labels without refreshing the app. Legality warnings remain visible. Earlier cards without a recorded timestamp are not backdated.
