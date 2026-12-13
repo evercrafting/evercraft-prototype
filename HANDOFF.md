@@ -1,5 +1,7 @@
 ## Message action rendering and #413 compatibility
 
+The first combined WebKit run caught a shared selector hiding the media background during drag. Keep the action dimmer separate and verify the viewer background is visible and follows the finger without a CSS opacity transition.
+
 #386 preserves the artwork, scanner, viewer, deck title and shared panel changes through #413. A 24-message group previously created 23 opacity transitions when dismissing the actions menu. Keep the selected content in place and use one clipped shade in direct and group conversations. Check both engines, a tall message and return from the menu. Keep the #413 additive rollback reference and all independent authorization and protected service holds. Earlier baselines below are historical.
 
 ## Interrupting a returning message

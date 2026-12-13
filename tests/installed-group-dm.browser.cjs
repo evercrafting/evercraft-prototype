@@ -530,7 +530,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
      const bubble=target.getBoundingClientRect();
      const hole=mask.firstElementChild.getBoundingClientRect();
      return {
-       isolated:mask.matches('.chat-shade[aria-hidden="true"]')&&getComputedStyle(mask).pointerEvents==='none',
+       isolated:mask.matches('.chat-action-shade[aria-hidden="true"]')&&getComputedStyle(mask).pointerEvents==='none',
        aligned:Math.abs(hole.left+hole.width/2-bubble.left-bubble.width/2)<3&&hole.top<bubble.bottom&&hole.bottom>bubble.top,
        fading:actions.parentElement.getAnimations({subtree:true}).filter(a=>a.transitionProperty==='opacity'&&a.effect.target.matches('li')).length
      };
@@ -1560,7 +1560,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   }
   const shade=()=>full.evaluate(el=>Number(getComputedStyle(el.parentNode.querySelector('.chat-shade')).opacity));
   assert.equal(await shade(),1);
-  assert(await full.evaluate(el=>{const layer=el.parentNode.querySelector('.chat-shade');return !layer.textContent&&layer.offsetHeight===el.parentNode.clientHeight&&getComputedStyle(layer).backgroundColor==='rgb(6, 7, 9)';}));
+  assert(await full.evaluate(el=>{const layer=el.parentNode.querySelector('.chat-shade');return getComputedStyle(layer).visibility==='visible'&&!getComputedStyle(layer).transitionProperty.includes('opacity')&&!layer.textContent&&layer.offsetHeight===el.parentNode.clientHeight&&getComputedStyle(layer).backgroundColor==='rgb(6, 7, 9)';}));
   await a.p.mouse.move(cx,cy);await a.p.mouse.down();
   await a.p.mouse.move(cx,cy+36,{steps:3});
   const partial=await shade();
