@@ -1,3 +1,10 @@
+## Preserve commander artwork composition in the actual cover viewport
+
+The Overview banner painted a minimum-scale cover into an artwork region as tall as 700px while the deck information controlled its height. For a 626 × 457 source this forced a large width overscan, even without zoom. A single edge-to-edge art viewport now follows the actual title-free source dimensions independently of the deck controls, with bounded proportions for very wide and portrait art. Library tiles retain the existing content grid; the lower gradient finishes on the deck surface color before any remaining information area. No artwork duplicates, blur, padding strips, masks on the new Overview presentation, or source swapping.
+
+Home, Decks, Overview, Decklist, and the cover editor share the measured illustration dimensions. Legacy saved manual crops stay on their original geometry, new manual crops retain the geometry they previewed, and Reset restores the current automatic frame. Exact print selection, credits, saved deck data and local gestures remain unchanged. Check iPhone-profile WebKit and Pixel-profile Chromium with actual named printings, including both Gisa illustrations, both Doom illustrations, Gandalf, Nahiri, Sephiroth and Kaalia. Keep the prior Pages artifact for rollback and verify served revision separately.
+
+
 ## Refine the existing Notifications center
 
 `work/notification-center-rows` follows the foreground-compositing release #417. The existing bell and sheet retain their route, focus restoration, safe areas, and read and dismissal paths. One compact Today/Earlier list presents local and Social alerts with All/Unread filters, notification-only dismiss (current open view), and an accessible Mark all as read icon. The sidebar glass tokens are reused; text, icons, and shared media sit above the glass. No new notification store, backend, permission, or write endpoint.
