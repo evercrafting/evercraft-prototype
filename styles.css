@@ -2970,21 +2970,29 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
 }
 .magic-screen .precon-release .magic-product-meta{gap:2px 9px;margin-block:5px 4px}
 .magic-screen .precon-release .release-status{font-size:12px;font-weight:600;margin-top:3px}
-.magic-screen .precon-actions{
-  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;
-  column-gap:8px;margin-inline:12px;padding-block:2px 4px;border-top:1px solid var(--line)
+.magic-screen .release-product-actions{
+  --release-reminder-width:124px;
+  position:relative;min-width:0;min-height:51px;margin:0 12px;
+  padding-block:2px 4px;border-top:1px solid var(--line)
 }
-.magic-screen .precon-actions>.release-details{margin:0;min-width:0;border:0}
-.magic-screen .precon-actions>.release-details[open]{grid-column:1/-1}
-.magic-screen .precon-actions>.release-reminder{grid-column:2;justify-self:end;align-self:end}
-.magic-screen .precon-actions .release-details>div{overflow-wrap:anywhere}
-.magic-screen .precon-release .release-details>summary{
-  min-height:44px;padding-block:10px;
+.magic-screen .magic-feature>.release-product-actions{grid-column:1/-1}
+.magic-screen .release-product-actions>.release-details{margin:0;min-width:0;border:0}
+.magic-screen .release-product-actions>.release-reminder{
+  position:absolute;inset-block-start:2px;inset-inline-end:0;
+  width:var(--release-reminder-width);justify-content:flex-end
 }
-.magic-screen .precon-release .release-details:not([open])>summary{border-bottom:0}
-.magic-screen .precon-release .release-details>summary:focus-visible{
+.magic-screen .release-product-actions .magic-bell-face{min-height:44px}
+.magic-screen .release-product-actions .release-details>summary{
+  min-height:44px;padding-block:9px;overflow-wrap:anywhere
+}
+.magic-screen .release-product-actions.has-reminder .release-details>summary{
+  margin-inline-end:calc(var(--release-reminder-width) + 8px)
+}
+.magic-screen .release-product-actions .release-details:not([open])>summary{border-bottom:0}
+.magic-screen .release-product-actions .release-details>summary:focus-visible{
   outline:2px solid var(--chrome-accent);outline-offset:-2px;border-radius:4px;
 }
+.magic-screen .release-product-actions .release-details>div{overflow-wrap:anywhere}
 
 /* Preview cards use the Directory card geometry, not the product-row layout. */
 .magic-screen .magic-preview-heading,.magic-screen .magic-preview-group-heading{
@@ -3053,13 +3061,7 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
 }
 .magic-screen .lair-release .magic-product-meta{margin-block:4px 2px;gap:2px 8px}
 .magic-screen .lair-release .release-status{margin-top:3px}
-.magic-screen .lair-release .release-details{margin-inline:13px}
-.magic-screen .lair-release .release-details>summary{min-height:44px;padding-block:10px}
-.magic-screen .lair-release>.release-source,.magic-screen .lair-release>.release-reminder{margin-inline:13px}
-.magic-screen .lair-release>.release-reminder{
-  display:flex;width:max-content;max-width:calc(100% - 26px);
-  margin:0 13px 7px auto;
-}
+.magic-screen .lair-release>.release-source{margin-inline:13px}
 
 /* Personalized Directory cards reuse the exact-print artwork and price/detail route. */
 .directory-results.directory-recommendations{display:grid;gap:12px}

@@ -3,6 +3,30 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {useLocalLibrary,serveHomeScreen}=require("./support/local-home-screen.cjs");
 let base=process.env.EVERCRAFT_TEST_URL;
 const screenshot=process.env.EVERCRAFT_QA_SCREENSHOTS;
+async function checkActionRow(card){
+  const row=card.locator(".release-product-actions");
+  const button=row.getByRole("checkbox");
+  const summary=row.locator("summary");
+  const check=async()=>{
+    const rect=await row.boundingBox(), b=await button.boundingBox();
+    assert.ok(b.width>=44&&b.height>=44,"accessible reminder target");
+    assert.ok(Math.abs(rect.x+rect.width-b.x-b.width)<=2,"reminder at right gutter");
+    if(await summary.count()){
+      const d=await summary.boundingBox();
+      assert.ok(d.x<=rect.x+2&&d.x+d.width<=b.x-7,"Details on the left with clearance");
+      assert.ok(Math.abs(d.y-b.y)<=3,"Details and reminder share a row");
+    }
+  };
+  await check();
+  if(await summary.count()){
+    const wasOpen=await summary.evaluate(el=>el.parentElement.open);
+    await summary.tap();
+    assert.equal(await summary.evaluate(el=>el.parentElement.open),!wasOpen);
+    await check();
+    await summary.tap();
+    assert.equal(await summary.evaluate(el=>el.parentElement.open),wasOpen);
+  }
+}
 async function compare(engine,device,width){
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}:{});
   try{
@@ -19,7 +43,7 @@ async function compare(engine,device,width){
     await page.getByRole("button",{name:"Open menu"}).tap({force:true});
     await page.getByRole("dialog",{name:"Menu"}).getByRole("link",{name:"New Releases",exact:true}).tap({force:true});
     await page.getByRole("heading",{name:"New Releases",exact:true}).waitFor();
-    assert.equal(await page.locator(".magic-kicker").innerText(),"WHAT’S NEXT");
+    assert.equal(await page.getByText("WHAT’S NEXT",{exact:true}).innerText(),"WHAT’S NEXT");
     assert.equal(await page.getByRole("searchbox",{name:"Search new releases"}).getAttribute("placeholder"),"Search new releases");
     assert.equal(await page.locator(".magic-screen").getByRole("link",{name:"Legal & artwork credits"}).getAttribute("href"),"./privacy.html#artwork-credits");
     const hero=page.locator(".magic-feature");
@@ -37,6 +61,7 @@ async function compare(engine,device,width){
     const capture=async name=>{if(screenshot)await page.screenshot({path:screenshot+"/"+engine.name()+"-"+width+"-"+name+".png"})};
     await capture("previews");
     const reminder=hero.getByRole("checkbox",{name:/Remind me at release/});
+    await checkActionRow(hero);
     await reminder.tap();
     assert.equal(await reminder.isChecked(),true);
     const manage=page.getByLabel("Release reminders",{exact:true});
@@ -58,6 +83,7 @@ async function compare(engine,device,width){
     await page.waitForFunction(()=>document.activeElement.dataset.releaseId==="precon:nac:blood-in-the-water");
     assert.equal(await item.getByRole("checkbox").isChecked(),true);
     await item.locator("img").evaluate(img=>img.decode());
+    await checkActionRow(item);
     await capture("precons");
     assert.equal(await item.getByRole("img",{name:/Color identity:/}).count(),0,"do not infer unknown color identity");
     await page.clock.setFixedTime(new Date("2026-12-12T17:00:00Z"));
@@ -67,6 +93,15 @@ async function compare(engine,device,width){
     assert.equal(await confirmed.locator("use").count(),3);
     await page.getByRole("tab",{name:"Secret Lair"}).tap();
     await page.locator(".magic-lair-state .release-card").first().waitFor();
+    const lairReminder=page.locator(".lair-release .release-product-actions.has-reminder").first();
+    await lairReminder.waitFor();
+    const lair=lairReminder.locator("..");
+    await checkActionRow(lair);
+    await lairReminder.getByRole("checkbox").tap();
+    assert.match(await lairReminder.innerText(),/Reminder set/);
+    await checkActionRow(lair);
+    await page.reload({waitUntil:"domcontentloaded"});
+    assert.equal(await lairReminder.getByRole("checkbox").isChecked(),true);
     await capture("lair");
     assert.equal(await documentFits(),true);
     const search=page.getByRole("searchbox",{name:"Search new releases"});
