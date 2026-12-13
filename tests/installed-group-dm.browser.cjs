@@ -254,7 +254,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
      const bubble=target.getBoundingClientRect();
      const hole=mask.firstElementChild.getBoundingClientRect();
      return {
-       isolated:mask.matches('.chat-shade[aria-hidden="true"]')&&getComputedStyle(mask).pointerEvents==='none',
+       isolated:mask.matches('.chat-action-shade[aria-hidden="true"]')&&getComputedStyle(mask).pointerEvents==='none',
        aligned:Math.abs(hole.left+hole.width/2-bubble.left-bubble.width/2)<3&&hole.top<bubble.bottom&&hole.bottom>bubble.top,
        fading:actions.parentElement.getAnimations({subtree:true}).filter(a=>a.transitionProperty==='opacity'&&a.effect.target.matches('li')).length
      };

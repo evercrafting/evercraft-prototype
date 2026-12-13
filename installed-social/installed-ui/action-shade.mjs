@@ -3,7 +3,7 @@
 export function placeActions(menu,scroll){
   const controller=new AbortController(),{signal}=controller;
   const shade=document.createElement('div');
-  shade.className='chat-shade';
+  shade.className='chat-action-shade';
   shade.setAttribute('aria-hidden','true');
   const opening=document.createElement('div');
   shade.append(opening);
