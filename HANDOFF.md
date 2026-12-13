@@ -1,3 +1,9 @@
+## Personal and shared pin history on #386
+
+Continue on work/social-conversation-state above #383. Both histories use the same stable message rows with separate actions. Only identifiers persist for personal pins. Removing a pin now preserves focus on the adjacent control or returns to Back. Leaving history releases the thumbnail elements without revoking the timeline's URLs. A failed shared write cannot reopen a closed sheet. Retry reads the current authorized pins.
+
+Chromium and WPE WebKit phone fixtures reproduced lost focus in direct and group history and two hidden thumbnails before cleanup. Both passed after the fix, including independent removal of a personal pin with the same shared target. Run installed-group-dm.browser.cjs with EVERCRAFT_PERSONAL_PINS=1 alone and with EVERCRAFT_PINS_FIXTURE=1. Also use EVERCRAFT_PIN_MEDIA=1 with the pins fixture. The shared-pin-refresh browser test covers later denial, duplicate taps and dismissed sheets. The 161 focused checks and both security profiles passed. Foreground glass needed isolated reruns. Keep protected switches off, retain the publication hold and require paired authorization, revocation and phone acceptance.
+
 ## Secret Lair feed compatibility on #386
 
 Retain #443 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.

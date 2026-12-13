@@ -59,9 +59,8 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   const sheet=add(host,'dialog','','chat-sheet');
   sheet.setAttribute('aria-label','Conversation details');
   const alerts=localAlerts(sheet,signal);
-  const info=conversationInfo({alerts,reload,forwarding,host,sheet,name,group,signal,addGroup,request:reactionRequest,
+  const info=conversationInfo({unpin:id=>{if(saved.includes(id))flip(id);},alerts,reload,forwarding,host,sheet,name,group,signal,addGroup,request:reactionRequest,
     getRecords:()=>records,plainBody,jump,expand,older});
-  const pins=add(info.pins,'section','','chat-pins');
   const settings=info.controls;
   settings.classList.add('chat-settings');
   const menu=add(host,'dialog','','chat-sheet chat-actions');
@@ -124,6 +123,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
         });
       }
     }catch{key=undefined;}
+    for(const id of saved)records.get(id)?.row.classList.add('chat-pinned');
     drawPins();
   }
   function jump(id){
@@ -140,32 +140,26 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       {duration:reduce.matches?700:1050});
   }
   function flip(id){
+    const before=saved;
     saved=saved.includes(id)?saved.filter(x=>x!==id):[id,...saved].slice(0,30);
+    for(const old of before)if(!saved.includes(old))records.get(old)?.row.classList.remove('chat-pinned');
+    if(saved.includes(id))records.get(id)?.row.classList.add('chat-pinned');
     try{if(key)localStorage.setItem(key,JSON.stringify(saved));}catch{key=undefined;}
     drawPins();
   }
-  let personalView;
   function drawPins(){
-    const labels=saved.map(id=>{
+    const total=String(saved.length);
+    if(count.dataset.size!==total){
+      count.dataset.size=total;
+      count.hidden=!saved.length;
+      count.textContent='◆ '+total;
+      count.setAttribute('aria-label','Pinned messages, '+total);
+    }
+    info.personalPins(saved.map(id=>{
       const item=records.get(id);
-      return item?item.author+' · '+preview(item):'Find original message';
-    });
-    const view=JSON.stringify([!!key,saved,labels]);
-    if(view===personalView)return;
-    personalView=view;
-    count.hidden=!saved.length;
-    count.textContent='◆ '+saved.length;
-    count.setAttribute('aria-label','Pinned messages, '+saved.length);
-    pins.replaceChildren();
-    add(pins,'h3','Pinned messages · '+saved.length);
-    add(pins,'small',key?'Only on this device':'This conversation session only');
-    if(!saved.length)add(pins,'p','Touch and hold a message to reply or pin it here.');
-    saved.forEach((id,index)=>{
-      const line=add(pins,'div','');
-      action(line,labels[index],()=>info.openOriginal(id,()=>saved.includes(id)));
-      action(line,'Unpin',()=>flip(id));
-    });
-    for(const [id,item] of records)item.row.classList.toggle('chat-pinned',saved.includes(id));
+      return {target:id,label:item?preview(item):'Find original message',author:item?.author,
+        sentAt:item?.sentAt,attachment:!!item?.media};
+    }),!!key);
   }
   let replyHeight=0,reveal,shiftRows,sourceMotion,closing,slot,replySource,replyView,following=false;
   const returns=new Map();
@@ -823,7 +817,15 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     }
     votes.update(records);
     if(menu.open)actions.schedule();
-    if(changed){info.update();if(saved.length)drawPins();}
+    if(changed){
+      info.update();
+      // Unrelated arrivals must not reformat every saved timestamp.
+      if(saved.some(id=>{
+        const old=before.get(id),item=records.get(id);
+        return old?.trigger!==item?.trigger||old?.body!==item?.body||
+          old?.author!==item?.author||old?.sentAt!==item?.sentAt;
+      }))drawPins();
+    }
     void info.refresh();
   }
   // Confirmation can be lost even after the server commits. Never label an

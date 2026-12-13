@@ -619,6 +619,10 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const wrapped='Try this one ('+cardURL+').';
   const linkPreviews=process.env.EVERCRAFT_LINK_PREVIEWS==='1';
   if(linkPreviews)messages[0].body=wrapped;
+  if(testPins&&process.env.EVERCRAFT_PERSONAL_PINS==='1'){
+    sharedPins.set('group23',true);
+    sharedPins.set('direct'+id(55),true);
+  }
   await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
   if(process.env.EVERCRAFT_PIN_HISTORY==='1'){
     assert(testPins);
@@ -983,6 +987,54 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     if(await user.screen.getByRole('button',{name:'Back to details'}).isVisible())await hub(user,'Back to details');
     await hub(user,'Done');
   };
+  if(process.env.EVERCRAFT_PERSONAL_PINS==='1'){
+    const checks=[];
+    for(const [user,kind] of [[b,'group'],[a,'direct']]){
+      const {screen,p}=user;
+      if(user===a){
+        dmRows.unshift({...dmRows[0],id:id(410),body:'Share the updated deck before Friday.',sent_at:'2026-12-07T04:10:00.000Z'});
+        await screen.getByRole('button',{name:'All group chats'}).tap();
+        await screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(screen);
+      }
+      await p.setViewportSize({width:320,height:700});
+      const labels=user===a?['Existing private DM',dmRows[0].body]:['Earlier message 23','Earlier message 24'];
+      for(const label of labels){
+        const source=screen.getByText(label,{exact:true}).first();
+        await source.waitFor();
+        await hold(user,source);
+        await screen.getByText('Pin for me',{exact:true}).tap();
+      }
+      await screen.getByRole('button',{name:'Pinned messages, 2'}).tap();
+      const sheet=screen.locator('.conversation-info[open]');
+      const remove=sheet.getByRole('button',{name:'Unpin',exact:true});
+      await remove.nth(1).waitFor();
+      if(testPins)await sheet.locator('.hub-shared .hub-result').getByText(labels[0],{exact:true}).waitFor();
+      assert.equal(await sheet.locator('.hub-personal .hub-pin small').count(),2);
+      const survivor=await remove.nth(1).elementHandle();
+      await remove.first().focus();
+      await capture(user,kind+'-two');
+      await remove.first().press('Enter');
+      await sheet.getByText('Personal pins · 1').waitFor();
+      const stable=await survivor.evaluate(el=>el.isConnected&&el===document.activeElement);
+      await capture(user,kind+'-one');
+      await remove.press('Enter');
+      await sheet.getByText('Personal pins · 0').waitFor();
+      const returned=await sheet.getByRole('button',{name:'Back to details'}).evaluate(el=>el===document.activeElement);
+      await capture(user,kind+'-empty');
+      if(testPins){
+        assert.equal(await sheet.locator('.hub-shared .hub-result').count(),1);
+        assert(sharedPins.has(user===a?'direct'+id(55):'group23'));
+        assert.equal(sharedPins.size,2);
+      }
+      console.log(kind,{stable,returned});
+      checks.push(stable&&returned);
+      await done(user);
+      assert.equal(await screen.locator('.chat-pin-count:visible').count(),0);
+    }
+    assert(checks.every(Boolean),'keep focus on the adjacent pin or return it to Back');
+    return;
+  }
   if(process.env.EVERCRAFT_MUTE_RESUME==='1'){
     const results=[];
     for(const [user,kind] of [[b,'group'],[a,'direct']]){
@@ -1053,6 +1105,40 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       results.push(await inspect(user,kind+'-gallery',user.screen.locator('.hub-source a.chat-link-card')));
     }
     for(const result of results)assert.deepEqual(result,{href:cardURL,title:'Gandalf the White',print:'LTR #19 · Mana value 5',safe:true,fits:true});
+    return;
+  }
+  if(process.env.EVERCRAFT_PIN_MEDIA==='1'){
+    assert(testPins);
+    const item={id:id(57),sender:friend,body:'Friday game night',has_attachment:true,sent_at:'2026-12-07T04:01:00.000Z'};
+    dmRows.unshift(item);
+    sharedPins.set('direct'+item.id,true);
+    await a.screen.getByRole('button',{name:'All group chats'}).tap();
+    await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+    await openDm(a.screen);
+    await a.p.setViewportSize({width:320,height:700});
+    const media=a.screen.getByAltText('Message attachment');
+    await media.waitFor();
+    const src=await media.getAttribute('src');
+    await hold(a,media);await a.screen.getByText('Pin for me',{exact:true}).tap();
+    const count=a.screen.getByRole('button',{name:'Pinned messages, 1'});
+    await count.tap();
+    const previews=a.screen.locator('.hub-pin img');
+    await previews.nth(1).waitFor();
+    assert.deepEqual(await previews.evaluateAll(images=>images.map(i=>i.src)),[src,src]);
+    await capture(a,'media-pins');
+    await hub(a,'Back to details');
+    const hidden=await previews.count();
+    await hub(a,'Pinned messages');
+    await previews.nth(1).waitFor();
+    item.has_attachment=false;
+    await previews.first().waitFor({state:'detached',timeout:16000});
+    assert.equal(await previews.count(),0);
+    await capture(a,'media-unavailable');
+    await a.screen.locator('.hub-personal .hub-result').tap();
+    await a.screen.locator('.conversation-info[open]').waitFor({state:'detached'});
+    assert(await a.screen.getByText(item.body,{exact:true}).first().evaluate(el=>document.activeElement===el.closest('[data-actions]')));
+    console.log('Hidden pin thumbnails',hidden,'after removal',await previews.count());
+    assert.equal(hidden,0,'no offscreen media retained after leaving pin history');
     return;
   }
   if(process.env.EVERCRAFT_MEDIA_KEYS==='1'){
@@ -1359,7 +1445,9 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await b.screen.getByText('Pin for me',{exact:true}).tap();
   assert(await b.screen.locator('.chat-title span:last-child').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'short group title fits beside pin count');
   await b.screen.getByRole('button',{name:'Pinned messages, 1'}).tap();
-  await b.screen.getByText('Mira · Earlier message 24').tap();
+  const pinnedEntry=b.screen.locator('.hub-personal .hub-result').filter({hasText:'Earlier message 24'});
+  assert.match(await pinnedEntry.locator('small').innerText(),/^Mira · /);
+  await pinnedEntry.tap();
   // Interrupt an actual menu reply mid-flight. Both layers must move the
   // same distance and the composer must stay fixed through the reversal.
   await hold(b,source);
@@ -1619,7 +1707,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   assert.equal(await messageQuery.inputValue(),'');
   await hub(a,'Back to details');
   await hub(a,'Pinned messages');
-  await a.screen.getByText('Pinned messages · 1').waitFor();
+  await a.screen.getByText('Personal pins · 1').waitFor();
   await a.screen.getByText('Unpin',{exact:true}).tap();
   await done(a);
   await hold(a,original);
