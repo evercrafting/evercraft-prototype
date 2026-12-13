@@ -1,3 +1,7 @@
+## Restore the original New Releases search appearance throughout EverCraft
+
+The visual standard is the original New Releases search: #435, #437 and #439 share the same near-black fill, subdued one-pixel edge, 14px corners and muted magnifier. Use that shared paint without replacing the active field, shrinking tap targets or losing #447's touch and hardware-keyboard behavior. Keep keyboard-time header isolation and all #448 artwork intact. Verify the historical rendered comparator, 320/390/430 mobile browsers, existing Social and deck/printing flows and exact PWA upgrade/rollback. Physical iOS compositor verification is separate.
+
 ## Apply the three approved primary-route paintings
 
 Three exact owner-approved masters and their delivery renditions are recorded in [Primary route artwork](docs/APPROVED-PRIMARY-ARTWORK.md). New Releases, Card Directory and Library each have a single native-aspect, full-bleed art plane reaching the status area. A localized scrim protects white status text, the action row retains shared 10px frost, and the bottom fades gently into charcoal. Existing title, search and category landmarks retain their baseline vertical positions, including installed safe-area views. Home and Tools are not changed. Use the mobile Chromium/WebKit pixel checks in `tests/approved-primary-artwork.browser.cjs` (with Playwright and pngjs available) to verify first paint, reloads, route switches, and content geometry. Confirm foreground keyboard/scroll after #447, and exact Pages runtime/rollback before reporting live.
