@@ -3185,3 +3185,81 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
 .magic-printings .magic-preview-heading{margin-bottom:8px}
 .magic-printings .directory-layout{flex:none}
 .magic-printing-results .printing-row{min-width:0}
+
+/* Card discovery keeps the card, not its editing controls, in focus. */
+.discovery-add.btn {
+  display:inline-flex; align-items:center; gap:7px; min-height:44px; height:auto;
+  width:auto; margin-top:8px; padding:7px 12px; font-size:.875rem;
+}
+.discovery-add svg { width:16px; height:16px }
+#discovery-card-action:empty { display:none }
+#discovery-card-action .release-reminder { display:inline-flex; margin-top:8px }
+.cdsheet .fits li, .directory-rec-why .fits li { display:flex; align-items:start; gap:10px }
+.cdsheet .directory-card-strategy > summary { display:flex; align-items:center; gap:8px; padding:9px 0; font-weight:650 }
+.discovery-deck-selector {
+  position:fixed; inset:auto 0 0; margin:0 auto; width:min(calc(100% - 12px),520px); max-width:none; padding:0;
+  border:1px solid var(--card-panel-border, var(--line)); border-bottom:0;
+  border-radius:24px 24px 0 0; background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),.94); color:var(--text);
+  -webkit-backdrop-filter:blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation));
+  backdrop-filter:blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation));
+  overflow:hidden; max-height:90dvh; font:inherit;
+}
+.discovery-deck-selector::backdrop { background:rgba(8,10,12,.72) }
+.discovery-deck-selector.sheet-keyboard { bottom:var(--sheet-keyboard-bottom); max-height:var(--sheet-keyboard-height) }
+.discovery-deck-selector.sheet-keyboard .discovery-selector-frame { max-height:var(--sheet-keyboard-height) }
+.discovery-selector-frame { display:flex; flex-direction:column; max-height:min(75dvh,640px); min-height:0 }
+.discovery-selector-frame > .grab { margin:7px auto 0; width:36px; height:4px; border-radius:3px; background:var(--line); flex:none }
+.discovery-selector-frame .pk-head {
+  padding:9px 14px 5px; min-width:0; align-items:flex-start; flex:none;
+}
+.discovery-selector-frame .pk-head > div { min-width:0 }
+.discovery-selector-frame h2 { margin:0; font-size:1.23rem; line-height:1.2 }
+.discovery-selector-frame .pk-head small {
+  display:block; margin-top:4px; line-height:1.35; overflow-wrap:anywhere; color:var(--muted);
+}
+.discovery-selector-frame .search {
+  display:flex; align-items:center; margin:5px 14px 7px; min-height:44px; flex:none;
+}
+.discovery-selector-frame .search input { flex:1; min-width:0; font-size:16px }
+.discovery-selector-scroll { min-height:44px; overflow:auto; overscroll-behavior:contain; padding:0 14px }
+.discovery-selector-decks { display:grid; gap:0 }
+.discovery-selector-decks > button {
+  display:grid; grid-template-columns:48px minmax(0,1fr) auto; gap:10px; align-items:center;
+  padding:7px 4px; min-height:62px; width:100%; text-align:left; color:inherit; font:inherit;
+  border:0; border-bottom:1px solid var(--line); background:transparent;
+}
+.discovery-selector-decks > button[aria-pressed="true"] {
+  background:rgba(232,226,215,.12); border-radius:8px; box-shadow:inset 2px 0 var(--chrome-accent);
+}
+.discovery-selector-decks > button:disabled { color:var(--muted); opacity:1 }
+.discovery-selector-decks > button:disabled .discovery-deck-thumb { opacity:.67 }
+.discovery-deck-thumb {
+  flex:0 0 48px; grid-column:1; display:block; width:48px; aspect-ratio:1; border-radius:9px;
+  background:var(--panel); overflow:hidden; align-self:center;
+}
+.discovery-deck-thumb img { width:100%; height:100%; display:block; object-fit:cover; object-position:center }
+.discovery-deck-copy { grid-column:2; display:grid; gap:2px; min-width:0; line-height:1.2 }
+.discovery-deck-copy :is(b,small) { overflow-wrap:anywhere }
+.discovery-deck-copy b { font-size:.93rem }
+.discovery-deck-copy small { color:var(--muted); font-size:.76rem }
+.discovery-deck-copy .discovery-compatible { color:var(--text) }
+.discovery-deck-colors { display:block; grid-column:3; max-width:46px }
+.discovery-deck-colors .mana { display:flex; flex-wrap:wrap; gap:2px; justify-content:end }
+.discovery-deck-colors svg { width:12px; height:12px }
+.discovery-selector-frame footer {
+  display:flex; gap:10px; align-items:center; justify-content:flex-end; flex:none;
+  padding:8px 14px max(8px,env(safe-area-inset-bottom)); border-top:1px solid var(--line);
+}
+.discovery-selector-frame footer p { margin:0; color:var(--muted); font-size:.78rem; line-height:1.35 }
+.discovery-selector-frame footer p:empty { display:none }
+.discovery-selector-frame footer button { min-height:44px; white-space:nowrap }
+.sheet > .toast.discovery-add-notice {
+  position:absolute; bottom:max(calc(var(--safe-b,0px) + 90px),calc(env(safe-area-inset-bottom) + 90px));
+  gap:7px; max-width:min(calc(100vw - 24px),420px); border-radius:17px;
+}
+.discovery-add-notice .ec-notice-actions { gap:6px; align-items:center }
+.discovery-add-notice .ec-notice-open-deck { font-size:.75rem; max-width:6rem; line-height:1.2 }
+@media (max-width:355px) {
+  .discovery-selector-frame .pk-head, .discovery-selector-scroll { padding-inline:10px }
+  .discovery-selector-frame .search { margin-inline:10px }
+}
