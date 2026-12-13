@@ -2368,3 +2368,53 @@ body .toast.ec-notice.success-toast { padding:9px 13px; border-radius:999px }
 body .ec-notice[inert] { pointer-events:none }
 @keyframes notice-appear { from { opacity:0;transform:translateY(9px) } to { opacity:1;transform:none } }
 @media(prefers-reduced-motion:reduce){body .toast.ec-notice,.ec-notice{animation:none}}
+
+/* Shared card detail surface, kept static while the existing carousel animates. */
+.card-detail-panel {
+  --card-panel-border:#ffffff20;
+  background:#212428;border:1px solid var(--card-panel-border);border-radius:22px;
+  box-shadow:inset 0 1px #ffffff08,0 8px 25px #0003;
+}
+@supports ((backdrop-filter:blur(8px)) or (-webkit-backdrop-filter:blur(8px))) {
+  .card-detail-panel { background:rgba(31,34,38,.94); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px) }
+}
+.viewer .v-info.card-detail-panel {
+  margin:12px max(12px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)) 0;
+  padding:clamp(12px,4vw,18px); color:#f4f2ec;
+}
+.cd .cd-meta.card-detail-panel { box-sizing:border-box; padding:12px 14px; min-width:0; }
+.card-detail-panel .v-h h2,.card-detail-panel h3 { font-size:clamp(1.12rem,4.8vw,1.5rem); font-weight:680; letter-spacing:-.02em; overflow-wrap:anywhere }
+.card-detail-panel .tl2 { line-height:1.35 }
+.card-detail-panel .v-leg { margin-top:5px }
+.card-detail-panel .card-panel-market {
+  margin-top:12px; padding-block:10px; border-block:1px solid var(--card-panel-border);
+  align-items:center; justify-content:space-between; gap:8px;
+}
+.card-detail-panel .prc { min-width:0 }
+.card-detail-panel .prc-r { align-items:center; gap:8px; }
+.card-detail-panel :is(#vprice,#cdprice) { font-size:clamp(1rem,6vw,1.7rem); font-weight:680; letter-spacing:-.035em; text-wrap:balance }
+.card-detail-panel :is(#vprice,#cdprice).unav { font-size:.875rem; letter-spacing:0 }
+.card-detail-panel :is(#vprice,#cdprice) { white-space:normal }
+.card-detail-panel .prc small { font-size:.75rem; color:#c9cdd1 }
+.card-detail-panel .card-panel-market .stepper { flex-shrink:0 }
+.card-detail-panel .card-panel-market .prc { margin-block:0 }
+.cd .card-detail-panel .cd-price { margin-top:10px; }
+.card-detail-panel .card-panel-printbtn { min-height:62px; margin-top:12px; padding:7px 10px; background:#ffffff08; border-color:var(--card-panel-border); }
+.card-detail-panel .card-panel-printbtn small { white-space:normal; font-size:.75rem; line-height:1.3; }
+.card-detail-panel .card-panel-printbtn:active { background:#ffffff13 }
+.card-detail-panel .card-panel-mini {
+  position:relative; display:grid; place-items:center; flex:0 0 32px; width:32px; height:45px;
+  overflow:hidden;border-radius:5px;background:#15171a;border:1px solid #ffffff20;
+}
+.card-panel-mini img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.card-panel-mini img[hidden] { display:none }
+.card-panel-caption { margin-block:7px 0 }
+.card-detail-panel .why { margin-top:12px }
+.card-detail-panel .why h3 { font-size:.74rem; letter-spacing:.09em; }
+.card-detail-panel .why p { font-size:.875rem; line-height:1.45 }
+.card-detail-panel .card-panel-warning { margin-top:8px; font-size:.875rem }
+.card-detail-panel .card-panel-attribution .credit { margin:12px 0 0; color:#b8bec4; line-height:1.4 }
+.card-detail-panel .card-panel-price-status { display:block; margin-top:1px; font-weight:520; letter-spacing:0; line-height:1.2; }
+.card-detail-panel .card-panel-market #vprice { order:-1; text-align:right; }
+.card-detail-panel .card-panel-market .prc-r { justify-content:flex-end }
+.card-detail-panel .card-panel-attribution a { white-space:nowrap }
