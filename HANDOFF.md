@@ -1,3 +1,9 @@
+## Use the EverCraft sidebar's glass material
+
+`work/sidebar-glass-material` anchors the already shared material to the sidebar's actual charcoal theme color, 70% default tint, 12 px diffusion at 1.14 saturation, 13% white edge and existing shadow depth. The priority card detail panel uses the same material at 68% tint. Sheets, snackbars and the floating dock apply smaller diffusion budgets where they move; live scanner uses the same transparent tint without filtering camera frames. No changes to artwork, navigation, input, size, application code or state.
+
+Compare rendered card panel and sidebar on iPhone WebKit and Android Chromium, confirm colored underlays remain visible and foreground images/text stay crisp, and check printing, notifications, viewer swipes and rollback. #412 is the exact same-install rollback, then confirm live shell and asset pins through normal Pages.
+
 ## Edit the Decklist title in place
 
 `work/deck-title-in-place` retains the existing Decklist title and pencil geometry. The rendered title text becomes a plain-text editable region with native selection, a caret at the tap, and Done, accessible confirmation, or Escape/tap-away cancellation. Preserve the existing name length limit and save/rollback behavior. Keep the artwork frame stationary while editing and leave Overview/menu rename flows unchanged.
