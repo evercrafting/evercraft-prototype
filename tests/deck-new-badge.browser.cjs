@@ -38,11 +38,15 @@ async function run(browser,device,plains,status) {
     await page.locator("#ubundo").tap();
     await pending.waitFor({state:"detached"});
     await add();
-    assert.equal(await button.innerText(),plains===97?"Save":"Save draft");
+    assert.equal(await button.innerText(),"Save");
+    await page.getByRole("button",{name:"Save",exact:true}).waitFor();
+    assert.equal(await page.locator("#ubc").innerText(),plains===97?"100 / 100":"107 / 100 · cut 7");
+    assert.equal(await button.getAttribute("aria-describedby"),"ubc");
     await button.tap();
     await saved.waitFor();
     const at=await stored();
     assert.ok(at>0);
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.kaalia.status),plains===97?"complete":"draft");
     assert.equal(Number(await saved.getAttribute("data-new-until")),at+86400000);
     await page.reload();
     await saved.waitFor();
@@ -60,14 +64,14 @@ async function run(browser,device,plains,status) {
     await page.evaluate(at=>{Date.now=()=>at+86400000;document.dispatchEvent(new Event("visibilitychange"));},at);
     await saved.waitFor({state:"detached"});
     assert.equal(await stored(),at);
-    console.log(device+" "+(plains===97?"Save":"Save draft")+": pending, Undo, saved badge, reopen, exact expiry");
+    console.log(device+" "+(plains===97?"100-card Save":"107-card Save")+": pending, Undo, saved badge, reopen, exact expiry");
   } finally {await context.close();}
 }
 (async()=>{
   const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
   const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
   try {
-    await run(browser,"iPhone 13",99,"draft");
+    await run(browser,"iPhone 13",104,"draft");
     if(!process.env.EVERCRAFT_NEW_BADGE_SHORT)await run(browser,wk?"iPhone 13":"Pixel 7",97,"draft");
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});
