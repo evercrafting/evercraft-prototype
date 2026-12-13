@@ -157,14 +157,18 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     }
     for(const [id,item] of records)item.row.classList.toggle('chat-pinned',saved.includes(id));
   }
-  let reveal,shiftRows,closing,slot,replySource,replyName,replyText,following=false;
+  let reveal,shiftRows,sourceMotion,closing,slot,replySource,replyName,replyText,following=false;
   const returns=new Map();
   function stopMotion(){
     reveal?.cancel();reveal=null;
     shiftRows?.cancel();shiftRows=null;
     slot.style.removeProperty('margin-top');
   }
+  function stopSource(){
+    sourceMotion?.cancel();sourceMotion=null;
+  }
   function finishPreview(){
+    stopSource();
     closing=null;
     stopMotion();
     bar.hidden=true;bar.inert=false;
@@ -562,10 +566,21 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   }
   // App switching and system sheets can steal a touch without pointerup.
   // Never open a suspended hold or commit a swipe on returning to the app.
+  function settleReply(){
+    resetSwipe();
+    // A committed reply survives suspension. A cancelled one must already
+    // be gone when the app takes its snapshot, even if the timeline freezes.
+    if(closing)finishPreview();
+    else if(target){
+      stopSource();
+      stopMotion();
+    }
+  }
+  reduce.addEventListener('change',()=>{if(reduce.matches)settleReply();},{signal});
   const interrupt=event=>{
     clearPan();
     // A hidden page may freeze before the first frame of a return animation.
-    if(event.type==='pagehide'||document.hidden)resetSwipe();
+    if(event.type==='pagehide'||document.hidden)settleReply();
     else cancel();
     if(viewer.open&&!leaving)resetView();
   };
@@ -711,10 +726,10 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       closing=null;bar.inert=false;
       slidePreview(true);
     }
-    replySource.getAnimations().forEach(a=>a.cancel());
+    stopSource();
     if(!reduce.matches){
       const direction=ownMessage(item)?1:-1;
-      replySource.animate([{opacity:0,transform:'translate('+direction*12+'px,6px)'},{opacity:1,transform:'none'}],motion);
+      sourceMotion=replySource.animate([{opacity:0,transform:'translate('+direction*12+'px,6px)'},{opacity:1,transform:'none'}],motion);
     }
     input.focus({preventScroll:true});
   }

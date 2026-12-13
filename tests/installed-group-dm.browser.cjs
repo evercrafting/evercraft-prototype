@@ -387,6 +387,34 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
         assert.equal(await draft.inputValue(),'Draft stays here');
         assert.equal(await screen.locator('[data-reply-drag],.chat-reply:visible,.chat-actions[open]').count(),0);
       }
+      // Suspend after the gesture commits, before the next animation frame.
+      // A foreground snapshot should show the final layout in both directions.
+      for(const opening of [true,false]){
+        await p.evaluate(opening=>{
+          window.addEventListener(opening?'pointerup':'click',()=>{
+            const slot=document.querySelector('#staging-friends .reply-slot');
+            const bar=slot.querySelector('.chat-reply');
+            window.dispatchEvent(new Event('pagehide'));
+            window.previewSnapshot={
+              mode:opening?'opened':'closed',active:slot.getAnimations({subtree:true}).length,
+              reserved:slot.style.marginTop,hidden:bar.hidden,inert:bar.inert
+            };
+            window.dispatchEvent(new Event('pageshow'));
+          },{once:true});
+        },opening);
+        if(opening){
+          const box=await surface.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+          await p.mouse.move(x,y);await p.mouse.down();
+          await p.mouse.move(x+65,y,{steps:5});
+          await screen.locator('[data-reply-drag=armed]').waitFor({timeout:2000});
+          await p.mouse.up();
+        }else await screen.getByRole('button',{name:'Cancel reply',exact:true}).tap();
+        const snapshot=await p.evaluate(()=>window.previewSnapshot);
+        await capture(user,label+'-'+snapshot.mode);
+        await p.waitForTimeout(350);
+        assert.equal(await draft.inputValue(),'Draft stays here');
+        results.push({...snapshot,drift:(await metrics()).offset-before.offset});
+      }
       console.log(label,'background cycles',results);
       return results;
     }
@@ -672,6 +700,11 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     await openDm(a.screen);
     const direct=await rotateHistory(a,false);
     if(process.env.EVERCRAFT_RESUME==='1'){
+      for(const samples of [groups,direct]){
+        assert.equal(samples[3].hidden,false);
+        assert.equal(samples[4].hidden,true);
+        assert(samples.slice(3).every(s=>!s.inert&&!s.reserved));
+      }
       assert([...groups,...direct].every(s=>!s.active&&!s.shift&&Math.abs(s.drift)<=1),'suspended gestures must reset before foreground');
       return;
     }

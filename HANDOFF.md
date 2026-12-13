@@ -1,3 +1,7 @@
+## Reply preview recovery after release
+
+On work/social-conversation-state (#386), EVERCRAFT_RESUME=1 in tests/installed-group-dm.browser.cjs now covers suspension immediately after reply selection or cancellation. On 781a8a7 both chats kept a negative 51 px margin and the cancelled preview remained visible at the suspension boundary. The composer now finishes the selected state and clears its own animations when hidden or when reduced motion takes effect. Both mobile Chromium and WPE WebKit simulations kept drafts and reading positions with zero pending preview effects. All 122 focused checks passed. Check real Home Screen app switching during keyboard movement on hardware. Retain #399 and the author, integration and protected service holds.
+
 ## Returning to a conversation after an interrupted swipe
 
 On work/social-conversation-state (#386), run EVERCRAFT_RESUME=1 with tests/installed-group-dm.browser.cjs. The previous build f6a479b retained a 63.7 px message translation at the suspension boundary. Cancel the bubble and arrow animations together on page hide, document hiding or disposal. Visible reversals keep their easing. Repeated simulated interruptions in a 24-message history in both chats on Chromium and WPE WebKit left no running gesture effects or reading offset change. The draft survived each return. All 122 focused checks passed. Verify real device switching, memory and keyboard recovery on hardware. Keep the existing #399 rollback reference, authorized integration route and service holds.
