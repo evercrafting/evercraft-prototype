@@ -10615,17 +10615,31 @@ function renderScanPrice(session){
   const art=source!=="artwork"&&(images?.small||images?.normal);
   const shownPrice=scanResultLabel(session.priceResult,displayPrinting,displayFinish);
   const split=shownPrice.indexOf(" · ");
-  const amount=split<0?o(shownPrice):"<span>"+o(shownPrice.slice(0,split))+"</span><small>"+o(shownPrice.slice(split))+"</small>";
-  output.innerHTML='<div class="scan-price-result">'+
-    (art?'<img class="scan-confirm-art" width="34" height="47" src="'+o(art)+'" alt="">':scanReferenceMarkup(reference))+
+  const value=split<0?shownPrice:shownPrice.slice(0,split);
+  const detail=split<0?"":shownPrice.slice(split);
+  const numeric=/\d/.test(value);
+  const size=!numeric?"status":value.length>9?"long":value.length>7?"wide":"standard";
+  const amount='<span class="scan-price-value" data-size="'+size+'">'+o(value)+'</span>'+
+    (detail?'<small>'+o(detail)+'</small>':"");
+  const before='<div class="scan-price-result">'+
+    (art?'<img class="scan-confirm-art" width="38" height="53" src="'+o(art)+'" alt="">':scanReferenceMarkup(reference))+
     '<div class="scan-match-label"><b>'+o(name)+'</b>'+
-    (displayPrinting?'<small>'+o(displayPrinting.set.toUpperCase()+" #"+displayPrinting.collector_number+(displayFinish?" · "+Ne[displayFinish]:""))+'</small>':"")+'</div>'+
-    (displayPrinting||!loading?'<strong data-live-scan-amount>'+amount+'</strong>':"")+'</div>'+
-    '<div class="scan-price-buttons">'+
+    (displayPrinting?'<small>'+o(displayPrinting.set.toUpperCase()+" #"+displayPrinting.collector_number+(displayFinish?" · "+Ne[displayFinish]:""))+'</small>'+
+      (displayPrinting.set_name?'<small class="scan-edition-name">'+o(displayPrinting.set_name)+'</small>':""):"")+'</div>';
+  const after='</div><div class="scan-price-buttons">'+
     '<button class="btn sm" data-a="scan-price-printings">'+(source==="matched"&&!finish?"View finishes":!finish?"View printings":"Change printing")+'</button>'+
     (session.live?readPriceAgain:'<button class="btn sm" data-a="scan-retry">Use camera</button>')+
     '</div>'+
     (printing&&finish&&scanQuote(printing,finish)!=null?'<button class="link scan-resume" data-a="scan-price-save">Save price check</button>':"");
+  const show=displayPrinting||!loading;
+  const previous=output.querySelector("[data-live-scan-amount]");
+  // An in-place price refresh must not remount the artwork or the action row.
+  if(show&&previous&&session.priceResultView?.before===before&&session.priceResultView?.after===after){
+    if(previous.textContent!==shownPrice)previous.innerHTML=amount;
+  }else{
+    output.innerHTML=before+(show?'<strong data-live-scan-amount>'+amount+'</strong>':"")+after;
+    session.priceResultView={before,after};
+  }
 }
 const recentScanPrintings=new Map();
 function exactPaperScanTitle(card,name){

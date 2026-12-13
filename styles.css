@@ -2087,8 +2087,16 @@ html:has(.adder){overscroll-behavior-x:none}
 .scan-print-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px;margin-block:8px}
 .scan-print-choice.btn{min-width:0;display:grid;justify-items:center;gap:4px;padding:5px;font-size:11px}
 .scan-print-choice img{object-fit:contain}
-.scan-price-result{display:flex;align-items:center;gap:10px}
-.scan-price-result>strong{max-width:32%;text-align:right;font-size:16px;font-variant-numeric:tabular-nums}
+.scan-price-result{display:flex;align-items:center;gap:8px;padding:8px 9px;min-width:0}
+.scan-price-result .scan-confirm-art{width:38px;height:53px;border-radius:5px}
+.scan-price-result .scan-match-label b{font-weight:700;line-height:1.22;overflow-wrap:anywhere}
+.scan-price-result .scan-edition-name{line-height:1.2;overflow-wrap:anywhere}
+.scan-price-result>strong{min-width:0;max-width:46%;text-align:right;font-variant-numeric:tabular-nums;line-height:1.05}
+.scan-price-value{display:block;font-size:clamp(1.6rem,8.5vw,2rem);font-weight:720;letter-spacing:-.04em;white-space:nowrap}
+.scan-price-value[data-size="wide"]{font-size:clamp(1.1rem,6.4vw,1.65rem)}
+.scan-price-value[data-size="long"]{font-size:clamp(.875rem,4.5vw,1.3rem)}
+.scan-price-value[data-size="status"]{font-size:.875rem;white-space:normal;letter-spacing:0}
+.scan-price-result>strong small{display:block;margin-top:2px;color:#c9cdd1;font-size:.72rem;font-weight:520;line-height:1.2}
 .scan-price-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .scan-priced-printing{display:grid;align-content:start;justify-items:center;gap:4px;min-width:0;padding:6px;border:1px solid var(--raise);border-radius:8px}
 .scan-priced-printing>b{font-size:12px}
@@ -2370,7 +2378,7 @@ body .ec-notice[inert] { pointer-events:none }
 @media(prefers-reduced-motion:reduce){body .toast.ec-notice,.ec-notice{animation:none}}
 
 /* Shared card detail surface, kept static while the existing carousel animates. */
-:is(.card-detail-panel,.sheet.picker:has(#pkprev)) {
+:is(.card-detail-panel,.sheet.picker:has(#pkprev),.scan-price-result) {
   --card-glass-edge:#ffffff23;
   --card-panel-border:#ffffff15;
   --card-glass-sheen:linear-gradient(154deg,#ffffff0b 0%,#ffffff04 34%,transparent 68%);
@@ -2378,6 +2386,8 @@ body .ec-notice[inert] { pointer-events:none }
   border:1px solid var(--card-glass-edge);border-radius:22px;
   box-shadow:inset 0 1px #ffffff0b,0 8px 22px #0004;
 }
+/* Do not blur the continuously moving camera preview. */
+.scan-price-result{background:var(--card-glass-sheen),rgba(23,26,29,.91);border-radius:16px}
 @supports ((backdrop-filter:blur(6px)) or (-webkit-backdrop-filter:blur(6px))) {
   .card-detail-panel { background:var(--card-glass-sheen),rgba(23,26,29,.89); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px) }
 }
