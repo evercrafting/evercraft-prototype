@@ -3,12 +3,12 @@ const path=require("node:path");
 const exact=require("./fixtures/viewer-printings.json").find(card=>card.set==="fic"&&card.collector_number==="359");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
-const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
+const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
 (async()=>{
  const browser=await (engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
  const host=await serveHomeScreen(()=>process.cwd());
  try{
-  const ctx=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width:320,height:740},serviceWorkers:"block",reducedMotion:"reduce"});
+  const ctx=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:800},serviceWorkers:"block",reducedMotion:"reduce"});
   await useLocalLibrary(ctx,"Decklist QA");
   await ctx.route(url=>url.origin!==new URL(host.base).origin,route=>{
     const url=new URL(route.request().url());
@@ -26,6 +26,13 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
   const main=page.locator("#listmain"), card=main.locator("#decklist-results .gc>.open").first();
   await card.waitFor();
   assert.equal(await main.locator("#decklist-results .pchg,#decklist-results .pl3").count(),0);
+  const priceNotes=main.locator(".decklist-price-notes span");
+  await priceNotes.nth(1).waitFor();
+  const priceBounds=await priceNotes.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
+  assert(priceBounds.every((box,index)=>!index||box.top>=priceBounds[index-1].bottom-0.5),"Distinct price notes cannot overlap");
+  const toolbar=await main.locator(".decklist-layout-bar button").evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
+  assert.equal(new Set(toolbar.map(box=>Math.round(box.y))).size,1);
+  assert(toolbar.every(box=>box.height>=44&&box.width>=44),"Each compact control has a 44px target");
   assert.equal(await main.locator("#decklist-results .grid").first().evaluate(x=>getComputedStyle(x).gridTemplateColumns.split(" ").length),3);
   const g=await card.evaluate(el=>[el.offsetHeight,el.parentElement.offsetHeight]);
   assert.deepEqual(g,[g[0],g[0]],"No reserved toolbar below artwork");
@@ -117,6 +124,6 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
   const all=await main.locator("#decklist-results .gc>.open").evaluateAll(rows=>rows.map(el=>el.dataset.card));
   assert.equal(all.length,new Set(all).size,"Overlapping roles cannot inflate displayed cards");
   assert.deepEqual(errors,[]);
-  console.log(engine+" 320px: no permanent printing icon/spacing, keyboard and long press menu, same picker and viewer, persistent compact list, exact foil, protection, group/collapse, batch undo and authoritative role grouping");
+  console.log(engine+" "+width+"px: no permanent printing icon/spacing, keyboard and long press menu, same picker and viewer, persistent compact list, exact foil, protection, group/collapse, batch undo and authoritative role grouping");
  }finally{await browser.close();await host.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

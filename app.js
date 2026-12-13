@@ -5637,12 +5637,12 @@ function ud(){var n=pa(),r=ke(),s=de(b.qty),art=decklistCommanderArt();return'<m
 function Pi(){
   var count=ke();
   var lands=kn(Ve(b.qty));
-  const summary=deckMarketSummary(E);
+  const summary=deckMarketSummary(E),notes=deckMarketNotes(summary);
   return '<div><dt>Cards</dt><dd><span id="subtotal" class="'+(count!==100?"neg":"")+'">'+count+'</span><small> / 100</small></dd></div>'+
     '<div><dt>Effective lands</dt><dd>'+lands.eff+'</dd>'+
       (lands.mdfc?'<dd class="decklist-stat-note">'+lands.lands+' lands + '+lands.mdfc+' MDFC'+(lands.mdfc===1?"":"s")+'</dd>':"")+'</div>'+
     '<div><dt>Est. deck value</dt><dd>'+o(deckMarketAmount(summary))+'</dd>'+
-      deckMarketNotes(summary).map(line=>'<dd class="decklist-stat-note">'+o(line)+'</dd>').join("")+'</div>';
+      (notes.length?'<dd class="decklist-stat-note decklist-price-notes">'+notes.map(line=>'<span>'+o(line)+'</span>').join("")+'</dd>':"")+'</div>';
 }
 function syncDecklistLandHeading(results){
   const land=results.querySelector("#sec-Land");
