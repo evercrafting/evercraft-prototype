@@ -1,3 +1,9 @@
+## Card viewer swipe dismissal
+
+`work/card-viewer-dismissal` follows #409. The existing viewer and image lightbox use quiet accessible 44 px close targets and a centered drag grip. The hint disappears after a successful downward swipe on that device. Vertical motion follows the finger with restrained scaling and progressive scrim reveal; release velocity chooses dismissal or a non-overshooting return. Horizontal carousel, pinch, card faces, information scrolling and existing navigation remain in place. No save, pricing, data, or authorization change.
+
+Verify real touch simulation on iPhone/Pixel Chromium and the iPhone WebKit gesture fixture, including cancel, short drag, linked scroll position and exact mounted DOM, large/zoomed art and reduced motion. Recheck printing/Undo, exact old/new shell and same-origin rollback. Actual phone testing is separate. #409 is the exact rollback target.
+
 ## Price Scanner result presentation
 
 `work/scanner-market-price-panel` follows #408. The live camera and photo result display uses the same smoked charcoal surface and exact edition art, with a roughly 32 px primary quote, responsive long-number sizing and a quieter provenance label. The selected edition, collector number, finish and certainty remain visible. Price-only refreshes update the mounted quote without replacing its artwork or controls. No camera operation, recognition, scan scheduling, confirmation, price resolver, checkout or saved data changes.
