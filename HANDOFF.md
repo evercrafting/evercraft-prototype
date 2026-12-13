@@ -1,16 +1,43 @@
-## Message action rendering and #415 compatibility
+## Bell integration on #419
 
-#383 preserves the artwork, scanner, viewer, deck title, shared panel and viewer motion changes through #415. A 24-message group previously created 23 opacity transitions when dismissing the actions menu. Keep the selected content in place and use one clipped shade in direct and group conversations. Check both engines, a tall message and return from the menu. Keep the #415 additive rollback reference and all independent authorization and protected service holds. Earlier baselines below are historical.
+Retain #418 grouping, avatar lifetime, read routing and session checks when changing the conversation entry. Run notifications-center and installed-group-dm on both engines, plus upgrade and rollback. Keep independent authorization holds.
+
+## Message action rendering and #419 compatibility
+
+#383 preserves the artwork, scanner, viewer, deck title, shared panel and viewer motion changes through #419. A 24-message group previously created 23 opacity transitions when dismissing the actions menu. Keep the selected content in place and use one clipped shade in direct and group conversations. Check both engines, a tall message and return from the menu. Keep the #419 additive rollback reference and all independent authorization and protected service holds. Earlier baselines below are historical.
 
 ## Installed conversation gestures and layout
 
 #383 tracks the fixed swipe sample separately from settled reply geometry. After the overloaded WebKit failure on #389, keep reporting extra settle time and verify both chat types, reduced motion and hardware keyboard transitions. The additional wait is bounded and does not certify motion performance.
 
-Codex owns `work/social-gesture-refinement` on #415 (`6b235d8`). PR #383 retains #384 guest styling and #385 notification CSS. Retain the #387 stats stylesheet. Keep the #388 library heading and app pin. Preserve the #389 pricing resolver and cache pins. Keep #390 artwork and cache pins. Preserve #391 market covers. Retain #392 stable prices and #393 Commander framing. Preserve #399 source recovery, cover editing and privacy updates. Retain #400 through #404 Decklist save, NEW badge, removal and heading changes. Keep #405 floating confirmations and persistent actionable warnings. Retain the shared card panel and use #415 for additive rollback, keeping new paths available. See the PR for exact mobile and cache verification. Independent review and production verification remain open. Compare the conversation modules to friends-touch, group-touch, touch-tools and emoji-touch. The active stylesheet replaces motion.css and touch.css. All previous resources remain available for cache misses and additive rollback. No storage, session, service, presence or reaction flag changes.
+Codex owns `work/social-gesture-refinement` on #419 (`e00c854`). PR #383 retains #384 guest styling and #385 notification CSS. Retain the #387 stats stylesheet. Keep the #388 library heading and app pin. Preserve the #389 pricing resolver and cache pins. Keep #390 artwork and cache pins. Preserve #391 market covers. Retain #392 stable prices and #393 Commander framing. Preserve #399 source recovery, cover editing and privacy updates. Retain #400 through #404 Decklist save, NEW badge, removal and heading changes. Keep #405 floating confirmations and persistent actionable warnings. Retain the shared card panel and use #419 for additive rollback, keeping new paths available. See the PR for exact mobile and cache verification. Independent review and production verification remain open. Compare the conversation modules to friends-touch, group-touch, touch-tools and emoji-touch. The active stylesheet replaces motion.css and touch.css. All previous resources remain available for cache misses and additive rollback. No storage, session, service, presence or reaction flag changes.
 
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Preserve commander artwork composition in the actual cover viewport
+
+The Overview banner painted a minimum-scale cover into an artwork region as tall as 700px while the deck information controlled its height. For a 626 × 457 source this forced a large width overscan, even without zoom. A single edge-to-edge art viewport now follows the actual title-free source dimensions independently of the deck controls, with bounded proportions for very wide and portrait art. Library tiles retain the existing content grid; the lower gradient finishes on the deck surface color before any remaining information area. No artwork duplicates, blur, padding strips, masks on the new Overview presentation, or source swapping.
+
+Home, Decks, Overview, Decklist, and the cover editor share the measured illustration dimensions. Legacy saved manual crops stay on their original geometry, new manual crops retain the geometry they previewed, and Reset restores the current automatic frame. Exact print selection, credits, saved deck data and local gestures remain unchanged. Check iPhone-profile WebKit and Pixel-profile Chromium with actual named printings, including both Gisa illustrations, both Doom illustrations, Gandalf, Nahiri, Sephiroth and Kaalia. Keep the prior Pages artifact for rollback and verify served revision separately.
+
+
+## Refine the existing Notifications center
+
+`work/notification-center-rows` follows the foreground-compositing release #417. The existing bell and sheet retain their route, focus restoration, safe areas, and read and dismissal paths. One compact Today/Earlier list presents local and Social alerts with All/Unread filters, notification-only dismiss (current open view), and an accessible Mark all as read icon. The sidebar glass tokens are reused; text, icons, and shared media sit above the glass. No new notification store, backend, permission, or write endpoint.
+
+Authorized direct-message alerts group by verified peer; the total comes from the existing conversation list, with a notification-only count if the conversation total is unavailable. Existing read operations acknowledge the relevant alert IDs. The private friend-avatar broker remains the authority, including its GIF still rendition for reduced motion. No grant is requested for pending, blocked, stale, or unverified senders. Coordinated on Release Desk #44.
+
+Release gate: examine real rendered output on iPhone-profile WebKit and Pixel-profile Chromium, run signed-in fixtures for grouping, filtering, photo/GIF eligibility, stale alerts, row dismissal, routing, Mark all and focus return; check exact Pages artifacts and same-install rollback. No physical-handset result is inferred from profiles.
+
+## Keep active foreground controls outside the page frost
+
+`work/foreground-glass-boundary` follows the card-close fix. The unchanged 10px page frost only paints when the page owns the viewport. Body-mounted modal surfaces keep their existing materials and order. The existing 12px installed iOS status color strip remains available for full-screen sheets or Add Cards even when Decklist lacks a top-level bar. Fonts, positions, artwork and motion are unchanged. Confirm the background plane is inactive behind portals and returns unchanged after dismissal, with matched before/after mobile stills and no physical iOS compositor claim.
+
+## Keep card dismissal continuous through navigation
+
+`work/card-close-handoff` follows #415. The ordinary card viewer commits its invisible endpoint before the browser's asynchronous Back step. The close button shares the shorter fade/slide, the swipe settles from the actual release coordinates, and returning to Decklist no longer scrolls to or repaints the last card with a highlight. The enlarged shared element, pricing, data and artwork are unchanged. Delayed-history regression, mobile touch/scroll, reduced motion and same-install rollback are the release checks. #415 is the exact rollback.
 
 ## Restore edge-to-edge deck artwork
 

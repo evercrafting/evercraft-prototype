@@ -463,7 +463,8 @@
 /* The native status-bar color sampler reads a solid, fixed top-edge strip.
    Only use the strip where the fixed controls have room below it. */
 .system-status-fill{display:none}
-.ios-home-screen body:has(#app>.bar:not(.over)+main.screen) .system-status-fill{
+.ios-home-screen body:has(#app>.bar:not(.over)+main.screen,
+  > .adder-viewport, > .sheet.notification-sheet, > .sheet.scratch-builder, > .scanv) .system-status-fill{
   display:block;
   position:fixed;
   inset:0 0 auto;
@@ -473,6 +474,11 @@
   background-color:var(--bg);
 }
 
+/* The installed status bar samples the first few pixels. Keep that same
+   small, noninteractive strip even on a modal route without a page header. */
+.ios-home-screen body:has(> :is(.adder-viewport,.sheet.notification-sheet,.sheet.scratch-builder,.scanv)) .system-status-fill{
+  z-index:1100;
+}
 /* Let the scroll pane pass behind standard app chrome. */
 body.chrome #app{
   --glass-bar-top:var(--sat);
@@ -497,7 +503,10 @@ body.chrome #app>.bar:has(+main.screen){
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
-body.chrome:not(.viewing) #app:has(>.bar+main.screen)::before{
+/* The page's live backdrop belongs to the page, not a sibling portal.
+   Stop sampling it while a foreground surface owns the viewport. The
+   foreground surface keeps its existing glass treatment and z-order. */
+body.chrome:not(.viewing):not(:has(> :is(.adder-viewport,.sheet,.drawer,.viewer,.lb,.scanv,dialog[open]))) #app:has(>.bar+main.screen)::before{
   z-index:19;
   content:"";
   position:absolute;
@@ -1648,15 +1657,16 @@ html:has(.adder){overscroll-behavior-x:none}
   padding:0;
   border:0;
   border-radius:0;
+  /* Keep WebKit’s backdrop at its final geometry during entry. */
+  animation:notify-arrive 180ms ease-out backwards;
   background:radial-gradient(ellipse at 50% 0,rgba(var(--chrome-accent-rgb),.13),transparent 440px),var(--bg);
 }
+@keyframes notify-arrive{from{opacity:.78}to{opacity:1}}
 .notification-sheet .sheet-chrome{
   display:block;
   padding:var(--sat) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));
   border-bottom:1px solid var(--line2);
   background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),rgba(var(--bg-rgb),.66);
-  -webkit-backdrop-filter:blur(18px);
-  backdrop-filter:blur(18px);
 }
 .notification-sheet .grab{
   display:grid;
@@ -1697,33 +1707,37 @@ html:has(.adder){overscroll-behavior-x:none}
   margin:auto;
   padding:8px max(14px,env(safe-area-inset-right)) calc(20px + var(--sab)) max(14px,env(safe-area-inset-left));
 }
-.notify-actions{display:flex;justify-content:flex-end;padding-bottom:4px}
-.notify-actions button{min-height:44px;padding-inline:8px}
-.notify-actions button:disabled{opacity:.5}
-.notify-list{display:grid;gap:10px;list-style:none;padding:0;margin:0}
-.notify-row>a,.notify-row>button{
-  display:flex;align-items:flex-start;gap:10px;width:100%;padding:13px;
-  border:1px solid var(--line2);border-radius:16px;
-  background:linear-gradient(145deg,rgba(255,255,255,.05),transparent),var(--bg2);
-  color:var(--text);text-align:left;
-}
-.notify-row.unread>a,.notify-row.unread>button{
-  border-color:rgba(var(--chrome-accent-rgb),.36);
-  background:linear-gradient(145deg,rgba(var(--chrome-accent-rgb),.10),transparent),var(--bg2);
+ .notify-header .notify-header-actions{display:flex;flex:0 0 auto;gap:3px}
+.notify-header .notify-header-actions .ib{background:transparent;border-color:transparent}
+.notify-actions{display:flex;gap:7px;margin:0 0 11px}
+.notify-actions button{min-height:44px;padding:0 14px;border:1px solid var(--ec-glass-edge);border-radius:999px;color:var(--soft)}
+.notify-actions button[aria-pressed=true]{background:#ffffff20;border-color:transparent}
+.notify-header-actions button:disabled{opacity:.43}
+.notification-sheet :is(button,a):focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-2px}
+.notify-content section h4{margin:10px 0 1px;font-size:.75rem;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.notify-list{list-style:none;padding:0;margin:0}
+.notify-row{display:flex;align-items:center;gap:2px;border-bottom:1px solid #ffffff14;touch-action:pan-y}
+.notify-row:last-child{border-bottom:0}
+.notify-row>a,.notify-row>button:not(.notify-hide){
+  display:flex;align-items:center;gap:11px;flex:1;min-width:0;min-height:68px;padding:9px 0;color:var(--text);text-align:left;
+  background:transparent;border:0;border-radius:8px;white-space:normal;justify-content:flex-start;
 }
 .notify-row-icon{
-  display:grid;place-items:center;flex:0 0 36px;height:36px;
-  border:1px solid var(--line2);border-radius:11px;background:var(--bg);color:var(--chrome-accent-h);
+  display:grid;place-items:center;position:relative;overflow:hidden;flex:0 0 46px;height:46px;border-radius:50%;
+  background:#ffffff13;color:var(--soft);font-weight:650;font-size:.87rem;
 }
-.notify-row-icon svg{width:19px;height:19px}
-.notify-row-copy{display:grid;min-width:0;flex:1;gap:4px;overflow-wrap:anywhere}
-.notify-row-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;font-size:11px;color:var(--muted)}
-.notify-row-type{font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--chrome-accent-h)}
+.notify-row-icon svg{width:22px;height:22px}
+.notify-row-icon .peer-avatar-media{width:100%;height:100%;object-fit:cover;border-radius:50%;filter:none}
+.notify-row-copy{display:grid;min-width:0;flex:1;gap:3px;overflow-wrap:anywhere}
+.notify-row-copy b{font-size:.94rem;font-weight:650}
+.notify-row-copy small{color:var(--muted);font-size:.82rem;font-weight:450;line-height:1.3}
+.notify-row-meta{display:grid;justify-items:end;gap:5px;white-space:nowrap;font-size:.72rem;color:var(--muted)}
 .notify-unread-label{font-size:0}
-.notify-unread-label::before{content:"";display:block;width:6px;height:6px;border-radius:50%;background:var(--chrome-accent)}
+.notify-unread-label::before{content:"";display:block;width:6px;height:6px;border-radius:50%;background:#80b3e4}
 .notify-unread-label.is-read{display:none}
-.notify-row small{color:var(--soft);line-height:1.45}
-.notify-row>a>svg{flex:none;align-self:center;width:16px;color:var(--muted)}
+.notify-hide{flex:0 0 44px;height:44px;display:grid;place-items:center;color:var(--muted)}
+.notify-hide svg{width:14px;height:14px}
+.notify-empty{padding:18px 0}
 @media(prefers-reduced-motion:reduce){.sheet.notification-sheet{animation:none}.notification-sheet .grab::before{transition:none}}
 
 /* Release reminders get their own row underneath the preview details. */
@@ -2479,7 +2493,15 @@ body .ec-notice[inert] { pointer-events:none }
 .sheet{--ec-glass-opacity:.74;--ec-glass-blur:8px}
 .sheet .sheet-chrome{background:transparent}
 .sheet .sheet-foot:not(.pk-foot){background-color:transparent}
-.sheet.notification-sheet{--ec-glass-opacity:.83}
+/* Keep a single glass plane behind the notification rows. During a pull the
+   already-translucent tint stays, but the material stops sampling moving pixels. */
+.sheet.notification-sheet{--ec-glass-opacity:.75}
+@supports ((backdrop-filter:blur(8px)) or (-webkit-backdrop-filter:blur(8px))){
+  .sheet.notification-sheet:not(.sheet-dragging):not([data-dismissing]){
+    -webkit-backdrop-filter:blur(8px) saturate(var(--ec-glass-saturation))!important;
+    backdrop-filter:blur(8px) saturate(var(--ec-glass-saturation))!important;
+  }
+}
 .drawer{box-shadow:12px 0 32px var(--ec-glass-depth)}
 #dock .cap-in{--ec-glass-opacity:.78;--ec-glass-blur:4px}
 body .toast.ec-notice{--ec-glass-opacity:.73;--ec-glass-blur:7px}
@@ -2499,3 +2521,42 @@ body .toast.ec-notice.ec-notice-important{--ec-glass-edge:#e9c68450}
 .lb-shared-source-hidden{visibility:hidden!important}
 .lb.is-shared-moving .lb-img:not([aria-hidden]){will-change:transform}
 .viewer.lb-source-fading .card-detail-panel{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* The illustration is an independent viewport, not a background whose height
+   follows every control. Measure the exact art-only rendition and cover that
+   viewport once. The lower ink gradient finishes on the surface color. */
+.deck-tile-art{position:absolute;inset:0;overflow:hidden;z-index:-2;pointer-events:none}
+.deck-tile-art>.bg{z-index:auto}
+.dtile:has(> .deck-tile-art > img[data-commander-cinematic]){aspect-ratio:626/457}
+:is(.deck-tile-art,.lay-art,.decklist-commander-art):has(> img[data-commander-cinematic]){
+  inset:0 0 auto;
+  width:100%;
+  height:auto;
+  aspect-ratio:var(--ec-art-ratio,626 / 457);
+  max-height:100%;
+}
+.dtile:has(> .deck-tile-art > img[data-commander-cinematic])>.sh{display:none}
+.deck-tile-art:has(> img[data-commander-cinematic])::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:
+    linear-gradient(180deg,rgba(var(--bg2-rgb),.04),rgba(var(--bg2-rgb),.18) 33%,rgba(var(--bg2-rgb),.7) 76%,var(--bg2)),
+    linear-gradient(90deg,rgba(var(--bg2-rgb),.28),transparent 70%);
+}
+.lay-art:has(> img[data-commander-cinematic])>img{mask-image:none}
+.lay-art:has(> img[data-commander-cinematic])::after{
+  background:
+    linear-gradient(180deg,rgba(var(--bg-rgb),.22),rgba(var(--bg-rgb),.08) 20%,rgba(var(--bg-rgb),.25) 49%,rgba(var(--bg-rgb),.66) 77%,var(--bg)),
+    linear-gradient(90deg,rgba(var(--bg-rgb),.5),rgba(var(--bg-rgb),.12) 62%,transparent);
+}
+body.chrome .list-chrome .decklist-commander-art:has(> img[data-commander-cinematic]){
+  height:auto;
+  max-height:min(100%,calc(var(--masthead-depth,100%) + 24px));
+}
+.decklist-commander-art:has(> img[data-commander-cinematic])::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(180deg,transparent 62%,var(--bg));
+}
