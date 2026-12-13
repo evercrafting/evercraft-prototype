@@ -110,10 +110,26 @@ export function voicePlayer(root,context,buffer,signal){
   wave.forEach((peak,i)=>setPeak(bars.children[i],peak));
   time.style.cssText='min-width:4ch;font:500 14px system-ui;font-variant-numeric:tabular-nums;text-align:center';
   const scrub=document.createElement('div');
-  scrub.style.cssText='position:relative;flex:1;min-width:72px';
+  scrub.style.cssText='position:relative;flex:1;min-width:72px;border-radius:10px;outline-offset:1px';
   track.style.cssText='position:absolute;inset:0;width:100%;height:100%;opacity:.01;margin:0';
   track.onfocus=()=>{if(!drag&&track.matches(':focus-visible'))scrub.style.outline='2px solid currentColor';};
-  track.onkeydown=()=>scrub.style.outline='2px solid currentColor';
+  // Preserve fine pointer tracking without making a keyboard user press
+  // the arrow key a hundred times to advance one second.
+  track.onkeydown=event=>{
+    scrub.style.outline='2px solid currentColor';
+    if(drag||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+    const at=position();
+    let next;
+    switch(event.key){
+      case 'ArrowLeft':case 'ArrowDown':next=at-1;break;
+      case 'ArrowRight':case 'ArrowUp':next=at+1;break;
+      case 'Home':next=0;break;
+      case 'End':next=buffer.duration;break;
+      default:return;
+    }
+    event.preventDefault();
+    seek(Math.max(0,Math.min(buffer.duration,next)));
+  };
   track.onblur=()=>scrub.style.outline='';
   scrub.append(bars,track);root.append(scrub,time);
   function position(){return source?Math.min(buffer.duration,context.currentTime-start):offset;}
@@ -121,7 +137,7 @@ export function voicePlayer(root,context,buffer,signal){
   function draw(){
     const t=position(),passed=Math.floor(wave.length*t/buffer.duration);
     track.value=t;
-    const elapsed=clock(Math.floor(t));
+    const elapsed=clock(t>=buffer.duration?Math.ceil(t):t)+' of '+clock(Math.ceil(buffer.duration));
     if(track.getAttribute('aria-valuetext')!==elapsed)track.setAttribute('aria-valuetext',elapsed);
     if(passed!==last){
       // Only update the bars crossed since the last frame.
@@ -171,12 +187,13 @@ export function voicePlayer(root,context,buffer,signal){
     window.addEventListener('blur',cancelDrag,{signal:events.signal});
     if(playing)pause();
   };
-  track.oninput=()=>{
+  function seek(next){
     // Several input events can arrive while resume() is still pending.
-    const next=Number(track.value),resume=playing;
+    const resume=playing&&next<buffer.duration;
     if(drag){offset=next;draw();return;}
     pause();offset=next;draw();if(resume)void begin();
-  };
+  }
+  track.oninput=()=>seek(Number(track.value));
   signal.addEventListener('abort',()=>{cancelDrag();pause(true);play.remove();scrub.remove();time.remove();},{once:true});
   const suspend=()=>{cancelDrag();pause();};
   window.addEventListener('pagehide',suspend,{signal});

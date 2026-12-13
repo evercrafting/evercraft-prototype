@@ -1,3 +1,7 @@
+## Voice preview accessibility on #386
+
+The isolated review player previously advanced 0.01 seconds on an arrow press. On Chromium and WPE WebKit it now advances one second, announces elapsed and total duration, and handles Home and End. At 320 and 390 px controls remained aligned with 44 px targets. Generated audio tests covered cancellation, interruption, touch seeking and retry on Chromium. WPE WebKit exercised decoded PCM playback only. Keep the module out of the installed shell until protected transport, review, revocation, paired testing and device acceptance are complete.
+
 ## Directory artwork compatibility on #386
 
 Retain #433 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.

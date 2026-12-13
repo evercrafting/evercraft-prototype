@@ -98,6 +98,19 @@ const path=require('node:path');
     }
     console.log('Preview geometry',JSON.stringify(sizes));
     assert(sizes.every(s=>s.overflow===0&&s.spread<1&&s.target>=44));
+    const seek=page.getByRole('slider',{name:'Voice message position'});
+    await seek.press('ArrowRight');
+    console.log('Keyboard seek',await seek.inputValue(),await seek.getAttribute('aria-valuetext'));
+    assert.equal(await seek.inputValue(),'1');
+    assert.equal(await seek.getAttribute('aria-valuetext'),'0:01 of 0:'+String(Math.ceil(Number(await seek.getAttribute('max')))).padStart(2,'0'));
+    await capture('keyboard');
+    await seek.press('ArrowLeft');
+    assert.equal(await seek.inputValue(),'0');
+    await seek.press('End');
+    assert.equal(await page.locator('time').textContent(),'0:00');
+    const [elapsed,total]=(await seek.getAttribute('aria-valuetext')).split(' of ');
+    assert.equal(elapsed,total);
+    await seek.press('Home');
     await click('Play');await page.waitForTimeout(300);await capture('playing');
     // Drag across several frames while audio is playing. Scrubbing should
     // move the indicator without decoding or starting a source per sample.
