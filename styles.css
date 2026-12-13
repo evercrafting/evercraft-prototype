@@ -600,7 +600,8 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
 @media (forced-colors:active){
   .cards-surface .magic-tabs a.on{outline:1px solid Highlight;outline-offset:-1px}
 }
-.magic-screen .feed{padding-top:12px}
+.magic-screen>.cards-surface .cxbar{margin-top:10px}
+.magic-screen .feed{padding-top:9px}
 .magic-screen .magic-result{grid-template-columns:minmax(0,1fr);min-height:var(--list-row-size)}
 .magic-screen .magic-result>.frow{gap:10px}
 .magic-result-art{flex:none;width:45px;height:62px;display:grid;place-items:center}
@@ -2838,7 +2839,15 @@ body.chrome #app>.bar:not(.over)+main.screen>:is(.home-masthead,.directory-hero,
 }
 .directory-page .directory-hero,.magic-screen .magic-original-art{margin-bottom:-41px}
 .directory-page .directory-hero .primary-artwork-image{aspect-ratio:1672/941;object-position:53% 53%;max-height:344px}
-.magic-screen .magic-original-art .primary-artwork-image{object-position:52% 50%;max-height:365px}
+/* Reveal more of the approved mountains below the unchanged glass, without
+   adding a spacer above the artwork or moving the rest of the page down. */
+.magic-screen .magic-original-art{
+  --primary-artwork-shade:linear-gradient(180deg,transparent 62%,rgba(var(--bg-rgb),.28) 82%,var(--bg));
+}
+.magic-screen .magic-original-art .primary-artwork-image{object-position:58% 49%;max-height:365px}
+.ios-home-screen body.chrome .magic-screen .magic-original-art .primary-artwork-image{
+  min-height:calc(var(--glass-bar-height) + 78px)
+}
 .directory-page .directory-masthead,.magic-screen .magic-masthead{position:relative}
 .directory-page .directory-masthead h1,.magic-screen .magic-title-row h1{text-shadow:0 1px 9px rgba(0,0,0,.55)}
 .magic-screen>.cards-surface,.magic-screen .magic-masthead{padding-top:0}
@@ -3024,20 +3033,21 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
   margin:0 2px 7px;color:var(--soft);font-size:12px;font-weight:620;line-height:1.35;
 }
 .magic-screen .lair-release .release-top{padding:11px 13px 7px}
-.magic-screen .lair-release .release-top.has-art{gap:7px}
+.magic-screen .lair-release .release-top.has-art{gap:4px}
 .magic-screen .lair-release .release-art{height:clamp(112px,44vw,210px)}
 .magic-screen .lair-release .release-drop-promo{
   height:auto;max-height:none;aspect-ratio:auto;
 }
 .magic-screen .lair-release .release-drop-promo img{
-  width:auto;height:auto;max-width:100%;max-height:clamp(158px,68vw,270px);
+  width:auto;height:auto;max-width:100%;max-height:clamp(250px,88vw,420px);
 }
 .magic-screen .lair-release .release-drop-attribution{
   display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 6px;margin:0;
 }
 .magic-screen .lair-release .release-drop-attribution .release-source{
-  min-height:44px;margin-block:-7px -5px;
+  min-height:44px;margin-block:-9px -7px;
 }
+.magic-screen .lair-release .release-drop-link-only .release-source{margin-block:0}
 .magic-screen .lair-release .release-heading h3{
   font-size:clamp(18px,5vw,24px);line-height:1.16;
 }
@@ -3046,4 +3056,7 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
 .magic-screen .lair-release .release-details{margin-inline:13px}
 .magic-screen .lair-release .release-details>summary{min-height:44px;padding-block:10px}
 .magic-screen .lair-release>.release-source,.magic-screen .lair-release>.release-reminder{margin-inline:13px}
-.magic-screen .lair-release>.release-reminder{margin-bottom:7px}
+.magic-screen .lair-release>.release-reminder{
+  display:flex;width:max-content;max-width:calc(100% - 26px);
+  margin:0 13px 7px auto;
+}

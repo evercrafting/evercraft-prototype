@@ -9,6 +9,7 @@ function section(first,last){
   return source.slice(start,end);
 }
 const code=[
+  section("function publicHttpsUrl(","const scryfallHosts="),
   section("const releaseDayMs=","function Qr()"),
   section("function releaseDatePassed(","function releaseSource("),
   section("function secretLairBrowseGroups(","function au()"),
@@ -27,7 +28,7 @@ function fixture(drops,now=Date.parse("2026-12-17T16:00:00Z")){
   }
   const feed={alerts:{},inboxRead:{},inboxReleases:{}};
   const document={hidden:false,querySelector:()=>null};
-  const box={I:{},Date:CurrentDate,document,G:{sl:drops,precons:[],previews:[]},h:{feed},
+  const box={I:{},Date:CurrentDate,URL,document,G:{sl:drops,precons:[],previews:[]},h:{feed},
     mo:String,
     o:String,notificationBell:"<svg aria-hidden='true'></svg>",P:()=>save,Bt:{querySelector:()=>null,querySelectorAll:()=>[]},refreshInboxBell:items=>{bell=items;},
     clearTimeout:()=>{active=null;},setTimeout(fn,delay){active={fn,delay};return ++timerCount;},hooks:null};
@@ -124,7 +125,7 @@ test("Secret Lair browse groups distinguish confirmed, unknown and recent timing
   const f=fixture([expired,pending,sold,dayless,known,postponed],now);
   const groups=f.secretLairBrowseGroups([expired,pending,sold,dayless,known,postponed],now);
   assert.equal(JSON.stringify(groups.map(([name,items])=>[name,items.map(i=>i.id)])),
-    JSON.stringify([["Scheduled drops",[known.id,pending.id]],["Awaiting a sale date",[dayless.id]],["Recent drops",[sold.id,expired.id]],["Other drops",[postponed.id]]]));
+    JSON.stringify([["Scheduled drops",[known.id,pending.id]],["Drop announcements",[dayless.id]],["Recent drops",[sold.id,expired.id]],["Other drops",[postponed.id]]]));
   assert.equal(f.secretLairBrowseDate(dayless,now),"");
   assert.match(f.secretLairBrowseDate(pending,now),/<span>Sale date<\/span>/);
   assert.match(f.secretLairBrowseDate(known,now),/<span>Starts<\/span>/);
@@ -138,14 +139,15 @@ test("sale state uses explicit publisher status, time, and the store calendar wi
   const timeEnd={...known,end:"2026-12-20T09:30:00-08:00"};
   const at=value=>Date.parse(value);
   assert.equal(f.secretLairReleaseStatus(known,at("2026-12-18T17:29:59Z")),"Upcoming");
-  assert.equal(f.secretLairReleaseStatus(known,at("2026-12-18T17:30:00Z")),"Availability unverified");
-  assert.equal(f.secretLairReleaseStatus(dateEnd,at("2026-12-21T07:59:59Z")),"Availability unverified");
+  assert.equal(f.secretLairReleaseStatus(known,at("2026-12-18T17:30:00Z")),"Check the official page for availability");
+  assert.equal(f.secretLairReleaseStatus(dateEnd,at("2026-12-21T07:59:59Z")),"Check the official page for availability");
   assert.equal(f.secretLairReleaseStatus(dateEnd,at("2026-12-21T08:00:00Z")),"Sale ended");
-  assert.equal(f.secretLairReleaseStatus(timeEnd,at("2026-12-20T17:29:59Z")),"Availability unverified");
+  assert.equal(f.secretLairReleaseStatus(timeEnd,at("2026-12-20T17:29:59Z")),"Check the official page for availability");
   assert.equal(f.secretLairReleaseStatus(timeEnd,at("2026-12-20T17:30:00Z")),"Sale ended");
-  assert.equal(f.secretLairReleaseStatus(pending,at("2026-12-20T07:59:59Z")),"Sale time to be announced");
-  assert.equal(f.secretLairReleaseStatus(pending,at("2026-12-20T08:00:00Z")),"Sale date passed");
-  assert.equal(f.secretLairReleaseStatus(dayless,at("2026-12-20T08:00:00Z")),"Sale date to be announced");
-  assert.equal(f.secretLairReleaseStatus({...dayless,status:"listed_in_store"},at("2026-12-20T08:00:00Z")),"Availability unverified");
+  assert.equal(f.secretLairReleaseStatus(pending,at("2026-12-20T07:59:59Z")),"Sale time not listed");
+  assert.equal(f.secretLairReleaseStatus(pending,at("2026-12-20T08:00:00Z")),"Check the official page for availability");
+  assert.equal(f.secretLairReleaseStatus(dayless,at("2026-12-20T08:00:00Z")),"See the official page for sale details");
+  assert.equal(f.secretLairReleaseStatus({...dayless,source:"invalid"},at("2026-12-20T08:00:00Z")),"Sale schedule unavailable");
+  assert.equal(f.secretLairReleaseStatus({...dayless,status:"listed_in_store"},at("2026-12-20T08:00:00Z")),"Check the official page for availability");
   assert.equal(f.secretLairReleaseStatus({...dayless,status:"sold_out"},at("2026-12-20T08:00:00Z")),"Sold out");
 });

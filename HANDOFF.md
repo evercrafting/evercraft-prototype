@@ -1,3 +1,7 @@
+## Preserve the #429 release artwork on #422
+
+Keep the New Releases artwork, Directory prices and the matching app URL and integrity entries. Repeat phone upgrades and notification routing before integration. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.
+
 ## Preserve the #428 Directory shell on #422
 
 Keep the compact Directory prices and the matching app URL and integrity entries. Repeat phone upgrades and notification routing before integration. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.
@@ -5,6 +9,10 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Finish New Releases visual polish
+
+`work/new-releases-visual-finish` on published #427: Show complete official Secret Lair art at a wider natural size, keep the exact official link immediately below it, and avoid a repeated storefront link or stock claim. Timed delivery, IDs, grouping and saved data remain unchanged. Lower browsing shows meaningful sections without empty placeholders, retains dedicated-route feedback, reuses verified Commander legality labels, and removes the public simulated admin submission control without dropping local records. Only the New Releases route gets the clearer banner treatment and slightly tighter browsing spacing; the featured expansion and precon designs stay in place. Verify mobile rendering, links and reminder transitions, then independently verify the integrated Pages release. No new publishing authority or feed change.
 
 ## Keep Card Directory price captions compact
 
