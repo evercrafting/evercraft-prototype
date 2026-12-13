@@ -1,3 +1,7 @@
+## Preserve the #430 Directory recommendations on #383
+
+Keep the New Releases artwork, Directory prices and the matching app URL and integrity entries. Repeat phone upgrades and notification routing before integration. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.
+
 ## Preserve the #429 release artwork on #383
 
 Keep the New Releases artwork, Directory prices and the matching app URL and integrity entries. Repeat phone upgrades and notification routing before integration. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.
@@ -39,6 +43,10 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Improve Card Directory’s personalized recommendations
+
+`work/card-directory-recommendations` preserves the current Analyze gate, fit candidates, ranking and scoring. The recommendation uses the exact Directory printing and visible date, existing Commander status and per-deck details, with package-specific constraints and a clear distinction between a fit to test and a verified upgrade. Test Next records the exact displayed printing and selected matching deck without applying a swap or editing quantities. Existing local browser persistence and required legal notices are unchanged. Verify the mobile Directory and multiple match targets before native Pages release.
 
 ## Finish New Releases visual polish
 
