@@ -1,3 +1,7 @@
+## Overview compatibility on #422
+
+Retain #434 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
 ## Analyzer compatibility on #422
 
 Retain #436 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
@@ -69,6 +73,10 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Overview, automatic cover and Playtest
+
+Overview separates identity, current-only assessment, editing and Playtest. The shared bounded cover analysis uses only the selected art. Manual framing controls are retired after visual acceptance: the renderer no longer applies legacy crop fields, but does not delete or rewrite them. Use the same-illustration title-free recovery where available; do not invent a missing hood or substitute a different printing. Playtest now distinguishes manual goldfishing and known-bottom odds; choice of an explicit eligible cut and verified exact saved printing remain in temporary Playtest state, not the saved deck. The slug-based simulator now declines a verified exact trial if existing copies use another printing or finish, rather than drawing the new art for every copy. The draft hand and Test Next record stay unchanged for mixed printing, preview, or unverified Commander legality. Exact same-print basic-land trials remain supported. Run `tests/playtest-trial-printing.browser.cjs` through Overview → Playtest. See [the unified acceptance checklist](docs/DECK-OVERVIEW-ACCEPTANCE.md). #433 remains the immediate rollback candidate until live proof.
 
 ## Deck Analyzer final density pass
 
