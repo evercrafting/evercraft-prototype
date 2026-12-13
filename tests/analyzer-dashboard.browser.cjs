@@ -19,7 +19,7 @@ const deckId=process.env.EVERCRAFT_ANALYZER_DECK||"gisa";
     if(url.protocol==="https:"&&url.hostname==="cards.scryfall.io"&&
        /^\/(?:small|normal|large)\/(?:front|back)\/[a-f0-9]\/[a-f0-9]\/[a-f0-9-]+\.jpg$/.test(url.pathname)){
       const key=url.href;
-      if(!remoteArt.has(key)&&remoteArt.size<20)remoteArt.set(key,new Promise(resolve=>
+      if(!remoteArt.has(key)&&remoteArt.size<48)remoteArt.set(key,new Promise(resolve=>
         execFile("curl",["-fsS","--max-time","7","--max-filesize","800000",key],{encoding:"buffer",maxBuffer:850000},
           (error,body)=>resolve(error?null:body))));
       const bytes=await remoteArt.get(key);
@@ -66,6 +66,17 @@ const deckId=process.env.EVERCRAFT_ANALYZER_DECK||"gisa";
   await draw.click();await page.locator(".viewer").waitFor();
   await page.keyboard.press("Escape");await page.locator(".viewer").waitFor({state:"hidden"});
   const metrics=page.locator(".analysis-metrics");
+  for(const [label,key] of [["Ramp","ramp"],["Card draw","draw"],["Targeted answers","removal"],["Board wipes","wipe"]]){
+   const tile=metrics.locator("details").filter({has:page.getByText(label,{exact:true})});
+   assert.equal(Number(await tile.locator("summary b").innerText()),run.engine.roleCounts[key]);
+   await tile.locator("summary").click();
+   const buttons=tile.locator("button[data-card]");
+   await buttons.first().waitFor();
+   assert((await buttons.count())>0);
+   for(const name of run.engine.roleCardNames[key])
+     assert.equal(await buttons.getByText(name,{exact:true}).count(),1);
+   await tile.locator("summary").click();
+  }
   await metrics.getByText("Card draw",{exact:true}).click();
   await metrics.getByText(/recurring draw trigger/).waitFor();
   await metrics.locator("template").first().waitFor({state:"attached"});
@@ -77,7 +88,11 @@ const deckId=process.env.EVERCRAFT_ANALYZER_DECK||"gisa";
   const synergy=page.locator("#analysis-synergies");
   await synergy.locator(".analysis-synergy-pair").first().scrollIntoViewIfNeeded();
   await page.waitForFunction(()=>Array.from(document.querySelectorAll("#analysis-synergies img.cardimg"))
-    .some(image=>image.complete&&image.naturalWidth>0));
+    .some(image=>image.complete&&image.naturalWidth>0)).catch(async error=>{
+      console.error(await synergy.locator(".analysis-synergy-pair").first().evaluate(el=>el.innerHTML.slice(0,1600)),
+        "remote asset responses",await Promise.all([...remoteArt].map(async ([url,bytes])=>[url,(await bytes)?.length||0])));
+      throw error;
+    });
   assert.match(await page.locator("#analysis-synergies").innerText(),/Conditional pairing/i);
   await page.getByRole("button",{name:/Assessed bracket/}).click();
   assert.match(await page.locator("#bracket").innerText(),/separate estimate/);
@@ -109,6 +124,16 @@ const deckId=process.env.EVERCRAFT_ANALYZER_DECK||"gisa";
   await page.locator("#anrating").waitFor();
   await page.getByText("+1.0 points vs. prior analysis",{exact:true}).waitFor();
   assert.equal(Number(await page.locator("#anrating").innerText()),Number(run.score.toFixed(1)));
+  await page.evaluate(id=>{
+    const state=JSON.parse(localStorage.ec5),deck=state.decks[id];
+    delete deck.runs.findLast(item=>item.manual).engine.roleCardNames;
+    localStorage.ec5=JSON.stringify(state);
+  },deckId);
+  await page.reload();
+  const legacyTile=page.locator(".analysis-metric").filter({has:page.getByText("Card draw",{exact:true})});
+  await legacyTile.locator("summary").click();
+  assert.equal(Number(await legacyTile.locator("summary b").innerText()),run.engine.roleCounts.draw);
+  await legacyTile.getByText(/earlier run saved the count/).waitFor();
   assert.deepEqual(errors,[]);
   console.log(engine,width,"score/bracket exact, ring preserved, six disclosures, cards/overlay, snapshot, separate bracket, partial combo, feedback privacy, same score after reload");
  }finally{await browser.close();await host.close();}

@@ -682,7 +682,7 @@ var l=i.match(/create[s]?\s+(?:(?:a number of|one or more|that many|one|two|thre
   for(const match of i.matchAll(chained))a(Gs(match[1]));
   return;
 }if(!(!/create[s]?\b/i.test(i)||!/\btokens?\b/i.test(i))){var c=(i.match(/\bnamed\s+([A-Z][^.,;]+?)(?=\s+with\b|\s*\.|$)/)||[])[1];c&&(c=c.replace(/\s+/g," ").trim());var u=i.match(/create[s]?\s+([\s\S]+?)\s+tokens?\b/i);if(u){var d=u[1].replace(/^(?:a number of|one or more|that many|one|two|three|four|five|six|seven|eight|nine|ten|an|a|X|\d+)\s+/i,"").replace(/^tapped(?: and attacking)?\s+/i,""),f=d.match(/^(\d+\/\d+|X\/X|\*\/\*)\s+/),p=f?f[1]:"";f&&(d=d.slice(f[0].length));var y=d.match(/^((?:white|blue|black|red|green|colorless)(?:(?:,|, and| and) (?:white|blue|black|red|green))*)\s+/i),v=y?y[1]:"";y&&(d=d.slice(y[0].length));var g=d.match(/\s*((?:artifact|creature|enchantment|planeswalker|land|battle|kindred)(?:\s+(?:artifact|creature|enchantment|planeswalker|land|battle|kindred))*)$/i);if(g){var w=Dl(g[1]),k=d.slice(0,g.index).replace(/^legendary\s+/i,"").trim(),C=/\bcolorless\b/i.test(v)?[]:Ol(v),x=w.split(/\s+/),T=x.indexOf("Artifact")>-1,z=x.indexOf("Creature")>-1,J=("Token"+(T?" Artifact":"")+(z?" Creature":"")+x.filter(function(Be){return Be!=="Artifact"&&Be!=="Creature"}).map(function(Be){return" "+Be}).join("")+(k?" \u2014 "+k:"")).replace(/\s+/g," ").trim(),fe=(i.match(/\bwith\s+"([^"]+)"/)||[])[1],pe=i.match(new RegExp("\\btokens?\\s+(?:named\\s+[^.]{1,80}\\s+)?with\\s+((?:(?:"+Hs+")(?:\\s+and\\s+(?:"+Hs+"))*))","i")),Pe=(fe||pe&&pe[1]||"").replace(/\s+/g," ").trim();if(/power and toughness are each equal/i.test(i+Pe)&&!p&&(p="*/*"),!(!c&&!k&&!p)&&!(!c&&!k)){var ht=c||k||"Token",oe=!c&&Gs(ht);if(oe){a(oe);return}a({n:ht,pt:p,colors:C,tl:J,ot:Pe})}}}}}})}),t}typeof module!="undefined"&&(module.exports={parseOracleTokens:ir,cardOracle:Ws,tkSig:kt,tkNormTypes:_t,tkColorSig:Us,TKPRESET:sa});var jl="land-mdfc-v2",zt="8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",Ys={gandalf:{score:85.9,bracket:4,gcCount:4,plan:{label:"Flash tokens",features:[{id:"flash-grant",label:"Casts legendary and artifact spells as though they had flash",weight:10}]},upgrades:[{add:"Smothering Tithe",cut:"Kindred Judgment",reason:`Smothering Tithe: "Whenever an opponent draws a card, that player may pay {2}. If the player doesn't, you create a Treasure token." Cut Kindred Judgment: "Choose a creature type. Destroy all creatures that aren't of the chosen type."`},{add:"Bennie Bracks, Zoologist",cut:"Galadriel's Dismissal",reason:`Bennie Bracks, Zoologist: "At the beginning of each end step, if you created a token this turn, draw a card." Cut Galadriel's Dismissal: "Kicker {2}{W}"`},{add:"Archivist of Oghma",cut:"Belladonna Took",reason:`Archivist of Oghma: "Whenever an opponent searches their library, you gain 1 life and draw a card." Cut Belladonna Took: "Whenever a token you control enters, you gain 1 life if this is the first time this ability has resolved this turn. If it's the second time, draw a card. If it's the third time, put a +1/+1 counter on each creature you control."`}],comboFlags:[],engineCommit:"8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",count:100},kaalia:{score:75.3,bracket:4,gcCount:3,plan:{label:"Cheat attack",features:[{id:"cheat-attack",label:"Puts an Angel, Demon, or Dragon into the attack",weight:7},{id:"attack",label:"Triggers on an attack",weight:4.5}]},upgrades:[{add:"Morbid Opportunist",cut:"Armageddon",reason:'Morbid Opportunist: "Whenever one or more other creatures die, draw a card. This ability triggers only once each turn." Cut Armageddon: "Destroy all lands."'},{add:"Skullclamp",cut:"Rogue's Gloves",reason:`Skullclamp: "Whenever equipped creature dies, draw two cards." Cut Rogue's Gloves: "Whenever equipped creature deals combat damage to a player, you may draw a card."`},{add:"Loran of the Third Path",cut:"Unholy Annex // Ritual Chamber",reason:'Loran of the Third Path: "When Loran enters, destroy up to one target artifact or enchantment." Cut Unholy Annex // Ritual Chamber: "At the beginning of your end step, draw a card. If you control a Demon, each opponent loses 2 life and you gain 2 life. Otherwise, you lose 2 life."'},{add:"Selfless Spirit",cut:"Galadriel's Dismissal",reason:`Selfless Spirit: "Sacrifice this creature: Creatures you control gain indestructible until end of turn." Cut Galadriel's Dismissal: "Kicker {2}{W}"`}],comboFlags:[{cards:["Dragon Tempest","Ancient Gold Dragon"],detail:"Each Faerie Dragon token entering makes Dragon Tempest deal damage equal to your Dragon count \u2014 up to 20 tokens from one hit."},{cards:["Kaalia of the Vast","Master of Cruelties"],detail:"Sets that opponent to 1 life; Kaalia\u2019s combat damage finishes them if she isn\u2019t blocked."}],engineCommit:"8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",count:100},gisa:{score:81.3,bracket:3,gcCount:2,plan:{label:"Zombie sacrifice",features:[{id:"zombie-sacrifice",label:"Sacrifices a creature for Zombie tokens",weight:7},{id:"token",label:"Creates tokens",weight:4.2}]},upgrades:[{add:"Cemetery Reaper",cut:"Pact of the Serpent",reason:'Cemetery Reaper: "{2}{B}, {T}: Exile target creature card from a graveyard. Create a 2/2 black Zombie creature token." Cut Pact of the Serpent: "Choose a creature type. Target player draws X cards and loses X life, where X is the number of creatures they control of the chosen type."'},{add:"Warren Soultrader",cut:"Sting, the Glinting Dagger",reason:'Warren Soultrader: "Pay 1 life, Sacrifice another creature: Create a Treasure token." Cut Sting, the Glinting Dagger: "At the beginning of each combat, untap equipped creature."'},{add:"Ashnod's Altar",cut:"Throne of the God-Pharaoh",reason:`Ashnod's Altar: "Sacrifice a creature: Add {C}{C}." Cut Throne of the God-Pharaoh: "At the beginning of your end step, each opponent loses life equal to the number of tapped creatures you control."`},{add:"Gray Merchant of Asphodel",cut:"Crypt Ghast",reason:'Gray Merchant of Asphodel: "When this creature enters, each opponent loses X life, where X is your devotion to black. You gain life equal to the life lost this way." Cut Crypt Ghast: "Whenever you tap a Swamp for mana, add an additional {B}."'}],comboFlags:[],engineCommit:"8c77bd346c5fc08e06c7ae3a258ef49f5ce6d8e3",count:100}},V={ready:!1,loading:null,live:null,ms:null,err:null};const currentScoreModel="plan-3.0.0";
-function or(e){var t=location.pathname.replace(/[^\/]*$/,"");return t+e+"?v="+(e==="evercraft-engine.js"?"score-calibration3":jl)}let recommendationCatalogRequest,recommendationCardMap,recommendationCatalogRevision;
+function or(e){var t=location.pathname.replace(/[^\/]*$/,"");return t+e+"?v="+(e==="evercraft-engine.js"?"score-calibration3-role-evidence1":jl)}let recommendationCatalogRequest,recommendationCardMap,recommendationCatalogRevision;
 const sharedCardData="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/";
 async function loadCatalogShards(url, timeout, manifest=false){
   const controller=new AbortController();
@@ -5537,7 +5537,16 @@ function analysisEvidenceView(run,deck){
     const detected=run.evidence?.cards?.[row.c.s]?.roles??deckCardEvidence(row.c,deck).roles;
     detected.forEach(role=>{if(_e[role])(roles[role]||=[]).push(row)});
   });
-  const view={deck,roles,rows};
+  const engineRoles=run.engine?.roleCardNames;
+  const counts=run.engine?.roleCounts||{};
+  const byName=new Map(rows.map(row=>[row.c.n.toLowerCase(),row]));
+  const savedEngineRoles={};
+  if(engineRoles)for(const [role,names] of Object.entries(engineRoles)){
+    if(!Object.hasOwn(counts,role)||!Array.isArray(names))continue;
+    savedEngineRoles[role]=[...new Set(names)].map(name=>byName.get(String(name).toLowerCase())).filter(Boolean);
+    roles[role]=savedEngineRoles[role];
+  }
+  const view={deck,roles,rows,counts,savedEngineRoles};
   analysisEvidenceViews.set(run,view);
   return view;
 }
@@ -5560,7 +5569,8 @@ function analysisRowsFor(roles,keys){
   return [...rows.values()];
 }
 function deckSynergyEvidence(run,deck){
-  const {roles,rows}=analysisEvidenceView(run,deck);
+  const view=analysisEvidenceView(run,deck);
+  const {roles,rows}=view;
   const synergyRoles={...roles,sacrificeOutlet:[],deathTrigger:[]};
   for(const row of rows){
     const rules=[row.c.ot,...(row.c.faces||[]).map(face=>face.ot)].filter(Boolean).join("\n");
@@ -5573,13 +5583,13 @@ function deckSynergyEvidence(run,deck){
     ["Turn tokens into pressure","token","anthem","Token makers give team-wide buffs more creatures to strengthen."],
     ["Rebuild after a board wipe","wipe","rebuild","After a wipe resolves, a token maker you can play at instant speed can start rebuilding your board."]
   ].filter(([,left,right])=>synergyRoles[left]?.some(first=>synergyRoles[right]?.some(second=>first.c.s!==second.c.s)));
-  const count=role=>roles[role].reduce((total,row)=>total+row.q,0);
+  const count=role=>Number.isFinite(view.counts[role])?view.counts[role]:roles[role]?.reduce((total,row)=>total+row.q,0)||0;
   const label=role=>analysisRoleLabels[role]||_e[role];
   const cardList=analysisEvidenceCards;
   const known=new Set(analysisRoleGroups.flatMap(([,keys])=>keys));
   const others=Object.keys(roles).filter(role=>!known.has(role));
   const roleGroups=[...analysisRoleGroups,["Other roles",others]].map(([title,keys])=>{
-    const found=keys.filter(role=>roles[role]?.length);
+    const found=keys.filter(role=>count(role)>0);
     if(!found.length)return "";
     const preview=found.slice(0,3).map(role=>label(role)+" "+count(role)).join(" · ")+
       (found.length>3?" · +"+(found.length-3)+" roles":"");
@@ -5587,7 +5597,9 @@ function deckSynergyEvidence(run,deck){
       '</strong><small>'+o(preview)+'</small></span></summary><div class="analysis-role-contents">'+
       found.map(role=>'<details class="analysis-disclosure analysis-role" name="analysis-roles"><summary><span>'+o(label(role))+
         '</span><span class="analysis-count">'+count(role)+(count(role)===1?' card':' cards')+'</span></summary>'+
-        cardList(roles[role],"role-"+role)+'</details>').join("")+'</div></details>';
+        (Number.isFinite(view.counts[role])&&!Object.hasOwn(view.savedEngineRoles,role)?
+          '<p class="analysis-section-note">This earlier run saved the count, not its card list. Run again to refresh the evidence.</p>':
+          cardList(roles[role],"role-"+role))+'</details>').join("")+'</div></details>';
   }).join("");
   const combos=pairings.length?'<section class="sec" id="analysis-synergies"><h2 class="h3" tabindex="-1">Card synergies</h2>'+
     '<div class="analysis-synergy-list">'+pairings.map(([title,left,right,description])=>
@@ -6243,25 +6255,32 @@ function analysisHistoryChange(run,previous){
   return '<small class="analysis-history-change">'+o(status)+' vs. prior analysis</small>';
 }
 const analysisSnapshotMetrics=[
-  ["Ramp",["ramp"]],["Card draw",["draw"]],["Targeted interaction",["removal","counter"]],
-  ["Wipes and disruption",["wipe","wipe1","stax","mld"]],["Protection and recovery",["protection","recursion","rebuild"]],
-  ["Engines and support",["token","doubler","payoff","tutor"]],["Ways to finish",["finisher","anthem","drain","altwin"]]
+  ["Ramp","ramp"],["Card draw","draw"],["Targeted answers","removal"],["Board wipes","wipe"],
+  ["Disruption and taxes","stax"],["Protection","protection"],["Token makers","token"],
+  ["Recovery and resilience",null,["recursion","rebuild"]],
+  ["Other strategy support",null,["doubler","payoff","tutor"]],
+  ["Ways to finish",null,["finisher","anthem","drain","altwin"]]
 ];
 function analysisSnapshotEvidence(run,deck){
   const view=analysisEvidenceView(run,deck);
   const quantity=rows=>rows.reduce((total,row)=>total+row.q,0);
   const countDraw=rows=>{
-    // This does not reinterpret the scorer's draw role, and avoids guessing
-    // at one-shot versus repeatable for unrecognized templates.
+    // Only count identified recurring draw triggers, not every repeatable engine.
     const trigger=/\b(?:whenever|at the beginning of)[^.!\n]{0,170}\bdraws?\b/i;
     return rows.filter(row=>trigger.test(row.c.ot||"")&&!/\b(?:Instant|Sorcery)\b/.test(we(row.c).split("—")[0]));
   };
-  const metrics=analysisSnapshotMetrics.map(([label,keys],index)=>{
-    const rows=analysisRowsFor(view.roles,keys);
-    const repeated=index===1?countDraw(rows):[];
-    const detail=index===1&&rows.length?'<p class="analysis-section-note">'+quantity(repeated)+' with a recurring draw trigger. Other effects may be one-shot, activated, or conditional.</p>':"";
-    return '<details class="analysis-disclosure analysis-metric"><summary><b class="n">'+quantity(rows)+'</b><span>'+o(label)+'</span></summary>'+
-      detail+(analysisEvidenceCards(rows,"snapshot-"+index)||'<p class="analysis-section-note">No cards identified in this role.</p>')+'</details>';
+  const metrics=analysisSnapshotMetrics.map(([label,key,related],index)=>{
+    const rows=key?view.savedEngineRoles[key]||[]:analysisRowsFor(view.roles,related);
+    const verified=key&&Object.hasOwn(view.savedEngineRoles,key);
+    const count=key&&Number.isFinite(view.counts[key])?String(view.counts[key]):!key&&rows.length?String(quantity(rows)):"—";
+    const repeated=key==="draw"&&verified?countDraw(rows):[];
+    const detail=key==="draw"&&verified&&rows.length?'<p class="analysis-section-note">'+quantity(repeated)+
+      ' with an identified recurring draw trigger. The card-flow count can also include some effects that put lands into hand.</p>':"";
+    return '<details class="analysis-disclosure analysis-metric"><summary><b class="n">'+count+'</b><span>'+o(label)+'</span></summary>'+
+      detail+(!key&&rows.length?'<p class="analysis-section-note">Examples from known card roles, not an engine total.</p>':"")+
+      (analysisEvidenceCards(rows,"snapshot-"+index)||'<p class="analysis-section-note">'+
+        (key&&!verified&&count!=="0"?"This earlier run saved the count, not its card list. Run again to refresh the evidence.":
+          key?"No cards identified in this role.":"No examples were captured for this run.")+'</p>')+'</details>';
   }).join("");
   const curve=Array.from({length:8},()=>[]);
   for(const row of view.rows)if(!bt(row.c)&&Number.isFinite(row.c.mv)&&row.c.mv>=0)curve[Math.min(7,Math.floor(row.c.mv))].push(row);
