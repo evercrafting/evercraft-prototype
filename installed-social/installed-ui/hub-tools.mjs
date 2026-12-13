@@ -537,12 +537,22 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   cue.setAttribute('aria-hidden','true');
   let timer,drag,selected,suppress,retreat,pan;
   const clearPan=()=>{pan=null;};
-  function placeCue({button,dir,y}){
+  function placeCue(gesture){
+    const {button,dir,y}=gesture;
+    // A tap or vertical pan lets the previous return finish. Only take
+    // over the transition once a new horizontal swipe is established.
     const box=button.getBoundingClientRect(),pane=scroll.getBoundingClientRect();
+    const returning=returns.get(button);
+    if(returning){
+      const shift=new DOMMatrix(getComputedStyle(button).transform).e;
+      gesture.carry=Math.max(0,shift*dir);
+      returning.cancel();
+      returns.delete(button);
+    }
     const top=Math.max(box.top,pane.top),bottom=Math.min(box.bottom,pane.bottom);
     const inset=Math.min(17,(bottom-top)/2);
     const center=Math.max(top+inset,Math.min(y,bottom-inset));
-    const edge=dir===1?box.left:box.right;
+    const edge=(dir===1?box.left:box.right)-dir*(gesture.carry||0);
     retreat?.cancel();
     cue.style.left=edge-16+'px';
     cue.style.top=center-16+'px';
@@ -677,7 +687,6 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     if(!e.isPrimary||e.button!==0||covered()||document.hidden)return;
     const button=surface(e),id=ids.get(button),item=records.get(id);
     if(!item||button!==item.trigger)return;
-    returns.get(button)?.cancel();
     const mine=ownMessage(item);
     drag={button,id,top:scroll.scrollTop,pointer:e.pointerId,x:e.clientX,y:e.clientY,dir:mine?-1:1};
     try{e.target.setPointerCapture(e.pointerId);}catch{cancel();return;}
@@ -699,8 +708,12 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       placeCue(drag);
     }
     const distance=dx<=56?Math.max(0,dx):56+28*(1-Math.exp(-(dx-56)/28));
-    if(distance===drag.distance)return;
-    drag.distance=distance;
+    // Only fresh travel arms a reply. Blend the inherited translation
+    // into the same 84 px limit, and allow reversing all the way to rest.
+    const carry=drag.carry||0;
+    const offset=dx<0?Math.max(0,carry+dx):distance+carry*(1-distance/84);
+    if(offset===drag.distance)return;
+    drag.distance=offset;
     const progress=Math.min(1,distance/52);
     cue.style.opacity=String(Math.min(1,Math.max(0,(distance-12)/30)));
     cue.style.transform='translateX('+dir*Math.min(distance/2,30)+'px) scale('+(.55+.45*progress)+')';
@@ -709,7 +722,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       button.dataset.replyDrag=drag.ready?'armed':'tracking';
       cue.classList.toggle('armed',drag.ready);
     }
-    button.style.transform='translate3d('+distance*dir+'px,0,0)';
+    button.style.transform='translate3d('+offset*dir+'px,0,0)';
   }
   scroll.addEventListener('pointermove',track,{passive:true,signal});
   scroll.addEventListener('pointerup',e=>{

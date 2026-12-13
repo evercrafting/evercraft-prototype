@@ -1,3 +1,9 @@
+## Interrupting a returning message
+
+On work/social-conversation-state (#386), use EVERCRAFT_PAN=1 with tests/installed-group-dm.browser.cjs. After a short swipe, pressing the same message again used to snap it back to its starting position. Both mobile engines reproduced the 33.65 px jump on 53a1417 in direct and group chats with the return held at 12 ms. The shared gesture controller now lets the message settle during a tap or vertical scroll. A new horizontal swipe inherits its visible offset. Only fresh finger travel counts toward the reply threshold.
+
+The corrected run retained the full displacement on press, reached 51.63 px after 30 px of new travel and settled without a reply in both engines and chat types. All 130 local checks passed. The regression uses mouse pointers and a controlled animation time in phone profiles. Verify rapid successive swipes, reversing direction and keyboard movement on real devices. Keep the #399 rollback reference, #383 independent review and all release and protected service holds.
+
 ## Reply cancellation and scroll position
 
 On work/social-conversation-state (#386), EVERCRAFT_PAN=1 in tests/installed-group-dm.browser.cjs covers both timelines with a draft. A tap on Cancel after a vertical dismissal used to focus the field again. Both mobile engines now preserve dismissal, retain active typing and restore focus for keyboard activation. Verify the actual iOS accessory bar and keyboard separately.
