@@ -9767,6 +9767,8 @@ else if(M.base==="home"){updateHomeCardFeed();refreshHomeReleases()}else if(!bac
 }
 const bundledReleaseUrl="feed5.json?v=zeta-sale-details1";
 const releaseRefreshInterval=30*60*1000;
+const bundledReleaseRetryDelays=[700,2600,8000];
+let bundledReleaseRetry,bundledReleaseRetryAttempt=0;
 let lastReleaseCheck=0,lastBundledReleaseCheck=0,bundledReleaseFeed,sharedReleaseFeed,sharedReleaseSignature,printingArt={};
 function fetchCurrentJson(url,signal){
   return fetch(url,{cache:"no-cache",signal}).then(response=>{
@@ -9774,19 +9776,57 @@ function fetchCurrentJson(url,signal){
     return response.json();
   });
 }
+function validSecretLairRows(rows){
+  if(!Array.isArray(rows))return false;
+  const ids=new Set();
+  return rows.every(item=>{
+    if(!item||typeof item.id!=="string"||!/^secret_lair:[a-z0-9:_-]+$/i.test(item.id)||
+       ids.has(item.id)||typeof item.title!=="string"||!item.title.trim()||
+       typeof item.source!=="string"||(item.start!=null&&typeof item.start!=="string"))return false;
+    let source;
+    try{source=new URL(item.source)}catch{return false}
+    if(source.protocol!=="https:"||source.username||source.password||source.port||
+       !["magic.wizards.com","www.magic.wizards.com","secretlair.wizards.com"].includes(source.hostname))return false;
+    ids.add(item.id);
+    return true;
+  });
+}
 function validBundledReleases(feed){
-  return !!feed&&["previews","prints","precons","sl"].every(key=>Array.isArray(feed[key]));
+  return !!feed&&["previews","prints","precons"].every(key=>Array.isArray(feed[key]))&&validSecretLairRows(feed.sl);
+}
+function retainBundledAnnouncements(previous,next){
+  // The scheduled product scraper is partial. Keep already confirmed pending
+  // announcements if a reduced bundled snapshot omits them; an explicit row
+  // for the same ID (including a publisher cancellation) always wins.
+  if(next.sl.length>=previous.sl.length)return next;
+  const ids=new Set(next.sl.map(item=>item.id));
+  const missing=previous.sl.filter(item=>!ids.has(item.id)&&secretLairSchedule(item)?.pending);
+  return missing.length?{...next,sl:[...next.sl,...missing]}:next;
+}
+function scheduleBundledReleaseRetry(){
+  if(!bundledReleaseFeed?.error||bundledReleaseRetry||
+     bundledReleaseRetryAttempt>=bundledReleaseRetryDelays.length)return;
+  bundledReleaseRetry=setTimeout(()=>{
+    bundledReleaseRetry=null;
+    if(bundledReleaseFeed?.error)refreshSharedReleases(true,true,true);
+  },bundledReleaseRetryDelays[bundledReleaseRetryAttempt++]);
 }
 const officialProductUrl="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/product-data/products.json";
 const officialProductKey="ec5-official-products-v1";
 let officialProducts,officialProductSignature;
 function validOfficialProducts(value){
-  return value?.schema===1&&["precons","sl"].every(kind=>Array.isArray(value[kind])&&
+  return value?.schema===1&&validSecretLairRows(value.sl)&&["precons","sl"].every(kind=>Array.isArray(value[kind])&&
     value[kind].every(item=>typeof item.id==="string"&&typeof item.title==="string"&&
       /^https:\/\/(?:www\.)?magic\.wizards\.com\/en\/news\//.test(item.source)));
 }
 function saveOfficialProducts(value){
   if(!validOfficialProducts(value))return false;
+  const ids=new Set(value.sl.map(item=>item.id));
+  // A partial publisher scan cannot erase its previously verified announcement
+  // or cancellation. A later, explicit update with the same ID replaces it.
+  const retained=(officialProducts?.sl||[]).filter(item=>!ids.has(item.id)&&
+    (value.sl.length<officialProducts.sl.length&&secretLairSchedule(item)?.pending||/^(?:cancell?ed(?:_sale)?|postponed)$/.test(item.status||"")));
+  if(retained.length)value={...value,sl:[...value.sl,...retained]};
   const signature=JSON.stringify(value);
   if(signature===officialProductSignature)return false;
   officialProducts=value;
@@ -9847,23 +9887,27 @@ function releaseFeedActive(){
     (h.feed.releaseRemindersPaused!==true&&Object.entries(h.feed.alerts||{}).some(([id,enabled])=>
       enabled&&!h.feed.inboxReleases?.[id]));
 }
-function refreshSharedReleases(checkBundled=true,manual=false){
+function refreshSharedReleases(checkBundled=true,manual=false,onlyBundled=false){
   if(releaseRefreshRequest)return releaseRefreshRequest;
   const now=Date.now();
   if(!bundledReleaseFeed||!manual&&(document.hidden||!releaseFeedActive()||now-lastReleaseCheck<releaseRefreshInterval))return;
-  releaseRefreshRequest=readSharedReleases(checkBundled&&(bundledReleaseFeed.error||now-lastBundledReleaseCheck>=releaseRefreshInterval))
-    .finally(()=>{releaseRefreshRequest=null});
+  releaseRefreshRequest=readSharedReleases(!!bundledReleaseFeed.error||
+    checkBundled&&now-lastBundledReleaseCheck>=releaseRefreshInterval,onlyBundled)
+    .finally(()=>{
+      releaseRefreshRequest=null;
+      scheduleBundledReleaseRetry();
+    });
   return releaseRefreshRequest;
 }
-async function readSharedReleases(checkBundled){
+async function readSharedReleases(checkBundled,onlyBundled=false){
   lastReleaseCheck=Date.now();
   const controller=new AbortController();
   const deadline=setTimeout(()=>controller.abort(),6500);
   try {
     const [live,bundled,products]=await Promise.allSettled([
-      fetchCurrentJson(sharedCardData+"releases.json",controller.signal),
+      onlyBundled?null:fetchCurrentJson(sharedCardData+"releases.json",controller.signal),
       checkBundled?fetchCurrentJson(bundledReleaseUrl,controller.signal):null,
-      fetchCurrentJson(officialProductUrl,controller.signal)
+      onlyBundled?null:fetchCurrentJson(officialProductUrl,controller.signal)
     ]);
     let changed=saveOfficialProducts(products.value);
     const next=live.value;
@@ -9881,7 +9925,10 @@ async function readSharedReleases(checkBundled){
     if(validBundledReleases(productFeed)&&!productFeed.error)lastBundledReleaseCheck=Date.now();
     if(validBundledReleases(productFeed)&&!productFeed.error&&
        (bundledReleaseFeed.error||productFeed.generated>bundledReleaseFeed.generated)){
-      bundledReleaseFeed=productFeed;
+      bundledReleaseFeed=retainBundledAnnouncements(bundledReleaseFeed,productFeed);
+      bundledReleaseRetryAttempt=0;
+      clearTimeout(bundledReleaseRetry);
+      bundledReleaseRetry=null;
       changed=true;
     }
     if(changed)applyReleaseFeed(mergedReleaseFeed(),true);
@@ -9895,11 +9942,13 @@ function Xr(){
     fetch("printing-art.json?v=1",{signal:globalThis.AbortSignal?.timeout?.(4000)}).then(response=>response.ok?response.json():{}).catch(()=>({}))
   ]).then(([feed,art])=>{
     printingArt=art&&typeof art==="object"?art:{};
-    bundledReleaseFeed=validBundledReleases(feed)?feed:{error:1,previews:[],precons:[],sl:[],prints:[],fitsG:[],printsG:[]};
+    bundledReleaseFeed=validBundledReleases(feed)&&!feed.error?feed:{error:1,previews:[],precons:[],sl:[],prints:[],fitsG:[],printsG:[]};
     if(!bundledReleaseFeed.error)lastBundledReleaseCheck=Date.now();
     try{saveOfficialProducts(JSON.parse(localStorage.getItem(officialProductKey)))}catch{}
     applyReleaseFeed(mergedReleaseFeed());
-    refreshSharedReleases(false);
+    // A successful partial feed is not proof that no announcements exist.
+    // Retry the bundled source immediately instead of waiting 30 minutes.
+    refreshSharedReleases(!!bundledReleaseFeed.error,!!bundledReleaseFeed.error);
     return bundledReleaseFeed;
   });
   return Fn;
@@ -11564,7 +11613,10 @@ function secretLairBrowseGroups(drops,now=Date.now()){
   }
   scheduled.sort((a,b)=>releaseDay(a.start)-releaseDay(b.start)||
     (secretLairReminderAt(a)||Infinity)-(secretLairReminderAt(b)||Infinity)||a.title.localeCompare(b.title));
-  announced.sort((a,b)=>a.title.localeCompare(b.title));
+  // A publication date is distinct from a sale date. Without verified
+  // announcement dates, preserve the publisher/catalog input order.
+  const published=item=>secretLairExactTime(item.announcedAt)||releaseDay(item.announcedAt)||0;
+  announced.sort((a,b)=>published(b)-published(a));
   recent.sort(releaseTimeline(item=>item.start));
   other.sort((a,b)=>a.title.localeCompare(b.title));
   return [["Scheduled drops",scheduled],["Drop announcements",announced],["Recent drops",recent],["Other drops",other]]
@@ -11619,7 +11671,7 @@ function au(){
   }
   let index=0;
   return groups.map(([label,items])=>'<section class="magic-lair-state"><h2 class="vh2">'+o(label)+'</h2>'+
-    [...magicGroupBy(items,item=>item.superdrop||"")].map(([series,rows])=>'<div class="magic-lair-series">'+
+    [...magicGroupBy(items,item=>label==="Drop announcements"?"":item.superdrop||"")].map(([series,rows])=>'<div class="magic-lair-series">'+
       (series?'<h3>'+o(series)+'</h3>':"")+
       '<div class="magic-product-grid">'+rows.map(item=>render(item,index++)).join("")+'</div></div>').join("")+'</section>').join("");
 }
@@ -11629,7 +11681,7 @@ function animateSectionTitle(){
     revealText(Bt.querySelector(".deck-library-count"),{rise:true});
     return;
   }
-  const title=Bt.querySelector(".cards-page .cards-masthead h1, .tools-hub .tools-hero h1, .bar:has(+ .tool-workspace) .bar-title");
+  const title=Bt.querySelector(".cards-page #cards-title, .tools-hub .tools-hero h1, .bar:has(+ .tool-workspace) .bar-title");
   revealText(title,{rise:true});
 }
 function focusReleaseCard(id){
