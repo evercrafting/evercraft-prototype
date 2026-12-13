@@ -1,6 +1,14 @@
+## Preserve the #428 Directory shell on #422
+
+Keep the compact Directory prices and the matching app URL and integrity entries. Repeat phone upgrades and notification routing before integration. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.
+
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Keep Card Directory price captions compact
+
+Directory grids, lists and New Printings share one compact quote presentation in initial render and async refresh. Keep amounts, currency and short estimate/last-verified marks; never include quote-comparison prose in a tile or pass an estimate off as exact. Full sources and estimate explanations remain in the existing price details. The quote resolver, exact printing/finish selection, upcoming labels and navigation do not change. Verify the same fixture in mobile Chromium and WebKit and confirm the Pages shell and service worker remain version-matched.
 
 ## Finish New Releases browsing and branding
 
