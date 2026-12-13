@@ -1,3 +1,7 @@
+## Shared card browsing surface
+
+`work/shared-card-browse-surface` gives equivalent full-card browsing grids one graphite field, responsive 8–10px horizontal and 10–12px vertical gutters, and a one-pixel inward hairline. It reuses the Decklist, Directory, New Releases, printing picker, Add Cards, and recommendation/upgrade boundaries rather than adding tile containers. The artwork pipeline, card ratio, tap targets, metadata, category headings, navigation materials, and near-black enlarged viewer remain unchanged. Validate the compared mobile snapshots and exact shell pins before Pages integration. Physical device appearance is separate.
+
 ## Standardize shared search field, focus and borders
 
 `work/search-field-foundation` after the compact Decklist and Add Cards releases addresses the nested Directory ring and common search geometry without changing underlying search or persistence. See [search and input standard](docs/SEARCH-INPUT-STANDARD.md). Keep the same shared neutral controls and keyboard-only focus with #440 and Add Cards; release through the designated Pages lane after both browser engines, viewport, synthetic Social and installed update/rollback checks.
