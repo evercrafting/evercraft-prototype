@@ -29,6 +29,32 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     await precon.locator("img").evaluate(el=>el.decode());
     assert.match(await precon.locator("img").getAttribute("src"),/precon-nac-blood-in-the-water/);
     assert.equal(await page.locator(".magic-expansion-hero").count(),0);
+    const preconLayout=await precon.evaluate(el=>{
+      const box=el.querySelector(".release-art"), image=box.querySelector("img");
+      const details=el.querySelector("details"), summary=details.querySelector("summary");
+      const action=el.querySelector(".release-reminder");
+      const bounds=node=>node.getBoundingClientRect();
+      const art=bounds(box), button=bounds(action), disclosure=bounds(summary);
+      return {height:art.height,width:innerWidth,fit:getComputedStyle(image).objectFit,
+        oversized:el.scrollWidth>el.clientWidth,detailsRight:disclosure.right,buttonLeft:button.left,
+        disclosureTop:disclosure.top,buttonTop:button.top,targetHeight:button.height};
+    });
+    const oldHeight=Math.max(165,Math.min(263,.55*preconLayout.width));
+    assert.ok(preconLayout.height>=oldHeight*1.10&&preconLayout.height<=oldHeight*1.15,JSON.stringify(preconLayout));
+    assert.equal(preconLayout.fit,"contain");
+    assert.equal(preconLayout.oversized,false);
+    assert.ok(preconLayout.detailsRight<=preconLayout.buttonLeft&&Math.abs(preconLayout.buttonTop-preconLayout.disclosureTop)<=1);
+    assert.ok(preconLayout.targetHeight>=44);
+    const preconBell=precon.getByRole("checkbox",{name:/Remind me at release:/});
+    await preconBell.check();
+    assert.match(await precon.locator(".release-reminder small").innerText(),/^Reminder set$/);
+    await precon.locator("details summary").tap();
+    await precon.getByRole("link",{name:/Official (announcement|decklist)/}).waitFor();
+    if(process.env.EVERCRAFT_PRODUCT_SHOTS){
+      await fs.mkdir(process.env.EVERCRAFT_PRODUCT_SHOTS,{recursive:true});
+      await precon.locator("details summary").tap();
+      await precon.screenshot({path:process.env.EVERCRAFT_PRODUCT_SHOTS+"/"+(wk?"webkit":"chromium")+"-precon.png"});
+    }
     await page.getByRole("tab",{name:"Secret Lair"}).tap();
     const dooms=page.locator("[data-release-id='secret_lair:doomsdrop']");
     await dooms.locator("img").evaluate(el=>el.decode());

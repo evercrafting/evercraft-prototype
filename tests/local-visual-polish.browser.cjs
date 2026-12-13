@@ -49,7 +49,7 @@ async function main() {
       };
       const observations = {};
       await page.goto(base + "#/cards", { waitUntil: "domcontentloaded" });
-      const loading = page.getByText("Loading what’s new in Magic…", { exact: true });
+      const loading = page.getByText("Loading new releases…", { exact: true });
       await loading.waitFor();
       await capture("directory-loading");
       if (!baseline) {

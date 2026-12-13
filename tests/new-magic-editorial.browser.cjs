@@ -1,23 +1,27 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
-const {useLocalLibrary}=require("./support/local-home-screen.cjs");
-const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8561/";
+const {useLocalLibrary,serveHomeScreen}=require("./support/local-home-screen.cjs");
+let base=process.env.EVERCRAFT_TEST_URL;
 const screenshot=process.env.EVERCRAFT_QA_SCREENSHOTS;
 async function compare(engine,device,width){
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}:{});
   try{
     const context=await browser.newContext({...devices[device],viewport:{width,height:844},
-      timezoneId:"America/Chicago",serviceWorkers:"block"});
+      timezoneId:"America/Chicago",serviceWorkers:"block",reducedMotion:"reduce"});
     await useLocalLibrary(context,"Magic QA");
     await context.route(url=>url.origin!==new URL(base).origin,route=>route.abort());
     const page=await context.newPage();page.setDefaultTimeout(30000);
     const errors=[];
     page.on("pageerror",error=>{errors.push(error.message);console.error(error.message)});
     await page.clock.setFixedTime(new Date("2026-12-13T17:00:00Z"));
-    await page.goto(base+"#/home",{waitUntil:"domcontentloaded"});
-    await page.getByRole("button",{name:"Open menu"}).tap();
-    await page.getByRole("dialog",{name:"Menu"}).getByRole("link",{name:"New in Magic",exact:true}).tap();
-    await page.getByRole("heading",{name:"New in Magic"}).waitFor();
+    await page.goto(base+"#/home",{waitUntil:"domcontentloaded",timeout:60000});
+    await page.getByRole("heading",{name:"Home",exact:true}).waitFor();
+    await page.getByRole("button",{name:"Open menu"}).tap({force:true});
+    await page.getByRole("dialog",{name:"Menu"}).getByRole("link",{name:"New Releases",exact:true}).tap({force:true});
+    await page.getByRole("heading",{name:"New Releases",exact:true}).waitFor();
+    assert.equal(await page.locator(".magic-kicker").innerText(),"WHAT’S NEXT");
+    assert.equal(await page.getByRole("searchbox",{name:"Search new releases"}).getAttribute("placeholder"),"Search new releases");
+    assert.equal(await page.locator(".magic-screen").getByRole("link",{name:"Legal & artwork credits"}).getAttribute("href"),"./privacy.html#artwork-credits");
     const hero=page.locator(".magic-feature");
     await hero.waitFor();
     assert.match(await hero.textContent(),/Nauctis: The Sunken Realm.*Blood in the Water.*Feb.*54 days away/);
@@ -38,7 +42,7 @@ async function compare(engine,device,width){
     const manage=page.getByLabel("Release reminders",{exact:true});
     await manage.tap();
     await page.getByRole("heading",{name:"Saved reminders 1"}).waitFor();
-    const pause=page.getByRole("checkbox",{name:"Magic release reminders"});
+    const pause=page.getByRole("switch",{name:"Magic release reminders"});
     await pause.uncheck();
     await capture("saved");
     await manage.focus();
@@ -62,7 +66,7 @@ async function compare(engine,device,width){
     await confirmed.waitFor({state:"attached"});
     assert.equal(await confirmed.locator("use").count(),3);
     await page.getByRole("tab",{name:"Secret Lair"}).tap();
-    await page.locator(".magic-product-group .release-card").first().waitFor();
+    await page.locator(".magic-lair-state .release-card").first().waitFor();
     await capture("lair");
     assert.equal(await documentFits(),true);
     const search=page.getByRole("searchbox",{name:"Search new releases"});
@@ -78,7 +82,11 @@ async function compare(engine,device,width){
   }finally{await browser.close()}
 }
 (async()=>{
+  const server=base?null:await serveHomeScreen(()=>process.cwd());
+  base ||= server.base;
+  try{
   await compare(webkit,"iPhone 13",390);
   await compare(chromium,"Pixel 7",360);
   await compare(webkit,"iPhone 13",320);
+  }finally{await server?.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
