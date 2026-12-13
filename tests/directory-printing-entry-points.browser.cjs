@@ -83,8 +83,23 @@ const feed={...bundled,prints:rows};
     const enlarged=page.locator(".lb-img").first();
     await enlarged.waitFor();
     assert.match(await enlarged.getAttribute("src"),/a1111111-1111-4111-8111-000000000001/);
+    // The gallery contains identical names but distinct exact printing IDs.
+    // The foil-only QA #1 sorts last; its preceding exact printing is QA #17.
+    // Minimize updates both printing and finish, without losing the carousel.
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForFunction(()=>document.querySelector(".lb-img:not([aria-hidden])")?.src.includes("000000000017"));
     await page.getByRole("button",{name:"Close enlarged card"}).evaluate(el=>el.click());
-    await detail.waitFor();
+    await page.locator(".lb").waitFor({state:"detached"});
+    assert.match(await detail.locator("#cdfin").innerText(),/Non-foil.*QA #17/);
+    assert.match(await detail.locator("#cdimg img").getAttribute("src"),/a1111111-1111-4111-8111-000000000017/);
+    await detail.getByRole("button",{name:"View full screen",exact:true}).evaluate(el=>el.click());
+    await page.waitForFunction(()=>document.querySelector(".lb-img:not([aria-hidden])")?.src.includes("000000000017"));
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(()=>document.querySelector(".lb-img:not([aria-hidden])")?.src.includes("000000000001"));
+    await page.evaluate(()=>history.back());
+    await page.locator(".lb").waitFor({state:"detached"});
+    assert.match(await detail.locator("#cdfin").innerText(),/Foil.*QA #1/);
+    assert.match(await detail.locator("#cdimg img").getAttribute("src"),/a1111111-1111-4111-8111-000000000001/);
     await page.keyboard.press("Escape");
     await detail.waitFor({state:"detached"});
     assert.equal(await count(releases),17);

@@ -84,6 +84,9 @@ async function main() {
         const sheet = page.locator(".sheet.profile-menu");
         const input = sheet.getByRole("searchbox", { name: "Search GIPHY" });
         await input.focus();
+        await page.evaluate(() => window.setKeyboardViewport(document.documentElement.clientHeight - 36, 0));
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        assert.equal(await sheet.evaluate(el=>el.classList.contains("sheet-keyboard")),false,"A small browser toolbar change is not a keyboard");
         await page.evaluate(() => window.setKeyboardViewport(230, 32));
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         const geometry = await sheet.evaluate(el => ({

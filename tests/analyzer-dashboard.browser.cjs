@@ -78,7 +78,10 @@ const deckId=process.env.EVERCRAFT_ANALYZER_DECK||"gisa";
    await tile.locator("summary").click();
   }
   await metrics.getByText("Card draw",{exact:true}).click();
-  await metrics.getByText(/recurring draw trigger/).waitFor();
+  await metrics.getByText(/Identified repeatable draw/).waitFor();
+  await metrics.getByText(/^Other card flow ·/).waitFor();
+  const drawTile=metrics.locator(".analysis-metric").filter({has:page.locator("summary").getByText("Card draw",{exact:true})});
+  assert.match(await drawTile.getByText("Black Market Connections",{exact:true}).evaluate(label=>label.closest("button").parentElement.previousElementSibling.textContent),/^Identified repeatable draw ·/);
   await metrics.locator("template").first().waitFor({state:"attached"});
   await page.locator(".analysis-curve > summary").click();
   assert.equal(await page.locator(".analysis-curve-bars div").count(),8);
@@ -93,7 +96,21 @@ const deckId=process.env.EVERCRAFT_ANALYZER_DECK||"gisa";
         "remote asset responses",await Promise.all([...remoteArt].map(async ([url,bytes])=>[url,(await bytes)?.length||0])));
       throw error;
     });
-  assert.match(await page.locator("#analysis-synergies").innerText(),/Conditional pairing/i);
+  assert.match(await synergy.innerText(),/Conditional pairing/i);
+  if(Object.hasOwn(run.list,"ayara-first-of-locthwain")){
+   await synergy.getByText("Direct synergy",{exact:true}).waitFor();
+   assert.match(await synergy.innerText(),/Each black Zombie Gisa creates/);
+  }
+  const nav=page.getByRole("navigation",{name:"Analysis sections"});
+  assert.equal(await nav.evaluate(el=>getComputedStyle(el).position),"static");
+  await nav.getByRole("button",{name:"Snapshot"}).click();
+  assert.equal(await page.evaluate(()=>document.activeElement.textContent),"Deck snapshot");
+  assert(await page.locator("#analysis-plan>h2").evaluate(heading=>{
+    const main=heading.closest("main"),bar=main.previousElementSibling;
+    return !bar?.matches(".bar")||heading.getBoundingClientRect().top>=bar.getBoundingClientRect().bottom-1;
+  }));
+  await synergy.scrollIntoViewIfNeeded();
+  assert(await synergy.locator(".analysis-card-thumb").first().evaluate(el=>el.getBoundingClientRect().width>=43));
   await page.getByRole("button",{name:/Assessed bracket/}).click();
   assert.match(await page.locator("#bracket").innerText(),/separate estimate/);
   assert.match(await page.locator("#combos").innerText(),/Coverage is partial/);

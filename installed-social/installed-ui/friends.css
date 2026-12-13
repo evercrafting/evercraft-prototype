@@ -181,7 +181,7 @@
 }
 #staging-friends .social-conversations,#staging-friends .social-friend-group{padding:.8rem}
 #staging-friends .social-search{min-width:0}
-#staging-friends .social-search:focus-visible{outline:2px solid var(--social-accent);outline-offset:1px}
+:root:not([data-ec-input-pointer]) #staging-friends .social-search:not(.social-search-field input):focus-visible{outline:2px solid var(--ec-input-focus,#8ec2e6);outline-offset:2px}
 #staging-friends .social-toolbar .btn,#staging-friends .social-contact-actions .btn{font-size:.8rem}
 #staging-friends .social-message-picker{display:grid;gap:.65rem;border:0;padding:0}
 #staging-friends .social-message-picker[hidden]{display:none}
@@ -806,3 +806,22 @@
 #staging-friends .social-request-row .social-request-icon[aria-busy=true]{opacity:.55}
 #staging-friends .social-request-action-status{grid-column:2/-1}
 #staging-friends .social-request-action-status:not(:has(.social-action-state:not(:empty))){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+
+/* Installed Social uses the same search surface and outer navigation focus. */
+#staging-friends .social-search-field{margin:0;display:flex;align-items:center;gap:8px}
+#staging-friends .social-search-field>span{display:grid;place-items:center;flex:none;pointer-events:none;color:var(--muted,#a3abb3)}
+#staging-friends .social-search-field>span svg{width:var(--ec-search-icon-size,18px);height:var(--ec-search-icon-size,18px)}
+#staging-friends .social-search-field input.social-search{
+  appearance:none;-webkit-appearance:none;border:0;border-radius:0;background:transparent;
+  padding:0;outline:none;box-shadow:none;min-width:0;min-height:0;height:100%;
+  font-size:var(--ec-search-text-size,16px);line-height:1.25;caret-color:currentColor;
+}
+#staging-friends .social-connect-lookup input{
+  background-color:var(--ec-control-surface,#252b31);border:var(--ec-control-stroke,1px) solid var(--ec-control-border,#3c444e);
+  border-radius:var(--ec-control-radius,12px);caret-color:currentColor;
+}
+:root[data-ec-input-pointer] #staging-friends .social-connect-lookup input:not([aria-invalid=true]):focus{outline:none;box-shadow:none}
+:root:not([data-ec-input-pointer]) #staging-friends .social-connect-lookup input:focus-visible{
+  outline:2px solid var(--ec-input-focus,#8ec2e6);outline-offset:2px;
+}
