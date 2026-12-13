@@ -1,4 +1,4 @@
-import {mountReply,bindReplyContacts} from './reply-preview.mjs';
+import {mountReply,bindReplyContacts,followReplyEdge} from './reply-preview.mjs';
 import {placeActions} from './action-shade.mjs';
 import {localAlerts,chatLinks,addLinkCard} from './chat-local.mjs';
 import {conversationInfo} from './conversation-info.mjs';
@@ -541,7 +541,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     const {button,dir,y}=gesture;
     // A tap or vertical pan lets the previous return finish. Only take
     // over the transition once a new horizontal swipe is established.
-    const box=button.getBoundingClientRect(),pane=scroll.getBoundingClientRect();
+    const box=button.getBoundingClientRect();
     const returning=returns.get(button);
     if(returning){
       const shift=new DOMMatrix(getComputedStyle(button).transform).e;
@@ -549,12 +549,17 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       returning.cancel();
       returns.delete(button);
     }
-    const top=Math.max(box.top,pane.top),bottom=Math.min(box.bottom,pane.bottom);
-    const inset=Math.min(17,(bottom-top)/2);
-    const center=Math.max(top+inset,Math.min(y,bottom-inset));
+    alignCue(box,y);
     const edge=(dir===1?box.left:box.right)-dir*(gesture.carry||0);
     retreat?.cancel();
     cue.style.left=edge-16+'px';
+  }
+  function alignCue(box,y){
+    const pane=scroll.getBoundingClientRect();
+    const top=Math.max(box.top,pane.top),bottom=Math.min(box.bottom,pane.bottom);
+    if(bottom<=top){cancel(false);return;}
+    const inset=Math.min(17,(bottom-top)/2);
+    const center=Math.max(top+inset,Math.min(y,bottom-inset));
     cue.style.top=center-16+'px';
   }
   function resetSwipe(){
@@ -685,6 +690,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       clearPan?.();
       drag.sliding=true;
       placeCue(drag);
+      if(!drag)return;
     }
     const distance=dx<=56?Math.max(0,dx):56+28*(1-Math.exp(-(dx-56)/28));
     // Only fresh travel arms a reply. Blend the inherited translation
@@ -966,8 +972,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       width=scroll.clientWidth;
       // The old contact coordinates and reply cue no longer match the row.
       if(changed&&drag)cancel();
-      if(drag)return;
-      if(following)scroll.scrollTop=scroll.scrollHeight;
+      if(following)followReplyEdge(scroll,drag,cancel);
       else if(changed&&anchor&&scroll.contains(anchor.row)){
         const rect=anchor.row.getBoundingClientRect();
         // Keep the same fraction visible if the first row was partially read.
@@ -975,6 +980,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
         scroll.scrollTop=Math.round(scroll.scrollTop+rect.top-scroll.getBoundingClientRect().top-offset);
         restored=scroll.scrollTop;
       }
+      if(drag?.sliding)alignCue(drag.button.getBoundingClientRect(),drag.y);
       if(changed)trackPosition();
     });
     resize.observe(scroll);resize.observe(form);resize.observe(measure);

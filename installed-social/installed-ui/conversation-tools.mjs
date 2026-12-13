@@ -1,4 +1,4 @@
-import {mountReply,bindReplyContacts} from './reply-preview.mjs';
+import {mountReply,bindReplyContacts,followReplyEdge} from './reply-preview.mjs';
 import {placeActions} from './action-shade.mjs';
 import {emojiPicker,reactions,emojiSize} from './emoji-conversation.mjs';
 import {reactionsReleased} from './reaction-release.mjs';
@@ -477,7 +477,7 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
     let bottom=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<36;
     scroll.addEventListener('scroll',()=>{bottom=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<36;},{passive:true,signal});
     const resize=new ResizeObserver(()=>{
-      if(bottom&&!drag&&!signal.aborted)scroll.scrollTop=scroll.scrollHeight;
+      if(bottom&&!signal.aborted)followReplyEdge(scroll,drag,cancel);
     });
     resize.observe(scroll);resize.observe(form);
     // Both clients use the same line metrics, resize scheduler and bottom anchor.

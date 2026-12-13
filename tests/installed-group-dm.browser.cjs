@@ -615,6 +615,57 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     return;
   }
   await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
+  if(process.env.EVERCRAFT_REPLY_RESIZE==='1'){
+    async function keyboardDuringSwipe(user,group){
+      const {p,screen}=user,mouse=p.mouse;
+      const view=screen.locator(group?'.social-group-log':'.social-scrollbox');
+      const draft=screen.locator('.chat-dock textarea');
+      const source=screen.getByText(group?'Earlier message 24':'Round 22 — Still meeting before the first game?',{exact:true});
+      await source.waitFor();
+      const gap=()=>view.evaluate(log=>Math.round(log.scrollHeight-log.clientHeight-log.scrollTop));
+      const resize=async delta=>p.evaluate(async delta=>{
+        const v=visualViewport;
+        if(delta)Object.defineProperty(v,'height',{configurable:true,value:innerHeight-delta});
+        else delete v.height;
+        v.dispatchEvent(new Event('resize'));
+        await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+      },delta);
+      await draft.fill('Keyboard draft');
+      await view.evaluate(log=>log.scrollTop=log.scrollHeight);
+      await p.waitForTimeout(400);
+      for(const opening of [true,false])for(const distance of [33,68]){
+        const label=(group?'group':'direct')+(opening?'-open':'-close');
+        if(!opening)await resize(226);
+        const before=await gap();
+        const box=await source.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+        await mouse.move(x,y);await mouse.down();await mouse.move(x+distance,y,{steps:3});
+        await resize(108);await resize(opening?226:0);
+        const during=await gap();
+        const active=await screen.locator('[data-swipe],[data-reply-drag]').count();
+        await capture(user,label+'-drag-'+distance);
+        await mouse.up();
+        await p.waitForTimeout(360);
+        await capture(user,label+'-release-'+distance);
+        const after=await gap();
+        console.log(label,'keyboard drag',JSON.stringify({distance,before,during,after,active}));
+        assert.equal(await draft.inputValue(),'Keyboard draft');
+        assert.equal(await screen.locator('.chat-actions[open]').count(),0);
+        assert.equal(await screen.locator('.chat-reply:visible').count(),distance>52?1:0);
+        await resize(0);
+        assert.equal(active,1);
+        assert([before,during,after].every(n=>Math.abs(n)<=1),'changing keyboard retains the latest message');
+        if(distance>52)await screen.getByRole('button',{name:'Cancel reply',exact:true}).tap();
+        await p.waitForTimeout(300);
+      }
+    }
+    await keyboardDuringSwipe(b,true);
+    for(let i=0;i<23;i++)dmRows.unshift({...dmRows.at(-1),id:id(600+i),sent_at:new Date(Date.parse(dmRows[0].sent_at)+10000).toISOString(),body:'Round '+i+' — Still meeting before the first game?'});
+    await a.screen.getByRole('button',{name:'All group chats'}).tap();
+    await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+    await openDm(a.screen);
+    await keyboardDuringSwipe(a,false);
+    return;
+  }
   if(process.env.EVERCRAFT_REPLY_PACING==='1'){
     const row=b.screen.locator('.social-group-log p[data-actions]').filter({hasText:/^Earlier message 24$/});
     await row.waitFor();

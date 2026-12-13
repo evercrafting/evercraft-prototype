@@ -1,3 +1,7 @@
+## Keyboard movement during reply on #386
+
+The stack now follows the same scroll rule as #383 and realigns the reply arrow with the visible bubble. Use EVERCRAFT_REPLY_RESIZE=1 to exercise both directions and check the keyboard on hardware. Preserve #383 and the existing authorization holds.
+
 ## Voice preview on #386
 
 The isolated voice module now shows microphone levels while recording and pauses playback for a continuous seek. On generated audio, one drag created six playback sources before and one on release afterward in Chromium and Linux WebKit. Chromium touch, background interruption, reduced motion, retry and cleanup passed. WebKit here supports playback only. The module stays outside the installed shell. Retain the protected transport hold, verify device codecs and consent, and keep #383 independent.

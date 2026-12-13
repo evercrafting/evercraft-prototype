@@ -75,3 +75,14 @@ export function bindReplyContacts(scroll,field,sliding,interrupt,signal){
   },{passive:true,signal});
   return clearPan;
 }
+
+// A keyboard resize can arrive between pointerdown and pointerup. The
+// observer knows whether the reader was already following new messages.
+// Rebase an active swipe so our scroll isn't mistaken for a vertical pan.
+export function followReplyEdge(scroll,drag,cancel){
+  scroll.scrollTop=scroll.scrollHeight;
+  if(!drag)return;
+  const top=scroll.scrollTop;
+  if(!drag.sliding&&Math.abs(top-drag.top)>5)cancel();
+  else drag.top=top;
+}
