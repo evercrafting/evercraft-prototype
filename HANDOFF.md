@@ -1,12 +1,40 @@
+## Social review on the #404 installed shell
+
+#383 retains its Social modules unchanged. Verify the new shell digests, offline updates, saved drafts, badge expiry and both mobile messaging journeys. Record results on the PR. Independent authorization, hardware checks and protected service holds remain open.
+
 ## Installed conversation gestures and layout
 
 #383 tracks the fixed swipe sample separately from settled reply geometry. After the overloaded WebKit failure on #389, keep reporting extra settle time and verify both chat types, reduced motion and hardware keyboard transitions. The additional wait is bounded and does not certify motion performance.
 
-Codex owns `work/social-gesture-refinement` on #399 (`e00daa1`). PR #383 retains #384 guest styling and #385 notification CSS. Retain the #387 stats stylesheet. Keep the #388 library heading and app pin. Preserve the #389 pricing resolver and cache pins. Keep #390 artwork and cache pins. Preserve #391 market covers. Retain #392 stable prices and #393 Commander framing. Preserve #399 source recovery, cover editing and privacy updates. Use #399 for additive rollback, keeping new paths available. See the PR for exact mobile and cache verification. Independent review and production verification remain open. Compare the conversation modules to friends-touch, group-touch, touch-tools and emoji-touch. The active stylesheet replaces motion.css and touch.css. All previous resources remain available for cache misses and additive rollback. No storage, session, service, presence or reaction flag changes.
+Codex owns `work/social-gesture-refinement` on #404 (`41e96b7`). PR #383 retains #384 guest styling and #385 notification CSS. Retain the #387 stats stylesheet. Keep the #388 library heading and app pin. Preserve the #389 pricing resolver and cache pins. Keep #390 artwork and cache pins. Preserve #391 market covers. Retain #392 stable prices and #393 Commander framing. Preserve #399 source recovery, cover editing and privacy updates. Retain #400 through #404 Decklist save, NEW badge, removal and heading changes. Use #404 for additive rollback, keeping new paths available. See the PR for exact mobile and cache verification. Independent review and production verification remain open. Compare the conversation modules to friends-touch, group-touch, touch-tools and emoji-touch. The active stylesheet replaces motion.css and touch.css. All previous resources remain available for cache misses and additive rollback. No storage, session, service, presence or reaction flag changes.
 
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Put MDFC totals in the Decklist Land heading
+
+Land retains its ordinary count and displays the effective count beside it whenever modal land-back cards contribute, for example **Land (36) 38 including MDFCs**. Counts use the existing land calculation and current draft quantities. Where there are only MDFCs, the header shows the zero regular-land count without an empty collapse control. The Land paragraph and redundant Tokens descriptions are removed. Real Tokens loading or error feedback remains. No analysis, pricing, deck storage, or card grouping changes.
+
+## Close card details when removing from Decklist
+
+Remove from deck updates the working list only, closes the viewer, and keeps the previous scroll position (adjusting for content removed above the viewport). The existing Save bar contains Undo and the current count; there are no removal toasts. Undo restores the previous quantity with the same selected printing and finish. Actual persistence and draft validation are still performed by Save.
+
+## Use one Save label on Decklist
+
+The edit bar always says **Save**. It still shows the exact card count and how many to add or cut, also available as the button's accessible description. Existing validation, incomplete deck status, and save confirmation are unchanged. The 100-card and 107-card cases use the same control and retain their separate persisted statuses.
+
+## Keep NEW visible for just-added cards
+
+Decklist marks a new card NEW immediately. The pending style identifies an unsaved edit; a successful deck or draft save starts the same 24-hour clock used for scanned cards. Existing cards, quantity-only updates, printing-only changes, and initial imported deck contents are not relabeled. Removal and Undo clear pending state, storage failure keeps it unsaved, and a running view drops expired labels without refreshing the app. Legality warnings remain visible. Earlier cards without a recorded timestamp are not backdated.
+
+Verify normal add, cancel/undo, draft save/reopen, legal save, scan commit/rollback, and the exact expiration boundary in mobile QA. The preceding Pages build remains the rollback.
+
+## Save deck edits without a top banner
+
+Follow-up to #346 for the installed Pages Decklist. Save and Save draft recheck the stored library, retain newer saved metadata and other decks, and apply only the pending card and printing edits. Independent edits to the same deck can both persist; overlapping card or commander edits and unreadable storage stay unsaved and get feedback next to the save controls. The top library warning is removed. No storage schema, deck limit, provider, routing, or account change.
+
+Run the two-tab local persistence fixture, required Pages checks and the offline upgrade from the previous live build. Verify the published shell and worker before reporting live. Keep the previous Pages revision as rollback.
 
 ## Preserve saved artwork framing during source recovery
 

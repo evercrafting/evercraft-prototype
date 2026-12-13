@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
+const { chromium, webkit, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
 
 const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:3000/";
 const printing = require("./fixtures/viewer-printings.json").find(card => card.name === "Sol Ring");
@@ -61,6 +61,63 @@ async function rename(page, name) {
   await page.locator(".decklist-name-form").getByRole("button", { name: "Save" }).tap();
 }
 
+async function adjustBasic(page, slug, count) {
+  await page.locator("#g-"+slug+" button.open").tap();
+  const viewer = page.getByRole("dialog", { name: "Card viewer" });
+  for(let i=0;i<count;i++)await viewer.getByRole("button", { name: "Add a copy" }).tap();
+  await viewer.getByRole("button", { name: "Close and return" }).tap();
+}
+async function concurrentDeckDraft(browser, device) {
+  const context = await contextFor(browser, device);
+  try {
+    const editing = await context.newPage();
+    await openList(editing);
+    await adjustBasic(editing, "plains", 1);
+    const writer = await context.newPage();
+    await openList(writer);
+    await rename(writer, "Keep newer title");
+    await adjustBasic(writer, "mountain", 2);
+    await writer.locator("#ubsave").tap();
+    await writer.locator(".toast.success-toast").getByText("Draft saved.", { exact: true }).waitFor();
+    const newer = JSON.parse(await raw(writer));
+    assert.equal(newer.decks.kaalia.cards.mountain, 6);
+    await editing.locator("#ubsave").tap();
+    const merged = JSON.parse(await raw(editing));
+    assert.equal(merged.decks.kaalia.cards.plains, 94, "the older tab should save its nonconflicting change");
+    assert.equal(merged.decks.kaalia.cards.mountain, 6, "preserve the other tab's card edit");
+    assert.equal(merged.decks.kaalia.name, "Keep newer title");
+    for(const key of ["pr","cmd","notes","runs","cover","audiences","visibility"]){
+      assert.deepEqual(merged.decks.kaalia[key], newer.decks.kaalia[key]);
+    }
+    await editing.locator(".toast.success-toast").getByText("Draft saved.", { exact: true }).waitFor();
+    assert.equal(await editing.locator("#library-save-notice").count(), 0);
+    await editing.getByRole("button", { name: "Rename deck: Keep newer title" }).waitFor();
+    // A subsequent save in the rebased tab must not reintroduce the old snapshot.
+    await adjustBasic(editing, "plains", 1);
+    await editing.locator("#ubsave").tap();
+    const afterSecond = JSON.parse(await raw(editing));
+    assert.equal(afterSecond.decks.kaalia.cards.plains, 95);
+    assert.equal(afterSecond.decks.kaalia.cards.mountain, 6);
+
+    await writer.reload();
+    await openList(writer);
+    await adjustBasic(writer, "plains", 2);
+    await adjustBasic(editing, "plains", 1);
+    await writer.locator("#ubsave").tap();
+    const competing = await raw(writer);
+    await editing.locator("#ubsave").tap();
+    await editing.locator(".toast").getByText(/same card changed/i).waitFor();
+    assert.equal(await raw(editing), competing, "do not overwrite an overlapping card edit");
+    assert.equal(await editing.locator("#ubsave").isVisible(), true, "keep the unsaved edit");
+    assert.equal(await editing.locator("#library-save-notice").count(), 0);
+    await editing.locator('#ubundo').tap();
+    await adjustBasic(editing, "mountain", 1);
+    await editing.locator("#ubsave").tap();
+    assert.equal(JSON.parse(await raw(editing)).decks.kaalia.cards.plains, 97);
+    assert.equal(JSON.parse(await raw(editing)).decks.kaalia.cards.mountain, 7);
+  } finally { await context.close(); }
+}
+
 async function playtestRetry(browser, device) {
   const context = await contextFor(browser, device);
   const page = await context.newPage();
@@ -81,9 +138,11 @@ async function playtestRetry(browser, device) {
 }
 
 async function main() {
-  const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] });
+  const engine = process.env.EVERCRAFT_SAVE_QA_ENGINE || "chromium";
+  const browser = engine === "webkit" ? await webkit.launch() : await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] });
   try {
-    for (const device of ["iPhone 13", "Pixel 7"]) {
+    for (const device of engine === "webkit" ? ["iPhone 13"] : ["iPhone 13", "Pixel 7"]) {
+      await concurrentDeckDraft(browser, device);
       const context = await contextFor(browser, device);
       const staleTab = await context.newPage();
       await openList(staleTab);
@@ -98,7 +157,8 @@ async function main() {
       await rename(staleTab, "Stale overwrite");
       assert.equal(JSON.parse(await raw(writer)).decks.kaalia.name, "First committed edit",
         "the older tab must not overwrite a newer committed change");
-      await staleTab.getByRole("alert").filter({ hasText: /another tab/ }).waitFor();
+      await staleTab.locator("#decklist-name-error").filter({hasText: /Couldn’t save/}).waitFor();
+      assert.equal(await staleTab.locator("#library-save-notice").count(), 0);
       assert.equal(await staleTab.getByRole("textbox", { name: "Deck name", exact: true }).inputValue(), "Stale overwrite");
       await staleTab.close();
 
@@ -144,7 +204,8 @@ async function main() {
       await openList(corruptPage, "gandalf");
       await rename(corruptPage, "Should stay unsaved");
       assert.equal(await raw(corruptPage), brokenBytes, "unreadable saved bytes must survive launch and save attempts");
-      await corruptPage.getByRole("alert").filter({ hasText: /couldn’t read/ }).waitFor();
+      await corruptPage.locator("#decklist-name-error").filter({hasText: /Couldn’t save/}).waitFor();
+      assert.equal(await corruptPage.locator("#library-save-notice").count(), 0);
       await corrupt.close();
 
       const blocked = await contextFor(browser, device, JSON.stringify(fixture), true);
@@ -164,7 +225,8 @@ async function main() {
       });
       await rename(retryPage, "Must not replace competing commit");
       assert.equal(JSON.parse(await raw(retryPage)).decks.kaalia.name, "Committed during quota retry");
-      await retryPage.getByRole("alert").filter({ hasText: /another tab/ }).waitFor();
+      await retryPage.locator("#decklist-name-error").filter({hasText: /Couldn’t save/}).waitFor();
+      assert.equal(await retryPage.locator("#library-save-notice").count(), 0);
       await retryContext.close();
 
       await playtestRetry(browser, device);
