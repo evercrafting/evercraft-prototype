@@ -1,3 +1,8 @@
+## Standardize shared search field, focus and borders
+
+`work/search-field-foundation` after the compact Decklist and Add Cards releases addresses the nested Directory ring and common search geometry without changing underlying search or persistence. See [search and input standard](docs/SEARCH-INPUT-STANDARD.md). Keep the same shared neutral controls and keyboard-only focus with #440 and Add Cards; release through the designated Pages lane after both browser engines, viewport, synthetic Social and installed update/rollback checks.
+
+
 ## Keep the current fullscreen card when minimizing a discovery gallery
 
 The full-screen release gallery commits its own exact position, but the prior Directory return skipped the regular detail handoff and uncovered the original card. A mounted Directory gallery now transfers its last committed exact entry (UUID first; exact collection key only if no UUID is available), selected finish and available face to the detail sheet before revealing it. An unchanged entry keeps its existing sheet; the grid, scroll, category and focus context stay in place. Alternate-print viewers that are not swiping a release gallery keep their existing return path. Scope is viewer #442 only. Regression: Upcoming Gargantos → Hela’s Arcanum, reverse navigation, X/swipe/Back/Escape, DFC and same-name exact New Printings. No release feed, saved decks or purchase-link changes. Entering full screen owns arrow navigation; minimizing reconciles an associated Back event without intercepting normal routing. The returning sheet skips a redundant second entrance.
