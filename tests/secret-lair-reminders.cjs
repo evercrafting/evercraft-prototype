@@ -13,7 +13,7 @@ const code=[
   section("function releaseDatePassed(","function releaseSource("),
   section("function inboxItems()","// Opt in per browser."),
   section("let secretLairReminderTimer;","window.addEventListener(\"pageshow\""),
-  "hooks={secretLairSchedule,secretLairCanRemind,secretLairReminderAt,releaseReminder,visibleSecretDrops,inboxItems,syncSecretLairReminders};"
+  "hooks={magicSecretLairCountdown,secretLairSchedule,secretLairCanRemind,secretLairReminderAt,releaseReminder,visibleSecretDrops,inboxItems,syncSecretLairReminders};"
 ].join("\n");
 const known={id:"secret_lair:timed",title:"Timed fixture",status:"upcoming_sale",source:"https://example.invalid/",start:"2026-12-18T09:30:00-08:00"};
 const pending={...known,id:"secret_lair:date_only",title:"Date only fixture",start:"2026-12-19"};
@@ -97,10 +97,19 @@ test("the announced date stays eligible through the official store's full calend
 test("a saved announcement delivers after a verified time is published for the same drop",()=>{
   const f=fixture([dayless]);
   f.feed.alerts[dayless.id]=true;
-  assert.match(f.releaseReminder(dayless,null,true),/Saved\. Waiting for sale time/);
+  assert.match(f.releaseReminder(dayless,null,true),/Reminder set/);
   assert.equal(f.inboxItems().filter(item=>item.type==="Release").length,0);
   f.box.G.sl=[{...dayless,start:known.start}];
   f.advance("2026-12-18T17:30:00Z");
   assert.deepEqual([...f.inboxItems().filter(item=>item.type==="Release").map(item=>item.id)],
     ["release:"+dayless.id]);
+});
+
+test("Secret Lair countdown never invents a time for a date-only drop",()=>{
+  const f=fixture([known,pending,dayless]);
+  assert.equal(f.magicSecretLairCountdown(f.secretLairSchedule(dayless)),"");
+  assert.equal(f.magicSecretLairCountdown(f.secretLairSchedule(pending),Date.parse("2026-12-19T07:00:00Z")),"Tomorrow");
+  assert.equal(f.magicSecretLairCountdown(f.secretLairSchedule(pending),Date.parse("2026-12-19T08:00:01Z")),"");
+  assert.equal(f.magicSecretLairCountdown(f.secretLairSchedule(known),Date.parse("2026-12-18T17:00:00Z")),"Within an hour");
+  assert.equal(f.magicSecretLairCountdown(f.secretLairSchedule(known),Date.parse("2026-12-18T17:30:00Z")),"");
 });

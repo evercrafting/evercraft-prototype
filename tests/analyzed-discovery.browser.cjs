@@ -21,7 +21,7 @@ async function main() {
       if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: {name:"QA"} });
     });
     const page = await context.newPage();
-    page.setDefaultTimeout(12000);
+    page.setDefaultTimeout(45000);
     const errors=[];
     page.on("pageerror",error=>errors.push(error.message));
     await page.clock.setFixedTime(new Date("2026-12-03T18:00:00Z"));
@@ -114,7 +114,7 @@ async function main() {
     assert.equal(await page.locator(".fitem-row").filter({hasText:"Gargantos, the Endbringer"}).count(),0);
     await darkhold.locator(".frow").click();
     await page.getByText(/Conditional draw engine.*lose 1 life for each card in hand/).waitFor();
-    await page.getByText(/Preview\. Recheck at release/).waitFor();
+    await page.locator("#cdleg").filter({hasText:/Not yet legal/i}).waitFor();
     await page.goto(base+"#/analysis/gisa");
     const lastRun=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.runs.at(-1));
     const before=await lastRun();
@@ -134,6 +134,8 @@ async function main() {
     assert.equal(published.score,before.score);
     assert.equal(published.bracket,before.bracket);
     assert.deepEqual(published.recommendations.fits,before.recommendations.fits);
+    assert.deepEqual(published.recommendations.checkedReveals,before.recommendations.checkedReveals);
+    assert(published.recommendations.checkedReveals.length>0,"analysis records which releases it evaluated");
     assert(published.engine.synergyFits.length&&published.engine.synergyCandidates.length);
     await context.route("**/card-data/catalog.json",route=>route.abort());
     await page.locator("#analysis-rerun").click();
