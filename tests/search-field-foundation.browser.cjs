@@ -62,8 +62,20 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
     }
   }
   await visit("#/cards");
-  await touch(page.locator("#cq"),{icon:true});
+  const directory=page.locator("#cq");
+  await touch(directory,{icon:true});
   if(process.env.EVERCRAFT_SEARCH_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_SEARCH_SCREEN});
+  await directory.fill("Sol");
+  await page.keyboard.press("Enter");
+  assert.equal(await directory.inputValue(),"Sol","The mobile Search key retains the current query");
+  assert(!(await directory.evaluate(el=>el===document.activeElement)),"Mobile Search dismisses the keyboard without changing the route");
+  assert(/#\/cards$/.test(page.url()));
+  await directory.tap();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Enter");
+  assert(await directory.evaluate(el=>el===document.activeElement),"Desktop-style keyboard navigation retains focused typing");
+
   await visit("#/new");
   await touch(page.locator("#cq"),{icon:true});
   await visit("#/decks");

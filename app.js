@@ -2010,15 +2010,26 @@ window.EvercraftLocalChatAvatar=function(){
 
 function tc(){return'<a class="brand" href="#/home" aria-label="Evercraft home"><img class="i" src="brand/evercraft-icon-small-red.svg" alt="" width="28" height="28"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft" width="88" height="17"></a>'}// Text fields normally match :focus-visible after a tap. Preserve native focus
 // and caret behavior; only the shared visual ring uses navigation modality.
-function rememberFieldPointer(){
-  const root=document.documentElement;
-  if(!root.hasAttribute("data-ec-input-pointer"))root.setAttribute("data-ec-input-pointer","");
+function rememberFieldPointer(event){
+  const root=document.documentElement,kind=event.pointerType||(event.type==="touchstart"?"touch":"mouse");
+  if(root.getAttribute("data-ec-input-pointer")!==kind)root.setAttribute("data-ec-input-pointer",kind);
 }
 document.addEventListener("pointerdown",rememberFieldPointer,{capture:true,passive:true});
 if(!window.PointerEvent)document.addEventListener("touchstart",rememberFieldPointer,{capture:true,passive:true});
 document.addEventListener("keydown",event=>{
   if(event.key==="Tab")document.documentElement.removeAttribute("data-ec-input-pointer");
 },true);
+document.addEventListener("keydown",event=>{
+  if(event.key!=="Enter"||event.defaultPrevented||event.isComposing||event.keyCode===229||
+     event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
+     document.documentElement.getAttribute("data-ec-input-pointer")!=="touch")return;
+  const field=event.target;
+  if(field!==document.activeElement||field.form||!field.matches?.('.search input[type="search"]:not([readonly])'))return;
+  // Live-filtering fields have no form to submit. The mobile Search key
+  // dismisses the keyboard; the mounted field, query and results stay put.
+  event.preventDefault();
+  field.blur();
+});
 // Social may restore focus to the menu trigger after its drawer link is removed.
 document.addEventListener("pointerdown",event=>{
   if(event.target.closest?.('[data-a="drawer"],.drawer,.dr-bg,#staging-friends'))
