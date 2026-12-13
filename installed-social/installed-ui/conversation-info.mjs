@@ -533,9 +533,9 @@ export function conversationInfo({alerts,reload,forwarding,host,sheet,name,group
   // Keep a row only while its target is in the latest authorized response.
   // A concurrent pin elsewhere must not replace the button under a finger.
   const pinRows=new Map();
-  let list,moreButton,empty;
+  let list,moreButton,empty,pendingLimit=0;
   function clear(){
-    loaded=false;shared=[];banner.hidden=true;
+    serial++;pendingLimit=0;loaded=false;shared=[];banner.hidden=true;
     banner.querySelector('.hub-label').textContent='Pinned messages';
     pinRows.clear();sharedPanel.replaceChildren();list=moreButton=empty=null;
   }
@@ -583,7 +583,10 @@ export function conversationInfo({alerts,reload,forwarding,host,sheet,name,group
     try{
       // Revalidate every visible page, including older permissions and edits.
       // Keep the existing DOM and focus when polling an unchanged history.
-      const limit=append?shared.length+40:Math.max(40,shared.length);
+      // A newer poll supersedes the response, but inherits the user's
+      // requested page depth. Repeated taps still request just one more page.
+      if(append)pendingLimit=shared.length+40;
+      const limit=Math.max(40,shared.length,pendingLimit);
       const fresh=[];
       let more;
       do{
@@ -597,6 +600,7 @@ export function conversationInfo({alerts,reload,forwarding,host,sheet,name,group
         more=data.length>40;
       }while(more&&fresh.length<limit);
       if(new Set(fresh.map(r=>r.target)).size!==fresh.length)throw Error();
+      pendingLimit=0;
       if(loaded&&more===morePins&&JSON.stringify(shared)===JSON.stringify(fresh))return;
       morePins=more;shared=fresh;loaded=true;paint();
     }catch{if(seq===serial)clear();}

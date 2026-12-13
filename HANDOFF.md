@@ -1,3 +1,7 @@
+## Shared pin pagination on the conversation stack
+
+With the fixture enabled, interleave a message poll with More pins. The newest authorized response now keeps the requested page count and drops any removed targets. Run tests/shared-pin-refresh.browser.cjs on Chromium and WebKit, then repeat the installed journey with EVERCRAFT_PINS_FIXTURE=1. Keep server flags unchanged. Real paired authorization and revocation tests remain open.
+
 ## Decklist compatibility on #386
 
 Retain #432 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
