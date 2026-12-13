@@ -1,3 +1,9 @@
+## Refresh Card Directory and New in Magic discovery
+
+The existing Cards route keeps exact printing, finish, price and legality, with full-card three-column grid/List preferences, exact artwork enlargement, a single advanced filter sheet, scroll state and recommendations from the existing saved-deck analysis. If Just Released has no recent entries, the first visible artwork is clearly labeled Upcoming previews, not presented as released inventory. New in Magic uses the unchanged official feed, an artwork-led feature, confirmed-date calculations, grouped previews/products and one reminder control with access to existing saved reminders and settings. No new backend, data source, overlay framework, or permission. Styles are scoped to Cards and New in Magic and reuse the sidebar glass tokens.
+
+Release evidence belongs on the integration PR: mobile Chromium and WebKit screenshots and regressions, exact Pages bytes, the prior published revision as rollback, and separate physical device acceptance. Keep release dates without a confirmed time as calendar dates rather than inventing a sale time.
+
 ## Scope page-header frost to the five primary routes
 
 On the installed #419 baseline the generic app selector activated the 10 px header backdrop on Profile, Settings, Help, Rules Q&A, Stack, Scanner, Overview, Analysis and Upgrades as well as on the five intended pages. The page frost is now one removable, noninteractive layer owned only by Home, Decks, Tools, Cards and New in Magic. Core modal lifecycle detaches it before focus or transitions; a same-paint DOM guard covers independent portals and native dialogs. Returning to an eligible page recreates exactly one layer behind, not over, its controls. Drawer, notification, sheet and card-detail glass are unchanged. Native iOS status-area compositing is an independent hardware concern; desktop WebKit cannot certify that surface.
