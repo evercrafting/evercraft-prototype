@@ -2354,3 +2354,5 @@ img[data-commander-illustration-window]:not([data-commander-painted]){visibility
 
 /* Keep both the legality warning and NEW visible on a newly added card. */
 .gc .flag + .newtag{top:calc(6% + 26px)}
+
+.land-mdfc-summary{font-size:.8rem;font-style:italic;color:var(--mut);white-space:nowrap}

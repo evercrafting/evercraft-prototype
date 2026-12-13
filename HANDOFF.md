@@ -1,3 +1,7 @@
+## Put MDFC totals in the Decklist Land heading
+
+Land retains its ordinary count and displays the effective count beside it whenever modal land-back cards contribute, for example **Land (36) 38 including MDFCs**. Counts use the existing land calculation and current draft quantities. Where there are only MDFCs, the header shows the zero regular-land count without an empty collapse control. The Land paragraph and redundant Tokens descriptions are removed. Real Tokens loading or error feedback remains. No analysis, pricing, deck storage, or card grouping changes.
+
 ## Close card details when removing from Decklist
 
 Remove from deck updates the working list only, closes the viewer, and keeps the previous scroll position (adjusting for content removed above the viewport). The existing Save bar contains Undo and the current count; there are no removal toasts. Undo restores the previous quantity with the same selected printing and finish. Actual persistence and draft validation are still performed by Save.
