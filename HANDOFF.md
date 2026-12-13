@@ -1,3 +1,9 @@
+## Adaptive deck artwork and final card detail polish
+
+`work/adaptive-deck-art-card-detail` follows live #407. Covers on Home, Decks, Overview, and Decklist fit the selected illustration at its original aspect ratio, then use a softly blended extension of the same asset where needed. Custom selected artwork follows the same layout unless it has explicit positioning. Saved manual and legacy positions remain intact; Reset returns to adaptive framing for the selected art. This does not change artwork sources, purchases, storage keys, or deck data. The shared card detail panel adds a quiet verified-legality check, trims vertical spacing, and slightly reveals more of the underlying surface without increasing blur.
+
+Check portrait, landscape, unusual crops, title-free Venom, exact-print switches, repeated drag/pinch, Reset, Cancel and saved framing in iPhone WebKit and Android Chromium. Recheck the shared card details at 320 px, exact foil/cart, printing picker, Remove and Undo. No mandatory protections, production services or account access changed. Exact #407 stays the rollback target; verify the released shell, app, style, framing module and service worker after native Pages deployment.
+
 ## Final card glass refinement
 
 `work/card-glass-polish` follows live #406. Shared smoked sheen, restrained border, stronger title and Commander legality contrast, more compact details, a 36 px exact-print thumbnail and a quieter 44 px Remove control. The printing picker uses the same treatment without applying a blur to its scrolling grid. App logic, gestures, prices, purchase links, selected art and stored decks are unchanged.

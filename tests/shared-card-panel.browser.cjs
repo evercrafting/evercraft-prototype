@@ -51,8 +51,11 @@ const fixture={id:"gandalf",name:"Card panel QA",kind:"sample",cmd:["gandalf-the
    assert.equal(surface.animation,"none");
    const mini=await thumb.boundingBox();
    assert(mini.width>=34&&mini.height>=48,JSON.stringify(mini));
-   const legality=await panel.locator(".cmdleg.legal").evaluate(el=>getComputedStyle(el).color);
-   assert.equal(legality,"rgb(217, 234, 223)");
+   const legality=await panel.locator(".cmdleg.legal").evaluate(el=>({
+     color:getComputedStyle(el).color,check:getComputedStyle(el,"::before").borderRightColor}));
+   assert.deepEqual(legality,{color:"rgb(217, 234, 223)",check:"rgb(131, 183, 156)"});
+   const compact=await panel.locator(".card-panel-market").evaluate(el=>getComputedStyle(el).paddingBlockStart);
+   assert.equal(compact,"5px");
    const remove=panel.getByRole("button",{name:/Remove from deck/});
    assert((await remove.boundingBox()).height>=44);
    assert.equal(await remove.evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(0, 0, 0, 0)");
