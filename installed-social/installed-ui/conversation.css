@@ -104,10 +104,21 @@
 #staging-friends .social-thread li[data-sender] .social-message-bubble,#staging-friends .social-group-pane .social-group-log ol li p{border:0;box-shadow:none}
 #staging-friends .chat-dock{padding-top:.32rem}
 #staging-friends:not([data-pointing]) .chat-dock .social-composer:has(textarea:focus-visible){outline:2px solid #eee;outline-offset:1px}
-#staging-friends .chat-dock .chat-reply{display:flex;gap:.4rem;align-items:center;padding:.12rem 0 .32rem .65rem;border:0;background:none}
+#staging-friends .chat-dock .chat-reply{display:flex;gap:.4rem;align-items:center;padding:var(--reply-top) 0 var(--reply-bottom) .65rem;border:0;background:none}
 #staging-friends .chat-dock .chat-reply i{width:21px;height:21px;margin-right:.35rem;background:#c9c9cc;mask:var(--reply-icon) center/contain no-repeat}
 #staging-friends .chat-dock .chat-reply[hidden]{display:none}
-#staging-friends .chat-dock .chat-reply>span{min-width:0;flex:1;color:var(--muted);line-height:1.38}
+#staging-friends{
+  --reply-line-box:max(44px,2.5rem);
+  --reply-top:.12rem;
+  --reply-bottom:.32rem;
+  --reply-height:calc(var(--reply-line-box) + var(--reply-top) + var(--reply-bottom))
+}
+#staging-friends .chat-dock .chat-reply button.reply-source{
+  display:block;flex:1;min-width:0;width:auto;height:var(--reply-line-box);text-align:left;
+  font:inherit;line-height:1.38;color:var(--muted);border-radius:8px
+}
+#staging-friends .reply-source:active{opacity:.7}
+#staging-friends .reply-source :is(strong,span){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #staging-friends .chat-dock .chat-reply button{padding:0;width:44px;height:44px;font:22px/1 system-ui;text-align:center;background:none;color:#ddd}
 #staging-friends .social-message-stack .chat-quote,#staging-friends .social-group-pane .social-group-log .chat-quote{
   display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0 0 -7px;

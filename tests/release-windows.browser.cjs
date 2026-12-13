@@ -107,10 +107,10 @@ async function main() {
     await page.getByRole("button",{name:"Close enlarged card"}).tap();
     await page.locator(".lb").waitFor({state:"detached"});
     await open("#/cards","2026-12-03");
-    await page.locator(".printing-row").filter({hasText:"TRC #485"}).first().waitFor();
-    assert.equal(await page.locator(".printing-row").filter({hasText:"TRC #485"}).count(),1);
+    await page.locator(".directory-card").filter({hasText:"TRC #485"}).first().waitFor();
+    assert.equal(await page.locator(".directory-card").filter({hasText:"TRC #485"}).count(),1);
     await page.locator('[data-a="cxv"][data-v="upcoming"]').tap();
-    const directory=page.locator('[data-release-group="directory"] .fr-th');
+    const directory=page.locator('[data-release-group="directory"] .directory-enlarge');
     const rendered=await directory.count();
     assert.equal(rendered,12);
     await page.getByRole("button",{name:/Show more/}).waitFor();

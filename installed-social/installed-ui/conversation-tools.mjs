@@ -1,3 +1,4 @@
+import {mountReply} from './reply-preview.mjs';
 import {placeActions} from './action-shade.mjs';
 import {emojiPicker,reactions,emojiSize} from './emoji-conversation.mjs';
 import {reactionsReleased} from './reaction-release.mjs';
@@ -146,19 +147,22 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
     }
     for(const [id,item] of records)item.row.classList.toggle('chat-pinned',saved.includes(id));
   }
-  let reveal;
+  let reveal,slot,replyView,replySource;
   const returns=new WeakMap();
-  function resizePreview(from){
+  function resizePreview(opening){
+    // Read geometry only to reverse an in-flight transition. The two-line
+    // bar and its 44px controls have the same intrinsic height in both chats.
+    const full='var(--reply-height)';
+    const from=reveal?.playState==='running'?slot.getBoundingClientRect().height+'px':opening?'0px':full;
     reveal?.cancel();
     if(reduce.matches)return;
-    const to=bar.hidden?0:bar.offsetHeight;
-    if(from!==to)reveal=slot.animate([{height:from+'px'},{height:to+'px'}],motion);
+    reveal=slot.animate([{height:from},{height:opening?full:'0px'}],motion);
   }
-  let slot;
   function reset(){
     if(!target)return;
-    const from=slot.offsetHeight;
-    target=null;prefix='';input.maxLength=2000;bar.hidden=true;bar.replaceChildren();resizePreview(from);
+    target=null;prefix='';input.maxLength=2000;
+    resizePreview(false);
+    replyView.clear();
   }
   // The viewer borrows the thread's current private blob, including thumbnail upgrades.
   const viewer=add(host,'dialog','','chat-viewer');
@@ -355,23 +359,18 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
     const item=records.get(id);
     if(!item||!input||signal.aborted)return;
     if(menu.open)menu.close();
+    if(document.activeElement!==input)input.focus({preventScroll:true});
+    if(target===id)return;
+    const entering=!target;
     target=id;prefix='↪ ['+id+']\n';
     input.maxLength=2000-prefix.length;
-    const from=slot.offsetHeight;
-    bar.hidden=false;bar.replaceChildren();
-    add(bar,'i','').setAttribute('aria-hidden','true');
-    const label=add(bar,'span','');
-    add(label,'strong','Replying to '+(item.author==='You'?'yourself':item.author));
-    add(label,'span',preview(item));
-    const clear=action(bar,'×',()=>{reset();input.focus({preventScroll:true});});
-    clear.setAttribute('aria-label','Cancel reply');
-    resizePreview(from);
-    bar.getAnimations().forEach(a=>a.cancel());
+    replyView.show(item.author==='You'?'yourself':item.author,preview(item));
+    if(entering)resizePreview(true);
+    replySource.getAnimations().forEach(a=>a.cancel());
     if(!reduce.matches){
       const direction=item.row.dataset.mine==='true'||item.row.dataset.sender==='self'?1:-1;
-      bar.animate([{opacity:0,transform:'translate('+direction*12+'px,6px)'},{opacity:1,transform:'none'}],motion);
+      replySource.animate([{opacity:0,transform:'translate('+direction*12+'px,6px)'},{opacity:1,transform:'none'}],motion);
     }
-    input.focus({preventScroll:true});
   }
   function options(id){
     const item=records.get(id);
@@ -408,11 +407,12 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
     actions.show(selected);
   }
   function update(entries){
+    const prior=records;
     records=new Map(entries.map(item=>[String(item.id),item]));
     if(drag&&!drag.button.isConnected)cancel();
     if(suppress&&!suppress.button.isConnected)suppress=null;
     if(menu.open&&records.get(menu.dataset.message)?.trigger!==selected)menu.close();
-    if(target&&!records.has(target))reset();
+    if(target&&(!records.has(target)||prior.get(target)?.body!==records.get(target)?.body))reset();
     for(const [id,item] of records){
       const button=item.trigger;
       if(ids.get(button)!==id)gestures(button,id,item);
@@ -437,10 +437,8 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
     // The keyboard resizes the shell. Only the middle row scrolls.
     dock=add(host.querySelector('.social-shell'),'div','','chat-dock');
     dock.append(form);
-    slot=add(dock,'div','','reply-slot');
-    bar=add(slot,'div','','chat-reply');bar.hidden=true;
-    dock.prepend(slot);
-    bar.setAttribute('role','status');
+    replyView=mountReply(dock,field,()=>{if(target)jump(target);},reset,signal);
+    ({slot,bar,source:replySource}=replyView);
     field.setAttribute('inputmode','text');
     field.setAttribute('autocapitalize','sentences');
     field.autocomplete='off';
