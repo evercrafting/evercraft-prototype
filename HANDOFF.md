@@ -1,3 +1,9 @@
+## Edit the Decklist title in place
+
+`work/deck-title-in-place` retains the existing Decklist title and pencil geometry. The rendered title text becomes a plain-text editable region with native selection, a caret at the tap, and Done, accessible confirmation, or Escape/tap-away cancellation. Preserve the existing name length limit and save/rollback behavior. Keep the artwork frame stationary while editing and leave Overview/menu rename flows unchanged.
+
+Verify wrapping, copy/paste, caret, Done and confirm, safe cancellation and retained deck/card state. Use mobile Chromium and iPhone WebKit, verify the native Pages release and same-install rollback. Native keyboard behavior still requires a physical handset check after release. No backend, artwork or release permission changes.
+
 ## Clean artwork edges and unify smoked glass
 
 `work/clean-art-shared-glass` follows #410. The art renderer keeps aspect-correct, zoomed-out exact illustrations and manual/custom framing but removes the second filtered image entirely. Only the original illustration feathers into a charcoal gradient at exposed edges; no blurred strips, clone, stretched image or replacement printing. The viewer scrim is tint only. Shared surface tokens give card detail a 69% tint and bounded backdrop diffusion, with crisp text and imagery. Printing selectors, floating nav, menu, toast, sheets and scanner use the same treatment; motion paths and live video avoid unnecessary filtering.
