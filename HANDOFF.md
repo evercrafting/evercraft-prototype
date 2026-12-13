@@ -1,3 +1,9 @@
+## Make discovery card details and Add to Deck safe and compact
+
+`work/card-detail-add-integrated` follows Pages #435. The former discovery Add button opened an inline list and ran the generic draft mutator with validation messages silenced; opening the working copy then allowed an off-color draft to be saved. The shared overlay now puts the compact Add action with essential card metadata and opens one separate, searchable deck selector with exact commander covers, labels, color identity and counts. The card and its scroll state remain mounted. Discovery no longer writes Test Next records; existing deck-management, Upgrades, Playtest and saved Test Next records remain unchanged. Unreleased cards can use their existing verified release reminder.
+
+[Card detail and Add to Deck acceptance](docs/CARD-DETAIL-ACCEPTANCE.md) tracks the fail-closed rules guard, exact printing/finish confirmation, compatible intentional drafts, same-revision save/Undo, scoped state preservation, privacy and required installed Pages evidence. No provider, infrastructure, account, scoring or recommendation change is needed.
+
 ## Align New Releases product reminder controls
 
 `work/release-reminder-alignment` puts the existing reminder switch at the right of one shared action row for featured expansions, Commander precons and Secret Lair. Existing Details stays at left; expansion content flows under the controls without moving the reminder into a second row. Cards without a verified reminder time keep their existing visibility and availability rules. The product artwork, source links, delivery, storage and IDs are unchanged. Verify the normal mobile menu entry, tap targets, opened and closed Details, and saved state through a reload in Chromium and WebKit, then confirm the protected Pages revision and rollback. Physical handset testing is separate.
