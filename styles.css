@@ -1437,9 +1437,9 @@ details.synergy-candidates{
 /* The commander cover shows the artwork crop in its original proportions. */
 .lay-art-commander img{
   display:block;
-  height:auto;
-  max-height:480px;
-  object-fit:contain;
+  height:100%;
+  max-height:none;
+  object-fit:cover;
   object-position:center top;
   transform:none;
   mask-image:linear-gradient(#000 72%,transparent);
@@ -2431,13 +2431,6 @@ body .ec-notice[inert] { pointer-events:none }
   min-width:0; font-size:.75rem; line-height:1.2; text-align:end; overflow-wrap:anywhere;
 }
 .sheet.picker:has(#pkprev) .pk-foot { padding-top:7px }
-
-/* The canvas is charcoal, not a second enlarged or filtered image. */
-.dtile.has-adaptive-art,.recent-deck-art.has-adaptive-art,
-.cover-choice-image.has-adaptive-art,.cover-framing-preview.has-adaptive-art,
-.decklist-commander-art.has-adaptive-art,.lay-art.has-adaptive-art {
-  background:linear-gradient(155deg,#1b2024,var(--bg) 86%);
-}
 
 /* The close glyph is quiet without shrinking its 44 px target. */
 .viewer .v-top .v-close,.lb .lb-x {
