@@ -1,0 +1,124 @@
+const assert=require("node:assert/strict");
+const path=require("node:path");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const source=require("./fixtures/card-source-quality.json")[0];
+const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
+const id=(n)=>"66f00000-3471-4369-9d68-b264cc0274"+n;
+const row=(n,name,values={})=>({
+  ...source,id:id(n),oracle_id:id(50+n),name,object:"card",set:"tqa",set_name:"Test catalog",collector_number:String(260+n),
+  legalities:{commander:"legal"},color_identity:[],lang:"en",layout:"normal",type_line:"Artifact",games:["paper"],digital:false,
+  cmc:1,mana_cost:"{1}",oracle_text:"",finishes:["nonfoil","foil"],prices:{usd:"1.25",usd_foil:"4.70"},
+  released_at:"2026-12-01",...values
+});
+const match=row(11,"Aether Test Artifact"), overflow=row(12,"Aether Draft Artifact"), off=row(13,"Aether Off Color",{color_identity:["U"]});
+const upcoming=row(14,"Aether Preview Artifact",{released_at:"2027-04-09",legalities:{commander:"not_legal"}});
+const rows=[match,overflow,off,upcoming];
+(async()=>{
+  const host=await serveHomeScreen(()=>process.cwd());
+  const browser=await (engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+  try{
+    for (const width of [320,390]){
+      const ctx=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:690},serviceWorkers:"block",reducedMotion:"reduce"});
+      const cmd="ghoulcaller-gisa";
+      await useLocalLibrary(ctx,"QA",{
+        decks:{adderfixture:{id:"adderfixture",name:"Test Deck",cmd:[cmd],pr:{},cards:{[cmd]:1,swamp:90,"arcane-signet":1,"dark-ritual":1,"cabal-coffers":1,"ancient-tomb":1,"demonic-tutor":1,"damnation":1,"bitterblossom":1,"blood-artist":1},
+          status:"draft",runs:[],notes:[],tests:[],newAt:{},visibility:"private"}}
+      });
+      await ctx.addInitScript(()=>{
+        window.EvercraftAccount={localAccess:()=>true};
+        navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException("Fixture denied","NotAllowedError")};
+      });
+      await ctx.route(url=>url.origin!==new URL(host.base).origin,route=>{
+        const url=new URL(route.request().url());
+        if(url.hostname==="api.scryfall.com"&&url.pathname==="/cards/search"){
+          const query=(url.searchParams.get("q")||"").toLowerCase();
+          const oracle=query.match(/oracleid:([\w-]+)/)?.[1];
+          const data=rows.filter(card=>oracle?card.oracle_id===oracle:query.includes(card.name.toLowerCase())||query.includes("aether"));
+          return route.fulfill({json:{object:"list",total_cards:data.length,has_more:false,data},headers:{"access-control-allow-origin":"*"}});
+        }
+        if(url.hostname==="api.scryfall.com"){
+          const data=rows.find(card=>url.pathname==="/cards/"+card.set+"/"+card.collector_number||url.pathname==="/cards/"+card.id);
+          if(data)return route.fulfill({json:data,headers:{"access-control-allow-origin":"*"}});
+        }
+        if(url.hostname==="cards.scryfall.io")return route.fulfill({path:path.join(__dirname,"../img/sol-ring-lg.webp"),contentType:"image/webp"});
+        return route.abort();
+      });
+      const page=await ctx.newPage(), errors=[];
+      page.on("pageerror",e=>errors.push(e.message));
+      await page.clock.setFixedTime(new Date("2026-12-13T19:00:00Z"));
+      page.setDefaultTimeout(22000);
+      await page.goto(host.base+"#/list/adderfixture");
+      const saved=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).decks.adderfixture);
+      const before=await saved();
+      const add=page.getByRole("button",{name:"Add Cards",exact:true});
+      await add.waitFor();
+      const prior=await page.evaluate(()=>{
+        const main=document.querySelector("#listmain");
+        main.scrollTop=125;
+        return main.scrollTop;
+      });
+      assert(prior>0,"fixture needs a nonzero Decklist scroll position");
+      await add.evaluate(el=>el.click());
+      const adder=page.getByRole("dialog",{name:"Add cards"}), search=adder.getByRole("searchbox"), picker=page.locator(".sheet.picker");
+      await adder.getByText("Test Deck",{exact:true}).waitFor();
+      assert.equal(await adder.locator("#adcount").textContent(),"99 / 100");
+      const header=adder.locator(".ad-chrome");
+      assert.equal(await header.evaluate(el=>getComputedStyle(el).filter),"none");
+      assert.equal(await adder.locator(".ad-back").evaluate(el=>Math.round(el.getBoundingClientRect().width)),44);
+      await search.fill("Aether Probe");
+      await search.fill("Aether");
+      await adder.getByRole("button",{name:"Inspect "+match.name,exact:true}).tap();
+      await page.locator(".cdsheet").getByRole("heading",{name:match.name,exact:true}).waitFor();
+      await page.locator(".cdsheet").getByRole("button",{name:"Close card detail"}).tap();
+      assert.equal(await search.inputValue(),"Aether");
+      async function choose(card,finish){
+        await adder.getByRole("button",{name:"Choose a printing for "+card.name,exact:true}).tap();
+        await page.getByRole("heading",{name:"Choose a printing"}).waitFor();
+        await page.locator('#pkgrid [data-pid="'+card.id+'"]').tap();
+        if(finish){
+          await page.locator('#pkprev [data-fin="'+finish+'"]').tap();
+          await page.locator('#pkprev [data-fin="'+finish+'"][aria-checked=true]').waitFor();
+        }
+      }
+      await choose(off);
+      await page.locator("#pkuse").tap();
+      await page.getByText("Outside commander color identity",{exact:true}).waitFor();
+      await page.keyboard.press("Escape");
+      await choose(upcoming);
+      await page.locator("#pkuse").tap();
+      await page.locator(".adder-printing-status").waitFor();
+      assert.equal(await adder.locator("#adcount").textContent(),"99 / 100");
+      await page.keyboard.press("Escape");
+      await choose(match,"foil");
+      await page.locator("#pkuse").tap();
+      await picker.waitFor({state:"detached"});
+      await adder.getByText(match.name+" added",{exact:true}).waitFor();
+      assert.equal(await adder.locator("#adcount").textContent(),"100 / 100");
+      assert.equal(await search.inputValue(),"Aether");
+      assert.deepEqual(await page.evaluate(slug=>[b.qty[slug],b.pr[slug].id,b.pr[slug].finish],"aether-test-artifact"),[1,match.id,"foil"]);
+      await choose(overflow,"nonfoil");
+      await page.locator("#pkuse").tap();
+      await page.getByText("This makes 101 / 100 cards. Add to the draft?",{exact:true}).waitFor();
+      assert.equal(await adder.locator("#adcount").textContent(),"100 / 100");
+      await page.getByRole("button",{name:"Add to draft",exact:true}).tap();
+      await adder.getByText(overflow.name+" added",{exact:true}).waitFor();
+      assert.equal(await adder.locator("#adcount").textContent(),"101 / 100");
+      await adder.getByRole("button",{name:"Undo",exact:true}).tap();
+      await adder.getByText("Addition undone",{exact:true}).waitFor();
+      assert.equal(await adder.locator("#adcount").textContent(),"100 / 100");
+      assert.deepEqual((await saved()).cards,before.cards);
+      assert.deepEqual((await saved()).pr,before.pr);
+      await adder.getByRole("button",{name:"Scan into this deck"}).tap();
+      await page.getByText("Camera access was blocked.",{exact:true}).waitFor();
+      await page.getByRole("button",{name:"Close scanner"}).tap();
+      assert.equal(await search.inputValue(),"Aether");
+      await adder.getByRole("button",{name:"Back to decklist"}).tap();
+      await adder.waitFor({state:"detached"});
+      assert.equal(await page.locator("#listmain").evaluate(el=>el.scrollTop),prior);
+      assert.deepEqual(errors,[]);
+      await ctx.close();
+      console.log(engine+" "+width+": Add Cards inspect, live exact draft, denial, confirmation, Undo, and Decklist scroll accepted");
+    }
+  }finally{await browser.close();await host.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});
