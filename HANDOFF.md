@@ -1,3 +1,9 @@
+## Refine Directory framing and check genuinely new reveals
+
+The original archive art remains visible below the existing mobile safe-area glass without another spacer. Grid artwork dimensions stay fixed; card titles can wrap to two lines and enlarge controls retain 44px targets. Directory detail sheets distinguish announcement/legality, source and exact finish/printing, and the footer describes local deck storage without treating the bundled date as a market quote.
+
+Fits My Decks is gated on a current manual analysis, exact Commander eligibility, selected decks, ownership and evidence; newer cards are not automatic upgrades. A newly saved analysis remembers which release rows it evaluated so a genuinely new reveal can run through the existing evidence and no-infinite gates without reopening saved negative results. A legacy snapshot only gets that fallback with positive chronological reveal evidence, never a fallback sale/release timestamp alone. Preserve stale-deck behavior and exact saved recommendation records.
+
 ## Refine the existing New in Magic product presentation
 
 Keep the credited Nauctis expansion feature intact. Future editorial art is admitted through the existing official product feed only when tied to the exact expansion or named drop, with publisher provenance and safe image handling. Surprise failures fall back to product packaging or text. Individual precon tiles keep the original exact box, restrained accent, verified date/MSRP/availability and collapsed details. Secret Lair uses exact official SKU promotional artwork where proven and labels Doomsdrop's official teaser without inventing a product. “Reminder set” is display copy; the existing saved/reminder and delivery paths are unchanged.

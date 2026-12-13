@@ -2843,6 +2843,62 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
   margin-bottom:max(-41px,calc(var(--glass-bar-height) + 7px - 56.28vw));
 }
 
+/* Directory only: keep one sharp painting and reserve genuine visible art below
+   the installed iPhone chrome instead of adding a blank safe-area spacer. */
+.ios-home-screen body.chrome .directory-page .directory-hero{
+  margin-bottom:-24px;
+}
+.ios-home-screen body.chrome .directory-page .directory-hero .primary-artwork-image{
+  min-height:calc(var(--glass-bar-height) + clamp(98px,27vw,120px));
+  max-height:max(344px,calc(var(--glass-bar-height) + 120px));object-position:53% 48%;
+}
+.directory-grid .directory-card.frow{height:100%}
+.directory-grid .directory-card-name{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  min-height:2.5em;white-space:normal;overflow-wrap:anywhere;text-overflow:ellipsis;
+}
+.directory-grid .directory-price{margin-top:auto}
+.directory-grid .directory-print-id{color:#b6bec6}
+.directory-enlarge{
+  --directory-enlarge-size:25px;
+  right:0;top:0;min-width:44px;min-height:44px;
+  border:0;background:transparent;color:var(--text);border-radius:12px;
+}
+.directory-enlarge::before{
+  content:"";position:absolute;top:3px;right:3px;
+  width:var(--directory-enlarge-size);height:var(--directory-enlarge-size);
+  border:1px solid #ffffff25;border-radius:7px;background:#15191ed7;pointer-events:none;
+}
+.directory-enlarge svg{position:absolute;top:10px;right:10px;pointer-events:none}
+.directory-list>li:has(.directory-enlarge)>.directory-card{padding-right:44px}
+.directory-list .directory-enlarge::before{top:50%;right:5px;transform:translateY(-50%)}
+.directory-list .directory-enlarge svg{top:50%;right:12px;transform:translateY(-50%)}
+.directory-footer{max-width:690px;margin-inline:auto}
+.directory-footer .legal{margin-block:9px 0}
+.directory-card-detail .cd-head{gap:12px}
+.directory-card-detail .cd-meta.card-detail-panel{padding:12px 14px}
+.directory-card-detail .cd-meta.card-detail-panel h3{
+  margin:0 0 3px;font-size:clamp(1.19rem,5.2vw,1.55rem);line-height:1.13;
+}
+.directory-card-detail .cd-meta .tl2{margin:0;line-height:1.42}
+.directory-card-detail .cd-price{padding-top:7px;border-top:1px solid var(--ec-glass-edge)}
+.directory-card-detail #cdfin{line-height:1.45}
+.directory-card-detail :is(.directory-printings-heading,.directory-finish-heading){
+  margin:13px 0 6px;font-size:13px;font-weight:690;letter-spacing:.04em;
+}
+.directory-card-detail .directory-finish-heading:has(+.fin:empty){display:none}
+.directory-card-detail .strip button{width:75px;padding-bottom:4px}
+.directory-card-detail .strip button img{width:75px}
+.directory-card-detail .strip button.on img{border-color:#d3dce4}
+.directory-card-detail .fin button{min-height:44px;height:auto;gap:6px;padding:6px 9px}
+.directory-card-detail .fin button b{font-size:.8rem;line-height:1.22;overflow-wrap:anywhere;text-align:end}
+.directory-card-detail .directory-preview-notice{
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 8px;margin-top:8px;
+  color:var(--muted);font-size:.77rem;line-height:1.38;
+}
+.directory-card-detail .directory-preview-notice b{color:#f2d6a4;font-size:inherit}
+.directory-card-detail .directory-preview-action-note{margin:9px 0 0;line-height:1.45}
+
 
 /* Publisher drop marketing images keep their whole composition. */
 .magic-screen .release-card .release-drop-promo{aspect-ratio:16/9;height:clamp(158px,59vw,262px);max-height:270px}

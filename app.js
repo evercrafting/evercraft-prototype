@@ -785,11 +785,12 @@ function lr(){
 }:null};
   if(r.incomplete)throw new Error("Card data was incomplete. Try Analyze again.");
   if(!recommendationCardMap||!G||G.error)throw new Error("Recommendation data is unavailable. Try again.");
-  const fits={};
+  const fits={},checkedReveals=[];
   const cards=Ve(e.cards,e).map(row=>row.c);
   const context={deck:e,run:r,cards,colors:Ft(e.cmd.map(ee).filter(Boolean)),
     owned:new Set(cards.map(card=>card.oid||card.s)),matches:new WeakMap()};
   for(const card of xa()){
+    checkedReveals.push(card.oid||card.feedId);
     const [match]=De(card,[context]);
     if(match)fits[card.s]={why:match.why.replace(/ Preview\. Recheck at release\.$/,""),strength:match.strength,score:match.score};
   }
@@ -799,7 +800,7 @@ function lr(){
     candidate.card=recommendationCardFields(recommendationCardMap.get(candidate.name));
     delete candidate.catalog;
   }
-  r.recommendations={catalog:recommendationCatalogRevision||"bundled",releases:sharedReleaseFeed?.asOf||null,fits};
+  r.recommendations={catalog:recommendationCatalogRevision||"bundled",releases:sharedReleaseFeed?.asOf||null,fits,checkedReveals};
   analysisSynergyFits(e,r);
   const result=analyzedUpgradeResult(e,r);
   upgradeResultsCache.set(r,{deck:e,source:t.synergyCandidates,evidence:r.evidence,catalog:null,policy:h.prefs.noInfinite,result});
@@ -3782,10 +3783,26 @@ function qc(){
     '<div class="directory-search"><label class="search big">'+m.search+'<span class="vh">Find your next card</span><input id="cq" type="search" placeholder="Find your next card" value="'+o(Et.q)+
     '" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
     '<button type="button" class="directory-filter-button" data-a="cxfilter" aria-label="Advanced filters" aria-haspopup="dialog">'+directoryFilterButton()+'</button></div></section>'+
-    '<div id="cres" class="cres"></div></div>'+se+'</main>';
+    '<div id="cres" class="cres"></div></div>'+directoryFooter()+'</main>';
+}
+function directoryFooter(){
+  return '<footer class="directory-footer"><p class="legal">Your decks and edits stay in this browser. They don’t sync automatically to other devices.</p>'+
+    '<p class="legal">Card data and market pricing from Scryfall. Last verified prices and estimates are labeled. '+oc+' '+ic+'</p></footer>';
+}
+function directoryPreviewNotice(card,feed){
+  // The feed is indexed by card name; an alternate printing can already be released.
+  if(feed&&card.sid&&feed.sid&&card.sid!==feed.sid)feed=null;
+  if(!card.preview&&feed?.status!=="preview")return "";
+  const date=feed?(feed.relState==="confirmed"?feed.released:null):card.released;
+  const dateLabel=date?Ot(date):"";
+  const showDate=dateLabel&&!Xs(card).t.includes(dateLabel);
+  return '<div class="directory-preview-notice"><b>Not released yet</b>'+
+    (showDate?'<span>Release date: '+o(dateLabel)+'</span>':'')+
+    (feed?.source?'<a class="link" '+externalHref(feed.source.url)+' target="_blank" rel="noopener noreferrer">'+o(feed.source.label)+'</a>':'')+
+    '</div>';
 }
 function Br(){return Jd()}
-var q={};function ut(e,t){t=t||{};var n=t.directoryCard||$(e);if(n){var a=Object.keys(h.decks).map(function(l){return h.decks[l]}).filter(function(l){return l.kind!=="showcase"}),r=t.deck||(E&&E.kind!=="showcase"?E.id:Mn());(!h.decks[r]||h.decks[r].kind==="showcase")&&(r=a[0]&&a[0].id),q={s:e,c:n,p:null,tileArt:t.tileArt,fin:n.fin&&n.fin[0]||"nonfoil",deck:r,cameraMatch:!!t.cameraMatch,scanReference:t.scanReference||"",scanPrinting:t.scanPrinting||null};var s=De(n,M.base==="cards"?directoryFitDecks():undefined),i=Se[n.s];le('<div class="cd"><button class="ib cdx" data-a="closesheet" aria-label="Close card detail">'+m.x+'</button><div class="cd-head"><div class="cd-img" id="cdimg">'+yi()+'</div><div class="cd-meta card-detail-panel"><h3>'+o(n.n)+'</h3><p class="tl2">'+o(n.tl)+" "+un(n.mc)+'</p><p class="cd-leg" id="cdleg">'+Zs(n)+"</p>"+(isDeckGameChanger(n,E)?'<p><span class="gcword">Game Changer</span></p>':"")+(i&&i.status==="preview"?'<p class="pv"><span class="tag iris">Preview</span> '+o(i.setName||"")+(i.released?" \xB7 releases "+o(Ot(i.released)):"")+(i.source?' \xB7 <a class="link" ' + externalHref(i.source.url) + ' target="_blank" rel="noopener noreferrer">'+o(i.source.label)+"</a>":"")+"</p>":"")+'<div class="cd-price prc"><span class="prc-r"'+(t.cameraMatch?' id="scan-confirmed-price" hidden':"")+'><span id="cdtcgw">'+$a(n,Or(),"cdtcg")+"</span>"+livePriceMarkup(n,null,q.fin,{tag:"b",id:"cdprice",split:true,preorder:n.preview||i&&i.status==="preview"})+'</span><small id="cdfin">'+Ne[q.fin]+' \xB7 <span id="cdset">'+o(n.set+" #"+n.cn)+'</span></small></div></div></div><h4 class="h3" style="margin-top:14px">Printings <small class="mut">alt art, promos, Secret Lair, finishes</small></h4><div class="strip" id="cdstrip"><span class="ph"></span><span class="ph"></span><span class="ph"></span><span class="ph"></span></div><div class="fin" id="cdfins" role="radiogroup" aria-label="Finish"></div>'+(M.base==="scan"?'<div class="scan-price-actions"><button id="scan-price-save" class="btn pri" data-a="save-price-check" disabled'+(t.cameraMatch?" hidden":"")+'>Save price check</button>'+(t.cameraMatch?'<p class="credit">Select the artwork on your card, then confirm its set, collector number, and finish.</p>'+(t.scanReference?'<div class="scan-print-reference">'+scanReferenceMarkup(t.scanReference)+'<span>Your scan</span></div>':"")+'<button id="scan-confirm-printing" class="btn pri" data-a="confirm-camera-printing" disabled>Confirm printing and view price</button>':"")+'<p id="scan-price-status" class="credit" role="status"></p></div>':"")+cardDeckFitDetails(s)+(n.preview?'<p class="callout" style="margin-top:12px">Preview card: you can save it to Test Next or preview a swap now. Apply unlocks after release, and only if the card is legal in Commander.</p>':"")+cardDeckAction(a,r,n.preview)+'<p class="cd-links"><a class="link" href="#/tools/ask?card='+o(n.s)+'" data-a="askcard" data-s="'+o(n.s)+'">Ask about this card</a> \xB7 <a class="link" id="cd-scryfall" '+(t.priceCheck||t.scanPrinting?'aria-disabled="true"':externalHref(n.uri,scryfallHosts))+' target="_blank" rel="noopener noreferrer">View on Scryfall</a></p></div>',"picker cdsheet"),refreshPreviewFaceControl(document.getElementById("cdimg"),document.querySelector(".cd-meta")),t.sheetY&&requestAnimationFrame(function(){vr(t.sheetY)});
+var q={};function ut(e,t){t=t||{};var n=t.directoryCard||$(e);if(n){var a=Object.keys(h.decks).map(function(l){return h.decks[l]}).filter(function(l){return l.kind!=="showcase"}),r=t.deck||(E&&E.kind!=="showcase"?E.id:Mn());(!h.decks[r]||h.decks[r].kind==="showcase")&&(r=a[0]&&a[0].id),q={s:e,c:n,p:null,tileArt:t.tileArt,fin:n.fin&&n.fin[0]||"nonfoil",deck:r,cameraMatch:!!t.cameraMatch,scanReference:t.scanReference||"",scanPrinting:t.scanPrinting||null};var s=De(n,M.base==="cards"?directoryFitDecks():undefined),i=Se[n.s];le('<div class="cd"><button class="ib cdx" data-a="closesheet" aria-label="Close card detail">'+m.x+'</button><div class="cd-head"><div class="cd-img" id="cdimg">'+yi()+'</div><div class="cd-meta card-detail-panel"><h3>'+o(n.n)+'</h3><p class="tl2">'+o(n.tl)+" "+un(n.mc)+'</p><p class="cd-leg" id="cdleg">'+Zs(n)+"</p>"+(isDeckGameChanger(n,E)?'<p><span class="gcword">Game Changer</span></p>':"")+(t.directoryCard?directoryPreviewNotice(n,i):(i&&i.status==="preview"?'<p class="pv"><span class="tag iris">Preview</span> '+o(i.setName||"")+(i.released?" \xB7 releases "+o(Ot(i.released)):"")+(i.source?' \xB7 <a class="link" ' + externalHref(i.source.url) + ' target="_blank" rel="noopener noreferrer">'+o(i.source.label)+"</a>":"")+"</p>":""))+'<div class="cd-price prc"><span class="prc-r"'+(t.cameraMatch?' id="scan-confirmed-price" hidden':"")+'><span id="cdtcgw">'+$a(n,Or(),"cdtcg")+"</span>"+livePriceMarkup(n,null,q.fin,{tag:"b",id:"cdprice",split:true,preorder:n.preview||i&&i.status==="preview"})+'</span><small id="cdfin">'+Ne[q.fin]+' \xB7 <span id="cdset">'+o(n.set+" #"+n.cn)+'</span></small></div></div></div>'+(t.directoryCard?'<h4 class="h3 directory-printings-heading">Printings</h4>':'<h4 class="h3" style="margin-top:14px">Printings <small class="mut">alt art, promos, Secret Lair, finishes</small></h4>')+'<div class="strip" id="cdstrip"><span class="ph"></span><span class="ph"></span><span class="ph"></span><span class="ph"></span></div>'+(t.directoryCard?'<h4 class="h3 directory-finish-heading">Finish</h4>':'')+'<div class="fin" id="cdfins" role="radiogroup" aria-label="Finish"></div>'+(M.base==="scan"?'<div class="scan-price-actions"><button id="scan-price-save" class="btn pri" data-a="save-price-check" disabled'+(t.cameraMatch?" hidden":"")+'>Save price check</button>'+(t.cameraMatch?'<p class="credit">Select the artwork on your card, then confirm its set, collector number, and finish.</p>'+(t.scanReference?'<div class="scan-print-reference">'+scanReferenceMarkup(t.scanReference)+'<span>Your scan</span></div>':"")+'<button id="scan-confirm-printing" class="btn pri" data-a="confirm-camera-printing" disabled>Confirm printing and view price</button>':"")+'<p id="scan-price-status" class="credit" role="status"></p></div>':"")+cardDeckFitDetails(s,M.base==="cards"?n:null)+(n.preview?(t.directoryCard?'<p class="credit directory-preview-action-note">Save to Test Next or preview a swap now. You can apply it after release if it’s Commander legal.</p>':'<p class="callout" style="margin-top:12px">Preview card: you can save it to Test Next or preview a swap now. Apply unlocks after release, and only if the card is legal in Commander.</p>'):"")+cardDeckAction(a,r,n.preview)+'<p class="cd-links"><a class="link" href="#/tools/ask?card='+o(n.s)+'" data-a="askcard" data-s="'+o(n.s)+'">Ask about this card</a> \xB7 <a class="link" id="cd-scryfall" '+(t.priceCheck||t.scanPrinting?'aria-disabled="true"':externalHref(n.uri,scryfallHosts))+' target="_blank" rel="noopener noreferrer">View on Scryfall</a></p></div>',"picker cdsheet"+(t.directoryCard?" directory-card-detail":"")),refreshPreviewFaceControl(document.getElementById("cdimg"),document.querySelector(".cd-meta")),t.sheetY&&requestAnimationFrame(function(){vr(t.sheetY)});
     var opened=q,requested=t.priceCheck,scanned=t.scanPrinting;
     q.cameraPrintingChosen=!!scanned;
     var exact=requested?Ee(printingApi(requested.set,String(requested.cn))).catch(()=>null):Promise.resolve(null);
@@ -3852,7 +3869,7 @@ function yi(){var e=q.cameraMatch&&!q.cameraPrintingChosen?(q.scanPrinting?detai
       delete t.artworkRequest;
       t.innerHTML=yi();
     }
-  }var a=document.getElementById("cdprice");if(a){a.outerHTML=livePriceMarkup(q.c,e,q.fin,{tag:"b",id:"cdprice",preorder:q.c?.preview})}var s=document.getElementById("cdset");s&&(s.textContent=e.set.toUpperCase()+" #"+e.collector_number+" \xB7 "+e.set_name);var i=document.getElementById("cdfin");i&&(i.firstChild.textContent=Ne[q.fin]+" \xB7 ");var source=document.getElementById("cd-scryfall");if(source){const uri=e.scryfall_uri?.split("?")[0];if(uri||!source.hasAttribute("aria-disabled")){const destination=publicHttpsUrl(uri||q.c.uri,scryfallHosts);
+  }var a=document.getElementById("cdprice");if(a){a.outerHTML=livePriceMarkup(q.c,e,q.fin,{tag:"b",id:"cdprice",split:!!a.closest(".directory-card-detail"),preorder:q.c?.preview})}var s=document.getElementById("cdset");s&&(s.textContent=e.set.toUpperCase()+" #"+e.collector_number+" \xB7 "+e.set_name);var i=document.getElementById("cdfin");i&&(i.firstChild.textContent=Ne[q.fin]+" \xB7 ");var source=document.getElementById("cd-scryfall");if(source){const uri=e.scryfall_uri?.split("?")[0];if(uri||!source.hasAttribute("aria-disabled")){const destination=publicHttpsUrl(uri||q.c.uri,scryfallHosts);
     if(destination){source.href=destination;source.removeAttribute("aria-disabled")}
     else{source.removeAttribute("href");source.setAttribute("aria-disabled","true")}}}var l=document.getElementById("cdtcgw");l&&(l.innerHTML=$a(q.c,Or(),"cdtcg"))}refreshPreviewFaceControl(document.getElementById("cdimg"),document.querySelector(".cd-meta"))}function cardDeckAction(decks,preferred,preview){
   const label=preview?"Save to Test Next":"Add to deck";
@@ -9065,16 +9082,30 @@ function Xr(){
       owned:new Set(cards.map(card=>card.oid||card.s)),matches:new WeakMap()}];
   });
 }
+// Keep analyzed positives and negatives. Re-check only a genuinely new reveal
+// against the same still-current reviewed deck, using the same evidence gates.
+function discoveryAfterAnalysis(card,run){
+  if(!card.feedId||card.relState!=="confirmed"||card.reprint)return false;
+  if(Array.isArray(run.recommendations?.checkedReveals))
+    return !run.recommendations.checkedReveals.includes(card.oid||card.feedId);
+  const revealed=releaseDay(card.pv?.previewed_at);
+  // The shared feed falls back to the release date when no preview date was
+  // observed. That fallback alone doesn't prove this card was not evaluated.
+  if(revealed===releaseDay(card.released)&&!card.pv?.outlet_url)return false;
+  return Number.isFinite(run.at)&&revealed>run.at&&revealed<=todayReleaseDay();
+}
 function De(card,decks=discoveryDecks()){
   if(!decks.length||!card?.ot||!Array.isArray(card.ci)||
     (card.legal!=="legal"&&!(card.preview&&["pending_release","unknown_until_release"].includes(card.legal)))||
     Ce(card).some(role=>role==="mld"||role==="extra"))return [];
   return decks.flatMap(context=>{
     const {deck,run,cards,colors,owned,matches}=context;
-    if(run.recommendations){
-      const fit=run.recommendations.fits[card.s];
-      return fit&&card.ci.every(color=>colors.includes(color))?[{...fit,deck,
+    const snapshot=run.recommendations;
+    if(snapshot){
+      const fit=Object.hasOwn(snapshot.fits||{},card.s)?snapshot.fits[card.s]:null;
+      if(fit)return card.ci.every(color=>colors.includes(color))?[{...fit,deck,
         why:fit.why+(card.preview?" Preview. Recheck at release.":""),src:"analysis"}]:[];
+      if(M.base!=="cards"||!discoveryAfterAnalysis(card,run))return [];
     }
     if(!matches.has(card)){
       let match=null;
@@ -9085,7 +9116,7 @@ function De(card,decks=discoveryDecks()){
           const saved=(run.engine?.synergyFits||[]).some(candidate=>candidate.name===card.n);
           const conditional=evidence.startsWith("Conditional ");
           const why=card.preview?evidence+" Preview. Recheck at release.":evidence;
-          match={deck,why,strength:conditional?"conditional":"strong",score:(saved?2:1)-(conditional ? .5 : 0),src:"analysis"};
+          match={deck,why,strength:conditional?"conditional":"strong",score:(saved?2:1)-(conditional ? .5 : 0),src:snapshot?"new-release":"analysis"};
         }
       }
       matches.set(card,match);
@@ -9094,7 +9125,15 @@ function De(card,decks=discoveryDecks()){
     return match?[match]:[];
   }).sort((a,b)=>b.score-a.score||a.deck.name.localeCompare(b.deck.name));
 }
-function discoveryPackageEvidence(card,{cards,run}){
+function deckCreatureSacrificeOutlet(card){
+  return /(?:^|\n)(?:[^.\n:]*, )?Sacrifice (?:a|another) creature:/im.test((card.ot||"").replace(/\([^)]*\)/g,""));
+}
+function discoveryPackageEvidence(card,{cards,run}){ 
+  const monarchTreasure=/another nontoken creature dies while you.re the monarch, you may pay 1 life\. If you do, create a Treasure token/i;
+  if(monarchTreasure.test((card.ot||"").replace(/\([^)]*\)/g,""))){
+    const outlet=cards.find(existing=>deckCreatureSacrificeOutlet(existing)&&run.evidence?.cards?.[existing.s]);
+    if(outlet)return "Conditional Treasure engine. "+outlet.n+" can trigger it by sacrificing a nontoken creature while you’re the monarch. Each Treasure costs 1 life.";
+  }
   const rule=(card.ot||"").replace(/\([^)]*\)/g,"");
   const artifactDeath=/\bwhenever (?:you sacrifice (?:an|one or more) artifacts?|(?:an|one or more) artifacts? you control (?:is|are) put into a graveyard from the battlefield)\b/i;
   const treasureMaker=rule=>rule.split(/[.!\n]/).some(line=>
@@ -9159,11 +9198,32 @@ I.cxfitdeck=function({d}){
   updateDirectoryFitOptions();
 };
 I.cxfitall=function(){h.prefs.cxFitExcluded=[];updateDirectoryFitOptions()};
-function cardDeckFitDetails(matches){
-  if(!matches.length)return "";
-  const rows=items=>'<ul class="fits">'+items.map(({deck,why})=>'<li><b>'+o(deck.name)+'</b><p>'+o(why)+'</p></li>').join("")+'</ul>';
-  return '<h4 class="h3 card-fit-heading">Fits your decks</h4>'+rows(matches.slice(0,3))+
-    (matches.length>3?'<details class="card-fit-more"><summary>'+ (matches.length-3)+' more matching decks</summary>'+rows(matches.slice(3))+'</details>':'');
+function directoryCardStrategy(card){
+  const rule=(card.ot||"").replace(/\([^)]*\)/g,"");
+  let roles=upgradeRoleEvidence(card).slice(0,3);
+  let limit="";
+  if(/another nontoken creature dies while you.re the monarch, you may pay 1 life\. If you do, create a Treasure token/i.test(rule)){
+    roles=["conditional Treasure production","repeatable creature removal"];
+    limit="Token deaths don’t qualify. You must be the monarch and pay 1 life for each Treasure.";
+  }else if(/draw a card for each sin counter[^.]*you lose 1 life for each card in your hand/i.test(rule)){
+    roles=["repeatable card draw"];
+    limit="After drawing, lose 1 life for every card in your hand.";
+  }else if(/whenever a player loses life during your turn[^.]*create[^.]*Zombie creature tokens/i.test(rule)&&/only once each turn/i.test(rule)&&/tapped/i.test(rule)){
+    roles=["Zombie token production"];
+    limit="The trigger is limited to once each turn, on your turn. The Zombies enter tapped.";
+  }
+  return [roles.length?'<p><b>Role:</b> '+o(ne(roles))+'.</p>':"",
+    limit?'<p><b>Trade-off:</b> '+o(limit)+'</p>':""].join("");
+}
+function cardDeckFitDetails(matches,card=null){
+  const strategy=card?directoryCardStrategy(card):"";
+  if(!matches.length&&!strategy)return "";
+  const role=strategy?'<section class="directory-card-strategy"><h4 class="h3 card-fit-heading">Card strategy</h4>'+strategy+'</section>':"";
+  const rows=items=>'<ul class="fits">'+items.map(({deck,why,src})=>'<li><b>'+o(deck.name)+'</b><p>'+
+    o(card?why.replace(/ Preview\. Recheck at release\.$/,""):why)+'</p>'+
+    (src==="new-release"?'<small>New reveal checked against your last completed analysis.</small>':"")+'</li>').join("")+'</ul>';
+  return role+(matches.length?'<h4 class="h3 card-fit-heading">Fits your decks</h4>'+rows(matches.slice(0,3))+
+    (matches.length>3?'<details class="card-fit-more"><summary>'+ (matches.length-3)+' more matching decks</summary>'+rows(matches.slice(3))+'</details>':''):"");
 }
 function io(e){var t=e.map(function(n){return n.deck.name.split(":")[0].split(",")[0]});return t=t.filter(function(n,a){return t.indexOf(n)===a}),t.length>2?t.slice(0,2).join(", ")+" and "+(t.length-2)+" more":t.join(" and ")}const releaseDayMs=86400000;
 const releaseWindows={cards:30,printings:45,precons:30,secretLair:14};
@@ -9528,7 +9588,7 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const edition=[exact.setName||exact.set,exact.cn?"#"+exact.cn:""].filter(Boolean).join(" · ");
   const match=matches[0];
   const fit=match?'<span class="card-fit-line"><em class="fits1">Could fit '+o(match.deck.name.split(/[:,]/)[0])+'</em>'+(matches.length>1?'<span class="card-fit-count">+'+(matches.length-1)+' more</span>':"")+'</span>':"";
-  const printMeta=[printing&&exact.set.toUpperCase()+" #"+exact.cn,(printing||finish!=="Non-foil")&&!exact.preview&&finish,language].filter(Boolean).join(" · ");
+  const printMeta=[printing&&exact.set.toUpperCase()+" #"+exact.cn,!exact.preview&&finish,language].filter(Boolean).join(" · ");
   const printLabel=printMeta?'<small class="directory-print-id">'+o(printMeta)+'</small>':"";
   const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(Xs(exact).t)+'</small>'+(subtitle?'<small>'+o(subtitle)+'</small>':"")+fit+
     (recommended&&match?'<small>'+o(Zd(match.why))+'</small>':"")+'</span>':'<span class="directory-card-name">'+title+'</span>'+printLabel+fit;
@@ -9539,7 +9599,7 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const action=printing?(printing.targets.size===1?'<a class="directory-card frow" href="'+o(newPrintingDeckLink(printing,target))+'">'+body+'</a>':
     '<button class="directory-card frow" data-a="printing-decks" data-set="'+o(printing.set)+'" data-cn="'+o(printing.cn)+'">'+body+'</button>'):
     '<button type="button" class="directory-card frow" '+attr+'>'+body+'</button>';
-  const enlarge=large&&url&&!recommended?'<button type="button" class="directory-enlarge" data-a="directory-enlarge" aria-label="Enlarge '+o(exact.n)+' artwork"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg></button>':"";
+  const enlarge=large&&url&&!recommended?'<button type="button" class="directory-enlarge" data-a="directory-enlarge" aria-label="Enlarge '+o(exact.n)+' artwork"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg></button>':"";
   return '<li class="'+(recommended?"directory-rec":"fitem-row")+'">'+action+enlarge+'</li>';
 }
 I["directory-enlarge"]=function(action,button){
