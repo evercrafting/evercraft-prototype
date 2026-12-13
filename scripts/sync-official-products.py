@@ -110,6 +110,86 @@ def artwork(attributes, fallback=""):
     } else None
 
 
+
+def marketing_url(value):
+    """Only use image assets from the publisher's known delivery origins."""
+    if not value or len(value) > 1000:
+        return None
+    parsed = urllib.parse.urlsplit(urllib.parse.urljoin(ORIGIN, html.unescape(value)))
+    if (parsed.scheme != "https" or parsed.username or parsed.password
+            or parsed.netloc.lower() not in {"media.wizards.com", "images.ctfassets.net"}
+            or not re.search(r"\.(?:avif|webp|jpe?g|png)$", parsed.path, re.I)):
+        return None
+    if parsed.hostname == "images.ctfassets.net" and not parsed.path.startswith("/s5n2t79q9icq/"):
+        return None
+    return parsed.geturl()
+
+
+def marketing_art(value, attributes, source, kind, alt="", credit=""):
+    try:
+        path = marketing_url(value)
+    except ValueError:
+        return None
+    if not path:
+        return None
+    width, height = attributes.get("width", ""), attributes.get("height", "")
+    if not width.isdigit() or not height.isdigit():
+        dimensions = re.search(r"(?:^|[-_])([0-9]{3,4})[xX]([0-9]{3,4})[._-]", urllib.parse.urlsplit(path).path)
+        if not dimensions:
+            return None
+        width, height = dimensions.groups()
+    width, height = int(width), int(height)
+    if not (960 <= width <= 4800 and 480 <= height <= 3000 and 1.35 <= width / height <= 2.5):
+        return None
+    return {"kind": kind, "source": source, "path": path, "width": width, "height": height,
+            "alt": alt[:180], **({"credit": credit[:140]} if credit else {})}
+
+
+def relevant_figure_art(body, source, kind, subject):
+    """Only explicitly labeled promo figures for this exact subject; never use a neighboring bundle."""
+    found = []
+    token = key(subject)
+    if not token:
+        return None
+    for figure in re.findall(r"<figure\b[^>]*>.*?</figure>", body, re.I | re.S):
+        caption = re.search(r"<figcaption\b[^>]*>(.*?)</figcaption>", figure, re.I | re.S)
+        copy = text(caption[1]) if caption else ""
+        artist = re.search(r"\b(?:Illustrated by|Art by) [^\n|·©]+", copy, re.I)
+        for tag in re.findall(r"<img\b[^>]*>", figure, re.I):
+            attr = dict(ATTR.findall(tag))
+            alt = html.unescape(attr.get("alt", "")).strip()
+            if (token not in key(alt) or not re.search(r"\b(?:promotional|official|key|drop|expansion|set)\s+(?:art(?:work)?|illustration|image)\b", alt, re.I)
+                    or re.search(r"\bbundle\b", alt, re.I)):
+                continue
+            asset = marketing_art(attr.get("src"),attr,source,kind,alt,artist[0].strip(" .") if artist else "")
+            if asset:
+                found.append(asset)
+    return max(found,key=lambda asset:asset["width"]*asset["height"],default=None)
+
+
+def featured_expansion_art(markup, body, title, source, deck):
+    # A publisher's Collecting article is scoped to one expansion. Don't
+    # promote OG images from decklists, stores, generic bundles or news pages.
+    slug = source.rsplit("/",1)[-1]
+    if not slug.startswith("collecting-") or not re.match(r"^Collecting\b", title, re.I):
+        return None
+    set_name = re.sub(r" Commander$", "", deck["set"]["name"], flags=re.I)
+    if key(set_name) not in key(title) or re.search(r"\b(?:bundle|superdrop)\b", title, re.I):
+        return None
+    figure = relevant_figure_art(body,source,"expansion",set_name)
+    candidates = [figure] if figure else []
+    for tag in re.findall(r"<meta\b[^>]*>",markup,re.I):
+        attrs = dict(ATTR.findall(tag))
+        if attrs.get("property") != "og:image":
+            continue
+        image = attrs.get("content","")
+        if re.search(r"\b(?:bundle|decklist|booster|logo|packaging|thumbnail)\b",urllib.parse.urlsplit(image).path.replace("_"," "),re.I):
+            continue
+        asset=marketing_art(image,{},source,"expansion",set_name+" official expansion artwork")
+        if asset:
+            candidates.append(asset)
+    return max(candidates,key=lambda asset:asset["width"]*asset["height"],default=None)
+
 def deck_rows(content):
     rows = Counter()
     for line in content.strip().splitlines():
@@ -217,11 +297,12 @@ def parse_lairs(body, paragraphs, title, url, known):
         if not prices and not listed:
             continue
         art_tag = re.search(r"<magic-card\b[^>]*>", section, re.I)
-        groups.append((name, prices, artwork(dict(ATTR.findall(art_tag[0]))) if art_tag else None, listed))
+        promo = relevant_figure_art(section,url,"drop",name)
+        groups.append((name, prices, artwork(dict(ATTR.findall(art_tag[0]))) if art_tag else None, listed, promo))
     if not groups and len(prior)==1:
-        groups=[(prior[0]["title"], [], None, [])]
+        groups=[(prior[0]["title"], [], None, [], None)]
     output = []
-    for name, prices, art, listed in groups:
+    for name, prices, art, listed, promo in groups:
         prior_row = next((row for row in prior if key(row["title"]) == key(name)), {})
         old_start = prior_row.get("start") or ""
         row = {
@@ -236,6 +317,8 @@ def parse_lairs(body, paragraphs, title, url, known):
             row["price"] = prices
         if art:
             row["artwork"] = art
+        if promo:
+            row["promotionalArtwork"] = promo
         if listed:
             row["listedCards"] = listed
         output.append(row)
@@ -249,7 +332,12 @@ def parse_product_page(markup, url, known):
     paragraphs = [text(value) for value in re.findall(r"<p\b[^>]*>(.*?)</p>", body, re.I | re.S)]
     title = re.search(r"<title\b[^>]*>(.*?)</title>", markup, re.I | re.S)
     title = text(title[1]).split(" | Magic: The Gathering")[0] if title else ""
-    return parse_precons(body, paragraphs, url, known["precons"]), parse_lairs(body, paragraphs, title, url, known["sl"])
+    decks = parse_precons(body, paragraphs, url, known["precons"])
+    for deck in decks:
+        art = featured_expansion_art(markup,body,title,url,deck)
+        if art:
+            deck["expansionArtwork"] = art
+    return decks, parse_lairs(body, paragraphs, title, url, known["sl"])
 
 
 def sync(snapshot, fetch=download):

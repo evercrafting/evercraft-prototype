@@ -96,7 +96,8 @@
 #staging-friends .chat-sheet.chat-actions[open] .chat-delete{color:#ff9696}
 #staging-friends .chat-sheet.chat-actions[open] .chat-copy::after{width:11px;height:13px;border:1.5px solid;border-radius:3px;mask:none;background:none;box-shadow:-3px 3px #29292c,-4px 4px #ddd;margin-right:3px}
 #staging-friends .chat-sheet.chat-actions[open] .chat-delete::after{display:none}
-#staging-friends .chat-sheet.chat-actions[open] .reaction-quick button{background:none;min-width:0;padding:0;flex:1}
+#staging-friends .chat-sheet.chat-actions[open] .reaction-quick{flex-wrap:wrap}
+#staging-friends .chat-sheet.chat-actions[open] .reaction-quick button{background:none;min-width:0;padding:0;flex:1 0 40px}
 #staging-friends .social-message-stack .social-bubble-meta{margin:0 0 3px 10px}
 #staging-friends .social-message-stack .social-bubble-meta time,#staging-friends .social-group-log strong time{font-size:.66rem;color:var(--muted)}
 #staging-friends .social-group-log strong{margin:0 0 3px 10px}
