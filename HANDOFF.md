@@ -1,3 +1,7 @@
+## Restore Card Directory heading entrance
+
+`work/directory-title-motion` reconnects the Card Directory heading's existing ID to the shared text entrance used by Tools. It does not change the masthead, artwork, duration, easing, route, state or other animation behavior. Verify exact shared frames via the normal mobile navigation, no search/category replays, and the unchanged reduced-motion path. Release only after matching Pages shell verification and rollback.
+
 ## Recover missing Secret Lair announcements
 
 `work/keep-current-secret-lair-announcements` restores the existing Secret Lair catalog after an initial bundled-feed failure. The partial official scraper does not include pending Doomsdrop, so its successful refresh alone could previously leave only Recent Drops until the 30-minute timer. The installed worker returns its valid last-good feed after a bounded live probe; uncontrolled pages retry the bundled source immediately and on a bounded short schedule. Preserve known announcements when a partial snapshot omits them, but honor any explicit cancellation/update for the same ID. Order announcements by verified `announcedAt` when available, never by an invented sale date. The Doomsdrop reminder key, title, undated state, sale disclosures, stored preferences, and purchase behavior do not change. Verify cold/transient recovery, stale/reduced snapshots, cancellation, and both mobile browser engines before the serial Pages release.
