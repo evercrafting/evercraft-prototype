@@ -1,3 +1,7 @@
+## Pin jump followed by reply on #386
+
+The selected bubble still had a brightness animation when its parent started moving. Reply now ends that cue first. The recorded paired pin fixture checked zero remaining filters and zero composer drift in Chromium and Linux WebKit. WebKit still crashed on the eighth forced pause and capture under concurrent load. Keep the crash investigation and physical verification open. Preserve all release holds and service flags.
+
 ## Catalogue links in conversations and galleries on #386
 
 On 92bd512 a URL in parentheses opened the wrong path and lost its local preview on both surfaces. EVERCRAFT_LINK_PREVIEWS=1 now verifies direct and group destinations, title visibility, set, number, mana value, fit and referrer protection in Chromium and Linux WebKit. All eight combinations and 143 local tests passed. Metadata stays local. Arbitrary sites still get host and path only. Keep #383 independent and all service switches unchanged. Device and protected testing remain open.

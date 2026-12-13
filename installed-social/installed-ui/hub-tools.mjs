@@ -733,6 +733,9 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   function reply(id){
     const item=records.get(id);
     if(!item||!input||signal.aborted)return;
+    // Retire the pin highlight before translating the history. A brightness
+    // filter on the moving bubble competes with the reply transition.
+    highlight?.cancel();highlight=null;
     if(menu.open)menu.close();
     // Focus synchronously in the trusted gesture, before changing the grid.
     // Focusing after mounting the preview forces layout of the entire thread.

@@ -1329,10 +1329,13 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     for(const part of [slot,rows])for(const animation of part.getAnimations()){
       animation.pause();animation.currentTime=65;
     }
-    return {distance:before-rows.lastElementChild.getBoundingClientRect().bottom,
+    const filters=rows.lastElementChild.querySelector('[data-actions]').getAnimations().filter(animation=>
+      animation.effect?.getKeyframes().some(frame=>frame.filter)).length;
+    return {filters,distance:before-rows.lastElementChild.getBoundingClientRect().bottom,
       visible:top-slot.getBoundingClientRect().top,drift:top-form.getBoundingClientRect().top};
   });
   console.log('Reply movement',midpoint);
+  assert.equal(midpoint.filters,0,'reply takes over from the pin highlight');
   assert(midpoint.visible>0&&Math.abs(midpoint.distance-midpoint.visible)<1&&Math.abs(midpoint.drift)<1);
   await capture(b,'interrupted');
   await b.screen.getByRole('button',{name:'Cancel reply',exact:true}).tap();
