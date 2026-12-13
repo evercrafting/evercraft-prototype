@@ -2432,13 +2432,6 @@ body .ec-notice[inert] { pointer-events:none }
 }
 .sheet.picker:has(#pkprev) .pk-foot { padding-top:7px }
 
-/* The canvas is charcoal, not a second enlarged or filtered image. */
-.dtile.has-adaptive-art,.recent-deck-art.has-adaptive-art,
-.cover-choice-image.has-adaptive-art,.cover-framing-preview.has-adaptive-art,
-.decklist-commander-art.has-adaptive-art,.lay-art.has-adaptive-art {
-  background:linear-gradient(155deg,#1b2024,var(--bg) 86%);
-}
-
 /* The close glyph is quiet without shrinking its 44 px target. */
 .viewer .v-top .v-close,.lb .lb-x {
   width:44px;height:44px;background:#14181b38;border:1px solid #ffffff14;

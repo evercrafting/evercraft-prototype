@@ -2353,7 +2353,7 @@ function paintCommanderFrame(img){
   const framing=window.ECCommanderFraming,windowBox=commanderIllustrationWindow(img);
   const framed=framing.layout(img.commanderFrame===true?null:img.commanderFrame,
     ...commanderArtSize(img),target.clientWidth,target.clientHeight,
-    {thumbnail,surface,nudge,crop,window:windowBox,adaptive:true});
+    {thumbnail,surface,nudge,crop,window:windowBox});
   const box=framing.imageBox(framed,windowBox);
   if(!box)return;
   img.dataset.commanderPainted="1";
@@ -2363,27 +2363,7 @@ function paintCommanderFrame(img){
   const [l,t,r,b]=windowBox||[0,0,1,1];
   const clip=windowBox?"inset("+[t,1-r,1-b,l].map(n=>n*100+"%").join(" ")+")":"";
   img.style.clipPath=clip;
-  const needsBlend=framed.adaptive&&!framing.fullCoverage(framed);
-  target.classList.toggle("has-adaptive-art",!!needsBlend);
-  if(needsBlend){
-    // Fade only the real illustration's interior edges into the charcoal
-    // surface. Never clone, stretch, blur or re-sample an extra copy.
-    img.dataset.adaptiveArt="1";
-    const horizontal=framed.w<1-1e-7,vertical=framed.h<1-1e-7;
-    const edge=(horizontal&&!rotated)||(vertical&&rotated),stops=edge?[l,r]:[t,b];
-    const axisPixels=horizontal?framed.w*target.clientWidth:framed.h*target.clientHeight;
-    const feather=(stops[1]-stops[0])*Math.min(.18,Math.max(.08,28/axisPixels));
-    const first=horizontal?framed.x:framed.y;
-    const last=horizontal?framed.x+framed.w:framed.y+framed.h;
-    const reverse=rotated&&vertical;
-    const fadeStart=reverse?last<1-1e-7:first>1e-7;
-    const fadeEnd=reverse?first>1e-7:last<1-1e-7;
-    img.style.maskImage="linear-gradient("+(edge?"90deg":"180deg")+",transparent "+stops[0]*100+"%,#000 "+
-      (stops[0]+(fadeStart?feather:0))*100+"%,#000 "+(stops[1]-(fadeEnd?feather:0))*100+"%,transparent "+stops[1]*100+"%)";
-  }else{
-    delete img.dataset.adaptiveArt;
-    img.style.maskImage="";
-  }
+
 }
 function finishCommanderFrame(img,frame){
   img.commanderFrame=frame;
@@ -4400,9 +4380,10 @@ function openCoverFraming(){
   const dimensions=()=>[...commanderArtSize(img),view.clientWidth,view.clientHeight];
   const framed=(options={})=>framing.layout(img.commanderFrame===true?null:img.commanderFrame,
     ...dimensions(),{...options,window:commanderIllustrationWindow(img)});
-  const base=()=>framed({adaptive:!keepLegacy&&(!draft||draft.a===true)});
+  const base=()=>framed();
   function readLegacy(){
     const b=base();
+    if(draft?.a===true)return framed({crop:draft})?.coverCrop||{x:0,y:0,z:1};
     if(keepLegacy&&b){
       const g=framed({nudge:[legacy.x,legacy.y]});
       return {x:(g.x-b.x)/b.w,y:(g.y-b.y)/b.h,z:1};
@@ -4482,7 +4463,7 @@ function openCoverFraming(){
     if(keepLegacy){K();return;}
     // Confirm live geometry rather than saving a crop that was not rendered.
     const normalized=draft?{x:+draft.x.toFixed(4),y:+draft.y.toFixed(4),z:Math.max(1,+draft.z.toFixed(4)),...(draft.a===true?{a:true}:{})}:null;
-    if(!framing.coverageLayers(framed({crop:normalized,adaptive:true})))return;
+    if(!framing.fullCoverage(framed({crop:normalized})))return;
     draft=normalized;paint();
     const previous=deck.commanderArtCrops,previousNudge=deck.commanderArtNudge;
     const rows=(Array.isArray(previous)?previous:[]).filter(row=>row?.key!==key&&typeof row?.key==="string"&&row.key.length<128&&framing.validCrop(row));

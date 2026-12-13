@@ -1,3 +1,9 @@
+## Restore edge-to-edge deck artwork
+
+`work/restore-edge-to-edge-artwork` follows the shared-card transition release. Restore the verified pre-fit #407 single-image minimum-cover geometry and head-aware positioning on the existing art surfaces, remove the charcoal filler layer and masks, and keep exact chosen illustrations, custom covers, vetted title-free source windows, credits and all gesture controls. A previously saved fit-mode position is projected onto the minimum valid cover only for display; saved records are not rewritten. Legacy full-cover adjustments keep their original geometry.
+
+Inspect actual wide, portrait and unusual art, including the requested Gandalf, Nahiri, Sephiroth, Karla Ortiz Gisa and exact Doom promo. Verify coverage, preserved proportions, no filler/layers, manual gestures, reset and stored data on mobile Chromium and WebKit. No change to smoked glass, card viewer transitions, or protected services. The immediately prior viewer release is rollback.
+
 ## Serialize shared card viewer transitions
 
 `work/viewer-shared-transition` follows #413. One decoded bitmap and one overlay are owned from entry through history-backed close. The selected card starts at the real viewport box, then moves on compositor transforms while the surrounding viewer fades. Close reverses from the currently painted box, retargets the active underlying card after navigation, and releases history/modal/gesture resources before a new open. Rapid reverse reuses the same node; obsolete asynchronous loads and incoming/outgoing animation layers cannot take over. App pull and glass behavior remain intact. The separate deck artwork regression follows this release.
