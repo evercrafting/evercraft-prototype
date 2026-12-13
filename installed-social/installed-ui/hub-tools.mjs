@@ -157,12 +157,19 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     }
     for(const [id,item] of records)item.row.classList.toggle('chat-pinned',saved.includes(id));
   }
-  let reveal,shiftRows,sourceMotion,closing,slot,replySource,replyName,replyText,following=false;
+  let replyHeight=0,reveal,shiftRows,sourceMotion,closing,slot,replySource,replyName,replyText,following=false;
   const returns=new Map();
   function stopMotion(){
     reveal?.cancel();reveal=null;
     shiftRows?.cancel();shiftRows=null;
     slot.style.removeProperty('margin-top');
+  }
+  function commitPreview(){
+    const pinned=following&&shiftRows;
+    stopMotion();
+    // Replace the temporary translation with real scroll in the same frame.
+    // Waiting for ResizeObserver leaves a one-preview gap at handoff.
+    if(pinned&&scroll.isConnected)scroll.scrollTop=scroll.scrollHeight;
   }
   function stopSource(){
     sourceMotion?.cancel();sourceMotion=null;
@@ -177,7 +184,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   }
   function slidePreview(opening){
     if(reduce.matches||signal.aborted){
-      if(opening)stopMotion();else finishPreview();
+      if(opening)commitPreview();else finishPreview();
       return;
     }
     // Keep the scroll viewport at its expanded size while the preview slides.
@@ -210,11 +217,15 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       // Move the DM history and its hit targets together. Translating just
       // the nested list can leave the parent intercepting attachment taps.
       const rows=scroll.querySelector(group?':scope > ol':'.social-thread');
-      if(rows)shiftRows=rows.animate(keyframes(y=>({transform:'translateY(calc('+(-y)+' * var(--reply-height)))'})),timing);
+      if(rows){
+        // Give WebKit concrete distances when the compositor takes over.
+        const height=replyHeight||bar.getBoundingClientRect().height;
+        shiftRows=rows.animate(keyframes(y=>({transform:'translateY('+(-y*height)+'px)'})),timing);
+      }
     }
     animation.onfinish=()=>{
       if(reveal!==animation)return;
-      if(opening)stopMotion();else finishPreview();
+      if(opening)commitPreview();else finishPreview();
     };
   }
   function reset(){
@@ -576,7 +587,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     if(closing)finishPreview();
     else if(target){
       stopSource();
-      stopMotion();
+      commitPreview();
     }
   }
   reduce.addEventListener('change',()=>{if(reduce.matches)settleReply();},{signal});
@@ -867,7 +878,13 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     replyName=add(replySource,'strong','');
     replyText=add(replySource,'span','');
     replyText.setAttribute('aria-live','polite');
-    const clear=action(bar,'×',()=>{reset();input.focus({preventScroll:true});});
+    const clear=action(bar,'×',event=>{
+      reset();
+      // Mouse and touch keep an active draft focused via mousedown below.
+      // Only keyboard or assistive activation should move focus back from
+      // the disappearing control after the user dismissed the keyboard.
+      if(event.detail===0&&document.activeElement!==field)field.focus({preventScroll:true});
+    });
     clear.setAttribute('aria-label','Cancel reply');
     field.setAttribute('inputmode','text');
     field.setAttribute('autocapitalize','sentences');
@@ -978,8 +995,14 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     }
     scroll.addEventListener('scroll',trackPosition,{passive:true,signal});
     signal.addEventListener('abort',()=>{cancelAnimationFrame(settle);anchor=nearby=null;},{once:true});
-    const resize=new ResizeObserver(()=>{
-      if(signal.aborted||!scroll.clientWidth)return;
+    // Measure the CSS text scale outside the release gesture, even when
+    // there is no selected reply. Reuse the dock observer and its teardown.
+    const measure=add(dock,'span','','reply-measure');
+    measure.setAttribute('aria-hidden','true');
+    const resize=new ResizeObserver(entries=>{
+      if(signal.aborted)return;
+      for(const entry of entries)if(entry.target===measure)replyHeight=entry.contentRect.height;
+      if(!scroll.clientWidth)return;
       const changed=width!==scroll.clientWidth;
       width=scroll.clientWidth;
       // The old contact coordinates and reply cue no longer match the row.
@@ -995,7 +1018,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       }
       if(changed)trackPosition();
     });
-    resize.observe(scroll);resize.observe(form);
+    resize.observe(scroll);resize.observe(form);resize.observe(measure);
     // Both clients use the same line metrics, resize scheduler and bottom anchor.
     // Native sizing follows IME, undo and programmatic edits during the same
     // layout pass. Avoid resetting the field and forcing scrollHeight on input.

@@ -662,7 +662,23 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       const source=screen.getByText(groupChat?'Earlier message 24':'Round 22 — Still meeting before the first game?',{exact:true});
       await source.waitFor();
       await screen.locator('.chat-dock textarea').fill('Keep this draft');
+      await view.evaluate(log=>{
+        window.replyHandoff=null;
+        window.addEventListener('pointerup',()=>{
+          const slot=log.closest('dialog').querySelector('.reply-slot');
+          const [animation]=slot.getAnimations();
+          animation.addEventListener('finish',()=>{
+            window.replyHandoff={
+              remaining:log.scrollHeight-log.scrollTop-log.clientHeight,
+              margin:slot.style.marginTop
+            };
+          },{once:true});
+        },{once:true});
+      });
       await swipe(user,source);
+      const handoff=await user.p.evaluate(()=>window.replyHandoff);
+      console.log('Reply handoff',groupChat?'group':'direct',handoff);
+      assert(handoff&&!handoff.margin&&Math.abs(handoff.remaining)<=1);
       const state=await view.evaluate((log,blank)=>{
         const input=log.closest('dialog').querySelector('.chat-dock textarea');
         const start=blank?log:log.querySelector('li:last-child [data-actions]');
@@ -685,7 +701,34 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       assert.equal(await screen.locator('.chat-dock textarea').inputValue(),'Keep this draft');
       assert(await screen.locator('.chat-reply strong').isVisible());
       assert.equal(state.range===0,groupChat);
-      return state.samples;
+      const draft=screen.locator('.chat-dock textarea');
+      const clear=screen.getByRole('button',{name:'Cancel reply',exact:true});
+      const focused=()=>draft.evaluate(el=>el===document.activeElement);
+      const hidden=()=>screen.locator('.chat-reply').waitFor({state:'hidden',timeout:1800});
+      const focus=[];
+      // The last vertical pan dismissed the keyboard. A tap on Cancel
+      // must not undo that decision, even briefly during the exit.
+      await draft.evaluate(el=>{
+        window.replyFocusEvents=0;
+        el.addEventListener('focus',()=>window.replyFocusEvents++,{once:true});
+      });
+      await clear.tap();
+      await hidden();
+      focus.push(await focused());
+      const reopened=await user.p.evaluate(()=>window.replyFocusEvents);
+      await capture(user,groupChat?'group-dismissed':'direct-dismissed');
+      await swipe(user,source);
+      await clear.tap();
+      await hidden();
+      focus.push(await focused());
+      await swipe(user,source);
+      await clear.focus();
+      await user.p.keyboard.press('Enter');
+      await hidden();
+      focus.push(await focused());
+      console.log('Cancel focus',groupChat?'group':'direct',{focus,reopened});
+      assert.equal(await draft.inputValue(),'Keep this draft');
+      return {samples:state.samples,focus,reopened};
     }
     const short=await checkPan(b,true);
     for(let i=0;i<23;i++)dmRows.unshift({...dmRows.at(-1),id:id(600+i),sent_at:new Date(Date.parse(dmRows[0].sent_at)+10000).toISOString(),body:'Round '+i+' — Still meeting before the first game?'});
@@ -693,7 +736,9 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
     await openDm(a.screen);
     const long=await checkPan(a,false);
-    for(const samples of [short,long]){
+    for(const {samples,focus,reopened} of [short,long]){
+      assert.equal(reopened,0,'cancelling a reply must not reopen a dismissed keyboard');
+      assert.deepEqual(focus,[false,true,true]);
       assert.deepEqual(samples.map(s=>s[0]),[true,true,true,true,false]);
       assert(samples.every(s=>s[1]===samples[0][1]&&s[2]===samples[0][2]));
     }

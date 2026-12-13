@@ -1,3 +1,9 @@
+## Reply cancellation and scroll position
+
+On work/social-conversation-state (#386), EVERCRAFT_PAN=1 in tests/installed-group-dm.browser.cjs covers both timelines with a draft. A tap on Cancel after a vertical dismissal used to focus the field again. Both mobile engines now preserve dismissal, retain active typing and restore focus for keyboard activation. Verify the actual iOS accessory bar and keyboard separately.
+
+WPE WebKit sampling also caught a 51 px difference between the history and composer immediately after removing the translation, before the resize callback. Commit the bottom scroll position together with the final preview layout only when following the latest message. A CSS measurement uses the existing resize observer so the history animation receives pixel distances even with enlarged text. Pausing and seeking a new animation in the test harness has intermittently crashed WPE. Keep the original checks and record repeats on the PR. No release or capability change. Retain #399 rollback, #383 as the independent first review and all protected checks.
+
 ## Stacked baseline refresh
 
 #386 now includes the refreshed #383 base and the #399 production shell. Preserve the #399 recovery behavior and use #399 for additive rollback. Recheck the full stack after any change to #383. Prior baseline notes below are historical. No publication or protected service changes.
