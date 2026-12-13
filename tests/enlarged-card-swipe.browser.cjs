@@ -53,8 +53,9 @@ const art=path.resolve(__dirname,"../img/ghoulcaller-gisa-lg.webp");
     await swipe(-32,0,180);
     await settled();
     assert.deepEqual(await state(),initial,"short slow drags return to the same card");
-    // Freeze the first compositor animation so the next user gesture must overlap it.
+    // Count only the following carousel pairs, not entry or a prior settle.
     await page.evaluate(()=>{
+      cardMotion.length=0;
       const animate=Element.prototype.animate;
       Element.prototype.animate=function(keyframes,...options){
         const animation=animate.call(this,keyframes,...options);
@@ -111,7 +112,9 @@ const art=path.resolve(__dirname,"../img/ghoulcaller-gisa-lg.webp");
     await page.evaluate(()=>window.finishArtwork());
     await page.waitForFunction(index=>window.__ec.LB().i===index,beforeCold.i-1);
     await settled();
-    assert.deepEqual(await page.evaluate(()=>cardMotion),[],"late artwork arrives without a replayed slide");
+    const coldMotions=await page.evaluate(()=>cardMotion);
+    assert(coldMotions.length<=1&&coldMotions.every(motion=>motion.keyframes.at(-1).transform==="none"),
+      "late artwork may settle the source, but must not replay a carousel slide");
 
     // On a two-card ranked list, swipes stop at the first card.
     await ready(1);
