@@ -1,3 +1,7 @@
+## Keyboard movement during reply on #427
+
+A keyboard resize during a cancelled swipe left the thread 222–223 px behind the latest message. Follow the newest message through resizing only when the reader was already there. Run installed-group-dm.browser.cjs with EVERCRAFT_REPLY_RESIZE=1 for short and committed swipes in direct and group chats. Repeat with the hardware keyboard opening and closing. Keep the existing release holds and additive rollback.
+
 ## Interrupted message gestures on #427
 
 On #383 a suspended drag could send a reply into the composer and an interrupted hold could open a menu. Both mobile fixtures also dismissed the keyboard after a pinch. Run installed-group-dm.browser.cjs with EVERCRAFT_SUSPEND_CONTACT=1 and verify on hardware after independent authorization. Keep protected flags unchanged.
