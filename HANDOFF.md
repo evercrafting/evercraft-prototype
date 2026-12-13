@@ -1,8 +1,10 @@
+## Voice preview on #386
+
+The isolated voice module now shows microphone levels while recording and pauses playback for a continuous seek. On generated audio, one drag created six playback sources before and one on release afterward in Chromium and Linux WebKit. Chromium touch, background interruption, reduced motion, retry and cleanup passed. WebKit here supports playback only. The module stays outside the installed shell. Retain the protected transport hold, verify device codecs and consent, and keep #383 independent.
+
 ## Interrupted message gestures on #427
 
 Stack #386 uses the same contact tracking as #383. Run installed-group-dm.browser.cjs with EVERCRAFT_SUSPEND_CONTACT=1 and verify on hardware after independent authorization. Keep protected flags unchanged.
-
-## Interrupted message gestures on #427
 
 On #383 a suspended drag could send a reply into the composer and an interrupted hold could open a menu. Both mobile fixtures also dismissed the keyboard after a pinch. Run installed-group-dm.browser.cjs with EVERCRAFT_SUSPEND_CONTACT=1 and verify on hardware after independent authorization. Keep protected flags unchanged.
 

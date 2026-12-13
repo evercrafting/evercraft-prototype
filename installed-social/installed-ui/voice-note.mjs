@@ -49,30 +49,71 @@ function control(root,label,click){
   b.append(icon);labelControl(b,label);root.append(b);
   return b;
 }
+function setPeak(bar,peak){
+  const height=Math.max(3,peak*.38);
+  bar.setAttribute('height',height);
+  bar.setAttribute('y',20-height/2);
+}
+function waveBars(){
+  const bars=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  bars.setAttribute('preserveAspectRatio','none');bars.setAttribute('viewBox','0 0 192 40');bars.setAttribute('aria-hidden','true');
+  for(let i=0;i<48;i++){
+    const bar=document.createElementNS(bars.namespaceURI,'rect');
+    for(const [name,val] of Object.entries({x:i*4,width:2.5,rx:1.25,fill:'currentColor'}))bar.setAttribute(name,val);
+    bars.append(bar);
+  }
+  bars.style.cssText='display:block;width:100%;height:44px';
+  return bars;
+}
+// Only retain the displayed peak levels. Never route the microphone to speakers.
+function monitor(row,time,context,stream){
+  if(!context.createMediaStreamSource||!context.createAnalyser||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const source=context.createMediaStreamSource(stream),meter=context.createAnalyser();
+  meter.fftSize=1024;
+  const samples=new Float32Array(meter.fftSize);
+  const bars=waveBars();
+  for(const bar of bars.children)setPeak(bar,0);
+  bars.style.cssText='flex:1;min-width:40px;height:36px';
+  source.connect(meter);
+  time.style.flex='0 0 4ch';
+  row.insertBefore(bars,time);
+  let left=0;
+  const timer=setInterval(()=>{
+    meter.getFloatTimeDomainData(samples);
+    let peak=0;
+    for(const sample of samples)peak=Math.max(peak,Math.abs(sample));
+    const bar=bars.firstElementChild;
+    setPeak(bar,Math.min(1,peak)*100);
+    bar.setAttribute('x',left+192);
+    bars.append(bar);
+    left+=4;
+    bars.setAttribute('viewBox',left+' 0 192 40');
+  },80);
+  return ()=>{
+    clearInterval(timer);
+    source.disconnect();
+    bars.remove();
+    time.style.flex='1';
+  };
+}
 // A single audio graph handles recording preview, seek and playback. No blob
 // URL, shared cache, network, or decoder dependency beyond the browser.
 export function voicePlayer(root,context,buffer,signal){
   if(signal.aborted)return;
   const wave=waveform(buffer);
   const track=document.createElement('input'),time=document.createElement('time');
-  let source,playing=false,start=0,offset=0,frame,version=0;
-  const play=control(root,'Play',()=>playing?pause():void begin());
+  let source,playing=false,start=0,offset=0,frame,version=0,drag;
+  const play=control(root,'Play',()=>{cancelDrag();if(playing)pause();else void begin();});
   track.type='range';track.setAttribute('aria-label','Voice message position');
   track.min='0';track.max=String(buffer.duration);track.step='0.01';
-  const bars=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  bars.setAttribute('preserveAspectRatio','none');bars.setAttribute('viewBox','0 0 192 40');bars.setAttribute('aria-hidden','true');
-  for(const [i,peak] of wave.entries()){
-    const h=Math.max(3,peak*.38);
-    const bar=document.createElementNS(bars.namespaceURI,'rect');
-    for(const [name,val] of Object.entries({x:i*4,y:20-h/2,width:2.5,height:h,rx:1.25,fill:'currentColor'}))bar.setAttribute(name,val);
-    bars.append(bar);
-  }
+  const bars=waveBars();
+  wave.forEach((peak,i)=>setPeak(bars.children[i],peak));
   time.style.cssText='min-width:4ch;font:500 14px system-ui;font-variant-numeric:tabular-nums;text-align:center';
   const scrub=document.createElement('div');
   scrub.style.cssText='position:relative;flex:1;min-width:72px';
-  bars.style.cssText='display:block;width:100%;height:44px';
   track.style.cssText='position:absolute;inset:0;width:100%;height:100%;opacity:.01;margin:0';
-  track.onfocus=()=>scrub.style.outline='2px solid currentColor';
+  track.onfocus=()=>{if(!drag&&track.matches(':focus-visible'))scrub.style.outline='2px solid currentColor';};
+  track.onkeydown=()=>scrub.style.outline='2px solid currentColor';
   track.onblur=()=>scrub.style.outline='';
   scrub.append(bars,track);root.append(scrub,time);
   function position(){return source?Math.min(buffer.duration,context.currentTime-start):offset;}
@@ -109,14 +150,37 @@ export function voicePlayer(root,context,buffer,signal){
       start=context.currentTime-offset;source.start(0,offset);draw();
     }catch{if(v===version){pause();labelControl(play,'Retry playback');}}
   }
+  // Keep the native range control tracking the finger while audio is paused.
+  // Resume once at release, and never restart from a cancelled contact.
+  function cancelDrag(){
+    drag?.events.abort();
+    drag=null;
+  }
+  function finishDrag(event){
+    if(!drag||event.pointerId!==drag.id)return;
+    const resume=drag.resume&&event.type==='pointerup';
+    cancelDrag();
+    if(resume&&!document.hidden&&!signal.aborted)void begin();
+  }
+  track.onpointerdown=event=>{
+    if(!event.isPrimary||event.button!==0||drag)return;
+    scrub.style.outline='';
+    const events=new AbortController();
+    drag={id:event.pointerId,resume:playing,events};
+    for(const type of ['pointerup','pointercancel'])window.addEventListener(type,finishDrag,{capture:true,signal:events.signal});
+    window.addEventListener('blur',cancelDrag,{signal:events.signal});
+    if(playing)pause();
+  };
   track.oninput=()=>{
     // Several input events can arrive while resume() is still pending.
     const next=Number(track.value),resume=playing;
+    if(drag){offset=next;draw();return;}
     pause();offset=next;draw();if(resume)void begin();
   };
-  signal.addEventListener('abort',()=>{pause(true);play.remove();scrub.remove();time.remove();},{once:true});
-  window.addEventListener('pagehide',()=>pause(),{signal});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();},{signal});
+  signal.addEventListener('abort',()=>{cancelDrag();pause(true);play.remove();scrub.remove();time.remove();},{once:true});
+  const suspend=()=>{cancelDrag();pause();};
+  window.addEventListener('pagehide',suspend,{signal});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();},{signal});
   draw();
 }
 export function mountVoice(root,{signal,send}){
@@ -129,7 +193,7 @@ export function mountVoice(root,{signal,send}){
   function clear(){
     const s=session;session=null;
     if(!s)return;
-    clearTimeout(s.limit);clearInterval(s.timer);s.controller.abort();
+    s.stopMeter?.();clearTimeout(s.limit);clearInterval(s.timer);s.controller.abort();
     if(s.recorder?.state==='recording'){
       try{s.recorder.stop();}catch{/* An OS interruption may have already stopped it. */}
     }
@@ -169,6 +233,7 @@ export function mountVoice(root,{signal,send}){
       r.onerror=()=>{if(session===s)idle('Recording interrupted');};
       r.onstop=async()=>{
         if(session!==s)return;
+        s.stopMeter?.();s.stopMeter=null;
         stream.getTracks().forEach(t=>t.stop());clearTimeout(s.limit);clearInterval(s.timer);
         if(!s.stopped)return idle('Recording interrupted');
         time.textContent='Preparing audio';
@@ -201,6 +266,7 @@ export function mountVoice(root,{signal,send}){
         s.stopped=true;stop.remove();r.stop();stream.getTracks().forEach(t=>t.stop());
       });
       r.start(1000);
+      try{s.stopMeter=monitor(row,time,s.context,stream);}catch{/* Metering is optional. */}
       const start=performance.now();
       time.textContent='0:00';
       s.timer=setInterval(()=>{time.textContent=clock((performance.now()-start)/1000);},250);

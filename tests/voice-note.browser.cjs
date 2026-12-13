@@ -73,8 +73,10 @@ const path=require('node:path');
       }
       console.log('Late permission, mute and ended cleaned up without sending.');
       await click('Record voice message');await page.getByRole('button',{name:'Stop',exact:true}).waitFor();
+      await page.waitForFunction(()=>document.querySelectorAll('rect[height]').length===48&&
+        [...document.querySelectorAll('rect')].filter(bar=>Number(bar.getAttribute('height'))>4).length>=8);
+      await page.waitForTimeout(1200);
       await capture('record');
-      await page.waitForTimeout(2200);
       await click('Stop');
       await page.waitForFunction(()=>document.querySelector('button')?.getAttribute('aria-label')!=='Cancel'||document.querySelector('input'));
       console.log(await page.locator('main').innerText());
@@ -97,6 +99,32 @@ const path=require('node:path');
     console.log('Preview geometry',JSON.stringify(sizes));
     assert(sizes.every(s=>s.overflow===0&&s.spread<1&&s.target>=44));
     await click('Play');await page.waitForTimeout(300);await capture('playing');
+    // Drag across several frames while audio is playing. Scrubbing should
+    // move the indicator without decoding or starting a source per sample.
+    await page.evaluate(()=>{
+      const create=AudioContext.prototype.createBufferSource;
+      window.starts=0;
+      AudioContext.prototype.createBufferSource=function(){
+        window.starts++;
+        return create.call(this);
+      };
+    });
+    const range=page.locator('input'),bounds=await range.boundingBox();
+    const move=f=>page.mouse.move(bounds.x+bounds.width*f,bounds.y+bounds.height/2);
+    await move(.18);await page.mouse.down();
+    for(const f of [.28,.38,.48,.58,.68,.55]){
+      await move(f);await page.waitForTimeout(55);
+    }
+    await capture('scrubbing');
+    const progress=await range.evaluate(el=>Number(el.value)/Number(el.max));
+    assert(progress>.45&&progress<.65,'the waveform follows the current contact');
+    const during=await page.evaluate(()=>window.starts);
+    await page.mouse.up();
+    await page.waitForTimeout(180);
+    const after=await page.evaluate(()=>window.starts);
+    console.log('Scrub source allocations',during,after);
+    assert.deepEqual([during,after],[0,1]);
+    await move(.25);await page.mouse.down();await move(.5);
     if(type){
       // Page teardown discards a local recording. Backgrounding only pauses preview.
       await page.evaluate(()=>{
@@ -105,8 +133,14 @@ const path=require('node:path');
         finally{delete document.hidden;}
       });
     }else await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
+    await page.mouse.up();
+    await page.waitForTimeout(100);
+    assert.equal(await page.evaluate(()=>window.starts),after,'no resume after backgrounding mid-seek');
     await page.getByRole('button',{name:'Play',exact:true}).waitFor();
-    assert(Number(await page.locator('input').inputValue())>0);
+    assert(Number(await range.inputValue())>0);
+    await move(.2);await page.mouse.down();await move(.4);await page.mouse.up();
+    await page.waitForTimeout(120);
+    assert.equal(await page.evaluate(()=>window.starts),after,'paused seek stays paused');
     await page.locator('input').evaluate(el=>{el.value='1';el.dispatchEvent(new Event('input'));});
     assert.equal(await page.locator('input').inputValue(),'1');
     await click('Play');
@@ -119,13 +153,29 @@ const path=require('node:path');
     await click('Pause');
     assert(await page.locator('input').getAttribute('aria-valuetext'));
     if(!type){await page.evaluate(()=>{controller.abort();return ctx.close();});continue;}
+    const cdp=await page.context().newCDPSession(page);
+    const touch=(type,f)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:f?[{x:bounds.x+bounds.width*f,y:bounds.y+bounds.height/2}]:[]});
+    await click('Play');
+    await page.waitForTimeout(120);
+    const prior=await page.evaluate(()=>window.starts);
+    await touch('touchStart',.25);
+    for(const f of [.36,.44,.58,.72]){await touch('touchMove',f);await page.waitForTimeout(55);}
+    await capture('touch');
+    assert.equal(await page.evaluate(()=>window.starts),prior);
+    assert(await range.evaluate(el=>Number(el.value)/Number(el.max)>.6));
+    await touch('touchEnd');await cdp.detach();
+    await page.waitForFunction(n=>window.starts>n,prior);
+    assert.equal(await page.evaluate(()=>window.starts),prior+1);
+    await click('Pause');
     await click('Send voice message');
     await page.getByText('Could not send. Retry or cancel.').waitFor();
     await capture('retry');await click('Retry send');
     const [size,mime,cancelled]=await page.evaluate(()=>window.received);
     assert(size>0&&size<=2097152&&mime.startsWith('audio/')&&!cancelled);
     await page.evaluate(()=>window.ctx.close());
+    await page.emulateMedia({reducedMotion:'reduce'});
     await click('Record voice message');await page.getByRole('button',{name:'Stop',exact:true}).waitFor();
+    assert.equal(await page.locator('rect').count(),0,'no moving meter with reduced motion');
     await page.evaluate(()=>window.controller.abort());
     assert.deepEqual(await page.evaluate(()=>[window.track.readyState,window.calls,document.querySelector('main').childElementCount]),['ended',2,0]);
   }finally{
