@@ -230,7 +230,7 @@ test('restore guard tracks the actual packed library bytes and rejects a newer t
  assert.deepEqual(JSON.parse(codec.decompressFromUTF16(archive)),[state.decks.old.runs[0].engine.synergyFits,state.decks.old.runs[0].engine.synergyCandidates]);
  stored=stored.replace('kept','updated elsewhere');
  assert.throws(()=>api.verifyRestoreDestination(),/another tab/);
- assert.throws(()=>api.xs({quietConflict:true}),/another tab/);
+ assert.throws(()=>api.xs(),/changed before this write/);
  assert.deepEqual(diagnostics,['storage.changed-in-another-tab']);
  assert.match(stored,/updated elsewhere/);
  assert.equal(api.dl().decks.old.runs[0].engine.synergyFits.length,100);
@@ -257,23 +257,32 @@ test('restore identity follows the backed-up deck and its verified finish across
  assert.notEqual(await fingerprint({...original,sourceId:'other'},prepared.printings),expected);
 });
 
-test('a failed restore remains retryable and the persisted copy blocks a repeated restore',async()=>{
+test('restore writes the copy and its verified missing cards together, and retries without a duplicate',async()=>{
  const code=source.slice(source.indexOf('async function restoredDeckFingerprint('),source.indexOf('function settingsRow('));
  const archive=input(), nudge={key:"front:"+card.id,x:1,y:0};
  archive.data.decks.old.commanderArtNudge=nudge;
  const {parse,prepare}=harness([{...card,art:artUrl(card.id)}]);
+ const missing={s:"fixture-card",sid:"00000000-0000-0000-0000-000000000001",n:"Fixture Card"};
+ archive.data.decks.old.cards[missing.s]=1;
  const backup=parse(archive);
  const initial={decks:{original:{name:'Existing',runs:[{score:65}]}},cardDB:{},pins:[],prefs:{target:4}};
  const messages=[];
  const storage={snapshot:JSON.stringify(initial),fail:true};
  const vmctx={h:initial,backupDecks:[backup],backupRead:1,I:{},TextEncoder,crypto:require('node:crypto').webcrypto,
   $n:'ec5',lastSavedLibrary:storage.snapshot,localStorage:{getItem:()=>storage.snapshot},
-  prepareRestoredDeck:prepare,resolveRestoredCover:async()=>null,
+  prepareRestoredDeck:async()=>({...(await prepare(parse(input()))),records:[missing]}),resolveRestoredCover:async()=>null,
   readBackupCommanderFraming:exportsApi.readBackupCommanderFraming,deckCoverSource:deck=>deck.pr[deck.cmd[0]].art,
-  X:()=>1700000000000,A:message=>messages.push(message),o:value=>value,K:()=>{},qt:()=>{},location:{},
-  P:()=>{
+  X:()=>1700000000000,A:message=>messages.push(message),o:value=>value,K:()=>{},location:{},
+  persistedBackupCard:slug=>vmctx.h.cardDB[slug],
+  qt:(card,registry)=>{registry[card.s]=card},
+  P:({expected,library})=>{
+   assert.equal(expected,storage.snapshot);
+   assert.equal(vmctx.h,initial);
+   assert.deepEqual(initial.cardDB,{});
+   assert.equal(library.cardDB[missing.s],missing);
    if(storage.fail)return false;
-   storage.snapshot=vm.runInContext('lastSavedLibrary=JSON.stringify(h)',context);
+   storage.snapshot=JSON.stringify(library);
+   context.lastSavedLibrary=storage.snapshot;
    return true;
   }};
  const context=vm.createContext(vmctx);
@@ -289,6 +298,7 @@ test('a failed restore remains retryable and the persisted copy blocks a repeate
  assert.match(messages.at(-1),/Private deck copy restored/);
  const saved=JSON.parse(storage.snapshot);
  assert.equal(saved.decks.original.runs[0].score,65);
+ assert.deepEqual(saved.cardDB[missing.s],missing);
  const restored=Object.values(saved.decks).find(deck=>deck.visibility==='private');
  assert.equal(restored.name,'Old');
  assert.deepEqual(restored.commanderArtNudge,nudge);
