@@ -2458,33 +2458,40 @@ body .ec-notice[inert] { pointer-events:none }
 .lb>.card-viewer-grip{top:calc(var(--sat) + 8px);z-index:4}
 .lb.is-card-pulling .lb-bg{transition:none}
 
-/* One tint, sheen, edge and backdrop treatment. Content (including artwork)
-   stays in front of the backdrop plane at full opacity with no filter. */
+/* Material taken from the existing EverCraft sidebar. The tint, saturation,
+   edge and depth are shared; only opacity/blur budgets vary by surface. */
 :root{
-  --ec-glass-rgb:22,26,30;
+  --ec-glass-rgb:var(--bg-rgb);
+  --ec-glass-tint:.70;
+  --ec-glass-diffusion:12px;
+  --ec-glass-saturation:1.14;
+  --ec-glass-depth:rgba(var(--shadow-rgb),.28);
   --ec-glass-sheen:linear-gradient(153deg,#ffffff0d 0%,#ffffff05 33%,transparent 70%);
-  --ec-glass-edge:#ffffff26;
+  --ec-glass-edge:rgba(255,255,255,.13);
 }
 :is(.card-detail-panel,.sheet,.drawer,:where(#dock) .cap-in,body .toast.ec-notice,.scan-price-result){
-  background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-opacity,.76));
+  background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-opacity,var(--ec-glass-tint)));
   border-color:var(--ec-glass-edge);
 }
-@supports ((backdrop-filter:blur(5px)) or (-webkit-backdrop-filter:blur(5px))){
+@supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
   :is(.card-detail-panel,.sheet:not(.notification-sheet),.drawer,:where(#dock) .cap-in,body .toast.ec-notice){
-    -webkit-backdrop-filter:blur(var(--ec-glass-blur,5px))!important;
-    backdrop-filter:blur(var(--ec-glass-blur,5px))!important;
+    -webkit-backdrop-filter:blur(var(--ec-glass-blur,var(--ec-glass-diffusion))) saturate(var(--ec-glass-saturation))!important;
+    backdrop-filter:blur(var(--ec-glass-blur,var(--ec-glass-diffusion))) saturate(var(--ec-glass-saturation))!important;
   }
 }
-.card-detail-panel{--ec-glass-opacity:.69;--ec-glass-blur:5px}
-.sheet{--ec-glass-opacity:.75}
+.card-detail-panel{
+  --ec-glass-opacity:.68;
+  box-shadow:0 8px 22px var(--ec-glass-depth),inset 0 1px #ffffff0b;
+}
+.sheet{--ec-glass-opacity:.74;--ec-glass-blur:8px}
 .sheet .sheet-chrome{background:transparent}
 .sheet .sheet-foot:not(.pk-foot){background-color:transparent}
 .sheet.notification-sheet{--ec-glass-opacity:.83}
-.drawer{--ec-glass-opacity:.73}
+.drawer{box-shadow:12px 0 32px var(--ec-glass-depth)}
 #dock .cap-in{--ec-glass-opacity:.78;--ec-glass-blur:4px}
-body .toast.ec-notice{--ec-glass-opacity:.75}
+body .toast.ec-notice{--ec-glass-opacity:.73;--ec-glass-blur:7px}
 body .toast.ec-notice.ec-notice-important{--ec-glass-edge:#e9c68450}
-.scan-price-result{--ec-glass-opacity:.68}
+.scan-price-result{--ec-glass-opacity:.70}
 .sc-panel:has(.scan-price-result){background:rgba(var(--bg-rgb),.46)}
 /* Smaller radius over scrolling content; never filter the active camera. */
 @media(pointer:coarse){
