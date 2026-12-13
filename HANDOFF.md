@@ -1,3 +1,9 @@
+## Keep NEW visible for just-added cards
+
+Decklist marks a new card NEW immediately. The pending style identifies an unsaved edit; a successful deck or draft save starts the same 24-hour clock used for scanned cards. Existing cards, quantity-only updates, printing-only changes, and initial imported deck contents are not relabeled. Removal and Undo clear pending state, storage failure keeps it unsaved, and a running view drops expired labels without refreshing the app. Legality warnings remain visible. Earlier cards without a recorded timestamp are not backdated.
+
+Verify normal add, cancel/undo, draft save/reopen, legal save, scan commit/rollback, and the exact expiration boundary in mobile QA. The preceding Pages build remains the rollback.
+
 ## Save deck edits without a top banner
 
 Follow-up to #346 for the installed Pages Decklist. Save and Save draft recheck the stored library, retain newer saved metadata and other decks, and apply only the pending card and printing edits. Independent edits to the same deck can both persist; overlapping card or commander edits and unreadable storage stay unsaved and get feedback next to the save controls. The top library warning is removed. No storage schema, deck limit, provider, routing, or account change.
