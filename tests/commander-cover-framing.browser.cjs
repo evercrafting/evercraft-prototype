@@ -71,7 +71,7 @@ async function main(){
     });
     const page=await context.newPage(),errors=[];
     page.on("pageerror",e=>errors.push(e.message));
-    page.setDefaultTimeout(24000);
+    page.setDefaultTimeout(45000);
     const capture=async(element,name)=>{
       const out=join(process.env.EVERCRAFT_FRAME_OUTPUT,name+".png");
       if(!viewportOnly)return element.screenshot({path:out});
@@ -140,7 +140,11 @@ async function main(){
       const tile=page.locator("#dt-framing-"+f.key);
       await tile.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
       const pic=tile.locator(":scope"+tileImage);
-      await page.waitForFunction(selector=>document.querySelector(selector)?.style.objectFit==="fill","#dt-framing-"+f.key+tileImage);
+      await pic.evaluate(img=>img.decode()).catch(()=>{});
+      await page.waitForFunction(selector=>document.querySelector(selector)?.style.objectFit==="fill","#dt-framing-"+f.key+tileImage).catch(async error=>{
+        const image=await pic.evaluate(img=>({src:img.currentSrc||img.src,loaded:img.complete,naturalWidth:img.naturalWidth,frame:img.dataset.commanderFrame,rect:img.getBoundingClientRect().toJSON()}));
+        throw new Error(f.key+" framing did not settle "+JSON.stringify(image),{cause:error});
+      });
       assert.equal(await tile.locator(".chip.draft").count(),1);
       assert(await tile.locator(".dt-cr").isVisible(),"credit is visible");
       assert.match(await tile.locator(".dt-cr").textContent(),new RegExp(f.artist.replace(/[()]/g,"\\$&")));

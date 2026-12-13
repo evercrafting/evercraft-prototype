@@ -61,6 +61,17 @@ const exact={id:printing.id,set:printing.set,cn:printing.collector_number,lang:p
     await page.getByRole("button",{name:"Draw seven",exact:true}).tap();
     await page.waitForFunction(()=>!document.querySelector(".pt-dealing"));
     assert.equal(await page.locator(".pt-stats div").nth(1).locator("dd").innerText(),"7");
+    await page.getByRole("button",{name:"Keep 7",exact:true}).tap();
+    await page.evaluate(()=>{
+      const first=document.querySelector('[data-a="ptdraw1"]');
+      first.click();
+      document.querySelector('[data-a="ptdraw1"]')?.click();
+      document.querySelector('[data-a="ptnext"]')?.click();
+    });
+    await page.waitForFunction(()=>!document.querySelector(".pt-dealing"));
+    assert.equal(await page.locator(".pt-stats div").nth(1).locator("dd").innerText(),"8");
+    assert.equal(await page.locator(".pt-stats div").nth(2).locator("dd").innerText(),"1");
+
     await page.getByRole("button",{name:"End trial"}).tap();
     assert.equal(await page.locator(".pt-active-trial").count(),0);
     assert.deepEqual(await page.evaluate(()=>{

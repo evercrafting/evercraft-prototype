@@ -57,7 +57,7 @@ async function main() {
         assert.equal(await loading.locator(".spin").evaluate(el => getComputedStyle(el).animationName), "none");
       }
       releaseFeed();
-      await page.getByRole("tab", { name: "Just Released" }).waitFor();
+      await page.getByRole("tab", { name: "Recently Released" }).waitFor();
       const search = page.locator("#cq");
       await search.fill("No pretend card");
       const empty = page.getByText(/No card on Scryfall matches/);

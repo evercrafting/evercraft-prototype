@@ -80,7 +80,7 @@ async function run(engine,device){
     await page.getByRole("heading",{name:"Home",exact:true}).waitFor();
     await page.locator('a[href="#/cards"]').first().tap();
     await page.getByRole("heading",{name:"Card Directory"}).waitFor();
-    await page.getByRole("tab",{name:"Upcoming"}).tap();
+    await page.getByRole("tab",{name:"Upcoming Cards"}).tap();
     const grid=page.locator(".directory-grid");
     await grid.locator(".directory-card").first().waitFor();
     assert.equal((await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns)).split(" ").length,3);
@@ -124,8 +124,8 @@ async function run(engine,device){
     await page.getByText("Try a shorter name or fewer filters.").waitFor();
     await page.getByRole("button",{name:"Clear filters"}).tap();
     await page.getByRole("button",{name:"Clear search"}).tap();
-    await page.getByRole("tab",{name:"Upcoming"}).tap();
-    assert.equal(await page.getByRole("tab",{name:"Upcoming"}).getAttribute("aria-selected"),"true");
+    await page.getByRole("tab",{name:"Upcoming Cards"}).tap();
+    assert.equal(await page.getByRole("tab",{name:"Upcoming Cards"}).getAttribute("aria-selected"),"true");
     const position=await page.locator(".directory-page").evaluate(el=>{el.scrollTop=600;return el.scrollTop});
     await page.waitForFunction(()=>window.Et?.scroll>0||document.querySelector(".directory-page")?.scrollTop>500);
     await page.locator('a[href="#/home"]').first().tap();

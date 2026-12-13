@@ -84,7 +84,7 @@ async function main() {
 
     await page.goto(base + "#/cards");
     const tabs = page.getByRole("tablist", { name: "Discover" });
-    const released = tabs.getByRole("tab", { name: "Just Released" });
+    const released = tabs.getByRole("tab", { name: "Recently Released" });
     await released.waitFor();
     await released.focus();
     await page.keyboard.press("ArrowRight");
