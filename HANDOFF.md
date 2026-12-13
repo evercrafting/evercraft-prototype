@@ -1,3 +1,10 @@
+## Scope page-header frost to the five primary routes
+
+On the installed #419 baseline the generic app selector activated the 10 px header backdrop on Profile, Settings, Help, Rules Q&A, Stack, Scanner, Overview, Analysis and Upgrades as well as on the five intended pages. The page frost is now one removable, noninteractive layer owned only by Home, Decks, Tools, Cards and New in Magic. Core modal lifecycle detaches it before focus or transitions; a same-paint DOM guard covers independent portals and native dialogs. Returning to an eligible page recreates exactly one layer behind, not over, its controls. Drawer, notification, sheet and card-detail glass are unchanged. Native iOS status-area compositing is an independent hardware concern; desktop WebKit cannot certify that surface.
+
+The Notifications drawer restores its bell focus once, rather than twice. Touch and pointer dismissal suppress the cosmetic outline without suppressing focus itself; deliberate keyboard focus uses a blue indicator and no white box. The same swipe, tap and focus tests cover both mobile browser engines.
+
+
 ## Make the two card viewer handoffs atomic
 
 The owner’s 123-frame recording captures the regular card viewer reappearing after the deck is already visible. The delayed Back fixture now requires physical DOM teardown before asynchronous routing, including a late hash refresh. The full-screen path also had a separately reproduced race: a delayed decoded DFC face could still start a rotation on a closing bitmap. Close now invalidates the decode generation, cancels all owned face/carousel animations and hands the already-decoded image back directly to the regular viewer. Keep the original deck scrim in place while the shared transition fades the controls, so it never exposes the deck through two changing mattes. Reduce composited layers by moving the carousel as a unit and tinting side previews without per-card filters. Existing reduced-motion behavior, printing controls, glass design and scroll anchors remain. An idempotent completion fallback prevents a WebKit compositor event that never arrives from stranding a modal. No role or account changes.
