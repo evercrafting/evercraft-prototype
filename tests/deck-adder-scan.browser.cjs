@@ -27,8 +27,10 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
         return {setParameters:async options=>{mode=options.tessedit_pageseg_mode},
           recognize:async()=>({data:{text:mode==="6"?window.scanQA?.footer||"":window.scanQA?.name||"",confidence:98}})};
       }};
-      navigator.mediaDevices.enumerateDevices=async()=>[{kind:"videoinput",deviceId:"qa-back",label:"Back Camera"}];
-      navigator.mediaDevices.getUserMedia=async()=>{
+      const camera={};
+      Object.defineProperty(navigator,"mediaDevices",{value:camera});
+      camera.enumerateDevices=async()=>[{kind:"videoinput",deviceId:"qa-back",label:"Back Camera"}];
+      camera.getUserMedia=async()=>{
         const canvas=document.createElement("canvas");
         canvas.width=640;canvas.height=480;
         const rx=canvas.getContext("2d");
