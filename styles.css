@@ -463,7 +463,8 @@
 /* The native status-bar color sampler reads a solid, fixed top-edge strip.
    Only use the strip where the fixed controls have room below it. */
 .system-status-fill{display:none}
-.ios-home-screen body:has(#app>.bar:not(.over)+main.screen) .system-status-fill{
+.ios-home-screen body:has(#app>.bar:not(.over)+main.screen,
+  > .adder-viewport, > .sheet.notification-sheet, > .sheet.scratch-builder, > .scanv) .system-status-fill{
   display:block;
   position:fixed;
   inset:0 0 auto;
@@ -473,6 +474,11 @@
   background-color:var(--bg);
 }
 
+/* The installed status bar samples the first few pixels. Keep that same
+   small, noninteractive strip even on a modal route without a page header. */
+.ios-home-screen body:has(> :is(.adder-viewport,.sheet.notification-sheet,.sheet.scratch-builder,.scanv)) .system-status-fill{
+  z-index:1100;
+}
 /* Let the scroll pane pass behind standard app chrome. */
 body.chrome #app{
   --glass-bar-top:var(--sat);
@@ -497,7 +503,10 @@ body.chrome #app>.bar:has(+main.screen){
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
-body.chrome:not(.viewing) #app:has(>.bar+main.screen)::before{
+/* The page's live backdrop belongs to the page, not a sibling portal.
+   Stop sampling it while a foreground surface owns the viewport. The
+   foreground surface keeps its existing glass treatment and z-order. */
+body.chrome:not(.viewing):not(:has(> :is(.adder-viewport,.sheet,.drawer,.viewer,.lb,.scanv,dialog[open]))) #app:has(>.bar+main.screen)::before{
   z-index:19;
   content:"";
   position:absolute;
@@ -1655,8 +1664,6 @@ html:has(.adder){overscroll-behavior-x:none}
   padding:var(--sat) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));
   border-bottom:1px solid var(--line2);
   background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),rgba(var(--bg-rgb),.66);
-  -webkit-backdrop-filter:blur(18px);
-  backdrop-filter:blur(18px);
 }
 .notification-sheet .grab{
   display:grid;
