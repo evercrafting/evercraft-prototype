@@ -27,7 +27,7 @@ function fixture(drops,now=Date.parse("2026-12-17T16:00:00Z")){
   const feed={alerts:{},inboxRead:{},inboxReleases:{}};
   const document={hidden:false,querySelector:()=>null};
   const box={Date:CurrentDate,document,G:{sl:drops,precons:[],previews:[]},h:{feed},
-    o:String,P:()=>save,Bt:{querySelectorAll:()=>[]},refreshInboxBell:items=>{bell=items;},
+    o:String,notificationBell:"<svg aria-hidden='true'></svg>",P:()=>save,Bt:{querySelectorAll:()=>[]},refreshInboxBell:items=>{bell=items;},
     clearTimeout:()=>{active=null;},setTimeout(fn,delay){active={fn,delay};return ++timerCount;},hooks:null};
   vm.runInNewContext(code,box);
   return {feed,document,box,...box.hooks,get active(){return active;},get bell(){return bell;},stopSave(){save=false;},advance(to){now=Date.parse(to);}};
