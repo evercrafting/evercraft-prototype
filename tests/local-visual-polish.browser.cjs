@@ -97,7 +97,7 @@ async function main() {
       await capture("decklist");
 
       await page.goto(base + "#/deck/gandalf");
-      const cover = page.getByRole("button", { name: "Deck cover", exact: true });
+      const cover = page.getByRole("button", { name: "Choose deck artwork", exact: true });
       await cover.waitFor();
       observations.coverHeight = (await cover.boundingBox()).height;
       if (!baseline) assert(observations.coverHeight >= 44);
