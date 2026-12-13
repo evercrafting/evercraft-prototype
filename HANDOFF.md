@@ -1,3 +1,9 @@
+## Finish the existing discovery and Library refinement
+
+The Card Directory browsing toolbar now scrolls with its own content. The header retains the existing primary-page backdrop and the dock retains its floating behavior. The five primary routes use the same single-layer immersive treatment. The three approved paintings use responsive WebP with an offline mobile rendition; see [Artwork standards](docs/ARTWORK-STANDARDS.md). Home and Tools preserve their original art, while the Tools-only CSS blur is removed. Commander Overview remains unchanged.
+
+New in Magic shows the official Nauctis expansion illustration with its credits and the exact Commander product box; unverified artwork, colors, dates or release times are never guessed. Keep the verified feed unchanged and the New Printings window at 45 days. Release proof belongs on the integration PR: real rendered mobile WebKit and Chromium, navigation and data regression, exact native Pages assets and rollback. Physical-device acceptance is separate.
+
 ## Refresh Card Directory and New in Magic discovery
 
 The existing Cards route keeps exact printing, finish, price and legality, with full-card three-column grid/List preferences, exact artwork enlargement, a single advanced filter sheet, scroll state and recommendations from the existing saved-deck analysis. If Just Released has no recent entries, the first visible artwork is clearly labeled Upcoming previews, not presented as released inventory. New in Magic uses the unchanged official feed, an artwork-led feature, confirmed-date calculations, grouped previews/products and one reminder control with access to existing saved reminders and settings. No new backend, data source, overlay framework, or permission. Styles are scoped to Cards and New in Magic and reuse the sidebar glass tokens.

@@ -66,7 +66,7 @@ async function main() {
       await results.getByText(/Scryfall didn’t answer/).waitFor();
       await input.fill("");
       await input.fill("Sol Ring");
-      await results.getByRole("button", { name: /Sol Ring/ }).waitFor();
+      await results.locator('button[data-cxpick="sol-ring"]').waitFor();
       assert.equal(await results.evaluate(el => el.classList.contains("busy")), false);
       assert.equal(await page.evaluate(() => window.oldSearchRendered), false,
         "a late result from the cleared query must not replace the current view");

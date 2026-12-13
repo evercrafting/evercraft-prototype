@@ -1,0 +1,7 @@
+# EverCraft artwork standards
+
+Use the current Home citadel illustration as the visual reference. Commission or choose original classical fantasy paintings with a clear focal point, believable materials, natural atmospheric depth and refined texture. Favor ivory stone, slate blues, natural greens and restrained gold. Avoid neon, excessive spell effects, copied compositions that depend on a recognizable franchise, logos, Planeswalker symbols, other trademarks, and recognizable third-party characters in original EverCraft art.
+
+The approved original collection is the open-air ivory archive (Cards), the blue-tapestry private study (Library), and the mountain kingdoms at sunrise (New in Magic). Keep the exact approved master; deliver responsive WebP from that master with native aspect ratio. Use reserved dimensions and subject-aware cropping only where needed. No blurred extensions, letterboxing, stretched pixels, or duplicate layers. Load the active banner first and retain an offline mobile fallback. Keep Home’s artwork reference unchanged unless separately assigned.
+
+Treat product and card images differently: use the exact card printing or verified publisher product image; use official expansion art only when clearly identified for that expansion. Preserve source, artist credit where supplied, and required legal notices. Do not use original EverCraft paintings, generated boxes, or unrelated wallpapers to represent a product. If authorized promotional artwork is unavailable, show the official product box alone or the existing factual text treatment.

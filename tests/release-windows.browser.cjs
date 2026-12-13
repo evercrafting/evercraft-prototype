@@ -131,10 +131,14 @@ async function main() {
     await page.getByRole("button",{name:"Close enlarged card"}).tap();
     await page.locator(".lb").waitFor({state:"detached"});
     assert.equal(await directory.count(),rendered,"enlarged navigation should not expand the list");
-    await open("#/new/printings","2026-12-04");
+    await open("#/new/printings","2026-12-18");
+    await page.getByRole("heading",{name:/New Printings/i}).waitFor();
+    assert.equal(await page.locator(".printing-row").filter({hasText:"SLD #2711"}).count(),1,
+      "New Printings retains a legitimate 44-day-old release");
+    await open("#/new/printings","2026-12-19");
     await page.getByRole("heading",{name:/New Printings/i}).waitFor();
     assert.equal(await page.locator(".printing-row").filter({hasText:"SLD #2711"}).count(),0,
-      "new printings rotate out once they are 30 days old");
+      "new printings rotate out once they are 45 days old");
     await open("#/new/sl","2026-12-03");
     await page.getByText(/The Zeta Set/).first().waitFor();
     assert.equal(await page.getByText(/Lower Decks/).count(),0);

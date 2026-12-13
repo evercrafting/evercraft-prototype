@@ -1534,14 +1534,15 @@ function Ql(){
     return false;
   }finally{at.armed=false}
   const listChanged=!deckSaveEqual(previous.cards,deck.cards);
+  const printingOnly=!listChanged&&deckSaveEqual(previous.cmd,deck.cmd)&&!deckSaveEqual(previous.pr,deck.pr);
   const commander=deck.cmd[0];
   const commanderPrintChanged=!deckSaveEqual(deckSaveValue(previous.pr,commander),deckSaveValue(deck.pr,commander));
   for(const notice of floatingNotices.get(noticeScope())||[])if(notice.retry)removeFloatingNotice(notice);
   E=deck;
   b.base={...deck.cards};b.qty={...deck.cards};b.basePr={...deck.pr};b.baseCmd=deck.cmd.slice();b.pr={};b.hist=[];
   if(wasRebased)vt(id,true);
-  confirmSuccess(validation.ok?(listChanged?ue(deck)?"Saved. Reanalyze to update Analysis.":"Saved.":
-    commanderPrintChanged?deck.cover?"Saved. Your chosen cover stays.":"Saved. Commander artwork updated.":"Saved."):"Draft saved.");
+  confirmSuccess(printingOnly?"Saved":validation.ok?
+    listChanged&&ue(deck)?"Saved. Reanalyze to update Analysis.":"Saved.":"Draft saved.");
   if(!wasRebased&&!listChanged&&M.base==="list")Tn(commanderPrintChanged?2:0);else H(true);
   return true;
 }
@@ -2785,7 +2786,7 @@ function vc(){
   const decks=Object.values(h.decks);
   const hasOnlySamples=!decks.some(deck=>!["sample","test","showcase"].includes(deck.kind));
   const recent=decks.filter(deck=>deck!==featured).sort((a,b)=>(b.opened||0)-(a.opened||0)).slice(0,4);
-  return ae({})+'<main class="screen"><section class="home-masthead" aria-labelledby="home-title"><img class="home-masthead-art" src="img/home-citadel.webp" width="1672" height="941" alt="" fetchpriority="high" decoding="async">'+homeSkyMotion()+'<div class="hello"'+(document.querySelector(".hello:not([data-home-intro]) #greet")?"":" data-home-intro")+'><p class="eyebrow" id="greet"><span id="home-greeting-time">'+o(mc())+'</span> <span id="home-greeting-name">'+o(ni())+'</span></p><h1 id="home-title">Home</h1></div></section>'+
+  return ae({})+'<main class="screen"><section class="home-masthead" aria-labelledby="home-title">'+primaryArtwork("home","home-original-art",homeSkyMotion())+'<div class="hello"'+(document.querySelector(".hello:not([data-home-intro]) #greet")?"":" data-home-intro")+'><p class="eyebrow" id="greet"><span id="home-greeting-time">'+o(mc())+'</span> <span id="home-greeting-name">'+o(ni())+'</span></p><h1 id="home-title">Home</h1></div></section>'+
     (hasOnlySamples?'<div class="newdeck-top"><button class="btn pri" data-a="newdeck">'+m.plus+'Create your first deck</button></div>':"")+
     '<p class="resume-l"><i style="background:'+qs(featured)+'"></i>'+(hasOnlySamples?"Sample deck":"Last opened")+'</p>'+ca(featured,{lead:true,resume:true})+
     (recent.length?'<h2 class="vh2">'+(hasOnlySamples?"More sample decks":"Recent decks")+' <a class="link" href="#/decks">All decks '+m.next+"</a></h2>"+recent.map(deck=>renderRecentDeck(deck,!hasOnlySamples)).join(""):"")+'<div id="home-new-cards"></div>'+(Qo()?"":'<p class="instlink"><button class="link" data-a="install">'+m.install+"Install EverCraft on this phone</button></p>")+se+"</main>";
@@ -2948,7 +2949,7 @@ function warmLibraryArtwork(route){
     // Give only the latest deck's distinct original a head start in the idle queue.
     const lead=recent[0], original=lead&&deckCoverSource(lead);
     if(original&&original!==deckTileImage(original,true,lead.cmd?.[0]))Zn([original]);
-    Zn(["img/home-citadel.webp","img/cards-masthead.webp","img/deck-library.webp","img/magic-eclipse.webp",matchMedia("(max-width:700px)").matches?"img/decks-cloud-canyon-tall.webp":"img/decks-cloud-canyon.webp"]);
+    Zn(["img/home-citadel.webp"]);
     recent.filter(deck=>deck.kind!=="showcase").slice(0,2).forEach((deck,index)=>{
       warmDeckRecommendations(deck,index===0);
       warmDeckArt(deck,index===0?12:6);
@@ -2962,16 +2963,38 @@ document.addEventListener("pointerdown",event=>{
   const link=event.target.closest?.('a[href^="#/"]');
   const [,route,id]=(link?.getAttribute("href")||"").split("/");
   if(route==="cards"||route==="new")Xr();
+  if(Object.hasOwn(discoveryBanners,route)){
+    const art=discoveryBanners[route];
+    const size=innerWidth*(devicePixelRatio||1)>896?1672:896;
+    Zn(["img/evercraft-"+art+"-banner-"+size+".webp"],true);
+  }
   const deck=h.decks[id];
   if(deck&&route==="deck"){
     const cover=deckCoverSource(deck);
     Zn([cover,deckCommanderImage(deck)],true);
   }
 },{passive:true});
+const discoveryBanners=Object.freeze({decks:"library",cards:"directory",new:"magic"});
+function primaryArtwork(route,style,decor=""){
+  const selected=discoveryBanners[route],home=route==="home";
+  const small=selected?"img/evercraft-"+selected+"-banner-896.webp":home?"img/home-citadel.webp":"img/deck-library.webp";
+  const variants=selected?' srcset="'+small+' 896w, img/evercraft-'+selected+'-banner-1672.webp 1672w" sizes="100vw"':"";
+  const klass=selected?" discovery-banner-image":home?" home-masthead-art":" tools-masthead-art";
+  const size=route==="tools"?'1536" height="512':'1672" height="941';
+  return '<div class="primary-artwork '+style+'" aria-hidden="true"><img class="primary-artwork-image'+klass+'" src="'+small+'"'+variants+
+    ' width="'+size+'" alt="" decoding="async" fetchpriority="high">'+decor+'</div>';
+}
+// A first offline visit can still use the cached mobile rendition if the
+// browser initially selects the high-density asset from srcset.
+document.addEventListener("error",event=>{
+  const image=event.target;
+  if(image.matches?.(".discovery-banner-image[srcset]")&&image.currentSrc!==image.src)image.removeAttribute("srcset");
+},true);
 function bc(){
   const rows=deckLibraryRows();
   var options=[["opened","Last opened"],["name","Name"],["price","Price"],["bracket","Bracket"]];
   return ae({})+'<main class="screen decks-screen"><section class="deck-masthead" aria-labelledby="deck-library-title">'+
+    primaryArtwork("decks","library-original-art")+
     '<h1 id="deck-library-title" class="deck-library-name"><span class="deck-library-display-name">'+o(deckLibraryDisplayName())+'</span> <span class="deck-library-label">Library</span></h1>'+
     '<div class="deck-masthead-row"><div class="deck-library-count">Decks <span class="n cnt">'+Object.keys(h.decks).length+'</span></div>'+
     '<button class="btn deck-create" data-a="newdeck">'+m.plus+'<span>New Deck</span></button></div>'+
@@ -3169,7 +3192,7 @@ document.addEventListener("keydown",event=>{
 });
 function pi(e){var t=h.decks[e];if(t){qe(t);var n=dt(e),a=n[0]&&n[0].token,r=a?Cr(a):"";le('<div data-share-id="'+o(e)+'"><h3>Share deck</h3><p class="mut" style="margin-top:6px;font-size:14px">A read-only link lets someone view this deck. It does not add Friends or Pods, and it is not the same as exporting the plain-text list.</p>'+(a?'<label class="fld" style="margin-top:14px"><span>Read-only link</span><input id="shareurl" class="share-url" type="text" readonly value="'+o(r)+'"></label><div class="acts"><button class="btn" data-a="sharecopy" data-id="'+o(e)+'">Copy link</button>'+(navigator.share?'<button class="btn pri" data-a="shareshare" data-id="'+o(e)+'">Share</button>':"")+'</div><p class="credit">This link is active. Anyone who has it can view the deck until you make the deck private, revoke the link, or delete the deck.</p>':'<div class="acts"><button class="btn pri" data-a="sharecreate" data-id="'+o(e)+'">Create a read-only link</button></div><p class="credit">No link is active. Creating one grants access through that link only.</p>')+'<p class="credit">This link works only in this browser. Export the decklist to share it with someone else.</p></div>')}}I.sharedeck=function(e){pi(e.id)},I.sharecreate=function(e){ui(e.id),pi(e.id)},I.sharecopy=function(e){var t=document.getElementById("shareurl");Cc(t?t.value:Cr(dt(e.id)[0].token),"Link copied.")},I.shareshare=function(e){var t=h.decks[e.id],n=document.getElementById("shareurl"),a=n?n.value:"";navigator.share&&navigator.share({title:t?t.name:"EverCraft deck",text:"A read-only EverCraft deck.",url:a}).catch(function(){})};function da(e){var t=h.decks[e];if(t){qe(t);var n=t.audiences,a=An(t),r=dt(e).length,s='<label class="vis-opt'+(n.friends?" on":"")+'"><input type="checkbox" data-vis="friend" data-id="'+o(e)+'"'+(n.friends?" checked":"")+"><span><b>Friends</b><small>"+o((h.social.friends||[]).map(function(l){return l.name}).join(", ")||"Your friends")+"</small></span></label>";(h.social.pods||[]).forEach(function(l){var c=n.pods.indexOf(l.id)>-1;s+='<label class="vis-opt'+(c?" on":"")+'"><input type="checkbox" data-vis="pod" data-id="'+o(e)+'" data-pod="'+o(l.id)+'"'+(c?" checked":"")+"><span><b>"+o(l.name)+"</b><small>"+o((l.members||[]).map(function(u){return u.name}).join(", "))+"</small></span></label>"});var i=Sr(t,"owner");le('<div data-share-id="'+o(e)+'"><h3>Visibility</h3><p class="vis-line" id="visline">'+o(wr(t))+'</p><div class="vis-opts">'+s+'</div><p class="credit">You can choose more than one audience. Discover is not in this menu yet.</p>'+(r?'<p class="credit">A read-only share link is active.</p>':'<p class="credit">No share link is active. Create one from Share deck.</p>')+(a?"":'<div class="acts"><button class="btn" data-a="visprivate" data-id="'+o(e)+'">Make private</button></div>')+'<div class="simbox"><p class="eyebrow">Simulated access check</p><label class="fld"><span>View as</span><select id="simview" data-id="'+o(e)+'"><option value="owner">You (owner)</option><option value="friend">A friend (Alex Rivera)</option><option value="pod-a">A member of Pod A (Sam Chen)</option><option value="pod-b">A member of Pod B (Riley Cole)</option><option value="link">Anyone with the active link</option><option value="stranger">Someone else</option></select></label><p id="simres">'+i+'</p><p class="credit">This check runs in this browser only. It is not server enforcement.</p></div></div>')}}function Sr(e,t){var n=(dt(e.id)[0]||{}).token,a=di(e,li(t,n));return t==="link"&&!n?"Cannot view this deck. No share link is active.":a?"Can view this deck.":"Cannot view this deck."}function tf(e){var t=h.decks[e],n=document.getElementById("visline"),a=document.getElementById("simres"),r=document.getElementById("simview");t&&(n&&(n.textContent=wr(t)),a&&r&&(a.textContent=Sr(t,r.value).replace(/<[^>]+>/g,"")))}I.vis=function(e){da(e.id)},I.visfriend=function(e){var t=h.decks[e.id];t&&(qe(t),t.audiences.friends=!t.audiences.friends,t.visibility=An(t)?"private":"shared",P(),da(e.id))},I.vispod=function(e){var t=h.decks[e.id];if(t){qe(t);var n=t.audiences.pods.indexOf(e.pod);n>-1?t.audiences.pods.splice(n,1):t.audiences.pods.push(e.pod),t.visibility=An(t)?"private":"shared",P(),da(e.id)}},I.visprivate=function(e){fi(e.id),da(e.id)},I.deldeck=function(e){var t=h.decks[e.id];t&&le("<h3>Delete "+o(t.name)+'?</h3><p class="mut" style="margin-top:6px;font-size:14px">This removes <b>'+o(t.name)+'</b> from My Decks, Pinned, Recent and any shared views, and revokes its links. This can\u2019t be undone.</p><div class="acts"><button class="btn" data-a="closesheet">Cancel</button><button class="btn danger" data-a="deldeckgo" data-id="'+o(e.id)+'">Delete deck</button></div>')},I.deldeckgo=function(e){var t=e.id,n=h.decks[t];if(!n){K();return}Er(t),delete h.decks[t],h.pins=h.pins.filter(function(a){return a!==t}),b.id===t&&(b.id=null,E=null,Ha=""),P(),K(),location.hash="#/decks",H(!0),confirmSuccess("Deck deleted")};function Sc(){return ae({back:"#/home",backLabel:"Home",title:"Shared deck"})+'<main class="screen share-page"><h1>This link is no longer active</h1><p class="mut">The owner made this deck private, revoked the link, or deleted the deck. Ask them for a new link if you still need it.</p><p class="credit">This preview is available only in this browser.</p></main>'}function xc(){var e=M.id,t=e&&h.shares[e],n=t&&!t.revoked&&h.decks[t.deckId];if(!n)return Sc();qe(n);var a=Ae(n),r=[],s=n.cards||{};Object.keys(s).forEach(function(l){var c=ee(l);c&&r.push({c,q:s[l]})}),r.sort(function(l,c){return l.c.n.localeCompare(c.c.n)});var i=r.map(function(l){return"<li><b>"+o(l.c.n)+"</b><span>"+l.q+"</span></li>"}).join("");return ae({back:"#/home",backLabel:"Home",title:"Shared deck"})+'<main class="screen share-page"><p class="eyebrow">Read-only shared deck</p><h1>'+o(n.name)+'</h1><p class="mut">Commander: <b>'+o(a.join(" + ")||"\u2014")+"</b> \xB7 "+br(n)+' cards</p><ul class="share-list">'+i+'</ul><p class="credit">You can view this deck through the link. You can\u2019t edit it. This is a local preview.</p></main>'}yc(),document.addEventListener("change",function(e){var t=e.target;if(t){if(t.id==="simview"){var n=t.getAttribute("data-id")||ci(),a=h.decks[n],r=document.getElementById("simres");a&&r&&(r.textContent=Sr(a,t.value))}t.getAttribute&&t.getAttribute("data-vis")==="friend"&&I.visfriend(t.dataset),t.getAttribute&&t.getAttribute("data-vis")==="pod"&&I.vispod(t.dataset)}}),document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target&&e.target.id==="renamein"){e.preventDefault();var t=e.target.closest("[data-share-id]");I.renamesave({id:t&&t.getAttribute("data-share-id")})}});function mi(){
   return ae({})+'<main class="screen tools-page tools-hub">'+
-    '<div class="tools-hero"><h1>Tools</h1></div><nav class="tools-grid" aria-label="Table tools">'+
+    '<div class="tools-hero">'+primaryArtwork("tools","tools-original-art")+'<h1>Tools</h1></div><nav class="tools-grid" aria-label="Table tools">'+
     toolTile("scan",m.cam,"Card Price Scanner","Scan a card or search by name to check its printing and price.")+
     toolTile("ask",m.book,"Ask a Rules Question","Ask about a play and attach the cards involved.")+
     toolTile("stack",m.layers,"Build the Stack","Order spells and abilities, then resolve them in sequence.")+
@@ -3754,7 +3777,7 @@ function Ir(){
   oa();
 }var Et={q:""};
 function qc(){
-  return ae({})+'<main class="screen cards-page directory-page"><div class="directory-hero"><img src="img/cards-masthead.webp" alt="" width="1536" height="512" fetchpriority="high"></div>'+
+  return ae({})+'<main class="screen cards-page directory-page">'+primaryArtwork("cards","directory-hero")+
     '<div class="sec cards-surface directory-surface"><section class="directory-masthead" aria-labelledby="cards-title"><h1 id="cards-title">Card Directory</h1>'+
     '<div class="directory-search"><label class="search big">'+m.search+'<span class="vh">Find your next card</span><input id="cq" type="search" placeholder="Find your next card" value="'+o(Et.q)+
     '" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
@@ -9143,7 +9166,7 @@ function cardDeckFitDetails(matches){
     (matches.length>3?'<details class="card-fit-more"><summary>'+ (matches.length-3)+' more matching decks</summary>'+rows(matches.slice(3))+'</details>':'');
 }
 function io(e){var t=e.map(function(n){return n.deck.name.split(":")[0].split(",")[0]});return t=t.filter(function(n,a){return t.indexOf(n)===a}),t.length>2?t.slice(0,2).join(", ")+" and "+(t.length-2)+" more":t.join(" and ")}const releaseDayMs=86400000;
-const releaseWindows={cards:30,printings:30,precons:30,secretLair:14};
+const releaseWindows={cards:30,printings:45,precons:30,secretLair:14};
 const parsedReleaseDays=new Map();
 function releaseDay(value){
   const date=String(value||"").split("T")[0];
@@ -9412,7 +9435,9 @@ function releaseViewerEntries(list){
   const feedCard=card=>releaseViewerEntry(card,releaseViewerArt(card),card.sid,releaseViewerKey(card));
   const printing=row=>releaseViewerEntry(row.card,releaseViewerArt(row.card,newPrintingRemoteThumbnail(row)),
     row.sid,String(row.set).toLowerCase()+"/"+row.cn);
-  if(group==="directory")return (Et.releaseViewer||[]).map(row=>row.targets?printing(row):feedCard(row)).filter(row=>row.printing.large);
+  if(group==="directory")return (Et.releaseViewer||[]).map(row=>row.targets?
+    releaseViewerEntry(directoryPrintingCard(row),directoryPrintingArtwork(row),row.sid,String(row.set).toLowerCase()+"/"+row.cn):
+    feedCard(row)).filter(row=>row.printing.large);
   if(group==="previews")return Ma().map(feedCard).filter(row=>row.printing.large);
   if(group==="releases")return oo().map(feedCard).filter(row=>row.printing.large);
   if(group==="printings")return Qr().map(printing);
@@ -9475,27 +9500,39 @@ function directoryReplaceResults(root,markup){
   if(key)[...root.querySelectorAll("[data-a]")].find(button=>button.dataset.a===key&&button.dataset.v===value)?.focus({preventScroll:true});
   Qa(root);
 }
+function directoryPrintingArtwork(row){
+  const known=revealImages.get(String(row.set).toLowerCase()+"/"+row.cn);
+  return no(known?.large||(exactArtworkPrinting(row.sid)?We(row.sid,"large"):null)||known?.normal||
+    printingApi(row.set,row.cn)+"?format=image&version=large");
+}
+function directoryPrintingCard(row){
+  return {...row.card,set:row.set,cn:row.cn,sid:row.sid||"",setName:row.set.toUpperCase(),uri:row.uri||null,
+    usd:null,lang:row.lang||"en",remote:{small:newPrintingRemoteThumbnail(row)},fin:row.finishes||[]};
+}
 function directoryCard(card,list,matches=[],index=0,printing=null,recommended=false){
-  const exact=printing?{...card,set:printing.set,cn:printing.cn,sid:printing.sid||"",setName:printing.set.toUpperCase(),usd:null,lang:"en",remote:{small:newPrintingRemoteThumbnail(printing)}}:card;
+  const exact=printing?directoryPrintingCard(printing):card;
   const primary=printing?newPrintingThumbnail(printing):feedThumbnail(exact)||searchCardThumbnail(exact);
   const url=primary&&Ps(primary)?primary:printing?primary:(exact.remote?.normal||primary);
   const fallback=primary!==url?primary:feedAlternateThumbnail(exact);
   const key=exact.sid||exact.set+"/"+exact.cn+":"+exact.s;
   Et.exactCards.set(key,exact);
-  const large=printing?newPrintingRemoteThumbnail(printing):releaseViewerArt(exact);
+  const large=printing?directoryPrintingArtwork(printing):releaseViewerArt(exact);
   const eager=index<6&&!navigator.connection?.saveData;
   const image=url?'<img src="'+o(url)+'"'+(fallback&&fallback!==url?' data-feed-fallback="'+o(fallback)+'"':"")+
     (large?' data-directory-art="'+o(key)+'" data-lbs="'+o(exact.s)+'" data-release-key="'+o(printing?String(printing.set).toLowerCase()+"/"+printing.cn:releaseViewerKey(exact))+'" data-release-art="'+o(large)+'" data-release-sid="'+o(exact.sid||"")+'"':"")+
     ' alt="" width="146" height="204" loading="'+(eager?"eager":"lazy")+'" decoding="async"'+(index<3&&eager?' fetchpriority="high"':"")+'>':'<span>Art unavailable</span>';
   const title='<b>'+o(exact.n)+'</b>';
-  const subtitle=[exact.preview&&exact.released?"Releases "+Ot(exact.released):"",printing?.finishes?.join(" / ")].filter(Boolean).join(" · ");
+  const finish=Ne[exact.fin?.[0]]||"";
+  const language=exact.lang&&exact.lang!=="en"?exact.lang.toUpperCase():"";
+  const subtitle=[exact.preview&&exact.released?"Releases "+Ot(exact.released):"",!exact.preview&&finish,language].filter(Boolean).join(" · ");
   const edition=[exact.setName||exact.set,exact.cn?"#"+exact.cn:""].filter(Boolean).join(" · ");
   const match=matches[0];
-  const fit=match?'<span class="card-fit-line"><em class="fits1">Could fit '+o(io(matches))+'</em>'+(matches.length>1?'<span class="card-fit-count">+'+(matches.length-1)+' more</span>':"")+'</span>':"";
-  const printLabel=printing?'<small class="directory-print-id">'+o(exact.set.toUpperCase()+" #"+exact.cn)+'</small>':"";
+  const fit=match?'<span class="card-fit-line"><em class="fits1">Could fit '+o(match.deck.name.split(/[:,]/)[0])+'</em>'+(matches.length>1?'<span class="card-fit-count">+'+(matches.length-1)+' more</span>':"")+'</span>':"";
+  const printMeta=[printing&&exact.set.toUpperCase()+" #"+exact.cn,(printing||finish!=="Non-foil")&&!exact.preview&&finish,language].filter(Boolean).join(" · ");
+  const printLabel=printMeta?'<small class="directory-print-id">'+o(printMeta)+'</small>':"";
   const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(Xs(exact).t)+'</small>'+(subtitle?'<small>'+o(subtitle)+'</small>':"")+fit+
     (recommended&&match?'<small>'+o(Zd(match.why))+'</small>':"")+'</span>':'<span class="directory-card-name">'+title+'</span>'+printLabel+fit;
-  const price=exact.preview?'<small class="directory-preview">Preview</small>':livePriceMarkup(exact,null,printing?.finishes?.[0]||exact.fin?.[0]);
+  const price=exact.preview?'<small class="directory-preview">Preview</small>':livePriceMarkup(exact,null,exact.fin?.[0]);
   const attr='data-cxpick="'+o(exact.s)+'" data-directory-exact="'+o(key)+'"';
   const body='<span class="directory-card-art">'+image+'</span>'+caption+'<span class="directory-price">'+price+'</span>';
   const target=printing?.targets?.values().next().value;
@@ -9931,7 +9968,7 @@ function Qd(route){
   lastMagicRoute=location.hash;
   var tab=Object.hasOwn(fo,route)?route:"previews";
   var detail=route==="releases"||route==="printings"?route:null;
-  return ae({})+'<main class="screen cards-page magic-screen"><div class="sec cards-surface">'+
+  return ae({})+'<main class="screen cards-page magic-screen">'+primaryArtwork("new","magic-original-art")+'<div class="sec cards-surface">'+
     '<section class="cards-masthead magic-masthead" aria-labelledby="cards-title">'+
     '<div class="magic-title-row"><div><p class="magic-kicker">Magic: The Gathering</p><h1 id="cards-title">New in Magic</h1></div>'+
     magicReminderManager()+'</div>'+
@@ -10027,6 +10064,14 @@ function eu(e){var t=Ma(),n=oo(),a=Qr(),r=Kd();return(e!=="printings"&&e!=="rele
     "Drop packaging"
   ]
 };
+const magicExpansionArtwork=Object.freeze({
+  nau:{
+    path:"img/releases/nau-salinae.webp",
+    alt:"Salinae, the Ocean Mother above a diver in the Sunken Realm",
+    credit:"Illustrated by MAKORON",
+    source:"https://magic.wizards.com/en/news/feature/collecting-nauctis-the-sunken-realm"
+  }
+});
 function releaseArt(item,index,featured=false){
   var art=releaseArtwork[item.id]||(item.artwork&&[item.artwork,"Official product artwork"]);
   if(!art)return "";
@@ -10132,9 +10177,12 @@ function magicSavedReminders(){
 }
 function refreshMagicCountdowns(){
   if(M.base!=="new"||document.hidden)return;
-  for(const element of Bt.querySelectorAll("[data-magic-countdown]")){
-    const next=magicReleaseCountdown(element.dataset.magicCountdown);
+  for(const element of Bt.querySelectorAll("[data-magic-countdown],[data-magic-lair-countdown]")){
+    const dropId=element.dataset.magicLairCountdown;
+    const next=dropId?magicSecretLairCountdown(secretLairSchedule(G?.sl?.find(item=>item.id===dropId))):
+      magicReleaseCountdown(element.dataset.magicCountdown);
     if(next!==element.textContent)element.textContent=next;
+    element.hidden=!next;
   }
 }
 function magicReleaseCountdown(day,now=todayReleaseDay()){
@@ -10142,16 +10190,48 @@ function magicReleaseCountdown(day,now=todayReleaseDay()){
   return remaining>0?(remaining===1?"Tomorrow":remaining+" days away"):remaining===0?"Release day":"";
 }
 function magicFeaturedRelease(){
-  // Existing, first-party product assets only. A product/edition isn't a
-  // substitute for another product's artwork or release date.
   const next=visiblePrecons().find(item=>releaseDay(item.released)>todayReleaseDay()&&releaseArtwork[item.id]);
   if(!next)return "";
+  const expansion=magicExpansionArtwork[next.set.parent_set_code||next.set.code];
   const title=next.deck||next.title;
-  return '<article class="magic-feature"><div class="magic-feature-art">'+releaseArt(next,0,true)+'</div>'+
-    '<div class="magic-feature-copy"><p class="magic-kicker">Upcoming Commander release</p>'+
-    releaseLink(next,"precons",title)+'<p class="magic-feature-date"><time datetime="'+o(next.released)+'">'+o(Ot(next.released))+
+  const banner=expansion?'<figure class="magic-expansion-hero"><img src="'+o(expansion.path)+'" alt="'+o(expansion.alt)+
+    '" width="960" height="540" loading="eager" decoding="async" fetchpriority="high"><figcaption>'+
+    o(expansion.credit)+' · '+releaseSource(expansion.source,"Official set artwork")+'</figcaption></figure>':"";
+  return '<article class="magic-feature'+(expansion?" has-expansion-art":"")+'">'+banner+
+    '<div class="magic-feature-art">'+releaseArt(next,0,!expansion)+'</div>'+
+    '<div class="magic-feature-copy"><p class="magic-kicker">'+(expansion?"Upcoming expansion":"Upcoming Commander release")+'</p>'+
+    (expansion?'<h3>'+o(next.set.name.replace(/ Commander$/,""))+'</h3>'+
+      '<a class="magic-feature-product" href="#/new/precons?release='+encodeURIComponent(next.id)+'">'+o(title)+' '+m.next+'</a>':
+      releaseLink(next,"precons",title))+
+    '<p class="magic-feature-date"><time datetime="'+o(next.released)+'">'+o(Ot(next.released))+
     '</time><span data-magic-countdown="'+o(next.released)+'">'+o(magicReleaseCountdown(next.released))+'</span></p>'+
-    releaseReminder(next,next.released)+releaseSource(next.source,"Official announcement")+'</div></article>';
+    releaseReminder(next,next.released)+(expansion?"":releaseSource(next.source,"Official announcement"))+'</div></article>';
+}
+function magicPreconIdentity(colors){
+  if(!colors)return "";
+  const definitions={White:"W",Blue:"U",Black:"B",Red:"R",Green:"G"};
+  const names=String(colors).split(/[-,\/]+/).map(color=>color.trim());
+  if(names.some(name=>!Object.hasOwn(definitions,name)))return '<span class="magic-identity">'+o(colors)+'</span>';
+  const label="Color identity: "+names.join(", ");
+  return '<span class="magic-identity" role="img" aria-label="'+o(label)+'">'+
+    names.map(name=>'<svg class="magic-color-pip" aria-hidden="true" viewBox="0 0 100 100">'+
+      '<use href="#mana-pip-'+definitions[name]+'"></use></svg>').join("")+'</span>';
+}
+function magicReleaseDate(date,label){
+  if(!Number.isFinite(releaseDay(date)))return "";
+  return '<span class="magic-meta-date">'+(label?'<span>'+o(label)+'</span> ':"")+'<time datetime="'+o(date)+'">'+o(mo(date))+'</time></span>';
+}
+function magicSecretLairCountdown(schedule,now=Date.now()){
+  if(!schedule||schedule.pending)return "";
+  if(schedule.day){
+    const fields=Object.fromEntries(secretLairStoreDate.formatToParts(now).map(part=>[part.type,part.value]));
+    const days=(releaseDay(schedule.day)-Date.UTC(+fields.year,+fields.month-1,+fields.day))/releaseDayMs;
+    return days>0?(days===1?"Tomorrow":days+" days away"):"";
+  }
+  const ms=schedule.at-now;
+  if(!(ms>0))return "";
+  const hr=Math.ceil(ms/3600000);
+  return hr>=24?Math.ceil(ms/releaseDayMs)+" days away":hr===1?"Within an hour":"About "+hr+" hours";
 }
 function magicGroupBy(items,keyOf){
   const groups=new Map();
@@ -10193,7 +10273,7 @@ function releaseCard(item,index,tab,title,group,meta,status,body){
   return '<article class="fitem box release-card" data-release-id="'+o(item.id)+'" tabindex="-1">'+
     '<div class="release-top'+(art?" has-art":"")+'">'+art+'<div class="release-heading">'+
     '<p class="release-group">'+o(group||"")+'</p>'+releaseLink(item,tab,title)+
-    (meta?'<p class="release-meta">'+o(meta)+'</p>':"")+
+    (meta?'<div class="release-meta magic-product-meta">'+meta+'</div>':"")+
     '<p class="release-status">'+o(status)+'</p></div></div>'+body+'</article>';
 }
 function nu(){
@@ -10203,13 +10283,17 @@ function nu(){
     var count=confirmed?item.list.reduce((sum,row)=>sum+row[0],0):0;
     var title=item.deck||item.title;
     var details=(item.commanders?.length?'<p><strong>Commanders</strong> '+o(item.commanders.join(" · "))+'</p>':"")+
-      (item.colors?'<p><strong>Colors</strong> '+o(item.colors)+'</p>':"")+
+      (item.colors?'<p><strong>Color identity</strong> '+o(item.colors)+'</p>':"")+
       (item.msrp?.premium_edition?'<p><strong>Premium edition</strong> '+releaseMoney(item.msrp.premium_edition)+'</p>':"")+
       (confirmed?'<div class="prow"><button class="btn sm pri" data-precon-f="'+index+'" data-go="import">'+m.imp+'Import as new deck</button>'+
         '<button class="btn sm" data-precon-f="'+index+'" data-go="analyze">'+m.chart+'Analyze</button>'+
         '<button class="btn sm" data-precon-f="'+index+'" data-go="upgrades">'+m.swap+'Find upgrades</button></div>':"")+
       releaseSource(item.list_src||item.source,confirmed?"Official decklist":"Official announcement");
-     var meta=[item.released?Ot(item.released):"",magicReleaseCountdown(item.released),releaseMoney(item.msrp?.standard)].filter(Boolean).join(" · ");
+    var countdown=magicReleaseCountdown(item.released);
+    var price=releaseMoney(item.msrp?.standard);
+    var meta=magicReleaseDate(item.released,"")+(countdown?'<span class="magic-countdown" data-magic-countdown="'+
+      o(item.released)+'">'+o(countdown)+'</span>':"")+magicPreconIdentity(item.colors)+
+      (price?'<span>'+o(price)+' MSRP</span>':"");
     return releaseCard(item,index,"precons",title,item.set.name,meta,confirmed?"Decklist available":item.status==="list_pending"?"Decklist pending":"Announced",
       releaseDetails(item,confirmed?count+"-card decklist":"Details",details||'<p>Details are pending.</p>')+releaseReminder(item,item.released));
    });
@@ -10228,7 +10312,11 @@ function au(){
     var reminder=releaseReminder(item,item.start,true);
     var title=item.title.replace(/^Secret Lair x /,"");
     var prices=(item.price||[]).map(edition=>releaseMoney(edition.usd)).filter(Boolean);
-    var meta=[item.start?mo(item.start):"",prices[0]?(prices.length>1?"From ":"")+prices[0]:""].filter(Boolean).join(" · ");
+    const schedule=secretLairSchedule(item);
+    const countdown=magicSecretLairCountdown(schedule);
+    var meta=magicReleaseDate(item.start,"Starts")+
+      (countdown?'<span class="magic-countdown" data-magic-lair-countdown="'+o(item.id)+'">'+o(countdown)+'</span>':"")+
+      (prices[0]?'<span>'+o((prices.length>1?"From ":"")+prices[0])+'</span>':"");
     var details=(item.price||[]).map(edition=>'<p><strong>'+o(edition.edition)+'</strong> '+releaseMoney(edition.usd)+'</p>').join("")+
       (item.end?'<p><strong>Sale ends</strong> '+o(mo(item.end))+'</p>':"")+
       (item.packSummary?'<p>'+o(item.packSummary)+'</p>':"")+
