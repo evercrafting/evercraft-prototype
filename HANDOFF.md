@@ -1,3 +1,7 @@
+## Keep card dismissal continuous through navigation
+
+`work/card-close-handoff` follows #415. The ordinary card viewer commits its invisible endpoint before the browser's asynchronous Back step. The close button shares the shorter fade/slide, the swipe settles from the actual release coordinates, and returning to Decklist no longer scrolls to or repaints the last card with a highlight. The enlarged shared element, pricing, data and artwork are unchanged. Delayed-history regression, mobile touch/scroll, reduced motion and same-install rollback are the release checks. #415 is the exact rollback.
+
 ## Restore edge-to-edge deck artwork
 
 `work/restore-edge-to-edge-artwork` follows the shared-card transition release. Restore the verified pre-fit #407 single-image minimum-cover geometry and head-aware positioning on the existing art surfaces, remove the charcoal filler layer and masks, and keep exact chosen illustrations, custom covers, vetted title-free source windows, credits and all gesture controls. A previously saved fit-mode position is projected onto the minimum valid cover only for display; saved records are not rewritten. Legacy full-cover adjustments keep their original geometry.

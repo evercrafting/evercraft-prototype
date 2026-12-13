@@ -93,7 +93,17 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       await part.locator(".v-body").evaluate(el=>el.scrollTop=150);
       assert((await part.locator(".v-body").evaluate(el=>el.scrollTop))>2);
       await part.locator(".v-body").evaluate(el=>el.scrollTop=0);
+      // Hold history after the transition to expose a one-frame reappearance.
+      await page.evaluate(()=>{
+        const back=history.back.bind(history);
+        history.back=()=>{window.releaseViewerHistory=()=>{history.back=back;back();};};
+      });
       await pull(grip,{dy:153});
+      await page.waitForFunction(()=>window.releaseViewerHistory);
+      assert.deepEqual(await part.evaluate(el=>[getComputedStyle(el.querySelector(".v-content")).opacity,
+        getComputedStyle(el.querySelector(".scrim")).opacity]),["0","0"],"finished swipe must not repaint the outgoing viewer while history is pending");
+      await page.evaluate(()=>window.releaseViewerHistory());
+
       await part.waitFor({state:"detached"});
       assert.equal(await scroll(),starting);
       assert(await page.locator("#listmain").evaluate(el=>el===window.originalList));
@@ -126,7 +136,14 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       }else await pull(image,{dy:145,lightbox:true});
       await lightbox.waitFor({state:"detached"});
       await part.waitFor();
+      await page.evaluate(()=>{
+        const back=history.back.bind(history);
+        history.back=()=>{window.releaseButtonHistory=()=>{history.back=back;back();};};
+      });
       await close().tap();
+      await page.waitForFunction(()=>window.releaseButtonHistory);
+      assert.equal(await part.locator(".v-content").evaluate(el=>getComputedStyle(el).opacity),"0","close button must hold the invisible endpoint too");
+      await page.evaluate(()=>window.releaseButtonHistory());
       await part.waitFor({state:"detached"});
       assert.equal(await scroll(),starting);
       assert(await page.locator("#listmain").evaluate(el=>el===window.originalList));
