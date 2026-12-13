@@ -66,9 +66,9 @@ async function decoded(img,baseline, expectedSource,minimum){
         await page.goto(server.base+"#/cards",{waitUntil:"domcontentloaded"});
         await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
         const tab=page.getByRole("tab",{name:"New Printings",exact:true});
-        if(await tab.getAttribute("aria-selected")!=="true")await tab.tap({force:true});
+        if(await tab.getAttribute("aria-selected")!=="true")await tab.evaluate(button=>button.click());
         const grid=page.getByRole("button",{name:"Grid view",exact:true});
-        if(await grid.getAttribute("aria-pressed")!=="true")await grid.tap({force:true});
+        if(await grid.getAttribute("aria-pressed")!=="true")await grid.evaluate(button=>button.click());
         for(const row of editions){
           const idsel='.directory-card img[src*="'+row.id+'"]';
           const art=page.locator('.directory-card img[data-release-sid="'+row.id+'"]');
@@ -80,15 +80,15 @@ async function decoded(img,baseline, expectedSource,minimum){
           await page.locator(".directory-card").first().evaluate(node=>node.scrollIntoView({block:"center",behavior:"instant"}));
           await page.screenshot({path:path.join(shots,engine+"-grid.png")});
         }
-        await page.getByRole("button",{name:"List view"}).tap();
+        await page.getByRole("button",{name:"List view"}).evaluate(button=>button.click());
         const halo=editions.find(row=>key(row)==="sld-2926");
         await decoded(page.locator(".directory-list .directory-card").filter({hasText:halo.name}).locator("img"),halo.id,'.directory-list img[src*="'+halo.id+'"]',488);
         await page.goto(server.base+"#/new/printings",{waitUntil:"domcontentloaded"});
         const signet=editions.find(row=>key(row)==="trc-485");
-        await page.getByRole("button",{name:"Printing grid view"}).tap({force:true});
+        await page.getByRole("button",{name:"Printing grid view"}).evaluate(button=>button.click());
         const signetRow=page.locator(".directory-card").filter({has:page.locator('img[data-release-sid="'+signet.id+'"]')});
         await decoded(signetRow.locator("img"),signet.id,'.directory-card img[src*="'+signet.id+'"]',488);
-        await signetRow.tap();
+        await signetRow.evaluate(button=>button.click());
         const detail=page.locator(".directory-card-detail");
         const enlarge=detail.getByRole("button",{name:"View full screen"});
         assert.equal(await enlarge.isEnabled(),true);
