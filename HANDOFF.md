@@ -1,12 +1,12 @@
-## Bell integration on #419
+## Bell integration on #420
 
 Retain #418 grouping, avatar lifetime, read routing and session checks when changing the conversation entry. Recompute only the local badge when mute settings change. Run notifications-center and installed-group-dm on both engines, plus upgrade and rollback. Keep independent authorization holds.
 
-## Message action rendering and #419 compatibility
+## Message action rendering and #420 compatibility
 
 The first combined WebKit run caught a shared selector hiding the media background during drag. Keep the action dimmer separate and verify the viewer background is visible and follows the finger without a CSS opacity transition.
 
-#386 preserves the artwork, scanner, viewer, deck title, shared panel and viewer motion changes through #419. A 24-message group previously created 23 opacity transitions when dismissing the actions menu. Keep the selected content in place and use one clipped shade in direct and group conversations. Check both engines, a tall message and return from the menu. Keep the #419 additive rollback reference and all independent authorization and protected service holds. Earlier baselines below are historical.
+#386 preserves the artwork, scanner, viewer, deck title, shared panel and viewer motion changes through #420. A 24-message group previously created 23 opacity transitions when dismissing the actions menu. Keep the selected content in place and use one clipped shade in direct and group conversations. Check both engines, a tall message and return from the menu. Keep the #420 additive rollback reference and all independent authorization and protected service holds. Earlier baselines below are historical.
 
 ## Interrupting a returning message
 
@@ -156,23 +156,30 @@ Both composers use native field sizing where supported with one measured fallbac
 
 The separate voice-note module has no installed import, cache entry or approved upload path. Run tests/voice-note.browser.cjs for local capture with generated audio in Chromium, waveform, playback, seeking, cancellation and retry. The Linux WebKit build lacks MediaRecorder and tests generated PCM playback and control omission only. A reviewed audio envelope, broker authorization, content verification, storage, deletion and cross-platform playback tests are still required before wiring this into the composer. Do not send audio through the image or text endpoints.
 
-## Bell integration on #419
+## Bell integration on #420
 
 Retain #418 grouping, avatar lifetime, read routing and session checks when changing the conversation entry. Run notifications-center and installed-group-dm on both engines, plus upgrade and rollback. Keep independent authorization holds.
 
-## Message action rendering and #419 compatibility
+## Message action rendering and #420 compatibility
 
-#383 preserves the artwork, scanner, viewer, deck title, shared panel and viewer motion changes through #419. A 24-message group previously created 23 opacity transitions when dismissing the actions menu. Keep the selected content in place and use one clipped shade in direct and group conversations. Check both engines, a tall message and return from the menu. Keep the #419 additive rollback reference and all independent authorization and protected service holds. Earlier baselines below are historical.
+#383 preserves the artwork, scanner, viewer, deck title, shared panel and viewer motion changes through #420. A 24-message group previously created 23 opacity transitions when dismissing the actions menu. Keep the selected content in place and use one clipped shade in direct and group conversations. Check both engines, a tall message and return from the menu. Keep the #420 additive rollback reference and all independent authorization and protected service holds. Earlier baselines below are historical.
 
 ## Installed conversation gestures and layout
 
 #383 tracks the fixed swipe sample separately from settled reply geometry. After the overloaded WebKit failure on #389, keep reporting extra settle time and verify both chat types, reduced motion and hardware keyboard transitions. The additional wait is bounded and does not certify motion performance.
 
-Codex owns `work/social-gesture-refinement` on #419 (`e00c854`). PR #383 retains #384 guest styling and #385 notification CSS. Retain the #387 stats stylesheet. Keep the #388 library heading and app pin. Preserve the #389 pricing resolver and cache pins. Keep #390 artwork and cache pins. Preserve #391 market covers. Retain #392 stable prices and #393 Commander framing. Preserve #399 source recovery, cover editing and privacy updates. Retain #400 through #404 Decklist save, NEW badge, removal and heading changes. Keep #405 floating confirmations and persistent actionable warnings. Retain the shared card panel and use #419 for additive rollback, keeping new paths available. See the PR for exact mobile and cache verification. Independent review and production verification remain open. Compare the conversation modules to friends-touch, group-touch, touch-tools and emoji-touch. The active stylesheet replaces motion.css and touch.css. All previous resources remain available for cache misses and additive rollback. No storage, session, service, presence or reaction flag changes.
+Codex owns `work/social-gesture-refinement` on #420 (`50d1e7c`). PR #383 retains #384 guest styling and #385 notification CSS. Retain the #387 stats stylesheet. Keep the #388 library heading and app pin. Preserve the #389 pricing resolver and cache pins. Keep #390 artwork and cache pins. Preserve #391 market covers. Retain #392 stable prices and #393 Commander framing. Preserve #399 source recovery, cover editing and privacy updates. Retain #400 through #404 Decklist save, NEW badge, removal and heading changes. Keep #405 floating confirmations and persistent actionable warnings. Retain the shared card panel and use #420 for additive rollback, keeping new paths available. See the PR for exact mobile and cache verification. Independent review and production verification remain open. Compare the conversation modules to friends-touch, group-touch, touch-tools and emoji-touch. The active stylesheet replaces motion.css and touch.css. All previous resources remain available for cache misses and additive rollback. No storage, session, service, presence or reaction flag changes.
 
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Make the two card viewer handoffs atomic
+
+The owner’s 123-frame recording captures the regular card viewer reappearing after the deck is already visible. The delayed Back fixture now requires physical DOM teardown before asynchronous routing, including a late hash refresh. The full-screen path also had a separately reproduced race: a delayed decoded DFC face could still start a rotation on a closing bitmap. Close now invalidates the decode generation, cancels all owned face/carousel animations and hands the already-decoded image back directly to the regular viewer. Keep the original deck scrim in place while the shared transition fades the controls, so it never exposes the deck through two changing mattes. Reduce composited layers by moving the carousel as a unit and tinting side previews without per-card filters. Existing reduced-motion behavior, printing controls, glass design and scroll anchors remain. An idempotent completion fallback prevents a WebKit compositor event that never arrives from stranding a modal. No role or account changes.
+
+Release gates: real rendered WebKit and Chromium screenshots, 100 mixed transitions and stale callback checks per engine, pinch/DFC/navigation regressions, exact approved Pages and same-install shipping rollback. A mobile browser profile does not measure physical hardware refresh performance.
+
 
 ## Preserve commander artwork composition in the actual cover viewport
 

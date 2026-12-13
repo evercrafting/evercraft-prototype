@@ -12,7 +12,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
    const animate=Element.prototype.animate;
    Element.prototype.animate=function(...args){
     const motion=animate.apply(this,args);
-    if(window.holdSharedTransition&&(this.closest(".lb.is-shared-moving")||this.matches(".viewer.lb-source-fading"))){
+    if(window.holdSharedTransition&&(this.closest(".lb.is-shared-moving")||this.matches(".viewer.lb-source-fading .v-content"))){
       motion.pause();
       motion.currentTime=0;
     }
@@ -45,15 +45,15 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   const settled=()=>p.waitForFunction(()=>document.querySelector(".lb.in:not(.is-shared-moving) .lb-img"));
   async function snapshotAt(ms){
    return await lb.evaluate(async(el,ms)=>{
-    const children=[el,...el.querySelectorAll("*"),document.querySelector(".viewer")].filter(Boolean);
+    const children=[el,...el.querySelectorAll("*"),document.querySelector(".viewer .v-content")].filter(Boolean);
     const animations=children.flatMap(node=>node.getAnimations());
     assertNeverEmpty();
     function assertNeverEmpty(){if(!animations.length)throw new Error("Shared animation not active");}
     for(const animation of animations){animation.pause();animation.currentTime=ms;}
     await new Promise(requestAnimationFrame);
     const img=el.querySelector(".lb-img:not([aria-hidden])"),r=img.getBoundingClientRect();
-    return {x:r.x,y:r.y,width:r.width,height:r.height,under:Number(getComputedStyle(document.querySelector(".viewer")).opacity),
-      shade:Number(getComputedStyle(el.querySelector(".lb-bg")).opacity),shown:el.querySelectorAll(".lb-img").length,photo:img.currentSrc};
+    return {x:r.x,y:r.y,width:r.width,height:r.height,under:Number(getComputedStyle(document.querySelector(".viewer .v-content")).opacity),
+      shade:Number(getComputedStyle(el.querySelector(".lb-bg")).opacity),regularScrim:Number(getComputedStyle(document.querySelector(".viewer .scrim")).opacity),shown:el.querySelectorAll(".lb-img").length,photo:img.currentSrc};
    },ms);
   }
   await p.evaluate(()=>window.holdSharedTransition=true);
@@ -63,6 +63,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   assert(halfway.width>source.width+8,JSON.stringify({halfway,source}));
   assert(halfway.under>0&&halfway.under<1&&halfway.shade>0&&halfway.shade<1);
   assert.equal(halfway.shown,1);
+  assert.equal(halfway.regularScrim,1,"the underlying deck matte remains in force as the viewer controls crossfade");
   assert.equal(await center.evaluate(el=>getComputedStyle(el).visibility),"hidden");
   if(process.env.EVERCRAFT_SHARED_SCREEN)await p.screenshot({path:process.env.EVERCRAFT_SHARED_SCREEN+device.replace(/ /g,"-")+"-expand.png"});
   await close.evaluate(el=>el.click());
