@@ -130,7 +130,10 @@ const art=path.resolve(__dirname,"../img/ghoulcaller-gisa-lg.webp");
     await swipe(124);
     await settled();
     assert.equal((await state()).i,0,"the first card cannot wrap to the last");
-    assert.equal(await page.evaluate(()=>cardMotion.length),0);
+    const boundaryMotions=await page.evaluate(()=>cardMotion);
+    assert(boundaryMotions.length<=1&&boundaryMotions.every(motion=>motion.keyframes.at(-1).transform==="none"),
+      "a boundary drag may settle but cannot be a slide");
+    await page.evaluate(()=>{cardMotion.length=0;});
     await swipe(-124);
     await page.waitForFunction(()=>window.__ec.LB().i===1);
     await settled();
