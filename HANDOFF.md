@@ -1,3 +1,10 @@
+## Make the two card viewer handoffs atomic
+
+The owner’s 123-frame recording captures the regular card viewer reappearing after the deck is already visible. The delayed Back fixture now requires physical DOM teardown before asynchronous routing, including a late hash refresh. The full-screen path also had a separately reproduced race: a delayed decoded DFC face could still start a rotation on a closing bitmap. Close now invalidates the decode generation, cancels all owned face/carousel animations and hands the already-decoded image back directly to the regular viewer. Keep the original deck scrim in place while the shared transition fades the controls, so it never exposes the deck through two changing mattes. Reduce composited layers by moving the carousel as a unit and tinting side previews without per-card filters. Existing reduced-motion behavior, printing controls, glass design and scroll anchors remain. No role or account changes.
+
+Release gates: real rendered WebKit and Chromium screenshots, 100 mixed transitions and stale callback checks per engine, pinch/DFC/navigation regressions, exact approved Pages and same-install shipping rollback. A mobile browser profile does not measure physical hardware refresh performance.
+
+
 ## Preserve commander artwork composition in the actual cover viewport
 
 The Overview banner painted a minimum-scale cover into an artwork region as tall as 700px while the deck information controlled its height. For a 626 × 457 source this forced a large width overscan, even without zoom. A single edge-to-edge art viewport now follows the actual title-free source dimensions independently of the deck controls, with bounded proportions for very wide and portrait art. Library tiles retain the existing content grid; the lower gradient finishes on the deck surface color before any remaining information area. No artwork duplicates, blur, padding strips, masks on the new Overview presentation, or source swapping.
