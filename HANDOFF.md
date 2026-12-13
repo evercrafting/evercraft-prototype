@@ -1,3 +1,7 @@
+## Discovery detail compatibility on #386
+
+Retain #437 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
 ## New Releases compatibility on #386
 
 Retain #435 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
@@ -259,6 +263,12 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Make discovery card details and Add to Deck safe and compact
+
+`work/card-detail-add-integrated` follows Pages #435. The former discovery Add button opened an inline list and ran the generic draft mutator with validation messages silenced; opening the working copy then allowed an off-color draft to be saved. The shared overlay now puts the compact Add action with essential card metadata and opens one separate, searchable deck selector with exact commander covers, labels, color identity and counts. The card and its scroll state remain mounted. Discovery no longer writes Test Next records; existing deck-management, Upgrades, Playtest and saved Test Next records remain unchanged. Unreleased cards can use their existing verified release reminder.
+
+[Card detail and Add to Deck acceptance](docs/CARD-DETAIL-ACCEPTANCE.md) tracks the fail-closed rules guard, exact printing/finish confirmation, compatible intentional drafts, same-revision save/Undo, scoped state preservation, privacy and required installed Pages evidence. No provider, infrastructure, account, scoring or recommendation change is needed.
 
 ## Align New Releases product reminder controls
 
