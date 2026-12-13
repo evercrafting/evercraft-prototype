@@ -59,7 +59,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     const dooms=page.locator("[data-release-id='secret_lair:doomsdrop']");
     await dooms.locator("img").evaluate(el=>el.decode());
     assert.match(await dooms.locator("img").getAttribute("src"),/doomsdrop-teaser/);
-    assert.match(await dooms.innerText(),/Sale date to be announced/);
+    assert.match(await dooms.innerText(),/See the official page for sale details/);
     await dooms.getByRole("link",{name:/Official drop teaser/}).waitFor();
     const pending=dooms.getByRole("checkbox",{name:/Remind me at release:/});await pending.check();
     assert.match(await dooms.locator(".release-reminder small").innerText(),/^Reminder set$/);
