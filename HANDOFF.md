@@ -1,3 +1,7 @@
+## Directory title compatibility on #422
+
+Retain #441 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
 ## Secret Lair feed compatibility on #422
 
 Retain #443 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
@@ -37,6 +41,10 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Restore Card Directory heading entrance
+
+`work/directory-title-motion` reconnects the Card Directory heading's existing ID to the shared text entrance used by Tools. It does not change the masthead, artwork, duration, easing, route, state or other animation behavior. Verify exact shared frames via the normal mobile navigation, no search/category replays, and the unchanged reduced-motion path. Release only after matching Pages shell verification and rollback.
 
 ## Recover missing Secret Lair announcements
 
