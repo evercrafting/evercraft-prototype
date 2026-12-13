@@ -6868,13 +6868,27 @@ function settleCardPull(panel,backdrop,from,to,dismiss,velocity,done){
   const options={duration,fill:"both"};
   const motion=panel.animate(keys.map(({offset,transform,opacity})=>({offset,transform,opacity})),options);
   const background=backdrop.animate(keys.map(({offset,shade:opacity})=>({offset,opacity})),options);
-  motion.onfinish=()=>{
+  let retired=false,watchdog;
+  function clear(){
+    clearTimeout(watchdog);
     motion.onfinish=null;
-    done();
-    motion.cancel();
-    background.cancel();
+  }
+  const finish=()=>{
+    if(retired)return;
+    retired=true;clear();
+    try{done();}finally{motion.cancel();background.cancel();}
   };
-  return {cancel(){motion.onfinish=null;motion.cancel();background.cancel();}};
+  motion.onfinish=finish;
+  function verifyCompletion(){
+    if(retired)return;
+    // A deliberately paused animation (e.g. an inspector) has not reached rest.
+    if(motion.playState==="paused"){watchdog=setTimeout(verifyCompletion,120);return;}
+    finish();
+  }
+  // WebKit can finish the style without delivering CSS compositor completion.
+  // Detach the owned presentation rather than depending on another input event.
+  watchdog=setTimeout(verifyCompletion,duration+120);
+  return {cancel(){retired=true;clear();motion.cancel();background.cancel();}};
 }
 function bindViewerPullToClose(carousel){
   const viewer=carousel.closest(".viewer"),body=carousel.closest(".v-body");
@@ -8188,6 +8202,7 @@ function hideSharedOrigin(view,node){
   node?.classList.add("lb-shared-source-hidden");
 }
 function stopSharedMotion(view){
+  clearTimeout(view.sharedWatchdog);view.sharedWatchdog=0;
   if(!view.sharedMotion)return;
   const old=view.sharedMotion;
   view.sharedMotion=null;
@@ -8210,12 +8225,19 @@ function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo
     el.animate([{opacity:shadeFrom},{opacity:shadeTo}],timing));
   const motions=[art,backdrop,underlay,...controls].filter(Boolean);
   view.sharedMotion=motions;
-  art.onfinish=()=>{
+  const finish=()=>{
     if(W!==view||view.sharedMotion!==motions)return;
     stopSharedMotion(view);
     view.d.classList.remove("is-shared-moving");
     done();
   };
+  art.onfinish=finish;
+  const verifyCompletion=()=>{
+    if(W!==view||view.sharedMotion!==motions)return;
+    if(art.playState==="paused"){view.sharedWatchdog=setTimeout(verifyCompletion,120);return;}
+    finish();
+  };
+  view.sharedWatchdog=setTimeout(verifyCompletion,duration+120);
 }
 function completeSharedEntry(view){
   if(W!==view)return;

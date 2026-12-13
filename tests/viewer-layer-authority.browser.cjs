@@ -15,6 +15,9 @@ const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs
     const rotation=frames?.some?.(entry=>entry.rotate);
     if(rotation&&this.matches('.lb-img')&&window.viewerProbe?.phase()==='closing')window.lateLayerTurns=(window.lateLayerTurns||0)+1;
     const scheduled=native.call(this,frames,...args);
+    if(window.dropViewerFinish&&this.matches('.viewer.v-dismissing .v-content,.lb.is-shared-moving .lb-img')){
+      Object.defineProperty(scheduled,'onfinish',{configurable:true,get:()=>null,set:()=>{}});
+    }
     if(window.holdReturn&&this.matches('.lb.is-shared-moving .lb-img,.lb.is-shared-moving .lb-bg,.viewer.lb-source-fading .v-content')){
       scheduled.pause();scheduled.currentTime=45;
     }
@@ -105,7 +108,8 @@ const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs
    // Poll on rendered frames, not fake timers.
    requestAnimationFrame(monitor);
    const next=()=>new Promise(requestAnimationFrame);
-   const until=async(test,label)=>{const deadline=performance.now()+6000;while(!test()){if(performance.now()>deadline)throw Error(label+' '+generation+' '+step+' '+location.hash);await next();}};
+   const idle=[];let idleAt=await next();for(let i=0;i<24;i++){const t=await next();idle.push(t-idleAt);idleAt=t;}idle.sort((a,b)=>a-b);
+   const until=async(test,label)=>{const deadline=performance.now()+6000;while(!test()){if(performance.now()>deadline)throw Error(label+' '+generation+' '+step+' '+location.hash+' '+JSON.stringify({class:document.querySelector('.viewer')?.className,inert:document.querySelector('.viewer')?.inert,phase:viewerProbe.phase(),effects:document.querySelector('.v-content')?.getAnimations().map(a=>[a.playState,a.currentTime])}));await next();}};
    const touch=(node,points,complete=true)=>{
     const fire=(kind,xy)=>{
      const point={clientX:xy[0],clientY:xy[1],identifier:1};
@@ -120,6 +124,7 @@ const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs
    const center=()=>document.querySelector('.viewer .slot:not(.side) .hi.on');
    const open=()=>{const el=pick();if(!el)throw Error('missing source tile');el.click();};
    for(generation=0;generation<opt;generation++){
+    window.dropViewerFinish=generation%10===7;
     track=true;previous=0;step='ordinary entry';open();
     await until(()=>center()?.complete&&center().naturalWidth,'viewer entry');
     const selected=center().currentSrc;step='enlargement';viewerProbe.open(center());
@@ -146,7 +151,7 @@ const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs
     count++;track=false;await next();
    }
    gap.sort((a,b)=>a-b);
-   return {count,violations,samples:gap.length,median:gap[Math.floor(gap.length/2)],p95:gap[Math.floor(gap.length*.95)]};
+   return {count,violations,samples:gap.length,idleRef:idle[12],median:gap[Math.floor(gap.length/2)],p95:gap[Math.floor(gap.length*.95)]};
   },{opt,original});
   assert.equal(result.count,opt);
   assert.deepEqual(result.violations,[]);
