@@ -24,15 +24,17 @@ const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playw
     await page.goto(base+"#/analysis/gandalf");
     assert.equal(await page.getByRole("button",{name:"Give analysis feedback"}).count(),0);
     await page.getByRole("button",{name:"Analyze deck",exact:true}).click();
-    const onScore=page.locator(".analysis-summary").getByRole("button",{name:"Give analysis feedback"});
+    const onScore=page.locator(".analysis-summary .analysis-feedback-entry");
     const prompt=page.getByRole("complementary",{name:"Analysis feedback invitation"});
     await prompt.waitFor();
     assert(await onScore.isEnabled());
+    assert.equal(await onScore.isVisible(),false,"the inline invitation replaces, rather than repeats, the usual button");
     assert(await prompt.evaluate(el=>{
       const box=el.getBoundingClientRect();
       const dock=document.getElementById("dock").getBoundingClientRect();
-      return box.top>=0&&box.bottom<=dock.top+1;
-    }),"the invitation is above the dock and visible without scrolling");
+      return el.closest(".analysis-summary")&&getComputedStyle(el).position!=="fixed"&&
+        box.top>=0&&box.bottom<=dock.top+1;
+    }),"the invitation stays in the score panel above the dock");
     await prompt.getByRole("button",{name:/Give feedback/}).click();
     const sheet=page.getByRole("dialog",{name:"How did the analysis do?"});
     await sheet.waitFor();

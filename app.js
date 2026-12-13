@@ -6173,10 +6173,6 @@ function showAnalysisFeedbackPrompt(deck,run){
     '<button class="analysis-feedback-prompt-action" type="button" data-a="analysisfeedback">'+
     '<strong>Did the analysis fit?</strong><span>Give feedback</span></button>'+
     '<button class="ib" type="button" data-a="analysis-feedback-dismiss" aria-label="Dismiss feedback prompt">'+m.x+'</button></aside>');
-  const prompt=slot.lastElementChild;
-  setTimeout(()=>{
-    if(prompt.isConnected&&!prompt.contains(document.activeElement))clearAnalysisFeedbackPrompt();
-  },14000);
 }
 I["analysis-feedback-dismiss"]=()=>clearAnalysisFeedbackPrompt({restoreFocus:true});
 I.analysisfeedback=()=>{

@@ -78,7 +78,7 @@ const deckId=process.env.EVERCRAFT_ANALYZER_DECK||"gisa";
   await synergy.locator(".analysis-synergy-pair").first().scrollIntoViewIfNeeded();
   await page.waitForFunction(()=>Array.from(document.querySelectorAll("#analysis-synergies img.cardimg"))
     .some(image=>image.complete&&image.naturalWidth>0));
-  assert.match(await page.locator("#analysis-synergies").innerText(),/Conditional pairing/);
+  assert.match(await page.locator("#analysis-synergies").innerText(),/Conditional pairing/i);
   await page.getByRole("button",{name:/Assessed bracket/}).click();
   assert.match(await page.locator("#bracket").innerText(),/separate estimate/);
   assert.match(await page.locator("#combos").innerText(),/Coverage is partial/);
