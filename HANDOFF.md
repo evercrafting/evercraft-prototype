@@ -1,3 +1,7 @@
+## Message actions on #427
+
+Recheck magnification with the keyboard visible in direct and group chats. Keep all #427 paths available for rollback. Independent release authorization and device acceptance remain open.
+
 ## Reply composer on #423
 
 #386 shares a persistent reply source and cancel button between the direct and group composer implementations. Verify that cancel after blur leaves the keyboard dismissed, keyboard users can return to the draft and opening the original leaves the draft intact. Keep #423 assets for additive rollback and respect the existing authorization holds.
@@ -160,6 +164,10 @@ Both composers use native field sizing where supported with one measured fallbac
 
 The separate voice-note module has no installed import, cache entry or approved upload path. Run tests/voice-note.browser.cjs for local capture with generated audio in Chromium, waveform, playback, seeking, cancellation and retry. The Linux WebKit build lacks MediaRecorder and tests generated PCM playback and control omission only. A reviewed audio envelope, broker authorization, content verification, storage, deletion and cross-platform playback tests are still required before wiring this into the composer. Do not send audio through the image or text endpoints.
 
+## Message actions on #427
+
+Recheck magnification with the keyboard visible in direct and group chats. Keep all #427 paths available for rollback. Independent release authorization and device acceptance remain open.
+
 ## Reply composer on #423
 
 #383 shares a persistent reply source and cancel button between the direct and group composer implementations. Verify that cancel after blur leaves the keyboard dismissed, keyboard users can return to the draft and opening the original leaves the draft intact. Keep #423 assets for additive rollback and respect the existing authorization holds.
@@ -181,6 +189,28 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Finish New Releases browsing and branding
+
+“WHAT’S NEXT / New Releases” replaces the former heading and menu label, not the existing `#/new` routes or release reminder IDs. Card Previews uses the shared three-column Directory card pattern with an independent list preference and a single date at each verified expansion heading. Individual precons retain exact artwork and their existing gradients and detail/price/source data; box art is about 12% larger and the reminder shares a compact footer with the disclosure. Secret Lair retains each verified image and source close by, grouping items by publisher schedule without treating a scheduled or past date as live inventory. The existing credited featured expansion is unchanged. The calendar-clock opens the same local reminder manager, with chronological saved entries, a separate undated group, individual removal and a native-style switch. No delivery or storage migration.
+
+See [Artwork standards](docs/ARTWORK-STANDARDS.md) for provenance, non-affiliation, embedded-notice and guest access requirements. Verify actual Chromium/WebKit screenshots, exact printing/reminder state, signed-out guest browsing, non-sticky tabs, and Pages upgrade/rollback before release. Routine physical-device acceptance remains separate.
+
+## Refine Directory framing and check genuinely new reveals
+
+The original archive art remains visible below the existing mobile safe-area glass without another spacer. Grid artwork dimensions stay fixed; card titles can wrap to two lines and enlarge controls retain 44px targets. Directory detail sheets distinguish announcement/legality, source and exact finish/printing, and the footer describes local deck storage without treating the bundled date as a market quote.
+
+Fits My Decks is gated on a current manual analysis, exact Commander eligibility, selected decks, ownership and evidence; newer cards are not automatic upgrades. A newly saved analysis remembers which release rows it evaluated so a genuinely new reveal can run through the existing evidence and no-infinite gates without reopening saved negative results. A legacy snapshot only gets that fallback with positive chronological reveal evidence, never a fallback sale/release timestamp alone. Preserve stale-deck behavior and exact saved recommendation records.
+
+## Refine the existing New in Magic product presentation
+
+Keep the credited Nauctis expansion feature intact. Future editorial art is admitted through the existing official product feed only when tied to the exact expansion or named drop, with publisher provenance and safe image handling. Surprise failures fall back to product packaging or text. Individual precon tiles keep the original exact box, restrained accent, verified date/MSRP/availability and collapsed details. Secret Lair uses exact official SKU promotional artwork where proven and labels Doomsdrop's official teaser without inventing a product. “Reminder set” is display copy; the existing saved/reminder and delivery paths are unchanged.
+
+## Finish the existing discovery and Library refinement
+
+The Card Directory browsing toolbar now scrolls with its own content. The header retains the existing primary-page backdrop and the dock retains its floating behavior. The five primary routes use the same single-layer immersive treatment. The three approved paintings use responsive WebP with an offline mobile rendition; see [Artwork standards](docs/ARTWORK-STANDARDS.md). Home and Tools preserve their original art, while the Tools-only CSS blur is removed. Commander Overview remains unchanged.
+
+New in Magic shows the official Nauctis expansion illustration with its credits and the exact Commander product box; unverified artwork, colors, dates or release times are never guessed. Keep the verified feed unchanged and the New Printings window at 45 days. Release proof belongs on the integration PR: real rendered mobile WebKit and Chromium, navigation and data regression, exact native Pages assets and rollback. Physical-device acceptance is separate.
 
 ## Refresh Card Directory and New in Magic discovery
 

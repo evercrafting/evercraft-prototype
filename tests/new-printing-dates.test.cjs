@@ -33,8 +33,8 @@ test('a dated candidate retains its true release date and existing window',()=>{
   assert.equal(shown.length,1);
   assert.equal(shown[0].released,'2026-12-09');
   assert.equal(shown[0].sl.id,'qa');
-  assert.equal(rows('2027-01-07',G).length,1);
-  assert.equal(rows('2027-01-08',G).length,0);
+  assert.equal(rows('2027-01-22',G).length,1);
+  assert.equal(rows('2027-01-23',G).length,0);
 });
 test('product still has the existing identifier, date, card pool and current official update',()=>{
   const z=releaseFeed.sl.find(x=>x.id===zetaId);

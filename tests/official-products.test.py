@@ -48,6 +48,43 @@ class OfficialProductTest(unittest.TestCase):
         _, pending = products.parse_product_page(markup.replace("2027.","2027 at 9:00 a.m."),url,EMPTY)
         self.assertEqual(pending[0]["start"],"2027-02-05")
 
+    def test_featured_expansion_keeps_box_and_admits_only_verified_collecting_art(self):
+        url = "https://magic.wizards.com/en/news/feature/collecting-ivory-harbor"
+        asset = "https://images.ctfassets.net/s5n2t79q9icq/a/b/Ivory_Harbor_1920x1080.webp"
+        box = "https://media.wizards.com/ivory-box.webp"
+        markup = f'''<title>Collecting Ivory Harbor | Magic: The Gathering</title>
+        <meta property="og:image" content="{asset}"><div id="article-body">
+        <p>Commander decks release on February 5, 2027.</p>
+        <img alt="Ivory Crew Commander Deck" src="{box}"></main>'''
+        decks, _ = products.parse_product_page(markup,url,EMPTY)
+        self.assertEqual(decks[0]["artwork"],box)
+        self.assertEqual(decks[0]["expansionArtwork"]["path"],asset)
+        self.assertEqual(decks[0]["expansionArtwork"]["source"],url)
+        for bad in [asset.replace("/s5n2t79q9icq/","/unrelated/"),asset.replace("1920x1080","640x360"),
+                    "https://other.example/Ivory_1920x1080.webp",asset.replace("Harbor_","Bundle_")]:
+            decks,_=products.parse_product_page(markup.replace(asset,bad),url,EMPTY)
+            self.assertNotIn("expansionArtwork",decks[0])
+        decks,_=products.parse_product_page(markup,WIZARDS+"ivory-harbor-commander-decklists",EMPTY)
+        self.assertNotIn("expansionArtwork",decks[0])
+
+    def test_drop_uses_only_exact_named_promo_and_keeps_source_credit(self):
+        url = WIZARDS+"secret-lair-ivory"
+        marquee = "https://media.wizards.com/ivory-promo_1920x1080.webp"
+        exact = "https://media.wizards.com/crew-promo_1200x720.webp"
+        prior = {"precons":[],"sl":[]}
+        markup = f'''<title>Secret Lair Ivory</title><meta property="og:image" content="{marquee}">
+        <div id="article-body"><p>This Superdrop launches on February 5, 2027.</p>
+        <a href="https://secretlair.wizards.com/us/en/example">Store</a>
+        <h2>Secret Lair: Ivory Crew</h2><ul><li>1x Example Card</li></ul>
+        <figure><img src="{exact}" alt="Secret Lair Ivory Crew official drop artwork">
+        <figcaption>Illustrated by Example Artist</figcaption></figure>
+        <h2>Secret Lair: Harbor Watch</h2><ul><li>1x Another Card</li></ul>
+        <figure><img src="{marquee}" alt="Superdrop Bundle Artwork"></figure></main>'''
+        _,drops=products.parse_product_page(markup,url,prior)
+        self.assertEqual(drops[0]["promotionalArtwork"]["path"],exact)
+        self.assertEqual(drops[0]["promotionalArtwork"]["credit"],"Illustrated by Example Artist")
+        self.assertNotIn("promotionalArtwork",drops[1])
+
     def test_source_conflict_does_not_invent_a_release(self):
         paragraphs = ["Decks release on February 5, 2027.", "Decks release on February 6, 2027."]
         self.assertIsNone(products.date_matches(paragraphs,[r"release on {date}"]))

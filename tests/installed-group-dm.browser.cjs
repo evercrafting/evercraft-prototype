@@ -1069,6 +1069,30 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await hold(b,source,true);
   await hold(b,source);
   await capture(b,'hold');
+  // Emulate a panned, magnified visual viewport above a software keyboard.
+  assert(await b.screen.locator('.chat-actions[open]').evaluate(async menu=>{
+    const v=visualViewport,r=document.querySelector('.chat-selected').getBoundingClientRect();
+    const size={width:innerWidth/2,height:innerHeight/5,offsetLeft:Math.max(0,r.left-18),
+      offsetTop:Math.max(0,r.bottom-innerHeight/5+8),scale:2};
+    const resize=async()=>{
+      v.dispatchEvent(new Event('resize'));
+      v.dispatchEvent(new Event('scroll'));
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    };
+    const original=menu.offsetWidth;
+    let fits;
+    try{
+      for(const [key,value] of Object.entries(size))Object.defineProperty(v,key,{configurable:true,value});
+      await resize();
+      const m=menu.getBoundingClientRect();
+      fits=menu.open&&m.left>=v.offsetLeft+11&&m.top>=v.offsetTop+11&&
+        m.right<=v.offsetLeft+v.width-11&&m.bottom<=v.offsetTop+v.height-11&&menu.scrollWidth<=menu.clientWidth+1;
+    }finally{
+      for(const key of Object.keys(size))delete v[key];
+      await resize();
+    }
+    return fits&&menu.offsetWidth===original;
+  }),'message actions fit the visible viewport and recover their width');
   assert(await b.screen.locator('.chat-actions[open] time').isVisible());
   const selected=b.screen.locator('.chat-selected');
   assert.equal(await selected.evaluate(el=>getComputedStyle(el).userSelect||getComputedStyle(el).webkitUserSelect),'none');

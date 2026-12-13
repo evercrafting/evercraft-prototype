@@ -161,7 +161,7 @@ const results=[];
 
   // From an ordinary menu destination, system Back reveals the menu first.
   await menu.tap();
-  await drawer.getByRole('link',{name:'New in Magic'}).tap();
+  await drawer.getByRole('link',{name:'New Releases'}).tap();
   await page.waitForURL(/#\/new$/);
   await drawer.waitFor({state:'hidden'});
   await page.goBack();

@@ -4,6 +4,49 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {resolve}=require("node:path");
 const cards=require("./fixtures/viewer-printings.json");
 const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:3011/";
+async function assertScrollFlow(page,layout){
+  const initial=await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>{
+    const screen=document.querySelector(".directory-page");
+    screen.scrollTop=0;
+    const top=element=>element.getBoundingClientRect().top;
+    resolve({header:top(document.querySelector("#app>.bar")),dock:top(document.querySelector("#dock"))});
+  })));
+  const samples=await page.evaluate(async ()=>{
+    const screen=document.querySelector(".directory-page");
+    const toolbar=document.querySelector(".directory-toolbar");
+    const art=document.querySelector(".directory-section .directory-card-art");
+    const header=document.querySelector("#app>.bar");
+    const dock=document.querySelector("#dock");
+    const freeze=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    const read=()=>({scroll:screen.scrollTop,top:toolbar.getBoundingClientRect().top,bottom:toolbar.getBoundingClientRect().bottom,
+      art:art.getBoundingClientRect().top,header:header.getBoundingClientRect().top,dock:dock.getBoundingClientRect().top,
+      frost:!!document.querySelector("#app>.primary-header-frost")});
+    const poses=[];
+    for(const position of [0,12,29,70,150,288,412,620,850,744,336,162,738,387,73,0]){
+      screen.scrollTop=position;
+      await freeze();
+      poses.push(read());
+    }
+    // Interrupt a fast scroll in the opposite direction before a frame paints.
+    screen.scrollTop=650;
+    screen.scrollTop=290;
+    screen.scrollTop=440;
+    await freeze();
+    poses.push(read());
+    screen.scrollTop=0;
+    await freeze();
+    poses.push(read());
+    return poses;
+  });
+  assert.ok(samples.some(row=>row.scroll>300),layout+" fixture did not scroll enough to hit the old sticky threshold");
+  for(const row of samples){
+    assert.ok(Math.abs(row.top+row.scroll-samples[0].top)<=1.5,layout+" toolbar was pinned or moved at scroll "+row.scroll);
+    assert.ok(Math.abs(row.art-row.top-(samples[0].art-samples[0].top))<=1.5,layout+" controls moved independently of the artwork");
+    assert.ok(row.bottom<row.art,layout+" toolbar overlapped the artwork");
+    assert.ok(Math.abs(row.header-initial.header)<1.5&&Math.abs(row.dock-initial.dock)<1.5,layout+" shared app chrome moved");
+    assert.ok(row.frost,layout+" normal primary header frost disappeared during scroll");
+  }
+}
 async function run(engine,device){
   const browser=await (engine==="webkit"?webkit:chromium).launch(engine==="webkit"?{}:{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
   const context=await browser.newContext({...devices[device],serviceWorkers:"block",reducedMotion:"reduce"});
@@ -41,9 +84,10 @@ async function run(engine,device){
     const grid=page.locator(".directory-grid");
     await grid.locator(".directory-card").first().waitFor();
     assert.equal((await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns)).split(" ").length,3);
-    assert.equal(await page.locator(".directory-hero img").evaluate(el=>el.naturalWidth),1536);
+    assert.ok(await page.locator(".directory-hero img").evaluate(el=>el.naturalWidth>=740));
     assert.equal(await grid.locator(".directory-card-art img").first().evaluate(el=>getComputedStyle(el).objectFit),"contain");
     assert.ok(await grid.locator(".directory-card-art").first().evaluate(el=>Math.abs(el.offsetWidth/el.offsetHeight-146/204)<.025),"full card frame must not collapse into a strip");
+    await assertScrollFlow(page,"grid");
     if(process.env.EVERCRAFT_DIRECTORY_SCREENSHOTS){
       await page.evaluate(()=>document.fonts.ready);
       await page.waitForFunction(()=>document.querySelectorAll(".directory-grid img[src^=\"img/upcoming/\"]").length>0);
@@ -51,6 +95,7 @@ async function run(engine,device){
     }
     await page.getByRole("button",{name:"List view"}).tap();
     await page.locator(".directory-list").first().waitFor();
+    await assertScrollFlow(page,"list");
     await page.reload();
     assert.equal(await page.getByRole("button",{name:"List view"}).getAttribute("aria-pressed"),"true");
     await page.getByRole("button",{name:"Advanced filters"}).tap();
@@ -64,6 +109,7 @@ async function run(engine,device){
     const row=page.locator('.directory-card[data-cxpick="sol-ring"]');
     await row.waitFor().catch(async error=>{console.error(await page.evaluate(()=>({route:location.hash,prefs:JSON.parse(localStorage.ec5).prefs,body:document.querySelector("#cres")?.innerText.slice(0,400),bar:document.querySelector("[data-a=cxfilter]")?.getAttribute("aria-label")})),terms,errors);throw error});
     assert.match(await row.innerText(),/Commander 2021 · #271 · Legality unverified/);
+    assert.match(await row.innerText(),/Foil/);
     assert.match(await row.innerText(),/\$7\.25/);
     await row.tap();
     const sheet=page.locator(".cdsheet");
@@ -86,7 +132,11 @@ async function run(engine,device){
     await page.locator('a[href="#/cards"]').first().tap();
     await page.waitForFunction(expected=>Math.abs(document.querySelector(".directory-page")?.scrollTop-expected)<4,position);
     assert.deepEqual(errors,[]);
-    console.log(engine+" / "+device+": grid, filters, exact printing/finish/price, unknown legality, actionable empty state, preferences and session scroll PASS");
+    console.log(engine+" / "+device+": grid/list slow, fast and reverse scroll flow, unchanged header/dock/frost, filters, exact printing/finish/price, unknown legality, actionable empty state, preferences and session scroll PASS");
   }finally{await browser.close()}
 }
-(async()=>{await run("chromium","Pixel 7");await run("webkit","iPhone 13")})().catch(error=>{console.error(error);process.exitCode=1});
+(async()=>{
+  const selection=process.env.EVERCRAFT_DIRECTORY_ENGINE;
+  if(!selection||selection==="chromium")await run("chromium","Pixel 7");
+  if(!selection||selection==="webkit")await run("webkit","iPhone 13");
+})().catch(error=>{console.error(error);process.exitCode=1});
