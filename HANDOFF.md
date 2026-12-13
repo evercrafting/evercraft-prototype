@@ -1,3 +1,7 @@
+## Installed diagnostics and the #431 shell on #422
+
+The accumulating worker identifier exceeded the installed diagnostic limit. A short digest now represents the historical labels between chat1 and diagnostics1 in the worker identifier and matching HTML marker. Retain the full app and stylesheet URLs. Run install-update and verify both build values on the phone. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.
+
 ## Preserve the #430 Directory recommendations on #422
 
 Keep the New Releases artwork, Directory prices and the matching app URL and integrity entries. Repeat phone upgrades and notification routing before integration. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.
@@ -13,6 +17,10 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Refine Deck Analyzer as a dashboard
+
+Use [Analyzer presentation standard](docs/ANALYZER-PRESENTATION.md) for hierarchy, accessibility, shared CSS material, score transparency, art and privacy. Keep the molten dial and its existing lifecycle. Strategy, separate bracket and Find Upgrades now lead; score/Deck snapshot/roles use disclosures backed by the saved report and exact deck list, estimated combos explicitly remain partial, and completed comparable history can show score change. The scoring engine, recommendation pipeline, storage, privacy controls and release data are unchanged. Candidate branch: `work/deck-analyzer-dashboard`. Release after mobile Chromium/WebKit visual and interaction checks, Playwright score/history/feedback regressions, versioned Pages and rollback verification, then separate physical handset QA.
 
 ## Improve Card Directory’s personalized recommendations
 
