@@ -2842,3 +2842,49 @@ body.chrome .home-original-art .home-masthead-art{
 body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-original-art{
   margin-bottom:max(-41px,calc(var(--glass-bar-height) + 7px - 56.28vw));
 }
+
+
+/* Publisher drop marketing images keep their whole composition. */
+.magic-screen .release-card .release-drop-promo{aspect-ratio:16/9;height:clamp(158px,59vw,262px);max-height:270px}
+.magic-screen .release-drop-attribution{
+  margin:-5px 0 0;color:var(--muted);font-size:.72rem;line-height:1.4;
+}
+.magic-screen .release-drop-attribution .release-source{font-size:inherit}
+
+/* Individual Commander decks, not expansion features or Secret Lair. Swatches
+   are sampled from the exact verified box assets (dominant weighted hue in the
+   opaque, colored artwork). Unknown products stay charcoal rather than guessing.
+   Keep gradients CSS-only: no canvas, image decode, filter, or duplicate paint. */
+.magic-screen .precon-release[data-release-id="precon:nac:blood-in-the-water"]{--precon-swatch:#283e57}
+.magic-screen .precon-release[data-release-id="precon:nac:merfolk-regiment"]{--precon-swatch:#22445c}
+.magic-screen .precon-release[data-release-id="precon:nac:seal-the-deal"]{--precon-swatch:#283d56}
+.magic-screen .precon-release[data-release-id="precon:nac:terrors-of-the-abyss"]{--precon-swatch:#21385a}
+.magic-screen .precon-release[data-release-id="precon:trc:federation-fleet"]{--precon-swatch:#193964}
+.magic-screen .precon-release[data-release-id="precon:trc:klingon-fury"]{--precon-swatch:#491e2d}
+.magic-screen .precon-release[data-release-id="precon:trc:landing-party"]{--precon-swatch:#1078af}
+.magic-screen .precon-release[data-release-id="precon:trc:we-are-the-borg"]{--precon-swatch:#766c3b}
+.magic-screen .precon-release.box{
+  --precon-ink:#121416;
+  background:var(--precon-ink);
+  background:
+    radial-gradient(ellipse at 50% 8%,color-mix(in srgb,var(--precon-swatch,#282e33) 47%,var(--precon-ink)),transparent 70%),
+    linear-gradient(163deg,color-mix(in srgb,var(--precon-swatch,#282e33) 24%,var(--precon-ink)),var(--precon-ink) 77%);
+  border-color:var(--ec-glass-edge);
+}
+.magic-screen .precon-release .release-top{padding:8px 14px 7px}
+.magic-screen .precon-release .release-top.has-art{gap:6px;padding-top:8px}
+.magic-screen .precon-release .release-art{height:clamp(165px,55vw,263px)}
+.magic-screen .precon-release .release-heading h3{
+  font-size:clamp(19px,5.3vw,25px);line-height:1.14;
+}
+.magic-screen .precon-release .magic-product-meta{gap:2px 9px;margin-block:5px 4px}
+.magic-screen .precon-release .release-status{font-size:12px;font-weight:600;margin-top:3px}
+.magic-screen .precon-release .release-details{margin-inline:14px}
+.magic-screen .precon-release .release-details>summary{
+  min-height:44px;padding-block:10px;
+}
+.magic-screen .precon-release .release-details:not([open])>summary{border-bottom:0}
+.magic-screen .precon-release .release-details>summary:focus-visible{
+  outline:2px solid var(--chrome-accent);outline-offset:-2px;border-radius:4px;
+}
+.magic-screen .precon-release .release-reminder{margin-bottom:7px}

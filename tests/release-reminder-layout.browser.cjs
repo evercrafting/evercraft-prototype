@@ -47,7 +47,7 @@ async function main() {
       const toggle = reminders.first().getByRole("checkbox");
       await toggle.tap();
       assert.equal(await toggle.isChecked(),true);
-      assert.match(await reminders.first().textContent(), /Saved for this inbox/);
+      assert.match(await reminders.first().textContent(), /Reminder set/);
       await page.reload();
       assert.equal(await toggle.isChecked(), true);
       await toggle.uncheck();

@@ -50,7 +50,7 @@ const feed={...JSON.parse(fs.readFileSync("feed5.json","utf8")),sl:[]};
       await checkbox(future).check();
       await checkbox(dateOnly).check();
       await checkbox(announced).check();
-      await tile(dateOnly).getByText("Saved. Waiting for sale time.",{exact:true}).waitFor();
+      await tile(dateOnly).getByText("Reminder set",{exact:true}).waitFor();
       const deck=await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.ec5).decks.fixture));
       await page.reload();
       await checkbox(future).waitFor();
