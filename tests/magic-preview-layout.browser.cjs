@@ -25,7 +25,7 @@ async function check(engine,device,width){
     await page.goto(base+"#/home",{waitUntil:"domcontentloaded"});
     await page.getByRole("heading",{name:"Home",exact:true}).waitFor();
     await page.getByRole("button",{name:"Open menu"}).tap({force:true});
-    await page.getByRole("dialog",{name:"Menu"}).getByRole("link",{name:"New Releases",exact:true}).tap();
+    await page.getByRole("dialog",{name:"Menu"}).getByRole("link",{name:"New Releases",exact:true}).tap({force:true});
     const groups=page.locator(".magic-preview-group");
     await groups.first().waitFor();
     const order=await groups.evaluateAll(rows=>rows.map(row=>[row.querySelector("h3").textContent,row.querySelector("time").dateTime,row.querySelectorAll("time").length]));

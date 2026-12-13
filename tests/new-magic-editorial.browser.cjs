@@ -18,7 +18,7 @@ async function compare(engine,device,width){
     await page.getByRole("heading",{name:"Home",exact:true}).waitFor();
     await page.getByRole("button",{name:"Open menu"}).tap({force:true});
     await page.getByRole("dialog",{name:"Menu"}).getByRole("link",{name:"New Releases",exact:true}).tap({force:true});
-    await page.getByRole("heading",{name:"New Releases"}).waitFor();
+    await page.getByRole("heading",{name:"New Releases",exact:true}).waitFor();
     assert.equal(await page.locator(".magic-kicker").innerText(),"WHAT’S NEXT");
     assert.equal(await page.getByRole("searchbox",{name:"Search new releases"}).getAttribute("placeholder"),"Search new releases");
     assert.equal(await page.locator(".magic-screen").getByRole("link",{name:"Legal & artwork credits"}).getAttribute("href"),"./privacy.html#artwork-credits");
