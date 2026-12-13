@@ -1,3 +1,7 @@
+## Viewer return compatibility on #422
+
+Retain #442 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
 ## Directory title compatibility on #422
 
 Retain #441 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
@@ -41,6 +45,16 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Keep the current fullscreen card when minimizing a discovery gallery
+
+The full-screen release gallery commits its own exact position, but the prior Directory return skipped the regular detail handoff and uncovered the original card. A mounted Directory gallery now transfers its last committed exact entry (UUID first; exact collection key only if no UUID is available), selected finish and available face to the detail sheet before revealing it. An unchanged entry keeps its existing sheet; the grid, scroll, category and focus context stay in place. Alternate-print viewers that are not swiping a release gallery keep their existing return path. Scope is viewer #442 only. Regression: Upcoming Gargantos → Hela’s Arcanum, reverse navigation, X/swipe/Back/Escape, DFC and same-name exact New Printings. No release feed, saved decks or purchase-link changes. Entering full screen owns arrow navigation; minimizing reconciles an associated Back event without intercepting normal routing. The returning sheet skips a redundant second entrance.
+
+## Smooth the shared full-screen swipe return
+
+`work/wind-crystal-viewer-return-integrated` fixes the Decklist regular-to-enlarged viewer return, reproduced with exact The Wind Crystal FIN #330 in a synthetic deck. The fullscreen partial drag already lowers shade and moves the bitmap down. The previous return used that reduced shade to shorten the reverse, then immediately applied a fast ease-out up and faded the underlying viewer at the same rate. This makes the release feel like an artwork position/size jump and reveal flash even with one bitmap. The swipe-specific return starts at its actual painted position, uses a bounded duration based on traveled geometry (not opacity), eases into its reversal and delays the early shade/content reveal. Ordinary button closing and opening retain their existing feel. X or Back interrupting an unfinished swipe rebound now uses the same stabilized return; neither normal interruption duration nor swipe duration depends on matte opacity. The shared layer still hands the same decoded image to the regular viewer before Back, restores its exact printing/finish and Decklist scroll, and retains stable routes, gesture, artwork, material and data contracts.
+
+Release evidence: exact FIN #330 mobile rendered contact/return, including interruption, plus the existing 100 mixed cycle viewer ownership suite in Chromium and WebKit, DFC/zoom/rollback and exact installed Pages artifacts. Real devices and physical frame pacing are separate acceptance evidence. An authorized prior Pages revision must remain available for rollback.
 
 ## Restore Card Directory heading entrance
 
