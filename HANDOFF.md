@@ -1,3 +1,9 @@
+## Price Scanner result presentation
+
+`work/scanner-market-price-panel` follows #408. The live camera and photo result display uses the same smoked charcoal surface and exact edition art, with a roughly 32 px primary quote, responsive long-number sizing and a quieter provenance label. The selected edition, collector number, finish and certainty remain visible. Price-only refreshes update the mounted quote without replacing its artwork or controls. No camera operation, recognition, scan scheduling, confirmation, price resolver, checkout or saved data changes.
+
+Verify continuous camera/photo fixtures, same exact foil/nonfoil quote, estimates and stale-quote refresh, narrow-screen long totals, and same-install rollback. Desktop phone profiles are not hardware tests. #408 is the exact rollback target. Use normal Pages release checks and verify pinned live assets.
+
 ## Adaptive deck artwork and final card detail polish
 
 `work/adaptive-deck-art-card-detail` follows live #407. Covers on Home, Decks, Overview, and Decklist fit the selected illustration at its original aspect ratio, then use a softly blended extension of the same asset where needed. Custom selected artwork follows the same layout unless it has explicit positioning. Saved manual and legacy positions remain intact; Reset returns to adaptive framing for the selected art. This does not change artwork sources, purchases, storage keys, or deck data. The shared card detail panel adds a quiet verified-legality check, trims vertical spacing, and slightly reveals more of the underlying surface without increasing blur.
