@@ -5742,15 +5742,52 @@ function decklistSearchResults(sections=pa(),empty=true){
   }).join("");
   return results||(empty&&query?'<p class="empty">No card in this deck matches “'+o(b.q)+'”.</p>':"");
 }
+let decklistSearchAnchor=null;
+function decklistFind(){
+  return '<div class="search decklist-find"><label for="q" aria-hidden="true">'+m.search+'</label>'+
+    '<input id="q" type="search" aria-label="Find in Deck" placeholder="Find in Deck" value="'+o(b.q)+'" autocomplete="off" enterkeyhint="search">'+
+    '<button type="button" class="decklist-clear-find" aria-label="Clear Find in Deck"'+(b.q?"":" hidden")+'>'+m.x+'</button></div>';
+}
+function bindDecklistFind(input){
+  const clear=input.parentElement.querySelector(".decklist-clear-find");
+  const update=()=>{
+    clear.hidden=!input.value;
+    updateDecklistSearch(input);
+  };
+  input.addEventListener("input",update);
+  clear.addEventListener("click",()=>{
+    input.value="";
+    input.focus({preventScroll:true});
+    update();
+  });
+  input.addEventListener("keydown",event=>{
+    if(event.isComposing||document.querySelector(".viewer,.sheet,.drawer")||!["Escape","Enter"].includes(event.key))return;
+    event.preventDefault();
+    if(event.key==="Escape"&&input.value){
+      input.value="";
+      update();
+    }
+    input.blur();
+  });
+}
 function updateDecklistSearch(input){
   const results=document.getElementById("decklist-results");
   if(!results||b.q===input.value)return;
+  const main=document.getElementById("listmain"),query=input.value.trim(),wasSearching=!!b.q.trim();
+  if(query&&!wasSearching)decklistSearchAnchor={deck:b.id,y:main.scrollTop,tile:bi()};
   b.q=input.value;
   results.innerHTML=decklistSearchResults();
   Xn(results);
   Qa(results);
   refreshDecklistSelection();
   refreshDeckNewCardBadges();
+  if(!query&&wasSearching&&decklistSearchAnchor?.deck===b.id){
+    const {y,tile}=decklistSearchAnchor;
+    decklistSearchAnchor=null;
+    main.scrollTop=y;
+    const restored=tile&&document.getElementById(tile.id);
+    if(restored?.offsetParent)main.scrollTop+=restored.getBoundingClientRect().top-tile.top;
+  }
   ha();
 }
 function decklistJumpButtons(n){return n.map(function(i){return'<button data-jump="'+i+'">'+o(decklistSectionLabel(i))+' <span class="n" data-cnt="'+i+'">'+Wa(decklistCards(i))+"</span></button>"}).join("")+'<button data-jump="Tokens">Tokens <span class="n" data-cnt="Tokens">'+on().length+'</span></button>'}
@@ -5772,22 +5809,19 @@ function refreshDecklistSelection(){
     if(selection)button.setAttribute("aria-pressed",String(selected));
     else button.removeAttribute("aria-pressed");
   }
-  const mode=main.querySelector("[data-a=decklist-select]");
-  if(mode){
-    mode.textContent=selection?"Done selecting":"Select";
-    mode.setAttribute("aria-pressed",String(!!selection));
-  }
   const bar=main.querySelector("#decklist-selection");
   if(bar){
     bar.hidden=!selection;
     bar.querySelector("span").textContent=(selection?.size||0)+" selected";
-    bar.querySelector("button").disabled=![...(selection||[])].some(slug=>!decklistProtected(slug));
+    bar.querySelector("[data-a=decklist-batch-confirm]").disabled=![...(selection||[])].some(slug=>b.qty[slug]>0&&!decklistProtected(slug));
   }
 }
 I["decklist-select"]=function(){
   if(M.base!=="list")return;
+  K(false);
   decklistSelection=decklistSelected()?null:{deck:b.id,cards:new Set()};
   refreshDecklistSelection();
+  document.querySelector(decklistSelected()?'#decklist-selection [data-a=decklist-select]':'#listmain [data-a=decklist-organize]')?.focus({preventScroll:true});
 };
 document.addEventListener("click",event=>{
   const button=event.target.closest?.("#decklist-results .gc>.open"),selection=decklistSelected();
@@ -5829,14 +5863,16 @@ I["decklist-batch-remove"]=function(){
 function decklistLayout(){
   return h.prefs.decklistLayout==="list"?"list":"grid";
 }
-function decklistLayoutControls(){
-  return '<div class="decklist-layout-bar" role="group" aria-label="Decklist layout">'+
-    ["grid","list"].map(layout=>'<button type="button" class="btn sm" data-a="decklist-layout" data-v="'+layout+'" aria-pressed="'+(decklistLayout()===layout)+'">'+
-      (layout==="grid"?m.grid:m.list||"")+(layout==="grid"?"Grid":"List")+"</button>").join("")+'<button type="button" class="btn sm" data-a="decklist-organize">Organize</button><button type="button" class="btn sm" aria-pressed="false" data-a="decklist-select">Select</button></div>'+
-    '<div class="decklist-selection-bar" id="decklist-selection" hidden><span role="status">0 selected</span><button type="button" class="btn sm" data-a="decklist-batch-confirm" disabled>Remove</button></div>';
+function decklistCategoryControls(sections){
+  const options=D+'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
+  return '<div class="decklist-category-tools"><div class="jump" id="jump" role="navigation" aria-label="Jump to section">'+decklistJumpButtons(sections)+'</div>'+
+    '<button type="button" class="decklist-options" aria-label="Decklist options" title="Decklist options" aria-haspopup="dialog" data-a="decklist-organize">'+options+'</button></div>'+
+    '<div class="decklist-selection-bar" id="decklist-selection" hidden><span role="status">0 selected</span>'+
+    '<button type="button" class="btn sm" data-a="decklist-batch-confirm" disabled>Remove</button><button type="button" class="btn sm" data-a="decklist-select">Done</button></div>';
 }
-I["decklist-layout"]=function({v},button){
-  if(M.base!=="list"||!["grid","list"].includes(v)||decklistLayout()===v)return;
+I["decklist-layout"]=function({v}){
+  if(M.base!=="list"||!["grid","list"].includes(v))return;
+  if(decklistLayout()===v){K();return}
   const main=document.getElementById("listmain"),anchor=bi();
   if(!main)return;
   const previous=h.prefs.decklistLayout;
@@ -5847,21 +5883,24 @@ I["decklist-layout"]=function({v},button){
     return;
   }
   main.dataset.decklistLayout=v;
-  for(const option of button.parentElement.querySelectorAll("[data-v]"))
-    option.setAttribute("aria-pressed",String(option.dataset.v===v));
   const tile=anchor&&document.getElementById(anchor.id);
   if(tile)main.scrollTop+=tile.getBoundingClientRect().top-anchor.top;
+  K();
 };
 function decklistOrganizeOptions(values,selected,action){
-  return Object.entries(values).map(([key,label])=>'<button type="button" class="btn" data-a="'+action+'" data-v="'+key+
-    '" aria-pressed="'+(key===selected)+'">'+o(label)+'</button>').join("");
+  return Object.entries(values).map(([key,label])=>'<button type="button" data-a="'+action+'" data-v="'+key+
+    '" aria-pressed="'+(key===selected)+'">'+o(label)+(key===selected?'<span aria-hidden="true">✓</span>':'')+'</button>').join("");
 }
 I["decklist-organize"]=function(){
-  le('<div class="pk-head"><h3>Organize cards</h3><button type="button" class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
-    '<div class="deck-card-actions-list"><h4>Group by</h4>'+decklistOrganizeOptions(decklistGroups,decklistGroup(),"decklist-set-group")+
-    '<h4>Sort by</h4>'+decklistOrganizeOptions(decklistSorts,decklistSort(),"decklist-set-sort")+
-    '<p class="credit">Color uses Commander color identity. Role grouping uses your current saved analysis and lists each card once. Evidence groups are examples, not scored role totals. Price sorts available USD amounts high to low; amounts may be estimates.</p>'+
-    '<button type="button" class="btn" data-a="decklist-expand-all">Expand all</button><button type="button" class="btn" data-a="decklist-collapse-all">Collapse all</button></div>',"picker deck-card-actions");
+  if(M.base!=="list")return;
+  le('<div class="pk-head"><h3>Decklist options</h3><button type="button" class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
+    '<div class="decklist-option-content"><div class="decklist-option-view" role="group" aria-label="Card view">'+decklistOrganizeOptions({grid:"Grid",list:"List"},decklistLayout(),"decklist-layout")+'</div>'+
+    '<div class="decklist-option-columns"><div><h4 id="decklist-group-title">Group by</h4><div class="decklist-option-rows" role="group" aria-labelledby="decklist-group-title">'+
+    decklistOrganizeOptions(decklistGroups,decklistGroup(),"decklist-set-group")+'</div></div>'+
+    '<div><h4 id="decklist-sort-title">Sort by</h4><div class="decklist-option-rows" role="group" aria-labelledby="decklist-sort-title">'+
+    decklistOrganizeOptions(decklistSorts,decklistSort(),"decklist-set-sort")+'</div></div></div>'+
+    '<div class="decklist-option-footer"><button type="button" class="btn sm" data-a="decklist-expand-all">Expand all</button><button type="button" class="btn sm" data-a="decklist-collapse-all">Collapse all</button>'+
+    (decklistSelected()?'':'<button type="button" class="btn sm" data-a="decklist-select">Select cards</button>')+'</div></div>',"picker decklist-option-sheet");
 };
 function changeDecklistOrganization(key,value,options){
   if(M.base!=="list"||!Object.hasOwn(options,value))return;
@@ -5895,7 +5934,7 @@ function toggleAllDecklistSections(close){
 }
 I["decklist-expand-all"]=()=>toggleAllDecklistSections(false);
 I["decklist-collapse-all"]=()=>toggleAllDecklistSections(true);
-function ud(){var n=pa(),r=ke(),s=de(b.qty),art=decklistCommanderArt();return'<main class="screen" id="listmain" data-decklist-layout="'+decklistLayout()+'"><div class="list-chrome" id="listchrome"><div class="decklist-commander-art" aria-hidden="true">'+decklistCommanderImage(E,art)+'</div>'+ae({back:"#/deck/"+b.id,backLabel:"Overview",title:"Decklist"})+'<div class="tools"><div class="decklist-summary">'+decklistRenameTitle(E)+'<dl id="decklist-stats" class="decklist-stats">'+Pi()+'</dl></div><div class="trow">'+deckSearch("q","Find a card in this deck","Find a card",b.q)+'<button class="btn deck-scan-trigger" type="button" data-a="scan-deck" aria-label="Scan cards" title="Scan cards">'+m.cam+'</button><button class="btn sm pri addbtn" data-a="adder">'+m.plus+'Add Cards</button></div>'+decklistLayoutControls()+'<div class="jump" id="jump" role="navigation" aria-label="Jump to section">'+decklistJumpButtons(n)+'</div></div></div>'+(r!==100||!s.ok?'<div class="vstrip" id="vstrip">'+ji()+"</div>":"")+'<div id="decklist-results" style="display:contents">'+decklistSearchResults(n)+'</div>'+Ho()+(r<20?'<div class="emptydeck"><p>'+(r===1?"Just the commander so far.":r+" cards so far.")+" Tap <b>+ Add Cards</b> and keep typing names; search stays open.</p></div>":"")+se+'</main><button class="decklist-return" id="decklist-return" type="button" aria-label="Back to deck controls" hidden>'+D+'<path d="m6 15 6-6 6 6"/></svg></button>'}function ji(){var e=de(b.qty),t=ke();return'<b class="n">'+t+' / 100</b><span id="vfix">'+(e.ok?"Ready to save and analyze":e.issues.length===1&&e.issues[0].code!=="singleton"?o(e.fix):'<span class="vis">'+e.issues.map(function(n){return n.code==="singleton"&&n.s?'<button class="vdup" data-a="dupopen" data-s="'+o(n.s)+'">'+m.warn+"<span>"+o(n.msg)+"</span>"+m.next+"</button>":'<span class="vi">'+o(n.msg)+"</span>"}).join("")+"</span>")+"</span>"+(tt?'<button class="btn sm" data-a="tfill" data-n="99">Test: fill to 99</button><button class="btn sm" data-a="tfill" data-n="100">Test: fill to 100</button>':"")}var decklistUSD=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
+function ud(){var n=pa(),r=ke(),s=de(b.qty),art=decklistCommanderArt();return'<main class="screen" id="listmain" data-decklist-layout="'+decklistLayout()+'"><div class="list-chrome" id="listchrome"><div class="decklist-commander-art" aria-hidden="true">'+decklistCommanderImage(E,art)+'</div>'+ae({back:"#/deck/"+b.id,backLabel:"Overview",title:"Decklist"})+'<div class="tools"><div class="decklist-summary">'+decklistRenameTitle(E)+'<dl id="decklist-stats" class="decklist-stats">'+Pi()+'</dl></div><div class="trow">'+decklistFind()+'<button class="btn deck-scan-trigger" type="button" data-a="scan-deck" aria-label="Scan cards" title="Scan cards">'+m.cam+'</button><button class="btn sm pri addbtn" data-a="adder">'+m.plus+'Add Cards</button></div>'+decklistCategoryControls(n)+'</div></div>'+(r!==100||!s.ok?'<div class="vstrip" id="vstrip">'+ji()+"</div>":"")+'<div id="decklist-results" style="display:contents">'+decklistSearchResults(n)+'</div>'+Ho()+(r<20?'<div class="emptydeck"><p>'+(r===1?"Just the commander so far.":r+" cards so far.")+" Tap <b>+ Add Cards</b> and keep typing names; search stays open.</p></div>":"")+se+'</main><button class="decklist-return" id="decklist-return" type="button" aria-label="Back to deck controls" hidden>'+D+'<path d="m6 15 6-6 6 6"/></svg></button>'}function ji(){var e=de(b.qty),t=ke();return'<b class="n">'+t+' / 100</b><span id="vfix">'+(e.ok?"Ready to save and analyze":e.issues.length===1&&e.issues[0].code!=="singleton"?o(e.fix):'<span class="vis">'+e.issues.map(function(n){return n.code==="singleton"&&n.s?'<button class="vdup" data-a="dupopen" data-s="'+o(n.s)+'">'+m.warn+"<span>"+o(n.msg)+"</span>"+m.next+"</button>":'<span class="vi">'+o(n.msg)+"</span>"}).join("")+"</span>")+"</span>"+(tt?'<button class="btn sm" data-a="tfill" data-n="99">Test: fill to 99</button><button class="btn sm" data-a="tfill" data-n="100">Test: fill to 100</button>':"")}var decklistUSD=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
 function Pi(){
   var count=ke();
   var lands=kn(Ve(b.qty));
@@ -15537,7 +15576,7 @@ function bindProfileMedia(preview){
     };
   });
 }
-function _u(){bindDeckSearch("dq","Search decks");bindDeckSearch("q","Find a card in this deck");var e=document.getElementById("q");e&&e.addEventListener("input",function(){updateDecklistSearch(e)});var t=document.getElementById("dq");t&&t.addEventListener("input",function(){wt.q=t.value,renderDeckLibraryResults()});var n=document.getElementById("dsort");n&&n.addEventListener("change",function(){wt.sort=n.value,renderDeckLibraryResults()});var a=document.getElementById("cq");if(a){
+function _u(){bindDeckSearch("dq","Search decks");var e=document.getElementById("q");if(e)bindDecklistFind(e);var t=document.getElementById("dq");t&&t.addEventListener("input",function(){wt.q=t.value,renderDeckLibraryResults()});var n=document.getElementById("dsort");n&&n.addEventListener("change",function(){wt.sort=n.value,renderDeckLibraryResults()});var a=document.getElementById("cq");if(a){
   var results=document.getElementById("cres");
   if(M.base==="new"){
     var route=M.id;

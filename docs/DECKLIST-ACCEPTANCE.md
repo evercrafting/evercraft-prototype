@@ -12,3 +12,12 @@ This is the implementation and acceptance checklist for the installed Pages app.
 | Batch | Existing in-memory draft, Save, Undo, protection and commander rules | Explicit mode and selected count; confirmation before removal. Recheck protection and quantity at action time, skip protected and command-zone cards, preserve exact pending print for one-step Undo; Cancel/rapid tap cannot mutate saved snapshots. No duplicate transactions or automatic Save. |
 | Data and privacy | Existing local persistence, score history, auth, cover, exact printing, pricing and service-worker integrity | Check full regression and real worker upgrade/rollback with synthetic deck, archived history and remapped printing. Confirm exact published shell, app, CSS and worker bytes after merge. |
 | Responsiveness | Existing analysis, upgrades, viewer, shared design/animation remain in their existing render lifecycles | Accessibility, reduced motion, heavy scroll, artwork readiness, and no layout jumps or sticky browsing menus on 320px and 390px mobile Chromium/WebKit. |
+
+
+## Control simplification follow-up
+
+- Keep only the Find in Deck, camera and Add Cards editing row. The always-open field must not collapse on scroll or resize on focus, type, clear or Done; Escape clears and restores the original card/scroll anchor. Keyboard selection/caret remain native.
+- Put grid/list, five grouping modes, four sort modes, Expand all, Collapse all and Select cards in one keyboard-accessible Decklist options sheet, reached beside the existing scrolling categories. Preserve user preferences and restored focus; neither the editing row nor category controls should float over cards on mobile.
+- Render count/divider/disclosure as a light category heading with a 44 px touch target, no heavy background, and compact Commander and Tokens. Keep MDFC wording, exact printing and image geometry unchanged. No permanent per-card printing icons.
+- Show Remove, selected count and Done only during selection; protect existing confirmation, Undo and protected-card or Commander checks from #432. This work does not change Add Cards/scanner overlays, artwork fetching, pricing, layout defaults, analyzer, service workers or storage schema.
+- Compare the normal Decklist route against #432/#433 on 320 and 390 px Chromium and WebKit. Validate options keyboard/touch, stable search with clear/restore, actual card area, group/sort, picker, saved views and protected batch regression. Browser keyboard simulation is not a physical-device or camera result.
