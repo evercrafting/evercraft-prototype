@@ -2591,24 +2591,22 @@ body.chrome #app>.bar:not(.over)+.directory-page .directory-hero{margin-top:calc
 .directory-filter-button,.directory-layout button,.directory-deck-button{border:0;background:none;color:var(--soft);min-height:44px}
 .directory-filter-button{position:relative;display:grid;place-items:center;width:52px}
 .directory-filter-count{position:absolute;inset:4px 4px auto auto;background:#8ec2e6;color:#0f1720;min-width:14px;padding:0 3px;border-radius:9px;font-size:10px}
-.directory-toolbar{position:sticky;top:0;z-index:3;margin:11px 0 9px;padding:5px 0 4px;
-  background:rgba(var(--ec-glass-rgb),var(--ec-glass-tint));border-radius:12px;
-  -webkit-backdrop-filter:blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation));
-  backdrop-filter:blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation))}
-body.chrome .directory-toolbar{top:var(--glass-bar-height)}
+/* Directory controls belong to the scroll content, not the viewport. Only the
+   shared app header/dock may cover content as it enters their reserved zones. */
+.directory-toolbar{margin:9px 0 5px;padding:0}
 .directory-toolbar .directory-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;border:0;border-radius:12px;gap:3px;padding:3px;background:#ffffff08}
 .directory-tabs button{color:var(--soft);border-radius:9px;transition:background-color .15s,color .15s}
 .directory-tabs button.on{background:#ffffff24;color:var(--text);box-shadow:none}
-.directory-tools{display:flex;align-items:center;gap:4px;min-height:46px;margin-top:4px}
+.directory-tools{display:flex;align-items:center;gap:6px;min-height:46px;margin-top:3px}
 .directory-tools .cxfit{flex:0 1 auto;min-height:44px;margin:0;padding-inline:10px;white-space:nowrap;font-size:13px}
 .directory-tools .cxfit svg{width:14px;height:14px}
 .directory-deck-button{flex:0 0 auto;padding:0 5px;font-size:13px;white-space:nowrap}
 .directory-tools-note{font-size:13px;color:var(--soft)}
 .directory-layout{margin-inline-start:auto;display:flex;align-items:center;border-radius:11px;background:#ffffff0a;padding:2px}
-.directory-layout button{border-radius:9px;min-width:42px;display:grid;place-items:center;padding:0 8px}
+.directory-layout button{border-radius:9px;min-width:44px;display:grid;place-items:center;padding:0 8px}
 .directory-layout button[aria-pressed=true]{background:#ffffff21;color:var(--text)}
 .directory-section{margin:0 0 22px;min-width:0}
-.directory-heading-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.directory-heading-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
 .directory-heading{font-size:21px;font-weight:690;letter-spacing:-.026em;margin:5px 0 8px}
 .directory-heading-row .link{min-height:44px;display:inline-flex;align-items:center;font-size:13px;white-space:nowrap}
 .directory-heading-row .link svg{width:14px}
@@ -2625,14 +2623,15 @@ body.chrome .directory-toolbar{top:var(--glass-bar-height)}
 .directory-grid .card-fit-line{display:block;color:var(--soft);font-size:10.5px;line-height:1.25;max-width:100%;overflow-wrap:anywhere}
 .directory-grid .fits1{font-size:inherit;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .directory-grid .card-fit-count{margin-inline-start:0}
-.directory-price{display:block;min-height:2.5em;text-align:left;font-size:14px;font-weight:650;color:var(--text);line-height:1.25;overflow-wrap:anywhere}
+.directory-search .search.big svg{flex:none}
+.directory-price{display:block;min-height:1.25em;text-align:left;font-size:14px;font-weight:650;color:var(--text);line-height:1.25;overflow-wrap:anywhere}
 .directory-preview{font-size:12px;color:var(--soft)}
 .directory-results.directory-list .directory-card{align-items:center;gap:10px;padding:9px 1px}
 .directory-list .directory-card-art{width:47px;flex:0 0 47px;border-radius:5px}
 .directory-list .directory-card .fr-t{display:grid;flex:1;min-width:0;font-size:14px;gap:4px}
 .directory-list .directory-card .fr-t small{line-height:1.32}
 .directory-list .directory-card .directory-price{font-size:13px;min-height:0;max-width:85px;text-align:right}
-.directory-print-id{font-size:11px;color:var(--muted)}
+.directory-print-id{font-size:11px;line-height:1.25;color:var(--muted);overflow-wrap:anywhere}
 .directory-results>li:has(.directory-enlarge){position:relative}
 .directory-enlarge{position:absolute;right:2px;top:2px;display:grid;place-items:center;min-width:34px;min-height:34px;
   padding:0;border-radius:9px;border:1px solid #ffffff24;background:#14181cdb;color:var(--text)}
@@ -2678,20 +2677,46 @@ body.chrome .directory-toolbar{top:var(--glass-bar-height)}
 .magic-screen .magic-reminder-manager>summary::-webkit-details-marker{display:none}
 .magic-screen .magic-reminder-panel{
   position:absolute;box-sizing:border-box;top:calc(100% + 8px);inset-inline-end:0;width:min(330px,calc(100vw - 32px));
-  max-height:min(52vh,380px);overflow:auto;overscroll-behavior:contain;
+  max-height:min(56vh,410px);overflow:auto;overscroll-behavior:contain;
   border:1px solid var(--ec-glass-edge);border-radius:16px;padding:13px 14px;
-  background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),.82);
+  background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),.94);
   -webkit-backdrop-filter:blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation));
   backdrop-filter:blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation));
-  box-shadow:0 12px 30px var(--ec-glass-depth)
+  box-shadow:0 12px 34px var(--ec-glass-depth),0 2px 9px rgba(0,0,0,.35)
 }
-.magic-screen .magic-reminder-panel h2{font-size:17px}
-.magic-screen .magic-reminder-panel h3{display:flex;justify-content:space-between;font-size:13px;margin:10px 0}
+.magic-screen .magic-reminder-panel h2{font-size:17px;letter-spacing:-.015em}
+.magic-screen .magic-reminder-setting{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  min-height:52px;padding:7px 0 9px;border-bottom:1px solid var(--line);cursor:pointer
+}
+.magic-screen .magic-reminder-setting b,.magic-screen .magic-reminder-setting small{display:block}
+.magic-screen .magic-reminder-setting b{font-size:13px}
+.magic-screen .magic-reminder-setting small{margin-top:3px;line-height:1.3}
+.magic-screen .magic-switch{position:relative;flex:0 0 48px;height:44px;display:grid;place-items:center}
+.magic-screen .magic-switch input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.magic-screen .magic-switch>span{
+  pointer-events:none;display:block;width:44px;height:26px;border:1px solid var(--ec-glass-edge);
+  border-radius:99px;background:rgba(255,255,255,.12);position:relative;
+}
+.magic-screen .magic-switch>span::after{
+  content:"";position:absolute;width:18px;height:18px;top:3px;left:3px;border-radius:50%;
+  background:#f1f3f3;box-shadow:0 1px 2px rgba(0,0,0,.28)
+}
+.magic-screen .magic-switch input:checked+span{background:#2c6b57;border-color:#5a9a86}
+.magic-screen .magic-switch input:checked+span::after{transform:translateX(18px)}
+.magic-screen .magic-switch input:focus-visible+span{outline:2px solid var(--chrome-accent);outline-offset:2px}
+.magic-screen .magic-reminder-panel h3{display:flex;justify-content:space-between;font-size:13px;margin:10px 0 4px}
+.magic-screen .magic-reminder-panel h4{color:var(--soft);font-size:11px;letter-spacing:.04em;margin:9px 0 3px}
 .magic-screen .magic-reminder-panel ul{display:grid;padding:0}
-.magic-screen .magic-reminder-panel li{list-style:none;border-top:1px solid var(--line)}
+.magic-screen .magic-reminder-panel li{
+  list-style:none;display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;border-bottom:1px solid var(--line)
+}
 .magic-screen .magic-reminder-panel li a{display:grid;grid-template-columns:minmax(0,1fr) 18px;align-items:center;min-height:48px;padding:5px 0;font-size:13px}
-.magic-screen .magic-reminder-panel li b,.magic-screen .magic-reminder-panel li small{grid-column:1}
-.magic-screen .magic-reminder-panel li svg{grid-column:2;grid-row:1/3;width:16px}
+.magic-screen .magic-reminder-panel li b,.magic-screen .magic-reminder-panel li small{grid-column:1;overflow-wrap:anywhere}
+.magic-screen .magic-reminder-panel li a svg{grid-column:2;grid-row:1/3;width:16px}
+.magic-screen .magic-reminder-remove{display:grid;place-items:center;min-width:44px;min-height:44px;color:var(--soft);border-radius:8px}
+.magic-screen .magic-reminder-remove svg{width:15px;height:15px}
+.magic-screen .magic-reminder-remove:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-2px}
 .magic-screen .magic-reminder-panel :is(small,.magic-empty){color:var(--soft);font-size:12px}
 .magic-screen .magic-empty{padding-block:12px}
 .magic-screen .magic-reminder-panel .admin{margin:0;padding:0;border:0;background:none}
@@ -2762,3 +2787,263 @@ body.chrome .magic-screen .cards-surface::before,body.chrome .magic-screen .card
 .magic-screen .fr-th{overflow:hidden}
 
 .directory-page .directory-browse-note{color:var(--muted);font-size:.84rem;margin:12px 0 0}
+
+/* Product art is publisher-sourced and separate from the page banners. */
+.magic-screen .magic-feature.has-expansion-art{padding:0;column-gap:clamp(8px,3vw,16px);row-gap:0;grid-template-columns:minmax(60px,.52fr) minmax(0,1.48fr)}
+.magic-screen .magic-expansion-hero{grid-column:1/-1;margin:0;position:relative}
+.magic-screen .magic-expansion-hero img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain}
+.magic-screen .magic-expansion-hero figcaption{
+  display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px;padding:0 12px;min-height:30px;
+  font-size:11px;color:var(--soft);border-bottom:1px solid var(--line)
+}
+.magic-screen .magic-expansion-hero .release-source{font-size:inherit;min-height:36px}
+.magic-screen .magic-feature.has-expansion-art .magic-feature-art{padding-inline-start:10px}
+.magic-screen .magic-feature.has-expansion-art .release-art{height:clamp(106px,29vw,145px)}
+.magic-screen .magic-feature.has-expansion-art .magic-feature-copy{padding:12px 12px 10px 0}
+.magic-screen .magic-feature-product{
+  display:inline-flex;align-items:center;gap:4px;min-height:32px;color:var(--soft);
+  font-size:12px;line-height:1.3;font-weight:650
+}
+.magic-screen .magic-feature-product svg{width:12px;height:12px;flex:0 0 12px}
+.magic-screen .magic-product-meta{
+  display:flex;flex-wrap:wrap;align-items:center;gap:3px 9px;color:var(--soft);font-variant-numeric:tabular-nums
+}
+.magic-screen .magic-countdown{color:var(--pos);font-weight:650}
+.magic-screen .magic-identity{display:inline-flex;gap:3px;align-items:center;min-height:17px}
+.magic-screen .magic-color-pip{display:block;width:16px;height:16px}
+.magic-screen .release-status{line-height:1.35}
+
+/* A single sharp painting layer for the existing five primary pages.
+   Primary header frost remains a separate layer above the artwork. */
+.primary-artwork{position:relative;width:100%;margin:0;overflow:hidden;line-height:0;background:var(--bg)}
+.primary-artwork-image{
+  display:block;width:100%;height:auto;aspect-ratio:1672/941;
+  object-fit:cover;object-position:center;filter:none;
+}
+.primary-artwork::after{
+  position:absolute;inset:0;content:"";pointer-events:none;
+  background:var(--primary-artwork-shade,linear-gradient(to bottom,transparent 54%,rgba(var(--bg-rgb),.36) 76%,var(--bg)));
+}
+body.chrome #app>.bar:not(.over)+main.screen>:is(.home-masthead,.directory-hero,.magic-original-art){
+  margin-top:calc(-1 * var(--glass-bar-height));
+}
+.ios-home-screen body:has(#app>.primary-header-frost):not(:has(> :is(.adder-viewport,.sheet,.sheet-bg,.viewer,.lb,.drawer,.scanv,[aria-modal=true]),dialog[open])) .system-status-fill{
+  background:linear-gradient(to bottom,rgba(var(--bg-rgb),.36),transparent);
+}
+/* Home keeps its original art, rider, text and motion. The old duplicated
+   texture is now a soft moving sky highlight rather than a second painting. */
+.home-masthead .home-original-art{--primary-artwork-shade:none}
+.home-masthead .home-scene-clouds{
+  background:radial-gradient(ellipse at 10% 18%,rgba(212,225,234,.32),transparent 57%);
+}
+.directory-page .directory-hero,.magic-screen .magic-original-art{margin-bottom:-41px}
+.directory-page .directory-hero .primary-artwork-image{aspect-ratio:1672/941;object-position:53% 53%;max-height:344px}
+.magic-screen .magic-original-art .primary-artwork-image{object-position:52% 50%;max-height:365px}
+.directory-page .directory-masthead,.magic-screen .magic-masthead{position:relative}
+.directory-page .directory-masthead h1,.magic-screen .magic-title-row h1{text-shadow:0 1px 9px rgba(0,0,0,.55)}
+.magic-screen>.cards-surface,.magic-screen .magic-masthead{padding-top:0}
+body.chrome #app>.bar:not(.over)+.magic-screen>.cards-surface{margin-top:0;padding-top:0}
+.magic-screen>.cards-surface::before,.magic-screen>.cards-surface::after{display:none}
+.magic-screen>.cards-surface .magic-title-row{margin-top:0}
+.decks-screen .deck-masthead{min-height:0;padding:0 12px 15px}
+body.chrome .decks-screen .deck-masthead{min-height:0}
+body.chrome #app>.bar:not(.over)+.decks-screen .deck-masthead{padding-top:0}
+.decks-screen .deck-masthead::before,.decks-screen .deck-masthead::after{display:none}
+.decks-screen .deck-masthead .library-original-art{width:calc(100% + 24px);margin:0 -12px}
+.decks-screen .deck-masthead .library-original-art img{object-position:54% 62%;max-height:360px}
+.decks-screen .deck-masthead .deck-library-name{position:relative;margin-top:-24px;margin-bottom:18px}
+/* The Tools source is a sharp 1536x512 original; the prior blur was painted
+   into this slot by a CSS filter, not embedded in the image. */
+.tools-hub .tools-hero::before,.tools-hub .tools-hero::after{display:none}
+.tools-hub .tools-original-art{position:absolute;inset:0;z-index:-1;--primary-artwork-shade:linear-gradient(to bottom,transparent 54%,rgba(var(--bg-rgb),.28) 75%,var(--bg))}
+.tools-hub .tools-original-art .primary-artwork-image{height:100%;aspect-ratio:auto;object-position:78% center}
+.tools-hub .tools-hero h1{text-shadow:0 1px 9px rgba(0,0,0,.58)}
+body.chrome #app>.bar:not(.over)+main.screen.tools-hub{padding-top:0}
+/* On short, narrow installed views leave enough room below the safe-area
+   chrome for the greeting and title. Reserve it inside the existing banner,
+   rather than adding another spacer on top of the artwork. */
+body.chrome .home-original-art .home-masthead-art{
+  min-height:calc(var(--glass-bar-height) + 70px);object-position:65% center;
+}
+body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-original-art{
+  margin-bottom:max(-41px,calc(var(--glass-bar-height) + 7px - 56.28vw));
+}
+
+/* Directory only: keep one sharp painting and reserve genuine visible art below
+   the installed iPhone chrome instead of adding a blank safe-area spacer. */
+.ios-home-screen body.chrome .directory-page .directory-hero{
+  margin-bottom:-24px;
+}
+.ios-home-screen body.chrome .directory-page .directory-hero .primary-artwork-image{
+  min-height:calc(var(--glass-bar-height) + clamp(98px,27vw,120px));
+  max-height:max(344px,calc(var(--glass-bar-height) + 120px));object-position:53% 48%;
+}
+.directory-grid .directory-card.frow{height:100%}
+.directory-grid .directory-card-name{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  min-height:2.5em;white-space:normal;overflow-wrap:anywhere;text-overflow:ellipsis;
+}
+.directory-grid .directory-price{margin-top:auto}
+.directory-grid .directory-print-id{color:#b6bec6}
+.directory-enlarge{
+  --directory-enlarge-size:25px;
+  right:0;top:0;min-width:44px;min-height:44px;
+  border:0;background:transparent;color:var(--text);border-radius:12px;
+}
+.directory-enlarge::before{
+  content:"";position:absolute;top:3px;right:3px;
+  width:var(--directory-enlarge-size);height:var(--directory-enlarge-size);
+  border:1px solid #ffffff25;border-radius:7px;background:#15191ed7;pointer-events:none;
+}
+.directory-enlarge svg{position:absolute;top:10px;right:10px;pointer-events:none}
+.directory-list>li:has(.directory-enlarge)>.directory-card{padding-right:44px}
+.directory-list .directory-enlarge::before{top:50%;right:5px;transform:translateY(-50%)}
+.directory-list .directory-enlarge svg{top:50%;right:12px;transform:translateY(-50%)}
+.directory-footer{max-width:690px;margin-inline:auto}
+.directory-footer .legal{margin-block:9px 0}
+.directory-card-detail .cd-head{gap:12px}
+.directory-card-detail .cd-meta.card-detail-panel{padding:12px 14px}
+.directory-card-detail .cd-meta.card-detail-panel h3{
+  margin:0 0 3px;font-size:clamp(1.19rem,5.2vw,1.55rem);line-height:1.13;
+}
+.directory-card-detail .cd-meta .tl2{margin:0;line-height:1.42}
+.directory-card-detail .cd-price{padding-top:7px;border-top:1px solid var(--ec-glass-edge)}
+.directory-card-detail #cdfin{line-height:1.45}
+.directory-card-detail :is(.directory-printings-heading,.directory-finish-heading){
+  margin:13px 0 6px;font-size:13px;font-weight:690;letter-spacing:.04em;
+}
+.directory-card-detail .directory-finish-heading:has(+.fin:empty){display:none}
+.directory-card-detail .strip button{width:75px;padding-bottom:4px}
+.directory-card-detail .strip button img{width:75px}
+.directory-card-detail .strip button.on img{border-color:#d3dce4}
+.directory-card-detail .fin button{min-height:44px;height:auto;gap:6px;padding:6px 9px}
+.directory-card-detail .fin button b{font-size:.8rem;line-height:1.22;overflow-wrap:anywhere;text-align:end}
+.directory-card-detail .directory-preview-notice{
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 8px;margin-top:8px;
+  color:var(--muted);font-size:.77rem;line-height:1.38;
+}
+.directory-card-detail .directory-preview-notice b{color:#f2d6a4;font-size:inherit}
+.directory-card-detail .directory-preview-action-note{margin:9px 0 0;line-height:1.45}
+
+
+/* Publisher drop marketing images keep their whole composition. */
+.magic-screen .release-card .release-drop-promo{aspect-ratio:16/9;height:clamp(158px,59vw,262px);max-height:270px}
+.magic-screen .release-drop-attribution{
+  margin:-5px 0 0;color:var(--muted);font-size:.72rem;line-height:1.4;
+}
+.magic-screen .release-drop-attribution .release-source{font-size:inherit}
+
+/* Individual Commander decks, not expansion features or Secret Lair. Swatches
+   are sampled from the exact verified box assets (dominant weighted hue in the
+   opaque, colored artwork). Unknown products stay charcoal rather than guessing.
+   Keep gradients CSS-only: no canvas, image decode, filter, or duplicate paint. */
+.magic-screen .precon-release[data-release-id="precon:nac:blood-in-the-water"]{--precon-swatch:#283e57}
+.magic-screen .precon-release[data-release-id="precon:nac:merfolk-regiment"]{--precon-swatch:#22445c}
+.magic-screen .precon-release[data-release-id="precon:nac:seal-the-deal"]{--precon-swatch:#283d56}
+.magic-screen .precon-release[data-release-id="precon:nac:terrors-of-the-abyss"]{--precon-swatch:#21385a}
+.magic-screen .precon-release[data-release-id="precon:trc:federation-fleet"]{--precon-swatch:#193964}
+.magic-screen .precon-release[data-release-id="precon:trc:klingon-fury"]{--precon-swatch:#491e2d}
+.magic-screen .precon-release[data-release-id="precon:trc:landing-party"]{--precon-swatch:#1078af}
+.magic-screen .precon-release[data-release-id="precon:trc:we-are-the-borg"]{--precon-swatch:#766c3b}
+.magic-screen .precon-release.box{
+  --precon-ink:#121416;
+  background:var(--precon-ink);
+  background:
+    radial-gradient(ellipse at 50% 8%,color-mix(in srgb,var(--precon-swatch,#282e33) 47%,var(--precon-ink)),transparent 70%),
+    linear-gradient(163deg,color-mix(in srgb,var(--precon-swatch,#282e33) 24%,var(--precon-ink)),var(--precon-ink) 77%);
+  border-color:var(--ec-glass-edge);
+}
+.magic-screen .precon-release .release-top{padding:6px 12px 4px}
+.magic-screen .precon-release .release-top.has-art{gap:4px;padding-top:5px}
+.magic-screen .precon-release .release-art{height:clamp(185px,61.6vw,295px)}
+.magic-screen .precon-release .release-heading h3{
+  font-size:clamp(19px,5.3vw,25px);line-height:1.14;
+}
+.magic-screen .precon-release .magic-product-meta{gap:2px 9px;margin-block:5px 4px}
+.magic-screen .precon-release .release-status{font-size:12px;font-weight:600;margin-top:3px}
+.magic-screen .precon-actions{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;
+  column-gap:8px;margin-inline:12px;padding-block:2px 4px;border-top:1px solid var(--line)
+}
+.magic-screen .precon-actions>.release-details{margin:0;min-width:0;border:0}
+.magic-screen .precon-actions>.release-details[open]{grid-column:1/-1}
+.magic-screen .precon-actions>.release-reminder{grid-column:2;justify-self:end;align-self:end}
+.magic-screen .precon-actions .release-details>div{overflow-wrap:anywhere}
+.magic-screen .precon-release .release-details>summary{
+  min-height:44px;padding-block:10px;
+}
+.magic-screen .precon-release .release-details:not([open])>summary{border-bottom:0}
+.magic-screen .precon-release .release-details>summary:focus-visible{
+  outline:2px solid var(--chrome-accent);outline-offset:-2px;border-radius:4px;
+}
+
+/* Preview cards use the Directory card geometry, not the product-row layout. */
+.magic-screen .magic-preview-heading,.magic-screen .magic-preview-group-heading{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+}
+.magic-screen .magic-preview-heading{margin:19px 0 3px}
+.magic-screen .magic-preview-heading .magic-section-title{padding:0;margin:0;gap:6px}
+.magic-screen .magic-preview-group-heading{justify-content:flex-start;align-items:baseline;flex-wrap:wrap;margin:13px 0 7px}
+.magic-screen .magic-preview-group-heading h3{padding:0;text-transform:none;letter-spacing:0;font-size:14px}
+.magic-screen .magic-preview-group-heading .magic-meta-date{font-size:11px;color:var(--muted)}
+.magic-screen .magic-preview-results>.fitem-row{
+  display:block;height:auto;min-height:0;padding:0;border:0;overflow:visible;min-width:0;
+}
+.magic-screen .magic-preview-results>.fitem-row>.directory-card.frow{
+  position:static;height:auto;min-height:0;padding:0;
+}
+.magic-screen .magic-preview-results.directory-list>.fitem-row{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:0;
+}
+.magic-screen .magic-preview-results.directory-list>.fitem-row>.directory-card.frow{padding-block:8px}
+.magic-screen .magic-preview-results.directory-list>.fitem-row:has(>.directory-enlarge)>.directory-card.frow{padding-inline-end:44px}
+.magic-screen .magic-preview-results.directory-list .directory-enlarge{right:44px}
+.magic-screen .magic-preview-results.directory-list>.fitem-row:not(:has(>.release-reminder)) .directory-enlarge{right:0}
+.magic-screen .magic-preview-results.directory-grid{row-gap:10px;grid-auto-rows:1fr}
+.magic-screen .magic-preview-results.directory-grid>.fitem-row{
+  display:flex;flex-direction:column;
+}
+.magic-screen .magic-preview-results.directory-grid .directory-card-name b{display:inline}
+.magic-screen .magic-preview-results.directory-grid .release-reminder{align-self:flex-end;margin-block-start:auto}
+.magic-screen .magic-preview-results .release-reminder[hidden]{display:none}
+.magic-preview-results :is(img,.magic-preview-art-placeholder)[hidden]{display:none}
+.magic-preview-art-placeholder{
+  display:grid;justify-items:center;align-content:center;gap:5px;
+  width:100%;height:100%;padding:4px;color:var(--muted);font-size:11px;text-align:center;
+}
+.magic-preview-art-placeholder svg{width:18px;height:18px}
+
+/* Secret Lair only: show the whole verified product image in its own aspect
+   ratio, with its source beside it instead of a separate tall link row. */
+.magic-screen .magic-lair-state + .magic-lair-state{margin-top:12px}
+.magic-screen .magic-lair-state>h2{
+  padding:8px 2px 7px;font-size:18px;letter-spacing:-.02em;color:var(--text);
+}
+.magic-screen .magic-lair-series + .magic-lair-series{margin-top:11px}
+.magic-screen .magic-lair-series>h3{
+  margin:0 2px 7px;color:var(--soft);font-size:12px;font-weight:620;line-height:1.35;
+}
+.magic-screen .lair-release .release-top{padding:11px 13px 7px}
+.magic-screen .lair-release .release-top.has-art{gap:7px}
+.magic-screen .lair-release .release-art{height:clamp(112px,44vw,210px)}
+.magic-screen .lair-release .release-drop-promo{
+  height:auto;max-height:none;aspect-ratio:auto;
+}
+.magic-screen .lair-release .release-drop-promo img{
+  width:auto;height:auto;max-width:100%;max-height:clamp(158px,68vw,270px);
+}
+.magic-screen .lair-release .release-drop-attribution{
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 6px;margin:0;
+}
+.magic-screen .lair-release .release-drop-attribution .release-source{
+  min-height:44px;margin-block:-7px -5px;
+}
+.magic-screen .lair-release .release-heading h3{
+  font-size:clamp(18px,5vw,24px);line-height:1.16;
+}
+.magic-screen .lair-release .magic-product-meta{margin-block:4px 2px;gap:2px 8px}
+.magic-screen .lair-release .release-status{margin-top:3px}
+.magic-screen .lair-release .release-details{margin-inline:13px}
+.magic-screen .lair-release .release-details>summary{min-height:44px;padding-block:10px}
+.magic-screen .lair-release>.release-source,.magic-screen .lair-release>.release-reminder{margin-inline:13px}
+.magic-screen .lair-release>.release-reminder{margin-bottom:7px}

@@ -1,6 +1,28 @@
-## Notification swipe follow-up on #423
+## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Finish New Releases browsing and branding
+
+“WHAT’S NEXT / New Releases” replaces the former heading and menu label, not the existing `#/new` routes or release reminder IDs. Card Previews uses the shared three-column Directory card pattern with an independent list preference and a single date at each verified expansion heading. Individual precons retain exact artwork and their existing gradients and detail/price/source data; box art is about 12% larger and the reminder shares a compact footer with the disclosure. Secret Lair retains each verified image and source close by, grouping items by publisher schedule without treating a scheduled or past date as live inventory. The existing credited featured expansion is unchanged. The calendar-clock opens the same local reminder manager, with chronological saved entries, a separate undated group, individual removal and a native-style switch. No delivery or storage migration.
+
+See [Artwork standards](docs/ARTWORK-STANDARDS.md) for provenance, non-affiliation, embedded-notice and guest access requirements. Verify actual Chromium/WebKit screenshots, exact printing/reminder state, signed-out guest browsing, non-sticky tabs, and Pages upgrade/rollback before release. Routine physical-device acceptance remains separate.
+
+## Refine Directory framing and check genuinely new reveals
+
+The original archive art remains visible below the existing mobile safe-area glass without another spacer. Grid artwork dimensions stay fixed; card titles can wrap to two lines and enlarge controls retain 44px targets. Directory detail sheets distinguish announcement/legality, source and exact finish/printing, and the footer describes local deck storage without treating the bundled date as a market quote.
+
+Fits My Decks is gated on a current manual analysis, exact Commander eligibility, selected decks, ownership and evidence; newer cards are not automatic upgrades. A newly saved analysis remembers which release rows it evaluated so a genuinely new reveal can run through the existing evidence and no-infinite gates without reopening saved negative results. A legacy snapshot only gets that fallback with positive chronological reveal evidence, never a fallback sale/release timestamp alone. Preserve stale-deck behavior and exact saved recommendation records.
+
+## Refine the existing New in Magic product presentation
+
+Keep the credited Nauctis expansion feature intact. Future editorial art is admitted through the existing official product feed only when tied to the exact expansion or named drop, with publisher provenance and safe image handling. Surprise failures fall back to product packaging or text. Individual precon tiles keep the original exact box, restrained accent, verified date/MSRP/availability and collapsed details. Secret Lair uses exact official SKU promotional artwork where proven and labels Doomsdrop's official teaser without inventing a product. “Reminder set” is display copy; the existing saved/reminder and delivery paths are unchanged.
+
+## Finish the existing discovery and Library refinement
+
+The Card Directory browsing toolbar now scrolls with its own content. The header retains the existing primary-page backdrop and the dock retains its floating behavior. The five primary routes use the same single-layer immersive treatment. The three approved paintings use responsive WebP with an offline mobile rendition; see [Artwork standards](docs/ARTWORK-STANDARDS.md). Home and Tools preserve their original art, while the Tools-only CSS blur is removed. Commander Overview remains unchanged.
+
+New in Magic shows the official Nauctis expansion illustration with its credits and the exact Commander product box; unverified artwork, colors, dates or release times are never guessed. Keep the verified feed unchanged and the New Printings window at 45 days. Release proof belongs on the integration PR: real rendered mobile WebKit and Chromium, navigation and data regression, exact native Pages assets and rollback. Physical-device acceptance is separate.
 
 ## Refresh Card Directory and New in Magic discovery
 

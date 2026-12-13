@@ -94,7 +94,7 @@ async function main() {
       assert.equal(await page.getByRole("tabpanel").count(), 1);
       assert.equal(await tabs.getByRole("tab", { selected: true }).evaluate(element => element === document.activeElement), true);
       await page.goto(base + "#/new/previews");
-      const magicTabs = page.getByRole("tablist", { name: "New in Magic" });
+      const magicTabs = page.getByRole("tablist", { name: "New Releases" });
       await magicTabs.getByRole("tab", { selected: true }).focus();
       await page.keyboard.press("End");
       await page.waitForFunction(() => document.activeElement?.getAttribute("aria-selected") === "true" &&
