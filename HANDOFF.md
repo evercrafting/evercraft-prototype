@@ -1,3 +1,9 @@
+## Unify floating app notifications
+
+`work/floating-notices` continues Pages #404. The existing app feedback path now uses one smoked-glass presenter with short, duplicate-resistant confirmations and persistent, scoped, actionable warnings. A failed deck save stays above the existing Save bar; Retry is never offered for the wrong deck, and dismissal does not discard edits. Removal Undo stays in the Save bar. No notification feed, push, account, or storage format change.
+
+Verify `tests/floating-notices.browser.cjs`, existing export/Save/Remove, mobile Chromium and WebKit, shell integrity and offline rollback before the normal Pages publish. Exact #404 is the rollback. Hardware acceptance is separate. The shared card-detail redesign follows this release rather than sharing this change.
+
 ## Put MDFC totals in the Decklist Land heading
 
 Land retains its ordinary count and displays the effective count beside it whenever modal land-back cards contribute, for example **Land (36) 38 including MDFCs**. Counts use the existing land calculation and current draft quantities. Where there are only MDFCs, the header shows the zero regular-land count without an empty collapse control. The Land paragraph and redundant Tokens descriptions are removed. Real Tokens loading or error feedback remains. No analysis, pricing, deck storage, or card grouping changes.
