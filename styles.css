@@ -3342,25 +3342,41 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
   --ec-control-surface:rgba(var(--panel-rgb),.69);--ec-control-selected:rgba(255,255,255,.12);
   --ec-input-focus:#8ec2e6;--ec-search-icon-size:18px;--ec-search-text-size:16px;
 }
+/* Card Directory sets the painted skin; nearby controls own dimensions only. */
+:root{
+  --ec-search-radius:var(--ec-control-radius-wide);
+  --ec-search-background:var(--ec-glass-sheen),var(--ec-control-surface);
+  --ec-search-stroke:var(--ec-control-stroke) solid var(--ec-control-border);
+}
 :root :is(.directory-search,.search:not(.directory-search .search)){
-  border:var(--ec-control-stroke) solid var(--ec-control-border);
-  background-color:var(--ec-control-surface);
-  border-radius:var(--ec-control-radius);
+  border:var(--ec-search-stroke);
+  background:var(--ec-search-background);
+  border-radius:var(--ec-search-radius);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
 }
-:root .directory-search{border-radius:var(--ec-control-radius-wide)}
-/* Keep the existing optical treatments; only the shared focus interaction changes. */
-.adder .ad-s{
-  --ec-control-surface:rgba(var(--ec-glass-rgb),.74);--ec-control-border:var(--ec-glass-edge);
+.adder .ad-controls .search.ad-s{
+  background:var(--ec-search-background);border:var(--ec-search-stroke);border-radius:var(--ec-search-radius);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
 }
-.magic-screen .cards-masthead .search{
-  --ec-control-surface:rgba(var(--ec-glass-rgb),.76);--ec-control-border:var(--ec-glass-edge);
-  --ec-control-radius:14px;
+:root .magic-screen .cards-masthead .search,
+:root #listmain .list-chrome .trow .decklist-find,
+:root .tool-workspace .tool-form > .search{
+  border:var(--ec-search-stroke);background:var(--ec-search-background);border-radius:var(--ec-search-radius);
 }
-.list-chrome .trow .decklist-find{
-  --ec-control-surface:rgba(var(--bg-rgb),.72);--ec-control-border:rgba(255,255,255,.16);
+
+/* Native form lookup uses the same skin without replacing its visible label or submit. */
+.profile-giphy-search .fld input[type=search]{
+  appearance:none;-webkit-appearance:none;
+  inline-size:100%;min-inline-size:0;min-block-size:44px;padding-inline:10px;
+  border:var(--ec-search-stroke);background:var(--ec-search-background);border-radius:var(--ec-search-radius);
+  font:inherit;font-size:var(--ec-search-text-size);color:inherit;
 }
-.tool-workspace .tool-form > .search{
-  --ec-control-surface:var(--bg);--ec-control-border:#b8d6c750;
+
+/* Keep the live frost sampling the scroll pane. Promote only the controls
+   while a software keyboard is reshaping the viewport, never the frost. */
+:root[data-ec-keyboard-header] body.chrome #app>.bar:not(.over):has(+main.screen) .bar-row{
+  isolation:isolate;
+  transform:translate3d(0,0,0);
 }
 
 :root :is(.directory-toolbar .directory-tabs,.magic-screen .cards-surface .magic-tabs){

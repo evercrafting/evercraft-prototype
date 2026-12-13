@@ -3760,6 +3760,13 @@ function fitKeyboardSheet(viewport){
 function Ar(){
   const viewport=window.visualViewport;
   if(!viewport)return;
+  const root=document.documentElement;
+  const field=document.activeElement;
+  const screen=Bt.querySelector(":scope > .bar:not(.over) + main.screen");
+  const hasPrimarySearch=primaryHeaderRoutes.has(M?.base)&&
+    field?.matches(sheetTextEntry)&&screen?.contains(field)&&primaryHeaderBackdrop?.isConnected;
+  const keyboardShrunk=Math.abs(viewport.scale-1)<.01&&root.clientHeight-viewport.height>=120;
+  root.toggleAttribute("data-ec-keyboard-header",!!(hasPrimarySearch&&keyboardShrunk));
   fitKeyboardSheet(viewport);
   const height=Math.round(viewport.height)+"px";
   const offset=Math.round(viewport.offsetTop)+"px";
@@ -3776,7 +3783,7 @@ function scheduleSearchViewport(){
 window.visualViewport?.addEventListener("resize",scheduleSearchViewport);
 window.visualViewport?.addEventListener("scroll",scheduleSearchViewport);
 function scheduleSheetFocusViewport(event){
-  if(event.target.closest?.(".sheet,.discovery-deck-selector"))scheduleSearchViewport();
+  if(event.target.closest?.(".sheet,.discovery-deck-selector,#app > main.screen"))scheduleSearchViewport();
 }
 document.addEventListener("focusin",scheduleSheetFocusViewport);
 document.addEventListener("focusout",scheduleSheetFocusViewport);

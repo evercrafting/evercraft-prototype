@@ -1,3 +1,7 @@
+## Match Card Directory search and isolate primary navigation during software-keyboard opening
+
+The shared Directory search paint does not set other fields' dimensions. All existing fields preserve native focus and search; the printing picker still has native filters rather than a text input. With visual-viewport contraction during primary-page text entry, the toolbar controls get their own temporary paint plane while background frost remains in place. Verify both mobile browser engines, simulated keyboard viewport transitions, Social and exact PWA rollout/rollback. Physical iPhone compositing is separate evidence.
+
 ## Standardize shared search field, focus and borders
 
 `work/search-field-foundation` after the compact Decklist and Add Cards releases addresses the nested Directory ring and common search geometry without changing underlying search or persistence. See [search and input standard](docs/SEARCH-INPUT-STANDARD.md). Keep the same shared neutral controls and keyboard-only focus with #440 and Add Cards; release through the designated Pages lane after both browser engines, viewport, synthetic Social and installed update/rollback checks.

@@ -816,8 +816,8 @@
   font-size:var(--ec-search-text-size,16px);line-height:1.25;caret-color:currentColor;
 }
 #staging-friends .social-connect-lookup input{
-  background-color:var(--ec-control-surface,#252b31);border:var(--ec-control-stroke,1px) solid var(--ec-control-border,#3c444e);
-  border-radius:var(--ec-control-radius,12px);caret-color:currentColor;
+  background:var(--ec-search-background,#252b31);border:var(--ec-search-stroke,1px solid #3c444e);
+  border-radius:var(--ec-search-radius,16px);caret-color:currentColor;
 }
 :root[data-ec-input-pointer] #staging-friends .social-connect-lookup input:not([aria-invalid=true]):focus{outline:none;box-shadow:none}
 :root:not([data-ec-input-pointer]) #staging-friends .social-connect-lookup input:focus-visible{
