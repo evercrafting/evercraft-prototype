@@ -1,3 +1,7 @@
+## Directory Search compatibility on #422
+
+Retain #447 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
 ## Notification compatibility after Home #446
 
 The Home release preview also reads reminders on initial load. Fill missing feed maps independently for saved inboxes. Preserve existing reminders and inbox entries. Keep the partial fixture and page error assertion in both profiles.
@@ -81,6 +85,10 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Match Card Directory search and isolate primary navigation during software-keyboard opening
+
+The shared Directory search paint does not set other fields' dimensions. All existing fields preserve native focus and search; the printing picker still has native filters rather than a text input. With visual-viewport contraction during primary-page text entry, the toolbar controls get their own temporary paint plane while background frost remains in place. Verify both mobile browser engines, simulated keyboard viewport transitions, Social and exact PWA rollout/rollback. Physical iPhone compositing is separate evidence.
 
 ## Refine Home around your decks and verified discovery
 
