@@ -2274,14 +2274,6 @@ body.has-actbar.has-dock .toast.success-toast{bottom:calc(var(--dockh,72px) + 84
 html[data-menu-pointer] .bar [data-a="drawer"]:focus-visible,
 html[data-menu-pointer] .drawer [data-staging-social]:focus-visible{outline:none}
 
-.library-save-notice{
-  position:fixed;z-index:85;top:calc(8px + var(--sat));left:12px;right:12px;
-  max-width:456px;margin:auto;padding:12px;display:flex;align-items:center;gap:12px;
-  background:var(--raise);color:var(--text);border:1px solid var(--line);border-radius:14px;
-}
-.library-save-notice p{margin:0;flex:1;font-size:14px;line-height:1.4}
-.library-save-notice button{flex:none}
-
 /* Keep text-entry sheets within the visual viewport while the keyboard is open. */
 .sheet.sheet-keyboard{
   bottom:var(--sheet-keyboard-bottom);
