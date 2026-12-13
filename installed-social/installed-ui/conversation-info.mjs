@@ -190,11 +190,12 @@ export function conversationInfo({alerts,reload,forwarding,host,sheet,name,group
     }
   }
   const description=item=>((item.attachment&&plainBody(item.body)?'Attachment · ':'')+(plainBody(item.body)||'Attachment')).replace(/\s+/g,' ').slice(0,100);
-  function result(parent,id,item,click=()=>jump(id)){
+  const attribution=item=>[item.author,date(item.sentAt)].filter(Boolean).join(' · ');
+  function result(parent,id,item,click=()=>jump(id),showPhoto=true){
     const b=button(parent,description(item),click,'hub-result');
-    const img=getRecords().get(id)?.trigger.querySelector('.social-dm-media img');
+    const img=showPhoto&&getRecords().get(id)?.trigger.querySelector('.social-dm-media img');
     if(img?.src){const thumb=el(b,'img','');thumb.src=img.src;thumb.alt='';b.prepend(thumb);}
-    el(b,'small','',[item.author,date(item.sentAt)].filter(Boolean).join(' · '));
+    el(b,'small','',attribution(item));
     return b;
   }
   let redraw;
@@ -209,11 +210,10 @@ export function conversationInfo({alerts,reload,forwarding,host,sheet,name,group
     if(timeline)attachments.observe(timeline,{childList:true,subtree:true,attributes:true,attributeFilter:['src','data-state']});
   }
   function syncPinPhotos(){
-    const buttons=sharedPanel.querySelectorAll('.hub-result');
-    shared.forEach((item,i)=>{
-      const button=buttons[i];
+    shared.forEach(item=>{
+      const button=pinRows.get(item.target)?.firstElementChild;
       if(!button)return;
-      const src=getRecords().get(item.target)?.trigger.querySelector('.social-dm-media img')?.src;
+      const src=item.attachment&&getRecords().get(item.target)?.trigger.querySelector('.social-dm-media img')?.src;
       const thumb=button.querySelector('img');
       if(!src)thumb?.remove();
       else if(src!==thumb?.src){
@@ -521,21 +521,51 @@ export function conversationInfo({alerts,reload,forwarding,host,sheet,name,group
     }catch{if(active())pinNote.textContent='Unable to open this message. Try again.';}
     finally{if(requestNo===lookup&&!active())cancelLookup();}
   }
-  function clear(){loaded=false;shared=[];banner.hidden=true;banner.querySelector('.hub-label').textContent='Pinned messages';sharedPanel.replaceChildren();}
+  // Keep a row only while its target is in the latest authorized response.
+  // A concurrent pin elsewhere must not replace the button under a finger.
+  const pinRows=new Map();
+  let list,moreButton,empty;
+  function clear(){
+    loaded=false;shared=[];banner.hidden=true;
+    banner.querySelector('.hub-label').textContent='Pinned messages';
+    pinRows.clear();sharedPanel.replaceChildren();list=moreButton=empty=null;
+  }
   function paint(){
     banner.hidden=!shared.length;
-    if(shared.length)banner.querySelector('.hub-label').textContent='Pinned · '+description(shared[0]);
-    sharedPanel.replaceChildren();
-    if(!loaded)return;
-    el(sharedPanel,'h3','','Shared pins');
-    if(!shared.length)el(sharedPanel,'small','','No shared pins');
-    for(const item of shared){
-      const line=el(sharedPanel,'div','hub-pin');
-      result(line,item.target,item,()=>openOriginal(item.target,()=>shared.some(p=>p.target===item.target)));
-      button(line,'Unpin for everyone',()=>set(item.target,false),'hub-text');
+    const first=shared[0];
+    banner.querySelector('.hub-label').textContent=first?'Pinned · '+description(first):'Pinned messages';
+    if(!list){
+      sharedPanel.replaceChildren();
+      el(sharedPanel,'h3','','Shared pins');
+      empty=el(sharedPanel,'small','','No shared pins');
+      list=el(sharedPanel,'div','hub-rows');
+      moreButton=button(sharedPanel,'More pins',()=>refresh(true),'hub-load');
     }
-    if(shared.length&&shared.length%40===0&&morePins)
-      button(sharedPanel,'More pins',()=>refresh(true),'hub-load');
+    empty.hidden=!!first;
+    const focused=document.activeElement;
+    const visible=new Set(shared.map(item=>item.target));
+    for(const [id,line] of pinRows){
+      if(!visible.has(id)){line.remove();pinRows.delete(id);}
+    }
+    shared.forEach((item,index)=>{
+      const id=item.target;
+      let line=pinRows.get(id);
+      if(!line){
+        line=el(list,'div','hub-pin');
+        result(line,id,item,()=>openOriginal(id,()=>pinRows.has(id)),item.attachment);
+        button(line,'Unpin for everyone',()=>set(id,false),'hub-text');
+        pinRows.set(id,line);
+      }else{
+        const label=line.querySelector('.hub-label'),meta=line.querySelector('small');
+        const text=description(item),by=attribution(item);
+        if(label.textContent!==text)label.textContent=text;
+        if(meta.textContent!==by)meta.textContent=by;
+      }
+      if(list.children[index]!==line)list.insertBefore(line,list.children[index]);
+    });
+    moreButton.hidden=!morePins;
+    syncPinPhotos();
+    if(list.contains(focused)&&focused!==document.activeElement)focused.focus({preventScroll:true});
   }
   let morePins=false;
   async function refresh(append=false){

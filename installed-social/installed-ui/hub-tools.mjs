@@ -144,7 +144,15 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     try{if(key)localStorage.setItem(key,JSON.stringify(saved));}catch{key=undefined;}
     drawPins();
   }
+  let personalView;
   function drawPins(){
+    const labels=saved.map(id=>{
+      const item=records.get(id);
+      return item?item.author+' · '+preview(item):'Find original message';
+    });
+    const view=JSON.stringify([!!key,saved,labels]);
+    if(view===personalView)return;
+    personalView=view;
     count.hidden=!saved.length;
     count.textContent='◆ '+saved.length;
     count.setAttribute('aria-label','Pinned messages, '+saved.length);
@@ -152,12 +160,11 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     add(pins,'h3','Pinned messages · '+saved.length);
     add(pins,'small',key?'Only on this device':'This conversation session only');
     if(!saved.length)add(pins,'p','Touch and hold a message to reply or pin it here.');
-    for(const id of saved){
-      const item=records.get(id);
+    saved.forEach((id,index)=>{
       const line=add(pins,'div','');
-      action(line,item?item.author+' · '+preview(item):'Find original message',()=>info.openOriginal(id,()=>saved.includes(id)));
+      action(line,labels[index],()=>info.openOriginal(id,()=>saved.includes(id)));
       action(line,'Unpin',()=>flip(id));
-    }
+    });
     for(const [id,item] of records)item.row.classList.toggle('chat-pinned',saved.includes(id));
   }
   let replyHeight=0,reveal,shiftRows,sourceMotion,closing,slot,replySource,replyView,following=false;
@@ -810,7 +817,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     }
     votes.update(records);
     if(menu.open)actions.schedule();
-    if(changed){info.update();if(sheet.open)drawPins();}
+    if(changed){info.update();if(saved.length)drawPins();}
     void info.refresh();
   }
   // Confirmation can be lost even after the server commits. Never label an

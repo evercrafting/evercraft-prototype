@@ -1,3 +1,7 @@
+## Pin history on #386
+
+With EVERCRAFT_PINS_FIXTURE=1 and EVERCRAFT_PIN_HISTORY=1 the intercepted direct and group histories lost focus on both Chromium and WebKit when another pin appeared or disappeared. The updated history retains the original button, opens its message and removes it on unpin. Keep personal pins private. Run protected paired checks separately before activation. The earlier WebKit reply crash did not recur in 32 paused and 16 running cycles on dc89d7d. Its cause remains open. Retain the independent release holds and all service flags.
+
 ## Keyboard movement during reply on #386
 
 The stack now follows the same scroll rule as #383 and realigns the reply arrow with the visible bubble. Use EVERCRAFT_REPLY_RESIZE=1 to exercise both directions and check the keyboard on hardware. Preserve #383 and the existing authorization holds.

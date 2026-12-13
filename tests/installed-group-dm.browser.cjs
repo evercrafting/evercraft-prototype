@@ -170,7 +170,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       assert(!p.actor&&!p.body);
       const groupChat=p.kind==='group';
       if(groupChat?(!current||p.thread!==group):p.thread!==peer)return unavailable();
-      const rows=(groupChat?messages:dmRows).map(r=>({...r,target:String(r.seq??r.id),author:r.author??r.sender}));
+      const rows=(groupChat?messages:dmRows).map(r=>({...r,attachment:r.has_attachment===true,target:String(r.seq??r.id),author:r.author??r.sender}));
       if(p.action==='pins.set'){
         if(!rows.some(r=>r.target===p.target))return unavailable();
         if(p.pinned)sharedPins.set(p.kind+p.target,true);else sharedPins.delete(p.kind+p.target);
@@ -615,6 +615,49 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     return;
   }
   await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
+  if(process.env.EVERCRAFT_PIN_HISTORY==='1'){
+    assert(testPins);
+    async function checkHistory(user,kind,existing,newer,label){
+      const {screen,p}=user;
+      const banner=screen.locator('.hub-banner');
+      await banner.waitFor({timeout:14000});
+      await capture(user,kind+'-banner');
+      await banner.tap();
+      const panel=screen.locator('.hub-shared');
+      const entry=panel.locator('.hub-result').filter({hasText:label});
+      await entry.waitFor();
+      await entry.focus();
+      const original=await entry.elementHandle();
+      await capture(user,kind+'-before');
+      sharedPins.set(kind+newer,true);
+      await panel.locator('.hub-result').nth(1).waitFor({timeout:15000});
+      const retained=await original.evaluate(el=>el.isConnected&&document.activeElement===el);
+      assert(await panel.locator('.hub-pin').first().evaluate(row=>row.scrollWidth<=row.clientWidth+1&&
+        [...row.querySelectorAll('button')].every(b=>b.clientHeight>=44)),'Pin controls fit with full tap targets');
+      await capture(user,kind+'-after');
+      sharedPins.delete(kind+newer);
+      await panel.locator('.hub-result').nth(1).waitFor({state:'detached',timeout:15000});
+      const preserved=await original.evaluate(el=>el.isConnected&&document.activeElement===el);
+      await entry.tap();
+      await screen.locator('.conversation-info[open]').waitFor({state:'detached'});
+      await screen.getByText(label,{exact:true}).first().waitFor();
+      sharedPins.delete(kind+existing);
+      await banner.waitFor({state:'hidden',timeout:15000});
+      assert.equal(await original.evaluate(el=>el.isConnected),false,'Removed pin left the history');
+      console.log(kind,'focus after pin and unpin',retained,preserved);
+      return retained&&preserved;
+    }
+    sharedPins.set('group23',true);
+    const groupPass=await checkHistory(b,'group','23','24','Earlier message 23');
+    dmRows.unshift({...dmRows[0],id:id(410),body:'Share the new deck list before Friday so everyone can double check the changes.',sent_at:'2026-12-07T04:10:00.000Z'});
+    sharedPins.set('direct'+id(55),true);
+    await a.screen.getByRole('button',{name:'All group chats'}).tap();
+    await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+    await openDm(a.screen);
+    const directPass=await checkHistory(a,'direct',id(55),id(410),'Existing private DM');
+    assert(groupPass&&directPass,'pin history must retain focus across synchronized changes');
+    return;
+  }
   if(process.env.EVERCRAFT_REPLY_RESIZE==='1'){
     async function keyboardDuringSwipe(user,group){
       const {p,screen}=user,mouse=p.mouse;

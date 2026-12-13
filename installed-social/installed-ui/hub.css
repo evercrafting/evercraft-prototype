@@ -95,7 +95,15 @@ body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-
   & .hub-media-grid button.hub-tile{display:block;position:relative;padding:0;aspect-ratio:1;overflow:hidden;background:#242426;border-radius:8px}
   & .hub-media-grid .hub-tile img{display:block;width:100%;height:100%;object-fit:cover}
   & .hub-media-grid .hub-tile .hub-label:not(:empty){position:absolute;left:5px;bottom:5px;padding:2px 5px;font-size:11px;font-weight:600;color:#fff;background:#111c;border-radius:5px}
-  & .hub-pin button.hub-text{flex:none;width:90px}
+  & .hub-shared h3{margin:0 0 8px 4px;font-size:16px;letter-spacing:normal}
+  & .hub-shared button.hub-load{width:100%;margin-top:8px}
+  & .hub-pin{padding-inline:12px 6px;gap:8px}
+  & .hub-pin+.hub-pin{border-top:1px solid #ffffff12}
+  & .hub-pin button.hub-result{flex:1;padding:11px 0;gap:5px}
+  & .hub-pin .hub-label{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+  & .hub-pin small{overflow-wrap:anywhere}
+  & .hub-pin button.hub-text{flex:none;width:86px;font-size:13px;line-height:1.25}
+  & .hub-pin button:focus-visible{outline:2px solid #eee;outline-offset:2px;border-radius:8px}
   & .hub-link{display:block;overflow-wrap:anywhere;color:white;padding:10px 0}
 }
 #staging-friends .hub-icon{display:inline-grid;place-items:center;flex:none}
