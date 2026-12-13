@@ -1,3 +1,9 @@
+## Save deck edits without a top banner
+
+Follow-up to #346 for the installed Pages Decklist. Save and Save draft recheck the stored library, retain newer saved metadata and other decks, and apply only the pending card and printing edits. Independent edits to the same deck can both persist; overlapping card or commander edits and unreadable storage stay unsaved and get feedback next to the save controls. The top library warning is removed. No storage schema, deck limit, provider, routing, or account change.
+
+Run the two-tab local persistence fixture, required Pages checks and the offline upgrade from the previous live build. Verify the published shell and worker before reporting live. Keep the previous Pages revision as rollback.
+
 ## Preserve saved artwork framing during source recovery
 
 Follow up to #398: the clean Gitrog painting and the bounded poster fallback have different geometry. When the clean source is unavailable, the fallback fills the frame with automatic placement only. The framing editor shows the fallback but disables adjustment and Save until the real source is available. It never applies or erases the saved original crop. The regression saves an off-center crop, blocks the clean source, checks the fallback/editor, restores the clean original, and checks that the same crop and full coverage return. No printing, artwork source, or storage format changes. #398 is the previous Pages rollback.

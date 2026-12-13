@@ -101,9 +101,9 @@ function readRecommendationArchives(library){
   }
   return library;
 }
-function librarySnapshot(pack){
+function librarySnapshot(pack,library=h){
   const codec=globalThis.LZString;
-  return JSON.stringify(h,function(key,value){
+  return JSON.stringify(library,function(key,value){
     if(key!=="engine"||this.manual!==true||!value||
        !Array.isArray(value.synergyFits)||!Array.isArray(value.synergyCandidates))return value;
     const {synergyFits:fits,synergyCandidates:swaps,...summary}=value;
@@ -142,48 +142,85 @@ var h=dl(),at={save:localQaHost&&Cs("fault")==="save",suggest:localQaHost&&Cs("f
 delete h.cache;
 const quickAnalysisCache = new Map();
 
-function showLibrarySaveNotice(message){
-  let notice=document.getElementById("library-save-notice");
-  if(!notice){
-    notice=document.createElement("aside");
-    notice.id="library-save-notice";
-    notice.className="library-save-notice";
-    const text=document.createElement("p");
-    text.setAttribute("role","alert");
-    const dismiss=document.createElement("button");
-    dismiss.type="button";
-    dismiss.className="btn sm";
-    dismiss.textContent="Dismiss";
-    dismiss.addEventListener("click",()=>notice.remove());
-    notice.append(text,dismiss);
-    document.body.append(notice);
-  }
-  if(notice.firstElementChild.textContent!==message)notice.firstElementChild.textContent=message;
+function deckSaveError(name,message){
+  return Object.assign(new Error(message),{name});
 }
-function writeLibrarySnapshot(snapshot, {quietConflict=false}={}){
-  let current;
-  try{current=localStorage.getItem($n)}catch(error){}
-  let problem;
-  if(lastSavedLibrary===undefined||current===undefined){
-    problem="EverCraft couldn’t read the saved library. Open a fresh tab when storage is available. Keep this tab open to refer to your unsaved edits.";
-  }else if(current!==lastSavedLibrary){
-    problem="Saved data changed in another tab. Open a fresh tab to see the saved copy. Keep this tab open to refer to your unsaved edits.";
-  }
-  if(problem){
-    if(!quietConflict)showLibrarySaveNotice(problem);
-    const error=new Error(problem);
-    error.name=current===undefined||lastSavedLibrary===undefined?"LibraryReadError":"LibraryConflictError";
-    throw error;
-  }
+function readLibraryForSave(){
+  try{return localStorage.getItem($n)}
+  catch(error){throw deckSaveError("LibraryReadError","Couldn’t read saved decks.")}
+}
+function writeLibrarySnapshot(snapshot, options={}){
+  const expected=Object.hasOwn(options,"expected")?options.expected:lastSavedLibrary;
+  if(lastSavedLibrary===undefined)throw deckSaveError("LibraryReadError","Couldn’t read saved decks.");
+  if(readLibraryForSave()!==expected)throw deckSaveError("LibraryConflictError","Saved decks changed before this write.");
   localStorage.setItem($n,snapshot);
   lastSavedLibrary=snapshot;
-  document.getElementById("library-save-notice")?.remove();
+}
+// This merge is only used for an explicit Decklist save. Arrays and unknown
+// records are atomic; never apply last-writer-wins to deck or profile data.
+function deckSaveRecord(value){
+  return value!==null&&typeof value==="object"&&!Array.isArray(value);
+}
+function deckSaveValue(record,key){
+  return record&&Object.hasOwn(record,key)?record[key]:undefined;
+}
+function deckSaveEqual(a,b){return a===b||JSON.stringify(a)===JSON.stringify(b)}
+function deckSaveKeys(...records){return new Set(records.flatMap(record=>Object.keys(record||{})))}
+function mergeDeckSaveLibrary(base,local,latest,path=[]){
+  if(deckSaveEqual(base,latest)||deckSaveEqual(local,latest))return local;
+  if(deckSaveEqual(base,local))return latest;
+  const [area,,field]=path;
+  if(area==="decks"&&path.length===3&&field==="opened"&&
+     typeof local==="number"&&typeof latest==="number")return Math.max(local,latest);
+  const canMerge=path.length===0||path.length===1&&["decks","cardDB"].includes(area)||
+    path.length===2&&area==="decks"||path.length===3&&area==="decks"&&["cards","pr","newAt"].includes(field);
+  if(!canMerge||!deckSaveRecord(local)||!deckSaveRecord(latest)||
+     (!deckSaveRecord(base)&&(base!==undefined||path.length===2&&area==="decks"))){
+    throw deckSaveError("DeckEditConflict","Saved changes overlap. Your edit is still here.");
+  }
+  return Object.fromEntries([...deckSaveKeys(base,local,latest)].flatMap(key=>{
+    const value=mergeDeckSaveLibrary(deckSaveValue(base,key),deckSaveValue(local,key),deckSaveValue(latest,key),[...path,key]);
+    return value===undefined?[]:[[key,value]];
+  }));
+}
+function parseDeckSaveLibrary(raw){
+  if(raw===null)return {};
+  let value;
+  try{value=JSON.parse(raw)}catch(error){}
+  if(!deckSaveRecord(value)||!deckSaveRecord(value.decks)){
+    throw deckSaveError("LibraryReadError","Couldn’t read saved decks.");
+  }
+  delete value.cache; // derived, never overwrite or reintroduce it
+  return readRecommendationArchives(value);
+}
+function rebaseDeckListDraft(draft,deck){
+  if(!deck||!deckSaveRecord(deck.cards)||!deckSaveRecord(deck.pr)||!deckSaveEqual(draft.baseCmd,deck.cmd)){
+    throw deckSaveError("DeckEditConflict","The saved deck or commander changed. Your edit is still here.");
+  }
+  const entries=new Map(Object.entries(deck.cards));
+  const prints=new Map(Object.entries(deck.pr));
+  for(const slug of deckSaveKeys(draft.base,draft.qty,draft.pr)){
+    const was=deckSaveValue(draft.base,slug)||0, wanted=deckSaveValue(draft.qty,slug)||0;
+    const now=entries.get(slug)||0, newPrint=deckSaveValue(draft.pr,slug);
+    const beforePrint=deckSaveValue(draft.basePr,slug), savedPrint=prints.get(slug);
+    const qtyEdit=wanted!==was, printEdit=newPrint!==undefined&&!deckSaveEqual(beforePrint,newPrint);
+    if(!qtyEdit&&!printEdit)continue;
+    if(qtyEdit&&now!==was&&now!==wanted||
+       printEdit&&!deckSaveEqual(beforePrint,savedPrint)&&!deckSaveEqual(newPrint,savedPrint)||
+       printEdit&&was>0&&!now||
+       qtyEdit&&!wanted&&!deckSaveEqual(beforePrint,savedPrint)){
+      throw deckSaveError("DeckEditConflict","The same card changed in the saved deck. Your edit is still here.");
+    }
+    if(qtyEdit){if(wanted>0)entries.set(slug,wanted);else entries.delete(slug)}
+    if(printEdit)prints.set(slug,newPrint);
+  }
+  return {cards:Object.fromEntries(entries),pr:Object.fromEntries(prints)};
 }
 function xs(options){
   try{persistLibrary(options)}
   catch(error){
     const reason=error?.name==="LibraryReadError"?"read-unavailable":
-      error?.name==="LibraryConflictError"?"changed-in-another-tab":
+      ["LibraryConflictError","DeckEditConflict"].includes(error?.name)?"changed-in-another-tab":
       error?.name==="QuotaExceededError"?"quota-exhausted":
       error?.name==="SecurityError"?"access-denied":"write-failed";
     recordDiagnostic("storage."+reason);
@@ -192,7 +229,7 @@ function xs(options){
 }
 function persistLibrary(options) {
   if (at.save && at.armed) throw new Error("Injected save failure");
-  const snapshot = librarySnapshot(false);
+  const snapshot = librarySnapshot(false,options?.library);
   try {
     writeLibrarySnapshot(snapshot,options);
   } catch (error) {
@@ -207,11 +244,11 @@ function persistLibrary(options) {
       writeLibrarySnapshot(snapshot,options);
     } catch (retryError) {
       if (retryError.name !== "QuotaExceededError" || !globalThis.LZString) throw retryError;
-      writeLibrarySnapshot(librarySnapshot(true),options);
+      writeLibrarySnapshot(librarySnapshot(true,options?.library),options);
     }
   }
 }
-function P(options){try{return xs(options),!0}catch(e){return!1}}h.decks=h.decks||{},h.pins=h.pins||[],h.cardDB=h.cardDB||{},h.prefs=h.prefs||{noInfinite:!0,target:4,budget:null},h.profile=h.profile||{},h.feed=h.feed||{alerts:{},tests:{}},h.prefs.target=h.prefs.target||4,h.shares=h.shares||{},h.social=h.social||{};var X=function(){return Date.now()};function ul(){var e=X();h.decks.gandalf||(h.decks.gandalf={id:"gandalf",name:"Gandalf: Kingmaking and Betrayal",kind:"sample",cmd:["gandalf-the-white"],cards:JSON.parse(JSON.stringify(N.sample)),pr:{},cover:null,runs:[],plan:null,status:"complete",newAt:{},opened:e-36e5,created:e-864e6,edited:e-36e5,notes:[],tests:[],target:4,tag:"Tokens, lifegain, light stax"}),h.decks.mdfc||(h.decks.mdfc={id:"mdfc",name:"Gandalf: MDFC Land Test",kind:"test",cmd:["gandalf-the-white"],cards:JSON.parse(JSON.stringify(N.mdfcTest.cards)),pr:{},cover:null,runs:[],plan:null,status:"complete",newAt:{},opened:e-2592e5,created:e-2592e5,edited:e-2592e5,notes:[],tests:[],target:4,tag:"Test list: 36 lands + 2 land-face MDFCs"}),Ts("kaalia",{name:"Kaalia, Destroyer of Worlds: Extinction Event",cmdName:"Kaalia of the Vast",mc:"{R}{W}{B}",ci:["W","B","R"],art:"img/kaalia-of-the-vast-art.webp",artist:(N.other["Kaalia of the Vast"]||{}).artist,col:N.colors["kaalia-of-the-vast"],tag:"Angels, Demons and Dragons",opened:e-72e6,created:e-1e9}),Ts("gisa",{name:"Ghoulcaller Gisa: The Endless Horde",cmdName:"Ghoulcaller Gisa",mc:"{B}",ci:["B"],art:"img/ghoulcaller-gisa-art.webp",artist:(N.other["Ghoulcaller Gisa"]||{}).artist,col:N.colors["ghoulcaller-gisa"],tag:"Zombie tokens and sacrifice",opened:e-792e5,created:e-11e8})}function Ts(e,t){var n=N.lists&&N.lists[e],a=h.decks[e];if(n?.cards&&(!a||a.kind==="showcase")){(h.decks[e]={id:e,name:t.name,kind:"sample",cmd:(n.cmd||[]).slice(),cmdName:t.cmdName,mc:t.mc,ci:t.ci,cards:JSON.parse(JSON.stringify(n.cards)),pr:a&&a.pr||{},cover:null,runs:[],plan:null,status:"complete",newAt:{},opened:a&&a.opened||t.opened,created:a&&a.created||t.created,edited:X(),notes:a&&a.notes||[],tests:a&&a.tests||[],target:4,tag:t.tag,art:t.art,artist:t.artist,col:t.col,protect:e==="kaalia"?["Windcrag Siege"]:a&&a.protect||[]})}}function fl(){var e=h.decks&&h.decks.kaalia;if(!(!e||e.kind==="showcase")){var t=e.protect||[];t.indexOf("Windcrag Siege")<0&&(e.protect=t.concat(["Windcrag Siege"]))}}ul(),fl();function ee(e){return N.cards[e]||h.cardDB[e]||te[e]||null}function qt(e){if(!(!e||N.cards[e.s])){var t={};["s","sid","lang","n","tl","mc","mv","usd","set","setName","cn","artist","gc","uri","oid","any","fin","remote","remoteBack","ci","legal","sec","mdfcLand","ot","faces","kw","layout","produced","tcg","tcgE","pt","released","preview"].forEach(function(n){e[n]!==void 0&&(t[n]=e[n])}),h.cardDB[e.s]=t}}var te={},E=null,Kn="gandalf-the-white",Ha="",rt=[],F={},Ua={},b={id:null,qty:{},base:{},hist:[],pr:{},preview:null,closed:{},scroll:{},q:""},fn=["Commander","Planeswalker","Creature","Sorcery","Instant","Artifact","Enchantment","Battle","Land"];function Ms(e,deck=E){if(deck&&deck.cmd.indexOf(e.s)>-1)return"Commander";if(N.cards[e.s]&&N.cards[e.s].sec&&deck&&(deck.kind==="sample"||deck.kind==="test"))return N.cards[e.s].sec;for(var t=String(e.tl||"").split("//")[0],n=1;n<fn.length;n++)if(new RegExp(fn[n]).test(t))return fn[n];return"Enchantment"}function vt(e,t){var n=h.decks[e];if(!n||n.kind==="showcase")return!1;if(b.id===e&&!t)return!0;b.id&&Dt()&&(Ua[b.id]={qty:b.qty,base:b.base,hist:b.hist,pr:b.pr}),E=n,Kn=n.cmd[0],Ha=n.name,rt=[],F={};var a=Ua[e];delete Ua[e],b.id=e,b.base={},b.preview=null,b.closed={},b.q="";for(var r in n.cards)b.base[r]=n.cards[r];if(a)b.qty=a.qty,b.hist=a.hist,b.pr=a.pr;else{b.qty={};for(var s in b.base)b.qty[s]=b.base[s];b.hist=[],b.pr={}}Object.keys(b.qty).concat(Object.keys(b.base)).forEach(function(l){if(!F[l]){var c=ee(l);c&&(c=Object.assign({},c),c.sec=Ms(c),F[l]=c,rt.push(c))}});return rt.sort(decklistCardOrder),!0}function Ga(e){if(!F[e.s]){var t=Object.assign({},e);t.sec=Ms(t),F[e.s]=t,rt.push(t),qt(e)}return F[e.s]}function ke(){var e=0;for(var t in b.qty)e+=b.qty[t];return e}function Dt(){var e=0,t={};for(var n in b.qty)t[n]=1;for(var a in b.base)t[a]=1;for(var r in t)(b.qty[r]||0)!==(b.base[r]||0)&&e++;return e+Object.keys(b.pr).length}function pl(e){return/Basic/.test(String(e.tl).split("//")[0])&&/Land/.test(e.tl)||e.any}function jt(e){return rt.filter(function(t){return t.sec===e&&((b.qty[t.s]||0)>0||(b.base[t.s]||0)>0)})}function Pt(){var e=[];return fn.forEach(function(t){jt(t).forEach(function(n){e.push(n)})}),e}function ge(e){return b.pr[e.s]||E&&E.pr[e.s]||null}function pn(e){return quoteUSD(deckPriceQuote(e))}function Ls(e){return e.reduce(function(t,n){return t+(pn(n)||0)*(b.qty[n.s]||0)},0)}function Wa(e){return e.reduce(function(t,n){return t+(b.qty[n.s]||0)},0)}function ml(){return Ls(Pt())}function Zu(e){return!!N.cards[e.s]&&!N.cards[e.s].remote}function We(e,t,n){return e?(t=t||"normal",n=n||"front","https://cards.scryfall.io/"+t+"/"+n+"/"+e.charAt(0)+"/"+e.charAt(1)+"/"+e+".jpg"):""}function mn(e,t){return We(e,t)}function Te(e,t,deck,selected){var n=selected!==undefined?selected:deck===null?null:deck&&deck!==E?deck.pr?.[e.s]:ge(e);if(n&&(t?n.large:n.normal))return t?n.large:n.normal;if(exactArtworkPrinting(n?.id))return We(n.id,t?"large":"normal");if(e.remote){var a=t&&e.remote.large||e.remote.normal;if(a&&a.indexOf("api.scryfall.com")>-1&&e.sid)return We(e.sid,t?"large":"normal");if(a)return a}return e.sid?We(e.sid,t?"large":"normal"):"img/"+e.s+(t?"-lg":"")+".webp"}function As(e,t){var n=E&&E.pr[e.s];return n&&(t?n.large:n.normal)?t?n.large:n.normal:Te(e,t)}function Is(e){return/^img\/[^\/]+\.webp$/.test(e)&&!/-(lg|art)\.webp$/.test(e)&&!/-back/.test(e)?e.replace("img/","img/t/"):e}var Ya=0;
+function P(options){try{return xs(options),!0}catch(e){return!1}}h.decks=h.decks||{},h.pins=h.pins||[],h.cardDB=h.cardDB||{},h.prefs=h.prefs||{noInfinite:!0,target:4,budget:null},h.profile=h.profile||{},h.feed=h.feed||{alerts:{},tests:{}},h.prefs.target=h.prefs.target||4,h.shares=h.shares||{},h.social=h.social||{};var X=function(){return Date.now()};function ul(){var e=X();h.decks.gandalf||(h.decks.gandalf={id:"gandalf",name:"Gandalf: Kingmaking and Betrayal",kind:"sample",cmd:["gandalf-the-white"],cards:JSON.parse(JSON.stringify(N.sample)),pr:{},cover:null,runs:[],plan:null,status:"complete",newAt:{},opened:e-36e5,created:e-864e6,edited:e-36e5,notes:[],tests:[],target:4,tag:"Tokens, lifegain, light stax"}),h.decks.mdfc||(h.decks.mdfc={id:"mdfc",name:"Gandalf: MDFC Land Test",kind:"test",cmd:["gandalf-the-white"],cards:JSON.parse(JSON.stringify(N.mdfcTest.cards)),pr:{},cover:null,runs:[],plan:null,status:"complete",newAt:{},opened:e-2592e5,created:e-2592e5,edited:e-2592e5,notes:[],tests:[],target:4,tag:"Test list: 36 lands + 2 land-face MDFCs"}),Ts("kaalia",{name:"Kaalia, Destroyer of Worlds: Extinction Event",cmdName:"Kaalia of the Vast",mc:"{R}{W}{B}",ci:["W","B","R"],art:"img/kaalia-of-the-vast-art.webp",artist:(N.other["Kaalia of the Vast"]||{}).artist,col:N.colors["kaalia-of-the-vast"],tag:"Angels, Demons and Dragons",opened:e-72e6,created:e-1e9}),Ts("gisa",{name:"Ghoulcaller Gisa: The Endless Horde",cmdName:"Ghoulcaller Gisa",mc:"{B}",ci:["B"],art:"img/ghoulcaller-gisa-art.webp",artist:(N.other["Ghoulcaller Gisa"]||{}).artist,col:N.colors["ghoulcaller-gisa"],tag:"Zombie tokens and sacrifice",opened:e-792e5,created:e-11e8})}function Ts(e,t){var n=N.lists&&N.lists[e],a=h.decks[e];if(n?.cards&&(!a||a.kind==="showcase")){(h.decks[e]={id:e,name:t.name,kind:"sample",cmd:(n.cmd||[]).slice(),cmdName:t.cmdName,mc:t.mc,ci:t.ci,cards:JSON.parse(JSON.stringify(n.cards)),pr:a&&a.pr||{},cover:null,runs:[],plan:null,status:"complete",newAt:{},opened:a&&a.opened||t.opened,created:a&&a.created||t.created,edited:X(),notes:a&&a.notes||[],tests:a&&a.tests||[],target:4,tag:t.tag,art:t.art,artist:t.artist,col:t.col,protect:e==="kaalia"?["Windcrag Siege"]:a&&a.protect||[]})}}function fl(){var e=h.decks&&h.decks.kaalia;if(!(!e||e.kind==="showcase")){var t=e.protect||[];t.indexOf("Windcrag Siege")<0&&(e.protect=t.concat(["Windcrag Siege"]))}}ul(),fl();function ee(e){return N.cards[e]||h.cardDB[e]||te[e]||null}function qt(e,registry=h.cardDB){if(!(!e||N.cards[e.s])){var t={};["s","sid","lang","n","tl","mc","mv","usd","set","setName","cn","artist","gc","uri","oid","any","fin","remote","remoteBack","ci","legal","sec","mdfcLand","ot","faces","kw","layout","produced","tcg","tcgE","pt","released","preview"].forEach(function(n){e[n]!==void 0&&(t[n]=e[n])}),registry[e.s]=t}}var te={},E=null,Kn="gandalf-the-white",Ha="",rt=[],F={},Ua={},b={id:null,qty:{},base:{},basePr:{},baseCmd:[],hist:[],pr:{},preview:null,closed:{},scroll:{},q:""},fn=["Commander","Planeswalker","Creature","Sorcery","Instant","Artifact","Enchantment","Battle","Land"];function Ms(e,deck=E){if(deck&&deck.cmd.indexOf(e.s)>-1)return"Commander";if(N.cards[e.s]&&N.cards[e.s].sec&&deck&&(deck.kind==="sample"||deck.kind==="test"))return N.cards[e.s].sec;for(var t=String(e.tl||"").split("//")[0],n=1;n<fn.length;n++)if(new RegExp(fn[n]).test(t))return fn[n];return"Enchantment"}function vt(e,t){var n=h.decks[e];if(!n||n.kind==="showcase")return!1;if(b.id===e&&!t)return!0;b.id&&Dt()&&(Ua[b.id]={qty:b.qty,base:b.base,basePr:b.basePr,baseCmd:b.baseCmd,hist:b.hist,pr:b.pr}),E=n,Kn=n.cmd[0],Ha=n.name,rt=[],F={};var a=Ua[e];delete Ua[e],b.id=e,b.base=a?.base||{},b.basePr=a?.basePr||Object.assign({},n.pr),b.baseCmd=a?.baseCmd||n.cmd.slice(),b.preview=null,b.closed={},b.q="";if(!a)for(var r in n.cards)b.base[r]=n.cards[r];if(a)b.qty=a.qty,b.hist=a.hist,b.pr=a.pr;else{b.qty={};for(var s in b.base)b.qty[s]=b.base[s];b.hist=[],b.pr={}}Object.keys(b.qty).concat(Object.keys(b.base)).forEach(function(l){if(!F[l]){var c=ee(l);c&&(c=Object.assign({},c),c.sec=Ms(c),F[l]=c,rt.push(c))}});return rt.sort(decklistCardOrder),!0}function Ga(e){if(!F[e.s]){var t=Object.assign({},e);t.sec=Ms(t),F[e.s]=t,rt.push(t),qt(e)}return F[e.s]}function ke(){var e=0;for(var t in b.qty)e+=b.qty[t];return e}function Dt(){var e=0,t={};for(var n in b.qty)t[n]=1;for(var a in b.base)t[a]=1;for(var r in t)(b.qty[r]||0)!==(b.base[r]||0)&&e++;return e+Object.keys(b.pr).length}function pl(e){return/Basic/.test(String(e.tl).split("//")[0])&&/Land/.test(e.tl)||e.any}function jt(e){return rt.filter(function(t){return t.sec===e&&((b.qty[t.s]||0)>0||(b.base[t.s]||0)>0)})}function Pt(){var e=[];return fn.forEach(function(t){jt(t).forEach(function(n){e.push(n)})}),e}function ge(e){return b.pr[e.s]||E&&E.pr[e.s]||null}function pn(e){return quoteUSD(deckPriceQuote(e))}function Ls(e){return e.reduce(function(t,n){return t+(pn(n)||0)*(b.qty[n.s]||0)},0)}function Wa(e){return e.reduce(function(t,n){return t+(b.qty[n.s]||0)},0)}function ml(){return Ls(Pt())}function Zu(e){return!!N.cards[e.s]&&!N.cards[e.s].remote}function We(e,t,n){return e?(t=t||"normal",n=n||"front","https://cards.scryfall.io/"+t+"/"+n+"/"+e.charAt(0)+"/"+e.charAt(1)+"/"+e+".jpg"):""}function mn(e,t){return We(e,t)}function Te(e,t,deck,selected){var n=selected!==undefined?selected:deck===null?null:deck&&deck!==E?deck.pr?.[e.s]:ge(e);if(n&&(t?n.large:n.normal))return t?n.large:n.normal;if(exactArtworkPrinting(n?.id))return We(n.id,t?"large":"normal");if(e.remote){var a=t&&e.remote.large||e.remote.normal;if(a&&a.indexOf("api.scryfall.com")>-1&&e.sid)return We(e.sid,t?"large":"normal");if(a)return a}return e.sid?We(e.sid,t?"large":"normal"):"img/"+e.s+(t?"-lg":"")+".webp"}function As(e,t){var n=E&&E.pr[e.s];return n&&(t?n.large:n.normal)?t?n.large:n.normal:Te(e,t)}function Is(e){return/^img\/[^\/]+\.webp$/.test(e)&&!/-(lg|art)\.webp$/.test(e)&&!/-back/.test(e)?e.replace("img/","img/t/"):e}var Ya=0;
 function bundledUpgradeArtwork(card,deck){
   var printing=deck&&deck!==E?deck.pr?.[card.s]:ge(card);
   var art=window.EC_UPGRADE_ART?.[card.s];
@@ -1332,7 +1369,7 @@ function Yl(){
       '<li class="score-proof-heading"><span>Five or more land options</span><strong>'+percent(opening.atLeastFive)+'</strong></li></ul>'+
       '<p class="credit">Random first seven cards before mulligans. Each land face is counted as an option. Colors, tapped lands and ramp are outside these two probabilities.</p>':''),"score-proof-sheet");
 }
-function Vl(e,t){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F[a]||ee(a);n.push({c:r,name:r?r.n:a,q:e[a],zone:t.cmd.indexOf(a)>-1?"cmd":"main"})}return n}function Ve(e,t){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F[a]||ee(a);r&&n.push({c:r,q:e[a]})}return n}function Ae(e){return e=e||E,e.cmd.map(function(t){var n=ee(t);return n?n.n:t})}function de(e,t){return t=t||E,ta(Vl(e,t))}function En(e){var t=[];for(var n in e)if(e[n]){var a=ee(n);if(!a)return null;if(N.sample[n]===void 0){if(!a.combos)return null;t=t.concat(a.combos)}}return N.combosBase.concat(t)}function $e(e,t){t=t||E;var n=de(e,t);if(!n.ok)return{valid:!1,fix:n.fix,issues:n.issues,count:n.count};var a=Ve(e,t),r=wn(a,Ae(t))+"|"+(t.plan||"auto")+"|"+gt;if(quickAnalysisCache.has(r))return quickAnalysisCache.get(r);
+function Vl(e,t,registry){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F[a]||(registry?N.cards[a]||deckSaveValue(registry,a)||te[a]:ee(a));n.push({c:r,name:r?r.n:a,q:e[a],zone:t.cmd.indexOf(a)>-1?"cmd":"main"})}return n}function Ve(e,t){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F[a]||ee(a);r&&n.push({c:r,q:e[a]})}return n}function Ae(e){return e=e||E,e.cmd.map(function(t){var n=ee(t);return n?n.n:t})}function de(e,t,registry){return t=t||E,ta(Vl(e,t,registry))}function En(e){var t=[];for(var n in e)if(e[n]){var a=ee(n);if(!a)return null;if(N.sample[n]===void 0){if(!a.combos)return null;t=t.concat(a.combos)}}return N.combosBase.concat(t)}function $e(e,t){t=t||E;var n=de(e,t);if(!n.ok)return{valid:!1,fix:n.fix,issues:n.issues,count:n.count};var a=Ve(e,t),r=wn(a,Ae(t))+"|"+(t.plan||"auto")+"|"+gt;if(quickAnalysisCache.has(r))return quickAnalysisCache.get(r);
   var s=ra(a,Ae(t),{validation:n,plan:t.plan||null,combos:En(e)});
   s.ckey=r;
   quickAnalysisCache.set(r,s);
@@ -1424,32 +1461,57 @@ function Vl(e,t){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F[a]||ee(a
       timedOut?"dependency-timeout":"dependency-unavailable");
   });
   return true;
-}function ia(e){e=e||E;var t=ue(e);if(!t)return null;if(t.engine||t.from==="engine")return Fl(t);var n=$e(t.list,Object.assign({},e,{cards:t.list}));return n.valid?n:null}function fr(e){var t=Ft(E.cmd.map(function(n){return ee(n)}).filter(Boolean));return(e.ci||[]).every(function(n){return t.indexOf(n)>-1})}function Jl(e){return!e.legal||e.legal==="legal"}function Xl(e){if(!e)return null;var t=typeof Se!="undefined"?Se[e.s]:null,n=e.legal,a=!!(e.preview||t&&t.status==="preview"||n==="pending_release"||n==="unknown_until_release"||n==="not_yet"),r=e.released||t&&t.released;if(!a&&r){var s=/^\d{4}-\d{2}-\d{2}/.test(r)?new Date(r.slice(0,10)+"T12:00:00Z"):new Date(r);!isNaN(s)&&s.getTime()>Date.now()&&(a=!0)}return a?{d:r}:null}function Xs(e){var t=e&&e.legal;if(t==="banned")return{k:"banned",t:"Banned"};var n=Xl(e);if(n){var a="Not yet legal";return n.d&&(a+=" (releases "+Ot(n.d)+")"),{k:"notlegal",t:a}}return t==="legal"||!t?{k:"legal",t:"Legal"}:{k:"notlegal",t:"Not legal"}}function Zs(e){var t=Xs(e);return'<span class="cmdleg '+t.k+'">Commander \xB7 '+o(t.t)+"</span>"}function Sn(e){var t=[];return E.cmd.indexOf(e.s)>-1||(fr(e)||t.push("Outside "+o(Ae()[0])+"\u2019s color identity"),Jl(e)||t.push(e.legal==="banned"?"Banned in Commander":"Not legal in Commander")),t}function Ut(e){return e===100?"100 / 100":e+" / 100 \xB7 "+(e>100?"cut "+(e-100):"add "+(100-e))}function pr(e,t,n,a){var r=b.qty[e]||0;t=Math.max(0,t),t!==r&&(b.hist.push({t:"q",s:e,prev:r}),b.qty[e]=t,n&&A(n,a!==!1),On(e))}function Qs(e,t){var n=F[e],a=b.qty[e]||0;if(n){if(t>0&&a>=Fe(n)){A(Fe(n)>1?o(n.n)+": a deck can have up to "+Fe(n)+" copies.":"Already in this deck. Commander decks are singleton.",!1);return}if(!(t<0&&a===0)){if(t<0&&E.cmd.indexOf(e)>-1){A("This is your commander. Change commanders from Deck settings.",!1);return}pr(e,a+t,t<0?a===1?o(n.n)+" cut from the deck":"Removed a copy of "+o(n.n):a===0?o(n.n)+" is back in":"Added a copy of "+o(n.n))}}}function mr(e,t){t=t||{};var n=F[e.s];if(n&&(b.qty[n.s]||0)>=Fe(n))return t.silent||A("Already in this deck. Commander decks are singleton.",!1),"dupe";n=Ga(e);var a=b.qty[n.s]||0;b.hist.push({t:"add",s:n.s,prev:a,prevPr:b.pr[n.s]||null}),b.qty[n.s]=a+1,b.base[n.s]===void 0&&(b.base[n.s]=0),t.pr&&(b.pr[n.s]=t.pr);var r=Sn(n),s=ke();return t.silent||A(r.length?'<b class="warn">'+o(n.n)+" added, with "+(r.length>1?"issues":"an issue")+":</b> "+o(r.join(". "))+".":"Added "+o(n.n)+" \xB7 "+Ut(s),!0),On(n.s,!0),"added"}function Zl(){var e=b.hist.pop();if(!e){A("Nothing to undo",!1);return}e.t==="q"?b.qty[e.s]=e.prev:e.t==="add"?(b.qty[e.s]=e.prev,e.prevPr?b.pr[e.s]=e.prevPr:delete b.pr[e.s]):e.t==="pr"?e.prev?b.pr[e.s]=e.prev:delete b.pr[e.s]:e.t==="swap"&&e.prev.forEach(function(t){b.qty[t.s]=t.q}),A("Undone \xB7 "+o(e.t==="pr"?"printing restored":e.t==="swap"?"swap reversed":F[e.s]?F[e.s].n:"edit"),!1),e.t==="pr"&&M.base==="list"&&F[e.s]?(refreshDeckPrinting(F[e.s]),zr(),Xt()):On(e.s,!0),ua()}function Ql(){var e=E,t=e.status==="draft"?null:$e(e.cards,e),n=Object.assign({},e.cards),a=Object.assign({},e.pr),r=Object.assign({},e.newAt),s=e.status,i=e.cover,l=JSON.stringify(e.pr[e.cmd[0]]||null),c=X(),u=s!=="draft"&&e.kind!=="import-fresh",d={};for(var f in b.qty)b.qty[f]>0&&(d[f]=b.qty[f]);Object.keys(d).forEach(function(C){!n[C]&&u&&(e.newAt[C]=c)}),Object.keys(e.newAt).forEach(function(C){d[C]||delete e.newAt[C]}),e.cards=d;for(var p in b.pr)e.pr[p]=b.pr[p];var y=de(e.cards,e);e.status=y.ok?"complete":"draft";
-  const previousEdited=e.edited;
-  const previousCards=new Map();
-  e.edited=c;
-  for(const card of rt){
-    if(!d[card.s]||N.cards[card.s])continue;
-    if(!previousCards.has(card.s))previousCards.set(card.s,h.cardDB[card.s]);
-    qt(card);
-  }
-  at.armed=at.save;var v=!0;try{xs()}catch(C){v=!1}at.armed=false;
-  if(!v){
-    at.save=false;
-    e.cards=n;
-    e.pr=a;
-    e.newAt=r;
-    e.status=s;
-    e.cover=i;
-    e.edited=previousEdited;
-    for(const [slug,card] of previousCards){
-      if(card===undefined)delete h.cardDB[slug];
-      else h.cardDB[slug]=card;
+}function ia(e){e=e||E;var t=ue(e);if(!t)return null;if(t.engine||t.from==="engine")return Fl(t);var n=$e(t.list,Object.assign({},e,{cards:t.list}));return n.valid?n:null}function fr(e){var t=Ft(E.cmd.map(function(n){return ee(n)}).filter(Boolean));return(e.ci||[]).every(function(n){return t.indexOf(n)>-1})}function Jl(e){return!e.legal||e.legal==="legal"}function Xl(e){if(!e)return null;var t=typeof Se!="undefined"?Se[e.s]:null,n=e.legal,a=!!(e.preview||t&&t.status==="preview"||n==="pending_release"||n==="unknown_until_release"||n==="not_yet"),r=e.released||t&&t.released;if(!a&&r){var s=/^\d{4}-\d{2}-\d{2}/.test(r)?new Date(r.slice(0,10)+"T12:00:00Z"):new Date(r);!isNaN(s)&&s.getTime()>Date.now()&&(a=!0)}return a?{d:r}:null}function Xs(e){var t=e&&e.legal;if(t==="banned")return{k:"banned",t:"Banned"};var n=Xl(e);if(n){var a="Not yet legal";return n.d&&(a+=" (releases "+Ot(n.d)+")"),{k:"notlegal",t:a}}return t==="legal"||!t?{k:"legal",t:"Legal"}:{k:"notlegal",t:"Not legal"}}function Zs(e){var t=Xs(e);return'<span class="cmdleg '+t.k+'">Commander \xB7 '+o(t.t)+"</span>"}function Sn(e){var t=[];return E.cmd.indexOf(e.s)>-1||(fr(e)||t.push("Outside "+o(Ae()[0])+"\u2019s color identity"),Jl(e)||t.push(e.legal==="banned"?"Banned in Commander":"Not legal in Commander")),t}function Ut(e){return e===100?"100 / 100":e+" / 100 \xB7 "+(e>100?"cut "+(e-100):"add "+(100-e))}function pr(e,t,n,a){var r=b.qty[e]||0;t=Math.max(0,t),t!==r&&(b.hist.push({t:"q",s:e,prev:r}),b.qty[e]=t,n&&A(n,a!==!1),On(e))}function Qs(e,t){var n=F[e],a=b.qty[e]||0;if(n){if(t>0&&a>=Fe(n)){A(Fe(n)>1?o(n.n)+": a deck can have up to "+Fe(n)+" copies.":"Already in this deck. Commander decks are singleton.",!1);return}if(!(t<0&&a===0)){if(t<0&&E.cmd.indexOf(e)>-1){A("This is your commander. Change commanders from Deck settings.",!1);return}pr(e,a+t,t<0?a===1?o(n.n)+" cut from the deck":"Removed a copy of "+o(n.n):a===0?o(n.n)+" is back in":"Added a copy of "+o(n.n))}}}function mr(e,t){t=t||{};var n=F[e.s];if(n&&(b.qty[n.s]||0)>=Fe(n))return t.silent||A("Already in this deck. Commander decks are singleton.",!1),"dupe";n=Ga(e);var a=b.qty[n.s]||0;b.hist.push({t:"add",s:n.s,prev:a,prevPr:b.pr[n.s]||null}),b.qty[n.s]=a+1,b.base[n.s]===void 0&&(b.base[n.s]=0),t.pr&&(b.pr[n.s]=t.pr);var r=Sn(n),s=ke();return t.silent||A(r.length?'<b class="warn">'+o(n.n)+" added, with "+(r.length>1?"issues":"an issue")+":</b> "+o(r.join(". "))+".":"Added "+o(n.n)+" \xB7 "+Ut(s),!0),On(n.s,!0),"added"}function Zl(){var e=b.hist.pop();if(!e){A("Nothing to undo",!1);return}e.t==="q"?b.qty[e.s]=e.prev:e.t==="add"?(b.qty[e.s]=e.prev,e.prevPr?b.pr[e.s]=e.prevPr:delete b.pr[e.s]):e.t==="pr"?e.prev?b.pr[e.s]=e.prev:delete b.pr[e.s]:e.t==="swap"&&e.prev.forEach(function(t){b.qty[t.s]=t.q}),A("Undone \xB7 "+o(e.t==="pr"?"printing restored":e.t==="swap"?"swap reversed":F[e.s]?F[e.s].n:"edit"),!1),e.t==="pr"&&M.base==="list"&&F[e.s]?(refreshDeckPrinting(F[e.s]),zr(),Xt()):On(e.s,!0),ua()}function Ql(){
+  if(!E||!Dt())return false;
+  const id=E.id;
+  let previous,deck,validation,wasRebased;
+  try{
+    at.armed=at.save;
+    const expected=readLibraryForSave();
+    if(lastSavedLibrary===undefined)throw deckSaveError("LibraryReadError","Couldn’t read saved decks.");
+    wasRebased=expected!==lastSavedLibrary;
+    let library=h;
+    if(wasRebased){
+      if(expected===null)throw deckSaveError("DeckEditConflict","The saved library was removed. Your edit is still here.");
+      library=mergeDeckSaveLibrary(parseDeckSaveLibrary(lastSavedLibrary),h,parseDeckSaveLibrary(expected));
     }
-    A('<b class="warn">Couldn\u2019t save.</b> Your '+Dt()+" unsaved change"+(Dt()===1?" is":"s are")+" still here.","retry");
+    previous=deckSaveValue(library.decks,id);
+    const edits=rebaseDeckListDraft(b,previous);
+    const edited=X(),newAt={...previous.newAt};
+    for(const slug of Object.keys(edits.cards)){
+      if(!deckSaveValue(previous.cards,slug)&&previous.status!=="draft"&&previous.kind!=="import-fresh")newAt[slug]=edited;
+    }
+    for(const slug of Object.keys(newAt))if(!deckSaveValue(edits.cards,slug))delete newAt[slug];
+    const cardDB={...library.cardDB};
+    for(const card of rt)if(deckSaveValue(edits.cards,card.s)&&!deckSaveValue(cardDB,card.s))qt(card,cardDB);
+    deck={...previous,...edits,newAt,edited};
+    validation=de(deck.cards,deck,cardDB);
+    deck.status=validation.ok?"complete":"draft";
+    const candidate={...library,decks:{...library.decks,[id]:deck},cardDB};
+    xs({expected,library:candidate});
+    h=candidate;
+  }catch(error){
+    at.save=false;
+    if(error?.name==="DeckEditConflict"||error?.name==="LibraryReadError")recordDiagnostic(
+      error.name==="DeckEditConflict"?"storage.edit-overlap":"storage.read-unavailable");
+    const count=Dt(),kept=count+" unsaved change"+(count===1?" is":"s are")+" still here.";
+    const message=error?.name==="DeckEditConflict"?error.message+" Undo the edit or review the saved copy.":
+      error?.name==="LibraryReadError"?"Couldn’t read saved decks on this device. "+kept:
+      "Couldn’t save. "+kept;
+    A('<b class="warn">'+o(message)+'</b>',"retry");
     return false;
-  }
-  b.base=Object.assign({},d),b.pr={},b.hist=[];var g=y.ok?$e(e.cards,e):null,w=JSON.stringify(Object.keys(n).sort().map(function(C){return C+n[C]}))!==JSON.stringify(Object.keys(d).sort().map(function(C){return C+d[C]})),k=JSON.stringify(e.pr[e.cmd[0]]||null)!==l;return!w&&t&&g&&t.valid&&(t.score!==g.score||t.bracket!==g.bracket)&&console.error("printing-only save moved the score"),A(y.ok?w?ue(e)?"Saved in this browser. The list changed, so Analysis needs a Reanalyze.":"Saved in this browser.":k?e.cover?"Saved. Commander printing updated; your chosen deck cover stays.":"Saved. The deck now uses this printing\u2019s art. Score unchanged.":"Saved in this browser. Printing only, so Analysis stays current.":"Draft saved in this browser \xB7 "+o(y.fix),!1),(!w&&M.base==="list"?Tn(k?2:0):H(!0)),!0}var ei;function confirmSuccess(message){A(message,false,true)}
+  }finally{at.armed=false}
+  const listChanged=!deckSaveEqual(previous.cards,deck.cards);
+  const commander=deck.cmd[0];
+  const commanderPrintChanged=!deckSaveEqual(deckSaveValue(previous.pr,commander),deckSaveValue(deck.pr,commander));
+  E=deck;
+  b.base={...deck.cards};b.qty={...deck.cards};b.basePr={...deck.pr};b.baseCmd=deck.cmd.slice();b.pr={};b.hist=[];
+  if(wasRebased)vt(id,true);
+  confirmSuccess(validation.ok?(listChanged?ue(deck)?"Saved. Reanalyze to update Analysis.":"Saved.":
+    commanderPrintChanged?deck.cover?"Saved. Your chosen cover stays.":"Saved. Commander artwork updated.":"Saved."):"Draft saved.");
+  if(!wasRebased&&!listChanged&&M.base==="list")Tn(commanderPrintChanged?2:0);else H(true);
+  return true;
+}var ei;function confirmSuccess(message){A(message,false,true)}
 function A(message,action,success=false){
   document.querySelector(".toast")?.remove();
   clearTimeout(ei);
@@ -9901,6 +9963,8 @@ function persistScannedCard(session,card,delta,printing){
   b.base[card.s]=quantity;
   // The printing is already saved on the deck. b.pr holds only manual draft overrides.
   delete b.pr[card.s];
+  if(printing&&!previous)b.basePr[card.s]=printing;
+  if(!quantity)delete b.basePr[card.s];
   session.changed=true;
   session.el.querySelector("#scan-deck-count").textContent=ke()+" / 100 cards saved";
 }
