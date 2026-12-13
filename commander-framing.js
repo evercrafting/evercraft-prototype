@@ -382,9 +382,9 @@
     if(adaptive&&!thumbnail&&!nudge&&(!validCrop(crop)||crop.a===true)){
       const fit=Math.min(1/w,1/h),fw=w*fit,fh=h*fit;
       const b={w:fw,h:fh,x:clamp(.5-headX*fw,0,1-fw),
-        y:clamp((overview?.13:header?.32:.40)-headY*fh,0,1-fh),adaptive:true};
+        y:clamp((overview?.10:header?.32:.40)-headY*fh,0,1-fh),adaptive:true};
       const box=validCrop(crop)?manualBox(b,crop):b;
-      return {...box,adaptive:true,background:{w,h,x,y}};
+      return {...box,adaptive:true};
     }
     let box={w,h,x,y};
     if(Array.isArray(nudge)&&nudge.length===2&&nudge.every(n=>Number.isInteger(n)&&Math.abs(n)<=2)){
@@ -410,7 +410,7 @@
   }
   function coverageLayers(box){
     if(fullCoverage(box))return true;
-    if(!box?.adaptive||!fullCoverage(box.background))return false;
+    if(!box?.adaptive)return false;
     return [[box.x,box.w],[box.y,box.h]].every(([offset,span])=>
       Number.isFinite(offset)&&Number.isFinite(span)&&span>0&&Math.abs(offset-boundAxis(offset,span))<1e-7);
   }
