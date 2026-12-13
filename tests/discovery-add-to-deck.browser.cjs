@@ -71,6 +71,14 @@ function deck(id,cmd,cards){return {id,name:"Twin Deck",cmd:[cmd],cards:{[cmd]:1
   }
   await launch.tap();
   await selector.getByText("Outside commander color identity").first().waitFor();
+  const deckSearch=selector.getByRole("searchbox",{name:"Search decks"});
+  const size=await deckSearch.boundingBox();
+  await deckSearch.tap();
+  assert(await deckSearch.evaluate(input=>input===document.activeElement&&getComputedStyle(input.closest(".search")).outlineStyle==="none"),"One touch activates destination search without a second outline");
+  assert.deepEqual(await deckSearch.boundingBox(),size,"Destination search focus leaves the field stationary");
+  await deckSearch.fill("Gandalf");
+  await selector.getByRole("button",{name:/Twin Deck Gandalf the White Outside/}).first().waitFor();
+  await deckSearch.fill("");
   const gandalf=selector.getByRole("button",{name:/Twin Deck Gandalf the White Outside/}).first();
   assert.ok(await gandalf.isDisabled());
   assert.ok(await selector.locator("footer button").isDisabled());
