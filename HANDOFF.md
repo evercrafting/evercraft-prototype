@@ -1,3 +1,7 @@
+## Close card details when removing from Decklist
+
+Remove from deck updates the working list only, closes the viewer, and keeps the previous scroll position (adjusting for content removed above the viewport). The existing Save bar contains Undo and the current count; there are no removal toasts. Undo restores the previous quantity with the same selected printing and finish. Actual persistence and draft validation are still performed by Save.
+
 ## Use one Save label on Decklist
 
 The edit bar always says **Save**. It still shows the exact card count and how many to add or cut, also available as the button's accessible description. Existing validation, incomplete deck status, and save confirmation are unchanged. The 100-card and 107-card cases use the same control and retain their separate persisted statuses.

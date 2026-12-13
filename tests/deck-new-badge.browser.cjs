@@ -55,7 +55,8 @@ async function run(browser,device,plains,status) {
     await page.locator("#g-sol-ring button.open").tap();
     // Newly added saved cards stop displaying NEW as soon as they are pending removal.
     await view.locator('button[data-a="remove"]').tap();
-    await view.getByRole("button",{name:"Close and return"}).tap();
+    await view.waitFor({state:"detached"});
+    await page.waitForURL(/#\/list\/kaalia$/);
     await saved.waitFor({state:"detached"});
     await page.locator("#ubundo").tap();
     await saved.waitFor();
