@@ -130,6 +130,7 @@ async function check(base,engine) {
     assert.equal(await directoryTitle.evaluate(el=>Number(getComputedStyle(el).opacity)),1);
     await navigate("decks", "#deck-library-title", 0);
     await navigate("home", ".hello h1", 0);
+    await page.locator(".hello:not([data-home-intro])").waitFor();
     assert.equal(await page.locator(".hello").getAttribute("data-home-intro"), null);
     console.log(engine.name()+": Text fades, scroll replay, stable search, tool headings and reduced motion passed at phone width.");
   } finally {
