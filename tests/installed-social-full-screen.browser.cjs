@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const fs=require('node:fs/promises');
-const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const home='https://evercrafting.github.io/evercraft-prototype/';
 const owner='https://evercraft-owner-social.evercraft-app.workers.dev';
 const key='evercraft:installed-pilot:v1:session';
@@ -22,8 +22,10 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
 const root=process.cwd();
 const folder=process.env.EVERCRAFT_SOCIAL_SCREENS;
 const results=[];
+const searchOnly=process.env.EVERCRAFT_SOCIAL_SEARCH_ONLY==='1';
+const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
+ const browser=await (webkitSearch?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']}));
  try{
   const device=process.env.EVERCRAFT_SOCIAL_DEVICE||'iPhone 13';
   const size=devices[device].viewport;
@@ -142,6 +144,7 @@ const results=[];
    return {background:css.backgroundColor,filter:css.filter,backdrop:css.backdropFilter};
   });
   assert.deepEqual(headerStyle,{background:'rgb(16, 16, 17)',filter:'none',backdrop:'none'});
+  if(!searchOnly){
   const headerGesture=await ctx.newCDPSession(page);
   await headerGesture.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:8,y:200}]});
   for(let x=28;x<=108;x+=20)await headerGesture.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:203}]});
@@ -150,9 +153,32 @@ const results=[];
   await page.waitForURL(/#\/home$/);
   await page.locator('.drawer').getByRole('link',{name:'Social',exact:true}).waitFor();
   await navigate();
+  }
+  async function assertSearchField(input,ownBorder=false){
+    await input.waitFor();
+    const searchChrome=()=>input.evaluate((field,ownBorder)=>{
+      const wrap=ownBorder?field:field.closest(".social-search-field");
+      const box=field.getBoundingClientRect(),icon=wrap.querySelector("svg")?.getBoundingClientRect();
+      return {active:field===document.activeElement,font:getComputedStyle(field).fontSize,
+        outline:getComputedStyle(wrap).outlineStyle,focus:getComputedStyle(wrap).outlineColor,
+        width:box.width,height:box.height,matchedIcon:!icon||Math.abs((box.top+box.height/2)-(icon.top+icon.height/2))<1};
+    },ownBorder);
+    const before=await searchChrome();
+    await input.tap();
+    const after=await searchChrome();
+    assert(after.active&&after.matchedIcon,"A tap activates the actual centered Social input");
+    assert.equal(after.font,"16px");
+    assert.equal(after.outline,"none");
+    assert.deepEqual([before.width,before.height],[after.width,after.height]);
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    const keyboard=await searchChrome();
+    assert(keyboard.active&&keyboard.outline==="solid"&&keyboard.focus==="rgb(142, 194, 230)","Social keeps the shared keyboard navigation ring: "+JSON.stringify(keyboard));
+  }
   await screen.getByRole('heading',{name:/Your friends/}).waitFor();
   assert.equal(await screen.getByRole('button',{name:'Show my QR'}).count(),0);
   const friendSearch=screen.getByRole('searchbox',{name:'Search friends'});
+  if(searchOnly)await assertSearchField(friendSearch);
   await friendSearch.fill('friend 17');
   assert.equal(await screen.getByRole('button',{name:'Fixture friend 17',exact:true}).count(),1);
   assert.equal(await screen.getByRole('button',{name:'Fixture friend 16',exact:true}).count(),0);
@@ -163,6 +189,7 @@ const results=[];
   await screen.getByRole('heading',{name:'Add a friend'}).waitFor();
   assert.equal(await screen.getByRole('button',{name:'Find',exact:true}).count(),0);
   const friendLookup=screen.getByRole('textbox',{name:'Friend code, link, or @username'});
+  if(searchOnly)await assertSearchField(friendLookup,true);
   await friendLookup.fill('@invite_fixture');
   await screen.getByRole('button',{name:'Find',exact:true}).click();
   await screen.getByText('Invite fixture',{exact:true}).waitFor();
@@ -170,6 +197,18 @@ const results=[];
   assert.equal(calls.filter(x=>x.action==='friends.change').length,0);
   await friendLookup.fill('');
   await screen.getByText('Invite fixture',{exact:true}).waitFor({state:'hidden'});
+  if(searchOnly){
+    await screen.getByRole('button',{name:'Back to Friends',exact:true}).tap();
+    await tabs.getByRole('button',{name:'Messages'}).tap();
+    const filter=screen.getByRole('searchbox',{name:'Search conversations'});
+    await assertSearchField(filter);
+    await filter.fill('friend 24');
+    assert.equal(await screen.locator('[data-social-peer]').count(),1);
+    assert.equal(calls.filter(x=>x.action==='friends.change'||x.action==='messages.send').length,0);
+    assert.equal(await stored(),deck);
+    console.log(webkitSearch?'WebKit':'Chromium',"synthetic Friends, Find People and Messages input focus, exact lookup and filtered results: PASS");
+    return;
+  }
 
   assert.equal(await screen.getByRole('button',{name:'Show my QR'}).count(),0);
   assert.equal(await tabs.isVisible(),false);

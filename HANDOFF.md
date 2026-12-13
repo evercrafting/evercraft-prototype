@@ -1,3 +1,7 @@
+## Shared search compatibility on #422
+
+Retain #444 and its native search field, keyboard focus and touch dismissal. Keep the compact shell identifier. Verify Social search and installed upgrade on both engines before release. Existing authorization holds remain.
+
 ## Add Cards compatibility on #422
 
 Retain #439 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
@@ -57,6 +61,11 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Standardize shared search field, focus and borders
+
+`work/search-field-foundation` after the compact Decklist and Add Cards releases addresses the nested Directory ring and common search geometry without changing underlying search or persistence. See [search and input standard](docs/SEARCH-INPUT-STANDARD.md). Keep the same shared neutral controls and keyboard-only focus with #440 and Add Cards; release through the designated Pages lane after both browser engines, viewport, synthetic Social and installed update/rollback checks.
+
 
 ## Keep the current fullscreen card when minimizing a discovery gallery
 
