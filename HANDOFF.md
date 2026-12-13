@@ -1,3 +1,7 @@
+## Directory title compatibility on #386
+
+Retain #441 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
 ## Personal and shared pin history on #386
 
 Continue on work/social-conversation-state above #383. Both histories use the same stable message rows with separate actions. Only identifiers persist for personal pins. Removing a pin now preserves focus on the adjacent control or returns to Back. Leaving history releases the thumbnail elements without revoking the timeline's URLs. A failed shared write cannot reopen a closed sheet. Retry reads the current authorized pins.
@@ -273,6 +277,10 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Restore Card Directory heading entrance
+
+`work/directory-title-motion` reconnects the Card Directory heading's existing ID to the shared text entrance used by Tools. It does not change the masthead, artwork, duration, easing, route, state or other animation behavior. Verify exact shared frames via the normal mobile navigation, no search/category replays, and the unchanged reduced-motion path. Release only after matching Pages shell verification and rollback.
 
 ## Recover missing Secret Lair announcements
 
