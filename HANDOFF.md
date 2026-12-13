@@ -1,3 +1,7 @@
+## Deck Analyzer final density pass
+
+`work/analyzer-final-polish-438` on #438 keeps the numerical score, molten ring, persisted Deck Analysis and experimental beta separate. It uses inline section jumps, lighter score and evidence groups, larger exact artwork and a simple snapshot strategy line. Verified repeatable trigger examples are explicitly separate from the rest of the original card-flow metric. Feedback uses a keyboard-operable optional topic disclosure without changing privacy, report contents or submission flow. Candidate acceptance: mobile Chromium/WebKit, exact score/bracket parity, in-app feedback review and coherent Pages install pins. Verify the exact production revision after required checks.
+
 ## Shared card browsing surface
 
 `work/shared-card-browse-surface` gives equivalent full-card browsing grids one graphite field, responsive 8–10px horizontal and 10–12px vertical gutters, and a one-pixel inward hairline. It reuses the Decklist, Directory, New Releases, printing picker, Add Cards, and recommendation/upgrade boundaries rather than adding tile containers. The artwork pipeline, card ratio, tap targets, metadata, category headings, navigation materials, and near-black enlarged viewer remain unchanged. Validate the compared mobile snapshots and exact shell pins before Pages integration. Physical device appearance is separate.
