@@ -1,6 +1,10 @@
 ## Deck Analyzer final density pass
 
-`work/analyzer-final-polish-integrated` on #433 keeps the numerical score, molten ring, persisted Deck Analysis and experimental beta separate. It uses inline section jumps, lighter score and evidence groups, larger exact artwork and a simple snapshot strategy line. Verified repeatable trigger examples are explicitly separate from the rest of the original card-flow metric. Feedback uses a keyboard-operable optional topic disclosure without changing privacy, report contents or submission flow. Candidate acceptance: mobile Chromium/WebKit, exact score/bracket parity, in-app feedback review and coherent Pages install pins. Verify the exact production revision after required checks.
+`work/analyzer-final-polish-435` on #435 keeps the numerical score, molten ring, persisted Deck Analysis and experimental beta separate. It uses inline section jumps, lighter score and evidence groups, larger exact artwork and a simple snapshot strategy line. Verified repeatable trigger examples are explicitly separate from the rest of the original card-flow metric. Feedback uses a keyboard-operable optional topic disclosure without changing privacy, report contents or submission flow. Candidate acceptance: mobile Chromium/WebKit, exact score/bracket parity, in-app feedback review and coherent Pages install pins. Verify the exact production revision after required checks.
+
+## Align New Releases product reminder controls
+
+`work/release-reminder-alignment` puts the existing reminder switch at the right of one shared action row for featured expansions, Commander precons and Secret Lair. Existing Details stays at left; expansion content flows under the controls without moving the reminder into a second row. Cards without a verified reminder time keep their existing visibility and availability rules. The product artwork, source links, delivery, storage and IDs are unchanged. Verify the normal mobile menu entry, tap targets, opened and closed Details, and saved state through a reload in Chromium and WebKit, then confirm the protected Pages revision and rollback. Physical handset testing is separate.
 
 ## Finish Card Directory controls and display currency
 
