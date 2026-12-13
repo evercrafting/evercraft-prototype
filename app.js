@@ -11396,6 +11396,9 @@ function magicReleaseCountdown(day,now=todayReleaseDay()){
   const remaining=(releaseDay(day)-now)/releaseDayMs;
   return remaining>0?(remaining===1?"Tomorrow":remaining+" days away"):remaining===0?"Release day":"";
 }
+function releaseProductActions(details,reminder){
+  return details||reminder?'<div class="release-product-actions'+(reminder?" has-reminder":"")+'">'+details+reminder+'</div>':"";
+}
 function magicFeaturedRelease(){
   const next=visiblePrecons().find(item=>releaseDay(item.released)>todayReleaseDay()&&(productArtworkRecord(item)||expansionArtworkFor(item)));
   if(!next)return "";
@@ -11412,7 +11415,7 @@ function magicFeaturedRelease(){
       releaseLink(next,"precons",title))+
     '<p class="magic-feature-date"><time datetime="'+o(next.released)+'">'+o(Ot(next.released))+
     '</time><span data-magic-countdown="'+o(next.released)+'">'+o(magicReleaseCountdown(next.released))+'</span></p>'+
-    releaseReminder(next,next.released)+(expansion?"":releaseSource(next.source,"Official announcement"))+'</div></article>';
+    (expansion?"":releaseSource(next.source,"Official announcement"))+'</div>'+releaseProductActions("",releaseReminder(next,next.released))+'</article>';
 }
 function magicPreconIdentity(colors){
   if(!colors)return "";
@@ -11544,9 +11547,9 @@ function nu(){
     var meta=magicReleaseDate(item.released,"")+(countdown?'<span class="magic-countdown" data-magic-countdown="'+
       o(item.released)+'">'+o(countdown)+'</span>':"")+magicPreconIdentity(item.colors)+
       (price?'<span>'+o(price)+' MSRP</span>':"");
-    const actions=releaseDetails(item,confirmed?count+"-card decklist":"Details",details||'<p>Details are pending.</p>',!item.deck)+releaseReminder(item,item.released);
+    const actions=releaseProductActions(releaseDetails(item,confirmed?count+"-card decklist":"Details",details||'<p>Details are pending.</p>',!item.deck),releaseReminder(item,item.released));
     return releaseCard(item,index,"precons",title,item.set.name,meta,confirmed?"Decklist available":item.status==="list_pending"?"Decklist pending":"Announced",
-      item.deck?'<div class="precon-actions">'+actions+'</div>':actions);
+      actions);
    });
 }
 function secretLairBrowseGroups(drops,now=Date.now()){
@@ -11611,8 +11614,8 @@ function au(){
       (list.length?'<ul class="release-cardlist">'+list.map(card=>'<li>'+o(card.listed||card.n)+(card.new?'<small>New to Magic</small>':"")+'</li>').join("")+'</ul>':"")+
       (match?'<p class="match">'+m.spark+"New printing of "+o(match.card.n)+' in your deck. <a class="link" href="#/list/'+o(match.deck.id)+"/c/"+o(match.card.s)+'?print=1">See printings</a></p>':"");
     return releaseCard(item,index,"sl",title,item.superdrop,meta,status,
-      releaseDetails(item,item.packSummary?"Pack and sale details":list.length?list.length+" cards · Details":"Details",details)+
-       (reminder||"")+secretLairOfficialLink(item));
+      secretLairOfficialLink(item)+releaseProductActions(
+        releaseDetails(item,item.packSummary?"Pack and sale details":list.length?list.length+" cards · Details":"Details",details),reminder||""));
   }
   let index=0;
   return groups.map(([label,items])=>'<section class="magic-lair-state"><h2 class="vh2">'+o(label)+'</h2>'+
