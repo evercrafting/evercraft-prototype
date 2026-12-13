@@ -7586,6 +7586,14 @@ function quoteText(quote,preorder=false,subject=null){
   const amount=quote.currency==="EUR"?euroQuote.format(quote.amount):xe(quote.amount,preorder);
   return quote.kind==="market"?amount:amount+" · "+quote.label;
 }
+// Directory captions show price and certainty, not the full quote provenance.
+function directoryQuoteText(quote,subject){
+  if(!quote)return priceStillChecking(subject)?"Checking…":"No price";
+  const amount=quote.currency==="EUR"?euroQuote.format(quote.amount):xe(quote.amount,false);
+  if(quote.kind==="estimate"||quote.kind==="saved")return amount+" est.";
+  if(quote.kind==="last"||quote.kind==="alternative"&&quote.label.startsWith("Last verified"))return amount+" last";
+  return amount;
+}
 function quoteUSD(quote){return quote?.currency==="USD"?quote.amount:null}
 function cardPanelPriceParts(text){
   const split=text.indexOf(" · ");
@@ -7604,8 +7612,10 @@ function livePriceMarkup(card,printing,finish,options={}){
     priceViews.set(stamp,{subject,preorder:options.preorder,recommendation:options.recommendation?card:null});
   }
   const tag=options.tag||"span";
-  const text=quoteText(options.recommendation?recommendationQuote(card,true):resolvePrice(subject),options.preorder,subject);
+  const quote=options.recommendation?recommendationQuote(card,true):resolvePrice(subject);
+  const text=options.directory?directoryQuoteText(quote,subject):quoteText(quote,options.preorder,subject);
   return "<"+tag+(options.id?' id="'+options.id+'"':"")+(stamp?' data-card-price="'+o(stamp)+'"':"")+
+    (options.directory?' data-directory-price':"")+
     (options.split?' data-price-split data-price-copy="'+o(text)+'"':"")+
     ' class="n">'+(options.split?cardPanelPriceHTML(text):o(text))+"</"+tag+">";
 }
@@ -7615,7 +7625,8 @@ function quoteUI(){
     for(const element of document.querySelectorAll("[data-card-price]")){
       const item=priceViews.get(element.dataset.cardPrice);
       if(!item)continue;
-      const label=quoteText(item.recommendation?recommendationQuote(item.recommendation,true):resolvePrice(item.subject),item.preorder,item.subject);
+      const quote=item.recommendation?recommendationQuote(item.recommendation,true):resolvePrice(item.subject);
+      const label=element.hasAttribute("data-directory-price")?directoryQuoteText(quote,item.subject):quoteText(quote,item.preorder,item.subject);
       if(element.hasAttribute("data-price-split")){
         if(element.dataset.priceCopy!==label){
           element.dataset.priceCopy=label;
@@ -9613,7 +9624,7 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const printLabel=printMeta?'<small class="directory-print-id">'+o(printMeta)+'</small>':"";
   const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(Xs(exact).t)+'</small>'+(subtitle?'<small>'+o(subtitle)+'</small>':"")+fit+
     (recommended&&match?'<small>'+o(Zd(match.why))+'</small>':"")+'</span>':'<span class="directory-card-name">'+title+'</span>'+printLabel+fit;
-  const price=magicPreview?"":'<span class="directory-price">'+(exact.preview?'<small class="directory-preview">Preview</small>':livePriceMarkup(exact,null,exact.fin?.[0]))+'</span>';
+  const price=magicPreview?"":'<span class="directory-price">'+(exact.preview?'<small class="directory-preview">Preview</small>':livePriceMarkup(exact,null,exact.fin?.[0],{directory:true}))+'</span>';
   const attr='data-cxpick="'+o(exact.s)+'" '+(magicPreview?'data-magic-preview-exact':'data-directory-exact')+'="'+o(key)+'"';
   const body='<span class="directory-card-art">'+image+'</span>'+caption+price;
   const target=printing?.targets?.values().next().value;
