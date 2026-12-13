@@ -62,3 +62,43 @@ test("a stale worker app pin fails the release check", () => {
 test("the shell version and install integrity pins match the release bytes", () => {
   execFileSync(process.execPath, [path.join(root, "scripts/update-shell-integrity.cjs"), "--check"]);
 });
+
+test("only primary routes own the page backdrop, and overlays synchronously retire it", () => {
+  const source=fs.readFileSync(path.join(root,"app.js"),"utf8");
+  const start=source.indexOf("const primaryHeaderRoutes=");
+  const end=source.indexOf("new MutationObserver(syncPrimaryHeaderFrost)",start);
+  assert(start>=0&&end>start,"the header effect has one centrally managed lifecycle");
+  const model={header:true,chrome:true,covered:false,node:null};
+  const env={
+    M:{base:"home"},
+    Bt:{querySelector:()=>model.header,prepend(node){assert(!model.node);node.isConnected=true;model.node=node;}},
+    document:{
+      body:{classList:{contains:()=>model.chrome}},
+      querySelector:()=>model.covered,
+      createElement:()=>({
+        setAttribute(){},
+        remove(){this.isConnected=false;model.node=null;},
+      }),
+    },
+  };
+  const sync=runInNewContext(source.slice(start,end)+"\nsyncPrimaryHeaderFrost",env);
+  for(const route of ["home","decks","tools","cards","new"]){
+    env.M.base=route;sync();
+    const layer=model.node;
+    assert.equal(layer.className,"primary-header-frost");
+    assert.equal(layer.inert,true);
+    sync();assert.equal(model.node,layer,"no duplicate layer while still owned");
+    model.covered=true;sync();assert.equal(model.node,null,"detach the app backdrop, not just its visual tint");
+    model.covered=false;sync();assert.notEqual(model.node,layer,"restore a fresh layer after the overlay");
+  }
+  for(const route of ["profile","settings","help","ask","stack","scan","deck","list","analysis","upgrades","guide","signin"]){
+    env.M.base=route;sync();assert.equal(model.node,null,route+" cannot own page frosting");
+  }
+  env.M.base="home";model.chrome=false;sync();assert.equal(model.node,null);
+});
+
+test("the bell keeps a blue keyboard indicator and no pointer outline", () => {
+  const css=fs.readFileSync(path.join(root,"styles.css"),"utf8");
+  assert.match(css,/\.notify-bell:focus-visible\s*\{outline:2px solid #60a5fa/);
+  assert.match(css,/html\[data-notification-pointer\] \.notify-bell:focus-visible\s*\{outline:none/);
+});
