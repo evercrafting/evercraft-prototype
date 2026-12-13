@@ -17,9 +17,16 @@ body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-
   content:'';width:21px;height:21px;background:currentColor;mask:var(--reply-icon) center/contain no-repeat
 }
 /* The moving preview covers older messages without moving their reading position. */
+#staging-friends{
+  --reply-line-box:max(44px,2.5rem);
+  --reply-top:.12rem;
+  --reply-bottom:.32rem;
+  --reply-height:calc(var(--reply-line-box) + var(--reply-top) + var(--reply-bottom))
+}
 #staging-friends .chat-dock .reply-slot{background:inherit}
+#staging-friends .chat-dock .chat-reply{padding-block:var(--reply-top) var(--reply-bottom)}
 #staging-friends .chat-dock .chat-reply button.reply-source{
-  display:block;flex:1;min-width:0;width:auto;height:44px;text-align:left;
+  display:block;flex:1;min-width:0;width:auto;height:var(--reply-line-box);text-align:left;
   font:inherit;line-height:1.38;color:var(--muted);border-radius:8px
 }
 #staging-friends .reply-source:active{opacity:.7}

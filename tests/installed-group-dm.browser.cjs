@@ -616,6 +616,30 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       await b.screen.locator('.chat-reply').waitFor({state:'hidden'});
       await b.p.waitForTimeout(220);
     }
+    // Enlarged system text must not clip the second line or separate the
+    // moving timeline from the preview. Freeze the actual animations.
+    await b.p.evaluate(()=>{document.documentElement.style.fontSize='22px';});
+    await b.p.waitForTimeout(350);
+    await hold(b,row);
+    const large=await b.screen.getByRole('button',{name:'Reply',exact:true}).evaluate(button=>{
+      const slot=document.querySelector('.reply-slot'),form=slot.nextElementSibling;
+      const rows=document.querySelector('.social-group-log ol');
+      const bottom=rows.lastElementChild.getBoundingClientRect().bottom,top=form.getBoundingClientRect().top;
+      button.click();
+      for(const part of [slot,rows])for(const animation of part.getAnimations()){
+        animation.pause();animation.currentTime=65;
+      }
+      const source=slot.querySelector('.reply-source');
+      return {drift:form.getBoundingClientRect().top-top,travel:bottom-rows.lastElementChild.getBoundingClientRect().bottom,
+        visible:top-slot.getBoundingClientRect().top,overflow:source.scrollHeight-source.clientHeight};
+    });
+    console.log('Large type reply',large);
+    await capture(b,'large-preview');
+    await b.screen.getByRole('button',{name:'Cancel reply',exact:true}).tap();
+    await b.screen.locator('.chat-reply').waitFor({state:'hidden',timeout:1500});
+    await b.p.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
+    assert(large.visible>0&&Math.abs(large.travel-large.visible)<1&&Math.abs(large.drift)<1);
+    assert(large.overflow<=1,'both reply lines fit at enlarged text sizes');
     await b.p.emulateMedia({reducedMotion:'reduce'});
     await b.p.waitForFunction(()=>getComputedStyle(document.querySelector('.social-group-log ol')).willChange==='auto');
     await list.evaluate(el=>el.style.minHeight='6000px');

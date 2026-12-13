@@ -182,18 +182,21 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     }
     // Keep the scroll viewport at its expanded size while the preview slides.
     // The final reservation changes the grid once, never on each animation tick.
-    const height=bar.getBoundingClientRect().height;
-    const from=reveal?Math.max(0,Math.min(height,
-      dock.querySelector('form').getBoundingClientRect().top-slot.getBoundingClientRect().top
-    )):opening?0:height;
+    // A fresh preview has a known start and end. Only a reversal needs
+    // the current visual fraction. Let CSS size both layers before focus.
+    let from=opening?0:1;
+    if(reveal){
+      const rect=slot.getBoundingClientRect();
+      const edge=dock.querySelector('form').getBoundingClientRect().top;
+      if(rect.height)from=Math.max(0,Math.min(1,(edge-rect.top)/rect.height));
+    }
     stopMotion();
-    if(!height){if(!opening)finishPreview();return;}
-    slot.style.marginTop=-height+'px';
-    const to=opening?height:0;
+    slot.style.marginTop='calc(-1 * var(--reply-height))';
+    const to=opening?1:0;
     const timing={duration:opening?motion.duration:165,easing:opening?motion.easing:'linear',fill:'both'};
     const frame=visible=>({
-      transform:'translateY('+(height-visible)+'px)',
-      clipPath:'inset(0 0 '+(height-visible)+'px 0)'
+      transform:'translateY('+(1-visible)*100+'%)',
+      clipPath:'inset(0 0 '+(1-visible)*100+'% 0)'
     });
     const stops=opening?[from,to]:[from,from*.94,to];
     const keyframes=render=>stops.map((y,i)=>({
@@ -207,7 +210,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       // Move the DM history and its hit targets together. Translating just
       // the nested list can leave the parent intercepting attachment taps.
       const rows=scroll.querySelector(group?':scope > ol':'.social-thread');
-      if(rows)shiftRows=rows.animate(keyframes(y=>({transform:'translateY('+-y+'px)'})),timing);
+      if(rows)shiftRows=rows.animate(keyframes(y=>({transform:'translateY(calc('+(-y)+' * var(--reply-height)))'})),timing);
     }
     animation.onfinish=()=>{
       if(reveal!==animation)return;
@@ -712,7 +715,10 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     const item=records.get(id);
     if(!item||!input||signal.aborted)return;
     if(menu.open)menu.close();
-    if(target===id){input.focus({preventScroll:true});return;}
+    // Focus synchronously in the trusted gesture, before changing the grid.
+    // Focusing after mounting the preview forces layout of the entire thread.
+    if(document.activeElement!==input)input.focus({preventScroll:true});
+    if(target===id)return;
     const entering=!target;
     target=id;prefix='↪ ['+id+']\n';
     input.maxLength=2000-prefix.length;
@@ -731,7 +737,6 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       const direction=ownMessage(item)?1:-1;
       sourceMotion=replySource.animate([{opacity:0,transform:'translate('+direction*12+'px,6px)'},{opacity:1,transform:'none'}],motion);
     }
-    input.focus({preventScroll:true});
   }
   function options(id){
     const item=records.get(id);

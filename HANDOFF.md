@@ -1,3 +1,9 @@
+## First reply and enlarged text
+
+On work/social-conversation-state (#386), run EVERCRAFT_REPLY_PACING=1 in tests/installed-group-dm.browser.cjs. The earlier 44 px reply source overflowed by 6 px at a 22 px root font. Both mobile engines now fit both lines, with preview and history within 0.04 px of each other at 65 ms and no composer movement. Focus precedes preview mutations, and only interrupted motion reads layout. First group pointerup handler samples fell from 26 to 2 ms in WPE WebKit and 8.3 to 4.1 ms in Chromium. The first WebKit release still had a 57 ms frame interval. Verify first paint, software keyboard transitions and large text on hardware.
+
+All 122 focused checks passed. One concurrent WebKit run crashed after the paused preview measurement. Another reported an artwork access error in security testing. Two unchanged security repeats passed. Keep these observations and follow-up results on #386. Preserve the #399 rollback, existing review holds and protected service settings.
+
 ## Reply preview recovery after release
 
 On work/social-conversation-state (#386), EVERCRAFT_RESUME=1 in tests/installed-group-dm.browser.cjs now covers suspension immediately after reply selection or cancellation. On 781a8a7 both chats kept a negative 51 px margin and the cancelled preview remained visible at the suspension boundary. The composer now finishes the selected state and clears its own animations when hidden or when reduced motion takes effect. Both mobile Chromium and WPE WebKit simulations kept drafts and reading positions with zero pending preview effects. All 122 focused checks passed. Check real Home Screen app switching during keyboard movement on hardware. Retain #399 and the author, integration and protected service holds.
