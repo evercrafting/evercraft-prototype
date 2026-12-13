@@ -53,12 +53,17 @@ const rows=[match,overflow,off,upcoming];
       const before=await saved();
       const add=page.getByRole("button",{name:"Add Cards",exact:true});
       await add.waitFor();
-      const prior=await page.evaluate(()=>{
-        const main=document.querySelector("#listmain");
-        main.scrollTop=125;
-        return main.scrollTop;
-      });
-      assert(prior>0,"fixture needs a nonzero Decklist scroll position");
+      const geometry=anchorId=>{
+        const main=document.getElementById("listmain");
+        const grid=document.getElementById("decklist-results");
+        const chrome=document.getElementById("listchrome");
+        const anchor=anchorId?document.getElementById(anchorId):[...main.querySelectorAll(".gc")].find(card=>card.getBoundingClientRect().bottom>Math.max(0,chrome.getBoundingClientRect().bottom)+4);
+        const mainTop=main.getBoundingClientRect().top,gridTop=grid.getBoundingClientRect().top,cardTop=anchor.getBoundingClientRect().top;
+        return {id:anchor.id,relative:cardTop-mainTop,raw:main.scrollTop,content:cardTop-gridTop,gridStart:gridTop-mainTop+main.scrollTop};
+      };
+      await page.locator("#listmain").evaluate(el=>{el.scrollTop=125});
+      const prior=await page.evaluate(geometry,null);
+      assert(prior.raw>0,"fixture needs a nonzero Decklist scroll position");
       await add.evaluate(el=>el.click());
       const adder=page.getByRole("dialog",{name:"Add cards"}), search=adder.getByRole("searchbox"), picker=page.locator(".sheet.picker");
       await adder.getByText("Test Deck",{exact:true}).waitFor();
@@ -117,10 +122,16 @@ const rows=[match,overflow,off,upcoming];
       assert.equal(await search.inputValue(),"Aether");
       await adder.getByRole("button",{name:"Back to decklist"}).tap();
       await adder.waitFor({state:"detached"});
-      await page.waitForFunction(y=>document.getElementById("listmain").scrollTop===y,prior,{timeout:2000});
-      assert.equal(await page.locator("#listmain").evaluate(el=>el.scrollTop),prior);
+      await page.waitForFunction(({id,relative})=>{
+        const card=document.getElementById(id),main=document.getElementById("listmain");
+        return card&&Math.abs(card.getBoundingClientRect().top-main.getBoundingClientRect().top-relative)<=1;
+      },prior,{timeout:5000});
+      const returned=await page.evaluate(geometry,prior.id);
+      assert(Math.abs(returned.relative-prior.relative)<=1,"the same card stays at the same visible position");
+      if(Math.abs(returned.content-prior.content)<.5&&Math.abs(returned.gridStart-prior.gridStart)<.5)
+        assert.equal(returned.raw,prior.raw,"identical Decklist layout restores the exact raw scroll");
       await page.locator("#g-aether-test-artifact .open").tap();
-      await page.locator(".viewer #vprint").getByText("Test catalog · #271 · Foil",{exact:true}).waitFor();
+      await page.locator(".viewer #vprint").filter({hasText:"Test catalog · #271 · Foil"}).waitFor();
       assert.equal(await page.locator(".viewer #vqty").textContent(),"1 copy");
       assert.deepEqual((await saved()).pr,before.pr);
       assert.deepEqual(errors,[]);

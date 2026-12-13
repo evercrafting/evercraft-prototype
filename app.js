@@ -3570,8 +3570,9 @@ let adderHistorySequence=0;
 function Bc(){
   if(document.querySelector(".adder"))return;
   He.y=re();
-  const anchor=bi(),grid=document.getElementById("decklist-results");
-  He.anchor=anchor&&grid?{id:anchor.id,contentTop:anchor.top-grid.getBoundingClientRect().top}:null;
+  const anchor=bi(),main=document.getElementById("listmain");
+  He.anchor=anchor&&main?{id:anchor.id,top:anchor.top-main.getBoundingClientRect().top}:null;
+  He.restorationCancelled=false;
   He.trigger=document.activeElement;
   He.overflow=document.documentElement.style.overflow;
   He.inert=Bt.inert;
@@ -3847,13 +3848,13 @@ function Oc(slug,printing,finish,confirmed=false){
   results.addEventListener("touchcancel",()=>{swipe=null},{passive:true});
 }
 function restoreAdderPosition(){
-  const main=document.getElementById("listmain"),grid=document.getElementById("decklist-results");
-  if(!main||location.hash!==He.route)return;
+  const main=document.getElementById("listmain");
+  if(!main||location.hash!==He.route||He.restorationCancelled)return;
   const anchor=He.anchor&&document.getElementById(He.anchor.id);
-  // Measure changes inside the card grid, not the changing viewport/header
-  // geometry while focus, Save bar and the mobile keyboard settle.
-  const delta=anchor&&grid?anchor.getBoundingClientRect().top-grid.getBoundingClientRect().top-He.anchor.contentTop:0;
-  main.scrollTo({top:Math.max(0,He.y+delta),behavior:"instant"});
+  // Keep the same surviving card at the same visible position, even when
+  // the Decklist header or card rows changed behind Add Cards.
+  const target=anchor?main.scrollTop+anchor.getBoundingClientRect().top-main.getBoundingClientRect().top-He.anchor.top:He.y;
+  if(Math.abs(target-main.scrollTop)>.5)main.scrollTo({top:Math.max(0,target),behavior:"instant"});
 }
 function finishAdderHistory(){
   const mode=He.scrollMode;
@@ -3909,7 +3910,12 @@ function Ir(){
   He.trigger?.focus({preventScroll:true});
   document.querySelector(".toast.hi")?.classList.remove("hi");
   const closedEntry=He.historyEntry, route=He.route;
+  const cancel=new AbortController();
+  const stop=()=>{He.restorationCancelled=true;cancel.abort()};
+  const main=document.getElementById("listmain");
+  for(const event of ["pointerdown","wheel","keydown"])main?.addEventListener(event,stop,{signal:cancel.signal,passive:true});
   requestAnimationFrame(()=>{
+    cancel.abort();
     if(location.hash!==route||He.historyEntry!==closedEntry||document.querySelector(".adder"))return;
     restoreAdderPosition();
     if(!dialog.dataset.backPending||history.state?.evercraftAdder!==closedEntry)finishAdderHistory();
