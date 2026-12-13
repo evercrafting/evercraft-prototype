@@ -4695,7 +4695,16 @@ function testGameNightSwap(index,replyIndex){
   fa(swap.cut,swap.add,swap.reason,"note");
   H(true);
 }
-function cd(){var e=E.tests||[];return e.length?'<section class="sec" id="tests"><h2 class="h3">Test next</h2><ul class="tests">'+e.map(function(t,n){return'<li class="box'+(t.status!=="testing"?" done":"")+'"><div><b>'+o(t.out?t.out+" \u2192 "+t.inn:t.inn)+"</b><p>"+o(t.why)+'</p><small class="mut">'+(t.status==="testing"?"Saved "+Oe(t.at)+" \xB7 not applied":t.status==="helped"?"Tested \xB7 helped":t.status==="nohelp"?"Tested \xB7 didn\u2019t help":"Dismissed")+"</small></div>"+(t.status==="testing"?'<div class="prow"><button class="btn sm" data-a="trec" data-i="'+n+'" data-v="helped">Helped</button><button class="btn sm" data-a="trec" data-i="'+n+'" data-v="nohelp">Didn\u2019t help</button><button class="btn sm" data-a="trec" data-i="'+n+'" data-v="dismissed">Dismiss</button></div>':"")+"</li>"}).join("")+'</ul><p class="credit">Test Next only records the idea. Apply swaps from Upgrades.</p></section>':""}function fa(e,t,n,a){var r=E;if(r.tests.some(function(s){return s.status==="testing"&&s.inn===t&&s.out===e})){A("Already in Test next.",!1);return}r.tests.push({out:e,inn:t,why:n,at:X(),status:"testing",src:a||""}),P(),A("Saved to Test next on the Overview. Nothing in the deck changed.",!1)}function Oi(e,t){var n=b.qty[e.s]||0,r=Sn(e),s=Fe(e),i=n>s,gameChanger=isDeckGameChanger(e,E);return'<div class="gc'+(n===0?" out":"")+'" id="g-'+e.s+'"><button class="open" data-card="'+e.s+'" aria-label="'+o(e.n)+(n>1?", "+n+" copies"+(i?", more than Commander allows":""):"")+(gameChanger?", Game Changer":"")+', open card detail">'+be(e,{thumb:1,deckTile:true})+"</button>"+(n>1?'<span class="qb n'+(i?" bad":"")+'"'+(i?' title="'+o(e.n)+" has "+n+" copies. Keep "+(s===1?"one":s)+'."':"")+">"+(i?m.warn:"")+n+"\xD7</span>":"")+(r.length?'<span class="flag" title="'+o(r.join(". "))+'">'+(e.legal==="banned"?"Banned":fr(e)?"Not legal":"Off-color")+"</span>":"")+deckNewCardBadge(e.s,n)+'<div class="pl3">'+(gameChanger?gameChangerBadge():"")+'<button class="pchg" data-print="'+e.s+'" aria-label="Change printing of '+o(e.n)+'" title="Change printing">'+m.layers+"</button></div></div>"}function decklistCards(section){return jt(section).filter(card=>b.qty[card.s]>0)}function pa(){return fn.filter(section=>decklistCards(section).length)}function qi(e){var t=jt(e);return"<h2>"+e+'</h2><span class="c">'+Wa(t)+"</span>"+m.down}function Di(){var e=kn(Ve(b.qty));return e.eff+" effective lands \xB7 "+na(e)+". MDFCs with a land face count once toward 100 and once as a land option."}function decklistCommanderArt(){
+function cd(){var e=E.tests||[];return e.length?'<section class="sec" id="tests"><h2 class="h3">Test next</h2><ul class="tests">'+e.map(function(t,n){return'<li class="box'+(t.status!=="testing"?" done":"")+'"><div><b>'+o(t.out?t.out+" \u2192 "+t.inn:t.inn)+"</b><p>"+o(t.why)+'</p><small class="mut">'+(t.status==="testing"?"Saved "+Oe(t.at)+" \xB7 not applied":t.status==="helped"?"Tested \xB7 helped":t.status==="nohelp"?"Tested \xB7 didn\u2019t help":"Dismissed")+"</small></div>"+(t.status==="testing"?'<div class="prow"><button class="btn sm" data-a="trec" data-i="'+n+'" data-v="helped">Helped</button><button class="btn sm" data-a="trec" data-i="'+n+'" data-v="nohelp">Didn\u2019t help</button><button class="btn sm" data-a="trec" data-i="'+n+'" data-v="dismissed">Dismiss</button></div>':"")+"</li>"}).join("")+'</ul><p class="credit">Test Next only records the idea. Apply swaps from Upgrades.</p></section>':""}function fa(e,t,n,a){var r=E;if(r.tests.some(function(s){return s.status==="testing"&&s.inn===t&&s.out===e})){A("Already in Test next.",!1);return}r.tests.push({out:e,inn:t,why:n,at:X(),status:"testing",src:a||""}),P(),A("Saved to Test next on the Overview. Nothing in the deck changed.",!1)}function Oi(e,t){var n=b.qty[e.s]||0,r=Sn(e),s=Fe(e),i=n>s,gameChanger=isDeckGameChanger(e,E);return'<div class="gc'+(n===0?" out":"")+'" id="g-'+e.s+'"><button class="open" data-card="'+e.s+'" aria-label="'+o(e.n)+(n>1?", "+n+" copies"+(i?", more than Commander allows":""):"")+(gameChanger?", Game Changer":"")+', open card detail">'+be(e,{thumb:1,deckTile:true})+"</button>"+(n>1?'<span class="qb n'+(i?" bad":"")+'"'+(i?' title="'+o(e.n)+" has "+n+" copies. Keep "+(s===1?"one":s)+'."':"")+">"+(i?m.warn:"")+n+"\xD7</span>":"")+(r.length?'<span class="flag" title="'+o(r.join(". "))+'">'+(e.legal==="banned"?"Banned":fr(e)?"Not legal":"Off-color")+"</span>":"")+deckNewCardBadge(e.s,n)+'<div class="pl3">'+(gameChanger?gameChangerBadge():"")+'<button class="pchg" data-print="'+e.s+'" aria-label="Change printing of '+o(e.n)+'" title="Change printing">'+m.layers+"</button></div></div>"}function decklistCards(section){return jt(section).filter(card=>b.qty[card.s]>0)}function decklistLandStats(){return kn(Ve(b.qty))}
+function pa(){return fn.filter(section=>decklistCards(section).length||section==="Land"&&decklistLandStats().mdfc)}
+function qi(section,staticHeading=false){
+  const stats=section==="Land"?decklistLandStats():null;
+  const count=stats?stats.lands:Wa(jt(section));
+  const title='<h2>'+section+'</h2><span class="c">'+(stats?.mdfc?'('+count+')':count)+'</span>';
+  const summary=stats?.mdfc?'<span class="land-mdfc-summary">'+stats.eff+' including '+(stats.mdfc===1?"MDFC":"MDFCs")+'</span>':"";
+  return title+summary+(staticHeading?"":m.down);
+}
+function decklistCommanderArt(){
   return E?deckCoverSource(E):"";
 }
 function decklistCommanderImage(deck,source){
@@ -4715,11 +4724,13 @@ function decklistSearchResults(sections=pa(),empty=true){
   const results=sections.map(section=>{
     const cards=decklistCards(section);
     const matches=query?cards.filter(card=>card.n.toLowerCase().includes(query)):cards;
-    if(!matches.length)return "";
-    const closed=b.closed[section]&&!query;
+    const staticLand=!query&&!matches.length&&section==="Land"&&decklistLandStats().mdfc>0;
+    if(!matches.length&&!staticLand)return "";
+    const closed=!staticLand&&b.closed[section]&&!query;
+    const heading=staticLand?'<div class="dsec-h static">'+qi(section,true)+'</div>':
+      '<button class="dsec-h" data-sec="'+section+'" aria-expanded="'+!closed+'">'+qi(section)+'</button>';
     return '<section class="dsec'+(closed?" closed":"")+'" id="sec-'+section+'">'+
-      '<div class="dsec-hr"><button class="dsec-h" data-sec="'+section+'" aria-expanded="'+!closed+'">'+qi(section)+'</button></div>'+
-      (section==="Land"?'<p class="snote" id="landnote">'+Di()+"</p>":"")+
+      '<div class="dsec-hr">'+heading+'</div>'+
       '<div class="grid">'+matches.map(card=>Oi(card,section)).join("")+'</div></section>';
   }).join("");
   return results||(empty&&query?'<p class="empty">No card in this deck matches “'+o(b.q)+'”.</p>':"");
@@ -4745,6 +4756,17 @@ function Pi(){
       (lands.mdfc?'<dd class="decklist-stat-note">'+lands.lands+' lands + '+lands.mdfc+' MDFC'+(lands.mdfc===1?"":"s")+'</dd>':"")+'</div>'+
     '<div><dt>Est. deck value</dt><dd>'+o(deckMarketAmount(summary))+'</dd>'+
       deckMarketNotes(summary).map(line=>'<dd class="decklist-stat-note">'+o(line)+'</dd>').join("")+'</div>';
+}
+function syncDecklistLandHeading(results){
+  const land=results.querySelector("#sec-Land");
+  const landCards=decklistCards("Land").length,hasModalLand=decklistLandStats().mdfc>0;
+  if(!landCards&&!hasModalLand){land?.remove();return}
+  if(land){
+    const heading=land.querySelector(".dsec-h");
+    heading.innerHTML=qi("Land",heading.tagName!=="BUTTON");
+  }else if(!landCards&&!b.q.trim()){
+    results.insertAdjacentHTML("beforeend",decklistSearchResults(["Land"],false));
+  }
 }
 // Patch only the affected card/section so nearby art and scroll stay mounted.
 function updateDecklistMembership(slug,scroll=re()){
@@ -4772,9 +4794,10 @@ function updateDecklistMembership(slug,scroll=re()){
     results.insertBefore(next,after||null);
     Qa(next);
   }else{
-    old.querySelector(".dsec-h").innerHTML=qi(section);
-    const note=old.querySelector("#landnote");
-    if(note)note.textContent=Di();
+    const oldHeading=old.querySelector(".dsec-h"),heading=next.querySelector(".dsec-h");
+    old.classList.toggle("closed",next.classList.contains("closed"));
+    if(oldHeading.tagName!==heading.tagName)oldHeading.replaceWith(heading);
+    else oldHeading.innerHTML=heading.innerHTML;
     const grid=old.querySelector(".grid");
     const nextTiles=[...next.querySelector(".grid").children];
     const index=nextTiles.findIndex(tile=>tile.id===tileID);
@@ -4785,6 +4808,7 @@ function updateDecklistMembership(slug,scroll=re()){
       Qa(nextTiles[index]);
     }
   }
+  if(section!=="Land")syncDecklistLandHeading(results);
   if(!results.children.length&&b.q.trim())results.innerHTML=decklistSearchResults([]);
   const jump=document.getElementById("jump");
   const sections=pa();
@@ -4850,7 +4874,7 @@ function removeDecklistCard(slug){
   document.getElementById("ubundo")?.focus({preventScroll:true});
   ua();
 }
-function Pr(e,t){if(!t&&F[e]&&!b.qty[e]){updateDecklistMembership(e);return}if(t){var n=bi();if(H(!0),n){var a=document.getElementById(n.id);if(a){var r=a.getBoundingClientRect().top-n.top;Math.abs(r)>.5&&Vn(r)}}return}var s=document.getElementById("g-"+e);if(s){var i=F[e],l=s.closest(".dsec").id.slice(4),c=document.createElement("div");c.innerHTML=Oi(i,l),s.replaceWith(c.firstChild)}else{Pr(e,!0);return}pa().forEach(function(p){var y=document.querySelector("#sec-"+p+" .dsec-h");y&&(y.innerHTML=qi(p));var v=document.querySelector('[data-cnt="'+p+'"]');v&&(v.textContent=Wa(jt(p)))});var u=document.getElementById("landnote");u&&(u.textContent=Di());var d=document.getElementById("decklist-stats");d&&(d.innerHTML=Pi());var f=document.getElementById("vstrip");f&&(f.innerHTML=ji()),Tn()}function On(e,t){if(typeof Go=="function"&&setTimeout(Go,0),M.base==="list"&&!t){var n=document.getElementById("g-"+e);Pr(e,!n)}else M.base==="list"?Pr(e,!0):document.querySelector(".viewer")?Tn():H(!0);Xt(),ua()}function Ri(e){var t=document.getElementById("sec-"+e);if(t){var n=t.querySelector(".dsec-h"),a=n.getBoundingClientRect().top,r=document.getElementById("listmain");r&&(r.style.minHeight=Math.max(r.offsetHeight,parseFloat(r.style.minHeight)||0)+"px");var s=!t.classList.contains("closed");t.classList.toggle("closed",s),b.closed[e]=s,n.setAttribute("aria-expanded",!s);var i=n.getBoundingClientRect().top-a;Math.abs(i)>.5&&Vn(i)}}var qn={lock:0,active:null};function rf(){var e=document.querySelector(".tools");return e?e.getBoundingClientRect().bottom:0}function Ni(e){if(qn.active!==e){qn.active=e;var t=document.getElementById("jump");t&&[].forEach.call(t.children,function(n){var a=n.dataset.jump===e;if(n.classList.toggle("on",a),n.setAttribute("aria-current",a?"true":"false"),a){var r=n.offsetLeft,s=r+n.offsetWidth;r<t.scrollLeft+8?t.scrollTo({left:Math.max(0,r-12),behavior:"smooth"}):s>t.scrollLeft+t.clientWidth-8&&t.scrollTo({left:s-t.clientWidth+12,behavior:"smooth"})}})}}function decklistHeaderInset(){
+function Pr(e,t){if(!t&&F[e]&&!b.qty[e]){updateDecklistMembership(e);return}if(t){var n=bi();if(H(!0),n){var a=document.getElementById(n.id);if(a){var r=a.getBoundingClientRect().top-n.top;Math.abs(r)>.5&&Vn(r)}}return}var s=document.getElementById("g-"+e);if(s){var i=F[e],l=s.closest(".dsec").id.slice(4),c=document.createElement("div");c.innerHTML=Oi(i,l),s.replaceWith(c.firstChild)}else{Pr(e,!0);return}pa().forEach(function(p){var y=document.querySelector("#sec-"+p+" .dsec-h");y&&(y.innerHTML=qi(p,y.tagName!=="BUTTON"));var v=document.querySelector('[data-cnt="'+p+'"]');v&&(v.textContent=Wa(jt(p)))});var d=document.getElementById("decklist-stats");d&&(d.innerHTML=Pi());var f=document.getElementById("vstrip");f&&(f.innerHTML=ji()),Tn()}function On(e,t){if(typeof Go=="function"&&setTimeout(Go,0),M.base==="list"&&!t){var n=document.getElementById("g-"+e);Pr(e,!n)}else M.base==="list"?Pr(e,!0):document.querySelector(".viewer")?Tn():H(!0);Xt(),ua()}function Ri(e){var t=document.getElementById("sec-"+e);if(t){var n=t.querySelector(".dsec-h"),a=n.getBoundingClientRect().top,r=document.getElementById("listmain");r&&(r.style.minHeight=Math.max(r.offsetHeight,parseFloat(r.style.minHeight)||0)+"px");var s=!t.classList.contains("closed");t.classList.toggle("closed",s),b.closed[e]=s,n.setAttribute("aria-expanded",!s);var i=n.getBoundingClientRect().top-a;Math.abs(i)>.5&&Vn(i)}}var qn={lock:0,active:null};function rf(){var e=document.querySelector(".tools");return e?e.getBoundingClientRect().bottom:0}function Ni(e){if(qn.active!==e){qn.active=e;var t=document.getElementById("jump");t&&[].forEach.call(t.children,function(n){var a=n.dataset.jump===e;if(n.classList.toggle("on",a),n.setAttribute("aria-current",a?"true":"false"),a){var r=n.offsetLeft,s=r+n.offsetWidth;r<t.scrollLeft+8?t.scrollTo({left:Math.max(0,r-12),behavior:"smooth"}):s>t.scrollLeft+t.clientWidth-8&&t.scrollTo({left:s-t.clientWidth+12,behavior:"smooth"})}})}}function decklistHeaderInset(){
   return matchMedia("(max-width:700px)").matches?0:document.getElementById("listchrome")?.offsetHeight||0;
 }
 function decklistScrollBehavior(){
@@ -11742,7 +11766,7 @@ I["flip-token"]=async function(data,button){
     if(button.isConnected)A("Couldn’t load the other token face. Tap again to retry.",false);
   }finally{button.disabled=false}
 };
-function Ho(){if(!E)return"";var e=on(),t=_.st==="loading"&&!e.length?'<p class="tk-wait" role="status"><span class="spin" aria-hidden="true"></span>Finding the tokens your cards make, from Scryfall and Oracle text\u2026</p>':_.st==="error"&&!e.length?'<p class="tk-wait err" role="alert">'+o(_.err)+'. Your list is safe. Tokens from rules text are shown when we can read them. <button class="btn sm" data-a="tkretry">Retry</button></p>':e.length?'<ul class="tk-grid">'+e.map(xu).join("")+"</ul>"+(_.st==="error"?'<p class="tk-wait err">'+o(_.err)+' Some images may be missing. <button class="btn sm" data-a="tkretry">Retry</button></p>':""):'<p class="mut">No card in this deck makes a token.</p>';return'<section class="dsec tok" id="sec-Tokens"><div class="dsec-hr"><div class="dsec-h static"><h2>Tokens</h2><span class="c n">'+e.length+'</span></div></div><p class="snote">Tokens this deck can create.</p>'+t+"</section>"}function zn(){var e=document.getElementById("sec-Tokens");if(e&&M.base==="list"){var t=document.createElement("div");t.innerHTML=Ho(),e.replaceWith(t.firstChild),zo(t.firstChild||document.getElementById("sec-Tokens"));var n=document.querySelector('[data-cnt="Tokens"]');n&&(n.textContent=on().length)}M.base==="play"&&refreshPlaytestTokens()}
+function Ho(){if(!E)return"";var e=on(),t=_.st==="loading"&&!e.length?'<p class="tk-wait" role="status"><span class="spin" aria-hidden="true"></span>Finding the tokens your cards make, from Scryfall and Oracle text\u2026</p>':_.st==="error"&&!e.length?'<p class="tk-wait err" role="alert">'+o(_.err)+'. Your list is safe. Tokens from rules text are shown when we can read them. <button class="btn sm" data-a="tkretry">Retry</button></p>':e.length?'<ul class="tk-grid">'+e.map(xu).join("")+"</ul>"+(_.st==="error"?'<p class="tk-wait err">'+o(_.err)+' Some images may be missing. <button class="btn sm" data-a="tkretry">Retry</button></p>':""):"";return'<section class="dsec tok" id="sec-Tokens"><div class="dsec-hr"><div class="dsec-h static"><h2>Tokens</h2><span class="c n">'+e.length+'</span></div></div>'+t+"</section>"}function zn(){var e=document.getElementById("sec-Tokens");if(e&&M.base==="list"){var t=document.createElement("div");t.innerHTML=Ho(),e.replaceWith(t.firstChild),zo(t.firstChild||document.getElementById("sec-Tokens"));var n=document.querySelector('[data-cnt="Tokens"]');n&&(n.textContent=on().length)}M.base==="play"&&refreshPlaytestTokens()}
 let cancelPlaytestTokenSearch;
 function Uo(){
   const input=document.getElementById("tkq");
