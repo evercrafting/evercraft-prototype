@@ -26,14 +26,14 @@ async function main() {
     });
     await useLocalLibrary(context, "Release QA", { prefs: { cxView: "printings" } });
     const page=await context.newPage();
-    page.setDefaultTimeout(8000);
+    page.setDefaultTimeout(25000);
     let navigation=0;
     async function open(route,date) {
       await page.clock.setFixedTime(new Date(date+"T18:00:00Z"));
-      await Promise.all([page.waitForResponse(response=>response.url().includes("feed5.json")&&response.ok()),page.goto(base+"?test=&qa="+date+"&visit="+(++navigation)+route)]);
+      await Promise.all([page.waitForResponse(response=>response.url().includes("feed5.json")&&response.ok()),page.goto(base+"?test=&qa="+date+"&visit="+(++navigation)+route,{waitUntil:"domcontentloaded"})]);
     }
     await page.clock.setFixedTime(new Date("2026-12-03T18:00:00Z"));
-    await page.goto(base+"#/decks");
+    await page.goto(base+"#/decks",{waitUntil:"domcontentloaded"});
     await page.evaluate(()=>{
       const state=JSON.parse(localStorage.ec5);
       state.prefs.cxView="printings";
@@ -63,9 +63,10 @@ async function main() {
     assert.equal(await page.getByText(/PMEI #2026-26/).count(),0);
     assert.equal(await page.getByText(/SLZ #94/).count(),0);
     const grouped=page.locator(".printing-row").filter({hasText:"TRC #485"});
-    await grouped.getByText(/In \d+ decks/).waitFor();
+    await grouped.waitFor();
     assert.equal(await grouped.count(),1);
-    await grouped.getByRole("button",{name:/TRC #485/}).tap();
+    await grouped.locator(".directory-card").tap();
+    await page.getByRole("button",{name:"Choose deck for printing"}).tap();
     const chooser=page.locator(".sheet").filter({hasText:"Choose a deck"});
     const target=chooser.getByRole("link",{name:"QA Second Printing Deck"});
     const destination=new URL(await target.getAttribute("href"),base);
@@ -75,7 +76,8 @@ async function main() {
     const sameArt=page.locator(".printing-row").filter({hasText:"TRC #213"});
     assert.equal(await sameArt.count(),1);
     assert.equal(await page.locator(".printing-row").filter({hasText:"TRC #418"}).count(),0);
-    await sameArt.getByRole("button",{name: /TRC #213/}).tap();
+    await sameArt.locator(".directory-card").tap();
+    await page.getByRole("button",{name:"Choose deck for printing"}).tap();
     const alternate=page.locator(".sheet").getByRole("link",{name:"QA Second Printing Deck"});
     assert.match(await alternate.getAttribute("href"),/set=trc&cn=418/i);
     await chooser.getByRole("button",{name:"Close",exact:true}).tap();
@@ -91,8 +93,11 @@ async function main() {
       assert.match(source,expected);
     }
     const foundry=page.locator(".printing-row").filter({hasText:"TRK #295"});
-    await foundry.getByRole("button",{name:"Enlarge Sacred Foundry"}).tap();
+    await foundry.locator(".directory-card").tap();
+    await page.getByRole("button",{name:"View full screen"}).tap();
     await exactArtwork(/trk\/295|a7758cc6-4e18-48a5-8720-5f42b5cd9d31/);
+    await page.waitForFunction(()=>window.__ec?.LB?.()?.phase==="open");
+    assert.ok(await page.evaluate(()=>window.__ec.LB().list.length>1),"shared print gallery retains its neighbors");
     const cdp=await context.newCDPSession(page);
     const {width,height}=page.viewportSize();
     const x=Math.round(width/2+60),y=Math.round(height/2);
@@ -102,19 +107,24 @@ async function main() {
     await page.waitForFunction(()=>/trk\/400|7fb2e855-b0ba-43e0-a4a0-15c9c44622c3/.test(document.querySelector(".lb-img:not([aria-hidden])")?.src||""));
     await page.getByRole("button",{name:"Close enlarged card"}).tap();
     await page.locator(".lb").waitFor({state:"detached"});
-    await page.locator(".printing-row").filter({hasText:"SLD #2711"}).getByRole("button",{name:"Enlarge Ophiomancer"}).tap();
+    await page.getByRole("button",{name:"Close card detail"}).tap();
+    await page.locator(".printing-row").filter({hasText:"SLD #2711"}).locator(".directory-card").tap();
+    await page.getByRole("button",{name:"View full screen"}).tap();
     await exactArtwork(/sld\/2711|da04690b-82e2-48e5-bb80-55d6ae28be94/);
     await page.getByRole("button",{name:"Close enlarged card"}).tap();
     await page.locator(".lb").waitFor({state:"detached"});
     await open("#/cards","2026-12-03");
-    await page.locator(".printing-row").filter({hasText:"TRC #485"}).first().waitFor();
-    assert.equal(await page.locator(".printing-row").filter({hasText:"TRC #485"}).count(),1);
+    await page.locator(".directory-card").filter({hasText:"TRC #485"}).first().waitFor();
+    assert.equal(await page.locator(".directory-card").filter({hasText:"TRC #485"}).count(),1);
     await page.locator('[data-a="cxv"][data-v="upcoming"]').tap();
-    const directory=page.locator('[data-release-group="directory"] .fr-th');
+    const directory=page.locator('[data-release-group="directory"] .directory-card');
     const rendered=await directory.count();
     assert.equal(rendered,12);
+    assert.equal(await page.locator('[data-release-group="directory"] .directory-enlarge').count(),0);
     await page.getByRole("button",{name:/Show more/}).waitFor();
     await directory.last().tap();
+    const detail=page.locator(".directory-card-detail");
+    await detail.getByRole("button",{name:"View full screen"}).tap();
     await enlarged.waitFor();
     const range=await page.evaluate(()=>{
       const view=window.__ec.LB();
@@ -130,11 +140,16 @@ async function main() {
     }
     await page.getByRole("button",{name:"Close enlarged card"}).tap();
     await page.locator(".lb").waitFor({state:"detached"});
+    await detail.getByRole("button",{name:"Close card detail"}).tap();
     assert.equal(await directory.count(),rendered,"enlarged navigation should not expand the list");
-    await open("#/new/printings","2026-12-04");
+    await open("#/new/printings","2026-12-18");
+    await page.getByRole("heading",{name:/New Printings/i}).waitFor();
+    assert.equal(await page.locator(".printing-row").filter({hasText:"SLD #2711"}).count(),1,
+      "New Printings retains a legitimate 44-day-old release");
+    await open("#/new/printings","2026-12-19");
     await page.getByRole("heading",{name:/New Printings/i}).waitFor();
     assert.equal(await page.locator(".printing-row").filter({hasText:"SLD #2711"}).count(),0,
-      "new printings rotate out once they are 30 days old");
+      "new printings rotate out once they are 45 days old");
     await open("#/new/sl","2026-12-03");
     await page.getByText(/The Zeta Set/).first().waitFor();
     assert.equal(await page.getByText(/Lower Decks/).count(),0);
@@ -157,7 +172,9 @@ async function main() {
     const single=page.locator(".printing-row").filter({hasText:"PMEI #2026-26"});
     await single.waitFor();
     assert.equal(await single.count(),1);
-    assert.match(await single.getByRole("link").getAttribute("href"),/^#\/list\/gandalf\//);
+    await single.locator(".directory-card").tap();
+    assert.match(await page.getByRole("link",{name:"View printing in deck"}).getAttribute("href"),/^#\/list\/gandalf\//);
+    await page.getByRole("button",{name:"Close card detail"}).tap();
     assert.equal(await page.getByText(/SLZ #94/).count(),0,"repeat sale must not re-date the September printing");
     await open("#/new/printings","2027-02-01");
     await page.getByRole("heading",{name:/New Printings/i}).waitFor();

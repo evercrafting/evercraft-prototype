@@ -123,6 +123,8 @@ async function main() {
       const state = JSON.parse(localStorage.ec5);
       const deck = state.decks.gisa;
       deck.name = "Install QA · Gisa";
+      deck.kind = "import";
+      deck.opened = Date.now();
       deck.cover = { art: "img/ghoulcaller-gisa-art.webp" };
       deck.notes = [{ text: "Disposable installation update note" }];
       deck.pr["sol-ring"] = {

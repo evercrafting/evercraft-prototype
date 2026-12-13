@@ -49,7 +49,7 @@ async function main() {
       };
       const observations = {};
       await page.goto(base + "#/cards", { waitUntil: "domcontentloaded" });
-      const loading = page.getByText("Loading what’s new in Magic…", { exact: true });
+      const loading = page.getByText("Loading new releases…", { exact: true });
       await loading.waitFor();
       await capture("directory-loading");
       if (!baseline) {
@@ -57,7 +57,7 @@ async function main() {
         assert.equal(await loading.locator(".spin").evaluate(el => getComputedStyle(el).animationName), "none");
       }
       releaseFeed();
-      await page.getByRole("tab", { name: "Just Released" }).waitFor();
+      await page.getByRole("tab", { name: "Recently Released" }).waitFor();
       const search = page.locator("#cq");
       await search.fill("No pretend card");
       const empty = page.getByText(/No card on Scryfall matches/);
@@ -97,7 +97,7 @@ async function main() {
       await capture("decklist");
 
       await page.goto(base + "#/deck/gandalf");
-      const cover = page.getByRole("button", { name: "Deck cover", exact: true });
+      const cover = page.getByRole("button", { name: "Choose deck artwork", exact: true });
       await cover.waitFor();
       observations.coverHeight = (await cover.boundingBox()).height;
       if (!baseline) assert(observations.coverHeight >= 44);

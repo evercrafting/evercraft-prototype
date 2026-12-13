@@ -56,17 +56,17 @@ async function main() {
         }).observe(el, { childList: true, subtree: true });
       });
       await input.fill("");
-      await results.getByRole("tab", { name: "Just Released" }).waitFor();
+      await results.getByRole("tab", { name: "Recently Released" }).waitFor();
       assert.equal(await results.evaluate(el => el.classList.contains("busy")), false, "clearing a pending search restores the directory");
       release();
-      await results.getByRole("tab", { name: "Upcoming" }).tap();
+      await results.getByRole("tab", { name: "Upcoming Cards" }).tap();
 
       // Interrupt one request and retry; it must clear its error and busy state.
       await input.fill("Sol Ring");
       await results.getByText(/Scryfall didn’t answer/).waitFor();
       await input.fill("");
       await input.fill("Sol Ring");
-      await results.getByRole("button", { name: /Sol Ring/ }).waitFor();
+      await results.locator('button[data-cxpick="sol-ring"]').waitFor();
       assert.equal(await results.evaluate(el => el.classList.contains("busy")), false);
       assert.equal(await page.evaluate(() => window.oldSearchRendered), false,
         "a late result from the cleared query must not replace the current view");

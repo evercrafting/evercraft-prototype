@@ -196,6 +196,10 @@ test("full and portable backups round-trip only the active exact commander's ver
  deck.cover={s:"arcane-signet",art:"https://invalid.example/custom.webp"};
  assert.deepEqual(await restoreFraming(makeBrowserBackup(state,"date")),{});
  assert.deepEqual(await restoreFraming(makePortableDeckBackup(state,"old","date")),{});
+ delete deck.cover;
+ deck.coverPosition="center";
+ assert.deepEqual(await restoreFraming(makeBrowserBackup(state,"date")),{});
+ assert.deepEqual(await restoreFraming(makePortableDeckBackup(state,"old","date")),{});
 });
 
 test('restore guard tracks the actual packed library bytes and rejects a newer tab',()=>{

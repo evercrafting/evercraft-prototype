@@ -72,7 +72,7 @@ const types={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html
    await hero.evaluate(e=>e.decode());
    assert.equal(await hero.evaluate(e=>e.naturalWidth>0),true);
    await page.getByRole('link',{name:'Back to Decks',exact:true}).click();
-   const tileAgain=page.locator('#dt-lead-fixture > img.bg');
+   const tileAgain=page.locator('#dt-lead-fixture > .deck-tile-art > img.bg');
    await tileAgain.evaluate(e=>e.decode());
    assert.equal(await tileAgain.getAttribute('src'),tile,'Library keeps its same-printing tile rather than loading full originals');
    assert.equal(otherRequests,0);

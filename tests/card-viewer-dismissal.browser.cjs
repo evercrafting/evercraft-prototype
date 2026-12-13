@@ -1,0 +1,156 @@
+const assert=require("node:assert/strict");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+(async()=>{
+  const server=await serveHomeScreen(()=>process.cwd()),wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
+  const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+  try{
+    for(const device of wk?["iPhone 13"]:["iPhone 13","Pixel 7"]){
+      const context=await browser.newContext({...devices[device],serviceWorkers:"block"});
+      await useLocalLibrary(context,"Dismissal QA");
+      await context.route(url=>url.origin!==new URL(server.base).origin,route=>{
+        return new URL(route.request().url()).hostname==="cards.scryfall.io"
+          ?route.fulfill({path:"img/sol-ring.webp",contentType:"image/webp"}):route.abort();
+      });
+      const page=await context.newPage(),errors=[];page.setDefaultTimeout(17000);
+      page.on("pageerror",error=>errors.push(error.message));
+      const cdp=wk?null:await context.newCDPSession(page);
+      const part=page.locator(".viewer");
+      async function pull(target,{dx=0,dy=0,stop="touchEnd",pause=0,sample,lightbox=false}){
+        const rect=await target.boundingBox(),x=Math.round(rect.x+rect.width*.52),y=Math.round(rect.y+Math.min(45,rect.height*.55));
+        const moves=7;
+        async function fire(type,px,py){
+          if(cdp){
+            await cdp.send("Input.dispatchTouchEvent",{type,touchPoints:/End|Cancel/.test(type)?[]:[{x:px,y:py,id:1}]});
+            return;
+          }
+          await target.evaluate((node,{type,px,py,lightbox})=>{
+            if(lightbox){
+              const name={touchStart:"pointerdown",touchMove:"pointermove",touchEnd:"pointerup",touchCancel:"pointercancel"}[type];
+              node.dispatchEvent(new PointerEvent(name,{pointerId:1,pointerType:"touch",isPrimary:true,
+                clientX:px,clientY:py,bubbles:true,cancelable:true}));
+            }else{
+              const name=type.toLowerCase(),point={clientX:px,clientY:py,identifier:1};
+              const event=new Event(name,{bubbles:true,cancelable:true});
+              Object.defineProperties(event,{touches:{value:/end|cancel/.test(name)?[]:[point]},changedTouches:{value:[point]}});
+              node.dispatchEvent(event);
+            }
+          },{type,px,py,lightbox});
+        }
+        await fire("touchStart",x,y);
+        for(let i=1;i<=moves;i++)await fire("touchMove",x+dx*i/moves,y+dy*i/moves);
+        if(sample){
+          await page.evaluate(()=>new Promise(requestAnimationFrame));
+          await sample();
+        }
+        if(pause)await page.waitForTimeout(pause);
+        await fire(stop,x+dx,y+dy);
+      }
+      const picture=part.locator(".slot:not(.side) .slide").first();
+      const grip=part.locator(".card-viewer-grip");
+      const close=()=>part.getByRole("button",{name:"Close and return"});
+      const visual=()=>part.evaluate(viewer=>{
+        const panel=viewer.querySelector(".v-content"),scrim=viewer.querySelector(".scrim");
+        const matrix=new DOMMatrixReadOnly(getComputedStyle(panel).transform==="none"?undefined:getComputedStyle(panel).transform);
+        return {y:matrix.m42,scale:matrix.m11,shade:+getComputedStyle(scrim).opacity};
+      });
+      const restored=()=>page.waitForFunction(()=>document.querySelector(".viewer .v-content")&&
+        getComputedStyle(document.querySelector(".viewer .v-content")).transform==="none");
+      const browse=page.getByRole("button",{name:/^Sol Ring.*open card detail/i});
+      await page.goto(server.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
+      await browse.scrollIntoViewIfNeeded();
+      const scroll=()=>page.locator("#listmain").evaluate(el=>el.scrollTop);
+      const starting=await scroll();
+      await page.locator("#listmain").evaluate(el=>window.originalList=el);
+      await browse.tap(); await part.waitFor();
+      assert(await part.getByText("Swipe down to close").isVisible());
+      const target=await close().boundingBox();assert.equal(target.width,44);assert.equal(target.height,44);
+      const size=await close().locator("svg").boundingBox();assert(size.width<20);
+      const zero=await visual();
+      assert.equal(zero.y,0);
+      const frames=page.evaluate(()=>new Promise(resolve=>{
+        const ticks=[];
+        function tick(t){ticks.push(t);if(ticks.length<28)requestAnimationFrame(tick);
+          else resolve(ticks.slice(1).map((time,index)=>time-ticks[index]));}
+        requestAnimationFrame(tick);
+      }));
+      await pull(grip,{dy:77,stop:"touchCancel",sample:async()=>{
+        const at=await visual();
+        assert(at.y>=65&&at.y<=82&&at.shade<.9&&at.scale<1,JSON.stringify(at));
+      }});
+      await restored();
+      const timings=await frames;
+      const sorted=timings.slice().sort((a,b)=>a-b);
+      console.log(device, "gesture frame interval median",sorted[Math.floor(sorted.length/2)].toFixed(1),"ms");
+      assert(sorted[Math.floor(sorted.length/2)]<55,JSON.stringify(timings));
+      await pull(grip,{dy:25,pause:105});await restored();
+      assert(await part.getByText("Swipe down to close").isVisible(),"failed gestures do not hide the hint");
+      if(!wk){
+        const initial=await part.locator("#vname").innerText();
+        await pull(picture,{dx:-112,dy:12});
+        await page.waitForFunction(name=>document.querySelector("#vname")?.textContent!==name,initial);
+      }
+      await part.locator(".v-body").evaluate(el=>el.scrollTop=150);
+      assert((await part.locator(".v-body").evaluate(el=>el.scrollTop))>2);
+      await part.locator(".v-body").evaluate(el=>el.scrollTop=0);
+      // Hold history after the transition to expose a one-frame reappearance.
+      await page.evaluate(()=>{
+        const back=history.back.bind(history);
+        history.back=()=>{window.releaseViewerHistory=()=>{history.back=back;back();};};
+      });
+      await pull(grip,{dy:153});
+      await page.waitForFunction(()=>window.releaseViewerHistory);
+      assert.equal(await part.count(),0,"the outgoing portal must be detached while history still waits");
+      await page.evaluate(()=>dispatchEvent(new HashChangeEvent("hashchange")));
+      assert.equal(await part.count(),0,"a late routing refresh cannot resurrect the retired viewer");
+      await page.evaluate(()=>window.releaseViewerHistory());
+
+      await part.waitFor({state:"detached"});
+      assert.equal(await scroll(),starting);
+      assert(await page.locator("#listmain").evaluate(el=>el===window.originalList));
+      await browse.tap();await part.waitFor();
+      assert.equal(await part.getByText("Swipe down to close").count(),0);
+      await page.emulateMedia({reducedMotion:"reduce"});
+      await pull(grip,{dy:60,stop:"touchCancel",sample:async()=>assert.equal((await visual()).y,0)});
+      await part.waitFor();
+      await page.emulateMedia({reducedMotion:"no-preference"});
+      await picture.tap();
+      const lightbox=page.locator(".lb"),image=lightbox.locator(".lb-img").first();
+      await image.waitFor();
+      await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector(".lb-bg")).opacity)>.99);
+      await pull(image,{dy:65,stop:"touchCancel",lightbox:true,sample:async()=>{
+        const opacity=await lightbox.locator(".lb-bg").evaluate(el=>+getComputedStyle(el).opacity);
+        assert(opacity<.9,opacity);
+      }});
+      await page.waitForFunction(()=>getComputedStyle(document.querySelector(".lb-stage")).transform==="none");
+      if(cdp){
+        const b=await image.boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;
+        const input=(type,touchPoints)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints});
+        await input("touchStart",[{x:x-25,y,id:1}]);
+        await input("touchStart",[{x:x-25,y,id:1},{x:x+25,y,id:2}]);
+        await input("touchMove",[{x:x-63,y,id:1},{x:x+63,y,id:2}]);
+        await input("touchEnd",[]);
+        assert(Number(await lightbox.getAttribute("data-zoom"))>1.3);
+        await pull(image,{dy:133,lightbox:true});
+        await lightbox.waitFor();
+        await lightbox.getByRole("button",{name:"Close enlarged card"}).tap();
+      }else await pull(image,{dy:145,lightbox:true});
+      await lightbox.waitFor({state:"detached"});
+      await part.waitFor();
+      await page.evaluate(()=>{
+        const back=history.back.bind(history);
+        history.back=()=>{window.releaseButtonHistory=()=>{history.back=back;back();};};
+      });
+      await close().tap();
+      await page.waitForFunction(()=>window.releaseButtonHistory);
+      assert.equal(await part.count(),0,"the close button must also fully detach before history");
+      await page.evaluate(()=>window.releaseButtonHistory());
+      await part.waitFor({state:"detached"});
+      assert.equal(await scroll(),starting);
+      assert(await page.locator("#listmain").evaluate(el=>el===window.originalList));
+      assert.deepEqual(errors,[]);
+      console.log(device,"PASS: finger tracking, cancel, horizontal swipe, reduced motion, pinch and exact position");
+      await context.close();
+    }
+  }finally{await browser.close();await server.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});

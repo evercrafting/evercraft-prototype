@@ -43,7 +43,7 @@ async function main() {
     };
 
     await page.goto(base + "#/deck/gisa");
-    const cover = page.getByRole("button", { name: "Deck cover", exact: true });
+    const cover = page.getByRole("button", { name: "Choose deck artwork", exact: true });
     await cover.focus();
     await page.keyboard.press("Enter");
     const sheet = page.locator(".sheet");
@@ -84,7 +84,7 @@ async function main() {
 
     await page.goto(base + "#/cards");
     const tabs = page.getByRole("tablist", { name: "Discover" });
-    const released = tabs.getByRole("tab", { name: "Just Released" });
+    const released = tabs.getByRole("tab", { name: "Recently Released" });
     await released.waitFor();
     await released.focus();
     await page.keyboard.press("ArrowRight");
@@ -94,7 +94,7 @@ async function main() {
       assert.equal(await page.getByRole("tabpanel").count(), 1);
       assert.equal(await tabs.getByRole("tab", { selected: true }).evaluate(element => element === document.activeElement), true);
       await page.goto(base + "#/new/previews");
-      const magicTabs = page.getByRole("tablist", { name: "New in Magic" });
+      const magicTabs = page.getByRole("tablist", { name: "New Releases" });
       await magicTabs.getByRole("tab", { selected: true }).focus();
       await page.keyboard.press("End");
       await page.waitForFunction(() => document.activeElement?.getAttribute("aria-selected") === "true" &&

@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.username2-touch1-motion1-emoji1-hold1-chat1-library-heading1-social-header1-library-display1-tools-heading1-home-greeting-stack1-home-title-scale1-username-lowercase1-library-motion1-page-title-motion1-library-stationary-fade1-score-profile1-username-help1-score-spacing1-phone-signin2-red-header1-red-menu1-printing-save1-score-sheet1-token-grid1-overview-score1-in-app-feedback1-profile-save1-profile-confirm2-printing-dates1-scan-camera-recovery1-caesar-dm1-composer-focus1-manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-cart-gap1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-verified-handle1-profile-gif-warm1-home-launch1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-tools-center1-camera-reopen1-social-return1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-messaging-bundle18-avatar-share1-guest2-unread-blue1-frame-illustration6-deck-stat-chip1-library-possessive1-card-pricing1-synergy-art1-deck-market-cover1-stable1-commander-framing6-source-recovery1-deck-save-rebase1-deck-new-badge1-deck-save-label1-deck-removal1-land-token-headings1-floating-notices1-card-panel1-card-glass2-adaptive-art1-backup-restore13-offline-policy1';
+var V='ec5.0.username2-touch1-motion1-emoji1-hold1-chat1-library-heading1-social-header1-library-display1-tools-heading1-home-greeting-stack1-home-title-scale1-username-lowercase1-library-motion1-page-title-motion1-library-stationary-fade1-score-profile1-username-help1-score-spacing1-phone-signin2-red-header1-red-menu1-printing-save1-score-sheet1-token-grid1-overview-score1-in-app-feedback1-profile-save1-profile-confirm2-printing-dates1-scan-camera-recovery1-caesar-dm1-composer-focus1-manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-cart-gap1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-verified-handle1-profile-gif-warm1-home-launch1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-tools-center1-camera-reopen1-social-return1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-messaging-bundle18-avatar-share1-guest2-unread-blue1-frame-illustration6-deck-stat-chip1-library-possessive1-card-pricing1-synergy-art1-deck-market-cover1-stable1-commander-framing6-source-recovery1-deck-save-rebase1-deck-new-badge1-deck-save-label1-deck-removal1-land-token-headings1-floating-notices1-card-panel1-card-glass2-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-close-handoff1-frost-boundary1-notice-center1-cinematic-region1-viewer-ownership1-primary-header-owner1-bell-focus1-sidebar-material1-discovery-editorial1-discovery-refinement1-product-editorial1-directory-presentation1-new-releases1-compact-directory-prices1-release-visual-finish1-directory-recommendations1-analyzer-dashboard1-deck-context1-directory-finish1-exact-card-art1-dpr-rails1-release-actions1-card-detail-deck-selector1-lair-announcement-recovery1-directory-title-motion1-wind-viewer-return4-decklist-controls1-deck-adder1-search-fields1-card-browse-surface1-analyzer-polish1-overview-playtest-auto1-home-cinematic1-directory-search-skin1-approved-three-art2-original-search1-backup-restore14-offline-policy1';
 var ART='ec5-tile-art-v1';
 // Match the classic script manifest and stylesheet in index.html.
 const SHELL=[
@@ -13,7 +13,7 @@ const SHELL=[
   'installed-social/pages-client.mjs?v=social-session-recovery1',
   'installed-social/device-renewal.mjs',
   'installed-social/feedback-form.mjs?v=installed-feedback3',
-  'installed-social/installed-ui/friends.css?v=profile-layout1-composer-focus1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-social-return1',
+  'installed-social/installed-ui/friends.css?v=profile-layout1-composer-focus1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-social-return1-search-fields1-directory-search-skin1-original-search1',
   'installed-social/installed-ui/friends.mjs?v=profile-confirm2-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-verified-handle1-home-launch1-social-return1-drawer-back1',
   'installed-social/installed-ui/dm-wallpaper.mjs?v=dm-wallpaper1',
   'installed-social/installed-ui/profile-account.mjs?v=profile-confirm2',
@@ -27,11 +27,11 @@ const SHELL=[
   'rules-interactions.js?v=6',
   'game-night-coach.js?v=5',
   'vendor/lz-string-1.5.0.min.js?v=1',
-  'commander-framing.js?v=7',
-  'app.js?v=5.0.manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-profile-gif-warm1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-camera-reopen1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-guest1-library-possessive1-card-pricing1-synergy-art1-deck-market-cover1-stable1-commander-framing6-source-recovery1-deck-save-rebase1-deck-new-badge1-deck-save-label1-deck-removal1-land-token-headings1-floating-notices1-card-panel1-adaptive-art1-backup-restore13',
+  'commander-framing.js?v=9',
+  'app.js?v=5.0.manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-profile-gif-warm1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-camera-reopen1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-guest1-library-possessive1-card-pricing1-synergy-art1-deck-market-cover1-stable1-commander-framing6-source-recovery1-deck-save-rebase1-deck-new-badge1-deck-save-label1-deck-removal1-land-token-headings1-floating-notices1-card-panel1-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-close-handoff1-notice-center1-discovery-editorial1-discovery-refinement1-product-editorial1-directory-presentation1-new-releases1-compact-directory-prices1-release-visual-finish1-directory-recommendations1-analyzer-dashboard1-deck-context1-directory-finish1-exact-card-art1-dpr-rails1-release-actions1-card-detail-deck-selector1-lair-announcement-recovery1-directory-title-motion1-wind-viewer-return4-decklist-controls1-deck-adder1-search-fields1-analyzer-polish1-overview-playtest-auto1-home-cinematic1-directory-search-skin1-approved-three-art2-backup-restore14',
   'data5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
   'owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
-  'styles.css?v=5.0.in-app-feedback1-caesar-dm1-composer-focus1-guided-stack1-cart-gap1-invite-copy1-tools-center1-menu-focus1-drawer-back1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-printing-hold1-unread-blue1-frame-illustration6-deck-save-rebase1-deck-new-badge1-land-token-headings1-floating-notices1-card-panel1-card-glass2-adaptive-art1',
+  'styles.css?v=5.0.in-app-feedback1-caesar-dm1-composer-focus1-guided-stack1-cart-gap1-invite-copy1-tools-center1-menu-focus1-drawer-back1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-printing-hold1-unread-blue1-frame-illustration6-deck-save-rebase1-deck-new-badge1-land-token-headings1-floating-notices1-card-panel1-card-glass2-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-close-handoff1-frost-boundary1-notice-center1-cinematic-region1-viewer-ownership1-primary-header-owner1-bell-focus1-sidebar-material1-discovery-editorial1-discovery-refinement1-product-editorial1-directory-presentation1-new-releases1-release-visual-finish1-directory-recommendations1-analyzer-dashboard1-deck-context1-directory-finish1-exact-card-art1-release-actions1-card-detail-deck-selector1-wind-viewer-return4-decklist-controls1-deck-adder1-search-fields1-card-browse-surface1-analyzer-polish1-overview-playtest-auto1-home-cinematic1-directory-search-skin1-approved-three-art2-original-search1',
   'deck-stat-chips.css',
   'fonts/inter.css',
   'fonts/InterVariable-latin.woff2',
@@ -42,13 +42,15 @@ const SHELL=[
   'img/decks-cloud-canyon.webp',
   'img/decks-cloud-canyon-tall.webp',
   'img/home-citadel.webp',
+  'img/approved-artwork/forgotten-realm-896.webp',
+  'img/approved-artwork/golden-athenaeum-896.webp',
+  'img/approved-artwork/voyager-896.webp',
   'img/deck-library.webp',
   'img/cards-masthead.webp',
   'img/magic-eclipse.webp',
   'img/ask-caesar.webp',
   'feed5.json?v=zeta-sale-details1',
   'printing-art.json?v=1',
-  'printing-thumbnails.js?v=1',
   'upgrade-thumbnails.js?v=1',
   'icon-192.png',
   'apple-touch-icon.png',
@@ -88,11 +90,12 @@ const SHELL=[
   'installed-social/installed-ui/emoji-tools.mjs',
   'installed-social/installed-ui/friends-emoji.mjs?v=emoji1',
   'installed-social/installed-ui/group-emoji.mjs',
-  'installed-social/installed-ui/touch.css',
+  'installed-social/installed-ui/touch.css?v=search-fields1-original-search1',
   'installed-social/installed-ui/emoji-touch.mjs',
   'installed-social/installed-ui/touch-tools.mjs',
   'installed-social/installed-ui/group-touch.mjs',
   'installed-social/installed-ui/friends-touch.mjs?v=touch1',
+  'installed-social/installed-ui/friends-notifications.mjs?v=notifications1-search-fields1',
   'installed-social/installed-ui/motion-tools.mjs',
   'installed-social/installed-ui/friends-motion.mjs?v=motion1',
   'installed-social/installed-ui/group-motion.mjs',
@@ -101,8 +104,8 @@ const SHELL=[
 ];
 // Generated by scripts/update-shell-integrity.cjs.
 const SHELL_INTEGRITY = {
-  "./": "sha256-1ZHLDCkVQZ2sFLyiMJEdItdHkhlxKrB33p1aJ4ZF9ug=",
-  "index.html": "sha256-1ZHLDCkVQZ2sFLyiMJEdItdHkhlxKrB33p1aJ4ZF9ug=",
+  "./": "sha256-Wm3LBiSCYzXM783cH7SkdI0mpjKJeIVSIJBlLw0NERs=",
+  "index.html": "sha256-Wm3LBiSCYzXM783cH7SkdI0mpjKJeIVSIJBlLw0NERs=",
   "score-lab/analyzer-beta.mjs?v=plan-beta-1": "sha256-N+9qQhZTuwMSU5RT7unJ6Cr33XFl+xLTr50MnjBt0Qk=",
   "installed-social/auth/bootstrap.mjs?v=phone-signin2": "sha256-gwbld8gP9A8gbWpQMsLkOzPUbUdfGJpYRwWoUaFIERs=",
   "installed-social/auth/settings.mjs?v=account-settings-session1": "sha256-c/XAJrQlOegOdVHqQkH/p130funfuYNRxLRqX5XyroA=",
@@ -111,7 +114,7 @@ const SHELL_INTEGRITY = {
   "installed-social/pages-client.mjs?v=social-session-recovery1": "sha256-+IT/7Zc8WeoHoHaAFH7BgqKHbONBuxGyRW1krXmbZaQ=",
   "installed-social/device-renewal.mjs": "sha256-MCyy619cUwKyefI8dI9owj9tcnxcs8MrYYKRbwr0+YE=",
   "installed-social/feedback-form.mjs?v=installed-feedback3": "sha256-T3rO4DTZT+63QiRd4buOZexHjjS5wUPXb3Bpjz9ao88=",
-  "installed-social/installed-ui/friends.css?v=profile-layout1-composer-focus1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-social-return1": "sha256-Fn1j43PHgUKLH45E22RAGZ3GN301Qs9wcK43qNcw0EI=",
+  "installed-social/installed-ui/friends.css?v=profile-layout1-composer-focus1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-social-return1-search-fields1-directory-search-skin1-original-search1": "sha256-vLm1m9LSfO6WvQwV1Uq5fDUkGHi3eslxsYhCKnKQ9xA=",
   "installed-social/installed-ui/friends.mjs?v=profile-confirm2-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-verified-handle1-home-launch1-social-return1-drawer-back1": "sha256-UQgqv9y+HJcUP3lijL/Xg+MY90aWgK1qMIOrnoS/T6Q=",
   "installed-social/installed-ui/dm-wallpaper.mjs?v=dm-wallpaper1": "sha256-+74fyRyrrNHC8ZoN3OH0MqqB+MJFzU6tHPuKbJaIC1M=",
   "installed-social/installed-ui/profile-account.mjs?v=profile-confirm2": "sha256-EPHEV3evpqe0Vrz6kAthAKmoq+/LpTVClLVLXHvPaWg=",
@@ -125,14 +128,13 @@ const SHELL_INTEGRITY = {
   "rules-interactions.js?v=6": "sha256-cdFTXAofubaLjMqiZi+QWZbv+OwMKta86Q4Bm0xivC0=",
   "game-night-coach.js?v=5": "sha256-kQvVLQC3iuhvdmlV8m9EG86Wk6g2iH84NhthKTq9KVE=",
   "vendor/lz-string-1.5.0.min.js?v=1": "sha256-lfTRy/CZ9XFhtmS8BIQm7D35JjeAGkx5EW6DMVqnh+c=",
-  "commander-framing.js?v=7": "sha256-wgT44sbbu0/LuyhQsrwdyYB8+K4xSOnUXre1CRPwsv8=",
-  "app.js?v=5.0.manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-profile-gif-warm1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-camera-reopen1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-guest1-library-possessive1-card-pricing1-synergy-art1-deck-market-cover1-stable1-commander-framing6-source-recovery1-deck-save-rebase1-deck-new-badge1-deck-save-label1-deck-removal1-land-token-headings1-floating-notices1-card-panel1-adaptive-art1-backup-restore13": "sha256-PpCQydDzUrmAyx2RODfzf2zKiOQXUtVpLfXA0WjrfIA=",
+  "commander-framing.js?v=9": "sha256-XOigi54qV3SBnLL1GQMd69Ni9zYb/i3tBj02gG4jhH8=",
+  "app.js?v=5.0.manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-profile-gif-warm1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-camera-reopen1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-guest1-library-possessive1-card-pricing1-synergy-art1-deck-market-cover1-stable1-commander-framing6-source-recovery1-deck-save-rebase1-deck-new-badge1-deck-save-label1-deck-removal1-land-token-headings1-floating-notices1-card-panel1-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-close-handoff1-notice-center1-discovery-editorial1-discovery-refinement1-product-editorial1-directory-presentation1-new-releases1-compact-directory-prices1-release-visual-finish1-directory-recommendations1-analyzer-dashboard1-deck-context1-directory-finish1-exact-card-art1-dpr-rails1-release-actions1-card-detail-deck-selector1-lair-announcement-recovery1-directory-title-motion1-wind-viewer-return4-decklist-controls1-deck-adder1-search-fields1-analyzer-polish1-overview-playtest-auto1-home-cinematic1-directory-search-skin1-approved-three-art2-backup-restore14": "sha256-PGxvnXrcnBrpaWelETIZLNmualfjPkeaEaj0xS4ATn8=",
   "data5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-F9a1AbO+OHsWt+wmfjqMW/NkPeg+BtoYN7OXU0gGs4o=",
   "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-MXbTgCh0L+6ugEnkcRK29/i2IaKcxWWUyVO+AoO/wJk=",
-  "styles.css?v=5.0.in-app-feedback1-caesar-dm1-composer-focus1-guided-stack1-cart-gap1-invite-copy1-tools-center1-menu-focus1-drawer-back1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-printing-hold1-unread-blue1-frame-illustration6-deck-save-rebase1-deck-new-badge1-land-token-headings1-floating-notices1-card-panel1-card-glass2-adaptive-art1": "sha256-ymfmK+gZAgQX/YS3LH4l42aXXLRn3avfh3XX2AFa/IQ=",
+  "styles.css?v=5.0.in-app-feedback1-caesar-dm1-composer-focus1-guided-stack1-cart-gap1-invite-copy1-tools-center1-menu-focus1-drawer-back1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-printing-hold1-unread-blue1-frame-illustration6-deck-save-rebase1-deck-new-badge1-land-token-headings1-floating-notices1-card-panel1-card-glass2-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-close-handoff1-frost-boundary1-notice-center1-cinematic-region1-viewer-ownership1-primary-header-owner1-bell-focus1-sidebar-material1-discovery-editorial1-discovery-refinement1-product-editorial1-directory-presentation1-new-releases1-release-visual-finish1-directory-recommendations1-analyzer-dashboard1-deck-context1-directory-finish1-exact-card-art1-release-actions1-card-detail-deck-selector1-wind-viewer-return4-decklist-controls1-deck-adder1-search-fields1-card-browse-surface1-analyzer-polish1-overview-playtest-auto1-home-cinematic1-directory-search-skin1-approved-three-art2-original-search1": "sha256-OMoio9bpvgSJeNciayms8vXMfSx0yyug1YY1Sojrdfo=",
   "deck-stat-chips.css": "sha256-v4nQfmPC1jdFjDi1lS1aTjYzuntBANdI6Dqzr13R010=",
   "fonts/inter.css": "sha256-KzdjziY6EwqncIyTDw8sfIKcQWa4XWAXfpfvObQOGps=",
-  "printing-thumbnails.js?v=1": "sha256-k8j6XOD4SAYuDyFv45k6Fs37vIMs77+9uTByMIuYLTI=",
   "upgrade-thumbnails.js?v=1": "sha256-q/g3Uvhtgb4/4nPAqGoFFbTf7J6KULV308gAj5gaZFQ=",
   "installed-social/pages-client-messaging.mjs": "sha256-rl7EUam8KVjLocOpaPFu8H7LDcA+X41xw/aq23JeEjE=",
   "installed-social/installed-ui/group-dm-release.mjs?v=messaging2": "sha256-dyZggE30J0znHecpAbyA8e3nDQn/uQx4wyLbj26mfiU=",
@@ -170,11 +172,12 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/emoji-tools.mjs": "sha256-hUfiV4AtpHy+/gHltX2UgNvqMWONFfDsGgl8etA5V/I=",
   "installed-social/installed-ui/friends-emoji.mjs?v=emoji1": "sha256-4KCjtJ1kRbA3bOJd3DQGKSpwjmMKbHDYE19XWqYkDH0=",
   "installed-social/installed-ui/group-emoji.mjs": "sha256-Hn5D0iSA1mNgV7ps43njBGV3IeZeHbQR1YW/ag8egtM=",
-  "installed-social/installed-ui/touch.css": "sha256-fu/d9JLSDe+jYfAM0LATbMmfTrDelkCUABH1Ek/qHVA=",
+  "installed-social/installed-ui/touch.css?v=search-fields1-original-search1": "sha256-9piVLHL8Cbxzt0bPVe/HQlNfFlvocW7AhbDE/9ZY7SM=",
   "installed-social/installed-ui/emoji-touch.mjs": "sha256-cseQPDSQJJKxa7u8AGQ/KRGtzW2jXBcBINKSXPaJLm4=",
   "installed-social/installed-ui/touch-tools.mjs": "sha256-Gjo1W13hoDbff0lMFOQsSS+U6P0EZbgDcPxvS+BcLl0=",
   "installed-social/installed-ui/group-touch.mjs": "sha256-0gxB439SgfvcFmgHDpGMlkeh3SGe6yv2cL8TuWG+z+E=",
   "installed-social/installed-ui/friends-touch.mjs?v=touch1": "sha256-ZTI4hcGFL+Sb935YUjOVX6J5Q5d03rsgGnEY3E/1sOU=",
+  "installed-social/installed-ui/friends-notifications.mjs?v=notifications1-search-fields1": "sha256-aqgD+LACDEMOklaUQXZC7LjFQqOyl1gXjGnk6xRHTnA=",
   "installed-social/installed-ui/motion-tools.mjs": "sha256-t3WlNvSkdXNeTmMPqMyjNehEAEVbb1FVXX04+jSd+e8=",
   "installed-social/installed-ui/friends-motion.mjs?v=motion1": "sha256-Ccq/KJrA7PVIhIq489B+BJyNnMbowR8GXLo7+JP8g+I=",
   "installed-social/installed-ui/group-motion.mjs": "sha256-BKRWS2Z3YM9h1eK4zpox+iI5nqIhkbwV1kAOllZOVCY=",
@@ -384,18 +387,65 @@ self.addEventListener('fetch', function (event) {
     }
     return;
   }
-  if(url.pathname.endsWith("/feed5.json")){
+  if(url.href===new URL("feed5.json?v=zeta-sale-details1",scope).href){
     const cache=caches.open(V);
-    const live=fetch(request,{cache:"no-cache"}).then(response=>{
+    const valid=body=>{
+      if(body?.error||!["previews","prints","precons","sl"].every(key=>Array.isArray(body?.[key])))return false;
+      const ids=new Set();
+      return body.sl.every(item=>{
+        if(!item||typeof item.id!=="string"||!/^secret_lair:[a-z0-9:_-]+$/i.test(item.id)||
+           ids.has(item.id)||typeof item.title!=="string"||!item.title.trim()||
+           typeof item.source!=="string"||(item.start!=null&&typeof item.start!=="string"))return false;
+        let source;
+        try{source=new URL(item.source)}catch{return false}
+        if(source.protocol!=="https:"||source.username||source.password||source.port||
+           !["magic.wizards.com","www.magic.wizards.com","secretlair.wizards.com"].includes(source.hostname))return false;
+        ids.add(item.id);
+        return true;
+      });
+    };
+    const cached=cache.then(async store=>{
+      const response=await store.match(request);
+      const data=response&&await response.clone().json();
+      return valid(data)?{response,data}:null;
+    }).catch(()=>null);
+    const live=fetch(request,{cache:"no-cache"}).then(async response=>{
       if(!response.ok)throw new Error("Feed unavailable");
-      const copy=canCachePublicResponse(response)?response.clone():null;
-      return {response,persist:copy?cache.then(store=>store.put(request,copy)):undefined};
-    }).catch(async error=>{
-      const response=await (await cache).match(request);
-      if(!response)throw error;
-      return {response};
+      const next=await response.clone().json();
+      if(!valid(next))throw new Error("Invalid release feed");
+      const previous=await cached;
+      const saved=previous?.data;
+      // Keep non-cacheable responses intact and never write them into a shared cache.
+      if(!canCachePublicResponse(response))return {response};
+      if(saved?.generated&&(!next.generated||next.generated<saved.generated))return {response:previous.response};
+      const ids=new Set(next.sl.map(item=>item.id));
+      const pending=next.sl.length<(saved?.sl.length||0)?saved.sl.filter(item=>!item.start&&
+        /^(?:announced|upcoming_sale)$/.test(item.status||"")&&!ids.has(item.id)):[];
+      // Do not overwrite the installed, last-good announcement with silence
+      // from a reduced feed. Any explicit update for the same ID wins.
+      let selected=response;
+      if(pending.length){
+        const headers=new Headers(response.headers);
+        for(const key of ["content-length","content-encoding","etag","last-modified"])headers.delete(key);
+        selected=new Response(JSON.stringify({...next,sl:[...next.sl,...pending]}),
+          {status:response.status,statusText:response.statusText,headers});
+      }
+      const copy=selected.clone();
+      return {response:selected,persist:cache.then(store=>store.put(request,copy))};
     });
-    event.respondWith(live.then(result=>result.response));
+    event.respondWith((async()=>{
+      const snapshot=(await cached)?.response;
+      if(!snapshot)return (await live).response;
+      // A slow live catalog must not make the app's own request time out
+      // before our verified installed snapshot is returned.
+      let timer;
+      try{
+        return await Promise.race([
+          live.then(result=>result.response).catch(()=>snapshot),
+          new Promise(resolve=>{timer=setTimeout(()=>resolve(snapshot),1200);})
+        ]);
+      }finally{clearTimeout(timer)}
+    })());
     event.waitUntil(live.then(result=>result.persist).catch(()=>{}));
     return;
   }

@@ -3,7 +3,7 @@
 #staging-friends{--social-accent:#eee;--social-stroke:#ffffff15;--surface:#202022;--muted:#b6b6bb}
 #staging-friends :is(button,summary,[data-actions],.chat-quote){-webkit-tap-highlight-color:transparent}
 #staging-friends[data-pointing=true] :is(button,summary,[tabindex],dialog,input,textarea,select):focus{outline:none!important}
-#staging-friends:not([data-pointing]) :is(button,summary,[tabindex],input,select):focus-visible{outline:2px solid #f2f2f4!important;outline-offset:-2px}
+#staging-friends:not([data-pointing]) :is(button,summary,[tabindex],input,select):not(:is(input[type=search],.social-connect-lookup input)):focus-visible{outline:2px solid #f2f2f4!important;outline-offset:-2px}
 #staging-friends .social-thread [data-actions],#staging-friends .social-group-log [data-actions],
 #staging-friends [data-actions] *,#staging-friends .chat-quote,#staging-friends .chat-actions,#staging-friends .chat-viewer img{
   -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none
@@ -14,7 +14,7 @@
 #staging-friends .social-shell :is(.social-card,.social-intro,.social-request-tabs,.social-friend-request-preference,.social-group-pane:not(.chat-open),.social-wallpaper-menu):not(.social-composer),
 #staging-friends .account-body>details{background:#1b1b1e;border-color:transparent;box-shadow:none}
 #staging-friends .social-shell :is(.social-conversations,.social-group-pane.chat-open){background:none;border:0;box-shadow:none}
-#staging-friends .social-shell :is(.social-search,input.social-search:focus,.social-group-pane input:not([type=checkbox])){background:#272729;color:white;border-color:transparent;box-shadow:none}
+#staging-friends .social-shell :is(.social-search:not(.social-search-field input),.social-group-pane input:not([type=checkbox])){background:#272729;color:white;border-color:transparent;box-shadow:none}
 #staging-friends .social-shell .social-conversations .social-conversation-row{background:none;border:0;border-radius:14px}
 #staging-friends .social-shell .social-conversations .social-conversation-row:active{background:#ffffff0e}
 #staging-friends .social-shell .social-request-tabs button[aria-selected=true]{background:#414144;color:white}
@@ -94,7 +94,6 @@
 #staging-friends .social-shell li:nth-child(n) .social-avatar,
 #staging-friends .social-shell .social-profile .social-avatar{background:#39393d;color:#eee;border:0}
 #staging-friends .social-shell .social-group-pane fieldset input{accent-color:#eee}
-#staging-friends .social-shell .social-connect-lookup input,
 #staging-friends .chat-sheet .chat-settings :is(select,input:not([type=checkbox])){border:0;background:#2a2a2d;color:#fafafa;box-shadow:none}
 #staging-friends .social-shell .social-friend-request-preference input:checked{background:#606065;border-color:#777}
 #staging-friends .social-shell .social-inbox-unread-dot{background:white}
