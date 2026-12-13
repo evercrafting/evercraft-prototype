@@ -8,6 +8,7 @@ const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playw
   try{
     const context=await browser.newContext({...devices["iPhone 13"]});
     await useLocalLibrary(context,"Phone notification QA");
+    await context.route(url=>url.origin!==new URL(base).origin,route=>route.abort());
     const page=await context.newPage();
     page.setDefaultTimeout(7000);
     page.on("pageerror",error=>console.error(error));

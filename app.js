@@ -8342,7 +8342,7 @@ function enlargedSelection(image){
     return O.sel?printingPreviewSelection(card,O.sel,O.fin):{card,printing:card&&ge(card)};
   }
   if(image.closest("#cdimg"))return q.p?printingPreviewSelection(q.c,q.p,q.fin):{card:q.c,printing:null};
-  const slug=zd(image),card=slug?$(slug):null;
+  const slug=zd(image),card=(image.dataset.directoryArt?Et.exactCards?.get(image.dataset.directoryArt):null)||(slug?$(slug):null);
   if(card&&image.dataset.releaseArt)
     return releaseViewerEntry(card,image.dataset.releaseArt,image.dataset.releaseSid,image.dataset.releaseKey);
   const combo=!!image.closest(".combo-card");
@@ -8624,7 +8624,7 @@ function openDecodedCard(e,r,image,selection){
   }
   hideSharedOrigin(view,sourceBox);
   if(selection.release){
-    const list=e.closest(".flist");
+    const list=e.closest("[data-release-group],.flist");
     const entries=releaseViewerEntries(list);
     const index=entries.findIndex(item=>item.key===selection.key);
     W.releaseCards=index>=0?entries:[selection];
@@ -9481,17 +9481,20 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const url=primary&&Ps(primary)?primary:printing?primary:(exact.remote?.normal||primary);
   const fallback=primary!==url?primary:feedAlternateThumbnail(exact);
   const key=exact.sid||exact.set+"/"+exact.cn+":"+exact.s;
-  if(!printing)Et.exactCards.set(key,exact);
+  Et.exactCards.set(key,exact);
+  const large=printing?newPrintingRemoteThumbnail(printing):releaseViewerArt(exact);
   const eager=index<6&&!navigator.connection?.saveData;
   const image=url?'<img src="'+o(url)+'"'+(fallback&&fallback!==url?' data-feed-fallback="'+o(fallback)+'"':"")+
+    (large?' data-directory-art="'+o(key)+'" data-lbs="'+o(exact.s)+'" data-release-key="'+o(printing?String(printing.set).toLowerCase()+"/"+printing.cn:releaseViewerKey(exact))+'" data-release-art="'+o(large)+'" data-release-sid="'+o(exact.sid||"")+'"':"")+
     ' alt="" width="146" height="204" loading="'+(eager?"eager":"lazy")+'" decoding="async"'+(index<3&&eager?' fetchpriority="high"':"")+'>':'<span>Art unavailable</span>';
   const title='<b>'+o(exact.n)+'</b>';
   const subtitle=[exact.preview&&exact.released?"Releases "+Ot(exact.released):"",printing?.finishes?.join(" / ")].filter(Boolean).join(" · ");
   const edition=[exact.setName||exact.set,exact.cn?"#"+exact.cn:""].filter(Boolean).join(" · ");
   const match=matches[0];
   const fit=match?'<span class="card-fit-line"><em class="fits1">Could fit '+o(io(matches))+'</em>'+(matches.length>1?'<span class="card-fit-count">+'+(matches.length-1)+' more</span>':"")+'</span>':"";
+  const printLabel=printing?'<small class="directory-print-id">'+o(exact.set.toUpperCase()+" #"+exact.cn)+'</small>':"";
   const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(Xs(exact).t)+'</small>'+(subtitle?'<small>'+o(subtitle)+'</small>':"")+fit+
-    (recommended&&match?'<small>'+o(Zd(match.why))+'</small>':"")+'</span>':'<span class="directory-card-name">'+title+'</span>'+fit;
+    (recommended&&match?'<small>'+o(Zd(match.why))+'</small>':"")+'</span>':'<span class="directory-card-name">'+title+'</span>'+printLabel+fit;
   const price=exact.preview?'<small class="directory-preview">Preview</small>':livePriceMarkup(exact,null,printing?.finishes?.[0]||exact.fin?.[0]);
   const attr='data-cxpick="'+o(exact.s)+'" data-directory-exact="'+o(key)+'"';
   const body='<span class="directory-card-art">'+image+'</span>'+caption+'<span class="directory-price">'+price+'</span>';
@@ -9499,8 +9502,13 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const action=printing?(printing.targets.size===1?'<a class="directory-card frow" href="'+o(newPrintingDeckLink(printing,target))+'">'+body+'</a>':
     '<button class="directory-card frow" data-a="printing-decks" data-set="'+o(printing.set)+'" data-cn="'+o(printing.cn)+'">'+body+'</button>'):
     '<button type="button" class="directory-card frow" '+attr+'>'+body+'</button>';
-  return '<li class="'+(recommended?"directory-rec":"fitem-row")+'">'+action+'</li>';
+  const enlarge=large&&url&&!recommended?'<button type="button" class="directory-enlarge" data-a="directory-enlarge" aria-label="Enlarge '+o(exact.n)+' artwork"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg></button>':"";
+  return '<li class="'+(recommended?"directory-rec":"fitem-row")+'">'+action+enlarge+'</li>';
 }
+I["directory-enlarge"]=function(action,button){
+  const art=button.closest("li")?.querySelector("img[data-directory-art]");
+  if(art)Sa(art);
+};
 function Jd(){
   Et.exactCards??=new Map();
   Et.exactCards.clear();
