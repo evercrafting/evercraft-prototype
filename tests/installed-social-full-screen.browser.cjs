@@ -691,7 +691,7 @@ const findPeopleWebKit=process.env.EVERCRAFT_FIND_PEOPLE_WEBKIT==='1';
    await notificationsSheet.getByRole('button',{name:/Fixture stale message/}).click();
    await notificationsSheet.getByText('This conversation is no longer available.').waitFor();
    assert.equal(calls.filter(x=>x.action==='messages.thread').length,threadCallsBefore);
-   await notificationsSheet.getByRole('button',{name:/Fixture eligible message/}).click();
+   await notificationsSheet.getByRole('button',{name:/Fixture friend 1|Fixture eligible message/}).click();
    await screen.getByRole('region',{name:'Message history'}).waitFor();
    await page.waitForURL(url=>url.hash==='#/account-messages');
    assert(calls.some(x=>x.action==='messages.thread' && x.peer===peers[0].id));

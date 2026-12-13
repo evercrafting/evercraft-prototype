@@ -1657,8 +1657,11 @@ html:has(.adder){overscroll-behavior-x:none}
   padding:0;
   border:0;
   border-radius:0;
+  /* Keep WebKit’s backdrop at its final geometry during entry. */
+  animation:notify-arrive 180ms ease-out backwards;
   background:radial-gradient(ellipse at 50% 0,rgba(var(--chrome-accent-rgb),.13),transparent 440px),var(--bg);
 }
+@keyframes notify-arrive{from{opacity:.78}to{opacity:1}}
 .notification-sheet .sheet-chrome{
   display:block;
   padding:var(--sat) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));
@@ -1704,33 +1707,37 @@ html:has(.adder){overscroll-behavior-x:none}
   margin:auto;
   padding:8px max(14px,env(safe-area-inset-right)) calc(20px + var(--sab)) max(14px,env(safe-area-inset-left));
 }
-.notify-actions{display:flex;justify-content:flex-end;padding-bottom:4px}
-.notify-actions button{min-height:44px;padding-inline:8px}
-.notify-actions button:disabled{opacity:.5}
-.notify-list{display:grid;gap:10px;list-style:none;padding:0;margin:0}
-.notify-row>a,.notify-row>button{
-  display:flex;align-items:flex-start;gap:10px;width:100%;padding:13px;
-  border:1px solid var(--line2);border-radius:16px;
-  background:linear-gradient(145deg,rgba(255,255,255,.05),transparent),var(--bg2);
-  color:var(--text);text-align:left;
-}
-.notify-row.unread>a,.notify-row.unread>button{
-  border-color:rgba(var(--chrome-accent-rgb),.36);
-  background:linear-gradient(145deg,rgba(var(--chrome-accent-rgb),.10),transparent),var(--bg2);
+ .notify-header .notify-header-actions{display:flex;flex:0 0 auto;gap:3px}
+.notify-header .notify-header-actions .ib{background:transparent;border-color:transparent}
+.notify-actions{display:flex;gap:7px;margin:0 0 11px}
+.notify-actions button{min-height:44px;padding:0 14px;border:1px solid var(--ec-glass-edge);border-radius:999px;color:var(--soft)}
+.notify-actions button[aria-pressed=true]{background:#ffffff20;border-color:transparent}
+.notify-header-actions button:disabled{opacity:.43}
+.notification-sheet :is(button,a):focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-2px}
+.notify-content section h4{margin:10px 0 1px;font-size:.75rem;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.notify-list{list-style:none;padding:0;margin:0}
+.notify-row{display:flex;align-items:center;gap:2px;border-bottom:1px solid #ffffff14;touch-action:pan-y}
+.notify-row:last-child{border-bottom:0}
+.notify-row>a,.notify-row>button:not(.notify-hide){
+  display:flex;align-items:center;gap:11px;flex:1;min-width:0;min-height:68px;padding:9px 0;color:var(--text);text-align:left;
+  background:transparent;border:0;border-radius:8px;white-space:normal;justify-content:flex-start;
 }
 .notify-row-icon{
-  display:grid;place-items:center;flex:0 0 36px;height:36px;
-  border:1px solid var(--line2);border-radius:11px;background:var(--bg);color:var(--chrome-accent-h);
+  display:grid;place-items:center;position:relative;overflow:hidden;flex:0 0 46px;height:46px;border-radius:50%;
+  background:#ffffff13;color:var(--soft);font-weight:650;font-size:.87rem;
 }
-.notify-row-icon svg{width:19px;height:19px}
-.notify-row-copy{display:grid;min-width:0;flex:1;gap:4px;overflow-wrap:anywhere}
-.notify-row-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;font-size:11px;color:var(--muted)}
-.notify-row-type{font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--chrome-accent-h)}
+.notify-row-icon svg{width:22px;height:22px}
+.notify-row-icon .peer-avatar-media{width:100%;height:100%;object-fit:cover;border-radius:50%;filter:none}
+.notify-row-copy{display:grid;min-width:0;flex:1;gap:3px;overflow-wrap:anywhere}
+.notify-row-copy b{font-size:.94rem;font-weight:650}
+.notify-row-copy small{color:var(--muted);font-size:.82rem;font-weight:450;line-height:1.3}
+.notify-row-meta{display:grid;justify-items:end;gap:5px;white-space:nowrap;font-size:.72rem;color:var(--muted)}
 .notify-unread-label{font-size:0}
-.notify-unread-label::before{content:"";display:block;width:6px;height:6px;border-radius:50%;background:var(--chrome-accent)}
+.notify-unread-label::before{content:"";display:block;width:6px;height:6px;border-radius:50%;background:#80b3e4}
 .notify-unread-label.is-read{display:none}
-.notify-row small{color:var(--soft);line-height:1.45}
-.notify-row>a>svg{flex:none;align-self:center;width:16px;color:var(--muted)}
+.notify-hide{flex:0 0 44px;height:44px;display:grid;place-items:center;color:var(--muted)}
+.notify-hide svg{width:14px;height:14px}
+.notify-empty{padding:18px 0}
 @media(prefers-reduced-motion:reduce){.sheet.notification-sheet{animation:none}.notification-sheet .grab::before{transition:none}}
 
 /* Release reminders get their own row underneath the preview details. */
@@ -2486,7 +2493,15 @@ body .ec-notice[inert] { pointer-events:none }
 .sheet{--ec-glass-opacity:.74;--ec-glass-blur:8px}
 .sheet .sheet-chrome{background:transparent}
 .sheet .sheet-foot:not(.pk-foot){background-color:transparent}
-.sheet.notification-sheet{--ec-glass-opacity:.83}
+/* Keep a single glass plane behind the notification rows. During a pull the
+   already-translucent tint stays, but the material stops sampling moving pixels. */
+.sheet.notification-sheet{--ec-glass-opacity:.75}
+@supports ((backdrop-filter:blur(8px)) or (-webkit-backdrop-filter:blur(8px))){
+  .sheet.notification-sheet:not(.sheet-dragging):not([data-dismissing]){
+    -webkit-backdrop-filter:blur(8px) saturate(var(--ec-glass-saturation))!important;
+    backdrop-filter:blur(8px) saturate(var(--ec-glass-saturation))!important;
+  }
+}
 .drawer{box-shadow:12px 0 32px var(--ec-glass-depth)}
 #dock .cap-in{--ec-glass-opacity:.78;--ec-glass-blur:4px}
 body .toast.ec-notice{--ec-glass-opacity:.73;--ec-glass-blur:7px}
