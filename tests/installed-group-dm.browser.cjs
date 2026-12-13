@@ -25,7 +25,7 @@ const detailsNav=process.env.EVERCRAFT_DETAILS_NAV==='1';
 const panCheck=process.env.EVERCRAFT_PAN==='1';
 const queuedRead=process.env.EVERCRAFT_QUEUED_READ==='1';
 const confirmedMarks=[];
-const rotation=process.env.EVERCRAFT_ROTATION==='1';
+const rotation=process.env.EVERCRAFT_ROTATION==='1'||process.env.EVERCRAFT_RESUME==='1';
 const manyGroups=process.env.EVERCRAFT_GROUP_INBOX==='1';
 let shifted=false,missingGroup=false;
 let created=false,active=false, backlog=false, marked=0, messages=[],calls=[];
@@ -353,6 +353,43 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
         overflow:scroll.scrollWidth-scroll.clientWidth};
     });
     await p.waitForTimeout(400);
+    if(process.env.EVERCRAFT_RESUME==='1'){
+      await target.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      await p.waitForTimeout(350);
+      const before=await metrics(),surface=target.locator('[data-actions]');
+      const results=[];
+      for(const mode of ['hidden','return','pagehide']){
+        const box=await surface.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+        await p.mouse.move(x,y);await p.mouse.down();
+        await p.mouse.move(x+65,y,{steps:5});
+        await screen.locator('[data-reply-drag=armed]').waitFor({timeout:2000});
+        await capture(user,label+'-'+mode+'-armed');
+        const result=await surface.evaluate((el,mode)=>{
+          const cue=document.querySelector('.reply-cue');
+          if(mode==='return')window.dispatchEvent(new Event('blur'));
+          if(mode==='pagehide')window.dispatchEvent(new Event('pagehide'));
+          else{
+            Object.defineProperty(document,'hidden',{configurable:true,value:true});
+            document.dispatchEvent(new Event('visibilitychange'));
+          }
+          const active=el.getAnimations().length+cue.getAnimations().length;
+          const shift=new DOMMatrix(getComputedStyle(el).transform).e;
+          if(mode!=='pagehide'){
+            delete document.hidden;
+            document.dispatchEvent(new Event('visibilitychange'));
+          }else window.dispatchEvent(new Event('pageshow'));
+          return {mode,active,shift};
+        },mode);
+        await p.mouse.up();
+        await p.waitForTimeout(450);
+        await capture(user,label+'-'+mode+'-returned');
+        results.push({...result,drift:(await metrics()).offset-before.offset});
+        assert.equal(await draft.inputValue(),'Draft stays here');
+        assert.equal(await screen.locator('[data-reply-drag],.chat-reply:visible,.chat-actions[open]').count(),0);
+      }
+      console.log(label,'background cycles',results);
+      return results;
+    }
     const samples=[];
     for(const size of [initial,landscape,initial]){
       await p.setViewportSize(size);await p.waitForTimeout(400);
@@ -634,6 +671,10 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
     await openDm(a.screen);
     const direct=await rotateHistory(a,false);
+    if(process.env.EVERCRAFT_RESUME==='1'){
+      assert([...groups,...direct].every(s=>!s.active&&!s.shift&&Math.abs(s.drift)<=1),'suspended gestures must reset before foreground');
+      return;
+    }
     for(const samples of [groups,direct]){
       assert(samples.every(s=>s.overflow<=1));
       assert(samples.slice(0,3).every(s=>Math.abs(s.remaining)<=1));

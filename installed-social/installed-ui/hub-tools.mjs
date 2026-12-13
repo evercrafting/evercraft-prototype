@@ -86,7 +86,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     if(bar)finishPreview();
     alerts.dispose();info.dispose();picker.dispose();votes.dispose();dock?.remove();
     if(group)host.dataset.thread=previousThread;
-    cancel();retreat?.cancel();cue.remove();detach();resizeMenu.disconnect();viewer.remove();
+    resetSwipe();cue.remove();detach();resizeMenu.disconnect();viewer.remove();
     selected?.classList.remove("chat-selected");menu.remove();sheet.remove();heading.removeAttribute('aria-label');}
   signal.addEventListener('abort',dispose,{once:true});
 
@@ -158,7 +158,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     for(const [id,item] of records)item.row.classList.toggle('chat-pinned',saved.includes(id));
   }
   let reveal,shiftRows,closing,slot,replySource,replyName,replyText,following=false;
-  const returns=new WeakMap();
+  const returns=new Map();
   function stopMotion(){
     reveal?.cancel();reveal=null;
     shiftRows?.cancel();shiftRows=null;
@@ -529,7 +529,13 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     cue.style.left=edge-16+'px';
     cue.style.top=center-16+'px';
   }
-  function cancel(){
+  function resetSwipe(){
+    cancel(false);
+    retreat?.cancel();
+    for(const animation of returns.values())animation.cancel();
+    returns.clear();
+  }
+  function cancel(animate=true){
     clearTimeout(timer);
     const active=drag;
     drag=null;
@@ -538,25 +544,34 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     const transform=button.style.transform;
     button.style.removeProperty('transform');
     delete button.dataset.replyDrag;
-    if(!disposed&&!reduce.matches&&!document.hidden&&active.distance>0){
+    const settle=animate&&!disposed&&!reduce.matches&&!document.hidden&&active.distance>0;
+    if(settle){
       retreat=cue.animate([{opacity:cue.style.opacity,transform:cue.style.transform},
         {opacity:0,transform:'translateX(0) scale(.55)'}],{...motion,duration:125});
     }
     cue.style.removeProperty('opacity');
     cue.style.removeProperty('transform');
-    if(button.isConnected&&!reduce.matches&&!signal.aborted)returns.set(button,button.animate([{transform},{transform:'none'}],motion));
+    if(settle&&button.isConnected){
+      const animation=button.animate([{transform},{transform:'none'}],motion);
+      returns.set(button,animation);
+      animation.onfinish=animation.oncancel=()=>{
+        if(returns.get(button)===animation)returns.delete(button);
+      };
+    }
     suppress={button,until:performance.now()+420};
   }
   // App switching and system sheets can steal a touch without pointerup.
   // Never open a suspended hold or commit a swipe on returning to the app.
-  const interrupt=()=>{
+  const interrupt=event=>{
     clearPan();
-    cancel();
+    // A hidden page may freeze before the first frame of a return animation.
+    if(event.type==='pagehide'||document.hidden)resetSwipe();
+    else cancel();
     if(viewer.open&&!leaving)resetView();
   };
   window.addEventListener('blur',interrupt,{signal});
   window.addEventListener('pagehide',interrupt,{signal});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt();},{signal});
+  document.addEventListener('visibilitychange',event=>{if(document.hidden)interrupt(event);},{signal});
   scroll.addEventListener('click',e=>{
     if(e.detail&&suppress?.button.contains(e.target)&&performance.now()<suppress.until){
       e.preventDefault();e.stopImmediatePropagation();
