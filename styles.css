@@ -3144,3 +3144,23 @@ body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-ori
 .analysis-screen .analysis-feedback-prompt{position:static;inset:auto;z-index:auto;min-height:44px;max-width:none;padding:0;border:0;background:none;box-shadow:none}
 .analysis-screen .analysis-feedback-prompt-action{padding-block:2px}
 .analysis-screen .analysis-feedback-prompt-action strong{font-size:.8rem}
+
+/* Overview command center; card artwork and molten score remain in their existing planes. */
+.deck-overview .lay-head .lay-side{align-self:end}
+.deck-overview .lay-in .decklist-title{margin:0;min-width:0}
+.deck-overview .decklist-rename{display:flex;align-items:center;gap:5px}
+.deck-overview .decklist-title-text{flex:0 1 auto;min-width:0}
+.deck-overview .decklist-rename-slot{display:inline-flex;flex:0 0 44px}
+.deck-overview .decklist-rename-icon{width:44px;height:44px;display:grid;place-items:center}
+.deck-overview .overview-facts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:12px}
+.deck-overview .overview-facts>.chip:not(button){border:0;background:none;padding:2px 0;min-height:0}
+.deck-overview .overview-facts>.infinite-combo-chip{flex:0 1 auto;min-height:44px;background:none;border:0;padding-inline:0}
+.deck-overview .overview-actions{margin-top:14px}
+.deck-overview .overview-ratings{margin-top:12px}
+.deck-overview .overview-lands{display:flex;align-items:center;gap:10px;padding:4px 0 10px;border-bottom:1px solid var(--line)}
+.deck-overview .overview-lands>b{font-size:1.55rem}
+.deck-overview .overview-lands small{display:block;color:var(--muted);font-size:.75rem}
+.overview-role-disclosure>summary,.overview-role-metric>summary{cursor:pointer;min-height:44px;display:flex;gap:.35rem;align-items:center}
+.overview-role-disclosure>summary{border-top:1px solid var(--line);margin-top:6px;font-weight:650}
+.overview-role-metric{border-top:1px solid var(--line)}
+.overview-opportunity .btn{margin-top:8px}
