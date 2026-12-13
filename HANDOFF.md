@@ -1,3 +1,7 @@
+## Analyzer compatibility on #386
+
+Retain #436 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
 ## Card grid compatibility on #386
 
 Retain #438 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
@@ -307,6 +311,10 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Deck Analyzer final density pass
+
+`work/analyzer-final-polish-438` on #438 keeps the numerical score, molten ring, persisted Deck Analysis and experimental beta separate. It uses inline section jumps, lighter score and evidence groups, larger exact artwork and a simple snapshot strategy line. Verified repeatable trigger examples are explicitly separate from the rest of the original card-flow metric. Feedback uses a keyboard-operable optional topic disclosure without changing privacy, report contents or submission flow. Candidate acceptance: mobile Chromium/WebKit, exact score/bracket parity, in-app feedback review and coherent Pages install pins. Verify the exact production revision after required checks.
 
 ## Shared card browsing surface
 
