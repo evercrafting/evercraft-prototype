@@ -1,3 +1,7 @@
+## Secret Lair feed compatibility on #422
+
+Retain #443 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
 ## Discovery detail compatibility on #422
 
 Retain #437 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
@@ -33,6 +37,10 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Recover missing Secret Lair announcements
+
+`work/keep-current-secret-lair-announcements` restores the existing Secret Lair catalog after an initial bundled-feed failure. The partial official scraper does not include pending Doomsdrop, so its successful refresh alone could previously leave only Recent Drops until the 30-minute timer. The installed worker returns its valid last-good feed after a bounded live probe; uncontrolled pages retry the bundled source immediately and on a bounded short schedule. Preserve known announcements when a partial snapshot omits them, but honor any explicit cancellation/update for the same ID. Order announcements by verified `announcedAt` when available, never by an invented sale date. The Doomsdrop reminder key, title, undated state, sale disclosures, stored preferences, and purchase behavior do not change. Verify cold/transient recovery, stale/reduced snapshots, cancellation, and both mobile browser engines before the serial Pages release.
 
 ## Make discovery card details and Add to Deck safe and compact
 
