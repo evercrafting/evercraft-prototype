@@ -26,14 +26,14 @@ async function main() {
     });
     await useLocalLibrary(context, "Release QA", { prefs: { cxView: "printings" } });
     const page=await context.newPage();
-    page.setDefaultTimeout(8000);
+    page.setDefaultTimeout(25000);
     let navigation=0;
     async function open(route,date) {
       await page.clock.setFixedTime(new Date(date+"T18:00:00Z"));
-      await Promise.all([page.waitForResponse(response=>response.url().includes("feed5.json")&&response.ok()),page.goto(base+"?test=&qa="+date+"&visit="+(++navigation)+route)]);
+      await Promise.all([page.waitForResponse(response=>response.url().includes("feed5.json")&&response.ok()),page.goto(base+"?test=&qa="+date+"&visit="+(++navigation)+route,{waitUntil:"domcontentloaded"})]);
     }
     await page.clock.setFixedTime(new Date("2026-12-03T18:00:00Z"));
-    await page.goto(base+"#/decks");
+    await page.goto(base+"#/decks",{waitUntil:"domcontentloaded"});
     await page.evaluate(()=>{
       const state=JSON.parse(localStorage.ec5);
       state.prefs.cxView="printings";

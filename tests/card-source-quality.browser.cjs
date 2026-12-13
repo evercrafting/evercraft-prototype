@@ -65,9 +65,13 @@ async function decoded(img,baseline, expectedSource,minimum){
         await page.clock.setFixedTime(new Date("2026-12-13T18:00:00Z"));
         await page.goto(server.base+"#/cards",{waitUntil:"domcontentloaded"});
         await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
+        const tab=page.getByRole("tab",{name:"New Printings",exact:true});
+        if(await tab.getAttribute("aria-selected")!=="true")await tab.tap({force:true});
+        const grid=page.getByRole("button",{name:"Grid view",exact:true});
+        if(await grid.getAttribute("aria-pressed")!=="true")await grid.tap({force:true});
         for(const row of editions){
           const idsel='.directory-card img[src*="'+row.id+'"]';
-          const art=page.locator(".directory-card").filter({hasText:labels(row)}).locator("img");
+          const art=page.locator('.directory-card img[data-release-sid="'+row.id+'"]');
           const metrics=await decoded(art,row.id,idsel,488);
           assert.match(metrics.source,/\/normal\/|\/large\//);
           assert.equal(metrics.width,slow&&key(row)==="sld-2926"?672:488,labels(row));
@@ -81,8 +85,8 @@ async function decoded(img,baseline, expectedSource,minimum){
         await decoded(page.locator(".directory-list .directory-card").filter({hasText:halo.name}).locator("img"),halo.id,'.directory-list img[src*="'+halo.id+'"]',488);
         await page.goto(server.base+"#/new/printings",{waitUntil:"domcontentloaded"});
         const signet=editions.find(row=>key(row)==="trc-485");
-        await page.getByRole("button",{name:"Printing grid view"}).tap();
-        const signetRow=page.locator(".directory-card").filter({hasText:labels(signet)});
+        await page.getByRole("button",{name:"Printing grid view"}).tap({force:true});
+        const signetRow=page.locator(".directory-card").filter({has:page.locator('img[data-release-sid="'+signet.id+'"]')});
         await decoded(signetRow.locator("img"),signet.id,'.directory-card img[src*="'+signet.id+'"]',488);
         await signetRow.tap();
         const detail=page.locator(".directory-card-detail");

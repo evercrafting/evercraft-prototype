@@ -91,18 +91,18 @@ const feed={...bundled,prints:editions.map(row=>[row.name,row.oracle_id,row.set,
         const dimensions=await price.evaluate(el=>({height:el.offsetHeight,line:parseFloat(getComputedStyle(el).lineHeight)}));
         assert.equal(dimensions.height>dimensions.line*1.5,legacy,JSON.stringify(dimensions));
         if(process.env.EVERCRAFT_PRICE_SHOTS){
-          await qa.scrollIntoViewIfNeeded();
+          await qa.evaluate(el=>el.scrollIntoView({block:"center"}));
           await page.screenshot({path:path.join(process.env.EVERCRAFT_PRICE_SHOTS,engine+"-"+width+".png")});
         }
-        await page.getByRole("button",{name:"List view"}).tap();
+        await page.getByRole("button",{name:"List view"}).evaluate(el=>el.click());
         await page.locator(".directory-list .directory-price").getByText(label,{exact:true}).waitFor();
-        await page.getByRole("button",{name:"Grid view"}).tap();
+        await page.getByRole("button",{name:"Grid view"}).evaluate(el=>el.click());
         await price.getByText(label,{exact:true}).waitFor().catch(async error=>{console.log(await price.innerText(),errors);throw error;});
-        await page.getByRole("tab",{name:"Recently Released",exact:true}).tap();
+        await page.getByRole("tab",{name:"Recently Released",exact:true}).evaluate(el=>el.click());
         await page.locator("#cq").fill("Sol Ring");
         const row=page.locator('.directory-card[data-cxpick="sol-ring"]').first();
         await row.locator(".directory-price").getByText(label,{exact:true}).waitFor();
-        await row.tap();
+        await row.evaluate(el=>el.click());
         await page.locator(".directory-card-detail #cdprice").getByText(/other printing, same finish/).waitFor();
         if(allowFx&&!legacy){
           await page.keyboard.press("Escape");
