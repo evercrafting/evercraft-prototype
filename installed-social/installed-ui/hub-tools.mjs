@@ -1,3 +1,4 @@
+import {placeActions} from './action-shade.mjs';
 import {localAlerts,chatLinks,addLinkCard} from './chat-local.mjs';
 import {conversationInfo} from './conversation-info.mjs';
 import {emojiPicker,reactions,emojiSize} from './emoji-conversation.mjs';
@@ -63,6 +64,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   const settings=info.controls;
   settings.classList.add('chat-settings');
   const menu=add(host,'dialog','','chat-sheet chat-actions');
+  const actions=placeActions(menu,scroll);
   menu.setAttribute('aria-label','Message actions');
   const picker=emojiPicker(host,signal);
   const votes=reactions({host,signal,picker,group,scroll,menu,request:reactionsReleased?reactionRequest:null});
@@ -86,7 +88,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     if(bar)finishPreview();
     alerts.dispose();info.dispose();picker.dispose();votes.dispose();dock?.remove();
     if(group)host.dataset.thread=previousThread;
-    resetSwipe();cue.remove();detach();resizeMenu.disconnect();viewer.remove();
+    resetSwipe();cue.remove();detach();actions.dispose();viewer.remove();
     selected?.classList.remove("chat-selected");menu.remove();sheet.remove();heading.removeAttribute('aria-label');}
   signal.addEventListener('abort',dispose,{once:true});
 
@@ -640,23 +642,6 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     const r=menu.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close();
   };
-  function position(){
-    if(!menu.open)return;
-    const box=records.get(menu.dataset.message)?.trigger.getBoundingClientRect();
-    if(!box)return;
-    const v=window.visualViewport;
-    const top=(v?.offsetTop||0)+12,left=(v?.offsetLeft||0)+12;
-    const bottom=top+(v?.height||innerHeight)-24,right=left+(v?.width||innerWidth)-24;
-    const h=menu.offsetHeight,w=menu.offsetWidth;
-    const below=box.bottom+7+h<=bottom||box.top-7-h<top&&box.top-top<bottom-box.bottom;
-    menu.style.top=Math.max(top,Math.min(bottom-h,below?box.bottom+7:box.top-h-7))+'px';
-    menu.style.left=Math.max(left,Math.min(right-w,box.left+box.width/2>innerWidth/2?box.right-w:box.left))+'px';
-    menu.style.transformOrigin=(box.left+box.width/2>innerWidth/2?'right ':'left ')+(below?'top':'bottom');
-  }
-  const resizeMenu=new ResizeObserver(position);
-  resizeMenu.observe(menu);
-  window.visualViewport?.addEventListener('resize',position,{signal});
-  window.visualViewport?.addEventListener('scroll',position,{signal});
   function gestures(button,id,item){
     button.dataset.actions='true';button.tabIndex=0;
     button.setAttribute('aria-label',item.author+' · '+preview(item)+'. Hold for message actions');
@@ -795,7 +780,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       add(menu,'time',date.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})).dateTime=item.sentAt;
     }
     menu.dataset.message=id;
-    menu.showModal();position();
+    actions.show(selected);
   }
   function update(entries){
     const before=records;
@@ -827,6 +812,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       item.row.classList.toggle('chat-pinned',saved.includes(id));
     }
     votes.update(records);
+    if(menu.open)actions.schedule();
     if(changed){info.update();if(sheet.open)drawPins();}
     void info.refresh();
   }

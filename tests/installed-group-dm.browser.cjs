@@ -524,6 +524,18 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    if(drag){assert.equal(await menu.count(),0);return;}
    await menu.waitFor();
    assert.equal(await screen.locator(".chat-selected").count(),1);
+   const spotlight=await menu.evaluate(actions=>{
+     const mask=actions.previousElementSibling;
+     const target=actions.parentElement.querySelector('.chat-selected');
+     const bubble=target.getBoundingClientRect();
+     const hole=mask.firstElementChild.getBoundingClientRect();
+     return {
+       isolated:mask.matches('.chat-shade[aria-hidden="true"]')&&getComputedStyle(mask).pointerEvents==='none',
+       aligned:Math.abs(hole.left+hole.width/2-bubble.left-bubble.width/2)<3&&hole.top<bubble.bottom&&hole.bottom>bubble.top,
+       fading:actions.parentElement.getAnimations({subtree:true}).filter(a=>a.transitionProperty==='opacity'&&a.effect.target.matches('li')).length
+     };
+   });
+   assert.deepEqual(spotlight,{isolated:true,aligned:true,fading:0});
    if(process.env.EVERCRAFT_GROUP_WALL_SHOT)await p.screenshot({path:process.env.EVERCRAFT_GROUP_WALL_SHOT+'.menu.png'});
    const box=await menu.boundingBox();
    assert(box.y>=0&&box.y+box.height<=p.viewportSize().height+1);

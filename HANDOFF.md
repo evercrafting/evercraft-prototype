@@ -1,6 +1,6 @@
-## Installed Social review on #407
+## Message action rendering and #411 compatibility
 
-#386 preserves the Decklist changes, floating notices and shared card detail panel from #400 through #407. No changes to Social modules or service flags. The #404 refresh passed local unit, upgrade and rollback checks. Verify the exact #407 update and rollback and both mobile conversation journeys, recording results on the existing PR. Retain independent authorization and protected QA holds. Earlier baselines below are historical.
+#386 preserves the artwork, scanner and viewer changes through #411. A 24-message group previously created 23 opacity transitions when dismissing the actions menu. Keep the selected content in place and use one clipped shade in direct and group conversations. Check both engines, a tall message and return from the menu. Keep the #411 additive rollback reference and all independent authorization and protected service holds. Earlier baselines below are historical.
 
 ## Interrupting a returning message
 
@@ -150,19 +150,43 @@ Both composers use native field sizing where supported with one measured fallbac
 
 The separate voice-note module has no installed import, cache entry or approved upload path. Run tests/voice-note.browser.cjs for local capture with generated audio in Chromium, waveform, playback, seeking, cancellation and retry. The Linux WebKit build lacks MediaRecorder and tests generated PCM playback and control omission only. A reviewed audio envelope, broker authorization, content verification, storage, deletion and cross-platform playback tests are still required before wiring this into the composer. Do not send audio through the image or text endpoints.
 
-## Installed Social review on #407
+## Message action rendering and #411 compatibility
 
-#383 preserves the Decklist changes, floating notices and shared card detail panel from #400 through #407. No changes to Social modules or service flags. The #404 refresh passed local unit, upgrade and rollback checks. Verify the exact #407 update and rollback and both mobile conversation journeys, recording results on the existing PR. Retain independent authorization and protected QA holds. Earlier baselines below are historical.
+#383 preserves the artwork, scanner and viewer changes through #411. A 24-message group previously created 23 opacity transitions when dismissing the actions menu. Keep the selected content in place and use one clipped shade in direct and group conversations. Check both engines, a tall message and return from the menu. Keep the #411 additive rollback reference and all independent authorization and protected service holds. Earlier baselines below are historical.
 
 ## Installed conversation gestures and layout
 
 #383 tracks the fixed swipe sample separately from settled reply geometry. After the overloaded WebKit failure on #389, keep reporting extra settle time and verify both chat types, reduced motion and hardware keyboard transitions. The additional wait is bounded and does not certify motion performance.
 
-Codex owns `work/social-gesture-refinement` on #407 (`fcdf249`). PR #383 retains #384 guest styling and #385 notification CSS. Retain the #387 stats stylesheet. Keep the #388 library heading and app pin. Preserve the #389 pricing resolver and cache pins. Keep #390 artwork and cache pins. Preserve #391 market covers. Retain #392 stable prices and #393 Commander framing. Preserve #399 source recovery, cover editing and privacy updates. Retain #400 through #404 Decklist save, NEW badge, removal and heading changes. Keep #405 floating confirmations and persistent actionable warnings. Retain the shared card panel and use #407 for additive rollback, keeping new paths available. See the PR for exact mobile and cache verification. Independent review and production verification remain open. Compare the conversation modules to friends-touch, group-touch, touch-tools and emoji-touch. The active stylesheet replaces motion.css and touch.css. All previous resources remain available for cache misses and additive rollback. No storage, session, service, presence or reaction flag changes.
+Codex owns `work/social-gesture-refinement` on #411 (`7883fc6`). PR #383 retains #384 guest styling and #385 notification CSS. Retain the #387 stats stylesheet. Keep the #388 library heading and app pin. Preserve the #389 pricing resolver and cache pins. Keep #390 artwork and cache pins. Preserve #391 market covers. Retain #392 stable prices and #393 Commander framing. Preserve #399 source recovery, cover editing and privacy updates. Retain #400 through #404 Decklist save, NEW badge, removal and heading changes. Keep #405 floating confirmations and persistent actionable warnings. Retain the shared card panel and use #411 for additive rollback, keeping new paths available. See the PR for exact mobile and cache verification. Independent review and production verification remain open. Compare the conversation modules to friends-touch, group-touch, touch-tools and emoji-touch. The active stylesheet replaces motion.css and touch.css. All previous resources remain available for cache misses and additive rollback. No storage, session, service, presence or reaction flag changes.
 
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Clean artwork edges and unify smoked glass
+
+`work/clean-art-shared-glass` follows #410. The art renderer keeps aspect-correct, zoomed-out exact illustrations and manual/custom framing but removes the second filtered image entirely. Only the original illustration feathers into a charcoal gradient at exposed edges; no blurred strips, clone, stretched image or replacement printing. The viewer scrim is tint only. Shared surface tokens give card detail a 69% tint and bounded backdrop diffusion, with crisp text and imagery. Printing selectors, floating nav, menu, toast, sheets and scanner use the same treatment; motion paths and live video avoid unnecessary filtering.
+
+Inspect actual renders on iPhone WebKit and Pixel Chromium, including wide, portrait and unusual covers, no art clone/seams, visible controlled color transmission, contrast and preserved action hit targets. Re-run touch, printing/Undo, notification and cached rollback checks. No backend, asset-source, permission or layout changes. #410 is the exact rollback.
+
+## Card viewer swipe dismissal
+
+`work/card-viewer-dismissal` follows #409. The existing viewer and image lightbox use quiet accessible 44 px close targets and a centered drag grip. The hint disappears after a successful downward swipe on that device. Vertical motion follows the finger with restrained scaling and progressive scrim reveal; release velocity chooses dismissal or a non-overshooting return. Horizontal carousel, pinch, card faces, information scrolling and existing navigation remain in place. No save, pricing, data, or authorization change.
+
+Verify real touch simulation on iPhone/Pixel Chromium and the iPhone WebKit gesture fixture, including cancel, short drag, linked scroll position and exact mounted DOM, large/zoomed art and reduced motion. Recheck printing/Undo, exact old/new shell and same-origin rollback. Actual phone testing is separate. #409 is the exact rollback target.
+
+## Price Scanner result presentation
+
+`work/scanner-market-price-panel` follows #408. The live camera and photo result display uses the same smoked charcoal surface and exact edition art, with a roughly 32 px primary quote, responsive long-number sizing and a quieter provenance label. The selected edition, collector number, finish and certainty remain visible. Price-only refreshes update the mounted quote without replacing its artwork or controls. No camera operation, recognition, scan scheduling, confirmation, price resolver, checkout or saved data changes.
+
+Verify continuous camera/photo fixtures, same exact foil/nonfoil quote, estimates and stale-quote refresh, narrow-screen long totals, and same-install rollback. Desktop phone profiles are not hardware tests. #408 is the exact rollback target. Use normal Pages release checks and verify pinned live assets.
+
+## Adaptive deck artwork and final card detail polish
+
+`work/adaptive-deck-art-card-detail` follows live #407. Covers on Home, Decks, Overview, and Decklist fit the selected illustration at its original aspect ratio, then use a softly blended extension of the same asset where needed. Custom selected artwork follows the same layout unless it has explicit positioning. Saved manual and legacy positions remain intact; Reset returns to adaptive framing for the selected art. This does not change artwork sources, purchases, storage keys, or deck data. The shared card detail panel adds a quiet verified-legality check, trims vertical spacing, and slightly reveals more of the underlying surface without increasing blur.
+
+Check portrait, landscape, unusual crops, title-free Venom, exact-print switches, repeated drag/pinch, Reset, Cancel and saved framing in iPhone WebKit and Android Chromium. Recheck the shared card details at 320 px, exact foil/cart, printing picker, Remove and Undo. No mandatory protections, production services or account access changed. Exact #407 stays the rollback target; verify the released shell, app, style, framing module and service worker after native Pages deployment.
 
 ## Final card glass refinement
 

@@ -47,12 +47,16 @@ const fixture={id:"gandalf",name:"Card panel QA",kind:"sample",cmd:["gandalf-the
      return {background:css.backgroundImage,blur:css.backdropFilter||css.webkitBackdropFilter||"none",animation:css.animationName};
    });
    assert.match(surface.background,/linear-gradient/);
-   assert(["none","blur(6px)"].includes(surface.blur),surface.blur);
+   assert(["none","blur(5px)"].includes(surface.blur),surface.blur);
+   assert.equal(await viewer.locator(".scrim").evaluate(el=>getComputedStyle(el).backdropFilter||"none"),"none");
    assert.equal(surface.animation,"none");
    const mini=await thumb.boundingBox();
    assert(mini.width>=34&&mini.height>=48,JSON.stringify(mini));
-   const legality=await panel.locator(".cmdleg.legal").evaluate(el=>getComputedStyle(el).color);
-   assert.equal(legality,"rgb(217, 234, 223)");
+   const legality=await panel.locator(".cmdleg.legal").evaluate(el=>({
+     color:getComputedStyle(el).color,check:getComputedStyle(el,"::before").borderRightColor}));
+   assert.deepEqual(legality,{color:"rgb(217, 234, 223)",check:"rgb(131, 183, 156)"});
+   const compact=await panel.locator(".card-panel-market").evaluate(el=>getComputedStyle(el).paddingBlockStart);
+   assert.equal(compact,"5px");
    const remove=panel.getByRole("button",{name:/Remove from deck/});
    assert((await remove.boundingBox()).height>=44);
    assert.equal(await remove.evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(0, 0, 0, 0)");
@@ -60,6 +64,21 @@ const fixture={id:"gandalf",name:"Card panel QA",kind:"sample",cmd:["gandalf-the
    assert(box.x>=10&&box.x+box.width<321);
    await panel.evaluate(el=>window.viewerPanel=el);
    if(process.env.EVERCRAFT_PANEL_SCREENSHOT&&!wk)await panel.screenshot({path:process.env.EVERCRAFT_PANEL_SCREENSHOT});
+   if(process.env.EVERCRAFT_GLASS_VISUAL_DIR){
+     const fog=await panel.evaluate(el=>parseFloat(getComputedStyle(el).backgroundColor.split(",").at(-1)));
+     assert(fog>=.65&&fog<=.75,JSON.stringify(fog));
+     const crisp=await panel.locator("#vname").evaluate(el=>({opacity:getComputedStyle(el).opacity,filter:getComputedStyle(el).filter}));
+     assert.deepEqual(crisp,{opacity:"1",filter:"none"});
+     await page.evaluate(()=>{
+       const test=document.createElement("div");test.id="glass-color-probe";
+       test.style.cssText="position:fixed;inset:0;background:#da6b30;z-index:59;pointer-events:none";
+       document.body.append(test);
+     });
+     await panel.screenshot({path:process.env.EVERCRAFT_GLASS_VISUAL_DIR+"/"+device+"-warm.png"});
+     await page.evaluate(()=>document.getElementById("glass-color-probe").style.background="#247ac9");
+     await panel.screenshot({path:process.env.EVERCRAFT_GLASS_VISUAL_DIR+"/"+device+"-cool.png"});
+     await page.evaluate(()=>document.getElementById("glass-color-probe").remove());
+   }
    const next=viewer.getByRole("button",{name:"Next card"});
    const prev=viewer.getByRole("button",{name:"Previous card"});
    for(let i=0;i<3;i++){
@@ -87,7 +106,7 @@ const fixture={id:"gandalf",name:"Card panel QA",kind:"sample",cmd:["gandalf-the
      return [css.backgroundImage,css.backdropFilter||css.webkitBackdropFilter||"none"];
    });
    assert.match(sheetSurface[0],/linear-gradient/);
-   assert.equal(sheetSurface[1],"none");
+   assert(["none","blur(5px)"].includes(sheetSurface[1]),sheetSurface[1]);
    assert((await picker.getByRole("button",{name:"Close",exact:true}).boundingBox()).height>=44);
    if(process.env.EVERCRAFT_PICKER_SCREENSHOT&&!wk)await picker.screenshot({path:process.env.EVERCRAFT_PICKER_SCREENSHOT});
    await page.locator(".sheet").getByRole("button",{name:"Close",exact:true}).tap();
