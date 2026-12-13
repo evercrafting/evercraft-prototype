@@ -1953,8 +1953,11 @@ html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
 .pt-console-title h2{font-size:20px;letter-spacing:-.025em;line-height:1.2}
 .pt-console .pt-restart{min-height:44px;padding:0 10px;font-size:13px}
 .pt-restart svg{width:15px;height:15px}
-.pt-stats{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.pt-stats div{padding:7px 10px;border:1px solid var(--line);border-radius:11px;background:rgba(var(--bg-rgb),.55)}
+.pt-stats{margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:4px 0;border-block:1px solid var(--line)}
+.pt-stats div{padding:7px 9px;min-width:0}
+.pt-stats div+div{border-inline-start:1px solid var(--line)}
+.pt-manual,.pt-odds-basis,.pt-rules-source{font-size:12px;color:var(--muted);margin:0}
+.pt-rules-source{display:inline-flex;align-items:center;min-height:44px}
 .pt-stats dt,.pt-instruction,.pt-zone-empty{font-size:13px;color:var(--muted)}
 .pt-stats dd{margin:1px 0 0;font-size:21px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.15}
 .pt-actions,.pt-life{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
@@ -3472,3 +3475,49 @@ input[type=search]::-webkit-search-decoration{display:none}
 .analysis-feedback-sheet .analysis-topic-picker fieldset label{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 9px;border-bottom:1px solid var(--ec-glass-edge);font-size:13px;cursor:pointer}
 .analysis-feedback-sheet .analysis-topic-picker fieldset input{accent-color:var(--chrome-accent-h);flex:none}
 .analysis-feedback-sheet .analysis-topic-picker fieldset label:focus-within{outline:1px solid var(--chrome-accent-h);outline-offset:-1px;border-radius:6px}
+
+/* Overview command center; card artwork and molten score remain in their existing planes. */
+.deck-overview .lay-head .lay-side{align-self:end}
+.deck-overview .lay-in .decklist-title{margin:0;min-width:0}
+.deck-overview .decklist-rename{display:flex;align-items:center;gap:5px}
+.deck-overview .decklist-title-text{flex:0 1 auto;min-width:0}
+.deck-overview .decklist-rename-slot{display:inline-flex;flex:0 0 44px}
+.deck-overview .decklist-rename-icon{width:44px;height:44px;display:grid;place-items:center}
+.deck-overview .overview-facts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:12px}
+.deck-overview .overview-facts>.chip:not(button){border:0;background:none;padding:2px 0;min-height:0}
+.deck-overview .overview-facts>.infinite-combo-chip{flex:0 1 auto;position:relative;min-height:0;background:none;border:0;padding:2px 0}
+/* Match the visible stats row while preserving the established 44px finger target. */
+.deck-overview .overview-facts>.infinite-combo-chip::after{content:"";position:absolute;inset-inline:0;top:50%;height:44px;transform:translateY(-50%)}
+.deck-overview .overview-actions{margin-top:14px}
+.deck-overview .overview-ratings{margin-top:12px}
+.deck-overview .overview-lands{display:flex;align-items:center;gap:10px;padding:4px 0 10px;border-bottom:1px solid var(--line)}
+.deck-overview .overview-lands>b{font-size:1.55rem}
+.deck-overview .overview-lands small{display:block;color:var(--muted);font-size:.75rem}
+.overview-role-disclosure>summary,.overview-role-metric>summary{cursor:pointer;min-height:44px;display:flex;gap:.35rem;align-items:center}
+.overview-role-disclosure>summary{border-top:1px solid var(--line);margin-top:6px;font-weight:650}
+.overview-role-metric{border-top:1px solid var(--line)}
+.overview-opportunity .btn{margin-top:8px}
+.pt-swap-art{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;width:78px;flex:none}
+.pt-swap-art img{width:100%;height:auto;display:block;border-radius:4px}
+.pt-tr .fr-t{min-width:0;overflow-wrap:anywhere}
+
+.pt-active-trial{display:flex;gap:12px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:12px}
+.pt-active-trial p{margin:4px 0;font-size:13px;color:var(--muted)}
+.pt-active-trial .link{min-height:44px}
+.pt-trial-sheet select{min-height:44px;width:100%;margin-top:8px}
+
+/* Keep the shared evidence rows compact in Overview, including exact-art failures. */
+.deck-overview .analysis-art-list{gap:5px}
+.deck-overview .analysis-art-list .analysis-card-link{min-height:47px;min-width:0;text-align:start}
+.deck-overview .analysis-art-list .analysis-card-link :is(img,.img-fallback){
+  flex:0 0 27px;width:27px;height:37px;object-fit:contain;border-radius:4px
+}
+.deck-overview .analysis-art-list .analysis-card-link .img-fallback{
+  color:transparent;font-size:0;overflow:hidden;background:var(--surface,#22292d)
+}
+
+/* A capped block size must not narrow the cover plane (WebKit aspect transfer). */
+.dtile > .deck-tile-art:has(> img[data-commander-cinematic]){
+  min-inline-size:100%;
+  max-inline-size:100%;
+}
