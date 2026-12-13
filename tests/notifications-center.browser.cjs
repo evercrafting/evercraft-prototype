@@ -31,7 +31,7 @@ async function verify(device,engine,options){
     demo:{id:'release:demo',type:'Release',title:'Cards from yesterday',detail:'Scheduled release day is here.',date:yesterday}
   }}});
  },{yesterday:today.getTime()-86400000,ios:device==='iPhone 13'});
- await ctx.route('**/*',async route=>{
+ await ctx.route(/^https?:\/\//,async route=>{
   const req=route.request(),u=new URL(req.url());
   if(u.origin===origin&&u.pathname.startsWith(prefix)){
    const file=path.resolve(root,u.pathname.slice(prefix.length)||'index.html');
