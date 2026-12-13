@@ -10,9 +10,16 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
   const ctx=await browser.newContext({...devices[mode==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:800},reducedMotion:"reduce",serviceWorkers:"block"});
   await useLocalLibrary(ctx,"Field QA");
   await ctx.route(url=>url.origin!==new URL(host.base).origin,route=>route.abort());
+  await ctx.addInitScript(()=>{
+    const viewport=new EventTarget();
+    viewport.height=window.visualViewport?.height||window.innerHeight;
+    viewport.offsetTop=0;viewport.scale=1;
+    Object.defineProperty(window,"visualViewport",{configurable:true,value:viewport});
+  });
   const page=await ctx.newPage();
   page.setDefaultTimeout(15000);
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  let benchmark;
   const visit=(route)=>page.goto(host.base+route,{waitUntil:"domcontentloaded"});
   const draw=input=>input.evaluate(el=>{
     const w=el.closest(".directory-search")||el.closest(".search");
@@ -30,7 +37,7 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
       inputCenter:position(el)[1]+position(el)[3]/2};
     function outline(s){return [s.outlineStyle,s.boxShadow]}
   });
-  async function touch(input,{icon=false,keyboard=true,translucency=null}={}){
+  async function touch(input,{icon=false,keyboard=true}={}){
     await input.waitFor();
     await input.evaluate(el=>el.scrollIntoView({block:"nearest"}));
     const before=await draw(input);
@@ -45,10 +52,9 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
     assert.equal(after.border,before.border,"The charcoal border does not brighten on touch");
     assert.equal(after.width,before.width);
     assert.deepEqual([after.fill,after.material],[before.fill,before.material],"Normal focus does not alter the surface's optical treatment");
-    if(translucency!==null){
-      const tint=after.fill.match(/^rgba\([^,]*,[^,]*,[^,]*,\s*([\d.]+)\)$/);
-      assert(tint&&Math.abs(Number(tint[1])-translucency)<.005,"The established surface opacity survives the shared search integration: "+after.fill);
-    }
+    const skin=[after.fill,after.material,after.border,after.width];
+    if(!benchmark)benchmark=skin;
+    else assert.deepEqual(skin,benchmark,"The installed field reuses Directory's exact painted skin");
     assert(Math.abs(after.inputCenter-after.iconCenter)<1,"Search icon and field share a centerline");
     await page.keyboard.type("Sol");
     assert.equal(await input.inputValue(),"Sol");
@@ -67,9 +73,42 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
       assert.equal((await draw(input)).style,"none","A subsequent tap returns to touch presentation");
     }
   }
+  async function checkHeaderWhileTyping(field){
+    const row=page.locator("#app > .bar .bar-row");
+    const headerState=()=>row.evaluate(el=>{
+      const frost=document.querySelector(".primary-header-frost"),r=el.getBoundingClientRect();
+      const controls=[...el.querySelectorAll(".brand,.brand img,.notify-bell,.avbtn,.ib")];
+      return {row:[r.x,r.y,r.width,r.height],frost:frost&&getComputedStyle(frost).backdropFilter,
+        transform:getComputedStyle(el).transform, sharp:controls.every(node=>{
+          const css=getComputedStyle(node);return css.filter==="none"&&css.backdropFilter==="none";
+        }),count:controls.length};
+    });
+    const reshape=(cut,offset=0,scale=1)=>page.evaluate(async ({cut,offset,scale})=>{
+      visualViewport.height=document.documentElement.clientHeight-cut;
+      visualViewport.offsetTop=offset;visualViewport.scale=scale;
+      visualViewport.dispatchEvent(new Event("resize"));
+      visualViewport.dispatchEvent(new Event("scroll"));
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    },{cut,offset,scale});
+    await field.tap();
+    await reshape(48);
+    const resting=await headerState();
+    assert(resting.sharp&&resting.count>=5&&resting.frost?.includes("blur"));
+    assert.equal(resting.transform,"none","Toolbar movement is not a software keyboard");
+    await reshape(340,19,1.25);
+    assert.equal((await headerState()).transform,"none","Zoom is not a software keyboard");
+    await reshape(340,19);
+    const raised=await headerState();
+    assert(raised.sharp&&raised.transform!=="none","Foreground controls get independent composition during the simulated soft keyboard");
+    assert.deepEqual(raised.row,resting.row,"Keyboard and viewport pan cannot move header controls");
+    assert.equal(raised.frost,resting.frost,"Background frost remains live while typing");
+    await reshape(0);
+    assert.equal((await headerState()).transform,"none","Keyboard dismiss retires its temporary compositor layer");
+  }
   await visit("#/cards");
   const directory=page.locator("#cq");
   await touch(directory,{icon:true});
+  await checkHeaderWhileTyping(directory);
   if(process.env.EVERCRAFT_SEARCH_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_SEARCH_SCREEN});
   await directory.fill("Sol");
   await page.keyboard.press("Enter");
@@ -83,7 +122,8 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
   assert(await directory.evaluate(el=>el===document.activeElement),"Desktop-style keyboard navigation retains focused typing");
 
   await visit("#/new");
-  await touch(page.locator("#cq"),{icon:true,translucency:.76});
+  await touch(page.locator("#cq"),{icon:true});
+  await checkHeaderWhileTyping(page.locator("#cq"));
   await visit("#/decks");
   const field=page.locator("#dq");
   await page.locator('[aria-controls="dq"]').tap();
@@ -98,7 +138,7 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
     await opener.tap();
     assert(await find.evaluate(el=>el===document.activeElement),"The legacy Decklist opener focuses on the same tap");
   }
-  await touch(find,{translucency:.72});
+  await touch(find,{});
   await page.keyboard.press("Escape");
   const title=page.locator(".decklist-title-text");
   const name=await title.innerText();
@@ -112,7 +152,7 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
   assert.equal(await title.getAttribute("contenteditable"),null);
   await page.getByRole("button",{name:"Add Cards",exact:true}).tap();
   await page.getByRole("dialog",{name:"Add cards"}).waitFor();
-  await touch(page.locator("#aq"),{icon:true,translucency:.74});
+  await touch(page.locator("#aq"),{icon:true});
   await page.keyboard.press("Escape");
   await page.getByRole("dialog",{name:"Add cards"}).waitFor({state:"detached"});
   await visit("#/tools/scan");
