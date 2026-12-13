@@ -2304,3 +2304,58 @@ html[data-menu-pointer] .drawer [data-staging-social]:focus-visible{outline:none
 .overview-snapshot .overview-stat-note{margin:0;font-size:11px;line-height:1.3}
 
 #pkgrid [data-pid], #cdstrip [data-cdp], #pkprev img, .cdsheet #cdimg img { -webkit-touch-callout: none; }
+
+/* Keep automatic art level and protect its source top while the crop is calculated. */
+img[data-commander-frame] { object-position: 50% 0%; }
+
+/* Same source-space framing on cards, the Overview hero and the Decklist masthead. */
+.lay-art > img[data-commander-frame],
+.decklist-commander-art > img[data-commander-frame],
+.cover-framing-preview > img[data-commander-frame],
+.recent-deck-art > img[data-commander-frame] {
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:50% 0%;
+  transform:none;
+}
+.cover-framing-preview{height:clamp(128px,42vw,236px);position:relative;overflow:hidden;border-radius:16px;background:var(--bg)}
+/* A touch-first crop viewport; only the artwork receives drag and pinch input. */
+.cover-framing-sheet .grab{visibility:hidden}
+.cover-framing-sheet .sheet-scroll,.cover-art-sheet .sheet-scroll{padding:5px 0 10px}
+.cover-framing-preview{height:auto;width:100%;max-height:42svh;border-radius:16px;touch-action:none;overscroll-behavior:contain;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab;outline-offset:3px}
+.cover-framing-preview:focus-visible{outline:2px solid var(--chrome-accent)}
+.cover-framing-preview.is-editing{cursor:grabbing}
+.cover-framing-preview img,.crop-guides{pointer-events:none}
+.crop-guides{position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #fff4;
+  background:linear-gradient(90deg,transparent calc(33.333% - .5px),#fff4 33.333%,transparent calc(33.333% + .5px),transparent calc(66.667% - .5px),#fff4 66.667%,transparent calc(66.667% + .5px)),
+  linear-gradient(0deg,transparent calc(33.333% - .5px),#fff4 33.333%,transparent calc(33.333% + .5px),transparent calc(66.667% - .5px),#fff4 66.667%,transparent calc(66.667% + .5px));opacity:.6}
+.cover-framing-preview.is-editing .crop-guides{opacity:.95}
+.cover-framing-access{margin-top:6px;color:var(--muted);font-size:13px}
+.cover-framing-access summary{min-height:44px;align-content:center;width:max-content;cursor:pointer}
+.cover-framing-access>div{display:flex;flex-wrap:wrap;gap:6px}
+.cover-framing-access .btn{min-width:44px;min-height:44px}
+.cover-framing-footer{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px}
+.cover-framing-footer .btn{min-height:44px}
+.cover-framing-open{width:100%;display:flex;align-items:center;gap:11px;margin:8px 0 0;min-height:48px;padding:0 13px;
+  background:var(--bg2);color:var(--text);border:1px solid var(--line);border-radius:12px;text-align:left;font-weight:600}
+.cover-framing-open>span{flex:1}
+.cover-framing-open>svg{width:18px;height:18px;color:var(--muted)}
+.cover-art-heading{margin:20px 0 9px}
+.cover-art-sheet .pk-list{margin:0}
+.cover-framing-sheet #cover-framing-keys{position:absolute;width:1px;height:1px;margin:-1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.cover-framing-preview{width:min(100%,calc(42svh * var(--cover-preview-ratio,1.47)));aspect-ratio:var(--cover-preview-ratio,1.47);margin-inline:auto}
+
+.recent-deck-art{position:relative;display:block;width:72px;height:52px;overflow:hidden;border-radius:9px;background:var(--panel);flex:none}
+@media(max-width:360px){.recent-deck-art{width:54px;height:44px}}
+
+.cover-tile-measure{position:fixed;left:-200vw;top:0;visibility:hidden;pointer-events:none;display:block}
+
+/* Keep the catalog alias out until the verified illustration window is applied. */
+img[data-commander-illustration-window]:not([data-commander-painted]){visibility:hidden}
+.covuse>.cover-choice-image{position:relative;display:block;flex:0 0 96px;height:70px;overflow:hidden;border-radius:9px}
+.cover-choice-image>img[data-commander-frame]{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;border-radius:0}
