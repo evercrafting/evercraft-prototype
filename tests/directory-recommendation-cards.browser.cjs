@@ -18,7 +18,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
     await page.getByRole("button",{name:"Analyze deck",exact:true}).click();
     await page.getByRole("status").filter({hasText:"Analysis ready"}).first().waitFor();
     await page.goto(server.base+"#/cards");
-    await page.getByRole("tab",{name:"Upcoming",exact:true}).click();
+    await page.getByRole("tab",{name:"Upcoming Cards",exact:true}).click();
     const list=page.locator(".directory-recommendations");
     const darkhold=list.locator(".directory-rec").filter({hasText:"The Darkhold"});
     await darkhold.waitFor();

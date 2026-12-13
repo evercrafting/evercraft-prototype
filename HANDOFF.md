@@ -1,3 +1,7 @@
+## Directory artwork compatibility on #422
+
+Retain #433 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
 ## Decklist compatibility on #422
 
 Retain #432 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
@@ -21,6 +25,10 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Finish Card Directory controls and display currency
+
+`work/card-directory-finish` keeps artwork unobstructed, opens each exact card in the shared detail overlay, and moves full-screen zoom to its accessible button (existing enlarged gallery/faces and exact New Printing deck action retained). Discovery captions omit an unambiguous default finish only; Foil, etched and exact New Printings metadata remain explicit. The deck chooser is actionable even with no eligible decks, and unavailable/loading analysis does not appear as zero checked fits. Directory-only USD/EUR display uses an anonymous, bounded ECB reference request when a price needs conversion, marks approximate values, preserves original raw quotes and USD catalog filters, and fails closed without a fresh validated rate. This is not a checkout rate. See all expands within the current Directory view, and both New Releases printing entry points share exact full-card grid/list, finish, price and overlay paths. Exact normal art leads the tile and the shared viewer requests the same printing’s high-resolution art, including validated alternate face URLs and bounded density-aware rails that keep compact previews small when sufficient. The tiny historical bundle remains available to the prior shell on Pages but is no longer selected by the current renderer.
 
 ## Refine Deck Analyzer as a dashboard
 
