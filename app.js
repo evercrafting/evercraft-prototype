@@ -1679,7 +1679,32 @@ function A(message,action,success=false){
 }
 function xn(){var e=document.activeElement;e&&e!==document.body&&e.blur&&e.blur()}function hr(e){return e=e||document.querySelector(".sheet"),e?e.querySelector(".sheet-scroll")||e:null}function ti(e){var t=hr(e);return t?t.scrollTop:0}function vr(e,t){var n=hr(t);n&&e!=null&&(n.scrollTop=e)}const coreModalStates=new WeakMap(),modalBackgroundLocks=new WeakMap();
 let sheetTitleSequence=0;
+// The translucent page header belongs to the five root screens, not to the app
+// window. Its real paint node is retired before an unrelated portal takes focus.
+const primaryHeaderRoutes=new Set(["home","decks","tools","cards","new"]);
+const primaryHeaderCovering="body > :is(.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]),dialog[open]";
+let primaryHeaderBackdrop;
+function syncPrimaryHeaderFrost(){
+  const allowed=primaryHeaderRoutes.has(M?.base)&&document.body.classList.contains("chrome")&&
+    !!Bt.querySelector(":scope > .bar:not(.over) + main.screen")&&!document.querySelector(primaryHeaderCovering);
+  if(!allowed){
+    primaryHeaderBackdrop?.remove();
+    primaryHeaderBackdrop=null;
+    return;
+  }
+  if(primaryHeaderBackdrop?.isConnected)return;
+  primaryHeaderBackdrop=document.createElement("div");
+  primaryHeaderBackdrop.className="primary-header-frost";
+  primaryHeaderBackdrop.inert=true;
+  primaryHeaderBackdrop.setAttribute("aria-hidden","true");
+  Bt.prepend(primaryHeaderBackdrop);
+}
+new MutationObserver(syncPrimaryHeaderFrost).observe(document.body,{childList:true});
+document.addEventListener("toggle",event=>{
+  if(event.target.tagName==="DIALOG")syncPrimaryHeaderFrost();
+},true);
 function activateCoreModal(dialog,trigger=document.activeElement,initial=dialog){
+  syncPrimaryHeaderFrost();
   const peers=[...document.querySelectorAll("#app,#dock,.viewer,.sheet,.adder,.scanv,.lb")]
     .filter(element=>element!==dialog&&!element.contains(dialog)&&!dialog.contains(element));
   for(const peer of peers){
@@ -1708,6 +1733,7 @@ function releaseCoreModal(dialog,restore=true){
   const state=coreModalStates.get(dialog);
   if(!state)return;
   coreModalStates.delete(dialog);
+  syncPrimaryHeaderFrost();
   for(const peer of state.peers){
     const lock=modalBackgroundLocks.get(peer);
     if(--lock.count===0){
@@ -1752,6 +1778,7 @@ function K(restore=true,sync=true){
   const sheet=document.querySelector(".sheet");
   if(!sheet)return;
   const inbox=sheet.classList.contains("notification-sheet");
+  const trigger=coreModalStates.get(sheet)?.trigger;
   xn();
   document.querySelectorAll(".sheet,.sheet-bg").forEach(element=>element.remove());
   releaseCoreModal(sheet,restore);
@@ -1759,7 +1786,8 @@ function K(restore=true,sync=true){
     Bt.querySelector(".infinite-combo-chip")?.focus({preventScroll:true});
   }
   if(restore&&inbox){
-    Bt.querySelector(".notify-bell")?.focus({preventScroll:true});
+    const bell=Bt.querySelector(".notify-bell");
+    if(bell&&bell!==trigger)bell.focus({preventScroll:true});
   }
   if(sync)oa();
   syncFloatingNotice();
@@ -1933,9 +1961,17 @@ document.addEventListener("pointerdown",event=>{
   if(event.target.closest?.('[data-a="drawer"],.drawer,.dr-bg,#staging-friends'))
     document.documentElement.setAttribute("data-menu-pointer","true");
 },true);
+const rememberNotificationPointer=event=>{
+  if(event.target.closest?.(".notify-bell,.notification-sheet"))
+    document.documentElement.setAttribute("data-notification-pointer","true");
+};
+document.addEventListener("pointerdown",rememberNotificationPointer,{capture:true,passive:true});
+document.addEventListener("touchstart",rememberNotificationPointer,{capture:true,passive:true});
 document.addEventListener("keydown",event=>{
-  if(!["Alt","Control","Meta","Shift"].includes(event.key))
+  if(!["Alt","Control","Meta","Shift"].includes(event.key)){
     document.documentElement.removeAttribute("data-menu-pointer");
+    document.documentElement.removeAttribute("data-notification-pointer");
+  }
 },true);
 function ai(){return'<button class="ib" data-a="drawer" aria-label="Open menu" aria-haspopup="dialog">'+m.menu+"</button>"}Bt.addEventListener("change",event=>{
   const input=event.target,id=input.dataset?.alert;
@@ -13130,7 +13166,7 @@ function H(e){var t=re(),titleEntry=(M.base==="new"&&!Bt.querySelector(".magic-s
   (M.base==="cards"&&!Bt.querySelector(".cards-page:not(.magic-screen)"))||
   (M.base==="tools"&&!Bt.querySelector(".tools-hub"))||
   (M.base==="decks"&&!Bt.querySelector("#deck-library-title"))||
-  (["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base));Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base]()),e&&ve(t),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;if(e.base!==M.base||e.id!==M.id)caesarChat?.close();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var releaseChanged=e.base==="new"&&e.q.release!==M.q?.release;if(M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(b.scroll[M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
+  (["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base));Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base]()),e&&ve(t),syncPrimaryHeaderFrost(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;if(e.base!==M.base||e.id!==M.id)caesarChat?.close();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var releaseChanged=e.base==="new"&&e.q.release!==M.q?.release;if(M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(b.scroll[M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
   if(e.base==="play"&&E)syncPlaytestDeck();
   H(!1);
   if(et[e.base]){

@@ -1,6 +1,13 @@
-## Notification swipe follow-up on #420
+## Notification swipe follow-up on #421
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Scope page-header frost to the five primary routes
+
+On the installed #419 baseline the generic app selector activated the 10 px header backdrop on Profile, Settings, Help, Rules Q&A, Stack, Scanner, Overview, Analysis and Upgrades as well as on the five intended pages. The page frost is now one removable, noninteractive layer owned only by Home, Decks, Tools, Cards and New in Magic. Core modal lifecycle detaches it before focus or transitions; a same-paint DOM guard covers independent portals and native dialogs. Returning to an eligible page recreates exactly one layer behind, not over, its controls. Drawer, notification, sheet and card-detail glass are unchanged. Native iOS status-area compositing is an independent hardware concern; desktop WebKit cannot certify that surface.
+
+The Notifications drawer restores its bell focus once, rather than twice. Touch and pointer dismissal suppress the cosmetic outline without suppressing focus itself; deliberate keyboard focus uses a blue indicator and no white box. The same swipe, tap and focus tests cover both mobile browser engines.
+
 
 ## Make the two card viewer handoffs atomic
 
