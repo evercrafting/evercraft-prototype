@@ -1,3 +1,7 @@
+## New Releases compatibility on #383
+
+Retain #435 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
 ## Directory artwork compatibility on #383
 
 Retain #433 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
@@ -55,6 +59,10 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Align New Releases product reminder controls
+
+`work/release-reminder-alignment` puts the existing reminder switch at the right of one shared action row for featured expansions, Commander precons and Secret Lair. Existing Details stays at left; expansion content flows under the controls without moving the reminder into a second row. Cards without a verified reminder time keep their existing visibility and availability rules. The product artwork, source links, delivery, storage and IDs are unchanged. Verify the normal mobile menu entry, tap targets, opened and closed Details, and saved state through a reload in Chromium and WebKit, then confirm the protected Pages revision and rollback. Physical handset testing is separate.
 
 ## Finish Card Directory controls and display currency
 
