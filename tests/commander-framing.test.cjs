@@ -164,23 +164,21 @@ test("shared Gitrog illustration is exact-identity artwork, not a general card f
   assert(fallback[0]>.19&&fallback[1]>.10&&fallback[3]<.78);
 });
 
-test("adaptive art fits the entire illustration with full-coverage blending",()=>{
+test("all aspect ratios fill without filler and fit-mode saves keep their valid intended position",()=>{
   const framing=require("../commander-framing.js");
   for(const [iw,ih] of [[1400,450],[460,920],[800,800],[160,2000]]){
     for(const [width,height] of [[390,650],[390,140],[390,270]]){
-      const initial=framing.layout(null,iw,ih,width,height,{adaptive:true,surface:"overview"});
-      assert(initial.w<=1+1e-8&&initial.h<=1+1e-8);
+      const initial=framing.layout(null,iw,ih,width,height,{surface:"overview"});
+      assert(framing.fullCoverage(initial));
+      assert(Math.min(initial.w,initial.h)===1);
       assert(Math.abs(initial.w*width/(initial.h*height)-iw/ih)<1e-8);
-      assert(framing.coverageLayers(initial));
-      let crop={x:0,y:0,z:1,a:true};
-      for(const factor of [1.7,1.9,.18,1]){
-        crop=framing.gestureCrop(initial,crop,{x:.5,y:.5},{x:.85,y:-.2},factor);
-        assert.equal(crop.a,true);
-        assert(framing.coverageLayers(framing.layout(null,iw,ih,width,height,{adaptive:true,surface:"overview",crop})));
-      }
-      const legacy={x:.1,y:-.1,z:1.17};
-      assert.deepEqual(framing.layout(null,iw,ih,width,height,{adaptive:true,crop:legacy}),
-        framing.layout(null,iw,ih,width,height,{crop:legacy}));
+      const stored={x:.05,y:-.08,z:1.37,a:true};
+      const display=framing.layout(null,iw,ih,width,height,{surface:"overview",crop:stored});
+      assert(framing.fullCoverage(display));
+      assert(framing.validCrop(display.coverCrop));
+      const adjusted=framing.layout(null,iw,ih,width,height,{surface:"overview",crop:display.coverCrop});
+      for(const k of ["x","y","w","h"])assert(Math.abs(display[k]-adjusted[k])<1e-8);
+      assert.deepEqual(stored,{x:.05,y:-.08,z:1.37,a:true});
     }
   }
 });

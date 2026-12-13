@@ -5,6 +5,7 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const fixtures=[
   {key:"gisa",name:"Ghoulcaller Gisa",slug:"ghoulcaller-gisa",id:"909e62fa-4585-495e-812b-5df56af24610",artist:"Miguel Mercado",spec:"gisa-art_crop.jpg",head:[.28,.16,.56,.45]},
+  {key:"gisa-karla",name:"Ghoulcaller Gisa (C14)",slug:"ghoulcaller-gisa-karla",id:"bbd9aba4-6db6-417b-8515-5617f0acdc9b",artist:"Karla Ortiz",spec:"gisa-karla-art_crop.jpg"},
   {key:"kaalia",name:"Kaalia of the Vast",slug:"kaalia-of-the-vast",id:"20094a0c-ea67-4c62-811a-5225f70d41f4",artist:"Abigail Larson",local:"img/tiles/kaalia-larson-cover.webp",head:[.65,.22,.88,.56]},
   {key:"venom",name:"Venom, Evil Unleashed",slug:"venom-evil-unleashed",id:"ab3d51a4-40f0-4606-b5f9-2686c12fd54b",artist:"Jesper Ejsing",spec:"venom-art_crop.jpg"},
   {key:"doom",name:"Doctor Doom",slug:"doctor-doom",id:"08b2c1c8-52cd-4c7d-a15a-4703df31dd14",artist:"Leonardo Vincent (Levinky)",spec:"doom-art_crop.jpg"},
@@ -94,19 +95,13 @@ async function main(){
       const crop=window.ECCommanderFraming.sourceWindow(img.dataset.commanderFrame,img.naturalWidth,img.naturalHeight)||[0,0,1,1];
       const rotated=window.ECCommanderFraming.rotation(img.dataset.commanderFrame);
       const aspect=rotated?img.naturalHeight/img.naturalWidth:img.naturalWidth/img.naturalHeight;
-      const blend=img.previousElementSibling;
       const filled=p.left+p.width*crop[0]<=c.left+e&&p.left+p.width*crop[2]>=c.right-e&&
         p.top+p.height*crop[1]<=c.top+e&&p.top+p.height*crop[3]>=c.bottom-e;
-      const echo=blend?.classList.contains("commander-art-blend")&&!blend.hidden&&blend.firstElementChild;
-      const back=echo?.getBoundingClientRect?.();
-      return Math.abs(p.width/p.height-aspect)<.03&&(filled||
-        !!(back&&echo.src===img.src&&back.left<=c.left+e&&back.right>=c.right-e&&back.top<=c.top+e&&back.bottom>=c.bottom-e));
+      return filled&&Math.abs(p.width/p.height-aspect)<.03&&getComputedStyle(img).filter==="none";
 
     };
     assert(await home.evaluate(coverage));
-    assert(await home.evaluate(img=>!img.dataset.adaptiveArt||
-      Number(getComputedStyle(img.previousElementSibling).zIndex)<Number(getComputedStyle(img).zIndex)),
-      "decorative blending must not obscure sharp illustration");
+    assert.equal(await page.locator(".commander-art-blend").count(),0,"the selected illustration is never cloned");
     const recent=page.locator("#recent-framing-nahiri img[data-commander-frame]");
     if(await recent.count()){
       await recent.scrollIntoViewIfNeeded();
@@ -219,7 +214,7 @@ async function main(){
     await page.goto(server.base+"?recovered-art=1#/deck/framing-gitrog");
     await page.waitForFunction(()=>document.querySelector("#heroart")?.dataset.commanderPainted==="1");
     assert.equal(await fallback.getAttribute("src"),gitrogOriginal);
-    assert.equal(await fallback.getAttribute("data-commander-crop"),[cleanCrop[0].x,cleanCrop[0].y,cleanCrop[0].z,1].join(","));
+    assert.equal(await fallback.getAttribute("data-commander-crop"),[cleanCrop[0].x,cleanCrop[0].y,cleanCrop[0].z,0].join(","));
     assert(await fallback.evaluate(coverage));
     assert.deepEqual(await storedCrop(),cleanCrop);
     const venom=fixtures.find(f=>f.key==="venom-black");
@@ -323,7 +318,7 @@ async function main(){
     await page.evaluate(()=>new Promise(requestAnimationFrame));
     assert(await preview.evaluate(coverage));
     const coords=(await preview.getAttribute("data-commander-crop")).split(",").map(Number);
-    assert(coords[2]>1.65&&coords[3]===1,JSON.stringify(coords));
+    assert(coords[2]>1.65&&coords[3]===0,JSON.stringify(coords));
     if(process.env.EVERCRAFT_FRAME_OUTPUT)await page.locator(".cover-framing-sheet").screenshot({path:join(process.env.EVERCRAFT_FRAME_OUTPUT,"editor-nahiri.png")});
     await save.click();
     const saved=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks["framing-nahiri"].commanderArtCrops);
@@ -386,7 +381,7 @@ async function main(){
     },swapB);
     await page.waitForFunction(id=>document.querySelector(".decklist-commander-art > img")?.src.includes(id)&&
       document.querySelector(".decklist-commander-art > img").style.objectFit==="fill",swapB);
-    assert.equal(await page.locator(".decklist-commander-art > img").getAttribute("data-commander-crop"),[minimum.x,minimum.y,minimum.z,1].join(","));
+    assert.equal(await page.locator(".decklist-commander-art > img").getAttribute("data-commander-crop"),[minimum.x,minimum.y,minimum.z,0].join(","));
     assert(await page.locator(".decklist-commander-art > img").evaluate(coverage));
     await page.evaluate(()=>location.hash="#/deck/framing-nahiri");
     await page.getByRole("button",{name:"Deck cover"}).click();
@@ -398,7 +393,7 @@ async function main(){
     await page.waitForTimeout(350);
     assert.equal(await page.locator(".decklist-commander-art > img").getAttribute("src"),uri(swapB));
     await page.evaluate(()=>location.hash="#/deck/framing-custom-auto");
-    await page.waitForFunction(()=>document.querySelector("#heroart")?.dataset.adaptiveArt==="1");
+    await page.waitForFunction(()=>document.querySelector("#heroart")?.dataset.commanderPainted==="1");
     assert(await page.locator("#heroart").evaluate(coverage));
     assert.equal(await page.locator("#heroart").getAttribute("src"),"img/ghoulcaller-gisa-art.webp");
     await page.getByRole("button",{name:"Cover: Custom selection"}).click();

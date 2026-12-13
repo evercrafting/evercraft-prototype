@@ -6,9 +6,53 @@ The optional suggestion list is exercised through a local browser fixture. It de
 
 Reconciled with published Pages `8548ada` (#370), whose source tree matches `84e2f9c5` (#368) byte for byte and uses `friends-messaging.mjs`. The candidate extends Add a friend in that entry point and keeps the previous Friends module available for rollback. On iPhone 13 and Pixel 7 Chromium the full Social journey passed with and without the suggestion fixture, alongside 43 focused Node checks. The fixture selects with Enter, restores focus on Escape, cancels on connection loss, and exercises exact search when suggestions are unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive. The protected signed-in provider and badge acceptance gate the next integration.
 
-Pages now serves `b1fd178` (#409), with Social loading `friends-touch.mjs?v=touch1`. The branch carries the same dormant suggestions into the touch entry and preserves its Find action, the current sign-in and guest behavior, the unread dot, chat behavior, and published cache versions. Run the existing integrity generator for changed Social assets. Version the release assets and hashes together once the protected suggestion binding is ready.
+Pages now serves `16ff508` (#417), with Social loading `friends-touch.mjs?v=touch1`. The branch carries the same dormant suggestions into the touch entry and preserves its Find action, the current sign-in and guest behavior, the unread dot, chat behavior, and published cache versions. Run the existing integrity generator for changed Social assets. Version the release assets and hashes together once the protected suggestion binding is ready.
 
 For WebKit coverage of Add a friend, run `EVERCRAFT_FIND_PEOPLE_WEBKIT=1 EVERCRAFT_FIND_PEOPLE_FIXTURE=1 node tests/installed-social-full-screen.browser.cjs` with the iPhone 13 profile and repeat with `EVERCRAFT_FIND_PEOPLE_FIXTURE=0`. This exercises lookup and suggestion interactions without the Chromium-specific gesture tests; the Chromium fixture still runs the complete Social journey.
+## Keep active foreground controls outside the page frost
+
+`work/foreground-glass-boundary` follows the card-close fix. The unchanged 10px page frost only paints when the page owns the viewport. Body-mounted modal surfaces keep their existing materials and order. The existing 12px installed iOS status color strip remains available for full-screen sheets or Add Cards even when Decklist lacks a top-level bar. Fonts, positions, artwork and motion are unchanged. Confirm the background plane is inactive behind portals and returns unchanged after dismissal, with matched before/after mobile stills and no physical iOS compositor claim.
+
+## Keep card dismissal continuous through navigation
+
+`work/card-close-handoff` follows #415. The ordinary card viewer commits its invisible endpoint before the browser's asynchronous Back step. The close button shares the shorter fade/slide, the swipe settles from the actual release coordinates, and returning to Decklist no longer scrolls to or repaints the last card with a highlight. The enlarged shared element, pricing, data and artwork are unchanged. Delayed-history regression, mobile touch/scroll, reduced motion and same-install rollback are the release checks. #415 is the exact rollback.
+
+## Restore edge-to-edge deck artwork
+
+`work/restore-edge-to-edge-artwork` follows the shared-card transition release. Restore the verified pre-fit #407 single-image minimum-cover geometry and head-aware positioning on the existing art surfaces, remove the charcoal filler layer and masks, and keep exact chosen illustrations, custom covers, vetted title-free source windows, credits and all gesture controls. A previously saved fit-mode position is projected onto the minimum valid cover only for display; saved records are not rewritten. Legacy full-cover adjustments keep their original geometry.
+
+Inspect actual wide, portrait and unusual art, including the requested Gandalf, Nahiri, Sephiroth, Karla Ortiz Gisa and exact Doom promo. Verify coverage, preserved proportions, no filler/layers, manual gestures, reset and stored data on mobile Chromium and WebKit. No change to smoked glass, card viewer transitions, or protected services. The immediately prior viewer release is rollback.
+
+## Serialize shared card viewer transitions
+
+`work/viewer-shared-transition` follows #413. One decoded bitmap and one overlay are owned from entry through history-backed close. The selected card starts at the real viewport box, then moves on compositor transforms while the surrounding viewer fades. Close reverses from the currently painted box, retargets the active underlying card after navigation, and releases history/modal/gesture resources before a new open. Rapid reverse reuses the same node; obsolete asynchronous loads and incoming/outgoing animation layers cannot take over. App pull and glass behavior remain intact. The separate deck artwork regression follows this release.
+
+Stress rapid open/back/close and reversal, current image identity and viewport geometry, delayed neighbor, rapid swipes, pinch, DFC, scroll anchor, reduced motion, and unchanged printing actions in iPhone/Pixel Chromium and iPhone WebKit. Compare captured rendered frames, measure virtual frame pacing, and verify the exact #413 rollback and published pins. Native 120 Hz is not claimed without a physical device.
+
+## Use the EverCraft sidebar's glass material
+
+`work/sidebar-glass-material` anchors the already shared material to the sidebar's actual charcoal theme color, 70% default tint, 12 px diffusion at 1.14 saturation, 13% white edge and existing shadow depth. The priority card detail panel uses the same material at 68% tint. Sheets, snackbars and the floating dock apply smaller diffusion budgets where they move; live scanner uses the same transparent tint without filtering camera frames. No changes to artwork, navigation, input, size, application code or state.
+
+Compare rendered card panel and sidebar on iPhone WebKit and Android Chromium, confirm colored underlays remain visible and foreground images/text stay crisp, and check printing, notifications, viewer swipes and rollback. #412 is the exact same-install rollback, then confirm live shell and asset pins through normal Pages.
+
+## Edit the Decklist title in place
+
+`work/deck-title-in-place` retains the existing Decklist title and pencil geometry. The rendered title text becomes a plain-text editable region with native selection, a caret at the tap, and Done, accessible confirmation, or Escape/tap-away cancellation. Preserve the existing name length limit and save/rollback behavior. Keep the artwork frame stationary while editing and leave Overview/menu rename flows unchanged.
+
+Verify wrapping, copy/paste, caret, Done and confirm, safe cancellation and retained deck/card state. Use mobile Chromium and iPhone WebKit, verify the native Pages release and same-install rollback. Native keyboard behavior still requires a physical handset check after release. No backend, artwork or release permission changes.
+
+## Clean artwork edges and unify smoked glass
+
+`work/clean-art-shared-glass` follows #410. The art renderer keeps aspect-correct, zoomed-out exact illustrations and manual/custom framing but removes the second filtered image entirely. Only the original illustration feathers into a charcoal gradient at exposed edges; no blurred strips, clone, stretched image or replacement printing. The viewer scrim is tint only. Shared surface tokens give card detail a 69% tint and bounded backdrop diffusion, with crisp text and imagery. Printing selectors, floating nav, menu, toast, sheets and scanner use the same treatment; motion paths and live video avoid unnecessary filtering.
+
+Inspect actual renders on iPhone WebKit and Pixel Chromium, including wide, portrait and unusual covers, no art clone/seams, visible controlled color transmission, contrast and preserved action hit targets. Re-run touch, printing/Undo, notification and cached rollback checks. No backend, asset-source, permission or layout changes. #410 is the exact rollback.
+
+## Card viewer swipe dismissal
+
+`work/card-viewer-dismissal` follows #409. The existing viewer and image lightbox use quiet accessible 44 px close targets and a centered drag grip. The hint disappears after a successful downward swipe on that device. Vertical motion follows the finger with restrained scaling and progressive scrim reveal; release velocity chooses dismissal or a non-overshooting return. Horizontal carousel, pinch, card faces, information scrolling and existing navigation remain in place. No save, pricing, data, or authorization change.
+
+Verify real touch simulation on iPhone/Pixel Chromium and the iPhone WebKit gesture fixture, including cancel, short drag, linked scroll position and exact mounted DOM, large/zoomed art and reduced motion. Recheck printing/Undo, exact old/new shell and same-origin rollback. Actual phone testing is separate. #409 is the exact rollback target.
+
 ## Price Scanner result presentation
 
 `work/scanner-market-price-panel` follows #408. The live camera and photo result display uses the same smoked charcoal surface and exact edition art, with a roughly 32 px primary quote, responsive long-number sizing and a quieter provenance label. The selected edition, collector number, finish and certainty remain visible. Price-only refreshes update the mounted quote without replacing its artwork or controls. No camera operation, recognition, scan scheduling, confirmation, price resolver, checkout or saved data changes.
