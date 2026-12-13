@@ -1,3 +1,7 @@
+## Card grid compatibility on #383
+
+Retain #438 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
 ## Shared search compatibility on #383
 
 Retain #444 and its native search field, keyboard focus and touch dismissal. Keep the compact shell identifier. Verify Social search and installed upgrade on both engines before release. Existing authorization holds remain.
@@ -89,6 +93,10 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Shared card browsing surface
+
+`work/shared-card-browse-surface` gives equivalent full-card browsing grids one graphite field, responsive 8–10px horizontal and 10–12px vertical gutters, and a one-pixel inward hairline. It reuses the Decklist, Directory, New Releases, printing picker, Add Cards, and recommendation/upgrade boundaries rather than adding tile containers. The artwork pipeline, card ratio, tap targets, metadata, category headings, navigation materials, and near-black enlarged viewer remain unchanged. Validate the compared mobile snapshots and exact shell pins before Pages integration. Physical device appearance is separate.
 
 ## Standardize shared search field, focus and borders
 
