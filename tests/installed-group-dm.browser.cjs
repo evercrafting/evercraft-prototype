@@ -365,6 +365,53 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await groupDraft.fill('');
   await source.tap();
   assert.equal(await b.screen.locator('.chat-actions[open]').count(),0);
+  if(process.env.EVERCRAFT_SUSPEND_CONTACT==='1'){
+    const draft=b.screen.locator('.chat-dock textarea');
+    await draft.fill('Draft stays here');
+    const focus=await draft.evaluate(input=>{
+      const log=document.querySelector('.social-group-log');
+      const touch=(type,...touches)=>log.dispatchEvent(Object.assign(new Event('touch'+type,{bubbles:true}),{touches}));
+      const first={identifier:1,clientX:110,clientY:140},second={identifier:2,clientX:110,clientY:250};
+      touch('start',first);touch('start',first,second);touch('end',second);
+      touch('move',second);touch('end');
+      const pinch=document.activeElement===input;
+      input.focus({preventScroll:true});
+      touch('start',first);window.dispatchEvent(new Event('blur'));
+      touch('move',{...first,clientY:168});touch('end');
+      const interrupted=document.activeElement===input;
+      input.focus({preventScroll:true});
+      touch('start',first);touch('move',{...first,clientY:168});touch('end');
+      return {pinch,interrupted,dismissed:document.activeElement!==input};
+    });
+    const box=await source.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+    const {mouse}=b.p;
+    await mouse.move(x,y);await mouse.down();
+    await mouse.move(x+65,y,{steps:5});
+    await capture(b,'armed');
+    const release=await source.evaluate(el=>{
+      const offset=()=>new DOMMatrix(getComputedStyle(el).transform).e;
+      const before=offset();
+      window.dispatchEvent(new Event('pagehide'));
+      return {before,after:offset()};
+    });
+    await mouse.up();
+    await capture(b,'resume');
+    const reply=await b.screen.locator('.chat-reply:visible').count();
+    if(reply)await b.screen.getByRole('button',{name:'Cancel reply'}).tap();
+    await b.p.waitForTimeout(300);
+    await mouse.move(x,y);await mouse.down();
+    await b.p.evaluate(()=>window.dispatchEvent(new Event('blur')));
+    await b.p.waitForTimeout(460);
+    await mouse.up();
+    await capture(b,'hold-resume');
+    const menu=await b.screen.locator('.chat-actions[open]').count();
+    console.log('Suspended contacts',JSON.stringify({focus,release,reply,menu}));
+    assert.deepEqual(focus,{pinch:true,interrupted:true,dismissed:true});
+    assert(release.before>50&&Math.abs(release.after)<1);
+    assert.equal(reply+menu,0);
+    assert.equal(await draft.inputValue(),'Draft stays here');
+    return;
+  }
   await hold(b,source,true);
   await hold(b,source);
   await capture(b,'hold');

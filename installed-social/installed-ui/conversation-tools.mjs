@@ -1,4 +1,4 @@
-import {mountReply} from './reply-preview.mjs';
+import {mountReply,bindReplyContacts} from './reply-preview.mjs';
 import {placeActions} from './action-shade.mjs';
 import {emojiPicker,reactions,emojiSize} from './emoji-conversation.mjs';
 import {reactionsReleased} from './reaction-release.mjs';
@@ -83,7 +83,7 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
     disposed=true;
     picker.dispose();votes.dispose();dock?.remove();
     if(group)host.dataset.thread=previousThread;
-    cancel();detach();actions.dispose();viewer.remove();
+    resetSwipe();detach();actions.dispose();viewer.remove();
     selected?.classList.remove("chat-selected");menu.remove();sheet.remove();heading.removeAttribute('aria-label');}
   signal.addEventListener('abort',dispose,{once:true});
 
@@ -148,7 +148,7 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
     for(const [id,item] of records)item.row.classList.toggle('chat-pinned',saved.includes(id));
   }
   let reveal,slot,replyView,replySource;
-  const returns=new WeakMap();
+  const returns=new Map();
   function resizePreview(opening){
     // Read geometry only to reverse an in-flight transition. The two-line
     // bar and its 44px controls have the same intrinsic height in both chats.
@@ -244,8 +244,22 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
   }
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const motion={duration:215,easing:'cubic-bezier(.18,.82,.2,1)'};
-  let timer,drag,selected,suppress;
-  function cancel(){
+  let timer,drag,selected,suppress,clearPan;
+  const covered=()=>sheet.open||viewer.open||menu.open;
+  function resetSwipe(){
+    cancel(false);
+    for(const animation of returns.values())animation.cancel();
+    returns.clear();
+  }
+  function interrupt(event){
+    if(event.type==='pagehide'||document.hidden){
+      resetSwipe();
+      reveal?.cancel();
+      replySource?.getAnimations().forEach(animation=>animation.cancel());
+    }else cancel();
+  }
+  reduce.addEventListener('change',()=>{if(reduce.matches)resetSwipe();},{signal});
+  function cancel(animate=true){
     clearTimeout(timer);
     const active=drag;
     drag=null;
@@ -255,7 +269,13 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
     button.style.removeProperty('transform');
     delete button.dataset.swipe;
     delete button.dataset.ready;
-    if(button.isConnected&&!reduce.matches&&!signal.aborted)returns.set(button,button.animate([{transform},{transform:'none'}],motion));
+    if(animate&&button.isConnected&&!reduce.matches&&!signal.aborted&&!document.hidden){
+      const animation=button.animate([{transform},{transform:'none'}],motion);
+      returns.set(button,animation);
+      animation.onfinish=animation.oncancel=()=>{
+        if(returns.get(button)===animation)returns.delete(button);
+      };
+    }
     suppress={button,until:performance.now()+420};
   }
   scroll.addEventListener('click',e=>{
@@ -314,16 +334,16 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
   },{signal});
   scroll.addEventListener('pointerdown',e=>{
     cancel();suppress=null;
-    if(!e.isPrimary||e.button!==0)return;
+    if(!e.isPrimary||e.button!==0||covered()||document.hidden)return;
     const button=surface(e),id=ids.get(button),item=records.get(id);
     if(!item||button!==item.trigger)return;
     returns.get(button)?.cancel();
     const mine=item.row.dataset.sender==='self'||item.row.dataset.mine==='true';
     drag={button,id,top:scroll.scrollTop,pointer:e.pointerId,x:e.clientX,y:e.clientY,dir:mine?-1:1};
-    e.target.setPointerCapture(e.pointerId);
+    try{e.target.setPointerCapture(e.pointerId);}catch{cancel();return;}
     timer=setTimeout(()=>{
       cancel();
-      if(button.isConnected&&!viewer.open)options(id);
+      if(button.isConnected&&!covered()&&!document.hidden&&records.get(id)?.trigger===button)options(id);
     },380);
   },{signal});
   function track(e){
@@ -334,6 +354,7 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
       if(Math.max(Math.abs(dx),dy)<7)return;
       if(dx<dy*1.25)return cancel();
       clearTimeout(timer);
+      clearPan?.();
       drag.sliding=true;
       button.dataset.swipe=dir===1?'right':'left';
     }
@@ -350,7 +371,7 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
     if(drag?.pointer!==e.pointerId)return;
     const {button,id,ready}=drag;
     cancel();
-    if(ready&&button.isConnected&&records.get(id)?.trigger===button)reply(id);
+    if(ready&&!covered()&&!document.hidden&&button.isConnected&&records.get(id)?.trigger===button)reply(id);
   },{signal});
   for(const event of ['pointercancel','lostpointercapture'])scroll.addEventListener(event,e=>{
     if(drag?.pointer===e.pointerId)cancel();
@@ -452,12 +473,7 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
     scroll.addEventListener('mousedown',e=>{
       if(document.activeElement===field&&surface(e))e.preventDefault();
     },{signal});
-    let x,y;
-    scroll.addEventListener('touchstart',e=>{x=e.touches[0]?.clientX;y=e.touches[0]?.clientY;},{passive:true,signal});
-    scroll.addEventListener('touchmove',e=>{
-      const dy=Math.abs(e.touches[0]?.clientY-y);
-      if(e.touches.length===1&&!drag?.sliding&&document.activeElement===input&&dy>12&&dy>Math.abs(e.touches[0].clientX-x))input.blur();
-    },{passive:true,signal});
+    clearPan=bindReplyContacts(scroll,field,()=>drag?.sliding,interrupt,signal);
     let bottom=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<36;
     scroll.addEventListener('scroll',()=>{bottom=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<36;},{passive:true,signal});
     const resize=new ResizeObserver(()=>{

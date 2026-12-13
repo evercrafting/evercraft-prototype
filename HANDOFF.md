@@ -1,3 +1,7 @@
+## Interrupted message gestures on #427
+
+On #383 a suspended drag could send a reply into the composer and an interrupted hold could open a menu. Both mobile fixtures also dismissed the keyboard after a pinch. Run installed-group-dm.browser.cjs with EVERCRAFT_SUSPEND_CONTACT=1 and verify on hardware after independent authorization. Keep protected flags unchanged.
+
 ## Message actions on #427
 
 The phone fixture exposed a second failure on #383. Zoom resized the entire chat and dismissed its menu. Reused the conversation hub’s scale guard to preserve layout during zoom. Recheck magnification with the keyboard visible in direct and group chats. Keep all #427 paths available for rollback. Independent release authorization and device acceptance remain open.

@@ -43,3 +43,35 @@ export function mountReply(dock,field,onSource,onCancel,signal){
   }
   return {slot,bar,source,show,clear};
 }
+
+// Only the contact that began a vertical pan can dismiss the keyboard.
+// An interrupted gesture cannot become a hold or reply after app switching.
+export function bindReplyContacts(scroll,field,sliding,interrupt,signal){
+  let pan;
+  const clearPan=()=>{pan=null;};
+  const stop=event=>{
+    clearPan();
+    interrupt(event);
+  };
+  window.addEventListener('blur',stop,{signal});
+  window.addEventListener('pagehide',stop,{signal});
+  document.addEventListener('visibilitychange',event=>{if(document.hidden)stop(event);},{signal});
+  field.addEventListener('blur',clearPan,{signal});
+  scroll.addEventListener('touchstart',e=>{
+    const first=e.touches[0];
+    pan=e.touches.length===1&&document.activeElement===field
+      ?{id:first.identifier,x:first.clientX,y:first.clientY}:null;
+  },{passive:true,signal});
+  for(const type of ['touchend','touchcancel'])scroll.addEventListener(type,clearPan,{passive:true,signal});
+  scroll.addEventListener('touchmove',e=>{
+    if(!pan)return;
+    const point=e.touches[0];
+    if(e.touches.length!==1||point.identifier!==pan.id||sliding()||document.activeElement!==field)return clearPan();
+    const dy=Math.abs(point.clientY-pan.y);
+    if(dy>12&&dy>Math.abs(point.clientX-pan.x)){
+      clearPan();
+      field.blur();
+    }
+  },{passive:true,signal});
+  return clearPan;
+}
