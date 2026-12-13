@@ -107,9 +107,14 @@ const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs
    }
    // Poll on rendered frames, not fake timers.
    requestAnimationFrame(monitor);
-   const next=()=>new Promise(requestAnimationFrame);
-   const idle=[];let idleAt=await next();for(let i=0;i<24;i++){const t=await next();idle.push(t-idleAt);idleAt=t;}idle.sort((a,b)=>a-b);
-   const until=async(test,label)=>{const deadline=performance.now()+6000;while(!test()){if(performance.now()>deadline)throw Error(label+' '+generation+' '+step+' '+location.hash+' '+JSON.stringify({class:document.querySelector('.viewer')?.className,inert:document.querySelector('.viewer')?.inert,phase:viewerProbe.phase(),effects:document.querySelector('.v-content')?.getAnimations().map(a=>[a.playState,a.currentTime])}));await next();}};
+   const tick=()=>new Promise(resolve=>setTimeout(resolve,16));
+   const idle=[];let idleAt,measuringIdle=true;
+   const baseline=t=>{if(!measuringIdle)return;if(idleAt)idle.push(t-idleAt);idleAt=t;if(idle.length<24)requestAnimationFrame(baseline);};
+   requestAnimationFrame(baseline);
+   // Measure real frames as the browser emits them. Poll readiness separately
+   // so headless RAF throttling is not built into the gesture cadence.
+   await new Promise(resolve=>setTimeout(resolve,380));measuringIdle=false;
+   const until=async(test,label)=>{const deadline=performance.now()+6000;while(!test()){if(performance.now()>deadline)throw Error(label+' '+generation+' '+step+' '+location.hash+' '+JSON.stringify({class:document.querySelector('.viewer')?.className,inert:document.querySelector('.viewer')?.inert,phase:viewerProbe.phase(),effects:document.querySelector('.v-content')?.getAnimations().map(a=>[a.playState,a.currentTime])}));await tick();}};
    const touch=(node,points,complete=true)=>{
     const fire=(kind,xy)=>{
      const point={clientX:xy[0],clientY:xy[1],identifier:1};
@@ -129,7 +134,7 @@ const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs
     await until(()=>center()?.complete&&center().naturalWidth,'viewer entry');
     const selected=center().currentSrc;step='enlargement';viewerProbe.open(center());
     await until(()=>document.querySelector('.lb-img')?.naturalWidth,'enlargement');
-    if(generation%4===0){await next();viewerProbe.close();} // interrupt entry
+    if(generation%4===0){await tick();viewerProbe.close();} // interrupt entry
     else{
      await until(()=>viewerProbe.phase()==='open','enlargement settles');
      if(generation%4===1)history.back();
@@ -140,7 +145,7 @@ const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs
     step='ordinary exit';
     const grip=document.querySelector('.viewer .card-viewer-grip'),r=grip.getBoundingClientRect();
     if(generation%3===0){
-     touch(grip,[[r.x+30,r.y+7],[r.x+75,r.y+48]],false);await next(); // diagonal cancellation
+     touch(grip,[[r.x+30,r.y+7],[r.x+75,r.y+48]],false);await tick(); // diagonal cancellation
      touch(grip,[[r.x+30,r.y+7],[r.x+29,r.y+44],[r.x+31,r.y+160]]);
     }else document.querySelector('.viewer .v-close').click();
     await until(()=>!document.querySelector('.viewer')&&!location.hash.includes('/c/'),'ordinary exit');
@@ -148,10 +153,10 @@ const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs
      violations.push([generation,step,'deck rebuilt or scroll changed']);
     if(document.querySelector('.lb-shared-source-hidden,.viewer[data-artwork-frozen],.lb-img'))
      violations.push([generation,step,'retired layer survived']);
-    count++;track=false;await next();
+    count++;track=false;await tick();
    }
-   gap.sort((a,b)=>a-b);
-   return {count,violations,samples:gap.length,idleRef:idle[12],median:gap[Math.floor(gap.length/2)],p95:gap[Math.floor(gap.length*.95)]};
+   gap.sort((a,b)=>a-b);idle.sort((a,b)=>a-b);
+   return {count,violations,samples:gap.length,idleRef:idle[Math.floor(idle.length/2)]??null,median:gap[Math.floor(gap.length/2)],p95:gap[Math.floor(gap.length*.95)]};
   },{opt,original});
   assert.equal(result.count,opt);
   assert.deepEqual(result.violations,[]);
