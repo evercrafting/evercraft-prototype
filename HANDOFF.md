@@ -1,3 +1,19 @@
+## Review and apply deck upgrades from one compact workspace
+
+`work/upgrades-premium-integrated` uses the exact Card Directory List #457 baseline for compact
+Focus, Budget, bounded Synergies browsing, and isolated read-only comparison
+and batch review. An explicit action stages the entire validated set as one
+Undo checkpoint; existing Save remains the only way to persist deck changes.
+Batch price uses per-card selected finishes and separate purchase and
+deck-value totals. The [forecast contract](docs/UPGRADE-FORECAST-ACCEPTANCE.md)
+requires a comparable current saved analysis, not quick estimates or a sum
+of card deltas. Preserve honest unavailable states, existing protected-card
+and deck rules, no-infinite preferences, exact card viewer and deck position.
+
+Verify both virtual mobile engines on different decks, conflict/Undo and
+exact saved state, the installed update/rollback, and the serialized Pages
+publication. Physical devices are separate evidence.
+
 ## Fix invalid Card Directory List output
 
 A duplicated addition operator coerced the List metadata closing tag to NaN, including rows whose provider data was valid. The existing Directory renderer now closes the metadata span as text, omits invalid optional printing/language/date fields, and keeps missing legality unverified. Price display independently validates numeric quote/currency inputs before rendering or converting, while preserving exact finite values and clearly labeled estimates. The search, filters, deck data and shared release pipeline are unchanged.

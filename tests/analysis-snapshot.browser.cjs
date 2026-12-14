@@ -1,3 +1,4 @@
+const {chooseUpgradeFilter,browseSynergies}=require("./support/upgrades-ui.cjs");
 const assert = require("node:assert/strict");
 const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
 
@@ -161,30 +162,28 @@ async function main() {
       for (const key of ["key", "inputsKey", "evidence", "engine", "recommendations"]) assert.deepEqual(second[key], first[key]);
       await page.getByRole("link", { name: "Find Upgrades" }).click();
       await page.getByText("Best Synergies", { exact: true }).waitFor();
-      assert.match(await page.locator("main").innerText(), /Suggested swaps|Top [1-5] swaps|No swaps match/i);
+      assert.match(await page.locator("main").innerText(), /Recommended upgrades|No checked swaps|No upgrades passed/i);
       const featuredCuts = await page.locator('main .pair .swap-remove figcaption b').allTextContents();
       assert(featuredCuts.length<=5);
       const featuredAdds=await page.locator('main .pair .swap-add figcaption b').allTextContents();
       assert.equal(featuredAdds.length,new Set(featuredAdds).size);
       assert(first.engine.recommendationCatalogCount>30000);
       assert(first.engine.synergyFits.length>24);
-      if(new Set(featuredCuts).size<featuredCuts.length)await page.getByText(/Pick one per cut/).waitFor();
       if (id === "gandalf") {
-        await page.locator(".synergy-candidates summary").click();
-        const rows=page.locator(".synergy-candidates li");
-        assert.equal(await rows.count(),24);
-        await page.getByRole("button",{name:/Show more/}).click();
-        assert.equal(await rows.count(),48);
-        const absence = page.locator(".synergy-candidates li").filter({hasText:"Fateful Absence"});
-        assert.doesNotMatch(await absence.allTextContents().then(items=>items.join(" ")), /doubles the tokens/i);
+        assert.equal(await page.locator(".up-synergy-grid li").count(),3);
+        const browse=await browseSynergies(page),rows=browse.locator("li");
+        assert.equal(await rows.count(),12);
+        await browse.getByRole("button",{name:"Next results",exact:true}).click();
+        assert.equal(await rows.count(),12);
+        await browse.getByRole("searchbox").fill("Fateful Absence");
+        assert.doesNotMatch((await rows.allTextContents()).join(" "), /doubles the tokens/i);
+        await browse.getByRole("button",{name:"Close",exact:true}).click();
         assert(!(await page.locator('main .pair .swap-remove figcaption b').allTextContents()).includes("Galadriel's Dismissal"));
       }
-      const budget = page.locator("#upbudget");
-      const focus = page.locator("#upgoal");
-      await budget.selectOption("5");
-      await focus.selectOption("interact");
-      assert.equal(await budget.inputValue(), "5");
-      assert.equal(await focus.inputValue(), "interact");
+      await chooseUpgradeFilter(page,"budget","5");
+      await chooseUpgradeFilter(page,"focus","interact");
+      assert.equal(await page.locator("#upbudget b").innerText(),"Up to $5");
+      assert.equal(await page.locator("#upgoal b").innerText(),"Stronger Interaction");
       for(const price of await page.locator(".swap-add figcaption").allTextContents()){
         const amount=price.match(/\$([\d.]+)/);
         assert(amount&&Number(amount[1])<=5,price);
@@ -192,8 +191,8 @@ async function main() {
       assert.equal((await run(id)).at, second.at);
       console.log(JSON.stringify({ id, cold, warm, score: first.score, bracket: first.bracket,
         recordedRoles: Object.keys(first.evidence.cards).length, candidateCount: first.engine.synergyCandidates.length }));
-      await budget.selectOption("");
-      await focus.selectOption("all");
+      await chooseUpgradeFilter(page,"budget","");
+      await chooseUpgradeFilter(page,"focus","all");
     }
 
     const before = await run("gandalf");
