@@ -60,6 +60,24 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
    });
    assert.deepEqual(beginPaint,underlyingBar,'Outside nav never flashes at Explore entry');
    await modal.waitFor();
+   const bursts=await page.evaluate(()=>{
+     const operations=[],read=Element.prototype.getBoundingClientRect,write=CSSStyleDeclaration.prototype.setProperty;
+     Element.prototype.getBoundingClientRect=function(...args){
+       if(this.matches('.explore-toggle,.explore-toggle .explore-glyph,.explore-choice-origin'))operations.push('read');
+       return read.apply(this,args);
+     };
+     CSSStyleDeclaration.prototype.setProperty=function(key,...args){
+       if(key.startsWith('--explore-'))operations.push('write');
+       return write.call(this,key,...args);
+     };
+     const layer=document.querySelector('#explore-layer');
+     layer.style.removeProperty('--explore-origin-x');
+     layer.querySelectorAll('.explore-choice-origin').forEach(node=>node.style.removeProperty('--explore-dx'));
+     try{visualViewport.dispatchEvent(new Event('resize'))}
+     finally{Element.prototype.getBoundingClientRect=read;CSSStyleDeclaration.prototype.setProperty=write}
+     return operations.join(' ');
+   });
+   assert.match(bursts,/^(?:read )+write(?: write)*$/,'Explore reads all choice geometry before dirtying style: '+bursts);
    const closePaint=await exit.evaluate(close=>{
      close.click();
      const bar=document.querySelector('#app > .bar'),frost=bar.parentElement.querySelector('.primary-header-frost');
