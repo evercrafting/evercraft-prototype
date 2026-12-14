@@ -646,18 +646,18 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
    const help=document.querySelector('#profile-username-help').getBoundingClientRect();
    const bio=document.querySelector('#pfbio').getBoundingClientRect();
    const checkbox=document.querySelector('.profile-requests input').getBoundingClientRect();
-   const title=document.querySelector('.profile-preference-copy > span').getBoundingClientRect();
+   const row=document.querySelector('.profile-requests').getBoundingClientRect();
    return {order:handle.top>display.bottom&&help.top>=handle.bottom&&bio.top>help.bottom,
-     width:Math.abs(display.width-handle.width), alignment:Math.abs(checkbox.top-title.top)};
+     width:Math.abs(display.width-handle.width), alignment:Math.abs((checkbox.top+checkbox.height/2)-(row.top+row.height/2)), target:row.height};
   });
-  assert(fields.order&&fields.width<1&&fields.alignment<3,JSON.stringify(fields));
+  assert(fields.order&&fields.width<1&&fields.alignment<3&&fields.target>=44,JSON.stringify(fields));
   assert.equal(await page.getByText('Email',{exact:true}).count(),0);
   assert.equal(await page.getByRole('combobox',{name:'Social accent'}).count(),0);
   await page.getByRole('textbox',{name:/^Display name/}).fill('Updated profile');
   await username.fill('UPDATED_Profile');
   assert.equal(await username.inputValue(),'updated_profile');
-  await page.getByRole('checkbox',{name:/Private profile/}).check();
-  await page.getByRole('checkbox',{name:'Allow friend requests'}).check();
+  await page.getByRole('switch',{name:/Private profile/}).check();
+  await page.getByRole('switch',{name:'Allow friend requests'}).check();
   await page.getByRole('button',{name:'Save',exact:true}).click();
   await page.waitForURL(url=>url.hash==='#/profile');
   await page.getByText('Updated profile',{exact:true}).waitFor();
@@ -667,20 +667,22 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   const library=page.getByRole('heading',{name:'Updated profile’s Library'});
   await library.waitFor();
   assert.equal(await library.locator('.deck-library-display-name').textContent(),'Updated profile’s');
-  const layout=await library.evaluate(el=>{
-   const name=el.querySelector('.deck-library-display-name'), label=el.querySelector('.deck-library-label');
-   return label.getBoundingClientRect().top>=name.getBoundingClientRect().bottom&&
-     parseFloat(getComputedStyle(label).fontSize)<parseFloat(getComputedStyle(name).fontSize);
+  // The approved library header makes Library dominant, above neither the
+  // smaller possessive label nor the artwork. Wait for its existing entrance.
+  await page.waitForFunction(()=>{
+   const name=document.querySelector('.deck-library-display-name'), label=document.querySelector('.deck-library-label');
+   return name&&label&&label.getBoundingClientRect().top>=name.getBoundingClientRect().bottom-.5&&
+     parseFloat(getComputedStyle(label).fontSize)>parseFloat(getComputedStyle(name).fontSize);
   });
-  assert.equal(layout,true);
   await page.goto(home+'#/profile');
   await page.getByRole('link',{name:'Edit Profile'}).click();
   await username.waitFor();
   assert.equal(await username.inputValue(),'updated_profile');
-  const profilePrivacy=page.getByRole('checkbox',{name:/Private profile/});
-  const allowRequests=page.getByRole('checkbox',{name:'Allow friend requests'});
+  const profilePrivacy=page.getByRole('switch',{name:/Private profile/});
+  const allowRequests=page.getByRole('switch',{name:'Allow friend requests'});
   assert.equal(await profilePrivacy.isChecked(),true);
-  await profilePrivacy.uncheck();
+  await profilePrivacy.click();
+  await page.getByRole('dialog',{name:'Make your profile discoverable?'}).getByRole('button',{name:'Continue'}).click();
   await allowRequests.uncheck();
   await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
   assert.equal(await profilePrivacy.isChecked(),false);
@@ -688,9 +690,12 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   ignoreNextProfileWrite=true;
   await page.getByRole('button',{name:'Save',exact:true}).click();
   await page.locator('#profile-save-status').getByText(/We couldn’t confirm your account settings/).waitFor();
-  assert.equal(await profilePrivacy.isChecked(),false);
-  assert.equal(await allowRequests.isChecked(),false);
+  assert.equal(await profilePrivacy.isChecked(),true);
+  assert.equal(await allowRequests.isChecked(),true);
   assert.match(page.url(),/#\/profile\/edit$/);
+  await profilePrivacy.click();
+  await page.getByRole('dialog',{name:'Make your profile discoverable?'}).getByRole('button',{name:'Continue'}).click();
+  await allowRequests.uncheck();
   delayProfileReads=true;
   const writeCount=calls.filter(packet=>packet.action==='profile.update').length;
   await page.getByRole('button',{name:'Save',exact:true}).click();
