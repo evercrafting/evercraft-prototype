@@ -2105,7 +2105,7 @@ function inboxItems(){
   let saved={...previous};
   let changed=false;
   if(h.feed.releaseRemindersPaused!==true&&G&&!G.error){
-    for(const [group,list] of [["previews",G.previews],["precons",G.precons],["sl",G.sl]]){
+    for(const [group,list] of magicReminderSources()){
       for(const item of list||[]){
         const lair=group==="sl";
         const date=lair?item.start:item.released;
@@ -2114,7 +2114,7 @@ function inboxItems(){
         if(group==="previews"&&item.rel_state!=="confirmed")continue;
         saved[item.id]={id:"release:"+item.id,type:"Release",title:item.deck||item.title||item.card?.n,
           detail:lair?"Check the official drop page for availability.":"Scheduled release day is here.",
-          href:"#/new/"+group+"?release="+encodeURIComponent(item.id),date:due};
+          href:magicReminderHref(group,item),date:due};
         changed=true;
       }
     }
@@ -11598,7 +11598,10 @@ function magicFeed(tab,detail){
   feedEagerRemaining=4;
   if(tab==="precons")return nu()||'<p class="empty">No recent Commander precons are listed yet.</p>';
   if(tab==="sl")return au()||'<p class="empty">No recent Secret Lair drops are listed yet.</p>';
-  var feed=(detail?"":magicFeaturedRelease(null,{setLevel:true}))+eu(detail);
+  const expansionId=M.q.release;
+  const linkedExpansion=expansionId?.startsWith("expansion:")?G.precons.find(candidate=>
+    "expansion:"+candidate.set?.parent_set_code===expansionId&&expansionArtworkFor(candidate)):null;
+  var feed=(detail?"":magicFeaturedRelease(linkedExpansion,{setLevel:true}))+eu(detail);
   var item=M.q.release&&G.previews.find(entry=>entry.id===M.q.release);
   var selected=item&&xa().find(card=>card.feedId===item.id);
   if(selected&&!feed.includes('data-release-id="'+o(item.id)+'"')){
@@ -11700,7 +11703,7 @@ window.addEventListener("focus",refreshMagicCountdowns);
 function Qd(route){
   // Keep discovery search when returning from a detail or another page. Explicit
   // product links still show their target, not a stale search-results screen.
-  if(location.hash!==lastMagicRoute&&(M.q.release||["releases","printings","lair"].includes(route)||M.q.all==="1")){
+  if(location.hash!==lastMagicRoute&&(M.q.release||M.q.set||["releases","printings","lair"].includes(route)||M.q.all==="1")){
     magicSearch="";magicSearchTab=null;
   }
   lastMagicRoute=location.hash;
@@ -12084,7 +12087,7 @@ function magicReminderLabel(title){
   return "Remind me at release: "+title;
 }
 function updateMagicReminderLabels(id){
-  for(const input of Bt.querySelectorAll(".magic-screen input[data-alert]")){
+  for(const input of Bt.querySelectorAll("input[data-alert][data-alert-title]")){
     if(input.dataset.alert!==id)continue;
     input.checked=!!h.feed.alerts[id];
     input.setAttribute("aria-label",magicReminderLabel(input.dataset.alertTitle));
@@ -12113,7 +12116,7 @@ function refreshMagicReminderList(){
 function magicSavedReminders(){
   const saved=h.feed.alerts||{};
   if(!G||G.error)return '<p class="magic-empty">'+(G?.error?"Release reminders couldn’t load.":"Loading saved reminders…")+'</p>';
-  const entries=[["previews",G.previews],["precons",G.precons],["sl",G.sl]].flatMap(([tab,items])=>
+  const entries=magicReminderSources().flatMap(([tab,items])=>
     items.filter(item=>saved[item.id]&&(tab==="sl"?secretLairCanRemind(item):Number.isFinite(releaseDay(item.released))&&!releaseDatePassed(item.released)))
     .map(item=>({tab,item,date:tab==="sl"?item.start:item.released,title:item.deck||item.title||item.card?.n||"Release"})));
   if(!entries.length)return '<p class="magic-empty">No upcoming reminders saved. Tap a release bell to add one.</p>';
@@ -12122,7 +12125,7 @@ function magicSavedReminders(){
     a.title.localeCompare(b.title)||a.item.id.localeCompare(b.item.id));
   const undated=entries.filter(row=>!Number.isFinite(releaseDay(row.date))).sort((a,b)=>a.title.localeCompare(b.title));
   const group=(heading,rows)=>rows.length?'<h4>'+heading+'</h4><ul>'+rows.map(({tab,item,date,title})=>
-    '<li><a href="#/new/'+tab+'?release='+encodeURIComponent(item.id)+'"><b>'+o(title)+'</b><small>'+
+    '<li><a href="'+o(magicReminderHref(tab,item))+'"><b>'+o(title)+'</b><small>'+
       (date?'<time datetime="'+o(date)+'">'+o(mo(date))+'</time>':"Date to be announced")+
       '</small>'+m.next+'</a><button type="button" class="magic-reminder-remove" data-a="magic-reminder-remove" data-v="'+o(item.id)+
       '" aria-label="Remove reminder for '+o(title)+'">'+m.x+'</button></li>').join("")+'</ul>':"";
@@ -12154,6 +12157,25 @@ function magicReleaseCountdown(day,now=todayReleaseDay()){
 function releaseProductActions(details,reminder){
   return details||reminder?'<div class="release-product-actions'+(reminder?" has-reminder":"")+'">'+details+reminder+'</div>':"";
 }
+// Keep expansion alerts independent of individual precons and stable when dates change.
+function magicExpansionReminders(){
+  const rows=new Map(),conflicting=new Set();
+  for(const item of G?.precons||[]){
+    const set=item.set?.parent_set_code;
+    if(!set||!item.source||!expansionArtworkFor(item)||!Number.isFinite(releaseDay(item.released)))continue;
+    const id="expansion:"+set;
+    const previous=rows.get(id);
+    if(previous&&previous.released!==item.released){conflicting.add(id);continue}
+    if(!previous)rows.set(id,{id,title:item.set.name.replace(/ Commander$/,""),released:item.released});
+  }
+  return [...rows.values()].filter(item=>!conflicting.has(item.id));
+}
+function magicReminderSources(){
+  return [["previews",G.previews],["precons",G.precons],["sl",G.sl],["expansion",magicExpansionReminders()]];
+}
+function magicReminderHref(group,item){
+  return "#/new/"+(group==="expansion"?"previews":group)+"?release="+encodeURIComponent(item.id);
+}
 function magicNextFeaturedRelease(allowText=false){
   return visiblePrecons().find(item=>releaseDay(item.released)>todayReleaseDay()&&(allowText||productArtworkRecord(item)||expansionArtworkFor(item)));
 }
@@ -12163,11 +12185,12 @@ function magicFeaturedRelease(next,options={}){
   const setCode=String(next.set.code||"");
   const related=options.setLevel?visiblePrecons().filter(item=>item.deck&&item.set.code===next.set.code&&item.released===next.released):[];
   const expansion=expansionArtworkFor(next);
+  const reminderItem=expansion?magicExpansionReminders().find(item=>item.id==="expansion:"+next.set.parent_set_code):next;
   const title=next.deck||next.title;
   const banner=expansion?'<figure class="magic-expansion-hero"><img src="'+o(expansion.path)+'" alt="'+o(expansion.alt)+
     '" width="'+(expansion.width||960)+'" height="'+(expansion.height||540)+'" loading="'+(options.home?'lazy':'eager')+'" decoding="async"'+(options.home?'':' fetchpriority="high"')+'><figcaption>'+
     (expansion.credit?o(expansion.credit)+' · ':"")+releaseSource(expansion.source,"Official set artwork")+'</figcaption></figure>':"";
-  return '<article class="magic-feature'+(expansion?" has-expansion-art":"")+(options.setLevel?" magic-expansion-feature":"")+'">'+banner+
+  return '<article class="magic-feature'+(expansion?" has-expansion-art":"")+(options.setLevel?" magic-expansion-feature":"")+'"'+(reminderItem?' data-release-id="'+o(reminderItem.id)+'" tabindex="-1"':"")+'>'+banner+
     (expansion&&(options.home||options.setLevel)?"":'<div class="magic-feature-art">'+releaseArt(next,options.home?1:0,!options.home&&!expansion)+'</div>')+
     '<div class="magic-feature-copy"><p class="magic-kicker">'+(expansion?"Upcoming expansion":"Upcoming Commander release")+'</p>'+
     (expansion?'<h3>'+o(next.set.name.replace(/ Commander$/,""))+'</h3>'+
@@ -12177,7 +12200,7 @@ function magicFeaturedRelease(next,options={}){
     '<p class="magic-feature-date"><time datetime="'+o(next.released)+'">'+o(Ot(next.released))+
     '</time><span data-magic-countdown="'+o(next.released)+'">'+o(magicReleaseCountdown(next.released))+'</span></p>'+
     (expansion?"":releaseSource(next.source,"Official announcement"))+'</div>'+
-    (options.setLevel?"":releaseProductActions("",releaseReminder(next,next.released)))+'</article>';
+    releaseProductActions("",reminderItem?releaseReminder(reminderItem,reminderItem.released):"")+'</article>';
 }
 function magicPreconIdentity(colors){
   if(!colors)return "";
@@ -12339,11 +12362,20 @@ function secretLairBrowseGroups(drops,now=Date.now()){
   return [["Scheduled drops",scheduled],["Drop announcements",announced],["Recent drops",recent],["Other drops",other]]
     .filter(([,items])=>items.length);
 }
+const secretLairStoreDateTime=new Intl.DateTimeFormat("en-US",{
+  timeZone:"America/Los_Angeles",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"
+});
+function secretLairDateLabel(value,label){
+  const at=secretLairExactTime(value);
+  if(!Number.isFinite(at))return magicReleaseDate(value,label);
+  return '<span class="magic-meta-date">'+(label?'<span>'+o(label)+'</span> ':"")+'<time datetime="'+o(value)+'">'+
+    o(secretLairStoreDateTime.format(at))+'</time></span>';
+}
 function secretLairBrowseDate(item,now=Date.now()){
   const schedule=secretLairSchedule(item);
-  if(schedule?.at)return magicReleaseDate(item.start,schedule.at>now?"Starts":"Started");
+  if(schedule?.at)return secretLairDateLabel(item.start,schedule.at>now?"Starts":"Started");
   const dateOnly=/^\d{4}-\d{2}-\d{2}$/.test(item.start||"");
-  if(dateOnly||Number.isFinite(secretLairExactTime(item.start)))return magicReleaseDate(item.start,"Sale date");
+  if(dateOnly||Number.isFinite(secretLairExactTime(item.start)))return secretLairDateLabel(item.start,"Sale date");
   return "";
 }
 function secretLairOfficialLink(item){
@@ -12377,7 +12409,7 @@ function au(){
     const endDay=/^\d{4}-\d{2}-\d{2}$/.test(item.end||"")&&Number.isFinite(releaseDay(item.end));
     const timedEnd=Number.isFinite(secretLairExactTime(item.end));
     var details=paidEditions.map(edition=>'<p><strong>'+o(edition.edition)+'</strong> '+releaseMoney(edition.usd)+' launch price</p>').join("")+
-      (endDay||timedEnd?'<p>'+magicReleaseDate(item.end,endDay?"End date":"Sale ends")+'</p>':"")+
+      (endDay||timedEnd?'<p>'+secretLairDateLabel(item.end,endDay?"End date":"Sale ends")+'</p>':"")+
       (item.packSummary?'<p>'+o(item.packSummary)+'</p>':"")+
       (item.saleNote?'<p>'+o(item.saleNote)+'</p>':"")+
       (/^https:\/\/(?:www\.)?magic\.wizards\.com\/en\/news\//.test(item.updateSource||"")?releaseSource(item.updateSource,"Official sale update"):"")+

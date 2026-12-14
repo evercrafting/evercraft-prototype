@@ -50,12 +50,23 @@ async function compare(engine,device,width){
     assert.equal(await page.locator(".magic-screen").getByRole("link",{name:"Legal & artwork credits"}).getAttribute("href"),"./privacy.html#artwork-credits");
     const hero=page.locator(".magic-feature");
     await hero.waitFor();
-    assert.match(await hero.textContent(),/Nauctis: The Sunken Realm.*Blood in the Water.*Feb.*54 days away/);
+    assert.match(await hero.textContent(),/Nauctis: The Sunken Realm.*See all 4 Commander precons.*Feb.*54 days away/);
     await hero.locator("img").evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
     const poster=hero.locator(".magic-expansion-hero");
     assert.match(await poster.locator("img").getAttribute("src"),/nau-salinae/);
     assert.match(await poster.textContent(),/MAKORON/);
-    assert.match(await hero.locator(".release-art img").getAttribute("src"),/precon-nac-blood-in-the-water/);
+    assert.equal(await hero.locator(".release-art img").count(),0,"an individual product is not expansion artwork");
+    await hero.getByRole("link",{name:"See all 4 Commander precons"}).tap();
+    await page.locator(".precon-release").first().waitFor();
+    assert.equal(await page.locator(".precon-release").count(),4);
+    assert.deepEqual((await page.locator(".precon-release h3").allTextContents()).sort(),
+      ["Blood in the Water","Merfolk Regiment","Seal the Deal","Terrors of the Abyss"]);
+    const firstPrecon=page.locator(".precon-release").first();
+    assert.match(await firstPrecon.textContent(),/\$49\.99 MSRP/);
+    assert.doesNotMatch(await firstPrecon.textContent(),/NaN|undefined/);
+    await checkActionRow(firstPrecon);
+    await page.goBack();
+    await hero.waitFor();
     assert.equal(await poster.locator("img").evaluate(img=>getComputedStyle(img).objectFit),"contain");
     assert.equal(await page.locator(".cards-surface").evaluate(el=>getComputedStyle(el,"::before").filter),"none");
     const documentFits=()=>page.evaluate(()=>document.documentElement.scrollWidth===innerWidth);
@@ -79,15 +90,21 @@ async function compare(engine,device,width){
     await manage.tap();
     assert.equal(await pause.isChecked(),false);
     await page.getByRole("heading",{name:"Saved reminders 1"}).waitFor();
-    await page.locator("[data-magic-saved]").getByRole("link",{name:/Blood in the Water/}).tap();
-    const item=page.locator('[data-release-id="precon:nac:blood-in-the-water"]');
+    await page.locator("[data-magic-saved]").getByRole("link",{name:/Nauctis: The Sunken Realm/}).tap();
+    const item=page.locator('.magic-feature[data-release-id="expansion:nau"]');
     await item.waitFor();
-    await page.waitForFunction(()=>document.activeElement.dataset.releaseId==="precon:nac:blood-in-the-water");
+    await page.waitForFunction(()=>document.activeElement.dataset.releaseId==="expansion:nau");
     assert.equal(await item.getByRole("checkbox").isChecked(),true);
     await item.locator("img").evaluate(img=>img.decode());
     await checkActionRow(item);
     await capture("precons");
-    assert.equal(await item.getByRole("img",{name:/Color identity:/}).count(),0,"do not infer unknown color identity");
+    await page.getByLabel("Release reminders",{exact:true}).tap();
+    await page.getByRole("button",{name:"Remove reminder for Nauctis: The Sunken Realm"}).tap();
+    assert.equal(await item.getByRole("checkbox").isChecked(),false);
+    await page.reload({waitUntil:"domcontentloaded"});
+    await item.waitFor();
+    assert.equal(await item.getByRole("checkbox").isChecked(),false);
+    await page.getByRole("tab",{name:"Commander Precons"}).tap();
     await page.clock.setFixedTime(new Date("2026-12-12T17:00:00Z"));
     await page.reload({waitUntil:"domcontentloaded"});
     const confirmed=page.getByRole("img",{name:"Color identity: Blue, Red, White"}).first();
@@ -122,8 +139,9 @@ async function compare(engine,device,width){
   const server=base?null:await serveHomeScreen(()=>process.cwd());
   base ||= server.base;
   try{
-  await compare(webkit,"iPhone 13",390);
-  await compare(chromium,"Pixel 7",360);
-  await compare(webkit,"iPhone 13",320);
+  for(const width of [320,390,430]){
+    if(process.env.EVERCRAFT_QA_ENGINE!=="chromium")await compare(webkit,"iPhone 13",width);
+    if(process.env.EVERCRAFT_QA_ENGINE!=="webkit")await compare(chromium,"Pixel 7",width);
+  }
   }finally{await server?.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

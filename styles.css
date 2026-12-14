@@ -3821,3 +3821,10 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 .magic-screen .magic-preview-heading{flex-wrap:wrap}
 .magic-screen .magic-feature-product{min-block-size:44px}
 .magic-screen .release-group{text-transform:none;letter-spacing:.02em}
+
+.magic-screen .magic-product-group>.vh2,.magic-screen .magic-lair-state>.vh2,
+.magic-screen .magic-lair-series>h3,.magic-screen .magic-preview-group-heading>h3{letter-spacing:-.017em;text-transform:none}
+.magic-screen :is(.release-heading h3,.magic-feature-copy h3){font-size:clamp(19px,5.25vw,22px);line-height:1.15}
+.magic-screen :is(.magic-feature-date,.magic-product-meta){font-size:13px}
+.magic-screen .magic-tabs a{min-height:44px;line-height:1.16;white-space:normal;text-align:center}
+@media(max-width:345px){.magic-screen .magic-tabs a{padding-inline:5px}}
