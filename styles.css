@@ -662,7 +662,7 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
 #dock .cap.tabs>.cap-in>a{width:100%}
 
 /* Smoked glass for the slide-out menu, with a dark fallback. */
-.dr-bg{background:rgba(var(--bg-rgb),.38)}
+.dr-bg{background:rgba(var(--bg-rgb),.62)}
 .drawer{
   background:rgba(var(--bg-rgb),.94);
   border-right-color:rgba(255,255,255,.13);
@@ -4138,3 +4138,22 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
   min-height:44px;font-size:var(--ec-type-secondary);color:var(--muted);
 }
 .primary-five.home-page :is(.home-recent,.home-discover,.home-coming,.home-fits)>.vh2>.link:focus-visible{color:var(--text)}
+
+/* The drawer owns one stationary material; only its menu entries scroll.
+   Hide the separate application dock while its controls are inactive. */
+.drawer[data-shell-overlay]{
+  /* Keep text legible when a device reports blur support but does not paint it. */
+  --ec-glass-opacity:.94;
+  overflow:hidden;
+  isolation:isolate;
+  padding-bottom:0;
+}
+.drawer>.dr-top{flex:none}
+.drawer>.dr-scroll{
+  flex:1 1 auto;
+  min-block-size:0;
+  overflow:auto;
+  overscroll-behavior-y:contain;
+  padding-block-end:calc(var(--sab) + 16px);
+}
+body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}
