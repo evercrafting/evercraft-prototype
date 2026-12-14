@@ -352,6 +352,23 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       if(following&&outbox.length)logViewport.scrollTop=logViewport.scrollHeight;
     }
     for(const event of ['online','offline'])env.addEventListener(event,paintUnsent,{signal:at});
+    // A confirmed send can belong to a later page. Never splice it into
+    // unread history or wait for the reader to catch up to free a slot.
+    function reconcileSends(){
+      let later=false;
+      for(let i=outbox.length-1;i>=0;i--){
+        const row=outbox[i];
+        if(row.state!=='sent')continue;
+        if(!rowsBySeq.has(row.seq)){
+          if(firstRender||!more||from===undefined&&pinStart===undefined||row.seq<=previousNewest)continue;
+          later=true;
+        }
+        row.node?.remove();
+        outbox.splice(i,1);
+      }
+      if(later)status('Sent to the latest messages.',true);
+      return later;
+    }
     async function pumpSends(){
       if(sending)return;sending=true;
       try{
@@ -364,8 +381,10 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
             try{
               const seq=await api.send(g.id,row.id,row.body,{signal:at});
               if(at.aborted)return;
-              row.state='sent';row.seq=Number(seq);paintUnsent();
-              void refreshThread({force:true}).catch(()=>{});
+              row.state='sent';row.seq=Number(seq);
+              const later=reconcileSends();
+              paintUnsent();
+              void refreshThread({force:!later}).catch(()=>{});
               break;
             }catch(e){
               if(at.aborted)return;
@@ -571,8 +590,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
           if(from===undefined&&latest>previousNewest)jump.hidden=false;
         }
         previousNewest=latest;
-        // A row the server now returns (matched by the seq its send was acknowledged with) is no longer "unsent".
-        for(let i=outbox.length-1;i>=0;i--)if(outbox[i].state==='sent'&&rowsBySeq.has(outbox[i].seq)){outbox[i].node?.remove();outbox.splice(i,1);}
+        reconcileSends();
         paintUnsent();
         next.hidden=!(from!==undefined&&more&&seen>=latest&&latest>0);
       };

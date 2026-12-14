@@ -31,6 +31,7 @@ const panCheck=process.env.EVERCRAFT_PAN==='1';
 const queuedRead=process.env.EVERCRAFT_QUEUED_READ==='1';
 const confirmedMarks=[];
 const rotation=process.env.EVERCRAFT_ROTATION==='1'||process.env.EVERCRAFT_RESUME==='1';
+const unreadSend=process.env.EVERCRAFT_UNREAD_SEND==='1';
 const historyFocus=process.env.EVERCRAFT_HISTORY_FOCUS==='1';
 const manyGroups=process.env.EVERCRAFT_GROUP_INBOX==='1';
 let shifted=false,missingGroup=false;
@@ -236,7 +237,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     case 'group.accept':
       assert.equal(viewer,friend);assert.equal(p.invite_id,invite);active=true;data=group;
       messages=Array.from({length:queuedRead||panCheck?3:24},(_,i)=>({seq:24-i,author:owner,body:revisionPreview&&i===0?fullMessage:searchClusters&&i===2?clusterMessage:rotation?'Round '+(24-i)+' — I can bring the spare commander decks. Is everyone still meeting at the store before the first game?':'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
-      if(historyFocus){
+      if(historyFocus||unreadSend){
         backlog=true;
         messages=Array.from({length:65},(_,i)=>({
           seq:229-i*2,author:owner,body:'Unread '+(229-i*2),sent_at:'2026-12-07T04:00:00.000Z'
@@ -254,7 +255,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       if(queuedRead&&viewer===friend)confirmedMarks.push(p.seq);
       if(backlog)marked=Math.max(marked,p.seq);
       data=null;break;
-    case 'group.send':if(!current)return unavailable();data=messages.length+1;messages.unshift({seq:data,author:viewer,body:p.body,sent_at:'2026-12-07T04:00:00.000Z'});break;
+    case 'group.send':if(!current)return unavailable();data=unreadSend?messages[0].seq+1:messages.length+1;messages.unshift({seq:data,author:viewer,body:p.body,sent_at:'2026-12-07T04:00:00.000Z'});break;
     case 'group.leave':assert.equal(viewer,friend);active=false;data=null;break;
     default:return route.fulfill({status:400,headers,json:{data:null}});
     }
@@ -731,6 +732,39 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       console.log(kind,'recent kept its tone and pasted variant inserted fully qualified');
     }
     assert(results.every(Boolean),'Changing skin tone must keep the current page and scroll position');
+    return;
+  }
+  if(unreadSend){
+    const user=b,{screen,p}=user;
+    const log=screen.locator('.social-group-log');
+    await log.getByText('Unread 101',{exact:true}).waitFor();
+    const field=screen.getByRole('textbox',{name:'Message',exact:true});
+    const send=screen.getByRole('button',{name:'Send',exact:true});
+    const bodies=Array.from({length:13},(_,i)=>'Reply while reading '+(i+1));
+    for(const body of bodies){
+      await field.fill(body);await send.tap();
+      if(await field.inputValue())break;
+      await p.waitForFunction(()=>!document.querySelector('li[data-pending="pending"]'));
+    }
+    const sent=messages.filter(m=>m.author===friend).map(m=>m.body).reverse();
+    const pending=await log.locator('li[data-pending]').count();
+    console.log('unread page',{sent:sent.length,pending,marked,top:await log.evaluate(el=>el.scrollTop)});
+    await capture(user,'after-send');
+    assert.deepEqual(sent,bodies);
+    assert.equal(pending,0);
+    assert.equal(marked,0);
+    assert.equal(await log.evaluate(el=>el.scrollTop),0);
+    const next=screen.getByRole('button',{name:'Continue reading'});
+    for(let i=0;i<200&&!await next.isVisible();i++){
+      await log.evaluate(el=>{el.scrollTop+=35;el.dispatchEvent(new Event('wheel'));});
+    }
+    await next.tap();
+    await log.getByText(bodies.at(-1),{exact:true}).waitFor();
+    for(const body of bodies)assert.equal(await log.getByText(body,{exact:true}).count(),1);
+    assert(marked<181);
+    await log.evaluate(el=>el.scrollTop=el.scrollHeight);
+    await capture(user,'latest');
+    console.log('All 13 shown once after continuing, cursor',marked);
     return;
   }
   if(process.env.EVERCRAFT_QUEUE_REJOIN==='1'){

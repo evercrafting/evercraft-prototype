@@ -1,3 +1,9 @@
+## #386 — sending while reading earlier group messages
+
+With 65 unread messages, 12 successful sends filled the queue because their server sequences were beyond the first 40 displayed messages. Release confirmed rows beyond a historical window on acknowledgement and briefly confirm delivery. Keep pending and failed rows, the queue limit, server ordering and the reader's position.
+
+Chromium reproduced the blocked 13th send on 1181e91. Chromium and WebKit passed EVERCRAFT_UNREAD_SEND=1 in tests/installed-group-dm.browser.cjs with all 13 replies displayed once after continuing, no scroll drift or automatic read advancement when sending. Rejoin, queued reads, Home Screen security, cache rollback and 60 regression checks passed locally. Repeat with protected accounts after infrastructure clears paired QA. Keep #383 and #386 intake holds and #117 service gates unchanged.
+
 ## #383 and #386 — retain the emoji grid when changing skin tone
 
 The picker updates tone variants in place, preserving loaded pages, the selected category and the current scroll position. Escape dismisses the tone choices before closing the picker. Exact emoji searches retain the specified tone even when a pasted variant lacks a presentation selector. Recents preserve their original tone.
