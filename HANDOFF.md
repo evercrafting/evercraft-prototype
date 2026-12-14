@@ -1,3 +1,7 @@
+## #422 on #489 — preserve the swipe during pointer capture transfer
+
+A real Chromium touch sequence lost the notification drag when implicit capture moved from the button to the list. Ignore that transfer while the list owns capture and use the release coordinate to decide dismissal. The Pixel 7 profile followed 75 CSS pixels of travel. Short, cancelled and reversed contacts retained the row. WebKit iPhone 13 and Chromium Pixel 7 passed the notification fixtures and Home Screen security. Native touch transfer still needs an installed iPhone check. Keep the independent review and release hold, separate from #383 and #386. Recheck the exact published base and rollback at integration.
+
 ## Retain the #486 shell and compact composition details
 
 On #422 preserve the separate app.js pin for the bell change, the #486 composition sheet and the existing release holds. Recheck both mobile profiles and the rollback before any authorized integration.
@@ -163,6 +167,18 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Finish the paired Directory category rails and match count
+
+`work/directory-fit-count` replaces the boxed number beside Fits my decks with a quiet inline count. The accessible name explains that the count is cards, not the separate selection count of decks. Cards and Commanders now share one secondary rail style instead of letting the old Cards-only transparent border and legacy type override compete. Keep the existing layout, artwork, search, grid and query paths. Availability, matching, filter state, browsing categories and deck selection remain unchanged. Verify the real count with a saved analyzed fixture on both mobile browser engines.
+
+## Finish the sticky Decklist category navigation
+
+`work/decklist-jump-refine` keeps the approved text-only rail, ivory mark, and grouping. It uses the shared graphite surface with one lower separator and no added backdrop. Readable type, stable category widths and a minimum-distance rail-only reveal keep full active labels visible. One deliberate tap owns vertical motion until arrival or manual input; intermediate groups no longer compete with the selected target. Reduced motion stays instant. Verify the real rail (rapid jumps, manual interruptions, last category, regroup, narrow and enlarged display), exact Pages cache assets and same-profile rollback. No deck or account data changes.
+
+## Align the Card Directory discovery controls with New in Magic
+
+`work/directory-control-parity` applies shared neutral graphite control tokens to the existing Cards/Commanders selector, release and discovery categories, Fit My Decks toolbar and action row. Discovery artwork is no longer surrounded by redundant rectangular grid surfaces. Section headings and See All use the existing type and spacing scale. Scope is Card Directory only; New in Magic remains the visual reference and the shared viewer/Analysis sheet are unchanged. No runtime search, personalization, card classification, header artwork or pricing changes. Verify both mobile browsing modes, exact art, narrow widths, and serialized Pages asset/worker rollback.
 
 ## Keep Analysis Composition compact while opening role evidence
 

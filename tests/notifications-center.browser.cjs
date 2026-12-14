@@ -10,7 +10,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
 async function verify(device,engine,options){
  const root=process.cwd(),browser=await engine.launch(options);
  try{
- const ctx=await browser.newContext({...devices[device],serviceWorkers:'block',timezoneId:'UTC'});
+ const recordVideo=process.env.EVERCRAFT_NOTIFY_SHOTS?{dir:process.env.EVERCRAFT_NOTIFY_SHOTS,size:devices[device].viewport}:undefined;
+ const ctx=await browser.newContext({recordVideo,...devices[device],serviceWorkers:'block',timezoneId:'UTC'});
  const peer={id:id(2),display_name:'Rowan Gale',relationship:'friend',handle:'rowan_gale'};
  const photo={id:id(3),display_name:'Mira Vale',relationship:'friend',handle:'mira_vale'};
  const pending={id:id(4),display_name:'Pending sender',relationship:'incoming'};
@@ -65,6 +66,7 @@ async function verify(device,engine,options){
    case 'inbox.mark': for(const a of alerts)if(!p.subject||a.subject_id===p.subject)a.read_at=alerts[0].visible_at;data=null;break;
    case 'messages.read':data=null;break;
    case 'group.list':case 'group.pending':data=[];break;
+   case 'friends.ownCode':data='AB12CD34EF56';break;
    default:return route.fulfill({status:400,headers,json:{data:null}});
   }
   return route.fulfill({headers,json:{data}});
@@ -122,6 +124,33 @@ async function verify(device,engine,options){
  assert.equal(layers.fg,'none');assert.equal(layers.grip,'none');assert.equal(layers.scroll,layers.width);
  if(process.env.EVERCRAFT_NOTIFY_SHOTS)await page.screenshot({path:path.join(process.env.EVERCRAFT_NOTIFY_SHOTS,'notify-'+device.replace(/ /g,'-')+'.png')});
  const mark=()=>calls.filter(p=>p.action==='inbox.mark');
+ if(engine===chromium){
+   // Native touch transfers implicit capture from the nested button to the list.
+   const session=await ctx.newCDPSession(page);
+   const box=await photoRow.locator('button').first().boundingBox();
+   const x=box.x+box.width*.7,y=box.y+box.height/2;
+   const send=(type,dx=0)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'||type==='touchCancel'?[]:[{x:x-dx,y}]});
+   for(const [moves,release] of [[[14,35],'touchEnd'],[[14,50,76],'touchCancel'],[[14,50,76,24],'touchEnd']]){
+     await send('touchStart');
+     for(const dx of moves)await send('touchMove',dx);
+     await send(release);
+     await page.waitForTimeout(190);
+     assert(await photoRow.isVisible());
+     assert.equal(await photoRow.evaluate(el=>el.style.transform),'');
+     assert.equal(mark().length,0);
+   }
+   await send('touchStart');
+   for(const dx of [12,24,40,58,75])await send('touchMove',dx);
+   await page.waitForTimeout(100);
+   const shift=await photoRow.evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).m41);
+   console.log('Native swipe',shift);
+   if(process.env.EVERCRAFT_NOTIFY_SHOTS)await page.screenshot({path:path.join(process.env.EVERCRAFT_NOTIFY_SHOTS,'swipe.png')});
+   await send('touchEnd');
+   await session.detach();
+   assert(Math.abs(shift+75)<1,'the row tracks the native touch through capture transfer');
+   await photoRow.waitFor({state:'hidden',timeout:2000});
+   assert.equal(mark().length,0);
+ }
  const touch=(target,moves)=>{
    const first=moves[0];
    const event=(name,pos)=>target.dispatchEvent(new PointerEvent(name,{bubbles:true,pointerType:'touch',isPrimary:true,pointerId:22,clientX:pos[0],clientY:pos[1]}));

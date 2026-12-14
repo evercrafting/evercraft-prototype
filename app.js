@@ -2637,7 +2637,7 @@ function inboxRowsGesture(sheet){
     if(event.isPrimary)suppressUntil=0;
     if(event.pointerType!=="touch"||!event.isPrimary)return;
     const row=event.target.closest(".notify-row");
-    if(row)drag={row,id:event.pointerId,x:event.clientX,y:event.clientY,dx:0,active:false};
+    if(row)drag={row,id:event.pointerId,x:event.clientX,y:event.clientY,active:false};
   });
   content.addEventListener("pointermove",event=>{
     if(!drag||drag.id!==event.pointerId)return;
@@ -2648,16 +2648,18 @@ function inboxRowsGesture(sheet){
       try{content.setPointerCapture(event.pointerId);}catch{}
     }
     if(drag.active){
-      drag.dx=x;
       if(!matchMedia("(prefers-reduced-motion: reduce)").matches)
         drag.row.style.transform="translateX("+Math.max(-85,Math.min(0,x))+"px)";
     }
   },{passive:true});
   function end(event){
     if(!drag||drag.id!==event.pointerId)return;
+    // Transferring implicit touch capture from the row button to the list
+    // dispatches a bubbling loss on the button before the next move.
+    if(event.type==="lostpointercapture"&&content.hasPointerCapture(event.pointerId))return;
     const held=drag;drag=null;
     if(held.active)suppressUntil=performance.now()+300;
-    if(event.type==="pointerup"&&held.active&&held.dx< -59)hideInboxRow(held.row,sheet);
+    if(event.type==="pointerup"&&held.active&&event.clientX-held.x< -59)hideInboxRow(held.row,sheet);
     else held.row.style.transform="";
   }
   for(const event of ["pointerup","pointercancel","lostpointercapture"])content.addEventListener(event,end);
@@ -6857,6 +6859,7 @@ function updateDecklistMembership(slug,scroll=re()){
     if(!deckSaveEqual(current,[...sections,"Tokens"])){
       const left=jump.scrollLeft;
       jump.innerHTML=decklistJumpButtons(sections);
+      decklistRailDestinations.delete(jump);
       jump.scrollLeft=left;
       qn.active=null;
     }else for(const label of jump.querySelectorAll("[data-cnt]"))label.textContent=label.dataset.cnt==="Tokens"?on().length:Wa(decklistCards(label.dataset.cnt));
@@ -6913,27 +6916,43 @@ function removeDecklistCard(slug){
   document.getElementById("ubundo")?.focus({preventScroll:true});
   ua();
 }
-function Pr(e,t){if(!t&&F[e]&&!b.qty[e]){updateDecklistMembership(e);return}if(t){var n=bi();if(H(!0),n){var a=document.getElementById(n.id);if(a){var r=a.getBoundingClientRect().top-n.top;Math.abs(r)>.5&&Vn(r)}}return}var s=document.getElementById("g-"+e);if(s){var i=F[e],l=s.closest(".dsec").id.slice(4),c=document.createElement("div");c.innerHTML=Oi(i,l),s.replaceWith(c.firstChild)}else{Pr(e,!0);return}pa().forEach(function(p){var y=document.querySelector("#sec-"+p+" .dsec-h");y&&(y.innerHTML=qi(p,y.tagName!=="BUTTON"));var v=document.querySelector('[data-cnt="'+p+'"]');v&&(v.textContent=Wa(decklistCards(p)))});var d=document.getElementById("decklist-stats");d&&(d.innerHTML=Pi());var f=document.getElementById("vstrip");f&&(f.innerHTML=ji()),Tn()}function On(e,t){if(typeof Go=="function"&&setTimeout(Go,0),M.base==="list"&&!t){var n=document.getElementById("g-"+e);Pr(e,!n)}else M.base==="list"?Pr(e,!0):document.querySelector(".viewer")?Tn():H(!0);Xt(),ua()}function Ri(e){var t=document.getElementById("sec-"+e);if(t){var n=t.querySelector(".dsec-h"),a=n.getBoundingClientRect().top,r=document.getElementById("listmain");r&&(r.style.minHeight=Math.max(r.offsetHeight,parseFloat(r.style.minHeight)||0)+"px");var s=!t.classList.contains("closed");t.classList.toggle("closed",s),b.closed[e]=s,n.setAttribute("aria-expanded",!s);var i=n.getBoundingClientRect().top-a;Math.abs(i)>.5&&Vn(i)}}var qn={lock:0,active:null};function rf(){var e=document.querySelector(".tools");return e?e.getBoundingClientRect().bottom:0}function Ni(section){
+function Pr(e,t){if(!t&&F[e]&&!b.qty[e]){updateDecklistMembership(e);return}if(t){var n=bi();if(H(!0),n){var a=document.getElementById(n.id);if(a){var r=a.getBoundingClientRect().top-n.top;Math.abs(r)>.5&&Vn(r)}}return}var s=document.getElementById("g-"+e);if(s){var i=F[e],l=s.closest(".dsec").id.slice(4),c=document.createElement("div");c.innerHTML=Oi(i,l),s.replaceWith(c.firstChild)}else{Pr(e,!0);return}pa().forEach(function(p){var y=document.querySelector("#sec-"+p+" .dsec-h");y&&(y.innerHTML=qi(p,y.tagName!=="BUTTON"));var v=document.querySelector('[data-cnt="'+p+'"]');v&&(v.textContent=Wa(decklistCards(p)))});var d=document.getElementById("decklist-stats");d&&(d.innerHTML=Pi());var f=document.getElementById("vstrip");f&&(f.innerHTML=ji()),Tn()}function On(e,t){if(typeof Go=="function"&&setTimeout(Go,0),M.base==="list"&&!t){var n=document.getElementById("g-"+e);Pr(e,!n)}else M.base==="list"?Pr(e,!0):document.querySelector(".viewer")?Tn():H(!0);Xt(),ua()}function Ri(e){var t=document.getElementById("sec-"+e);if(t){var n=t.querySelector(".dsec-h"),a=n.getBoundingClientRect().top,r=document.getElementById("listmain");r&&(r.style.minHeight=Math.max(r.offsetHeight,parseFloat(r.style.minHeight)||0)+"px");var s=!t.classList.contains("closed");t.classList.toggle("closed",s),b.closed[e]=s,n.setAttribute("aria-expanded",!s);var i=n.getBoundingClientRect().top-a;Math.abs(i)>.5&&Vn(i)}}var qn={jump:null,active:null};function rf(){var e=document.querySelector(".tools");return e?e.getBoundingClientRect().bottom:0}const decklistRailDestinations=new WeakMap();
+function revealDecklistCategory(rail,active){
+  if(!active)return;
+  // Scroll only this rail. Use the destination of an in-flight move when
+  // deciding whether a new category actually needs another horizontal move.
+  const from=rail.scrollLeft, width=rail.clientWidth;
+  const max=Math.max(0,rail.scrollWidth-width);
+  const destination=Math.min(max,decklistRailDestinations.get(rail)??from);
+  const left=active.offsetLeft,right=left+active.offsetWidth;
+  const edge=7;
+  if(left>=destination+edge-1&&right<=destination+width-edge+1)return;
+  const next=Math.max(0,Math.min(max,left<destination+edge-1?left-edge:right-width+edge));
+  if(Math.abs(next-destination)<.5)return;
+  decklistRailDestinations.set(rail,next);
+  rail.scrollTo({left:next,behavior:decklistScrollBehavior()});
+}
+function Ni(section){
   if(qn.active===section)return;
   const rail=document.getElementById("jump");
   if(!rail)return;
   qn.active=section;
-  const buttons=[...rail.querySelectorAll("button[data-jump]")];
-  const active=buttons.find(button=>button.dataset.jump===section);
-  // Keep the active label visible without scrolling the parent Decklist.
-  let horizontal=rail.scrollLeft;
+  const previous=rail.querySelector('[aria-current="true"]');
+  const active=[...rail.querySelectorAll("button[data-jump]")].find(button=>button.dataset.jump===section);
+  revealDecklistCategory(rail,active);
+  if(previous&&previous!==active){
+    previous.classList.remove("on");
+    previous.setAttribute("aria-current","false");
+  }
   if(active){
-    const left=active.offsetLeft,right=left+active.offsetWidth,width=rail.clientWidth;
-    if(left<horizontal+3)horizontal=Math.max(0,left-4);
-    else if(right>horizontal+width-5)horizontal=right-width+6;
+    active.classList.add("on");
+    active.setAttribute("aria-current","true");
   }
-  for(const button of buttons){
-    const selected=button===active;
-    button.classList.toggle("on",selected);
-    if(selected)button.setAttribute("aria-current","true");
-    else button.setAttribute("aria-current","false");
-  }
-  if(Math.abs(horizontal-rail.scrollLeft)>.5)rail.scrollTo({left:horizontal,behavior:"instant"});
+}
+function clearDecklistJump(){
+  if(!qn.jump)return;
+  clearTimeout(qn.jump.timer);
+  qn.jump=null;
 }
 function decklistHeaderInset(){
   if(!matchMedia("(max-width:700px)").matches)
@@ -6949,12 +6968,42 @@ function Kt(){
   var main=document.getElementById("listmain"),header=document.getElementById("listchrome");
   var button=document.getElementById("decklist-return");
   if(main){
-    const unlock=()=>{qn.lock=0};
-    main.addEventListener("touchstart",unlock,{passive:true});
-    main.addEventListener("wheel",unlock,{passive:true});
+    const rail=document.getElementById("jump");
+    const interrupt=()=>{
+      if(qn.jump?.main!==main)return;
+      clearDecklistJump();
+      main.scrollTo({top:main.scrollTop,behavior:"instant"});
+      ha();
+    };
+    main.addEventListener("touchmove",event=>{if(!rail?.contains(event.target))interrupt()},{passive:true});
+    main.addEventListener("wheel",event=>{
+      if(Math.abs(event.deltaY)>Math.abs(event.deltaX))interrupt();
+    },{passive:true});
     main.addEventListener("keydown",event=>{
-      if(["ArrowUp","ArrowDown","PageUp","PageDown","Home","End"].includes(event.key))unlock();
+      if(["ArrowUp","ArrowDown","PageUp","PageDown","Home","End"].includes(event.key))interrupt();
     });
+    if(rail){
+      const settled=()=>{
+        const destination=decklistRailDestinations.get(rail);
+        if(destination!==undefined&&Math.abs(rail.scrollLeft-destination)<1)decklistRailDestinations.delete(rail);
+      };
+      rail.addEventListener("scroll",settled,{passive:true});
+      const takeRail=()=>decklistRailDestinations.delete(rail);
+      rail.addEventListener("touchmove",takeRail,{passive:true});
+      rail.addEventListener("wheel",takeRail,{passive:true});
+      rail.addEventListener("focusin",takeRail);
+      // Recheck if the phone rotates or the window resizes, without moving
+      // the vertical scroll owner or attaching a persistent window listener.
+      const resize=new ResizeObserver(entries=>{
+        if(!rail.isConnected){resize.disconnect();return}
+        const width=entries[0].contentRect.width;
+        if(width===lastWidth)return;
+        lastWidth=width;
+        revealDecklistCategory(rail,rail.querySelector('[aria-current="true"]'));
+      });
+      let lastWidth=-1;
+      resize.observe(rail);
+    }
   }
   if(!main||!header||!button)return;
   function sync(){
@@ -6962,6 +7011,7 @@ function Kt(){
   }
   main.addEventListener("scroll",sync,{passive:true});
   button.addEventListener("click",function(){
+    clearDecklistJump();
     header.querySelector(".bar a")?.focus({preventScroll:true});
     ve(0,{behavior:decklistScrollBehavior()});
   });
@@ -6970,15 +7020,33 @@ function Kt(){
 function pd(section){
   var target=document.getElementById("sec-"+section),main=document.getElementById("listmain");
   if(!target||!main)return;
-  Ni(section);
-  qn.lock=performance.now()+900;
+  clearDecklistJump();
   if(b.closed[section])Ri(section);
-  var top=target.getBoundingClientRect().top-main.getBoundingClientRect().top+main.scrollTop;
-  ve(top-decklistHeaderInset()-4,{behavior:decklistScrollBehavior()});
+  Ni(section);
+  const top=target.getBoundingClientRect().top-main.getBoundingClientRect().top+main.scrollTop;
+  const goal=Math.max(0,Math.min(main.scrollHeight-main.clientHeight,top-decklistHeaderInset()-4));
+  const behavior=decklistScrollBehavior();
+  if(behavior==="smooth"&&Math.abs(main.scrollTop-goal)>1){
+    // During one deliberate jump, don't sweep the underline through all
+    // intermediate sections. End on arrival or the user's next vertical gesture.
+    const jump={main,goal,timer:0};
+    qn.jump=jump;
+    jump.timer=setTimeout(()=>{
+      if(qn.jump!==jump)return;
+      clearDecklistJump();
+      if(main.isConnected)ha();
+    },900);
+  }
+  ve(goal,{behavior});
+  if(!qn.jump)ha();
 }
 function ha(){
-  if(M.base!=="list"||performance.now()<qn.lock)return;
+  if(M.base!=="list")return;
   const main=document.getElementById("listmain");
+  if(qn.jump?.main===main){
+    if(Math.abs(main.scrollTop-qn.jump.goal)>1)return;
+    clearDecklistJump();
+  }
   const sections=document.getElementById("decklist-results")?.children;
   if(!main||!sections)return;
   const rail=document.getElementById("decklist-jumpbar");
@@ -12237,7 +12305,7 @@ function bindCommanderBrowse(input,results){
   if(commanderBrowse.scroll)requestAnimationFrame(()=>screen.isConnected&&(screen.scrollTop=commanderBrowse.scroll));
   screen.addEventListener("scroll",()=>{if(screen.isConnected)commanderBrowse.scroll=screen.scrollTop},{passive:true});
   const tabs={"for-you":"For You",new:"New",all:"All"};
-  const toolbar=()=>'<div class="commander-toolbar"><div class="seg commander-tabs" role="group" aria-label="Commander browsing">'+
+  const toolbar=()=>'<div class="commander-toolbar"><div class="seg commander-tabs directory-category-rail" role="group" aria-label="Commander browsing">'+
     Object.entries(tabs).map(([value,label])=>'<button type="button" data-commander-tab="'+value+'" aria-pressed="'+(commanderBrowse.tab===value)+'">'+label+'</button>').join("")+
     '</div>'+
     '<div class="directory-layout" role="group" aria-label="Commander layout">'+["list","grid"].map(mode=>'<button type="button" class="ec-action ec-action--icon" data-commander-layout="'+mode+'" aria-pressed="'+((h.prefs.cxLayout==="list"?"list":"grid")===mode)+
@@ -12521,12 +12589,14 @@ function directoryEmpty(title,detail,actions=""){
 }
 function directoryToolbar(view,allDecks,decks,count=null,status=""){
   const list=h.prefs.cxLayout==="list",fits=!!h.prefs.cxFits;
-  return '<div class="directory-toolbar"><div class="seg directory-tabs" role="tablist" aria-label="Discover">'+
+  const hasCount=Number.isInteger(count)&&decks.length>0;
+  const fitLabel="Fits my decks"+(hasCount?", "+count+" matching "+(count===1?"card":"cards"):"");
+  return '<div class="directory-toolbar"><div class="seg directory-tabs directory-category-rail" role="tablist" aria-label="Discover">'+
     Object.keys(La).map(key=>'<button role="tab" id="directory-tab-'+key+'" aria-controls="directory-panel" tabindex="'+((key===view||view==="search"&&key===(h.prefs.cxView||"released"))?"0":"-1")+
       '" aria-selected="'+(key===view)+'" class="'+(key===view?"on":"")+'" data-a="cxv" data-v="'+key+'">'+La[key]+'</button>').join("")+
     '</div><div class="directory-tools">'+(view==="printings"?'<span class="directory-tools-note">Printings for your decks</span>':
-      '<button class="chip cxfit'+(fits?" on":"")+'" data-a="cxfits" aria-pressed="'+fits+'">'+(fits?m.check:"")+
-      'Fits my decks'+(Number.isInteger(count)&&decks.length?'<span class="n">'+count+'</span>':"")+'</button>'+
+      '<button class="chip cxfit'+(fits?" on":"")+'" data-a="cxfits" aria-pressed="'+fits+'" aria-label="'+o(fitLabel)+'">'+(fits?m.check:"")+
+      'Fits my decks'+(hasCount?'<span class="directory-match-count" aria-hidden="true">('+count+')</span>':"")+'</button>'+
       '<button type="button" class="directory-deck-button" data-a="cxfitmanage" aria-haspopup="dialog" aria-label="Choose analyzed decks, '+decks.length+' selected">'+
       (allDecks.length?decks.length+' '+(decks.length===1?"deck":"decks"):"Decks")+m.down+'</button>')+
     '<div class="directory-layout" role="group" aria-label="Card layout">'+["list","grid"].map(layout=>'<button type="button" class="ec-action ec-action--icon" data-a="cxlayout" data-v="'+layout+
@@ -17329,7 +17399,7 @@ function releaseScreenEffects(){
 const primaryCaptionRoutes=new Set(["home","decks","tools","cards","new"]);
 // A redraw may preserve an existing scroll position. A route entry already
 // captured the previous screen's offset in Gn and computes its own restore.
-function H(e){var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base]()),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,qn.lock=0,ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;const primaryEntry=e.base!==M.base&&primaryCaptionRoutes.has(e.base);if(e.base!==M.base)cancelPrimaryEntrance();if(e.base!==M.base||e.id!==M.id)caesarChat?.close();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
+function H(e){var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base]()),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;const primaryEntry=e.base!==M.base&&primaryCaptionRoutes.has(e.base);if(e.base!==M.base)cancelPrimaryEntrance();if(e.base!==M.base||e.id!==M.id)caesarChat?.close();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
   if(e.base==="play"&&E)syncPlaytestDeck();
   H(!1);
   if(et[e.base]){
