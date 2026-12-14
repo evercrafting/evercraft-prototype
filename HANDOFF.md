@@ -1,3 +1,7 @@
+## Keep the enlarged preview backdrop and primary artwork steady
+
+`work/steady-preview-art` keeps the Directory and New Releases fullscreen matte opaque until the existing decoded-card handoff, and keeps the matte opaque when any card is zoomed. Card movement, focus, printing selection, swipe history, prices and saved data retain their existing contracts. Primary-page idle warmup selects and decodes the same viewport/DPR rendition as the visible banner, one route at a time after the active image, without blocking route rendering. No artwork, shell geometry, status-edge sampler or native blur policy changes.
+
 ## Restore the Deck Overview commander-card thumbnail and credit placement
 
 Deck Overview uses the original left-hand tappable commander-card thumbnails at their existing responsive dimensions. The artist credit is plain readable type at the right edge of that artwork row, with no opaque badge. Partner prints, current cover details and the exact shared viewer continue to use existing paths. All other Overview, score and shell behavior is unchanged. Verify mobile Chromium and WebKit, exact shell assets and worker rollback before serialized Pages publication.
