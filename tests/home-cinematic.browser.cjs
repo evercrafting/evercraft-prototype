@@ -55,10 +55,13 @@ async function run(base,engine,width,decks){
       assert.match(page.url(),/#\/import/);
       await page.goBack();
       await page.getByRole("heading",{name:"Home",exact:true}).waitFor();
-      const build=discovery.getByRole("button",{name:/Build a deck with Gandalf/});
-      await build.tap();
+      assert.equal(await discovery.getByRole("button",{name:/Build a deck with/}).count(),0);
+      const selected=discovery.locator("[data-key]").first();
+      const selectedName=await selected.locator("b").innerText();
+      await selected.tap();
+      await page.locator(".cdsheet").getByRole("button",{name:"Build a deck with "+selectedName,exact:true}).tap();
       await page.getByRole("heading",{name:"Build from scratch"}).waitFor();
-      assert.equal(await page.locator(".scratch-builder .ndc b").innerText(),"Gandalf the White");
+      assert.equal(await page.locator(".scratch-builder .ndc b").innerText(),selectedName);
       await page.locator(".scratch-builder").getByRole("button",{name:"Close",exact:true}).tap();
     }else{
       const featured=page.locator("#dt-feature");
