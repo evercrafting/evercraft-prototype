@@ -1,3 +1,4 @@
+const {browseSynergies,findSynergyOnPage}=require("./support/upgrades-ui.cjs");
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {useLocalLibrary,serveHomeScreen}=require("./support/local-home-screen.cjs");
@@ -78,7 +79,8 @@ async function main(){
     },order);
     await page.goto(server.base+"?art-queue=1#/upgrades/gisa");
     const section=page.locator(".synergy-candidates");
-    await section.locator("summary").tap();
+    if(baseline)await section.locator("summary").tap();
+    else await section.getByRole("heading",{name:"Best Synergies"}).waitFor();
     try{
       const ready=page.locator('[data-synergy-name="Queue Fixture 2"] img');
       if(baseline){
@@ -92,9 +94,9 @@ async function main(){
       assert((await ready.getAttribute("src")).includes("/small/"));
       assert.equal(requests.filter(path=>path.includes("/23d621d4-")&&path.startsWith("/large/")).length,0);
     }finally{releaseSlow()}
-    await section.getByRole("button",{name:/Show more/}).tap();
+    const browse=await browseSynergies(page);
     // Enter one card before the reported card and swipe/navigate into the cold, missing-metadata slot.
-    const prior=page.locator('[data-synergy-name="Queue Fixture 37"]');
+    const prior=await findSynergyOnPage(browse,"Queue Fixture 37");
     await prior.scrollIntoViewIfNeeded();
     allowFull=true;
     await prior.tap();

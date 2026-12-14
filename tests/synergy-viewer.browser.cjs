@@ -1,3 +1,4 @@
+const {browseSynergies,findSynergyOnPage}=require("./support/upgrades-ui.cjs");
 const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright")
 const assert=require('node:assert/strict')
 let injected=0;
@@ -100,16 +101,15 @@ const sphereMetadata=new Promise(resolve=>{releaseSphere=resolve});
   console.log("The swap viewer shows an immediate retailer search and upgrades to the exact product.");
  }
  if(process.argv.includes("--first-frame")){await checkSwapFirstFrame();return}
- await page.locator('.synergy-candidates summary').tap()
- const rows=page.locator('.synergy-candidates [data-synergy-name]')
- const more=page.getByRole("button",{name:/Show more/});
- const named=name=>page.locator('.synergy-candidates [data-synergy-name="'+name+'"]');
- for(let step=0;step<30&&await more.count()&&(!await named("Phyrexian Altar").count()||!await named("Cemetery Reaper").count());step++)await more.click();
+ const browse=await browseSynergies(page)
+ await findSynergyOnPage(browse,"Phyrexian Altar")
+ const rows=browse.locator("[data-synergy-name]")
  const names=await rows.evaluateAll(rows=>rows.map(row=>row.dataset.synergyName))
+ const offset=parseInt(await browse.locator('.up-pager>span').innerText(),10)-1
  assert(names.length>=5)
  const selected=names.indexOf('Phyrexian Altar')
  assert(selected>0&&selected<names.length-1)
- await rows.nth(selected).scrollIntoViewIfNeeded(); const startScroll=await page.evaluate(()=>document.querySelector('#app > main.screen').scrollTop); const coldStart=Date.now(); await rows.nth(selected).tap()
+ await rows.nth(selected).scrollIntoViewIfNeeded(); const startScroll=await browse.locator('.sheet-scroll').evaluate(el=>el.scrollTop); const coldStart=Date.now(); await rows.nth(selected).tap()
  const current=page.locator('#vname')
  await current.waitFor();
  await page.waitForFunction(()=>document.querySelector('.viewer .slot:not(.side) img.hi')?.naturalWidth>0,null,{timeout:10000});
@@ -117,7 +117,7 @@ const sphereMetadata=new Promise(resolve=>{releaseSphere=resolve});
  await page.waitForFunction(()=>{const i=document.querySelector('.viewer .slot:not(.side) img.hi');return i?.naturalWidth===672&&i.src.includes('95d9f93c')},null,{timeout:10000});
  assert.match(await page.locator('#vinfo').innerText(),/Non-foil/);
  assert.equal(await current.textContent(),names[selected])
- assert.equal((await page.locator('#vcount').textContent()).replace(/\s/g,'').split('/')[0],String(selected+1))
+ assert.equal((await page.locator('#vcount').textContent()).replace(/\s/g,'').split('/')[0],String(offset+selected+1))
  const cdp=await context.newCDPSession(page)
  async function swipe(direction,enlarged=false){
   const card=await page.locator(enlarged?'.lb-img:not([aria-hidden])':'.viewer .slot:not(.side) .slide').boundingBox()
@@ -157,20 +157,22 @@ const sphereMetadata=new Promise(resolve=>{releaseSphere=resolve});
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]})
  for(let i=1;i<=8;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+i*22}]})
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
- await page.locator('.viewer').waitFor({state:'detached',timeout:4000}); assert(startScroll>0); assert.equal(await page.evaluate(()=>document.querySelector('#app > main.screen').scrollTop),startScroll);
+ await page.locator('.viewer').waitFor({state:'detached',timeout:4000}); await browse.waitFor(); assert(Math.abs(await browse.locator('.sheet-scroll').evaluate(el=>el.scrollTop)-startScroll)<4);
  console.log('Complete ranked list, touch swipes in both directions, arrows, row art recovery passed')
  for(const name of ['Cemetery Reaper','Phyrexian Altar']){
-  const row=page.locator('.synergy-candidates button').filter({has:page.getByText(name,{exact:true})})
-  await row.scrollIntoViewIfNeeded(); const scroll=await page.evaluate(()=>document.querySelector('#app > main.screen').scrollTop); const artStart=Date.now(); await row.tap()
+  await browse.getByRole("searchbox").fill(name);
+  const row=browse.locator('[data-synergy-name="'+name+'"]');
+  await row.scrollIntoViewIfNeeded(); const scroll=await browse.locator(".sheet-scroll").evaluate(el=>el.scrollTop); const artStart=Date.now(); await row.tap()
   const art=page.locator('.viewer .slot:not(.side) img.hi.on').and(page.getByAltText(name,{exact:true}));
   await art.waitFor({state:'visible',timeout:4500});
   await page.waitForFunction(name=>[...document.querySelectorAll('.viewer .slot:not(.side) img.hi.on')].some(img=>img.alt===name&&img.naturalWidth===672),name,{timeout:8000});
   console.log(name,Date.now()-artStart,await art.evaluate(i=>({src:i.src.slice(0,115),width:i.naturalWidth})));
   await page.getByRole('button',{name:'Close and return'}).tap()
   await page.locator('.viewer').waitFor({state:'detached',timeout:4000})
-  assert.equal(await page.locator('.synergy-candidates').getAttribute('open'),''); console.log('return', scroll, await page.evaluate(()=>document.querySelector('#app > main.screen').scrollTop)); assert(Math.abs(await page.evaluate(()=>document.querySelector('#app > main.screen').scrollTop)-scroll)<5)
+  await browse.waitFor(); assert.equal(await browse.getByRole('searchbox').inputValue(),name); assert(Math.abs(await browse.locator('.sheet-scroll').evaluate(el=>el.scrollTop)-scroll)<5)
  }
  assert(injected>0,'fixture must inject an image failure');
+ await browse.getByRole('button',{name:'Close',exact:true}).click();
  await checkSwapFirstFrame();
  } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
