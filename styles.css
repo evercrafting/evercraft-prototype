@@ -2436,6 +2436,11 @@ body .ec-notice[inert] { pointer-events:none }
 .card-viewer-grip{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
 .card-viewer-hint{display:block;color:#dadcdec9;font-size:10px;line-height:12px;pointer-events:none}
 .lb:is(.is-card-pulling,.is-shared-moving) .lb-bg{transition:none}
+/* Only the card should move. Keep a solid matte until the preview handoff,
+   and never expose underlying content during an actual zoom/pan. */
+.lb[data-steady-matte] .lb-bg,
+.lb[data-zoom]:not([data-zoom="1"],[data-zoom="1.00"]) .lb-bg{opacity:1!important}
+
 
 /* Material taken from the existing EverCraft sidebar. The tint, saturation,
    edge and depth are shared; only opacity/blur budgets vary by surface. */
