@@ -677,15 +677,11 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
 #dock .cap a.on{background:rgba(var(--chrome-accent-rgb),.16)}
 
 /* One artwork surface keeps the Decklist title and controls visually connected. */
-body.chrome .list-chrome{
-  position:sticky;
-  top:0;
-  z-index:20;
-  background:var(--bg);
-}
+#listmain .decklist-head-stack{position:sticky;top:0;z-index:20}
+body.chrome .list-chrome{position:relative;background:var(--bg)}
 .decklist-return{display:none}
 @media(max-width:700px){
-  body.chrome .list-chrome{position:relative}
+  #listmain .decklist-head-stack{display:contents}
   .decklist-return:not([hidden]){
     display:grid;
     place-items:center;
@@ -816,24 +812,6 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .list-chrome .trow .search input::placeholder{color:#c5c8d0}
 .list-chrome .trow>.search,.list-chrome .trow>.addbtn{height:44px;border-radius:12px}
 .list-chrome .addbtn{white-space:nowrap;padding-inline:11px}
-.list-chrome .jump{
-  margin:8px -12px 0;
-  padding-inline:12px;
-  scroll-padding-inline:12px 24px;
-  -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 14px),transparent);
-  mask-image:linear-gradient(to right,#000 calc(100% - 14px),transparent);
-}
-.list-chrome .jump button{
-  height:44px;
-  background:rgba(var(--bg-rgb),.55);
-  border-color:rgba(255,255,255,.11);
-}
-.list-chrome .jump button.on{
-  background:linear-gradient(rgba(var(--chrome-accent-rgb),.17),rgba(var(--chrome-accent-rgb),.17)),rgba(var(--bg-rgb),.76);
-  border-color:rgba(var(--chrome-accent-rgb),.48);
-  color:var(--text);
-}
-
 /* Analysis keeps the fire in its own stage and the controls on a quieter surface. */
 .analysis-screen { --analysis-edge: #2c303e; --analysis-surface: #151821; }
 .analysis-screen > .sec {
@@ -2315,6 +2293,8 @@ body .toast.ec-notice.success-toast { padding:9px 13px; border-radius:999px }
 .success-toast .ec-notice-icon { color:#bbd5c4 }
 .ec-notice-important .ec-notice-icon { color:#e8c88d }
 .ec-notice-copy { min-width:0 }
+/* Keep the compact artwork-save confirmation intact even at fractional widths. */
+.ec-notice-compact-save .ec-notice-copy { flex:none; white-space:nowrap; overflow-wrap:normal }
 .ec-notice-title { font-weight:640 }
 .ec-notice-title b { font-weight:inherit }
 .ec-notice-detail { display:block; margin-top:2px; color:#d0d3d6; font-size:.8125rem }
@@ -3252,12 +3232,40 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 #listmain .decklist-clear-find svg{width:15px;height:15px}
 #listmain .trow{gap:6px}
 #listmain .trow>.addbtn{margin-inline-start:0;padding-inline:9px}
-#listmain .decklist-category-tools{display:flex;align-items:center;gap:5px;margin-top:3px}
-#listmain .decklist-category-tools>.jump{flex:1;min-width:0;margin:0;padding:0 7px 0 0;scroll-padding-inline:0 7px;position:relative;mask-image:linear-gradient(to right,#000 calc(100% - 7px),transparent)}
+#listmain .decklist-jumpbar{
+  padding:5px 12px 1px;
+  background:var(--bg);
+}
+@media(max-width:700px){
+  #listmain .decklist-jumpbar{position:sticky;top:var(--sat);z-index:20}
+}
+#listmain .decklist-category-tools{
+  display:grid;grid-template-columns:minmax(0,1fr) 44px;
+  grid-template-rows:auto 44px;column-gap:5px;
+}
+#listmain .decklist-jump-label{
+  grid-column:1;grid-row:1;color:var(--muted);font-size:11px;font-weight:550;
+}
+#listmain .decklist-category-tools>.jump{
+  grid-column:1;grid-row:2;min-width:0;margin:0;padding:0 3px;
+  gap:14px;scroll-padding-inline:3px;position:relative;overscroll-behavior-inline:contain;
+}
 #listmain .decklist-category-tools>.jump::after{display:none}
-#listmain .jump button{height:44px;background:none;border:1px solid transparent;border-radius:9px;padding-inline:8px}
-#listmain .jump button.on{background:rgba(var(--bg-rgb),.66);border-color:rgba(255,255,255,.15)}
-#listmain .decklist-options{display:grid;place-items:center;width:44px;height:44px;flex:none;padding:0;border:0;border-radius:10px;background:rgba(var(--bg-rgb),.62);color:var(--text)}
+#listmain .jump button{
+  height:44px;position:relative;background:none;border:0;border-radius:0;
+  padding:0;color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap;
+}
+#listmain .jump button.on{color:var(--text)}
+#listmain .jump button .n{color:var(--muted);font-weight:500}
+#listmain .jump button.on::after{
+  content:"";position:absolute;inset:auto 0 4px;height:2px;background:var(--chrome-accent);
+}
+#listmain .jump button:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-2px}
+#listmain .decklist-options{
+  grid-column:2;grid-row:1 / span 2;align-self:start;
+  display:grid;place-items:center;width:44px;height:44px;flex:none;padding:0;
+  border:0;border-radius:10px;background:rgba(var(--bg-rgb),.62);color:var(--text);
+}
 #listmain .decklist-options svg{width:19px;height:19px}
 #listmain .decklist-options circle{fill:var(--bg)}
 #listmain .decklist-selection-bar{display:none}
