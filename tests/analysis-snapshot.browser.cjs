@@ -48,7 +48,7 @@ async function main() {
       assert.equal(await page.locator(".analysis-summary #analysis-completion").innerText(),"Analysis ready");
       if(id==="gisa")assert.match(await page.locator(".analysis-hero-plan strong").innerText(),/Aristocrats/);
       await page.getByRole("heading", { name: "Deck Composition" }).waitFor();
-      assert.match(await page.locator("#anlands").innerText(), /lands \+ \d+ land-face MDFC/);
+      assert.match(await page.locator("#anlands").innerText(), /lands \+ \d+ MDFC/);
       await page.getByRole("button", { name: /Assessed bracket/ }).click();
       assert.equal(await page.locator("#bracket h2").evaluate(heading => document.activeElement === heading), true);
       await page.getByText("All card roles", {exact:true}).click();

@@ -89,7 +89,7 @@ const deckId=process.env.EVERCRAFT_ANALYZER_DECK||"gisa";
   await page.keyboard.press("Escape");await page.locator(".viewer").waitFor({state:"hidden"});
   await page.waitForFunction(scroll=>Math.abs(window.scrollY-scroll)<=1,priorWindowScroll);
   const metrics=page.locator(".analysis-metrics");
-  for(const [label,key] of [["Ramp","ramp"],["Card draw","draw"],["Targeted answers","removal"],["Board wipes","wipe"]]){
+  for(const [label,key] of [["Ramp","ramp"],["Card draw","draw"],["Targeted interaction","removal"],["Board wipes","wipe"]]){
    const tile=metrics.locator("details").filter({has:page.getByText(label,{exact:true})});
    assert.equal(Number(await tile.locator("summary b").innerText()),run.engine.roleCounts[key]);
    await tile.locator("summary").click();
@@ -110,7 +110,7 @@ const deckId=process.env.EVERCRAFT_ANALYZER_DECK||"gisa";
   assert.equal(await page.locator(".analysis-curve-bars div").count(),8);
   await page.getByText("See land cards",{exact:true}).click();
   await page.locator(".analysis-mana button[data-card]").first().waitFor();
-  assert.match(await page.locator("#anlands").innerText(),/lands \+ \d+ land-face MDFC/);
+  assert.match(await page.locator("#anlands").innerText(),/lands \+ \d+ MDFC/);
   assert.equal(await page.getByRole("navigation",{name:"Analysis sections"}).count(),0);
   assert.equal(await page.locator("#analyzer-beta").count(),0);
   const sections=await page.locator(".analysis-screen > section > h2").allTextContents();
