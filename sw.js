@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.username2-touch1-motion1-emoji1-hold1-chat1-library-heading1-social-header1-library-display1-tools-heading1-home-greeting-stack1-home-title-scale1-username-lowercase1-library-motion1-page-title-motion1-library-stationary-fade1-score-profile1-username-help1-score-spacing1-phone-signin2-red-header1-red-menu1-printing-save1-score-sheet1-token-grid1-overview-score1-in-app-feedback1-profile-save1-profile-confirm2-printing-dates1-scan-camera-recovery1-caesar-dm1-composer-focus1-manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-cart-gap1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-verified-handle1-profile-gif-warm1-home-launch1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-tools-center1-camera-reopen1-social-return1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-messaging-bundle18-avatar-share1-guest2-unread-blue1-frame-illustration6-deck-stat-chip1-library-possessive1-card-pricing1-synergy-art1-deck-market-cover1-stable1-commander-framing6-source-recovery1-deck-save-rebase1-deck-new-badge1-deck-save-label1-deck-removal1-land-token-headings1-floating-notices1-card-panel1-card-glass2-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-close-handoff1-frost-boundary1-notice-center1-cinematic-region1-viewer-ownership1-primary-header-owner1-bell-focus1-sidebar-material1-discovery-editorial1-discovery-refinement1-product-editorial1-directory-presentation1-new-releases1-compact-directory-prices1-release-visual-finish1-directory-recommendations1-analyzer-dashboard1-deck-context1-directory-finish1-exact-card-art1-dpr-rails1-release-actions1-card-detail-deck-selector1-lair-announcement-recovery1-directory-title-motion1-wind-viewer-return4-decklist-controls1-deck-adder1-search-fields1-card-browse-surface1-analyzer-polish1-overview-playtest-auto1-home-cinematic1-directory-search-skin1-approved-three-art2-original-search1-final-five-3x2-1-upper-crystal4-library-stable-search1-commander-discovery2-deck-graphite1-primary-type-motion1-compass-explore2-directory-numeric1-upgrades-workspace1-directory-final1-new-releases-editorial1-upgrades-browser-controls1-upgrades-direction1-primary-entry1-sidebar-layer1-explore-steady1-sidebar-appearance1-primary-ready1-overlay-sharp-browse4-primary-stable1-readiness-shell1-foreground-probe1-up-arrow1-status-sampler1-analysis-dashboard2-tools-material1-overview-material1-deck-intelligence1-card-release-viewer1.overview-synergy1.overview-card-credit1-steady-art1';
+var V='ec5.0.username2-touch1-motion1-emoji1-hold1-chat1-library-heading1-social-header1-library-display1-tools-heading1-home-greeting-stack1-home-title-scale1-username-lowercase1-library-motion1-page-title-motion1-library-stationary-fade1-score-profile1-username-help1-score-spacing1-phone-signin2-red-header1-red-menu1-printing-save1-score-sheet1-token-grid1-overview-score1-in-app-feedback1-profile-save1-profile-confirm2-printing-dates1-scan-camera-recovery1-caesar-dm1-composer-focus1-manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-cart-gap1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-verified-handle1-profile-gif-warm1-home-launch1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-tools-center1-camera-reopen1-social-return1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-messaging-bundle18-avatar-share1-guest2-unread-blue1-frame-illustration6-deck-stat-chip1-library-possessive1-card-pricing1-synergy-art1-deck-market-cover1-stable1-commander-framing6-source-recovery1-deck-save-rebase1-deck-new-badge1-deck-save-label1-deck-removal1-land-token-headings1-floating-notices1-card-panel1-card-glass2-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-close-handoff1-frost-boundary1-notice-center1-cinematic-region1-viewer-ownership1-primary-header-owner1-bell-focus1-sidebar-material1-discovery-editorial1-discovery-refinement1-product-editorial1-directory-presentation1-new-releases1-compact-directory-prices1-release-visual-finish1-directory-recommendations1-analyzer-dashboard1-deck-context1-directory-finish1-exact-card-art1-dpr-rails1-release-actions1-card-detail-deck-selector1-lair-announcement-recovery1-directory-title-motion1-wind-viewer-return4-decklist-controls1-deck-adder1-search-fields1-card-browse-surface1-analyzer-polish1-overview-playtest-auto1-home-cinematic1-directory-search-skin1-approved-three-art2-original-search1-final-five-3x2-1-upper-crystal4-library-stable-search1-commander-discovery2-deck-graphite1-primary-type-motion1-compass-explore2-directory-numeric1-upgrades-workspace1-directory-final1-new-releases-editorial1-upgrades-browser-controls1-upgrades-direction1-primary-entry1-sidebar-layer1-explore-steady1-sidebar-appearance1-primary-ready1-overlay-sharp-browse4-primary-stable1-readiness-shell1-foreground-probe1-up-arrow1-status-sampler1-analysis-dashboard2-tools-material1-overview-material1-deck-intelligence1-card-release-viewer1.overview-synergy1.overview-card-credit1-steady-art1-presence2';
 var ART='ec5-tile-art-v1';
 // Match the classic script manifest and stylesheet in index.html.
 const SHELL=[
@@ -14,7 +14,7 @@ const SHELL=[
   'installed-social/pages-client.mjs?v=social-session-recovery1',
   'installed-social/device-renewal.mjs',
   'installed-social/feedback-form.mjs?v=installed-feedback3',
-  'installed-social/installed-ui/friends.css?v=profile-layout1-composer-focus1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-social-return1-search-fields1-directory-search-skin1-original-search1',
+  'installed-social/installed-ui/friends.css?v=profile-layout1-composer-focus1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-social-return1-search-fields1-directory-search-skin1-original-search1-presence2',
   'installed-social/installed-ui/friends.mjs?v=profile-confirm2-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-verified-handle1-home-launch1-social-return1-drawer-back1',
   'installed-social/installed-ui/dm-wallpaper.mjs?v=dm-wallpaper1',
   'installed-social/installed-ui/profile-account.mjs?v=profile-confirm2',
@@ -74,6 +74,9 @@ const SHELL=[
   'installed-social/installed-ui/list-avatars.mjs',
   'installed-social/installed-ui/peer-avatar-share.mjs',
   'installed-social/installed-ui/profile-account-avatar.mjs',
+  'installed-social/installed-ui/presence-ui.mjs',
+  'installed-social/installed-ui/presence-source.mjs',
+  'installed-social/installed-ui/presence-lifecycle.mjs',
   'installed-social/installed-ui/peer-avatar-share.css',
   'installed-social/installed-ui/catalog-client.mjs',
   'installed-social/installed-ui/group-dm-pane.mjs?v=groups6',
@@ -98,7 +101,7 @@ const SHELL=[
   'installed-social/installed-ui/touch-tools.mjs',
   'installed-social/installed-ui/group-touch.mjs',
   'installed-social/installed-ui/friends-touch.mjs?v=touch1',
-  'installed-social/installed-ui/friends-notifications.mjs?v=notifications1-search-fields1',
+  'installed-social/installed-ui/friends-notifications.mjs?v=notifications1-search-fields1-presence2',
   'installed-social/installed-ui/motion-tools.mjs',
   'installed-social/installed-ui/friends-motion.mjs?v=motion1',
   'installed-social/installed-ui/group-motion.mjs',
@@ -107,8 +110,8 @@ const SHELL=[
 ];
 // Generated by scripts/update-shell-integrity.cjs.
 const SHELL_INTEGRITY = {
-  "./": "sha256-3JhDDQWwbFfXo/xuztrhduwh1mEVS05dGOg05XnNDr8=",
-  "index.html": "sha256-3JhDDQWwbFfXo/xuztrhduwh1mEVS05dGOg05XnNDr8=",
+  "./": "sha256-DZPd0TbS9e/xz8XRjccKxOJmsSzyPEAqTnvJ/3ruT3k=",
+  "index.html": "sha256-DZPd0TbS9e/xz8XRjccKxOJmsSzyPEAqTnvJ/3ruT3k=",
   "score-lab/analyzer-beta.mjs?v=plan-beta-1": "sha256-N+9qQhZTuwMSU5RT7unJ6Cr33XFl+xLTr50MnjBt0Qk=",
   "status-sampler-v1.css": "sha256-0vTKJIX25cTuh4wzgOEI0qGJX+SflhYXA+k/cJbfi04=",
   "installed-social/auth/bootstrap.mjs?v=phone-signin2": "sha256-gwbld8gP9A8gbWpQMsLkOzPUbUdfGJpYRwWoUaFIERs=",
@@ -118,7 +121,7 @@ const SHELL_INTEGRITY = {
   "installed-social/pages-client.mjs?v=social-session-recovery1": "sha256-+IT/7Zc8WeoHoHaAFH7BgqKHbONBuxGyRW1krXmbZaQ=",
   "installed-social/device-renewal.mjs": "sha256-MCyy619cUwKyefI8dI9owj9tcnxcs8MrYYKRbwr0+YE=",
   "installed-social/feedback-form.mjs?v=installed-feedback3": "sha256-T3rO4DTZT+63QiRd4buOZexHjjS5wUPXb3Bpjz9ao88=",
-  "installed-social/installed-ui/friends.css?v=profile-layout1-composer-focus1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-social-return1-search-fields1-directory-search-skin1-original-search1": "sha256-vLm1m9LSfO6WvQwV1Uq5fDUkGHi3eslxsYhCKnKQ9xA=",
+  "installed-social/installed-ui/friends.css?v=profile-layout1-composer-focus1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-social-return1-search-fields1-directory-search-skin1-original-search1-presence2": "sha256-vLZZVcG/7mxAUYw+3cXr2QqnxPE4xKNt+vmgAqRPLdc=",
   "installed-social/installed-ui/friends.mjs?v=profile-confirm2-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-verified-handle1-home-launch1-social-return1-drawer-back1": "sha256-UQgqv9y+HJcUP3lijL/Xg+MY90aWgK1qMIOrnoS/T6Q=",
   "installed-social/installed-ui/dm-wallpaper.mjs?v=dm-wallpaper1": "sha256-+74fyRyrrNHC8ZoN3OH0MqqB+MJFzU6tHPuKbJaIC1M=",
   "installed-social/installed-ui/profile-account.mjs?v=profile-confirm2": "sha256-EPHEV3evpqe0Vrz6kAthAKmoq+/LpTVClLVLXHvPaWg=",
@@ -156,7 +159,10 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/avatar-view.mjs": "sha256-Cd+otzloKIXZetZULB1E/BlT9io3+DO2+GaZBJDPT3g=",
   "installed-social/installed-ui/list-avatars.mjs": "sha256-V1NfQqNz9B1WaOyjPdmiR2NRoT0siNDDmXj55AVXlqg=",
   "installed-social/installed-ui/peer-avatar-share.mjs": "sha256-1K00KoUVPsPFyQc3Np921DhaavOE0/kIiUtpntWM7AM=",
-  "installed-social/installed-ui/profile-account-avatar.mjs": "sha256-nhOtFOG6zenj9Hb9wNK+Z+JNTvDu4bVdV02Yo82ytDQ=",
+  "installed-social/installed-ui/profile-account-avatar.mjs": "sha256-UzNUwGjviihjVLf02ACZZg3iKBjy+IRpZew6A3ihFrI=",
+  "installed-social/installed-ui/presence-ui.mjs": "sha256-KZBMlRdco7HHslFstsSQCa5stFHrLpwq9vRhXIvl8oc=",
+  "installed-social/installed-ui/presence-source.mjs": "sha256-jTaq9YZ5tba4IUqgQmz1N+zuMp7HQrKr7nxsdPRjtMo=",
+  "installed-social/installed-ui/presence-lifecycle.mjs": "sha256-YPoElVEDSUF78W7NZaa9yLmUI6K6iwGW7vmUozHawKY=",
   "installed-social/installed-ui/peer-avatar-share.css": "sha256-0qk785GstMKAiILoN8jLN2cX/26U3cBFWPhPa1MRDzY=",
   "installed-social/installed-ui/catalog-client.mjs": "sha256-fkMDJSKO/TSyhTiIFkOfm+CNuNDiZjhJgVGSYVmOscE=",
   "installed-social/installed-ui/group-dm-pane.mjs?v=groups6": "sha256-lkcJY3eEl/0mYWBLUieE9w/j5ndi8aDkLwAimw/Y+og=",
@@ -181,7 +187,7 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/touch-tools.mjs": "sha256-Gjo1W13hoDbff0lMFOQsSS+U6P0EZbgDcPxvS+BcLl0=",
   "installed-social/installed-ui/group-touch.mjs": "sha256-0gxB439SgfvcFmgHDpGMlkeh3SGe6yv2cL8TuWG+z+E=",
   "installed-social/installed-ui/friends-touch.mjs?v=touch1": "sha256-ZTI4hcGFL+Sb935YUjOVX6J5Q5d03rsgGnEY3E/1sOU=",
-  "installed-social/installed-ui/friends-notifications.mjs?v=notifications1-search-fields1": "sha256-aqgD+LACDEMOklaUQXZC7LjFQqOyl1gXjGnk6xRHTnA=",
+  "installed-social/installed-ui/friends-notifications.mjs?v=notifications1-search-fields1-presence2": "sha256-bijZJa3U1kVpAX099SF/r6DbeYvFSFoBuzB2GMIb/O0=",
   "installed-social/installed-ui/motion-tools.mjs": "sha256-t3WlNvSkdXNeTmMPqMyjNehEAEVbb1FVXX04+jSd+e8=",
   "installed-social/installed-ui/friends-motion.mjs?v=motion1": "sha256-Ccq/KJrA7PVIhIq489B+BJyNnMbowR8GXLo7+JP8g+I=",
   "installed-social/installed-ui/group-motion.mjs": "sha256-BKRWS2Z3YM9h1eK4zpox+iI5nqIhkbwV1kAOllZOVCY=",
