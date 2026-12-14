@@ -284,7 +284,7 @@ function be(card,options){
   options=options||{};
   var art=options.upgrade?bundledUpgradeArtwork(card):null;
   var url=options.source||(options.upgrade?upgradeImage(card):options.saved?As(card,options.lg):Te(card,options.lg));
-  const deckTile=options.deckTile?deckTileSource(card,url,deckTilePrinting(card,E)):null;
+  const deckTile=(options.deckTile||options.evidencePrinting)?deckTileSource(card,url,deckTilePrinting(card,E)):null;
   const deckPrinting=deckTile?.id;
   if(deckTile)url=deckTile.url;
   const upgradePrinting=options.upgrade?upgradeArtworkPrinting(card,url):null;
@@ -6625,17 +6625,29 @@ var Nr=0;window.addEventListener("scroll",function(){Nr||(Nr=requestAnimationFra
   return card?.tl?'<button type="button" class="analysis-card-link" data-card="'+o(card.s)+'" data-ctx="'+o(context)+'">'+image+'<span>'+o(label)+'</span>'+
     (count>1?'<small>×'+count+'</small>':"")+'</button>':'<span class="analysis-card-label">'+o(label)+'</span>';
 }
+function analysisGameChangerNames(report){
+  return [...new Set([...(report.gc||[]),...(report.bracketReasons||[]).filter(reason=>reason.label==="Game Changers").flatMap(reason=>reason.cards||[])])];
+}
 function md(report){
   const reasons=report.bracketReasons||[];
-  const source=gameChangerSourceNote(ue());
+  const run=ue(),source=gameChangerSourceNote(run);
+  const names=analysisGameChangerNames(report);
+  const used=analysisEvidenceView(run,E).rows;
+  const rows=names.flatMap(name=>used.filter(({c})=>c.n===name));
   const evidence=reasons.length?reasons.map(reason=>'<li><h3>'+o(reason.label)+'</h3><p>'+o(reason.detail)+'</p>'+
-    (reason.cards?.length?'<div class="analysis-card-list'+(reason.label==="Game Changers"?' analysis-game-changers':'')+'">'+reason.cards.map(name=>analysisCardLink(Cn(name),name,"an",1,true)).join("")+'</div>':"")+'</li>').join(""):
+    (reason.cards?.length&&reason.label!=="Game Changers"?'<div class="analysis-card-list">'+reason.cards.map(name=>
+      analysisCardLink(used.find(({c})=>c.n===name)?.c,name,"analysis-bracket-evidence",1,false)).join("")+'</div>':"")+'</li>').join(""):
     (report.bwhy||[]).map(reason=>'<li><p>'+o(reason)+'</p></li>').join("");
-  return '<section class="sec" id="bracket"><h2 class="h3" tabindex="-1">Why Bracket '+report.bracket+'?</h2>'+
-    '<div class="analysis-group analysis-bracket-panel"><p class="analysis-section-note">Bracket is a separate estimate for finding a suitable pod. It does not come from your EverCraft Score or predict wins.</p><ul class="analysis-reasons">'+evidence+'</ul>'+
+  return '<section class="sec analysis-bracket-checks" id="bracket"><h2 class="h3" tabindex="-1">Bracket &amp; Combo Checks</h2>'+
+    '<div class="analysis-bracket-overview"><p><strong>Bracket '+report.bracket+'</strong> · '+names.length+
+    (names.length===1?' Game Changer':' Game Changers')+'</p></div>'+
+    (rows.length?analysisArtworkGroup(rows,"analysis-game-changers",false):"")+
+    (names.length>rows.length?'<p class="analysis-section-note">'+o(ne(names.filter(name=>!rows.some(({c})=>c.n===name))))+'</p>':"")+
+    '<details class="analysis-disclosure analysis-bracket-details"><summary>Why this bracket?</summary>'+
+    '<p>Bracket is a separate assessment to discuss with your table. It doesn’t come from your EverCraft Score or predict wins.</p><ul class="analysis-reasons">'+evidence+'</ul>'+
     '<div class="analysis-source">'+(source?'<small>'+o(source)+'</small>':"")+
-    '<a class="link" href="#/guide/brackets">Commander Brackets Guide</a></div></div></section>'+
-    analysisComboChecks(report.comboFlags||[],report.comboCheckComplete,E);
+    '<a class="link" href="#/guide/brackets">Commander Brackets Guide</a></div></details>'+
+    analysisComboChecks(report.comboFlags||[],report.comboCheckComplete,E,true)+'</section>';
 }
 function analysisPlanSignals(report){
   const signals=report?.features||[];
@@ -6644,7 +6656,7 @@ function analysisPlanSignals(report){
     '<ul>'+signals.map(signal=>'<li><span>'+o(signal.label)+'</span>'+
     (signal.weight!=null?'<b class="n">'+o(signal.weight)+'</b>':"")+'</li>').join("")+'</ul></details>';
 }
-function hd(e){var t=typeof Cn=="function"?Cn(e):null;return'<figure class="combo-th"><button type="button" data-card="'+(t&&t.s?o(t.s):o(nt(e)))+'" data-ctx="an" aria-label="Open '+o(e)+'">'+be(t||{s:nt(e),n:e},{eager:!0,pri:!0})+"</button><figcaption>"+o(e)+"</figcaption></figure>"}var vd={"ancient gold dragon+dragon tempest":"Each Faerie Dragon token entering makes Dragon Tempest deal damage equal to your Dragon count \u2014 up to 20 tokens from one hit.","kaalia of the vast+master of cruelties":"Sets that opponent to 1 life; Kaalia\u2019s combat damage finishes them if she isn\u2019t blocked."};function gd(e){var t=(e.cards||[]).map(function(n){return String(n).toLowerCase()}).slice().sort().join("+");return vd[t]||e.detail||""}function analysisComboChecks(flags,complete,deck){
+function hd(e){var t=typeof Cn=="function"?Cn(e):null;return'<figure class="combo-th"><button type="button" data-card="'+(t&&t.s?o(t.s):o(nt(e)))+'" data-ctx="an" aria-label="Open '+o(e)+'">'+be(t||{s:nt(e),n:e},{eager:!0,pri:!0})+"</button><figcaption>"+o(e)+"</figcaption></figure>"}var vd={"ancient gold dragon+dragon tempest":"Each Faerie Dragon token entering makes Dragon Tempest deal damage equal to your Dragon count \u2014 up to 20 tokens from one hit.","kaalia of the vast+master of cruelties":"Sets that opponent to 1 life; Kaalia\u2019s combat damage finishes them if she isn\u2019t blocked."};function gd(e){var t=(e.cards||[]).map(function(n){return String(n).toLowerCase()}).slice().sort().join("+");return vd[t]||e.detail||""}function analysisComboChecks(flags,complete,deck,embedded=false){
   const matches=EvercraftComboCheck.matchComboVariants(comboDeckEntries(deck,deck.cards));
   const reviewed=matches.length?'<ul class="analysis-reasons">'+matches.map(variant=>'<li><a class="link" ' + externalHref(variant.source) + ' target="_blank" rel="noopener noreferrer">'+
     o(variant.cards.join(" + "))+'</a><p>'+o(variant.prerequisites.join(" ")||"See the source for setup and zone requirements.")+'</p></li>').join("")+"</ul>":
@@ -6654,7 +6666,7 @@ function hd(e){var t=typeof Cn=="function"?Cn(e):null;return'<figure class="comb
     '</div><p class="combo-detail">'+o(gd(flag))+'</p></div>').join("");
   const status=flags.length?flags.length+(flags.length===1?" potential combo flagged":" potential combos flagged"):
     matches.length?"Known setups to review":"No combo flags found";
-  return '<section class="sec" id="combos"><h2 class="h3" tabindex="-1">Combo checks</h2><div class="analysis-group">'+
+  return '<section class="'+(embedded?'analysis-combo-inline':'sec')+'" id="combos">'+(embedded?'':'<h2 class="h3" tabindex="-1">Combo checks</h2>')+'<div class="analysis-group">'+
     '<div class="analysis-combo-summary"><span class="analysis-combo-indicator" aria-hidden="true">'+m.grid+'</span><div><h3>'+status+'</h3>'+
     (complete?"":'<p>Coverage is partial. No match is not proof that the deck has no infinite combos.</p>')+'</div></div>'+active+
     '<details class="analysis-disclosure analysis-combo-details"><summary><span>Reviewed combo setups</span><span class="analysis-count">'+matches.length+' matched</span></summary>'+
@@ -6691,10 +6703,28 @@ function analysisEvidenceView(run,deck){
   analysisEvidenceViews.set(run,view);
   return view;
 }
+function analysisArtworkGroup(rows,context,layout=true){
+  if(!rows.length)return "";
+  const gallery='<ul class="directory-results directory-grid analysis-card-gallery">'+rows.map(({c,q})=>
+    '<li><button type="button" data-card="'+o(c.s)+'" data-ctx="'+o(context)+'" aria-label="'+o(c.n)+'">'+
+    be(c,{saved:true,evidencePrinting:true,decorative:true})+'<span>'+o(c.n)+'</span>'+(q>1?'<small> ×'+q+'</small>':"")+'</button></li>').join("")+'</ul>';
+  return '<div class="analysis-artwork-group">'+(layout?'<div class="directory-layout" role="group" aria-label="Card layout">'+
+    ["list","grid"].map(mode=>'<button type="button" class="ec-action ec-action--icon" data-a="analysisartlayout" data-layout="'+mode+
+    '" aria-label="'+(mode==="grid"?"Grid view":"List view")+'" aria-pressed="'+(mode==="grid")+'">'+directoryIcon(mode)+'</button>').join("")+'</div>':"")+gallery+'</div>';
+}
+I.analysisartlayout=(data,trigger)=>{
+  const group=trigger.closest(".analysis-artwork-group");
+  if(!group||!["grid","list"].includes(data.layout))return;
+  for(const button of group.querySelectorAll("[data-layout]"))button.setAttribute("aria-pressed",button.dataset.layout===data.layout);
+  const gallery=group.querySelector(".analysis-card-gallery");
+  gallery.classList.toggle("directory-grid",data.layout==="grid");
+  gallery.classList.toggle("directory-list",data.layout==="list");
+};
 function analysisEvidenceCards(rows,context){
   if(!rows?.length)return "";
-  const list='<div class="analysis-card-list analysis-art-list">'+
-    rows.map(({c,q})=>analysisCardLink(c,c.n,context,q,true)).join("")+'</div>';
+  const list=context.startsWith("overview-")?'<div class="analysis-card-list analysis-art-list">'+
+    rows.map(({c,q})=>analysisCardLink(c,c.n,context,q,true)).join("")+'</div>':
+    analysisArtworkGroup(rows,context,context!=="synergy");
   return context==="synergy"?list:'<template class="analysis-lazy-evidence">'+list+'</template>';
 }
 document.addEventListener("toggle",event=>{
@@ -6753,17 +6783,16 @@ function deckSynergyEvidence(run,deck){
           '<p class="analysis-section-note">This earlier run saved the count, not its card list. Run again to refresh the evidence.</p>':
           cardList(roles[role],"role-"+role))+'</details>').join("")+'</div></details>';
   }).join("");
-  const combos=pairings.length||exactPairings.length?'<section class="sec" id="analysis-synergies"><h2 class="h3" tabindex="-1">Card synergies</h2>'+
+  const combos=pairings.length||exactPairings.length?'<section class="sec" id="analysis-synergies"><h2 class="h3" tabindex="-1">Key Synergies</h2>'+
     '<div class="analysis-synergy-list">'+exactPairings.map(([title,description,left,right])=>
       '<article class="analysis-group analysis-synergy"><small class="analysis-eyebrow">Direct synergy</small><h3>'+o(title)+'</h3><p>'+o(description)+'</p>'+
-      '<div class="analysis-synergy-pair">'+cardList([left],"synergy")+cardList([right],"synergy")+'</div></article>').join("")+pairings.map(([title,left,right,description])=>
-      '<article class="analysis-group analysis-synergy"><small class="analysis-eyebrow">Conditional pairing</small><h3>'+o(title)+'</h3><p>'+o(description)+'</p>'+
-      '<div class="analysis-synergy-pair">'+[left,right].map(role=>
-        '<div><h4>'+o(label(role))+'</h4>'+cardList(synergyRoles[role].filter(row=>synergyRoles[role===left?right:left].some(other=>other.c.s!==row.c.s)).slice(0,2),"synergy")+'</div>').join("")+
-      '</div></article>').join("")+'</div></section>':"";
-  return combos+'<section class="sec" id="analysis-roles"><h2 class="h3" tabindex="-1">Card roles</h2>'+
-    (roleGroups?'<div class="analysis-group">'+roleGroups+'</div><p class="analysis-section-note">Cards can fill more than one role.</p>':
-      '<p class="analysis-group analysis-evidence credit">No card roles were detected in this run.</p>')+'</section>';
+      '<div class="analysis-synergy-pair">'+cardList([left],"synergy")+cardList([right],"synergy")+'</div></article>').join("")+pairings.slice(0,Math.max(0,3-exactPairings.length)).map(([title,left,right,description])=>{
+      const first=synergyRoles[left].find(row=>synergyRoles[right].some(other=>other.c.s!==row.c.s));
+      const second=synergyRoles[right].find(row=>row.c.s!==first.c.s);
+      return '<article class="analysis-group analysis-synergy"><small class="analysis-eyebrow">Conditional pairing</small><h3>'+o(title)+'</h3><p>'+o(description)+'</p>'+
+        '<div class="analysis-synergy-pair">'+[first,second].map(row=>cardList([row],"synergy")).join("")+'</div></article>';
+    }).join("")+'</div></section>':"";
+  return {synergies:combos,roles:roleGroups?'<details class="analysis-disclosure" id="analysis-roles"><summary>All card roles</summary>'+roleGroups+'</details>':""};
 }
 const analysisRevealDuration=15000;
 function analysisRevealProgress(elapsed){
@@ -7186,10 +7215,6 @@ function jumpToAnalysis(section){
   target.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
 }
 I.analysisbracket=()=>jumpToAnalysis("bracket");
-I.analysissection=data=>jumpToAnalysis(data.section);
-function analysisShortcut(section,label){
-  return '<button type="button" class="analysis-jump" data-a="analysissection" data-section="'+section+'">'+label+'</button>';
-}
 const analysisComponentRoles={
   plan:["token","doubler","payoff","finisher","anthem","drain","altwin"],
   flow:["draw","tutor"],mana:["ramp"],interaction:["removal","counter","protection","wipe","wipe1","stax"],
@@ -7213,7 +7238,7 @@ function analysisInsights(run,report){
   const view=analysisEvidenceView(run,E);
   const proof=run.engine?.scoreEvidence;
   if(!proof?.parts?.length){
-    return '<section class="sec" id="analysis-scores"><h2 class="h3" tabindex="-1">Score breakdown</h2>'+
+    return '<section class="sec" id="analysis-scores"><h2 class="h3" tabindex="-1">Deck Performance</h2>'+
       '<p class="analysis-group analysis-evidence credit">Run analysis again to capture the breakdown and opening-hand odds for this deck.</p>'+analysisPlanSignals(report)+'</section>';
   }
   const parts=proof.parts;
@@ -7223,18 +7248,16 @@ function analysisInsights(run,report){
   const best=analysisScoreReview[highest.id];
   const showFocus=!run.incomplete&&focus&&lowest.points/lowest.max<highest.points/highest.max;
   const format=part=>part.points.toFixed(1)+' / '+part.max;
-  const exampleCards=analysisComponentRows(view,lowest.id).filter(row=>!bt(row.c)).slice(0,3);
-  return (showFocus?'<section class="sec"><div class="analysis-priority analysis-group">'+
-    '<small class="analysis-eyebrow">Where to look first</small><h2>Review '+o(focus.label.toLowerCase())+'</h2><p>'+o(focus.action)+'</p>'+
-    (exampleCards.length?'<p class="analysis-priority-cards"><b>Start with:</b> '+o(ne(exampleCards.map(row=>row.c.n)))+'.</p>':"")+
-    '<div class="analysis-priority-meta"><span>'+o(focus.label)+' <strong>'+format(lowest)+'</strong></span>'+
-    (best?'<span>Strongest component · '+o(best.label)+' <strong>'+format(highest)+'</strong></span>':"")+'</div>'+
-    '</div></section>':"")+
-    '<nav class="sec analysis-jumps" aria-label="Analysis sections">'+analysisShortcut("analysis-scores","Breakdown")+
-    analysisShortcut("analysis-plan","Snapshot")+analysisShortcut("analysis-roles","Roles")+
-    analysisShortcut("bracket","Bracket")+analysisShortcut("combos","Combos")+
-    ((run.manual===true)?analysisShortcut("analysis-history","History"):"")+'</nav>'+
-    '<section class="sec" id="analysis-scores"><h2 class="h3" tabindex="-1">Score breakdown</h2>'+
+  const hasWipeTension=proof.tensions?.some(tension=>/token production paired with a symmetric wipe/i.test(tension));
+  const recommendation=hasWipeTension?"Review any wipe that clears your own tokens. Check what you can hold back to rebuild.":focus?.action||"";
+  const insight=showFocus?'<section class="sec" id="analysis-insights"><h2 class="h3">Deck Insights</h2><dl class="analysis-insight-lines">'+
+    '<div><dt>Strongest area</dt><dd>'+o(best?.label||highest.title)+'</dd></div>'+
+    '<div><dt>Area to improve</dt><dd>'+o(focus.label)+'</dd></div></dl>'+
+    '<p class="analysis-insight-action">'+o(recommendation)+'</p>'+
+    (lowest.detail?'<details class="analysis-disclosure"><summary>Why this matters</summary><p>'+o(lowest.detail)+'</p></details>':"")+
+    '</section>':"";
+  return insight+
+    '<section class="sec" id="analysis-scores"><h2 class="h3" tabindex="-1">Deck Performance</h2>'+
     '<div class="analysis-group analysis-breakdown"><div class="analysis-component-grid">'+
     parts.map(part=>{
       const rows=analysisComponentRows(view,part.id);
@@ -7253,7 +7276,7 @@ function analysisInsights(run,report){
         return '<p>'+o(tension)+'</p>'+(rows.length?'<p class="analysis-eyebrow">Related cards</p>'+analysisEvidenceCards(rows,"analysis-tension"):"");
       }).join("")+
       '</div></details>':"")+
-    '<button type="button" class="analysis-evidence-button link" data-a="scoreinfo">See what contributed <span aria-hidden="true">›</span></button>'+analysisPlanSignals(report)+'</div></section>';
+    analysisPlanSignals(report)+'</div></section>';
 }
 const contributionPlanGroups=new Map([
   ["flash-tokens","tokens"],["tokens","tokens"],["go-wide","tokens"],
@@ -7404,7 +7427,7 @@ function analysisHistory(deck,historical=false){
     (latest?o(Oe(run.at))+' · ':"")+run.count+' cards analyzed'+(run.engine?.scoreEvidence?.version!==currentScoreModel?' · Earlier score model':'')+'</p>'+
     analysisHistoryChange(run,older)+'</div><span class="analysis-history-bracket">Bracket '+run.bracket+'</span></li>';
   const past=runs.slice(1);
-  return '<section class="sec" id="analysis-history"><h2 class="h3" tabindex="-1">'+(historical?"Earlier results":"History")+'</h2>'+
+  return '<section class="sec" id="analysis-history"><h2 class="h3" tabindex="-1">'+(historical?"Earlier results":"Analysis History")+'</h2>'+
     (historical?'<p class="analysis-section-note">These saved results are historical. They aren’t current analysis.</p>':"")+'<div class="analysis-group">'+
     '<ol class="analysis-history-list">'+entry(runs[0],true,runs[1])+'</ol>'+
     (past.length?'<details class="analysis-disclosure analysis-past-runs"><summary><span>Earlier analyses</span><span class="analysis-count">'+past.length+
@@ -7477,29 +7500,27 @@ function analysisSnapshotEvidence(run,deck){
       (drawDetail||analysisEvidenceCards(rows,"snapshot-"+index)||'<p class="analysis-section-note">'+
         (key&&!verified&&count!=="0"?"This earlier run saved the count, not its card list. Run again to refresh the evidence.":
           key?"No cards identified in this role.":"No examples were captured for this run.")+'</p>')+'</details>';
-  }).join("");
+  });
   const curve=Array.from({length:8},()=>[]);
   for(const row of view.rows)if(!bt(row.c)&&Number.isFinite(row.c.mv)&&row.c.mv>=0)curve[Math.min(7,Math.floor(row.c.mv))].push(row);
   const max=Math.max(1,...curve.map(quantity));
   const bars=curve.map((rows,index)=>'<div><b class="n">'+quantity(rows)+'</b><i style="--an-curve-value:'+quantity(rows)/max*100+'%" aria-hidden="true"></i><span>'+index+(index===7?"+":"")+'</span></div>').join("");
-  return '<div class="analysis-metrics">'+metrics+'</div><p class="analysis-section-note">Cards can count in more than one metric.</p>'+
+  return '<div class="analysis-metrics">'+metrics.slice(0,6).join("")+'</div><details class="analysis-disclosure analysis-extra-metrics"><summary>More composition metrics</summary><div class="analysis-metrics">'+metrics.slice(6).join("")+'</div></details><p class="analysis-section-note">Cards can count in more than one metric.</p>'+
     '<details class="analysis-disclosure analysis-curve"><summary>Mana curve</summary><div class="analysis-curve-bars" aria-hidden="true">'+bars+'</div>'+
     '<p class="analysis-section-note">Nonland front faces, including spell-front MDFCs. The commander is shown here but does not appear in the opening hand.</p>'+
     curve.map((rows,index)=>rows.length?'<details class="analysis-disclosure"><summary>Mana value '+index+(index===7?"+":"")+' · '+quantity(rows)+'</summary>'+
       analysisEvidenceCards(rows,"snapshot-curve-"+index)+'</details>':"").join("")+'</details>';
 }
-function analysisSnapshot(report,run,deck){
-  const {name}=commanderPlanPresentation(report,run);
+function analysisSnapshot(report,run,deck,roles=""){
   const lands=kn(Ve(run.list,deck));
   const opening=run.engine?.scoreEvidence?.openingLands;
   const odds=opening?new Intl.NumberFormat(undefined,{style:"percent",maximumFractionDigits:1}).format(opening.atMostOne):"";
-  return '<section class="sec analysis-snapshot" id="analysis-plan"><h2 class="h3" tabindex="-1">Deck snapshot</h2><div class="analysis-group analysis-snapshot-panel">'+
-    '<div class="analysis-plan"><p>Strategy <strong>'+o(name||"Plan unclear")+'</strong></p></div>'+
+  return '<section class="sec analysis-snapshot" id="analysis-plan"><h2 class="h3" tabindex="-1">Deck Composition</h2><div class="analysis-group analysis-snapshot-panel">'+
     '<div class="analysis-mana">'+jr(lands,"anlands",true)+
     (odds?'<p class="analysis-opening"><strong>'+odds+'</strong> chance of 0 or 1 land option in seven cards before mulligans.</p>':"")+
     '<details class="analysis-disclosure"><summary>See land cards</summary>'+analysisEvidenceCards(analysisComponentRows(analysisEvidenceView(run,deck),"mana").filter(row=>bt(row.c)||row.c.mdfcLand||
       row.c.layout==="modal_dfc"&&/\bLand\b/.test(er(row.c))),"snapshot-lands")+'</details></div>'+
-    analysisSnapshotEvidence(run,deck)+'</div></section>';
+    analysisSnapshotEvidence(run,deck)+roles+'</div></section>';
 }
 function scoreWordmark(){
   return '<img src="brand/evercraft-wordmark-ivory.svg" width="1203" height="231" alt="EverCraft"> <span>Score</span>';
@@ -7613,30 +7634,26 @@ function yd(){
   const a=state==="current"&&run&&!hasReadinessDraft(deck)?ia():null;
   if(!a)return header+deckReadinessMarkup(deck);
   const completion=ot.running?"Recalculating…":analysisCompletion?.id===deck.id&&analysisCompletion.at===run.at?analysisCompletionMarkup():analysisReveal?.id===deck.id?"Score calculated · Revealing result…":"";
-  const primaryBracketReason=a.bracketReasons?.[0];
-  const bracketHint=primaryBracketReason?.label==="Game Changers"&&primaryBracketReason.cards?.length?
-    primaryBracketReason.cards.length+(primaryBracketReason.cards.length===1?" Game Changer":" Game Changers"):
-    primaryBracketReason?.label||"See the assessment";
+  const bracketHint=analysisGameChangerNames(a).length;
+  const strategy=deckSynergyEvidence(run,deck);
   const method=a.engine?'<button type="button" class="link analysis-method" data-a="scoreinfo">How it’s scored</button>':dr(run);
   const hero='<section class="sec dial analysis-summary'+(entering?' analysis-entering':'')+'" aria-labelledby="analysis-score-title">'+
     '<div class="analysis-summary-head">'+analysisScoreTitle()+method+'</div>'+
     '<div class="analysis-hero-body"><div class="analysis-score-stage">'+analysisDial(a.score,deck,ot.running)+'</div>'+
     '<div class="analysis-result"><p class="analysis-hero-plan"><small class="analysis-eyebrow">Deck strategy</small><strong>'+o((a.engine?commanderPlanPresentation(a,run).name:a.planLabel)||"Plan unclear")+'</strong></p><button type="button" class="analysis-bracket" data-a="analysisbracket">'+
     '<span class="analysis-bracket-number n" id="anbracket">'+a.bracket+'</span>'+
-    '<span class="analysis-bracket-copy"><b>Assessed bracket</b><small>'+o(bracketHint)+'</small></span>'+
+    '<span class="analysis-bracket-copy"><b>Assessed bracket</b><small>'+bracketHint+(bracketHint===1?' Game Changer':' Game Changers')+'</small></span>'+
     '<span class="analysis-chevron" aria-hidden="true"></span></button>'+
-    '</div></div><div class="analysis-upgrades"><a class="btn pri" href="#/upgrades/'+deck.id+'">'+m.swap+'<span>Find Upgrades</span></a>'+
-    '<button type="button" class="btn" id="analysis-rerun" data-a="analyze"'+(ot.running?' disabled':'')+'>'+m.chart+
-    '<span>'+(ot.running?"Analyzing…":"Run again")+'</span></button></div>'+
+    '</div></div><div class="analysis-upgrades"><a class="btn ec-action ec-action--primary" href="#/upgrades/'+deck.id+'">'+m.swap+'<span>Find Upgrades</span></a>'+
+    '<button type="button" class="btn ec-action ec-action--secondary" id="analysis-rerun" data-a="analyze"'+(ot.running?' disabled':'')+'>'+m.chart+
+    '<span>'+(ot.running?"Analyzing…":"Reanalyze")+'</span></button></div>'+
     '<div class="analysis-meta"><p class="evald">'+run.count+' cards analyzed <span aria-hidden="true">·</span> <span class="when">'+o(Oe(run.at))+'</span></p>'+
     '<div class="analysis-completion" id="analysis-completion" role="status">'+completion+'</div></div>'+
-    (a.engine?.scoreEvidence?.parts?.length?'<div class="analysis-feedback-slot"><button type="button" class="link analysis-feedback-entry" data-a="analysisfeedback"'+(ot.running||analysisReveal?.id===deck.id?' disabled':"")+'>Give analysis feedback</button></div>':"")+
     (a.incomplete?'<p class="analysis-coverage">Card data was incomplete for this run.</p>':"")+
     (run.swing?'<p class="swing">'+m.warn+o(run.swing.msg)+'</p>':"")+'</section>';
-  const beta=analyzerBetaEnabled&&run.manual&&run.from==="engine"&&!run.incomplete?'<section class="sec"><details class="analysis-disclosure" id="analyzer-beta"><summary>Explore Analyzer beta <small>Experimental</small></summary><div class="analysis-group analyzer-beta-result"></div></details></section>':"";
   return header+'<main class="screen analysis-screen">'+hero+
-    (a.engine?analysisInsights(run,a)+analysisSnapshot(a,run,deck):Ii(a))+deckSynergyEvidence(run,deck)+
-    (a.engine?md(a):'<section class="sec"><h2 class="h3">Five parts of the score</h2>'+aa.map(function(l){var c=a.sections[l[0]];return'<div class="psec box"><div class="ph"><b>'+l[1]+'</b><span class="n">'+c.v.toFixed(1)+'<small>/20</small></span></div><div class="pbar"><i style="width:'+c.v*5+'%"></i></div><p>'+o(c.finding)+"</p><details><summary>Evidence</summary>"+wd(a,l[0])+"</details></div>"}).join("")+'</section><section class="sec"><h2 class="h3">Mana</h2>'+jr(a.lands,"anlands")+'<p class="credit">About '+a.rec+" effective lands suits an average mana value of "+a.avg.toFixed(2)+'.</p></section><section class="sec" id="bracket"><h2 class="h3" tabindex="-1">Why Bracket '+a.bracket+'?</h2><ul class="why2">'+a.bwhy.map(function(l){return"<li>"+o(l)+"</li>"}).join("")+a.missing.map(function(l){return'<li class="warn">'+o(l)+" The bracket is marked Incomplete.</li>"}).join("")+"</ul>"+(a.gc.length?'<div class="gcrow">'+a.gc.map(function(l){var c=rt.filter(function(u){return u.n===l})[0];return c?'<button data-card="'+c.s+'" data-ctx="gc" aria-label="Open '+o(l)+'">'+be(c)+'<span class="gccap">GC \xB7 '+o(l.split(",")[0])+"</span></button>":""}).join("")+"</div>":"")+'<p class="credit"><a class="link bracket-guide-link" href="#/guide/brackets">Commander Brackets Guide</a> \xB7 combos from Commander Spellbook, checked '+o(N.combosChecked)+" for the bundled cards.</p></section>")+analysisHistory(deck)+beta+deckAnalysisCredits()+'</main>';
+    (a.engine?analysisInsights(run,a)+analysisSnapshot(a,run,deck,strategy.roles):Ii(a))+strategy.synergies+
+    (a.engine?md(a):'<section class="sec"><h2 class="h3">Five parts of the score</h2>'+aa.map(function(l){var c=a.sections[l[0]];return'<div class="psec box"><div class="ph"><b>'+l[1]+'</b><span class="n">'+c.v.toFixed(1)+'<small>/20</small></span></div><div class="pbar"><i style="width:'+c.v*5+'%"></i></div><p>'+o(c.finding)+"</p><details><summary>Evidence</summary>"+wd(a,l[0])+"</details></div>"}).join("")+'</section><section class="sec"><h2 class="h3">Mana</h2>'+jr(a.lands,"anlands")+'<p class="credit">About '+a.rec+" effective lands suits an average mana value of "+a.avg.toFixed(2)+'.</p></section><section class="sec" id="bracket"><h2 class="h3" tabindex="-1">Why Bracket '+a.bracket+'?</h2><ul class="why2">'+a.bwhy.map(function(l){return"<li>"+o(l)+"</li>"}).join("")+a.missing.map(function(l){return'<li class="warn">'+o(l)+" The bracket is marked Incomplete.</li>"}).join("")+"</ul>"+(a.gc.length?'<div class="gcrow">'+a.gc.map(function(l){var c=rt.filter(function(u){return u.n===l})[0];return c?'<button data-card="'+c.s+'" data-ctx="gc" aria-label="Open '+o(l)+'">'+be(c)+'<span class="gccap">GC \xB7 '+o(l.split(",")[0])+"</span></button>":""}).join("")+"</div>":"")+'<p class="credit"><a class="link bracket-guide-link" href="#/guide/brackets">Commander Brackets Guide</a> \xB7 combos from Commander Spellbook, checked '+o(N.combosChecked)+" for the bundled cards.</p></section>")+analysisHistory(deck)+(a.engine?.scoreEvidence?.parts?.length?'<div class="analysis-feedback-slot"><button type="button" class="link analysis-feedback-entry" data-a="analysisfeedback"'+(ot.running||analysisReveal?.id===deck.id?' disabled':"")+'>Give analysis feedback</button></div>':"")+deckAnalysisCredits()+'</main>';
 }
 var kd={flow:["ramp","draw","tutor"],plan:null,win:["finisher","anthem","drain","altwin"],inter:["removal","counter","wipe","wipe1","stax"],res:["protection","recursion","rebuild"]};function wd(e,t){var n=kd[t]||Object.keys((ce[e.plan]||ce.midrange).jobs);return n.filter(function(a){return e.jobCards[a]&&e.jobCards[a].length}).map(function(a){return'<p class="evh">'+_e[a]+" \xB7 "+e.jobCards[a].length+'</p><div class="evl">'+e.jobCards[a].map(function(r){var s=rt.filter(function(i){return i.n===r})[0];return s?'<button class="chip btnchip" data-card="'+s.s+'" data-ctx="ev">'+o(r.split(" // ")[0])+"</button>":""}).join("")+"</div>"}).join("")||'<p class="mut">Nothing in the list does this job.</p>'}var Y={key:null,res:null,goal:"all",budget:h.prefs.budget??null,all:!1,batch:[],preview:null,focus:null};function Ui(e){var t={},n=[];return N.cands.map(function(a){return N.cards[a]}).concat(e&&e.id==="gandalf"?[]:xa()).forEach(function(a){a&&!t[a.s]&&(t[a.s]=1,n.push(a))}),n}function pt(e){if(e=e||E,!e||Ht(e)!=="current")return null;var t=Hl(e);if(t&&t.valid)return t;var n=de(e.cards,e);if(!n.ok)return{valid:!1,fix:n.fix};var a=Ve(e.cards,e),r={noInfinite:h.prefs.noInfinite,target:ue(e).bracket,budget:Y.budget,protect:e.protect||[]},s=wn(a,Ae(e))+"|"+(e.plan||"")+"|"+JSON.stringify(r)+"|"+Gi().v+"|"+Ui(e).length+"|"+(G?1:0);if(jn[s])return jn[s];var i=Gi().gen(a,Ae(e),Ui(e),r,{plan:e.plan||null,combos:En(e.cards)});return i.feed=i.valid?su(e,i):[],jn[s]=i,i}var jn={};function Gi(){var e=window.EvercraftUpgradeEngine;return e&&typeof e.genUpgrades=="function"?{gen:e.genUpgrades,v:"ext:"+(e.version||"?")}:{gen:sr,v:gt}}var Cd={"smothering-tithe>kindred-judgment":"Makes a Treasure whenever an opponent draws a card and doesn\u2019t pay two mana, which your token doublers and payoffs can use. Kindred Judgment is a one-shot typal wipe and doesn\u2019t make tokens or help the flash-token plan.","bennie-bracks-zoologist>galadriels-dismissal":"Draws a card at the end of any turn you made a token, which this list does often. Galadriel\u2019s Dismissal phases a creature out for a turn, or a whole team if you pay the kicker, and doesn\u2019t add to the token plan.","bennie-bracks-zoologist>galadriel-s-dismissal":"Draws a card at the end of any turn you made a token, which this list does often. Galadriel\u2019s Dismissal phases a creature out for a turn, or a whole team if you pay the kicker, and doesn\u2019t add to the token plan.","archivist-of-oghma>belladonna-took":"Flashes in and draws a card, and gains a life, whenever an opponent searches their library. Belladonna Took already turns the first three tokens each turn into life, a card, and counters, and the list has other token payoffs doing similar work.","idol-of-oblivion>windcrag-siege":"Draws a card every turn you make a token, and later becomes a 10/10. Windcrag Siege\u2019s Mardu mode only copies attack triggers, which Kaalia already gets.","morbid-opportunist>armageddon":"Draws a card the first time another creature dies each turn, which this list does through combat and removal. Armageddon destroys all lands, including yours, and doesn\u2019t support the cheat-attack plan.","skullclamp>rogues-gloves":"Equips for one mana and draws two cards whenever that creature dies, a cheap way to turn combat and chump blocks into cards. Rogue\u2019s Gloves only draws when the equipped creature deals combat damage to a player.","loran-of-the-third-path>unholy-annex":"Destroys an artifact or enchantment when it enters, and can tap to have you and an opponent each draw a card. Unholy Annex draws at your end step but makes you lose 2 life each time unless you control a Demon.","loran-of-the-third-path>unholy-annex-ritual-chamber":"Destroys an artifact or enchantment when it enters, and can tap to have you and an opponent each draw a card. Unholy Annex draws at your end step but makes you lose 2 life each time unless you control a Demon.","selfless-spirit>galadriels-dismissal":"Can be sacrificed to give your creatures indestructible for a turn, which protects Kaalia and the creatures she cheats in. Galadriel\u2019s Dismissal phases a creature out for a turn, or a whole team if you pay the kicker.","selfless-spirit>galadriel-s-dismissal":"Can be sacrificed to give your creatures indestructible for a turn, which protects Kaalia and the creatures she cheats in. Galadriel\u2019s Dismissal phases a creature out for a turn, or a whole team if you pay the kicker.","cemetery-reaper>pact-of-the-serpent":"Gives your other Zombies +1/+1 and can exile a creature card from a graveyard to make a Zombie token, which this sacrifice plan can use again. Pact of the Serpent is a one-shot spell that makes a player draw cards equal to their creatures of a chosen type and lose that much life.","warren-soultrader>sting-the-glinting-dagger":"Pays one life and a creature to make a Treasure, which this Zombie-sacrifice list can repeat. Sting gives one creature a power boost, haste, and a combat untap, and doesn\u2019t feed the sacrifice plan.","ashnods-altar>throne-of-the-god-pharaoh":"Sacrificing a creature adds two colorless mana, which this list can spend on Gisa and more Zombies. Throne of the God-Pharaoh drains opponents from your tapped creatures at the end step, but it doesn\u2019t make or sacrifice tokens.","gray-merchant-of-asphodel>crypt-ghast":"Hits every opponent for your devotion to black when it enters and gains you that much life, a direct payoff for a black Zombie list. Crypt Ghast adds extra black from Swamps and a little Extort drain, but it doesn\u2019t close a game the way the devotion drain does."};function Ed(e){var t=(e.inC&&e.inC.s||"")+">"+(e.out&&e.out.s||"");return Cd[t]||""}function Sd(e){return e=String(e||""),/\{[TQWUBRG0-9CXYZ]+\}|•\s|\n/.test(e)||/:\s*"/.test(e)}function xd(e){function t(n,a){if(!n)return"";var r=[];return n.faces&&n.faces.length&&n.faces.forEach(function(s){s.ot&&r.push((n.faces.length>1&&s.n?s.n+`
 `:"")+s.ot)}),!r.length&&n.ot&&r.push(n.ot),r.length?'<p class="prose ot"><b>'+o(a)+" \xB7 "+o(n.n)+"</b><br>"+o(r.join(`

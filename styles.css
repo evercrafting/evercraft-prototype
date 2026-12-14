@@ -4277,3 +4277,35 @@ body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}
 .deck-readiness-details>ul{padding:0 0 8px 16px;list-style:disc}
 .deck-readiness-history .sec{padding:0}
 .deck-analysis-credits{width:min(calc(100% - 28px),27rem);margin:0 auto 8px}
+
+/* Completed Analysis: let the approved score own the effects and artwork own the evidence. */
+.analysis-screen:has(#analysis-insights,#analysis-scores){padding-bottom:max(128px,calc(108px + env(safe-area-inset-bottom)))}
+.analysis-screen > .sec:not(.analysis-summary) > .h3{font-size:1.25rem;font-weight:600;letter-spacing:0;margin-bottom:10px}
+.analysis-screen #analysis-insights,.analysis-screen #analysis-scores,.analysis-screen #analysis-plan,
+.analysis-screen #analysis-synergies,.analysis-screen #bracket,.analysis-screen #analysis-history{margin-block:20px}
+.analysis-insight-lines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:10px 0;border-block:1px solid var(--ec-glass-edge)}
+.analysis-insight-lines dt{font-size:.81rem;color:var(--muted)}
+.analysis-insight-lines dd{margin:3px 0 0;font-size:.96rem;font-weight:650;overflow-wrap:anywhere}
+.analysis-insight-action{font-size:.9rem;line-height:1.45;margin:10px 0 0}
+.analysis-screen .analysis-group{background:none;border:0;box-shadow:none;padding:0}
+.analysis-screen .analysis-breakdown .analysis-component{border-radius:0;border-width:0 0 1px;background:none}
+.analysis-screen :is(.analysis-component,.analysis-metric)>summary>span::after{content:none}
+.analysis-screen .analysis-disclosure>summary{min-block-size:var(--ec-control-touch,44px)}
+.analysis-screen .analysis-component>summary{padding-block:8px}
+.analysis-screen .analysis-metric>summary b{font-size:1.5rem}
+.analysis-screen .analysis-extra-metrics{margin-block:8px}
+.analysis-screen .analysis-artwork-group .directory-layout{margin:4px 0 8px auto;width:max-content}
+.analysis-screen .analysis-card-gallery{list-style:none;margin:0;padding:0}
+.analysis-screen .analysis-card-gallery button{display:grid;align-content:start;gap:4px;width:100%;text-align:start;color:var(--text);font:inherit;font-size:.81rem;line-height:1.3;background:none;border:0;padding:0;white-space:normal}
+.analysis-screen .analysis-card-gallery button>span{overflow-wrap:anywhere}
+.analysis-screen .analysis-card-gallery img,.analysis-screen .analysis-card-gallery .cardimg{width:100%;height:auto;aspect-ratio:5/7;object-fit:contain}
+.analysis-screen .analysis-card-gallery.directory-list button{grid-template-columns:54px 1fr auto;align-items:center;min-block-size:var(--ec-control-touch,44px);padding-block:6px;border-bottom:1px solid var(--ec-glass-edge)}
+.analysis-screen .analysis-synergy-pair .analysis-card-gallery{grid-template-columns:minmax(0,1fr)}
+.analysis-screen .analysis-synergy-pair{max-inline-size:280px;gap:12px}
+.analysis-screen .analysis-synergy-list article+article{padding-top:14px;border-top:1px solid var(--ec-glass-edge)}
+.analysis-bracket-overview p{margin:0 0 10px}
+.analysis-combo-inline{margin-top:12px;padding-top:10px;border-top:1px solid var(--ec-glass-edge)}
+.analysis-screen > .analysis-feedback-slot{margin:12px 16px 0}
+.analysis-screen .analysis-method{min-block-size:var(--ec-control-touch,44px)}
+header[data-shell-chrome="deck"]:has(+.analysis-screen) .bar-title{min-inline-size:0}
+header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
