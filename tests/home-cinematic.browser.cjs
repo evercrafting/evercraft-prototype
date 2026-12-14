@@ -35,9 +35,9 @@ async function run(base,engine,width,decks){
     await page.clock.setFixedTime(new Date(now));
     await page.goto(base+"#/home",{waitUntil:"domcontentloaded"});
     await page.getByRole("heading",{name:"Home",exact:true}).waitFor();
-    const art=page.locator(".home-masthead img").first();
+    const art=page.locator(".home-page > .primary-five-banner img").first();
     await art.evaluate(img=>img.decode());
-    assert.match(await art.getAttribute("src"),/home/);
+    assert.match(await art.getAttribute("src"),/mountain-kingdom/);
     const discovery=page.locator(".home-discover");
     assert.ok(await discovery.locator("li").count()>=1);
     assert.ok(await discovery.locator("li").count()<=3);

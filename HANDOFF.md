@@ -1,3 +1,7 @@
+## Social compatibility with #453
+
+Preserve all five artwork captions, Library behavior and the new foreground navigation. Continue testing both phone profiles, the exact installed shell and rollback. Existing release holds and service switches remain unchanged.
+
 ## Social on the original New Releases search standard · #422
 
 Preserve #448 artwork, #449 shared search, keyboard focus and the compact diagnostics identifier. Verify rendered search and offline launch on both profiles before release. Existing holds remain.
@@ -91,6 +95,18 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Keep Personal Library covers and search stable
+
+Use the exact existing commander cover and provenance; only the Personal Library rows bottom-align text and keep actions at top right. All five original 3:2 page banners share a lower-left artwork caption, clearing space below. Only the New Releases eyebrow moves briefly on true entry. Home uses its own accepted featured cover. The #449 search field is always live at a fixed size beside Sort. Same-result typing retains existing cover nodes, and optional route prewarming waits for idle rather than running on the entry task. First exact covers still load eagerly. [Library input and keyboard acceptance](docs/LIBRARY-ENTRY-ACCEPTANCE.md) includes browser/installed verification and the native accessory boundary.
+
+## Unify upper navigation and background-only glass
+
+The work/upper-navigation-crystal branch starts from #450’s exact artwork tree. Follow [the shared shell and overlay architecture](docs/UPPER-NAVIGATION.md) for ownership and acceptance. The four scrolling primary routes use dark background-only crystal glass when artwork moves beneath the header; rest, Tools and deck context are charcoal. A direct-body mount helper preserves existing overlay order, focus and gesture contracts. Keep the five approved art sources, #449 search, bottom dock and account/Social ownership untouched. The release record must include rendered evidence and exact worker rollout/rollback.
+
+## Install the approved Final Five as shared 3:2 artwork
+
+`work/final-five-3x2` supersedes the earlier page artwork treatment on Home, New Releases, Card Directory, Library, and Tools. [Final Five artwork acceptance](docs/PRIMARY-ARTWORK-FINAL-FIVE.md) records the exact original compositions, shared in-flow geometry, and responsive/offline delivery. Keep #449 Discover search styling, the existing scroll and foreground chrome, and Tools functionality. Before release, verify both mobile engines with rendered captures and the exact worker update/rollback; confirm served Pages bytes before reporting live.
 
 ## Restore the original New Releases search appearance throughout EverCraft
 

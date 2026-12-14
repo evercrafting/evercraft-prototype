@@ -116,8 +116,9 @@ async function verify(device,engine,options){
  assert(!avatars.some(([actor])=>actor===pending.id||actor===denied),'never request media for pending or unavailable senders');
  const box=await dm.locator('.notify-row-icon').boundingBox();
  assert.equal(box.width,46);assert.equal(box.height,46);
- const layers=await panel.evaluate(el=>({glass:getComputedStyle(el).backdropFilter||getComputedStyle(el).webkitBackdropFilter,fg:getComputedStyle(el.querySelector('.notify-row-copy')).filter,grip:getComputedStyle(el.querySelector('.grab')).filter,scroll:el.scrollWidth,width:el.clientWidth}));
- assert.match(layers.glass,/blur\(8px\)/);
+ const layers=await panel.evaluate(el=>({glass:getComputedStyle(el,'::before').backdropFilter,wrapper:getComputedStyle(el).backdropFilter,opacity:getComputedStyle(el).opacity,hit:getComputedStyle(el,'::before').pointerEvents,fg:getComputedStyle(el.querySelector('.notify-row-copy')).filter,grip:getComputedStyle(el.querySelector('.grab')).filter,scroll:el.scrollWidth,width:el.clientWidth}));
+ assert.match(layers.glass,/blur\(14px\)/);
+ assert.equal(layers.wrapper,'none');assert.equal(layers.opacity,'1');assert.equal(layers.hit,'none');
  assert.equal(layers.fg,'none');assert.equal(layers.grip,'none');assert.equal(layers.scroll,layers.width);
  if(process.env.EVERCRAFT_NOTIFY_SHOTS)await page.screenshot({path:path.join(process.env.EVERCRAFT_NOTIFY_SHOTS,'notify-'+device.replace(/ /g,'-')+'.png')});
  const mark=()=>calls.filter(p=>p.action==='inbox.mark');
