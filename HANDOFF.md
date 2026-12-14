@@ -1,3 +1,7 @@
+## Retain the #486 shell and compact composition details
+
+On #422 preserve the separate app.js pin for the bell change, the #486 composition sheet and the existing release holds. Recheck both mobile profiles and the rollback before any authorized integration.
+
 ## Retain the #485 shell, deck navigation and compact save confirmation
 
 On #422 the bell handler changes app.js and retains its independent compact script pin. The #485 identifier exceeds the diagnostics limit. Test bell contacts and saved-deck recovery separately from the additive Social release. Keep the independent authorization and rollback holds.
@@ -159,6 +163,10 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Keep Analysis Composition compact while opening role evidence
+
+`work/analysis-composition-breakdown` keeps the fixed six-metric grid and opens the existing smoked-graphite sheet for effective lands, a primary role or additional composition metrics. The sheet preserves saved analyzer counts and classifications, one Grid/List control per evidence view, exact art, and the existing card viewer. The first two card rows warm through the same saved printing resolver without waiting before presenting the sheet. Empty metrics remain compact. Dismissal restores the sheet and Analysis scroll positions where appropriate; touch dismissal and reduced motion use existing semantics. No score, analyze/save, card role definition, route identity or native effect changes. Verify virtual phone layouts, touch dismissal and exact asset URLs plus worker rollback before serial release.
 
 ## Clarify Decklist section navigation and keep Saved on one line
 
