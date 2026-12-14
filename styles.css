@@ -1681,13 +1681,18 @@ html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
   border-radius:50%;
   background:rgba(255,255,255,.06);
 }
+@media(max-width:350px){
+  .notification-sheet .sheet-chrome{
+    padding-inline:max(11px,env(safe-area-inset-left)) max(11px,env(safe-area-inset-right));
+  }
+}
 .notification-sheet .sheet-scroll{padding:0;touch-action:pan-y}
 .notify-content{
   width:min(100%,var(--appw));
   margin:auto;
   padding:8px max(14px,env(safe-area-inset-right)) calc(20px + var(--sab)) max(14px,env(safe-area-inset-left));
 }
- .notify-header .notify-header-actions{display:flex;flex:0 0 auto;gap:3px}
+.notify-header .notify-header-actions{display:flex;flex:0 0 auto;gap:3px;margin-inline-start:auto}
 .notify-header .notify-header-actions .ib{background:transparent;border-color:transparent}
 .notify-actions{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 11px}
 .notify-actions button{min-height:44px;padding:0 14px;border:1px solid var(--ec-glass-edge);border-radius:999px;color:var(--soft)}
