@@ -1,3 +1,7 @@
+## Keep Commander Discovery and Decklist on #454
+
+Repeat upgrade, shell and phone checks against #454. Prior Social acceptance and release holds still apply.
+
 ## Repeated reply swipes on #453
 
 Run EVERCRAFT_REGRAB=1 with tests/installed-group-dm.browser.cjs. Pressing a returning bubble in #383 snapped 33.65 px to rest in Chromium and WebKit. Both conversation types now preserve that frame. A fresh 30 px swipe carries the bubble to 51.63 px and settles to zero without triggering a reply. The shared helper counts only fresh travel and skips duplicate writes. Check rapid reversals on hardware, performance and authorized pairing before acceptance. Existing holds remain.
@@ -127,6 +131,29 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Apply one graphite field to every Decklist category
+
+`work/decklist-graphite-viewer-final` fixes #438's sparse-section gradients
+and mismatched Tokens grid without replacing the card renderer. Commander,
+Planeswalker, ordinary cards, and Tokens inherit continuous graphite, the
+same gridded dimensions and subtle inward edges. Only Decklist owns this
+field; other browsing surfaces keep existing tokens and navigation.
+Deck construction continues to use the same validator: the upper count no
+longer repeats in a full warning panel, and other real issues remain
+keyboard-discoverable. Add Cards uses the same edge and search paint without
+sampling separate per-control backdrop filters; the regular viewer retains
+one isolated material layer and the exact shared full-screen handoff.
+
+Verify the normal Decklist path on virtual mobile Chromium and WebKit with
+actual selected foil and token images, view and toggle tests, stored data
+and validation/Undo regressions. Use the existing installed shell exact
+upgrade and rollback before release, and verify public Pages bytes afterward.
+Physical devices remain separate evidence.
+
+## Discover commanders from Home and Card Directory
+
+The single Cards/Commanders mode shares the existing catalog, filter, viewer and deck creator. Home links straight into it and excludes your current commanders by Oracle identity. See [Commander Discovery acceptance](docs/COMMANDER-DISCOVERY-ACCEPTANCE.md) for rules, date and personalization boundaries, and release verification.
 
 ## Keep Personal Library covers and search stable
 
