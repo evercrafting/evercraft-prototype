@@ -1,3 +1,7 @@
+## Attachment rows and search on #386
+
+Files and Media share a keyed view. Revoking one of two grants used to discard the surviving row, thumbnail and focus. Both intercepted phone engines now retain all three and move focus to Files after final removal. Run EVERCRAFT_FILE_ROWS=1 and EVERCRAFT_SEARCH_CLUSTERS=1 separately with tests/installed-group-dm.browser.cjs. Search matches the shared #449 surface, including fractional physical pixel snapping on WebKit. Repeat on paired accounts and actual hardware once admitted. Keep the independent authorization hold and existing service switches.
+
 ## Social on the original New Releases search standard · #386
 
 Preserve #448 artwork, #449 shared search, keyboard focus and the compact diagnostics identifier. Verify rendered search and offline launch on both profiles before release. Existing holds remain.

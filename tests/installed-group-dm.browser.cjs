@@ -1011,13 +1011,21 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
         const state=()=>input.evaluate(el=>{
           const field=el.closest('.social-search-field'),rect=field.getBoundingClientRect();
           return [document.activeElement===el,getComputedStyle(field).outlineStyle,
-            getComputedStyle(el).outlineStyle,rect.height,getComputedStyle(el).fontSize,el.value,getComputedStyle(el).backgroundColor];
+            getComputedStyle(el).outlineStyle,rect.height,getComputedStyle(el).fontSize,el.value,getComputedStyle(el).backgroundColor,
+            getComputedStyle(field).backgroundColor,getComputedStyle(field).borderColor,getComputedStyle(field).borderWidth,
+            getComputedStyle(field).borderRadius,getComputedStyle(el,'::placeholder').color];
         });
         const touched=await state();
         console.log('Search geometry',touched);
         assert.deepEqual(touched.slice(0,3),[true,'none','none']);
         assert(touched[3]>=44&&touched[4]==='16px');
         assert.equal(touched[6],'rgba(0, 0, 0, 0)');
+        // WebKit snaps a 1px border to physical pixels at fractional scale.
+        const edge=await input.evaluate(el=>{
+          const ref=document.createElement('span');ref.style.border='1px solid';
+          el.parentNode.append(ref);const width=getComputedStyle(ref).borderWidth;ref.remove();return width;
+        });
+        assert.deepEqual(touched.slice(7),['rgba(16, 18, 20, 0.76)','rgba(255, 255, 255, 0.13)',edge,'14px','rgb(197, 200, 208)']);
         await capture(user,kind+'-'+key);
         await p.keyboard.press('Enter');
         assert.deepEqual(await state(),[false,...touched.slice(1)]);
@@ -1186,7 +1194,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     assert.equal(hidden,0,'no offscreen media retained after leaving pin history');
     return;
   }
-  if(process.env.EVERCRAFT_MEDIA_KEYS==='1'){
+  if(process.env.EVERCRAFT_MEDIA_KEYS==='1'||process.env.EVERCRAFT_FILE_ROWS==='1'){
     dmRows.unshift(...[57,58].map(n=>({id:id(n),sender:friend,body:'Fixture GIF '+n,has_attachment:true,sent_at:'2026-12-07T04:00:'+n+'.000Z'})));
     await a.screen.getByRole('button',{name:'All group chats'}).tap();
     await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
@@ -1199,6 +1207,28 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     await details(a);await hub(a,'Media, links and files');
     const tiles=a.screen.locator('.hub-tile');
     await tiles.nth(1).locator('img').waitFor();
+    if(process.env.EVERCRAFT_FILE_ROWS==='1'){
+      await hub(a,'Files');
+      const files=a.screen.locator('.hub-results .hub-result');
+      const first=files.filter({hasText:'Fixture GIF 57'}),second=files.filter({hasText:'Fixture GIF 58'});
+      await second.locator('img').waitFor();
+      await first.focus();
+      const original=await first.elementHandle(),thumb=await first.locator('img').elementHandle();
+      await capture(a,'files-before');
+      dmRows.find(row=>row.id===id(58)).has_attachment=false;
+      await second.waitFor({state:'detached',timeout:16000});
+      await capture(a,'files-after');
+      const stable=[await original.evaluate(el=>el.isConnected),await thumb.evaluate(el=>el.isConnected),
+        await first.evaluate(el=>el===document.activeElement)];
+      console.log('File row, thumbnail and focus retained',stable);
+      assert.deepEqual(stable,[true,true,true]);
+      dmRows.find(row=>row.id===id(57)).has_attachment=false;
+      await first.waitFor({state:'detached',timeout:16000});
+      assert.equal(await files.count(),0);
+      assert(await a.screen.getByRole('button',{name:'Files',exact:true}).evaluate(el=>el===document.activeElement));
+      await capture(a,'files-empty');
+      return;
+    }
     await tiles.first().tap();
     const modal=a.screen.locator('.chat-viewer[open]');
     const image=modal.locator('img:not(.chat-adjacent)');

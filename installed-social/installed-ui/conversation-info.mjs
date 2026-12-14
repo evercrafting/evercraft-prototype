@@ -200,13 +200,6 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
   }
   const description=(item,includeType=true)=>((includeType&&item.attachment&&plainBody(item.body)?'Attachment · ':'')+(plainBody(item.body)||'Attachment')).replace(/\s+/g,' ').slice(0,100);
   const attribution=item=>[item.author,date(item.sentAt)].filter(Boolean).join(' · ');
-  function result(parent,id,item,click=()=>jump(id),showPhoto=true){
-    const b=button(parent,description(item),click,'hub-result');
-    const img=showPhoto&&getRecords().get(id)?.trigger.querySelector('.social-dm-media img');
-    if(img?.src){const thumb=el(b,'img','');thumb.src=img.src;thumb.alt='';b.prepend(thumb);}
-    el(b,'small','',attribution(item));
-    return b;
-  }
   let redraw;
   // The broker can upgrade a preview or revoke a blob after the panel opened.
   const attachments=new MutationObserver(entries=>{
@@ -417,7 +410,11 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
       if(keep.size)empty?.remove();
       else if(!empty)el(list,'p','hub-empty','No links in loaded messages');
     }
-    function mediaGrid(){
+    // Keep both views keyed by message. A grant update should affect only
+    // its own thumbnail, even when the focused row is further down the list.
+    function attachmentsView(files){
+      const focused=document.activeElement;
+      const index=list.contains(focused)?Array.prototype.indexOf.call(list.children,focused):-1;
       // Match the thumbnail to the live grant-bearing image, never to a saved URL.
       const current=new Set();
       let cursor=list.firstChild;
@@ -432,20 +429,28 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
         current.add(id);
         let tile=tiles.get(id);
         if(!tile){
-          tile=button(list,'',event=>{
+          tile=button(list,'',files?()=>focusOriginal(id):event=>{
             const source=getRecords().get(id)?.trigger.querySelector('.social-dm-media img');
             if(source?.src)expand(source,event.currentTarget.querySelector('img'));
-          },'hub-result hub-tile');
+          },files?'hub-result hub-file':'hub-result hub-tile');
+          if(files)el(tile,'small','');
           tile.dataset.mediaId=id;
           tiles.set(id,tile);
         }
         place(tile);
         const caption=tile.querySelector('.hub-label');
         const gif=frame.dataset.kind==='gif';
-        const label=img?.src?(gif?'GIF':''):'Loading…';
+        const loading=!img?.src;
+        const type=gif?'GIF':'Photo';
+        const label=loading?'Loading…':files?description(item,false):gif?'GIF':'';
+        if(files){
+          const detail=[type,attribution(item)].filter(Boolean).join(' · ');
+          if(tile.lastChild.textContent!==detail)tile.lastChild.textContent=detail;
+        }
         if(caption.textContent!==label)caption.textContent=label;
-        tile.disabled=!img?.src;
-        tile.setAttribute('aria-label',[gif?'GIF':'Photo',description(item),item.author,date(item.sentAt)].filter(Boolean).join(' · '));
+        if(tile.disabled!==loading)tile.disabled=loading;
+        const name=[type,description(item,false),attribution(item),loading?'Loading':files?'View message':''].filter(Boolean).join(' · ');
+        if(tile.getAttribute('aria-label')!==name)tile.setAttribute('aria-label',name);
         const thumb=tile.querySelector('img');
         if(!img?.src){thumb?.remove();continue;}
         if(thumb?.src!==img.src){
@@ -455,32 +460,24 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
         }
       }
       for(const [id,tile] of tiles)if(!current.has(id)){tile.remove();tiles.delete(id);}
-      if(!tiles.size&&!list.firstChild)el(list,'p','hub-empty','No media in loaded messages');
+      if(!tiles.size&&!list.firstChild)el(list,'p','hub-empty','No '+category.toLowerCase()+' in loaded messages');
       if(tiles.size)list.querySelector('.hub-empty')?.remove();
+      if(index>=0&&sheet.open&&(document.activeElement!==focused||focused.disabled)){
+        const available=list.querySelectorAll('button:enabled');
+        const fallback=available[Math.min(index,available.length-1)]||tabs.querySelector('[aria-pressed=true]');
+        (focused.isConnected&&!focused.disabled?focused:fallback)?.focus({preventScroll:true});
+      }
     }
+    let showing;
     redraw=()=>{
       history?.sync();
-      if(category==='Links'){
-        if(!list.classList.contains('hub-links')){
-          tiles.clear();list.replaceChildren();list.className='hub-results hub-links';
-        }
-        linkList();return;
+      if(showing!==category){
+        showing=category;
+        tiles.clear();cards.clear();list.replaceChildren();
+        list.className='hub-results '+(category==='Links'?'hub-links':category==='Media'?'hub-media-grid':'hub-files');
       }
-      cards.clear();list.classList.remove('hub-links');
-      if(category==='Media'){
-        if(!list.classList.contains('hub-media-grid')){
-          list.replaceChildren();list.classList.add('hub-media-grid');
-        }
-        mediaGrid();return;
-      }
-      tiles.clear();list.classList.remove('hub-media-grid');
-      list.replaceChildren();
-      for(const [id,item] of [...getRecords()].reverse()){
-        const img=item.trigger.querySelector('.social-dm-media img');
-        if(img?.src)result(list,id,item);
-        else if(item.trigger.querySelector('.social-dm-media[data-state=loading]'))el(list,'small','','Loading attachment…');
-      }
-      if(!list.childElementCount)el(list,'p','hub-empty','No '+category.toLowerCase()+' in loaded messages');
+      if(category==='Links')linkList();
+      else attachmentsView(category==='Files');
     };
     redraw();
   }
