@@ -4543,21 +4543,27 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   }
 }
 
-/* Fullscreen card gallery. The only bitmap here is a small precomputed raster.
-   Keep gradients on this paint-only plane; gestures and sharp foreground stay untouched. */
+/* Keep the modal's opaque base present for its whole lifetime. The existing
+   gesture fades can blend the selected card tint into charcoal, not the page.
+   The only bitmap is the small precomputed illustration raster. */
+.lb,.lb.out{background:#111112;isolation:isolate}
 .lb .lb-bg{background:#141414;overflow:hidden;pointer-events:none}
 .lb-atmosphere:not([hidden]){
   display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
-  image-rendering:auto;pointer-events:none;opacity:.27;
+  transform:scale(1.22);image-rendering:auto;pointer-events:none;opacity:.27;
 }
 .lb-bg::after{
   content:"";position:absolute;inset:0;pointer-events:none;
   background:
-    radial-gradient(ellipse at 50% 39%,#1414141c 0%,#141414a6 80%),
-    linear-gradient(180deg,#141414a3 0%,#14141425 39%,#14141498 74%,#141414e8 100%);
+    radial-gradient(ellipse 72% calc(48px + var(--sat,0px)) at 50% calc(22px + var(--sat,0px)),#65656829,transparent 100%),
+    linear-gradient(180deg,#141415a3 0%,#14141500 calc(112px + var(--sat,0px)),#14141522 69%,#111112de 100%),
+    radial-gradient(ellipse 57% 66% at 50% 49%,#15151500 16%,#13131481 70%,#101011ed 100%);
 }
+.lb .lb-x,.lb .lb-flip{background:#1a1a1ce8;border-color:#ffffff25;color:#f3efe7}
 @media(prefers-reduced-transparency:reduce){.lb-atmosphere:not([hidden]){opacity:.15}}
 
+/* No filter on the foreground or live page. Haze is painted on the backdrop;
+   side darkening uses gradients rather than extra surfaces. */
 /* Add Cards uses the neutral Directory palette without a distracting header image. */
 .adder,.adder .ad-chrome,.adder .ad-res{background:#141414;color:var(--text)}
 .adder .ad-chrome,.adder .ad-res{border:0}
