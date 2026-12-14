@@ -1,3 +1,7 @@
+## Keep the opt-in foreground comparison on #472
+
+Repeat upgrade, shell and phone checks against #472. Prior Social acceptance and release holds still apply.
+
 ## Follow the dock material into its background plane
 
 Under the opaque Social dialog, the #468 dock moved its blur to .cap-in::before. The old suspension rule still addressed the unfiltered control. EVERCRAFT_REGRAB=1 on #383 now checks drawer, control and material during coverage, exit and reentry. Both engines reproduced the hidden 3 px blur. Suspend it only while covered. Preserve the shared shell, visible glass and exit timing. Check on the installed devices and keep the existing release holds.
@@ -179,6 +183,10 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Prepare the installed-iPhone foreground comparison only
+
+`work/foreground-device-probe` is a reversible, standalone-only A/B/C/D measurement candidate based on exact Pages #470. No default design or data behavior change, no telemetry, and no claim that native iPhone blur is fixed. See [diagnostic capture sequence](docs/FOREGROUND-IPHONE-PROBE.md). Verify actual candidate assets/controlling worker, handset screenshots and one comparable condition before deciding any permanent correction. Keep the Pages release serial and do not clear owner data.
 
 ## Unify Analysis and Upgrades readiness
 
