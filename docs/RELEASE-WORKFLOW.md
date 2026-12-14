@@ -27,6 +27,18 @@ For routine, reversible Home Screen changes, verify the exact candidate in virtu
 
 Physical iPhone and Android acceptance normally follows deployment from the existing installed Home Screen app. Require targeted pre-release handset evidence when a specific material risk cannot be resolved virtually, particularly irreversible data loss, security, authentication or a destructive migration. Name the risk and the necessary device check in the release record. Existing branch protections, independent reviews, permission boundaries and protected approvals still apply.
 
+## Proactive QA and regression prevention
+
+Every implementation includes acceptance before production. Match the scope of the evidence to the changed behavior and its risk; use the existing PR and release checks, not a new blanket approval or dependency.
+
+- Exercise the real user entry point and relevant shared components. Use the existing functional, visual and regression suites; compare stable visual states against the last verified build in mobile Chromium and WebKit. Test art identity, decode and transitions; slow, failed and interrupted loads; repeated taps and swipes; scrolling, navigation, reduced motion, keyboard/focus and accessible labels. Test supported desktop where affected.
+- For motion and performance changes, compare baseline and candidate with the same device or profile and workload. Record frame timing and tail stalls, input response, and retained resources over repeated interactions, background/resume and sustained use. Target 60 FPS on supported 60 Hz devices (about 16.7 ms per frame); report measured results and device limits. A simulated profile does not establish physical performance. Apply the existing material-risk threshold for pre-release handset evidence; no routine owner sign-off.
+- Exercise applicable save/failure, reload, offline/reconnect, update and recovery paths on synthetic or approved test data. Verify privacy/account isolation, permissions, user preferences, exact card printings and saved data where affected. Retain the rollback revision and verify the exact deployed surface and its runtime assets. Distinguish PASS, FAIL, not applicable and not verified; do not silently upgrade incomplete evidence.
+- Fix reproducible defects before releasing the affected functionality. Put a repeatable test through the repaired path when practical, prove it catches the known defective state, and then verify the repair. If no stable automation exists yet, document the reproduction and why, and keep the focused manual check in the same work record. Prefer one shared repair and test over separate per-screen patches.
+- Reuse existing approved health checks, regression runners, diagnostics and synchronization receipts. Confirm a suspected issue against exact revision and affected surface before logging it. Update the existing issue or create one actionable issue if none exists and the workflow supports it. Record a sanitized reproduction, expected vs. actual, environment, revision, evidence and owner. Do not attach private data, tokens, identifiers from users, screenshots of real profiles/decks, or raw logs with sensitive fields. Keep existing specialist ownership and escalate only verified incidents or genuine owner-only blockers.
+
+When the separate EverCraft Test installation becomes operational, use it for acceptance of substantial changes under the existing release workflow. Until then, no new staging or owner approval requirement delays the current queue. Add the full evidence review to the finite pre-beta audit; do not open beta or change permissions, costs, releases or monitoring infrastructure from this policy alone.
+
 ## Keep deployments separate
 
 | Release surface | Proof that belongs to it |
