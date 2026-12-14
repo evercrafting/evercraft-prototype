@@ -1,3 +1,7 @@
+## Add anchored Explore to the existing five-button Pages dock
+
+The work/anchored-compass-explore branch starts from #455. [Explore navigation rules and acceptance](docs/EXPLORE-NAVIGATION.md) describe the original compass-to-close field, shared shell mounting, same-URL history, two verified release routes and scoped browser/installed QA. Keep existing primary actions, drawer, artwork, search, data and restricted Social workflows unchanged. Supporting captions preserve their approved timing; all five primary headings are stationary and immediately readable. Use exact Pages and worker receipts before saying it is live.
+
 ## Use one typography and motion standard without moving the five approved images
 
 [The type and motion standard](docs/TYPOGRAPHY-MOTION.md) defines the shared primary/artwork roles, compact supporting text, and interaction durations. The five source images, title inset and exact 3:2 geometry stay unchanged. Home and Library titles are readable without waiting for secondary greeting/name motion; Voyager keeps its approved 340 ms eyebrow. Existing viewer gestures, Crystal isolation, search palette, role navigation and the molten EverCraft Score are unchanged. Reverify rendered 320/390/430, reduced motion, context overlays, and exact same-profile worker rollback.

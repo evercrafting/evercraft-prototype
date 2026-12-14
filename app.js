@@ -2372,7 +2372,178 @@ function syncSecretLairReminders(){
 }
 window.addEventListener("pageshow",syncSecretLairReminders);
 document.addEventListener("visibilitychange",syncSecretLairReminders);
-function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib" href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div></header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["tools","Tools",m.tools],["cards","Cards",m.cards]],rc={tools:1,ask:1,stack:1,scan:1},sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.chart],["upgrades","Upgrades",m.swap]],ic="Evercraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. Evercraft isn\u2019t produced by or endorsed by Scryfall.',se='<p class="legal">Decks, edits, printings, notes and covers are kept in this browser only and don\u2019t sync to other devices. Prices from Scryfall ('+N.fetched+"; search and printings load live). "+oc+" "+ic+"</p>",gr=null;function lc(){if(gr)return gr;var e=document.createElement("div");return e.id="dock",e.innerHTML='<div class="ub" id="ub" hidden><div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn sm" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn sm pri" id="ubsave" aria-describedby="ubc" data-a="save" type="button">Save</button></div></div><nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),e}var ri="";function Tn(e){var t=lc(),n=M.base,a=!!et[n],r=!!qu[n],s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+n:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();i.innerHTML='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap"}else if(r){var c=rc[n]?"tools":n;i.innerHTML=ac.map(function(v){var g=c===v[0];return'<a href="#/'+v[0]+'" class="'+(g?"on":"")+'"'+(g?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap tabs"}document.getElementById("capnav").hidden=!(a||r)}var u=a&&E?Dt():0,d=document.getElementById("ub"),show=!!u||M.base==="list"&&b.hist.at(-1)?.t==="remove";if(show){var f=ke();document.getElementById("ubn").textContent=u?u+" unsaved change"+(u>1?"s":""):"No unsaved changes";var y=document.getElementById("ubc");y.textContent=Ut(f),y.className=f===100?"":"neg"}document.getElementById("ubsave").disabled=!u;d.hidden=!show;document.body.classList.toggle("has-ub",show),document.body.classList.toggle("has-dock",a||r);syncFloatingNotice()}var menuPods=D+'<circle cx="12" cy="6" r="2.3"/><circle cx="5.5" cy="16" r="2.3"/><circle cx="18.5" cy="16" r="2.3"/><path d="m8 12 2-3m6 3-2-3m-5 9h6"/></svg>';
+function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib" href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div></header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Tools",m.tools],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.chart],["upgrades","Upgrades",m.swap]],ic="Evercraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. Evercraft isn\u2019t produced by or endorsed by Scryfall.',se='<p class="legal">Decks, edits, printings, notes and covers are kept in this browser only and don\u2019t sync to other devices. Prices from Scryfall ('+N.fetched+"; search and printings load live). "+oc+" "+ic+"</p>",gr=null;function lc(){if(gr)return gr;var e=document.createElement("div");return e.id="dock",e.innerHTML='<div class="ub" id="ub" hidden><div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn sm" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn sm pri" id="ubsave" aria-describedby="ubc" data-a="save" type="button">Save</button></div></div><nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),e}var ri="";function Tn(e){var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();i.innerHTML='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap"}else if(r){i.innerHTML=ac.map(function(v){
+  var current=c===v[0];
+  return v[0]==="explore"?'<button type="button" class="explore-toggle'+(current?' on':'')+'" data-a="explore" aria-label="Explore" aria-haspopup="dialog" aria-expanded="'+(explorePanel?.phase==="open")+'"'+(current?' aria-current="page"':'')+'>'+exploreGlyph()+'<span>Explore</span></button>':
+    '<a href="#/'+v[0]+'" class="'+(current?"on":"")+'"'+(current?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>";
+}).join(""),document.getElementById("capnav").className="cap tabs"}document.getElementById("capnav").hidden=!(a||r)}var u=a&&E?Dt():0,d=document.getElementById("ub"),show=!!u||M.base==="list"&&b.hist.at(-1)?.t==="remove";if(show){var f=ke();document.getElementById("ubn").textContent=u?u+" unsaved change"+(u>1?"s":""):"No unsaved changes";var y=document.getElementById("ubc");y.textContent=Ut(f),y.className=f===100?"":"neg"}document.getElementById("ubsave").disabled=!u;d.hidden=!show;document.body.classList.toggle("has-ub",show),document.body.classList.toggle("has-dock",a||r);syncFloatingNotice()}var menuPods=D+'<circle cx="12" cy="6" r="2.3"/><circle cx="5.5" cy="16" r="2.3"/><circle cx="18.5" cy="16" r="2.3"/><path d="m8 12 2-3m6 3-2-3m-5 9h6"/></svg>';
+// The installed Explore layer is local navigation only. It does not load a
+// catalog, signed-in data, or assets until a real destination is selected.
+const exploreRoots=new Set(["home","decks","new","tools","cards"]);
+const exploreDestinations=[
+  {href:"#/new",title:"New Releases",icon:D+'<path d="M12 2v5m0 10v5M2 12h5m10 0h5m-9-7 1.8 4.2L19 11l-4.2 1.8L13 17l-1.8-4.2L7 11l4.2-1.8L13 5Z"/></svg>'},
+  {href:"#/cards/commanders",title:"Commander Discovery",icon:D+'<path d="M5 5.5h10v14H5zM10 3h9v13m-11-3 4-4m-4 0h4v4"/></svg>'}
+];
+const exploreModalKey="ecExplore";
+const exploreAnchorKey="ecExploreOrigin";
+let explorePanel,exploreBackPending=false,exploreQueued=null,exploreIntent=0,exploreReturnOrigin=null;
+function explorePrimaryRoute(route){return exploreRoots.has(route);}
+function exploreDockCurrent(route,id){
+  return route==="new"||route==="cards"&&id==="commanders"?"explore":route;
+}
+function exploreGlyph(){
+  return '<span class="explore-glyph" aria-hidden="true">'+D+
+    '<circle cx="12" cy="12" r="9"/><path d="m16.2 7.8-2.4 6-6 2.4 2.4-6 6-2.4Z"/></svg>'+m.x+'</span>';
+}
+function exploreOpener(){return document.querySelector("#capnav .explore-toggle");}
+function exploreHistoryOwned(state=history.state){return state?.[exploreModalKey]===location.hash;}
+function exploreCanOpen(){
+  const opener=exploreOpener();
+  return explorePrimaryRoute(M.base)&&opener?.getClientRects().length&&
+    ![...document.querySelectorAll(primaryHeaderCovering)].some(node=>node!==explorePanel?.node);
+}
+function exploreMeasure(panel){
+  if(!panel.node.isConnected)return;
+  const opener=exploreOpener()||panel.opener;
+  const r=opener?.getBoundingClientRect();if(!r?.width)return;
+  const x=r.left+r.width/2,y=r.top+r.height/2;
+  panel.node.style.setProperty("--explore-origin-x",x+"px");
+  panel.node.style.setProperty("--explore-origin-y",y+"px");
+  for(const choice of panel.node.querySelectorAll(".explore-choice-origin")){
+    const bounds=choice.getBoundingClientRect();
+    choice.style.setProperty("--explore-dx",(x-bounds.left-bounds.width/2)+"px");
+    choice.style.setProperty("--explore-dy",(y-bounds.top-bounds.height/2)+"px");
+  }
+}
+function exploreRemove(panel,restore=true){
+  if(explorePanel!==panel)return;
+  clearTimeout(panel.timer);panel.resize?.disconnect();
+  window.removeEventListener("resize",panel.realign);
+  window.visualViewport?.removeEventListener("resize",panel.realign);
+  window.visualViewport?.removeEventListener("scroll",panel.realign);
+  panel.node.remove();explorePanel=null;
+  document.body.classList.remove("explore-showing");
+  const opener=exploreOpener();
+  opener?.setAttribute("aria-expanded","false");
+  releaseCoreModal(panel.node,false);
+  if(restore&&opener?.isConnected&&!opener.closest("[inert]"))opener.focus({preventScroll:true});
+}
+function exploreRetreat(restore=true){
+  const panel=explorePanel;
+  if(!panel||panel.phase==="closing")return;
+  panel.phase="closing";panel.node.classList.remove("explore-open");
+  panel.node.querySelector(".explore-exit").setAttribute("aria-label","Reopen Explore");
+  exploreOpener()?.setAttribute("aria-expanded","false");
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){exploreRemove(panel,restore);return;}
+  const duration=getComputedStyle(panel.node).getPropertyValue("--ec-motion-explore").trim();
+  const milliseconds=parseFloat(duration)*(duration.endsWith("ms")?1:1000);
+  clearTimeout(panel.timer);panel.timer=setTimeout(()=>exploreRemove(panel,restore),Number.isFinite(milliseconds)?milliseconds:260);
+}
+function exploreReveal(track=true){
+  if(!exploreCanOpen())return;
+  exploreIntent++;
+  if(exploreBackPending){exploreQueued="open";return;}
+  if(track&&!exploreHistoryOwned()){
+    try{
+      history.replaceState({...history.state,[exploreAnchorKey]:{hash:location.hash,top:re()}},"");
+      history.pushState({...history.state,[exploreModalKey]:location.hash},"");
+    }catch{}
+  }
+  if(explorePanel){
+    clearTimeout(explorePanel.timer);explorePanel.phase="open";
+    explorePanel.node.classList.add("explore-open");
+    explorePanel.node.querySelector(".explore-exit").setAttribute("aria-label","Close Explore");
+    exploreOpener()?.setAttribute("aria-expanded","true");
+    return;
+  }
+  const opener=exploreOpener(),node=document.createElement("div");
+  const panel={node,opener,phase:"open",hash:location.hash,resize:null,timer:0,realign:null};
+  explorePanel=panel;
+  node.id="explore-layer";
+  node.className="explore-layer";
+  node.setAttribute("role","dialog");node.setAttribute("aria-modal","true");node.setAttribute("aria-labelledby","explore-title");
+  node.innerHTML='<div class="explore-material" aria-hidden="true"></div><section class="explore-field">'+
+    '<h2 id="explore-title">Explore</h2><div class="explore-options">'+exploreDestinations.map(({href,title,icon})=>
+      '<div class="explore-choice-origin"><a class="explore-choice" href="'+href+'">'+
+      '<span class="explore-destination-icon" aria-hidden="true">'+icon+'</span><b>'+title+'</b></a></div>').join("")+
+    '</div></section><button type="button" class="explore-exit" aria-label="Close Explore">'+exploreGlyph()+'<span>Explore</span></button>';
+  const exit=node.querySelector(".explore-exit");
+  mountShellOverlay(node);
+  document.body.classList.add("explore-showing");opener.setAttribute("aria-expanded","true");
+  panel.realign=()=>exploreMeasure(panel);
+  if(window.ResizeObserver){
+    panel.resize=new ResizeObserver(panel.realign);
+    panel.resize.observe(node.querySelector(".explore-field"));panel.resize.observe(opener);
+  }
+  window.addEventListener("resize",panel.realign,{passive:true});
+  window.visualViewport?.addEventListener("resize",panel.realign);
+  window.visualViewport?.addEventListener("scroll",panel.realign);
+  exploreMeasure(panel);activateCoreModal(node,opener,exit);
+  // Commit the origin once before entering; no timer delays real controls.
+  node.getBoundingClientRect();node.classList.add("explore-open");
+  node.addEventListener("click",event=>{
+    const link=event.target.closest(".explore-choice");
+    if(link&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){
+      event.preventDefault();
+      exploreIntent++;
+      if(link.hash===location.hash){exploreDismiss();return;}
+      if(exploreBackPending){exploreQueued=link.hash;return;}
+      exploreReturnOrigin={hash:panel.hash,top:re()};
+      if(exploreHistoryOwned()){
+        const state={...history.state};delete state[exploreModalKey];delete state[exploreAnchorKey];
+        history.replaceState(state,"");
+        exploreRemove(panel,false);location.replace(link.hash);
+      }else{exploreRemove(panel,false);location.hash=link.hash;}
+    }else if(event.target.closest(".explore-exit")&&panel.phase==="closing"){
+      // Reverse the moving field immediately; the pending same-URL Back
+      // reinstates exactly one history entry after this visual interruption.
+      if(exploreBackPending){
+        exploreIntent++;exploreQueued="open";clearTimeout(panel.timer);panel.phase="open";
+        node.classList.add("explore-open");exit.setAttribute("aria-label","Close Explore");
+        exploreOpener()?.setAttribute("aria-expanded","true");
+      }else exploreReveal();
+    }else if(event.target.closest(".explore-exit")||!event.target.closest(".explore-choice"))exploreDismiss();
+  });
+}
+function exploreDismiss(){
+  const panel=explorePanel;
+  if(!panel)return;
+  exploreIntent++;
+  if(exploreBackPending){exploreQueued=null;exploreRetreat();return;}
+  exploreRetreat();
+  if(exploreHistoryOwned()){
+    exploreBackPending=true;history.back();
+  }
+}
+I.explore=()=>exploreReveal();
+window.addEventListener("popstate",event=>{
+  const hash=location.hash,marked=exploreHistoryOwned(event.state),wasPending=exploreBackPending,queued=exploreQueued,intent=exploreIntent;
+  exploreBackPending=false;exploreQueued=null;
+  let anchor;
+  if(!marked){
+    // Bookmarks belong to one return only, never to later ordinary visits.
+    const saved=event.state?.[exploreAnchorKey];
+    if(saved?.hash===hash){
+      anchor=saved;
+      const state={...history.state};delete state[exploreAnchorKey];
+      try{history.replaceState(state,"");}catch{}
+    }
+    if(exploreReturnOrigin?.hash===hash)anchor=exploreReturnOrigin;
+    exploreReturnOrigin=null;
+  }
+  if(!marked&&queued!=="open")exploreRetreat(!queued);
+  requestAnimationFrame(()=>{
+    if(location.hash!==hash||exploreIntent!==intent)return;
+    if(wasPending&&queued&&queued!=="open"){exploreReturnOrigin={hash,top:re()};if(explorePanel)exploreRemove(explorePanel,false);location.hash=queued;return;}
+    if(anchor?.hash===hash&&Number.isFinite(anchor.top))ve(anchor.top);
+    if(marked||wasPending&&queued==="open")exploreReveal(!marked);
+  });
+});
+window.addEventListener("hashchange",()=>{if(explorePanel&&explorePanel.hash!==location.hash)exploreRemove(explorePanel,false);});
+window.addEventListener("pageshow",()=>{if(exploreHistoryOwned())requestAnimationFrame(()=>exploreReveal(false));});
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&explorePanel){event.preventDefault();event.stopImmediatePropagation();exploreDismiss();}
+},true);
 var menuBrackets=D+'<path d="M8 4H5v16h3m8-16h3v16h-3M9 8h6m-6 4h6m-6 4h6"/></svg>';
 // A public app invitation has no account identifiers or private membership.
 const appInviteUrl="https://evercrafting.github.io/evercraft-prototype/join/";
@@ -2735,7 +2906,7 @@ textMotionPreference.addEventListener("change",event=>{
 // tested physics and reduced-motion exit paths.
 const uiMotion=Object.freeze({
   text:{duration:370,easing:"cubic-bezier(.25,.55,.3,1)"},
-  primary:{duration:280,from:.82},
+  contextTitle:{duration:280,from:.82},
   releaseEyebrow:{duration:340,from:.45},
   homeGreeting:{duration:380,easing:"cubic-bezier(.32,0,.32,1)"},
   sheetExit:{duration:210,easing:"cubic-bezier(.24,.7,.28,1)",fill:"both"},
@@ -12200,8 +12371,8 @@ function animateSectionTitle(){
     revealText(Bt.querySelector(".deck-library-count"),{from:.78,rise:true});
     return;
   }
-  const title=Bt.querySelector(".cards-page #cards-title, .tools-hub .tools-hero h1, .bar:has(+ .tool-workspace) .bar-title");
-  revealText(title,{...uiMotion.primary});
+  const title=Bt.querySelector(".bar:has(+ .tool-workspace) .bar-title");
+  revealText(title,{...uiMotion.contextTitle});
 }
 function focusReleaseCard(id){
   if(!id)return;
@@ -15605,8 +15776,6 @@ function releaseScreenEffects(){
   if(M.base!=="home")clearTimeout(scheduleHomeGreeting.timer);
 }
 function H(e){var t=re(),titleEntry=(M.base==="new"&&!Bt.querySelector("main.magic-screen"))||
-  (M.base==="cards"&&!Bt.querySelector(".cards-page:not(.magic-screen)"))||
-  (M.base==="tools"&&!Bt.querySelector(".tools-hub"))||
   (M.base==="decks"&&!Bt.querySelector("#deck-library-title"))||
   (["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base));Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base]()),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;if(e.base!==M.base||e.id!==M.id)caesarChat?.close();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var releaseChanged=e.base==="new"&&e.q.release!==M.q?.release;if(M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(b.scroll[M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
   if(e.base==="play"&&E)syncPlaytestDeck();
