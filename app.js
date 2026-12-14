@@ -5781,10 +5781,13 @@ function Xc(e){var t=["Commander"];return e.cmd.forEach(function(n){var a=ee(n);
     '<div class="overview-details">'+overviewImprovement(e,a,p)+cd()+id()+"</div>"+se+"</main>";
 }
 function overviewCommanderEntry(commanders,cover,deck){
-  return '<div class="overview-commander-links" aria-label="Command zone">'+commanders.map(card=>
-    '<button type="button" class="ec-action overview-commander-link" data-card="'+o(card.s)+'" aria-label="Open '+o(card.n)+'">'+
-    o(card.n)+(isDeckGameChanger(card,deck)?gameChangerBadge():"")+'</button>').join("")+'</div>'+
-    (cover.artist?'<span class="credit-chip" id="herocredit">Art by '+o(cover.artist)+'</span>':"");
+  return '<div class="overview-commander-cards" aria-label="Command zone">'+commanders.map((card,index)=>{
+    const changer=isDeckGameChanger(card,deck);
+    const thumbnail=be(card,{eager:true,saved:true});
+    return '<button type="button" class="lay-card'+(index?' second':'')+'" data-card="'+o(card.s)+'" aria-label="Open '+o(card.n)+(changer?', Game Changer':'')+'">'+
+      (index?thumbnail:thumbnail.replace('<img ','<img id="herocard" '))+(changer?gameChangerBadge():"")+'</button>';
+  }).join("")+'</div>'+
+    (cover.artist?'<span class="overview-art-credit" id="herocredit">Art by '+o(cover.artist)+'</span>':"");
 }
 function deckInfiniteCombos(deck){
   return EvercraftComboCheck.matchComboVariants(comboDeckEntries(deck,deck.cards));

@@ -3533,9 +3533,9 @@ input[type=search]::-webkit-search-decoration{display:none}
 .analysis-feedback-sheet .analysis-topic-picker fieldset label:focus-within{outline:1px solid var(--chrome-accent-h);outline-offset:-1px;border-radius:6px}
 
 /* Overview command center; card artwork and molten score remain in their existing planes. */
-.deck-overview .lay-head{display:flex;min-height:0;justify-content:space-between;align-items:end;gap:6px 10px;flex-wrap:wrap;margin-block:7px}
-.deck-overview .overview-commander-links{display:flex;gap:5px 10px;flex-wrap:wrap;min-width:0}
-.deck-overview .overview-commander-link{display:inline-flex;align-items:center;gap:5px;min-height:44px;max-width:100%;padding:5px 10px;background:var(--ec-graphite-action);border:1px solid var(--ec-glass-edge);border-radius:10px;color:var(--text);text-align:left;white-space:normal}
+.deck-overview .lay-head{align-items:end;justify-content:space-between;flex-wrap:wrap}
+.deck-overview .overview-commander-cards{display:flex;flex-wrap:wrap;gap:12px;min-width:0;max-width:100%}
+.deck-overview .overview-art-credit{flex:1 1 48px;min-width:min(48px,100%);max-width:44%;margin-inline-start:auto;margin-block-end:3px;color:var(--text);font-size:12px;font-weight:400;line-height:1.35;text-align:end;overflow-wrap:anywhere;text-shadow:0 1px 4px rgba(var(--shadow-rgb),.95),0 1px 9px rgba(var(--shadow-rgb),.85)}
 .deck-overview .overview-actions .btn,.deck-overview .anbox .btn{background:var(--ec-graphite-action);border-color:var(--ec-glass-edge);color:var(--text)}
 .deck-overview .overview-snapshot,.deck-overview .overview-ratings .glass,.deck-overview .overview-curve-content{background:var(--ec-card-browse-surface);border-color:var(--ec-glass-edge)}
 .deck-overview .overview-snapshot .overview-key-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
@@ -3545,7 +3545,6 @@ input[type=search]::-webkit-search-decoration{display:none}
 .deck-overview .fixmsg{background:var(--ec-card-browse-surface);border-color:var(--ec-glass-edge);color:#f0d6aa}
 .deck-overview .overview-opportunity>details>summary{min-height:44px;cursor:pointer;padding:10px 0}
 
-.deck-overview .lay-head .lay-side{align-self:end}
 .deck-overview .lay-in .decklist-title{margin:0;min-width:0}
 .deck-overview .decklist-rename{display:flex;align-items:center;gap:5px}
 .deck-overview .decklist-title-text{flex:0 1 auto;min-width:0}
