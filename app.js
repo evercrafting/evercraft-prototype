@@ -1486,7 +1486,7 @@ function Vl(e,t,registry){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F
   s.ckey=r;
   quickAnalysisCache.set(r,s);
   if(quickAnalysisCache.size>40)quickAnalysisCache.delete(quickAnalysisCache.keys().next().value);
-  return s}function ue(e){return (e||E)?.runs?.findLast(run=>run?.manual===true)||null}function $l(e){return e=e||E,e&&e.runs&&e.runs.length>1?e.runs[e.runs.length-2]:null}function it(e){e=e||E;var t=Ve(e.cards,e);return wn(t,Ae(e))+"|"+(e.plan||"auto")+"|"+gt}function Ht(e){if(e=e||E,!e||e.kind==="showcase")return"none";var t=de(e.cards,e);if(!t.ok)return"invalid";var n=ue(e);return n?n.key===it(e)&&(!n.inputsKey||n.inputsKey===analysisInputsKey(e))&&n.engine?.scoreEvidence?.version===currentScoreModel&&!gameChangerCatalogChanged(n)?"current":"stale":"none"}function Oe(e){var t=new Date(e),n=t.toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"America/Chicago"}),a=t.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Chicago"});return(n+", "+a+" CT").replace(/ /g,"\xA0")}var ot={running:!1},analysisReveal=null,analysisCompletion=null;function Kl(openResults){
+  return s}function ue(e){return (e||E)?.runs?.findLast(run=>run?.manual===true)||null}function $l(e){return e=e||E,e&&e.runs&&e.runs.length>1?e.runs[e.runs.length-2]:null}function it(e){e=e||E;var t=Ve(e.cards,e);return wn(t,Ae(e))+"|"+(e.plan||"auto")+"|"+gt}function Ht(e){if(e=e||E,!e||e.kind==="showcase")return"none";var t=de(e.cards,e);if(!t.ok)return"invalid";var n=ue(e);return n?n.key===it(e)&&(!n.inputsKey||n.inputsKey===analysisInputsKey(e))&&n.engine?.scoreEvidence?.version===currentScoreModel&&!gameChangerCatalogChanged(n)?"current":"stale":"none"}function Oe(e){var t=new Date(e),n=t.toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"America/Chicago"}),a=t.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Chicago"});return(n+", "+a+" CT").replace(/ /g,"\xA0")}var ot={running:!1,deckId:null},analysisReveal=null,analysisCompletion=null;const analysisReadinessFailures=new WeakMap();function Kl(openResults){
   if(ot.running)return false;
   var deck=E,validation=de(deck.cards,deck),inputKey=analysisInputsKey(deck);
   if(Dt()){A("Save your deck changes before analyzing.",false);return false}
@@ -1495,6 +1495,8 @@ function Vl(e,t,registry){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F
   analysisReveal=null;
   analysisCompletion=null;
   ot.running=true;
+  ot.deckId=deck.id;
+  analysisReadinessFailures.delete(deck);
   ot.entryDeck=openResults?deck.id:null;
   if(openResults)location.hash="#/analysis/"+deck.id;
   var origin=location.hash;
@@ -1505,8 +1507,10 @@ function Vl(e,t,registry){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F
   function reportFailure(message,reason){
     recordDiagnostic("analysis."+reason);
     ot.running=false;
+    ot.deckId=null;
     ot.entryDeck=null;
-    if(E===deck&&M.base==="analysis")H(true);
+    analysisReadinessFailures.set(deck,{inputKey,reason});
+    if(E===deck&&["analysis","upgrades"].includes(M.base))H(true);
     var entry=document.getElementById("anbox");
     if(entry)entry.outerHTML=Vt();
     var rerun=document.getElementById("analysis-rerun");
@@ -1514,7 +1518,7 @@ function Vl(e,t,registry){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F
       rerun.disabled=false;
       rerun.querySelector("span").textContent="Run again";
     }
-    A(message,false);
+    if(!document.querySelector(".deck-readiness[data-state=failure]")||E!==deck)A(message,false);
   }
 
   const firstPaint=new Promise(resolve=>{
@@ -1525,7 +1529,6 @@ function Vl(e,t,registry){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F
   firstPaint.then(()=>Promise.all([lr(),refreshGameChangerCatalog(),loadRecommendationCatalog({refresh:true}),refreshAnalysisReleases()])).then(function([,gameChangers,catalogReady]){
     if(h.decks[deck.id]!==deck||analysisInputsKey(deck)!==inputKey||(E===deck&&Dt())){
       reportFailure("The deck changed during analysis. Save your changes and run again.","input-changed");
-      if(E===deck&&["analysis","upgrades"].includes(M.base))H(true);
       return;
     }
     const prior=ue(deck)?.recommendations;
@@ -1543,6 +1546,7 @@ function Vl(e,t,registry){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F
     if(performance.now()-started>=4000)recordDiagnostic("analysis.completed-after-4s");
 
     ot.running=false;
+    ot.deckId=null;
     ot.entryDeck=null;
     if(E===deck)Y.batch=[];
     contributeAnalysis(deck,run);
@@ -7392,15 +7396,16 @@ I.analysisfeedback=()=>{
   });
   refresh();
 };
-function analysisHistory(deck){
+function analysisHistory(deck,historical=false){
   const runs=(deck.runs||[]).filter(run=>run?.manual===true).reverse();
   if(!runs.length)return "";
   const entry=(run,latest=false,older=null)=>'<li><strong class="analysis-history-score n">'+run.score.toFixed(1)+'</strong>'+
-    '<div><h3>'+(latest?"Latest analysis":o(Oe(run.at)))+'</h3><p>'+
+    '<div><h3>'+(latest?(historical?"Previous analysis":"Latest analysis"):o(Oe(run.at)))+'</h3><p>'+
     (latest?o(Oe(run.at))+' · ':"")+run.count+' cards analyzed'+(run.engine?.scoreEvidence?.version!==currentScoreModel?' · Earlier score model':'')+'</p>'+
     analysisHistoryChange(run,older)+'</div><span class="analysis-history-bracket">Bracket '+run.bracket+'</span></li>';
   const past=runs.slice(1);
-  return '<section class="sec" id="analysis-history"><h2 class="h3" tabindex="-1">History</h2><div class="analysis-group">'+
+  return '<section class="sec" id="analysis-history"><h2 class="h3" tabindex="-1">'+(historical?"Earlier results":"History")+'</h2>'+
+    (historical?'<p class="analysis-section-note">These saved results are historical. They aren’t current analysis.</p>':"")+'<div class="analysis-group">'+
     '<ol class="analysis-history-list">'+entry(runs[0],true,runs[1])+'</ol>'+
     (past.length?'<details class="analysis-disclosure analysis-past-runs"><summary><span>Earlier analyses</span><span class="analysis-count">'+past.length+
       '</span></summary><ol class="analysis-history-list">'+past.map((run,index)=>entry(run,false,past[index+1])).join("")+'</ol></details>':"")+'</div></section>';
@@ -7521,30 +7526,92 @@ document.addEventListener("toggle",async event=>{
 function analysisScoreTitle(){
   return '<h1 id="analysis-score-title" class="score-wordmark">'+scoreWordmark()+'</h1>';
 }
+function deckAnalysisHeader(deck,upgrades=false){
+  return ae({back:(upgrades?"#/analysis/":"#/deck/")+deck.id,backLabel:upgrades?"Analysis":"Overview",
+    title:upgrades?"Upgrades":"Analysis",sub:o(deck.name)});
+}
+function deckAnalysisCredits(){
+  return '<details class="analysis-credits deck-analysis-credits"><summary>About &amp; Credits</summary>'+se+'</details>';
+}
+function hasReadinessDraft(deck){
+  return b.id===deck.id&&Dt()>0;
+}
+function deckReadinessMarkup(deck,upgrades=false){
+  const pending=hasReadinessDraft(deck),list=pending?b.qty:deck.cards;
+  const validation=de(list,deck),history=ue(deck);
+  const lands=kn(Ve(list,deck)),remaining=100-validation.count;
+  const running=ot.running&&ot.deckId===deck.id;
+  const otherDeck=ot.running&&!running&&h.decks[ot.deckId];
+  const stale=Ht(deck)==="stale";
+  const attempt=analysisReadinessFailures.get(deck);
+  const failure=validation.ok&&!pending&&!running&&attempt?.inputKey===analysisInputsKey(deck)?attempt.reason:"";
+  const mode=running?"running":pending?"draft":!validation.ok?"invalid":failure?"failure":stale?"stale":"ready";
+  const countWord=Math.abs(remaining)===1?"card":"cards";
+  const status=remaining>0?remaining+" "+countWord+" short":remaining<0?-remaining+" "+countWord+" over":
+    !validation.ok?"Needs attention":pending?"Unsaved edits":"Ready to analyze";
+  const correction=remaining>0?"Add "+remaining+" "+countWord:remaining<0?"Remove "+(-remaining)+" "+countWord:"";
+  const intro=upgrades?"Analyze your deck to unlock personalized swaps and meaningful synergies.":
+    validation.ok&&!pending?"Run analysis to see your EverCraft Score and strategic breakdown.":
+      "Complete your deck to unlock its EverCraft Score and strategic analysis.";
+  const lookupErrors=validation.issues.some(issue=>issue.code==="unresolved");
+  const failureText={
+    "input-changed":"The deck changed while analysis was running. Save your edits, then try again.",
+    "recommendation-data-unavailable":"Recommendation data couldn’t refresh. Try again when your connection is available.",
+    "save-failed":"The analysis couldn’t be saved on this device. Free up browser storage and try again.",
+    "dependency-timeout":"The analysis took too long to load. Try again.",
+    "dependency-unavailable":"The analysis couldn’t load. Check your connection and try again.",
+    "scoring-failed":"This deck couldn’t be analyzed. Try again."
+  };
+  const otherIssues=validation.issues.filter(issue=>issue.code!=="count");
+  const concise=issue=>issue.msg.replace(/\s*\(CR [^)]+\)/g,"");
+  const issueDetails=validation.issues.filter(issue=>issue.detail||/\(CR [^)]+\)/.test(issue.msg));
+  const decklist='#/list/'+o(deck.id);
+  let action,message;
+  if(running){
+    message='<p class="deck-readiness-progress" role="status"><span class="spin" aria-hidden="true"></span>Analyzing your saved deck…</p>';
+    action="";
+  }else if(pending||!validation.ok){
+    message=(correction?'<p>'+correction+' before running your '+(upgrades?"analysis.":"full analysis.")+'</p>':"")+
+      (pending?'<p>Save your changes in Decklist before analyzing.</p>':"");
+    action='<a class="btn ec-action deck-readiness-action" href="'+decklist+'">'+m.grid+
+      '<span>'+(!pending&&remaining>0&&!otherIssues.length?"Complete Deck":"Edit Decklist")+'</span>'+m.next+'</a>';
+  }else if(otherDeck){
+    message='<p role="status">Another deck is being analyzed.</p>';
+    action='<a class="btn ec-action deck-readiness-action" href="#/analysis/'+o(otherDeck.id)+'"><span>View active analysis</span>'+m.next+'</a>';
+  }else{
+    const context=stale?history?.engine?.scoreEvidence?.version!==currentScoreModel?
+      "The score model was updated. Run analysis again to use the current model.":
+      gameChangerCatalogChanged(history)?"The Game Changers list changed. Run analysis again for the current assessment.":
+      "Your saved deck changed. Run analysis again for current results.":"";
+    message=failure?'<p class="deck-readiness-error" role="alert">'+o(failureText[failure]||"Analysis didn’t finish. Try again.")+'</p>':
+      context?'<p>'+o(context)+'</p>':"";
+    action='<button type="button" class="btn ec-action deck-readiness-action" data-a="analyze" id="ovan">'+m.chart+
+      '<span>'+(failure?"Retry analysis":stale?"Analyze again":"Analyze deck")+'</span></button>';
+  }
+  return '<main class="screen analysis-screen deck-readiness-screen"><section class="deck-readiness" data-state="'+mode+'">'+
+    '<header class="deck-readiness-intro"><span class="deck-readiness-symbol" aria-hidden="true">'+(upgrades?m.swap:m.chart)+'</span>'+
+    '<h1>'+(upgrades?"Discover your next upgrades":"Ready to refine your deck?")+'</h1><p>'+intro+'</p></header>'+
+    '<div class="deck-readiness-panel"><div class="deck-readiness-top"><h2>Deck readiness</h2>'+
+    '<span class="deck-readiness-status'+(remaining||!validation.ok||pending?" draft":"")+'">'+o(status)+'</span></div>'+
+    '<p class="deck-readiness-count n"><strong>'+validation.count+'</strong><span>/ 100 cards</span></p>'+
+    '<div class="deck-readiness-meter" aria-hidden="true"><span style="--deck-readiness-fill:'+Math.max(0,Math.min(100,validation.count))+'%"></span></div>'+
+    '<dl class="deck-readiness-lands"><div><dt>'+(lookupErrors?"Known effective lands":"Effective lands")+'</dt><dd class="n">'+lands.eff+'</dd></div>'+
+    '<div><dt class="vh">Land and MDFC breakdown</dt><dd>'+lands.lands+' lands + '+lands.mdfc+' MDFC'+(lands.mdfc===1?"":"s")+'</dd></div></dl>'+
+    '<div class="deck-readiness-resolution">'+(message||"")+
+    (otherIssues.length?'<ul class="deck-readiness-issues" aria-label="Other validation issues">'+otherIssues.map(issue=>'<li>'+o(concise(issue))+'</li>').join("")+'</ul>':"")+
+    action+'</div></div>'+
+    (issueDetails.length?'<details class="deck-readiness-details"><summary>Commander rules &amp; details</summary><ul>'+
+      issueDetails.map(issue=>'<li>'+o(issue.detail||issue.msg)+'</li>').join("")+'</ul></details>':"")+
+    (history?'<details class="deck-readiness-details deck-readiness-history"><summary>Previous analysis preserved</summary>'+analysisHistory(deck,true)+'</details>':"")+
+    '</section>'+deckAnalysisCredits()+'</main>';
+}
 function yd(){
   const deck=E;
-  const header=ae({back:"#/deck/"+deck.id,backLabel:"Overview",title:"Analysis",sub:o(deck.name)});
+  const header=deckAnalysisHeader(deck);
   const entering=ot.entryDeck===deck.id;
   const run=ue(),state=Ht();
-  const a=state==="current"&&run?ia():null;
-  if(entering&&!a){
-    return header+'<main class="screen analysis-screen" aria-busy="true"><section class="sec dial analysis-summary analysis-entering">'+
-      '<div class="analysis-summary-head">'+analysisScoreTitle()+'</div><div class="analysis-hero-body">'+
-      '<div class="analysis-score-stage"><span class="analysis-score-placeholder" aria-hidden="true"></span></div>'+
-      '<div class="analysis-result"><div class="analysis-bracket"><span class="analysis-bracket-number n">—</span>'+
-      '<span class="analysis-bracket-copy"><b>Assessed bracket</b></span></div></div></div>'+
-      '<div class="analysis-meta"><span class="evald" role="status">Calculating score…</span></div></section></main>';
-  }
-  if(!a){
-    const title=state==="invalid"?"Deck needs attention":state==="stale"?"Analysis out of date":"Analyze your deck";
-    const intro=state==="none"?'<p class="prose">See your deck’s score, assessed bracket, and the roles its cards play.</p>':
-      state==="stale"&&run?.engine?.scoreEvidence?.version!==currentScoreModel?
-        '<p class="prose">Run analysis to score this deck with the updated model. Your earlier score stays in History.</p>':"";
-    return header+'<main class="screen analysis-screen"><section class="sec analysis-entry"><div class="analysis-group analysis-entry-panel">'+
-      '<span class="analysis-entry-icon" aria-hidden="true">'+m.chart+'</span><h1>'+title+'</h1>'+intro+Vt()+
-      '</div></section><section class="sec"><h2 class="h3">Mana base</h2><div class="analysis-group analysis-mana">'+
-      jr(kn(Ve(deck.cards,deck)),"anlands",true)+'</div></section>'+se+'</main>';
-  }
+  const a=state==="current"&&run&&!hasReadinessDraft(deck)?ia():null;
+  if(!a)return header+deckReadinessMarkup(deck);
   const completion=ot.running?"Recalculating…":analysisCompletion?.id===deck.id&&analysisCompletion.at===run.at?analysisCompletionMarkup():analysisReveal?.id===deck.id?"Score calculated · Revealing result…":"";
   const primaryBracketReason=a.bracketReasons?.[0];
   const bracketHint=primaryBracketReason?.label==="Game Changers"&&primaryBracketReason.cards?.length?
@@ -7569,7 +7636,7 @@ function yd(){
   const beta=analyzerBetaEnabled&&run.manual&&run.from==="engine"&&!run.incomplete?'<section class="sec"><details class="analysis-disclosure" id="analyzer-beta"><summary>Explore Analyzer beta <small>Experimental</small></summary><div class="analysis-group analyzer-beta-result"></div></details></section>':"";
   return header+'<main class="screen analysis-screen">'+hero+
     (a.engine?analysisInsights(run,a)+analysisSnapshot(a,run,deck):Ii(a))+deckSynergyEvidence(run,deck)+
-    (a.engine?md(a):'<section class="sec"><h2 class="h3">Five parts of the score</h2>'+aa.map(function(l){var c=a.sections[l[0]];return'<div class="psec box"><div class="ph"><b>'+l[1]+'</b><span class="n">'+c.v.toFixed(1)+'<small>/20</small></span></div><div class="pbar"><i style="width:'+c.v*5+'%"></i></div><p>'+o(c.finding)+"</p><details><summary>Evidence</summary>"+wd(a,l[0])+"</details></div>"}).join("")+'</section><section class="sec"><h2 class="h3">Mana</h2>'+jr(a.lands,"anlands")+'<p class="credit">About '+a.rec+" effective lands suits an average mana value of "+a.avg.toFixed(2)+'.</p></section><section class="sec" id="bracket"><h2 class="h3" tabindex="-1">Why Bracket '+a.bracket+'?</h2><ul class="why2">'+a.bwhy.map(function(l){return"<li>"+o(l)+"</li>"}).join("")+a.missing.map(function(l){return'<li class="warn">'+o(l)+" The bracket is marked Incomplete.</li>"}).join("")+"</ul>"+(a.gc.length?'<div class="gcrow">'+a.gc.map(function(l){var c=rt.filter(function(u){return u.n===l})[0];return c?'<button data-card="'+c.s+'" data-ctx="gc" aria-label="Open '+o(l)+'">'+be(c)+'<span class="gccap">GC \xB7 '+o(l.split(",")[0])+"</span></button>":""}).join("")+"</div>":"")+'<p class="credit"><a class="link bracket-guide-link" href="#/guide/brackets">Commander Brackets Guide</a> \xB7 combos from Commander Spellbook, checked '+o(N.combosChecked)+" for the bundled cards.</p></section>")+analysisHistory(deck)+beta+'<details class="analysis-credits"><summary>Data sources and app information</summary>'+se+'</details></main>';
+    (a.engine?md(a):'<section class="sec"><h2 class="h3">Five parts of the score</h2>'+aa.map(function(l){var c=a.sections[l[0]];return'<div class="psec box"><div class="ph"><b>'+l[1]+'</b><span class="n">'+c.v.toFixed(1)+'<small>/20</small></span></div><div class="pbar"><i style="width:'+c.v*5+'%"></i></div><p>'+o(c.finding)+"</p><details><summary>Evidence</summary>"+wd(a,l[0])+"</details></div>"}).join("")+'</section><section class="sec"><h2 class="h3">Mana</h2>'+jr(a.lands,"anlands")+'<p class="credit">About '+a.rec+" effective lands suits an average mana value of "+a.avg.toFixed(2)+'.</p></section><section class="sec" id="bracket"><h2 class="h3" tabindex="-1">Why Bracket '+a.bracket+'?</h2><ul class="why2">'+a.bwhy.map(function(l){return"<li>"+o(l)+"</li>"}).join("")+a.missing.map(function(l){return'<li class="warn">'+o(l)+" The bracket is marked Incomplete.</li>"}).join("")+"</ul>"+(a.gc.length?'<div class="gcrow">'+a.gc.map(function(l){var c=rt.filter(function(u){return u.n===l})[0];return c?'<button data-card="'+c.s+'" data-ctx="gc" aria-label="Open '+o(l)+'">'+be(c)+'<span class="gccap">GC \xB7 '+o(l.split(",")[0])+"</span></button>":""}).join("")+"</div>":"")+'<p class="credit"><a class="link bracket-guide-link" href="#/guide/brackets">Commander Brackets Guide</a> \xB7 combos from Commander Spellbook, checked '+o(N.combosChecked)+" for the bundled cards.</p></section>")+analysisHistory(deck)+beta+deckAnalysisCredits()+'</main>';
 }
 var kd={flow:["ramp","draw","tutor"],plan:null,win:["finisher","anthem","drain","altwin"],inter:["removal","counter","wipe","wipe1","stax"],res:["protection","recursion","rebuild"]};function wd(e,t){var n=kd[t]||Object.keys((ce[e.plan]||ce.midrange).jobs);return n.filter(function(a){return e.jobCards[a]&&e.jobCards[a].length}).map(function(a){return'<p class="evh">'+_e[a]+" \xB7 "+e.jobCards[a].length+'</p><div class="evl">'+e.jobCards[a].map(function(r){var s=rt.filter(function(i){return i.n===r})[0];return s?'<button class="chip btnchip" data-card="'+s.s+'" data-ctx="ev">'+o(r.split(" // ")[0])+"</button>":""}).join("")+"</div>"}).join("")||'<p class="mut">Nothing in the list does this job.</p>'}var Y={key:null,res:null,goal:"all",budget:h.prefs.budget??null,all:!1,batch:[],preview:null,focus:null};function Ui(e){var t={},n=[];return N.cands.map(function(a){return N.cards[a]}).concat(e&&e.id==="gandalf"?[]:xa()).forEach(function(a){a&&!t[a.s]&&(t[a.s]=1,n.push(a))}),n}function pt(e){if(e=e||E,!e||Ht(e)!=="current")return null;var t=Hl(e);if(t&&t.valid)return t;var n=de(e.cards,e);if(!n.ok)return{valid:!1,fix:n.fix};var a=Ve(e.cards,e),r={noInfinite:h.prefs.noInfinite,target:ue(e).bracket,budget:Y.budget,protect:e.protect||[]},s=wn(a,Ae(e))+"|"+(e.plan||"")+"|"+JSON.stringify(r)+"|"+Gi().v+"|"+Ui(e).length+"|"+(G?1:0);if(jn[s])return jn[s];var i=Gi().gen(a,Ae(e),Ui(e),r,{plan:e.plan||null,combos:En(e.cards)});return i.feed=i.valid?su(e,i):[],jn[s]=i,i}var jn={};function Gi(){var e=window.EvercraftUpgradeEngine;return e&&typeof e.genUpgrades=="function"?{gen:e.genUpgrades,v:"ext:"+(e.version||"?")}:{gen:sr,v:gt}}var Cd={"smothering-tithe>kindred-judgment":"Makes a Treasure whenever an opponent draws a card and doesn\u2019t pay two mana, which your token doublers and payoffs can use. Kindred Judgment is a one-shot typal wipe and doesn\u2019t make tokens or help the flash-token plan.","bennie-bracks-zoologist>galadriels-dismissal":"Draws a card at the end of any turn you made a token, which this list does often. Galadriel\u2019s Dismissal phases a creature out for a turn, or a whole team if you pay the kicker, and doesn\u2019t add to the token plan.","bennie-bracks-zoologist>galadriel-s-dismissal":"Draws a card at the end of any turn you made a token, which this list does often. Galadriel\u2019s Dismissal phases a creature out for a turn, or a whole team if you pay the kicker, and doesn\u2019t add to the token plan.","archivist-of-oghma>belladonna-took":"Flashes in and draws a card, and gains a life, whenever an opponent searches their library. Belladonna Took already turns the first three tokens each turn into life, a card, and counters, and the list has other token payoffs doing similar work.","idol-of-oblivion>windcrag-siege":"Draws a card every turn you make a token, and later becomes a 10/10. Windcrag Siege\u2019s Mardu mode only copies attack triggers, which Kaalia already gets.","morbid-opportunist>armageddon":"Draws a card the first time another creature dies each turn, which this list does through combat and removal. Armageddon destroys all lands, including yours, and doesn\u2019t support the cheat-attack plan.","skullclamp>rogues-gloves":"Equips for one mana and draws two cards whenever that creature dies, a cheap way to turn combat and chump blocks into cards. Rogue\u2019s Gloves only draws when the equipped creature deals combat damage to a player.","loran-of-the-third-path>unholy-annex":"Destroys an artifact or enchantment when it enters, and can tap to have you and an opponent each draw a card. Unholy Annex draws at your end step but makes you lose 2 life each time unless you control a Demon.","loran-of-the-third-path>unholy-annex-ritual-chamber":"Destroys an artifact or enchantment when it enters, and can tap to have you and an opponent each draw a card. Unholy Annex draws at your end step but makes you lose 2 life each time unless you control a Demon.","selfless-spirit>galadriels-dismissal":"Can be sacrificed to give your creatures indestructible for a turn, which protects Kaalia and the creatures she cheats in. Galadriel\u2019s Dismissal phases a creature out for a turn, or a whole team if you pay the kicker.","selfless-spirit>galadriel-s-dismissal":"Can be sacrificed to give your creatures indestructible for a turn, which protects Kaalia and the creatures she cheats in. Galadriel\u2019s Dismissal phases a creature out for a turn, or a whole team if you pay the kicker.","cemetery-reaper>pact-of-the-serpent":"Gives your other Zombies +1/+1 and can exile a creature card from a graveyard to make a Zombie token, which this sacrifice plan can use again. Pact of the Serpent is a one-shot spell that makes a player draw cards equal to their creatures of a chosen type and lose that much life.","warren-soultrader>sting-the-glinting-dagger":"Pays one life and a creature to make a Treasure, which this Zombie-sacrifice list can repeat. Sting gives one creature a power boost, haste, and a combat untap, and doesn\u2019t feed the sacrifice plan.","ashnods-altar>throne-of-the-god-pharaoh":"Sacrificing a creature adds two colorless mana, which this list can spend on Gisa and more Zombies. Throne of the God-Pharaoh drains opponents from your tapped creatures at the end step, but it doesn\u2019t make or sacrifice tokens.","gray-merchant-of-asphodel>crypt-ghast":"Hits every opponent for your devotion to black when it enters and gains you that much life, a direct payoff for a black Zombie list. Crypt Ghast adds extra black from Swamps and a little Extort drain, but it doesn\u2019t close a game the way the devotion drain does."};function Ed(e){var t=(e.inC&&e.inC.s||"")+">"+(e.out&&e.out.s||"");return Cd[t]||""}function Sd(e){return e=String(e||""),/\{[TQWUBRG0-9CXYZ]+\}|•\s|\n/.test(e)||/:\s*"/.test(e)}function xd(e){function t(n,a){if(!n)return"";var r=[];return n.faces&&n.faces.length&&n.faces.forEach(function(s){s.ot&&r.push((n.faces.length>1&&s.n?s.n+`
 `:"")+s.ot)}),!r.length&&n.ot&&r.push(n.ot),r.length?'<p class="prose ot"><b>'+o(a)+" \xB7 "+o(n.n)+"</b><br>"+o(r.join(`
@@ -8118,14 +8185,14 @@ function upgradePagination(page,offset,length,more){
     '<button class="btn ec-action ec-action--browse" type="button" data-a="upgrade-page" data-page="'+(page+1)+'"'+(!more?' disabled':'')+'><b class="ec-action-label">Next 5</b><i class="ec-action-direction" aria-hidden="true">'+m.next+'</i></button></nav>';
 }
 function Td(){
-  const deck=E,result=pt(),run=ue(deck);
+  const deck=E,result=hasReadinessDraft(deck)?null:pt(),run=ue(deck);
   if(Y.pageRun!==run){Y.pageRun=run;Y.page=0}
   let page=Y.page||0, featured=upgradeSwapPage(result,Y,page);
   if(page&&!featured.swaps.length){Y.page=page=0;featured=upgradeSwapPage(result,Y,0)}
   const {swaps,more}=featured;
   activePriceBudget=Y.budget!=null&&result?.valid?{deck:deck.id,budget:Y.budget,key:priceBudgetKey(result,deck)}:null;
-  const header=ae({back:"#/analysis/"+deck.id,backLabel:"Analysis",title:"Upgrades"});
-  if(!result?.valid)return header+'<main class="screen"><section class="sec">'+Vt()+'<p class="prose" style="margin-top:12px">Analyze the saved deck to see its recommended swaps.</p></section>'+se+"</main>";
+  const header=deckAnalysisHeader(deck,true);
+  if(!result?.valid)return header+deckReadinessMarkup(deck,true);
   warmUpgradeArt(swaps,deck,true);
   if(more&&!navigator.connection?.saveData)warmUpgradeArt(upgradeSwapPage(result,Y,page+1).swaps,deck,false);
   const selected=upgradeSelection(run).length,basis=Number.isFinite(run?.score)?run.score.toFixed(1):"Unavailable";
@@ -8144,7 +8211,7 @@ function Td(){
     (h.prefs.noInfinite?"Known infinite combos are excluded. ":"")+
     'The saved analysis supplies the comparison. Estimates are not verified scores, and a lower deck value is not sale proceeds.'+
     (run?.engine?.recommendationCatalogCount?' '+run.engine.recommendationCatalogCount.toLocaleString()+" cards were checked.":"")+'</p></details>'+
-    '</section>'+se+'</main>';
+    '</section>'+deckAnalysisCredits()+'</main>';
 }
 function upgradeScoreText(delta){
   if(typeof delta!=="number"||!Number.isFinite(delta))return "Unavailable";
