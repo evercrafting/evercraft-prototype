@@ -6,9 +6,42 @@ The optional suggestion list is exercised through a local browser fixture. It de
 
 Reconciled with published Pages `8548ada` (#370), whose source tree matches `84e2f9c5` (#368) byte for byte and uses `friends-messaging.mjs`. The candidate extends Add a friend in that entry point and keeps the previous Friends module available for rollback. On iPhone 13 and Pixel 7 Chromium the full Social journey passed with and without the suggestion fixture, alongside 43 focused Node checks. The fixture selects with Enter, restores focus on Escape, cancels on connection loss, and exercises exact search when suggestions are unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive. The protected signed-in provider and badge acceptance gate the next integration.
 
-Pages now serves `6b030a7` (#458), with Social loading `friends-notifications.mjs?v=notifications1-search-fields1`. The branch carries the same dormant suggestions into this entry and preserves its Find action, the current sign-in and guest behavior, the unread dot, chat behavior, and published cache versions. Run the existing integrity generator for changed Social assets. Version the release assets and hashes together once the protected suggestion binding is ready.
+Pages now serves `fcfb410` (#467), with Social loading `friends-notifications.mjs?v=notifications1-search-fields1`. The branch carries the same dormant suggestions into this entry and preserves its Find action, the current sign-in and guest behavior, the unread dot, chat behavior, and published cache versions. Run the existing integrity generator for changed Social assets. Version the release assets and hashes together once the protected suggestion binding is ready.
 
 For WebKit coverage of Add a friend, run `EVERCRAFT_FIND_PEOPLE_WEBKIT=1 EVERCRAFT_FIND_PEOPLE_FIXTURE=1 node tests/installed-social-full-screen.browser.cjs` with the iPhone 13 profile and repeat with `EVERCRAFT_FIND_PEOPLE_FIXTURE=0`. This exercises lookup and suggestion interactions without the Chromium-specific gesture tests; the Chromium fixture still runs the complete Social journey.
+## Start the primary captions only when the visible shell is ready
+
+`work/primary-entry-readiness` preserves the shared [type and motion contract](docs/TYPOGRAPHY-MOTION.md), five source paintings, and signature Explore/Score. Existing auth status no longer changes page geometry. Local font, decoded hero and visible same-origin cover prepare only the visual entrance; the actual application stays interactive. Warm resume and abandoned attempts do not replay. Mobile Chromium/WebKit held-asset, interruption, fallback, reduced-motion, installed offline reopen and same-profile rollback checks are separate from physical-device acceptance.
+## Restore the original smoked sidebar appearance
+
+On exact public #461, keep #465’s bounded backing, modal isolation, and native inner menu scrolling, but restore the pre-#465 smoke tint and dimmer. The existing scroll container no longer paints or reserves a vertical rail. Browser touch, keyboard focus, Back and safe-area clearance remain unchanged. Test dark and short-height renders including long scrolling, compare the unloaded/resting tint with the original #464, and verify same-profile offline rollback before serialized Pages rollout.
+
+## Keep the mobile sidebar’s glass and controls on one plane
+
+`work/sidebar-dock-layer` gives the existing body-hosted menu one stationary glass plane and an inner scrolling list. The close action stays anchored; lower rows and Sign Out scroll above the safe area. Suppress paint of the underlying dock only while the drawer is present, and reuse the shared modal lock/focus trap so the closed drawer restores the same route, dock and focus. Existing menu actions, history and Explore stay unchanged. Verify rendered short/mobile viewports in both engines, exact native upgrade/rollback and public Pages separately.
+
+## Refine primary entry motion and quiet the Home recommendation shelf
+
+`work/primary-entry-polish` reuses the [shared caption and motion standard](docs/TYPOGRAPHY-MOTION.md). All five exact image assets and the 3:2 hero stay intact. Titles get one readable entrance on real destination visits; browsing changes, overlay returns and resumed reads do not animate. Home renders an existing card row for one match or the artwork grid for several, keeps the honest deck-fit and essential warning, and leaves full evidence in the existing card details. Explore, analysis, validation and storage are unchanged. Verify both mobile engines and exact same-profile worker rollback before Pages.
+
+## Complete the Upgrades pagination direction cues
+
+The exact #462 follow-up retains the existing Previous 5 and Next 5 labels, 44px targets, range and page transition behavior. Decorative existing chevrons supply direction without duplicating screen-reader names. No analyzer, synergies, pricing, or other layout changes. Verify the focused real Pager interaction on virtual Chromium/WebKit and installed rollback before serialized Pages publication.
+
+## Refine Upgrades paging and reuse the card browsing workspace
+
+On exact #460 Pages main, `work/upgrades-shared-browse-controls` adds labeled Previous 5 / Next 5, quiet browsing actions, and a shared 3-column Grid/List Best Synergies view with bounded 12-card Show More, sort and release filters. It retains the analyzed snapshot, existing gallery, exact printing artwork, query/anchor and atomic draft. See [browse controls and roles](docs/BROWSE-CONTROLS.md). Audit equivalent layout controls across Directory, Decklist and New Releases without changing any unrelated primary action or app-wide theme. Verify mobile 320/390/430, exact shows/empty/layout/navigation, CI, and same-profile native upgrade/offline rollback before serialized Pages rollout.
+
+## Finish Card Directory and Commander browsing polish
+
+Scope: Directory Cards/Commanders, shared List/Grid card facts, existing analyzed-deck match drawer, and Home’s single link into Commander For You. The existing card faces, artwork, pricing/legality sources and deck analysis stay authoritative. Basic filters use authentic mana symbols; Advanced shows less frequent choices, with individual active filters, reset and persistent selections. Only eligible analyzed decks appear in the stable Decks to Match search. Target bounded exact-image warming on the current category rather than broad catalog fetches.
+
+Acceptance: exact printing and finish (honest missing prices and pending legality), confirmed previews distinct from legal/pair-only Commanders, accessible focus, preserved browser history/scroll, and rendered mobile Chromium/WebKit at 320/390/430 CSS px, followed by real PWA upgrade/rollback and the existing serial Pages workflow. Compare Home and unfiltered Commander For You with the same three catalog identities. Preserve larger #457 number fix, approved banners, account and deck data. Physical-device acceptance is separate.
+
+## Make Home discovery evidence-led
+
+One [Home and Commander recommendation contract](docs/HOME-COMMANDER-EVIDENCE.md) governs Home’s three accessible cards and the same leading clean Commander For You results. Exclude commanders and mainboard cards by Oracle identity/name from proactive discovery, not explicit catalog searches. Use affirmative legal status and positive strategy or tribal Oracle evidence; stocked candidates without a strong personal match are general discovery. No artwork, publishing, pricing or analysis changes belong in this checkpoint.
+
 ## Review and apply deck upgrades from one compact workspace
 
 `work/upgrades-premium-integrated` uses the exact Card Directory List #457 baseline for compact
@@ -30,6 +63,13 @@ publication. Physical devices are separate evidence.
 A duplicated addition operator coerced the List metadata closing tag to NaN, including rows whose provider data was valid. The existing Directory renderer now closes the metadata span as text, omits invalid optional printing/language/date fields, and keeps missing legality unverified. Price display independently validates numeric quote/currency inputs before rendering or converting, while preserving exact finite values and clearly labeled estimates. The search, filters, deck data and shared release pipeline are unchanged.
 
 The synthetic regression exercises malformed date/quote/printing records and retains exact collector number 0 and a verified market quote. Browser and same-profile rollback verification belong to the exact Pages release record; installed physical device verification is separate.
+## New Releases beta refinement
+
+`work/new-releases-beta-refinement` resumes the existing Pages release feed at #456. Voyager composition, primary type/header, calendar, approved search and shared viewer stay unchanged. Featured Nauctis uses publisher expansion artwork and links the matching set/date (official NAC, tabletop February 5, 2027), not a box or one arbitrary deck representing the set. Its reminder uses stable parent identity, not an individual product's stable ID. Both kinds of reminder use the same local persistence, Inbox deduplication, calendar pause/cancel and source refresh. Phone notification test remains manual; no automatic background push is claimed.
+
+Preview/fit/owned-printing/Lair initial limits are 8/4/6/4. Overflow uses exact existing card components and feed routes: after tap the same feed supplies the same cohort, including its publisher grouping, personal identity/printing matches or selected releases. Directory's broader catalogue views cannot faithfully reproduce these exact cohorts. No duplicate data/catalog, sign-in or dependencies. Product prices label published MSRP or initial launch price rather than market; unknown prices, schedule and inventory aren't inferred. Sale center publishes exact times in Pacific (PT/PDT/PST via IANA timezone); date-only sources stay date only.
+
+Primary sources: [Wizards Nauctis collecting and official MSRP](https://magic.wizards.com/en/news/feature/collecting-nauctis-the-sunken-realm), [Nauctis set page](https://magic.wizards.com/en/products/nauctis-the-sunken-realm), [Darkhold Destiny product](https://magic.wizards.com/en/products/marvel/marvel-darkhold-destiny), [official Secret Lair](https://secretlair.wizards.com/us). Existing exact Scryfall card/finish/legality and publisher attribution preserved. QA: run `tests/new-magic-editorial.browser.cjs` at Chromium and WebKit 320/390/430 (synthetic clock/storage); capture screenshots, test existing exact preview/printing, Lair scheduling/pending/cancel/delivery and save/return flows, confirm protected Actions and native same-profile Pages adoption/rollback before publishing. Current checkpoint awaits local visual runs and release sealing. Physical-device performance is not inferred from virtual browsers.
 
 ## Add anchored Explore to the existing five-button Pages dock
 

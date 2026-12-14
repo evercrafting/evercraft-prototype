@@ -55,10 +55,13 @@ async function run(base,engine,width,decks){
       assert.match(page.url(),/#\/import/);
       await page.goBack();
       await page.getByRole("heading",{name:"Home",exact:true}).waitFor();
-      const build=discovery.getByRole("button",{name:/Build a deck with Gandalf/});
-      await build.tap();
+      assert.equal(await discovery.getByRole("button",{name:/Build a deck with/}).count(),0);
+      const selected=discovery.locator("[data-key]").first();
+      const selectedName=await selected.locator("b").innerText();
+      await selected.tap();
+      await page.locator(".cdsheet").getByRole("button",{name:"Build a deck with "+selectedName,exact:true}).tap();
       await page.getByRole("heading",{name:"Build from scratch"}).waitFor();
-      assert.equal(await page.locator(".scratch-builder .ndc b").innerText(),"Gandalf the White");
+      assert.equal(await page.locator(".scratch-builder .ndc b").innerText(),selectedName);
       await page.locator(".scratch-builder").getByRole("button",{name:"Close",exact:true}).tap();
     }else{
       const featured=page.locator("#dt-feature");
@@ -151,7 +154,7 @@ async function run(base,engine,width,decks){
       await page.reload({waitUntil:"domcontentloaded"});
       const fit=page.locator(".home-fits .home-fit-card").filter({hasText:"The Darkhold"});
       await fit.waitFor();
-      assert.match(await fit.textContent(),/Preview.*Potential fit.*Draws cards.*life loss/i);
+      assert.match(await fit.textContent(),/Preview.*Potential fit.*Repeatable card draw.*Life loss scales with hand size/i);
       const previewReminder=page.locator(".home-fits").getByRole("checkbox",{name:/The Darkhold/});
       await previewReminder.tap();
       assert.equal(await previewReminder.isChecked(),true);
@@ -159,8 +162,11 @@ async function run(base,engine,width,decks){
       assert.equal(await page.locator(".cdsheet").count(),0,"reminders must not open card details");
       const later=page.locator(".home-fits .home-fit-card").filter({hasText:"Padishah Emperor Shaddam IV"});
       await later.waitFor();
-      assert.match(await later.textContent(),/Ghoulcaller Gisa.*nontoken.*monarch/i);
+      assert.match(await later.textContent(),/Conditional Treasure production.*Requires the monarch/i);
+      assert.doesNotMatch(await later.textContent(),/nontoken|Trade-off:/i,"Full explanations stay in card details");
+      assert.equal(await page.locator(".home-fit-list.directory-grid .home-fit-card").count(),2);
       await later.tap();
+      assert.match(await page.locator(".cdsheet").textContent(),/Ghoulcaller Gisa.*nontoken.*monarch/i);
       assert.match(await page.locator(".cdsheet").textContent(),/New reveal checked against your last completed analysis/);
       await page.keyboard.press("Escape");
       await page.locator(".cdsheet").waitFor({state:"hidden"});
@@ -187,7 +193,7 @@ async function run(base,engine,width,decks){
       await page.keyboard.press("Escape");
       await page.locator(".cdsheet").waitFor({state:"hidden"});
       const restored=await page.locator("main.screen").evaluate(el=>el.scrollTop);
-      assert.ok(Math.abs(restored-homeScroll)<=2,"shared detail closes to the previous Home position");
+      assert.ok(Math.abs(restored-homeScroll)<=2,`shared detail closes to the previous Home position (${homeScroll} → ${restored})`);
       await page.evaluate(id=>{
         const state=JSON.parse(localStorage.ec5);
         state.decks.older.runs.at(-1).recommendations.checkedReveals=[id];

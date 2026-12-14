@@ -469,6 +469,7 @@
   --shell-layer-drawer-scrim:90;
   --shell-layer-drawer:91;
   --shell-layer-scanner:95;
+  --shell-layer-launch-status:96;
   --shell-layer-enlarged-card:1000;
   --shell-layer-overlay-status-sampler:1100;
   --shell-local-material:-1;
@@ -538,9 +539,9 @@ body.chrome #app .bar[data-shell-chrome=deck]>.bar-row{height:var(--shell-nav-ro
 }
 /* CSS guard covers even the first paint of legacy installed/native overlays.
    The sanctioned body mount path additionally retires the real node in JS. */
-body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)),dialog[open])
+body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer),dialog[open])
   #app:has(>.bar[data-shell-chrome=primary])>.primary-header-frost{display:none;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)),dialog[open]).chrome
+body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer),dialog[open]).chrome
   #app>.bar[data-shell-chrome=primary].scrolled{background:var(--bg)!important}
 .bar .bar-row{position:relative;z-index:var(--shell-local-foreground)}
 .bar .brand .w{width:88px;height:auto;aspect-ratio:1203 / 231}
@@ -3773,7 +3774,15 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
   max-width:510px;width:100%;
 }
 .explore-options:has(>.explore-choice-origin:only-child){grid-template-columns:minmax(0,1fr);max-width:240px}
-.explore-options:has(>.explore-choice-origin:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+/* Split a roomy three-column layout into six tracks so the last
+   one or two real destinations can center without filler cells. */
+.explore-options:has(>.explore-choice-origin:nth-child(3)){grid-template-columns:repeat(6,minmax(0,1fr))}
+.explore-options:has(>.explore-choice-origin:nth-child(3))>.explore-choice-origin{grid-column:span 2}
+.explore-options>.explore-choice-origin:nth-child(3n + 1):last-child:not(:only-child){grid-column:3/span 2}
+.explore-options>.explore-choice-origin:nth-child(3n + 1):nth-last-child(2):not(:first-child){grid-column:2/span 2}
+.explore-field:has(.explore-options>.explore-choice-origin:nth-child(3)){
+  align-content:safe center;overflow:auto;overscroll-behavior:contain;pointer-events:auto;
+}
 .explore-choice{
   min-height:120px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--text);
   text-align:center;min-width:0;border-radius:18px;padding:6px 2px;pointer-events:auto;
@@ -3926,3 +3935,237 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 .up-swap .up-card-pair figcaption{margin:2px 0 0;text-align:start}
 .up-swap .up-card-pair .img-fallback{width:100%;margin:0;border-radius:var(--cr);aspect-ratio:488/680}
 .up-card-pair button:has(img[data-import-art-recovering]) img{visibility:hidden}
+
+/* Directory presentation roles shared by Cards and Commanders. Artwork and
+   the upper chrome retain the primary shell geometry. */
+.directory-page{
+  --directory-card-title:clamp(.8125rem,3.4vw,.875rem);
+  --directory-card-weight:620;
+}
+.directory-page .directory-discovery-modes{margin-block-end:6px}
+.directory-page :is(.directory-toolbar,.commander-toolbar){margin-block:7px 5px}
+.directory-page :is(.directory-tabs,.commander-tabs) :is(button,a){
+  font-size:var(--ec-type-secondary);font-weight:var(--ec-type-secondary-weight);line-height:1.18;
+}
+.directory-page .directory-heading{
+  font-size:min(1.375rem,var(--ec-type-section));font-weight:var(--ec-type-section-weight);
+}
+.directory-page .directory-heading-row .link{font-size:var(--ec-type-secondary);font-weight:600}
+.directory-page .directory-card-art{
+  background:#191d20;box-shadow:inset 0 0 0 1px #ffffff12;
+}
+.directory-page .directory-grid .directory-card-name,
+.directory-page .directory-list .directory-card .fr-t>b{
+  font-size:var(--directory-card-title);font-weight:var(--directory-card-weight);line-height:1.23;
+}
+.directory-page .directory-grid .directory-card-name{min-height:2.46em}
+.directory-page .directory-grid .directory-card-name b{font-weight:inherit}
+.directory-page .directory-list .directory-card.frow{display:flex;gap:9px}
+.directory-page .directory-list .directory-card-art{flex-basis:49px;width:49px}
+.directory-page .directory-print-id,.directory-page .directory-commander-note{
+  font-size:var(--ec-type-secondary);line-height:1.23;color:var(--muted);overflow-wrap:anywhere;
+}
+.directory-page .directory-grid .directory-commander-note{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+}
+.directory-page .directory-price{font-variant-numeric:tabular-nums}
+.directory-page .directory-list .directory-card .fr-t{min-width:0;gap:3px}
+.directory-page .commander-release-group>h3{
+  margin:12px 0 8px;font-size:var(--ec-type-secondary);font-weight:650;color:var(--soft)
+}
+.directory-page .commander-release-group+.commander-release-group{margin-top:18px}
+.directory-page .commander-toolbar{grid-template-columns:minmax(0,1fr) auto}
+.directory-page .commander-toolbar .directory-layout{padding-block:0}
+@media(max-width:350px){
+  .directory-page .commander-toolbar{gap:4px}
+  .directory-page .directory-layout button{padding-inline:5px}
+  .directory-page .directory-grid .directory-card-name,
+  .directory-page .directory-grid .directory-print-id{overflow-wrap:anywhere}
+}
+
+.directory-filter-sheet .directory-filter-form{gap:12px 9px}
+.directory-filter-sheet .directory-color-filters{
+  grid-column:1/-1;margin:0;padding:0;border:0;min-width:0;
+}
+.directory-color-filters legend{padding:0;margin:0 0 5px;font-size:.875rem;font-weight:650}
+.directory-color-filters>div{display:flex;flex-wrap:wrap;gap:4px}
+.directory-filter-sheet .directory-mana-choice{
+  position:relative;display:grid;place-items:center;min-height:44px;min-width:44px;
+}
+.directory-filter-sheet .directory-mana-choice input{
+  position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;
+}
+.directory-mana-choice>span{
+  display:grid;place-items:center;min-width:37px;height:37px;border-radius:10px;
+  border:1px solid var(--ec-glass-edge);font-weight:600;font-size:.8125rem;pointer-events:none;
+}
+.directory-mana-choice svg{width:22px;height:22px}
+.directory-mana-choice input:checked+span{background:var(--raise);border-color:#cad0d8;color:var(--text)}
+.directory-mana-choice input:focus-visible+span{outline:2px solid var(--chrome-accent);outline-offset:2px}
+.directory-color-filters>small{display:block;margin-top:4px;color:var(--muted);font-size:.75rem;line-height:1.3}
+.directory-filter-sheet .directory-filter-budget-note{color:var(--muted)}
+.directory-filter-sheet .directory-extra-filters{
+  grid-column:1/-1;border-block:1px solid var(--ec-glass-edge);padding:0 2px;
+}
+.directory-extra-filters>summary{
+  display:flex;align-items:center;justify-content:space-between;min-height:44px;list-style:none;
+  font-size:.875rem;font-weight:650;cursor:pointer;
+}
+.directory-extra-filters>summary::-webkit-details-marker{display:none}
+.directory-extra-filters>summary svg{width:15px;height:15px}
+.directory-extra-filters[open]>summary svg{transform:rotate(180deg)}
+.directory-extra-filters>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:0 0 10px}
+.directory-filter-sheet .directory-filter-selected{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}
+.directory-filter-selected[hidden],.fit-deck-none[hidden]{display:none!important}
+.directory-filter-selected .chip{min-height:44px;font-size:.75rem}
+.directory-filter-selected .chip svg{width:12px;height:12px}
+@media(max-width:350px){
+  .directory-color-filters>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
+.fit-deck-sheet .fit-deck-search-row.search{margin:2px 0 10px;min-height:44px;gap:8px}
+.fit-deck-sheet .fit-deck-search-row input{font-size:16px}
+.fit-deck-sheet .fit-deck-summary{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;
+}
+.fit-deck-sheet .fit-deck-summary p{font-size:.8125rem;color:var(--muted)}
+.fit-deck-sheet .fit-deck-summary button{min-height:44px}
+.fit-deck-sheet .fit-deck-summary button[aria-disabled=true]{opacity:.65}
+.fit-deck-sheet .fit-deck-options li{border-bottom:1px solid var(--ec-glass-edge)}
+.fit-deck-sheet .fit-deck-options .tog{display:flex;justify-content:space-between;gap:8px;padding:7px 4px}
+.fit-deck-sheet .fit-deck-options .tog b{display:block;font-size:.875rem;font-weight:630}
+.fit-deck-sheet .fit-deck-options .tog small{display:block;font-size:.75rem;color:var(--muted);margin-top:2px}
+.fit-deck-sheet .fit-deck-included{display:inline-flex;align-items:center;gap:4px;font-size:.75rem;color:var(--muted);white-space:nowrap}
+.fit-deck-sheet [aria-pressed=true] .fit-deck-included{color:var(--pos)}
+/* Home editorial headings preserve the typography standard and natural casing. */
+.home-page :is(.resume-l,.home-recent>.vh2,.home-discover>.vh2,.home-coming>.vh2,.home-fits>.vh2){
+  text-transform:none;letter-spacing:-.017em
+}
+.home-page .resume-l,.home-page .home-fits>.vh2{
+  font-size:var(--ec-type-section);font-weight:var(--ec-type-section-weight);
+  line-height:1.2
+}
+.home-page .home-discover-note{align-items:center}
+.home-page .home-discover-note a{min-height:44px}
+.home-page .home-commander-grid li>button:first-child{align-content:start;min-height:44px}
+
+/* Compact release editorial, without changing the shared artwork/header. */
+.magic-screen .magic-expansion-feature,
+.magic-screen .magic-expansion-feature.has-expansion-art{grid-template-columns:minmax(0,1fr)}
+.magic-screen .magic-expansion-feature.has-expansion-art .magic-feature-copy{padding:11px 12px 12px}
+.magic-screen .magic-feed-controls{display:flex;align-items:center;flex-wrap:wrap;gap:0 5px}
+.magic-screen .magic-see-all,.magic-screen .magic-scope-back a{
+  display:inline-flex;align-items:center;gap:3px;min-block-size:44px;font-size:.78rem;white-space:nowrap
+}
+.magic-screen .magic-see-all svg{width:12px;height:12px}
+.magic-screen .magic-preview-heading{flex-wrap:wrap}
+.magic-screen .magic-feature-product{min-block-size:44px}
+.magic-screen .release-group{text-transform:none;letter-spacing:.02em}
+
+.magic-screen .magic-product-group>.vh2,.magic-screen .magic-lair-state>.vh2,
+.magic-screen .magic-lair-series>h3,.magic-screen .magic-preview-group-heading>h3{letter-spacing:-.017em;text-transform:none}
+.magic-screen :is(.release-heading h3,.magic-feature-copy h3){font-size:clamp(19px,5.25vw,22px);line-height:1.15}
+.magic-screen :is(.magic-feature-date,.magic-product-meta){font-size:13px}
+.magic-screen .magic-tabs a{min-height:44px;line-height:1.16;white-space:normal;text-align:center}
+@media(max-width:345px){.magic-screen .magic-tabs a{padding-inline:5px}}
+.magic-screen .magic-preview-heading>.magic-section-title,
+.magic-screen .magic-lower-feed .magic-preview-heading>.vh2{letter-spacing:-.017em;text-transform:none}
+.magic-screen .magic-feed-pager{display:flex;width:fit-content;margin:12px auto 0}
+
+/* Browse actions share sizing, not a global color override. */
+:root{
+  --ec-control-touch:44px;
+  --ec-control-gap:8px;
+  --ec-graphite-action:#24292e;
+  --ec-consequence-action:#34413c;
+  --ec-consequence-edge:#687d71;
+}
+.ec-action,
+.directory-layout button,
+.directory-page .directory-filter-button,
+.directory-page .directory-deck-button,
+.up-filter-row button,
+.up-review-actions .btn{
+  min-block-size:var(--ec-control-touch);
+}
+.ec-action--icon,.up-pager button{min-inline-size:var(--ec-control-touch)}
+.up-pager{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:var(--ec-control-gap);margin-block:9px}
+.btn.ec-action--browse,.btn.ec-action--secondary{
+  padding-inline:8px;border:1px solid var(--ec-glass-edge);background:var(--ec-graphite-action);
+  color:var(--text);font-size:.8125rem;
+}
+.btn.ec-action--consequential,#ubsave.ec-action--consequential{
+  background:var(--ec-consequence-action);border-color:var(--ec-consequence-edge);color:#f6f8f6;
+}
+.btn.ec-action--destructive{background:#452d30;border-color:#9e6d73;color:#ffedef}
+.up-pager button:disabled{opacity:.48}
+.up-pager span{white-space:nowrap;padding-inline:4px;text-align:center;font-variant-numeric:tabular-nums}
+.up-swap-actions .up-preview-action{flex:1}
+.up-browse-toolbar{display:grid;gap:var(--ec-control-gap)}
+.up-browse-toolbar .search{margin:0;min-height:var(--ec-control-touch)}
+.up-browse-toolbar .search input{font-size:1rem;min-width:0}
+.up-browse-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:var(--ec-control-gap);align-items:center}
+.up-browse-controls select{min-height:var(--ec-control-touch);font-size:.8125rem}
+.up-browse-controls .directory-layout{padding:0;border:1px solid var(--ec-glass-edge)}
+.up-browse-controls .directory-layout button{padding:0}
+.up-browse-controls .directory-layout button[aria-pressed=true]{background:var(--ec-graphite-action)}
+.up-browse-results .directory-grid{gap:12px 9px}
+.up-browse-results .directory-card-art{background:var(--ec-card-browse-surface)}
+.up-browse-results .directory-card-name{white-space:normal;min-height:2.5em;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:.8125rem}
+.up-browse-results .directory-card-name b{font-weight:620}
+.up-browse-results .directory-list .directory-card{display:flex;min-block-size:68px;gap:8px}
+.up-browse-results .directory-list .directory-card .fr-t{overflow-wrap:anywhere}
+.up-browse-results .directory-list .directory-price{max-inline-size:5em}
+.up-browse-results .directory-card-art img[hidden],.up-synergy-more[hidden]{display:none}
+.up-browse-results .directory-card-art .magic-preview-art-placeholder:not([hidden]){display:grid;place-items:center;gap:3px}
+.up-browse-results .directory-card-art .magic-preview-art-placeholder svg{width:18px;height:18px}
+.up-synergy-more{margin-block:10px;width:100%;justify-content:center;background:var(--ec-graphite-action)}
+@media(max-width:340px){
+  .up-browse-controls,.up-pager{gap:5px}
+  .up-browse-controls select{font-size:.75rem}
+}
+
+/* A decorative direction cue never replaces the readable button name. */
+.up-pager .ec-action{display:flex;align-items:center;justify-content:center;gap:4px}
+.up-pager .ec-action-label{min-inline-size:0;white-space:normal;overflow-wrap:anywhere;font-weight:inherit}
+.ec-action-direction{display:inline-grid;place-items:center;flex:none;pointer-events:none}
+.up-pager .ec-action-direction svg{inline-size:12px;block-size:12px}
+
+/* Project Home's existing exact-printing recommendation cards as one compact
+   row, or as the familiar artwork grid when several matches are available. */
+.home-page .home-fit-list.home-fit-grid{
+  grid-template-columns:repeat(var(--home-fit-columns,3),minmax(0,1fr));
+  gap:10px;
+}
+.home-page .home-fit-grid:has(>li:nth-child(2):last-child){--home-fit-columns:2}
+.home-page .home-fit-grid>li,
+.home-page .home-fit-grid>li:has(>.release-reminder){display:flex;min-width:0;flex-direction:column;align-items:stretch}
+.home-page .home-fit-grid .home-fit-card{display:flex;flex-direction:column;align-items:stretch;gap:7px;text-align:start;padding:0;border:0}
+.home-page .home-fit-grid .release-reminder{align-self:flex-end;margin-top:auto}
+.home-page .home-fit-card .home-fit-warning{color:var(--soft);line-height:1.25}
+.primary-five.home-page :is(.home-recent,.home-discover,.home-coming,.home-fits)>.vh2>.link{
+  min-height:44px;font-size:var(--ec-type-secondary);color:var(--muted);
+}
+.primary-five.home-page :is(.home-recent,.home-discover,.home-coming,.home-fits)>.vh2>.link:focus-visible{color:var(--text)}
+
+/* The stationary glass never scrolls. The full-pane contents keep the
+   original header, menu, and safe-area padding in their natural flow. */
+.drawer[data-shell-overlay]{
+  overflow:hidden;
+  isolation:isolate;
+  padding:0;
+}
+.drawer>.dr-scroll{
+  flex:1 1 auto;
+  display:flex;
+  flex-direction:column;
+  min-block-size:0;
+  overflow:auto;
+  overscroll-behavior-y:contain;
+  padding:calc(var(--sat) + 8px) 12px calc(var(--sab) + 16px) max(12px,env(safe-area-inset-left,0px));
+  /* A rail is not part of this edge-to-edge menu; touch and keyboard
+     remain native to the scrollport and still reach the safe-area inset. */
+  scrollbar-width:none;
+}
+.drawer>.dr-scroll::-webkit-scrollbar{display:none}
+body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}

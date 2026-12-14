@@ -124,13 +124,38 @@ const shot=process.env.EVERCRAFT_UPGRADES_SHOTS,offlineArt=process.env.EVERCRAFT
   await filters("focus","all");
   await filters("budget","20");
   const pager=up.getByRole("navigation",{name:"Result pages"});
-  if(await pager.count()&&await pager.getByRole("button",{name:"Next results"}).isEnabled()){
+  if(await pager.count()&&await pager.getByRole("button",{name:"Next 5"}).isEnabled()){
+    const sizes=await pager.getByRole("button").evaluateAll(btns=>btns.map(x=>x.getBoundingClientRect().height));
+    assert(sizes.every(value=>value>=44));
+    const cues=await pager.getByRole("button").evaluateAll(btns=>btns.map(button=>{
+      const icon=button.querySelector(".ec-action-direction[aria-hidden=true] svg");
+      const parent=button.getBoundingClientRect(),glyph=icon?.getBoundingClientRect();
+      return glyph?{path:icon.querySelector("path")?.getAttribute("d"),width:glyph.width,
+        inside:glyph.x>=parent.x&&glyph.right<=parent.right,first:icon.parentElement===button.firstChild}:null;
+    }));
+    assert(cues.every(c=>c?.inside&&c.width===12));
+    assert.notEqual(cues[0].path,cues[1].path,"Distinct backward and forward chevrons");
+    assert(cues[0].first&&!cues[1].first,"Previous leads with its cue; Next ends with its cue");
+    const scaled=await pager.getByRole("button").evaluateAll(buttons=>{
+      const root=document.documentElement,old=root.style.fontSize;
+      root.style.fontSize="32px";
+      try{return buttons.map(button=>{
+        const label=button.querySelector(".ec-action-label"), box=button.getBoundingClientRect();
+        const range=document.createRange();range.selectNodeContents(label);
+        const fragments=[...range.getClientRects()];
+        return box.height>=44&&fragments.length>0&&fragments.every(rect=>rect.left>=box.left&&rect.right<=box.right);
+      })}finally{root.style.fontSize=old}
+    });
+    assert(scaled.every(Boolean),"Pager labels and glyphs fit at 200% type size");
+    assert.equal((await pager.locator("span").textContent()).trim(),"1–5");
+    assert.equal(await pager.getByRole("button",{name:"Previous 5"}).isDisabled(),true);
     const firstPage=await cards.locator(".swap-add b").allTextContents();
-    await pager.getByRole("button",{name:"Next results"}).click();
+    await pager.getByRole("button",{name:"Next 5"}).click();
+    assert.equal((await pager.locator("span").textContent()).trim(),"6–10");
     const nextPage=await cards.locator(".swap-add b").allTextContents();
     assert(nextPage.length>0&&nextPage.every(name=>!firstPage.includes(name)));
     assert.equal(await selected.locator("b").textContent(),"1");
-    await pager.getByRole("button",{name:"Previous results"}).click();
+    await pager.getByRole("button",{name:"Previous 5"}).click();
     assert.deepEqual(await cards.locator(".swap-add b").allTextContents(),firstPage);
   }
   const firstKey=await first.locator('[data-a="upbatch"]').getAttribute("data-p");
@@ -171,6 +196,39 @@ const shot=process.env.EVERCRAFT_UPGRADES_SHOTS,offlineArt=process.env.EVERCRAFT
   await synergies.waitFor();
   const rows=synergies.locator("[data-synergy-name]");
   assert(await rows.count()>0&&await rows.count()<=12);
+  const grid=synergies.getByRole("button",{name:"Grid view",exact:true}),list=synergies.getByRole("button",{name:"List view",exact:true});
+  const scroll=synergies.locator(".sheet-scroll"), more=synergies.getByRole("button",{name:"Show More",exact:true});
+  assert.equal(await grid.getAttribute("aria-pressed"),"true");
+  const tiles=synergies.locator(".directory-results.directory-grid > li");
+  assert.equal(await tiles.count(),12);
+  const top=await tiles.evaluateAll(els=>els.slice(0,3).map(x=>[x.offsetWidth,x.offsetTop]));
+  assert(top.every(([width,y])=>width>=80&&y===top[0][1]),JSON.stringify(top));
+  await list.tap();
+  assert.equal(await list.getAttribute("aria-pressed"),"true");
+  await synergies.locator(".directory-results.directory-list").waitFor();
+  await grid.tap();
+  const sort=synergies.getByRole("combobox",{name:"Sort synergies"});
+  await sort.selectOption("name");
+  const alphabetical=await rows.evaluateAll(els=>els.map(e=>e.dataset.synergyName));
+  assert.deepEqual(alphabetical,[...alphabetical].sort((a,b)=>a.localeCompare(b)));
+  await sort.selectOption("match");
+  const type=synergies.getByRole("combobox",{name:"Synergy release status"});
+  await type.selectOption("released");
+  assert((await rows.count())>0);
+  await type.selectOption("all");
+  const firstTile=await rows.first().elementHandle();
+  await more.tap();
+  assert.equal(await rows.count(),24);
+  assert(await firstTile.evaluate(e=>e.isConnected),"Show More cannot rebuild existing image tiles");
+  await rows.nth(12).scrollIntoViewIfNeeded();
+  const savedTop=await scroll.evaluate(e=>e.scrollTop);
+  await rows.nth(12).tap();
+  await page.getByRole("dialog",{name:"Card viewer"}).getByRole("button",{name:"Close and return"}).tap();
+  await synergies.waitFor();
+  assert.equal(await rows.count(),24);
+  assert.equal(await scroll.evaluate(e=>e.scrollTop),savedTop);
+  await more.tap();
+  assert(await rows.count()>24,"Another real Show More still works after the viewer");
   const search=synergies.getByRole("searchbox",{name:"Search synergies"});
   await search.fill("no match qa 8401");
   assert.equal(await rows.count(),0);
