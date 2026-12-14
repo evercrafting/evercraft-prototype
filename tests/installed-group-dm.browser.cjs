@@ -1340,6 +1340,44 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     assert(results.every(Boolean),'show the mute date and keep keyboard focus when a mute expires');
     return;
   }
+  if(process.env.EVERCRAFT_REACTION_FOCUS==='1'){
+    assert(testVotes);
+    for(const kind of ['group','direct']){
+      if(kind==='direct')for(const user of [a,b]){
+        await user.screen.getByRole('button',{name:'All group chats'}).tap();
+        await user.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(user.screen);
+      }
+      const text=kind==='group'?'Earlier message 24':'Existing private DM';
+      const source=b.screen.getByText(text,{exact:true}).first();
+      await hold(b,source);
+      await b.screen.getByRole('button',{name:'React 🔥',exact:true}).tap();
+      await checkReactionFocus(a,b,kind);
+    }
+    return;
+  }
+  async function checkReactionFocus(peer,user,kind){
+    const action=(who,name)=>who.screen.getByRole('button',{name,exact:true});
+    await action(peer,'React with 🔥, 1').waitFor({timeout:16000});
+    await action(user,'View reactions').tap();
+    const dialog=user.screen.locator('.reaction-list[open]');
+    const remove=action(user,'Remove reaction');
+    await remove.focus();
+    const original=await remove.elementHandle();
+    const check=async count=>{
+      await dialog.getByText('Reactions · '+count,{exact:true}).waitFor({timeout:16000});
+      await capture(user,kind+'-actors-'+count);
+      const retained=await original.evaluate(el=>el.isConnected&&el===document.activeElement);
+      console.log(kind,'reaction people',count,'retained focused control',retained);
+      assert(retained,'reaction refresh replaced the active control');
+    };
+    await action(peer,'React with 🔥, 1').tap();
+    await check(2);
+    await action(peer,'Remove 🔥, 2').tap();
+    await check(1);
+    await user.p.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden'});
+  }
   if(revisionPreview){
     assert(testText);
     const results=[];

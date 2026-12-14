@@ -1,3 +1,9 @@
+## #383 and #386 — keep the reaction list stable during synchronization
+
+The shared dialog now keeps each participant's row while their reaction is visible. Remote changes preserve the focused Remove control and use the current symbol. If the current user's reaction disappears, focus returns to Done. Closing or losing access clears the participant rows.
+
+Chromium and WebKit passed both phone journeys with EVERCRAFT_REACTION_FIXTURE=1 EVERCRAFT_REACTION_FOCUS=1 in tests/installed-group-dm.browser.cjs. The isolated tests/reaction-refresh.browser.cjs measured zero dialog mutations during 100 equivalent refreshes per conversation type and engine. Both Home Screen security profiles passed. Repeat on hardware and through authorized paired QA. Preserve the separate intake, service and release holds in Release Desk 7694912417.
+
 ## Local voice review on #386 and the #489 rehearsal
 
 The isolated player now stops at the end of a waveform, stops private playback on audio suspension and cancels a pending scrub when switching notes. tests/voice-note.browser.cjs passed Chromium generated MP4 recording and WebKit generated PCM playback at 320 and 390 CSS pixels. No installed import or new service. Keep microphone and transport gates closed pending protected admission, revocation, real iOS codec and paired QA.
