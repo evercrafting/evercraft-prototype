@@ -1,3 +1,7 @@
+## Repeated reply swipes on #453
+
+Run EVERCRAFT_REGRAB=1 with tests/installed-group-dm.browser.cjs. Pressing a returning bubble in #383 snapped 33.65 px to rest in Chromium and WebKit. Both conversation types now preserve that frame. A fresh 30 px swipe carries the bubble to 51.63 px and settles to zero without triggering a reply. The shared helper counts only fresh travel and skips duplicate writes. Check rapid reversals on hardware, performance and authorized pairing before acceptance. Existing holds remain.
+
 ## Social compatibility with #453
 
 Preserve all five artwork captions, Library behavior and the new foreground navigation. Continue testing both phone profiles, the exact installed shell and rollback. Existing release holds and service switches remain unchanged.

@@ -669,6 +669,60 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     assert(groupPass&&directPass,'pin history must retain focus across synchronized changes');
     return;
   }
+  async function repeatSwipe(user,groupChat,source){
+    const {screen}=user;
+    // Repeat a partial swipe before its return settles. Hold the first
+    // animation at a known frame so both engines see the same interruption.
+    const {mouse}=user.p;
+    const box=await source.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+    const displacement=()=>source.evaluate(el=>new DOMMatrix(getComputedStyle(el.closest('[data-actions]')).transform).e);
+    await source.evaluate(el=>{
+      const button=el.closest('[data-actions]');
+      window.addEventListener('pointerup',()=>{
+        const [motion]=button.getAnimations();
+        motion.pause();
+        motion.currentTime=12;
+      },{once:true});
+    });
+    await mouse.move(x,y);
+    await mouse.down();
+    await mouse.move(x+45,y);
+    await mouse.up();
+    const returning=await displacement();
+    await mouse.move(x+returning,y);
+    await mouse.down();
+    const pressed=await displacement();
+    await mouse.move(x+returning+30,y);
+    const grabbed=await displacement();
+    await capture(user,groupChat?'group-regrab':'direct-regrab');
+    await mouse.up();
+    await user.p.waitForFunction(()=>!document.querySelector('[data-reply-drag]')&&
+      [...document.querySelectorAll('[data-actions]')].every(node=>!node.getAnimations().length),null,{timeout:2000});
+    const resting=await displacement();
+    assert.equal(await screen.locator('.chat-reply').isVisible(),false,'two short drags cannot send a reply to the composer');
+    const repeat={returning,pressed,grabbed,resting};
+    console.log('Interrupted return',groupChat?'group':'direct',repeat);
+    return repeat;
+  }
+  if(process.env.EVERCRAFT_REGRAB==='1'){
+    async function regrab(user,groupChat){
+      const {screen}=user;
+      const source=screen.getByText(groupChat?'Earlier message 24':'Round 22 — Still meeting before the first game?',{exact:true});
+      await source.scrollIntoViewIfNeeded();
+      await user.p.waitForTimeout(350);
+      const repeat=await repeatSwipe(user,groupChat,source);
+      assert(repeat.returning>15&&Math.abs(repeat.pressed-repeat.returning)<1,'pressing a returning bubble must not snap it to rest');
+      assert(repeat.grabbed>repeat.pressed&&repeat.grabbed<=repeat.pressed+31);
+      assert.equal(repeat.resting,0);
+    }
+    await regrab(b,true);
+    for(let i=0;i<23;i++)dmRows.unshift({...dmRows.at(-1),id:id(600+i),sent_at:new Date(Date.parse(dmRows[0].sent_at)+10000).toISOString(),body:'Round '+i+' — Still meeting before the first game?'});
+    await a.screen.getByRole('button',{name:'All group chats'}).tap();
+    await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+    await openDm(a.screen);
+    await regrab(a,false);
+    return;
+  }
   if(process.env.EVERCRAFT_VIEWER_RETURN==='1'){
     dmRows.unshift({id:id(57),sender:friend,body:'Fixture GIF',has_attachment:true,sent_at:'2026-12-07T04:00:57.000Z'});
     const {p,screen}=a;
@@ -892,37 +946,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       focus.push(await focused());
       console.log('Cancel focus',groupChat?'group':'direct',{focus,reopened});
       assert.equal(await draft.inputValue(),'Keep this draft');
-      // Repeat a partial swipe before its return settles. Hold the first
-      // animation at a known frame so both engines see the same interruption.
-      const {mouse}=user.p;
-      const box=await source.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
-      const displacement=()=>source.evaluate(el=>new DOMMatrix(getComputedStyle(el.closest('[data-actions]')).transform).e);
-      await source.evaluate(el=>{
-        const button=el.closest('[data-actions]');
-        window.addEventListener('pointerup',()=>{
-          const [motion]=button.getAnimations();
-          motion.pause();
-          motion.currentTime=12;
-        },{once:true});
-      });
-      await mouse.move(x,y);
-      await mouse.down();
-      await mouse.move(x+45,y);
-      await mouse.up();
-      const returning=await displacement();
-      await mouse.move(x+returning,y);
-      await mouse.down();
-      const pressed=await displacement();
-      await mouse.move(x+returning+30,y);
-      const grabbed=await displacement();
-      await capture(user,groupChat?'group-regrab':'direct-regrab');
-      await mouse.up();
-      await user.p.waitForFunction(()=>!document.querySelector('[data-reply-drag]')&&
-        [...document.querySelectorAll('[data-actions]')].every(node=>!node.getAnimations().length),null,{timeout:2000});
-      const resting=await displacement();
-      assert.equal(await screen.locator('.chat-reply').isVisible(),false,'two short drags cannot send a reply to the composer');
-      const repeat={returning,pressed,grabbed,resting};
-      console.log('Interrupted return',groupChat?'group':'direct',repeat);
+      const repeat=await repeatSwipe(user,groupChat,source);
       // Reverse a dismissal after its fade, before the slot has collapsed.
       const message=await source.elementHandle();
       await swipe(user,source);

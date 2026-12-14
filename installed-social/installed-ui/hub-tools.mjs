@@ -1,5 +1,5 @@
 import {viewerMotion} from './viewer-motion.mjs';
-import {mountReply,bindReplyContacts,followReplyEdge} from './reply-preview.mjs';
+import {mountReply,bindReplyContacts,followReplyEdge,takeReplyReturn,trackReply} from './reply-preview.mjs';
 import {placeActions} from './action-shade.mjs';
 import {localAlerts,chatLinks,addLinkCard} from './chat-local.mjs';
 import {conversationInfo} from './conversation-info.mjs';
@@ -525,13 +525,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     // A tap or vertical pan lets the previous return finish. Only take
     // over the transition once a new horizontal swipe is established.
     const box=button.getBoundingClientRect();
-    const returning=returns.get(button);
-    if(returning){
-      const shift=new DOMMatrix(getComputedStyle(button).transform).e;
-      gesture.carry=Math.max(0,shift*dir);
-      returning.cancel();
-      returns.delete(button);
-    }
+    gesture.carry=takeReplyReturn(gesture,returns);
     alignCue(box,y);
     const edge=(dir===1?box.left:box.right)-dir*(gesture.carry||0);
     retreat?.cancel();
@@ -675,13 +669,8 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       placeCue(drag);
       if(!drag)return;
     }
-    const distance=dx<=56?Math.max(0,dx):56+28*(1-Math.exp(-(dx-56)/28));
-    // Only fresh travel arms a reply. Blend the inherited translation
-    // into the same 84 px limit, and allow reversing all the way to rest.
-    const carry=drag.carry||0;
-    const offset=dx<0?Math.max(0,carry+dx):distance+carry*(1-distance/84);
-    if(offset===drag.distance)return;
-    drag.distance=offset;
+    const distance=trackReply(drag,dx);
+    if(distance===undefined)return;
     const progress=Math.min(1,distance/52);
     cue.style.opacity=String(Math.min(1,Math.max(0,(distance-12)/30)));
     cue.style.transform='translateX('+dir*Math.min(distance/2,30)+'px) scale('+(.55+.45*progress)+')';
@@ -690,7 +679,6 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       button.dataset.replyDrag=drag.ready?'armed':'tracking';
       cue.classList.toggle('armed',drag.ready);
     }
-    button.style.transform='translate3d('+offset*dir+'px,0,0)';
   }
   scroll.addEventListener('pointermove',track,{passive:true,signal});
   scroll.addEventListener('pointerup',e=>{
