@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const path = require("node:path");
-const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
+const { chromium, webkit, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
 const { useLocalLibrary } = require("./support/local-home-screen.cjs");
 
 const art = path.resolve(__dirname, "../img/ghoulcaller-gisa-lg.webp");
@@ -10,7 +10,9 @@ const amuletUrl = size => "https://cards.scryfall.io/" + size + "/front/1/6/" + 
 
 async function main() {
   const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:3000/";
-  const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] });
+  const useWebKit = process.env.EVERCRAFT_QA_ENGINE === "webkit";
+  const browser = await (useWebKit ? webkit.launch() :
+    chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] }));
   try {
     const context = await browser.newContext({ ...devices[process.env.EVERCRAFT_TEST_DEVICE || "iPhone 13"],
       serviceWorkers: "block", reducedMotion: "reduce" });
@@ -38,7 +40,7 @@ async function main() {
     page.setDefaultTimeout(12000);
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    await page.goto(base + "#/analysis/gisa");
+    await page.goto(base + "?test=#/analysis/gisa");
     await page.getByRole("button", { name: "Analyze deck", exact: true }).tap();
     await page.getByRole("status").filter({ hasText: "Analysis ready" }).first().waitFor({ timeout: 35000 });
     await page.getByRole("link", { name: "Find Upgrades" }).tap();
@@ -81,8 +83,9 @@ async function main() {
     await page.locator(".viewer .slot:not(.side) .slide").tap();
     const lightbox = page.getByRole("dialog", { name: /^Enlarged card:/ });
     await lightbox.getByRole("img", { name: "Stronghold Assassin", exact: true }).waitFor();
-    const cdp = await context.newCDPSession(page);
+    const cdp = useWebKit ? null : await context.newCDPSession(page);
     async function swipe(direction) {
+      if (!cdp) return page.keyboard.press(direction === 1 ? "ArrowRight" : "ArrowLeft");
       const { width, height } = page.viewportSize();
       await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: width / 2 + direction * 66, y: height / 2 }] });
       for (let step = 1; step <= 6; step++) {
@@ -125,6 +128,27 @@ async function main() {
       localStorage.setItem("evercraft.recommendation-art.v1",
         JSON.stringify([["ravenous-amulet", { sid: id, small, normal, large }]]));
     }, { id: amulet, small: amuletUrl("small"), normal: amuletUrl("normal"), large: amuletUrl("large") });
+    await page.reload();
+    await page.locator('.swap-remove [data-card="stronghold-assassin"]').tap();
+    await page.locator(".viewer .slot:not(.side) .hi.on").waitFor();
+    await page.locator(".viewer .slot:not(.side) .slide").tap();
+    await lightbox.getByRole("img", { name: "Stronghold Assassin", exact: true }).waitFor();
+    await page.waitForFunction(async () => {
+      const view = window.__ec?.LB();
+      const target = view?.neighbors?.get(view.i+1);
+      return target && await target.ready === false;
+    });
+    allAmuletUnavailable = false;
+    largeAvailable = true;
+    await swipe(1);
+    await picture.waitFor({timeout:4000});
+    assert.equal(await picture.getAttribute("src"), amuletUrl("large"));
+    assert.equal(await lightbox.getByRole("status").isVisible(), false);
+    await swipe(-1);
+    await lightbox.getByRole("img", { name: "Stronghold Assassin", exact: true }).waitFor();
+    await lightbox.getByRole("button", { name: "Close enlarged card" }).tap();
+    await page.getByRole("button", { name: "Close and return" }).tap();
+    allAmuletUnavailable = true;
     await page.reload();
     await page.locator('.swap-remove [data-card="stronghold-assassin"]').tap();
     await page.locator(".viewer .slot:not(.side) .hi.on").waitFor();

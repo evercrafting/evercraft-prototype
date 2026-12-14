@@ -6,9 +6,21 @@ The optional suggestion list is exercised through a local browser fixture. It de
 
 Reconciled with published Pages `8548ada` (#370), whose source tree matches `84e2f9c5` (#368) byte for byte and uses `friends-messaging.mjs`. The candidate extends Add a friend in that entry point and keeps the previous Friends module available for rollback. On iPhone 13 and Pixel 7 Chromium the full Social journey passed with and without the suggestion fixture, alongside 43 focused Node checks. The fixture selects with Enter, restores focus on Escape, cancels on connection loss, and exercises exact search when suggestions are unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive. The protected signed-in provider and badge acceptance gate the next integration.
 
-Pages now serves `57ed32c` (#481), with Social loading `friends-notifications.mjs?v=notifications1-search-fields1`. The branch carries the same dormant suggestions into this entry and preserves its Find action, the current sign-in and guest behavior, the unread dot, chat behavior, and published cache versions. Run the existing integrity generator for changed Social assets. Version the release assets and hashes together once the protected suggestion binding is ready.
+Pages now serves `50e324f` (#484), with Social loading `friends-notifications.mjs?v=notifications1-search-fields1`. The branch carries the same dormant suggestions into this entry and preserves its Find action, the current sign-in and guest behavior, the unread dot, chat behavior, and published cache versions. Run the existing integrity generator for changed Social assets. Version the release assets and hashes together once the protected suggestion binding is ready.
 
 For WebKit coverage of Add a friend, run `EVERCRAFT_FIND_PEOPLE_WEBKIT=1 EVERCRAFT_FIND_PEOPLE_FIXTURE=1 node tests/installed-social-full-screen.browser.cjs` with the iPhone 13 profile and repeat with `EVERCRAFT_FIND_PEOPLE_FIXTURE=0`. This exercises lookup and suggestion interactions without the Chromium-specific gesture tests; the Chromium fixture still runs the complete Social journey.
+
+## Refine Decklist header statistics and completed Deck Composition
+
+`work/deck-summary-refinement` removes only the Decklist statistics frame and separators, keeps three equal columns, count validation colors, and the existing compact MDFC split. Estimated/last-known details remain available in the established pricing details and accessible price description, rather than as a separate visible Decklist line. The completed Analysis composition preserves the same six measurements and card galleries, with a neutral two-column grid, 1px borders/seams, clear summary labels, probability context and matched expandable controls. No changes to score, analysis, legality, pricing calculations, art, navigation or account data. Verify both phone browser profiles, normal pricing updates, statistics, expansion state, deployed asset versions and worker rollback.
+
+## Avoid a redundant route-entry scroll read
+
+`work/route-scroll-pacing` retains scroll reads for explicit in-place redraw preservation, but does not re-read the outgoing main scroll pane on a real route entry after the router already captured it. Navigation still restores each supported offset and anchors through the established scroll owner. Test repeated primary navigation, preserved Home and deck position, and overlay return rather than using an approximate scroll variable. This is a small measured layout-work reduction, not a claim of sustained native frame rate.
+
+## Stabilize frame work and recover interrupted card artwork
+
+`work/render-pacing-recovery` bounds repeated frame work without changing visual design. The shared scanner observes its existing CSS frame size and no longer reads layout on every decoded camera frame; it retains the current preview crop, buffer budget, source-change guard and track lifecycle. Explore reads geometry before applying changed styles, preserving its approved motion and placement. The enlarged viewer retries a failed speculative neighbor once on a real swipe while retaining the previous exact image until the requested one can be decoded. Validate the original affected entry points, repeated interactions, exact artwork and service-worker offline upgrade/rollback. Keep physical Apple Home Screen blur, native camera behavior and sustained handset frame pacing separate from virtual evidence.
 
 ## Keep the enlarged preview backdrop and primary artwork steady
 
