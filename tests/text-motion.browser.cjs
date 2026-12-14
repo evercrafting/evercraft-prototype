@@ -76,22 +76,22 @@ async function check(base,engine) {
     const beforeDirectory=await count();
     await page.getByRole("link",{name:"Cards",exact:true}).tap();
     await directoryTitle.waitFor();
-    await page.waitForFunction(n=>window.textReveals.length===n,beforeDirectory+1);
+    assert.equal(await count(),beforeDirectory,"Card Directory title is readable without an entrance animation");
     const search=page.locator(".directory-page input[type=search]");
     await search.fill("Sol Ring");
     await search.clear();
     await page.getByRole("tab",{name:"New Printings",exact:true}).tap();
     await page.getByRole("tab",{name:"New Printings",exact:true,selected:true}).waitFor();
-    assert.equal(await count(),beforeDirectory+1,"search and categories must not replay the title");
+    assert.equal(await count(),beforeDirectory,"search and categories must not replay the title");
 
     await page.getByRole("button",{name:"Advanced filters"}).tap();
     const filters=page.getByRole("dialog",{name:"Advanced filters"});
     await filters.waitFor();
     await filters.getByRole("button",{name:"Close",exact:true}).tap();
     await filters.waitFor({state:"detached"});
-    assert.equal(await count(),beforeDirectory+1,"An overlay return does not replay the route title");
+    assert.equal(await count(),beforeDirectory,"An overlay return does not replay the route title");
     await navigate("new", ".magic-screen .magic-original-art h1", 1);
-    await navigate("tools", ".tools-hero h1", 1);
+    await navigate("tools", ".tools-hero h1", 0);
     for (const tool of ["scan", "ask", "stack"]) {
       await navigate("tools/" + tool, ".tool-workspace-" + tool, 1);
     }
@@ -102,25 +102,19 @@ async function check(base,engine) {
     assert(reveals.every(r=>r.id==="evercraft-text-reveal"&&r.frames.at(-1).opacity===1));
     assert.equal(reveals.find(r=>r.target==="greet")?.duration,380,"Keep Home's shorter two-beat personalized greeting entrance");
     assert.equal(reveals.find(r=>r.target==="magic-kicker")?.duration,340,"Preserve the 340ms Voyager eyebrow");
-    const titleAnimations = await page.evaluate(() => [".directory-hero #cards-title",".tools-hero h1"].map(selector=>{
-      const {frames,options}=window.textReveals.find(({target})=>target.matches(selector));
-      return {frames,options};
-    }));
-    assert.equal(titleAnimations[0].options.duration,280);
-    assert.equal(titleAnimations[0].options.delay,0);
-    assert.deepEqual(titleAnimations[0].frames[0],{opacity:.82},"Readable, stable primary title on first paint");
-    assert.deepEqual(titleAnimations[1],titleAnimations[0]);
-    await navigate("tools", ".tools-hero h1", 1);
+    const contextual=await page.evaluate(()=>window.textReveals.filter(({target})=>target.matches(".bar-title")).map(({frames,options})=>({frames,options})));
+    assert.equal(contextual.length,3);
+    assert(contextual.every(x=>x.options.duration===280&&x.options.delay===0&&x.frames[0].opacity===.82));
+    await navigate("tools", ".tools-hero h1", 0);
     for(let cycle=0;cycle<3;cycle++){
       for(const [label,selector] of [["Cards",".directory-hero #cards-title"],["Tools",".tools-hero h1"]]){
         const before=await count();
         await page.getByRole("link",{name:label,exact:true}).tap();
-        await page.locator(selector).waitFor();
-        await page.waitForFunction(n=>window.textReveals.length===n,before+1);
-        assert.deepEqual(await page.evaluate(()=>{
-          const {frames,options}=window.textReveals.at(-1);
-          return {frames,options};
-        }),titleAnimations[0]);
+        const title=page.locator(selector);
+        await title.waitFor();
+        const paint=await title.evaluate(e=>({opacity:getComputedStyle(e).opacity,transform:getComputedStyle(e).transform,animations:e.getAnimations().length}));
+        assert.deepEqual(paint,{opacity:"1",transform:"none",animations:0});
+        assert.equal(await count(),before,label+" does not replay a stationary primary title");
       }
     }
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -137,7 +131,7 @@ async function check(base,engine) {
   }
 }
 async function main(){
-  const server=process.env.EVERCRAFT_TEST_URL?null:await serveHomeScreen(()=>process.cwd());
+  const server=process.env.EVERCRAFT_TEST_URL?null:await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>name!=="/index.html"?bytes:Buffer.from(bytes.toString().replace(/<link\b[^>]*\brel=["'](?:preconnect|dns-prefetch)["'][^>]*>/gi,""))});
   try{
     for(const engine of [chromium,webkit]){
       if(!process.env.EVERCRAFT_QA_ENGINE||engine.name()===process.env.EVERCRAFT_QA_ENGINE)await check(process.env.EVERCRAFT_TEST_URL||server.base,engine);

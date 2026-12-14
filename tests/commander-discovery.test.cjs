@@ -1,11 +1,13 @@
 const assert=require("node:assert/strict"),test=require("node:test"),fs=require("node:fs"),vm=require("node:vm");
 const js=fs.readFileSync("app.js","utf8");
-const block=js.slice(js.indexOf("const commanderSamples="),js.indexOf("const commanderTribes"));
-const rows=js.slice(js.indexOf("function commanderBrowseRows("),js.indexOf("function commanderLocalPool"));
-const env={Fs:c=>c.pairing||null,releaseDay:v=>Date.parse(v),todayReleaseDay:()=>Date.parse("2026-12-13")};
+const block=js.slice(js.indexOf("const commanderSamples="),js.indexOf("function commanderLocalPool"));
+const local={};
+const env={Fs:c=>c.pairing||null,releaseDay:v=>Date.parse(v),todayReleaseDay:()=>Date.parse("2026-12-13"),
+  N:{cards:local},h:{decks:{}},ee:key=>local[key],Ft:cards=>[...new Set(cards.flatMap(card=>card.ci))],
+  nr:()=>({ok:false}),Ht:deck=>deck.status,ue:deck=>deck.run};
 vm.createContext(env);
-const tribes=js.slice(js.indexOf("const commanderTribes"),js.indexOf("function commanderDeckContext"));
-vm.runInContext(block+tribes+rows,env);
+const before=(start,end)=>js.slice(js.indexOf(start),js.indexOf(end,js.indexOf(start)));
+vm.runInContext(before("function we(e)", "function er(e)")+before("function yt(e)", "function ea(e)")+block,env);
 const basic={n:"Commander Example",s:"commander-example",oid:"oracle-example",legal:"legal",tl:"Legendary Creature — Human",ot:"Whenever it attacks, draw a card."};
 const context={used:new Set(),mainboard:new Set(),themes:new Set(["Combat"])};
 test("affirmative format legality is required but does not itself grant commander eligibility",()=>{
@@ -14,6 +16,8 @@ test("affirmative format legality is required but does not itself grant commande
   assert.equal(env.commanderEligibility({...basic,tl:"Legendary Artifact"}),"");
   assert.equal(env.commanderEligibility({...basic,tl:"Legendary Planeswalker — Example",ot:"Example can be your commander."}),"solo");
   assert.equal(env.commanderEligibility({...basic,tl:"Enchantment // Legendary Creature"}),"");
+  assert.equal(env.commanderEligibility({...basic,tl:"Legendary Artifact — Vehicle",pt:"5/5"}),"solo");
+  assert.equal(env.commanderEligibility({...basic,tl:"Legendary Artifact — Spacecraft",pt:""}),"");
 });
 test("Background, optional pairing and unreleased candidates stay distinct",()=>{
   assert.equal(env.commanderEligibility({...basic,tl:"Legendary Enchantment — Background"}),"pair");
@@ -30,22 +34,46 @@ test("Oracle identities dedupe across variant names and exclude established comm
   const old={...context,used:new Set(["name:commander-example"])};
   assert.equal(env.commanderBrowseRows([basic],{context:old}).length,0);
 });
-test("only deprioritize mainboard cards when three viable alternatives exist",()=>{
+test("Exclude canonically adopted mainboard cards only in proactive discovery",()=>{
   const ctx={...context,mainboard:new Set(["oracle:"+basic.oid])};
-  const pool=[basic,...["a","b","c"].map(x=>({...basic,n:x,s:x,oid:x}))];
-  assert.equal(env.commanderBrowseRows(pool.slice(0,3),{context:ctx})[0].card.n,basic.n);
-  assert.equal(env.commanderBrowseRows(pool,{context:ctx}).at(-1).card.n,basic.n);
-  assert.equal(env.commanderBrowseRows(pool,{context:ctx})[0].similar,"Combat");
+  const alt={...basic,n:"Alternate artwork",s:"alternate",sid:"some-print"};
+  const pool=[basic,alt,...["a","b","c"].map(x=>({...basic,n:x,s:x,oid:x}))];
+  assert.deepEqual(Array.from(env.commanderBrowseRows(pool,{context:ctx}),row=>row.card.n),["a","b","c"]);
+  assert.equal(env.commanderBrowseRows([alt],{context:ctx,sort:"all",excludeUsed:false}).length,1);
 });
-
-test("played colors and observed tribes order candidates without changing eligibility",()=>{
-  const compatible={...basic,n:"Zombie general",s:"zombie-general",oid:"candidate-z",ci:["B"],tl:"Legendary Creature — Zombie"};
-  const other={...basic,n:"Human general",s:"human-general",oid:"candidate-h",ci:["W"]};
-  const ctx={...context,colors:new Set(["B"]),tribes:new Set(["Zombie"])};
-  const ranked=env.commanderBrowseRows([other,compatible],{context:ctx});
-  assert.equal(ranked[0].card.n,compatible.n);
+test("A generic shared creature type or removal target isn't commander affinity",()=>{
+  const subtype={...basic,n:"Zombie Tourist",s:"zombie-tourist",oid:"z-traveler",ci:["W"],tl:"Legendary Creature — Zombie",ot:"When this creature enters, destroy target artifact. Each opponent sacrifices a creature. An opponent creates a Treasure token. Destroy target Zombie you control."};
+  const maker={...basic,n:"Undead Master",s:"undead-master",oid:"z-master",ci:["B"],ot:"Whenever another Zombie dies, create a 2/2 black Zombie creature token."};
+  const ctx={...context,colors:new Set(["B"]),tribes:new Set(["Zombie","Human"])};
+  assert.deepEqual(Array.from(env.commanderTags(subtype)),[]);
+  assert.deepEqual(Array.from(env.commanderTribeTerms(subtype)),[]);
+  const ranked=env.commanderBrowseRows([subtype,maker],{context:ctx});
+  assert.equal(ranked[0].card.n,maker.n);
   assert.equal(ranked[0].tribe,"Zombie");
+  assert.equal(ranked[1].personalized,false);
   assert.equal(ranked[0].playedColors,true);
-  const used={...ctx,used:new Set(["oracle:"+compatible.oid])};
-  assert.equal(env.commanderBrowseRows([compatible],{context:used,sort:"all",excludeUsed:false}).length,1);
+});
+test("Use legal saved commanders and current manual plans, not stale or mere Human clusters",()=>{
+  Object.assign(local,{alpha:{...basic,s:"alpha",n:"Alpha",oid:"oa",ci:["B"],ot:"{T}, Sacrifice another creature: Create a 2/2 black Zombie creature token."}});
+  for(let i=0;i<6;i++)local["human"+i]={s:"human"+i,n:"Human "+i,tl:"Creature — Human Soldier",ot:""};
+  env.h.decks={saved:{kind:"built",cmd:["alpha"],cards:{human0:1,human1:1,human2:1,human3:1,human4:1,human5:1},status:"stale",run:{manual:true,plan:"Artifacts"}}};
+  const ctx=env.commanderDeckContext();
+  assert.deepEqual(Array.from(ctx.colors),["B"]);
+  assert(ctx.themes.has("Tokens")&&ctx.themes.has("Sacrifice")&&!ctx.themes.has("Artifacts"));
+  assert(ctx.tribes.has("Zombie")&&!ctx.tribes.has("Human"));
+  env.h.decks.saved.status="current";
+  assert(env.commanderDeckContext().themes.has("Artifacts"));
+  env.h.decks={};for(const key of Object.keys(local))delete local[key];
+});
+test("One stable proactive lead can surface a genuinely different evidenced plan",()=>{
+  for(const [card,ot] of [["a","Create a Treasure token."],["b","Create two Zombie creature tokens."],["c","Create a Food token."],["d","Whenever you cast an artifact spell, draw a card."]]){
+    local[card]={...basic,n:card,s:card,oid:card,ci:card==="d"?["U"]:["B"],ot};
+  }
+  const ctx={used:new Set(),mainboard:new Set(),themes:new Set(["Tokens"]),colors:new Set(["B"]),tribes:new Set()};
+  const lead=env.commanderForYouLead(ctx);
+  assert.deepEqual(Array.from(lead,r=>r.card.n),["a","b","d"]);
+  const remote={...local.a,n:"Alternate printing",sid:"remote"};
+  const merged=env.commanderForYouBrowse(env.commanderBrowseRows([remote,local.c],{context:ctx}),ctx);
+  assert.deepEqual(Array.from(merged,r=>r.card.n),["a","b","d","c"]);
+  for(const key of Object.keys(local))delete local[key];
 });

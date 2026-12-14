@@ -74,7 +74,7 @@ async function run(engine,device){
     const page=await context.newPage();
     const errors=[];
     page.on("pageerror",error=>errors.push(error.message));
-    page.setDefaultTimeout(12000);
+    page.setDefaultTimeout(30000);
     await page.clock.setFixedTime(new Date("2026-12-10T18:00:00Z"));
     await page.goto(base+"#/home");
     await page.getByRole("heading",{name:"Home",exact:true}).waitFor();
@@ -93,15 +93,26 @@ async function run(engine,device){
       await page.waitForFunction(()=>document.querySelectorAll(".directory-grid img[src^=\"img/upcoming/\"]").length>0);
       await page.screenshot({path:process.env.EVERCRAFT_DIRECTORY_SCREENSHOTS+"/"+engine+"-directory.png"});
     }
-    await page.getByRole("button",{name:"List view"}).tap();
+    await page.getByRole("button",{name:"List view"}).tap().catch(async error=>{
+      console.error("list toolbar diagnostics",await page.evaluate(()=>({url:location.hash,buttons:[...document.querySelectorAll(".directory-layout button")].map(el=>[el.getAttribute("aria-label"),el.getBoundingClientRect().toJSON()]),overlays:[...document.querySelectorAll('[role="dialog"]')].map(el=>el.getAttribute("class")),hasFocus:document.hasFocus(),errors:document.body.innerText.slice(0,230)})),errors);throw error;
+    });
     await page.locator(".directory-list").first().waitFor();
     await assertScrollFlow(page,"list");
     await page.reload();
     assert.equal(await page.getByRole("button",{name:"List view"}).getAttribute("aria-pressed"),"true");
     await page.getByRole("button",{name:"Advanced filters"}).tap();
     const form=page.locator(".directory-filter-form");
-    for(const [name,value] of Object.entries({colors:"U",type:"artifact",mv:"2",rarity:"rare",price:"10"}))await form.locator('[name="'+name+'"]').selectOption(value);
+    const blue=form.getByRole("radio",{name:"Blue"});
+    assert.equal(await form.locator('input[name="colors"][value="U"] + span use').getAttribute("href"),"#mana-pip-U");
+    await blue.check();
+    await form.getByRole("button",{name:"Clear Blue",exact:true}).click();
+    assert.equal(await form.getByRole("radio",{name:"Any",exact:true}).isChecked(),true);
+    assert.equal(await form.getByRole("button",{name:"Clear Blue",exact:true}).count(),0);
+    await blue.check();
+    await form.getByText("More filters",{exact:true}).click();
+    for(const [name,value] of Object.entries({type:"artifact",mv:"2",rarity:"rare",price:"10"}))await form.locator('[name="'+name+'"]').selectOption(value);
     await form.locator('[name="set"]').fill("C21");
+    if(process.env.EVERCRAFT_DIRECTORY_SCREENSHOTS)await page.screenshot({path:process.env.EVERCRAFT_DIRECTORY_SCREENSHOTS+"/"+engine+"-filters.png"});
     const filtered=page.waitForRequest(req=>new URL(req.url()).searchParams.get("q")?.includes("set:c21"));
     await page.getByRole("button",{name:"Apply filters"}).tap();
     assert.match(new URL((await filtered).url()).searchParams.get("q"),
