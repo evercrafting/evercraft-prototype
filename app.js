@@ -1822,7 +1822,9 @@ let sheetTitleSequence=0;
 // Body is the established overlay host, independent of the scrolling/keyboard app.
 const primaryHeaderRoutes=new Set(["home","decks","cards","new"]);
 const deckHeaderRoutes=new Set(["deck","list","analysis","upgrades","play"]);
-const primaryHeaderCovering="body > :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)),dialog[open]";
+const primaryOverlaySurfaces=":is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog))";
+const primaryHeaderCovering="body > "+primaryOverlaySurfaces+",dialog[open]";
+const primaryHeaderPaintCovering="body > "+primaryOverlaySurfaces+":not(#explore-layer),dialog[open]";
 let primaryHeaderBackdrop;
 function retirePrimaryHeaderFrost(){
   primaryHeaderBackdrop?.remove();
@@ -1830,7 +1832,7 @@ function retirePrimaryHeaderFrost(){
 }
 function syncPrimaryHeaderFrost(){
   const allowed=document.body.classList.contains("chrome")&&
-    !!Bt.querySelector(":scope > .bar[data-shell-chrome=primary]:not(.over) + main.screen")&&!document.querySelector(primaryHeaderCovering);
+    !!Bt.querySelector(":scope > .bar[data-shell-chrome=primary]:not(.over) + main.screen")&&!document.querySelector(primaryHeaderPaintCovering);
   if(!allowed){retirePrimaryHeaderFrost();return;}
   if(primaryHeaderBackdrop?.isConnected)return;
   primaryHeaderBackdrop=document.createElement("div");
@@ -1842,7 +1844,10 @@ function syncPrimaryHeaderFrost(){
 function mountShellOverlay(...surfaces){
   // Do not reparent or reorder: existing CSS, focus locks, and swipe dismissal
   // use direct-body portals and the backdrop immediately before its sheet.
-  retirePrimaryHeaderFrost();
+  // Explore fades over the whole page, including the nav. Retiring its
+  // paint before the scrim becomes visible makes that strip flash solid.
+  // Other surface mounts keep the standard header-paint suppression.
+  if(surfaces.some(surface=>surface.id!=="explore-layer"))retirePrimaryHeaderFrost();
   for(const surface of surfaces)surface.setAttribute("data-shell-overlay","");
   document.body.append(...surfaces);
 }
@@ -2563,6 +2568,10 @@ function exploreReveal(track=true){
   mountShellOverlay(node);
   document.body.classList.add("explore-showing");opener.setAttribute("aria-expanded","true");
   panel.realign=()=>exploreMeasure(panel);
+  // Only larger future menus can scroll. Recalculate their motion origin as
+  // the menu moves; keep two-destination Explore on its existing path.
+  if(exploreDestinations.length>2)node.querySelector(".explore-field")
+    .addEventListener("scroll",panel.realign,{passive:true});
   if(window.ResizeObserver){
     panel.resize=new ResizeObserver(panel.realign);
     panel.resize.observe(node.querySelector(".explore-field"));panel.resize.observe(opener);
@@ -2667,10 +2676,10 @@ function accountSocialMenu(){
   return '<p class="dr-h">Social</p><a data-staging-social="friends" href="#/account-friends">'+m.people+
     '<span>Social</span>'+m.next+'</a>';
 }
-var cc=[["Quick Actions",[["newdeck","New Deck",m.newd],["import","Import Deck",m.imp]]],["Discover",[["install","Install EverCraft",m.install,"inst"],["share-application","Share EverCraft",m.link]]],["Social",[["./social-preview.html?view=friends","Friends",m.people,"social"],["./social-preview.html?view=pods","Pods",menuPods,"social"]]],["Resources",[["#/tools/ask","Ask a Rules Question",m.book],["#/tools","Tools",m.tools],["#/guide/brackets","Commander Brackets Guide",menuBrackets],["#/guide/score","How EverCraft Score Works",m.gauge]]],["Account",[["#/profile","Profile",m.user],["#/settings","Settings",m.gear],["#/help","Help & Feedback",m.help]]]];function dc(instant=false){if(document.querySelector(".drawer"))return;xn();var e=document.createElement("div");e.className="dr-bg",e.dataset.a="closedrawer";var t=document.createElement("aside");t.className="drawer",t.setAttribute("role","dialog"),t.setAttribute("aria-modal","true"),t.setAttribute("aria-label","Menu"),t.innerHTML='<div class="dr-top"><img src="brand/evercraft-icon-small-red.svg" alt="" width="34" height="34"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft" width="98" height="19"><button class="ib" data-a="closedrawer" aria-label="Close menu">'+m.x+'</button></div><a class="dr-acct" href="#/profile" data-a="closedrawer">'+Gt("lg")+"<div><b>"+o(window.EvercraftAccount?.snapshot().name||lt())+'</b><small>'+o(window.EvercraftAccount?.snapshot().state==="signed-in"?"Signed in":"Decks on this device")+'</small></div></a><nav class="dr-nav"><a href="#/new" data-a="closedrawer">'+m.spark+'<span>New Releases</span>'+m.next+'</a>'+(accountSocialBeta?accountSocialMenu():"")+cc.filter(a=>!accountSocialBeta||a[0]!=="Social").map(function(a){var r=a[1].filter(function(s){return!(s[3]==="inst"&&Qo())&&!(accountSocialBeta&&s[0]==="#/profile")});return r.length?'<p class="dr-h">'+a[0]+"</p>"+r.map(function(s){return s[3]==="social"||s[0][0]==="#"?'<a href="'+s[0]+'" data-a="closedrawer">'+s[2]+"<span>"+s[1]+"</span>"+m.next+"</a>":'<button data-a="'+s[0]+'">'+s[2]+"<span>"+s[1]+"</span>"+m.next+"</button>"}).join(""):""}).join("")+'<button class="out" data-a="signout">'+m.out+"<span>Sign Out</span></button></nav>",mountShellOverlay(e,t);
+var cc=[["Quick Actions",[["newdeck","New Deck",m.newd],["import","Import Deck",m.imp]]],["Discover",[["install","Install EverCraft",m.install,"inst"],["share-application","Share EverCraft",m.link]]],["Social",[["./social-preview.html?view=friends","Friends",m.people,"social"],["./social-preview.html?view=pods","Pods",menuPods,"social"]]],["Resources",[["#/tools/ask","Ask a Rules Question",m.book],["#/tools","Tools",m.tools],["#/guide/brackets","Commander Brackets Guide",menuBrackets],["#/guide/score","How EverCraft Score Works",m.gauge]]],["Account",[["#/profile","Profile",m.user],["#/settings","Settings",m.gear],["#/help","Help & Feedback",m.help]]]];function dc(instant=false){if(document.querySelector(".drawer"))return;const trigger=document.querySelector('.bar [data-a="drawer"]');xn();var e=document.createElement("div");e.className="dr-bg",e.dataset.a="closedrawer";var t=document.createElement("aside");t.className="drawer",t.setAttribute("role","dialog"),t.setAttribute("aria-modal","true"),t.setAttribute("aria-label","Menu"),t.innerHTML='<div class="dr-top"><img src="brand/evercraft-icon-small-red.svg" alt="" width="34" height="34"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft" width="98" height="19"><button class="ib" data-a="closedrawer" aria-label="Close menu">'+m.x+'</button></div><div class="dr-scroll"><a class="dr-acct" href="#/profile" data-a="closedrawer">'+Gt("lg")+"<div><b>"+o(window.EvercraftAccount?.snapshot().name||lt())+'</b><small>'+o(window.EvercraftAccount?.snapshot().state==="signed-in"?"Signed in":"Decks on this device")+'</small></div></a><nav class="dr-nav"><a href="#/new" data-a="closedrawer">'+m.spark+'<span>New Releases</span>'+m.next+'</a>'+(accountSocialBeta?accountSocialMenu():"")+cc.filter(a=>!accountSocialBeta||a[0]!=="Social").map(function(a){var r=a[1].filter(function(s){return!(s[3]==="inst"&&Qo())&&!(accountSocialBeta&&s[0]==="#/profile")});return r.length?'<p class="dr-h">'+a[0]+"</p>"+r.map(function(s){return s[3]==="social"||s[0][0]==="#"?'<a href="'+s[0]+'" data-a="closedrawer">'+s[2]+"<span>"+s[1]+"</span>"+m.next+"</a>":'<button data-a="'+s[0]+'">'+s[2]+"<span>"+s[1]+"</span>"+m.next+"</button>"}).join(""):""}).join("")+'<button class="out" data-a="signout">'+m.out+"<span>Sign Out</span></button></nav></div>",mountShellOverlay(e,t);
   const reveal=()=>{t.classList.add("on");e.classList.add("on");};
   if(instant)reveal();else requestAnimationFrame(reveal);
-  t.querySelector("[data-a=closedrawer]")?.focus({preventScroll:true});
+  activateCoreModal(t,trigger,t.querySelector("[data-a=closedrawer]"));
   let start;
   t.addEventListener("touchstart",event=>{
     const touch=event.touches[0];
@@ -2721,7 +2730,7 @@ window.addEventListener("popstate",()=>{
     }
   });
 });
-function ct(){var e=document.querySelector(".drawer");document.querySelectorAll(".drawer,.dr-bg").forEach(function(t){t.remove()}),e&&oa()}function uc(){return'<main class="signin"><div class="si-col"><img class="si-logo" src="brand/evercraft-logo-ivory.svg" alt="EverCraft" width="1218" height="884" fetchpriority="high"><p class="si-w">Sign in to open your Grimoire.</p><button class="gbtn" data-a="google" data-verified-auth>'+cl+'<span>Continue with Google</span></button><button class="gbtn" data-a="google" data-verified-auth data-oauth-provider="discord" hidden disabled><span>Continue with Discord</span></button><div class="si-or">OR</div><button class="si-guest" type="button" data-evercraft-local>Continue as guest</button></div><p class="si-note"><button class="btn" type="button" data-evercraft-retry>Retry account check</button></p><p class="si-note" role="status" data-auth-status></p></main>'}function br(e){if(e.kind==="showcase")return e.count;var t=0;for(var n in e.cards)t+=e.cards[n];return t}function si(e){return e.kind==="showcase"?e.price:deckMarketSummary(e,{refresh:false}).usd}function ii(e){return ee(e.cmd[0])}function deckTileImage(source,cover,commander){
+function ct(){var e=document.querySelector(".drawer");document.querySelectorAll(".drawer,.dr-bg").forEach(function(t){t.remove()}),e&&(releaseCoreModal(e,false),oa())}function uc(){return'<main class="signin"><div class="si-col"><img class="si-logo" src="brand/evercraft-logo-ivory.svg" alt="EverCraft" width="1218" height="884" fetchpriority="high"><p class="si-w">Sign in to open your Grimoire.</p><button class="gbtn" data-a="google" data-verified-auth>'+cl+'<span>Continue with Google</span></button><button class="gbtn" data-a="google" data-verified-auth data-oauth-provider="discord" hidden disabled><span>Continue with Discord</span></button><div class="si-or">OR</div><button class="si-guest" type="button" data-evercraft-local>Continue as guest</button></div><p class="si-note"><button class="btn" type="button" data-evercraft-retry>Retry account check</button></p><p class="si-note" role="status" data-auth-status></p></main>'}function br(e){if(e.kind==="showcase")return e.count;var t=0;for(var n in e.cards)t+=e.cards[n];return t}function si(e){return e.kind==="showcase"?e.price:deckMarketSummary(e,{refresh:false}).usd}function ii(e){return ee(e.cmd[0])}function deckTileImage(source,cover,commander){
   return window.EC5TileAsset?.(source,cover,commander)||source||"";
 }
 // Render selected art automatically; retain saved legacy crop fields for rollback, without applying them.

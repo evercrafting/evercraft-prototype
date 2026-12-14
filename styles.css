@@ -538,9 +538,9 @@ body.chrome #app .bar[data-shell-chrome=deck]>.bar-row{height:var(--shell-nav-ro
 }
 /* CSS guard covers even the first paint of legacy installed/native overlays.
    The sanctioned body mount path additionally retires the real node in JS. */
-body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)),dialog[open])
+body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer),dialog[open])
   #app:has(>.bar[data-shell-chrome=primary])>.primary-header-frost{display:none;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)),dialog[open]).chrome
+body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer),dialog[open]).chrome
   #app>.bar[data-shell-chrome=primary].scrolled{background:var(--bg)!important}
 .bar .bar-row{position:relative;z-index:var(--shell-local-foreground)}
 .bar .brand .w{width:88px;height:auto;aspect-ratio:1203 / 231}
@@ -662,7 +662,7 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
 #dock .cap.tabs>.cap-in>a{width:100%}
 
 /* Smoked glass for the slide-out menu, with a dark fallback. */
-.dr-bg{background:rgba(var(--bg-rgb),.38)}
+.dr-bg{background:rgba(var(--bg-rgb),.62)}
 .drawer{
   background:rgba(var(--bg-rgb),.94);
   border-right-color:rgba(255,255,255,.13);
@@ -3773,7 +3773,15 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
   max-width:510px;width:100%;
 }
 .explore-options:has(>.explore-choice-origin:only-child){grid-template-columns:minmax(0,1fr);max-width:240px}
-.explore-options:has(>.explore-choice-origin:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+/* Split a roomy three-column layout into six tracks so the last
+   one or two real destinations can center without filler cells. */
+.explore-options:has(>.explore-choice-origin:nth-child(3)){grid-template-columns:repeat(6,minmax(0,1fr))}
+.explore-options:has(>.explore-choice-origin:nth-child(3))>.explore-choice-origin{grid-column:span 2}
+.explore-options>.explore-choice-origin:nth-child(3n + 1):last-child:not(:only-child){grid-column:3/span 2}
+.explore-options>.explore-choice-origin:nth-child(3n + 1):nth-last-child(2):not(:first-child){grid-column:2/span 2}
+.explore-field:has(.explore-options>.explore-choice-origin:nth-child(3)){
+  align-content:safe center;overflow:auto;overscroll-behavior:contain;pointer-events:auto;
+}
 .explore-choice{
   min-height:120px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--text);
   text-align:center;min-width:0;border-radius:18px;padding:6px 2px;pointer-events:auto;
@@ -4138,3 +4146,22 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
   min-height:44px;font-size:var(--ec-type-secondary);color:var(--muted);
 }
 .primary-five.home-page :is(.home-recent,.home-discover,.home-coming,.home-fits)>.vh2>.link:focus-visible{color:var(--text)}
+
+/* The drawer owns one stationary material; only its menu entries scroll.
+   Hide the separate application dock while its controls are inactive. */
+.drawer[data-shell-overlay]{
+  /* Keep text legible when a device reports blur support but does not paint it. */
+  --ec-glass-opacity:.94;
+  overflow:hidden;
+  isolation:isolate;
+  padding-bottom:0;
+}
+.drawer>.dr-top{flex:none}
+.drawer>.dr-scroll{
+  flex:1 1 auto;
+  min-block-size:0;
+  overflow:auto;
+  overscroll-behavior-y:contain;
+  padding-block-end:calc(var(--sab) + 16px);
+}
+body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}
