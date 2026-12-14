@@ -45,7 +45,7 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright')
         fits:run.engine.synergyFits.length,swaps:run.engine.synergyCandidates.length};
     });
     await page.reload();
-    await page.getByRole('button',{name:'Run again',exact:true}).evaluate(button=>button.click());
+    await page.getByRole('button',{name:'Reanalyze',exact:true}).evaluate(button=>button.click());
     if(process.env.EVERCRAFT_EXPECT_OLD_FAILURE==='1'){
       await page.getByText(/Couldn.t save the analysis on this device/).waitFor({timeout:35000});
       assert(await page.evaluate(()=>window.ecLibraryQuotaFailures)>0);

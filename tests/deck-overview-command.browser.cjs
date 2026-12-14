@@ -50,7 +50,7 @@ const { serveHomeScreen, useLocalLibrary } = require("./support/local-home-scree
     assert.equal(await title.innerText(), name);
     assert.equal(await layout.evaluate(node => node.scrollWidth <= node.clientWidth + 1), true);
     const curve = layout.getByRole("button", { name: "Mana curve" });
-    await curve.tap();
+    assert.equal(await curve.getAttribute("aria-expanded"),"true");
     await layout.getByText(/Spell-front MDFCs are included/).waitFor();
     await curve.tap();
     await layout.getByRole("button", { name: "Analyze deck", exact: true }).tap();
@@ -66,11 +66,33 @@ const { serveHomeScreen, useLocalLibrary } = require("./support/local-home-scree
     const rows=draw.locator("button[data-card]");
     await rows.first().waitFor();
     assert.equal(await rows.count(), saved.engine.roleCardNames.draw.length);
-    assert.equal(await rows.first().evaluate(row=>row.getBoundingClientRect().height<=76),true,
-      "Blocked exact art must not grow the Overview evidence row");
+    const group=draw.locator(".analysis-artwork-group");
+    assert.ok(await group.locator(".directory-grid").count());
+    await group.getByRole("button",{name:"List view",exact:true}).tap();
+    assert.ok(await group.locator(".directory-list").count());
+    assert.equal(await layout.locator(".lay-card").count(),0);
+    await layout.getByRole("button",{name:"Open Ghoulcaller Gisa",exact:true}).tap();
+    await page.locator(".viewer").waitFor();
+    await page.keyboard.press("Escape");
     if (process.env.EVERCRAFT_OVERVIEW_SHOTS) await page.screenshot({
       path: path.join(process.env.EVERCRAFT_OVERVIEW_SHOTS, (useWebKit ? "webkit" : "chromium") + "-" + width + "-overview.png")
     });
+    await page.locator(".viewer").waitFor({state:"detached"});
+    await page.evaluate(()=>{
+      const state=JSON.parse(localStorage.ec5), deck=state.decks.gisa;
+      state.decks.overviewNew={...deck,id:"overviewNew",name:"New synthetic draft",cards:{"ghoulcaller-gisa":1},runs:[],pr:{},notes:[],status:"draft"};
+      deck.cards.swamp=(deck.cards.swamp||0)+6;
+      localStorage.setItem("ec5",JSON.stringify(state));
+    });
+    await page.reload({waitUntil:"domcontentloaded"});
+    await layout.locator("#ov-total").getByText("106",{exact:true}).waitFor();
+    assert.equal(await layout.locator(".overview-ratings").count(),0,"Historical scores must not be displayed as current");
+    assert.match(await layout.locator("#anfix").innerText(),/Previous analysis.*is kept/);
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.runs.filter(run=>run.manual).at(-1).score),saved.score);
+    await page.goto(server.base+"#/deck/overviewNew");
+    await layout.getByText("New synthetic draft",{exact:true}).waitFor();
+    assert.equal(await layout.getByRole("button",{name:"Mana curve",exact:true}).getAttribute("aria-expanded"),"true");
+    assert.equal(await layout.locator(".overview-ratings").count(),0);
     assert.deepEqual(errors, []);
     console.log((useWebKit ? "webkit" : "chromium") + " " + width +
       ": Overview actions, cover accessibility, long inline rename persistence, staged analysis and traced role counts passed.");
