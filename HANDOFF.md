@@ -1,3 +1,7 @@
+## Installed sign-in route fixture on #464
+
+The new primary caption constant exposed a duplicate module evaluation in the VM test. Load the declarations once and exercise the same resolver before and after sign-in. Both route checks pass. No runtime change. Keep existing release holds.
+
 ## Keep primary entry motion on #464
 
 Repeat upgrade, shell and phone checks against #464. Prior Social acceptance and release holds still apply.
