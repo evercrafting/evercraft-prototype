@@ -11204,7 +11204,7 @@ function leaveSharedHistory(view,fromHistory){
   }
   finishSharedLightbox(view);
 }
-function Sa(e,showBack=false){
+function Sa(e,showBack=false,stabilizing=false){
   if(W){
     if(W.phase==="closing"&&e===W.srcImg)startSharedEntry(W,visibleCardRect(W.img));
     else if(W.phase==="leaving")W.reopen=e;
@@ -11218,9 +11218,15 @@ function Sa(e,showBack=false){
   function open(image,source=url){
     if(pendingCardOpen!==intent||W||!e.isConnected)return;
     const current=enlargedSelection(e);
-    if(selectedEnlargedArtwork(e,current)!==url)return;
     if(current?.card!==selection.card||current?.back!==selection.back||
-       current?.printing?.id!==selection.printing?.id)return;
+       current?.printing?.id!==selection.printing?.id||current?.printing?.finish!==selection.printing?.finish)return;
+    if(selectedEnlargedArtwork(e,current)!==url){
+      // A preloaded high-resolution rendition can promote while the existing
+      // exact card is opening. Restabilize once; do not resurrect a new face,
+      // selection, finish or route underneath the gesture.
+      if(!stabilizing)Sa(e,showBack,true);
+      return;
+    }
     pendingCardOpen=null;
     openDecodedCard(e,source,image,selection);
     if(showBack)Gd();
