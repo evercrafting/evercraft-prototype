@@ -48,6 +48,15 @@ test("classic startup preserves dependency order and pins each script once", () 
   }
 });
 
+test("the installed app and worker fit the diagnostic report without losing release markers", () => {
+  const app = classicScripts(html).find(url => url.startsWith("app.js?v=")).slice("app.js?v=".length);
+  const version = worker.match(/var V='([^']+)'/)[1];
+  assert.match(app, /^[a-z0-9.-]{1,2048}$/i);
+  assert.match(version, /^ec[0-9][a-z0-9.-]{0,2047}$/i);
+  assert(app.includes("-diagnostics1"));
+  assert(version.includes("-update-coherence1"));
+});
+
 test("the worker precaches the exact shell scripts and stylesheet", () => {
   checkPins(html, workerAssets(worker));
 });

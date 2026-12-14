@@ -1,3 +1,7 @@
+## Keep bell build identity visible on the #479 shell
+
+The notification candidate inherited an app script version longer than the 2048-character diagnostic limit. The installed upgrade test failed on the exact app build assertion. Replace only the pre-diagnostics label chain in the new bell script URL with its SHA-256 digest. Keep current release markers, integrity pins and diagnostic limits. Verify both phone profiles, additive Social compatibility and separately reviewed recovery. No production or flag change.
+
 ## Retain the #479 shell and Analysis History entry point
 
 Check diagnostic identifier limits before upgrading, repeat saved deck and rollback verification, and preserve the independent Social review holds.
