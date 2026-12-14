@@ -40,7 +40,7 @@ const date=value=>Number.isFinite(Date.parse(value))?stamp.format(new Date(value
 export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name,group,signal,addGroup,request,getRecords,plainBody,jump,expand,older}){
   sheet.classList.add('conversation-info');
   const header=el(sheet,'header','hub-head');
-  const back=button(header,'Done',()=>current?go():sheet.close(),'hub-icon-button','back');
+  const back=button(header,'Done',()=>hasParent()?go():sheet.close(),'hub-icon-button','back');
   const title=el(header,'strong','', 'Conversation details');
   title.setAttribute('role','heading');title.setAttribute('aria-level','1');
   const more=button(header,'More actions',()=>go('Actions'),'hub-icon-button','more');
@@ -71,6 +71,8 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
     }
     return pages.get(label);
   }
+  // These actions open from a message, without visiting conversation details.
+  function hasParent(){return current&&!source&&!revision;}
   function go(label=''){
     if(!current){previous=sheet.scrollTop;active=document.activeElement;}
     if(label!=='Forward text')clearForward();
@@ -78,7 +80,7 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
     cancelLookup();clearBrowse();alerts.refresh();current=label;title.textContent=label||'Conversation details';
     sheet.setAttribute('aria-label',title.textContent);
     main.hidden=!!label;more.hidden=!!label||!controls.childElementCount;
-    back.querySelector('.hub-label').textContent=label?'Back to details':'Done';
+    back.querySelector('.hub-label').textContent=hasParent()?'Back to details':'Done';
     for(const [key,n] of pages)n.hidden=key!==label;
     if(label==='Search conversation'||label==='Media, links and files')browse(label);
     if(label==='Pinned messages'){watchAttachments();syncPinPhotos();void refresh();}
@@ -90,7 +92,7 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
     if(target&&!matchMedia('(prefers-reduced-motion:reduce)').matches)
       target.animate([{opacity:.45,translate:(label?12:-12)+'px 0'},{opacity:1,translate:'none'}],{duration:165,easing:'ease-out'});
   }
-  sheet.addEventListener('cancel',e=>{if(current){e.preventDefault();go();}});
+  sheet.addEventListener('cancel',e=>{if(hasParent()){e.preventDefault();go();}});
   sheet.onclose=()=>{if(!sheet.open){cancelLookup();current='';clearBrowse();clearForward();clearRevision();}};
   function shortcut(label,symbol,handler){
     return button(shortcuts,label,handler,'hub-shortcut',symbol);
@@ -746,11 +748,27 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
       if(!recipients.length){status.textContent='No eligible friends';return;}
       const select=el(forward,'select','hub-recipient');select.setAttribute('aria-label','Send to');
       el(select,'option','','Choose a friend').value='';
-      for(const friend of recipients)el(select,'option','',friend.name).value=friend.id;
-      status.textContent='Only the message text will be sent.';
+      // Legacy lists can omit handles. Never offer indistinguishable destinations.
+      const labels=recipients.map(friend=>{
+        const name=friend.name.replace(/[\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim();
+        return friend.handle?'@'+friend.handle+' · '+name:name;
+      });
+      const keys=labels.map(label=>label.normalize('NFKC').replace(/[\u200c\u200d]/g,'').toLowerCase());
+      const unique=new Set(),ambiguous=new Set();
+      for(const label of keys){
+        if(unique.has(label))ambiguous.add(label);
+        unique.add(label);
+      }
+      recipients.forEach((friend,i)=>{
+        const option=el(select,'option','',labels[i]);
+        option.disabled=!keys[i]||ambiguous.has(keys[i]);
+        option.value=friend.id;
+      });
+      status.textContent=ambiguous.size?'Matching names without a unique username are unavailable.':'Only the message text will be sent.';
       const key=crypto.randomUUID();
+      const chosen=()=>select.value&&!select.selectedOptions[0]?.disabled;
       const send=button(forward,'Send to friend',async()=>{
-        if(!select.value||!valid())return;
+        if(send.disabled||!chosen()||!valid())return;
         send.disabled=select.disabled=true;
         status.textContent='Sending…';
         try{
@@ -759,10 +777,18 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
         }catch{
           if(valid()){status.textContent='Delivery unconfirmed';send.textContent='Retry';send.disabled=false;}
         }
-      },'hub-load');
+      },'hub-load hub-send');
       send.disabled=true;
-      select.onchange=()=>{send.disabled=!select.value;};
-    }catch{if(valid())status.textContent='Could not load friends.';}
+      select.onchange=()=>{send.disabled=!chosen();};
+    }catch{
+      if(!valid())return;
+      status.textContent='Could not load friends.';
+      button(forward,'Retry',()=>{
+        if(!valid())return;
+        clearForward();
+        void chooseRecipient(id,item);
+      },'hub-load');
+    }
   }
   let revision;
   function clearRevision(){

@@ -1,3 +1,7 @@
+## Return from message actions directly to the conversation
+
+On #386, Forward, Edit and Remove originate in the timeline. Closing these actions now skips the unrelated details page. Forwarding shows existing usernames when supplied, disables indistinguishable choices and supports retry after a directory error. EVERCRAFT_FORWARD_PREVIEW=1 reproduced identical names and the wrong back destination in direct and group chats. Chromium and WebKit verified the fix, whole text delivery and stable retry identity on intercepted requests. Repeat with authorized participants after independent review. #480 still exceeds both diagnostic bounds. Preserve the existing release holds.
+
 ## Retain the #480 shell and commander credit layout
 
 Check diagnostic identifier limits before upgrading, repeat saved deck and rollback verification, and preserve the independent Social review holds.

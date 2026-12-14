@@ -17,6 +17,7 @@ const testText=process.env.EVERCRAFT_TEXT_FIXTURE==='1';
 const testPins=process.env.EVERCRAFT_PINS_FIXTURE==='1';
 const sharedPins=new Map(), deliveryAttempts=new Map();
 const reactionRows=new Map();
+let duplicateNames=false,failDirectory=false;
 let rejectNext=false,denyFull,thumbBytes;
 const fullDecision=new Promise(resolve=>{denyFull=resolve;});
 let shared,wallRevision=0,privateCalls=0,avatarRevoked=false;
@@ -145,7 +146,9 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     const current=created&&(viewer===owner||active);
     const unavailable=()=>route.fulfill({status:404,headers,json:{data:null}});
     let data;
-    if((p.action==='group.send'&&p.body.endsWith('See you Friday.'))||
+    if(duplicateNames&&p.action==='messages.send')assert.equal(p.peer,owner);
+    if((duplicateNames&&p.action==='messages.send')||
+       (p.action==='group.send'&&p.body.endsWith('See you Friday.'))||
        (p.action==='messages.send'&&p.body==='Regular DM still sends')){
       const key=p.client_id||p.id;
       assert(key);
@@ -194,7 +197,14 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       break;
     }
     case 'profile.read':data=p.peer?[person]:[{id:viewer,display_name:names[viewer],relationship:'self',handle:names[viewer].toLowerCase()}];break;
-    case 'friends.read':data=[person];break;
+    case 'friends.read':
+      if(failDirectory){failDirectory=false;return route.fulfill({status:400,headers,json:{data:null}});}
+      data=[person];
+      if(duplicateNames){
+        data.push({...person,id:id(500),handle:'secondfriend'});
+        for(const n of [501,502])data.push({...person,id:id(n),handle:null,display_name:'Same name'});
+      }
+      break;
     case 'messages.list':data=[{peer,display_name:names[peer],body:'Existing private DM',sent_at:dmRows[0].sent_at}];break;
     case 'messages.thread':
       if(revokeDirect&&viewer===friend)return unavailable();
@@ -1288,15 +1298,30 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       const sheet=user.screen.locator('.conversation-info[open]');
       const source=user.screen.locator(kind==='group'?'.social-group-log [data-actions]':'.social-thread [data-actions]').filter({hasText:'Friday game plan.'}).last();
       await source.waitFor();
+      duplicateNames=true;failDirectory=kind==='group';
       await hold(user,source);
       await user.screen.getByText('Forward text',{exact:true}).tap();
+      if(kind==='group'){
+        await sheet.getByText('Could not load friends.').waitFor({timeout:4000});
+        await sheet.getByRole('button',{name:'Retry'}).tap();
+      }
       const send=sheet.getByRole('button',{name:'Send to friend'});
       await send.waitFor();
       await capture(user,kind+'-forward');
       const fits=await send.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight&&el.disabled);
       const toggle=sheet.getByRole('button',{name:'Show full message'});
       const expandable=await toggle.isVisible();
-      results.push({kind,fits,expandable});
+      const recipient=sheet.getByLabel('Send to',{exact:true});
+      const labels=await recipient.locator('option').allTextContents();
+      const distinct=labels.length===5&&labels[1].includes('@'+(kind==='group'?'mira':'rowan'))&&labels[2].includes('@secondfriend');
+      assert.equal(await recipient.locator('option:disabled').count(),2);
+      await recipient.selectOption(id(500));
+      await capture(user,kind+'-recipient');
+      await recipient.selectOption('');
+      assert(await send.isDisabled());
+      const doneButton=sheet.getByRole('button',{name:'Done',exact:true});
+      const returns=await doneButton.isVisible();
+      results.push({kind,fits,expandable,distinct,returns});
       console.log('Forward preview',results.at(-1));
       if(expandable){
         await toggle.tap();
@@ -1309,12 +1334,19 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       if(kind==='group'){
         await sheet.getByLabel('Send to',{exact:true}).selectOption(owner);
         await send.tap();
+        await sheet.getByText('Delivery unconfirmed').waitFor();
+        assert(await recipient.isDisabled());
+        assert.equal(await recipient.inputValue(),owner);
+        await sheet.getByRole('button',{name:'Retry'}).tap();
         await sheet.getByText('Sent',{exact:true}).waitFor();
         assert.equal(dmRows[0].body,fullMessage);
       }
-      await done(user);
+      if(returns&&kind==='direct')await user.p.keyboard.press('Escape');
+      else await done(user);
+      await sheet.waitFor({state:'hidden',timeout:2000});
+      duplicateNames=false;
     }
-    assert(results.every(r=>r.fits&&r.expandable));
+    assert(results.every(r=>r.fits&&r.expandable&&r.distinct&&r.returns));
     return;
   }
   if(liveSearch){

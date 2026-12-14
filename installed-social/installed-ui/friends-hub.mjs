@@ -875,7 +875,10 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
   const forwarding={
     async friends(){
       const list=await query('friends');
-      return list.filter(p=>p.relationship==='friend').map(p=>({id:p.id,name:p.display_name}));
+      return list.filter(p=>p.relationship==='friend').map(p=>({
+        id:p.id,name:p.display_name,
+        handle:typeof p.handle==='string'&&usernameHandle(p.handle)===p.handle?p.handle:null
+      }));
     },
     async send(peer,body,id,signal){
       const result=await api('/api/home-screen/social?view=thread',{operation:'send',peer,body,id},signal);
