@@ -1,3 +1,7 @@
+## Photo and GIF return motion
+
+The viewer now measures the thumbnail return from resting geometry while continuing from the actual dragged frame. An interrupted gesture no longer closes the reopened app's viewer. Run EVERCRAFT_VIEWER_RETURN=1 with tests/installed-group-dm.browser.cjs. Chromium and WebKit fixtures kept the viewer open after interruption and upward motion, then returned within 0.001 CSS px on downward dismissal. Repeat on physical devices and with authorized accounts. Release holds and service flags are unchanged.
+
 ## Social on the original New Releases search standard · #383
 
 Preserve #448 artwork, #449 shared search, keyboard focus and the compact diagnostics identifier. Verify rendered search and offline launch on both profiles before release. Existing holds remain.
