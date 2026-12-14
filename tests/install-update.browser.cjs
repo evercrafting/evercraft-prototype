@@ -107,9 +107,10 @@ async function main() {
   }
   const readSaved = page => page.evaluate(() => {
     const { decks, prefs } = JSON.parse(localStorage.ec5);
-    const { name, cards, pr, runs, cover, notes, cmd } = decks.gisa;
+    const { name, cards, pr, runs, cover, notes, cmd, kind } = decks["qa-gisa"];
+    const sample = {kind: decks.gisa.kind, name: decks.gisa.name, cards: decks.gisa.cards};
     const account = localStorage.getItem("evercraft:installed-pilot:v1:session");
-    return { name, cards, pr, runs, cover, notes, cmd, prefs, account };
+    return { name, cards, pr, runs, cover, notes, cmd, prefs, account, kind, sample };
   });
   try {
     let page = await launch();
@@ -121,7 +122,11 @@ async function main() {
     await page.locator('[data-pref="budget"]').selectOption("20");
     await page.evaluate(card => {
       const state = JSON.parse(localStorage.ec5);
-      const deck = state.decks.gisa;
+      // Home resumes opened user decks only. Exercise a saved copy and
+      // keep the original sample available for a separate preservation check.
+      const deck = state.decks["qa-gisa"] = {
+        ...structuredClone(state.decks.gisa), id: "qa-gisa", kind: "built", opened: Date.now(),
+      };
       deck.name = "Install QA · Gisa";
       deck.cover = { art: "img/ghoulcaller-gisa-art.webp" };
       deck.notes = [{ text: "Disposable installation update note" }];
@@ -133,12 +138,16 @@ async function main() {
       localStorage.setItem("evercraft:installed-pilot:v1:session",
         JSON.stringify({ access: "a".repeat(43), expires: Date.now()+3600000 }));
     }, foil);
-    await page.goto(base + "?fixture=1#/analysis/gisa");
+    await page.goto(base + "?fixture=1#/analysis/qa-gisa");
     await page.getByRole("button", { name: "Analyze deck", exact: true }).click();
     const score = page.locator("#anrating");
     await score.waitFor();
     const scoreText = await score.innerText();
     const saved = await readSaved(page);
+    assert.equal(saved.kind, "built");
+    assert.equal(saved.sample.kind, "sample");
+    assert.notEqual(saved.sample.name, saved.name);
+    assert.deepEqual(saved.sample.cards, saved.cards);
     assert(saved.runs.some(run => run.manual));
     assert.equal(saved.pr["sol-ring"].finish, "foil");
     assert.equal(String(saved.prefs.budget), "20");
@@ -176,12 +185,12 @@ async function main() {
       assert.deepEqual(await readSaved(page), saved);
     }
     await update(baseline);
-    await page.goto(base + "#/analysis/gisa");
+    await page.goto(base + "#/analysis/qa-gisa");
     assert.equal(await page.locator("#anrating").innerText(), scoreText);
     await page.getByRole("heading", { name: "History", exact: true }).waitFor();
     await page.goto(base + "#/settings");
     assert.equal(await page.locator('[data-pref="budget"]').inputValue(), "20");
-    await page.goto(base + "#/list/gisa");
+    await page.goto(base + "#/list/qa-gisa");
     await page.getByRole("button", { name: /^Sol Ring.*open card detail/i }).click();
     assert.match(await page.locator("#vprint").innerText(), /#359.*foil/i);
     await page.getByRole("button", { name: "Close and return" }).click();

@@ -2,6 +2,8 @@
 
 Preserve #448 artwork, #449 shared search, keyboard focus and the compact diagnostics identifier. Verify rendered search and offline launch on both profiles before release. Existing holds remain.
 
+Home intentionally hides samples. The install test now opens a saved build cloned from the Gisa sample and also checks the original sample across upgrades. All original offline, active worker and exact byte checks remain. The #383 iPhone-size run from #449 passed. Check both profiles and recovery before publication.
+
 ## Directory Search compatibility on #422
 
 Retain #447 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
