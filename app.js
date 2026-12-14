@@ -3710,18 +3710,29 @@ const primaryBanners=Object.freeze({home:"mountain-kingdom",new:"voyager",cards:
 const primaryBannerSizes="(min-width:900px) 720px, (min-width:480px) 480px, 100vw";
 const primaryBannerPath=(route,width)=>"img/primary-3x2/"+primaryBanners[route]+"-"+width+".webp";
 const primaryBannerSrcset=route=>[888,1290,1674].map(width=>primaryBannerPath(route,width)+" "+width+"w").join(", ");
-const primaryBannerHints=new Set();
-function prewarmPrimaryBanner(route,idleWidth=0){
-  const key=route+":"+idleWidth;
-  if(primaryBannerHints.has(key))return Promise.resolve();
-  primaryBannerHints.add(key);
-  return new Promise(resolve=>{
+// Warm the same responsive candidate the visible image will use, not a
+// guessed width. Keep work serial and off the initial route's critical path.
+const primaryBannerHints=new Map();
+function prewarmPrimaryBanner(route){
+  const key=route+":"+innerWidth+":"+(devicePixelRatio||1);
+  if(primaryBannerHints.has(key))return primaryBannerHints.get(key);
+  // Rotation/resize must not retain an unbounded history of viewport hints.
+  if(primaryBannerHints.size>=10)primaryBannerHints.delete(primaryBannerHints.keys().next().value);
+  const ready=new Promise(resolve=>{
     const image=new Image();
     image.fetchPriority="low";
-    image.onload=image.onerror=resolve;
-    if(!idleWidth){image.sizes=primaryBannerSizes;image.srcset=primaryBannerSrcset(route);}
-    image.src=primaryBannerPath(route,idleWidth||888);
+    image.onload=async()=>{
+      try{if(image.decode)await image.decode();}catch{}
+      resolve(image.naturalWidth>0);
+    };
+    image.onerror=()=>resolve(false);
+    image.sizes=primaryBannerSizes;
+    image.srcset=primaryBannerSrcset(route);
+    image.src=primaryBannerPath(route,888);
   });
+  primaryBannerHints.set(key,ready);
+  ready.then(ok=>{if(!ok&&primaryBannerHints.get(key)===ready)primaryBannerHints.delete(key);});
+  return ready;
 }
 let primaryBannerIdleScheduled=false;
 function queuePrimaryBannerWarmup(){
@@ -3730,9 +3741,7 @@ function queuePrimaryBannerWarmup(){
   if(!active)return;
   primaryBannerIdleScheduled=true;
   const idle=fn=>window.requestIdleCallback?requestIdleCallback(fn,{timeout:1800}):setTimeout(fn,350);
-  const pane=Bt.querySelector("main.primary-five");
-  const idleWidth=pane?.clientWidth*(devicePixelRatio||1)>888?1290:888;
-  const queue=Object.keys(primaryBanners).filter(route=>!active.currentSrc.endsWith(primaryBannerPath(route,idleWidth)));
+  const queue=Object.keys(primaryBanners).filter(route=>route!==M.base);
   const warmNext=()=>{
     if(!queue.length)return;
     if(!navigator.onLine){window.addEventListener("online",()=>idle(warmNext),{once:true});return;}
@@ -3743,9 +3752,12 @@ function queuePrimaryBannerWarmup(){
       };
       document.addEventListener("visibilitychange",resume);return;
     }
-    prewarmPrimaryBanner(queue.shift(),idleWidth).finally(()=>{if(queue.length)idle(warmNext);});
+    if(navigator.connection?.saveData)return;
+    const next=queue.shift();
+    (next===M.base?Promise.resolve():prewarmPrimaryBanner(next)).finally(()=>{if(queue.length)idle(warmNext);});
   };
-  active.decode().catch(()=>{}).finally(()=>idle(warmNext));
+  const settled=active.decode?active.decode().catch(()=>{}):Promise.resolve();
+  settled.finally(()=>idle(warmNext));
 }
 function primaryArtwork(route,style,caption=""){
   const src=primaryBannerPath(route,888);
@@ -10706,7 +10718,7 @@ function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo
     [{opacity:shadeFrom},{opacity:shadeTo}];
   const surfaceFrames=returningSwipe?[{opacity:surfaceFrom},{offset:.37,opacity:surfaceFrom},{opacity:surfaceTo}]:
     [{opacity:surfaceFrom},{opacity:surfaceTo}];
-  const backdrop=bg.animate(shadeFrames,returnOpacity);
+  const backdrop=view.d.hasAttribute("data-steady-matte")?null:bg.animate(shadeFrames,returnOpacity);
   const underlay=surface?.animate(surfaceFrames,returnOpacity);
   const controls=[...view.d.querySelectorAll(".lb-x,.lb-flip,.card-viewer-grip")].map(el=>
     el.animate([{opacity:shadeFrom},{opacity:shadeTo}],timing));
@@ -10948,6 +10960,9 @@ function openDecodedCard(e,r,image,selection){
   C.removeAttribute("aria-hidden");
   if(C.getAttribute("src")!==r)C.src=r;
   placeholder.replaceWith(C);
+  // Directory details keep live pricing/printing content while underneath this
+  // viewer. Do not expose that surface (or its second grip) during card motion.
+  if(e.closest(".cdsheet"))k.dataset.steadyMatte="";
   mountShellOverlay(k);var reverse=reverseFaceArtwork(l,p,true),x=Vr(s,!!reverse);updateFaceControl(k.querySelector(".lb-flip"),reverse,i);C.style.cssText="left:"+x.x+"px;top:"+x.y+"px;width:"+x.w+"px;height:"+x.h+"px",W={d:k,img:C,src:f,srcImg:e,y:v,sheetY:g,f:x,s:1,tx:0,ty:0,t0:y,red:w,c:l,back:i,ar:s,opened:0,lo:r};var T=Hd(e,a);W.list=T.list,W.i=T.i,W.fromCD=T.fromCD;
   const view=W;
   view.directoryDetail=selection.directoryDetail===true;

@@ -1,3 +1,7 @@
+## Retain the #481 shell and steady artwork
+
+Check diagnostic identifier limits before upgrading, repeat saved deck and rollback verification, and preserve the independent Social review holds.
+
 ## Retain the #480 shell and commander credit layout
 
 Check diagnostic identifier limits before upgrading, repeat saved deck and rollback verification, and preserve the independent Social review holds.
@@ -151,6 +155,10 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Keep the enlarged preview backdrop and primary artwork steady
+
+`work/steady-preview-art` keeps the Directory and New Releases fullscreen matte opaque until the existing decoded-card handoff, and keeps the matte opaque when any card is zoomed. Card movement, focus, printing selection, swipe history, prices and saved data retain their existing contracts. Primary-page idle warmup selects and decodes the same viewport/DPR rendition as the visible banner, one route at a time after the active image, without blocking route rendering. No artwork, shell geometry, status-edge sampler or native blur policy changes.
 
 ## Restore the Deck Overview commander-card thumbnail and credit placement
 
