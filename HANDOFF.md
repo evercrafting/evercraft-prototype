@@ -1,3 +1,7 @@
+## Isolated cache-miss replay on #460
+
+Two Scryfall image requests were aborted in the local Home fixture. The service worker fetches the same artwork as a CORS fetch. Serve the bundled image only for matching front-art paths on that origin. Keep the failure listener, module hashes and deck checks intact. The #460 to #383 additive rollback now passes. Verify compact identity recovery separately. Release holds and service flags remain unchanged.
+
 ## Social compatibility with New Releases on #460
 
 Keep Explore, Directory, Upgrades and New Releases intact. Verify older notice state, both phone profiles and rollback. Release holds and flags remain unchanged.

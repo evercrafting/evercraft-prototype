@@ -71,7 +71,17 @@ const friendsEntry=html=>html.match(/installed-ui\/(friends[\w-]*\.mjs)\?/)[1];
   async function launch(){
     // A persistent profile: closing it is a real app close, and the next launch keeps the worker and caches.
     context=await chromium.launchPersistentContext(profile,{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox'],viewport:{width:390,height:844}});
-    await context.route(url=>url.origin!==new URL(base).origin,r=>r.abort());
+    // New Releases displays remote artwork on Home. Keep the isolated
+    // launch deterministic without hiding script, shell or asset failures.
+    await context.route(url=>url.origin!==new URL(base).origin,route=>{
+      const request=route.request(),url=new URL(request.url());
+      // The active worker requests the same image as a credentialless fetch.
+      const artwork=request.resourceType()==='image'||(request.serviceWorker()&&request.resourceType()==='fetch');
+      if(request.method()==='GET'&&artwork&&
+        url.origin==='https://cards.scryfall.io'&&/^\/(normal|large)\/front\/[a-f0-9]\/[a-f0-9]\/[a-f0-9-]+\.jpg$/i.test(url.pathname))
+        return route.fulfill({path:path.join(candidate,'img/ghoulcaller-gisa.webp'),contentType:'image/webp',headers:{'Access-Control-Allow-Origin':new URL(base).origin}});
+      return route.abort();
+    });
     await context.addInitScript(()=>{
       window.EvercraftAccount={localAccess:()=>true,snapshot:()=>({state:'signed-out'})};
       window.__moduleFailures=[];
