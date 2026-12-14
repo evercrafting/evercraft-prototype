@@ -61,6 +61,12 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    assert(visible[1].trim().length>0,"count stays present");
    assert.equal(await rail.locator('[aria-current="true"]').count(),1);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   if(width<=700)assert(await bar.evaluate(node=>{
+    const back=node.querySelector("#decklist-return"), options=node.querySelector(".decklist-options");
+    const box=options.getBoundingClientRect();
+    return !back.hidden&&back.getBoundingClientRect().top>=node.getBoundingClientRect().bottom&&
+      document.elementFromPoint(box.left+box.width/2,box.top+box.height/2)?.closest("button")===options;
+   }),"scroll-to-top must not overlap the existing filter controls");
    await press(bar.getByRole("button",{name:"Decklist options"}));
    const dialog=p.getByRole("dialog");await dialog.getByRole("heading",{name:"Decklist options"}).waitFor();
    await press(dialog.getByRole("group",{name:"Group by"}).getByRole("button",{name:"Mana value",exact:true}));

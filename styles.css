@@ -686,9 +686,9 @@ body.chrome .list-chrome{position:relative;background:var(--bg)}
     display:grid;
     place-items:center;
     position:absolute;
-    top:calc(var(--sat) + 6px);
-    right:6px;
-    z-index:21;
+    top:calc(100% + 4px);
+    inset-inline-end:6px;
+    z-index:1;
     width:44px;
     height:44px;
   }
