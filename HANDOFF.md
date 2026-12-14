@@ -1,3 +1,7 @@
+## Retain the #479 shell and Analysis History entry point
+
+Check diagnostic identifier limits before upgrading, repeat saved deck and rollback verification, and preserve the independent Social review holds.
+
 ## Keep keyboard focus when paging through group history
 
 On work/social-conversation-state (#386), Search and Links lost focus after Newer and again on Current. The shared pager now keeps the active key target during reads, guards repeated activation, supports cancellation and moves focus to a usable control at a page boundary. EVERCRAFT_HISTORY_FOCUS=1 with tests/installed-group-dm.browser.cjs reproduced both failures and verified visible keyboard focus in Chromium and WebKit. The 65-message fixture kept the current timeline and read cursor unchanged. Verify physical keyboard and paired authorization on the existing release route. No service or review change.
@@ -421,6 +425,14 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Deck Overview fire and Browse All Synergies prices
+
+Deck Overview reconnects the existing molten-fire renderer used by Analysis, including its supported vector fallback and reduced-motion behavior, without changing either score. Browse All Synergies resolves the public price for the same printing shown by the artwork before a card is opened, reusing the shared bounded request queue and exact-finish price hierarchy. No price is substituted for an unsupported finish; unavailable stays explicit. Verify the actual Overview and both Synergies layouts in mobile Chromium and WebKit, and the exact waiting-worker upgrade/offline/rollback before serialized Pages release.
+
+## Completed Analysis dashboard (release candidate)
+
+Deck Insights uses the recorded score-component gaps and actual deck examples. Deck Performance preserves the reported values, related-card disclosure and deductions; Deck Composition shares Analysis roles and opens the existing viewer from exact-printing evidence in the shared browsing layout. The completed view groups bracket, actual Game Changers and supported combo findings without conflating them with the score; prior runs and coverage/source notes remain accessible. The score animation/rendering and internal score-lab modules are unchanged. The shared readiness and foreground/startup changes are already live; this exact reconciliation preserves them. Physical iPhone rendering acceptance is separate from the Pages verification. Verify real virtual mobile rendering and exact on-disk score/role proof, plus worker rollback, before Pages.
 
 ## Restore one stable sample for the installed iPhone status edge
 
@@ -2626,3 +2638,21 @@ After merging the #309 release, its ranking regressions and both Analyzer phone 
 `work/existing-deck-adder` stages additions only in the current Decklist draft, on top of the shared legality guard from #437. Existing-deck search/inspect/printing and scanner handoff reuse current components. Unauthorized card/printing/finish combinations never mutate the draft. Draft-only additions require explicit confirmation. Local in-memory VM verification covers draft staging, exact finish, release/color/legal gating and quantity exceptions. Before promotion, test both mobile engines on exact candidate, including actual rendered artwork, rapid search, scanner fallback, Undo, navigation restoration and no saved writes before Save. No physical device verification yet. Coordinate the Pages release and rollback through #44.
 
 Run `node tests/deck-adder-safety.test.cjs`, `node --test tests/shell-assets.test.cjs`, and `EVERCRAFT_QA_ENGINE=chromium|webkit node tests/deck-adder.browser.cjs` (one invocation per engine). The browser fixture uses an isolated local-only deck, controlled Scryfall data and simulated denial; no actual camera hardware or private user data.
+
+## Refine the existing Tools surfaces
+
+Tools keeps the approved Eternal Forge art, fixed artwork dimensions, title behavior and all three existing destinations. The hub and workspaces use the shared graphite surfaces and compact type; the scanner, source attribution, input semantics, rules and stack engines are unchanged. Browsing and two-engine mobile layout were checked on three phone widths. Verify the approved shell, practical tool flows, and same-profile rollback before the serial Pages release.
+
+## Refine the existing Deck Overview
+
+Deck Overview reuses the shared graphite palette without changing the commander-art framing, inline rename, data, or molten score. Named commander controls open the existing exact card viewer instead of repeating full card thumbnails. The overview promotes effective lands and the MDFC split, saved card count and mana value; the chart opens by default when useful. A current score links to Analysis, deck-specific insight keeps its supporting evidence under disclosure, and historical scores remain clearly separate. Role evidence opens in the shared grid/list. Complete virtual mobile ready/invalid/historical coverage and the offline upgrade/rollback before serial publication.
+
+## Use revision-bound card intelligence
+
+Manual analysis records the existing engine’s reviewed roles and supported card interactions for its exact saved deck and catalog inputs. The card viewer shows current evidence only: a draft, unreconciled prior run or changed catalog cannot present stale roles, and historical runs are kept. Move repeated browse captions into contextual details without introducing a second ranking engine or modifying score weights. Verify no generic empty prompt, trusted exact interaction fixtures using Gisa, Gandalf and Kaalia, stale suppression, reanalysis and shared viewer behavior.
+
+## Consolidate individual release reminders in Card Details
+
+The release-viewer candidate keeps the existing release subscription IDs and committed storage, product controls, delivery policy and calendar. A preview's toggle is adjacent to its verified release details; failure cannot expose a false saved state. A released alternate printing does not inherit the preview's reminder. Card Previews no longer repeats Secret Lair; the dedicated tab and legacy direct link remain. Expanded results share normal Directory progressive continuation and preserve mounted tiles. The artwork itself is a keyboard/touch-accessible fullscreen target with the same viewer and return workflow. Preserve the standalone status sampler and approved artwork. Test both native-browser engines, in-app due delivery and date changes with synthetic fixtures, exact shell installation/rollback, and existing shared viewer regressions before publishing.
+
+Release calendar and inbox deep links use the stored release ID, not the name-indexed feed or rolling browse window. This preserves the exact printing even when a same-name printing is visible instead or after the reveal ages out. Changing printings cannot transfer another printing’s reminder or preview status.

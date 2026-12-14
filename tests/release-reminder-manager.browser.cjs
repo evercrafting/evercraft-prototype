@@ -34,7 +34,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     await panel.getByRole("heading",{name:"Saved reminders 3"}).waitFor();
     await panel.getByRole("button",{name:"Remove reminder for Gargantos, the Endbringer"}).tap();
     await panel.getByRole("heading",{name:"Saved reminders 2"}).waitFor();
-    assert.equal(await page.getByRole("checkbox",{name:/Remind me at release: Gargantos/}).isChecked(),false);
+    assert.equal(await page.getByRole("checkbox",{name:/Remind me at release: Gargantos/}).count(),0);
     await page.reload({waitUntil:"domcontentloaded"});
     await manager.tap();
     assert.equal(await toggle.isChecked(),false);

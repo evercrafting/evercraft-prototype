@@ -1,0 +1,47 @@
+const assert=require("node:assert/strict");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
+(async()=>{
+ const host=await serveHomeScreen(()=>process.cwd());
+ const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+ try{
+ for(const width of [320,390,430]){
+  const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
+  await useLocalLibrary(ctx,"Tools workspace QA");
+  await ctx.route(u=>u.origin!==new URL(host.base).origin,route=>route.abort());
+  const p=await ctx.newPage(),errs=[];p.on("pageerror",e=>errs.push(e.message));p.setDefaultTimeout(11500);
+  const open=async()=>{await p.goto(host.base+"#/tools");await p.getByRole("heading",{name:"Tools",exact:true}).waitFor()};
+  await open();
+  const hub=p.locator(".tools-hub"),tiles=hub.locator(".tools-tile");
+  assert.equal(await tiles.count(),3);
+  const numbers=await hub.evaluate(el=>{
+   const art=el.querySelector(".tools-original-art img");
+   return {inner:el.clientHeight,scroll:el.scrollHeight,overflow:el.scrollWidth-el.clientWidth,
+     src:art?.getAttribute("src"),colors:[...el.querySelectorAll(".tools-tile")].map(x=>[getComputedStyle(x).backgroundImage,x.getBoundingClientRect().height])};
+  });
+  assert.equal(numbers.overflow,0);
+  assert.ok(numbers.src&&/forge/i.test(numbers.src),JSON.stringify(numbers));
+  assert.ok(numbers.colors.every(([gradient,height])=>gradient==="none"&&height>=44));
+  const footer=hub.getByText("About this preview & credits",{exact:true});
+  await footer.tap();assert.ok(await hub.locator(".tools-credits[open]").count());
+  await footer.tap();
+  if(process.env.EVERCRAFT_TOOLS_SHOTS&&width===390)await p.screenshot({path:process.env.EVERCRAFT_TOOLS_SHOTS+"/"+(wk?"webkit":"chromium")+".png"});
+  for(const [label,path,selector] of [
+   ["Card Price Scanner","scan","#scango"],
+   ["Ask a Rules Question","ask","textarea.rq"],
+   ["Build the Stack","stack",".tool-workspace-stack #rbody"],
+  ]){
+   await hub.getByRole("link",{name:label,exact:true}).tap();
+   await p.waitForURL("**/#/tools/"+path);
+   await p.locator(selector).waitFor();
+   const focusRow=p.locator(".tool-workspace");
+   assert.equal(await focusRow.evaluate(el=>el.scrollWidth-el.clientWidth),0);
+   await open();
+  }
+  assert.deepEqual(errs,[]);
+  console.log((wk?"WebKit":"Chromium")+" "+width+": unchanged Forge art, neutral material, credits and all 3 workspaces PASS "+numbers.inner+"/"+numbers.scroll);
+  await ctx.close();
+ }
+ }finally{await browser.close();await host.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
