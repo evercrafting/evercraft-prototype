@@ -1,11 +1,12 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.username2-touch1-motion1-emoji1-hold1-chat1-library-heading1-social-header1-library-display1-tools-heading1-home-greeting-stack1-home-title-scale1-username-lowercase1-library-motion1-page-title-motion1-library-stationary-fade1-score-profile1-username-help1-score-spacing1-phone-signin2-red-header1-red-menu1-printing-save1-score-sheet1-token-grid1-overview-score1-in-app-feedback1-profile-save1-profile-confirm2-printing-dates1-scan-camera-recovery1-caesar-dm1-composer-focus1-manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-cart-gap1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-verified-handle1-profile-gif-warm1-home-launch1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-tools-center1-camera-reopen1-social-return1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-messaging-bundle18-avatar-share1-guest2-unread-blue1-frame-illustration6-deck-stat-chip1-library-possessive1-card-pricing1-synergy-art1-deck-market-cover1-stable1-commander-framing6-source-recovery1-deck-save-rebase1-deck-new-badge1-deck-save-label1-deck-removal1-land-token-headings1-floating-notices1-card-panel1-card-glass2-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-close-handoff1-frost-boundary1-notice-center1-cinematic-region1-viewer-ownership1-primary-header-owner1-bell-focus1-sidebar-material1-discovery-editorial1-discovery-refinement1-product-editorial1-directory-presentation1-new-releases1-compact-directory-prices1-release-visual-finish1-directory-recommendations1-analyzer-dashboard1-deck-context1-directory-finish1-exact-card-art1-dpr-rails1-release-actions1-card-detail-deck-selector1-lair-announcement-recovery1-directory-title-motion1-wind-viewer-return4-decklist-controls1-deck-adder1-search-fields1-card-browse-surface1-analyzer-polish1-overview-playtest-auto1-home-cinematic1-directory-search-skin1-approved-three-art2-original-search1-final-five-3x2-1-upper-crystal4-library-stable-search1-commander-discovery2-deck-graphite1-primary-type-motion1-compass-explore2-directory-numeric1-upgrades-workspace1-directory-final1-new-releases-editorial1-upgrades-browser-controls1-upgrades-direction1-primary-entry1-sidebar-layer1-explore-steady1-sidebar-appearance1-primary-ready1-overlay-sharp-browse4-primary-stable1-readiness-shell1-foreground-probe1-up-arrow1-status-sampler1-analysis-dashboard2-tools-material1-overview-material1-deck-intelligence1-card-release-viewer1.overview-synergy1.overview-card-credit1-steady-art1-render-pacing1-route-read1-deck-summary-refine1-deck-jump-saved1-composition-breakdown1-directory-control-parity1-decklist-rail2-fit-count1-shared-footer1';
+var V='ec5.0.username2-touch1-motion1-emoji1-hold1-chat1-library-heading1-social-header1-library-display1-tools-heading1-home-greeting-stack1-home-title-scale1-username-lowercase1-library-motion1-page-title-motion1-library-stationary-fade1-score-profile1-username-help1-score-spacing1-phone-signin2-red-header1-red-menu1-printing-save1-score-sheet1-token-grid1-overview-score1-in-app-feedback1-profile-save1-profile-confirm2-printing-dates1-scan-camera-recovery1-caesar-dm1-composer-focus1-manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-cart-gap1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-verified-handle1-profile-gif-warm1-home-launch1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-tools-center1-camera-reopen1-social-return1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-messaging-bundle18-avatar-share1-guest2-unread-blue1-frame-illustration6-deck-stat-chip1-library-possessive1-card-pricing1-synergy-art1-deck-market-cover1-stable1-commander-framing6-source-recovery1-deck-save-rebase1-deck-new-badge1-deck-save-label1-deck-removal1-land-token-headings1-floating-notices1-card-panel1-card-glass2-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-close-handoff1-frost-boundary1-notice-center1-cinematic-region1-viewer-ownership1-primary-header-owner1-bell-focus1-sidebar-material1-discovery-editorial1-discovery-refinement1-product-editorial1-directory-presentation1-new-releases1-compact-directory-prices1-release-visual-finish1-directory-recommendations1-analyzer-dashboard1-deck-context1-directory-finish1-exact-card-art1-dpr-rails1-release-actions1-card-detail-deck-selector1-lair-announcement-recovery1-directory-title-motion1-wind-viewer-return4-decklist-controls1-deck-adder1-search-fields1-card-browse-surface1-analyzer-polish1-overview-playtest-auto1-home-cinematic1-directory-search-skin1-approved-three-art2-original-search1-final-five-3x2-1-upper-crystal4-library-stable-search1-commander-discovery2-deck-graphite1-primary-type-motion1-compass-explore2-directory-numeric1-upgrades-workspace1-directory-final1-new-releases-editorial1-upgrades-browser-controls1-upgrades-direction1-primary-entry1-sidebar-layer1-explore-steady1-sidebar-appearance1-primary-ready1-overlay-sharp-browse4-primary-stable1-readiness-shell1-foreground-probe1-up-arrow1-status-sampler1-analysis-dashboard2-tools-material1-overview-material1-deck-intelligence1-card-release-viewer1.overview-synergy1.overview-card-credit1-steady-art1-render-pacing1-route-read1-deck-summary-refine1-deck-jump-saved1-composition-breakdown1-directory-control-parity1-decklist-rail2-fit-count1-shared-footer1-legal-offline1';
 var ART='ec5-tile-art-v1';
 // Match the classic script manifest and stylesheet in index.html.
 const SHELL=[
   'score-lab/analyzer-beta.mjs?v=plan-beta-1',
   './',
   'index.html',
+  'privacy.html',
   'status-sampler-v1.css',
   'installed-social/auth/bootstrap.mjs?v=phone-signin2',
   'installed-social/auth/settings.mjs?v=account-settings-session1',
@@ -107,9 +108,10 @@ const SHELL=[
 ];
 // Generated by scripts/update-shell-integrity.cjs.
 const SHELL_INTEGRITY = {
-  "./": "sha256-jX8K2N6L2ekeJdqRLPsdqt3U0Pgda1X9f4ZAfLwHIUs=",
-  "index.html": "sha256-jX8K2N6L2ekeJdqRLPsdqt3U0Pgda1X9f4ZAfLwHIUs=",
+  "./": "sha256-pUs3Z4YHs2fgozVx710cksHwhEwQWjUi5u7qdUOD7PY=",
+  "index.html": "sha256-pUs3Z4YHs2fgozVx710cksHwhEwQWjUi5u7qdUOD7PY=",
   "score-lab/analyzer-beta.mjs?v=plan-beta-1": "sha256-N+9qQhZTuwMSU5RT7unJ6Cr33XFl+xLTr50MnjBt0Qk=",
+  "privacy.html": "sha256-dAx5UnyKZpVXZqjBDFXg5YKwk6koskux5EHjQ2tE0wo=",
   "status-sampler-v1.css": "sha256-0vTKJIX25cTuh4wzgOEI0qGJX+SflhYXA+k/cJbfi04=",
   "installed-social/auth/bootstrap.mjs?v=phone-signin2": "sha256-gwbld8gP9A8gbWpQMsLkOzPUbUdfGJpYRwWoUaFIERs=",
   "installed-social/auth/settings.mjs?v=account-settings-session1": "sha256-c/XAJrQlOegOdVHqQkH/p130funfuYNRxLRqX5XyroA=",
@@ -276,6 +278,7 @@ async function installShell() {
     await cache.addAll(SHELL.map(asset=>new Request(asset,{
       cache:"reload",
       integrity:SHELL_INTEGRITY[asset]||"",
+      credentials:asset==='privacy.html'?'omit':'same-origin',
     })));
   }catch(error){
     await caches.delete(V);
@@ -376,6 +379,11 @@ self.addEventListener('fetch', function (event) {
     const isLaunch=url.pathname===scope.pathname||url.pathname===scope.pathname+'index.html';
     if(isLaunch){
       event.respondWith(fastLaunch(request));
+    }else if(url.pathname===new URL('privacy.html',scope).pathname){
+      // Serve only the exact public document paired with this installed shell.
+      // A missing document should fail as a navigation, not show Home at its URL.
+      const credits=caches.open(V).then(cache=>cache.match('privacy.html')).catch(()=>null);
+      event.respondWith(credits.then(hit=>hit||fetch(request,{cache:'no-cache'})));
     }else{
       event.respondWith(fetch(request,{cache:'no-cache'}).catch(()=>caches.open(V).then(cache=>cache.match('index.html'))));
     }

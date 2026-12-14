@@ -2,6 +2,8 @@
 
 Use one compact footer for the standard browsing, deck, reference and Settings screens. Preserve the visible Wizards notice and the Scryfall link on card-data routes. Keep exact artwork and in-context artist notices unchanged; keep currency/source notes on Card Directory, local storage on deck workflows, and provider context beside the scanner controls. The existing Legal & Credits anchor holds more detail. Home Coming Soon has no calendar glyph; the actual New Releases reminder control retains its icon. Use plain EverCraft until the mark and copyright holder/year are verified. No policy, data, pricing logic, install origin, protected workflow or active release change.
 
+The existing Home Screen worker pins the exact public Legal & Credits document so the first offline tap reaches the actual credits, not the Home shell. Account callbacks and private pages gain no cached documents. Verify the cold visit, mandatory copy, return to Settings and same-profile worker rollback.
+
 ## Finish the paired Directory category rails and match count
 
 `work/directory-fit-count` replaces the boxed number beside Fits my decks with a quiet inline count. The accessible name explains that the count is cards, not the separate selection count of decks. Cards and Commanders now share one secondary rail style instead of letting the old Cards-only transparent border and legacy type override compete. Keep the existing layout, artwork, search, grid and query paths. Availability, matching, filter state, browsing categories and deck selection remain unchanged. Verify the real count with a saved analyzed fixture on both mobile browser engines.
