@@ -80,6 +80,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         await page.locator(".directory-filter-form").waitFor({state:"hidden"});
         if(process.env.EVERCRAFT_QA_SCREENSHOTS) await page.screenshot({path:"/tmp/ec-discovery-cards-"+engine.name()+"-"+width+".png"});
         await page.getByRole("link",{name:"Commanders",exact:true}).tap();
+        await page.locator(".commander-tabs").waitFor({state:"visible"});
         const modes=await page.locator(".directory-discovery-modes").evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" "));
         assert.equal(modes.length,2,"two discovery mode columns");
         const commanderTabs=await read(".commander-tabs");
