@@ -4180,7 +4180,7 @@ function directoryPreviewNotice(card,feed){
   if(feed&&card.sid&&feed.sid&&card.sid!==feed.sid)feed=null;
   if(!card.preview&&feed?.status!=="preview")return "";
   const date=feed?(feed.relState==="confirmed"?feed.released:null):card.released;
-  const dateLabel=date?Ot(date):"";
+  const dateLabel=directoryReleaseLabel(date);
   const showDate=dateLabel&&!Xs(card).t.includes(dateLabel);
   return '<div class="directory-preview-notice"><b>Not released yet</b>'+
     (showDate?'<span>Release date: '+o(dateLabel)+'</span>':'')+
@@ -8659,9 +8659,12 @@ function requestDirectoryFX(){
       if(["cards","new"].includes(M.base))quoteUI();
     });
 }
+function directoryNumericQuote(quote){
+  return !!quote&&["USD","EUR"].includes(quote.currency)&&Number.isFinite(quote.amount)&&quote.amount>=0;
+}
 function directoryQuoteDisplay(quote,subject,preorder=false){
   const currency=directoryCurrency();
-  if(!quote)return {label:priceStillChecking(subject)?"Checking…":"No price",converted:false};
+  if(!directoryNumericQuote(quote))return {label:priceStillChecking(subject)?"Checking…":"No price",converted:false};
   const same=quote.currency===currency;
   const rate=freshDirectoryFX(directoryFX)?directoryFX:null;
   if(!same&&!rate){
@@ -8669,13 +8672,14 @@ function directoryQuoteDisplay(quote,subject,preorder=false){
     return {label:"No "+currency+" price",converted:false};
   }
   const value=same?quote.amount:quote.currency==="EUR"?quote.amount*rate.usd:quote.amount/rate.usd;
+  if(!Number.isFinite(value))return {label:"No "+currency+" price",converted:false};
   const amount=currency==="EUR"?euroQuote.format(value):xe(value,false);
   const tag=preorder?" preorder":quote.kind==="estimate"||quote.kind==="saved"?" est.":
-    quote.kind==="last"||quote.kind==="alternative"&&quote.label.startsWith("Last verified")?" last":"";
+    quote.kind==="last"||quote.kind==="alternative"&&typeof quote.label==="string"&&quote.label.startsWith("Last verified")?" last":"";
   return {label:(same?"":"≈")+amount+tag,converted:!same,rate};
 }
 function directoryFXMarkup(quote,subject,preorder){
-  if(!quote||quote.currency===directoryCurrency())return "";
+  if(!directoryNumericQuote(quote)||quote.currency===directoryCurrency())return "";
   const result=directoryQuoteDisplay(quote,subject,preorder);
   if(!result.converted)return '<span>Original quote in '+o(quote.currency)+'. No '+directoryCurrency()+' conversion available.</span>';
   const rate=result.rate;
@@ -11193,6 +11197,18 @@ function directoryPrintingCard(row){
   return {...row.card,set:row.set.toUpperCase(),cn:row.cn,sid:row.sid||"",setName:row.set.toUpperCase(),uri:row.uri||null,
     usd:null,lang:row.lang||"en",remote:{normal:newPrintingRemoteThumbnail(row),large:directoryPrintingArtwork(row)},fin:row.finishes||[],directoryPrintingRow:row};
 }
+function directoryMetadataText(value){
+  return typeof value==="string"&&!/^(?:nan|undefined|null|invalid date|infinity)$/i.test(value.trim())?value.trim():"";
+}
+function directoryReleaseLabel(value){
+  return typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(releaseDay(value))?Ot(value):"";
+}
+function directoryLegalityText(card){
+  if(!card.legal&&!card.preview)return "Legality unverified";
+  const status=Xs(card).t;
+  const proposed=Xl(card)?.d;
+  return proposed&&!directoryReleaseLabel(proposed)?status.replace(/ \(releases [^)]*\)$/,""):status;
+}
 function directoryTileFinish(card,exactPrinting=false){
   const finish=card.fin?.[0];
   // Ordinary browse rows can omit the default only when the print is unambiguous.
@@ -11221,15 +11237,19 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   if(recommended)return directoryRecommendation(exact,key,image,matches);
   const title='<b>'+o(exact.n)+'</b>';
   const finish=directoryTileFinish(exact,!!printing);
-  const language=exact.lang&&exact.lang!=="en"?exact.lang.toUpperCase():"";
-  const subtitle=[!magicPreview&&exact.preview&&exact.released?"Releases "+Ot(exact.released):"",!exact.preview&&finish,language].filter(Boolean).join(" · ");
-  const edition=[magicPreview?exact.set.toUpperCase():exact.setName||exact.set,exact.cn?"#"+exact.cn:""].filter(Boolean).join(" · ");
+  const lang=directoryMetadataText(exact.lang);
+  const language=/^[a-z]{2,3}$/i.test(lang)&&lang.toLowerCase()!=="en"?lang.toUpperCase():"";
+  const date=!magicPreview&&exact.preview?directoryReleaseLabel(exact.released):"";
+  const set=directoryMetadataText(exact.set).toUpperCase();
+  const collector=Number.isSafeInteger(exact.cn)&&exact.cn>=0?String(exact.cn):directoryMetadataText(exact.cn);
+  const subtitle=[date?"Releases "+date:"",!exact.preview&&finish,language].filter(Boolean).join(" · ");
+  const edition=[magicPreview?set:directoryMetadataText(exact.setName)||set,collector?"#"+collector:""].filter(Boolean).join(" · ");
   const match=matches[0];
   const fit=match?'<span class="card-fit-line"><em class="fits1">Could fit '+o(match.deck.name.split(/[:,]/)[0])+'</em>'+(matches.length>1?'<span class="card-fit-count">+'+(matches.length-1)+' more</span>':"")+'</span>':"";
-  const printMeta=[(printing||magicPreview)&&exact.set&&exact.cn&&exact.set.toUpperCase()+" #"+exact.cn,!exact.preview&&finish,language].filter(Boolean).join(" · ");
+  const printMeta=[(printing||magicPreview)&&set&&collector&&set+" #"+collector,!exact.preview&&finish,language].filter(Boolean).join(" · ");
   const printLabel=printMeta?'<small class="directory-print-id">'+o(printMeta)+'</small>':"";
-  const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(Xs(exact).t)+'</small>'+(subtitle?'<small>'+o(subtitle)+'</small>':"")+fit+
-+'</span>':'<span class="directory-card-name">'+title+'</span>'+printLabel+fit;
+  const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(directoryLegalityText(exact))+'</small>'+(subtitle?'<small>'+o(subtitle)+'</small>':"")+fit+
+  '</span>':'<span class="directory-card-name">'+title+'</span>'+printLabel+fit;
   const price=magicPreview?"":'<span class="directory-price">'+(exact.preview?'<small class="directory-preview">Preview</small>':livePriceMarkup(exact,null,exact.fin?.[0],{directory:true}))+'</span>';
   const attr='data-cxpick="'+o(exact.s)+'" '+(magicPreview?'data-magic-preview-exact':magicPrinting?'data-magic-printing-exact':'data-directory-exact')+'="'+o(key)+'"';
   const body='<span class="directory-card-art">'+image+'</span>'+caption+price;

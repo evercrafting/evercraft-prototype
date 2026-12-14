@@ -1,3 +1,9 @@
+## Fix invalid Card Directory List output
+
+A duplicated addition operator coerced the List metadata closing tag to NaN, including rows whose provider data was valid. The existing Directory renderer now closes the metadata span as text, omits invalid optional printing/language/date fields, and keeps missing legality unverified. Price display independently validates numeric quote/currency inputs before rendering or converting, while preserving exact finite values and clearly labeled estimates. The search, filters, deck data and shared release pipeline are unchanged.
+
+The synthetic regression exercises malformed date/quote/printing records and retains exact collector number 0 and a verified market quote. Browser and same-profile rollback verification belong to the exact Pages release record; installed physical device verification is separate.
+
 ## Add anchored Explore to the existing five-button Pages dock
 
 The work/anchored-compass-explore branch starts from #455. [Explore navigation rules and acceptance](docs/EXPLORE-NAVIGATION.md) describe the original compass-to-close field, shared shell mounting, same-URL history, two verified release routes and scoped browser/installed QA. Keep existing primary actions, drawer, artwork, search, data and restricted Social workflows unchanged. Supporting captions preserve their approved timing; all five primary headings are stationary and immediately readable. Use exact Pages and worker receipts before saying it is live.
