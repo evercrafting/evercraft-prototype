@@ -13,8 +13,10 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    await ctx.addInitScript(()=>{
     const scroll=Element.prototype.scrollTo;
     window.qaJumps=[];
+    window.qaRail=[];
     Element.prototype.scrollTo=function(v,...rest){
      if(this.id==="listmain"&&v&&typeof v==="object")window.qaJumps.push([v.top,v.behavior]);
+     if(this.id==="jump"&&v&&typeof v==="object")window.qaRail.push([v.left,v.behavior]);
      return scroll.call(this,v,...rest);
     };
    });
@@ -33,6 +35,14 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    assert.equal(initial[0],"rgba(0, 0, 0, 0)");
    assert.deepEqual(initial.slice(1,5),["0px","0px","44px","2px"]);
    assert(initial[5]!=="rgba(0, 0, 0, 0)");
+   const treatment=await bar.evaluate(node=>{
+    const style=getComputedStyle(node),label=getComputedStyle(node.querySelector(".decklist-jump-label"));
+    return [style.backgroundColor,style.borderBottomWidth,style.backdropFilter,label.fontSize];
+   });
+   assert.equal(treatment[0],"rgb(28, 30, 33)");
+   assert.equal(treatment[1],"1px");
+   assert(!treatment[2]||treatment[2]==="none");
+   assert(parseFloat(treatment[3])>=13);
    const groups=await rail.locator("button[data-jump]").evaluateAll(nodes=>nodes.map(n=>n.dataset.jump));
    const artifact=rail.locator('[data-jump="Artifact"]');await press(artifact);
    await p.waitForFunction(()=>window.qaJumps.length>0);
@@ -47,12 +57,27 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     return [edge.top,edge.bottom,outer.top,outer.bottom];
    });
    assert(bounds[0]>=bounds[2]-1&&bounds[1]<bounds[3],"jump bar remains accessible during long scroll");
-   // Exercise genuine scrolling, including interrupting the art/category jump.
+   // Several deliberate taps in succession must end at the latest target.
+   await rail.evaluate(el=>{
+    for(const key of ["Creature","Artifact","Land"])el.querySelector('[data-jump="'+key+'"]').click();
+   });
+   await p.waitForFunction(()=>{
+    const a=document.getElementById("sec-Land").getBoundingClientRect(),r=document.getElementById("decklist-jumpbar").getBoundingClientRect();
+    return Math.abs(a.top-r.bottom)<10&&document.querySelector('#jump [aria-current="true"]')?.dataset.jump==="Land";
+   });
+   // Exercise real scroll tracking immediately after interrupting a category jump.
    await list.evaluate(el=>{
+    document.querySelector('#jump [data-jump="Commander"]').click();
     el.dispatchEvent(new WheelEvent("wheel",{deltaY:500,bubbles:true}));
     el.scrollTop=el.scrollHeight;
    });
    await p.waitForFunction(()=>document.querySelector('#jump [aria-current="true"]')?.dataset.jump==="Tokens");
+   await p.waitForFunction(()=>{
+    const a=document.querySelector('#jump [aria-current="true"]').getBoundingClientRect();
+    const r=document.getElementById("jump").getBoundingClientRect();
+    return a.left>=r.left-1&&a.right<=r.right+1;
+   });
+   if(width<=700)assert((await p.evaluate(()=>window.qaRail)).some(([,mode])=>mode===(reduce?"instant":"smooth")));
    const visible=await current().evaluate(el=>{
     const r=el.getBoundingClientRect(),c=el.parentElement.getBoundingClientRect();
     return [r.left>=c.left-1&&r.right<=c.right+1,el.querySelector("[data-cnt]").textContent];
@@ -76,6 +101,15 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    await list.evaluate(el=>{el.scrollTop=0});
    await p.waitForFunction(()=>document.querySelector('#jump [aria-current="true"]')?.dataset.jump==="Commander");
    assert.equal(await rail.locator('[aria-current="true"]').count(),1);
+   if(width<=700){
+    // A resize must not clip a long/current category or scroll the page sideways.
+    await p.setViewportSize({width:Math.max(300,width-36),height:844});
+    await p.waitForFunction(()=>{
+     const a=document.querySelector('#jump [aria-current="true"]').getBoundingClientRect(),r=document.getElementById("jump").getBoundingClientRect();
+     return a.left>=r.left-1&&a.right<=r.right+1;
+    });
+   }
+   if(process.env.EVERCRAFT_QA_SHOTS)await p.screenshot({path:process.env.EVERCRAFT_QA_SHOTS+"/"+profile+"-"+width+".png"});
    assert.deepEqual(errors,[]);
    console.log(profile+" "+width+"px: unboxed 44px rail, active underline, "+(reduce?"instant reduced-motion":"smooth")+" jump, upright tracking, horizontal visibility and regrouping PASS");
    await ctx.close();
