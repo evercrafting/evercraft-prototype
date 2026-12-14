@@ -31,7 +31,7 @@ export function chatLinks(value){
 let catalog,index;
 export function linkSummary(href,cards){
   const url=new URL(href);
-  if(url.origin==='https://scryfall.com'&&url.pathname.startsWith('/card/')&&cards){
+  if(!url.username&&!url.password&&url.origin==='https://scryfall.com'&&url.pathname.startsWith('/card/')&&cards){
     if(catalog!==cards){
       catalog=cards;
       index=new Map(Object.values(cards).filter(c=>c?.uri&&c.n).map(c=>[c.uri,c]));
@@ -43,10 +43,30 @@ export function linkSummary(href,cards){
       const context=[print,cost].filter(Boolean).join(' · ');
       const text=[card.tl,card.ot].filter(Boolean).join(' · ');
       const detail=text.length<=240?text:Array.from(text).slice(0,239).join('').replace(/\s+\S*$/u,'')+'…';
-      return {host:url.host,title:card.n,context,detail};
+      const tile=typeof card.s==='string'&&/^[a-z0-9-]{1,100}$/.test(card.s)?card.s:undefined;
+      return {host:url.host,title:card.n,context,detail,tile};
     }
   }
   return {host:url.host,title:url.pathname==='/'?url.origin:url.pathname,detail:''};
+}
+// Only read public artwork already held by this installation. A chat must
+// never prefetch a shared destination or disclose which card was mentioned.
+async function paintTile(canvas,tile){
+  let bitmap;
+  try{
+    const path=new URL('img/'+tile+'.webp',document.baseURI);
+    const hit=await caches.match(path.href,{cacheName:'ec5-tile-art-v1'})
+      ||await caches.match(path.href,{cacheName:'ec5-launch-art-v1'});
+    if(!canvas.isConnected||!hit?.ok||hit.redirected||hit.url&&hit.url!==path.href||
+        hit.headers.get('content-type')?.split(';')[0]!=='image/webp')return;
+    const bytes=await hit.blob();
+    if(!canvas.isConnected||bytes.size>512*1024)return;
+    bitmap=await createImageBitmap(bytes,{resizeWidth:120,resizeHeight:168});
+    if(!canvas.isConnected)return;
+    canvas.getContext('2d').drawImage(bitmap,0,0,120,168);
+    canvas.parentNode.classList.add('has-art');
+  }catch{/* Missing cache or unsupported decoder keeps the local title. */}
+  finally{bitmap?.close();}
 }
 export function addLinkCard(parent,href){
   const summary=linkSummary(href,window.EC5?.cards);
@@ -58,6 +78,17 @@ export function addLinkCard(parent,href){
     const part=document.createElement(tag);part.dir='ltr';part.textContent=value;a.append(part);
   }
   parent.append(a);
+  if(summary.tile){
+    const tile=document.createElement('i');
+    tile.className='chat-card-tile';
+    tile.setAttribute('aria-hidden','true');
+    tile.textContent=summary.title.split(/\s+/u).slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase();
+    const canvas=document.createElement('canvas');
+    canvas.width=120;canvas.height=168;
+    tile.append(canvas);a.append(tile);
+    a.classList.add('chat-print');
+    void paintTile(canvas,summary.tile);
+  }
   return a;
 }
 

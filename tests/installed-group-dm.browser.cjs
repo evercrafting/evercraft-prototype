@@ -652,7 +652,20 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const forwardPreview=process.env.EVERCRAFT_FORWARD_PREVIEW==='1';
   if(forwardPreview)messages[0].body=fullMessage;
   if(liveLinks)messages[0].body=pair;
-  if(linkPreviews)messages[0].body=wrapped;
+  const previewRequests=[];
+  if(linkPreviews){
+    messages[0].body=wrapped;
+    for(const user of [a,b]){
+      user.p.on('request',request=>{
+        if(/scryfall\.com\/card|gandalf-the-white\.webp/.test(request.url()))previewRequests.push(request.url());
+      });
+      await user.p.evaluate(async data=>{
+        const cache=await caches.open('ec5-tile-art-v1');
+        await cache.put(new URL('img/gandalf-the-white.webp',location.href),
+          new Response(Uint8Array.from(atob(data),c=>c.charCodeAt(0)),{headers:{'Content-Type':'image/webp'}}));
+      },(await fs.readFile('img/gandalf-the-white.webp')).toString('base64'));
+    }
+  }
   if(testPins&&process.env.EVERCRAFT_PERSONAL_PINS==='1'){
     sharedPins.set('group23',true);
     sharedPins.set('direct'+id(55),true);
@@ -1476,6 +1489,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   if(linkPreviews){
     const inspect=async(user,kind,card)=>{
       await card.waitFor();
+      await card.locator('.chat-card-tile.has-art canvas').waitFor();
+      assert(await card.locator('canvas').evaluate(c=>c.getContext('2d').getImageData(60,84,1,1).data[3]===255));
       await capture(user,kind);
       const result=await card.evaluate(node=>({
         href:node.href,title:node.querySelector('strong').textContent,
@@ -1499,6 +1514,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       if(user===a)await hub(user,'Links');
       results.push(await inspect(user,kind+'-gallery',user.screen.locator('.hub-source a.chat-link-card')));
     }
+    assert.deepEqual(previewRequests,[]);
     for(const result of results)assert.deepEqual(result,{href:cardURL,title:'Gandalf the White',print:'LTR #19 · Mana value 5',safe:true,fits:true});
     return;
   }

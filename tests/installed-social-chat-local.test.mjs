@@ -60,3 +60,13 @@ test('partial emoji and combining character searches mark complete graphemes',()
   }
   assert.equal(messageMatcher('')('recent',false),true);
 });
+
+test('only exact public catalogue entries can select a local preview tile',()=>{
+  const uri='https://scryfall.com/card/ltr/19/gandalf-the-white';
+  const cards={g:{n:'Gandalf',uri,s:'gandalf-the-white'}};
+  assert.equal(linkSummary(uri+'?tile=other',cards).tile,'gandalf-the-white');
+  for(const bad of [uri.replace('//','//name@'),uri.replace('.com','.com.invalid'),uri+'-fake'])
+    assert.equal(linkSummary(bad,cards).tile,undefined);
+  for(const s of ['../private','foo?token=secret','//host/path','abc%2fdef'])
+    assert.equal(linkSummary(uri,{g:{...cards.g,s}}).tile,undefined);
+});

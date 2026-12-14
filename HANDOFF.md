@@ -1,3 +1,7 @@
+## Preview catalogue artwork without contacting a shared site
+
+On #386, exact trusted card links now reuse a public card tile already cached by the installation. Missing artwork uses local initials in the same space. No URL-derived requests or remote metadata. EVERCRAFT_LINK_PREVIEWS=1 passed both direct and group messages and both Links galleries in mobile Chromium and WebKit, including cache pixels, safe navigation and no card requests. Check low-storage fallback and physical-device appearance after a permitted release. The existing protected route and service holds remain.
+
 ## Keep long message actions within reach
 
 On #386 the direct and group removal screen now reuses the expandable forward preview. Empty or unchanged edits cannot be saved. EVERCRAFT_TEXT_FIXTURE=1 EVERCRAFT_REVISION_PREVIEW=1 in tests/installed-group-dm.browser.cjs reproduced offscreen removal and enabled invalid edits and verified the correction and cancellation in Chromium and WebKit. Only local fixtures exercised these gated actions. The older #386 cache labels are folded into a SHA256 prefix to keep the worker ID bounded. Recheck authorized paired clients and device behavior after review. Keep the #481 app key and release holds pending shared shell recovery.
