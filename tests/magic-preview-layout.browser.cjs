@@ -13,6 +13,12 @@ async function check(engine,device,width){
     await useLocalLibrary(context,"Previews QA");
     await context.route(url=>url.origin!==new URL(base).origin,route=>{
       const url=new URL(route.request().url());
+      // Testing without network: answer speculative catalog lookups with the
+      // provider's ordinary CORS-enabled missing response, not a CORS failure.
+      if(url.hostname==="api.scryfall.com")return route.fulfill({
+        status:404,headers:{"Access-Control-Allow-Origin":"*"},
+        json:{object:"error",code:"not_found",status:404}
+      });
       const id=url.hostname==="cards.scryfall.io"&&url.pathname.match(/([a-f0-9-]{36})\.jpg$/)?.[1];
       const file=id&&path.join(__dirname,"../img/upcoming",id+".webp");
       return file&&fs.existsSync(file)?route.fulfill({path:file}):route.abort();
