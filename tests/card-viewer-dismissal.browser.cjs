@@ -75,9 +75,13 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
           const dest=path.join(process.env.EVERCRAFT_VIEWER_CLOSE_SHOTS,(wk?"webkit":"chromium")+"-"+device.replaceAll(" ","-")+"-"+phase+".png");
           fs.writeFileSync(dest,raw);
         }
-        const {data,width,height}=PNG.sync.read(raw);let bright=0;
-        for(let i=0;i<data.length;i+=4)if(data[i]>176&&data[i+1]>174&&data[i+2]>172)bright++;
-        return {width,height,bright};
+        const {data,width,height}=PNG.sync.read(raw),core=new Set();
+        for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+          const i=(y*width+x)*4;
+          // Isolate the glyph rather than sampling nearly-grey reflected artwork.
+          if(Math.min(data[i],data[i+1],data[i+2])>195)core.add(y*256+x);
+        }
+        return {width,height,bright:core.size,core};
       }
       const still=await closePixels("rest");
       const zero=await visual();
@@ -92,11 +96,14 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         const at=await visual();
         assert(at.y>=65&&at.y<=82&&at.shade<.9&&(expectBaselineScale?at.scale<1:at.scale===1),JSON.stringify(at));
         const held=await closePixels("held");
-        console.log(device,"rendered close glyph rest/held",JSON.stringify({still,held,scale:at.scale}));
+        const coreMatch=Math.max(...[-256,0,256].flatMap(y=>[-1,0,1].map(x=>
+          [...held.core].filter(pixel=>still.core.has(pixel+x+y)).length)))/Math.max(still.bright,held.bright,1);
+        console.log(device,"rendered close glyph rest/held",JSON.stringify({
+          still:[still.width,still.height,still.bright],held:[held.width,held.height,held.bright],scale:at.scale,coreMatch}));
         if(expectBaselineScale)assert(held.width<still.width||held.height<still.height);
         else{
           assert(Math.abs(still.width-held.width)<=1&&Math.abs(still.height-held.height)<=1,"finger tracking never resizes active close glyph");
-          assert(Math.abs(held.bright-still.bright)/Math.max(still.bright,held.bright)<.1,"close glyph core must stay sharp while pulled");
+          assert(still.bright>40&&coreMatch>.9,"close glyph core pixels must stay aligned and sharp while pulled");
         }
       }});
       await restored();

@@ -4158,11 +4158,9 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
   overflow:auto;
   overscroll-behavior-y:contain;
   padding:calc(var(--sat) + 8px) 12px calc(var(--sab) + 16px) max(12px,env(safe-area-inset-left,0px));
-  /* A rail is not part of this edge-to-edge menu; touch and keyboard
-     remain native to the scrollport and still reach the safe-area inset. */
-  scrollbar-width:none;
+  /* Leave the indicator native: the scrollport already meets the panel's
+     outer edge, while content padding stays inside the scrollport. */
 }
-.drawer>.dr-scroll::-webkit-scrollbar{display:none}
 body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}
 
 /* One centered, independent pull row for body sheets and top-layer sheets.
