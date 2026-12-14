@@ -1,3 +1,12 @@
+/* Social is opaque until the exit slide. Suspend sampling behind it on
+   the actual shell paint layers, including the drawer's pseudo-element. */
+body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-motion])) .drawer[data-shell-overlay]{
+  --shell-surface-filter:none
+}
+body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-motion])) #dock .cap-in{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important
+}
 /* One rhythm for both timelines. Keep touch targets larger than their glyphs. */
 #staging-friends.evercraft-social-screen[open]{--chat-accent:#eeeef0;--chat-panel:#212123;--chat-ink:#fafafa}
 #staging-friends .social-header,#staging-friends[data-thread=true] .social-header,#staging-friends .chat-dock{background:#101011;border-color:transparent}

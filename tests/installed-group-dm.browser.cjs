@@ -705,6 +705,20 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     return repeat;
   }
   if(process.env.EVERCRAFT_REGRAB==='1'){
+    const layers=await b.screen.evaluate(screen=>{
+      const drawer=document.querySelector('.drawer[data-shell-overlay]');
+      const dock=document.querySelector('#dock .cap-in');
+      const filters=()=>[getComputedStyle(drawer,'::before'),getComputedStyle(dock)].map(style=>
+        style.backdropFilter||style.webkitBackdropFilter||'none');
+      const covered=filters();
+      screen.dataset.socialExitMotion='';
+      const exiting=filters();
+      delete screen.dataset.socialExitMotion;
+      return {covered,exiting,resumed:filters()};
+    });
+    console.log('Background filters',layers);
+    assert.deepEqual(layers.covered,['none','none']);
+    assert.deepEqual(layers.resumed,layers.covered);
     async function regrab(user,groupChat){
       const {screen}=user;
       const source=screen.getByText(groupChat?'Earlier message 24':'Round 22 — Still meeting before the first game?',{exact:true});

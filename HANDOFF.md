@@ -1,3 +1,7 @@
+## Stop background sampling under Social on #454
+
+The shared glass moved to the drawer pseudo-element. WebKit showed active 14px drawer and 3px dock filters behind opaque Social. Use the shell's material variable and stop dock sampling while covered. EVERCRAFT_REGRAB=1 in tests/installed-group-dm.browser.cjs confirmed both filters off while covered and restored for exit in Chromium and WebKit, with direct and group re-grabs intact. Check device pacing and native transitions after independent authorization. Flags and release holds unchanged.
+
 ## Keep Commander Discovery and Decklist on #454
 
 Repeat upgrade, shell and phone checks against #454. Prior Social acceptance and release holds still apply.
