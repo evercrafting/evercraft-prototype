@@ -1,3 +1,7 @@
+## Discover commanders from Home and Card Directory
+
+The single Cards/Commanders mode shares the existing catalog, filter, viewer and deck creator. Home links straight into it and excludes your current commanders by Oracle identity. See [Commander Discovery acceptance](docs/COMMANDER-DISCOVERY-ACCEPTANCE.md) for rules, date and personalization boundaries, and release verification.
+
 ## Install the approved Final Five as shared 3:2 artwork
 
 `work/final-five-3x2` supersedes the earlier page artwork treatment on Home, New Releases, Card Directory, Library, and Tools. [Final Five artwork acceptance](docs/PRIMARY-ARTWORK-FINAL-FIVE.md) records the exact original compositions, shared in-flow geometry, and responsive/offline delivery. Keep #449 Discover search styling, the existing scroll and foreground chrome, and Tools functionality. Before release, verify both mobile engines with rendered captures and the exact worker update/rollback; confirm served Pages bytes before reporting live.
