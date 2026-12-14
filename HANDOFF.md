@@ -1,3 +1,7 @@
+## Refine Upgrades paging and reuse the card browsing workspace
+
+On exact #460 Pages main, `work/upgrades-shared-browse-controls` adds labeled Previous 5 / Next 5, quiet browsing actions, and a shared 3-column Grid/List Best Synergies view with bounded 12-card Show More, sort and release filters. It retains the analyzed snapshot, existing gallery, exact printing artwork, query/anchor and atomic draft. See [browse controls and roles](docs/BROWSE-CONTROLS.md). Audit equivalent layout controls across Directory, Decklist and New Releases without changing any unrelated primary action or app-wide theme. Verify mobile 320/390/430, exact shows/empty/layout/navigation, CI, and same-profile native upgrade/offline rollback before serialized Pages rollout.
+
 ## Finish Card Directory and Commander browsing polish
 
 Scope: Directory Cards/Commanders, shared List/Grid card facts, existing analyzed-deck match drawer, and Home’s single link into Commander For You. The existing card faces, artwork, pricing/legality sources and deck analysis stay authoritative. Basic filters use authentic mana symbols; Advanced shows less frequent choices, with individual active filters, reset and persistent selections. Only eligible analyzed decks appear in the stable Decks to Match search. Target bounded exact-image warming on the current category rather than broad catalog fetches.

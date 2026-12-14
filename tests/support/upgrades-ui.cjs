@@ -12,8 +12,8 @@ async function browseSynergies(page){
 }
 async function findSynergyOnPage(sheet,name){
   const row=sheet.locator('[data-synergy-name="'+name+'"]');
-  const next=sheet.getByRole("button",{name:"Next results",exact:true});
-  for(let i=0;i<100&&!await row.count()&&await next.count()&&await next.isEnabled();i++)await next.click();
+  const next=sheet.getByRole("button",{name:"Show More",exact:true});
+  for(let i=0;i<100&&!await row.count()&&await next.isVisible();i++)await next.click();
   return row;
 }
 module.exports={chooseUpgradeFilter,browseSynergies,findSynergyOnPage};

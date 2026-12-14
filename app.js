@@ -2466,7 +2466,7 @@ function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(
   var current=c===v[0];
   return v[0]==="explore"?'<button type="button" class="explore-toggle'+(current?' on':'')+'" data-a="explore" aria-label="Explore" aria-haspopup="dialog" aria-expanded="'+(explorePanel?.phase==="open")+'"'+(current?' aria-current="page"':'')+'>'+exploreGlyph()+'<span>Explore</span></button>':
     '<a href="#/'+v[0]+'" class="'+(current?"on":"")+'"'+(current?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>";
-}).join(""),document.getElementById("capnav").className="cap tabs"}document.getElementById("capnav").hidden=!(a||r)}var u=a&&E?Dt():0,d=document.getElementById("ub"),show=!!u||M.base==="list"&&b.hist.at(-1)?.t==="remove";if(show){var f=ke();document.getElementById("ubn").textContent=u?u+" unsaved change"+(u>1?"s":""):"No unsaved changes";var y=document.getElementById("ubc");y.textContent=Ut(f),y.className=f===100?"":"neg"}document.getElementById("ubsave").disabled=!u;d.hidden=!show;document.body.classList.toggle("has-ub",show),document.body.classList.toggle("has-dock",a||r);syncFloatingNotice()}var menuPods=D+'<circle cx="12" cy="6" r="2.3"/><circle cx="5.5" cy="16" r="2.3"/><circle cx="18.5" cy="16" r="2.3"/><path d="m8 12 2-3m6 3-2-3m-5 9h6"/></svg>';
+}).join(""),document.getElementById("capnav").className="cap tabs"}document.getElementById("capnav").hidden=!(a||r)}var u=a&&E?Dt():0,d=document.getElementById("ub"),show=!!u||M.base==="list"&&b.hist.at(-1)?.t==="remove";if(show){var f=ke();document.getElementById("ubn").textContent=u?u+" unsaved change"+(u>1?"s":""):"No unsaved changes";var y=document.getElementById("ubc");y.textContent=Ut(f),y.className=f===100?"":"neg"}const save=document.getElementById("ubsave");save.disabled=!u;save.classList.toggle("ec-action--consequential",n==="upgrades");d.hidden=!show;document.body.classList.toggle("has-ub",show),document.body.classList.toggle("has-dock",a||r);syncFloatingNotice()}var menuPods=D+'<circle cx="12" cy="6" r="2.3"/><circle cx="5.5" cy="16" r="2.3"/><circle cx="18.5" cy="16" r="2.3"/><path d="m8 12 2-3m6 3-2-3m-5 9h6"/></svg>';
 // The installed Explore layer is local navigation only. It does not load a
 // catalog, signed-in data, or assets until a real destination is selected.
 const exploreRoots=new Set(["home","decks","new","tools","cards"]);
@@ -6217,7 +6217,7 @@ I["decklist-layout"]=function({v}){
   K();
 };
 function decklistOrganizeOptions(values,selected,action){
-  return Object.entries(values).map(([key,label])=>'<button type="button" data-a="'+action+'" data-v="'+key+
+  return Object.entries(values).map(([key,label])=>'<button type="button"'+(action==="decklist-layout"?' class="ec-action"':"")+' data-a="'+action+'" data-v="'+key+
     '" aria-pressed="'+(key===selected)+'">'+o(label)+(key===selected?'<span aria-hidden="true">✓</span>':'')+'</button>').join("");
 }
 I["decklist-organize"]=function(){
@@ -7760,10 +7760,11 @@ function renderSynergyRowArt(button,card=synergyCard(button.dataset.synergyName)
   if(!image)return Promise.resolve(false);
   const request={};
   image.artworkRequest=request;
-  return loadSynergyArt(card,E,priority,!!button.closest(".up-synergy-grid")).then(url=>{
+  return loadSynergyArt(card,E,priority,!!button.closest(".up-synergy-grid,.directory-grid")).then(url=>{
     if(!image.isConnected||image.artworkRequest!==request||!url)return false;
     image.src=url;
     image.hidden=false;
+    image.parentElement.querySelector(".magic-preview-art-placeholder")?.setAttribute("hidden","");
     if(L.ctx?.synergy&&!L.tileArt?.has(card.s))L.tileArt?.set(card.s,url);
     return true;
   });
@@ -7795,32 +7796,34 @@ function synergyCandidatesMarkup(deck){
     '<button type="button" id="upgrade-synergy-browse" class="btn up-secondary" data-a="upgrade-synergy-browse">Browse all synergies '+m.next+'</button></section>';
 }
 const upgradeSynergyBrowse=new WeakMap(),upgradeSynergyPageSize=12;
+let upgradeSynergyLayout="grid";
 function upgradeSynergyState(){
   const run=ue(E);
   if(!run)return null;
   let state=upgradeSynergyBrowse.get(run);
-  if(!state)upgradeSynergyBrowse.set(run,state={query:"",type:"all",page:0});
+  if(!state)upgradeSynergyBrowse.set(run,state={query:"",type:"all",sort:"match",shown:upgradeSynergyPageSize,scroll:0});
   return state;
 }
 function upgradeSynergyResults(state){
   const query=state.query.trim().toLocaleLowerCase();
-  return filteredSynergyCandidates(E).filter(row=>{
+  const results=filteredSynergyCandidates(E).filter(row=>{
     if(state.type==="released"&&row.preview||state.type==="preview"&&!row.preview)return false;
     return !query||(row.name+" "+row.oracle).toLocaleLowerCase().includes(query);
   });
+  return state.sort==="name"?results.sort((a,b)=>a.name.localeCompare(b.name)):results;
 }
-function updateSynergyBrowse(sheet,state){
-  const resolved=upgradeSynergyResults(state);
-  const pages=Math.max(1,Math.ceil(resolved.length/upgradeSynergyPageSize));
-  state.page=Math.min(state.page,pages-1);
-  const offset=state.page*upgradeSynergyPageSize,slice=resolved.slice(offset,offset+upgradeSynergyPageSize);
-  const result=sheet.querySelector(".up-browse-results");
-  // Pagination is a standalone control before the result list: a painted
-  // card or its long copy cannot cover pager buttons at the bottom of a scroll.
-  result.innerHTML=upgradePagination(state.page,offset,slice.length,pages>state.page+1,"upgrade-synergy-page")+
-    (slice.length?'<ul class="flist">'+synergyCandidateRows(slice)+'</ul>':
-    '<p class="up-empty">No matching synergies. Try another search or change the filter.</p>');
-  sheet.querySelector(".up-synergy-total").textContent=resolved.length+" match"+(resolved.length===1?"":"es");
+function updateSynergyBrowse(sheet,state,append=false){
+  const resolved=upgradeSynergyResults(state),visible=Math.min(state.shown,resolved.length);
+  const result=sheet.querySelector(".up-browse-results"),list=result.querySelector("ul");
+  const previous=append&&list?list.children.length:0;
+  const rows=resolved.slice(previous,visible).map((item,index)=>
+    directoryCard(synergyCard(item.name),upgradeSynergyLayout==="list",[],previous+index,null,false,{synergy:item})).join("");
+  if(append&&list)list.insertAdjacentHTML("beforeend",rows);
+  else result.innerHTML=visible?'<ul class="directory-results directory-'+upgradeSynergyLayout+'">'+rows+'</ul>':
+    '<p class="up-empty">No matching synergies. Try another search or change the filter.</p>';
+  const more=sheet.querySelector("[data-a=upgrade-synergy-more]");
+  more.hidden=visible>=resolved.length;
+  sheet.querySelector(".up-synergy-total").textContent=visible?"Showing "+visible+" of "+resolved.length:"No results";
   sheet.disposeSynergy?.();
   sheet.disposeSynergy=bindSynergyArt(result,sheet.querySelector(".sheet-scroll"));
 }
@@ -7829,30 +7832,55 @@ I["upgrade-synergy-browse"]=function(_data,trigger){
   const state=upgradeSynergyState();
   if(!state)return;
   const sheet=le(upgradeSheetHeading("Browse all synergies")+
-    '<div class="up-browse-controls"><label class="search up-synergy-search">'+m.search+
+    '<div class="up-browse-toolbar"><label class="search up-synergy-search">'+m.search+
     '<input type="search" aria-label="Search synergies" placeholder="Search synergies" value="'+o(state.query)+'"></label>'+
-    '<select aria-label="Synergy release status"><option value="all">All cards</option><option value="released">Released</option><option value="preview">Previews</option></select></div>'+
-    '<p class="up-synergy-total" aria-live="polite"></p><div class="up-browse-results"></div>',"upgrade-workspace-sheet upgrade-synergy-sheet");
+    '<div class="up-browse-controls"><select aria-label="Synergy release status" data-browse-filter="type"><option value="all">All cards</option><option value="released">Released</option><option value="preview">Previews</option></select>'+
+    '<select aria-label="Sort synergies" data-browse-filter="sort"><option value="match">Best match</option><option value="name">Name A–Z</option></select>'+
+    '<div class="directory-layout" role="group" aria-label="Synergy layout">'+["list","grid"].map(mode=>
+      '<button type="button" class="ec-action ec-action--icon" data-a="upgrade-synergy-layout" data-layout="'+mode+'" aria-label="'+(mode==="list"?"List view":"Grid view")+
+      '" aria-pressed="'+(mode===upgradeSynergyLayout)+'">'+directoryIcon(mode)+'</button>').join("")+'</div></div></div>'+
+    '<p class="up-synergy-total" aria-live="polite"></p><div class="up-browse-results synergy-candidates"></div>'+
+    '<button type="button" class="btn up-secondary up-synergy-more ec-action ec-action--browse" data-a="upgrade-synergy-more" hidden>Show More</button>',"upgrade-workspace-sheet upgrade-synergy-sheet");
   bindUpgradeSheet(sheet);
-  const select=sheet.querySelector("select"),search=sheet.querySelector("input");
-  select.value=state.type;
-  search.addEventListener("input",()=>{state.query=search.value;state.page=0;updateSynergyBrowse(sheet,state)});
-  select.addEventListener("change",()=>{state.type=select.value;state.page=0;updateSynergyBrowse(sheet,state)});
+  const scroll=sheet.querySelector(".sheet-scroll"),search=sheet.querySelector("input");
+  const reset=()=>{state.shown=upgradeSynergyPageSize;updateSynergyBrowse(sheet,state);scroll.scrollTop=0};
+  search.addEventListener("input",()=>{state.query=search.value;reset()});
+  for(const select of sheet.querySelectorAll("[data-browse-filter]")){
+    const key=select.dataset.browseFilter;
+    select.value=state[key];
+    select.addEventListener("change",()=>{state[key]=select.value;reset()});
+  }
   updateSynergyBrowse(sheet,state);
+  scroll.scrollTop=state.scroll;
+  scroll.addEventListener("scroll",()=>{state.scroll=scroll.scrollTop},{passive:true});
   const disconnected=new MutationObserver(()=>{
     if(!sheet.isConnected){sheet.disposeSynergy?.();disconnected.disconnect()}
   });
   disconnected.observe(document.body,{childList:true});
 };
-I["upgrade-synergy-page"]=function({page},button){
-  const state=upgradeSynergyState(),sheet=button.closest(".upgrade-synergy-sheet"),next=Number(page);
-  if(!state||!sheet||!Number.isInteger(next)||next<0||next*upgradeSynergyPageSize>=upgradeSynergyResults(state).length)return;
-  state.page=next;
+I["upgrade-synergy-layout"]=function({layout},button){
+  const state=upgradeSynergyState(),sheet=button.closest(".upgrade-synergy-sheet");
+  if(!state||!sheet||!["grid","list"].includes(layout)||layout===upgradeSynergyLayout)return;
+  const scroll=sheet.querySelector(".sheet-scroll"),top=scroll.getBoundingClientRect().top;
+  const anchor=[...sheet.querySelectorAll(".up-browse-results [data-synergy-name]")].find(row=>row.getBoundingClientRect().bottom>top);
+  const offset=anchor?.getBoundingClientRect().top-top;
+  upgradeSynergyLayout=layout;
+  for(const toggle of sheet.querySelectorAll("[data-layout]"))toggle.setAttribute("aria-pressed",String(toggle.dataset.layout===layout));
   updateSynergyBrowse(sheet,state);
-  const result=sheet.querySelector(".up-browse-results");
-  result.tabIndex=-1;
-  result.focus({preventScroll:true});
-  result.scrollIntoView({block:"start",behavior:"instant"});
+  if(anchor){
+    const next=sheet.querySelector('[data-synergy-name="'+CSS.escape(anchor.dataset.synergyName)+'"]');
+    if(next)scroll.scrollTop+=next.getBoundingClientRect().top-top-offset;
+  }
+};
+I["upgrade-synergy-more"]=function(_data,button){
+  const state=upgradeSynergyState(),sheet=button.closest(".upgrade-synergy-sheet");
+  if(!state||!sheet||button.hidden)return;
+  const current=sheet.querySelector(".up-browse-results ul")?.children.length||0;
+  state.shown=current+upgradeSynergyPageSize;
+  updateSynergyBrowse(sheet,state,true);
+  const next=sheet.querySelector(".up-browse-results ul")?.children[current]?.querySelector("button");
+  next?.focus({preventScroll:true});
+  next?.scrollIntoView({block:"nearest",behavior:"instant"});
 };
 let disconnectSynergyArt;
 function bindSynergyArt(section=document.querySelector(".up-synergy-preview"),screen=section?.closest(".screen")){
@@ -7881,12 +7909,12 @@ function bindSynergyArt(section=document.querySelector(".up-synergy-preview"),sc
   section.addEventListener("pointerdown",press,{passive:true});
   return ()=>{observer?.disconnect();window.removeEventListener("online",retry);section.removeEventListener("pointerdown",press)};
 }
-function upgradePagination(page,offset,length,more,action="upgrade-page"){
+function upgradePagination(page,offset,length,more){
   if(!page&&!more)return "";
   return '<nav class="up-pager" aria-label="Result pages">'+
-    '<button type="button" data-a="'+action+'" data-page="'+(page-1)+'" aria-label="Previous results"'+(!page?' disabled':'')+'>'+m.back+'</button>'+
-    '<span aria-live="polite">'+(offset+1)+'–'+(offset+length)+'</span>'+
-    '<button type="button" data-a="'+action+'" data-page="'+(page+1)+'" aria-label="Next results"'+(!more?' disabled':'')+'>'+m.next+'</button></nav>';
+    '<button class="btn ec-action ec-action--browse" type="button" data-a="upgrade-page" data-page="'+(page-1)+'"'+(!page?' disabled':'')+'>Previous 5</button>'+
+    '<span aria-live="polite" aria-label="Results '+(offset+1)+' to '+(offset+length)+'">'+(offset+1)+'–'+(offset+length)+'</span>'+
+    '<button class="btn ec-action ec-action--browse" type="button" data-a="upgrade-page" data-page="'+(page+1)+'"'+(!more?' disabled':'')+'>Next 5</button></nav>';
 }
 function Td(){
   const deck=E,result=pt(),run=ue(deck);
@@ -7967,7 +7995,7 @@ function va(swap,index,baseBracket){
     '<dl class="up-impact"><div><dt>Screening score estimate</dt><dd>'+upgradeScoreImpact(swap.engine?swap.d:null)+'</dd></div>'+
     '<div><dt>Est. value change</dt><dd data-upgrade-compact-delta data-price-delta="'+o(deltaKey)+'">'+o(upgradePriceImpact(Fr(swap)))+'</dd></div>'+
     '<div><dt>Bracket impact</dt><dd>'+o(upgradeBracketLabel(baseBracket,swap.after?.bracket))+'</dd></div></dl>'+
-    '<div class="up-swap-actions"><button class="btn pri" data-a="uppreview" data-p="'+o(key)+'" aria-haspopup="dialog">'+m.eye+'Preview swap</button>'+
+    '<div class="up-swap-actions"><button class="btn up-secondary up-preview-action ec-action ec-action--secondary" data-a="uppreview" data-p="'+o(key)+'" aria-haspopup="dialog">'+m.eye+'Preview swap</button>'+
     '<button class="btn up-secondary" data-a="upbatch" data-p="'+o(key)+'" aria-label="Select swap: '+o(swap.out.n+" for "+swap.inC.n)+
     '" aria-pressed="'+active+'"><span>'+(active?"Selected":"Select")+'</span></button></div></article>';
 }
@@ -8090,7 +8118,7 @@ function upgradeReviewMarkup(mode,keys){
     (batch?keys.filter(key=>!ga(key)).map(key=>'<button type="button" class="btn up-secondary" data-a="upgrade-batch-remove" data-p="'+o(key)+'">Remove unavailable swap</button>').join(""):"")+
     '<div class="up-review-actions">'+(batch?'<button type="button" class="btn up-secondary" data-a="upgrade-batch-clear">Clear selection</button>':
      '<button type="button" class="btn up-secondary" data-a="uptest" data-p="'+o(keys[0]||"")+'">Save to Test Next</button>')+
-    '<button type="button" class="btn pri" data-a="upgrade-apply-reviewed"'+(issues.length?' disabled':'')+'>Apply to draft</button></div>';
+    '<button type="button" class="btn pri ec-action ec-action--consequential" data-a="upgrade-apply-reviewed"'+(issues.length?' disabled':'')+'>Apply to draft</button></div>';
 }
 function showUpgradeReview(mode,key,trigger=document.activeElement){
   if(M.base!=="upgrades"||!pt()?.valid)return;
@@ -11394,7 +11422,7 @@ function bindCommanderBrowse(input,results){
   const toolbar=()=>'<div class="commander-toolbar"><div class="seg commander-tabs" role="group" aria-label="Commander browsing">'+
     Object.entries(tabs).map(([value,label])=>'<button type="button" data-commander-tab="'+value+'" aria-pressed="'+(commanderBrowse.tab===value)+'">'+label+'</button>').join("")+
     '</div>'+
-    '<div class="directory-layout" role="group" aria-label="Commander layout">'+["list","grid"].map(mode=>'<button type="button" data-commander-layout="'+mode+'" aria-pressed="'+((h.prefs.cxLayout==="list"?"list":"grid")===mode)+
+    '<div class="directory-layout" role="group" aria-label="Commander layout">'+["list","grid"].map(mode=>'<button type="button" class="ec-action ec-action--icon" data-commander-layout="'+mode+'" aria-pressed="'+((h.prefs.cxLayout==="list"?"list":"grid")===mode)+
       '" aria-label="'+(mode==="list"?"List view":"Grid view")+'">'+directoryIcon(mode)+'</button>').join("")+'</div></div>';
   let lastWarm="";
   const render=(pool,missing=false)=>{
@@ -11672,7 +11700,7 @@ function directoryToolbar(view,allDecks,decks,count=null,status=""){
       'Fits my decks'+(Number.isInteger(count)&&decks.length?'<span class="n">'+count+'</span>':"")+'</button>'+
       '<button type="button" class="directory-deck-button" data-a="cxfitmanage" aria-haspopup="dialog" aria-label="Choose analyzed decks, '+decks.length+' selected">'+
       (allDecks.length?decks.length+' '+(decks.length===1?"deck":"decks"):"Decks")+m.down+'</button>')+
-    '<div class="directory-layout" role="group" aria-label="Card layout">'+["list","grid"].map(layout=>'<button type="button" data-a="cxlayout" data-v="'+layout+
+    '<div class="directory-layout" role="group" aria-label="Card layout">'+["list","grid"].map(layout=>'<button type="button" class="ec-action ec-action--icon" data-a="cxlayout" data-v="'+layout+
       '" aria-pressed="'+(layout===(list?"list":"grid"))+'" aria-label="'+(layout==="list"?"List":"Grid")+' view">'+directoryIcon(layout)+'</button>').join("")+'</div></div>'+(status?'<p class="directory-fit-status" role="status">'+o(status)+'</p>':"")+'</div>';
 }
 function directoryReplaceResults(root,markup){
@@ -11723,20 +11751,23 @@ function directoryCommanderNote(row){
   return /^Shared tribe/i.test(label)?row.roles.slice(0,2).join(" · "):label;
 }
 function directoryCard(card,list,matches=[],index=0,printing=null,recommended=false,options={}){
-  const commanderRow=options.commander;
+  const commanderRow=options.commander,synergy=options.synergy;
   const magicPreview=options.magicPreview===true,magicPrinting=options.magicPrinting===true;
   const exact=printing?directoryPrintingCard(printing):card;
   const url=commanderRow?directoryCommanderArtwork(exact):printing?newPrintingRemoteThumbnail(printing):feedThumbnail(exact)||searchCardThumbnail(exact);
   const fallback=commanderRow?feedThumbnail(exact):printing?directoryPrintingArtwork(printing):feedAlternateThumbnail(exact);
   const key=commanderRow?commanderDetailKey(exact):exact.sid||exact.set+"/"+exact.cn+":"+exact.s;
-  if(commanderRow){/* commanderDetailKey records the exact printing */}
+  if(synergy){/* This deck viewer uses the existing analyzed gallery instead. */}
+  else if(commanderRow){/* commanderDetailKey records the exact printing */}
   else if(magicPreview)magicPreviewExactCards.set(key,exact);
   else if(magicPrinting)magicPrintingExactCards.set(key,exact);
   else Et.exactCards.set(key,exact);
   const large=printing?directoryPrintingArtwork(printing):releaseViewerArt(exact);
   const eager=index<6&&!navigator.connection?.saveData;
   const placeholder='<span class="magic-preview-art-placeholder" aria-hidden="true"'+(url?' hidden':"")+'>'+m.image+'<span>Art unavailable</span></span>';
-  const image=url?'<img data-exact-feed-art src="'+o(url)+'"'+(magicPreview?' data-magic-preview-thumb':"")+(fallback&&fallback!==url?' data-feed-fallback="'+o(fallback)+'"':"")+
+  const image=synergy?'<img class="synergy-row-art" alt="" width="488" height="680" decoding="async" hidden>'+
+    '<span class="magic-preview-art-placeholder" aria-hidden="true">'+m.image+'<span>Art unavailable</span></span>':
+    url?'<img data-exact-feed-art src="'+o(url)+'"'+(magicPreview?' data-magic-preview-thumb':"")+(fallback&&fallback!==url?' data-feed-fallback="'+o(fallback)+'"':"")+
     (large?' data-directory-art="'+o(key)+'" data-lbs="'+o(exact.s)+'" data-release-key="'+o(printing?String(printing.set).toLowerCase()+"/"+printing.cn:releaseViewerKey(exact))+'" data-release-art="'+o(large)+'" data-release-sid="'+o(exact.sid||"")+'"':"")+
     ' alt="" width="146" height="204" loading="'+(eager?"eager":"lazy")+'" decoding="async"'+(index<3&&eager?' fetchpriority="high"':"")+'>'+placeholder:placeholder;
   if(recommended)return directoryRecommendation(exact,key,image,matches);
@@ -11755,10 +11786,11 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
     match?'<span class="card-fit-line"><em class="fits1">Could fit '+o(match.deck.name.split(/[:,]/)[0])+'</em>'+(matches.length>1?'<span class="card-fit-count">+'+(matches.length-1)+' more</span>':"")+'</span>':"";
   const printMeta=[(printing||magicPreview||commanderRow)&&set&&collector&&set+" #"+collector,!exact.preview&&finish,language].filter(Boolean).join(" · ");
   const printLabel=printMeta?'<small class="directory-print-id">'+o(printMeta)+'</small>':"";
-  const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(directoryLegalityText(exact))+'</small>'+(subtitle?'<small>'+o(subtitle)+'</small>':"")+fit+
+  const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(directoryLegalityText(exact))+'</small>'+(subtitle?'<small>'+o(subtitle)+'</small>':"")+(synergy?'<small class="up-browse-summary">'+o(synergy.oracle)+'</small>':"")+fit+
   '</span>':'<span class="directory-card-name">'+title+'</span>'+printLabel+fit;
   const price=magicPreview?"":'<span class="directory-price">'+(exact.preview?'<small class="directory-preview">Preview</small>':livePriceMarkup(exact,null,exact.fin?.[0],{directory:true}))+'</span>';
-  const attr=commanderRow?'data-a="commander-discover-detail" data-key="'+o(key)+'"':'data-cxpick="'+o(exact.s)+'" '+(magicPreview?'data-magic-preview-exact':magicPrinting?'data-magic-printing-exact':'data-directory-exact')+'="'+o(key)+'"';
+  const attr=synergy?'data-card="'+o(exact.s)+'" data-ctx="synergy" data-synergy-name="'+o(synergy.name)+
+    '" aria-label="Open '+o(synergy.name)+'"':commanderRow?'data-a="commander-discover-detail" data-key="'+o(key)+'"':'data-cxpick="'+o(exact.s)+'" '+(magicPreview?'data-magic-preview-exact':magicPrinting?'data-magic-printing-exact':'data-directory-exact')+'="'+o(key)+'"';
   const body='<span class="directory-card-art">'+image+'</span>'+caption+price;
   const action='<button type="button" class="directory-card frow" '+attr+'>'+body+'</button>';
   const reminder=magicPreview&&exact.feedId&&exact.relState==="confirmed"?releaseReminder({id:exact.feedId,n:exact.n},exact.released):"";
@@ -12294,7 +12326,7 @@ function magicPrintings(rows,showEmpty=false,hasMore=false){
   if(!rows.length&&!showEmpty)return "";
   const list=h.prefs.cxLayout==="list";
   const toggle='<div class="directory-layout" role="group" aria-label="Printing card layout">'+
-    ["list","grid"].map(layout=>'<button type="button" data-a="magic-printing-layout" data-v="'+layout+
+    ["list","grid"].map(layout=>'<button type="button" class="ec-action ec-action--icon" data-a="magic-printing-layout" data-v="'+layout+
       '" aria-pressed="'+(layout===(list?"list":"grid"))+'" aria-label="Printing '+layout+' view">'+directoryIcon(layout)+'</button>').join("")+'</div>';
   return '<section class="magic-lower-feed magic-printings"><div class="magic-preview-heading">'+
     '<h2 class="vh2">New Printings for Your Decks</h2><div class="magic-feed-controls">'+(hasMore?magicFeedMore("printings","See all new printings for your decks"):"")+toggle+'</div></div>'+
@@ -12838,7 +12870,7 @@ function magicPreviewGroups(cards,all=false){
   magicPreviewExactCards.clear();
   const list=h.prefs.magicPreviewLayout==="list";
   const toggle='<div class="directory-layout" role="group" aria-label="Preview card layout">'+
-    ["list","grid"].map(layout=>'<button type="button" data-a="magic-preview-layout" data-v="'+layout+
+    ["list","grid"].map(layout=>'<button type="button" class="ec-action ec-action--icon" data-a="magic-preview-layout" data-v="'+layout+
       '" aria-pressed="'+(layout===(list?"list":"grid"))+'" aria-label="Preview '+layout+' view">'+directoryIcon(layout)+'</button>').join("")+'</div>';
   const page=magicFeedRows(magicPreviewBalanced(cards),all,8);
   const heading='<div class="magic-preview-heading"><h2 class="vh2 magic-section-title">Recently Revealed <span class="n">'+cards.length+'</span></h2><div class="magic-feed-controls">'+
