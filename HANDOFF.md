@@ -1,3 +1,7 @@
+## Preserve installed startup and cache isolation on #470
+
+Keep the updated overlay and deck readiness changes. Repeat upgrade, rollback, security and motion checks. Social review holds and protected flags remain unchanged.
+
 ## Keep conversation search focus through message edits
 
 On work/social-conversation-state (#386), EVERCRAFT_SEARCH_REFRESH=1 reproduced focus loss in direct and group search as results disappeared. Both mobile Chromium and WebKit fixtures now keep the surviving result focused and return to the selected filter on the last removal. Search and gallery use the same keyed ordering. Check authorized cross-device changes and hardware keyboards when paired QA opens. Existing release holds apply.
@@ -401,6 +405,22 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Unify Analysis and Upgrades readiness
+
+On the exact overlay integration tree, the shared graphite readiness surface displays the real current card count, legality requirements, known effective lands and MDFC split. Draft edits and invalid lists link to the same Decklist rather than enabling analysis; pending/retry states use the existing manual analyzer and preserve last good results. Historical runs remain inspectable without resurfacing old swaps as current. Both workspaces use the existing sharp contextual header and dock, with attribution, pricing and browser-storage details in About & Credits. Score art, math, model, legality, swaps and persistence contracts are unchanged. Verify the dedicated virtual Chromium/WebKit readiness fixture, keyboard focus, package pins and same-profile PWA rollback before serialized Pages publication.
+
+## Align shared overlay chrome and show the proposed swap first
+
+`work/overlay-header-graphite` uses a dedicated centered grip row above stationary title/actions and the existing scroll pane. See the [overlay/header standard](docs/UPPER-NAVIGATION.md). The deck destination selector keeps its native top layer and existing confirmation/Save rules while sharing downward-pull handling. Preview Swap shows the verified artwork pair first with strategic details disclosed on demand, retains forecast values and blocking warnings, and never mutates saved decks on open. The shared [progressive browsing contract](docs/PROGRESSIVE-BROWSE.md) supplies bounded Best Synergies, Directory and Commander loading with a manual retry. Preserves curated five-card upgrade pagination. The Decklist Add Cards action uses the shared graphite primary styling without changing its touch size, scanner, or return path. Home greeting and username return to the original 1.5-second motion after painted-art readiness, without a first-paint flash; shared [motion policy](docs/TYPOGRAPHY-MOTION.md) governs cancellation and reduced motion. Deferred sheet-close geometry now validates the original route and scroll-owner element. Same-page close restores its exact position; route navigation cannot replay the prior page’s offset into Home or another destination. The sidebar continues to use native scrolling and now permits the browser’s own transient indicator at the viewport edge; no custom rail or track is rendered. Test normal/reduced motion in both mobile engines, safe areas, long titles, real card viewer/printing flows, and verified worker rollback before serialized Pages release.
+
+
+## Start the primary captions only when the visible shell is ready
+
+`work/primary-entry-readiness` preserves the shared [type and motion contract](docs/TYPOGRAPHY-MOTION.md), five source paintings, and signature Explore/Score. Existing auth status no longer changes page geometry. Local font, decoded hero and visible same-origin cover prepare only the visual entrance; the actual application stays interactive. Warm resume and abandoned attempts do not replay. Mobile Chromium/WebKit held-asset, interruption, fallback, reduced-motion, installed offline reopen and same-profile rollback checks are separate from physical-device acceptance.
+## Restore the original smoked sidebar appearance
+
+On exact public #461, keep #465’s bounded backing, modal isolation, and native inner menu scrolling, but restore the pre-#465 smoke tint and dimmer. The existing scroll container no longer paints or reserves a vertical rail. Browser touch, keyboard focus, Back and safe-area clearance remain unchanged. Test dark and short-height renders including long scrolling, compare the unloaded/resting tint with the original #464, and verify same-profile offline rollback before serialized Pages rollout.
 
 ## Keep the mobile sidebar’s glass and controls on one plane
 

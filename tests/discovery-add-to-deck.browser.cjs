@@ -72,6 +72,28 @@ function deck(id,cmd,cards){return {id,name:"Twin Deck",cmd:[cmd],cards:{[cmd]:1
   await launch.tap();
   await selector.getByText("Outside commander color identity").first().waitFor();
   const deckSearch=selector.getByRole("searchbox",{name:"Search decks"});
+  const material=await selector.evaluate(panel=>{
+    const chrome=panel.querySelector(".ec-sheet-chrome"),grip=chrome.querySelector(".ec-pull-row"),title=chrome.querySelector("h2");
+    const g=grip.getBoundingClientRect(),h=chrome.getBoundingClientRect();
+    return {center:Math.abs(g.x+g.width/2-h.x-h.width/2),top:title.getBoundingClientRect().top,
+      gripBottom:g.bottom,paint:getComputedStyle(panel,"::before").backdropFilter,
+      hit:getComputedStyle(panel,"::before").pointerEvents,foreground:getComputedStyle(panel).backdropFilter};
+  });
+  assert(material.center<1&&material.gripBottom<=material.top&&material.foreground==="none"&&material.hit==="none"&&/blur\(12px\)/.test(material.paint),JSON.stringify(material));
+  await selector.locator(".ec-pull-row").evaluate(el=>{
+    const fire=(type,y)=>{
+      const touch={identifier:3,clientX:110,clientY:y};
+      const event=new Event(type,{bubbles:true,cancelable:true});
+      Object.defineProperties(event,{touches:{value:type==="touchend"?[]:[touch]},changedTouches:{value:[touch]}});
+      el.dispatchEvent(event);
+    };
+    fire("touchstart",120);fire("touchmove",159);fire("touchmove",237);fire("touchend",237);
+  });
+  await selector.waitFor({state:"detached"});
+  assert(await launch.evaluate(button=>button===document.activeElement));
+  assert.deepEqual(await stash(),before,"Swipe cancellation of deck selection must not touch the library");
+  await launch.tap();
+  await selector.getByText("Outside commander color identity").first().waitFor();
   const size=await deckSearch.boundingBox();
   await deckSearch.tap();
   assert(await deckSearch.evaluate(input=>input===document.activeElement&&getComputedStyle(input.closest(".search")).outlineStyle==="none"),"One touch activates destination search without a second outline");

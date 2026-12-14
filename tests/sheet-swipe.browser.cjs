@@ -149,7 +149,7 @@ async function main() {
         const panel = document.querySelector(".notification-sheet");
         return panel.style.clipPath.includes("round 24px") &&
           Number(panel.previousElementSibling.style.opacity) < .5 &&
-          Number(getComputedStyle(panel.querySelector(".grab"), "::before").opacity) < .1;
+          getComputedStyle(panel.querySelector(".grab"), "::before").opacity === "1";
       });
     });
     await page.waitForFunction(() => {

@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/score-contribution-check.yml'
       - 'tests/analysis-contributions*'
+      - 'tests/deck-readiness.browser.cjs'
       - 'supabase/functions/analysis-contributions/**'
       - 'app.js'
 permissions:
@@ -29,3 +30,4 @@ jobs:
           trap 'kill "$server" || true' EXIT
           curl -fsS --retry 12 --retry-connrefused http://127.0.0.1:8177/ -o /dev/null
           node tests/analysis-contributions.browser.cjs
+          node tests/deck-readiness.browser.cjs
