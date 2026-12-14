@@ -1,3 +1,7 @@
+## Stabilize frame work and recover interrupted card artwork
+
+`work/render-pacing-recovery` bounds repeated frame work without changing visual design. The shared scanner observes its existing CSS frame size and no longer reads layout on every decoded camera frame; it retains the current preview crop, buffer budget, source-change guard and track lifecycle. Explore reads geometry before applying changed styles, preserving its approved motion and placement. The enlarged viewer retries a failed speculative neighbor once on a real swipe while retaining the previous exact image until the requested one can be decoded. Validate the original affected entry points, repeated interactions, exact artwork and service-worker offline upgrade/rollback. Keep physical Apple Home Screen blur, native camera behavior and sustained handset frame pacing separate from virtual evidence.
+
 ## Keep the enlarged preview backdrop and primary artwork steady
 
 `work/steady-preview-art` keeps the Directory and New Releases fullscreen matte opaque until the existing decoded-card handoff, and keeps the matte opaque when any card is zoomed. Card movement, focus, printing selection, swipe history, prices and saved data retain their existing contracts. Primary-page idle warmup selects and decodes the same viewport/DPR rendition as the visible banner, one route at a time after the active image, without blocking route rendering. No artwork, shell geometry, status-edge sampler or native blur policy changes.
