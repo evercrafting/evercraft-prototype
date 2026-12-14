@@ -1,6 +1,6 @@
 ## Retain the #485 shell, deck navigation and compact save confirmation
 
-Reconciled for Release Desk 7691753245. Keep every published script and stylesheet pin. Verify the shell and additive rollback on both branches. The inherited app identifier exceeds the 2048-character diagnostics limit. Resolve independently before publication. Preserve the restricted App and authorization holds.
+On #422 the bell handler changes app.js and retains its independent compact script pin. The #485 identifier exceeds the diagnostics limit. Test bell contacts and saved-deck recovery separately from the additive Social release. Keep the independent authorization and rollback holds.
 
 ## Retain the #481 shell and steady artwork
 
