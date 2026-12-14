@@ -67,7 +67,7 @@ context.Ld = swaps => {
   }
   return draft;
 };
-load("function upgradeBatchCoverageIssues(", "function Ad(");
+load("function upgradeBatchCoverageIssues(", "function checkedUpgradeDraft(");
 const one = { out: prophecy, inC: liliana };
 const two = { out: earlyDraw, inC: secondLateDraw };
 assert.equal(context.upgradeDraftIssues([one]).length, 0);
@@ -135,6 +135,8 @@ assert.equal(context.upgradeDraftIssues([{out:otherCut,inC:thrall},{out:dragon,i
 assert.match(upgradeSwapTrade({out:otherCut,inC:earlyDraw},run,deck),/Mana value 5 → 2/);
 console.log("Actual catalog text gates Dragon-dependent recursion, preserves enablers in a batch, and explains mana changes.");
 
+context.quoteUSD=quote=>quote?.currency==="USD"?quote.amount:null;
+context.recommendationQuote=card=>({currency:"USD",amount:card.usd});
 load("function matchesUpgradeFilters(", 'I["upgrade-page"]');
 const budget = price => context.matchesUpgradeFilters({inC:{usd:price}},{budget:5,goal:"all"});
 assert.equal(budget(5),true);
@@ -166,22 +168,20 @@ vm.runInContext(app.slice(priceStart,app.indexOf("\n}",priceStart)+2),context);
 context.pn=card=>card.printingPrice;
 assert.equal(context.Fr({out:{},inC:{usd:2}}),null);
 assert.equal(context.Fr({out:{printingPrice:0,usd:8},inC:{usd:2}}),2);
-load("function Ad()", "function Id(");
+load("function checkedUpgradeDraft(", "let activeUpgradeReview=");
 const before={};
 const after={};
 const liveSwap={out:firstRamp,inC:plain};
-Object.assign(context,{Y:{batch:["old","live"]},b:{qty:before},ga:key=>key==="live"?liveSwap:null,
-  upgradeDraftIssues:()=>[],Ld:()=>after,$e:qty=>({valid:true,score:qty===before?40:42,bracket:2}),
-  Ge:()=>({trade:""}),o:String,xe:String});
-assert.match(context.Ad(),/no longer available/);
-assert.match(context.Ad(),/disabled/);
-context.Y.batch=["live"];
-const preview=context.Ad();
-assert.match(preview,/42\.0.*\+2\.0/);
-assert.match(preview,/Draft score estimate/);
-assert.match(preview,/>—<\/div><div class="l">Price/);
+Object.assign(context,{h:{...context.h,cardDB:{}},b:{qty:before},ga:key=>key==="live"?liveSwap:null,
+  upgradeDraftIssues:()=>[],Ld:()=>after,de:()=>({ok:true,issues:[]}),Ge:()=>({trade:""}),o:String,xe:String});
+const unavailable=context.checkedUpgradeDraft(["old","live"]);
+assert.match(unavailable.issues.join(" "),/no longer available/);
+assert.equal(unavailable.draft,undefined,"No partial proposal for stale selections");
+const preview=context.checkedUpgradeDraft(["live"]);
+assert.equal(preview.draft,after);
+assert.equal(context.b.qty,before,"Review never mutates the working list");
 
-load("function upgradeBatchCoverageIssues(", "function Ad(");
+load("function upgradeBatchCoverageIssues(", "function checkedUpgradeDraft(");
 load("function Ld(", "function Wi(");
 const alternate={...plain,s:"alternate",oid:"oracle-same"};
 const namesake={...firstRamp,oid:"oracle-same"};
@@ -246,3 +246,49 @@ database.push(replacementSpell);
 retainedEngineRun.engine.synergyCandidates=[{name:replacementSpell.n,cut:otherSpell.n,delta:1,afterBracket:3}];
 assert.deepEqual(Array.from(upgradeEvidenceRows(retainedEngineDeck,retainedEngineRun),row=>row.cut),[otherSpell.n],
   "a compatible replacement enabler must remain eligible");
+
+const gandalf=card("gandalf-the-white","Gandalf the White",5,"",{tl:"Legendary Creature — Avatar Wizard",ci:["W"]});
+const anointed=card("anointed-procession","Anointed Procession",4,
+  "If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.",{ci:["W"]});
+const phase=card("clever-concealment","Clever Concealment",4,"Convoke\nAny number of target nonland permanents you control phase out.",{ci:["W"],tl:"Instant"});
+const gandalfBulk=card("white-filler","White filler",6,"",{ci:["W"]});
+const whiteDeck={cmd:[gandalf.s],cards:{[gandalf.s]:1,[phase.s]:1,[gandalfBulk.s]:1}};
+database.push(gandalf,anointed,phase,gandalfBulk);
+const whiteRun={bracket:4,engine:{synergyEvidenceVersion:2,synergyCandidates:[{
+  name:anointed.n,cut:phase.n,delta:4,afterBracket:4,alternatives:[{cut:gandalfBulk.n,delta:0.4,afterBracket:4}]
+}]}};
+assert.deepEqual(Array.from(upgradeEvidenceRows(whiteDeck,whiteRun),row=>row.cut),[gandalfBulk.n]);
+const recurring=card("ghoulish-procession","Ghoulish Procession",2,"Whenever one or more nontoken creatures die, create a 2/2 black Zombie creature token with decayed. This ability triggers only once each turn.");
+const burst=card("unrelated-zombie","One-shot Zombie",2,"Create two 2/2 black Zombie creature tokens.");
+database.push(recurring,burst);
+const engineDeck={...gisaDeck,cards:{...gisaDeck.cards,[recurring.s]:1}};
+const engineRun={bracket:3,engine:{synergyEvidenceVersion:2,synergyCandidates:[{
+  name:burst.n,cut:recurring.n,delta:2,afterBracket:3,alternatives:[{cut:dragon.n,delta:1,afterBracket:3}]
+}]}};
+assert.deepEqual(Array.from(upgradeEvidenceRows(engineDeck,engineRun),row=>row.cut),[dragon.n]);
+const reason=context.upgradeCandidateEvidence(recurring,engineDeck,[],"Anointed Procession doubles the tokens this card creates.");
+assert.match(reason,/Anointed Procession doubles this card’s tokens\./);
+assert.match(reason,/Whenever one or more nontoken creatures die/);
+assert.match(reason,/only once each turn/);
+console.log("Positive numeric gain cannot remove Gandalf board protection or Gisa recurring death-token engine; token explanations stay card-specific.");
+
+const crackdown=card("crackdown","Crackdown",3,"Nonwhite creatures with power 3 or greater don't untap during their controllers' untap steps.",{ci:["W"]});
+const endurance=card("endurance-bobblehead","Endurance Bobblehead",3,
+  "{T}: Add one mana of any color.\n{3}, {T}: Up to X target creatures you control get +1/+0 and gain indestructible until end of turn, where X is the number of Bobbleheads you control as you activate this ability. Activate only as a sorcery.",{tl:"Artifact — Bobblehead",ci:[]});
+database.push(crackdown,endurance);
+whiteRun.engine.synergyCandidates=[{name:endurance.n,cut:crackdown.n,delta:4,afterBracket:4,
+  alternatives:[{cut:gandalfBulk.n,delta:0.3,afterBracket:4}]}];
+assert.deepEqual(Array.from(upgradeEvidenceRows({...whiteDeck,cards:{...whiteDeck.cards,crackdown:1}},whiteRun),row=>row.cut),[gandalfBulk.n],
+  "Ramp/sorcery-speed protection does not replace losing an intentional Gandalf restriction, regardless of score.");
+
+const timeWarp=card("time-warp","Time Warp",5,"Target player takes an extra turn after this one.",{tl:"Sorcery"});
+const temporal=card("temporal-manipulation","Temporal Manipulation",5,"Take an extra turn after this one.",{tl:"Sorcery"});
+database.push(timeWarp,temporal);
+context.E={cmd:[],cards:{[firstRamp.s]:1,[secondRamp.s]:1}};
+context.b={qty:context.E.cards};
+context.ue=()=>({bracket:3});
+context.isDeckGameChanger=()=>false;
+const turnSwaps=[{out:firstRamp,inC:timeWarp},{out:secondRamp,inC:temporal}];
+assert.equal(context.upgradeDraftIssues(turnSwaps.slice(0,1)).length,0);
+assert.equal(context.upgradeDraftIssues(turnSwaps.slice(1)).length,0);
+assert.match(context.upgradeDraftIssues(turnSwaps).join(" "),/extra-turn chain outside Bracket 3/);

@@ -6,9 +6,70 @@ The optional suggestion list is exercised through a local browser fixture. It de
 
 Reconciled with published Pages `8548ada` (#370), whose source tree matches `84e2f9c5` (#368) byte for byte and uses `friends-messaging.mjs`. The candidate extends Add a friend in that entry point and keeps the previous Friends module available for rollback. On iPhone 13 and Pixel 7 Chromium the full Social journey passed with and without the suggestion fixture, alongside 43 focused Node checks. The fixture selects with Enter, restores focus on Escape, cancels on connection loss, and exercises exact search when suggestions are unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive. The protected signed-in provider and badge acceptance gate the next integration.
 
-Pages now serves `a15d2fb` (#450), with Social loading `friends-notifications.mjs?v=notifications1-search-fields1`. The branch carries the same dormant suggestions into this entry and preserves its Find action, the current sign-in and guest behavior, the unread dot, chat behavior, and published cache versions. Run the existing integrity generator for changed Social assets. Version the release assets and hashes together once the protected suggestion binding is ready.
+Pages now serves `6b030a7` (#458), with Social loading `friends-notifications.mjs?v=notifications1-search-fields1`. The branch carries the same dormant suggestions into this entry and preserves its Find action, the current sign-in and guest behavior, the unread dot, chat behavior, and published cache versions. Run the existing integrity generator for changed Social assets. Version the release assets and hashes together once the protected suggestion binding is ready.
 
 For WebKit coverage of Add a friend, run `EVERCRAFT_FIND_PEOPLE_WEBKIT=1 EVERCRAFT_FIND_PEOPLE_FIXTURE=1 node tests/installed-social-full-screen.browser.cjs` with the iPhone 13 profile and repeat with `EVERCRAFT_FIND_PEOPLE_FIXTURE=0`. This exercises lookup and suggestion interactions without the Chromium-specific gesture tests; the Chromium fixture still runs the complete Social journey.
+## Review and apply deck upgrades from one compact workspace
+
+`work/upgrades-premium-integrated` uses the exact Card Directory List #457 baseline for compact
+Focus, Budget, bounded Synergies browsing, and isolated read-only comparison
+and batch review. An explicit action stages the entire validated set as one
+Undo checkpoint; existing Save remains the only way to persist deck changes.
+Batch price uses per-card selected finishes and separate purchase and
+deck-value totals. The [forecast contract](docs/UPGRADE-FORECAST-ACCEPTANCE.md)
+requires a comparable current saved analysis, not quick estimates or a sum
+of card deltas. Preserve honest unavailable states, existing protected-card
+and deck rules, no-infinite preferences, exact card viewer and deck position.
+
+Verify both virtual mobile engines on different decks, conflict/Undo and
+exact saved state, the installed update/rollback, and the serialized Pages
+publication. Physical devices are separate evidence.
+
+## Fix invalid Card Directory List output
+
+A duplicated addition operator coerced the List metadata closing tag to NaN, including rows whose provider data was valid. The existing Directory renderer now closes the metadata span as text, omits invalid optional printing/language/date fields, and keeps missing legality unverified. Price display independently validates numeric quote/currency inputs before rendering or converting, while preserving exact finite values and clearly labeled estimates. The search, filters, deck data and shared release pipeline are unchanged.
+
+The synthetic regression exercises malformed date/quote/printing records and retains exact collector number 0 and a verified market quote. Browser and same-profile rollback verification belong to the exact Pages release record; installed physical device verification is separate.
+
+## Add anchored Explore to the existing five-button Pages dock
+
+The work/anchored-compass-explore branch starts from #455. [Explore navigation rules and acceptance](docs/EXPLORE-NAVIGATION.md) describe the original compass-to-close field, shared shell mounting, same-URL history, two verified release routes and scoped browser/installed QA. Keep existing primary actions, drawer, artwork, search, data and restricted Social workflows unchanged. Supporting captions preserve their approved timing; all five primary headings are stationary and immediately readable. Use exact Pages and worker receipts before saying it is live.
+
+## Use one typography and motion standard without moving the five approved images
+
+[The type and motion standard](docs/TYPOGRAPHY-MOTION.md) defines the shared primary/artwork roles, compact supporting text, and interaction durations. The five source images, title inset and exact 3:2 geometry stay unchanged. Home and Library titles are readable without waiting for secondary greeting/name motion; Voyager keeps its approved 340 ms eyebrow. Existing viewer gestures, Crystal isolation, search palette, role navigation and the molten EverCraft Score are unchanged. Reverify rendered 320/390/430, reduced motion, context overlays, and exact same-profile worker rollback.
+
+## Apply one graphite field to every Decklist category
+
+`work/decklist-graphite-viewer-final` fixes #438's sparse-section gradients
+and mismatched Tokens grid without replacing the card renderer. Commander,
+Planeswalker, ordinary cards, and Tokens inherit continuous graphite, the
+same gridded dimensions and subtle inward edges. Only Decklist owns this
+field; other browsing surfaces keep existing tokens and navigation.
+Deck construction continues to use the same validator: the upper count no
+longer repeats in a full warning panel, and other real issues remain
+keyboard-discoverable. Add Cards uses the same edge and search paint without
+sampling separate per-control backdrop filters; the regular viewer retains
+one isolated material layer and the exact shared full-screen handoff.
+
+Verify the normal Decklist path on virtual mobile Chromium and WebKit with
+actual selected foil and token images, view and toggle tests, stored data
+and validation/Undo regressions. Use the existing installed shell exact
+upgrade and rollback before release, and verify public Pages bytes afterward.
+Physical devices remain separate evidence.
+
+## Discover commanders from Home and Card Directory
+
+The single Cards/Commanders mode shares the existing catalog, filter, viewer and deck creator. Home links straight into it and excludes your current commanders by Oracle identity. See [Commander Discovery acceptance](docs/COMMANDER-DISCOVERY-ACCEPTANCE.md) for rules, date and personalization boundaries, and release verification.
+
+## Keep Personal Library covers and search stable
+
+Use the exact existing commander cover and provenance; only the Personal Library rows bottom-align text and keep actions at top right. All five original 3:2 page banners share a lower-left artwork caption, clearing space below. Only the New Releases eyebrow moves briefly on true entry. Home uses its own accepted featured cover. The #449 search field is always live at a fixed size beside Sort. Same-result typing retains existing cover nodes, and optional route prewarming waits for idle rather than running on the entry task. First exact covers still load eagerly. [Library input and keyboard acceptance](docs/LIBRARY-ENTRY-ACCEPTANCE.md) includes browser/installed verification and the native accessory boundary.
+
+## Unify upper navigation and background-only glass
+
+The work/upper-navigation-crystal branch starts from #450’s exact artwork tree. Follow [the shared shell and overlay architecture](docs/UPPER-NAVIGATION.md) for ownership and acceptance. The four scrolling primary routes use dark background-only crystal glass when artwork moves beneath the header; rest, Tools and deck context are charcoal. A direct-body mount helper preserves existing overlay order, focus and gesture contracts. Keep the five approved art sources, #449 search, bottom dock and account/Social ownership untouched. The release record must include rendered evidence and exact worker rollout/rollback.
+
 ## Install the approved Final Five as shared 3:2 artwork
 
 `work/final-five-3x2` supersedes the earlier page artwork treatment on Home, New Releases, Card Directory, Library, and Tools. [Final Five artwork acceptance](docs/PRIMARY-ARTWORK-FINAL-FIVE.md) records the exact original compositions, shared in-flow geometry, and responsive/offline delivery. Keep #449 Discover search styling, the existing scroll and foreground chrome, and Tools functionality. Before release, verify both mobile engines with rendered captures and the exact worker update/rollback; confirm served Pages bytes before reporting live.

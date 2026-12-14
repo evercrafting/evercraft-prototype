@@ -801,10 +801,15 @@ const useWebKit=findPeopleWebKit||(searchOnly&&process.env.EVERCRAFT_QA_ENGINE==
   assert.equal(await library.locator('.deck-library-display-name').textContent(),'Updated profile’s');
   const layout=await library.evaluate(el=>{
    const name=el.querySelector('.deck-library-display-name'), label=el.querySelector('.deck-library-label');
-   return label.getBoundingClientRect().top>=name.getBoundingClientRect().bottom&&
-     parseFloat(getComputedStyle(label).fontSize)<parseFloat(getComputedStyle(name).fontSize);
+   const art=el.closest('.library-original-art').getBoundingClientRect();
+   const caption=el.getBoundingClientRect();
+   return {
+    nameAboveTitle:name.getBoundingClientRect().top<label.getBoundingClientRect().top,
+    titleLarger:parseFloat(getComputedStyle(label).fontSize)>parseFloat(getComputedStyle(name).fontSize),
+    insideArtwork:caption.top>=art.top&&caption.bottom<=art.bottom,
+   };
   });
-  assert.equal(layout,true);
+  assert.deepEqual(layout,{nameAboveTitle:true,titleLarger:true,insideArtwork:true});
   await page.goto(home+'#/profile');
   await page.getByRole('link',{name:'Edit Profile'}).click();
   await username.waitFor();

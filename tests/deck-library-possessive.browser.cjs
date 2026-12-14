@@ -9,7 +9,7 @@ async function main() {
     chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] }));
   try {
     for (const [device, width, name] of [
-      ["iPhone 13", 320, "Example Long Name"],
+      ["iPhone 13", 320, "Example Long Display Name with fifteen distinct syllables and a long surname"],
       ["iPhone 13", 390, "Renée & D'Angelo"],
       ["Pixel 7", 412, "<b>Chris</b>"],
     ]) {
@@ -26,8 +26,20 @@ async function main() {
       assert.equal(await display.textContent(), name + "’s");
       assert.equal(await display.locator("*").count(), 0, "Display name is text, never markup");
       assert.equal(await heading.locator(".deck-library-label").textContent(), "Library");
-      assert.equal(await heading.getAttribute("class"), "deck-library-name");
+      assert.equal(await heading.evaluate(el=>el.classList.contains("deck-library-name")),true);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      for (const scale of ["100%","200%"]){
+        const geometry=await heading.evaluate((node,scale)=>{
+          document.documentElement.style.fontSize=scale;
+          const art=node.closest(".library-original-art"),image=art?.querySelector("img");
+          const A=art?.getBoundingClientRect(),B=node.getBoundingClientRect();
+          return art&&{contained:B.top>=A.top&&B.bottom<=A.bottom, ratio:A.width/A.height,
+            distance:A.bottom-B.bottom,objectFit:getComputedStyle(image).objectFit,hidden:!!node.closest('[aria-hidden="true"]'),
+            titleSize:parseFloat(getComputedStyle(node.querySelector(".deck-library-label")).fontSize),
+            nameSize:parseFloat(getComputedStyle(node.querySelector(".deck-library-display-name")).fontSize)};
+        },scale);
+        assert(geometry?.contained&&Math.abs(geometry.ratio-1.5)<.01&&geometry.distance===0&&geometry.objectFit==="contain"&&!geometry.hidden&&geometry.titleSize>geometry.nameSize,JSON.stringify(geometry));
+      }
       await page.reload();
       await heading.waitFor();
       assert.equal(await display.textContent(), name + "’s");
