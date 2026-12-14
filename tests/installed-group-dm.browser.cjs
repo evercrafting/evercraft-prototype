@@ -1342,6 +1342,78 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     assert(checks.every(Boolean),'keep focus on the adjacent pin or return it to Back');
     return;
   }
+  if(process.env.EVERCRAFT_ALERT_STORAGE==='1'){
+    const outcomes=[];
+    for(const [user,kind] of [[b,'group'],[a,'direct']]){
+      const {screen,p}=user;
+      if(user===a){
+        await screen.getByRole('button',{name:'All group chats'}).tap();
+        await screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(screen);
+      }
+      await p.evaluate(()=>{
+        window.contexts=[];
+        window.AudioContext=new Proxy(window.AudioContext,{construct(target,args){
+          const ctx=new target(...args);contexts.push(ctx);return ctx;
+        }});
+      });
+      await details(user);await hub(user,'Notifications and sounds');
+      const sound=screen.getByRole('switch',{name:'Message sound'});
+      const notice=screen.getByRole('switch',{name:'New message notices'});
+      await sound.tap();
+      assert.equal(await sound.getAttribute('aria-checked'),'true');
+      await hub(user,'Back to details');await hub(user,'Mute chat');
+      await hub(user,'Until I turn it back on');
+      await hub(user,'Notifications and sounds');
+      const before=await p.evaluate(()=>{
+        const read=Storage.prototype.getItem;
+        const key=Object.keys(localStorage).find(k=>k.endsWith(':alerts')&&JSON.parse(localStorage.getItem(k)).until===-1);
+        const saved=localStorage.getItem(key);
+        Storage.prototype.getItem=function(k){
+          if(k===key)throw new DOMException('Storage unavailable','SecurityError');
+          return read.call(this,k);
+        };
+        window.restoreRead=()=>{Storage.prototype.getItem=read;return localStorage.getItem(key);};
+        return saved;
+      });
+      await notice.tap();
+      const retained=before===await p.evaluate(()=>window.restoreRead());
+      const closed=await p.evaluate(()=>contexts.length===1&&contexts[0].state==='closed');
+      const visible=await screen.getByText('Could not save to this device.',{exact:true}).isVisible();
+      await capture(user,kind+'-blocked');
+      console.log(kind,{retained,closed,visible});
+      outcomes.push(retained&&closed&&visible);
+      if(!retained)continue;
+      await notice.tap();
+      await done(user);await details(user);await hub(user,'Notifications and sounds');
+      assert.equal(await notice.getAttribute('aria-checked'),'false');
+      assert.equal(await sound.getAttribute('aria-checked'),'true');
+      assert.equal(await p.evaluate(()=>contexts.length),1,'muted settings taps must not reopen audio');
+      await capture(user,kind+'-restored');
+      // A real same-origin storage event must silence an already open chat.
+      const tab=await p.context().newPage();
+      try{
+        await tab.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><title>Alert storage fixture</title>'}));
+        await tab.goto(HOME+'alert-storage-fixture');
+        const change=until=>tab.evaluate(until=>{
+          const key=Object.keys(localStorage).find(k=>k.endsWith(':alerts')&&JSON.parse(localStorage[k]).sound);
+          localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage[key]),until}));
+        },until);
+        await change(0);
+        await p.bringToFront();
+        await screen.getByText(/Your choices resume/).waitFor({state:'hidden'});
+        await notice.tap();
+        assert.equal(await p.evaluate(()=>contexts.length),2,'unmuted interaction reopens audio');
+        await change(-1);
+        await p.waitForFunction(()=>contexts[1].state==='closed');
+        await screen.getByText(/Your choices resume/).waitFor();
+        await capture(user,kind+'-second-tab');
+        console.log(kind,'second tab muted active audio');
+      }finally{await tab.close();}
+    }
+    assert(outcomes.every(Boolean),'preserve mute and sound choices on read failure and release muted audio');
+    return;
+  }
   if(process.env.EVERCRAFT_MUTE_RESUME==='1'){
     const results=[];
     for(const [user,kind] of [[b,'group'],[a,'direct']]){

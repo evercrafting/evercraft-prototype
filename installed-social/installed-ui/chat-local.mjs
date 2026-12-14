@@ -96,8 +96,15 @@ export function addLinkCard(parent,href){
 // Never mark a message read, change server delivery, or expose the preferences
 // of another signed-in account.
 export function alertSettings(key,storage,now=Date.now()){
+  // Read-only badge callers may use defaults. A failed preference read
+  // must never become the base of a write to an existing conversation.
+  let raw;
+  try{raw=storage.getItem(key);}catch{}
+  return parseAlerts(raw,now);
+}
+function parseAlerts(raw,now=Date.now()){
   let saved;
-  try{saved=JSON.parse(storage.getItem(key)||'{}');}catch{}
+  try{saved=JSON.parse(raw||'{}');}catch{}
   const until=saved?.until;
   return {until:until===-1||Number.isSafeInteger(until)&&until<=8.64e15&&until>now?until:0,
     sound:saved?.sound===true,notice:saved?.notice!==false};
@@ -107,7 +114,12 @@ export function localAlerts(host,signal){
   const notice=document.createElement('div');
   notice.className='chat-arrival';notice.hidden=true;notice.setAttribute('role','status');
   host.append(notice);
-  const current=()=>alertSettings(key,localStorage);
+  const current=()=>parseAlerts(localStorage.getItem(key));
+  function releaseAudio(){
+    const previous=context;
+    context=null;
+    if(previous)void previous.close().catch(()=>{});
+  }
   function hide(){clearTimeout(timer);notice.hidden=true;notice.textContent='';}
   function audio(){
     if(!context)context=new AudioContext();
@@ -128,25 +140,35 @@ export function localAlerts(host,signal){
   }
   const unlock=()=>{
     if(!key||disposed||!window.AudioContext)return;
-    try{if(current().sound)audio();}catch{}
+    try{
+      const prefs=current();
+      if(!prefs.until&&prefs.sound&&!document.hidden)audio();
+      else releaseAudio();
+    }catch{releaseAudio();}
   };
   host.addEventListener('pointerdown',unlock,{passive:true,signal});
   function refresh(){
     if(!key||disposed)return;
-    try{const prefs=current();if(prefs.until||!prefs.notice)hide();listener?.(prefs);}catch{}
+    try{
+      const prefs=current();
+      if(prefs.until||!prefs.notice)hide();
+      if(prefs.until||!prefs.sound)releaseAudio();
+      listener?.(prefs);
+    }catch{hide();releaseAudio();}
   }
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();},{signal});
   window.addEventListener('storage',e=>{if(!e.key||e.key===key)refresh();},{signal});
   function dispose(){
     if(disposed)return;
     disposed=true;hide();notice.remove();listener=null;key=null;
-    if(context)void context.close().catch(()=>{});
+    releaseAudio();
   }
   signal.addEventListener('abort',dispose,{once:true});
   return {
     dispose,refresh,
     activate(namespace,render){
       if(disposed)return;
+      if(key!==namespace+':alerts'){hide();releaseAudio();}
       key=namespace+':alerts';listener=render;refresh();
     },
     save(patch){

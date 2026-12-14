@@ -1,3 +1,9 @@
+## #386 — preserve chat mutes during storage errors
+
+A failed preference read could silently replace an indefinite mute and saved sound choice with defaults on the next edit. Direct and group settings now reject that edit, preserve the stored values and show the existing error. Muting or switching off sound releases the chat audio context, including when another tab changes the mute. Muted settings taps no longer reopen audio.
+
+Chromium reproduced both failures on 513354c. Chromium and WebKit passed EVERCRAFT_ALERT_STORAGE=1 and EVERCRAFT_MUTE_RESUME=1 in tests/installed-group-dm.browser.cjs, including a real second tab on the intercepted origin. Sixty regressions, both Home Screen security profiles, cache recovery and #383 upgrade and rollback drills passed. These are local preferences only. Protected pairing, system delivery, hardware and separate release intake remain open per Release Desk 7694912417.
+
 ## #386 — open dense link galleries in smaller batches
 
 In both direct and group details, the Links gallery initially mounts 30 cards. More links reuses the existing rows and brings the first new View message action into view. It does not focus or fetch the external URL. Switching categories or choosing another group history page resets the batch size.
