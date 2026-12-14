@@ -1,5 +1,5 @@
 import {viewerMotion} from './viewer-motion.mjs';
-import {mountReply,bindReplyContacts,followReplyEdge} from './reply-preview.mjs';
+import {mountReply,bindReplyContacts,followReplyEdge,takeReplyReturn,trackReply} from './reply-preview.mjs';
 import {placeActions} from './action-shade.mjs';
 import {emojiPicker,reactions,emojiSize} from './emoji-conversation.mjs';
 import {reactionsReleased} from './reaction-release.mjs';
@@ -326,7 +326,6 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
     if(!e.isPrimary||e.button!==0||covered()||document.hidden)return;
     const button=surface(e),id=ids.get(button),item=records.get(id);
     if(!item||button!==item.trigger)return;
-    returns.get(button)?.cancel();
     const mine=item.row.dataset.sender==='self'||item.row.dataset.mine==='true';
     drag={button,id,top:scroll.scrollTop,pointer:e.pointerId,x:e.clientX,y:e.clientY,dir:mine?-1:1};
     try{e.target.setPointerCapture(e.pointerId);}catch{cancel();return;}
@@ -345,14 +344,15 @@ export function chatTools({heading,name,scroll,signal,group=false,reactionReques
       clearTimeout(timer);
       clearPan?.();
       drag.sliding=true;
+      drag.carry=takeReplyReturn(drag,returns);
       button.dataset.swipe=dir===1?'right':'left';
     }
-    const distance=dx<=56?Math.max(0,dx):56+28*(1-Math.exp(-(dx-56)/28));
+    const distance=trackReply(drag,dx);
+    if(distance===undefined)return;
     if(drag.ready!==(distance>=52)){
       drag.ready=distance>=52;
       button.dataset.ready=String(drag.ready);
     }
-    button.style.transform='translate3d('+distance*dir+'px,0,0)';
   }
   scroll.addEventListener('pointermove',track,{passive:true,signal});
   scroll.addEventListener('pointerup',e=>{

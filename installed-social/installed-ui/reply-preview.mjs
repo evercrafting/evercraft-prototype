@@ -86,3 +86,26 @@ export function followReplyEdge(scroll,drag,cancel){
   if(!drag.sliding&&Math.abs(top-drag.top)>5)cancel();
   else drag.top=top;
 }
+
+// Touching a returning message should not stop its motion. Only transfer
+// the live displacement once a new horizontal gesture has won the contact.
+export function takeReplyReturn({button,dir},returns){
+  const motion=returns.get(button);
+  if(!motion)return 0;
+  const shift=new DOMMatrix(getComputedStyle(button).transform).e;
+  motion.cancel();
+  returns.delete(button);
+  return Math.max(0,shift*dir);
+}
+
+// Keep the inherited offset inside the same 84px limit. Only fresh travel
+// counts toward activation, even when two short swipes overlap.
+export function trackReply(drag,dx){
+  const travel=dx<=56?Math.max(0,dx):56+28*(1-Math.exp(-(dx-56)/28));
+  const carry=drag.carry;
+  const offset=dx<0?Math.max(0,carry+dx):travel+carry*(1-travel/84);
+  if(offset===drag.distance)return;
+  drag.distance=offset;
+  drag.button.style.transform='translate3d('+offset*drag.dir+'px,0,0)';
+  return travel;
+}
