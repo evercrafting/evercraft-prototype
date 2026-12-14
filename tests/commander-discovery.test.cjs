@@ -77,3 +77,53 @@ test("One stable proactive lead can surface a genuinely different evidenced plan
   assert.deepEqual(Array.from(merged,r=>r.card.n),["a","b","d","c"]);
   for(const key of Object.keys(local))delete local[key];
 });
+
+test("A played legacy Kaalia starter is adopted even if its kind never changed",()=>{
+  const kaalia={...basic,oid:"oracle-kaalia",s:"kaalia-of-the-vast",n:"Kaalia of the Vast",sid:"19e15aee-fdab-4c2b-8e6e-630c69015c4e"};
+  local[kaalia.s]=kaalia;
+  env.N.lists={kaalia:{cards:{plains:7}}};
+  const draft={id:"kaalia",kind:"sample",cmd:[kaalia.s],cards:{plains:7}};
+  env.h.decks={kaalia:draft,lab:{kind:"test",cmd:[kaalia.s]},shed:{kind:"showcase",cmd:[kaalia.s]}};
+  const alternate={...kaalia,s:"kaalia-alternate",n:"Alternate display",sid:"alternate-print"};
+  assert.equal(env.commanderBrowseRows([kaalia],{context:env.commanderDeckContext()}).length,1);
+  draft.cards={plains:8};
+  assert.equal(env.commanderBrowseRows([alternate],{context:env.commanderDeckContext()}).length,0);
+  assert.equal(env.commanderBrowseRows([alternate],{context:env.commanderDeckContext(),excludeUsed:false}).length,1);
+  draft.cards={plains:7};draft.run={manual:true};
+  assert.equal(env.commanderBrowseRows([kaalia],{context:env.commanderDeckContext()}).length,0);
+  env.h.decks={legacy:{kind:"built",cmd:["19e15aee-fdab-4c2b-8e6e-630c69015c4e"],cards:{plains:8}}};
+  assert.equal(env.commanderBrowseRows([alternate],{context:env.commanderDeckContext()}).length,0);
+  delete env.N.lists;delete local[kaalia.s];env.h.decks={};
+});
+test("Separate saved profiles cannot combine unrelated interests into a fake strong match",()=>{
+  const ctx={used:new Set(),mainboard:new Set(),themes:new Set(["Tokens","Sacrifice","Artifacts"]),
+    colors:new Set(["B"]), tribes:new Set(),profiles:[
+    {themes:new Set(["Tokens","Artifacts"]),tribes:new Set(),colors:"B"},
+    {themes:new Set(["Sacrifice"]),tribes:new Set(),colors:"W"}
+  ]};
+  const cards=[
+    {...basic,s:"color",n:"Color Match",oid:"oracle-color",ci:["B"],ot:"Flying"},
+    {...basic,s:"mix",n:"Cross-deck Mix",oid:"oracle-mix",ci:["B"],ot:"Sacrifice another creature: Create a 1/1 token."},
+    {...basic,s:"coherent",n:"Coherent Strategy",oid:"oracle-coherent",ci:["B"],ot:"Whenever you cast an artifact, create a 1/1 token."}
+  ];
+  const rows=env.commanderBrowseRows(cards,{context:ctx});
+  assert.deepEqual(Array.from(rows,r=>r.card.s),["coherent","mix","color"]);
+  assert.equal(rows[2].personalized,false);
+});
+test("Explicit dismissal is Oracle scoped and never changes direct lookup",()=>{
+  env.h.prefs={commanderDismissals:["oracle:"+basic.oid]};
+  const alt={...basic,s:"reskin",n:"Reskin"};
+  const ctx=env.commanderDeckContext();
+  assert.equal(env.commanderBrowseRows([alt],{context:ctx}).length,0);
+  assert.equal(env.commanderBrowseRows([alt],{context:ctx,sort:"all",excludeUsed:false}).length,1);
+  delete env.h.prefs;
+});
+
+test("An explicitly confirmed plan stays a preference even before recalculation",()=>{
+  env.h.decks={saved:{kind:"built",cmd:[],cards:{},planOk:true,plan:"Artifacts",status:"stale",
+    run:{manual:true,plan:"Spellslinger"}}};
+  const context=env.commanderDeckContext();
+  assert(context.themes.has("Artifacts"));
+  assert(!context.themes.has("Spells"));
+  env.h.decks={};
+});

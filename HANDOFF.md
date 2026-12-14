@@ -1,3 +1,7 @@
+## Commander discovery: adopted deck identity and strategic relevance
+
+The existing Home and Directory discovery ranker excludes built commanders by Oracle identity, with saved-printing and legacy name fallbacks. Modified or manually analyzed legacy sample decks count as adopted; untouched starter showcases do not supply preferences. Mechanical fit is compared against a single saved strategy, so unrelated decks cannot inflate a match. Exact color is a tie-breaker; it is not a personalized recommendation by itself. Explanations and reversible, device-local "Hide from For You" live in card details, while search and All retain cards. New defaults to released eligible cards; confirmed previews remain in the explicit Preview filter. No Popular tab or EDHREC weighting. See the Commander Discovery acceptance notes for tests and follow-up limitations.
+
 ## Finish the paired Directory category rails and match count
 
 `work/directory-fit-count` replaces the boxed number beside Fits my decks with a quiet inline count. The accessible name explains that the count is cards, not the separate selection count of decks. Cards and Commanders now share one secondary rail style instead of letting the old Cards-only transparent border and legacy type override compete. Keep the existing layout, artwork, search, grid and query paths. Availability, matching, filter state, browsing categories and deck selection remain unchanged. Verify the real count with a saved analyzed fixture on both mobile browser engines.
