@@ -662,7 +662,7 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
 #dock .cap.tabs>.cap-in>a{width:100%}
 
 /* Smoked glass for the slide-out menu, with a dark fallback. */
-.dr-bg{background:rgba(var(--bg-rgb),.38)}
+.dr-bg{background:rgba(var(--bg-rgb),.62)}
 .drawer{
   background:rgba(var(--bg-rgb),.94);
   border-right-color:rgba(255,255,255,.13);
@@ -4123,3 +4123,45 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
   .up-browse-controls,.up-pager{gap:5px}
   .up-browse-controls select{font-size:.75rem}
 }
+
+/* A decorative direction cue never replaces the readable button name. */
+.up-pager .ec-action{display:flex;align-items:center;justify-content:center;gap:4px}
+.up-pager .ec-action-label{min-inline-size:0;white-space:normal;overflow-wrap:anywhere;font-weight:inherit}
+.ec-action-direction{display:inline-grid;place-items:center;flex:none;pointer-events:none}
+.up-pager .ec-action-direction svg{inline-size:12px;block-size:12px}
+
+/* Project Home's existing exact-printing recommendation cards as one compact
+   row, or as the familiar artwork grid when several matches are available. */
+.home-page .home-fit-list.home-fit-grid{
+  grid-template-columns:repeat(var(--home-fit-columns,3),minmax(0,1fr));
+  gap:10px;
+}
+.home-page .home-fit-grid:has(>li:nth-child(2):last-child){--home-fit-columns:2}
+.home-page .home-fit-grid>li,
+.home-page .home-fit-grid>li:has(>.release-reminder){display:flex;min-width:0;flex-direction:column;align-items:stretch}
+.home-page .home-fit-grid .home-fit-card{display:flex;flex-direction:column;align-items:stretch;gap:7px;text-align:start;padding:0;border:0}
+.home-page .home-fit-grid .release-reminder{align-self:flex-end;margin-top:auto}
+.home-page .home-fit-card .home-fit-warning{color:var(--soft);line-height:1.25}
+.primary-five.home-page :is(.home-recent,.home-discover,.home-coming,.home-fits)>.vh2>.link{
+  min-height:44px;font-size:var(--ec-type-secondary);color:var(--muted);
+}
+.primary-five.home-page :is(.home-recent,.home-discover,.home-coming,.home-fits)>.vh2>.link:focus-visible{color:var(--text)}
+
+/* The drawer owns one stationary material; only its menu entries scroll.
+   Hide the separate application dock while its controls are inactive. */
+.drawer[data-shell-overlay]{
+  /* Keep text legible when a device reports blur support but does not paint it. */
+  --ec-glass-opacity:.94;
+  overflow:hidden;
+  isolation:isolate;
+  padding-bottom:0;
+}
+.drawer>.dr-top{flex:none}
+.drawer>.dr-scroll{
+  flex:1 1 auto;
+  min-block-size:0;
+  overflow:auto;
+  overscroll-behavior-y:contain;
+  padding-block-end:calc(var(--sab) + 16px);
+}
+body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}

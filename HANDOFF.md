@@ -1,3 +1,15 @@
+## Keep the mobile sidebar’s glass and controls on one plane
+
+`work/sidebar-dock-layer` gives the existing body-hosted menu one stationary glass plane and an inner scrolling list. The close action stays anchored; lower rows and Sign Out scroll above the safe area. Suppress paint of the underlying dock only while the drawer is present, and reuse the shared modal lock/focus trap so the closed drawer restores the same route, dock and focus. Existing menu actions, history and Explore stay unchanged. Verify rendered short/mobile viewports in both engines, exact native upgrade/rollback and public Pages separately.
+
+## Refine primary entry motion and quiet the Home recommendation shelf
+
+`work/primary-entry-polish` reuses the [shared caption and motion standard](docs/TYPOGRAPHY-MOTION.md). All five exact image assets and the 3:2 hero stay intact. Titles get one readable entrance on real destination visits; browsing changes, overlay returns and resumed reads do not animate. Home renders an existing card row for one match or the artwork grid for several, keeps the honest deck-fit and essential warning, and leaves full evidence in the existing card details. Explore, analysis, validation and storage are unchanged. Verify both mobile engines and exact same-profile worker rollback before Pages.
+
+## Complete the Upgrades pagination direction cues
+
+The exact #462 follow-up retains the existing Previous 5 and Next 5 labels, 44px targets, range and page transition behavior. Decorative existing chevrons supply direction without duplicating screen-reader names. No analyzer, synergies, pricing, or other layout changes. Verify the focused real Pager interaction on virtual Chromium/WebKit and installed rollback before serialized Pages publication.
+
 ## Refine Upgrades paging and reuse the card browsing workspace
 
 On exact #460 Pages main, `work/upgrades-shared-browse-controls` adds labeled Previous 5 / Next 5, quiet browsing actions, and a shared 3-column Grid/List Best Synergies view with bounded 12-card Show More, sort and release filters. It retains the analyzed snapshot, existing gallery, exact printing artwork, query/anchor and atomic draft. See [browse controls and roles](docs/BROWSE-CONTROLS.md). Audit equivalent layout controls across Directory, Decklist and New Releases without changing any unrelated primary action or app-wide theme. Verify mobile 320/390/430, exact shows/empty/layout/navigation, CI, and same-profile native upgrade/offline rollback before serialized Pages rollout.
