@@ -1,3 +1,9 @@
+## #383 and #386 — retain the emoji grid when changing skin tone
+
+The picker updates tone variants in place, preserving loaded pages, the selected category and the current scroll position. Escape dismisses the tone choices before closing the picker. Exact emoji searches retain the specified tone even when a pasted variant lacks a presentation selector. Recents preserve their original tone.
+
+Chromium reproduced the reset in both chats. Chromium and WebKit passed EVERCRAFT_TONE_POSITION=1 in tests/installed-group-dm.browser.cjs with zero scroll drift in both chats, plus both Home Screen security runs. Check native glyph fallback and touch on hardware. Keep the separate intake and protected service requirements under Release Desk 7694912417.
+
 ## #383 and #386 — keep the reaction list stable during synchronization
 
 The shared dialog now keeps each participant's row while their reaction is visible. Remote changes preserve the focused Remove control and use the current symbol. If the current user's reaction disappears, focus returns to Done. Closing or losing access clears the participant rows.

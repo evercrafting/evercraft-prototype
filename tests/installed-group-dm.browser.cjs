@@ -305,6 +305,59 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const b=await enter(friend,true,'Pixel 7');
   await b.screen.getByRole('button',{name:'Accept invitation'}).tap();
   await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
+  if(process.env.EVERCRAFT_TONE_POSITION==='1'){
+    const results=[];
+    for(const [user,kind] of [[b,'group'],[a,'direct']]){
+      const {screen,p}=user;
+      if(user===a){
+        await screen.getByRole('button',{name:'All group chats'}).tap();
+        await screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(screen);
+      }
+      await screen.getByRole('button',{name:'Choose emoji'}).tap();
+      const picker=screen.locator('.emoji-sheet[open]');
+      await picker.getByRole('button',{name:'People & Body',exact:true}).tap();
+      const grid=picker.locator('.emoji-grid');
+      await grid.evaluate(el=>el.scrollTop=el.scrollHeight);
+      await grid.locator('button').nth(120).waitFor();
+      const cell=grid.getByRole('button',{name:'old woman',exact:true});
+      await cell.evaluate(el=>el.scrollIntoView({block:'center'}));
+      const original=await cell.elementHandle();
+      const before=await grid.evaluate(el=>el.scrollTop);
+      assert(before>0);
+      await capture(user,kind+'-before');
+      const tone=picker.getByRole('button',{name:'Skin tone',exact:true});
+      await tone.tap();
+      await picker.getByRole('button',{name:'Medium dark skin tone',exact:true}).tap();
+      await p.waitForTimeout(150);
+      const after=await grid.evaluate(el=>el.scrollTop);
+      const retained=await original.evaluate(el=>el.isConnected&&el.textContent==='👵🏾');
+      console.log(kind,{before,after,retained});
+      await capture(user,kind+'-after');
+      results.push(retained&&Math.abs(after-before)<1);
+      if(!retained)continue;
+      assert.equal(await tone.getAttribute('aria-expanded'),'false');
+      await tone.tap();
+      assert.equal(await tone.getAttribute('aria-expanded'),'true');
+      await p.keyboard.press('Escape');
+      await picker.locator('.emoji-tones').waitFor({state:'hidden'});
+      assert(await tone.evaluate(el=>document.activeElement===el));
+      await cell.tap();
+      const draft=screen.locator('.chat-dock textarea');
+      assert.equal(await draft.inputValue(),'👵🏾');
+      await screen.getByRole('button',{name:'Choose emoji'}).tap();
+      await picker.locator('.emoji-all').waitFor();
+      await tone.tap();
+      await picker.getByRole('button',{name:'Default skin tone',exact:true}).tap();
+      assert.equal(await grid.locator('button').first().textContent(),'👵🏾');
+      await picker.getByPlaceholder('Search emojis').fill('🧔🏻‍♂');
+      await grid.locator('button').tap();
+      assert.equal(await draft.inputValue(),'👵🏾🧔🏻‍♂️');
+      console.log(kind,'recent kept its tone and pasted variant inserted fully qualified');
+    }
+    assert(results.every(Boolean),'Changing skin tone must keep the current page and scroll position');
+    return;
+  }
   if(process.env.EVERCRAFT_REGRAB==='1'){
     const layers=await b.screen.evaluate(screen=>{
       const drawer=document.querySelector('.drawer[data-shell-overlay]');

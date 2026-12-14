@@ -45,8 +45,11 @@ async function load(){
   for(const row of entries){
     terms.set(row,normalize(row[1]+' '+(aliases.get(row[0])||'')));
     for(const symbol of [row[0],...row[2]||[]]){
-      index.set(symbol,row);
-      index.set(symbol.replaceAll('️',''),row);
+      // A pasted sequence can omit presentation selectors. Index it by
+      // the fully qualified variant so the requested tone survives lookup.
+      const choice=[symbol,row[1]];
+      index.set(symbol,choice);
+      index.set(symbol.replaceAll('️',''),choice);
     }
   }
   return catalog={groups,entries,index,terms};
@@ -58,10 +61,18 @@ export function emojiPicker(host,signal){
   const search=add(head,'input','');
   search.type='search';search.placeholder='Search emojis';search.setAttribute('aria-label',search.placeholder);
   search.autocomplete='off';search.maxLength=48;
-  const tone=button(head,'👋','Skin tone',()=>{toneList.hidden=!toneList.hidden;});
+  const tone=button(head,'👋','Skin tone',()=>showTones(toneList.hidden));
   button(head,'×','Close emoji picker',()=>sheet.close());
   const toneList=add(sheet,'div','emoji-tones');
-  toneList.hidden=true;
+  function showTones(open){
+    toneList.hidden=!open;
+    tone.setAttribute('aria-expanded',String(open));
+  }
+  showTones(false);
+  sheet.oncancel=e=>{
+    if(toneList.hidden)return;
+    e.preventDefault();showTones(false);tone.focus({preventScroll:true});
+  };
   const label=add(sheet,'strong','emoji-label');label.setAttribute('aria-live','polite');
   const grid=add(sheet,'div','emoji-grid');
   const tabs=add(sheet,'div','emoji-tabs');
@@ -82,35 +93,49 @@ export function emojiPicker(host,signal){
     if(!value||!emoji.test(value))return;
     history=[value,...history.filter(v=>v!==value)].slice(0,24);save();
   }
+  // Tone is a display preference, not a new search. Keep the mounted
+  // pages, scroll position, exact pasted sequences and recents intact.
+  const variants=new Map();
+  function paint(choice,row){
+    const symbol=toned(row),fallback=!recognized(symbol);
+    choice.textContent=fallback?row[1]:symbol;
+    choice.classList.toggle('emoji-name',fallback);
+  }
+  function syncTone(){
+    tone.textContent='👋'+tones[tint];
+    [...toneList.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tint)));
+  }
   tones.forEach((v,i)=>button(toneList,'👋'+v,['Default','Light','Medium light','Medium','Medium dark','Dark'][i]+' skin tone',()=>{
-    tint=i;save();toneList.hidden=true;draw();
+    showTones(false);tone.focus({preventScroll:true});
+    if(tint===i)return;
+    tint=i;save();syncTone();
+    for(const [choice,row] of variants)paint(choice,row);
   }));
   function draw(){
     const {groups,entries,index,terms}=catalog;
     const q=search.value.trim().toLowerCase();
     const names=['Recent',...Object.keys(groups)];
     const words=normalize(q).trim().split(/\s+/);
-    const recent=history.filter(v=>index.has(v)).map(v=>[v,index.get(v)[1]]);
+    const recent=history.map(v=>index.get(v)).filter(Boolean);
     const exact=index.get(q);
-    const rows=exact?[[exact[2]?.includes(q)?q:exact[0],exact[1]]]:
+    const rows=exact?[exact]:
       q?entries.filter(row=>words.every(word=>terms.get(row).includes(word))):
       selected?groups[names[selected]]:entries;
     // Recents occupy the first few cells. Keep the complete library in the same scroll surface.
     const home=!selected&&!q;
-    tone.textContent='👋'+tones[tint];
-    [...toneList.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tint)));
+    syncTone();variants.clear();
     label.textContent=q?(rows.length?'Search results':'No emojis found'):names[selected];
     if(home)label.textContent=recent.length?'Recent':'All emojis';
     for(const [i,tab] of [...tabs.children].entries())tab.setAttribute('aria-pressed',String(!q&&i===selected));
     grid.replaceChildren();grid.scrollTop=0;
     function cell(parent,row){
-      const symbol=toned(row);
-      const fallback=!recognized(symbol);
-      const choice=button(parent,fallback?row[1]:symbol,row[1],()=>{
+      const choice=button(parent,'',row[1],()=>{
+        const symbol=toned(row);
         if(!choose||choose(symbol)===false){label.textContent='Message is full';return;}
         remember(symbol);sheet.close();
       });
-      if(fallback)choice.className="emoji-name";
+      paint(choice,row);
+      if(row[2])variants.set(choice,row);
     }
     if(home&&recent.length){
       for(const row of recent)cell(grid,row);
@@ -130,7 +155,7 @@ export function emojiPicker(host,signal){
   search.spellcheck=false;
   async function open(fn){
     const token=++rev;
-    choose=fn;search.value='';toneList.hidden=true;
+    choose=fn;search.value='';showTones(false);
     selected=0;
     sheet.showModal();
     label.textContent='Loading emojis…';
@@ -138,7 +163,7 @@ export function emojiPicker(host,signal){
     if(signal.aborted||!sheet.open||token!==rev)return;
     if(!tabs.children.length)['Recent',...Object.keys(catalog.groups)].forEach((name,i)=>{
       button(tabs,categories[i],name,()=>{
-        selected=i;search.value='';toneList.hidden=true;draw();
+        selected=i;search.value='';showTones(false);draw();
         tabs.children[i].scrollIntoView({block:'nearest',inline:'nearest'});
       });
     });
@@ -148,7 +173,7 @@ export function emojiPicker(host,signal){
   // Do not raise the system keyboard until the user explicitly taps search.
   sheet.autofocus=true;
   sheet.onclick=e=>{if(e.target===sheet&&e.clientY<sheet.getBoundingClientRect().top)sheet.close();};
-  sheet.onclose=()=>{if(!sheet.open){grid.replaceChildren();grid.onscroll=null;search.value='';choose=null;}};
+  sheet.onclose=()=>{if(!sheet.open){variants.clear();grid.replaceChildren();grid.onscroll=null;search.value='';choose=null;}};
   function attach(input,send){
     input.addEventListener('input',e=>{
       if(e.isComposing||!e.data||e.data.length>32||emojiSize(e.data)!=='one')return;
