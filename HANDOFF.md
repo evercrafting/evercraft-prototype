@@ -1,3 +1,7 @@
+## Keep Personal Library covers and search stable
+
+Use the exact existing commander cover and provenance; only the Personal Library rows bottom-align text and keep actions at top right. All five original 3:2 page banners share a lower-left artwork caption, clearing space below. Only the New Releases eyebrow moves briefly on true entry. Home uses its own accepted featured cover. The #449 search field is always live at a fixed size beside Sort. Same-result typing retains existing cover nodes, and optional route prewarming waits for idle rather than running on the entry task. First exact covers still load eagerly. [Library input and keyboard acceptance](docs/LIBRARY-ENTRY-ACCEPTANCE.md) includes browser/installed verification and the native accessory boundary.
+
 ## Unify upper navigation and background-only glass
 
 The work/upper-navigation-crystal branch starts from #450’s exact artwork tree. Follow [the shared shell and overlay architecture](docs/UPPER-NAVIGATION.md) for ownership and acceptance. The four scrolling primary routes use dark background-only crystal glass when artwork moves beneath the header; rest, Tools and deck context are charcoal. A direct-body mount helper preserves existing overlay order, focus and gesture contracts. Keep the five approved art sources, #449 search, bottom dock and account/Social ownership untouched. The release record must include rendered evidence and exact worker rollout/rollback.
