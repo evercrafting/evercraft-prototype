@@ -1,3 +1,9 @@
+## #383 and #386 — retain the emoji grid when changing skin tone
+
+The picker updates tone variants in place, preserving loaded pages, the selected category and the current scroll position. Escape dismisses the tone choices before closing the picker. Exact emoji searches retain the specified tone even when a pasted variant lacks a presentation selector. Recents preserve their original tone.
+
+Chromium reproduced the reset in both chats. Chromium and WebKit passed EVERCRAFT_TONE_POSITION=1 in tests/installed-group-dm.browser.cjs with zero scroll drift in both chats, plus both Home Screen security runs. Check native glyph fallback and touch on hardware. Keep the separate intake and protected service requirements under Release Desk 7694912417.
+
 ## #386 — shared device nickname editor and pin action dismissal
 
 The nickname page now opens with the saved value after Back, supports Enter outside text composition, keeps failed edits for retry and offers explicit removal. Other tabs update the chat title without replacing an active draft. A conflicting save warns before replacing the newer value. This is a private device alias, separate from the shared group name. The full journey also exposed an unnecessary Unpin label change in a closing action menu. Only external pin changes now refresh that open action.
