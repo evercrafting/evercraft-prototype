@@ -1,3 +1,7 @@
+## Finish the paired Directory category rails and match count
+
+`work/directory-fit-count` replaces the boxed number beside Fits my decks with a quiet inline count. The accessible name explains that the count is cards, not the separate selection count of decks. Cards and Commanders now share one secondary rail style instead of letting the old Cards-only transparent border and legacy type override compete. Keep the existing layout, artwork, search, grid and query paths. Availability, matching, filter state, browsing categories and deck selection remain unchanged. Verify the real count with a saved analyzed fixture on both mobile browser engines.
+
 ## Finish the sticky Decklist category navigation
 
 `work/decklist-jump-refine` keeps the approved text-only rail, ivory mark, and grouping. It uses the shared graphite surface with one lower separator and no added backdrop. Readable type, stable category widths and a minimum-distance rail-only reveal keep full active labels visible. One deliberate tap owns vertical motion until arrival or manual input; intermediate groups no longer compete with the selected target. Reduced motion stays instant. Verify the real rail (rapid jumps, manual interruptions, last category, regroup, narrow and enlarged display), exact Pages cache assets and same-profile rollback. No deck or account data changes.

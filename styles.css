@@ -2590,9 +2590,6 @@ body.chrome .list-chrome .decklist-commander-art:has(> img[data-commander-cinema
 /* Directory controls belong to the scroll content, not the viewport. Only the
    shared app header/dock may cover content as it enters their reserved zones. */
 .directory-toolbar{margin:9px 0 5px;padding:0}
-.directory-toolbar .directory-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;border:0;border-radius:12px;gap:3px;padding:3px;background:#ffffff08}
-.directory-tabs button{color:var(--soft);border-radius:9px;transition:background-color var(--ec-motion-feedback),color var(--ec-motion-feedback)}
-.directory-tabs button.on{background:#ffffff24;color:var(--text);box-shadow:none}
 .directory-tools{display:flex;align-items:center;gap:6px;min-height:46px;margin-top:3px}
 .directory-tools .cxfit{flex:0 1 auto;min-height:44px;margin:0;padding-inline:10px;white-space:nowrap;font-size:13px}
 .directory-tools .cxfit svg{width:14px;height:14px}
@@ -2645,7 +2642,6 @@ body.chrome .list-chrome .decklist-commander-art:has(> img[data-commander-cinema
 .directory-filter-form p,.directory-filter-actions{grid-column:1/-1}
 .directory-filter-form p{font-size:12px;color:var(--soft);margin:2px 0}
 .directory-filter-actions{display:flex;justify-content:flex-end;gap:8px}
-@media(prefers-reduced-motion:reduce){.directory-tabs button{transition:none}}
 @media(min-width:620px){
   .directory-masthead,.directory-toolbar,.directory-section{max-width:690px;margin-inline:auto}
 }
@@ -3134,7 +3130,6 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 #decklist-results .decklist-selected>.open{outline:2px solid var(--chrome-accent);outline-offset:-2px}
 
 /* Directory only: all tile artwork is unobstructed; zoom lives in the detail sheet. */
-.directory-toolbar .directory-tabs button{padding:4px 5px;font-size:clamp(11px,3.2vw,14px);line-height:1.15;text-wrap:balance;white-space:normal}
 .directory-deck-button{display:inline-flex;align-items:center;gap:4px;font-weight:640}
 .directory-deck-button svg{width:13px;height:13px;flex:none}
 .directory-fit-status{margin:3px 2px 0;font-size:12px;line-height:1.35;color:var(--muted)}
@@ -3377,10 +3372,10 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
   transform:translate3d(0,0,0);
 }
 
-:root :is(.directory-toolbar .directory-tabs,.magic-screen .cards-surface .magic-tabs){
+:root .magic-screen .cards-surface .magic-tabs{
   border:var(--ec-control-stroke) solid transparent;border-radius:var(--ec-control-radius);
 }
-:root :is(.directory-toolbar .directory-tabs button.on,.magic-screen .cards-surface .magic-tabs a.on){
+:root .magic-screen .cards-surface .magic-tabs a.on{
   background:var(--ec-control-selected);box-shadow:none;
 }
 :root :is(#listmain,.adder,.discovery-deck-selector,.tool-workspace,.directory-page) .btn.pri:not(.danger){
@@ -3703,10 +3698,7 @@ input[type=search]::-webkit-search-decoration{display:none}
 .directory-discovery-modes{display:flex;gap:5px;margin:0 0 9px}
 .directory-discovery-modes a{flex:1;min-height:44px;display:grid;place-items:center}
 .commander-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:4px;margin-bottom:12px}
-.commander-tabs{display:flex;min-width:0;gap:3px}
 .commander-toolbar>[data-commander-layout]{min-height:44px;display:grid;place-items:center}
-.commander-tabs button{flex:1;min-width:0;min-height:44px;padding-inline:3px}
-.commander-tabs button[aria-pressed=true]{background:var(--raise);color:var(--text)}
 .commander-cards .directory-card{width:100%;color:var(--text)}
 .commander-cards small{color:var(--muted);overflow-wrap:anywhere}
 .commander-cards.directory-grid .directory-card{display:flex;flex-direction:column;align-items:stretch}
@@ -3954,9 +3946,6 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 }
 .directory-page .directory-discovery-modes{margin-block-end:6px}
 .directory-page :is(.directory-toolbar,.commander-toolbar){margin-block:7px 5px}
-.directory-page :is(.directory-tabs,.commander-tabs) :is(button,a){
-  font-size:var(--ec-type-secondary);font-weight:var(--ec-type-secondary-weight);line-height:1.18;
-}
 .directory-page .directory-heading{
   font-size:min(1.375rem,var(--ec-type-section));font-weight:var(--ec-type-section-weight);
 }
@@ -4439,7 +4428,7 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 
 /* Card Directory discovery follows New in Magic's shared control material.
    Keep these roles local to the Directory; other card-grid consumers differ. */
-.directory-page :is(.directory-discovery-modes,.directory-toolbar .directory-tabs,.commander-tabs){
+.directory-page :is(.directory-discovery-modes,.directory-category-rail){
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
   min-width:0;
@@ -4449,11 +4438,12 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   border-radius:var(--ec-control-radius);
   background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),.76);
 }
+.directory-page .directory-category-rail{margin:0}
 .directory-page .directory-surface .directory-discovery-modes{
   grid-template-columns:repeat(2,minmax(0,1fr));
   margin-block-end:8px;
 }
-.directory-page :is(.directory-discovery-modes,.directory-tabs,.commander-tabs)>:is(a,button){
+.directory-page :is(.directory-discovery-modes,.directory-category-rail)>:is(a,button){
   display:grid;
   place-items:center;
   min-width:0;
@@ -4471,7 +4461,7 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   font-weight:600;
   line-height:1.16;
 }
-.directory-page :is(.directory-discovery-modes,.directory-tabs,.commander-tabs)>
+.directory-page :is(.directory-discovery-modes,.directory-category-rail)>
 :is([aria-current="page"],[aria-selected="true"],[aria-pressed="true"]){
   background:var(--ec-control-selected);
   color:var(--text);
@@ -4504,9 +4494,10 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   background:var(--ec-control-selected);
   color:var(--text);
 }
-.directory-page .directory-tools .cxfit .n{
-  background:var(--ec-control-selected);
-  color:var(--soft);
+.directory-page .directory-tools .directory-match-count{
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
 }
 .directory-page .directory-deck-button{font-weight:600}
 .directory-page .commander-toolbar{
