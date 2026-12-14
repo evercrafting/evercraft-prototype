@@ -90,6 +90,46 @@ class ObserverTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Ambiguous"):
             watch.observe("commander", commander() + "<script>" + conflict + "</script>")
 
+    def test_listing_receipt_survives_no_change_outage_aging_and_rediscovery(self):
+        path = "/en/news/announcements"
+        first = watch.collect({}, BASE.__getitem__)
+        updated = announcement('<a href="/en/news/announcements/four">x</a>')
+        second = watch.collect(first, dict(BASE, **{path: updated}).__getitem__)
+        rows = second["pendingAnnouncements"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["listingSha256"], second["sources"]["announcements"]["sha256"])
+        previous = json.loads(json.dumps(second))
+
+        def interrupted(source):
+            if source == path:
+                raise TimeoutError("archive unavailable")
+            return BASE[source]
+
+        for fetch in (dict(BASE, **{path: updated}).__getitem__, interrupted,
+                      BASE.__getitem__, dict(BASE, **{path: updated}).__getitem__):
+            previous = watch.collect(previous, fetch)
+            self.assertEqual(previous["pendingAnnouncements"], rows)
+
+    def test_legacy_pending_delta_migrates_only_when_bound_to_archive(self):
+        path = "/en/news/announcements"
+        first = watch.collect({}, BASE.__getitem__)
+        updated = announcement('<a href="/en/news/announcements/four">x</a>')
+        old = watch.collect(first, dict(BASE, **{path: updated}).__getitem__)
+        rows = old.pop("pendingAnnouncements")
+        self.assertEqual(watch.collect(old, BASE.__getitem__)["pendingAnnouncements"], rows)
+        old["newAnnouncementUrls"].append(watch.ORIGIN + "/en/news/announcements/not-in-list")
+        with self.assertRaisesRegex(ValueError, "not in its recorded listing"):
+            watch.collect(old, BASE.__getitem__)
+
+    def test_corrupted_pending_receipt_remains_a_visible_failure(self):
+        path = "/en/news/announcements"
+        first = watch.collect({}, BASE.__getitem__)
+        second = watch.collect(first, dict(BASE, **{path: announcement(
+            '<a href="/en/news/announcements/four">x</a>')}).__getitem__)
+        second["pendingAnnouncements"][0]["listingSha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "Corrupt"):
+            watch.collect(second, BASE.__getitem__)
+
     def test_unrecognized_baseline_schema_fails(self):
         with self.assertRaisesRegex(ValueError, "schema"):
             watch.collect({"schemaVersion": 2}, BASE.__getitem__)

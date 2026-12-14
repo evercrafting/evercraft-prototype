@@ -1,3 +1,7 @@
+## Keep detected official format changes pending
+
+Existing official-format observation work (#492) records immutable first-listing receipts and keeps detected announcements pending across unchanged or failed polling, listing rollover and repeated sightings. That is detection only: a pending row is not article verification, format activation or permission to dequeue. The mandatory automatic Dec 14 acceptance requires the actual scheduled publisher, shared compatible application readers and verified public rollback, not this queue alone.
+
 ## Rules & Format Intelligence: official source observation
 
 This increment extends the existing six-hour rules-data job with a separate,

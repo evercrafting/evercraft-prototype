@@ -159,9 +159,56 @@ def observe(key, html):
     return result
 
 
+def announcement_receipt(url, observed_at, listing_sha):
+    if not isinstance(url, str) or not url.startswith(ORIGIN) or not NEWS.fullmatch(url[len(ORIGIN):]):
+        raise ValueError("Noncanonical pending announcement URL")
+    try:
+        stamp = datetime.fromisoformat(observed_at)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Invalid pending announcement timestamp") from exc
+    if stamp.utcoffset() != timezone.utc.utcoffset(stamp):
+        raise ValueError("Pending announcement timestamp must be UTC")
+    if not isinstance(listing_sha, str) or not re.fullmatch(r"[a-f0-9]{64}", listing_sha):
+        raise ValueError("Invalid listing fingerprint")
+    return {"url": url, "observedAt": observed_at, "listingSha256": listing_sha,
+            "receiptSha256": fingerprint([url, observed_at, listing_sha])}
+
+
+def retained_announcements(previous):
+    if "pendingAnnouncements" not in previous:
+        # Migrate only the prior per-run delta that can be bound to its
+        # actual stored listing. Never reinterpret old archive links as new.
+        listing = previous.get("sources", {}).get("announcements", {})
+        latest = previous.get("newAnnouncementUrls", [])
+        if not isinstance(latest, list):
+            raise ValueError("Invalid previous announcement delta")
+        if latest:
+            links = listing.get("links")
+            if not isinstance(links, list) or any(url not in links for url in latest):
+                raise ValueError("Previous announcement not in its recorded listing")
+            if fingerprint(links) != listing.get("sha256"):
+                raise ValueError("Previous listing fingerprint does not match")
+        rows = [announcement_receipt(url, listing.get("lastVerifiedAt"), listing.get("sha256"))
+                for url in latest]
+    else:
+        rows = previous["pendingAnnouncements"]
+    if not isinstance(rows, list):
+        raise ValueError("Invalid pending announcement queue")
+    indexed = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("Invalid pending announcement receipt")
+        expected = announcement_receipt(row.get("url"), row.get("observedAt"), row.get("listingSha256"))
+        if row != expected or row["url"] in indexed:
+            raise ValueError("Corrupt or duplicated pending announcement receipt")
+        indexed[row["url"]] = expected
+    return indexed
+
+
 def collect(previous, fetch=download, now=None):
     if not isinstance(previous, dict) or (previous and previous.get("schemaVersion") != 1):
         raise ValueError("Unrecognized source-observation schema")
+    pending = retained_announcements(previous)
     current = {"schemaVersion": 1, "checkedAt": now or datetime.now(timezone.utc).isoformat(timespec="seconds"),
                "sources": {}, "changedSources": [], "newAnnouncementUrls": [], "failedSources": []}
     for key, path in SOURCES.items():
@@ -181,6 +228,11 @@ def collect(previous, fetch=download, now=None):
             current["changedSources"].append(key)
         if key == "announcements":
             current["newAnnouncementUrls"] = sorted(set(result["links"]) - set(prior["links"]))
+            for url in current["newAnnouncementUrls"]:
+                pending.setdefault(url, announcement_receipt(url, result["lastVerifiedAt"], result["sha256"]))
+    # A listing observation or unchanged rerun does not acknowledge an
+    # authoritative article or publication; only a future protected stage can.
+    current["pendingAnnouncements"] = [pending[url] for url in sorted(pending)]
     return current
 
 
@@ -197,7 +249,8 @@ def main():
               + ", ".join(result["failedSources"]))
     if result["changedSources"] or result["newAnnouncementUrls"]:
         print("::notice::Official format source observation changed. Review effective dates before activation.")
-    print(json.dumps({key: result[key] for key in ("changedSources", "newAnnouncementUrls", "failedSources")}))
+    print(json.dumps({**{key: result[key] for key in ("changedSources", "newAnnouncementUrls", "failedSources")},
+                      "pendingAnnouncementCount": len(result["pendingAnnouncements"])}))
 
 
 if __name__ == "__main__":
