@@ -617,6 +617,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     assert.equal(await b.screen.locator('.social-scrollbox').evaluate(el=>el.scrollTop),0);
     return;
   }
+  // A tap can resolve before the invitation response has seeded the thread.
+  await b.screen.getByRole('button',{name:'Friday Pod'}).waitFor();
   const cardURL='https://scryfall.com/card/ltr/19/gandalf-the-white';
   const wrapped='Try this one ('+cardURL+').';
   const linkPreviews=process.env.EVERCRAFT_LINK_PREVIEWS==='1';

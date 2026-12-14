@@ -1,3 +1,7 @@
+## Wait for invitation acceptance before editing the test thread
+
+Under load the tap returned before the fixture had seeded group messages. Wait for the group button. Both engines passed direct and group live-link refresh. The WebKit security harness passed unchanged in isolation after a Scryfall fixture error. Only the fixture and handoff changed. Keep the existing authorization hold and verify on devices.
+
 ## Keep pagination direction cues on #463
 
 Repeat upgrade, shell and phone checks against #463. Prior Social acceptance and release holds still apply.
