@@ -13,6 +13,11 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         await useLocalLibrary(context,"Directory QA",{prefs:{cxView:"upcoming"}});
         await context.route(url=>url.origin!==new URL(server.base).origin,r=>r.abort());
         const page=await context.newPage();
+        const feedLoads=[];
+        page.on("request",req=>{
+          const u=new URL(req.url());
+          if(u.pathname.endsWith("/feed5.json"))feedLoads.push(u.href);
+        });
         await page.clock.setFixedTime(new Date("2026-12-13T12:00:00Z"));
         const read=selector=>page.locator(selector).first().evaluate(el=>{
           const style=getComputedStyle(el),{width,height,right}=el.getBoundingClientRect();
@@ -31,7 +36,35 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
           assert.equal(actual.background,selected.background,selector);
           assert(actual.height>=44,selector);
         }
-        await page.getByRole("tab",{name:"Upcoming Cards"}).tap();
+        const railSurface=selector=>page.locator(selector).evaluate(el=>{
+          const css=getComputedStyle(el),button=getComputedStyle(el.querySelector("button"));
+          const picked=getComputedStyle(el.querySelector('[aria-selected="true"],[aria-pressed="true"]'));
+          return [css.borderTopColor,css.borderTopWidth,css.borderRadius,css.padding,css.gap,
+            button.fontFamily,button.fontSize,button.fontWeight,button.lineHeight,button.padding,button.borderRadius,
+            picked.backgroundColor,el.getBoundingClientRect().height];
+        });
+        const cardRail=await railSurface(".directory-tabs");
+        const banner=page.locator(".directory-masthead");
+        const firstBanner=await banner.boundingBox();
+        const artwork=page.locator(".directory-hero img");
+        await artwork.evaluate(img=>img.decode());
+        const image=await artwork.elementHandle();
+        const currentSrc=await image.evaluate(img=>img.currentSrc);
+        assert(currentSrc);
+        const feedCount=feedLoads.length;
+        const stable=async()=>{
+          assert.deepEqual(await banner.boundingBox(),firstBanner,"primary artwork stays put");
+          assert.deepEqual(await railSurface(".directory-tabs"),cardRail,"selection doesn't shift secondary controls");
+          assert(await image.evaluate((img,src)=>img.isConnected&&img.complete&&img.naturalWidth>0&&img.currentSrc===src,currentSrc),
+            "category switches keep the original decoded hero image");
+          assert.equal(feedLoads.length,feedCount,"secondary category changes reuse the already loaded release feed");
+        };
+        for(const name of ["New Printings","Recently Released","Upcoming Cards","Recently Released","Upcoming Cards"]){
+          const tab=page.getByRole("tab",{name,exact:true});
+          await tab.tap();
+          await page.waitForFunction(label=>[...document.querySelectorAll('.directory-tabs [aria-selected="true"]')].some(n=>n.textContent===label),name);
+          await stable();
+        }
         assert.equal((await read(".directory-section .directory-grid")).background,"rgba(0, 0, 0, 0)");
         await page.getByRole("button",{name:"List view",exact:true}).tap();
         await page.locator(".directory-section .directory-list").waitFor();
@@ -47,14 +80,22 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         await page.locator(".directory-filter-form").waitFor({state:"hidden"});
         if(process.env.EVERCRAFT_QA_SCREENSHOTS) await page.screenshot({path:"/tmp/ec-discovery-cards-"+engine.name()+"-"+width+".png"});
         await page.getByRole("link",{name:"Commanders",exact:true}).tap();
+        await page.locator(".commander-tabs").waitFor({state:"visible"});
         const modes=await page.locator(".directory-discovery-modes").evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" "));
         assert.equal(modes.length,2,"two discovery mode columns");
         const commanderTabs=await read(".commander-tabs");
         for(const prop of ["background","sheen","radius"]) assert.equal(commanderTabs[prop],benchmark[prop],prop);
-        for(const label of ["For You","New","All"]){
+        assert.deepEqual(await railSurface(".commander-tabs"),cardRail,"both secondary rails share frame, type, state and height");
+        const commanderBanner=await banner.boundingBox();
+        const commanderHero=await artwork.elementHandle();
+        await commanderHero.evaluate(img=>img.decode());
+        for(const label of ["For You","New","All","New","For You"]){
           const tab=page.getByRole("button",{name:label,exact:true});
           await tab.tap();
           assert.equal(await tab.getAttribute("aria-pressed"),"true");
+          assert.deepEqual(await railSurface(".commander-tabs"),cardRail);
+          assert.deepEqual(await banner.boundingBox(),commanderBanner);
+          assert(await commanderHero.evaluate((img,src)=>img.isConnected&&img.complete&&img.naturalWidth>0&&img.currentSrc===src,currentSrc));
         }
         assert((await read(".commander-toolbar .directory-layout")).right<=width+1,"commander layout within toolbar");
         if(process.env.EVERCRAFT_QA_SCREENSHOTS) await page.screenshot({path:"/tmp/ec-discovery-commanders-"+engine.name()+"-"+width+".png"});
