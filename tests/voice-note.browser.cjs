@@ -71,6 +71,25 @@ const path=require('node:path');
         assert.deepEqual(await page.evaluate(()=>[track.readyState,calls]),['ended',0]);
         await page.evaluate(()=>window.ctx.close());
       }
+      for(const failure of ['throw','lost-event']){
+        await click('Record voice message');
+        await page.getByRole('button',{name:'Stop',exact:true}).waitFor();
+        await page.evaluate(mode=>{
+          const stop=MediaRecorder.prototype.stop;
+          MediaRecorder.prototype.stop=function(){
+            MediaRecorder.prototype.stop=stop;
+            if(mode==='throw')throw new DOMException('Recorder interrupted','InvalidStateError');
+            this.onstop=null;
+            return stop.call(this);
+          };
+        },failure);
+        await click('Stop');
+        assert.deepEqual(await page.evaluate(()=>[track.readyState,calls]),['ended',0]);
+        await page.getByText('Recording interrupted').waitFor({timeout:7000});
+        await page.getByRole('button',{name:'Record voice message',exact:true}).waitFor();
+        await page.evaluate(()=>window.ctx.close());
+      }
+      console.log('Failed stop and missing stop event both released the track without sending.');
       console.log('Late permission, mute and ended cleaned up without sending.');
       await click('Record voice message');await page.getByRole('button',{name:'Stop',exact:true}).waitFor();
       await page.waitForFunction(()=>document.querySelectorAll('rect[height]').length===48&&

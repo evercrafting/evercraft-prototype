@@ -210,7 +210,7 @@ export function mountVoice(root,{signal,send}){
   function clear(){
     const s=session;session=null;
     if(!s)return;
-    s.stopMeter?.();clearTimeout(s.limit);clearInterval(s.timer);s.controller.abort();
+    s.stopMeter?.();clearTimeout(s.finalize);clearTimeout(s.limit);clearInterval(s.timer);s.controller.abort();
     if(s.recorder?.state==='recording'){
       try{s.recorder.stop();}catch{/* An OS interruption may have already stopped it. */}
     }
@@ -250,6 +250,7 @@ export function mountVoice(root,{signal,send}){
       r.onerror=()=>{if(session===s)idle('Recording interrupted');};
       r.onstop=async()=>{
         if(session!==s)return;
+        clearTimeout(s.finalize);
         s.stopMeter?.();s.stopMeter=null;
         stream.getTracks().forEach(t=>t.stop());clearTimeout(s.limit);clearInterval(s.timer);
         if(!s.stopped)return idle('Recording interrupted');
@@ -279,8 +280,16 @@ export function mountVoice(root,{signal,send}){
         }catch{if(session===s)idle('Cannot play this recording');}
       };
       const stop=control(row,'Stop',()=>{
-        if(r.state!=='recording')return;
-        s.stopped=true;stop.remove();r.stop();stream.getTracks().forEach(t=>t.stop());
+        if(session!==s||s.stopped)return;
+        if(r.state!=='recording')return idle('Recording interrupted');
+        s.stopped=true;stop.remove();
+        clearTimeout(s.limit);clearInterval(s.timer);
+        s.stopMeter?.();s.stopMeter=null;
+        time.textContent='Preparing audio';
+        // Release the microphone immediately, even if the OS drops the final event.
+        s.finalize=setTimeout(()=>{if(session===s)idle('Recording interrupted');},5000);
+        try{r.stop();}catch{return idle('Recording interrupted');}
+        stream.getTracks().forEach(t=>t.stop());
       });
       r.start(1000);
       try{s.stopMeter=monitor(row,time,s.context,stream);}catch{/* Metering is optional. */}

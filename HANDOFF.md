@@ -2,6 +2,10 @@
 
 On #386 the direct and group removal screen now reuses the expandable forward preview. Empty or unchanged edits cannot be saved. EVERCRAFT_TEXT_FIXTURE=1 EVERCRAFT_REVISION_PREVIEW=1 in tests/installed-group-dm.browser.cjs reproduced offscreen removal and enabled invalid edits and verified the correction and cancellation in Chromium and WebKit. Only local fixtures exercised these gated actions. The older #386 cache labels are folded into a SHA256 prefix to keep the worker ID bounded. Recheck authorized paired clients and device behavior after review. Keep the #481 app key and release holds pending shared shell recovery.
 
+## Recover when voice recording cannot stop
+
+On work/social-conversation-state (#386), tests/voice-note.browser.cjs reproduced an uncaught stop exception in Chromium. Both a thrown stop and a missing final event now release the microphone, discard the recording and return to Record without sending. A generated stream passed both faults, cancellation, interruption, preview, seek and retry. Local WebKit had playback only. Verify on real devices and through protected private transport before enabling voice. No activation, push, migration or service change. Coordinate the restricted route through Release Desk 7691168747. Reconcile with the current Pages shell and verify additive rollback before release.
+
 ## Retain the #481 shell and steady artwork
 
 Check diagnostic identifier limits before upgrading, repeat saved deck and rollback verification, and preserve the independent Social review holds.
