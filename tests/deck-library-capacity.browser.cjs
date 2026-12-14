@@ -35,8 +35,9 @@ async function main() {
     const initialTiles = await count.count();
     const more = page.getByRole("button", { name: /Show more decks/ });
     if (!baseline) await more.waitFor();
-    await page.getByRole("button", { name: "Search decks", exact: true }).click();
     const input = page.getByRole("searchbox", { name: "Search decks" });
+    if (baseline) await page.getByRole("button", { name: "Search decks", exact: true }).click();
+    else await input.tap();
     const changeSearch = value => input.evaluate((element, query) => {
       element.value = query;
       element.dispatchEvent(new Event("input", { bubbles: true }));

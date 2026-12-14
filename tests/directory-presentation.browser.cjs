@@ -30,10 +30,11 @@ const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:18577/";
  const layout=await page.evaluate(()=>{
    const bounds=selector=>document.querySelector(selector).getBoundingClientRect();
    const art=bounds(".directory-hero img"),bar=bounds("#app>.bar"),head=bounds("#cards-title");
-   return {art:art.height,visibleWithHeader:art.bottom-bar.bottom,titleBelowHeader:head.top-bar.bottom,fill:getComputedStyle(document.querySelector(".directory-hero img")).objectFit};
+   return {art:[art.width,art.height],gapAbove:art.top-bar.bottom,gapBelow:head.top-art.bottom,fill:getComputedStyle(document.querySelector(".directory-hero img")).objectFit};
  });
- if(engine==="webkit"){assert(layout.visibleWithHeader>=98,JSON.stringify(layout));assert(layout.titleBelowHeader>50&&layout.titleBelowHeader<125,JSON.stringify(layout));}
- assert.equal(layout.fill,"cover");
+ assert(Math.abs(layout.gapAbove)<=1&&layout.gapBelow>=10&&layout.gapBelow<=16,JSON.stringify(layout));
+ assert(Math.abs(layout.art[0]/layout.art[1]-1.5)<.002);
+ assert.equal(layout.fill,"contain");
  const first=page.locator(".directory-card").filter({hasText:"Gargantos, the Endbringer"}).first();
  await first.waitFor();
  assert.equal(await first.locator("xpath=..").locator(".directory-enlarge").count(),0);
