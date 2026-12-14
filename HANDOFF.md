@@ -2218,3 +2218,9 @@ Deck Overview reuses the shared graphite palette without changing the commander-
 ## Use revision-bound card intelligence
 
 Manual analysis records the existing engine’s reviewed roles and supported card interactions for its exact saved deck and catalog inputs. The card viewer shows current evidence only: a draft, unreconciled prior run or changed catalog cannot present stale roles, and historical runs are kept. Move repeated browse captions into contextual details without introducing a second ranking engine or modifying score weights. Verify no generic empty prompt, trusted exact interaction fixtures using Gisa, Gandalf and Kaalia, stale suppression, reanalysis and shared viewer behavior.
+
+## Consolidate individual release reminders in Card Details
+
+The release-viewer candidate keeps the existing release subscription IDs and committed storage, product controls, delivery policy and calendar. A preview's toggle is adjacent to its verified release details; failure cannot expose a false saved state. A released alternate printing does not inherit the preview's reminder. Card Previews no longer repeats Secret Lair; the dedicated tab and legacy direct link remain. Expanded results share normal Directory progressive continuation and preserve mounted tiles. The artwork itself is a keyboard/touch-accessible fullscreen target with the same viewer and return workflow. Preserve the standalone status sampler and approved artwork. Test both native-browser engines, in-app due delivery and date changes with synthetic fixtures, exact shell installation/rollback, and existing shared viewer regressions before publishing.
+
+Release calendar and inbox deep links use the stored release ID, not the name-indexed feed or rolling browse window. This preserves the exact printing even when a same-name printing is visible instead or after the reveal ages out. Changing printings cannot transfer another printing’s reminder or preview status.
