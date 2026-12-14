@@ -1,3 +1,7 @@
+## Retain the #481 shell and steady artwork
+
+Check diagnostic identifier limits before upgrading, repeat saved deck and rollback verification, and preserve the independent Social review holds.
+
 ## Return from message actions directly to the conversation
 
 On #386, Forward, Edit and Remove originate in the timeline. Closing these actions now skips the unrelated details page. Forwarding shows existing usernames when supplied, disables indistinguishable choices and supports retry after a directory error. EVERCRAFT_FORWARD_PREVIEW=1 reproduced identical names and the wrong back destination in direct and group chats. Chromium and WebKit verified the fix, whole text delivery and stable retry identity on intercepted requests. Repeat with authorized participants after independent review. #480 still exceeds both diagnostic bounds. Preserve the existing release holds.
@@ -437,6 +441,10 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Keep the enlarged preview backdrop and primary artwork steady
+
+`work/steady-preview-art` keeps the Directory and New Releases fullscreen matte opaque until the existing decoded-card handoff, and keeps the matte opaque when any card is zoomed. Card movement, focus, printing selection, swipe history, prices and saved data retain their existing contracts. Primary-page idle warmup selects and decodes the same viewport/DPR rendition as the visible banner, one route at a time after the active image, without blocking route rendering. No artwork, shell geometry, status-edge sampler or native blur policy changes.
 
 ## Restore the Deck Overview commander-card thumbnail and credit placement
 
