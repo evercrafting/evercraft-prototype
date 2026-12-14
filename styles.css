@@ -4364,3 +4364,18 @@ html[data-ec-fg-mode="D"] [data-ec-fg-backface]{backface-visibility:visible!impo
 .analysis-screen .analysis-method{min-block-size:var(--ec-control-touch,44px)}
 header[data-shell-chrome="deck"]:has(+.analysis-screen) .bar-title{min-inline-size:0}
 header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+/* Shared card details: a single release action and the artwork itself opens inspection. */
+.cdsheet #cdimg{position:relative}
+.cdsheet .card-art-inspect{position:absolute;inset:0;width:100%;border:0;border-radius:inherit;background:none;cursor:zoom-in}
+.cdsheet #cdimg:not(:has(img)) .card-art-inspect{display:none}
+.cdsheet .card-art-inspect:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.card-release-info.directory-preview-notice{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;margin-block:8px}
+.card-release-info.directory-preview-notice>div{display:grid;gap:2px;flex:1 1 90px;min-width:0}
+.card-release-info .card-release-toggle{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 10px;font-size:13px;white-space:nowrap;background:var(--deck-action-surface,#282c30);border:1px solid #3c4147;border-radius:12px;color:var(--text);font-weight:550}
+.card-release-info .card-release-toggle span{color:inherit}
+.card-release-info .card-release-toggle svg{width:15px;height:15px}
+.card-release-info .card-release-toggle[aria-pressed="true"]{color:#a8d5c0;background:#25332f;border-color:#425c51}
+.magic-screen .magic-preview-results.directory-grid{grid-auto-rows:auto}
+.magic-screen .magic-preview-heading:has(.magic-see-all){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.magic-screen .magic-see-all{display:inline-flex;min-height:44px;align-items:center;white-space:nowrap}
+.magic-screen .magic-feed-controls:has(.magic-see-all){flex-wrap:wrap;justify-content:flex-end}
