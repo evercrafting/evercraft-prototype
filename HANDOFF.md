@@ -1,3 +1,7 @@
+## Social on the original New Releases search standard · #386
+
+Preserve #448 artwork, #449 shared search, keyboard focus and the compact diagnostics identifier. Verify rendered search and offline launch on both profiles before release. Existing holds remain.
+
 ## Directory Search compatibility on #386
 
 Retain #447 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
@@ -323,6 +327,14 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Restore the original New Releases search appearance throughout EverCraft
+
+The visual standard is the original New Releases search: #435, #437 and #439 share the same near-black fill, subdued one-pixel edge, 14px corners and muted magnifier. Use that shared paint without replacing the active field, shrinking tap targets or losing #447's touch and hardware-keyboard behavior. Keep keyboard-time header isolation and all #448 artwork intact. Verify the historical rendered comparator, 320/390/430 mobile browsers, existing Social and deck/printing flows and exact PWA upgrade/rollback. Physical iOS compositor verification is separate.
+
+## Apply the three approved primary-route paintings
+
+Three exact owner-approved masters and their delivery renditions are recorded in [Primary route artwork](docs/APPROVED-PRIMARY-ARTWORK.md). New Releases, Card Directory and Library each have a single native-aspect, full-bleed art plane reaching the status area. A localized scrim protects white status text, the action row retains shared 10px frost, and the bottom fades gently into charcoal. Existing title, search and category landmarks retain their baseline vertical positions, including installed safe-area views. Home and Tools are not changed. Use the mobile Chromium/WebKit pixel checks in `tests/approved-primary-artwork.browser.cjs` (with Playwright and pngjs available) to verify first paint, reloads, route switches, and content geometry. Confirm foreground keyboard/scroll after #447, and exact Pages runtime/rollback before reporting live.
 
 ## Match Card Directory search and isolate primary navigation during software-keyboard opening
 
