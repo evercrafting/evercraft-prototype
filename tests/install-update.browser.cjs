@@ -180,7 +180,7 @@ async function main() {
     await update(baseline);
     await page.goto(base + "#/analysis/gisa");
     assert.equal(await page.locator("#anrating").innerText(), scoreText);
-    await page.getByRole("heading", { name: "History", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Analysis History", exact: true }).waitFor();
     await page.goto(base + "#/settings");
     assert.equal(await page.locator('[data-pref="budget"]').inputValue(), "20");
     await page.goto(base + "#/list/gisa");

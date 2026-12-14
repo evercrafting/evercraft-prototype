@@ -21,10 +21,10 @@ async function verify(engine,device,width){
     const masthead=await page.locator(".magic-original-art img").evaluate(async image=>{
       await image.decode();
       const bar=document.querySelector("#app>.bar"), art=image.getBoundingClientRect();
-      return {visible:art.bottom-bar.getBoundingClientRect().bottom,fit:getComputedStyle(image).objectFit};
+      return {ratio:art.width/art.height,gap:art.top-bar.getBoundingClientRect().bottom,fit:getComputedStyle(image).objectFit};
     });
-    assert.ok(masthead.visible>=77,JSON.stringify(masthead));
-    assert.equal(masthead.fit,"cover");
+    assert(Math.abs(masthead.ratio-1.5)<.002&&Math.abs(masthead.gap)<=1,JSON.stringify(masthead));
+    assert.equal(masthead.fit,"contain");
     assert.equal(await page.locator(".magic-screen #adminurl").count(),0);
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).feed.admin.length),1);
     await page.locator(".magic-feature").waitFor();

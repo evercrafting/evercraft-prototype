@@ -1,0 +1,111 @@
+[
+  {
+    "id": "79883468-a37c-4894-8d05-6a4d150b7d59",
+    "object": "card",
+    "oracle_id": "c3974ec7-7af0-4b65-baf6-4c1c4fe8a5c4",
+    "name": "Ajani, Strength of the Pride",
+    "type_line": "Legendary Planeswalker — Ajani",
+    "oracle_text": "+1: You gain life equal to the number of creatures you control plus the number of planeswalkers you control.\n−2: Create a 2/2 white Cat Soldier creature token named Ajani's Pridemate with \"Whenever you gain life, put a +1/+1 counter on this token.\"\n0: If you have at least 15 life more than your starting life total, exile Ajani and each artifact and creature your opponents control.",
+    "colors": [
+      "W"
+    ],
+    "scryfall_uri": "https://scryfall.com/card/m20/2/ajani-strength-of-the-pride?utm_source=api",
+    "artist": "Chris Rallis",
+    "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/7/9/79883468-a37c-4894-8d05-6a4d150b7d59.jpg?1783933034",
+      "normal": "https://cards.scryfall.io/normal/front/7/9/79883468-a37c-4894-8d05-6a4d150b7d59.jpg?1783933034",
+      "large": "https://cards.scryfall.io/large/front/7/9/79883468-a37c-4894-8d05-6a4d150b7d59.jpg?1783933034"
+    },
+    "layout": "normal",
+    "set": "m20",
+    "collector_number": "2",
+    "all_parts": [
+      {
+        "object": "related_card",
+        "id": "b0819e8e-fb7e-43c7-a7cf-d768f43193ac",
+        "component": "token",
+        "name": "Ajani's Pridemate",
+        "type_line": "Token Creature — Cat Soldier",
+        "uri": "https://api.scryfall.com/cards/b0819e8e-fb7e-43c7-a7cf-d768f43193ac"
+      }
+    ]
+  },
+  {
+    "id": "206c8529-56df-4ed9-97bc-6c9b5e2a04c4",
+    "object": "card",
+    "oracle_id": "2e420001-2b3d-4eb7-b01c-3a49d5e241c2",
+    "name": "Rabble Rousing",
+    "type_line": "Enchantment",
+    "oracle_text": "Hideaway 5 (When this enchantment enters, look at the top five cards of your library, exile one face down, then put the rest on the bottom in a random order.)\nWhenever you attack with one or more creatures, create that many 1/1 green and white Citizen creature tokens. Then if you control ten or more creatures, you may play the exiled card without paying its mana cost.",
+    "colors": [
+      "W"
+    ],
+    "scryfall_uri": "https://scryfall.com/card/snc/24/rabble-rousing?utm_source=api",
+    "artist": "Néstor Ossandón Leal",
+    "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/2/0/206c8529-56df-4ed9-97bc-6c9b5e2a04c4.jpg?1783923156",
+      "normal": "https://cards.scryfall.io/normal/front/2/0/206c8529-56df-4ed9-97bc-6c9b5e2a04c4.jpg?1783923156",
+      "large": "https://cards.scryfall.io/large/front/2/0/206c8529-56df-4ed9-97bc-6c9b5e2a04c4.jpg?1783923156"
+    },
+    "layout": "normal",
+    "set": "snc",
+    "collector_number": "24",
+    "all_parts": [
+      {
+        "object": "related_card",
+        "id": "3f03e9fe-cb71-498e-bf16-5af6af37a192",
+        "component": "token",
+        "name": "Citizen",
+        "type_line": "Token Creature — Citizen",
+        "uri": "https://api.scryfall.com/cards/3f03e9fe-cb71-498e-bf16-5af6af37a192"
+      }
+    ]
+  },
+  {
+    "id": "b0819e8e-fb7e-43c7-a7cf-d768f43193ac",
+    "object": "card",
+    "oracle_id": "9fcff433-c6f7-44c6-8279-04625703cb3e",
+    "name": "Ajani's Pridemate",
+    "type_line": "Token Creature — Cat Soldier",
+    "oracle_text": "Whenever you gain life, put a +1/+1 counter on Ajani's Pridemate.",
+    "power": "2",
+    "toughness": "2",
+    "colors": [
+      "W"
+    ],
+    "scryfall_uri": "https://scryfall.com/card/tm20/1/ajanis-pridemate?utm_source=api",
+    "artist": "Howard Lyon",
+    "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/b/0/b0819e8e-fb7e-43c7-a7cf-d768f43193ac.jpg?1783932857",
+      "normal": "https://cards.scryfall.io/normal/front/b/0/b0819e8e-fb7e-43c7-a7cf-d768f43193ac.jpg?1783932857",
+      "large": "https://cards.scryfall.io/large/front/b/0/b0819e8e-fb7e-43c7-a7cf-d768f43193ac.jpg?1783932857"
+    },
+    "layout": "token",
+    "set": "tm20",
+    "collector_number": "1"
+  },
+  {
+    "id": "3f03e9fe-cb71-498e-bf16-5af6af37a192",
+    "object": "card",
+    "oracle_id": "ffbc4833-01db-45f8-b8b4-c2e2c8235d0c",
+    "name": "Citizen",
+    "type_line": "Token Creature — Citizen",
+    "oracle_text": "",
+    "power": "1",
+    "toughness": "1",
+    "colors": [
+      "G",
+      "W"
+    ],
+    "scryfall_uri": "https://scryfall.com/card/tsnc/12/citizen?utm_source=api",
+    "artist": "Maria Poliakova",
+    "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/3/f/3f03e9fe-cb71-498e-bf16-5af6af37a192.jpg?1783922960",
+      "normal": "https://cards.scryfall.io/normal/front/3/f/3f03e9fe-cb71-498e-bf16-5af6af37a192.jpg?1783922960",
+      "large": "https://cards.scryfall.io/large/front/3/f/3f03e9fe-cb71-498e-bf16-5af6af37a192.jpg?1783922960"
+    },
+    "layout": "token",
+    "set": "tsnc",
+    "collector_number": "12"
+  }
+]

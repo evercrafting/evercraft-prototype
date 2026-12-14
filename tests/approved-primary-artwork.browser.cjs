@@ -1,106 +1,105 @@
-const { chromium,webkit,devices }=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
-const { serveHomeScreen,useLocalLibrary }=require('./support/local-home-screen.cjs');
-const fs=require('fs/promises'),assert=require('node:assert/strict'),widths=(process.env.EVERCRAFT_ARTWORK_WIDTHS||'320,390,430').split(',').map(Number),dpr=Number(process.env.EVERCRAFT_ARTWORK_DPR||1),cases={
- cards:['.directory-hero','.directory-masthead h1','#cq','.directory-tabs'],
- new:['.magic-original-art','.magic-title-row h1','#cq','.magic-tabs'],
- decks:['.library-original-art','#deck-library-title','#dq','.deck-masthead-row'],
- home:['.home-original-art','.hello h1'],
- tools:['.tools-original-art','.tools-hero h1']
-};
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const {PNG}=require(process.env.EVERCRAFT_PNGJS||'pngjs');
+const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs');
+const routes={home:['mountain-kingdom','#home-title'],new:['voyager','.magic-screen #cards-title'],cards:['forgotten-realm','#cards-title'],decks:['golden-athenaeum','#deck-library-title .deck-library-label'],tools:['eternal-forge','.tools-hero h1']};
+async function inspect(page,slug,title,width,save){
+  await page.locator('.primary-five-banner img').evaluate(im=>im.decode());
+  await page.evaluate(async()=>{await document.fonts.ready;await new Promise(requestAnimationFrame)});
+  const b=await page.evaluate(title=>{
+    const q=s=>document.querySelector(s), box=e=>{const p=e.getBoundingClientRect();return [p.x,p.y,p.width,p.height,p.bottom]};
+    const image=q('.primary-five-banner img'),screen=q('#app>main'),bar=q('#app>.bar'),frost=q('.primary-header-frost'),style=getComputedStyle(image);
+    const heading=q(title), type=getComputedStyle(heading),below=image.parentNode.nextElementSibling;
+    return {image:box(image),bar:box(bar),title:box(heading),typography:[type.fontFamily,type.fontSize,type.fontWeight],below:below&&box(below),screen:box(screen),scroll:screen.scrollHeight-screen.clientHeight,
+      pictures:screen.querySelectorAll('.primary-five-banner img').length,source:image.currentSrc,fit:style.objectFit,fx:style.filter,
+      position:style.position,above:image.parentNode.previousElementSibling&&image.parentNode.previousElementSibling.className,
+      glass:frost?getComputedStyle(frost).backdropFilter:null,glassShown:frost?getComputedStyle(frost).display:null,sharp:[...bar.querySelectorAll('.brand,.ib,.avbtn')].every(e=>getComputedStyle(e).filter==='none'&&getComputedStyle(e).backdropFilter==='none'),
+      credits:q('.tools-credits')&&box(q('.tools-credits')),tiles:q('.tools-grid')&&box(q('.tools-grid')),
+      tools:[...screen.querySelectorAll('.tools-tile')].map(tile=>{const head=getComputedStyle(tile.querySelector('h2')),body=getComputedStyle(tile.querySelector('p'));return [head.fontSize,head.fontWeight,body.fontSize]})};
+  },title);
+  assert.equal(b.pictures,1);
+  assert.equal(b.above,null,'In-flow art is the first ordinary page element');
+  assert.equal(b.image[2],width); assert(Math.abs(b.image[2]/b.image[3]-1.5)<.002);
+  assert(Math.abs(b.image[1]-b.bar[4])<=1,'Artwork starts immediately after safe-area navigation');
+  assert(b.below&&b.below[1]>=b.image[4]-1,'Controls and content begin below the picture');
+  assert(b.title[1]>b.image[1]&&b.image[4]-b.title[4]>=12&&b.image[4]-b.title[4]<=18&&Math.abs(b.title[0]-16)<=1,'The route title sits on the shared lower-left artwork baseline');
+  assert(b.fit==='contain'&&b.fx==='none'&&b.position==='static'&&b.sharp&&(slug==='eternal-forge'?b.glass===null:b.glass.includes('blur(16px)')&&b.glassShown==='none'));
+  assert.match(b.source,new RegExp('/img/primary-3x2/'+slug+'-(888|1290|1674)\\.webp$'));
+  if(save){
+    const a=PNG.sync.read(await page.screenshot({path:save,scale:'css'}));const sample=[];
+    for(let y=Math.ceil(b.image[1])+4;y<b.image[4]-4;y+=8)
+      for(let x=4;x<width-4;x+=8){const i=(a.width*y+x)*4; sample.push(.213*a.data[i]+.715*a.data[i+1]+.072*a.data[i+2]);}
+    const m=sample.reduce((x,y)=>x+y)/sample.length;
+    assert(sample.reduce((a,b)=>a+(b-m)**2,0)/sample.length>150,'Image was actually painted in the screenshot');
+  }
+  return b;
+}
 (async()=>{
-const server=await serveHomeScreen(()=>process.cwd());
-const browser=await (process.env.ENGINE==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']}));
-try{
-const dir=process.env.SHOTS;if(dir)await fs.mkdir(dir,{recursive:true});
-const expectedRoutes={
-  cards:{file:"forgotten-realm-",ratio:1448/1086},new:{file:"voyager-",ratio:1672/941},
-  decks:{file:"golden-athenaeum-",ratio:1672/941}
-};
-const unchanged={
-  home:"home-citadel.webp",tools:"deck-library.webp"
-};
-const before=process.env.EVERCRAFT_ARTWORK_BASELINE
-  ?new Map((await fs.readFile(process.env.EVERCRAFT_ARTWORK_BASELINE,"utf8")).split("\n").filter(x=>/^(320|390|430) /.test(x)).map(x=>{
-    const [width,route]=x.split(" ",2);return [width+":"+route,JSON.parse(x.slice(width.length+route.length+2))];
-  })):null;
-const scope=new URL(server.base).origin;
-const { PNG }=require(process.env.EVERCRAFT_PNGJS||'pngjs');
-async function capturePainting(page,width,route,path){
-  const image=PNG.sync.read(await page.screenshot({path,scale:'css',timeout:12000}));
-  const samples=[];
-  for(let y=16;y<65;y+=2)for(let x=0;x<width;x+=5){
-    const k=(y*image.width+x)*4;
-    samples.push(.213*image.data[k]+.715*image.data[k+1]+.072*image.data[k+2]);
-  }
-  const average=samples.reduce((a,b)=>a+b)/samples.length;
-  const variance=samples.reduce((a,b)=>a+(b-average)**2,0)/samples.length;
-  assert(variance>120,width+' '+route+' actually painted from behind status chrome: '+variance.toFixed(2));
-}
-for(const width of widths){
- const context=await browser.newContext({...devices['iPhone 13'],viewport:{width,height:width===320?568:width===390?844:932},deviceScaleFactor:dpr,reducedMotion:'reduce',serviceWorkers:'block'});
- await context.addInitScript(({width})=>{Object.defineProperty(navigator,'standalone',{value:true});window.__EC5_INSTALLED_LOCAL_SHELL=true;document.addEventListener('DOMContentLoaded',()=>document.documentElement.style.setProperty('--sat',(width===320?20:width===390?47:59)+'px'));},{width});
- await useLocalLibrary(context,'Banner QA');
- await context.route(url=>url.origin!==scope,r=>r.abort());
- const page=await context.newPage();page.setDefaultTimeout(15000);
- for(const [route,selectors] of Object.entries(cases)){
-  await page.goto(server.base+'#/'+route,{waitUntil:'domcontentloaded'});await page.locator(selectors[0]+' img.primary-artwork-image').waitFor({state:'visible'});
-  const numbers=await page.evaluate(async ([art,title,search,tray])=>{
-   const im=document.querySelector(art+' .primary-artwork-image');await im.decode();await document.fonts.ready;
-   const measure=s=>{const b=(s&&document.querySelector(s))?.getBoundingClientRect();return b?[...['x','y','width','height'].map(p=>Math.round(b[p]))]:null};
-   return {art:measure(art),raster:measure(art+' img'),title:measure(title),search:measure(search),tray:measure(tray),bar:measure('#app>.bar'),frost:measure('.primary-header-frost'),src:im.currentSrc.split('/').at(-1),size:[im.naturalWidth,im.naturalHeight],fit:getComputedStyle(im).objectFit,filter:getComputedStyle(im).filter,blur:getComputedStyle(document.querySelector('.primary-header-frost')).backdropFilter,sharp:[...document.querySelectorAll('#app>.bar .brand,#app>.bar .notify-bell,#app>.bar .avbtn')].every(el=>getComputedStyle(el).filter==='none'&&getComputedStyle(el).backdropFilter==='none'),paintings:document.querySelectorAll(art+' img').length,standalone:document.documentElement.classList.contains('ios-home-screen')};
-  },selectors);
-  const ref=before?.get(width+":"+route),expected=expectedRoutes[route];
-  if(ref)for(const key of ["title","search","tray","bar","frost"])
-    assert.deepEqual(route==="home"&&key==="title"?numbers[key].filter((_,i)=>i!==2):numbers[key],route==="home"&&key==="title"?ref[key].filter((_,i)=>i!==2):ref[key],width+" "+route+" retains "+key+" geometry");
-  assert(numbers.standalone&&numbers.sharp&&numbers.paintings===1&&numbers.blur.includes("blur(10px)"));
-  if(expected){
-    assert(numbers.src.startsWith(expected.file)&&numbers.fit==="contain"&&numbers.filter==="none");
-    if(width*dpr>896)assert.notEqual(numbers.src,expected.file+"896.webp","High-DPR uses the full native-width rendition");
-    assert(Math.abs(numbers.raster[3]-width/expected.ratio)<=1,width+" "+route+" keeps full source aspect ratio");
-    assert.equal(numbers.raster[0],0);
-    assert.equal(numbers.raster[2],width);
-    assert(numbers.raster[1]===0&&numbers.raster[3]>numbers.frost[3]+45,"The same painting continues from underneath glass into a substantial crisp portion");
-  }else{
-    assert.equal(numbers.src,unchanged[route]);
-    if(ref)assert.deepEqual(numbers.raster,ref.raster);
-  }
-  console.log(width,route,JSON.stringify(numbers));
-  if(expected)await capturePainting(page,width,route,dir&&dir+'/'+width+'-'+route+'.png');
-  if(expected&&width===390){
-    const fixed=await page.evaluate(async()=>{
-      const frame=document.querySelector("#app>.bar"), main=document.querySelector("#app>main.screen");
-      const origin=frame.getBoundingClientRect().top;
-      const controls=[...frame.querySelectorAll(".brand,.notify-bell,.avbtn")];
-      main.scrollTop=132;
-      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-      return {drift:frame.getBoundingClientRect().top-origin,moved:main.scrollTop,
-        noBlur:controls.every(el=>getComputedStyle(el).filter==="none"&&getComputedStyle(el).backdropFilter==="none")};
-    });
-    assert(fixed.moved>=100&&Math.abs(fixed.drift)<1&&fixed.noBlur,"Scrolling content leaves shared foreground controls anchored and sharp");
-    if(dir)await page.screenshot({path:dir+'/'+width+'-'+route+'-scroll.png',scale:"css",timeout:12000});
-  }
- }
- if(width===390){
-   const deck='.library-original-art img.primary-artwork-image';
-   const waitDeck=p=>p.locator(deck).evaluate(im=>im.decode());
-   for(let i=0;i<4;i++){
-     // Independent fresh document, then a true first-route deep link and a warm reload.
-     const fresh=await context.newPage();
-     await fresh.goto(server.base+'#/decks',{waitUntil:'domcontentloaded'});
-     await waitDeck(fresh); await capturePainting(fresh,width,'direct library '+i);
-     await fresh.reload({waitUntil:'domcontentloaded'});
-     await waitDeck(fresh); await capturePainting(fresh,width,'reloaded library '+i);
-     await fresh.close();
+ // DNS/TLS warm-up hints bypass Playwright request routing. Strip only
+ // speculative remote connects from synthetic fixture HTML; artwork, CSS,
+ // JS and the rendered content remain the exact candidate bytes.
+ const transform=(name,bytes)=>name==='/index.html'?
+   bytes.toString('utf8').replace(/<link\b(?=[^>]*\brel=["'](?:preconnect|dns-prefetch)["'])(?=[^>]*\bhref=["']https?:\/\/)[^>]*>/gi,''):bytes;
+ const server=await serveHomeScreen(()=>process.cwd(),{transform}); const origin=new URL(server.base).origin;
+ const mode=process.env.ENGINE||'chromium';
+ const browser=await (mode==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']}));
+ const folder=process.env.SHOTS;
+ if(folder)await fs.mkdir(folder,{recursive:true});
+ try{
+ for(const width of (process.env.EVERCRAFT_ARTWORK_WIDTHS||'320,390,430').split(',').map(Number)){
+   const {height,top}=width===320?{height:568,top:20}:width===390?{height:844,top:47}:{height:932,top:59};
+   const context=await browser.newContext({...devices['iPhone 13'],viewport:{width,height},deviceScaleFactor:Number(process.env.EVERCRAFT_ARTWORK_DPR||1),serviceWorkers:'block',reducedMotion:'reduce'});
+   await context.addInitScript(({top})=>{Object.defineProperty(navigator,'standalone',{value:true});window.__EC5_INSTALLED_LOCAL_SHELL=true;document.addEventListener('DOMContentLoaded',()=>document.documentElement.style.setProperty('--sat',top+'px'));},{top});
+   await useLocalLibrary(context,'Art QA'); await context.route(u=>u.origin!==origin,r=>r.abort());
+   const page=await context.newPage();
+   let sharedTypography;
+   for(const [route,[slug,title]] of Object.entries(routes)){
+     await page.goto(server.base+'#/'+route,{waitUntil:'domcontentloaded'});
+     const result=await inspect(page,slug,title,width,folder&&folder+'/'+width+'-'+route+'.png');
+     assert(parseFloat(result.typography[1])>=30&&parseFloat(result.typography[1])<=32,
+       "Primary headings stay in the compact readable size band");
+     assert(Number(result.typography[2])>=650&&Number(result.typography[2])<=700&&/Inter/i.test(result.typography[0]),
+       "Use the shared Inter title weight without changing the wordmark");
+     if(sharedTypography)assert.deepEqual(result.typography,sharedTypography,"primary headings share size, family and weight");
+     else sharedTypography=result.typography;
+     console.log(width,route,JSON.stringify(result));
+     if(route==='tools')assert(result.tools.length===3&&result.tools.every(([name,weight,copy])=>
+       parseFloat(name)>=16&&parseFloat(name)<=17&&Number(weight)===650&&parseFloat(copy)>=13&&parseFloat(copy)<=14),
+       "All Tools tiles share the legible name and supporting copy roles");
+     if(route==='tools'&&width>=390){
+       assert(result.scroll<=1,'Ordinary Tools fits without a scroll range');
+       assert(result.tiles[4]<=result.screen[4]&&result.credits[4]<=result.screen[4]);
+     }
+     if(route==='tools'&&width===320){
+       await page.locator('.tools-credits summary').click();
+       assert(await page.locator('#app>main').evaluate(m=>{m.scrollTop=100;return m.scrollTop>0}),'Small windows naturally scroll without disabling content');
+     }
    }
-   for(let i=0;i<8;i++){
-     await page.goto(server.base+'#/'+(i%2?'new':'cards'),{waitUntil:'domcontentloaded'});
-     await page.locator((i%2?'.magic-original-art':'.directory-hero')+' img.primary-artwork-image').waitFor();
-     await page.goto(server.base+'#/decks',{waitUntil:'domcontentloaded'});
-     await waitDeck(page); await capturePainting(page,width,'switched library '+i);
+   if(width===390){
+     for(const tool of ['scan','ask','stack']){
+       await page.locator('.tools-tile-'+tool).click();
+       await page.locator('.tool-workspace-'+tool).waitFor();
+       assert.equal(await page.locator('.primary-five-banner').count(),0);
+       await page.goBack(); await page.locator('.tools-grid').waitFor();
+     }
+     await page.goto(server.base+'#/new',{waitUntil:'domcontentloaded'});
+     const top=await page.locator('#app>.bar .bar-row').evaluate(e=>e.getBoundingClientRect().top);
+     await page.locator('#app>main').evaluate(e=>{e.scrollTop=370});
+     const position=await page.locator('#app>main').evaluate(e=>e.scrollTop);
+     assert(position>180);
+     const art=await page.locator('.primary-five-banner').evaluate(e=>e.getBoundingClientRect().top);
+     assert(art<top,'Art naturally scrolls behind unchanged fixed chrome');
+     assert.equal(await page.locator('#app>.bar .bar-row').evaluate(e=>e.getBoundingClientRect().top),top);
+     await page.goto(server.base+'#/home');await page.locator('#home-title').waitFor();
+     await page.goBack();
+     await page.locator('.magic-screen').waitFor();
+     assert.equal(await page.locator('#app>main').evaluate(e=>e.scrollTop),position,'Discovery route’s existing restoration survives the layout change');
+     await page.locator('.notify-bell').click();
+     await page.locator('.notification-sheet').waitFor();
+     assert.equal(await page.locator('.primary-header-frost:visible').count(),0,'Overlay does not inherit unrelated header frost');
    }
-   console.log('Library paint: 4 standalone direct navigations + 4 warm reloads + 8 route switches');
+   await context.close();
  }
- await context.close();
-}
-}finally{await browser.close();await server.close()}
+ }finally{await browser.close();await server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

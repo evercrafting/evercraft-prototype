@@ -3,7 +3,7 @@ const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playw
 
 async function main() {
   const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8174/";
-  const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] });
+  const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox",...(process.env.EVERCRAFT_FORGE_VECTOR==="1"?["--disable-webgl"]:[])] });
   try {
     const cases = [{ width: 390, reducedMotion: "no-preference" }, { width: 320, reducedMotion: "reduce" }];
     for (const { width, reducedMotion } of cases) {
@@ -67,7 +67,11 @@ async function main() {
           return Number(value.textContent) > 10 && Number(value.textContent) < Number(value.dataset.score);
         });
         assert.equal(await embers.count(), 24);
-        assert.ok(await page.locator(".analysis-fire").evaluate(canvas => canvas.width > 300), "live flame renderer initialized");
+        if(process.env.EVERCRAFT_FORGE_VECTOR==="1"){
+          assert.ok(await page.locator(".analysis-dial .forge-vector-fill").evaluateAll(nodes=>
+            nodes.length===2&&nodes.every(node=>getComputedStyle(node).display!=="none")));
+        }else{
+          assert.ok(await page.locator(".analysis-fire").evaluate(canvas => canvas.width > 300), "live flame renderer initialized");
         await page.waitForFunction(() => !!window.fireSeam);
         const seam=await page.evaluate(()=>window.fireSeam);
         assert.ok(seam[2]>20,"closed seam is lit");
@@ -81,6 +85,7 @@ async function main() {
         assert.ok(pixels[3] > 0,"filled arc emits fire");
         assert.equal(await glow.count(),0,"only the procedural flame is visible");
         await page.waitForFunction(() => Array.from(document.querySelectorAll(".forge-ember")).filter(node => Number(getComputedStyle(node).opacity) > .25).length >= 8);
+        }
         if (process.env.EVERCRAFT_FORGE_SCREENSHOT) await page.screenshot({ path: process.env.EVERCRAFT_FORGE_SCREENSHOT });
       } else {
         assert.equal(await page.locator(".analysis-fire").count(),0);
@@ -93,11 +98,11 @@ async function main() {
       assert.equal(await score.innerText(), final.toFixed(1));
       assert.equal(await page.locator("#analysis-score-arc").getAttribute("stroke-dasharray"), "100 100");
       assert.equal(await page.locator("#anbracket").innerText(), "3");
-      if (reducedMotion === "no-preference") {
+      if (reducedMotion === "no-preference" && process.env.EVERCRAFT_FORGE_VECTOR!=="1") {
         assert.equal(await glow.count(),0);
         const settled=await page.evaluate(()=>window.fireFrames);
         await page.waitForFunction(frames=>window.fireFrames>=frames+3,settled);
-        await page.getByRole("heading",{name:"History",exact:true}).scrollIntoViewIfNeeded();
+        await page.getByRole("heading",{name:"Analysis History",exact:true}).scrollIntoViewIfNeeded();
         await score.scrollIntoViewIfNeeded();
         const returned=await page.evaluate(()=>window.fireFrames);
         await page.waitForFunction(frames=>window.fireFrames>=frames+3,returned);
@@ -115,7 +120,7 @@ async function main() {
       assert.equal(await page.locator("#overview-score-arc").getAttribute("stroke-dasharray"), "100 100");
       assert.equal(await page.locator(".overview-fire-ring .charred-score-track path").count(), 7);
       const overviewCanvas = page.locator(".overview-fire-ring .analysis-fire");
-      if (reducedMotion === "no-preference") {
+      if (reducedMotion === "no-preference" && process.env.EVERCRAFT_FORGE_VECTOR!=="1") {
         await overviewScore.scrollIntoViewIfNeeded();
         const frames = await page.evaluate(() => window.fireFrames);
         await page.waitForFunction(previous => window.fireFrames >= previous + 3, frames);
@@ -155,7 +160,7 @@ async function main() {
         await page.getByRole("status").filter({hasText:"Analysis ready"}).first().waitFor({timeout:20000});
         assert.equal(await score.innerText(),final.toFixed(1));
 
-      } else {
+      } else if(reducedMotion==="reduce") {
         assert.equal(await overviewCanvas.count(), 0);
       }
       console.log(width + "px: " + reducedMotion + ", final " + final.toFixed(1) + ", bracket 3");

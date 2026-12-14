@@ -16,7 +16,7 @@ const now=Date.parse("2026-12-13T17:00:00Z");
 const deck=(id,cmd,opened)=>({id,name:"An intentionally long identical title for two decks",cmd:[cmd],
   cards:{[cmd]:1,plains:7},pr:{},newAt:{},runs:[],kind:"personal",status:"draft",visibility:"private",opened});
 async function run(base,engine,width,decks){
-  const browser=await engine.launch(engine===chromium?{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}:{});
+  const browser=await engine.launch(engine===chromium?{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]}:{proxy:{server:"http://127.0.0.1:9",bypass:"127.0.0.1,localhost"}});
   try{
     const ctx=await browser.newContext({...devices[engine===chromium?"Pixel 7":"iPhone 13"],
       viewport:{width,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
@@ -35,10 +35,19 @@ async function run(base,engine,width,decks){
     await page.clock.setFixedTime(new Date(now));
     await page.goto(base+"#/home",{waitUntil:"domcontentloaded"});
     await page.getByRole("heading",{name:"Home",exact:true}).waitFor();
-    const art=page.locator(".home-masthead img").first();
+    const art=page.locator(".home-page > .primary-five-banner img").first();
     await art.evaluate(img=>img.decode());
-    assert.match(await art.getAttribute("src"),/home/);
+    assert.match(await art.getAttribute("src"),/mountain-kingdom/);
     const discovery=page.locator(".home-discover");
+    await discovery.getByRole("link",{name:"Explore Commanders",exact:true}).waitFor();
+    assert.equal(await discovery.locator("#home-discover-title > a").count(),1);
+    assert.equal(await discovery.getByText("Find a new deck idea.",{exact:false}).count(),0);
+    assert.equal(await discovery.locator(".home-commander-grid button > small").count(),0);
+    if(process.env.EVERCRAFT_HOME_SHOTS){
+      await discovery.evaluate(el=>el.scrollIntoView({block:"center"}));
+      await page.screenshot({path:process.env.EVERCRAFT_HOME_SHOTS+"/"+engine.name()+"-"+width+(decks?.feature?"-clean-commanders":"-clean-guest-commanders")+".png"});
+    }
+    assert.equal(await discovery.locator(".home-commander-grid button[data-key] > b").count(),await discovery.locator(".home-commander-grid button[data-key]").count());
     assert.ok(await discovery.locator("li").count()>=1);
     assert.ok(await discovery.locator("li").count()<=3);
     await discovery.locator("img").evaluateAll(imgs=>Promise.all(imgs.map(img=>{
@@ -55,10 +64,13 @@ async function run(base,engine,width,decks){
       assert.match(page.url(),/#\/import/);
       await page.goBack();
       await page.getByRole("heading",{name:"Home",exact:true}).waitFor();
-      const build=discovery.getByRole("button",{name:/Build a deck with Gandalf/});
-      await build.tap();
+      assert.equal(await discovery.getByRole("button",{name:/Build a deck with/}).count(),0);
+      const selected=discovery.locator("[data-key]").first();
+      const selectedName=await selected.locator("b").innerText();
+      await selected.tap();
+      await page.locator(".cdsheet").getByRole("button",{name:"Build a deck with "+selectedName,exact:true}).tap();
       await page.getByRole("heading",{name:"Build from scratch"}).waitFor();
-      assert.equal(await page.locator(".scratch-builder .ndc b").innerText(),"Gandalf the White");
+      assert.equal(await page.locator(".scratch-builder .ndc b").innerText(),selectedName);
       await page.locator(".scratch-builder").getByRole("button",{name:"Close",exact:true}).tap();
     }else{
       const featured=page.locator("#dt-feature");
@@ -151,7 +163,8 @@ async function run(base,engine,width,decks){
       await page.reload({waitUntil:"domcontentloaded"});
       const fit=page.locator(".home-fits .home-fit-card").filter({hasText:"The Darkhold"});
       await fit.waitFor();
-      assert.match(await fit.textContent(),/Preview.*Potential fit.*Draws cards.*life loss/i);
+      assert.match(await fit.textContent(),/Preview.*Potential fit.*Life loss scales with hand size/i);
+      assert.equal(await fit.locator(":scope > span > span").count(),0,"optional role captions belong in the existing details");
       const previewReminder=page.locator(".home-fits").getByRole("checkbox",{name:/The Darkhold/});
       await previewReminder.tap();
       assert.equal(await previewReminder.isChecked(),true);
@@ -159,8 +172,15 @@ async function run(base,engine,width,decks){
       assert.equal(await page.locator(".cdsheet").count(),0,"reminders must not open card details");
       const later=page.locator(".home-fits .home-fit-card").filter({hasText:"Padishah Emperor Shaddam IV"});
       await later.waitFor();
-      assert.match(await later.textContent(),/Ghoulcaller Gisa.*nontoken.*monarch/i);
+      assert.match(await later.textContent(),/Preview.*Potential fit.*Requires the monarch/i);
+      assert.doesNotMatch(await later.textContent(),/nontoken|Trade-off:/i,"Full explanations stay in card details");
+      assert.equal(await page.locator(".home-fit-list.directory-grid .home-fit-card").count(),2);
+      if(process.env.EVERCRAFT_HOME_SHOTS){
+        await fit.evaluate(el=>el.scrollIntoView({block:"center"}));
+        await page.screenshot({path:process.env.EVERCRAFT_HOME_SHOTS+"/"+engine.name()+"-"+width+"-clean-fits.png"});
+      }
       await later.tap();
+      assert.match(await page.locator(".cdsheet").textContent(),/Ghoulcaller Gisa.*nontoken.*monarch/i);
       assert.match(await page.locator(".cdsheet").textContent(),/New reveal checked against your last completed analysis/);
       await page.keyboard.press("Escape");
       await page.locator(".cdsheet").waitFor({state:"hidden"});
@@ -187,7 +207,7 @@ async function run(base,engine,width,decks){
       await page.keyboard.press("Escape");
       await page.locator(".cdsheet").waitFor({state:"hidden"});
       const restored=await page.locator("main.screen").evaluate(el=>el.scrollTop);
-      assert.ok(Math.abs(restored-homeScroll)<=2,"shared detail closes to the previous Home position");
+      assert.ok(Math.abs(restored-homeScroll)<=2,`shared detail closes to the previous Home position (${homeScroll} → ${restored})`);
       await page.evaluate(id=>{
         const state=JSON.parse(localStorage.ec5);
         state.decks.older.runs.at(-1).recommendations.checkedReveals=[id];
@@ -220,6 +240,7 @@ async function run(base,engine,width,decks){
 }
 (async()=>{
   const server=await serveHomeScreen(()=>process.cwd(),{transform:(asset,bytes)=>{
+    if(asset==="/index.html")return bytes.toString().replace(/<link\b(?=[^>]*\brel=["'](?:preconnect|dns-prefetch)["'])(?=[^>]*\bhref=["']https?:)[^>]*>/gi,"");
     if(asset!=="/feed5.json")return bytes;
     const data=JSON.parse(bytes);
     data.previews.unshift(laterPreview);

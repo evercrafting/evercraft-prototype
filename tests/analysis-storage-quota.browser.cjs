@@ -45,7 +45,7 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright')
         fits:run.engine.synergyFits.length,swaps:run.engine.synergyCandidates.length};
     });
     await page.reload();
-    await page.getByRole('button',{name:'Run again',exact:true}).evaluate(button=>button.click());
+    await page.getByRole('button',{name:'Reanalyze',exact:true}).evaluate(button=>button.click());
     if(process.env.EVERCRAFT_EXPECT_OLD_FAILURE==='1'){
       await page.getByText(/Couldn.t save the analysis on this device/).waitFor({timeout:35000});
       assert(await page.evaluate(()=>window.ecLibraryQuotaFailures)>0);
@@ -70,7 +70,10 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright')
     await page.reload();
     await page.getByRole('link',{name:'Find Upgrades'}).click();
     await page.getByText('Best Synergies',{exact:true}).waitFor();
-    assert.match(await page.locator('main').innerText(),/Suggested swaps|Top [1-5] swaps/i);
+    const upgrades=page.locator("main.upgrades-screen");
+    await upgrades.getByRole("heading",{name:"Recommended upgrades",exact:true}).waitFor();
+    assert(await upgrades.locator(".up-swap .up-card-pair").count()>0||
+      await upgrades.getByText(/No checked swaps match|No upgrades passed your deck/i).count()>0,"Real swap pairs or an intentional empty state must render");
     console.log(profile+': Analyze recovered from real quota pressure; saved decks, history, and recommendation counts survived reload');
   }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

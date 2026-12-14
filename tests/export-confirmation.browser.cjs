@@ -19,11 +19,8 @@ async function main(){
     });
     await context.route(url=>url.origin!==base.origin,route=>route.abort());
     const page=await context.newPage();
-    await page.goto(base.href+"#/decks");
-    await page.locator('[data-dmore="gandalf"]').click();
-    const exportAction=page.getByRole("button",{name:/Export decklist/});
-    assert.equal(await exportAction.locator("small").textContent(),"Export as plain text");
-    await exportAction.click();
+    await page.goto(base.href+"#/deck/gandalf");
+    await page.getByRole("button",{name:"Export decklist",exact:true}).click();
     const sheet=page.locator(".sheet").filter({has:page.getByRole("heading",{name:"Export decklist"})});
     assert.equal(await sheet.locator(".pk-head small").textContent(),"Export as plain text");
     const text=await sheet.locator("#extext").inputValue();

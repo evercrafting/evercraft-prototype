@@ -118,7 +118,6 @@ async function run(browser, profile) {
     await scrollScore(false);
     const fallbackPlayState = await bloom.evaluate(element => getComputedStyle(element).animationPlayState);
     await go("#/upgrades/gisa", ".synergy-candidates");
-    await page.locator(".synergy-candidates summary").tap();
     await page.waitForFunction(() => window.resourceStats.synergyObservers.size === 1);
     const attachedSynergyObservers = await page.evaluate(() => new Promise(resolve => {
       window.addEventListener("hashchange", () => resolve(window.resourceStats.synergyObservers.size), { once: true });

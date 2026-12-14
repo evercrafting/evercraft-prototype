@@ -1,3 +1,129 @@
+## Completed Analysis dashboard (release candidate)
+
+Deck Insights uses the recorded score-component gaps and actual deck examples. Deck Performance preserves the reported values, related-card disclosure and deductions; Deck Composition shares Analysis roles and opens the existing viewer from exact-printing evidence in the shared browsing layout. The completed view groups bracket, actual Game Changers and supported combo findings without conflating them with the score; prior runs and coverage/source notes remain accessible. The score animation/rendering and internal score-lab modules are unchanged. The shared readiness and foreground/startup changes are already live; this exact reconciliation preserves them. Physical iPhone rendering acceptance is separate from the Pages verification. Verify real virtual mobile rendering and exact on-disk score/role proof, plus worker rollback, before Pages.
+
+## Restore one stable sample for the installed iPhone status edge
+
+The existing status sample could disappear on routes without a primary bar, and its conditional overlay z-order lost to the higher-specificity base selector. The initial HTML now owns a single always-present installed-iPhone sample with no DOM paint, touch handling or safe-area/layout effects. Keep the original stylesheet bytes for old worker cache misses; the additive `status-sampler-v1.css` is integrity-pinned. See [native status edge](docs/UPPER-NAVIGATION.md). This repairs the site-side sampling issue, not Apple's native compositor: physical Home Screen checks are still needed. No viewport/status meta, gesture, design, account or deck changes.
+
+## Prepare the installed-iPhone foreground comparison only
+
+`work/foreground-device-probe` is a reversible, standalone-only A/B/C/D measurement candidate based on exact Pages #470. No default design or data behavior change, no telemetry, and no claim that native iPhone blur is fixed. See [diagnostic capture sequence](docs/FOREGROUND-IPHONE-PROBE.md). Verify actual candidate assets/controlling worker, handset screenshots and one comparable condition before deciding any permanent correction. Keep the Pages release serial and do not clear owner data.
+
+## Unify Analysis and Upgrades readiness
+
+On the exact overlay integration tree, the shared graphite readiness surface displays the real current card count, legality requirements, known effective lands and MDFC split. Draft edits and invalid lists link to the same Decklist rather than enabling analysis; pending/retry states use the existing manual analyzer and preserve last good results. Historical runs remain inspectable without resurfacing old swaps as current. Both workspaces use the existing sharp contextual header and dock, with attribution, pricing and browser-storage details in About & Credits. Score art, math, model, legality, swaps and persistence contracts are unchanged. Verify the dedicated virtual Chromium/WebKit readiness fixture, keyboard focus, package pins and same-profile PWA rollback before serialized Pages publication.
+
+## Align shared overlay chrome and show the proposed swap first
+
+`work/overlay-header-graphite` uses a dedicated centered grip row above stationary title/actions and the existing scroll pane. See the [overlay/header standard](docs/UPPER-NAVIGATION.md). The deck destination selector keeps its native top layer and existing confirmation/Save rules while sharing downward-pull handling. Preview Swap shows the verified artwork pair first with strategic details disclosed on demand, retains forecast values and blocking warnings, and never mutates saved decks on open. The shared [progressive browsing contract](docs/PROGRESSIVE-BROWSE.md) supplies bounded Best Synergies, Directory and Commander loading with a manual retry. Preserves curated five-card upgrade pagination. The Decklist Add Cards action uses the shared graphite primary styling without changing its touch size, scanner, or return path. Home greeting and username return to the original 1.5-second motion after painted-art readiness, without a first-paint flash; shared [motion policy](docs/TYPOGRAPHY-MOTION.md) governs cancellation and reduced motion. Deferred sheet-close geometry now validates the original route and scroll-owner element. Same-page close restores its exact position; route navigation cannot replay the prior page’s offset into Home or another destination. The sidebar continues to use native scrolling and now permits the browser’s own transient indicator at the viewport edge; no custom rail or track is rendered. Test normal/reduced motion in both mobile engines, safe areas, long titles, real card viewer/printing flows, and verified worker rollback before serialized Pages release.
+
+
+## Start the primary captions only when the visible shell is ready
+
+`work/primary-entry-readiness` preserves the shared [type and motion contract](docs/TYPOGRAPHY-MOTION.md), five source paintings, and signature Explore/Score. Existing auth status no longer changes page geometry. Local font, decoded hero and visible same-origin cover prepare only the visual entrance; the actual application stays interactive. Warm resume and abandoned attempts do not replay. Mobile Chromium/WebKit held-asset, interruption, fallback, reduced-motion, installed offline reopen and same-profile rollback checks are separate from physical-device acceptance.
+## Restore the original smoked sidebar appearance
+
+On exact public #461, keep #465’s bounded backing, modal isolation, and native inner menu scrolling, but restore the pre-#465 smoke tint and dimmer. The existing scroll container no longer paints or reserves a vertical rail. Browser touch, keyboard focus, Back and safe-area clearance remain unchanged. Test dark and short-height renders including long scrolling, compare the unloaded/resting tint with the original #464, and verify same-profile offline rollback before serialized Pages rollout.
+
+## Keep the mobile sidebar’s glass and controls on one plane
+
+`work/sidebar-dock-layer` gives the existing body-hosted menu one stationary glass plane and an inner scrolling list. The close action stays anchored; lower rows and Sign Out scroll above the safe area. Suppress paint of the underlying dock only while the drawer is present, and reuse the shared modal lock/focus trap so the closed drawer restores the same route, dock and focus. Existing menu actions, history and Explore stay unchanged. Verify rendered short/mobile viewports in both engines, exact native upgrade/rollback and public Pages separately.
+
+## Refine primary entry motion and quiet the Home recommendation shelf
+
+`work/primary-entry-polish` reuses the [shared caption and motion standard](docs/TYPOGRAPHY-MOTION.md). All five exact image assets and the 3:2 hero stay intact. Titles get one readable entrance on real destination visits; browsing changes, overlay returns and resumed reads do not animate. Home renders an existing card row for one match or the artwork grid for several, keeps the honest deck-fit and essential warning, and leaves full evidence in the existing card details. Explore, analysis, validation and storage are unchanged. Verify both mobile engines and exact same-profile worker rollback before Pages.
+
+## Complete the Upgrades pagination direction cues
+
+The exact #462 follow-up retains the existing Previous 5 and Next 5 labels, 44px targets, range and page transition behavior. Decorative existing chevrons supply direction without duplicating screen-reader names. No analyzer, synergies, pricing, or other layout changes. Verify the focused real Pager interaction on virtual Chromium/WebKit and installed rollback before serialized Pages publication.
+
+## Refine Upgrades paging and reuse the card browsing workspace
+
+On exact #460 Pages main, `work/upgrades-shared-browse-controls` adds labeled Previous 5 / Next 5, quiet browsing actions, and a shared 3-column Grid/List Best Synergies view with bounded 12-card Show More, sort and release filters. It retains the analyzed snapshot, existing gallery, exact printing artwork, query/anchor and atomic draft. See [browse controls and roles](docs/BROWSE-CONTROLS.md). Audit equivalent layout controls across Directory, Decklist and New Releases without changing any unrelated primary action or app-wide theme. Verify mobile 320/390/430, exact shows/empty/layout/navigation, CI, and same-profile native upgrade/offline rollback before serialized Pages rollout.
+
+## Finish Card Directory and Commander browsing polish
+
+Scope: Directory Cards/Commanders, shared List/Grid card facts, existing analyzed-deck match drawer, and Home’s single link into Commander For You. The existing card faces, artwork, pricing/legality sources and deck analysis stay authoritative. Basic filters use authentic mana symbols; Advanced shows less frequent choices, with individual active filters, reset and persistent selections. Only eligible analyzed decks appear in the stable Decks to Match search. Target bounded exact-image warming on the current category rather than broad catalog fetches.
+
+Acceptance: exact printing and finish (honest missing prices and pending legality), confirmed previews distinct from legal/pair-only Commanders, accessible focus, preserved browser history/scroll, and rendered mobile Chromium/WebKit at 320/390/430 CSS px, followed by real PWA upgrade/rollback and the existing serial Pages workflow. Compare Home and unfiltered Commander For You with the same three catalog identities. Preserve larger #457 number fix, approved banners, account and deck data. Physical-device acceptance is separate.
+
+## Make Home discovery evidence-led
+
+One [Home and Commander recommendation contract](docs/HOME-COMMANDER-EVIDENCE.md) governs Home’s three accessible cards and the same leading clean Commander For You results. Exclude commanders and mainboard cards by Oracle identity/name from proactive discovery, not explicit catalog searches. Use affirmative legal status and positive strategy or tribal Oracle evidence; stocked candidates without a strong personal match are general discovery. No artwork, publishing, pricing or analysis changes belong in this checkpoint.
+
+## Review and apply deck upgrades from one compact workspace
+
+`work/upgrades-premium-integrated` uses the exact Card Directory List #457 baseline for compact
+Focus, Budget, bounded Synergies browsing, and isolated read-only comparison
+and batch review. An explicit action stages the entire validated set as one
+Undo checkpoint; existing Save remains the only way to persist deck changes.
+Batch price uses per-card selected finishes and separate purchase and
+deck-value totals. The [forecast contract](docs/UPGRADE-FORECAST-ACCEPTANCE.md)
+requires a comparable current saved analysis, not quick estimates or a sum
+of card deltas. Preserve honest unavailable states, existing protected-card
+and deck rules, no-infinite preferences, exact card viewer and deck position.
+
+Verify both virtual mobile engines on different decks, conflict/Undo and
+exact saved state, the installed update/rollback, and the serialized Pages
+publication. Physical devices are separate evidence.
+
+## Fix invalid Card Directory List output
+
+A duplicated addition operator coerced the List metadata closing tag to NaN, including rows whose provider data was valid. The existing Directory renderer now closes the metadata span as text, omits invalid optional printing/language/date fields, and keeps missing legality unverified. Price display independently validates numeric quote/currency inputs before rendering or converting, while preserving exact finite values and clearly labeled estimates. The search, filters, deck data and shared release pipeline are unchanged.
+
+The synthetic regression exercises malformed date/quote/printing records and retains exact collector number 0 and a verified market quote. Browser and same-profile rollback verification belong to the exact Pages release record; installed physical device verification is separate.
+## New Releases beta refinement
+
+`work/new-releases-beta-refinement` resumes the existing Pages release feed at #456. Voyager composition, primary type/header, calendar, approved search and shared viewer stay unchanged. Featured Nauctis uses publisher expansion artwork and links the matching set/date (official NAC, tabletop February 5, 2027), not a box or one arbitrary deck representing the set. Its reminder uses stable parent identity, not an individual product's stable ID. Both kinds of reminder use the same local persistence, Inbox deduplication, calendar pause/cancel and source refresh. Phone notification test remains manual; no automatic background push is claimed.
+
+Preview/fit/owned-printing/Lair initial limits are 8/4/6/4. Overflow uses exact existing card components and feed routes: after tap the same feed supplies the same cohort, including its publisher grouping, personal identity/printing matches or selected releases. Directory's broader catalogue views cannot faithfully reproduce these exact cohorts. No duplicate data/catalog, sign-in or dependencies. Product prices label published MSRP or initial launch price rather than market; unknown prices, schedule and inventory aren't inferred. Sale center publishes exact times in Pacific (PT/PDT/PST via IANA timezone); date-only sources stay date only.
+
+Primary sources: [Wizards Nauctis collecting and official MSRP](https://magic.wizards.com/en/news/feature/collecting-nauctis-the-sunken-realm), [Nauctis set page](https://magic.wizards.com/en/products/nauctis-the-sunken-realm), [Darkhold Destiny product](https://magic.wizards.com/en/products/marvel/marvel-darkhold-destiny), [official Secret Lair](https://secretlair.wizards.com/us). Existing exact Scryfall card/finish/legality and publisher attribution preserved. QA: run `tests/new-magic-editorial.browser.cjs` at Chromium and WebKit 320/390/430 (synthetic clock/storage); capture screenshots, test existing exact preview/printing, Lair scheduling/pending/cancel/delivery and save/return flows, confirm protected Actions and native same-profile Pages adoption/rollback before publishing. Current checkpoint awaits local visual runs and release sealing. Physical-device performance is not inferred from virtual browsers.
+
+## Add anchored Explore to the existing five-button Pages dock
+
+The work/anchored-compass-explore branch starts from #455. [Explore navigation rules and acceptance](docs/EXPLORE-NAVIGATION.md) describe the original compass-to-close field, shared shell mounting, same-URL history, two verified release routes and scoped browser/installed QA. Keep existing primary actions, drawer, artwork, search, data and restricted Social workflows unchanged. Supporting captions preserve their approved timing; all five primary headings are stationary and immediately readable. Use exact Pages and worker receipts before saying it is live.
+
+## Use one typography and motion standard without moving the five approved images
+
+[The type and motion standard](docs/TYPOGRAPHY-MOTION.md) defines the shared primary/artwork roles, compact supporting text, and interaction durations. The five source images, title inset and exact 3:2 geometry stay unchanged. Home and Library titles are readable without waiting for secondary greeting/name motion; Voyager keeps its approved 340 ms eyebrow. Existing viewer gestures, Crystal isolation, search palette, role navigation and the molten EverCraft Score are unchanged. Reverify rendered 320/390/430, reduced motion, context overlays, and exact same-profile worker rollback.
+
+## Apply one graphite field to every Decklist category
+
+`work/decklist-graphite-viewer-final` fixes #438's sparse-section gradients
+and mismatched Tokens grid without replacing the card renderer. Commander,
+Planeswalker, ordinary cards, and Tokens inherit continuous graphite, the
+same gridded dimensions and subtle inward edges. Only Decklist owns this
+field; other browsing surfaces keep existing tokens and navigation.
+Deck construction continues to use the same validator: the upper count no
+longer repeats in a full warning panel, and other real issues remain
+keyboard-discoverable. Add Cards uses the same edge and search paint without
+sampling separate per-control backdrop filters; the regular viewer retains
+one isolated material layer and the exact shared full-screen handoff.
+
+Verify the normal Decklist path on virtual mobile Chromium and WebKit with
+actual selected foil and token images, view and toggle tests, stored data
+and validation/Undo regressions. Use the existing installed shell exact
+upgrade and rollback before release, and verify public Pages bytes afterward.
+Physical devices remain separate evidence.
+
+## Discover commanders from Home and Card Directory
+
+The single Cards/Commanders mode shares the existing catalog, filter, viewer and deck creator. Home links straight into it and excludes your current commanders by Oracle identity. See [Commander Discovery acceptance](docs/COMMANDER-DISCOVERY-ACCEPTANCE.md) for rules, date and personalization boundaries, and release verification.
+
+## Keep Personal Library covers and search stable
+
+Use the exact existing commander cover and provenance; only the Personal Library rows bottom-align text and keep actions at top right. All five original 3:2 page banners share a lower-left artwork caption, clearing space below. Only the New Releases eyebrow moves briefly on true entry. Home uses its own accepted featured cover. The #449 search field is always live at a fixed size beside Sort. Same-result typing retains existing cover nodes, and optional route prewarming waits for idle rather than running on the entry task. First exact covers still load eagerly. [Library input and keyboard acceptance](docs/LIBRARY-ENTRY-ACCEPTANCE.md) includes browser/installed verification and the native accessory boundary.
+
+## Unify upper navigation and background-only glass
+
+The work/upper-navigation-crystal branch starts from #450’s exact artwork tree. Follow [the shared shell and overlay architecture](docs/UPPER-NAVIGATION.md) for ownership and acceptance. The four scrolling primary routes use dark background-only crystal glass when artwork moves beneath the header; rest, Tools and deck context are charcoal. A direct-body mount helper preserves existing overlay order, focus and gesture contracts. Keep the five approved art sources, #449 search, bottom dock and account/Social ownership untouched. The release record must include rendered evidence and exact worker rollout/rollback.
+
+## Install the approved Final Five as shared 3:2 artwork
+
+`work/final-five-3x2` supersedes the earlier page artwork treatment on Home, New Releases, Card Directory, Library, and Tools. [Final Five artwork acceptance](docs/PRIMARY-ARTWORK-FINAL-FIVE.md) records the exact original compositions, shared in-flow geometry, and responsive/offline delivery. Keep #449 Discover search styling, the existing scroll and foreground chrome, and Tools functionality. Before release, verify both mobile engines with rendered captures and the exact worker update/rollback; confirm served Pages bytes before reporting live.
+
 ## Restore the original New Releases search appearance throughout EverCraft
 
 The visual standard is the original New Releases search: #435, #437 and #439 share the same near-black fill, subdued one-pixel edge, 14px corners and muted magnifier. Use that shared paint without replacing the active field, shrinking tap targets or losing #447's touch and hardware-keyboard behavior. Keep keyboard-time header isolation and all #448 artwork intact. Verify the historical rendered comparator, 320/390/430 mobile browsers, existing Social and deck/printing flows and exact PWA upgrade/rollback. Physical iOS compositor verification is separate.
@@ -762,6 +888,8 @@ Private media requires the Worker to return `has_attachment: true` on authorized
 - Follow-up on the same draft: a fingerprint of the verified deck snapshot prevents a repeat restore after reopening, while allowing distinct source decks and revised snapshots. The 17 source checks and fresh iPhone 13/Pixel 7 Chromium runs passed. The browser checks covered mixed import, private exact-foil restoration, archived analysis, repeat restore after reload, one-deck export, write failure and retry, and an overlapping save from another tab.
 - Reconciled the draft with Pages main through #348. Recovery’s preflight and normal saves share the exact persisted snapshot from #346, including its stale-write check on quota retries. Source regressions and iPhone 13/Pixel 7 Chromium restore, concurrent save rejection, reopen and duplicate rejection passed. Refresh the isolated HTTPS candidate and use disposable decks; exercise the mixed archive through native Files or Downloads on iPhone Safari, the installed iPhone app and Android Chrome. Restore only the valid deck, reopen after closing, and verify that both the restored copy and destination deck remain private. Keep this draft off the regular build until hardware acceptance.
 - Reconciled #301 with published Pages merge #449 (`b44a1fe`), retaining the released Overview, automatic artwork framing, Playtest and Decklist controls. Restore checks the saved snapshot and persists the copy and newly verified cards together before updating the in-memory library. A temporary substitute does not enable edits that could clear the restored crop. Full and portable backups preserve a valid legacy nudge or gesture crop for the active verified automatic cover. The adaptive geometry flag round-trips with the exact crop. Legacy crop validation now lives in backup recovery. The automatic renderer leaves these records available for rollback. Diagnostic build IDs accept the current shell version length while retaining the fixed character allowlist. File and restore errors use the existing durable notification and clear when the file opens or the storage write succeeds. Other printings, mismatched faces, unsupported framing values and custom art URLs stay outside that recovery path. Regenerated matching shell and worker integrity pins and preserved the installed Social modules. The restore-only HTTPS preview must preserve those pins and block execution of the owner seed and account scripts. The worker preserves the cached document’s security policy when adding the connection failure notice. Use the restore-only HTTPS preview and the three physical-device receipts in Release Desk #44 before marking the draft ready. Production Pages remains on the designated release path.
+
+- Reconciled #301 with released Pages #478 and the new Deck Overview. Overview keeps its current command zone, market summary and deck actions, and displays restored analysis and playtest as past history. A labeled export action in the Overview header opens the existing text export with saved set, collector number and finish, including for the commander. The recovery file actions remain in Settings. The separate handset staging and production release requirements still apply.
 
 ## Profile save confirmation
 
@@ -2088,3 +2216,21 @@ After merging the #309 release, its ranking regressions and both Analyzer phone 
 `work/existing-deck-adder` stages additions only in the current Decklist draft, on top of the shared legality guard from #437. Existing-deck search/inspect/printing and scanner handoff reuse current components. Unauthorized card/printing/finish combinations never mutate the draft. Draft-only additions require explicit confirmation. Local in-memory VM verification covers draft staging, exact finish, release/color/legal gating and quantity exceptions. Before promotion, test both mobile engines on exact candidate, including actual rendered artwork, rapid search, scanner fallback, Undo, navigation restoration and no saved writes before Save. No physical device verification yet. Coordinate the Pages release and rollback through #44.
 
 Run `node tests/deck-adder-safety.test.cjs`, `node --test tests/shell-assets.test.cjs`, and `EVERCRAFT_QA_ENGINE=chromium|webkit node tests/deck-adder.browser.cjs` (one invocation per engine). The browser fixture uses an isolated local-only deck, controlled Scryfall data and simulated denial; no actual camera hardware or private user data.
+
+## Refine the existing Tools surfaces
+
+Tools keeps the approved Eternal Forge art, fixed artwork dimensions, title behavior and all three existing destinations. The hub and workspaces use the shared graphite surfaces and compact type; the scanner, source attribution, input semantics, rules and stack engines are unchanged. Browsing and two-engine mobile layout were checked on three phone widths. Verify the approved shell, practical tool flows, and same-profile rollback before the serial Pages release.
+
+## Refine the existing Deck Overview
+
+Deck Overview reuses the shared graphite palette without changing the commander-art framing, inline rename, data, or molten score. Named commander controls open the existing exact card viewer instead of repeating full card thumbnails. The overview promotes effective lands and the MDFC split, saved card count and mana value; the chart opens by default when useful. A current score links to Analysis, deck-specific insight keeps its supporting evidence under disclosure, and historical scores remain clearly separate. Role evidence opens in the shared grid/list. Complete virtual mobile ready/invalid/historical coverage and the offline upgrade/rollback before serial publication.
+
+## Use revision-bound card intelligence
+
+Manual analysis records the existing engine’s reviewed roles and supported card interactions for its exact saved deck and catalog inputs. The card viewer shows current evidence only: a draft, unreconciled prior run or changed catalog cannot present stale roles, and historical runs are kept. Move repeated browse captions into contextual details without introducing a second ranking engine or modifying score weights. Verify no generic empty prompt, trusted exact interaction fixtures using Gisa, Gandalf and Kaalia, stale suppression, reanalysis and shared viewer behavior.
+
+## Consolidate individual release reminders in Card Details
+
+The release-viewer candidate keeps the existing release subscription IDs and committed storage, product controls, delivery policy and calendar. A preview's toggle is adjacent to its verified release details; failure cannot expose a false saved state. A released alternate printing does not inherit the preview's reminder. Card Previews no longer repeats Secret Lair; the dedicated tab and legacy direct link remain. Expanded results share normal Directory progressive continuation and preserve mounted tiles. The artwork itself is a keyboard/touch-accessible fullscreen target with the same viewer and return workflow. Preserve the standalone status sampler and approved artwork. Test both native-browser engines, in-app due delivery and date changes with synthetic fixtures, exact shell installation/rollback, and existing shared viewer regressions before publishing.
+
+Release calendar and inbox deep links use the stored release ID, not the name-indexed feed or rolling browse window. This preserves the exact printing even when a same-name printing is visible instead or after the reveal ages out. Changing printings cannot transfer another printing’s reminder or preview status.

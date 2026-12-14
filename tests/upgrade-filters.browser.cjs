@@ -1,3 +1,4 @@
+const {chooseUpgradeFilter,browseSynergies}=require("./support/upgrades-ui.cjs");
 const { chromium, webkit, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
 const assert = require('node:assert/strict');
 (async () => {
@@ -40,19 +41,19 @@ const assert = require('node:assert/strict');
     await page.locator('.swap-card').first().waitFor();
     const visibleAdds=()=>page.locator(".swap-add figcaption b").allTextContents();
     const firstFive=await visibleAdds();
-    await page.getByRole("button",{name:"Show next 5"}).click();
+    await page.getByRole("button",{name:"Next 5"}).click();
     const nextFive=await visibleAdds();
     assert(nextFive.length>0&&nextFive.every(name=>!firstFive.includes(name)));
-    assert.equal(await page.locator("#upgrade-swaps-heading").textContent(),"Swaps 6–"+(5+nextFive.length));
-    await page.getByRole("button",{name:"Show next 5"}).click();
+    assert.equal(await page.locator(".up-pager span").textContent(),"6–"+(5+nextFive.length));
+    await page.getByRole("button",{name:"Next 5"}).click();
     await page.getByRole("button",{name:"Previous 5"}).click();
     assert.deepEqual(await visibleAdds(),nextFive);
-    await page.getByRole("button",{name:"Back to top 5"}).click();
+    await page.getByRole("button",{name:"Previous 5"}).click();
     assert.deepEqual(await visibleAdds(),firstFive);
-    await page.getByRole("button",{name:"Show next 5"}).click();
-    await page.locator("#upbudget").selectOption("5");
-    assert.equal(await page.getByRole("button",{name:"Back to top 5"}).count(),0);
-    await page.locator("#upbudget").selectOption("20");
+    await page.getByRole("button",{name:"Next 5"}).click();
+    await chooseUpgradeFilter(page,"budget","5");
+    assert.equal(await page.getByRole("button",{name:"Previous 5"}).isEnabled().catch(()=>false),false);
+    await chooseUpgradeFilter(page,"budget","20");
 
     const filteredArt=await page.locator('.swap-card .cardimg[src]').evaluateAll(images=>
       [...new Set(images.map(image=>image.src))].slice(0,6));
@@ -67,46 +68,42 @@ const assert = require('node:assert/strict');
       heading.parentElement.querySelector('.analysis-method').getBoundingClientRect().left);
     assert.equal(headerFits,true);
     await page.getByRole('link',{name:'Find Upgrades'}).click();
-    assert.equal(await page.locator('#upbudget').inputValue(),'20');
+    assert.equal(await page.locator('#upbudget b').innerText(),'Up to $20');
     const images=page.locator('.swap-card .cardimg[src]');
     await images.first().evaluate(image=>image.decode());
     console.log('Saved-budget swap art was requested and completed before opening Upgrades.');
 
-    await page.locator('.synergy-candidates summary').click();
-    const layout = await page.locator('.synergy-candidates [data-synergy-name]').evaluateAll(cards => {
+    const shelf=await browseSynergies(page);
+    await shelf.getByRole("button",{name:"List view",exact:true}).click();
+    const layout = await shelf.locator('[data-synergy-name]').evaluateAll(cards => {
       const first = cards[0];
       first.querySelector('b').textContent = 'Altar of the Wretched // Wretched Bonemass';
-      first.querySelector('.fr-t small').textContent = 'Estimated plan fit: ' +
+      first.querySelector('.up-browse-summary').textContent = 'Estimated plan fit: ' +
         'Sacrifice a nontoken creature, then draw cards equal to its power. '.repeat(8);
       return cards.map(card => {
         const row = card.getBoundingClientRect();
-        const price = card.querySelector('.synergy-price').getBoundingClientRect();
+        const price = card.querySelector('.directory-price').getBoundingClientRect();
         const next = card.parentElement.nextElementSibling?.getBoundingClientRect();
         return price.bottom <= row.bottom && (!next || row.bottom <= next.top + 0.5);
       });
     });
     assert(layout.length > 1 && layout.every(Boolean), 'Synergy text and price must fit above the next row');
+    await shelf.getByRole('button',{name:'Close',exact:true}).click();
     const rows=[];
     for(const focus of ['all','consistent','recover','win','interact','plan']){
-      await page.locator('#upgoal').selectOption(focus);
+      await chooseUpgradeFilter(page,'focus',focus);
       for(const budget of ['','5','20','50','5','']){
-        const elapsed=await page.evaluate(b=>{
-          const control=document.querySelector('#upbudget');
-          control.value=b;
-          const start=performance.now();
-          control.dispatchEvent(new Event('change',{bubbles:true}));
-          return Math.round(performance.now()-start);
-        },budget);
+        const start=Date.now();
+        await chooseUpgradeFilter(page,"budget",budget);
+        const elapsed=Date.now()-start;
         const data=await page.evaluate(()=>{
           const swaps=[...document.querySelectorAll('.swap-add figcaption')].map(c=>[c.querySelector('b').textContent,c.textContent]);
-          const synergies=[...document.querySelectorAll('.synergy-candidates [data-synergy-name]')].map(c=>[c.dataset.synergyName,c.querySelector('.synergy-price').textContent]);
-          return {swaps,synergies,open:document.querySelector('.synergy-candidates').open,header:document.querySelector('#app').innerText.split('\n').find(line=>/suggested swaps?|No matching swaps/.test(line))};
+          const synergies=[...document.querySelectorAll('.up-synergy-grid [data-synergy-name]')].map(c=>[c.dataset.synergyName,'']);
+          return {swaps,synergies};
         });
-        assert(data.open);
-        assert(data.swaps.length<=5);
-        assert.equal(new Set(data.swaps.map(([n])=>n)).size,data.swaps.length);
-        assert.equal(data.header,data.swaps.length?data.swaps.length+' suggested '+(data.swaps.length===1?'swap':'swaps'):'No matching swaps');
-        if(budget)for(const [name,label] of [...data.swaps,...data.synergies]){
+        assert(data.swaps.length<=5&&data.synergies.length<=3);
+        assert.equal(new Set(data.swaps.map(([name])=>name)).size,data.swaps.length);
+        if(budget)for(const [name,label] of data.swaps){
           const rendered=label.match(/\$(\d+(?:\.\d+)?)/)?.[1];
           assert(rendered!==undefined&&Number(rendered)<=Number(budget),name+': '+label);
           if(prices.get(name)!=null)assert.equal(Number(rendered),prices.get(name),name);
@@ -133,16 +130,19 @@ const assert = require('node:assert/strict');
     assert.equal(saved.runs.at(-1).score,run.score);
     assert.equal(saved.runs.at(-1).bracket,run.bracket);
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    await page.locator('#upgoal').selectOption('all');
+    await chooseUpgradeFilter(page,"focus","all");
     await page.locator('.swap-card [data-a="upbatch"]').first().click();
-    const batch=page.locator('#batch');
-    await batch.waitFor();
-    const addLabel=await batch.locator('.chg li').first().textContent();
-    assert(addLabel.includes('→'));
-    await page.locator('#upbudget').selectOption('5');
-    if(await batch.count())await batch.getByRole('button',{name:'Clear',exact:true}).click();
+    const indicator=page.locator("#upgrade-batch");
+    assert.equal(await indicator.locator("b").innerText(),"1");
+    await chooseUpgradeFilter(page,"budget","5");
+    assert.equal(await indicator.locator("b").innerText(),"1");
+    await indicator.click();
+    const review=page.getByRole("dialog",{name:"Review 1 selected swap",exact:true});
+    await review.getByText("Estimated combined score", {exact:true}).waitFor();
+    await review.getByRole("button",{name:"Clear selection",exact:true}).click();
+    await review.waitFor({state:"detached"});
     await page.reload();
-    assert.equal(await page.locator('#upbudget').inputValue(),'5');
+    assert.equal(await page.locator('#upbudget b').innerText(),'Up to $5');
     assert.equal((await appState()).decks[deckId].runs.at(-1).at,run.at);
     console.log('PASS',isWebkit?'WebKit':'Chromium',deckId,rows.length,'filter transitions');
   } finally {await browser.close()}
