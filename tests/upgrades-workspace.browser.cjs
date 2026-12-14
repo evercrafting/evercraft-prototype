@@ -127,6 +127,15 @@ const shot=process.env.EVERCRAFT_UPGRADES_SHOTS,offlineArt=process.env.EVERCRAFT
   if(await pager.count()&&await pager.getByRole("button",{name:"Next 5"}).isEnabled()){
     const sizes=await pager.getByRole("button").evaluateAll(btns=>btns.map(x=>x.getBoundingClientRect().height));
     assert(sizes.every(value=>value>=44));
+    const cues=await pager.getByRole("button").evaluateAll(btns=>btns.map(button=>{
+      const icon=button.querySelector(".ec-action-direction[aria-hidden=true] svg");
+      const parent=button.getBoundingClientRect(),glyph=icon?.getBoundingClientRect();
+      return glyph?{path:icon.querySelector("path")?.getAttribute("d"),width:glyph.width,
+        inside:glyph.x>=parent.x&&glyph.right<=parent.right,first:icon.parentElement===button.firstChild}:null;
+    }));
+    assert(cues.every(c=>c?.inside&&c.width===12));
+    assert.notEqual(cues[0].path,cues[1].path,"Distinct backward and forward chevrons");
+    assert(cues[0].first&&!cues[1].first,"Previous leads with its cue; Next ends with its cue");
     assert.equal((await pager.locator("span").textContent()).trim(),"1–5");
     assert.equal(await pager.getByRole("button",{name:"Previous 5"}).isDisabled(),true);
     const firstPage=await cards.locator(".swap-add b").allTextContents();

@@ -7912,9 +7912,9 @@ function bindSynergyArt(section=document.querySelector(".up-synergy-preview"),sc
 function upgradePagination(page,offset,length,more){
   if(!page&&!more)return "";
   return '<nav class="up-pager" aria-label="Result pages">'+
-    '<button class="btn ec-action ec-action--browse" type="button" data-a="upgrade-page" data-page="'+(page-1)+'"'+(!page?' disabled':'')+'>Previous 5</button>'+
+    '<button class="btn ec-action ec-action--browse" type="button" data-a="upgrade-page" data-page="'+(page-1)+'"'+(!page?' disabled':'')+'><i class="ec-action-direction" aria-hidden="true">'+m.back+'</i>Previous 5</button>'+
     '<span aria-live="polite" aria-label="Results '+(offset+1)+' to '+(offset+length)+'">'+(offset+1)+'–'+(offset+length)+'</span>'+
-    '<button class="btn ec-action ec-action--browse" type="button" data-a="upgrade-page" data-page="'+(page+1)+'"'+(!more?' disabled':'')+'>Next 5</button></nav>';
+    '<button class="btn ec-action ec-action--browse" type="button" data-a="upgrade-page" data-page="'+(page+1)+'"'+(!more?' disabled':'')+'>Next 5<i class="ec-action-direction" aria-hidden="true">'+m.next+'</i></button></nav>';
 }
 function Td(){
   const deck=E,result=pt(),run=ue(deck);
