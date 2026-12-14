@@ -85,7 +85,7 @@ const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playw
     assert.equal(await sheet.getByLabel("Your feedback").inputValue(),"I win by going wide.");
     await sheet.getByRole("button",{name:"Close",exact:true}).click();
     await sheet.waitFor({state:"detached"});
-    await page.getByRole("button",{name:"Run again",exact:true}).click();
+    await page.getByRole("button",{name:"Reanalyze",exact:true}).click();
     await page.locator("#analysis-completion").getByText("Analysis ready",{exact:true}).waitFor();
     assert.equal(await prompt.count(),0,"an unchanged deck does not get the prompt twice");
     assert(outbound.every(({url})=>!url.pathname.includes("/feedback/submit")),

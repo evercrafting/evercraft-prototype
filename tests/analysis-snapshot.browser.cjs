@@ -46,11 +46,12 @@ async function main() {
       await status("Analysis ready");
       assert.equal(await page.locator(".toast").filter({hasText:"Analysis ready"}).count(),0);
       assert.equal(await page.locator(".analysis-summary #analysis-completion").innerText(),"Analysis ready");
-      if(id==="gisa")assert.match(await page.locator(".analysis-screen .planrow b").innerText(),/Aristocrats/);
-      await page.getByRole("heading", { name: "Deck snapshot" }).waitFor();
+      if(id==="gisa")assert.match(await page.locator(".analysis-hero-plan strong").innerText(),/Aristocrats/);
+      await page.getByRole("heading", { name: "Deck Composition" }).waitFor();
       assert.match(await page.locator("#anlands").innerText(), /lands \+ \d+ land-face MDFC/);
       await page.getByRole("button", { name: /Assessed bracket/ }).click();
       assert.equal(await page.locator("#bracket h2").evaluate(heading => document.activeElement === heading), true);
+      await page.getByText("All card roles", {exact:true}).click();
       const resources=page.locator(".analysis-role-group").filter({hasText:"Resources"});
       await resources.locator(":scope > summary").click();
       assert.equal(await resources.getAttribute("open"), "");
@@ -69,7 +70,7 @@ async function main() {
       await page.locator(".analysis-history-list").getByText("Latest analysis").waitFor();
       const prompt=page.getByRole("button",{name:"Dismiss feedback prompt"});
       if(await prompt.isVisible())await prompt.click();
-      const credits=page.getByText("Data sources and app information",{exact:true});
+      const credits=page.getByText("About & Credits",{exact:true});
       await credits.click();
       await page.locator(".analysis-credits .legal").waitFor();
       await credits.click();
@@ -88,7 +89,7 @@ async function main() {
           localStorage.ec5 = JSON.stringify(state);
         });
         await open("#/analysis/gisa");
-        await page.getByText(/Run analysis to score this deck/).waitFor();
+        await page.getByText(/Reanalyze with updated model/).waitFor();
         assert.equal(await score.count(),0);
         await page.getByRole("button",{name:"Reanalyze with updated model"}).click();
         await status("Analysis ready");
@@ -98,13 +99,10 @@ async function main() {
       assert.equal(await score.getAttribute("data-score"), String(first.score));
       const scoreParts = page.locator("#analysis-scores");
       assert.equal(await scoreParts.locator("meter").count(), 6);
-      assert.equal(await page.locator(".analysis-priority h2").count(), 1);
+      assert.equal(await page.locator("#analysis-insights h2").count(), 1);
       assert.match(await page.locator(".analysis-opening").innerText(), /before mulligans/);
-      const nav = page.getByRole("navigation", { name: "Analysis sections" });
-      for (const [label, section] of [["Card roles","analysis-roles"],["Combos","combos"],["Breakdown","analysis-scores"]]) {
-        await nav.getByRole("button", { name: label, exact: true }).click();
-        assert.equal(await page.locator("#"+section+" h2").evaluate(heading => document.activeElement===heading), true);
-      }
+      assert.equal(await page.getByRole("navigation", {name:"Analysis sections"}).count(),0);
+      await page.getByRole("heading", {name:"Bracket & Combo Checks"}).waitFor();
       const method = page.getByRole("button", { name: "How it’s scored" });
       await method.click();
       const breakdown = page.locator(".sheet");
