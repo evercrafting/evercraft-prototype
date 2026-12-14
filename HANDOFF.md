@@ -1,3 +1,7 @@
+## Keep typography and motion on #455
+
+Repeat upgrade, shell and phone checks against #455. Prior Social acceptance and release holds still apply.
+
 ## Stop background sampling under Social on #454
 
 The shared glass moved to the drawer pseudo-element. WebKit showed active 14px drawer and 3px dock filters behind opaque Social. Use the shell's material variable and stop dock sampling while covered. EVERCRAFT_REGRAB=1 in tests/installed-group-dm.browser.cjs confirmed both filters off while covered and restored for exit in Chromium and WebKit, with direct and group re-grabs intact. Check device pacing and native transitions after independent authorization. Flags and release holds unchanged.
@@ -135,6 +139,10 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Use one typography and motion standard without moving the five approved images
+
+[The type and motion standard](docs/TYPOGRAPHY-MOTION.md) defines the shared primary/artwork roles, compact supporting text, and interaction durations. The five source images, title inset and exact 3:2 geometry stay unchanged. Home and Library titles are readable without waiting for secondary greeting/name motion; Voyager keeps its approved 340 ms eyebrow. Existing viewer gestures, Crystal isolation, search palette, role navigation and the molten EverCraft Score are unchanged. Reverify rendered 320/390/430, reduced motion, context overlays, and exact same-profile worker rollback.
 
 ## Apply one graphite field to every Decklist category
 
