@@ -1,3 +1,7 @@
+## Keep the opt-in foreground comparison on #472
+
+Repeat upgrade, shell and phone checks against #472. Prior Social acceptance and release holds still apply.
+
 ## Preserve installed startup and cache isolation on #470
 
 Keep the updated overlay and deck readiness changes. Repeat upgrade, rollback, security and motion checks. Social review holds and protected flags remain unchanged.
@@ -131,6 +135,10 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Prepare the installed-iPhone foreground comparison only
+
+`work/foreground-device-probe` is a reversible, standalone-only A/B/C/D measurement candidate based on exact Pages #470. No default design or data behavior change, no telemetry, and no claim that native iPhone blur is fixed. See [diagnostic capture sequence](docs/FOREGROUND-IPHONE-PROBE.md). Verify actual candidate assets/controlling worker, handset screenshots and one comparable condition before deciding any permanent correction. Keep the Pages release serial and do not clear owner data.
 
 ## Unify Analysis and Upgrades readiness
 
