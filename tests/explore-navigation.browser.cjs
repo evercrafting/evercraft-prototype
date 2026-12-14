@@ -44,7 +44,31 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
    const control=await opener.boundingBox(),compass=await opener.locator(".explore-glyph").boundingBox();assert(control.width>=44&&control.height>=44);
    await page.locator('#app>main').evaluate(e=>e.scrollTop=137);
    const saved=await topOf();assert(saved>=100);
+   const topBar='#app > .bar[data-shell-chrome=primary]';
+   await page.locator(topBar+'.scrolled').waitFor();
+   const barPaint=()=>page.locator(topBar).evaluate(node=>{
+     const css=getComputedStyle(node),frost=node.parentElement.querySelector('.primary-header-frost');
+     return [css.backgroundColor,frost&&getComputedStyle(frost).display,node.offsetHeight,node.getBoundingClientRect().top];
+   });
+   const underlyingBar=await barPaint();
    const opens=async()=>{await opener.tap();await modal.waitFor();assert.equal(await mark(),true);};
+   // Check the very first and reversing frames, not just the settled screen.
+   const beginPaint=await opener.evaluate(op=>{
+     op.click();
+     const bar=document.querySelector('#app > .bar'),frost=bar.parentElement.querySelector('.primary-header-frost');
+     return [getComputedStyle(bar).backgroundColor,frost&&getComputedStyle(frost).display,bar.offsetHeight,bar.getBoundingClientRect().top];
+   });
+   assert.deepEqual(beginPaint,underlyingBar,'Outside nav never flashes at Explore entry');
+   await modal.waitFor();
+   const closePaint=await exit.evaluate(close=>{
+     close.click();
+     const bar=document.querySelector('#app > .bar'),frost=bar.parentElement.querySelector('.primary-header-frost');
+     return [getComputedStyle(bar).backgroundColor,frost&&getComputedStyle(frost).display,bar.offsetHeight,bar.getBoundingClientRect().top];
+   });
+   assert.deepEqual(closePaint,underlyingBar,'Outside nav stays steady through Explore exit');
+   await bg.waitFor({state:'detached'});
+   assert.deepEqual(await barPaint(),underlyingBar);
+
    const closed=async()=>{await bg.waitFor({state:'detached'});assert.equal(await mark(),false);assert.equal(await topOf(),saved);};
    if(pics)await page.screenshot({path:pics+'/'+width+'-dock.png',scale:'css'});
    await opens();
@@ -64,11 +88,32 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
    const glyphX=compass.x+compass.width/2,glyphY=compass.y+compass.height/2;
    assert(Math.abs(geom.glyph[0]-glyphX)<.4&&Math.abs(geom.glyph[1]-glyphY)<.4,'Compass and close glyph share the exact coordinates');
    for(const [x,y] of geom.controls)assert(Math.abs(x-glyphX)<.4&&Math.abs(y-glyphY)<.4,'Each tile starts at the exact compass glyph center');
-   assert(geom.app&&geom.dock&&geom.count===1&&geom.glass==='none'&&geom.frost===0);
+   assert(geom.app&&geom.dock&&geom.count===1&&geom.glass==='none'&&geom.frost===1);
    assert.match(geom.blur,/blur\(16px\)/);
    assert(geom.move.split(', ').every(value=>value==='0.26s'));
    assert.equal(await modal.getByRole('heading',{name:'Explore'}).count(),1);
    assert.deepEqual(await links().allTextContents(),['New Releases','Commander Discovery']);
+   // A hermetic layout fixture only: production still exposes its two
+   // sanctioned destinations. Simulate future authorized links, not slots.
+   const shapes=await modal.evaluate(node=>{
+     const grid=node.querySelector('.explore-options'),first=grid.firstElementChild;
+     const spans=[];
+     try{
+       for(let n=2;n<=8;n++){
+         const box=grid.getBoundingClientRect(), rowX=(el)=>el.getBoundingClientRect(), cells=[...grid.children].map(rowX);
+         const lastTop=cells.at(-1).top, last=cells.filter(r=>Math.abs(r.top-lastTop)<1);
+         const centering=(last[0].left+last.at(-1).right)/2-(box.left+box.right)/2;
+         spans.push({n,cols:cells.filter(r=>Math.abs(r.top-cells[0].top)<1).length,centering});
+         if(n<8){const next=first.cloneNode(true);next.setAttribute('data-qa-layout-probe','');grid.append(next);}
+       }
+     }finally{for(const el of grid.querySelectorAll('[data-qa-layout-probe]'))el.remove();}
+     return spans;
+   });
+   for(const {n,cols,centering} of shapes){
+     assert.equal(cols,Math.min(n,3),'Future Explore displays only available columns');
+     assert(Math.abs(centering)<1,'Final Explore row remains centered at '+n+' destinations: '+centering);
+   }
+
    assert.deepEqual(await links().evaluateAll(nodes=>nodes.map(e=>e.getAttribute('href'))),['#/new','#/cards/commanders']);
    await page.keyboard.press('Tab');
    assert.equal(await page.evaluate(()=>document.activeElement.textContent),'New Releases');
