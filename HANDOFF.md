@@ -1,3 +1,7 @@
+## Keep drafts and sends inside the current membership
+
+On #386, EVERCRAFT_QUEUE_REJOIN=1 in tests/installed-group-dm.browser.cjs reproduced a queued message and draft persisting through lost group access and rejoining. The mobile Chromium and WebKit fixtures now retain them on ordinary back navigation, drop them on access loss and show Waiting for connection offline. Reconnection wakes pending sends in order. Rate-limit waits remain in place. Verify the authorized service and both devices separately. This client does not detect an unseen membership change between successful requests.
+
 ## Preview catalogue artwork without contacting a shared site
 
 On #386, exact trusted card links now reuse a public card tile already cached by the installation. Missing artwork uses local initials in the same space. No URL-derived requests or remote metadata. EVERCRAFT_LINK_PREVIEWS=1 passed both direct and group messages and both Links galleries in mobile Chromium and WebKit, including cache pixels, safe navigation and no card requests. Check low-storage fallback and physical-device appearance after a permitted release. The existing protected route and service holds remain.

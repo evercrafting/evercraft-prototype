@@ -9,6 +9,14 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
   let view=new AbortController(), selected=null, activeOwner=null;
   const outboxes=new Map(); // group id -> unsent rows, kept while this pane lives so leaving and returning loses nothing
   const drafts=new Map(),positions=new Map();
+  // Never replay a previous membership's outbox into a new membership.
+  // Ordinary back navigation keeps both drafts and idempotency keys intact.
+  function forgetMembership(id){
+    const queue=outboxes.get(id);
+    if(queue)queue.length=0;
+    outboxes.delete(id);drafts.delete(id);positions.delete(id);
+  }
+  const accessLost=e=>[401,403,404].includes(e?.status);
   let msg,panel,refreshThread=()=>{};
   const lost=()=>life.signal.aborted||signal?.aborted;
   const node=(tag,parent,words='')=>{
@@ -51,7 +59,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
   async function showList(position){
     if(lost())return;
     view.abort(); view=new AbortController(); const {signal:at}=view;
-    selected=null;activeOwner=null;
+    selected=null;activeOwner=null;refreshThread=()=>{};
     root.replaceChildren();root.classList.remove('chat-open');
     if(heading)heading.textContent='Group chats';else node('h2',root,'Group chats');
     panel=node('div',root);panel.className='group-inbox';msg=node('p',root);msg.setAttribute('role','status');
@@ -100,6 +108,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
         requests.className='group-invitations';
         node('h3',requests,'Invitations');
         for(const invite of invites){
+          forgetMembership(invite.group);
           const card=node('article',requests);
           const label=node('div',card);
           label.id='group-invite-'+requests.childElementCount;
@@ -155,6 +164,13 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
     if(lost())return;
     view.abort();view=new AbortController();const {signal:at}=view;
     const scroller=root.closest('.social-scrollbox');
+    function exitMembership(denied=true){
+      if(at.aborted)return;
+      const next=showList(); // abort the old pane before forgetting its scroll anchor
+      forgetMembership(g.id);
+      if(denied)status('This group is no longer available.');
+      return next;
+    }
     const position=row&&scroller?{id:g.id,top:row.getBoundingClientRect().top-scroller.getBoundingClientRect().top}:null;
     selected=g.id;activeOwner=g.owner;
     root.replaceChildren();
@@ -206,11 +222,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
     async function readWindow(cursor,signal=at){
       try{return await api.read(g.id,{...cursor,signal});}
       catch(error){
-        if(!at.aborted&&!signal.aborted&&[401,403,404].includes(error.status)){
-          const pending=showList();
-          status('This group is no longer available.');
-          await pending;
-        }
+        if(!signal.aborted&&accessLost(error))await exitMembership();
         throw error;
       }
     }
@@ -296,6 +308,11 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
     // returns the original message, never a duplicate. Only a real failure shows Retry. Order comes from the server's seq.
     if(!outboxes.has(g.id))outboxes.set(g.id,[]);
     const outbox=outboxes.get(g.id);
+    at.addEventListener('abort',()=>{
+      // A retry button closes over this pane. Keep only delivery data while away.
+      for(const row of outbox){delete row.node;delete row.quoteContext;}
+      if(!outbox.length)outboxes.delete(g.id);
+    },{once:true});
     let lastPage=new Map();
     function paintUnsent(){
       if(at.aborted)return;
@@ -309,7 +326,8 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
           const p=node('p',li,plainBody(row.body));tools.size(p,p.textContent);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere';
           row.quoteContext=undefined;
         }
-        const state=blocked&&row.state==='pending'?'waiting':row.state;
+        const state=row.state!=='pending'?row.state:blocked?'waiting':
+          env.navigator.onLine===false?'offline':'pending';
         blocked ||= state==='error';
         const visual=state==='error'?'unconfirmed':state;
         if(row.node.dataset.pending!==visual)row.node.dataset.pending=visual;
@@ -333,7 +351,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       }
       if(following&&outbox.length)logViewport.scrollTop=logViewport.scrollHeight;
     }
-    const pause=ms=>waitForRetry(at,ms);
+    for(const event of ['online','offline'])env.addEventListener(event,paintUnsent,{signal:at});
     async function pumpSends(){
       if(sending)return;sending=true;
       try{
@@ -342,7 +360,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
           if(!row||row.state==='error'||at.aborted)return;
           for(;;){
             if(at.aborted)return;
-            if(env.navigator.onLine===false){await pause(1500);continue;}
+            if(env.navigator.onLine===false){await waitForRetry(at,5000,true);continue;}
             try{
               const seq=await api.send(g.id,row.id,row.body,{signal:at});
               if(at.aborted)return;
@@ -351,9 +369,9 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
               break;
             }catch(e){
               if(at.aborted)return;
-              if(e.status===403||e.status===404){outbox.length=0;await showList();status('This group is no longer available.');return;}
+              if(accessLost(e))return exitMembership();
               const transient=e.status===undefined||[429,502,503,504].includes(e.status)||e.name==='TypeError';
-              if(transient&&++row.attempts<=6){await pause(e.status===429?15000:Math.min(15000,1000*2**(row.attempts-1)));continue;}
+              if(transient&&++row.attempts<=6){await waitForRetry(at,e.status===429?15000:Math.min(15000,1000*2**(row.attempts-1)),e.status!==429);continue;}
               row.state='error';paintUnsent();return;
             }
           }
@@ -430,11 +448,11 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
         try{
           const current=await api.members(g.id,{signal:at});
           if(at.aborted)return;
-          if(!current.some(m=>m.id===viewer))return showList();
+          if(!current.some(m=>m.id===viewer))return exitMembership();
           drawMembers(current);
           for(const m of current)names.set(m.id,m.name);
         }catch(e){
-          if(!at.aborted&&[401,403,404].includes(e.status))await showList();
+          if(accessLost(e))await exitMembership();
         }
       },{signal:at});
       if(typeof wallpaper==='function'){
@@ -647,10 +665,10 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       const leaveBox=node('div',tools.info.leave);node('p',leaveBox,'Leave this conversation? You’ll need a new invitation to return.');
       button(leaveBox,'Confirm leave group',async b=>{
         b.disabled=true;
-        try{await api.leave(g.id,{signal:at});if(!at.aborted)await showList();}
+        try{await api.leave(g.id,{signal:at});await exitMembership(false);}
         catch(e){if(!at.aborted)report(e);}finally{b.disabled=false;}
       },at);
-    }catch(e){if(!at.aborted){messages.replaceChildren();report(e);}}
+    }catch(e){if(accessLost(e))await exitMembership();else if(!at.aborted){messages.replaceChildren();report(e);}}
   }
   void showList();
   return {close,refresh:()=>selected?refreshThread():showList()};

@@ -803,7 +803,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     previous?.remove();
     const line=add(parent,'div','','hub-delivery');
     line.dataset.delivery=state;
-    const label=add(line,'span',({pending:'Sending…',sent:'Sent',waiting:'Waiting for retry',error:'Delivery unconfirmed'})[state]);
+    const label=add(line,'span',({pending:'Sending…',offline:'Waiting for connection',sent:'Sent',waiting:'Waiting for retry',error:'Delivery unconfirmed'})[state]);
     label.setAttribute('role','status');
     if(state==='error')action(line,'Retry',()=>{
       if(!signal.aborted&&line.isConnected)retry();

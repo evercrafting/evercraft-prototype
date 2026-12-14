@@ -671,6 +671,46 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     sharedPins.set('direct'+id(55),true);
   }
   await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
+  if(process.env.EVERCRAFT_QUEUE_REJOIN==='1'){
+    const online=value=>b.p.evaluate(on=>{
+      Object.defineProperty(navigator,'onLine',{configurable:true,value:on});
+      window.dispatchEvent(new Event(on?'online':'offline'));
+    },value);
+    const field=b.screen.getByRole('textbox',{name:'Message',exact:true});
+    const send=async body=>{
+      await field.fill(body);
+      await b.screen.getByRole('button',{name:'Send',exact:true}).tap();
+    };
+    await field.waitFor();
+    await online(false);
+    await send('Prior membership');
+    await field.fill('Unsent private draft');
+    await b.screen.getByRole('button',{name:'All group chats'}).tap();
+    await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
+    await field.waitFor();
+    assert.equal(await field.inputValue(),'Unsent private draft');
+    await b.screen.getByText('Waiting for connection',{exact:true}).waitFor({timeout:2500});
+    await capture(b,'queued');
+    assert(!messages.some(m=>m.body==='Prior membership'));
+    active=false;
+    await b.screen.locator('.chat-title').tap();
+    await b.screen.getByRole('button',{name:'Accept invitation'}).tap();
+    await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
+    await field.waitFor();
+    await capture(b,'rejoined');
+    assert.deepEqual([await field.inputValue(),await b.screen.locator('li[data-pending]').count()],['',0]);
+    await send('New membership one');
+    await send('New membership two');
+    await b.screen.getByText('Waiting for connection',{exact:true}).first().waitFor({timeout:2000});
+    await capture(b,'waiting');
+    const start=Date.now();
+    await online(true);
+    await b.p.waitForFunction(()=>!document.querySelector('li[data-pending]'),null,{timeout:5000});
+    console.log('Reconnect through both acknowledgements (ms)',Date.now()-start);
+    assert.deepEqual(messages.filter(m=>m.author===friend).map(m=>m.body),['New membership two','New membership one']);
+    await capture(b,'sent');
+    return;
+  }
   if(process.env.EVERCRAFT_PIN_HISTORY==='1'){
     assert(testPins);
     async function checkHistory(user,kind,existing,newer,label){

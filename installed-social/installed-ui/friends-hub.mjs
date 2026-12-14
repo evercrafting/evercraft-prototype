@@ -1580,7 +1580,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     // the server returns the original message instead of a duplicate; only a real failure shows Retry.
     const pumps={text:false,media:false};
     const untilOnline=()=>waitForRetry(started.signal,5000,true);
-    const pause=ms=>waitForRetry(started.signal,ms);
+    const pause=(ms,reconnect)=>waitForRetry(started.signal,ms,reconnect);
     async function pump(kind){
       if(pumps[kind])return;
       pumps[kind]=true;
@@ -1629,7 +1629,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
             }
             const transient=error.status===undefined||[429,502,503,504].includes(error.status)||error.name==='TypeError';
             if(transient&&++row.attempts<=6){
-              await pause(error.status===429?15000:Math.min(15000,1000*2**(row.attempts-1)));
+              await pause(error.status===429?15000:Math.min(15000,1000*2**(row.attempts-1)),error.status!==429);
               continue;
             }
             box.failed(row);
