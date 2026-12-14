@@ -41,7 +41,7 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
    assert.deepEqual(await dock.locator('#capin').locator(':scope > a,:scope > button').allTextContents(),['Home','Decks','Explore','Tools','Cards']);
    const dockRect=await dock.locator('#capin').boundingBox();
    assert(dockRect.height<=64);
-   const control=await opener.boundingBox();assert(control.width>=44&&control.height>=44);
+   const control=await opener.boundingBox(),compass=await opener.locator(".explore-glyph").boundingBox();assert(control.width>=44&&control.height>=44);
    await page.locator('#app>main').evaluate(e=>e.scrollTop=137);
    const saved=await topOf();assert(saved>=100);
    const opens=async()=>{await opener.tap();await modal.waitFor();assert.equal(await mark(),true);};
@@ -50,7 +50,8 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
    await opens();
    const geom=await modal.evaluate(node=>{
      const close=node.querySelector('.explore-exit'),rect=close.getBoundingClientRect();
-     return {x:rect.x+rect.width/2,y:rect.y+rect.height/2,controls:[...node.querySelectorAll('.explore-choice-origin')].map(p=>{
+     const glyph=close.querySelector(".explore-glyph").getBoundingClientRect();
+     return {x:rect.x+rect.width/2,y:rect.y+rect.height/2,glyph:[glyph.x+glyph.width/2,glyph.y+glyph.height/2],controls:[...node.querySelectorAll('.explore-choice-origin')].map(p=>{
        const r=p.getBoundingClientRect(),s=getComputedStyle(p);
        return [r.x+r.width/2+parseFloat(s.getPropertyValue('--explore-dx')),r.y+r.height/2+parseFloat(s.getPropertyValue('--explore-dy'))];
      }),dock:document.getElementById('dock').inert,app:document.getElementById('app').inert,
@@ -60,7 +61,9 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
      };
    });
    assert(Math.abs(geom.x-(control.x+control.width/2))<.4&&Math.abs(geom.y-(control.y+control.height/2))<.4,'Close glyph tracks the exact original dock center');
-   for(const [x,y] of geom.controls)assert(Math.abs(x-geom.x)<.4&&Math.abs(y-geom.y)<.4,'Each tile starts at the shared anchor, not an approximate center');
+   const glyphX=compass.x+compass.width/2,glyphY=compass.y+compass.height/2;
+   assert(Math.abs(geom.glyph[0]-glyphX)<.4&&Math.abs(geom.glyph[1]-glyphY)<.4,'Compass and close glyph share the exact coordinates');
+   for(const [x,y] of geom.controls)assert(Math.abs(x-glyphX)<.4&&Math.abs(y-glyphY)<.4,'Each tile starts at the exact compass glyph center');
    assert(geom.app&&geom.dock&&geom.count===1&&geom.glass==='none'&&geom.frost===0);
    assert.match(geom.blur,/blur\(16px\)/);
    assert(geom.move.split(', ').every(value=>value==='0.26s'));
@@ -113,8 +116,9 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
      await page.locator('#app>main').evaluate(e=>e.scrollTop=225);
      const newer=await topOf();
      await dock.getByRole('link',{name:'Cards',exact:true}).tap();
-     await page.waitForFunction(()=>location.hash==='#/cards');
+     await page.waitForFunction(()=>location.hash==='#/cards'&&document.querySelector('#app>main.directory-page')&&document.querySelector('#capnav a[href="#/cards"][aria-current="page"]'));
      await back();await page.waitForFunction(s=>document.querySelector('#app>main.home-page')?.scrollTop===s,newer);
+     await page.waitForTimeout(200);assert.equal(await topOf(),newer,'Native restoration cannot resurrect an older Explore offset');
      assert.equal(await page.evaluate(()=>history.state?.ecExploreOrigin),undefined,'Consumed bookmark cannot override later ordinary Back');
      await page.goto(host.base+'#/cards');
      const field=page.locator('#cq');await field.focus();

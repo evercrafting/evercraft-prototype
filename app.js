@@ -2407,12 +2407,14 @@ function exploreMeasure(panel){
   const opener=exploreOpener()||panel.opener;
   const r=opener?.getBoundingClientRect();if(!r?.width)return;
   const x=r.left+r.width/2,y=r.top+r.height/2;
+  const glyph=opener.querySelector(".explore-glyph")?.getBoundingClientRect()||r;
+  const anchorX=glyph.left+glyph.width/2,anchorY=glyph.top+glyph.height/2;
   panel.node.style.setProperty("--explore-origin-x",x+"px");
   panel.node.style.setProperty("--explore-origin-y",y+"px");
   for(const choice of panel.node.querySelectorAll(".explore-choice-origin")){
     const bounds=choice.getBoundingClientRect();
-    choice.style.setProperty("--explore-dx",(x-bounds.left-bounds.width/2)+"px");
-    choice.style.setProperty("--explore-dy",(y-bounds.top-bounds.height/2)+"px");
+    choice.style.setProperty("--explore-dx",(anchorX-bounds.left-bounds.width/2)+"px");
+    choice.style.setProperty("--explore-dy",(anchorY-bounds.top-bounds.height/2)+"px");
   }
 }
 function exploreRemove(panel,restore=true){
@@ -2519,23 +2521,25 @@ I.explore=()=>exploreReveal();
 window.addEventListener("popstate",event=>{
   const hash=location.hash,marked=exploreHistoryOwned(event.state),wasPending=exploreBackPending,queued=exploreQueued,intent=exploreIntent;
   exploreBackPending=false;exploreQueued=null;
+  const sameRouteDismiss=wasPending||explorePanel?.hash===hash;
   let anchor;
   if(!marked){
-    // Bookmarks belong to one return only, never to later ordinary visits.
+    // Consume the old bookmark on in-place dismissal, but never reapply it
+    // after the user is back on the original, still-mounted scroll pane.
     const saved=event.state?.[exploreAnchorKey];
     if(saved?.hash===hash){
-      anchor=saved;
+      if(!sameRouteDismiss)anchor=saved;
       const state={...history.state};delete state[exploreAnchorKey];
       try{history.replaceState(state,"");}catch{}
     }
-    if(exploreReturnOrigin?.hash===hash)anchor=exploreReturnOrigin;
+    if(!sameRouteDismiss&&exploreReturnOrigin?.hash===hash)anchor=exploreReturnOrigin;
     exploreReturnOrigin=null;
   }
   if(!marked&&queued!=="open")exploreRetreat(!queued);
   requestAnimationFrame(()=>{
     if(location.hash!==hash||exploreIntent!==intent)return;
     if(wasPending&&queued&&queued!=="open"){exploreReturnOrigin={hash,top:re()};if(explorePanel)exploreRemove(explorePanel,false);location.hash=queued;return;}
-    if(anchor?.hash===hash&&Number.isFinite(anchor.top))ve(anchor.top);
+    if(anchor?.hash===hash&&Number.isFinite(anchor.top)&&re()!==anchor.top)ve(anchor.top);
     if(marked||wasPending&&queued==="open")exploreReveal(!marked);
   });
 });
