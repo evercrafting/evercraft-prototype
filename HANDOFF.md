@@ -1,3 +1,7 @@
+## Keep sidebar and Explore overlays on #461
+
+Repeat upgrade, shell and phone checks against #461. Prior Social acceptance and release holds still apply.
+
 ## Keep primary entry motion on #464
 
 Repeat upgrade, shell and phone checks against #464. Prior Social acceptance and release holds still apply.
@@ -123,6 +127,10 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Keep the mobile sidebar’s glass and controls on one plane
+
+`work/sidebar-dock-layer` gives the existing body-hosted menu one stationary glass plane and an inner scrolling list. The close action stays anchored; lower rows and Sign Out scroll above the safe area. Suppress paint of the underlying dock only while the drawer is present, and reuse the shared modal lock/focus trap so the closed drawer restores the same route, dock and focus. Existing menu actions, history and Explore stay unchanged. Verify rendered short/mobile viewports in both engines, exact native upgrade/rollback and public Pages separately.
 
 ## Refine primary entry motion and quiet the Home recommendation shelf
 
