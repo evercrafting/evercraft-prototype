@@ -6,13 +6,14 @@ const serverTransform=(name,bytes)=>name==="/index.html"?bytes.toString().replac
 const visible=(target)=>target.waitFor({state:"visible"});
 async function chromeGeometry(dialog,expected){
  await visible(dialog);
+ await dialog.evaluate(el=>Promise.all(el.getAnimations().map(animation=>animation.finished.catch(()=>{}))));
  const data=await dialog.evaluate((surface)=>{
   const chrome=surface.querySelector(".ec-sheet-chrome"),grip=chrome.querySelector(".ec-pull-row"),content=surface.querySelector(".sheet-scroll,.discovery-selector-scroll");
   const title=chrome.querySelector(".pk-head h1,.pk-head h2,.pk-head h3");
   const close=chrome.querySelector('button[data-a="closesheet"]:last-child,button[aria-label="Close deck selection"]');
   const r=el=>el?.getBoundingClientRect().toJSON();
   const g=getComputedStyle(grip,"::before");
-  return {grip:r(grip),head:r(chrome),title:r(title),close:r(close),content:r(content),gripX:parseFloat(g.width),gripY:parseFloat(g.height),
+  return {grip:r(grip),head:r(chrome),title:r(title),close:r(close),closeTarget:close?[close.offsetWidth,close.offsetHeight]:null,content:r(content),gripX:parseFloat(g.width),gripY:parseFloat(g.height),
     ink:getComputedStyle(close||grip).filter,width:surface.getBoundingClientRect().width,overflow:surface.scrollWidth>surface.clientWidth,
     t:title?.textContent};
  });
@@ -23,7 +24,7 @@ async function chromeGeometry(dialog,expected){
  assert(Math.abs(data.grip.x+data.grip.width/2-data.head.x-data.head.width/2)<1,JSON.stringify(data));
  if(data.title)assert(data.title.top>=data.grip.bottom-1,JSON.stringify(data));
  if(data.close){
-   assert(data.close.top>=data.grip.bottom-1&&data.close.right<=data.head.right+1&&data.close.width>=44&&data.close.height>=44,JSON.stringify(data));
+   assert(data.close.top>=data.grip.bottom-1&&data.close.right<=data.head.right+1&&data.closeTarget.every(size=>size>=44),JSON.stringify(data));
  }
  assert(data.head.bottom<=data.content.top+1,JSON.stringify(data));
  return data;
