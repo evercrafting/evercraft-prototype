@@ -1,3 +1,7 @@
+## Install the approved Final Five as shared 3:2 artwork
+
+`work/final-five-3x2` supersedes the earlier page artwork treatment on Home, New Releases, Card Directory, Library, and Tools. [Final Five artwork acceptance](docs/PRIMARY-ARTWORK-FINAL-FIVE.md) records the exact original compositions, shared in-flow geometry, and responsive/offline delivery. Keep #449 Discover search styling, the existing scroll and foreground chrome, and Tools functionality. Before release, verify both mobile engines with rendered captures and the exact worker update/rollback; confirm served Pages bytes before reporting live.
+
 ## Restore the original New Releases search appearance throughout EverCraft
 
 The visual standard is the original New Releases search: #435, #437 and #439 share the same near-black fill, subdued one-pixel edge, 14px corners and muted magnifier. Use that shared paint without replacing the active field, shrinking tap targets or losing #447's touch and hardware-keyboard behavior. Keep keyboard-time header isolation and all #448 artwork intact. Verify the historical rendered comparator, 320/390/430 mobile browsers, existing Social and deck/printing flows and exact PWA upgrade/rollback. Physical iOS compositor verification is separate.

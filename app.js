@@ -2799,16 +2799,6 @@ function presentHomeGreeting(){
   });
   requestAnimationFrame(playHomeIntro);
 }
-let homeSkyStart;
-function homeSkyMotion(){
-  if(Cs("home-motion")==="0"||navigator.connection?.saveData)return "";
-  const now=performance.now();
-  if(homeSkyStart===undefined||(!Bt.querySelector(".home-masthead")&&now-homeSkyStart>=4400))homeSkyStart=now;
-  const phase=Math.round(now-homeSkyStart);
-  if(phase>=4400)return "";
-  return '<div class="home-sky-motion" aria-hidden="true" style="--sky-phase:'+phase+'ms">'+
-    '<div class="home-scene-clouds"></div><div class="home-scene-flock"><i></i><i></i><i></i><i></i><i></i></div></div>';
-}
 Me.home=function(){
   scheduleHomeGreeting();
   presentHomeGreeting();
@@ -2846,7 +2836,7 @@ function vc(){
   const decks=Object.values(h.decks).filter(deck=>!["sample","test","showcase"].includes(deck.kind));
   const recent=decks.filter(deck=>Number.isFinite(deck.opened)&&deck.opened>0).sort((a,b)=>b.opened-a.opened||a.id.localeCompare(b.id));
   const featured=recent.shift();
-  return ae({})+'<main class="screen home-page"><section class="home-masthead" aria-labelledby="home-title">'+primaryArtwork("home","home-original-art",homeSkyMotion())+'<div class="hello"'+(document.querySelector(".hello:not([data-home-intro]) #greet")?"":" data-home-intro")+'><p class="eyebrow" id="greet"><span id="home-greeting-time">'+o(mc())+'</span> <span id="home-greeting-name">'+o(ni())+'</span></p><h1 id="home-title">Home</h1></div></section>'+
+  return ae({})+'<main class="screen home-page primary-five">'+primaryArtwork("home","home-original-art")+'<section class="home-masthead" aria-labelledby="home-title"><div class="hello"'+(document.querySelector(".hello:not([data-home-intro]) #greet")?"":" data-home-intro")+'><p class="eyebrow" id="greet"><span id="home-greeting-time">'+o(mc())+'</span> <span id="home-greeting-name">'+o(ni())+'</span></p><h1 id="home-title">Home</h1></div></section>'+
     (!decks.length?'<section class="home-onboarding" aria-label="Get started"><button class="btn pri" data-a="newdeck">'+m.plus+'Create a deck</button><button class="btn" data-a="import">'+m.imp+'Import a deck</button></section>':"")+
     (featured?'<section aria-label="Last opened"><p class="resume-l"><i style="background:'+qs(featured)+'"></i>Last opened</p>'+ca(featured,{lead:true,resume:true})+'</section>':"")+
     (recent.length?'<section class="home-recent" aria-labelledby="home-recent-title"><h2 id="home-recent-title" class="vh2">Recent decks <a class="link" href="#/decks">All decks '+m.next+"</a></h2>"+
@@ -3010,7 +3000,6 @@ function warmLibraryArtwork(route){
     // Give only the latest deck's distinct original a head start in the idle queue.
     const lead=recent[0], original=lead&&deckCoverSource(lead);
     if(original&&original!==deckTileImage(original,true,lead.cmd?.[0]))Zn([original]);
-    Zn(["img/home-citadel.webp"]);
     recent.filter(deck=>deck.kind!=="showcase").slice(0,2).forEach((deck,index)=>{
       warmDeckRecommendations(deck,index===0);
       warmDeckArt(deck,index===0?12:6);
@@ -3024,49 +3013,69 @@ document.addEventListener("pointerdown",event=>{
   const link=event.target.closest?.('a[href^="#/"]');
   const [,route,id]=(link?.getAttribute("href")||"").split("/");
   if(route==="cards"||route==="new")Xr();
-  const banner=discoveryBanners[route];
-  if(banner){
-    const width=Math.min(innerWidth,720);
-    Zn([discoveryBannerPath(banner,width*(devicePixelRatio||1)>896?banner.width:896)],true);
-  }
+  if(primaryBanners[route])prewarmPrimaryBanner(route);
   const deck=h.decks[id];
   if(deck&&route==="deck"){
     const cover=deckCoverSource(deck);
     Zn([cover,deckCommanderImage(deck)],true);
   }
 },{passive:true});
-const discoveryBanners=Object.freeze({
-  decks:{slug:"golden-athenaeum",width:1672,height:941},
-  cards:{slug:"forgotten-realm",width:1448,height:1086},
-  new:{slug:"voyager",width:1672,height:941}
-});
-const discoveryBannerPath=(art,size)=>"img/approved-artwork/"+art.slug+"-"+size+".webp";
-function primaryArtwork(route,style,decor=""){
-  const selected=discoveryBanners[route],home=route==="home";
-  if(selected){
-    const small=discoveryBannerPath(selected,896);
-    return '<div class="primary-artwork approved-primary-art '+style+'" aria-hidden="true"><div class="approved-art-plane">'+
-      '<img class="primary-artwork-image discovery-banner-image" src="'+small+'" srcset="'+small+' 896w, '+
-      discoveryBannerPath(selected,selected.width)+' '+selected.width+'w" sizes="(min-width:720px) 720px, 100vw" width="'+selected.width+
-      '" height="'+selected.height+'" alt="" decoding="sync" fetchpriority="high"></div></div>';
-  }
-  const small=home?"img/home-citadel.webp":"img/deck-library.webp";
-  const klass=home?" home-masthead-art":" tools-masthead-art";
-  const size=home?'1672" height="941':'1536" height="512';
-  return '<div class="primary-artwork '+style+'" aria-hidden="true"><img class="primary-artwork-image'+klass+'" src="'+small+
-    '" width="'+size+'" alt="" decoding="async" fetchpriority="high">'+decor+'</div>';
+const primaryBanners=Object.freeze({home:"mountain-kingdom",new:"voyager",cards:"forgotten-realm",decks:"golden-athenaeum",tools:"eternal-forge"});
+const primaryBannerSizes="(min-width:900px) 720px, (min-width:480px) 480px, 100vw";
+const primaryBannerPath=(route,width)=>"img/primary-3x2/"+primaryBanners[route]+"-"+width+".webp";
+const primaryBannerSrcset=route=>[888,1290,1674].map(width=>primaryBannerPath(route,width)+" "+width+"w").join(", ");
+const primaryBannerHints=new Set();
+function prewarmPrimaryBanner(route,idleWidth=0){
+  const key=route+":"+idleWidth;
+  if(primaryBannerHints.has(key))return Promise.resolve();
+  primaryBannerHints.add(key);
+  return new Promise(resolve=>{
+    const image=new Image();
+    image.fetchPriority="low";
+    image.onload=image.onerror=resolve;
+    if(!idleWidth){image.sizes=primaryBannerSizes;image.srcset=primaryBannerSrcset(route);}
+    image.src=primaryBannerPath(route,idleWidth||888);
+  });
 }
-// A first offline visit can still use the cached mobile rendition if the
-// browser initially selects the high-density asset from srcset.
+let primaryBannerIdleScheduled=false;
+function queuePrimaryBannerWarmup(){
+  if(primaryBannerIdleScheduled||!primaryBanners[M.base]||navigator.connection?.saveData)return;
+  const active=Bt.querySelector(".primary-five-banner img");
+  if(!active)return;
+  primaryBannerIdleScheduled=true;
+  const idle=fn=>window.requestIdleCallback?requestIdleCallback(fn,{timeout:1800}):setTimeout(fn,350);
+  const pane=Bt.querySelector("main.primary-five");
+  const idleWidth=pane?.clientWidth*(devicePixelRatio||1)>888?1290:888;
+  const queue=Object.keys(primaryBanners).filter(route=>!active.currentSrc.endsWith(primaryBannerPath(route,idleWidth)));
+  const warmNext=()=>{
+    if(!queue.length)return;
+    if(!navigator.onLine){window.addEventListener("online",()=>idle(warmNext),{once:true});return;}
+    if(document.visibilityState==="hidden"){
+      const resume=()=>{
+        if(document.visibilityState==="hidden")return;
+        document.removeEventListener("visibilitychange",resume);idle(warmNext);
+      };
+      document.addEventListener("visibilitychange",resume);return;
+    }
+    prewarmPrimaryBanner(queue.shift(),idleWidth).finally(()=>{if(queue.length)idle(warmNext);});
+  };
+  active.decode().catch(()=>{}).finally(()=>idle(warmNext));
+}
+function primaryArtwork(route,style){
+  const src=primaryBannerPath(route,888);
+  return '<div class="primary-five-banner '+style+'" aria-hidden="true">'+
+    '<img class="primary-artwork-image discovery-banner-image" src="'+src+'" srcset="'+primaryBannerSrcset(route)+'" sizes="'+primaryBannerSizes+'" width="1674" height="1116" alt="" decoding="sync" fetchpriority="high"></div>';
+}
+// The responsive rendition may be unavailable on a first offline visit; the
+// compact exact-composition rendition is already in the installed shell.
 document.addEventListener("error",event=>{
   const image=event.target;
-  if(image.matches?.(".discovery-banner-image[srcset]")&&image.currentSrc!==image.src)image.removeAttribute("srcset");
+  if(image.matches?.(".primary-five-banner img[srcset]")&&image.currentSrc!==image.src)image.removeAttribute("srcset");
 },true);
 function bc(){
   const rows=deckLibraryRows();
   var options=[["opened","Last opened"],["name","Name"],["price","Price"],["bracket","Bracket"]];
-  return ae({})+'<main class="screen decks-screen"><section class="deck-masthead" aria-labelledby="deck-library-title">'+
-    primaryArtwork("decks","library-original-art")+
+  return ae({})+'<main class="screen decks-screen primary-five">'+primaryArtwork("decks","library-original-art")+'<section class="deck-masthead" aria-labelledby="deck-library-title">'+
     '<h1 id="deck-library-title" class="deck-library-name"><span class="deck-library-display-name">'+o(deckLibraryDisplayName())+'</span> <span class="deck-library-label">Library</span></h1>'+
     '<div class="deck-masthead-row"><div class="deck-library-count">Decks <span class="n cnt">'+Object.keys(h.decks).length+'</span></div>'+
     '<button class="btn deck-create" data-a="newdeck">'+m.plus+'<span>New Deck</span></button></div>'+
@@ -3263,8 +3272,7 @@ document.addEventListener("keydown",event=>{
   I["rename-inline"](title.dataset,title,event);
 });
 function pi(e){var t=h.decks[e];if(t){qe(t);var n=dt(e),a=n[0]&&n[0].token,r=a?Cr(a):"";le('<div data-share-id="'+o(e)+'"><h3>Share deck</h3><p class="mut" style="margin-top:6px;font-size:14px">A read-only link lets someone view this deck. It does not add Friends or Pods, and it is not the same as exporting the plain-text list.</p>'+(a?'<label class="fld" style="margin-top:14px"><span>Read-only link</span><input id="shareurl" class="share-url" type="text" readonly value="'+o(r)+'"></label><div class="acts"><button class="btn" data-a="sharecopy" data-id="'+o(e)+'">Copy link</button>'+(navigator.share?'<button class="btn pri" data-a="shareshare" data-id="'+o(e)+'">Share</button>':"")+'</div><p class="credit">This link is active. Anyone who has it can view the deck until you make the deck private, revoke the link, or delete the deck.</p>':'<div class="acts"><button class="btn pri" data-a="sharecreate" data-id="'+o(e)+'">Create a read-only link</button></div><p class="credit">No link is active. Creating one grants access through that link only.</p>')+'<p class="credit">This link works only in this browser. Export the decklist to share it with someone else.</p></div>')}}I.sharedeck=function(e){pi(e.id)},I.sharecreate=function(e){ui(e.id),pi(e.id)},I.sharecopy=function(e){var t=document.getElementById("shareurl");Cc(t?t.value:Cr(dt(e.id)[0].token),"Link copied.")},I.shareshare=function(e){var t=h.decks[e.id],n=document.getElementById("shareurl"),a=n?n.value:"";navigator.share&&navigator.share({title:t?t.name:"EverCraft deck",text:"A read-only EverCraft deck.",url:a}).catch(function(){})};function da(e){var t=h.decks[e];if(t){qe(t);var n=t.audiences,a=An(t),r=dt(e).length,s='<label class="vis-opt'+(n.friends?" on":"")+'"><input type="checkbox" data-vis="friend" data-id="'+o(e)+'"'+(n.friends?" checked":"")+"><span><b>Friends</b><small>"+o((h.social.friends||[]).map(function(l){return l.name}).join(", ")||"Your friends")+"</small></span></label>";(h.social.pods||[]).forEach(function(l){var c=n.pods.indexOf(l.id)>-1;s+='<label class="vis-opt'+(c?" on":"")+'"><input type="checkbox" data-vis="pod" data-id="'+o(e)+'" data-pod="'+o(l.id)+'"'+(c?" checked":"")+"><span><b>"+o(l.name)+"</b><small>"+o((l.members||[]).map(function(u){return u.name}).join(", "))+"</small></span></label>"});var i=Sr(t,"owner");le('<div data-share-id="'+o(e)+'"><h3>Visibility</h3><p class="vis-line" id="visline">'+o(wr(t))+'</p><div class="vis-opts">'+s+'</div><p class="credit">You can choose more than one audience. Discover is not in this menu yet.</p>'+(r?'<p class="credit">A read-only share link is active.</p>':'<p class="credit">No share link is active. Create one from Share deck.</p>')+(a?"":'<div class="acts"><button class="btn" data-a="visprivate" data-id="'+o(e)+'">Make private</button></div>')+'<div class="simbox"><p class="eyebrow">Simulated access check</p><label class="fld"><span>View as</span><select id="simview" data-id="'+o(e)+'"><option value="owner">You (owner)</option><option value="friend">A friend (Alex Rivera)</option><option value="pod-a">A member of Pod A (Sam Chen)</option><option value="pod-b">A member of Pod B (Riley Cole)</option><option value="link">Anyone with the active link</option><option value="stranger">Someone else</option></select></label><p id="simres">'+i+'</p><p class="credit">This check runs in this browser only. It is not server enforcement.</p></div></div>')}}function Sr(e,t){var n=(dt(e.id)[0]||{}).token,a=di(e,li(t,n));return t==="link"&&!n?"Cannot view this deck. No share link is active.":a?"Can view this deck.":"Cannot view this deck."}function tf(e){var t=h.decks[e],n=document.getElementById("visline"),a=document.getElementById("simres"),r=document.getElementById("simview");t&&(n&&(n.textContent=wr(t)),a&&r&&(a.textContent=Sr(t,r.value).replace(/<[^>]+>/g,"")))}I.vis=function(e){da(e.id)},I.visfriend=function(e){var t=h.decks[e.id];t&&(qe(t),t.audiences.friends=!t.audiences.friends,t.visibility=An(t)?"private":"shared",P(),da(e.id))},I.vispod=function(e){var t=h.decks[e.id];if(t){qe(t);var n=t.audiences.pods.indexOf(e.pod);n>-1?t.audiences.pods.splice(n,1):t.audiences.pods.push(e.pod),t.visibility=An(t)?"private":"shared",P(),da(e.id)}},I.visprivate=function(e){fi(e.id),da(e.id)},I.deldeck=function(e){var t=h.decks[e.id];t&&le("<h3>Delete "+o(t.name)+'?</h3><p class="mut" style="margin-top:6px;font-size:14px">This removes <b>'+o(t.name)+'</b> from My Decks, Pinned, Recent and any shared views, and revokes its links. This can\u2019t be undone.</p><div class="acts"><button class="btn" data-a="closesheet">Cancel</button><button class="btn danger" data-a="deldeckgo" data-id="'+o(e.id)+'">Delete deck</button></div>')},I.deldeckgo=function(e){var t=e.id,n=h.decks[t];if(!n){K();return}Er(t),delete h.decks[t],h.pins=h.pins.filter(function(a){return a!==t}),b.id===t&&(b.id=null,E=null,Ha=""),P(),K(),location.hash="#/decks",H(!0),confirmSuccess("Deck deleted")};function Sc(){return ae({back:"#/home",backLabel:"Home",title:"Shared deck"})+'<main class="screen share-page"><h1>This link is no longer active</h1><p class="mut">The owner made this deck private, revoked the link, or deleted the deck. Ask them for a new link if you still need it.</p><p class="credit">This preview is available only in this browser.</p></main>'}function xc(){var e=M.id,t=e&&h.shares[e],n=t&&!t.revoked&&h.decks[t.deckId];if(!n)return Sc();qe(n);var a=Ae(n),r=[],s=n.cards||{};Object.keys(s).forEach(function(l){var c=ee(l);c&&r.push({c,q:s[l]})}),r.sort(function(l,c){return l.c.n.localeCompare(c.c.n)});var i=r.map(function(l){return"<li><b>"+o(l.c.n)+"</b><span>"+l.q+"</span></li>"}).join("");return ae({back:"#/home",backLabel:"Home",title:"Shared deck"})+'<main class="screen share-page"><p class="eyebrow">Read-only shared deck</p><h1>'+o(n.name)+'</h1><p class="mut">Commander: <b>'+o(a.join(" + ")||"\u2014")+"</b> \xB7 "+br(n)+' cards</p><ul class="share-list">'+i+'</ul><p class="credit">You can view this deck through the link. You can\u2019t edit it. This is a local preview.</p></main>'}yc(),document.addEventListener("change",function(e){var t=e.target;if(t){if(t.id==="simview"){var n=t.getAttribute("data-id")||ci(),a=h.decks[n],r=document.getElementById("simres");a&&r&&(r.textContent=Sr(a,t.value))}t.getAttribute&&t.getAttribute("data-vis")==="friend"&&I.visfriend(t.dataset),t.getAttribute&&t.getAttribute("data-vis")==="pod"&&I.vispod(t.dataset)}}),document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target&&e.target.id==="renamein"){e.preventDefault();var t=e.target.closest("[data-share-id]");I.renamesave({id:t&&t.getAttribute("data-share-id")})}});function mi(){
-  return ae({})+'<main class="screen tools-page tools-hub">'+
-    '<div class="tools-hero">'+primaryArtwork("tools","tools-original-art")+'<h1>Tools</h1></div><nav class="tools-grid" aria-label="Table tools">'+
+  return ae({})+'<main class="screen tools-page tools-hub primary-five">'+primaryArtwork("tools","tools-original-art")+'<div class="tools-hero"><h1>Tools</h1></div><nav class="tools-grid" aria-label="Table tools">'+
     toolTile("scan",m.cam,"Card Price Scanner","Scan a card or search by name to check its printing and price.")+
     toolTile("ask",m.book,"Ask a Rules Question","Ask about a play and attach the cards involved.")+
     toolTile("stack",m.layers,"Build the Stack","Order spells and abilities, then resolve them in sequence.")+
@@ -3945,7 +3953,7 @@ function Ir(){
   });
 }var Et={q:""};
 function qc(){
-  return ae({})+'<main class="screen cards-page directory-page">'+primaryArtwork("cards","directory-hero")+
+  return ae({})+'<main class="screen cards-page directory-page primary-five">'+primaryArtwork("cards","directory-hero")+
     '<div class="sec cards-surface directory-surface"><section class="directory-masthead" aria-labelledby="cards-title"><h1 id="cards-title">Card Directory</h1>'+
     '<div class="directory-search"><label class="search big">'+m.search+'<span class="vh">Find your next card</span><input id="cq" type="search" placeholder="Find your next card" value="'+o(Et.q)+
     '" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
@@ -11228,7 +11236,7 @@ function Qd(route){
   lastMagicRoute=location.hash;
   var tab=Object.hasOwn(fo,route)?route:"previews";
   var detail=route==="releases"||route==="printings"?route:null;
-  return ae({})+'<main class="screen cards-page magic-screen">'+primaryArtwork("new","magic-original-art")+'<div class="sec cards-surface">'+
+  return ae({})+'<main class="screen cards-page magic-screen primary-five">'+primaryArtwork("new","magic-original-art")+'<div class="sec cards-surface">'+
     '<section class="cards-masthead magic-masthead" aria-labelledby="cards-title">'+
     '<div class="magic-title-row"><div><p class="magic-kicker">WHAT’S NEXT</p><h1 id="cards-title">New Releases</h1></div>'+
     magicReminderManager()+'</div>'+
@@ -15305,7 +15313,7 @@ function H(e){var t=re(),titleEntry=(M.base==="new"&&!Bt.querySelector("main.mag
   (M.base==="cards"&&!Bt.querySelector(".cards-page:not(.magic-screen)"))||
   (M.base==="tools"&&!Bt.querySelector(".tools-hub"))||
   (M.base==="decks"&&!Bt.querySelector("#deck-library-title"))||
-  (["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base));Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base]()),e&&ve(t),syncPrimaryHeaderFrost(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;if(e.base!==M.base||e.id!==M.id)caesarChat?.close();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var releaseChanged=e.base==="new"&&e.q.release!==M.q?.release;if(M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(b.scroll[M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
+  (["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base));Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base]()),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;if(e.base!==M.base||e.id!==M.id)caesarChat?.close();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var releaseChanged=e.base==="new"&&e.q.release!==M.q?.release;if(M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(b.scroll[M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
   if(e.base==="play"&&E)syncPlaytestDeck();
   H(!1);
   if(et[e.base]){

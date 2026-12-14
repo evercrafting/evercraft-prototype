@@ -365,44 +365,8 @@
 .profile-giphy-result small{display:block;padding:5px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .profile-giphy-more:not([hidden]){display:block;width:100%;margin-top:12px}
 
-.home-masthead{position:relative;isolation:isolate;border-bottom:1px solid var(--line);background:#292f40}
-.home-masthead-art{display:block;width:100%;height:auto;filter:none}
-.home-sky-motion{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.home-scene-clouds{
-  position:absolute;inset:0;background:url(img/home-citadel.webp) center / 100% 100% no-repeat;
-  mask-image:radial-gradient(ellipse 35% 44% at 11% 19%,#000 48%,transparent 100%);
-  animation:home-scene-clouds 4.4s ease-in-out calc(0ms - var(--sky-phase)) both;
-}
-.home-scene-flock{
-  position:absolute;left:28%;top:53%;width:17%;height:15%;
-  animation:home-scene-flight 4.4s cubic-bezier(.19,.33,.43,1) calc(0ms - var(--sky-phase)) both;
-}
-.home-scene-flock i{
-  position:absolute;left:var(--bird-x,0%);top:var(--bird-y,0%);width:clamp(4px,1.15vw,12px);aspect-ratio:3;
-  background:#fff6dd;clip-path:polygon(0 16%,27% 24%,50% 64%,73% 24%,100% 16%,77% 47%,50% 91%,23% 47%);
-  animation:home-scene-wings .62s ease-in-out calc(var(--wing-delay,0s) - var(--sky-phase)) 6 alternate both;
-}
-.home-scene-flock i:nth-child(2){--bird-x:24%;--bird-y:27%;--wing-delay:.14s}
-.home-scene-flock i:nth-child(3){--bird-x:44%;--bird-y:12%;--wing-delay:.28s}
-.home-scene-flock i:nth-child(4){--bird-x:66%;--bird-y:33%;--wing-delay:.09s}
-.home-scene-flock i:nth-child(5){--bird-x:89%;--bird-y:16%;--wing-delay:.21s}
-@keyframes home-scene-clouds{
-  0%{opacity:0;transform:translate(-2.4%,1%)}
-  23%{opacity:.8}
-  78%{opacity:.7}
-  100%{opacity:0;transform:translate(3%,-1%)}
-}
-@keyframes home-scene-flight{
-  0%{opacity:0;transform:translate(-35%,16%)}
-  17%{opacity:.68}
-  70%{opacity:.73}
-  100%{opacity:0;transform:translate(108%,-56%)}
-}
-@keyframes home-scene-wings{from{transform:scaleY(.48) rotate(8deg)}to{transform:scaleY(1) rotate(-7deg)}}
-@media (prefers-reduced-motion:reduce){.home-sky-motion{display:none}}
-.home-masthead::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at left bottom,rgba(var(--bg-rgb),.94),rgba(var(--bg-rgb),.52) 36%,transparent 73%)}
-.home-masthead .hello{position:absolute;inset:auto auto 0 0;max-inline-size:68%;z-index:1;padding:12px 16px 15px}
-.home-masthead .hello .eyebrow{color:var(--soft);text-shadow:0 1px 6px var(--bg);overflow-wrap:anywhere}
+.home-masthead .hello{padding:12px 16px 15px}
+.home-masthead .hello .eyebrow{margin-top:0;color:var(--soft);text-shadow:0 1px 6px var(--bg);overflow-wrap:anywhere}
 #home-greeting-time,#home-greeting-name{display:block}
 #home-greeting-name:empty{display:none}
 .home-masthead .hello h1,
@@ -1279,34 +1243,9 @@ details.synergy-candidates{
 
 .tools-hub{
   --tools-gutter:clamp(14px,4vw,28px);
-  --tools-art-depth:clamp(194px,59vw,268px);
 }
 .tools-hub .tools-hero{
-  position:relative;
-  isolation:isolate;
-  overflow:hidden;
-  min-height:var(--tools-art-depth);
-  display:flex;
-  align-items:flex-end;
-  padding:0 max(var(--tools-gutter),calc((100% - 760px) / 2 + var(--tools-gutter))) 24px;
-}
-.tools-hub .tools-hero::before,.tools-hub .tools-hero::after{
-  content:"";
-  position:absolute;
-  pointer-events:none;
-}
-.tools-hub .tools-hero::before{
-  inset:-6px;
-  z-index:-2;
-  background:url("img/deck-library.webp") 76% center / cover no-repeat;
-  filter:blur(3.5px) saturate(.82);
-}
-.tools-hub .tools-hero::after{
-  inset:0;
-  z-index:-1;
-  background:
-    linear-gradient(180deg,rgba(var(--bg-rgb),.26),transparent 36%,var(--bg) 100%),
-    linear-gradient(90deg,rgba(var(--bg-rgb),.66),rgba(var(--bg-rgb),.08) 80%);
+  padding:12px max(var(--tools-gutter),calc((100% - 760px) / 2 + var(--tools-gutter))) 14px;
 }
 .tools-hub .tools-hero h1{
   margin:0;
@@ -1380,15 +1319,7 @@ details.synergy-candidates{
   font-size:12px;
 }
 .tools-credits .legal{margin:0;padding:0}
-@media(max-width:700px){
-  body.chrome #app>.bar:not(.over)+.tools-hub{padding-top:0}
-  body.chrome .tools-hub .tools-hero{min-height:calc(var(--glass-bar-height) + 142px)}
-  .tools-hub .tools-hero::before{
-    /* The green spire sits 67.5% across the artwork. Center it within the crop. */
-    inset-block:-14px;
-    background-position-x:clamp(100%,67.5% - 17.5vw - 2.1px,0px);
-  }
-}
+
 
 .tool-workspace{
   --tools-gutter:clamp(14px,4vw,28px);
@@ -2580,9 +2511,7 @@ body.chrome .list-chrome .decklist-commander-art:has(> img[data-commander-cinema
 }
 .cards-page.directory-page>.directory-surface::before,
 .cards-page.directory-page>.directory-surface::after{display:none}
-.directory-hero{overflow:hidden;position:relative;width:100%;margin-bottom:17px}
-body.chrome #app>.bar:not(.over)+.directory-page .directory-hero{margin-top:calc(-1 * var(--glass-bar-height))}
-.directory-hero img{display:block;width:100%;height:auto;aspect-ratio:3/1;object-fit:cover;object-position:72% 42%}
+
 .directory-masthead h1{
   margin:0 0 12px;font-size:clamp(32px,8vw,42px);line-height:1.08;letter-spacing:-.045em;font-weight:720;
 }
@@ -2655,13 +2584,11 @@ body.chrome #app>.bar:not(.over)+.directory-page .directory-hero{margin-top:calc
 @media(prefers-reduced-motion:reduce){.directory-tabs button{transition:none}}
 @media(min-width:620px){
   .directory-masthead,.directory-toolbar,.directory-section{max-width:690px;margin-inline:auto}
-  .directory-hero img{max-height:315px}
 }
 
 /* New in Magic, editorial treatment on the existing verified feed. */
 .magic-screen .cards-surface::before{filter:none;background-position:86% top}
 .magic-screen .cards-surface::after{background:linear-gradient(180deg,transparent 12%,rgba(var(--bg-rgb),.42) 56%,var(--bg) 100%)}
-.magic-screen .magic-masthead{padding-top:clamp(54px,16vw,128px)}
 .magic-screen .cards-masthead h1{margin:4px 0 12px;line-height:1.08;letter-spacing:-.045em}
 .magic-screen .magic-title-row{display:flex;align-items:end;justify-content:space-between;gap:8px}
 .magic-screen .magic-kicker{margin:0;color:var(--soft);font-size:11px;font-weight:650;letter-spacing:.12em;text-transform:uppercase}
@@ -2815,79 +2742,26 @@ body.chrome .magic-screen .cards-surface::before,body.chrome .magic-screen .card
 .magic-screen .magic-color-pip{display:block;width:16px;height:16px}
 .magic-screen .release-status{line-height:1.35}
 
-/* A single sharp painting layer for the existing five primary pages.
-   Primary header frost remains a separate layer above the artwork. */
-.primary-artwork{position:relative;width:100%;margin:0;overflow:hidden;line-height:0;background:var(--bg)}
-.primary-artwork-image{
-  display:block;width:100%;height:auto;aspect-ratio:1672/941;
-  object-fit:cover;object-position:center;filter:none;
+/* The Final Five share one in-flow, edge-to-edge, art-only 3:2 header. */
+.primary-five-banner{margin:0;width:100%;aspect-ratio:3 / 2}
+.primary-five-banner>img{width:100%;height:auto;aspect-ratio:3 / 2;object-fit:contain}
+.ios-home-screen body.chrome #app:has(>.bar:not(.over)+main.primary-five){
+  --glass-bar-top:var(--sat);
 }
-.primary-artwork::after{
-  position:absolute;inset:0;content:"";pointer-events:none;
-  background:var(--primary-artwork-shade,linear-gradient(to bottom,transparent 54%,rgba(var(--bg-rgb),.36) 76%,var(--bg)));
+body:not(.chrome) main.primary-five{padding-top:0}
+body.chrome #app>.bar:not(.over)+main.primary-five>.cards-surface{
+  margin-top:0;
+  padding-top:14px;
 }
-body.chrome #app>.bar:not(.over)+main.screen>:is(.home-masthead,.directory-hero,.magic-original-art){
-  margin-top:calc(-1 * var(--glass-bar-height));
-}
-.ios-home-screen body:has(#app>.primary-header-frost):not(:has(> :is(.adder-viewport,.sheet,.sheet-bg,.viewer,.lb,.drawer,.scanv,[aria-modal=true]),dialog[open])) .system-status-fill{
-  background:linear-gradient(to bottom,rgba(var(--bg-rgb),.36),transparent);
-}
-/* Home keeps its original art, rider, text and motion. The old duplicated
-   texture is now a soft moving sky highlight rather than a second painting. */
-.home-masthead .home-original-art{--primary-artwork-shade:none}
-.home-masthead .home-scene-clouds{
-  background:radial-gradient(ellipse at 10% 18%,rgba(212,225,234,.32),transparent 57%);
-}
-.directory-page .directory-hero,.magic-screen .magic-original-art{margin-bottom:-41px}
-.directory-page .directory-hero .primary-artwork-image{aspect-ratio:1672/941;object-position:53% 53%;max-height:344px}
-/* Reveal more of the approved mountains below the unchanged glass, without
-   adding a spacer above the artwork or moving the rest of the page down. */
-.magic-screen .magic-original-art{
-  --primary-artwork-shade:linear-gradient(180deg,transparent 62%,rgba(var(--bg-rgb),.28) 82%,var(--bg));
-}
-.magic-screen .magic-original-art .primary-artwork-image{object-position:58% 49%;max-height:365px}
-.ios-home-screen body.chrome .magic-screen .magic-original-art .primary-artwork-image{
-  min-height:calc(var(--glass-bar-height) + 78px)
-}
-.directory-page .directory-masthead,.magic-screen .magic-masthead{position:relative}
-.directory-page .directory-masthead h1,.magic-screen .magic-title-row h1{text-shadow:0 1px 9px rgba(0,0,0,.55)}
-.magic-screen>.cards-surface,.magic-screen .magic-masthead{padding-top:0}
-body.chrome #app>.bar:not(.over)+.magic-screen>.cards-surface{margin-top:0;padding-top:0}
-.magic-screen>.cards-surface::before,.magic-screen>.cards-surface::after{display:none}
-.magic-screen>.cards-surface .magic-title-row{margin-top:0}
-.decks-screen .deck-masthead{min-height:0;padding:0 12px 15px}
-body.chrome .decks-screen .deck-masthead{min-height:0}
-body.chrome #app>.bar:not(.over)+.decks-screen .deck-masthead{padding-top:0}
-.decks-screen .deck-masthead::before,.decks-screen .deck-masthead::after{display:none}
-.decks-screen .deck-masthead .library-original-art{width:calc(100% + 24px);margin:0 -12px}
-.decks-screen .deck-masthead .library-original-art img{object-position:54% 62%;max-height:360px}
-.decks-screen .deck-masthead .deck-library-name{position:relative;margin-top:-24px;margin-bottom:18px}
-/* The Tools source is a sharp 1536x512 original; the prior blur was painted
-   into this slot by a CSS filter, not embedded in the image. */
-.tools-hub .tools-hero::before,.tools-hub .tools-hero::after{display:none}
-.tools-hub .tools-original-art{position:absolute;inset:0;z-index:-1;--primary-artwork-shade:linear-gradient(to bottom,transparent 54%,rgba(var(--bg-rgb),.28) 75%,var(--bg))}
-.tools-hub .tools-original-art .primary-artwork-image{height:100%;aspect-ratio:auto;object-position:78% center}
-.tools-hub .tools-hero h1{text-shadow:0 1px 9px rgba(0,0,0,.58)}
-body.chrome #app>.bar:not(.over)+main.screen.tools-hub{padding-top:0}
-/* On short, narrow installed views leave enough room below the safe-area
-   chrome for the greeting and title. Reserve it inside the existing banner,
-   rather than adding another spacer on top of the artwork. */
-body.chrome .home-original-art .home-masthead-art{
-  min-height:calc(var(--glass-bar-height) + 70px);object-position:65% center;
-}
-body.chrome .directory-page .directory-hero,body.chrome .magic-screen .magic-original-art{
-  margin-bottom:max(-41px,calc(var(--glass-bar-height) + 7px - 56.28vw));
-}
+.primary-five>.cards-surface::before,.primary-five>.cards-surface::after{display:none}
+.primary-five.directory-page .directory-masthead{padding-top:12px}
+.primary-five.home-page>.home-masthead{border-bottom:1px solid var(--line)}
+body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
+.primary-five.decks-screen .deck-masthead{margin-top:0;min-height:0;padding:12px 12px 15px}
+.primary-five.decks-screen .deck-masthead::before,.primary-five.decks-screen .deck-masthead::after{display:none}
+.primary-five.decks-screen .deck-library-name{margin:0 0 18px}
+.primary-five .tools-credits{margin-top:6px}
 
-/* Directory only: keep one sharp painting and reserve genuine visible art below
-   the installed iPhone chrome instead of adding a blank safe-area spacer. */
-.ios-home-screen body.chrome .directory-page .directory-hero{
-  margin-bottom:-24px;
-}
-.ios-home-screen body.chrome .directory-page .directory-hero .primary-artwork-image{
-  min-height:calc(var(--glass-bar-height) + clamp(98px,27vw,120px));
-  max-height:max(344px,calc(var(--glass-bar-height) + 120px));object-position:53% 48%;
-}
 .directory-grid .directory-card.frow{height:100%}
 .directory-grid .directory-card-name{
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
@@ -3616,84 +3490,3 @@ input[type=search]::-webkit-search-decoration{display:none}
 .home-page .home-coming .magic-expansion-hero .release-source{display:inline-flex;align-items:center;min-height:40px}
 .home-page .home-coming .release-product-actions .magic-bell-face{gap:4px;padding-inline:5px}
 .home-page .home-coming .release-product-actions .magic-bell-face small{white-space:nowrap}
-
-/* The three approved discovery/library paintings live below the shared glass.
-   Reuse the established first-screen landmarks instead of letting the image
-   dimensions move headings, search, or the first content further down. */
-.primary-artwork.approved-primary-art{
-  isolation:isolate;
-  overflow:visible;
-  background:transparent;
-}
-.primary-artwork.approved-primary-art::after{display:none}
-.primary-artwork.approved-primary-art::before{
-  content:"";
-  display:block;
-  aspect-ratio:1672/941;
-}
-.approved-primary-art .approved-art-plane{
-  position:absolute;
-  inset:0 0 auto;
-  pointer-events:none;
-}
-.approved-primary-art .approved-art-plane::after{
-  content:"";
-  position:absolute;
-  inset:0;
-  pointer-events:none;
-  background:var(--approved-bottom-fade);
-}
-body .cards-page .primary-artwork.approved-primary-art .approved-art-plane .primary-artwork-image,
-body .decks-screen .deck-masthead .primary-artwork.approved-primary-art .approved-art-plane .primary-artwork-image{
-  width:100%;
-  height:auto;
-  min-height:0;
-  max-height:none;
-  aspect-ratio:var(--approved-art-ratio);
-  object-fit:contain;
-  object-position:center;
-  filter:none;
-}
-.directory-page .directory-hero.approved-primary-art{
-  --approved-art-ratio:1448/1086;
-  --approved-bottom-fade:linear-gradient(to bottom,transparent 50%,rgba(var(--bg-rgb),.10) 62%,rgba(var(--bg-rgb),.70) 84%,var(--bg));
-}
-.directory-hero.approved-primary-art::before{max-height:344px}
-.ios-home-screen body.chrome .directory-page .directory-hero.approved-primary-art::before{
-  min-height:calc(var(--glass-bar-height) + clamp(98px,27vw,120px));
-  max-height:max(344px,calc(var(--glass-bar-height) + 120px));
-}
-.magic-screen .magic-original-art.approved-primary-art{
-  --approved-art-ratio:1672/941;
-  --approved-bottom-fade:linear-gradient(to bottom,transparent 62%,rgba(var(--bg-rgb),.15) 74%,rgba(var(--bg-rgb),.66) 89%,var(--bg));
-}
-.magic-original-art.approved-primary-art::before{max-height:365px}
-.ios-home-screen body.chrome .magic-screen .magic-original-art.approved-primary-art::before{
-  min-height:calc(var(--glass-bar-height) + 78px)
-}
-.decks-screen .library-original-art.approved-primary-art{
-  --approved-art-ratio:1672/941;
-  --approved-bottom-fade:linear-gradient(to bottom,transparent 61%,rgba(var(--bg-rgb),.16) 72%,rgba(var(--bg-rgb),.7) 88%,var(--bg));
-}
-.library-original-art.approved-primary-art::before{max-height:360px}
-/* Keep ordinary Library controls above the decoration, including the row
-   that otherwise participates in normal (unpositioned) grid/flex painting. */
-.decks-screen .deck-masthead:has(.approved-primary-art)
-  :is(.deck-library-name,.deck-masthead-row,.libtools){position:relative;z-index:1}
-/* Keep the installed status sampler’s shallow shade, but let it sample the
-   same dark palette rather than stamp a hard solid line across these routes. */
-.ios-home-screen body.chrome:has(#app > .primary-header-frost + .bar:not(.over) + main.screen .approved-primary-art):not(:has(> :is(.adder-viewport,.sheet,.sheet-bg,.viewer,.lb,.drawer,.scanv,[aria-modal=true]),dialog[open]))
-  > .system-status-fill{background-color:transparent}
-
-/* Full-bleed discovery artwork: the same painting reaches the native status
-   area. Grade only the existing glass material so the upper scene remains
-   readable without losing the proper frost in the navigation action row. */
-body.chrome #app:has(>main.screen .approved-primary-art)>.primary-header-frost{
-  mask-image:linear-gradient(to bottom,rgba(0,0,0,.12),rgba(0,0,0,.18) max(0px,calc(100% - 66px)),#000 max(0px,calc(100% - 48px)));
-}
-body.chrome #app>.bar:not(.over):has(+main.screen .approved-primary-art){
-  background:
-    radial-gradient(ellipse 44% 60px at 5% 25px,rgba(var(--bg-rgb),.56) 43%,transparent 100%),
-    radial-gradient(ellipse 44% 60px at 95% 25px,rgba(var(--bg-rgb),.56) 43%,transparent 100%),
-    linear-gradient(to bottom,rgba(var(--bg-rgb),.32),rgba(var(--bg-rgb),.25) max(0px,calc(100% - 64px)),rgba(var(--bg-rgb),.48) max(0px,calc(100% - 48px)))!important;
-}
