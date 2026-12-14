@@ -1,0 +1,15 @@
+/* Native iPhone WebKit samples a real fixed box at the top viewport center.
+   Keep the sole sampling node stable, independent of shared glass and body
+   overlays, with its computed color available but no pixels of its own. */
+.system-status-sampler{display:none}
+.ios-home-screen body>.system-status-sampler{
+  display:block;
+  position:fixed;
+  inset:0 0 auto;
+  height:12px;
+  z-index:var(--shell-layer-overlay-status-sampler,1100);
+  pointer-events:none;
+  background-color:var(--bg,#101214);
+  -webkit-background-clip:text;
+  background-clip:text;
+}

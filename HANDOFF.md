@@ -1,3 +1,7 @@
+## Preserve the independent status sampler on #474
+
+Repeat cached upgrade, security, status edge and Social checks. Keep the existing review holds and verify the native status edge on the installed iPhone.
+
 ## Keep the opt-in foreground comparison on #472
 
 Repeat upgrade, shell and phone checks against #472. Prior Social acceptance and release holds still apply.
@@ -135,6 +139,10 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Restore one stable sample for the installed iPhone status edge
+
+The existing status sample could disappear on routes without a primary bar, and its conditional overlay z-order lost to the higher-specificity base selector. The initial HTML now owns a single always-present installed-iPhone sample with no DOM paint, touch handling or safe-area/layout effects. Keep the original stylesheet bytes for old worker cache misses; the additive `status-sampler-v1.css` is integrity-pinned. See [native status edge](docs/UPPER-NAVIGATION.md). This repairs the site-side sampling issue, not Apple's native compositor: physical Home Screen checks are still needed. No viewport/status meta, gesture, design, account or deck changes.
 
 ## Prepare the installed-iPhone foreground comparison only
 
