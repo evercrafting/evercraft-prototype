@@ -95,6 +95,24 @@ function whiteCore(png,box){
      assert.equal(top.route,'deck',r);assert(top.bar[3]<=safe+49,r+' '+JSON.stringify(top));
      assert.equal(top.count,0);assert.equal(top.filter,'none');
    }
+   if(width===320){
+     await visit('home');
+     await page.locator('.notify-bell').press('Enter');
+     const sheet=page.locator('.notification-sheet');
+     await sheet.waitFor();
+     await page.addStyleTag({content:'html{-webkit-text-size-adjust:200%;text-size-adjust:200%}'});
+     const fit=await sheet.evaluate(e=>{
+       const pane=e.getBoundingClientRect(),header=e.querySelector('.notify-header'),title=header.querySelector('h3');
+       const r=document.createRange();r.selectNodeContents(title);
+       return {viewport:pane.width,scroll:e.scrollWidth,title:[...r.getClientRects()].map(b=>b.right),
+         actions:[...header.querySelectorAll('button')].map(b=>b.getBoundingClientRect().right),
+         controls:[...e.querySelectorAll('.notify-actions button')].map(b=>b.getBoundingClientRect().right)};
+     });
+     assert(fit.scroll<=fit.viewport+1&&[...fit.title,...fit.actions,...fit.controls].every(x=>x<=fit.viewport+1),JSON.stringify(fit));
+     if(prefix)await page.screenshot({path:prefix+'/320-notifications-large-type.png',scale:'css'});
+     await page.keyboard.press('Escape');
+     await sheet.waitFor({state:'detached'});
+   }
    if(width===390){
      await visit('cards');
      const input=page.locator('#cq');

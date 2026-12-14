@@ -1670,8 +1670,10 @@ html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
   padding:0;
   justify-content:space-between;
   align-items:center;
+  flex-wrap:wrap;
+  row-gap:4px;
 }
-.notify-header h3{font-size:clamp(25px,7vw,34px);font-weight:720;letter-spacing:-.035em}
+.notify-header h3{min-width:0;max-width:100%;overflow-wrap:anywhere;font-size:clamp(25px,7vw,34px);font-weight:720;letter-spacing:-.035em}
 .notify-header .ib{
   flex:0 0 44px;
   height:44px;
@@ -1687,7 +1689,7 @@ html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
 }
  .notify-header .notify-header-actions{display:flex;flex:0 0 auto;gap:3px}
 .notify-header .notify-header-actions .ib{background:transparent;border-color:transparent}
-.notify-actions{display:flex;gap:7px;margin:0 0 11px}
+.notify-actions{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 11px}
 .notify-actions button{min-height:44px;padding:0 14px;border:1px solid var(--ec-glass-edge);border-radius:999px;color:var(--soft)}
 .notify-actions button[aria-pressed=true]{background:#ffffff20;border-color:transparent}
 .notify-header-actions button:disabled{opacity:.43}
