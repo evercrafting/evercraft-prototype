@@ -39,7 +39,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    assert.equal((await p.evaluate(()=>window.qaJumps.at(-1)))[1],reduce?"instant":"smooth");
    await p.waitForFunction(()=>{
     const a=document.getElementById("sec-Artifact").getBoundingClientRect(),r=document.getElementById("decklist-jumpbar").getBoundingClientRect();
-    return Math.abs(a.top-r.bottom)<12;
+    return Math.abs(a.top-r.bottom)<10&&document.querySelector('#jump [aria-current="true"]')?.dataset.jump==="Artifact";
    });
    assert.equal(await current().getAttribute("data-jump"),"Artifact");
    const bounds=await bar.evaluate(node=>{
