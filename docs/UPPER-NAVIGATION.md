@@ -18,3 +18,22 @@ The installed Pages app keeps three planes: the existing app scroll pane, unfilt
 4. Verify matching installed shell/worker and natural upgrade and rollback in the same fixture profile. Live evidence and physical-device behavior are separate from the browser matrix.
 
 Virtual compositor limit: this Linux WPE runner reports CSS backdrop support but can leave high-frequency background stripes unblurred even in an independent fixed backdrop probe. The checked dark tint/foreground separation remains safe in that case. Chromium pixel sampling verifies the 16 px filter visibly blurs the backdrop and leaves text pixel cores unchanged. Don't claim a physical iOS blur pass from CSS properties or a WPE screenshot.
+
+## Layer order and ownership
+
+These tokens name the existing bands rather than renumbering them. They are not permission to move independently owned Social surfaces into the Pages compositor.
+
+| Plane | Existing order | Ownership |
+| --- | ---: | --- |
+| App content and artwork | normal flow | Only the scroll pane; no new stacking context |
+| Navigation material / normal status sampler | 19 | Inert background paint / native status sampling |
+| Navigation controls | 20 | Sharp foreground; temporary independent keyboard paint only |
+| Dock | 45 | Existing deck/primary dock, no geometry change |
+| Card viewer / Add Cards | 60 / 65 | Existing gesture and history owners |
+| Sheet scrim / sheet | 70 / 71 | Direct-body siblings in that order |
+| Drawer scrim / drawer | 90 / 91 | Existing drawer focus and swipe owner |
+| Scanner | 95 | Existing camera owner |
+| Enlarged viewer / overlay status sampler | 1000 / 1100 | Existing fullscreen gesture plane / inert sampler |
+| Native modal | browser top layer | User-agent ownership, not numerically reordered |
+
+The foreground row and the dedicated material behind a sheet use local layer tokens, not these global bands. A local negative material index must remain inside its existing fixed/stacking parent; it is not a global portal.

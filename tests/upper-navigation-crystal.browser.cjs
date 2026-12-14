@@ -17,7 +17,7 @@ async function topState(page){
    return {bar:bounds(bar),row:bounds(row),art:bounds(image),route:bar?.dataset.shellChrome,
      filter:bar&&getComputedStyle(bar).backdropFilter,opacity:row&&getComputedStyle(row).opacity,
      transform:row&&getComputedStyle(row).transform,tint:bar&&getComputedStyle(bar).backgroundColor,
-     glass:glass&&getComputedStyle(glass).display,blur:glass&&getComputedStyle(glass).backdropFilter,
+     glass:glass&&getComputedStyle(glass).display,blur:glass&&getComputedStyle(glass).backdropFilter,navLayer:bar&&getComputedStyle(bar).zIndex,glassLayer:glass&&getComputedStyle(glass).zIndex,dockLayer:getComputedStyle(document.getElementById('dock')).zIndex,
      count:document.querySelectorAll('.primary-header-frost').length,
      dock:bounds(document.getElementById('dock'))};
  });
@@ -67,6 +67,8 @@ function whiteCore(png,box){
      const first=await topState(page);
      assert.equal(first.bar[3],safe+55);assert.equal(first.art[1],first.bar[3]);
      assert.equal(first.route,route==='tools'?'context':'primary');
+     assert.equal(first.navLayer,'20');assert.equal(first.dockLayer,'45');
+     if(route!=='tools')assert.equal(first.glassLayer,'19');
      assert.equal(first.filter,'none');assert.equal(first.tint,'rgb(16, 18, 20)');
      assert.equal(first.transform,'none');assert.equal(first.opacity,'1');
      assert.equal(first.count,route==='tools'?0:1);
@@ -147,9 +149,9 @@ function whiteCore(png,box){
      assert.equal(await page.locator('#app>.primary-header-frost').count(),0);
      const material=await notify.evaluate(e=>{
        const style=getComputedStyle(e),bg=getComputedStyle(e,'::before'),g=getComputedStyle(e.querySelector('.grab'),'::before');
-       return {opacity:style.opacity,glass:style.backdropFilter,decoration:bg.backdropFilter,grip:g.opacity,hit:bg.pointerEvents};
+       return {opacity:style.opacity,glass:style.backdropFilter,decoration:bg.backdropFilter,grip:g.opacity,hit:bg.pointerEvents,layer:style.zIndex,scrim:getComputedStyle(e.previousElementSibling).zIndex};
      });
-     assert.deepEqual(material,{opacity:'1',glass:'none',decoration:'blur(14px) saturate(1.08)',grip:'1',hit:'none'});
+     assert.deepEqual(material,{opacity:'1',glass:'none',decoration:'blur(14px) saturate(1.08)',grip:'1',hit:'none',layer:'71',scrim:'70'});
      const bgBlank=PNG.sync.read(await page.screenshot({scale:'css'}));
      await page.evaluate(()=>{
        const s=document.createElement('div');s.id='qa-notification-underlay';
