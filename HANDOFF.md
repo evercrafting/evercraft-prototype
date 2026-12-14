@@ -1,3 +1,7 @@
+## Follow the dock material into its background plane
+
+Under the opaque Social dialog, the #468 dock moved its blur to .cap-in::before. The old suspension rule still addressed the unfiltered control. EVERCRAFT_REGRAB=1 on #383 now checks drawer, control and material during coverage, exit and reentry. Both engines reproduced the hidden 3 px blur. Suspend it only while covered. Preserve the shared shell, visible glass and exit timing. Check on the installed devices and keep the existing release holds.
+
 ## Preserve installed startup and cache isolation on #470
 
 Keep the updated overlay and deck readiness changes. Repeat upgrade, rollback, security and motion checks. Social review holds and protected flags remain unchanged.
