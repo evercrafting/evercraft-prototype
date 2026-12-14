@@ -1,3 +1,9 @@
+## #386 — resolve older shared pins before offering a change
+
+Previously, a message pinned outside the first 40 items offered Pin for everyone again. In both chats the message menu now checks older pages through the existing authorized read route. It leaves the displayed history and polling depth unchanged. After three extra pages the user can continue the lookup. Closed menus and superseded or denied reads cannot apply a result. Personal pins and release flags are unchanged.
+
+Chromium and WebKit passed EVERCRAFT_PINS_FIXTURE=1 EVERCRAFT_DEEP_PIN=1 with tests/installed-group-dm.browser.cjs, plus tests/shared-pin-refresh.browser.cjs for delayed, denied and multi-page results. Sixty regression checks, both engine security runs and the #383 upgrade and rollback drills passed. A local signed-in Chromium pairing confirmed the 43rd unpin from the sender's account in each chat type. Keep the independent review, #117 protected pairing and hardware checks open per Release Desk 7694912417.
+
 ## #383 and #386 — keep the reaction list stable during synchronization
 
 The shared dialog now keeps each participant's row while their reaction is visible. Remote changes preserve the focused Remove control and use the current symbol. If the current user's reaction disappears, focus returns to Done. Closing or losing access clears the participant rows.

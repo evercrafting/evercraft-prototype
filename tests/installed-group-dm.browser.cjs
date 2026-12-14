@@ -183,7 +183,13 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
         if(!rows.some(r=>r.target===p.target))return unavailable();
         if(p.pinned)sharedPins.set(p.kind+p.target,true);else sharedPins.delete(p.kind+p.target);
         data=null;
-      }else data=rows.filter(r=>sharedPins.has(p.kind+r.target)).slice(p.offset,p.offset+41);
+      }else{
+        const pinned=rows.filter(r=>sharedPins.has(p.kind+r.target));
+        // Newer pins can reference messages outside the loaded timeline.
+        if(process.env.EVERCRAFT_DEEP_PIN==='1')for(let i=0;i<52;i++)
+          pinned.unshift({target:groupChat?String(800+i):id(800+i),author:owner,body:'Pinned '+i,sent_at:'2026-12-07T04:20:00.000Z'});
+        data=pinned.slice(p.offset,p.offset+41);
+      }
       break;
     }
     case 'reactions.read':
@@ -709,6 +715,42 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     console.log('Reconnect through both acknowledgements (ms)',Date.now()-start);
     assert.deepEqual(messages.filter(m=>m.author===friend).map(m=>m.body),['New membership two','New membership one']);
     await capture(b,'sent');
+    return;
+  }
+  if(process.env.EVERCRAFT_DEEP_PIN==='1'){
+    assert(testPins);
+    for(const [user,kind,target,label] of [[b,'group','23','Earlier message 23'],[a,'direct',id(55),'Existing private DM']]){
+      sharedPins.set(kind+target,true);
+      if(kind==='direct'){
+        await a.screen.getByRole('button',{name:'All group chats'}).tap();
+        await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(a.screen);
+      }
+      await user.screen.locator('.hub-banner').waitFor({timeout:16000});
+      const original=user.screen.getByText(label,{exact:true}).first();
+      const action=user.screen.locator('.chat-actions[open] .hub-share-pin');
+      await hold(user,original);
+      await user.screen.getByRole('button',{name:'Unpin for everyone',exact:true}).waitFor({timeout:5000});
+      const apply=async pinned=>{
+        const reply=user.p.waitForResponse(r=>{
+          const req=r.request();
+          if(req.method()!=='POST'||!r.url().endsWith('/social/action'))return false;
+          const body=req.postDataJSON();
+          return body.action==='pins.set'&&body.target===target&&body.pinned===pinned;
+        },{timeout:5000});
+        await action.tap();
+        assert.equal((await reply).status(),200);
+        assert.equal(sharedPins.has(kind+target),pinned);
+      };
+      await capture(user,kind+'-older-pin');
+      assert.equal(await action.innerText(),'Unpin for everyone');
+      await apply(false);
+      await hold(user,original);
+      await user.screen.getByRole('button',{name:'Pin for everyone',exact:true}).waitFor();
+      await capture(user,kind+'-after-unpin');
+      await apply(true);
+      console.log(kind,'older pin unpinned and pinned from message actions');
+    }
     return;
   }
   if(process.env.EVERCRAFT_PIN_HISTORY==='1'){

@@ -43,6 +43,33 @@ const isWebKit=process.env.EVERCRAFT_QA_ENGINE==='webkit';
         await info.refresh();
         const count=()=>sheet.querySelectorAll('.hub-shared .hub-result').length;
         const initial=count();
+        // An action lookup must neither inflate the history nor reactivate
+        // a dismissed menu when an older page arrives late.
+        const menu=document.body.appendChild(document.createElement('dialog'));
+        const show=id=>{menu.replaceChildren();info.options(menu,id);menu.showModal();};
+        const tick=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+        const lookup=new Promise(resolve=>{hold=resolve;});
+        show('64');
+        await lookup;
+        if(!menu.querySelector('.hub-share-pin').disabled)throw Error('Pin state guessed before lookup');
+        menu.close();show('other');
+        await tick();
+        release();await tick();
+        if(menu.textContent!=='Pin for everyone'||count()!==40)throw Error('Stale menu update');
+        menu.close();
+        rows.push(...Array.from({length:150},(_,i)=>({...rows[0],target:'older'+i})));
+        show('older149');await tick();
+        const action=menu.querySelector('.hub-share-pin');
+        if(action.textContent!=='Check older pins')throw Error('Lookup was not bounded');
+        action.click();await tick();
+        if(action.textContent!=='Unpin for everyone'||count()!==40)throw Error('Incorrect deep pin action');
+        rows.length=65;
+        const lookupDenied=new Promise(resolve=>{hold=resolve;});
+        menu.close();show('64');await lookupDenied;
+        deny=true;await info.refresh();release();await tick();
+        if(menu.querySelector('.hub-share-pin')||count()||writes)throw Error('Denied action survived revocation');
+        menu.close();menu.remove();deny=false;await info.refresh();
+
         const pending=new Promise(resolve=>{hold=resolve;});
         sheet.querySelector('.hub-shared .hub-load').click();
         await Promise.race([pending,new Promise((_,reject)=>setTimeout(()=>reject(Error('No second page')),1500))]);
