@@ -41,18 +41,18 @@ const assert = require('node:assert/strict');
     await page.locator('.swap-card').first().waitFor();
     const visibleAdds=()=>page.locator(".swap-add figcaption b").allTextContents();
     const firstFive=await visibleAdds();
-    await page.getByRole("button",{name:"Next results"}).click();
+    await page.getByRole("button",{name:"Next 5"}).click();
     const nextFive=await visibleAdds();
     assert(nextFive.length>0&&nextFive.every(name=>!firstFive.includes(name)));
     assert.equal(await page.locator(".up-pager span").textContent(),"6–"+(5+nextFive.length));
-    await page.getByRole("button",{name:"Next results"}).click();
-    await page.getByRole("button",{name:"Previous results"}).click();
+    await page.getByRole("button",{name:"Next 5"}).click();
+    await page.getByRole("button",{name:"Previous 5"}).click();
     assert.deepEqual(await visibleAdds(),nextFive);
-    await page.getByRole("button",{name:"Previous results"}).click();
+    await page.getByRole("button",{name:"Previous 5"}).click();
     assert.deepEqual(await visibleAdds(),firstFive);
-    await page.getByRole("button",{name:"Next results"}).click();
+    await page.getByRole("button",{name:"Next 5"}).click();
     await chooseUpgradeFilter(page,"budget","5");
-    assert.equal(await page.getByRole("button",{name:"Previous results"}).isEnabled().catch(()=>false),false);
+    assert.equal(await page.getByRole("button",{name:"Previous 5"}).isEnabled().catch(()=>false),false);
     await chooseUpgradeFilter(page,"budget","20");
 
     const filteredArt=await page.locator('.swap-card .cardimg[src]').evaluateAll(images=>
@@ -74,14 +74,15 @@ const assert = require('node:assert/strict');
     console.log('Saved-budget swap art was requested and completed before opening Upgrades.');
 
     const shelf=await browseSynergies(page);
+    await shelf.getByRole("button",{name:"List view",exact:true}).click();
     const layout = await shelf.locator('[data-synergy-name]').evaluateAll(cards => {
       const first = cards[0];
       first.querySelector('b').textContent = 'Altar of the Wretched // Wretched Bonemass';
-      first.querySelector('.fr-t small').textContent = 'Estimated plan fit: ' +
+      first.querySelector('.up-browse-summary').textContent = 'Estimated plan fit: ' +
         'Sacrifice a nontoken creature, then draw cards equal to its power. '.repeat(8);
       return cards.map(card => {
         const row = card.getBoundingClientRect();
-        const price = card.querySelector('.synergy-price').getBoundingClientRect();
+        const price = card.querySelector('.directory-price').getBoundingClientRect();
         const next = card.parentElement.nextElementSibling?.getBoundingClientRect();
         return price.bottom <= row.bottom && (!next || row.bottom <= next.top + 0.5);
       });

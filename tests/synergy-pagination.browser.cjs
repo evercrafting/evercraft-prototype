@@ -30,9 +30,9 @@ const device=process.env.EVERCRAFT_ANALYSIS_DEVICE||"iPhone 13";
     await page.getByRole("link",{name:"Find Upgrades"}).click();
     const section=await browseSynergies(page);
     const rows=section.locator("[data-synergy-name]");
-    const next=section.getByRole("button",{name:"Next results",exact:true});
+    const next=section.getByRole("button",{name:"Show More",exact:true});
     await next.waitFor();
-    const total=parseInt(await section.locator(".up-synergy-total").textContent(),10);
+    const total=Number((await section.locator(".up-synergy-total").textContent()).split(" of ").at(-1));
     assert(total>25);
     assert.equal(await rows.count(),12);
     await rows.nth(11).tap();
@@ -67,13 +67,18 @@ const device=process.env.EVERCRAFT_ANALYSIS_DEVICE||"iPhone 13";
     await cardViewer.getByRole("button",{name:"Close and return"}).click();
     await cardViewer.waitFor({state:"detached"});
     await rows.first().waitFor();
-    assert.equal(await rows.count(),12,"Viewer navigation leaves browse at the same bounded page");
-    while(await next.isEnabled())await next.click();
+    assert.equal(await rows.count(),12,"Viewer navigation leaves browse at the same visible prefix");
+    while(await next.isVisible()){
+      const before=await rows.count(), first=await rows.first().getAttribute("data-synergy-name");
+      await next.click();
+      assert.equal(await rows.count(),Math.min(total,before+12));
+      assert.equal(await rows.first().getAttribute("data-synergy-name"),first);
+    }
     await rows.last().tap();
     assert.equal(await count.textContent(),total+" / "+total);
     assert(await cardViewer.getByRole("button",{name:"Next card"}).isDisabled());
     await swipe();
     assert.equal(await count.textContent(),total+" / "+total);
-    console.log(device+": both viewers cross a browse page boundary and stop at the actual last card.");
+    console.log(device+": both viewers cross the initial mounted limit and stop at the actual last card.");
   }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
