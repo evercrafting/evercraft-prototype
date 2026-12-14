@@ -105,7 +105,7 @@ const sphereMetadata=new Promise(resolve=>{releaseSphere=resolve});
  await findSynergyOnPage(browse,"Phyrexian Altar")
  const rows=browse.locator("[data-synergy-name]")
  const names=await rows.evaluateAll(rows=>rows.map(row=>row.dataset.synergyName))
- const offset=parseInt(await browse.locator('.up-pager>span').innerText(),10)-1
+ const offset=0
  assert(names.length>=5)
  const selected=names.indexOf('Phyrexian Altar')
  assert(selected>0&&selected<names.length-1)

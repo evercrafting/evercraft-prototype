@@ -1,3 +1,7 @@
+## Keep browsing controls on #462
+
+Repeat upgrade, shell and phone checks against #462. Prior Social acceptance and release holds still apply.
+
 ## Social compatibility with New Releases on #460
 
 Keep Explore, Directory, Upgrades and New Releases intact. Verify older notice state, both phone profiles and rollback. Release holds and flags remain unchanged.
@@ -107,6 +111,10 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Refine Upgrades paging and reuse the card browsing workspace
+
+On exact #460 Pages main, `work/upgrades-shared-browse-controls` adds labeled Previous 5 / Next 5, quiet browsing actions, and a shared 3-column Grid/List Best Synergies view with bounded 12-card Show More, sort and release filters. It retains the analyzed snapshot, existing gallery, exact printing artwork, query/anchor and atomic draft. See [browse controls and roles](docs/BROWSE-CONTROLS.md). Audit equivalent layout controls across Directory, Decklist and New Releases without changing any unrelated primary action or app-wide theme. Verify mobile 320/390/430, exact shows/empty/layout/navigation, CI, and same-profile native upgrade/offline rollback before serialized Pages rollout.
 
 ## Finish Card Directory and Commander browsing polish
 
