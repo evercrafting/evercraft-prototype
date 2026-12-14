@@ -60,7 +60,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   const sheet=add(host,'dialog','','chat-sheet');
   sheet.setAttribute('aria-label','Conversation details');
   const alerts=localAlerts(sheet,signal);
-  const info=conversationInfo({unpin:id=>{if(saved.includes(id))flip(id);},alerts,reload,forwarding,host,sheet,name,group,signal,addGroup,request:reactionRequest,
+  const info=conversationInfo({unpin:id=>setPersonalPin(id,false),alerts,reload,forwarding,host,sheet,name,group,signal,addGroup,request:reactionRequest,
     getRecords:()=>records,plainBody,jump,expand,older});
   const settings=info.controls;
   settings.classList.add('chat-settings');
@@ -78,7 +78,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   const count=action(heading,'',()=>{drawPins();info.open(true);},'chat-pin-count');
   count.hidden=true;
   let records=new Map(),saved=[],key,input,bar,prefix='',target;
-  let dock,highlight;
+  let dock,highlight,refreshPinAction;
   const previousThread=host.dataset.thread;
   if(group)host.dataset.thread='true';
   let disposed=false;
@@ -105,13 +105,12 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       const namespace=await chatKey(viewer,group,thread);
       if(signal.aborted)return;
       key=namespace;alerts.activate(key,info.alertState);
-      const list=JSON.parse(localStorage.getItem(key)||'[]');
-      if(Array.isArray(list))saved=[...new Set([...saved,...list.filter(id=>typeof id==='string')])].slice(0,30);
+      saved=[...new Set([...saved,...readPins()])].slice(0,30);
       if(onName){
         const label=add(info.nick,'label',(group?'Group':'Chat')+' nickname · this device');
         const field=add(label,'input','');
         field.maxLength=80;field.placeholder=name;
-        field.value=(localStorage.getItem(key+':nickname')||'').slice(0,80);
+        try{field.value=(localStorage.getItem(key+':nickname')||'').slice(0,80);}catch{}
         field.oninput=()=>field.setCustomValidity('');
         onName(field.value||name);
         action(info.nick,'Save nickname',()=>{
@@ -140,14 +139,39 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     highlight=item.trigger.animate(reduce.matches?[mark,mark]:[mark,{...mark,offset:.45},{filter:'none'}],
       {duration:reduce.matches?700:1050});
   }
-  function flip(id){
-    const before=saved;
-    saved=saved.includes(id)?saved.filter(x=>x!==id):[id,...saved].slice(0,30);
-    for(const old of before)if(!saved.includes(old))records.get(old)?.row.classList.remove('chat-pinned');
-    if(saved.includes(id))records.get(id)?.row.classList.add('chat-pinned');
-    try{if(key)localStorage.setItem(key,JSON.stringify(saved));}catch{key=undefined;}
+  function readPins(){
+    const list=JSON.parse(localStorage.getItem(key)||'[]');
+    if(!Array.isArray(list))throw Error('Invalid personal pins');
+    return [...new Set(list.filter(id=>typeof id==='string'))].slice(0,30);
+  }
+  function applyPins(next){
+    for(const id of saved)if(!next.includes(id))records.get(id)?.row.classList.remove('chat-pinned');
+    for(const id of next)if(!saved.includes(id))records.get(id)?.row.classList.add('chat-pinned');
+    saved=next;
+    if(info.pinError.textContent)info.pinError.textContent='';
+    if(menu.open)refreshPinAction?.();
     drawPins();
   }
+  // Re-read before editing. Another tab may have written since the menu
+  // opened. Apply the action the user chose, never toggle a fresher value.
+  function setPersonalPin(id,pinned){
+    if(disposed)return false;
+    let next;
+    try{
+      const list=key?readPins():saved;
+      next=pinned?[id,...list.filter(x=>x!==id)].slice(0,30):list.filter(x=>x!==id);
+      if(key)localStorage.setItem(key,JSON.stringify(next));
+    }catch{
+      if(sheet.open)info.pinError.textContent='Could not save personal pins. Try again.';
+      return false;
+    }
+    applyPins(next);
+    return true;
+  }
+  window.addEventListener('storage',event=>{
+    if(disposed||!key||(event.key!==null&&event.key!==key))return;
+    try{applyPins(readPins());}catch{/* Retain the last confirmed list. */}
+  },{signal});
   function drawPins(){
     const total=String(saved.length);
     if(count.dataset.size!==total){
@@ -601,6 +625,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   },{signal});
   menu.onclose=()=>{
     if(menu.open)return;
+    refreshPinAction=null;
     selected?.classList.remove('chat-selected');
     selected=null;
   };
@@ -731,7 +756,16 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     selected.classList.add('chat-selected');
     menu.replaceChildren();
     action(menu,'Reply',()=>reply(id));
-    action(menu,saved.includes(id)?'Unpin':'Pin for me',()=>{flip(id);menu.close();});
+    let pinned=saved.includes(id);
+    const personal=action(menu,pinned?'Unpin':'Pin for me',()=>{
+      if(setPersonalPin(id,!pinned))menu.close();
+      else personal.textContent=pinned?'Unpin failed · Retry':'Pin failed · Retry';
+    });
+    refreshPinAction=()=>{
+      if(pinned===saved.includes(id))return;
+      pinned=saved.includes(id);
+      personal.textContent=pinned?'Unpin':'Pin for me';
+    };
     if(plainBody(item.body)&&navigator.clipboard?.writeText){
       const copy=action(menu,'Copy',async()=>{
         if(records.get(id)?.trigger!==item.trigger)return;

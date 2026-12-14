@@ -653,6 +653,9 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
   }
   const personalPanel=el(panel('Pinned messages'),'section','hub-personal');
   const local=pinHistory(personalPanel,true,unpin);
+  const pinError=el(personalPanel,'small','');
+  pinError.setAttribute('role','status');
+  personalPanel.querySelector('.hub-scope').after(pinError);
   local.render([],false);
   const remote=pinHistory(sharedPanel,false,id=>set(id,false));
   const moreButton=button(sharedPanel,'More pins',()=>refresh(true),'hub-load');
@@ -940,7 +943,7 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
   }
   function dispose(){clearTimeout(expiry);thread=null;serial++;avatarChanges.disconnect();observe.disconnect();banner.remove();clearRevision();clearForward();clear();clearBrowse();}
   return {recheckHistory:()=>history?.recheck(),alertState,dispose,block,showBlock,open,identify,options,refresh,people,controls,invite,customize,nick,leave,members,
-    personalPins:local.render,setName(value){
+    pinError,personalPins:local.render,setName(value){
       identity.textContent=value;
       subtitle.textContent=value===name?(group?'Group chat':'Direct message'):name;
     },

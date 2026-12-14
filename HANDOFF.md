@@ -1,3 +1,9 @@
+## #386 — keep private pins consistent across tabs and failed writes
+
+Previously a failed personal unpin removed the visible item while leaving it saved. Direct and group chats now retain the confirmed list on a failed write, show a retry in message actions or an error in history, and refresh private pins from other tabs. Each edit applies the selected action to the latest stored list. No personal identifiers are sent to the shared pin service.
+
+Chromium reproduced the mismatch on f2c9777. On Chromium and WebKit, tests/installed-group-dm.browser.cjs passed with EVERCRAFT_PERSONAL_PINS=1, EVERCRAFT_PIN_STORAGE=1 and EVERCRAFT_PINS_FIXTURE=1. Both engines passed the separate deep shared pin fixture, 60 regressions passed, and Home Screen security, cache recovery and #383 rollback checks passed. These are local fixtures. Protected pairing, hardware and separate intake remain open per Release Desk 7694912417.
+
 ## #386 — preserve chat mutes during storage errors
 
 A failed preference read could silently replace an indefinite mute and saved sound choice with defaults on the next edit. Direct and group settings now reject that edit, preserve the stored values and show the existing error. Muting or switching off sound releases the chat audio context, including when another tab changes the mute. Muted settings taps no longer reopen audio.

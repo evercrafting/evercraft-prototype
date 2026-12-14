@@ -1310,7 +1310,24 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
         const source=screen.getByText(label,{exact:true}).first();
         await source.waitFor();
         await hold(user,source);
-        await screen.getByText('Pin for me',{exact:true}).tap();
+        if(process.env.EVERCRAFT_PIN_STORAGE==='1'&&label===labels[0]){
+          await p.evaluate(()=>{
+            const write=Storage.prototype.setItem;
+            Storage.prototype.setItem=function(k,v){
+              if(/^ec:chat:[0-9.]+$/.test(k)){
+                Storage.prototype.setItem=write;
+                throw new DOMException('Storage full','QuotaExceededError');
+              }
+              return write.call(this,k,v);
+            };
+          });
+          await screen.getByText('Pin for me',{exact:true}).tap();
+          const retry=screen.getByText('Pin failed · Retry',{exact:true});
+          await retry.waitFor();
+          assert.equal(await screen.locator('.chat-pin-count:visible').count(),0);
+          await capture(user,kind+'-retry');
+          await retry.tap();
+        }else await screen.getByText('Pin for me',{exact:true}).tap();
       }
       await screen.getByRole('button',{name:'Pinned messages, 2'}).tap();
       const sheet=screen.locator('.conversation-info[open]');
@@ -1318,6 +1335,51 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       await remove.nth(1).waitFor();
       if(testPins)await sheet.locator('.hub-shared .hub-result').getByText(labels[0],{exact:true}).waitFor();
       assert.equal(await sheet.locator('.hub-personal .hub-pin small').count(),2);
+      if(process.env.EVERCRAFT_PIN_STORAGE==='1'){
+        await p.evaluate(()=>{
+          const key=Object.keys(localStorage).find(k=>/^ec:chat:[0-9.]+$/.test(k)&&JSON.parse(localStorage[k]).length===2);
+          if(!key)throw Error('Missing device pins');
+          window.pinKey=key;
+          const write=Storage.prototype.setItem;
+          Storage.prototype.setItem=function(k,v){
+            if(k===key)throw new DOMException('Storage full','QuotaExceededError');
+            return write.call(this,k,v);
+          };
+          window.restorePins=()=>{Storage.prototype.setItem=write;};
+        });
+        await remove.first().tap();
+        await capture(user,kind+'-failed-unpin');
+        const count=await remove.count();
+        console.log(kind,'after failed removal',count,'visible,',await p.evaluate(()=>JSON.parse(localStorage[pinKey]).length),'stored');
+        assert.equal(count,2);
+        await sheet.getByText('Could not save personal pins. Try again.',{exact:true}).waitFor();
+        await p.evaluate(()=>restorePins());
+        const tab=await p.context().newPage();
+        try{
+          await tab.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><title>Private pin storage</title>'}));
+          await tab.goto(HOME+'pin-storage-fixture');
+          const key=await p.evaluate(()=>pinKey);
+          const both=await tab.evaluate(k=>JSON.parse(localStorage[k]),key);
+          const replace=items=>tab.evaluate(([k,list])=>localStorage.setItem(k,JSON.stringify(list)),[key,items]);
+          await replace(both.slice(1));
+          await sheet.getByText('Personal pins · 1').waitFor();
+          await p.bringToFront();
+          await capture(user,kind+'-remote');
+          await replace(both);
+          await sheet.getByText('Personal pins · 2').waitFor();
+          await sheet.getByText('Could not save personal pins. Try again.',{exact:true}).waitFor({state:'hidden'});
+          // A second write can land before its storage notification. Apply
+          // the visible Unpin intent without resurrecting the other pin.
+          await remove.first().evaluate(el=>{
+            localStorage.setItem(pinKey,JSON.stringify(JSON.parse(localStorage[pinKey]).slice(0,1)));
+            el.click();
+          });
+          assert.deepEqual(await tab.evaluate(k=>JSON.parse(localStorage[k]),key),[]);
+          await replace(both);
+          await sheet.getByText('Personal pins · 2').waitFor();
+          console.log(kind,'second tab and stale edit kept private pins consistent');
+        }finally{await tab.close();}
+      }
       const survivor=await remove.nth(1).elementHandle();
       await remove.first().focus();
       await capture(user,kind+'-two');
