@@ -3,12 +3,17 @@ const path = require("node:path");
 const { chromium, webkit, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
 const { serveHomeScreen, useLocalLibrary } = require("./support/local-home-screen.cjs");
 
+// This QA journey needs no speculative connections to third-party services.
+const noExternalHints = (name, bytes) => name === "/index.html"
+  ? bytes.toString().replace(/<link\b(?=[^>]*\brel=["'](?:preconnect|dns-prefetch)["'])(?=[^>]*\bhref=["']https?:\/\/)[^>]*>/gi, "")
+  : bytes;
+
 (async () => {
   const useWebKit = process.env.EVERCRAFT_QA_ENGINE === "webkit";
   const browser = await (useWebKit ? webkit.launch() : chromium.launch({
     executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"]
   }));
-  const server = await serveHomeScreen(() => process.cwd());
+  const server = await serveHomeScreen(() => process.cwd(), {transform:noExternalHints});
   try {
     const width = Number(process.env.EVERCRAFT_OVERVIEW_WIDTH || 320);
     const context = await browser.newContext({

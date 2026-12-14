@@ -3,12 +3,17 @@ const fs=require("node:fs");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 
+// This QA journey needs no speculative connections to third-party services.
+const noExternalHints = (name, bytes) => name === "/index.html"
+  ? bytes.toString().replace(/<link\b(?=[^>]*\brel=["'](?:preconnect|dns-prefetch)["'])(?=[^>]*\bhref=["']https?:\/\/)[^>]*>/gi, "")
+  : bytes;
+
 (async()=>{
  const e=process.env.EVERCRAFT_QA_ENGINE==="webkit"?"webkit":"chromium";
  const browser=await (e==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
- const candidate=await serveHomeScreen(()=>process.cwd());
+ const candidate=await serveHomeScreen(()=>process.cwd(),{transform:noExternalHints});
  const past=process.env.EVERCRAFT_OVERVIEW_PAST;
- const older=past&&await serveHomeScreen(()=>past);
+ const older=past&&await serveHomeScreen(()=>past,{transform:noExternalHints});
  const live=process.env.EVERCRAFT_OVERVIEW_LIVE;
  try{
   for(const width of [320,390,430]){
@@ -24,7 +29,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       const body=Buffer.from(await res.arrayBuffer());
       const path=u.pathname.slice(new URL(live).pathname.length)||"index.html";
       if(["index.html","app.js","styles.css"].includes(path))assert(res.ok&&body.equals(fs.readFileSync(path)),"exact served "+path);
-      return {status:res.status,contentType:res.headers.get("content-type")||undefined,body};
+      return {status:res.status,contentType:res.headers.get("content-type")||undefined,body:noExternalHints("/"+path,body)};
      })());
      return route.fulfill(await assets.get(u.href));
     }
