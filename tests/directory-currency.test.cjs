@@ -50,3 +50,15 @@ test("one anonymous request only for mismatched quotes, accurate display roundin
  assert.equal(api.directoryQuoteDisplay(quote("USD",27)).label,"No EUR price");
  assert.equal(api.directoryQuoteDisplay(null).label,"No price");
 });
+
+test("Directory never coerces malformed amounts or unknown currency; a literal zero quote stays explicit",()=>{
+ const {api,submitted}=make();
+ for(const amount of [NaN,Infinity,-Infinity,-2,null,undefined,"NaN","1.20",{}]){
+  assert.equal(api.directoryQuoteDisplay({amount,currency:"EUR",kind:"market"}).label,"No price");
+ }
+ assert.equal(submitted.length,0,"invalid quotes cannot schedule conversion");
+ assert.equal(api.directoryQuoteDisplay({amount:2,currency:"invalid",kind:"market"}).label,"No price");
+ assert.equal(api.directoryQuoteDisplay({amount:0,currency:"USD",kind:"market"}).label,"$0.00");
+ api.h.prefs.cxCurrency="EUR";
+ assert.equal(api.directoryQuoteDisplay({amount:12,currency:"EUR",kind:"alternative"}).label,"€12.00");
+});

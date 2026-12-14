@@ -108,6 +108,7 @@ const feed={...bundled,prints:editions.map(row=>[row.name,row.oracle_id,row.set,
           await page.keyboard.press("Escape");
           await page.locator(".directory-card-detail").waitFor({state:"detached"});
           await page.getByRole("button",{name:"Advanced filters"}).evaluate(el=>el.click());
+          await page.getByText("More filters",{exact:true}).click();
           await page.getByLabel("Display currency").selectOption("EUR");
           await page.getByRole("button",{name:"Apply filters"}).evaluate(el=>el.click());
           await row.locator(".directory-price").getByText("≈€14.20 est.",{exact:true}).waitFor();

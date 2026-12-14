@@ -26,14 +26,23 @@ async function main() {
     page.on("pageerror",error=>errors.push(error.message));
     await page.clock.setFixedTime(new Date("2026-12-03T18:00:00Z"));
     await page.goto(base+"#/home");
-    await page.getByText("Analyze a saved deck to get new card matches.",{exact:true}).waitFor();
+    await page.getByRole("heading",{name:"Home",exact:true}).waitFor();
+    assert.equal(await page.locator("#home-fits-title").count(),0,"Home omits an empty personal recommendations shelf");
     await page.goto(base+"#/cards");
     const fits=page.locator('[data-a="cxfits"]');
     await fits.waitFor();
     assert.equal(await fits.locator(".n").count(),0);
     await fits.click();
     await page.getByText(/Analyze a saved deck first/).waitFor();
+    await page.evaluate(()=>{
+      const state=JSON.parse(localStorage.ec5);
+      // Give the isolated catalogue fixtures the same status as saved personal decks.
+      state.decks.gandalf.kind="personal";
+      state.decks.gisa.kind="personal";
+      localStorage.ec5=JSON.stringify(state);
+    });
     await page.goto(base+"#/analysis/gandalf");
+    await page.reload();
     await page.getByRole("button",{name:"Analyze deck",exact:true}).click();
     await page.getByRole("status").filter({hasText:"Analysis ready"}).first().waitFor();
     assert.equal(feedRequests,1,"analysis reuses the fresh bundled discovery feed");
@@ -50,14 +59,17 @@ async function main() {
     await spot.getByText("+1 more",{exact:true}).waitFor();
     await page.locator('[data-a="cxfitmanage"]').click();
     const deckSearch=page.getByRole("searchbox",{name:"Find a deck"});
-    assert.equal(await deckSearch.isDisabled(),true);
-    await page.getByRole("button",{name:"Find a deck",exact:true}).tap();
+    assert.equal(await deckSearch.isEnabled(),true);
+    const stable=await deckSearch.boundingBox();
+    await deckSearch.tap();
     assert.equal(await deckSearch.evaluate(el=>document.activeElement===el),true);
-    assert.ok((await deckSearch.boundingBox()).height<46);
+    assert.deepEqual(await deckSearch.boundingBox(),stable);
     await deckSearch.fill("Second token");
     const second=page.locator('[data-a="cxfitdeck"][data-d="fitCopy"]');
     await second.click();
     assert.equal(await second.getAttribute("aria-pressed"),"false");
+    assert.equal(await deckSearch.inputValue(),"Second token");
+    await page.getByRole("status").filter({hasText:/1 of 2 analyzed decks selected/}).waitFor();
     await page.getByRole("button",{name:"Close",exact:true}).click();
     assert.equal(await spot.getByText("+1 more",{exact:true}).count(),0);
     await page.reload();
@@ -67,7 +79,7 @@ async function main() {
     await spot.locator(".frow").first().click();
     await page.getByText(/Gandalf the White doubles this trigger/).first().waitFor();
     await page.goto(base+"#/home");
-    await page.getByRole("heading",{name:/New for your decks/}).waitFor();
+    await page.getByRole("heading",{name:/New for your decks/i}).waitFor();
     await page.locator("#home-new-cards").getByText(/Spot, Felis catus/).waitFor();
     await page.clock.setFixedTime(new Date("2026-12-14T18:00:00Z"));
     await page.goto(base+"#/cards");
