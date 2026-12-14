@@ -105,23 +105,8 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
       const namespace=await chatKey(viewer,group,thread);
       if(signal.aborted)return;
       key=namespace;alerts.activate(key,info.alertState);
+      if(onName)info.nickname(namespace+':nickname',onName);
       saved=[...new Set([...saved,...readPins()])].slice(0,30);
-      if(onName){
-        const label=add(info.nick,'label',(group?'Group':'Chat')+' nickname · this device');
-        const field=add(label,'input','');
-        field.maxLength=80;field.placeholder=name;
-        try{field.value=(localStorage.getItem(key+':nickname')||'').slice(0,80);}catch{}
-        field.oninput=()=>field.setCustomValidity('');
-        onName(field.value||name);
-        action(info.nick,'Save nickname',()=>{
-          const value=field.value.trim();
-          try{
-            if(value)localStorage.setItem(key+':nickname',value);
-            else localStorage.removeItem(key+':nickname');
-            onName(value||name);sheet.close();
-          }catch{field.setCustomValidity('Device storage unavailable');field.reportValidity();}
-        });
-      }
     }catch{key=undefined;}
     for(const id of saved)records.get(id)?.row.classList.add('chat-pinned');
     drawPins();
@@ -149,7 +134,6 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     for(const id of next)if(!saved.includes(id))records.get(id)?.row.classList.add('chat-pinned');
     saved=next;
     if(info.pinError.textContent)info.pinError.textContent='';
-    if(menu.open)refreshPinAction?.();
     drawPins();
   }
   // Re-read before editing. Another tab may have written since the menu
@@ -170,7 +154,12 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   }
   window.addEventListener('storage',event=>{
     if(disposed||!key||(event.key!==null&&event.key!==key))return;
-    try{applyPins(readPins());}catch{/* Retain the last confirmed list. */}
+    try{
+      applyPins(readPins());
+      // Only external changes need to relabel an open action. A local
+      // selection closes the menu and must not announce the opposite action.
+      if(menu.open)refreshPinAction?.();
+    }catch{/* Retain the last confirmed list. */}
   },{signal});
   function drawPins(){
     const total=String(saved.length);

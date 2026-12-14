@@ -1404,6 +1404,87 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     assert(checks.every(Boolean),'keep focus on the adjacent pin or return it to Back');
     return;
   }
+  if(process.env.EVERCRAFT_NICKNAME==='1'){
+    const outcomes=[];
+    for(const [user,kind] of [[b,'group'],[a,'direct']]){
+      const {screen,p}=user;
+      if(user===a){
+        await screen.getByRole('button',{name:'All group chats'}).tap();
+        await screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(screen);
+      }
+      await p.setViewportSize({width:320,height:700});
+      const original=await screen.locator('.chat-title').getAttribute('aria-label');
+      const field=screen.getByLabel((user===a?'Chat':'Group')+' nickname · this device');
+      await details(user);await hub(user,'Nicknames');
+      await field.fill('Friday crew');await hub(user,'Save nickname');
+      await details(user);await hub(user,'Nicknames');
+      await field.fill('Discard this draft');
+      await hub(user,'Back to details');await hub(user,'Nicknames');
+      await capture(user,kind+'-reopened');
+      const value=await field.inputValue();
+      console.log(kind,'reopened',value);
+      outcomes.push(value);
+      if(value!=='Friday crew')continue;
+      await field.fill('Draft night');
+      await field.evaluate(el=>el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',isComposing:true,bubbles:true})));
+      assert(await field.isVisible(),'IME confirmation must not save the nickname');
+      await p.evaluate(()=>{
+        const write=Storage.prototype.setItem;
+        Storage.prototype.setItem=function(k,v){
+          if(k.endsWith(':nickname')){
+            Storage.prototype.setItem=write;
+            throw new DOMException('Full','QuotaExceededError');
+          }
+          return write.call(this,k,v);
+        };
+      });
+      await hub(user,'Save nickname');
+      await screen.getByText('Could not save the nickname. Try again.',{exact:true}).waitFor();
+      assert.equal(await field.inputValue(),'Draft night');
+      assert.equal(await screen.locator('.chat-title').getAttribute('aria-label'),'Conversation details for Friday crew');
+      await capture(user,kind+'-retry');
+      await field.press('Enter');
+      const dialog=screen.locator('.conversation-info[open]');
+      await dialog.waitFor({state:'hidden'});
+      const title=screen.locator('.chat-title');
+      assert.equal(await title.getAttribute('aria-label'),'Conversation details for Draft night');
+      await details(user);await hub(user,'Nicknames');
+      await field.fill('Keep my draft');
+      const tab=await p.context().newPage();
+      try{
+        await tab.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><title>Nickname fixture</title>'}));
+        await tab.goto(HOME+'nickname-fixture');
+        await tab.evaluate(()=>{
+          const k=Object.keys(localStorage).find(k=>k.endsWith(':nickname')&&localStorage[k]==='Draft night');
+          localStorage.setItem(k,'Other tab');
+        });
+        await p.bringToFront();
+        await dialog.getByText('Nickname changed in another tab. Save to replace it.',{exact:true}).waitFor();
+        assert.equal(await field.inputValue(),'Keep my draft');
+        await capture(user,kind+'-conflict');
+        await hub(user,'Back to details');await hub(user,'Nicknames');
+        assert.equal(await field.inputValue(),'Other tab');
+        await field.fill('New draft');
+        await field.evaluate(el=>{
+          const k=Object.keys(localStorage).find(k=>k.endsWith(':nickname')&&localStorage[k]==='Other tab');
+          localStorage.setItem(k,'Pending update');
+          el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+        });
+        assert.equal(await field.inputValue(),'New draft');
+        await dialog.getByText('Nickname changed in another tab. Save to replace it.',{exact:true}).waitFor();
+        await hub(user,'Back to details');await hub(user,'Nicknames');
+        assert.equal(await field.inputValue(),'Pending update');
+        await hub(user,'Remove nickname');
+        await dialog.waitFor({state:'hidden'});
+        assert.equal(await title.getAttribute('aria-label'),original);
+        assert.equal(await tab.evaluate(()=>Object.keys(localStorage).filter(k=>k.endsWith(':nickname')).length),0);
+      }finally{await tab.close();}
+      console.log(kind,'Enter, concurrent edit, cancel and remove passed');
+    }
+    assert.deepEqual(outcomes,['Friday crew','Friday crew']);
+    return;
+  }
   if(process.env.EVERCRAFT_ALERT_STORAGE==='1'){
     const outcomes=[];
     for(const [user,kind] of [[b,'group'],[a,'direct']]){

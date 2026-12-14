@@ -85,7 +85,8 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
     if(label==='Search conversation'||label==='Media, links and files')browse(label);
     if(label==='Pinned messages'){watchAttachments();syncPinPhotos();void refresh();}
     sheet.scrollTop=label?0:previous;
-    if(label==='Search conversation')searchPage.querySelector('input').focus({preventScroll:true});
+    if(label==='Nicknames'){resetNickname?.();nick.querySelector('input')?.focus({preventScroll:true});}
+    else if(label==='Search conversation')searchPage.querySelector('input').focus({preventScroll:true});
     else if(label)back.focus({preventScroll:true});
     else if(active?.isConnected)active.focus({preventScroll:true});
     const target=label?pages.get(label):main;
@@ -109,6 +110,57 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
   const addShortcut=shortcut('Add','add',()=>go('Invites and requests'));addShortcut.hidden=true;
   if(addGroup){addShortcut.hidden=false;addShortcut.onclick=addGroup;}
   const nick=panel('Nicknames');
+  let resetNickname;
+  function nickname(key,onName){
+    const label=el(nick,'label','hub-nickname',(group?'Group':'Chat')+' nickname · this device');
+    const field=el(label,'input','');
+    field.maxLength=80;field.placeholder=name;field.enterKeyHint='done';field.autocomplete='off';
+    const note=el(nick,'small','hub-nick-note');
+    note.setAttribute('role','status');
+    button(nick,'Save nickname',()=>save(field.value.trim()),'hub-save-name');
+    const remove=button(nick,'Remove nickname',()=>save(''),'hub-remove-name');
+    let confirmed='',draft=false;
+    const hint='Only you see this name on this device.';
+    function apply(value){
+      if(value!==confirmed)onName(value||name);
+      confirmed=value;
+      remove.hidden=!value;
+      if(!draft)field.value=value;
+      note.textContent=draft?'Nickname changed in another tab. Save to replace it.':hint;
+    }
+    const stored=()=>(localStorage.getItem(key)||'').slice(0,80);
+    function read(){
+      try{apply(stored());}
+      catch{note.textContent='Could not read the nickname on this device.';}
+    }
+    function save(value){
+      if(signal.aborted||!sheet.open||current!=='Nicknames')return;
+      try{
+        // The storage event can still be queued when the user taps Save.
+        const latest=stored();
+        if(latest!==confirmed&&latest!==value){
+          draft=true;apply(latest);return;
+        }
+        if(value)localStorage.setItem(key,value);
+        else localStorage.removeItem(key);
+      }catch{note.textContent='Could not save the nickname. Try again.';return;}
+      draft=false;apply(value);sheet.close();
+    }
+    field.oninput=()=>{
+      draft=field.value!==confirmed;
+      if(!draft)note.textContent=hint;
+    };
+    field.onkeydown=e=>{
+      if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.defaultPrevented)return;
+      e.preventDefault();save(field.value.trim());
+    };
+    resetNickname=()=>{draft=false;field.value=confirmed;read();};
+    window.addEventListener('storage',e=>{
+      if(e.key===key||e.key===null)read();
+    },{signal});
+    remove.hidden=true;
+    read();
+  }
   const nickButton=shortcut('Nicknames','letters',()=>go('Nicknames'));nickButton.hidden=true;
   const searchPage=panel('Search conversation');
   shortcut('Search','search',()=>go('Search conversation'));
@@ -942,7 +994,7 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
     pinOption(menu,id);
   }
   function dispose(){clearTimeout(expiry);thread=null;serial++;avatarChanges.disconnect();observe.disconnect();banner.remove();clearRevision();clearForward();clear();clearBrowse();}
-  return {recheckHistory:()=>history?.recheck(),alertState,dispose,block,showBlock,open,identify,options,refresh,people,controls,invite,customize,nick,leave,members,
+  return {recheckHistory:()=>history?.recheck(),alertState,dispose,block,showBlock,open,identify,options,refresh,people,controls,invite,customize,nickname,leave,members,
     pinError,personalPins:local.render,setName(value){
       identity.textContent=value;
       subtitle.textContent=value===name?(group?'Group chat':'Direct message'):name;

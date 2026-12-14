@@ -1,3 +1,9 @@
+## #386 — shared device nickname editor and pin action dismissal
+
+The nickname page now opens with the saved value after Back, supports Enter outside text composition, keeps failed edits for retry and offers explicit removal. Other tabs update the chat title without replacing an active draft. A conflicting save warns before replacing the newer value. This is a private device alias, separate from the shared group name. The full journey also exposed an unnecessary Unpin label change in a closing action menu. Only external pin changes now refresh that open action.
+
+Chromium reproduced the canceled draft in both chats on c4cca8e. Both Chromium and WebKit passed EVERCRAFT_NICKNAME=1 and the full installed journey in tests/installed-group-dm.browser.cjs, 60 regression checks passed, and Home Screen security, cache recovery and #383 rollback passed. Recheck real keyboards, device switching, protected pairing and separate intake per Release Desk 7694912417.
+
 ## #386 — keep private pins consistent across tabs and failed writes
 
 Previously a failed personal unpin removed the visible item while leaving it saved. Direct and group chats now retain the confirmed list on a failed write, show a retry in message actions or an error in history, and refresh private pins from other tabs. Each edit applies the selected action to the latest stored list. No personal identifiers are sent to the shared pin service.
