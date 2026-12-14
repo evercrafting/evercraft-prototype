@@ -1,3 +1,7 @@
+## Retain the #485 shell, deck navigation and compact save confirmation
+
+Reconciled for Release Desk 7691753245. Keep every published script and stylesheet pin. Verify the shell and additive rollback on both branches. The inherited app identifier exceeds the 2048-character diagnostics limit. Resolve independently before publication. Preserve the restricted App and authorization holds.
+
 ## Retain the #481 shell and steady artwork
 
 Check diagnostic identifier limits before upgrading, repeat saved deck and rollback verification, and preserve the independent Social review holds.
@@ -155,6 +159,22 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Clarify Decklist section navigation and keep Saved on one line
+
+`work/decklist-jump-saved` changes only the section navigation and compact printing-save confirmation. “Jump to section” labels the text-only, horizontal rail, and a thin ivory underline marks the currently viewed group. The rail follows the existing scroll owner and keeps the active item visible, including Tokens. Taps retain the existing section expansion and smooth scroll, use instant scrolling when reduced motion is set, and do not interrupt grouping, Decklist options or card filtering. No changes to card counts, pricing, artwork or saved data. The printing-only success copy uses its intrinsic single-line width without changing other notices. Verify full-browser mobile layout/scroll/printing and exact asset versions plus same-profile worker rollback before release.
+
+## Refine Decklist header statistics and completed Deck Composition
+
+`work/deck-summary-refinement` removes only the Decklist statistics frame and separators, keeps three equal columns, count validation colors, and the existing compact MDFC split. Estimated/last-known details remain available in the established pricing details and accessible price description, rather than as a separate visible Decklist line. The completed Analysis composition preserves the same six measurements and card galleries, with a neutral two-column grid, 1px borders/seams, clear summary labels, probability context and matched expandable controls. No changes to score, analysis, legality, pricing calculations, art, navigation or account data. Verify both phone browser profiles, normal pricing updates, statistics, expansion state, deployed asset versions and worker rollback.
+
+## Avoid a redundant route-entry scroll read
+
+`work/route-scroll-pacing` retains scroll reads for explicit in-place redraw preservation, but does not re-read the outgoing main scroll pane on a real route entry after the router already captured it. Navigation still restores each supported offset and anchors through the established scroll owner. Test repeated primary navigation, preserved Home and deck position, and overlay return rather than using an approximate scroll variable. This is a small measured layout-work reduction, not a claim of sustained native frame rate.
+
+## Stabilize frame work and recover interrupted card artwork
+
+`work/render-pacing-recovery` bounds repeated frame work without changing visual design. The shared scanner observes its existing CSS frame size and no longer reads layout on every decoded camera frame; it retains the current preview crop, buffer budget, source-change guard and track lifecycle. Explore reads geometry before applying changed styles, preserving its approved motion and placement. The enlarged viewer retries a failed speculative neighbor once on a real swipe while retaining the previous exact image until the requested one can be decoded. Validate the original affected entry points, repeated interactions, exact artwork and service-worker offline upgrade/rollback. Keep physical Apple Home Screen blur, native camera behavior and sustained handset frame pacing separate from virtual evidence.
 
 ## Keep the enlarged preview backdrop and primary artwork steady
 
