@@ -31,6 +31,10 @@ const panCheck=process.env.EVERCRAFT_PAN==='1';
 const queuedRead=process.env.EVERCRAFT_QUEUED_READ==='1';
 const confirmedMarks=[];
 const rotation=process.env.EVERCRAFT_ROTATION==='1'||process.env.EVERCRAFT_RESUME==='1';
+const sendJump=process.env.EVERCRAFT_SEND_JUMP==='1';
+let acknowledgeSend,finishJump;
+const sendGate=new Promise(resolve=>{acknowledgeSend=resolve;});
+const jumpGate=new Promise(resolve=>{finishJump=resolve;});
 const unreadSend=process.env.EVERCRAFT_UNREAD_SEND==='1';
 const historyFocus=process.env.EVERCRAFT_HISTORY_FOCUS==='1';
 const manyGroups=process.env.EVERCRAFT_GROUP_INBOX==='1';
@@ -231,13 +235,13 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
         if(!missingGroup)data.splice(shifted?20:14,0,list);
         break;
       }
-      data=current?[backlog?{...list,unread:65,first_unread:101}:list]:[];break;
+      data=current?[backlog&&!sendJump?{...list,unread:65,first_unread:101}:list]:[];break;
     case 'group.pending':data=created&&!active&&viewer===friend?[{invite_id:invite,group_id:group,inviter:owner,expires_at:'2026-12-07T10:00:00.000Z',title:list.title,inviter_display_name:names[owner]}]:[];break;
     case 'group.create':assert.equal(viewer,owner);assert.deepEqual(p.peers,[friend]);assert.equal(p.title,list.title);created=true;data=group;break;
     case 'group.accept':
       assert.equal(viewer,friend);assert.equal(p.invite_id,invite);active=true;data=group;
       messages=Array.from({length:queuedRead||panCheck?3:24},(_,i)=>({seq:24-i,author:owner,body:revisionPreview&&i===0?fullMessage:searchClusters&&i===2?clusterMessage:rotation?'Round '+(24-i)+' — I can bring the spare commander decks. Is everyone still meeting at the store before the first game?':'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
-      if(historyFocus||unreadSend){
+      if(historyFocus||unreadSend||sendJump){
         backlog=true;
         messages=Array.from({length:65},(_,i)=>({
           seq:229-i*2,author:owner,body:'Unread '+(229-i*2),sent_at:'2026-12-07T04:00:00.000Z'
@@ -247,15 +251,20 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       break;
     case 'group.members':if(!current)return unavailable();data=[owner,...(active?[friend]:[])].map(user_id=>({user_id,display_name:names[user_id]}));break;
     case 'group.read':if(!current||revokeHistory&&p.before!==undefined)return unavailable();
+      if(sendJump&&p.from===101)await jumpGate;
       if(rejectHistoryTarget&&p.from===229){rejectHistoryTarget=false;data=[];break;}
       data=backlog?messages.filter(row=>(p.from===undefined||row.seq>=p.from)&&(p.before===undefined||row.seq<p.before))
-      .slice(p.from===undefined?0:-41):messages;break;
+      .slice(p.from===undefined?0:-41,p.from===undefined?41:undefined):messages;break;
     case 'group.mark':
       if(!current)return unavailable();
       if(queuedRead&&viewer===friend)confirmedMarks.push(p.seq);
       if(backlog)marked=Math.max(marked,p.seq);
       data=null;break;
-    case 'group.send':if(!current)return unavailable();data=unreadSend?messages[0].seq+1:messages.length+1;messages.unshift({seq:data,author:viewer,body:p.body,sent_at:'2026-12-07T04:00:00.000Z'});break;
+    case 'group.send':
+      if(!current)return unavailable();
+      if(sendJump)await sendGate;
+      data=(unreadSend||sendJump)?messages[0].seq+1:messages.length+1;
+      messages.unshift({seq:data,author:viewer,body:p.body,sent_at:'2026-12-07T04:00:00.000Z'});break;
     case 'group.leave':assert.equal(viewer,friend);active=false;data=null;break;
     default:return route.fulfill({status:400,headers,json:{data:null}});
     }
@@ -1291,6 +1300,35 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     if(await user.screen.getByRole('button',{name:'Back to details'}).isVisible())await hub(user,'Back to details');
     await hub(user,'Done');
   };
+  if(sendJump){
+    const {p,screen}=b;
+    const log=screen.locator('.social-group-log');
+    await log.getByText('Unread 229',{exact:true}).waitFor();
+    const body='Reply before jumping';
+    await screen.getByRole('textbox',{name:'Message',exact:true}).fill(body);
+    await screen.getByRole('button',{name:'Send',exact:true}).tap();
+    await log.locator('li[data-pending="pending"]').waitFor();
+    await details(b);await hub(b,'Search');
+    await screen.locator('input.hub-search').fill('Unread 101');
+    await hub(b,'Earlier');
+    const target=p.waitForRequest(req=>req.method()==='POST'&&req.postDataJSON()?.from===101);
+    await screen.locator('.hub-matches .hub-result').tap();
+    await target;
+    acknowledgeSend();
+    await log.locator('li[data-pending="pending"]').waitFor({state:'detached'});
+    finishJump();
+    await screen.getByText('Message changed or unavailable.',{exact:true}).or(log.getByText('Unread 101',{exact:true})).first().waitFor();
+    await capture(b,'source');
+    assert.equal(await log.getByText('Unread 101',{exact:true}).count(),1,'The acknowledgement cancelled the historical jump');
+    assert.equal(await screen.locator('.group-confirmation').count(),0,'A toast obscured the selected message');
+    await screen.getByRole('button',{name:'Return to conversation'}).tap();
+    await log.getByText(body,{exact:true}).first().waitFor();
+    await log.locator('li[data-pending]').waitFor({state:'detached'});
+    assert.equal(await log.getByText(body,{exact:true}).count(),1);
+    await capture(b,'return');
+    console.log('Jumped to 101 during acknowledgement and returned to one copy of 230');
+    return;
+  }
   if(historyFocus){
     const outcomes=[];
     const log=b.screen.locator('.social-group-log');

@@ -1,3 +1,9 @@
+## #386 — keep a group history jump active while a send completes
+
+Chromium on 0b4d347 incorrectly showed “Message changed or unavailable” when a send acknowledgement interrupted navigation to an older search result. Preserve the authorized lookup and clear any transient confirmation covering the selected message. Keep the original access and content checks.
+
+EVERCRAFT_SEND_JUMP=1 in tests/installed-group-dm.browser.cjs passed in mobile Chromium and WebKit. Message 101 remained visible, and returning restored the conversation with one copy of 230. Repeat with protected accounts and membership changes when paired QA is available. Separate intake still applies to #383 and #386. No service or flag changes.
+
 ## #386 — sending while reading earlier group messages
 
 With 65 unread messages, 12 successful sends filled the queue because their server sequences were beyond the first 40 displayed messages. Release confirmed rows beyond a historical window on acknowledgement and briefly confirm delivery. Keep pending and failed rows, the queue limit, server ordering and the reader's position.

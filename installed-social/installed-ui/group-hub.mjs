@@ -246,6 +246,8 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       if(expected&&(expected.body!==original.body||expected.sender!==original.author))return false;
       pinStart=target;resume.windowStart=target;reading=false;
       renderPinWindow(page);
+      // A previous send confirmation can otherwise cover the selected message.
+      if(msg.classList.contains('group-confirmation'))status('');
       return true;
     };
     let renderPinWindow;
@@ -384,7 +386,9 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
               row.state='sent';row.seq=Number(seq);
               const later=reconcileSends();
               paintUnsent();
-              void refreshThread({force:!later}).catch(()=>{});
+              // A historical jump owns the next render. A forced read here
+              // would invalidate its access-checked result during navigation.
+              void refreshThread({force:!later&&!locating}).catch(()=>{});
               break;
             }catch(e){
               if(at.aborted)return;
