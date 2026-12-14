@@ -1,3 +1,7 @@
+## Avoid a redundant route-entry scroll read
+
+`work/route-scroll-pacing` retains scroll reads for explicit in-place redraw preservation, but does not re-read the outgoing main scroll pane on a real route entry after the router already captured it. Navigation still restores each supported offset and anchors through the established scroll owner. Test repeated primary navigation, preserved Home and deck position, and overlay return rather than using an approximate scroll variable. This is a small measured layout-work reduction, not a claim of sustained native frame rate.
+
 ## Stabilize frame work and recover interrupted card artwork
 
 `work/render-pacing-recovery` bounds repeated frame work without changing visual design. The shared scanner observes its existing CSS frame size and no longer reads layout on every decoded camera frame; it retains the current preview crop, buffer budget, source-change guard and track lifecycle. Explore reads geometry before applying changed styles, preserving its approved motion and placement. The enlarged viewer retries a failed speculative neighbor once on a real swipe while retaining the previous exact image until the requested one can be decoded. Validate the original affected entry points, repeated interactions, exact artwork and service-worker offline upgrade/rollback. Keep physical Apple Home Screen blur, native camera behavior and sustained handset frame pacing separate from virtual evidence.
