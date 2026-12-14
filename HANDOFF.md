@@ -1,3 +1,9 @@
+## #383 and #386 — keep the reaction list stable during synchronization
+
+The shared dialog now keeps each participant's row while their reaction is visible. Remote changes preserve the focused Remove control and use the current symbol. If the current user's reaction disappears, focus returns to Done. Closing or losing access clears the participant rows.
+
+Chromium and WebKit passed both phone journeys with EVERCRAFT_REACTION_FIXTURE=1 EVERCRAFT_REACTION_FOCUS=1 in tests/installed-group-dm.browser.cjs. The isolated tests/reaction-refresh.browser.cjs measured zero dialog mutations during 100 equivalent refreshes per conversation type and engine. Both Home Screen security profiles passed. Repeat on hardware and through authorized paired QA. Preserve the separate intake, service and release holds in Release Desk 7694912417.
+
 ## Local #489 rehearsal and message action shortcuts
 
 Shift+F10 opens the same actions as long press on a focused message. Escape returns focus. Test both timelines with EVERCRAFT_ACTION_KEYS=1. Folded historical worker labels into a digest to fit the version limit. Kept the exact #489 app and styles references. The inherited app diagnostic limit and restricted publication holds remain.

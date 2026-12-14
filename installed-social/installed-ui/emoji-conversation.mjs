@@ -179,17 +179,44 @@ export function reactions({host,signal,picker,group,scroll,request,menu}){
   const rows=new Map(),pending=new Map();
   const kind=group?'group':'direct';
   const votes=id=>rows.get(id)||new Map();
+  const people=new Map();
+  const header=add(list,'header','');
+  const heading=add(header,'strong','');
+  const done=button(header,'Done','Done',()=>list.close());
+  function clearPeople(){
+    inspected=undefined;
+    for(const row of people.values())row.remove();
+    people.clear();
+    heading.textContent='';
+  }
+  list.onclose=()=>{if(!list.open)clearPeople();};
   function details(id){
-    inspected=id;
-    const header=document.createElement('header');
-    list.replaceChildren(header);
-    add(header,'strong','','Reactions · '+votes(id).size);
-    button(header,'Done','Done',()=>list.close());
-    for(const [actor,symbol] of votes(id)){
-      const row=add(list,'div','reaction-person');
-      add(row,'span','',actor===viewer?'You':names?.get(actor)||'Participant');
-      add(row,'span','',symbol);
-      if(actor===viewer)button(row,'Remove','Remove reaction',()=>{list.close();change(id,symbol);});
+    if(inspected!==id){clearPeople();inspected=id;list.scrollTop=0;}
+    const current=votes(id);
+    const title='Reactions · '+current.size;
+    if(heading.textContent!==title)heading.textContent=title;
+    // Polling can change the order of actors. Keep existing controls and
+    // their reading position stable, including the focused Remove button.
+    for(const [actor,row] of people){
+      if(current.has(actor))continue;
+      if(row.contains(document.activeElement))done.focus({preventScroll:true});
+      row.remove();people.delete(actor);
+    }
+    for(const [actor,symbol] of current){
+      let row=people.get(actor);
+      if(!row){
+        row=add(list,'div','reaction-person');
+        people.set(actor,row);
+        add(row,'span','');add(row,'span','');
+        if(actor===viewer)button(row,'Remove','Remove reaction',()=>{
+          const latest=votes(id).get(actor);
+          list.close();
+          if(latest)void change(id,latest);
+        });
+      }
+      const name=actor===viewer?'You':names?.get(actor)||'Participant';
+      if(row.children[0].textContent!==name)row.children[0].textContent=name;
+      if(row.children[1].textContent!==symbol)row.children[1].textContent=symbol;
     }
     if(!list.open)list.showModal();
   }
@@ -282,5 +309,5 @@ export function reactions({host,signal,picker,group,scroll,request,menu}){
 
   }
   return {update,refresh,options,identify:(me,key,people)=>{viewer=me;thread=key;names=people;void refresh();},
-    dispose:()=>{serial++;clearTimeout(notice);list.remove();status.remove();rows.clear();}};
+    dispose:()=>{serial++;clearTimeout(notice);clearPeople();list.remove();status.remove();rows.clear();}};
 }
