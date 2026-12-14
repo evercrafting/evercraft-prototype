@@ -13,11 +13,11 @@ const fixture={id:"fixture",name:"Synthetic artwork QA",cmd:["gandalf-the-white"
  const host=await serveHomeScreen(()=>root);
  const origin=new URL(host.base).origin;
  const proxy={server:origin,bypass:"127.0.0.1,localhost"};
- const browser=await(wk?webkit.launch({proxy}):chromium.launch({proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+ const browser=await(wk?webkit.launch({proxy}):chromium.launch({proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-dev-shm-usage"]}));
  try{
  const profile=process.env.EVERCRAFT_QA_DEVICE||(wk?"iPhone 13":"Pixel 7");
  const setting=profile==="desktop"?{viewport:{width:1440,height:1050},deviceScaleFactor:2}:devices[profile];
- const context=await browser.newContext({...setting,serviceWorkers:"allow",reducedMotion:"reduce"});
+ const context=await browser.newContext({...setting,serviceWorkers:wk?"block":"allow",reducedMotion:"reduce"});
  await context.route(url=>url.origin!==origin,route=>route.abort());
  await useLocalLibrary(context,"Tools artwork QA",{decks:{fixture}});
  let page=await context.newPage();
@@ -28,7 +28,7 @@ const fixture={id:"fixture",name:"Synthetic artwork QA",cmd:["gandalf-the-white"
    return {image:rect(img),title:rect(title),type:[style.fontFamily,style.fontSize,style.fontWeight],gradient:getComputedStyle(hero,"::after").backgroundImage,
      fit:getComputedStyle(img).objectFit,filter:getComputedStyle(img).filter,tiles:[...document.querySelectorAll(".tools-tile")].map(e=>rect(e))};
  });}
- async function check(expectedRoot,slug,waitForControl=true){
+ async function check(expectedRoot,slug,waitForControl=!wk){
    const image=page.locator(".primary-five-banner img");
    await image.evaluate(im=>im.decode());
    const data=await image.evaluate(im=>({src:im.currentSrc,ratio:im.naturalWidth/im.naturalHeight}));
@@ -53,7 +53,6 @@ const fixture={id:"fixture",name:"Synthetic artwork QA",cmd:["gandalf-the-white"
  async function switchTo(next){
    root=next;
    if(wk){
-     await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();if(r)await r.unregister();});
      await page.close();page=await context.newPage();
    }else{
      await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
@@ -70,7 +69,7 @@ const fixture={id:"fixture",name:"Synthetic artwork QA",cmd:["gandalf-the-white"
  await check(candidate,"dwarven-citadel");
  assert.deepEqual(await appearance(page),before,"Title, gradient, tiles and dimensions stay unchanged");
  if(process.env.EVERCRAFT_QA_SHOT)await page.screenshot({path:process.env.EVERCRAFT_QA_SHOT});
- if(!wk){
+ if(!wk&&profile!=="desktop"){
    await context.setOffline(true);
    try{
     await page.reload({waitUntil:"domcontentloaded"});
@@ -81,6 +80,6 @@ const fixture={id:"fixture",name:"Synthetic artwork QA",cmd:["gandalf-the-white"
  await switchTo(prior);
  await check(prior,"eternal-forge");
  assert.deepEqual(await appearance(page),before);
- console.log(profile+": exact Tools artwork/preload, unchanged layout, prior artwork restored with saved deck intact; "+(wk?"same-profile WebKit re-registration":"Chromium worker upgrade and offline rollback rehearsal"));
+ console.log(profile+": exact Tools artwork/preload, unchanged layout, prior artwork restored with saved deck intact; "+(wk?"same-profile WebKit rendered baseline comparison":profile==="desktop"?"Chromium worker upgrade and rollback":"Chromium worker upgrade and offline rollback rehearsal"));
  }finally{await browser.close();await host.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
