@@ -14009,15 +14009,20 @@ I.cxv=function(e){
   ts();
 },I.cxfits=function(){h.prefs.cxFits=!h.prefs.cxFits,Et.lim=12,P(),ts()},I.fittest=function(e){var t=q.c;!t||!vt(e.d)||(K(),fa(e.o,t.n,(De(t).filter(function(n){return n.deck.id===e.d})[0]||{}).why||"","cards"))};var R={cards:[],q:"",ans:null,mode:"ask",open:{},busy:0},Q=null,Tt={},ho={};"a an the of to in on at is are be it its this that and or if i my me you your do does can could would will what when how who which with as by for from than then there their they them was were has have had any all not no into onto up out about after before while so just get gets got".split(" ").forEach(function(e){ho[e]=1});function iu(e){return e.length>4&&/ies$/.test(e)?e.slice(0,-3)+"y":e.length>4&&/ing$/.test(e)?e.slice(0,-3):e.length>3&&/ed$/.test(e)||e.length>3&&/es$/.test(e)&&!/ses$/.test(e)?e.slice(0,-2):e.length>3&&/s$/.test(e)&&!/ss$/.test(e)?e.slice(0,-1):e}function ns(e){return String(e).toLowerCase().replace(/[’']/g,"").replace(/\+1\/\+1/g," plusonecounter ").replace(/[^a-z0-9]+/g," ").split(" ").filter(function(t){return t&&!ho[t]}).map(iu)}
 const loadRulesSnapshot=(()=>{
-  function matchesRulesStatus(snapshot,status){
-    return status?.sha256===snapshot.sha256&&status.effective===snapshot.effective&&Number.isFinite(Date.parse(status.checkedAt));
-  }
   const rulesSnapshotRoot="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/rules-data/";
-  const savedRulesCache="ec5-verified-rules-v1";
+  const verifiedRulesCache="ec5-verified-rules-v2";
+  const legacyRulesCache="ec5-verified-rules-v1";
+  const artifactHeader="X-EverCraft-Rules-Artifact";
+  const bundledRulesDigest="f982dd5fdef50064fc227f2e0e81faeac88cca572b946f029dfd0ad1894001ae";
+  const freshCheckWindow=18*60*60*1000; // The publication job checks every six hours.
+  const hexDigest=/^[a-f0-9]{64}$/;
+  const editionDate=snapshot=>Date.parse(snapshot?.date||(snapshot?.effective+" UTC"));
   function validRulesSnapshot(snapshot){
-    return Number.isFinite(Date.parse(snapshot?.date||snapshot?.effective))&&
+    const edition=editionDate(snapshot);
+    return Number.isFinite(edition)&&Date.parse(snapshot?.effective+" UTC")===edition&&
+      (!snapshot.date||/^\d{4}-\d{2}-\d{2}$/.test(snapshot.date)&&new Date(edition).toISOString().slice(0,10)===snapshot.date)&&
       /^https:\/\/media\.wizards\.com\//.test(snapshot.source)&&
-      /^[a-f0-9]{64}$/.test(snapshot.sha256)&&Array.isArray(snapshot.rules)&&snapshot.rules.length>=3000&&
+      hexDigest.test(snapshot.sha256)&&Array.isArray(snapshot.rules)&&snapshot.rules.length>=3000&&
       snapshot.rules.every(rule=>Array.isArray(rule)&&typeof rule[0]==="string"&&typeof rule[1]==="string")&&
       snapshot.kw&&typeof snapshot.kw==="object"&&!Array.isArray(snapshot.kw)&&
       Object.values(snapshot.kw).every(value=>typeof value==="string")&&
@@ -14025,48 +14030,89 @@ const loadRulesSnapshot=(()=>{
       Array.isArray(snapshot.glossary)&&snapshot.glossary.every(row=>Array.isArray(row)&&
         typeof row[0]==="string"&&typeof row[1]==="string");
   }
-  async function storedRulesSnapshot(){
+  async function decodeRulesSnapshot(response){
+    if(!response?.ok)return null;
+    const bytes=await response.arrayBuffer();
+    const snapshot=JSON.parse(new TextDecoder().decode(bytes));
+    if(!validRulesSnapshot(snapshot))return null;
+    // The official TXT hash pins the reviewed rule edition, not these parsed bytes.
+    const digest=await globalThis.crypto?.subtle?.digest("SHA-256",bytes);
+    const artifactSha256=digest?Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join(""):null;
+    return {bytes,snapshot:{...snapshot,artifactSha256,trustedArtifact:false,cached:false,checkedAt:undefined,sourceCheck:"unverified"}};
+  }
+  async function fetchRulesPayload(url,signal){
+    return decodeRulesSnapshot(await fetch(url,{cache:"no-cache",signal}));
+  }
+  async function storedRulesSnapshot(verified){
     try{
-      const cache=await caches.open(savedRulesCache);
-      const entry=await cache.match(rulesSnapshotRoot+"rules.json");
-      return await entry?.json();
+      const cache=await caches.open(verified?verifiedRulesCache:legacyRulesCache);
+      const response=await cache.match(rulesSnapshotRoot+"rules.json");
+      const artifact=verified?response?.headers.get(artifactHeader):null;
+      const snapshot=(await decodeRulesSnapshot(response))?.snapshot;
+      if(!snapshot||verified&&(!artifact||snapshot.artifactSha256!==artifact))return null;
+      return {...snapshot,trustedArtifact:verified};
     }catch{return null}
   }
+  async function bundledRulesSnapshot(){
+    const snapshot=(await fetchRulesPayload("rules5.json?v=2"))?.snapshot;
+    return snapshot?{...snapshot,trustedArtifact:snapshot.artifactSha256===bundledRulesDigest}:null;
+  }
+  function savedSnapshot(snapshot){
+    return {...snapshot,cached:true,checkedAt:undefined,sourceCheck:"unverified"};
+  }
+  function matchesRulesStatus(snapshot,status){
+    return !!snapshot.artifactSha256&&status?.artifactSha256===snapshot.artifactSha256&&
+      status.sha256===snapshot.sha256&&status.effective===snapshot.effective;
+  }
+  function checkedRulesSnapshot(snapshot,status,cached){
+    const checked=Date.parse(status.checkedAt);
+    const age=Date.now()-checked;
+    const fresh=Number.isFinite(checked)&&age>=-5*60*1000&&age<=freshCheckWindow;
+    return {...snapshot,trustedArtifact:true,cached:cached&&!fresh,checkedAt:fresh?status.checkedAt:undefined,sourceCheck:fresh?"verified":"stale"};
+  }
   return async function loadRulesSnapshot(previous){
-    const bundled=previous||await fetchCurrentJson("rules5.json?v=1").catch(()=>null);
-    const stored=await storedRulesSnapshot();
-    const offline=[bundled,stored].filter(validRulesSnapshot).sort((a,b)=>
-      Date.parse(b.date||b.effective)-Date.parse(a.date||a.effective))[0];
+    const statusRequest=fetchCurrentJson(rulesSnapshotRoot+"status.json",AbortSignal.timeout(1500)).catch(()=>null);
+    const [bundled,stored,legacy,status]=await Promise.all([
+      previous?null:bundledRulesSnapshot().catch(()=>null),
+      storedRulesSnapshot(true),storedRulesSnapshot(false),statusRequest
+    ]);
+    const candidates=[previous,stored,bundled,legacy].filter(validRulesSnapshot).sort((a,b)=>
+      editionDate(b)-editionDate(a)||Number(!!b.trustedArtifact)-Number(!!a.trustedArtifact));
+    const offline=candidates[0];
+    const matching=candidates.find(snapshot=>editionDate(snapshot)===editionDate(offline)&&matchesRulesStatus(snapshot,status));
+    if(matching)return checkedRulesSnapshot(matching,status,true);
     try{
-      const statusRequest=fetchCurrentJson(rulesSnapshotRoot+"status.json",AbortSignal.timeout(1500)).catch(()=>null);
-      let status;
-      if(offline){
-        status=await statusRequest;
-        if(matchesRulesStatus(offline,status))return {...offline,cached:false,checkedAt:status.checkedAt};
-      }
-      const snapshot=await fetchCurrentJson(rulesSnapshotRoot+"rules.json",AbortSignal.timeout(10000));
-      if(!validRulesSnapshot(snapshot)||offline&&Date.parse(snapshot.date)<Date.parse(offline.date||offline.effective)){
-        const error=new Error("Invalid rules refresh");
+      const payload=await fetchRulesPayload(rulesSnapshotRoot+"rules.json",AbortSignal.timeout(10000));
+      const snapshot=payload?.snapshot;
+      const hasArtifactStatus=!!status&&Object.hasOwn(status,"artifactSha256");
+      const matches=!!snapshot&&matchesRulesStatus(snapshot,status);
+      if(!snapshot||offline&&editionDate(snapshot)<editionDate(offline)||
+        hasArtifactStatus&&!matches){
+        const error=new Error("Invalid or inconsistent rules refresh");
         error.name="RulesSnapshotError";
         throw error;
       }
-      status??=await statusRequest;
-      if(matchesRulesStatus(snapshot,status)){
-        snapshot.checkedAt=status.checkedAt;
+      if(matches){
+        try{
+          const cache=await caches.open(verifiedRulesCache);
+          await cache.put(rulesSnapshotRoot+"rules.json",new Response(payload.bytes,{headers:{[artifactHeader]:snapshot.artifactSha256}}));
+        }catch{}
+        return checkedRulesSnapshot(snapshot,status,false);
       }
-      try{
-        const cache=await caches.open(savedRulesCache);
-        await cache.put(rulesSnapshotRoot+"rules.json",new Response(JSON.stringify(snapshot)));
-      }catch{}
+      // An unbound fetch can't replace a known artifact of the same edition or
+      // overwrite the durable verified copy. New editions can still be read as provisional.
+      if(offline?.trustedArtifact&&editionDate(snapshot)===editionDate(offline)){
+        return snapshot.artifactSha256===offline.artifactSha256?{...offline,cached:false,checkedAt:undefined,sourceCheck:"unverified"}:savedSnapshot(offline);
+      }
       return snapshot;
     }catch(error){
       if(!offline)throw new Error("Official rules snapshot unavailable",{cause:error});
-      return {...offline,cached:true};
+      return savedSnapshot(offline);
     }
   };
 })();
 function indexRules(snapshot){
-  if(Q?.R.sha256===snapshot.sha256&&Q.R.date===snapshot.date)return {...Q,R:snapshot};
+  if(snapshot.artifactSha256&&Q?.R.artifactSha256===snapshot.artifactSha256)return {...Q,R:snapshot};
   const docs=snapshot.rules.map(([n,t])=>({n,t,tk:ns(t.split(/\nExample:/)[0])}));
   const by=Object.create(null),df=Object.create(null);
   let tokens=0;
@@ -14085,7 +14131,7 @@ const loadRulesIndex=(()=>{
     if(Q&&Date.now()<refreshAfter)return Promise.resolve(Q);
     pending=loadRulesSnapshot(Q?.R).then(snapshot=>{
       Q=indexRules(snapshot);
-      refreshAfter=Date.now()+(snapshot.cached?offlineRetryInterval:refreshInterval);
+      refreshAfter=Date.now()+(snapshot.sourceCheck==="verified"?refreshInterval:offlineRetryInterval);
       return Q;
     }).finally(()=>{pending=null});
     pending.catch(()=>{});
@@ -14163,7 +14209,8 @@ return {...context,sources};
 })}
 function hu(e,snapshot){return e.k==="cr"?"CR "+e.n+" · Comprehensive Rules, effective "+snapshot.effective:"Ruling "+e.d+" · "+e.src+" · "+e.c.n}
 function rulesCheckedLabel(snapshot){
-  if(!snapshot.checkedAt)return "";
+  if(snapshot.sourceCheck==="stale")return " · The last source check is overdue.";
+  if(snapshot.sourceCheck!=="verified"||!snapshot.checkedAt)return snapshot.cached?"":" · Current source check unavailable.";
   const timestamp=new Date(snapshot.checkedAt);
   return ' · Wizards checked '+o(timestamp.toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}));
 }

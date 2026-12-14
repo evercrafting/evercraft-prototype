@@ -1,3 +1,9 @@
+## Bind Rules freshness to the exact searchable artifact
+
+Rules status now identifies both the official TXT edition and the bytes of the generated rules index. The November 6 bundle now matches the published 3,331-rule artifact, including CR 704.5aa. A matching source hash alone no longer permits skipping a corrected artifact of the same edition. Only hash-bound snapshots enter the v2 verified cache. The old cache remains a read-only fallback, and an unbound response cannot replace a trusted bundle or cached artifact of the same edition. Local and refreshed indexes are verified against the separate digest when available; malformed or older payloads cannot replace the most current accepted edition. Legacy publication statuses do not claim a current check. An overdue six-hour publication check is reported after 18 hours; a saved copy stays usable. This does not change resolver rules, saved analyses, scoring, deck data, or the publication schedule.
+
+Run the focused Rules artifact browser fixture in Chromium and WebKit. Exercise the corrected cold lookup, same-edition corrected artifact, legacy/mismatched status, overdue check, and older artifact. Verify exact activated Pages assets and the generated rules-data publication independently.
+
 ## Finish the paired Directory category rails and match count
 
 `work/directory-fit-count` replaces the boxed number beside Fits my decks with a quiet inline count. The accessible name explains that the count is cards, not the separate selection count of decks. Cards and Commanders now share one secondary rail style instead of letting the old Cards-only transparent border and legacy type override compete. Keep the existing layout, artwork, search, grid and query paths. Availability, matching, filter state, browsing categories and deck selection remain unchanged. Verify the real count with a saved analyzed fixture on both mobile browser engines.
