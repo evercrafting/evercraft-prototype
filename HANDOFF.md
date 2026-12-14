@@ -1,3 +1,6 @@
+## Start the primary captions only when the visible shell is ready
+
+`work/primary-entry-readiness` preserves the shared [type and motion contract](docs/TYPOGRAPHY-MOTION.md), five source paintings, and signature Explore/Score. Existing auth status no longer changes page geometry. Local font, decoded hero and visible same-origin cover prepare only the visual entrance; the actual application stays interactive. Warm resume and abandoned attempts do not replay. Mobile Chromium/WebKit held-asset, interruption, fallback, reduced-motion, installed offline reopen and same-profile rollback checks are separate from physical-device acceptance.
 ## Restore the original smoked sidebar appearance
 
 On exact public #461, keep #465’s bounded backing, modal isolation, and native inner menu scrolling, but restore the pre-#465 smoke tint and dimmer. The existing scroll container no longer paints or reserves a vertical rail. Browser touch, keyboard focus, Back and safe-area clearance remain unchanged. Test dark and short-height renders including long scrolling, compare the unloaded/resting tint with the original #464, and verify same-profile offline rollback before serialized Pages rollout.
