@@ -8138,12 +8138,24 @@ function refreshSynergyViewer(name){
 }
 const synergyPrintingDetails=new Map();
 function synergyPrintingId(card){
-  return upgradeImage(card)?.match(/\/([0-9a-f-]{36})\.jpg(?:[?#]|$)/i)?.[1]||card.sid;
+  return upgradeArtworkPrinting(card,upgradeImage(card));
 }
 function synergyBrowsePrice(card){
   const id=synergyPrintingId(card),printing=ge(card),finish=printing?.finish||card.fin?.[0];
-  if(!Object.hasOwn(Ne,finish)||!printing&&exactArtworkPrinting(id)&&id!==card.sid)
-    return '<span class="n" data-browse-price title="Price unavailable" aria-label="Price unavailable">—</span>';
+  if(!printing&&exactArtworkPrinting(id)&&(id!==card.sid||!Object.hasOwn(Ne,finish))){
+    // Bundled/cached artwork can identify the exact printing without its finish
+    // or catalogue metadata. Never borrow the same-name catalogue price.
+    const key=id.toLowerCase();
+    const subject=()=>{
+      const record=priceQuotes.get(key);
+      if(!record){queueExactPrice(key);return null}
+      if(!record.paper||nt(record.name)!==nt(card.n)||card.oid&&record.oracle&&card.oid!==record.oracle)return null;
+      const exactFinish=Object.keys(record.markets||{}).find(value=>Object.hasOwn(Ne,value));
+      return exactFinish?priceSubject({sid:key,n:record.name,oid:record.oracle},null,exactFinish):null;
+    };
+    return livePriceMarkup(card,null,null,{browsePrice:true,browseArtwork:{key,subject}});
+  }
+  if(!Object.hasOwn(Ne,finish))return '<span class="n" data-browse-price aria-label="Price unavailable">Price unavailable</span>';
   return livePriceMarkup(card,printing,finish,{browsePrice:true});
 }
 function synergyDisplayPrice(card){
@@ -8475,7 +8487,7 @@ function bindSynergyArt(section=document.querySelector(".up-synergy-preview"),sc
       const row=byName.get(name);
       if(!alive||!row?.isConnected||E!==deck)return;
       const price=row.querySelector(".directory-price");
-      if(price&&!card.preview)price.innerHTML=synergyBrowsePrice(card);
+      if(price?.querySelector("[data-browse-price]")&&!card.preview)price.innerHTML=synergyBrowsePrice(card);
       refreshSynergyViewer(name);
       renderSynergyRowArt(row,card,priority).then(ok=>{if(!ok)jobs.set(row,Date.now()+2500)});
     },artContext.signal).finally(()=>{
@@ -8844,6 +8856,7 @@ function restoreUpgradeOverlay(){
   sheet.querySelector(".sheet-scroll").scrollTop=state.scroll;
   sheet.querySelector('[data-card="'+CSS.escape(state.target)+'"]')?.focus({preventScroll:true});
 }
+Me.deck=function(){animateScoreDial("overview","ovrating")};
 Me.analysis=function(){animateScoreDial("analysis","anrating");Js();if(M.q.section==="bracket"){delete M.q.section;requestAnimationFrame(function(){if(M.base==="analysis")I.analysisbracket()})}},Me.upgrades=function(){
   Js();Cl();disconnectSynergyArt?.();disconnectSynergyArt=bindSynergyArt();
   if(Ht(E)!=="current")return;
@@ -9760,22 +9773,31 @@ function upgradePriceShort(quote,subject){
   if(quote.kind==="saved"||quote.kind==="estimate")return amount+" · Est.";
   return amount+" · "+(quote.label.split(" · ")[0]||"Alternative source");
 }
+function synergyBrowsePriceLabel(quote,subject,artworkKey){
+  if(quote)return upgradePriceShort(quote,subject);
+  const key=artworkKey||exactPriceKey(subject);
+  const oracle=subject?.oracle||priceQuotes.get(key)?.oracle;
+  return navigator.onLine!==false&&(pricePending.has(key)||pricePending.has("oracle:"+oracle))?
+    "Checking…":"Price unavailable";
+}
 function livePriceMarkup(card,printing,finish,options={}){
-  const subject=priceSubject(card,printing,finish);
+  const artwork=options.browseArtwork;
+  const subject=artwork?artwork.subject():priceSubject(card,printing,finish);
   const key=exactPriceKey(subject);
-  const stamp=key?"price:"+(key+"|"+subject.finish+"|"+(options.recommendation?"estimate:"+priceNumber(card?.usd):options.preorder?"p":"r")):null;
+  const stamp=artwork?"price:synergy-art|"+artwork.key+"|"+nt(card.n):
+    key?"price:"+(key+"|"+subject.finish+"|"+(options.recommendation?"estimate:"+priceNumber(card?.usd):options.preorder?"p":"r")):null;
   if(stamp){
     if(priceViews.size>=1600)priceViews.delete(priceViews.keys().next().value);
-    priceViews.set(stamp,{subject,preorder:options.preorder,recommendation:options.recommendation?card:null});
+    priceViews.set(stamp,{subject,artwork,preorder:options.preorder,recommendation:options.recommendation?card:null});
   }
   const tag=options.tag||"span";
   const quote=options.recommendation?recommendationQuote(card,true):resolvePrice(subject);
-  const text=options.browsePrice&&!quote?"—":options.browsePrice?upgradePriceShort(quote,subject):
+  const text=options.browsePrice?synergyBrowsePriceLabel(quote,subject,artwork?.key):
     options.directory?directoryQuoteDisplay(quote,subject,options.preorder).label:
     options.compactUpgrade?upgradePriceShort(quote,subject):quoteText(quote,options.preorder,subject);
   return "<"+tag+(options.id?' id="'+options.id+'"':"")+(stamp?' data-card-price="'+o(stamp)+'"':"")+
     (options.directory?' data-directory-price':"")+
-    (options.browsePrice?' data-browse-price title="'+o(quoteText(quote,false,subject))+'" aria-label="'+o(quoteText(quote,false,subject))+'"':"")+
+    (options.browsePrice?' data-browse-price title="'+o(quote?quoteText(quote,false,subject):text)+'" aria-label="'+o(quote?quoteText(quote,false,subject):text)+'"':"")+
     (options.compactUpgrade?' data-upgrade-compact-price title="'+o(quoteText(quote,false,subject))+'"':"")+
     (options.directoryDetail?' data-directory-price-origin':"")+
     (options.split?' data-price-split data-price-copy="'+o(text)+'"':"")+
@@ -9788,11 +9810,13 @@ function quoteUI(){
     for(const element of document.querySelectorAll("[data-card-price]")){
       const item=priceViews.get(element.dataset.cardPrice);
       if(!item)continue;
-      const quote=item.recommendation?recommendationQuote(item.recommendation,true):resolvePrice(item.subject);
+      const subject=item.artwork?item.artwork.subject():item.subject;
+      const quote=item.recommendation?recommendationQuote(item.recommendation,true):resolvePrice(subject);
       const shortUpgrade=element.hasAttribute("data-upgrade-compact-price");
       const browsePrice=element.hasAttribute("data-browse-price");
-      if(browsePrice){const full=quoteText(quote,false,item.subject);element.title=full;element.setAttribute("aria-label",full)}
-      const label=browsePrice?(quote?upgradePriceShort(quote,item.subject):"—"):
+      const browseLabel=browsePrice?synergyBrowsePriceLabel(quote,subject,item.artwork?.key):null;
+      if(browsePrice){const full=quote?quoteText(quote,false,subject):browseLabel;element.title=full;element.setAttribute("aria-label",full)}
+      const label=browsePrice?browseLabel:
         element.hasAttribute("data-directory-price")?directoryQuoteDisplay(quote,item.subject,item.preorder).label:
         shortUpgrade?upgradePriceShort(quote,item.subject):quoteText(quote,item.preorder,item.subject);
       if(shortUpgrade)element.title=quoteText(quote,false,item.subject);
