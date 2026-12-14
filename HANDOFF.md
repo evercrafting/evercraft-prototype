@@ -1,3 +1,7 @@
+## Profile handoff to Library on #455
+
+The installed onboarding check still expected Library to be smaller than the updated account name. Verify the approved 30–32 px Library title at weight 680, 15–16 px account name and stacked geometry. Keep exact profile text, privacy writes and sign-out checks. Both Chromium phone profiles passed on #383 and #386. Recheck CI. No published files changed.
+
 ## Keep typography and motion on #455
 
 Repeat upgrade, shell and phone checks against #455. Prior Social acceptance and release holds still apply.
