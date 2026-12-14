@@ -98,11 +98,11 @@ async function readGrid(page,selector){
      if(version==="after"){
        const sparse=await page.locator("#decklist-results .grid:has(> .gc:only-child)").first().evaluate(el=>{
          const css=getComputedStyle(el);
-         return {bg:css.backgroundColor,paint:css.backgroundImage,size:css.backgroundSize};
+         return {bg:css.backgroundColor,paint:css.backgroundImage,field:getComputedStyle(el.closest(".decklist-browse")).backgroundColor};
        });
-       assert.equal(sparse.bg,"rgba(0, 0, 0, 0)");
-       assert.match(sparse.paint,/28, 30, 33/);
-       assert.ok(sparse.size.includes("%")||sparse.size.includes("px"),JSON.stringify(sparse));
+       assert.equal(sparse.field,"rgb(28, 30, 33)");
+       assert.equal(sparse.bg,sparse.field);
+       assert.equal(sparse.paint,"none");
      }
      if(shot){
        await page.getByRole("button",{name:/^Sol Ring.*open card detail/i}).evaluate(button=>button.scrollIntoView({block:"center"}));

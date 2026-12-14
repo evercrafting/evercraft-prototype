@@ -3420,24 +3420,78 @@ input[type=search]::-webkit-search-decoration{display:none}
 }
 :is(#listmain #decklist-results .gc > .open > .cardimg,
     .directory-card-art > img,
-    .adder .ad-res .sr > img,
+    .adder .ad-res :is(.sr,.ad-inspect) > img,
+    #listmain .decklist-browse .tk-img > img,
     .sheet.picker .pk-grid .pim > img,
     .synergy-candidates .synergy-row-art,
     .swap-card .duel figure > button > img){
   outline:1px solid var(--ec-card-browse-edge);
   outline-offset:-1px;
 }
-/* Short Decklist groups keep the absent columns quiet instead of painting a panel. */
-#listmain[data-decklist-layout=grid] #decklist-results .grid:has(> .gc:only-child),
-#listmain[data-decklist-layout=grid] #decklist-results .grid:has(> .gc:nth-child(2):last-child){
-  background-color:transparent;
-  background-image:linear-gradient(var(--ec-card-browse-surface),var(--ec-card-browse-surface));
-  background-repeat:no-repeat;
-  background-size:calc((100% - var(--ec-card-browse-gap-inline) * 2) / 3) 100%;
+/* The field belongs to the Decklist, not each category. Empty columns
+   therefore still share the same graphite beneath every exact-print tile. */
+#listmain .decklist-browse{
+  display:flow-root;
+  background:var(--ec-card-browse-surface);
+  padding-block:2px 8px;
 }
-#listmain[data-decklist-layout=grid] #decklist-results .grid:has(> .gc:nth-child(2):last-child){
-  background-size:calc((200% - var(--ec-card-browse-gap-inline)) / 3) 100%;
+#listmain[data-decklist-layout=grid] .decklist-browse :is(.grid,.tk-grid){
+  column-gap:var(--ec-card-browse-gap-inline);
+  row-gap:var(--ec-card-browse-gap-block);
 }
+#listmain[data-decklist-layout=grid] .decklist-browse .tk-grid{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  padding:8px 0 0;
+}
+#listmain .decklist-browse .tk-img img{object-fit:contain}
+#listmain .decklist-browse .gc>.newtag{
+  height:16px;padding-inline:4px;border-radius:4px;letter-spacing:.035em;
+  background:#24282df0;color:#eeece6;font-size:9px;font-weight:700;
+  box-shadow:none;
+}
+#listmain .decklist-browse .gc>.newtag.pend{color:#f0d8ab}
+#listmain[data-decklist-layout=grid] .decklist-browse .gc>.newtag:not(.flag+.newtag){
+  top:max(15px,11%);
+}
+#listmain[data-decklist-layout=list] .decklist-browse .gc>.newtag{
+  inset:auto 9px 7px auto;
+}
+#listmain .decklist-title-text{text-wrap:pretty}
+#listmain .vstrip{
+  display:grid;gap:0;margin:0;padding:4px 13px 5px;border:0;border-radius:0;
+  color:#f0d6aa;background:var(--ec-card-browse-surface);
+  font-size:13px;line-height:1.35;
+}
+#listmain .decklist-issue-main{padding-block:1px}
+#listmain .decklist-issue-more{min-width:0}
+#listmain .decklist-issue-more>summary{
+  display:flex;align-items:center;gap:6px;min-height:44px;
+  width:fit-content;margin:0;color:var(--soft);cursor:pointer;list-style:none;
+}
+#listmain .decklist-issue-more>summary::-webkit-details-marker{display:none}
+#listmain .decklist-issue-more>summary::before{
+  content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1px 1px 0;
+  transform:rotate(-45deg);margin-right:3px;
+}
+#listmain .decklist-issue-more[open]>summary::before{transform:rotate(45deg)}
+#listmain .decklist-issue-more .vis{
+  padding:0 0 7px;color:var(--muted);
+}
+/* Add Cards remains the existing viewport. One decorative cover/ink plane is
+   behind its foreground controls; never make each control sample a backdrop. */
+.adder .ad-res{background:var(--ec-card-browse-surface)}
+.adder .ad-chrome{background:#131517}
+.adder .ad-cover::after{
+  background:linear-gradient(180deg,rgba(19,21,23,.48),rgba(19,21,23,.76) 62%,#131517);
+}
+.adder .ad-chrome :is(.ad-back,.ad-scan,.ad-count,.ad-s){
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+.adder .ad-chrome :is(.ad-back,.ad-scan,.ad-count){background:rgba(36,40,45,.82)}
+/* Preserve the existing one-owner viewer material and near-black fullscreen
+   matte. Only group the regular card facts a little closer to their artwork. */
+.viewer .v-info.card-detail-panel{margin-top:7px;border-color:var(--ec-glass-edge)}
+.viewer .v-info.card-detail-panel .card-panel-market{margin-top:5px}
 
 /* Keep the Analyzer reading as a dashboard, not a stack of nested cards. */
 .analysis-screen > .analysis-jumps{position:static;display:flex;flex-wrap:wrap;column-gap:12px;row-gap:0;padding-block:0;border-block:1px solid var(--analysis-edge)}
