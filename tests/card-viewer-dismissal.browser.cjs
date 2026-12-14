@@ -1,4 +1,6 @@
 const assert=require("node:assert/strict");
+const {PNG}=require(process.env.EVERCRAFT_PNGJS||"pngjs");
+const fs=require("node:fs"),path=require("node:path");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 (async()=>{
@@ -66,6 +68,18 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       assert(await part.getByText("Swipe down to close").isVisible());
       const target=await close().boundingBox();assert.equal(target.width,44);assert.equal(target.height,44);
       const size=await close().locator("svg").boundingBox();assert(size.width<20);
+      const expectBaselineScale=process.env.EVERCRAFT_PULL_BASELINE_SCALE==="1";
+      async function closePixels(phase){
+        const raw=await close().locator("svg").screenshot({scale:"device"});
+        if(process.env.EVERCRAFT_VIEWER_CLOSE_SHOTS){
+          const dest=path.join(process.env.EVERCRAFT_VIEWER_CLOSE_SHOTS,(wk?"webkit":"chromium")+"-"+device.replaceAll(" ","-")+"-"+phase+".png");
+          fs.writeFileSync(dest,raw);
+        }
+        const {data,width,height}=PNG.sync.read(raw);let bright=0;
+        for(let i=0;i<data.length;i+=4)if(data[i]>176&&data[i+1]>174&&data[i+2]>172)bright++;
+        return {width,height,bright};
+      }
+      const still=await closePixels("rest");
       const zero=await visual();
       assert.equal(zero.y,0);
       const frames=page.evaluate(()=>new Promise(resolve=>{
@@ -76,7 +90,14 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       }));
       await pull(grip,{dy:77,stop:"touchCancel",sample:async()=>{
         const at=await visual();
-        assert(at.y>=65&&at.y<=82&&at.shade<.9&&at.scale<1,JSON.stringify(at));
+        assert(at.y>=65&&at.y<=82&&at.shade<.9&&(expectBaselineScale?at.scale<1:at.scale===1),JSON.stringify(at));
+        const held=await closePixels("held");
+        console.log(device,"rendered close glyph rest/held",JSON.stringify({still,held,scale:at.scale}));
+        if(expectBaselineScale)assert(held.width<still.width||held.height<still.height);
+        else{
+          assert(Math.abs(still.width-held.width)<=1&&Math.abs(still.height-held.height)<=1,"finger tracking never resizes active close glyph");
+          assert(Math.abs(held.bright-still.bright)/Math.max(still.bright,held.bright)<.1,"close glyph core must stay sharp while pulled");
+        }
       }});
       await restored();
       const timings=await frames;

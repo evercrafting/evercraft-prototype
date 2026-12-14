@@ -1,3 +1,8 @@
+## Align shared overlay chrome and show the proposed swap first
+
+`work/overlay-header-graphite` uses a dedicated centered grip row above stationary title/actions and the existing scroll pane. See the [overlay/header standard](docs/UPPER-NAVIGATION.md). The deck destination selector keeps its native top layer and existing confirmation/Save rules while sharing downward-pull handling. Preview Swap shows the verified artwork pair first with strategic details disclosed on demand, retains forecast values and blocking warnings, and never mutates saved decks on open. The shared [progressive browsing contract](docs/PROGRESSIVE-BROWSE.md) supplies bounded Best Synergies, Directory and Commander loading with a manual retry. Preserves curated five-card upgrade pagination. The Decklist Add Cards action uses the shared graphite primary styling without changing its touch size, scanner, or return path. Test normal/reduced motion in both mobile engines, safe areas, long titles, real card viewer/printing flows, and verified worker rollback before serialized Pages release.
+
+
 ## Start the primary captions only when the visible shell is ready
 
 `work/primary-entry-readiness` preserves the shared [type and motion contract](docs/TYPOGRAPHY-MOTION.md), five source paintings, and signature Explore/Score. Existing auth status no longer changes page geometry. Local font, decoded hero and visible same-origin cover prepare only the visual entrance; the actual application stays interactive. Warm resume and abandoned attempts do not replay. Mobile Chromium/WebKit held-asset, interruption, fallback, reduced-motion, installed offline reopen and same-profile rollback checks are separate from physical-device acceptance.

@@ -128,7 +128,7 @@ async function verify(base,engine,width){
     const more=page.getByRole("button",{name:"Load more commanders",exact:true});
     const tapMore=async()=>{
       await more.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
-      await more.tap();
+      await more.focus(); await more.press("Enter");
     };
     await tapMore();
     await page.waitForFunction(()=>document.querySelectorAll(".commander-cards li").length===28).catch(async error=>{
