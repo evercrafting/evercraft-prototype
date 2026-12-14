@@ -6,9 +6,29 @@ The optional suggestion list is exercised through a local browser fixture. It de
 
 Reconciled with published Pages `8548ada` (#370), whose source tree matches `84e2f9c5` (#368) byte for byte and uses `friends-messaging.mjs`. The candidate extends Add a friend in that entry point and keeps the previous Friends module available for rollback. On iPhone 13 and Pixel 7 Chromium the full Social journey passed with and without the suggestion fixture, alongside 43 focused Node checks. The fixture selects with Enter, restores focus on Escape, cancels on connection loss, and exercises exact search when suggestions are unavailable. A no-match response never falls back to the peer profile or message thread. The installed transport still leaves suggestions inactive. The protected signed-in provider and badge acceptance gate the next integration.
 
-Pages now serves `50e324f` (#484), with Social loading `friends-notifications.mjs?v=notifications1-search-fields1`. The branch carries the same dormant suggestions into this entry and preserves its Find action, the current sign-in and guest behavior, the unread dot, chat behavior, and published cache versions. Run the existing integrity generator for changed Social assets. Version the release assets and hashes together once the protected suggestion binding is ready.
+Pages now serves `e6ce4d4` (#489), with Social loading `friends-notifications.mjs?v=notifications1-search-fields1`. The branch carries the same dormant suggestions into this entry and preserves its Find action, the current sign-in and guest behavior, the unread dot, chat behavior, and published cache versions. Run the existing integrity generator for changed Social assets. Version the release assets and hashes together once the protected suggestion binding is ready.
 
 For WebKit coverage of Add a friend, run `EVERCRAFT_FIND_PEOPLE_WEBKIT=1 EVERCRAFT_FIND_PEOPLE_FIXTURE=1 node tests/installed-social-full-screen.browser.cjs` with the iPhone 13 profile and repeat with `EVERCRAFT_FIND_PEOPLE_FIXTURE=0`. This exercises lookup and suggestion interactions without the Chromium-specific gesture tests; the Chromium fixture still runs the complete Social journey.
+
+## Finish the paired Directory category rails and match count
+
+`work/directory-fit-count` replaces the boxed number beside Fits my decks with a quiet inline count. The accessible name explains that the count is cards, not the separate selection count of decks. Cards and Commanders now share one secondary rail style instead of letting the old Cards-only transparent border and legacy type override compete. Keep the existing layout, artwork, search, grid and query paths. Availability, matching, filter state, browsing categories and deck selection remain unchanged. Verify the real count with a saved analyzed fixture on both mobile browser engines.
+
+## Finish the sticky Decklist category navigation
+
+`work/decklist-jump-refine` keeps the approved text-only rail, ivory mark, and grouping. It uses the shared graphite surface with one lower separator and no added backdrop. Readable type, stable category widths and a minimum-distance rail-only reveal keep full active labels visible. One deliberate tap owns vertical motion until arrival or manual input; intermediate groups no longer compete with the selected target. Reduced motion stays instant. Verify the real rail (rapid jumps, manual interruptions, last category, regroup, narrow and enlarged display), exact Pages cache assets and same-profile rollback. No deck or account data changes.
+
+## Align the Card Directory discovery controls with New in Magic
+
+`work/directory-control-parity` applies shared neutral graphite control tokens to the existing Cards/Commanders selector, release and discovery categories, Fit My Decks toolbar and action row. Discovery artwork is no longer surrounded by redundant rectangular grid surfaces. Section headings and See All use the existing type and spacing scale. Scope is Card Directory only; New in Magic remains the visual reference and the shared viewer/Analysis sheet are unchanged. No runtime search, personalization, card classification, header artwork or pricing changes. Verify both mobile browsing modes, exact art, narrow widths, and serialized Pages asset/worker rollback.
+
+## Keep Analysis Composition compact while opening role evidence
+
+`work/analysis-composition-breakdown` keeps the fixed six-metric grid and opens the existing smoked-graphite sheet for effective lands, a primary role or additional composition metrics. The sheet preserves saved analyzer counts and classifications, one Grid/List control per evidence view, exact art, and the existing card viewer. The first two card rows warm through the same saved printing resolver without waiting before presenting the sheet. Empty metrics remain compact. Dismissal restores the sheet and Analysis scroll positions where appropriate; touch dismissal and reduced motion use existing semantics. No score, analyze/save, card role definition, route identity or native effect changes. Verify virtual phone layouts, touch dismissal and exact asset URLs plus worker rollback before serial release.
+
+## Clarify Decklist section navigation and keep Saved on one line
+
+`work/decklist-jump-saved` changes only the section navigation and compact printing-save confirmation. “Jump to section” labels the text-only, horizontal rail, and a thin ivory underline marks the currently viewed group. The rail follows the existing scroll owner and keeps the active item visible, including Tokens. Taps retain the existing section expansion and smooth scroll, use instant scrolling when reduced motion is set, and do not interrupt grouping, Decklist options or card filtering. No changes to card counts, pricing, artwork or saved data. The printing-only success copy uses its intrinsic single-line width without changing other notices. Verify full-browser mobile layout/scroll/printing and exact asset versions plus same-profile worker rollback before release.
 
 ## Refine Decklist header statistics and completed Deck Composition
 
