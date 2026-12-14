@@ -4542,3 +4542,17 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
     outline-offset:-1px;
   }
 }
+
+/* Shared supporting credits. Keep them in the document, never the fixed dock. */
+.screen > .evercraft-footer {
+  width:min(calc(100% - 32px),704px);margin:26px auto 0;
+  padding:8px 0 16px;border-top:1px solid #343637;color:#b9b7b2;
+  font-size:.8125rem;line-height:1.55;overflow-wrap:anywhere;
+}
+.evercraft-footer .evercraft-footer-line{display:flex;align-items:center;justify-content:space-between;gap:4px 16px;flex-wrap:wrap}
+.evercraft-footer-line b,.evercraft-footer a{color:#eee8dd}
+.evercraft-footer-line a{display:inline-flex;align-items:center;min-height:44px}
+.evercraft-footer a{text-decoration:underline;text-underline-offset:.19em}
+.evercraft-footer p{margin-block:4px 0}
+.evercraft-footer a:focus-visible{outline:2px solid #e8e2d7;outline-offset:3px}
+.scanner-source{margin:8px 0 0}
