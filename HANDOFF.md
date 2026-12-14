@@ -1,3 +1,7 @@
+## Resolve notification grouping against the live row
+
+The earlier check read a detached row during a refresh. Use the live ancestor locator and keep exact today and earlier values. Both phone profiles passed including animated avatars. Only the fixture and handoff changed. Keep the existing authorization hold and verify on devices.
+
 ## Keep pagination direction cues on #463
 
 Repeat upgrade, shell and phone checks against #463. Prior Social acceptance and release holds still apply.

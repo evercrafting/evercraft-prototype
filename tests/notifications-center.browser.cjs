@@ -81,9 +81,9 @@ async function verify(device,engine,options){
  await dm.getByText('7 unread messages').waitFor();
  assert.equal(await dm.count(),1);
  assert.equal(await dm.locator('time').getAttribute('datetime'),alerts[0].visible_at);
- assert.equal(await dm.evaluate(e=>e.closest('[data-note-group]').dataset.noteGroup),'today');
+ assert.equal(await dm.locator('xpath=ancestor::*[@data-note-group]').getAttribute('data-note-group'),'today');
  const reject=panel.locator('.notify-row').filter({hasText:'Unavailable conversation'});
- assert.equal(await reject.evaluate(e=>e.closest('[data-note-group]').dataset.noteGroup),'earlier');
+ assert.equal(await reject.locator('xpath=ancestor::*[@data-note-group]').getAttribute('data-note-group'),'earlier');
  const animated=dm.locator('img.peer-avatar-media');
  try{await animated.waitFor({timeout:45000});}catch(e){console.error({avatars,markup:await dm.innerHTML(),bounds:await dm.boundingBox(),viewport:await page.evaluate(()=>[innerWidth,innerHeight]),reduced:await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)});await page.screenshot({path:'/tmp/ec-notify-webkit-fail.png'});throw e;}
  const photoRow=panel.locator('.notify-row').filter({hasText:'Mira accepted'});
