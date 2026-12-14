@@ -3,7 +3,7 @@
 body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-motion])) .drawer[data-shell-overlay]{
   --shell-surface-filter:none
 }
-body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-motion])) #dock .cap-in{
+body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-motion])) #dock .cap-in::before{
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important
 }

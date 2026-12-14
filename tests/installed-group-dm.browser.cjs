@@ -309,7 +309,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     const layers=await b.screen.evaluate(screen=>{
       const drawer=document.querySelector('.drawer[data-shell-overlay]');
       const dock=document.querySelector('#dock .cap-in');
-      const filters=()=>[getComputedStyle(drawer,'::before'),getComputedStyle(dock)].map(style=>
+      const filters=()=>[getComputedStyle(drawer,'::before'),getComputedStyle(dock),getComputedStyle(dock,'::before')].map(style=>
         style.backdropFilter||style.webkitBackdropFilter||'none');
       const covered=filters();
       screen.dataset.socialExitMotion='';
@@ -318,7 +318,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       return {covered,exiting,resumed:filters()};
     });
     console.log('Background filters',layers);
-    assert.deepEqual(layers.covered,['none','none']);
+    assert.deepEqual(layers.covered,['none','none','none']);
     assert.deepEqual(layers.resumed,layers.covered);
     async function regrab(user,groupChat){
       const {screen}=user;
