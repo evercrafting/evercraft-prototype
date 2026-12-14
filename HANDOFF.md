@@ -1,3 +1,13 @@
+## Finish Card Directory and Commander browsing polish
+
+Scope: Directory Cards/Commanders, shared List/Grid card facts, existing analyzed-deck match drawer, and Home’s single link into Commander For You. The existing card faces, artwork, pricing/legality sources and deck analysis stay authoritative. Basic filters use authentic mana symbols; Advanced shows less frequent choices, with individual active filters, reset and persistent selections. Only eligible analyzed decks appear in the stable Decks to Match search. Target bounded exact-image warming on the current category rather than broad catalog fetches.
+
+Acceptance: exact printing and finish (honest missing prices and pending legality), confirmed previews distinct from legal/pair-only Commanders, accessible focus, preserved browser history/scroll, and rendered mobile Chromium/WebKit at 320/390/430 CSS px, followed by real PWA upgrade/rollback and the existing serial Pages workflow. Compare Home and unfiltered Commander For You with the same three catalog identities. Preserve larger #457 number fix, approved banners, account and deck data. Physical-device acceptance is separate.
+
+## Make Home discovery evidence-led
+
+One [Home and Commander recommendation contract](docs/HOME-COMMANDER-EVIDENCE.md) governs Home’s three accessible cards and the same leading clean Commander For You results. Exclude commanders and mainboard cards by Oracle identity/name from proactive discovery, not explicit catalog searches. Use affirmative legal status and positive strategy or tribal Oracle evidence; stocked candidates without a strong personal match are general discovery. No artwork, publishing, pricing or analysis changes belong in this checkpoint.
+
 ## Review and apply deck upgrades from one compact workspace
 
 `work/upgrades-premium-integrated` uses the exact Card Directory List #457 baseline for compact
