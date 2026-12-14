@@ -1,3 +1,7 @@
+## Keep recipients within reach when forwarding long messages
+
+EVERCRAFT_FORWARD_PREVIEW=1 in tests/installed-group-dm.browser.cjs reproduced an offscreen DM destination on Chromium and WebKit. Both now show a three-line expandable preview in direct and group conversations. The intercepted group forward retained the entire text. Device acceptance and authenticated testing remain open. The inherited #479 app build exceeds the diagnostic limit. Keep the exact script URL until the shared shell has a reviewed compact build and rollback path.
+
 ## Retain the #479 shell and Analysis History entry point
 
 Check diagnostic identifier limits before upgrading, repeat saved deck and rollback verification, and preserve the independent Social review holds.

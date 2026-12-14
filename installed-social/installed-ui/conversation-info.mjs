@@ -718,19 +718,33 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
   }
   const forward=panel('Forward text');
   let source;
-  function clearForward(){source=null;forward.replaceChildren();}
+  function clearForward(){source?.observer?.disconnect();source=null;forward.replaceChildren();}
   async function chooseRecipient(id,item){
     source={item,id};
     const value=plainBody(item.body);
-    const preview=el(forward,'p','hub-preview',value);
+    const card=el(forward,'div','hub-excerpt');
+    const toggle=button(card,'Show full message',()=>{
+      const expanded=preview.classList.toggle('is-expanded');
+      toggle.setAttribute('aria-expanded',String(expanded));
+      toggle.querySelector('.hub-label').textContent=expanded?'Show less':'Show full message';
+    },'hub-text hub-expand');
+    toggle.setAttribute('aria-expanded','false');
+    toggle.hidden=true;
+    const preview=el(card,'p','hub-preview',value);
+    const measure=()=>{
+      if(!preview.classList.contains('is-expanded'))toggle.hidden=preview.scrollHeight<=preview.clientHeight+1;
+    };
     const status=el(forward,'p','','Loading friends…');status.setAttribute('role','status');
     sheet.showModal();go('Forward text');
+    measure();
+    source.observer=new ResizeObserver(measure);
+    source.observer.observe(preview);
     const valid=()=>!signal.aborted&&sheet.open&&source?.item===item&&forward.contains(preview)&&getRecords().get(id)?.body===item.body;
     try{
       const recipients=await forwarding.friends();
       if(!valid())return;
       if(!recipients.length){status.textContent='No eligible friends';return;}
-      const select=el(forward,'select','');select.setAttribute('aria-label','Send to');
+      const select=el(forward,'select','hub-recipient');select.setAttribute('aria-label','Send to');
       el(select,'option','','Choose a friend').value='';
       for(const friend of recipients)el(select,'option','',friend.name).value=friend.id;
       status.textContent='Only the message text will be sent.';

@@ -637,6 +637,9 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     messages[0].body='Agenda change';
     messages[1].body='Agenda draft';
   }
+  const forwardPreview=process.env.EVERCRAFT_FORWARD_PREVIEW==='1';
+  const fullMessage='Friday game plan. '+('Bring a deck and a spare playmat. '.repeat(33))+'See you at the table.';
+  if(forwardPreview)messages[0].body=fullMessage;
   if(liveLinks)messages[0].body=pair;
   if(linkPreviews)messages[0].body=wrapped;
   if(testPins&&process.env.EVERCRAFT_PERSONAL_PINS==='1'){
@@ -1271,6 +1274,47 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       results.push(label.includes(end)&&fits&&focus==='Back to details');
     }
     assert(results.every(Boolean),'show the mute date and keep keyboard focus when a mute expires');
+    return;
+  }
+  if(forwardPreview){
+    const results=[];
+    for(const [user,kind] of [[b,'group'],[a,'direct']]){
+      if(user===a){
+        dmRows.unshift({...dmRows.at(-1),id:id(480),body:fullMessage,sent_at:'2026-12-07T04:11:00.000Z'});
+        await a.screen.getByRole('button',{name:'All group chats'}).tap();
+        await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(a.screen);
+      }
+      const sheet=user.screen.locator('.conversation-info[open]');
+      const source=user.screen.locator(kind==='group'?'.social-group-log [data-actions]':'.social-thread [data-actions]').filter({hasText:'Friday game plan.'}).last();
+      await source.waitFor();
+      await hold(user,source);
+      await user.screen.getByText('Forward text',{exact:true}).tap();
+      const send=sheet.getByRole('button',{name:'Send to friend'});
+      await send.waitFor();
+      await capture(user,kind+'-forward');
+      const fits=await send.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight&&el.disabled);
+      const toggle=sheet.getByRole('button',{name:'Show full message'});
+      const expandable=await toggle.isVisible();
+      results.push({kind,fits,expandable});
+      console.log('Forward preview',results.at(-1));
+      if(expandable){
+        await toggle.tap();
+        const preview=sheet.locator('.hub-preview');
+        assert.equal(await preview.textContent(),fullMessage);
+        assert(await preview.evaluate(el=>el.scrollHeight<=el.clientHeight+1));
+        await sheet.getByRole('button',{name:'Show less'}).tap();
+        assert(await send.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight&&el.disabled));
+      }
+      if(kind==='group'){
+        await sheet.getByLabel('Send to',{exact:true}).selectOption(owner);
+        await send.tap();
+        await sheet.getByText('Sent',{exact:true}).waitFor();
+        assert.equal(dmRows[0].body,fullMessage);
+      }
+      await done(user);
+    }
+    assert(results.every(r=>r.fits&&r.expandable));
     return;
   }
   if(liveSearch){
