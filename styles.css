@@ -4115,3 +4115,9 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
   .up-browse-controls,.up-pager{gap:5px}
   .up-browse-controls select{font-size:.75rem}
 }
+
+/* A decorative direction cue never replaces the readable button name. */
+.up-pager .ec-action{display:flex;align-items:center;justify-content:center;gap:4px}
+.up-pager .ec-action-label{min-inline-size:0;white-space:normal;overflow-wrap:anywhere;font-weight:inherit}
+.ec-action-direction{display:inline-grid;place-items:center;flex:none;pointer-events:none}
+.up-pager .ec-action-direction svg{inline-size:12px;block-size:12px}

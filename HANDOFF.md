@@ -1,3 +1,7 @@
+## Keep pagination direction cues on #463
+
+Repeat upgrade, shell and phone checks against #463. Prior Social acceptance and release holds still apply.
+
 ## Keep browsing controls on #462
 
 Repeat upgrade, shell and phone checks against #462. Prior Social acceptance and release holds still apply.
@@ -111,6 +115,10 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Complete the Upgrades pagination direction cues
+
+The exact #462 follow-up retains the existing Previous 5 and Next 5 labels, 44px targets, range and page transition behavior. Decorative existing chevrons supply direction without duplicating screen-reader names. No analyzer, synergies, pricing, or other layout changes. Verify the focused real Pager interaction on virtual Chromium/WebKit and installed rollback before serialized Pages publication.
 
 ## Refine Upgrades paging and reuse the card browsing workspace
 
