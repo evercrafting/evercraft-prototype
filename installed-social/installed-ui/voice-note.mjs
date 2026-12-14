@@ -105,7 +105,7 @@ export function voicePlayer(root,context,buffer,signal){
   if(signal.aborted)return;
   const wave=waveform(buffer);
   const track=document.createElement('input'),time=document.createElement('time');
-  let source,playing=false,start=0,offset=0,frame,version=0,drag;
+  let source,playing=false,start=0,offset=0,frame,version=0,drag,resumeTimer;
   const play=control(root,'Play',()=>{cancelDrag();if(playing)pause();else void begin();});
   track.type='range';track.setAttribute('aria-label','Voice message position');
   // A decoder's duration rarely lands exactly on a native range step.
@@ -157,6 +157,7 @@ export function voicePlayer(root,context,buffer,signal){
   }
   function pause(reset=false){
     if(pauseActive===suspend&&!drag?.resume)pauseActive=null;
+    clearTimeout(resumeTimer);
     playing=false;version++;cancelAnimationFrame(frame);offset=reset?0:position();
     if(source){source.onended=null;try{source.stop();}catch{/* start failed */}source.disconnect();source=null;}
     labelControl(play,'Play');draw();
@@ -167,14 +168,19 @@ export function voicePlayer(root,context,buffer,signal){
     pauseActive=suspend;
     const v=++version;
     playing=true;labelControl(play,'Pause');
+    // A suspended context may resolve much later, after the user has
+    // stopped expecting audio. Require a fresh gesture to retry.
+    const failed=()=>{if(v===version){pause();labelControl(play,'Retry playback');}};
+    resumeTimer=setTimeout(failed,5000);
     try{
       await context.resume();
       if(v!==version||signal.aborted)return;
+      clearTimeout(resumeTimer);
       if(offset>=buffer.duration)offset=0;
       source=context.createBufferSource();source.buffer=buffer;
       source.connect(context.destination);source.onended=()=>pause(true);
       start=context.currentTime-offset;source.start(0,offset);draw();
-    }catch{if(v===version){pause();labelControl(play,'Retry playback');}}
+    }catch{failed();}
   }
   // Keep the native range control tracking the finger while audio is paused.
   // Resume once at release, and never restart from a cancelled contact.
@@ -265,17 +271,41 @@ export function mountVoice(root,{signal,send}){
         parts.push(e.data);
       };
       r.onerror=()=>{if(session===s)idle('Recording interrupted');};
-      r.onstop=async()=>{
+      r.onstop=()=>{
         if(session!==s)return;
         clearTimeout(s.finalize);
         s.stopMeter?.();s.stopMeter=null;
         stream.getTracks().forEach(t=>t.stop());clearTimeout(s.limit);clearInterval(s.timer);
         if(!s.stopped)return idle('Recording interrupted');
+        const audio=new Blob(parts,{type:r.mimeType||mimeType});
+        parts.length=0;
+        void prepare(audio);
+      };
+      async function prepare(audio){
+        if(session!==s)return;
         time.textContent='Preparing audio';
+        // Retain only the in-memory clip for retry. A late decoder cannot
+        // replace a newer preview, even within this same recording session.
+        let active=true;
+        const failed=()=>{
+          if(session!==s||!active)return;
+          active=false;
+          clearTimeout(s.finalize);
+          time.textContent='Cannot play this recording';
+          const retry=control(row,'Retry playback',()=>{
+            retry.remove();
+            void prepare(audio);
+          });
+        };
+        s.finalize=setTimeout(failed,10000);
+        let buffer;
         try{
-          const audio=new Blob(parts,{type:r.mimeType||mimeType});
-          const buffer=await s.context.decodeAudioData(await audio.arrayBuffer());
-          if(session!==s)return;
+          buffer=await s.context.decodeAudioData(await audio.arrayBuffer());
+        }catch{return failed();}
+        if(session!==s||!active)return;
+        active=false;
+        clearTimeout(s.finalize);
+        try{
           if(buffer.duration<.25||buffer.duration>61)return idle('Record between 1 and 60 seconds');
           time.remove();
           voicePlayer(row,s.context,buffer,s.controller.signal);
@@ -295,7 +325,7 @@ export function mountVoice(root,{signal,send}){
           status.style.cssText='text-align:center;flex-basis:100%';
           status.hidden=true;row.append(status);
         }catch{if(session===s)idle('Cannot play this recording');}
-      };
+      }
       const stop=control(row,'Stop',()=>{
         if(session!==s||s.stopped)return;
         if(r.state!=='recording')return idle('Recording interrupted');

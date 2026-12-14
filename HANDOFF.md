@@ -1,3 +1,9 @@
+## #386 — recover a stalled voice preview
+
+In the isolated voice module, a pending decoder previously left the composer on Preparing audio indefinitely. Retry now reuses the in-memory clip after a ten-second timeout without reopening the microphone. Late decoding cannot add a second preview. A playback resume pending for five seconds now requires a fresh tap and cannot start audio later on its own.
+
+The generated-tone Chromium test reproduced the stall and verified recovery. Both Chromium and WebKit passed playback retry, seeking, interruption and sizing in tests/voice-note.browser.cjs. This WebKit build supports PCM playback only in the harness. Sixty regressions and both Home Screen security runs passed. No installed imports, flags or transport changes. Keep device consent, codecs, protected transport and separate intake open per Release Desk 7694912417.
+
 ## #386 — resolve older shared pins before offering a change
 
 Previously, a message pinned outside the first 40 items offered Pin for everyone again. In both chats the message menu now checks older pages through the existing authorized read route. It leaves the displayed history and polling depth unchanged. After three extra pages the user can continue the lookup. Closed menus and superseded or denied reads cannot apply a result. Personal pins and release flags are unchanged.

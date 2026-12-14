@@ -90,8 +90,36 @@ const path=require('node:path');
         await page.evaluate(()=>window.ctx.close());
       }
       console.log('Failed stop and missing stop event both released the track without sending.');
+      // A decoder can remain pending after the OS has released the microphone.
+      await page.evaluate(()=>{
+        const decode=AudioContext.prototype.decodeAudioData;
+        AudioContext.prototype.decodeAudioData=function(){
+          AudioContext.prototype.decodeAudioData=decode;
+          return new Promise(resolve=>window.finishDecode=()=>resolve(new AudioBuffer({length:44100,sampleRate:44100})));
+        };
+      });
+      await click('Record voice message');
+      await page.getByRole('button',{name:'Stop',exact:true}).waitFor();
+      await page.waitForTimeout(450);
+      await click('Stop');
+      await page.waitForFunction(()=>window.finishDecode);
+      await capture('pending');
+      assert.deepEqual(await page.evaluate(()=>[track.readyState,calls]),['ended',0]);
+      await page.getByText('Cannot play this recording').waitFor({timeout:12000});
+      await capture('recovered');
+      await click('Retry playback');
+      await page.getByRole('button',{name:'Send voice message'}).waitFor();
+      await page.evaluate(()=>window.finishDecode());
+      assert.equal(await page.locator('input').count(),1);
+      assert.equal(await page.getByRole('button',{name:'Send voice message'}).count(),1);
+      await capture('recovered-preview');
+      await click('Cancel');
+      await page.evaluate(()=>window.ctx.close());
       console.log('Late permission, mute and ended cleaned up without sending.');
       await click('Record voice message');await page.getByRole('button',{name:'Stop',exact:true}).waitFor();
+      assert.equal(await page.locator('input').count(),0);
+      assert.deepEqual(await page.evaluate(()=>[track.readyState,calls]),['live',0]);
+      console.log('Late decoder completion did not duplicate the retried preview or send audio.');
       await page.waitForFunction(()=>document.querySelectorAll('rect[height]').length===48&&
         [...document.querySelectorAll('rect')].filter(bar=>Number(bar.getAttribute('height'))>4).length>=8);
       await page.waitForTimeout(1200);
@@ -171,7 +199,19 @@ const path=require('node:path');
     const atRest=await range.inputValue();
     await page.waitForTimeout(150);
     assert.equal(await range.inputValue(),atRest,'system resume must not restart private audio');
+    await page.evaluate(()=>{
+      playbackContext.resume=()=>new Promise(resolve=>window.finishResume=resolve);
+    });
     await click('Play');
+    await page.getByRole('button',{name:'Retry playback'}).waitFor({timeout:7000});
+    await capture('retry-playback');
+    await page.evaluate(()=>{
+      delete playbackContext.resume;
+      window.finishResume();
+    });
+    assert.equal(await page.evaluate(()=>window.starts),2,'late resume must stay silent');
+    console.log('Stalled resume required an explicit playback retry.');
+    await click('Retry playback');
     await page.waitForFunction(()=>window.starts===3);
     const restarted=await page.evaluate(()=>window.starts);
     await move(.25);await page.mouse.down();await move(.5);
