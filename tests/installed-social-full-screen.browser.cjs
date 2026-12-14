@@ -700,10 +700,15 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   assert.equal(await library.locator('.deck-library-display-name').textContent(),'Updated profile’s');
   const layout=await library.evaluate(el=>{
    const name=el.querySelector('.deck-library-display-name'), label=el.querySelector('.deck-library-label');
-   return label.getBoundingClientRect().top>=name.getBoundingClientRect().bottom&&
-     parseFloat(getComputedStyle(label).fontSize)<parseFloat(getComputedStyle(name).fontSize);
+   const size=node=>parseFloat(getComputedStyle(node).fontSize);
+   return {stacked:label.getBoundingClientRect().top>=name.getBoundingClientRect().bottom,
+     title:size(label),possessive:size(name),weight:Number(getComputedStyle(label).fontWeight)};
   });
-  assert.equal(layout,true);
+  // #455 makes Library the primary caption and the account name its eyebrow.
+  assert.equal(layout.stacked,true);
+  assert(layout.title>=30&&layout.title<=32,JSON.stringify(layout));
+  assert(layout.possessive>=15&&layout.possessive<=16,JSON.stringify(layout));
+  assert.equal(layout.weight,680);
   await page.goto(home+'#/profile');
   await page.getByRole('link',{name:'Edit Profile'}).click();
   await username.waitFor();
