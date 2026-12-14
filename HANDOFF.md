@@ -1,3 +1,7 @@
+## Restore the Deck Overview commander-card thumbnail and credit placement
+
+Deck Overview uses the original left-hand tappable commander-card thumbnails at their existing responsive dimensions. The artist credit is plain readable type at the right edge of that artwork row, with no opaque badge. Partner prints, current cover details and the exact shared viewer continue to use existing paths. All other Overview, score and shell behavior is unchanged. Verify mobile Chromium and WebKit, exact shell assets and worker rollback before serialized Pages publication.
+
 ## Deck Overview fire and Browse All Synergies prices
 
 Deck Overview reconnects the existing molten-fire renderer used by Analysis, including its supported vector fallback and reduced-motion behavior, without changing either score. Browse All Synergies resolves the public price for the same printing shown by the artwork before a card is opened, reusing the shared bounded request queue and exact-finish price hierarchy. No price is substituted for an unsupported finish; unavailable stays explicit. Verify the actual Overview and both Synergies layouts in mobile Chromium and WebKit, and the exact waiting-worker upgrade/offline/rollback before serialized Pages release.

@@ -70,7 +70,7 @@ const { serveHomeScreen, useLocalLibrary } = require("./support/local-home-scree
     assert.ok(await group.locator(".directory-grid").count());
     await group.getByRole("button",{name:"List view",exact:true}).tap();
     assert.ok(await group.locator(".directory-list").count());
-    assert.equal(await layout.locator(".lay-card").count(),0);
+    assert.equal(await layout.locator(".lay-card").count(),1);
     await layout.getByRole("button",{name:"Open Ghoulcaller Gisa",exact:true}).tap();
     await page.locator(".viewer").waitFor();
     await page.keyboard.press("Escape");
