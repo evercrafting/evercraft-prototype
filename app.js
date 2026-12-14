@@ -2807,12 +2807,21 @@ function exploreMeasure(panel){
   const x=r.left+r.width/2,y=r.top+r.height/2;
   const glyph=opener.querySelector(".explore-glyph")?.getBoundingClientRect()||r;
   const anchorX=glyph.left+glyph.width/2,anchorY=glyph.top+glyph.height/2;
-  panel.node.style.setProperty("--explore-origin-x",x+"px");
-  panel.node.style.setProperty("--explore-origin-y",y+"px");
-  for(const choice of panel.node.querySelectorAll(".explore-choice-origin")){
+  // Read all untransformed anchors together. Writing geometry between
+  // these reads forces style/layout to settle once per visual option.
+  const choices=Array.from(panel.node.querySelectorAll(".explore-choice-origin"),choice=>{
     const bounds=choice.getBoundingClientRect();
-    choice.style.setProperty("--explore-dx",(anchorX-bounds.left-bounds.width/2)+"px");
-    choice.style.setProperty("--explore-dy",(anchorY-bounds.top-bounds.height/2)+"px");
+    return [choice,anchorX-bounds.left-bounds.width/2,anchorY-bounds.top-bounds.height/2];
+  });
+  function write(node,key,value){
+    const pixels=value+"px";
+    if(node.style.getPropertyValue(key)!==pixels)node.style.setProperty(key,pixels);
+  }
+  write(panel.node,"--explore-origin-x",x);
+  write(panel.node,"--explore-origin-y",y);
+  for(const [choice,dx,dy] of choices){
+    write(choice,"--explore-dx",dx);
+    write(choice,"--explore-dy",dy);
   }
 }
 function exploreRemove(panel,restore=true){
@@ -10423,7 +10432,10 @@ function enlargedNeighbor(view,index){
     }
     return false;
   }
-  neighbor.ready=load().catch(()=>false).finally(()=>{neighbor.loadingUrl=null});
+  neighbor.ready=load().catch(()=>false).then(ok=>{
+    neighbor.failed=!ok;
+    return ok;
+  }).finally(()=>{neighbor.loadingUrl=null});
   return neighbor;
 }
 function warmEnlargedNeighbors(view){
@@ -10460,6 +10472,13 @@ function commitEnlargedStep(view,step){
   if(!view.list?.[index])return false;
   var next=enlargedNeighbor(view,index);
   if(!next)return false;
+  // A completed speculative failure isn't evidence that the artwork is
+  // still unavailable at the time of the swipe. Try it once on demand.
+  if(next.failed&&navigator.onLine!==false){
+    view.neighbors.delete(index);
+    next=enlargedNeighbor(view,index);
+    if(!next)return false;
+  }
   enlargedStatus(view,"");
   if(next.decoded){showEnlargedNeighbor(view,index,next,step);return true}
   view.requestedIndex=index;
@@ -14596,11 +14615,20 @@ function prepareScanPreview(session,video,track,onReady,onStall){
   let frame,animation,watchdog,shown=false,active=true,started=false;
   let lastTime=-1,lastPaint=performance.now();
   let sourceWidth=0,sourceHeight=0,pendingSize="";
+  // The preview has a CSS-sized box independent of its canvas backing store.
+  // Snapshot it on layout changes instead of reading layout on every frame.
+  let previewWidth=surface.clientWidth,previewHeight=surface.clientHeight;
+  const previewSize=window.ResizeObserver?new ResizeObserver(([entry])=>{
+    previewWidth=Math.round(entry.contentRect.width);
+    previewHeight=Math.round(entry.contentRect.height);
+  }):null;
+  previewSize?.observe(surface);
   function paint(){
     if(!active||j!==session||!session.live||session.scanPaused||video.readyState<2)return;
     if(video.currentTime===lastTime)return;
     lastTime=video.currentTime;
-    const {clientWidth:width,clientHeight:height}=surface;
+    const width=previewSize?previewWidth:surface.clientWidth;
+    const height=previewSize?previewHeight:surface.clientHeight;
     if(!width||!height)return;
     const {videoWidth,videoHeight}=video;
     if(shown&&(videoWidth!==sourceWidth||videoHeight!==sourceHeight)){
@@ -14699,6 +14727,7 @@ function prepareScanPreview(session,video,track,onReady,onStall){
   session.cancelPreview=()=>{
     active=false;
     stopPainting();
+    previewSize?.disconnect();
     document.removeEventListener("visibilitychange",updateActivity);
     track.removeEventListener("mute",updateActivity);
     track.removeEventListener("unmute",updateActivity);
