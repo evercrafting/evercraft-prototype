@@ -1,3 +1,7 @@
+## Restore one stable sample for the installed iPhone status edge
+
+The existing status sample could disappear on routes without a primary bar, and its conditional overlay z-order lost to the higher-specificity base selector. The initial HTML now owns a single always-present installed-iPhone sample with no DOM paint, touch handling or safe-area/layout effects. Keep the original stylesheet bytes for old worker cache misses; the additive `status-sampler-v1.css` is integrity-pinned. See [native status edge](docs/UPPER-NAVIGATION.md). This repairs the site-side sampling issue, not Apple's native compositor: physical Home Screen checks are still needed. No viewport/status meta, gesture, design, account or deck changes.
+
 ## Prepare the installed-iPhone foreground comparison only
 
 `work/foreground-device-probe` is a reversible, standalone-only A/B/C/D measurement candidate based on exact Pages #470. No default design or data behavior change, no telemetry, and no claim that native iPhone blur is fixed. See [diagnostic capture sequence](docs/FOREGROUND-IPHONE-PROBE.md). Verify actual candidate assets/controlling worker, handset screenshots and one comparable condition before deciding any permanent correction. Keep the Pages release serial and do not clear owner data.
