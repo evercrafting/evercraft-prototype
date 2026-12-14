@@ -669,6 +669,53 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     assert(groupPass&&directPass,'pin history must retain focus across synchronized changes');
     return;
   }
+  if(process.env.EVERCRAFT_VIEWER_RETURN==='1'){
+    dmRows.unshift({id:id(57),sender:friend,body:'Fixture GIF',has_attachment:true,sent_at:'2026-12-07T04:00:57.000Z'});
+    const {p,screen}=a;
+    await screen.getByRole('button',{name:'All group chats'}).tap();
+    await screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+    await openDm(screen);
+    const media=screen.getByAltText('Message attachment');
+    const full=screen.locator('.chat-viewer[open] img:not(.chat-adjacent)');
+    const settle=()=>full.evaluate(el=>Promise.allSettled(el.closest('dialog').getAnimations({subtree:true}).map(a=>a.finished)));
+    const open=async()=>{await media.tap();await full.waitFor();await settle();};
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    await open();
+    const drag=async dy=>{
+      const rect=await full.boundingBox(),x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+      await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x,y+dy,{steps:5});
+    };
+    await drag(115);
+    await capture(a,'tracking');
+    const suspended=await full.evaluate(el=>{
+      window.dispatchEvent(new Event('pagehide'));
+      return getComputedStyle(el).transform;
+    });
+    await capture(a,'suspended');
+    await p.mouse.up();await p.waitForTimeout(300);
+    const remained=await full.isVisible();
+    if(!remained)await open();
+    await drag(-115);await p.mouse.up();await p.waitForTimeout(300);
+    const upward=await full.isVisible();
+    if(!upward)await open();
+    const target=await media.boundingBox();
+    await drag(115);
+    await full.evaluate(el=>el.addEventListener('pointerup',()=>{
+      const exit=el.getAnimations().find(a=>a.effect.getTiming().fill==='forwards');
+      if(!exit)return;
+      const last=exit.effect.getKeyframes().at(-1);
+      const m=new DOMMatrix(last.transform);
+      window.returnPoint=[innerWidth/2+m.e,innerHeight/2+m.f];
+    },{once:true}));
+    await p.mouse.up();await full.waitFor({state:'hidden'});
+    const point=await p.evaluate(()=>window.returnPoint);
+    const drift=point&&Math.hypot(point[0]-target.x-target.width/2,point[1]-target.y-target.height/2);
+    console.log('Viewer return',{suspended,remained,upward,drift});
+    assert.equal(suspended,'none');
+    assert(remained&&upward);
+    assert(drift<2);
+    return;
+  }
   if(process.env.EVERCRAFT_REPLY_RESIZE==='1'){
     async function keyboardDuringSwipe(user,group){
       const {p,screen}=user,mouse=p.mouse;

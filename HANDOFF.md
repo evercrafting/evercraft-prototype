@@ -1,3 +1,7 @@
+## Photo and GIF return motion
+
+The viewer now measures the thumbnail return from resting geometry while continuing from the actual dragged frame. An interrupted gesture no longer closes the reopened app's viewer. Run EVERCRAFT_VIEWER_RETURN=1 with tests/installed-group-dm.browser.cjs. Chromium and WebKit fixtures kept the viewer open after interruption and upward motion, then returned within 0.001 CSS px on downward dismissal. Repeat on physical devices and with authorized accounts. Release holds and service flags are unchanged.
+
 ## Attachment rows and search on #386
 
 Files and Media share a keyed view. Revoking one of two grants used to discard the surviving row, thumbnail and focus. Both intercepted phone engines now retain all three and move focus to Files after final removal. Run EVERCRAFT_FILE_ROWS=1 and EVERCRAFT_SEARCH_CLUSTERS=1 separately with tests/installed-group-dm.browser.cjs. Search matches the shared #449 surface, including fractional physical pixel snapping on WebKit. Repeat on paired accounts and actual hardware once admitted. Keep the independent authorization hold and existing service switches.

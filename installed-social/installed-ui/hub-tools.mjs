@@ -1,3 +1,4 @@
+import {viewerMotion} from './viewer-motion.mjs';
 import {mountReply,bindReplyContacts,followReplyEdge} from './reply-preview.mjs';
 import {placeActions} from './action-shade.mjs';
 import {localAlerts,chatLinks,addLinkCard} from './chat-local.mjs';
@@ -265,7 +266,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   const pager=add(viewer,'div','','chat-pager');
   function pageButton(step,label){
     const button=action(pager,'',()=>{
-      if(!leaving&&!contacts.size&&zoom===1&&button.getAttribute('aria-disabled')!=='true')browseMedia(step);
+      if(!transition.leaving&&!contacts.size&&zoom===1&&button.getAttribute('aria-disabled')!=='true')browseMedia(step);
     });
     button.setAttribute('aria-label',label);
     return button;
@@ -357,36 +358,14 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     changes.disconnect();source=origin=null;resetView();image.removeAttribute('src');
   }
   viewer.onclose=()=>{if(!viewer.open)detach();};
-  let ignoreClick=false;
-  viewer.onpointerdown=()=>{ignoreClick=false;};
-  viewer.onclick=e=>{if(ignoreClick&&e.detail)return;if(e.target===viewer||e.target===image){if(zoom>1)resetView();else dismissViewer();}};
-  let leaving=false;
+  const transition=viewerMotion(viewer,image);
+  viewer.onclick=e=>{if(e.target===viewer||e.target===image){if(zoom>1)resetView();else dismissViewer();}};
   viewer.oncancel=e=>{e.preventDefault();dismissViewer();};
   function dismissViewer(){
-    if(leaving||!viewer.open)return;
+    if(transition.leaving||!viewer.open)return;
     if(!source?.isConnected||reduce.matches){viewer.close();return;}
-    clearNeighbor();leaving=true;dim(0,165);
-    const current=getComputedStyle(image).transform;
-    image.getAnimations().forEach(a=>a.cancel());
-    image.style.transform='';
-    const exit=image.animate([{transform:current},frames(origin?.isConnected?origin:source)[0]],{duration:165,easing:'ease-in',fill:'forwards'});
-    exit.finished.catch(()=>{}).finally(()=>{
-      leaving=false;
-      if(viewer.open)viewer.close();
-      exit.cancel();
-    });
-  }
-  function frames(img){
-    const thumb=img.getBoundingClientRect(),full=image.getBoundingClientRect();
-    if(!thumb.width||!thumb.height||thumb.bottom<=0||thumb.top>=innerHeight)
-      return [{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'none'}];
-    const x=thumb.left+thumb.width/2-full.left-full.width/2;
-    const y=thumb.top+thumb.height/2-full.top-full.height/2;
-    // Measure the image contained inside the full-screen box, including letterboxing.
-    const aspect=img.naturalWidth/img.naturalHeight||thumb.width/thumb.height||1;
-    const width=Math.min(full.width,full.height*aspect);
-    const scale=Math.max(thumb.width/width,thumb.height*aspect/width);
-    return [{transform:'translate('+x+'px,'+y+'px) scale('+scale+')'},{transform:'none'}];
+    clearNeighbor();dim(0,165);
+    transition.leave(origin?.isConnected?origin:source);
   }
   viewer.ontouchstart=e=>e.stopPropagation();
   function expand(img,thumbnail=img){
@@ -396,7 +375,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     sync();viewer.showModal();
     if(!reduce.matches){
       dim(0);dim(1,180);
-      image.animate(frames(origin),motion);
+      image.animate(transition.frames(origin),motion);
     }
   }
   // Keep zoom local to the attachment. The page, close button and scroll
@@ -404,10 +383,10 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   let pull,pinch,zoom=1,panX=0,panY=0;
   const contacts=new Map();
   function resetView(){
+    if(contacts.size)transition.consumeClick();
     dim(1);clearNeighbor();contacts.clear();pull=pinch=null;zoom=1;panX=panY=0;
     updatePager();
-    image.getAnimations().forEach(a=>a.cancel());
-    image.style.transform='';
+    transition.reset();
   }
   function bounds(){
     const w=image.clientWidth,h=image.clientHeight;
@@ -428,7 +407,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
   }
   viewer.onkeydown=e=>{
-    if(leaving||contacts.size||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(transition.leaving||contacts.size||e.ctrlKey||e.metaKey||e.altKey)return;
     const dx=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft');
     const dy=Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp');
     if(dx||dy){
@@ -445,10 +424,10 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     if(e.key==='0')resetView();
     else place(zoom*(e.key==='-' ? .67 : 1.5),panX,panY,bounds());
   };
-  window.addEventListener('resize',()=>{if(viewer.open&&!leaving)resetView();},{signal});
+  window.addEventListener('resize',()=>{if(viewer.open&&!transition.leaving)resetView();},{signal});
   image.draggable=false;
   image.onpointerdown=e=>{
-    if(leaving||e.button!==0||contacts.size>=2||window.visualViewport?.scale>1)return;
+    if(transition.leaving||e.button!==0||contacts.size>=2||window.visualViewport?.scale>1)return;
     contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     try{image.setPointerCapture(e.pointerId);}catch{/* Pointer already released by the platform. */}
     if(contacts.size===2){
@@ -463,7 +442,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     startX=e.clientX;pull={y:e.clientY,id:e.pointerId,panX,panY,box:zoom>1?bounds():null};
   };
   image.onpointermove=e=>{
-    if(!contacts.has(e.pointerId)||leaving)return;
+    if(!contacts.has(e.pointerId)||transition.leaving)return;
     contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pinch){
       const point=pair(),box=pinch.box;
@@ -508,9 +487,9 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     if(neighbor)neighbor.node.style.transform=shift(pull.offset+step*pull.span);
   };
   image.onlostpointercapture=image.onpointercancel=image.onpointerup=e=>{
-    if(!contacts.delete(e.pointerId)||leaving)return;
+    if(!contacts.delete(e.pointerId)||transition.leaving)return;
     if(pinch){
-      pinch=null;ignoreClick=true;
+      pinch=null;transition.consumeClick();
       const [id,point]=contacts.entries().next().value;
       startX=point.x;
       pull={id,y:point.y,panX,panY,box:bounds(),active:true};
@@ -518,7 +497,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     }
     if(e.pointerId!==pull?.id)return;
     const {active,y,horizontal,box,offset,step,span}=pull;pull=null;
-    if(box){ignoreClick=active;return;}
+    if(box){if(active)transition.consumeClick();return;}
     if(!active)return;
     const paged=e.type==='pointerup'&&horizontal&&Math.abs(offset)>55&&
       (startX-e.clientX)*step>55&&browseMedia(step,offset,span);
@@ -532,7 +511,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     }
     image.style.transform='';
     // Ignore only the compatibility click generated by this drag.
-    if(e.type==='pointerup')ignoreClick=true;
+    transition.consumeClick();
   }
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const motion={duration:215,easing:'cubic-bezier(.18,.82,.2,1)'};
@@ -614,7 +593,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     // A hidden page may freeze before the first frame of a return animation.
     if(event.type==='pagehide'||document.hidden)settleReply();
     else cancel();
-    if(viewer.open&&!leaving)resetView();
+    if(viewer.open&&!transition.leaving)resetView();
   };
   scroll.addEventListener('click',e=>{
     if(e.detail&&suppress?.button.contains(e.target)&&performance.now()<suppress.until){
