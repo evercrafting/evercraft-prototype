@@ -1,3 +1,9 @@
+## #386 — dismiss private previews on direct message access denial
+
+On 9391742 both virtual mobile engines left the search dialog, thread and composer mounted when a read receipt or text send returned 404. Use the existing restricted conversation cleanup on denied receipts and missing text destinations. Keep media errors separate, retry transient reads and ignore responses from closed views.
+
+EVERCRAFT_DENY_DM=1 in tests/installed-group-dm.browser.cjs reproduced three retained surfaces per case before and zero after in Chromium and WebKit. Group denial, the full two-client fixture with reactions, revisions and shared pins, 60 regression checks, Home Screen security, upgrade and rollback passed. Recorded WebKit frame tails remain high. Repeat with protected disposable participants and measure on devices. No service, flag or release changes. Separate intake holds remain.
+
 ## #386 — dismiss group history on a denied read receipt
 
 On 56a4e03, Chromium and WebKit kept the search dialog, thread and composer mounted when the group read cursor was denied during a history lookup. Treat authorization denials like other group access failures. Cancel the active view and forget its private draft, queue and position. Other failures remain retryable. An unavailable cursor can also refer to a blocked message, so the app returns to the fresh group list without assuming why it was denied.

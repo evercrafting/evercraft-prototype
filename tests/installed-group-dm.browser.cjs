@@ -31,6 +31,8 @@ const panCheck=process.env.EVERCRAFT_PAN==='1';
 const queuedRead=process.env.EVERCRAFT_QUEUED_READ==='1';
 const confirmedMarks=[];
 const rotation=process.env.EVERCRAFT_ROTATION==='1'||process.env.EVERCRAFT_RESUME==='1';
+const denyDm=process.env.EVERCRAFT_DENY_DM==='1';
+const dmDenials=new Map();
 const revokeMark=process.env.EVERCRAFT_REVOKE_MARK==='1';
 let denyMark;
 const markGate=new Promise(resolve=>{denyMark=resolve;});
@@ -155,6 +157,10 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     const list={group_id:group,title:'Friday Pod',owner_id:owner};
     const current=created&&(viewer===owner||active);
     const unavailable=()=>route.fulfill({status:404,headers,json:{data:null}});
+    if(denyDm&&enable&&dmDenials.has(p.action)){
+      await dmDenials.get(p.action);
+      return unavailable();
+    }
     let data;
     if(duplicateNames&&p.action==='messages.send')assert.equal(p.peer,owner);
     if((duplicateNames&&p.action==='messages.send')||
@@ -1304,24 +1310,62 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     if(await user.screen.getByRole('button',{name:'Back to details'}).isVisible())await hub(user,'Back to details');
     await hub(user,'Done');
   };
+  const sampleDenial=p=>p.evaluate(()=>{
+    const gaps=[];
+    let last,frame;
+    function sample(t){
+      if(last!==undefined)gaps.push(t-last);
+      last=t;frame=requestAnimationFrame(sample);
+    }
+    frame=requestAnimationFrame(sample);
+    window.finishDenialSample=()=>{
+      cancelAnimationFrame(frame);gaps.sort((a,b)=>a-b);
+      return {frames:gaps.length,p95Ms:Math.round(gaps[Math.floor(gaps.length*.95)]),maxMs:Math.round(gaps.at(-1))};
+    };
+  });
+  if(denyDm){
+    dmRows.find(row=>row.id===id(55)).read_at=null;
+    const counts=[];
+    for(const [user,operation] of [[a,'messages.read'],[b,'messages.send']]){
+      const {screen,p}=user;
+      await screen.getByRole('button',{name:'All group chats'}).tap();
+      await screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+      let deny;
+      dmDenials.set(operation,new Promise(resolve=>{deny=resolve;}));
+      const matches=req=>req.method()==='POST'&&req.postDataJSON()?.action===operation;
+      await sampleDenial(p);
+      const pending=p.waitForRequest(matches);
+      await openDm(screen);
+      const field=screen.getByRole('textbox',{name:'Message',exact:true});
+      if(operation==='messages.send'){
+        await field.fill('Will not be delivered');
+        await screen.getByRole('button',{name:'Send',exact:true}).tap();
+      }
+      await pending;
+      await field.fill('Keep this draft private');
+      await details(user);await hub(user,'Search');
+      await screen.locator('input.hub-search').fill('Existing private DM');
+      await screen.locator('.hub-matches mark').first().waitFor();
+      await capture(user,operation+'-looking');
+      const response=p.waitForResponse(r=>matches(r.request())&&r.status()===404);
+      deny();await response;
+      await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+      await capture(user,operation+'-denied');
+      counts.push(await screen.locator('.social-thread,.conversation-info,.chat-dock').count());
+      console.log(operation,await p.evaluate(()=>window.finishDenialSample()));
+      dmDenials.delete(operation);
+    }
+    console.log('DM surfaces retained after read and send denial',counts);
+    assert.deepEqual(counts,[0,0]);
+    for(const {screen} of [a,b])await screen.getByText('This conversation isn’t available.',{exact:true}).waitFor();
+    return;
+  }
   if(revokeMark){
     const {p,screen}=b;
     const log=screen.locator('.social-group-log');
     const draft=screen.getByRole('textbox',{name:'Message',exact:true});
     await log.getByText('Unread 101',{exact:true}).waitFor();
-    await p.evaluate(()=>{
-      const gaps=[];
-      let last,frame;
-      function sample(t){
-        if(last!==undefined)gaps.push(t-last);
-        last=t;frame=requestAnimationFrame(sample);
-      }
-      frame=requestAnimationFrame(sample);
-      window.finishDenialSample=()=>{
-        cancelAnimationFrame(frame);gaps.sort((a,b)=>a-b);
-        return {frames:gaps.length,p95Ms:Math.round(gaps[Math.floor(gaps.length*.95)]),maxMs:Math.round(gaps.at(-1))};
-      };
-    });
+    await sampleDenial(p);
     await draft.fill('Never replay after removal');
     const action=(req,key)=>req.method()==='POST'&&req.postDataJSON()?.action===key;
     const mark=p.waitForRequest(req=>action(req,'group.mark'));

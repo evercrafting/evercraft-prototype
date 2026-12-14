@@ -1205,7 +1205,11 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       if(readIds.size>=500)readIds.clear();
       unread.forEach(id=>readIds.add(id));
       void api('/api/home-screen/social?view=thread',{operation:'read',peer,ids:unread},started.signal)
-        .catch(()=>unread.forEach(id=>readIds.delete(id)));
+        .catch(error=>{
+          if(started.signal.aborted)return;
+          if(accessDenied(error))return closeRestricted();
+          unread.forEach(id=>readIds.delete(id));
+        });
     };
     const receive=async()=>{
       if(started.signal.aborted||document.hidden||navigator.onLine===false||!validCache()||paging)return;
@@ -1620,6 +1624,12 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
             return true;
           }catch(error){
             if(started.signal.aborted)return false;
+            // The text endpoint can conceal a lost friendship behind a 404.
+            // An unavailable media endpoint alone does not revoke the thread.
+            if(error.status===404&&row.kind!=='media'){
+              closeRestricted();
+              return false;
+            }
             if(error.status===401||(error.status===403&&row.kind!=='media')){
               messageMemory.clear();
               if(validCache())messageDrafts.delete(peer);
