@@ -623,6 +623,7 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
     button.setAttribute('aria-label',item.author+' · '+preview(item)+'. Hold for message actions');
     button.setAttribute('role','button');
     button.setAttribute('aria-haspopup','dialog');
+    button.setAttribute('aria-keyshortcuts','Shift+F10');
     ids.set(button,id);
   }
   // The timeline owns one gesture at a time. Look up the current delivery
@@ -631,8 +632,12 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   const surface=e=>e.target.closest('button,input,select,a')?null:e.target.closest('[data-actions]');
   scroll.addEventListener('keydown',e=>{
     const button=surface(e);
-    if(!button||button!==e.target||!['Enter',' ','ContextMenu'].includes(e.key))return;
+    if(!button||button!==e.target||e.defaultPrevented||e.isComposing)return;
+    // WebKit does not consistently dispatch contextmenu for Shift+F10.
+    const shortcut=e.shiftKey&&e.key==='F10'&&!e.altKey&&!e.ctrlKey&&!e.metaKey;
+    if(!shortcut&&!['Enter',' ','ContextMenu'].includes(e.key))return;
     e.preventDefault();
+    if(e.repeat)return;
     const img=button.querySelector('.social-dm-media img');
     if(img&&e.key==='Enter')expand(img);else options(ids.get(button));
   },{signal});

@@ -1,3 +1,11 @@
+## Local voice review on #386 and the #489 rehearsal
+
+The isolated player now stops at the end of a waveform, stops private playback on audio suspension and cancels a pending scrub when switching notes. tests/voice-note.browser.cjs passed Chromium generated MP4 recording and WebKit generated PCM playback at 320 and 390 CSS pixels. No installed import or new service. Keep microphone and transport gates closed pending protected admission, revocation, real iOS codec and paired QA.
+
+## Local #489 rehearsal and message action shortcuts
+
+Shift+F10 opens the same actions as long press on a focused message. Escape returns focus. Test both timelines with EVERCRAFT_ACTION_KEYS=1. Folded historical worker labels into a digest to fit the version limit. Kept the exact #489 app and styles references. The inherited app diagnostic limit and restricted publication holds remain.
+
 ## Retain the #486 shell and compact composition details
 
 Reconciled for Release Desk 7691753245. Keep every published script and stylesheet pin. Verify the shell and additive rollback on both branches. The inherited app identifier exceeds the 2048-character diagnostics limit. Resolve independently before publication. Preserve the restricted App and authorization holds.
@@ -465,6 +473,18 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Finish the paired Directory category rails and match count
+
+`work/directory-fit-count` replaces the boxed number beside Fits my decks with a quiet inline count. The accessible name explains that the count is cards, not the separate selection count of decks. Cards and Commanders now share one secondary rail style instead of letting the old Cards-only transparent border and legacy type override compete. Keep the existing layout, artwork, search, grid and query paths. Availability, matching, filter state, browsing categories and deck selection remain unchanged. Verify the real count with a saved analyzed fixture on both mobile browser engines.
+
+## Finish the sticky Decklist category navigation
+
+`work/decklist-jump-refine` keeps the approved text-only rail, ivory mark, and grouping. It uses the shared graphite surface with one lower separator and no added backdrop. Readable type, stable category widths and a minimum-distance rail-only reveal keep full active labels visible. One deliberate tap owns vertical motion until arrival or manual input; intermediate groups no longer compete with the selected target. Reduced motion stays instant. Verify the real rail (rapid jumps, manual interruptions, last category, regroup, narrow and enlarged display), exact Pages cache assets and same-profile rollback. No deck or account data changes.
+
+## Align the Card Directory discovery controls with New in Magic
+
+`work/directory-control-parity` applies shared neutral graphite control tokens to the existing Cards/Commanders selector, release and discovery categories, Fit My Decks toolbar and action row. Discovery artwork is no longer surrounded by redundant rectangular grid surfaces. Section headings and See All use the existing type and spacing scale. Scope is Card Directory only; New in Magic remains the visual reference and the shared viewer/Analysis sheet are unchanged. No runtime search, personalization, card classification, header artwork or pricing changes. Verify both mobile browsing modes, exact art, narrow widths, and serialized Pages asset/worker rollback.
 
 ## Keep Analysis Composition compact while opening role evidence
 

@@ -137,7 +137,7 @@ const path=require('node:path');
       const create=AudioContext.prototype.createBufferSource;
       window.starts=0;
       AudioContext.prototype.createBufferSource=function(){
-        window.starts++;
+        window.starts++;window.playbackContext=this;
         return create.call(this);
       };
     });
@@ -156,6 +156,24 @@ const path=require('node:path');
     const after=await page.evaluate(()=>window.starts);
     console.log('Scrub source allocations',during,after);
     assert.deepEqual([during,after],[0,1]);
+    // A released scrub at the right edge must stop, like keyboard End.
+    await move(.35);await page.mouse.down();await move(1);await page.mouse.up();
+    await page.waitForTimeout(180);
+    await capture('end');
+    const end=await page.evaluate(()=>[window.starts,document.querySelector('time').textContent]);
+    console.log('End of waveform',end);
+    assert.deepEqual(end,[after,'0:00']);
+    await click('Play');
+    await page.waitForFunction(()=>Number(document.querySelector('input').value)<.6);
+    await page.evaluate(()=>playbackContext.suspend());
+    await page.getByRole('button',{name:'Play',exact:true}).waitFor();
+    await page.evaluate(()=>playbackContext.resume());
+    const atRest=await range.inputValue();
+    await page.waitForTimeout(150);
+    assert.equal(await range.inputValue(),atRest,'system resume must not restart private audio');
+    await click('Play');
+    await page.waitForFunction(()=>window.starts===3);
+    const restarted=await page.evaluate(()=>window.starts);
     await move(.25);await page.mouse.down();await move(.5);
     if(type){
       // Page teardown discards a local recording. Backgrounding only pauses preview.
@@ -167,12 +185,12 @@ const path=require('node:path');
     }else await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
     await page.mouse.up();
     await page.waitForTimeout(100);
-    assert.equal(await page.evaluate(()=>window.starts),after,'no resume after backgrounding mid-seek');
+    assert.equal(await page.evaluate(()=>window.starts),restarted,'no resume after backgrounding mid-seek');
     await page.getByRole('button',{name:'Play',exact:true}).waitFor();
     assert(Number(await range.inputValue())>0);
     await move(.2);await page.mouse.down();await move(.4);await page.mouse.up();
     await page.waitForTimeout(120);
-    assert.equal(await page.evaluate(()=>window.starts),after,'paused seek stays paused');
+    assert.equal(await page.evaluate(()=>window.starts),restarted,'paused seek stays paused');
     await page.locator('input').evaluate(el=>{el.value='1';el.dispatchEvent(new Event('input'));});
     assert.equal(await page.locator('input').inputValue(),'1');
     await click('Play');
@@ -184,6 +202,32 @@ const path=require('node:path');
     await page.waitForFunction(()=>Number(document.querySelector('input').value)>.7,null,{timeout:3000});
     await click('Pause');
     assert(await page.locator('input').getAttribute('aria-valuetext'));
+    // Switching notes while the first is being scrubbed must cancel its
+    // pending resume, even if the second player is dismissed immediately.
+    await seek.press('Home');
+    await click('Play');
+    await page.waitForTimeout(120);
+    await move(.3);await page.mouse.down();
+    await page.evaluate(async()=>{
+      const {voicePlayer}=await import('/voice-note.mjs');
+      const other=document.createElement('section');
+      other.style.display='flex';
+      document.body.append(other);
+      const ctl=new AbortController();
+      const ctx=window.playbackContext;
+      voicePlayer(other,ctx,ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),ctl.signal);
+      window.disposeOther=()=>{ctl.abort();other.remove();};
+      other.querySelector('button').click();
+    });
+    await page.mouse.up();
+    await page.waitForTimeout(100);
+    assert.equal(await page.locator('main [aria-label="Play"]').count(),1);
+    assert.equal(await page.locator('section [aria-label="Pause"]').count(),1);
+    await capture('switch');
+    await page.locator('main [aria-label="Play"]').click();
+    assert.equal(await page.locator('section [aria-label="Play"]').count(),1);
+    await page.evaluate(()=>window.disposeOther());
+    await click('Pause');
     if(!type){await page.evaluate(()=>{controller.abort();return ctx.close();});continue;}
     const cdp=await page.context().newCDPSession(page);
     const touch=(type,f)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:f?[{x:bounds.x+bounds.width*f,y:bounds.y+bounds.height/2}]:[]});

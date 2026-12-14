@@ -1663,6 +1663,31 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     console.log('Viewer closed, draft and position restored',before);
     return;
   }
+  if(process.env.EVERCRAFT_ACTION_KEYS==='1'){
+    async function shortcuts({p,screen},label){
+      const bubble=screen.locator('[data-actions="true"]').last();
+      const dialog=screen.locator('.chat-actions[open]');
+      assert.equal(await bubble.getAttribute('aria-keyshortcuts'),'Shift+F10');
+      await bubble.focus();
+      await p.waitForTimeout(300);
+      for(const key of ['Shift+F10','Space','Enter']){
+        await p.keyboard.press(key);
+        await dialog.waitFor({timeout:1800});
+        await dialog.getByRole('button',{name:'Reply',exact:true}).waitFor();
+        if(key==='Shift+F10')await capture({p,screen},label+'-keyboard-actions');
+        await p.keyboard.press('Escape');
+        await dialog.waitFor({state:'hidden'});
+        assert(await bubble.evaluate(el=>el===document.activeElement),label+' restore focus');
+      }
+      console.log(label+' action shortcuts and focus restored');
+    }
+    await shortcuts(b,'group');
+    await a.screen.getByRole('button',{name:'All group chats'}).tap();
+    await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+    await openDm(a.screen);
+    await shortcuts(a,'direct');
+    return;
+  }
   if(detailsNav){
     async function check(user,label){
       const {screen,p}=user;

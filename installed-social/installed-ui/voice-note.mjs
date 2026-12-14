@@ -96,6 +96,9 @@ function monitor(row,time,context,stream){
     time.style.flex='1';
   };
 }
+// Only the current note may play or resume after a scrub. Keep the
+// pending resume in the same ownership check as an audible source.
+let pauseActive;
 // A single audio graph handles recording preview, seek and playback. No blob
 // URL, shared cache, network, or decoder dependency beyond the browser.
 export function voicePlayer(root,context,buffer,signal){
@@ -105,7 +108,10 @@ export function voicePlayer(root,context,buffer,signal){
   let source,playing=false,start=0,offset=0,frame,version=0,drag;
   const play=control(root,'Play',()=>{cancelDrag();if(playing)pause();else void begin();});
   track.type='range';track.setAttribute('aria-label','Voice message position');
-  track.min='0';track.max=String(buffer.duration);track.step='0.01';
+  // A decoder's duration rarely lands exactly on a native range step.
+  // Map the last reachable tick to the actual end, including partial frames.
+  const endTick=Math.max(.01,Math.floor(buffer.duration*100)/100);
+  track.min='0';track.max=String(endTick);track.step='0.01';
   const bars=waveBars();
   wave.forEach((peak,i)=>setPeak(bars.children[i],peak));
   time.style.cssText='min-width:4ch;font:500 14px system-ui;font-variant-numeric:tabular-nums;text-align:center';
@@ -150,11 +156,15 @@ export function voicePlayer(root,context,buffer,signal){
     if(source)frame=requestAnimationFrame(draw);
   }
   function pause(reset=false){
+    if(pauseActive===suspend&&!drag?.resume)pauseActive=null;
     playing=false;version++;cancelAnimationFrame(frame);offset=reset?0:position();
     if(source){source.onended=null;try{source.stop();}catch{/* start failed */}source.disconnect();source=null;}
     labelControl(play,'Play');draw();
   }
   async function begin(){
+    if(signal.aborted||document.hidden)return;
+    if(pauseActive!==suspend)pauseActive?.();
+    pauseActive=suspend;
     const v=++version;
     playing=true;labelControl(play,'Pause');
     try{
@@ -169,12 +179,13 @@ export function voicePlayer(root,context,buffer,signal){
   // Keep the native range control tracking the finger while audio is paused.
   // Resume once at release, and never restart from a cancelled contact.
   function cancelDrag(){
+    if(drag&&pauseActive===suspend)pauseActive=null;
     drag?.events.abort();
     drag=null;
   }
   function finishDrag(event){
     if(!drag||event.pointerId!==drag.id)return;
-    const resume=drag.resume&&event.type==='pointerup';
+    const resume=drag.resume&&offset<buffer.duration&&event.type==='pointerup';
     cancelDrag();
     if(resume&&!document.hidden&&!signal.aborted)void begin();
   }
@@ -193,9 +204,14 @@ export function voicePlayer(root,context,buffer,signal){
     if(drag){offset=next;draw();return;}
     pause();offset=next;draw();if(resume)void begin();
   }
-  track.oninput=()=>seek(Number(track.value));
+  track.oninput=()=>seek(track.valueAsNumber>=endTick?buffer.duration:track.valueAsNumber);
   signal.addEventListener('abort',()=>{cancelDrag();pause(true);play.remove();scrub.remove();time.remove();},{once:true});
   const suspend=()=>{cancelDrag();pause();};
+  // Calls and audio route changes can interrupt Web Audio without hiding
+  // the page. Discard the source so system recovery cannot resume a note.
+  context.addEventListener('statechange',()=>{
+    if(context.state!=='running'&&(source||drag?.resume))suspend();
+  },{signal});
   window.addEventListener('pagehide',suspend,{signal});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();},{signal});
   draw();
@@ -225,6 +241,7 @@ export function mountVoice(root,{signal,send}){
   }
   async function record(){
     if(signal.aborted||document.hidden||session)return;
+    pauseActive?.();
     const s=session={controller:new AbortController()};
     row.replaceChildren();control(row,'Cancel',()=>idle());
     const time=document.createElement('time');time.style.flex='1';time.textContent='Waiting for microphone';row.append(time);
