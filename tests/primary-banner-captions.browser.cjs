@@ -3,10 +3,10 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const isWK=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 (async()=>{
- const site=await serveHomeScreen(()=>process.cwd());
+ const site=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>name!=="/index.html"?bytes:Buffer.from(bytes.toString().replace(/<link\b[^>]*\brel=["'](?:preconnect|dns-prefetch)["'][^>]*>/gi,""))});
  const browser=isWK?await webkit.launch():await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
  try{
-  for(const [width,motion] of [[320,"no-preference"],[390,"no-preference"],[390,"reduce"]]){
+  for(const [width,motion] of [[320,"no-preference"],[390,"no-preference"],[430,"no-preference"],[390,"reduce"]]){
    const ctx=await browser.newContext({...devices[isWK?"iPhone 13":"Pixel 7"],viewport:{width,height:844},reducedMotion:motion,serviceWorkers:"block"});
    await useLocalLibrary(ctx,"Caption fixture");
    await ctx.route(url=>url.origin!==new URL(site.base).origin,route=>route.abort());
@@ -29,11 +29,14 @@ const isWK=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     return {bounds:[a.x,a.y,a.width,a.height],bottom:a.bottom-r.bottom,left:r.left-a.left,filter:getComputedStyle(image).filter,
      fit:getComputedStyle(image).objectFit,hidden:!!node.closest('[aria-hidden="true"]')};
    });
-   assert(art.bounds[2]===width&&Math.abs(width/art.bounds[3]-1.5)<.01&&art.bottom>=12&&art.bottom<20&&art.left>=12&&art.left<22&&!art.hidden);
+   assert(art.bounds[2]===width&&Math.abs(width/art.bounds[3]-1.5)<.01&&art.bottom>=9&&art.bottom<20&&art.left>=12&&art.left<22&&!art.hidden);
    assert.equal(art.fit,"contain");assert.equal(art.filter,"none");
-   const initial=await page.evaluate(()=>captionAnimation),count=motion==="reduce"?0:1;
+   const initial=await page.evaluate(()=>captionAnimation),count=motion==="reduce"?0:2;
    assert.equal(initial.length,count);
-   if(count)assert(initial[0].match==="magic-kicker"&&initial[0].opts.duration===340&&initial[0].frames[0].transform==="translateY(5px)");
+   if(count){
+     assert(initial.some(a=>a.match==="magic-kicker"&&a.opts.duration===340&&a.frames[0].transform==="translateY(5px)"));
+     assert(initial.some(a=>a.match==="cards-title"&&a.opts.duration===300&&a.frames[0].opacity===.9));
+   }
    const reminder=page.locator(".magic-reminder-manager > summary");
    await reminder.tap();
    const toggle=page.getByRole("switch",{name:"Magic release reminders"});

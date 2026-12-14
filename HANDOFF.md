@@ -1,3 +1,7 @@
+## Keep primary entry motion on #464
+
+Repeat upgrade, shell and phone checks against #464. Prior Social acceptance and release holds still apply.
+
 ## Wait for invitation acceptance before editing the test thread
 
 Under load the tap returned before the fixture had seeded group messages. Wait for the group button. Both engines passed direct and group live-link refresh. The WebKit security harness passed unchanged in isolation after a Scryfall fixture error. Only the fixture and handoff changed. Keep the existing authorization hold and verify on devices.
@@ -385,6 +389,10 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Refine primary entry motion and quiet the Home recommendation shelf
+
+`work/primary-entry-polish` reuses the [shared caption and motion standard](docs/TYPOGRAPHY-MOTION.md). All five exact image assets and the 3:2 hero stay intact. Titles get one readable entrance on real destination visits; browsing changes, overlay returns and resumed reads do not animate. Home renders an existing card row for one match or the artwork grid for several, keeps the honest deck-fit and essential warning, and leaves full evidence in the existing card details. Explore, analysis, validation and storage are unchanged. Verify both mobile engines and exact same-profile worker rollback before Pages.
 
 ## Complete the Upgrades pagination direction cues
 
