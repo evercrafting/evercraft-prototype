@@ -381,8 +381,21 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
     watchAttachments();
     const list=el(root,'div','hub-results');
     const tiles=new Map(),cards=new Map();
-    function linkList(){
+    // Remove stale entries before ordering their survivors. Moving a focused
+    // card around a deleted sibling would blur it and restart thumbnail loads.
+    function reconcile(nodes,keys){
+      for(const [key,node] of nodes)if(!keys.has(key)){node.remove();nodes.delete(key);}
       let cursor=list.firstChild;
+      for(const key of keys){
+        const node=nodes.get(key);
+        if(cursor===node)cursor=node.nextSibling;
+        else list.insertBefore(node,cursor);
+      }
+    }
+    function linkList(){
+      const focused=document.activeElement;
+      const row=list.contains(focused)?focused.closest('.hub-source'):null;
+      const index=row?Array.prototype.indexOf.call(list.children,row):-1;
       const keep=new Set();
       for(const [id,item] of [...(history?.entries()??getRecords())].reverse()){
         for(const url of links(plainBody(item.body))){
@@ -401,11 +414,15 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
           const label=card.querySelector('.hub-label');
           const text=[item.author,date(item.sentAt),'View message'].filter(Boolean).join(' · ');
           if(label.textContent!==text)label.textContent=text;
-          if(cursor===card)cursor=card.nextSibling;
-          else list.insertBefore(card,cursor);
         }
       }
-      for(const [key,node] of cards)if(!keep.has(key)){node.remove();cards.delete(key);}
+      reconcile(cards,keep);
+      if(index>=0&&sheet.open&&document.activeElement!==focused){
+        // Never redirect keyboard activation to an unrelated external URL.
+        const adjacent=list.children[Math.min(index,keep.size-1)]?.querySelector('.hub-origin');
+        const fallback=group?back:tabs.querySelector('[aria-pressed=true]');
+        (focused.isConnected?focused:adjacent||fallback).focus({preventScroll:true});
+      }
       const empty=list.querySelector('.hub-empty');
       if(keep.size)empty?.remove();
       else if(!empty)el(list,'p','hub-empty','No links in loaded messages');
@@ -417,11 +434,6 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
       const index=list.contains(focused)?Array.prototype.indexOf.call(list.children,focused):-1;
       // Match the thumbnail to the live grant-bearing image, never to a saved URL.
       const current=new Set();
-      let cursor=list.firstChild;
-      function place(node){
-        if(cursor===node)cursor=node.nextSibling;
-        else list.insertBefore(node,cursor);
-      }
       for(const [id,item] of [...getRecords()].reverse()){
         const frame=item.trigger.querySelector('.social-dm-media');
         const img=frame?.querySelector('img');
@@ -437,7 +449,6 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
           tile.dataset.mediaId=id;
           tiles.set(id,tile);
         }
-        place(tile);
         const caption=tile.querySelector('.hub-label');
         const gif=frame.dataset.kind==='gif';
         const loading=!img?.src;
@@ -459,7 +470,7 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
           if(!thumb)tile.prepend(next);
         }
       }
-      for(const [id,tile] of tiles)if(!current.has(id)){tile.remove();tiles.delete(id);}
+      reconcile(tiles,current);
       if(!tiles.size&&!list.firstChild)el(list,'p','hub-empty','No '+category.toLowerCase()+' in loaded messages');
       if(tiles.size)list.querySelector('.hub-empty')?.remove();
       if(index>=0&&sheet.open&&(document.activeElement!==focused||focused.disabled)){

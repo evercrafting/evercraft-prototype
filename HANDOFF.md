@@ -1,3 +1,7 @@
+## Preserve gallery focus while links change
+
+Run EVERCRAFT_LINK_REFRESH=1 with tests/installed-group-dm.browser.cjs. In both chats a refresh removing the first link blurred the second link's source control, and removing the last one lost keyboard focus. Chromium and WebKit now preserve the surviving control and return focus to Links or Back to details when empty. Media and Files use the same ordering logic. Verify signed-in edits and revocation on paired phones when authorized.
+
 ## Isolated cache-miss replay on #460
 
 Two Scryfall image requests were aborted in the local Home fixture. The service worker fetches the same artwork as a CORS fetch. Serve the bundled image only for matching front-art paths on that origin. Keep the failure listener, module hashes and deck checks intact. The #460 to #383 additive rollback now passes. Verify compact identity recovery separately. Release holds and service flags remain unchanged.

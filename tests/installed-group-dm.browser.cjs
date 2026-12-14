@@ -620,6 +620,9 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const cardURL='https://scryfall.com/card/ltr/19/gandalf-the-white';
   const wrapped='Try this one ('+cardURL+').';
   const linkPreviews=process.env.EVERCRAFT_LINK_PREVIEWS==='1';
+  const liveLinks=process.env.EVERCRAFT_LINK_REFRESH==='1';
+  const pair=cardURL+' https://example.org/second';
+  if(liveLinks)messages[0].body=pair;
   if(linkPreviews)messages[0].body=wrapped;
   if(testPins&&process.env.EVERCRAFT_PERSONAL_PINS==='1'){
     sharedPins.set('group23',true);
@@ -1214,6 +1217,41 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       results.push(label.includes(end)&&fits&&focus==='Back to details');
     }
     assert(results.every(Boolean),'show the mute date and keep keyboard focus when a mute expires');
+    return;
+  }
+  if(liveLinks){
+    const outcomes=[];
+    for(const [user,kind] of [[b,'group'],[a,'direct']]){
+      if(user===a){
+        dmRows[0].body=pair;
+        await a.screen.getByRole('button',{name:'All group chats'}).tap();
+        await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(a.screen);
+      }
+      await user.screen.getByText(pair,{exact:true}).waitFor();
+      await details(user);await hub(user,'Media, links and files');
+      if(user===a)await hub(user,'Links');
+      const cards=user.screen.locator('.hub-source');
+      await cards.nth(1).waitFor();
+      const control=cards.nth(1).locator('.hub-origin');
+      await control.focus();
+      const original=await control.elementHandle();
+      await capture(user,kind+'-links-two');
+      const row=user===a?dmRows[0]:messages[0];
+      row.body='https://example.org/second';
+      await cards.nth(1).waitFor({state:'detached',timeout:18000});
+      const retained=await original.evaluate(node=>node.isConnected&&document.activeElement===node);
+      await capture(user,kind+'-links-one');
+      await cards.first().locator('a').focus();
+      row.body='Links removed';
+      await cards.first().waitFor({state:'detached',timeout:18000});
+      const fallback=user.screen.getByRole('button',{name:user===a?'Links':'Back to details',exact:true});
+      const restored=await fallback.evaluate(node=>node===document.activeElement);
+      outcomes.push({kind,retained,restored});
+      console.log('Link refresh',outcomes.at(-1));
+      await capture(user,kind+'-links-empty');
+    }
+    assert(outcomes.every(result=>result.retained&&result.restored));
     return;
   }
   if(linkPreviews){
