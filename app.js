@@ -3119,8 +3119,8 @@ function vc(){
   const caption='<div class="hello primary-banner-caption"'+(document.querySelector(".hello:not([data-home-intro]) #greet")?"":" data-home-intro")+'><p class="eyebrow" id="greet"><span id="home-greeting-time">'+o(mc())+'</span> <span id="home-greeting-name">'+o(ni())+'</span></p><h1 id="home-title">Home</h1></div>';
   return ae({})+'<main class="screen home-page primary-five">'+primaryArtwork("home","home-original-art home-masthead",caption)+
     (!decks.length?'<section class="home-onboarding" aria-label="Get started"><button class="btn pri" data-a="newdeck">'+m.plus+'Create a deck</button><button class="btn" data-a="import">'+m.imp+'Import a deck</button></section>':"")+
-    (featured?'<section aria-label="Last opened"><p class="resume-l"><i style="background:'+qs(featured)+'"></i>Last opened</p>'+ca(featured,{lead:true,resume:true})+'</section>':"")+
-    (recent.length?'<section class="home-recent" aria-labelledby="home-recent-title"><h2 id="home-recent-title" class="vh2">Recent decks <a class="link" href="#/decks">All decks '+m.next+"</a></h2>"+
+    (featured?'<section aria-label="Last Opened"><p class="resume-l"><i style="background:'+qs(featured)+'"></i>Last Opened</p>'+ca(featured,{lead:true,resume:true})+'</section>':"")+
+    (recent.length?'<section class="home-recent" aria-labelledby="home-recent-title"><h2 id="home-recent-title" class="vh2">Recent Decks <a class="link" href="#/decks">All decks '+m.next+"</a></h2>"+
       recent.slice(0,4).map(renderRecentDeck).join("")+'</section>':decks.length?'<a class="link home-all-decks" href="#/decks">All decks '+m.next+"</a>":"")+'<div id="home-new-cards"></div>'+homeDiscoverCommanders()+'<div id="home-coming-soon"></div>'+(Qo()?"":'<p class="instlink"><button class="link" data-a="install">'+m.install+"Install EverCraft on this phone</button></p>")+se+"</main>";
 }
 function ef(e){var t=Math.round((X()-(e||0))/6e4);if(t<1)return"now";if(t<60)return t+" min";var n=Math.round(t/60);return n<24?n+" h":Math.round(n/24)+" d"}const deckLibraryBatchSize=24;
@@ -3661,12 +3661,12 @@ function vi(query, filters,order="edhrec",{page=1,full=false}={}){
   const suggestions=filters?Promise.resolve([]):Ee("https://api.scryfall.com/cards/autocomplete?q="+encodeURIComponent(text),options)
     .then(result=>result.data||[]).catch(()=>[]);
   const pending=Promise.all([search,suggestions]).then(async ([result,names])=>{
-    const cards=(result.data||[]).map(raw=>({...Wt(raw),rarity:raw.rarity,directoryLegality:raw.legalities?.commander||"unverified"}));
+    const cards=(result.data||[]).map(raw=>({...Wt(raw),rarity:raw.rarity,directoryManaValue:directoryManaValue(raw.cmc),directoryLegality:raw.legalities?.commander||"unverified"}));
     const lower=text.toLowerCase();
     const exact=names.find(name=>name.toLowerCase()===lower||name.toLowerCase().split(" // ")[0]===lower);
     if(exact&&!cards.some(card=>card.n===exact)){
       const found=await Ee("https://api.scryfall.com/cards/named?exact="+encodeURIComponent(exact),options).catch(()=>null);
-      if(found?.name)cards.unshift({...Wt(found),rarity:found.rarity,directoryLegality:found.legalities?.commander||"unverified"});
+      if(found?.name)cards.unshift({...Wt(found),rarity:found.rarity,directoryManaValue:directoryManaValue(found.cmc),directoryLegality:found.legalities?.commander||"unverified"});
     }
     const ranked=Ac(query,cards,names).slice(0,full?175:24);
     if(full)ranked.catalogMore=result.has_more===true;
@@ -3708,11 +3708,14 @@ function directoryIcon(key){
 function cleanDirectoryFilters(value={}){
   const clean={};
   for(const [key,accepted] of Object.entries(directoryFilters)){
-    const candidate=String(value?.[key]||"");
+    const candidate=String(value?.[key]??"");
     if(accepted.includes(candidate)&&candidate)clean[key]=candidate;
   }
   if(/^[a-z0-9]{2,8}$/.test(value?.set||""))clean.set=value.set;
   return clean;
+}
+function directoryManaValue(value){
+  return typeof value==="number"&&Number.isFinite(value)&&value>=0?value:null;
 }
 function directoryFilterTerms(filters){
   return [
@@ -3753,22 +3756,73 @@ I.cxclearfilters=function(){
   directorySyncFilterButton();
   Et.refresh?.(0);
 };
+function directoryFilterLabel(key,value){
+  if(key==="colors")return directoryLabels[value]||"Any";
+  if(key==="price")return "Up to $"+value;
+  if(key==="mv")return "Mana value "+value;
+  if(key==="set")return "Set "+String(value).toUpperCase();
+  return String(value).replace(/^./,letter=>letter.toUpperCase());
+}
+function directoryColorFilters(selected){
+  return '<fieldset class="directory-color-filters"><legend>Color identity</legend><div>'+
+    directoryFilters.colors.map(color=>'<label class="directory-mana-choice"><input type="radio" name="colors" value="'+o(color)+
+      '" aria-label="'+o(directoryFilterLabel("colors",color))+'"'+(color===selected?' checked':'')+'><span>'+
+      (color?'<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#mana-pip-'+color+'"></use></svg>':'Any')+'</span></label>').join("")+
+    '</div><small>Includes the selected color. Colorless matches colorless only.</small></fieldset>';
+}
 I.cxfilter=function(){
   const filters=cleanDirectoryFilters(h.prefs.cxFilters), commander=M.id==="commanders";
   const select=(key,title,format=value=>value[0].toUpperCase()+value.slice(1))=>'<label>'+title+'<select name="'+key+
     '">'+directoryFilters[key].map(value=>'<option value="'+o(value)+'"'+(value===(filters[key]||"")?" selected":"")+'>'+o(value?format(value):"Any")+'</option>').join("")+'</select></label>';
+  const commanderSelect=key=>{
+    const [title,...options]=commanderFilters[key];
+    return '<label>'+o(key==="role"?"Strategy":title)+'<select name="'+key+'" aria-label="'+o(title)+'"><option value="">Any</option>'+
+      options.map(value=>'<option value="'+o(value)+'"'+(value===commanderBrowse[key]?' selected':'')+'>'+o(value)+'</option>').join("")+'</select></label>';
+  };
   le('<div class="pk-head"><div><h3>Advanced filters</h3><small>'+(commander?"Narrow your commander search.":"Search the paper card catalog.")+'</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
-    '<form class="directory-filter-form">'+select("colors","Color identity",value=>directoryLabels[value])+select("type","Card type")+
-    select("mv","Mana value",value=>value)+select("rarity","Rarity")+select("price","USD price up to",value=>"$"+value)+
+    '<form class="directory-filter-form">'+directoryColorFilters(filters.colors||"")+
+    (commander?commanderSelect("role"):"")+select("type","Card type")+select("mv","Mana value",value=>value)+
+    select("price","USD budget",value=>"$"+value)+
+    '<p class="directory-filter-budget-note">Budget uses Scryfall’s USD nonfoil prices.</p>'+
+    '<details class="directory-extra-filters"'+(filters.rarity||filters.set||(commander&&(commanderBrowse.age||commanderBrowse.eligibility))?' open':'')+'>'+
+    '<summary>More filters '+m.down+'</summary><div>'+select("rarity","Rarity")+
     '<label>Set code <input name="set" value="'+o(filters.set||"")+'" placeholder="e.g. MH1" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" pattern="[a-zA-Z0-9]{2,8}"></label>'+
     '<label>Display currency <select name="currency"><option value="USD"'+(directoryCurrency()==='USD'?' selected':'')+'>USD</option><option value="EUR"'+(directoryCurrency()==='EUR'?' selected':'')+'>EUR</option></select></label>'+
-    (commander?Object.entries(commanderFilters).map(([key,[title,...options]])=>
-      '<label>'+title+'<select name="'+key+'" aria-label="'+o(title)+'"><option value="">Any</option>'+options.map(value=>
-        '<option value="'+o(value)+'"'+(value===commanderBrowse[key]?' selected':'')+'>'+o(value)+'</option>').join("")+'</select></label>').join(""):"")+
-    '<p>Color identity includes the chosen color. The price filter always uses Scryfall’s USD nonfoil listings. Approximate conversions use ECB reference rates.</p>'+
-    '<div class="directory-filter-actions"><button type="button" class="btn sm" data-directory-reset>Reset</button><button class="btn sm prime">Apply filters</button></div></form>',"picker directory-filter-sheet");
+    (commander?commanderSelect("age")+commanderSelect("eligibility"):"")+
+    '<p>Approximate conversions use ECB reference rates.</p></div></details>'+
+    '<div class="directory-filter-selected" aria-label="Selected filters" hidden></div>'+
+    '<div class="directory-filter-actions"><button type="button" class="btn sm" data-directory-reset>Reset filters</button><button class="btn sm pri">Apply filters</button></div></form>',"picker directory-filter-sheet");
   const form=document.querySelector(".directory-filter-form");
-  form.querySelector("[data-directory-reset]").onclick=()=>{for(const control of form.elements)if(control.name)control.value=control.name==="currency"?directoryCurrency():""};
+  const selected=form.querySelector(".directory-filter-selected");
+  const refresh=()=>{
+    const values=Object.fromEntries(new FormData(form));
+    const shown=Object.entries(values).filter(([key,value])=>key!=="currency"&&value);
+    selected.hidden=!shown.length;
+    selected.innerHTML=shown.map(([key,value])=>{
+      const name=directoryFilterLabel(key,value);
+      return '<button type="button" class="chip" data-directory-filter-clear="'+o(key)+'" aria-label="'+o("Clear "+name)+'">'+o(name)+' '+m.x+'</button>';
+    }).join("");
+  };
+  const clear=key=>{
+    if(key==="colors"){const any=form.querySelector('input[name="colors"][value=""]');any.checked=true;return any}
+    const field=form.elements.namedItem(key);
+    if(field)field.value="";
+    return field;
+  };
+  form.querySelector("[data-directory-reset]").onclick=()=>{
+    for(const key of Object.keys(Object.fromEntries(new FormData(form))))if(key!=="currency")clear(key);
+    refresh();
+  };
+  selected.addEventListener("click",event=>{
+    const key=event.target.closest("[data-directory-filter-clear]")?.dataset.directoryFilterClear;
+    if(!key)return;
+    const field=clear(key);
+    refresh();
+    field?.focus({preventScroll:true});
+  });
+  form.addEventListener("change",refresh);
+  form.addEventListener("input",event=>{if(event.target.name==="set")refresh()});
+  refresh();
   form.addEventListener("submit",event=>{
     event.preventDefault();
     const values=Object.fromEntries(new FormData(form));
@@ -4254,6 +4308,10 @@ function Ir(){
 }var Et={q:""};
 function qc(){
   const commanders=M.id==="commanders",placeholder=commanders?"Find a commander":"Find your next card";
+  if(commanders&&M.q.view==="for-you"&&!history.state?.commanderForYouEntry){
+    commanderBrowse.tab="for-you";commanderBrowse.query="";commanderBrowse.scroll=0;
+    history.replaceState({...history.state,commanderForYouEntry:true},"");
+  }
   return ae({})+'<main class="screen cards-page directory-page primary-five">'+primaryArtwork("cards","directory-hero",'<div class="primary-banner-caption"><h1 id="cards-title">Card Directory</h1></div>')+
     '<div class="sec cards-surface directory-surface"><section class="directory-masthead" aria-labelledby="cards-title">'+commanderBrowseLinks()+
     '<div class="directory-search"><label class="search big">'+m.search+'<span class="vh">'+o(placeholder)+'</span><input id="cq" type="search" placeholder="'+o(placeholder)+'" value="'+o(commanders?commanderBrowse.query:Et.q)+
@@ -10825,24 +10883,29 @@ function directoryFitOptions(){
   const all=discoveryDecks().sort((a,b)=>a.deck.name.localeCompare(b.deck.name));
   const enabled=new Set(directoryFitDecks(all).map(({deck})=>deck.id));
   if(!all.length)return directoryEmpty("No analyzed decks yet","Analyze a saved deck before choosing decks to match.",'<a class="btn sm" href="#/decks">Open Decks</a>');
-  return '<button class="btn sm" data-a="cxfitall">Include all analyzed decks</button>'+
+  return '<div class="fit-deck-summary"><p role="status">'+enabled.size+' of '+all.length+' analyzed decks selected</p>'+
+    '<button type="button" class="btn sm" data-a="cxfitall" aria-disabled="'+(enabled.size===all.length)+'">Include all analyzed decks</button></div>'+
     '<ul class="fit-deck-options">'+all.map(({deck,run})=>'<li><button class="tog" data-a="cxfitdeck" data-d="'+o(deck.id)+
       '" aria-pressed="'+enabled.has(deck.id)+'"><span><b>'+o(deck.name)+'</b>'+
       (run.engine?.plan?.label?'<small>'+o(run.engine.plan.label)+'</small>':'')+'</span>'+
-      '<span aria-hidden="true">'+(enabled.has(deck.id)?m.check:"")+'</span></button></li>').join("")+'</ul>';
+      '<span class="fit-deck-included" aria-hidden="true">'+(enabled.has(deck.id)?m.check+"Included":"Excluded")+'</span></button></li>').join("")+'</ul>'+
+      '<p class="fit-deck-none credit" hidden>No analyzed decks match that search.</p>';
 }
 I.cxfitmanage=function(){
-  const id="fit-deck-search",label="Find a deck";
-  deckSearchOpen[id]=false;
-  le('<div class="pk-head"><div><h3>Decks to match</h3><small>Newly analyzed decks are included by default.</small></div>'+
+  const available=discoveryDecks().length;
+  le('<div class="pk-head"><div><h3>Decks to Match</h3><small>Only decks with current analysis appear here.</small></div>'+
     '<button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
-    '<div class="fit-deck-search-row">'+deckSearch(id,label,label,"")+'</div>'+
+    (available?'<label class="search fit-deck-search-row">'+m.search+'<span class="vh">Find a deck</span>'+
+      '<input id="fit-deck-search" type="search" placeholder="Find a deck" autocomplete="off" autocapitalize="off" spellcheck="false"></label>':'')+
     '<div id="fit-deck-options">'+directoryFitOptions()+'</div>',"picker fit-deck-sheet");
-  bindDeckSearch(id,label);
 };
 function filterDirectoryFitOptions(){
   const query=document.getElementById("fit-deck-search")?.value.trim().toLowerCase()||"";
-  document.querySelectorAll(".fit-deck-options li").forEach(row=>{row.hidden=!row.textContent.toLowerCase().includes(query)});
+  const entries=[...document.querySelectorAll(".fit-deck-options li")];
+  for(const row of entries)row.hidden=!row.querySelector("b")?.textContent.toLowerCase().includes(query)&&
+    !row.querySelector("small")?.textContent.toLowerCase().includes(query);
+  const empty=document.querySelector(".fit-deck-none");
+  if(empty)empty.hidden=entries.some(row=>!row.hidden);
 }
 document.addEventListener("input",event=>{if(event.target.id==="fit-deck-search")filterDirectoryFitOptions()});
 function updateDirectoryFitOptions(){
@@ -10857,13 +10920,14 @@ function updateDirectoryFitOptions(){
   ts();
 }
 I.cxfitdeck=function({d}){
+  if(!discoveryDecks().some(({deck})=>deck.id===d))return;
   const excluded=new Set(h.prefs.cxFitExcluded||[]);
   if(excluded.has(d))excluded.delete(d);
   else excluded.add(d);
   h.prefs.cxFitExcluded=[...excluded];
   updateDirectoryFitOptions();
 };
-I.cxfitall=function(){h.prefs.cxFitExcluded=[];updateDirectoryFitOptions()};
+I.cxfitall=function(){if(!h.prefs.cxFitExcluded?.length)return;h.prefs.cxFitExcluded=[];updateDirectoryFitOptions()};
 function directoryCardStrategy(card){
   const rule=(card.ot||"").replace(/\([^)]*\)/g,"");
   let roles=upgradeRoleEvidence(card).slice(0,3);
@@ -11128,87 +11192,125 @@ const commanderSamples=[
   ["mondrak-glory-dominus","Double your tokens"],["myrel-shield-of-argive","Soldiers and combat"],
   ["loran-of-the-third-path","Artifact and enchantment removal"],["ojer-taq-deepest-foundation-temple-of-civilization","Creature tokens"]
 ];
+// Functional Oracle signals; incidental subtypes and targets are not plans.
 const commanderThemes={
-  "Tokens":/\b(?:creat\w+|double\w*)\b[^.\n]{0,90}\btokens?\b/i,
-  "Sacrifice":/\bsacrifice\b/i,"Artifacts":/\bartifacts?\b/i,"Graveyard":/\bgraveyards?\b/i,
-  "Spells":/\binstant\b[^.\n]{0,35}\bsorcery\b|whenever you cast a spell/i,
-  "Combat":/\battacks?\b|\bcombat damage\b/i,"Card draw":/\bdraw\b[^.\n]{0,32}\bcards?\b/i
+  "Tokens":/\b(?:creates?|populate)\b[^.\n]{0,100}\btokens?\b|\b(?:twice|double|triple)\b[^.\n]{0,50}\btokens?\b|\bwhenever[^.\n]{0,70}\btokens?[^.\n]{0,25}\b(?:enters?|dies?|attacks?)\b/i,
+  "Sacrifice":/(?:^|\n|, |:\s*)sacrifice (?:another|a|an|one or more|any number of)\b[^.\n]{0,60}:|\bwhenever (?:you sacrifice|another (?:nontoken )?creature (?:you control )?dies)\b|\byou may sacrifice\b[^.\n]{1,55}\bif you do\b/i,
+  "Artifacts":/\b(?:artifact spells you cast|artifacts? you control (?:have|get|cost)|whenever (?:you cast an artifact|an(?:other)? artifact (?:enters|you control dies))|for each artifact you control)\b/i,
+  "Graveyard":/\b(?:from|in) your graveyard\b[^.\n]{0,65}\b(?:to the battlefield|to your hand)\b|\byou may (?:cast|play)\b[^.\n]{1,80}\b(?:from )?your graveyard\b|\bwhenever[^.\n]{0,70}\bput into your graveyard\b/i,
+  "Spells":/\b(?:whenever you cast|spells you cast cost|abilities of)\b[^.\n]{0,65}\b(?:instant|sorcery)\b|\bcopy (?:target|an?) instant or sorcery spell\b/i,
+  "Combat":/\bwhenever [^.\n]{0,62}\battacks?\b|\bdeals? combat damage to (?:a player|an opponent)\b|\battacking creatures you control\b/i,
+  "Card draw":/\b(?:you draw|draw (?:a|one|two|three|that many|x) cards?)\b/i
 };
 const commanderRules='<a class="link" href="https://magic.wizards.com/en/rules" target="_blank" rel="noopener noreferrer">Official Commander rules ↗</a>';
-function commanderNameKey(card){return String(card?.n||card?.s||"").split(/\s+\/\/\s+/)[0].trim().toLowerCase().replace(/[^a-z0-9]+/g,"-")}
-function commanderIdentityKeys(card){return [card?.oid&&"oracle:"+card.oid,commanderNameKey(card)&&"name:"+commanderNameKey(card)].filter(Boolean)}
+function commanderNameKey(card){return String(card?.n||card?.s||"").split(/\s+\/\/\s+/)[0].trim().toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
+function commanderIdentityKeys(card){
+  const name=commanderNameKey(card),slug=commanderNameKey({s:card?.s});
+  return [...new Set([card?.oid&&"oracle:"+card.oid,name&&"name:"+name,slug&&"name:"+slug].filter(Boolean))];
+}
 function commanderEligibility(card){
   const type=String(card?.faces?.[0]?.tl||card?.tl||"").split("//")[0];
   const rules=String(card?.faces?.[0]?.ot||card?.ot||"").replace(/\([^)]*\)/g,"");
   const status=card?.legal;
-  if(/\bLegendary\s+Enchantment\b.*\bBackground\b/i.test(type)){
-    return status==="legal"&&!card.preview&&!(releaseDay(card.released)>todayReleaseDay())?"pair":"";
-  }
+  const background=/\bLegendary\s+Enchantment\b.*\bBackground\b/i.test(type);
   const grant=/^[^.\n]{1,120}\bcan be your commander\./im.test(rules);
   const creature=/\bLegendary\b[^—\n]*\bCreature\b/i.test(type);
-  if(!creature&&!grant)return "";
+  const special=/\bLegendary\b[^\n]*\b(?:Vehicle|Spacecraft|Planeswalker)\b/i.test(type)&&yt({...card,tl:type,ot:rules});
+  if(!background&&!creature&&!grant&&!special)return "";
   if((card.preview||releaseDay(card.released)>todayReleaseDay())&&card.relState==="confirmed"&&["legal","pending_release","unknown_until_release"].includes(status))return "preview";
   if(status!=="legal"||card.preview||releaseDay(card.released)>todayReleaseDay())return "";
-  return Fs(card)?"optional-pair":"solo";
+  return background?"pair":Fs(card)?"optional-pair":"solo";
+}
+function commanderOracleText(card){
+  return String(card?.faces?.[0]?.ot||card?.ot||"").replace(/\([^)]*\)/g,"")
+    .replace(/\b(?:(?:each|target|an) opponent|its controller) (?:may )?creates?\b[^.\n]*/gi,"");
 }
 function commanderTags(card){
-  return Object.keys(commanderThemes).filter(k=>commanderThemes[k].test(card.ot||""));
+  const text=commanderOracleText(card);
+  return Object.keys(commanderThemes).filter(k=>commanderThemes[k].test(text));
 }
-const commanderTribes=["Angel","Demon","Dragon","Elf","Goblin","Human","Merfolk","Soldier","Spirit","Vampire","Wizard","Zombie"];
+const commanderTribes=["Angel","Demon","Dragon","Dwarf","Elf","Faerie","Goblin","Human","Knight","Merfolk","Pirate","Rat","Soldier","Spirit","Vampire","Warrior","Werewolf","Wizard","Zombie"];
+const commanderTribalRules=commanderTribes.map(tribe=>[tribe,new RegExp(
+  "\\b"+tribe+"s? (?:you control (?:get|have|gain|can|attack|enter)|spells you cast|spells cost|creatures you control (?:get|have))\\b|"+
+  "\\b(?:creates?|put)\\b[^.\\n]{0,75}\\b"+tribe+" (?:creature )?tokens?\\b|"+
+  "\\bwhenever (?:one or more |another |a |an )?"+tribe+"s?\\b[^.\\n]{0,35}\\b(?:enters?|dies?|attacks?)\\b","i")]);
 function commanderTribeTerms(card){
-  const type=String(card.tl||"").split("—")[1]||"";
-  return commanderTribes.filter(tribe=>new RegExp("\\b"+tribe+"\\b","i").test(type)||
-    new RegExp("\\b(?:other |each )?"+tribe+"s? (?:you control|you own|spells|creatures|permanents)\\b","i").test(card.ot||""));
+  const text=commanderOracleText(card);
+  return commanderTribalRules.filter(([,pattern])=>pattern.test(text)).map(([tribe])=>tribe);
 }
+const commanderPlanEvidence={
+  Tokens:/\b(?:tokens?|go[- ]wide)\b/i,Sacrifice:/\b(?:sacrifice|aristocrats)\b/i,Artifacts:/\bartifacts?\b/i,
+  Graveyard:/\b(?:graveyard|reanimator|reanimation)\b/i,Spells:/\b(?:spellslinger|spellslinging|instant and sorcery)\b/i,
+  Combat:/\b(?:combat|voltron)\b/i,"Card draw":/\bcard draw\b/i
+};
 function commanderDeckContext(){
   const used=new Set(),mainboard=new Set(),themes=new Set(),colors=new Set(),tribes=new Set();
   for(const deck of Object.values(h.decks).filter(d=>!["sample","showcase","test"].includes(d.kind))){
     const commands=(deck.cmd||[]).map(ee);
-    if(commands.length&&commands.length<=2&&commands.every(card=>card?.legal==="legal"&&Array.isArray(card.ci))&&
-      (commands.length===1?["solo","optional-pair"].includes(commanderEligibility(commands[0])):nr(...commands).ok))
+    const valid=commands.length&&commands.length<=2&&commands.every(card=>card?.legal==="legal"&&Array.isArray(card.ci))&&
+      (commands.length===1?["solo","optional-pair"].includes(commanderEligibility(commands[0])):nr(...commands).ok);
+    if(valid){
       colors.add(Ft(commands).slice().sort().join(""));
-    for(const key of deck.cmd||[]){
-      const card=ee(key)||{s:key};
-      commanderIdentityKeys(card).forEach(x=>used.add(x));
-      if(Ht(deck)==="current"&&ue(deck)?.manual){
-        const analysis=ue(deck),labels=[analysis?.engine?.plan?.label,analysis?.plan].filter(Boolean).join(" ");
-        for(const theme of Object.keys(commanderThemes))if(new RegExp("\\b"+theme+"\\b","i").test(labels))themes.add(theme);
+      for(const card of commands){
         commanderTags(card).forEach(tag=>themes.add(tag));
+        commanderTribeTerms(card).forEach(tribe=>tribes.add(tribe));
       }
+    }
+    for(const key of deck.cmd||[])commanderIdentityKeys(ee(key)||{s:key}).forEach(x=>used.add(x));
+    const analysis=ue(deck);
+    if(analysis?.manual&&Ht(deck)==="current"){
+      const label=[analysis.engine?.plan?.label,typeof analysis.plan==="string"?analysis.plan:""].filter(Boolean).join(" ");
+      for(const [theme,positive] of Object.entries(commanderPlanEvidence))if(positive.test(label))themes.add(theme);
     }
     const tribeCounts=new Map();
     for(const [key,qty] of Object.entries(deck.cards||{}))if(qty>0){
-      const known=ee(key)||{s:key};
-      commanderIdentityKeys(known).forEach(x=>mainboard.add(x));
-      if(/\bCreature\b/.test(known.tl||""))for(const tribe of commanderTribes)
-        if(new RegExp("\\b"+tribe+"\\b","i").test(String(known.tl).split("—")[1]||""))
-          tribeCounts.set(tribe,(tribeCounts.get(tribe)||0)+1);
+      const card=ee(key)||{s:key};
+      commanderIdentityKeys(card).forEach(x=>mainboard.add(x));
+      const types=String(card.tl||"").split("—")[1]?.toLowerCase().split(/\s+/)||[];
+      if(/\bCreature\b/.test(card.tl||""))for(const tribe of commanderTribes)
+        if(types.includes(tribe.toLowerCase()))tribeCounts.set(tribe,(tribeCounts.get(tribe)||0)+1);
     }
-    for(const [tribe,count] of tribeCounts)if(count>=5)tribes.add(tribe);
+    for(const [tribe,count] of tribeCounts)if(count>=5&&tribe!=="Human")tribes.add(tribe);
   }
   return {used,mainboard,themes,colors,tribes};
 }
 function commanderBrowseRows(cards,{context=commanderDeckContext(),excludeUsed=true,sort="for-you"}={}){
-  const seen=new Set(), rows=[];
+  const seen=new Set(),rows=[];
   for(const card of cards){
-    const eligibility=commanderEligibility(card);
-    const keys=commanderIdentityKeys(card);
-    if(!eligibility||!keys.length||keys.some(x=>seen.has(x)||excludeUsed&&context.used.has(x)))continue;
+    const eligibility=commanderEligibility(card),keys=commanderIdentityKeys(card);
+    const adopted=keys.some(x=>context.used.has(x)||context.mainboard.has(x));
+    if(!eligibility||!keys.length||keys.some(x=>seen.has(x))||excludeUsed&&adopted)continue;
     keys.forEach(x=>seen.add(x));
-    const roles=commanderTags(card),similar=roles.find(tag=>context.themes.has(tag));
+    const roles=commanderTags(card),matches=roles.filter(tag=>context.themes.has(tag)),similar=matches[0];
     const tribe=commanderTribeTerms(card).find(x=>context.tribes?.has(x));
-    const playedColors=Array.isArray(card.ci)&&context.colors?.has(card.ci.slice().sort().join(""));
-    rows.push({card,eligibility,roles,similar,tribe,playedColors,personalized:context.themes.size>0||!!context.tribes?.size||!!context.colors?.size,main:keys.some(x=>context.mainboard.has(x))});
+    const playedColors=Array.isArray(card.ci)&&!!context.colors?.has(card.ci.slice().sort().join(""));
+    const score=(tribe?5:0)+matches.slice(0,2).reduce((sum,tag)=>sum+(tag==="Card draw"?1:3),0)+Number(playedColors);
+    rows.push({card,eligibility,roles,similar,tribe,playedColors,personalized:score>0,
+      different:!!([...context.themes].some(tag=>tag!=="Card draw")&&roles.some(tag=>tag!=="Card draw")&&!similar&&!tribe),score});
   }
-  const alternatives=rows.filter(row=>!row.main&&row.eligibility!=="pair"&&row.eligibility!=="preview").length>=3;
   if(sort==="new")rows.sort((a,b)=>(releaseDay(b.card.released)||0)-(releaseDay(a.card.released)||0)||a.card.n.localeCompare(b.card.n));
   if(sort==="for-you")rows.sort((a,b)=>Number(a.eligibility==="preview"||a.eligibility==="pair")-Number(b.eligibility==="preview"||b.eligibility==="pair")||
-    (alternatives?Number(a.main)-Number(b.main):0)||
-    (Number(!!b.tribe)*3+Number(!!b.similar)*2+Number(!!b.playedColors))-
-    (Number(!!a.tribe)*3+Number(!!a.similar)*2+Number(!!a.playedColors)));
+    b.score-a.score||a.card.n.localeCompare(b.card.n)||String(a.card.sid||a.card.s).localeCompare(String(b.card.sid||b.card.s)));
   return rows;
 }
 function commanderStarterPool(){return commanderSamples.map(([key])=>ee(key)).filter(Boolean)}
+function commanderForYouLead(context=commanderDeckContext()){
+  const pool=[...commanderStarterPool(),...Object.values(N.cards)];
+  const rows=commanderBrowseRows(pool,{context}).filter(row=>row.eligibility==="solo"||row.eligibility==="optional-pair");
+  const lead=rows.slice(0,3);
+  if(lead.length===3&&lead.every(row=>!row.different)&&lead.slice(0,2).every(row=>row.personalized)){
+    const different=rows.slice(3).find(row=>row.different&&!row.playedColors);
+    if(different)lead[2]=different;
+  }
+  return lead;
+}
+// Prime the unfiltered For You list from the identical local shelf before
+// catalog hydration. New catalog results may extend, not reshuffle, its lead.
+function commanderForYouBrowse(rows,context){
+  const lead=commanderForYouLead(context),keys=new Set();
+  for(const row of lead)commanderIdentityKeys(row.card).forEach(key=>keys.add(key));
+  return [...lead,...rows.filter(row=>!commanderIdentityKeys(row.card).some(key=>keys.has(key)))];
+}
 function commanderLocalPool(){
   return [...commanderStarterPool(),...Object.values(N.cards),...Object.values(h.cardDB)];
 }
@@ -11216,7 +11318,8 @@ function commanderLabel(row){
   if(row.eligibility==="preview")return "Preview · not eligible yet";
   if(row.eligibility==="pair")return "Background · requires a commander with Choose a Background";
   if(row.eligibility==="optional-pair")return "Commander · pairing optional";
-  return row.tribe?"Shared tribe · "+row.tribe:row.similar?"Similar strategy · "+row.similar:row.playedColors?"Colors you play":row.roles[0]?(row.personalized?"Different strategy · ":"")+row.roles[0]:"General discovery";
+  return row.tribe?row.tribe+" support":row.similar?"Similar strategy · "+row.similar:
+    row.different?"Different strategy · "+row.roles[0]:row.playedColors?"Colors you play":row.roles[0]||"General discovery";
 }
 function commanderBrowseLinks(){
   const mode=M.id==="commanders";
@@ -11273,9 +11376,10 @@ I["commander-build"]=function(data){
   _c(card.s);
 };
 function commanderMatchesFilters(card,filters){
-  const type=String(card.tl||"").toLowerCase();
-  return (!filters.colors||(filters.colors==="C"?!card.ci?.length:card.ci?.includes(filters.colors)))&&
-    (!filters.type||type.includes(filters.type))&&(!filters.mv||(filters.mv==="6+"?card.mv>=6:card.mv===Number(filters.mv)))&&
+  const type=String(card.tl||"").split("—")[0].toLowerCase();
+  const mv=directoryManaValue(Object.hasOwn(card,"directoryManaValue")?card.directoryManaValue:card.mv);
+  return (!filters.colors||(Array.isArray(card.ci)&&(filters.colors==="C"?!card.ci.length:card.ci.includes(filters.colors))))&&
+    (!filters.type||type.includes(filters.type))&&(!filters.mv||mv!==null&&(filters.mv==="6+"?mv>=6:mv===Number(filters.mv)))&&
     (!filters.rarity||card.rarity===filters.rarity)&&(!filters.set||card.set?.toLowerCase()===filters.set)&&
     (!filters.price||Number.isFinite(card.usd)&&card.usd<=Number(filters.price));
 }
@@ -11290,16 +11394,19 @@ function bindCommanderBrowse(input,results){
   const toolbar=()=>'<div class="commander-toolbar"><div class="seg commander-tabs" role="group" aria-label="Commander browsing">'+
     Object.entries(tabs).map(([value,label])=>'<button type="button" data-commander-tab="'+value+'" aria-pressed="'+(commanderBrowse.tab===value)+'">'+label+'</button>').join("")+
     '</div>'+
-    '<button type="button" class="icon-btn" data-commander-layout aria-label="'+(h.prefs.cxLayout==="list"?"Grid view":"List view")+'">'+directoryIcon(h.prefs.cxLayout==="list"?"grid":"list")+'</button></div>';
+    '<div class="directory-layout" role="group" aria-label="Commander layout">'+["list","grid"].map(mode=>'<button type="button" data-commander-layout="'+mode+'" aria-pressed="'+((h.prefs.cxLayout==="list"?"list":"grid")===mode)+
+      '" aria-label="'+(mode==="list"?"List view":"Grid view")+'">'+directoryIcon(mode)+'</button>').join("")+'</div></div>';
+  let lastWarm="";
   const render=(pool,missing=false)=>{
     lastPool=pool;lastMissing=missing;
     const previous=results.contains(document.activeElement)?document.activeElement:null;
     const focusSelector=previous?.dataset.commanderTab?'[data-commander-tab="'+previous.dataset.commanderTab+'"]':
-      previous?.matches("[data-commander-layout]")?"[data-commander-layout]":
+      previous?.dataset.commanderLayout?'[data-commander-layout="'+previous.dataset.commanderLayout+'"]':
       previous?.dataset.key?'[data-key="'+CSS.escape(previous.dataset.key)+'"]':null;
     const query=input.value.trim().toLowerCase(),filters=cleanDirectoryFilters(h.prefs.cxFilters);
     const candidates=pool.filter(card=>(!query||String(card.n).toLowerCase().includes(query))&&commanderMatchesFilters(card,filters));
-    const available=commanderBrowseRows(candidates,{sort:commanderBrowse.tab,excludeUsed:!query&&commanderBrowse.tab==="for-you"}).filter(({card,eligibility,roles})=>{
+    const context=commanderDeckContext();
+    let available=commanderBrowseRows(candidates,{context,sort:commanderBrowse.tab,excludeUsed:!query&&commanderBrowse.tab==="for-you"}).filter(({card,eligibility,roles})=>{
       if(commanderBrowse.role&&!roles.includes(commanderBrowse.role))return false;
       if(commanderBrowse.eligibility==="Preview"&&eligibility!=="preview"||
         commanderBrowse.eligibility==="Pair only"&&eligibility!=="pair"||
@@ -11308,20 +11415,28 @@ function bindCommanderBrowse(input,results){
       if(commanderBrowse.tab==="new"||commanderBrowse.age==="Last 90 days")return eligibility==="preview"||recentlyReleased(card.released,90);
       return true;
     });
+    if(!query&&commanderBrowse.tab==="for-you"&&!commanderBrowse.role&&!commanderBrowse.age&&!commanderBrowse.eligibility&&
+      !Object.values(filters).some(Boolean)&&typeof commanderForYouBrowse==="function")available=commanderForYouBrowse(available,context);
     lastAvailable=available.length;
     const rows=available.slice(0,limit);
     const list=h.prefs.cxLayout==="list";
+    const warm=rows.slice(0,3).map(row=>directoryCommanderArtwork(row.card)).filter(Boolean);
+    if(!navigator.connection?.saveData&&warm.join("|")!==lastWarm){
+      lastWarm=warm.join("|");Zn(warm,true);
+    }
+    const cardList=items=>'<ul class="directory-results commander-cards '+(list?"directory-list":"directory-grid")+'">'+
+      items.map(row=>directoryCard(row.card,list,[],rows.indexOf(row),null,false,{commander:row})).join("")+'</ul>';
+    const category=(items,label)=>items.length?'<section class="commander-release-group"><h3>'+label+'</h3>'+cardList(items)+'</section>':"";
+    const listings=rows.length?(commanderBrowse.tab==="new"&&!query?
+      category(rows.filter(row=>row.eligibility==="preview"),"Upcoming previews")+
+      category(rows.filter(row=>row.eligibility!=="preview"),"Recently released"):cardList(rows)):
+      directoryEmpty("No commanders match","Try another name or clear a filter.");
     const stateText=missing?"Catalog unavailable. Showing matches already on this device.":"";
     directoryReplaceResults(results,toolbar()+'<section class="directory-section commander-results"><h2 class="directory-heading">'+
-      o(query?"Commander search":{new:"Recently announced and released",all:"Browse commanders","for-you":"Commanders to discover"}[commanderBrowse.tab])+'</h2>'+
+      o(query?"Commander search":{new:"New Commanders",all:"All Commanders","for-you":"Commanders for You"}[commanderBrowse.tab])+'</h2>'+
       (stateText?'<p class="credit" role="status">'+stateText+'</p>':"")+
       (!query&&commanderBrowse.tab==="for-you"&&!rows.some(row=>row.personalized)?'<p class="commander-general">General discovery. Analyze a saved deck for strategy suggestions.</p>':"")+
-      (rows.length?'<ul class="directory-results commander-cards '+(list?"directory-list":"directory-grid")+'">'+rows.map(row=>{
-        const card=row.card,key=commanderDetailKey(card);
-        return '<li class="fitem-row"><button type="button" class="directory-card frow" data-a="commander-discover-detail" data-key="'+o(key)+'">'+
-          '<span class="directory-card-art">'+commanderBrowseArtwork(card)+'</span><span class="directory-card-name">'+o(card.n)+
-          '</span><small>'+o(commanderLabel(row))+'</small></button></li>';
-      }).join("")+'</ul>':directoryEmpty("No commanders match","Try another name or clear a filter."))+
+      listings+
       (busy?catalogStatus("Loading commanders…",true):limit<120&&(available.length>limit||more)?'<button type="button" class="btn commander-more" data-commander-more>Load more commanders</button>':
         rows.length?'<p class="commander-end credit">Showing '+rows.length+' '+(missing?"local ":"")+'result'+(rows.length===1?"":"s")+'.'+(capped||available.length>limit?" Refine your search to see other commanders.":"")+'</p>':"")+
       '<p class="commander-rules">'+commanderRules+'</p></section>');
@@ -11363,31 +11478,26 @@ function bindCommanderBrowse(input,results){
       return;
     }
     if(tab){const key=tab.dataset.commanderTab;commanderBrowse.tab=key;update();results.querySelector('[data-commander-tab="'+key+'"]')?.focus({preventScroll:true})}
-    if(layout){h.prefs.cxLayout=h.prefs.cxLayout==="list"?"grid":"list";P();update();results.querySelector("[data-commander-layout]")?.focus({preventScroll:true})}
+    if(layout){const mode=layout.dataset.commanderLayout;h.prefs.cxLayout=mode;P();if(lastPool)render(lastPool,lastMissing);else update();results.querySelector('[data-commander-layout="'+mode+'"]')?.focus({preventScroll:true})}
   });
   directorySyncFilterButton();
   update();
 }
 function homeDiscoverCommanders(){
-  const choices=commanderBrowseRows(commanderStarterPool()).filter(row=>row.eligibility==="solo"||row.eligibility==="optional-pair");
-  const rows=choices.slice(0,3);
-  if(rows.length===3&&rows.every(row=>row.similar||row.tribe||row.playedColors)){
-    const different=choices.slice(3).find(row=>!row.similar&&!row.tribe&&!row.playedColors&&!row.main);
-    if(different)rows[2]=different;
-  }
+  const rows=commanderForYouLead();
   if(!rows.length)return "";
-  return '<section class="home-discover" aria-labelledby="home-discover-title"><h2 class="vh2" id="home-discover-title">Discover commanders</h2>'+
-    '<p class="home-discover-note">Find a new deck idea. <a class="link" href="#/cards/commanders">Explore Commanders '+m.next+'</a></p><ul class="home-commander-grid">'+rows.map(row=>{
+  return '<section class="home-discover" aria-labelledby="home-discover-title"><h2 class="vh2" id="home-discover-title">Discover Commanders</h2>'+
+    '<p class="home-discover-note">Find a new deck idea. <a class="link" href="#/cards/commanders?view=for-you">Explore Commanders '+m.next+'</a></p><ul class="home-commander-grid">'+rows.map(row=>{
       const card=row.card,key=commanderDetailKey(card),label=commanderSamples.find(([id])=>id===card.s)?.[1]||commanderLabel(row);
       return '<li><button type="button" data-a="commander-discover-detail" data-key="'+o(key)+'">'+be(card,{source:commanderCardArt(card),decorative:true})+
-        '<b>'+o(card.n)+'</b><small>'+o(row.similar?commanderLabel(row):label)+'</small></button>'+commanderBuildButton(card,key)+'</li>';
+        '<b>'+o(card.n)+'</b><small>'+o(row.personalized||row.different?commanderLabel(row):label)+'</small></button></li>';
     }).join("")+'</ul></section>';
 }
 function homeComingSoon(){
   if(!G||G.error)return "";
   const next=magicNextFeaturedRelease(true);
   if(!next)return "";
-  return '<section class="home-coming magic-screen" aria-labelledby="home-coming-title"><h2 class="vh2" id="home-coming-title"><span class="home-coming-label">'+releaseCalendarClock+'Coming soon</span> <a class="link" href="#/new">View New Releases '+m.next+'</a></h2>'+
+  return '<section class="home-coming magic-screen" aria-labelledby="home-coming-title"><h2 class="vh2" id="home-coming-title"><span class="home-coming-label">'+releaseCalendarClock+'Coming Soon</span> <a class="link" href="#/new">View New Releases '+m.next+'</a></h2>'+
     magicFeaturedRelease(next,{home:true})+'</section>';
 }
 function feedAlternateThumbnail(card){
@@ -11403,7 +11513,7 @@ function warmDirectoryThumbnails(view,urgent){
     return;
   }
   const cards=view==="upcoming"?Ma():lo().slice(0,8);
-  cards.slice(0,12).forEach((card,index)=>{
+  cards.slice(0,6).forEach((card,index)=>{
     const thumbnail=feedThumbnail(card);
     if(thumbnail)bn(thumbnail,urgent&&index<6).catch(()=>{
       const alternate=feedAlternateThumbnail(card);
@@ -11416,9 +11526,13 @@ function isToolsRoute(){return ["tools","scan","rules","ask","stack"].includes(M
 function warmCardFeedArt(){
   if(isToolsRoute()||navigator.connection?.saveData)return;
   const active=h.prefs.cxView||"released";
+  if(M.base==="cards"){
+    // Commanders warms only the top visible leads in its own binder.
+    if(M.id!=="commanders")warmDirectoryThumbnails(active,true);
+    return;
+  }
   // Preview rows can start without waiting for deck-fit sorting or the rest of the feed.
   warmDirectoryThumbnails("upcoming",true);
-  if(M.base==="cards"&&active!=="upcoming")warmDirectoryThumbnails(active,true);
   const rest=()=>{
     if(isToolsRoute())return;
     warmDirectoryThumbnails("released",false);
@@ -11434,6 +11548,10 @@ document.addEventListener("focusin",warmDirectoryIntent);
 function warmDirectoryIntent(event){
   const tab=event.target.closest?.('[data-a="cxv"]');
   if(tab&&!tab.contains(event.relatedTarget))warmDirectoryThumbnails(tab.dataset.v,true);
+  // No catalog request from Home: just decode the first three exact local leads.
+  const link=event.target.closest?.('a[href="#/cards/commanders?view=for-you"]');
+  if(link&&!link.contains(event.relatedTarget)&&!navigator.connection?.saveData&&typeof commanderForYouLead==="function")
+    Zn(commanderForYouLead().slice(0,3).map(row=>directoryCommanderArtwork(row.card)).filter(Boolean),true);
 }
 document.addEventListener("error",event=>{
   const image=event.target;
@@ -11595,13 +11713,24 @@ function directoryPrintingActions(row){
   if(row.targets.size===1)return '<a class="btn directory-printing-target" href="'+o(newPrintingDeckLink(row,row.targets.values().next().value))+'">View printing in deck '+m.next+'</a>';
   return '<button type="button" class="btn directory-printing-target" data-a="printing-decks" data-set="'+o(row.set)+'" data-cn="'+o(row.cn)+'">Choose deck for printing '+m.next+'</button>';
 }
+function directoryCommanderArtwork(card){
+  return commanderBundledArtwork(card)||searchCardThumbnail(card);
+}
+function directoryCommanderNote(row){
+  const label=commanderLabel(row);
+  if(row.eligibility==="preview")return row.roles.slice(0,2).join(" · ");
+  if(row.eligibility==="optional-pair"&&row.roles.length)return row.roles[0]+" · Optional pair";
+  return /^Shared tribe/i.test(label)?row.roles.slice(0,2).join(" · "):label;
+}
 function directoryCard(card,list,matches=[],index=0,printing=null,recommended=false,options={}){
+  const commanderRow=options.commander;
   const magicPreview=options.magicPreview===true,magicPrinting=options.magicPrinting===true;
   const exact=printing?directoryPrintingCard(printing):card;
-  const url=printing?newPrintingRemoteThumbnail(printing):feedThumbnail(exact)||searchCardThumbnail(exact);
-  const fallback=printing?directoryPrintingArtwork(printing):feedAlternateThumbnail(exact);
-  const key=exact.sid||exact.set+"/"+exact.cn+":"+exact.s;
-  if(magicPreview)magicPreviewExactCards.set(key,exact);
+  const url=commanderRow?directoryCommanderArtwork(exact):printing?newPrintingRemoteThumbnail(printing):feedThumbnail(exact)||searchCardThumbnail(exact);
+  const fallback=commanderRow?feedThumbnail(exact):printing?directoryPrintingArtwork(printing):feedAlternateThumbnail(exact);
+  const key=commanderRow?commanderDetailKey(exact):exact.sid||exact.set+"/"+exact.cn+":"+exact.s;
+  if(commanderRow){/* commanderDetailKey records the exact printing */}
+  else if(magicPreview)magicPreviewExactCards.set(key,exact);
   else if(magicPrinting)magicPrintingExactCards.set(key,exact);
   else Et.exactCards.set(key,exact);
   const large=printing?directoryPrintingArtwork(printing):releaseViewerArt(exact);
@@ -11621,13 +11750,15 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const subtitle=[date?"Releases "+date:"",!exact.preview&&finish,language].filter(Boolean).join(" · ");
   const edition=[magicPreview?set:directoryMetadataText(exact.setName)||set,collector?"#"+collector:""].filter(Boolean).join(" · ");
   const match=matches[0];
-  const fit=match?'<span class="card-fit-line"><em class="fits1">Could fit '+o(match.deck.name.split(/[:,]/)[0])+'</em>'+(matches.length>1?'<span class="card-fit-count">+'+(matches.length-1)+' more</span>':"")+'</span>':"";
-  const printMeta=[(printing||magicPreview)&&set&&collector&&set+" #"+collector,!exact.preview&&finish,language].filter(Boolean).join(" · ");
+  const commanderNote=commanderRow?directoryCommanderNote(commanderRow):"";
+  const fit=commanderNote?'<small class="directory-commander-note">'+o(commanderNote)+'</small>':
+    match?'<span class="card-fit-line"><em class="fits1">Could fit '+o(match.deck.name.split(/[:,]/)[0])+'</em>'+(matches.length>1?'<span class="card-fit-count">+'+(matches.length-1)+' more</span>':"")+'</span>':"";
+  const printMeta=[(printing||magicPreview||commanderRow)&&set&&collector&&set+" #"+collector,!exact.preview&&finish,language].filter(Boolean).join(" · ");
   const printLabel=printMeta?'<small class="directory-print-id">'+o(printMeta)+'</small>':"";
   const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(directoryLegalityText(exact))+'</small>'+(subtitle?'<small>'+o(subtitle)+'</small>':"")+fit+
   '</span>':'<span class="directory-card-name">'+title+'</span>'+printLabel+fit;
   const price=magicPreview?"":'<span class="directory-price">'+(exact.preview?'<small class="directory-preview">Preview</small>':livePriceMarkup(exact,null,exact.fin?.[0],{directory:true}))+'</span>';
-  const attr='data-cxpick="'+o(exact.s)+'" '+(magicPreview?'data-magic-preview-exact':magicPrinting?'data-magic-printing-exact':'data-directory-exact')+'="'+o(key)+'"';
+  const attr=commanderRow?'data-a="commander-discover-detail" data-key="'+o(key)+'"':'data-cxpick="'+o(exact.s)+'" '+(magicPreview?'data-magic-preview-exact':magicPrinting?'data-magic-printing-exact':'data-directory-exact')+'="'+o(key)+'"';
   const body='<span class="directory-card-art">'+image+'</span>'+caption+price;
   const action='<button type="button" class="directory-card frow" '+attr+'>'+body+'</button>';
   const enlarge=magicPreview&&large&&url?'<button type="button" class="directory-enlarge" data-a="directory-enlarge" aria-label="Enlarge '+o(exact.n)+' artwork"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg></button>':"";
@@ -11831,10 +11962,24 @@ function homeDeckEvidence(card,deck,cards){
   return kaaliaPayloadEvidence(card,deck,text);
 }
 function homeDiscoveryDecks(){
-  return discoveryDecks().filter(({deck,run})=>!["sample","test","showcase"].includes(deck.kind)&&!!run.inputsKey);
+  return discoveryDecks().filter(({deck,run})=>!["sample","test","showcase"].includes(deck.kind)&&!!run.inputsKey).map(entry=>{
+    const {deck}=entry,adopted=new Set();
+    const slugs=[...(deck.cmd||[]),...Object.keys(deck.cards||{}).filter(key=>deck.cards[key]>0)];
+    for(const slug of slugs)for(const key of commanderIdentityKeys(ee(slug)||{s:slug}))adopted.add(key);
+    return {...entry,adopted};
+  });
 }
 function homeDiscoveryMatches(card,decks=homeDiscoveryDecks()){
-  return De(card,decks,{homeReveal:true}).filter(({deck})=>!deck.cards[card.s]&&!deck.cmd.includes(card.s));
+  const keys=commanderIdentityKeys(card);
+  return De(card,decks.filter(entry=>!keys.some(key=>entry.adopted.has(key))),{homeReveal:true});
+}
+function homeFitTeaser(fit){
+  const reason=directoryFitReason(fit.why);
+  const sentences=reason.match(/[^.!?]+(?:[.!?](?=\s|$)|$)/g)?.map(sentence=>sentence.trim()).filter(Boolean)||[];
+  const commanders=(fit.deck.cmd||[]).map(slug=>ee(slug)?.n).filter(Boolean).map(name=>name.toLowerCase());
+  return sentences.find(sentence=>commanders.some(name=>sentence.toLowerCase().includes(name)))||
+    sentences.find(sentence=>/\b(?:whenever|when|can|while|each time|by|if|because)\b/i.test(sentence))||
+    sentences[0]||reason;
 }
 function Xd(){
   if(!G){Aa();return ""}
@@ -11867,12 +12012,12 @@ function Xd(){
     return picked.length===3;
   });
   if(!picked.length)return "";
-  const heading='<h2 class="vh2" id="home-fits-title">New for your decks <a class="link" href="#/cards">Browse cards '+m.next+'</a></h2>';
+  const heading='<h2 class="vh2" id="home-fits-title">New for Your Decks <a class="link" href="#/cards">Browse cards '+m.next+'</a></h2>';
   return '<section class="home-fits magic-screen" aria-labelledby="home-fits-title">'+heading+'<ul class="home-fit-list">'+picked.map(({card,fit})=>{
     const key=card.sid||card.set+"/"+card.cn+":"+card.s;
     homeExactCards.set(key,card);
     const strategy=directoryCardStrategy(card);
-    const reason=directoryFitReason(fit.why);
+    const reason=homeFitTeaser(fit);
     const status=card.preview?"Preview · "+Ot(card.released):"Recently released";
     return '<li><button class="home-fit-card" type="button" data-cxpick="'+o(card.s)+'" data-home-exact="'+o(key)+'">'+
       be(card,{source:feedThumbnail(card),decorative:true})+'<span><b>'+o(card.n)+'</b><small>'+o(status)+'</small>'+
