@@ -1,3 +1,25 @@
+## Rules & Format Intelligence: official source observation
+
+This increment extends the existing six-hour rules-data job with a separate,
+versioned format-observation receipt. It fingerprints Wizards' official
+announcement links, Commander rules/brackets/Game Changer reference, B&R
+sections and Comprehensive Rules index. A changed or newly observed source is
+evidence for review, not a rule or effective date. Unavailable/changing source
+layouts keep their last verified fingerprint and verification timestamp. Existing
+rules.json/status.json, guided interaction hash gates and product/card feeds
+retain their prior behavior. The initial checked-in observation is the
+pre-announcement comparison baseline, not a shipped rules version. No shell,
+legality, scoring or deck data changes.
+
+The new receipt is not an active rules registry. Next: confirm an official
+effective change, capture explicit event provenance and section-level deltas,
+then build a validated versioned format snapshot and migrate consumers in a
+separate reviewed increment. Existing Scryfall catalog and Wizards comprehensive
+rules synchronization remain authoritative for their established lanes; do not
+introduce a competing publishing job. A workflow PR or passing parser alone
+does not prove scheduled publication: verify the exact rules-data commit,
+run/receipt, and any downstream consumer adoption separately.
+
 ## Finish the paired Directory category rails and match count
 
 `work/directory-fit-count` replaces the boxed number beside Fits my decks with a quiet inline count. The accessible name explains that the count is cards, not the separate selection count of decks. Cards and Commanders now share one secondary rail style instead of letting the old Cards-only transparent border and legacy type override compete. Keep the existing layout, artwork, search, grid and query paths. Availability, matching, filter state, browsing categories and deck selection remain unchanged. Verify the real count with a saved analyzed fixture on both mobile browser engines.

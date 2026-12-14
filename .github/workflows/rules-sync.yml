@@ -10,6 +10,9 @@ on:
       - .github/workflows/rules-sync.yml
       - scripts/refresh-rules.py
       - scripts/rules-sync-status.py
+      - scripts/observe-format-sources.py
+      - tests/format-source-observation.test.py
+      - docs/format-observation-baseline.json
       - rules-interactions.js
 
 permissions:
@@ -25,6 +28,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: Check read-only format source observation
+        run: python3 tests/format-source-observation.test.py
       - name: Validate and publish the rules snapshot
         run: |
           set -euo pipefail
@@ -33,9 +38,13 @@ jobs:
           snapshot="$RUNNER_TEMP/rules.json"
           baseline="$RUNNER_TEMP/previous-rules.json"
           parents=()
+          previous_format="$RUNNER_TEMP/previous-format-observation.json"
           if [ -n "$previous" ]; then
             git fetch --depth=1 origin "$previous"
             git show "$previous:rules.json" > "$baseline"
+            if git cat-file -e "$previous:format-observation.json"; then
+              git show "$previous:format-observation.json" > "$previous_format"
+            fi
             parents=(-p "$previous")
           else
             cp rules5.json "$baseline"
@@ -44,9 +53,15 @@ jobs:
           python3 scripts/refresh-rules.py "$snapshot" --previous "$baseline"
           status="$RUNNER_TEMP/rules-status.json"
           python3 scripts/rules-sync-status.py "$snapshot" "$status" rules-interactions.js
+          if [ ! -f "$previous_format" ]; then
+            cp docs/format-observation-baseline.json "$previous_format"
+          fi
+          format="$RUNNER_TEMP/format-observation.json"
+          python3 scripts/observe-format-sources.py "$format" --previous "$previous_format"
+          format_blob="$(git hash-object -w "$format")"
           blob="$(git hash-object -w "$snapshot")"
           status_blob="$(git hash-object -w "$status")"
-          tree="$(printf '100644 blob %s\trules.json\n100644 blob %s\tstatus.json\n' "$blob" "$status_blob" | git mktree)"
+          tree="$(printf '100644 blob %s\tformat-observation.json\n100644 blob %s\trules.json\n100644 blob %s\tstatus.json\n' "$format_blob" "$blob" "$status_blob" | git mktree)"
           git config user.name 'evercraft-rules-sync[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           commit="$(git commit-tree "$tree" "${parents[@]}" -m 'Refresh official Magic rules')"
