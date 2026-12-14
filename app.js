@@ -3027,10 +3027,10 @@ document.addEventListener("pointerdown",event=>{
   const link=event.target.closest?.('a[href^="#/"]');
   const [,route,id]=(link?.getAttribute("href")||"").split("/");
   if(route==="cards"||route==="new")Xr();
-  if(Object.hasOwn(discoveryBanners,route)){
-    const art=discoveryBanners[route];
-    const size=innerWidth*(devicePixelRatio||1)>896?1672:896;
-    Zn(["img/evercraft-"+art+"-banner-"+size+".webp"],true);
+  const banner=discoveryBanners[route];
+  if(banner){
+    const width=Math.min(innerWidth,720);
+    Zn([discoveryBannerPath(banner,width*(devicePixelRatio||1)>896?banner.width:896)],true);
   }
   const deck=h.decks[id];
   if(deck&&route==="deck"){
@@ -3038,15 +3038,26 @@ document.addEventListener("pointerdown",event=>{
     Zn([cover,deckCommanderImage(deck)],true);
   }
 },{passive:true});
-const discoveryBanners=Object.freeze({decks:"library",cards:"directory",new:"magic"});
+const discoveryBanners=Object.freeze({
+  decks:{slug:"golden-athenaeum",width:1672,height:941},
+  cards:{slug:"forgotten-realm",width:1448,height:1086},
+  new:{slug:"voyager",width:1672,height:941}
+});
+const discoveryBannerPath=(art,size)=>"img/approved-artwork/"+art.slug+"-"+size+".webp";
 function primaryArtwork(route,style,decor=""){
   const selected=discoveryBanners[route],home=route==="home";
-  const small=selected?"img/evercraft-"+selected+"-banner-896.webp":home?"img/home-citadel.webp":"img/deck-library.webp";
-  const variants=selected?' srcset="'+small+' 896w, img/evercraft-'+selected+'-banner-1672.webp 1672w" sizes="100vw"':"";
-  const klass=selected?" discovery-banner-image":home?" home-masthead-art":" tools-masthead-art";
-  const size=route==="tools"?'1536" height="512':'1672" height="941';
-  return '<div class="primary-artwork '+style+'" aria-hidden="true"><img class="primary-artwork-image'+klass+'" src="'+small+'"'+variants+
-    ' width="'+size+'" alt="" decoding="async" fetchpriority="high">'+decor+'</div>';
+  if(selected){
+    const small=discoveryBannerPath(selected,896);
+    return '<div class="primary-artwork approved-primary-art '+style+'" aria-hidden="true"><div class="approved-art-plane">'+
+      '<img class="primary-artwork-image discovery-banner-image" src="'+small+'" srcset="'+small+' 896w, '+
+      discoveryBannerPath(selected,selected.width)+' '+selected.width+'w" sizes="(min-width:720px) 720px, 100vw" width="'+selected.width+
+      '" height="'+selected.height+'" alt="" decoding="sync" fetchpriority="high"></div></div>';
+  }
+  const small=home?"img/home-citadel.webp":"img/deck-library.webp";
+  const klass=home?" home-masthead-art":" tools-masthead-art";
+  const size=home?'1672" height="941':'1536" height="512';
+  return '<div class="primary-artwork '+style+'" aria-hidden="true"><img class="primary-artwork-image'+klass+'" src="'+small+
+    '" width="'+size+'" alt="" decoding="async" fetchpriority="high">'+decor+'</div>';
 }
 // A first offline visit can still use the cached mobile rendition if the
 // browser initially selects the high-density asset from srcset.

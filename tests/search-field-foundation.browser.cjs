@@ -31,7 +31,8 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
     };
     return {offsets:[position(w),position(el),position(icon)],focus:el===document.activeElement,
       font:field.fontSize,border:outer.borderColor,width:outer.borderWidth,style:outer.outlineStyle,
-      fill:outer.backgroundColor,material:outer.backgroundImage,
+      fill:outer.backgroundColor,material:outer.backgroundImage,radius:outer.borderRadius,
+      placeholder:getComputedStyle(el,"::placeholder").color,
       color:outer.outlineColor,outerWidth:outer.outlineWidth,inner:outline(local!==w?inner:field),
       iconCenter:position(icon)[1]+position(icon)[3]/2,
       inputCenter:position(el)[1]+position(el)[3]/2};
@@ -52,9 +53,12 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
     assert.equal(after.border,before.border,"The charcoal border does not brighten on touch");
     assert.equal(after.width,before.width);
     assert.deepEqual([after.fill,after.material],[before.fill,before.material],"Normal focus does not alter the surface's optical treatment");
-    const skin=[after.fill,after.material,after.border,after.width];
+    const skin=[after.fill,after.material,after.border,after.width,after.radius,after.placeholder];
+    assert.deepEqual([after.fill,after.border,after.width,after.radius,after.placeholder],
+      ["rgba(16, 18, 20, 0.76)","rgba(255, 255, 255, 0.13)","1px","14px","rgb(197, 200, 208)"],
+      "Historical New Releases skin must match across existing search controls");
     if(!benchmark)benchmark=skin;
-    else assert.deepEqual(skin,benchmark,"The installed field reuses Directory's exact painted skin");
+    else assert.deepEqual(skin,benchmark,"The installed field reuses New Releases' exact historical painted skin");
     assert(Math.abs(after.inputCenter-after.iconCenter)<1,"Search icon and field share a centerline");
     await page.keyboard.type("Sol");
     assert.equal(await input.inputValue(),"Sol");

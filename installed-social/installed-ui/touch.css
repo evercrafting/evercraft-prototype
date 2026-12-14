@@ -94,7 +94,6 @@
 #staging-friends .social-shell li:nth-child(n) .social-avatar,
 #staging-friends .social-shell .social-profile .social-avatar{background:#39393d;color:#eee;border:0}
 #staging-friends .social-shell .social-group-pane fieldset input{accent-color:#eee}
-#staging-friends .social-shell .social-connect-lookup input,
 #staging-friends .chat-sheet .chat-settings :is(select,input:not([type=checkbox])){border:0;background:#2a2a2d;color:#fafafa;box-shadow:none}
 #staging-friends .social-shell .social-friend-request-preference input:checked{background:#606065;border-color:#777}
 #staging-friends .social-shell .social-inbox-unread-dot{background:white}
