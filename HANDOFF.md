@@ -1,3 +1,7 @@
+## Keep Commander Discovery and Decklist on #454
+
+Repeat upgrade, shell and phone checks against #454. Prior Social acceptance and release holds still apply.
+
 ## Social compatibility with #453
 
 Preserve all five artwork captions, Library behavior and the new foreground navigation. Continue testing both phone profiles, the exact installed shell and rollback. Existing release holds and service switches remain unchanged.
@@ -95,6 +99,29 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Apply one graphite field to every Decklist category
+
+`work/decklist-graphite-viewer-final` fixes #438's sparse-section gradients
+and mismatched Tokens grid without replacing the card renderer. Commander,
+Planeswalker, ordinary cards, and Tokens inherit continuous graphite, the
+same gridded dimensions and subtle inward edges. Only Decklist owns this
+field; other browsing surfaces keep existing tokens and navigation.
+Deck construction continues to use the same validator: the upper count no
+longer repeats in a full warning panel, and other real issues remain
+keyboard-discoverable. Add Cards uses the same edge and search paint without
+sampling separate per-control backdrop filters; the regular viewer retains
+one isolated material layer and the exact shared full-screen handoff.
+
+Verify the normal Decklist path on virtual mobile Chromium and WebKit with
+actual selected foil and token images, view and toggle tests, stored data
+and validation/Undo regressions. Use the existing installed shell exact
+upgrade and rollback before release, and verify public Pages bytes afterward.
+Physical devices remain separate evidence.
+
+## Discover commanders from Home and Card Directory
+
+The single Cards/Commanders mode shares the existing catalog, filter, viewer and deck creator. Home links straight into it and excludes your current commanders by Oracle identity. See [Commander Discovery acceptance](docs/COMMANDER-DISCOVERY-ACCEPTANCE.md) for rules, date and personalization boundaries, and release verification.
 
 ## Keep Personal Library covers and search stable
 
