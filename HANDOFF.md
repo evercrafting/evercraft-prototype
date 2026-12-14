@@ -1,3 +1,7 @@
+## Keep primary entry motion on #464
+
+Repeat upgrade, shell and phone checks against #464. Prior Social acceptance and release holds still apply.
+
 ## Resolve notification grouping against the live row
 
 The earlier check read a detached row during a refresh. Use the live ancestor locator and keep exact today and earlier values. Both phone profiles passed including animated avatars. Only the fixture and handoff changed. Keep the existing authorization hold and verify on devices.
@@ -119,6 +123,10 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Refine primary entry motion and quiet the Home recommendation shelf
+
+`work/primary-entry-polish` reuses the [shared caption and motion standard](docs/TYPOGRAPHY-MOTION.md). All five exact image assets and the 3:2 hero stay intact. Titles get one readable entrance on real destination visits; browsing changes, overlay returns and resumed reads do not animate. Home renders an existing card row for one match or the artwork grid for several, keeps the honest deck-fit and essential warning, and leaves full evidence in the existing card details. Explore, analysis, validation and storage are unchanged. Verify both mobile engines and exact same-profile worker rollback before Pages.
 
 ## Complete the Upgrades pagination direction cues
 

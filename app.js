@@ -3004,6 +3004,7 @@ textMotionPreference.addEventListener("change",event=>{
 const uiMotion=Object.freeze({
   text:{duration:370,easing:"cubic-bezier(.25,.55,.3,1)"},
   contextTitle:{duration:280,from:.82},
+  primaryTitle:{duration:300,from:.9,rise:true},
   releaseEyebrow:{duration:340,from:.45},
   homeGreeting:{duration:380,easing:"cubic-bezier(.32,0,.32,1)"},
   sheetExit:{duration:210,easing:"cubic-bezier(.24,.7,.28,1)",fill:"both"},
@@ -3022,28 +3023,6 @@ function revealText(element,{from=.15,delay=0,rise=false,offsetX=0,duration=uiMo
   animation.id="evercraft-text-reveal";
   textReveals.set(element,animation);
 }
-function replayGreetingOnReturn(greeting,replay){
-  var screen=greeting?.closest(".screen");
-  if(!screen)return;
-  function greetingIsAboveViewport(){
-    var bar=screen.previousElementSibling;
-    var top=Math.max(screen.getBoundingClientRect().top,bar?.classList.contains("bar")?bar.getBoundingClientRect().bottom:0);
-    return greeting.getBoundingClientRect().bottom<=top;
-  }
-
-  var last=screen.scrollTop,away=greetingIsAboveViewport();
-  screen.addEventListener("scroll",function(){
-    var top=screen.scrollTop;
-    var scrolledUp=top<last;
-    last=top;
-    if(greetingIsAboveViewport()){
-      away=true;
-    }else if(away&&scrolledUp){
-      away=false;
-      replay();
-    }
-  },{passive:true});
-}
 function revealHomeCopy(copy){
   const greeting=copy.querySelector("#greet");
   if(!greeting?.animate||textMotionPreference.matches||document.hidden)return;
@@ -3056,36 +3035,8 @@ function revealHomeCopy(copy){
   animation.id="evercraft-text-reveal";
   textReveals.set(greeting,animation);
 }
-function playHomeIntro(){
-  if(document.hidden)return;
-  const copy=Bt.querySelector(".home-masthead .hello[data-home-intro]");
-  if(!copy)return;
-  // The heading is already readable; only the personalized greeting enters.
-  revealHomeCopy(copy);
-  copy.removeAttribute("data-home-intro");
-}
-document.addEventListener("visibilitychange",function(){
-  if(M.base!=="home")return;
-  if(document.hidden){
-    const greeting=Bt.querySelector(".home-masthead .hello");
-    if(greeting?.closest("main.screen")?.scrollTop<=1)greeting.setAttribute("data-home-intro","");
-  }else{
-    requestAnimationFrame(playHomeIntro);
-  }
-});
-function presentHomeGreeting(){
-  const greeting=Bt.querySelector("#greet");
-  const copy=greeting?.closest(".hello");
-  if(!copy)return;
-  replayGreetingOnReturn(greeting,()=>{
-    if(copy.hasAttribute("data-home-intro"))playHomeIntro();
-    else revealHomeCopy(copy);
-  });
-  requestAnimationFrame(playHomeIntro);
-}
 Me.home=function(){
   scheduleHomeGreeting();
-  presentHomeGreeting();
   updateHomeCardFeed();
   refreshHomeReleases();
 };
@@ -3093,13 +3044,18 @@ function deckLibraryDisplayName(){
   const name=ni();
   return name ? name+"’s" : "Your";
 }
-function revealLibraryTitle(title){
-  revealText(title?.querySelector(".deck-library-display-name"),{from:.55,offsetX:-8});
+// Gn calls this only after a normalized destination change and scroll restore.
+// In-screen renders, overlay closure and visibility changes never re-enter.
+function revealPrimaryDestination(route,restoredScroll){
+  if(restoredScroll>1||textMotionPreference.matches||document.hidden)return;
+  const banner=Bt.querySelector("main.primary-five > .primary-five-banner");
+  const heading=banner?.querySelector(route==="decks"?".deck-library-label":".primary-banner-caption h1");
+  if(!heading)return;
+  revealText(heading,uiMotion.primaryTitle);
+  if(route==="home")revealHomeCopy(heading.parentElement);
+  else if(route==="decks")revealText(banner.querySelector(".deck-library-display-name"),{from:.55,offsetX:-8});
+  else if(route==="new")revealText(banner.querySelector(".magic-kicker"),{...uiMotion.releaseEyebrow,rise:true});
 }
-Me.decks=function(){
-  const title=Bt.querySelector("#deck-library-title");
-  replayGreetingOnReturn(title,()=>revealLibraryTitle(title));
-};
 function renderRecentDeck(deck) {
   var cover = deckTileCoverSource(deck);
   var showcase = deck.kind === "showcase";
@@ -3119,7 +3075,7 @@ function vc(){
   const decks=Object.values(h.decks).filter(deck=>!["sample","test","showcase"].includes(deck.kind));
   const recent=decks.filter(deck=>Number.isFinite(deck.opened)&&deck.opened>0).sort((a,b)=>b.opened-a.opened||a.id.localeCompare(b.id));
   const featured=recent.shift();
-  const caption='<div class="hello primary-banner-caption"'+(document.querySelector(".hello:not([data-home-intro]) #greet")?"":" data-home-intro")+'><p class="eyebrow" id="greet"><span id="home-greeting-time">'+o(mc())+'</span> <span id="home-greeting-name">'+o(ni())+'</span></p><h1 id="home-title">Home</h1></div>';
+  const caption='<div class="hello primary-banner-caption"><p class="eyebrow" id="greet"><span id="home-greeting-time">'+o(mc())+'</span> <span id="home-greeting-name">'+o(ni())+'</span></p><h1 id="home-title">Home</h1></div>';
   return ae({})+'<main class="screen home-page primary-five">'+primaryArtwork("home","home-original-art home-masthead",caption)+
     (!decks.length?'<section class="home-onboarding" aria-label="Get started"><button class="btn pri" data-a="newdeck">'+m.plus+'Create a deck</button><button class="btn" data-a="import">'+m.imp+'Import a deck</button></section>':"")+
     (featured?'<section aria-label="Last Opened"><p class="resume-l"><i style="background:'+qs(featured)+'"></i>Last Opened</p>'+ca(featured,{lead:true,resume:true})+'</section>':"")+
@@ -10962,21 +10918,23 @@ I.cxfitall=function(){if(!h.prefs.cxFitExcluded?.length)return;h.prefs.cxFitExcl
 function directoryCardStrategy(card){
   const rule=(card.ot||"").replace(/\([^)]*\)/g,"");
   let roles=upgradeRoleEvidence(card).slice(0,3);
-  let limit="",summary="";
+  let limit="",summary="",shortWarning="";
   if(/another nontoken creature dies while you.re the monarch, you may pay 1 life\. If you do, create a Treasure token/i.test(rule)){
     roles=["conditional Treasure production","repeatable creature removal"];
     summary="Can make Treasures and remove creatures.";
     limit="Token deaths don’t qualify. You must be the monarch and pay 1 life for each Treasure.";
+    shortWarning="Requires the monarch";
   }else if(/draw a card for each sin counter[^.]*you lose 1 life for each card in your hand/i.test(rule)){
     roles=["repeatable card draw"];
     summary="A conditional draw engine.";
     limit="After drawing, lose 1 life for every card in your hand.";
+    shortWarning="Life loss scales with hand size";
   }else if(/whenever a player loses life during your turn[^.]*create[^.]*Zombie creature tokens/i.test(rule)&&/only once each turn/i.test(rule)&&/tapped/i.test(rule)){
     roles=["Zombie token production"];
     summary="Makes Zombie tokens when a player loses life.";
     limit="The trigger is limited to once each turn, on your turn. The Zombies enter tapped.";
   }
-  return {roles,limit,summary};
+  return {roles,limit,summary,shortWarning};
 }
 function directoryStrategyMarkup({roles,limit}){
   return (roles.length?'<p><b>Role:</b> '+o(ne(roles))+'.</p>':"")+
@@ -12007,14 +11965,6 @@ function homeDiscoveryMatches(card,decks=homeDiscoveryDecks()){
   const keys=commanderIdentityKeys(card);
   return De(card,decks.filter(entry=>!keys.some(key=>entry.adopted.has(key))),{homeReveal:true});
 }
-function homeFitTeaser(fit){
-  const reason=directoryFitReason(fit.why);
-  const sentences=reason.match(/[^.!?]+(?:[.!?](?=\s|$)|$)/g)?.map(sentence=>sentence.trim()).filter(Boolean)||[];
-  const commanders=(fit.deck.cmd||[]).map(slug=>ee(slug)?.n).filter(Boolean).map(name=>name.toLowerCase());
-  return sentences.find(sentence=>commanders.some(name=>sentence.toLowerCase().includes(name)))||
-    sentences.find(sentence=>/\b(?:whenever|when|can|while|each time|by|if|because)\b/i.test(sentence))||
-    sentences[0]||reason;
-}
 function Xd(){
   if(!G){Aa();return ""}
   if(G.error)return "";
@@ -12047,16 +11997,18 @@ function Xd(){
   });
   if(!picked.length)return "";
   const heading='<h2 class="vh2" id="home-fits-title">New for Your Decks <a class="link" href="#/cards">Browse cards '+m.next+'</a></h2>';
-  return '<section class="home-fits magic-screen" aria-labelledby="home-fits-title">'+heading+'<ul class="home-fit-list">'+picked.map(({card,fit})=>{
+  return '<section class="home-fits magic-screen" aria-labelledby="home-fits-title">'+heading+'<ul class="home-fit-list'+(picked.length>1?" directory-grid home-fit-grid":"")+'">'+picked.map(({card,fit})=>{
     const key=card.sid||card.set+"/"+card.cn+":"+card.s;
     homeExactCards.set(key,card);
     const strategy=directoryCardStrategy(card);
-    const reason=homeFitTeaser(fit);
+    const role=strategy.roles[0];
+    const label=role?role[0].toUpperCase()+role.slice(1):"";
     const status=card.preview?"Preview · "+Ot(card.released):"Recently released";
     return '<li><button class="home-fit-card" type="button" data-cxpick="'+o(card.s)+'" data-home-exact="'+o(key)+'">'+
       be(card,{source:feedThumbnail(card),decorative:true})+'<span><b>'+o(card.n)+'</b><small>'+o(status)+'</small>'+
-      '<strong>Potential fit for '+o(fit.deck.name)+'</strong><span>'+o(reason)+'</span>'+
-      (strategy.limit?'<small>Trade-off: '+o(strategy.limit)+'</small>':"")+'</span></button>'+
+      '<strong>Potential fit for '+o(fit.deck.name)+'</strong>'+
+      (label?'<span>'+o(label)+'</span>':"")+
+      (strategy.shortWarning?'<small class="home-fit-warning">'+o(strategy.shortWarning)+'</small>':"")+'</span></button>'+
       (card.preview&&card.feedId?releaseReminder({id:card.feedId,n:card.n},card.released):"")+'</li>';
   }).join("")+'</ul></section>';
 }
@@ -13036,15 +12988,6 @@ function au(){
       '<div class="magic-product-grid">'+rows.map(item=>render(item,index++)).join("")+'</div></div>').join("")+'</section>').join("");
 }
 function animateSectionTitle(){
-  if(M.base==="new"){
-    revealText(Bt.querySelector(".magic-original-art .magic-kicker"),{...uiMotion.releaseEyebrow,rise:true});
-    return;
-  }
-  if(M.base==="decks"){
-    revealLibraryTitle(Bt.querySelector("#deck-library-title"));
-    revealText(Bt.querySelector(".deck-library-count"),{from:.78,rise:true});
-    return;
-  }
   const title=Bt.querySelector(".bar:has(+ .tool-workspace) .bar-title");
   revealText(title,{...uiMotion.contextTitle});
 }
@@ -16449,9 +16392,8 @@ function releaseScreenEffects(){
   disconnectSynergyArt=null;
   if(M.base!=="home")clearTimeout(scheduleHomeGreeting.timer);
 }
-function H(e){var t=re(),titleEntry=(M.base==="new"&&!Bt.querySelector("main.magic-screen"))||
-  (M.base==="decks"&&!Bt.querySelector("#deck-library-title"))||
-  (["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base));Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base]()),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;if(e.base!==M.base||e.id!==M.id)caesarChat?.close();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
+const primaryCaptionRoutes=new Set(["home","decks","tools","cards","new"]);
+function H(e){var t=re(),titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base]()),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;const primaryEntry=e.base!==M.base&&primaryCaptionRoutes.has(e.base);if(e.base!==M.base||e.id!==M.id)caesarChat?.close();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
   if(e.base==="play"&&E)syncPlaytestDeck();
   H(!1);
   if(et[e.base]){
@@ -16471,7 +16413,7 @@ function H(e){var t=re(),titleEntry=(M.base==="new"&&!Bt.querySelector("main.mag
     else setTimeout(warm,180);
   }
   Aa();
-  var s=e.base==="list"&&b.scroll["list"+e.id]||e.base==="new"&&!e.q.release&&b.scroll[magicScrollKey(e.id,e.q)]||e.base==="home"&&b.scroll.home||0;if(ve(s),e.anchor){var i=document.getElementById(e.anchor);i&&ve(i.getBoundingClientRect().top+re()-70)}e.base==="upgrades"&&Y.focus&&Pu(Y.focus)  }settleViewerRoute();if(retiringViewer&&location.hash===retiringViewer.from)return;
+  var s=e.base==="list"&&b.scroll["list"+e.id]||e.base==="new"&&!e.q.release&&b.scroll[magicScrollKey(e.id,e.q)]||e.base==="home"&&b.scroll.home||0;ve(s);if(primaryEntry&&!e.anchor&&!e.q.release)revealPrimaryDestination(e.base,s);if(e.anchor){var i=document.getElementById(e.anchor);i&&ve(i.getBoundingClientRect().top+re()-70)}e.base==="upgrades"&&Y.focus&&Pu(Y.focus)  }settleViewerRoute();if(retiringViewer&&location.hash===retiringViewer.from)return;
   e.card&&($(e.card)||e.base==="upgrades"&&L.ctx?.synergy?.some(name=>synergyCard(name).s===e.card))&&et[e.base]?(document.querySelector(".viewer")||(b.scroll[M.base]=re()),Ji(M.base,e.card),e.q.print&&!document.querySelector(".sheet")&&setTimeout(function(){if(M.base===e.base&&b.id===e.id&&L.list[L.i]?.s===e.card)Qi(e.card,e.q.set&&e.q.cn?{set:e.q.set,cn:e.q.cn,finish:e.q.finish}:null)},60)):document.querySelector(".viewer")&&Rd()}window.addEventListener("hashchange",function(event){if(consumesSharedViewerPop(event))return;pendingCardOpen=null;decklistRemovalClosing=false;Gn();refreshInboxBell()});function Pu(e){var t=pt();if(!(!t||!t.valid)){var n=(t.feed||[]).concat(t.list).filter(function(r){return r.inC.s===e})[0];if(!n){A("That swap isn\u2019t in this deck\u2019s current upgrades.",!1);return}Y.batch=[n.out.s+">"+n.inC.s],H(!0);var a=document.getElementById("batch");a&&setTimeout(function(){ve(a.getBoundingClientRect().top+re()-80)},30)}}var Lt=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault(),Lt=e}),window.addEventListener("appinstalled",function(){Lt=null,confirmSuccess("EverCraft installed")});function Qo(){return window.matchMedia&&matchMedia("(display-mode: standalone)").matches||navigator.standalone===!0}function Ru(){var e=navigator.userAgent;return/iPhone|iPad|iPod/.test(e)||/Macintosh/.test(e)&&navigator.maxTouchPoints>1?"ios":/Android/.test(e)?"android":"desktop"}function Nu(){ct();var e=Ru(),t=e==="ios"&&!/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent),n=e==="ios"?t?["Tap the <b>\u22EF</b> button in Safari\u2019s toolbar, then <b>Share</b>. (On iOS 18 and earlier, tap <b>Share</b> directly.)","Scroll down and tap <b>Add to Home Screen</b>.","Make sure <b>Open as Web App</b> is on.","Tap <b>Add</b>. Evercraft opens full screen from your Home Screen."]:["Open this page in <b>Safari</b>: other iPhone browsers can\u2019t always add a full-screen web app.","In Safari tap <b>\u22EF</b>, then <b>Share</b> \u2192 <b>Add to Home Screen</b>.","Turn on <b>Open as Web App</b>, then tap <b>Add</b>."]:e==="android"?["Tap <b>Install EverCraft</b> below if it appears.","Otherwise open Chrome\u2019s <b>\u22EE</b> menu and tap <b>Add to Home screen</b>, then <b>Install</b>. (Recent Chrome labels it <b>Install and create shortcut</b>.)","Evercraft opens from its own icon, without the browser bar."]:["In Chrome or Edge, use <b>Install EverCraft</b> below or the install icon in the address bar.","In Safari on a Mac, choose <b>File \u2192 Add to Dock</b>.","Firefox on desktop doesn\u2019t install web apps."];le('<div class="pk-head"><div><h3>Install EverCraft</h3><small>'+(e==="ios"?"iPhone":e==="android"?"Android":"Desktop")+' \xB7 free, no app store needed</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><ol class="isteps">'+n.map(function(a){return"<li>"+a+"</li>"}).join("")+"</ol>"+(Lt?'<button class="btn pri" data-a="bip" style="width:100%;margin-top:12px">'+m.install+"Install EverCraft</button>":"")+'<p class="credit" style="margin-top:10px">Your decks stay in this browser. A Home Screen installation may have separate storage. Keep the original app and back up your decks before switching.</p>',"picker")}if("serviceWorker" in navigator&&location.protocol!=="file:"){
   const registerShell=()=>navigator.serviceWorker.register("sw.js").catch(()=>recordDiagnostic("update.registration-failed"));
   let reconnectCheck;
