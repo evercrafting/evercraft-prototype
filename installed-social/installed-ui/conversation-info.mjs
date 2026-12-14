@@ -224,7 +224,7 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
   }
   // Reuse the same current server window for group search and link browsing.
   // Only one authorized page is retained. A change of view aborts its request.
-  function historyPager(root){
+  function historyPager(root,resetPage){
     const nav=el(root,'div','hub-history');
     let page,cursor,pending,direction,loading=false,selecting=false,disposed=false,intent=0;
     const active=()=>!disposed&&!signal.aborted&&sheet.open&&nav.isConnected;
@@ -257,6 +257,7 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
       if(background&&(pending||selecting))return;
       if(!background){
         intent++;
+        resetPage?.();
         if(target)direction=target.before===undefined?next:previous;
       }
       pending?.abort();pending=null;
@@ -412,17 +413,28 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
       },'hub-tab');
       tab.setAttribute('aria-pressed',String(key===category));
     }
-    if(older?.page)history=historyPager(root);
+    const batch=30;
+    let limit=batch;
+    if(older?.page)history=historyPager(root,()=>{limit=batch;});
     watchAttachments();
     const list=el(root,'div','hub-results');
     const tiles=new Map(),cards=new Map();
-    function linkList(){
+    // Do not build every card or start every local artwork decode on open.
+    // Focus the first new source action, never an external destination.
+    const more=button(root,'More links',()=>{
+      const start=limit;
+      limit+=batch;
+      linkList(start);
+    },'hub-load');
+    function linkList(start){
       const focused=document.activeElement;
       const row=list.contains(focused)?focused.closest('.hub-source'):null;
       const index=row?Array.prototype.indexOf.call(list.children,row):-1;
       const keep=new Set();
-      for(const [id,item] of [...(history?.entries()??getRecords())].reverse()){
+      let hasMore=false;
+      messages:for(const [id,item] of [...(history?.entries()??getRecords())].reverse()){
         for(const url of links(plainBody(item.body))){
+          if(keep.size===limit){hasMore=true;break messages;}
           const key=JSON.stringify([id,url]);
           keep.add(key);
           let card=cards.get(key);
@@ -441,6 +453,15 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
         }
       }
       reconcile(list,cards,keep);
+      if(more.hidden===hasMore)more.hidden=!hasMore;
+      if(start!==undefined){
+        const first=list.children[start];
+        first?.querySelector('.hub-origin')?.focus({preventScroll:true});
+        first?.scrollIntoView({block:'nearest'});
+      }else if(focused===more&&!hasMore&&sheet.open){
+        const last=list.children[keep.size-1]?.querySelector('.hub-origin');
+        (last||(group?back:tabs.querySelector('[aria-pressed=true]'))).focus({preventScroll:true});
+      }
       if(index>=0&&sheet.open&&document.activeElement!==focused){
         // Never redirect keyboard activation to an unrelated external URL.
         const adjacent=list.children[Math.min(index,keep.size-1)]?.querySelector('.hub-origin');
@@ -507,7 +528,7 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
     redraw=()=>{
       history?.sync();
       if(showing!==category){
-        showing=category;
+        showing=category;limit=batch;more.hidden=true;
         tiles.clear();cards.clear();list.replaceChildren();
         list.className='hub-results '+(category==='Links'?'hub-links':category==='Media'?'hub-media-grid':'hub-files');
       }

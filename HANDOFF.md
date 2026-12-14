@@ -1,3 +1,9 @@
+## #386 — open dense link galleries in smaller batches
+
+In both direct and group details, the Links gallery initially mounts 30 cards. More links reuses the existing rows and brings the first new View message action into view. It does not focus or fetch the external URL. Switching categories or choosing another group history page resets the batch size.
+
+Chromium and WebKit with EVERCRAFT_LINK_BATCH=1 in tests/installed-group-dm.browser.cjs measured 270 initial gallery descendants instead of 576 for 64 links. Both engines reached all 64 destinations without a preview request and opened the original message. EVERCRAFT_LINK_PREVIEWS=1 passed with cached catalogue artwork. Sixty regressions, both Home Screen security profiles, cache recovery and the #383 upgrade and rollback drills passed. Protected pairing, device checks and separate intake remain open per Release Desk 7694912417.
+
 ## #386 — recover a stalled voice preview
 
 In the isolated voice module, a pending decoder previously left the composer on Preparing audio indefinitely. Retry now reuses the in-memory clip after a ten-second timeout without reopening the microphone. Late decoding cannot add a second preview. A playback resume pending for five seconds now requires a fresh tap and cannot start audio later on its own.

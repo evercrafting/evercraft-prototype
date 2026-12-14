@@ -658,6 +658,9 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const forwardPreview=process.env.EVERCRAFT_FORWARD_PREVIEW==='1';
   if(forwardPreview)messages[0].body=fullMessage;
   if(liveLinks)messages[0].body=pair;
+  const manyLinks=process.env.EVERCRAFT_LINK_BATCH==='1';
+  const bundle=i=>Array.from({length:16},(_,j)=>'https://example.org/game/'+(i*16+j)).join(' ');
+  if(manyLinks)for(let i=0;i<4;i++)messages[i].body=bundle(i);
   const previewRequests=[];
   if(linkPreviews){
     messages[0].body=wrapped;
@@ -1569,6 +1572,48 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       await capture(user,kind+'-search-empty');
     }
     assert(outcomes.every(result=>result.retained&&result.restored));
+    return;
+  }
+  if(manyLinks){
+    const requests=[];
+    for(const [user,kind] of [[b,'group'],[a,'direct']]){
+      user.p.on('request',r=>{if(r.url().startsWith('https://example.org/'))requests.push(r.url());});
+      if(user===a){
+        for(let i=0;i<4;i++)dmRows.unshift({...dmRows.at(-1),id:id(410+i),body:bundle(i),sent_at:'2026-12-07T04:1'+i+':00.000Z'});
+        await a.screen.getByRole('button',{name:'All group chats'}).tap();
+        await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(a.screen);
+      }
+      await user.screen.locator(".social-thread a.chat-link-card,.social-group-log a.chat-link-card").first().waitFor();
+      await details(user);await hub(user,'Media, links and files');
+      if(user===a)await hub(user,'Links');
+      const cards=user.screen.locator('.hub-source');
+      await cards.first().waitFor();
+      const initial=await cards.count();
+      console.log(kind,'initial',initial,'elements',await user.screen.locator('.hub-links *').count());
+      await capture(user,kind+'-initial');
+      if(process.env.EVERCRAFT_LINK_MEASURE==='1')continue;
+      assert.equal(initial,30);
+      const first=await cards.first().elementHandle();
+      const more=user.screen.getByRole('button',{name:'More links',exact:true});
+      for(const [start,end] of [[30,60],[60,64]]){
+        await more.scrollIntoViewIfNeeded();
+        await more.tap();
+        assert.equal(await cards.count(),end);
+        assert(await cards.nth(start).locator('.hub-origin').evaluate(el=>{
+          const box=el.getBoundingClientRect();
+          return el===document.activeElement&&box.top>=0&&box.bottom<=innerHeight+1;
+        }));
+        assert(await first.evaluate(el=>el.isConnected));
+        await capture(user,kind+'-batch-'+end);
+      }
+      assert(await more.isHidden());
+      assert.equal(new Set(await cards.locator('a').evaluateAll(nodes=>nodes.map(n=>n.href))).size,64);
+      await cards.last().locator('.hub-origin').tap();
+      await user.screen.locator('.conversation-info[open]').waitFor({state:'hidden'});
+      console.log(kind,'all 64 unique links reached, original opened');
+    }
+    assert.deepEqual(requests,[]);
     return;
   }
   if(liveLinks){
