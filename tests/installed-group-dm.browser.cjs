@@ -28,6 +28,7 @@ const panCheck=process.env.EVERCRAFT_PAN==='1';
 const queuedRead=process.env.EVERCRAFT_QUEUED_READ==='1';
 const confirmedMarks=[];
 const rotation=process.env.EVERCRAFT_ROTATION==='1'||process.env.EVERCRAFT_RESUME==='1';
+const historyFocus=process.env.EVERCRAFT_HISTORY_FOCUS==='1';
 const manyGroups=process.env.EVERCRAFT_GROUP_INBOX==='1';
 let shifted=false,missingGroup=false;
 let created=false,active=false, backlog=false, marked=0, messages=[],calls=[];
@@ -217,6 +218,13 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     case 'group.accept':
       assert.equal(viewer,friend);assert.equal(p.invite_id,invite);active=true;data=group;
       messages=Array.from({length:queuedRead||panCheck?3:24},(_,i)=>({seq:24-i,author:owner,body:searchClusters&&i===2?clusterMessage:rotation?'Round '+(24-i)+' — I can bring the spare commander decks. Is everyone still meeting at the store before the first game?':'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
+      if(historyFocus){
+        backlog=true;
+        messages=Array.from({length:65},(_,i)=>({
+          seq:229-i*2,author:owner,body:'Unread '+(229-i*2),sent_at:'2026-12-07T04:00:00.000Z'
+        }));
+        messages[1].body+=' https://example.org/agenda';
+      }
       break;
     case 'group.members':if(!current)return unavailable();data=[owner,...(active?[friend]:[])].map(user_id=>({user_id,display_name:names[user_id]}));break;
     case 'group.read':if(!current||revokeHistory&&p.before!==undefined)return unavailable();
@@ -1084,6 +1092,45 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     if(await user.screen.getByRole('button',{name:'Back to details'}).isVisible())await hub(user,'Back to details');
     await hub(user,'Done');
   };
+  if(historyFocus){
+    const outcomes=[];
+    const log=b.screen.locator('.social-group-log');
+    await log.getByText('Unread 101',{exact:true}).waitFor();
+    for(const section of ['Search','Media, links and files']){
+      await details(b);await hub(b,section);
+      const pager=b.screen.locator('.hub-history');
+      const newer=pager.getByRole('button',{name:'Newer'});
+      const current=pager.getByRole('button',{name:'Current'});
+      const match=b.screen.locator(section==='Search'?'.hub-matches .hub-result':'.hub-source');
+      if(section==='Search')await b.screen.locator('input.hub-search').fill('Unread 229');
+      // Cancelling a page request in the same task must leave no pending result.
+      const cancelled=await newer.evaluate(node=>{
+        node.focus();node.click();
+        const guarded=node.getAttribute('aria-disabled')==='true'&&document.activeElement===node;
+        node.click();
+        node.parentElement.querySelectorAll('button')[1].click();
+        return guarded&&!node.hasAttribute('aria-disabled')&&document.activeElement===node;
+      });
+      assert(cancelled);
+      await newer.focus();
+      await newer.press('ArrowRight');
+      await newer.press('Enter');
+      await match.waitFor();
+      const focused=node=>node===document.activeElement&&getComputedStyle(node).outlineStyle==='solid';
+      const advanced=await current.evaluate(focused);
+      await capture(b,section==='Search'?'search-page':'links-page');
+      await current.focus();await current.press('Enter');
+      await match.waitFor({state:'detached'});
+      const returned=await newer.evaluate(focused);
+      outcomes.push({section,advanced,returned});
+      console.log('History focus',JSON.stringify(outcomes.at(-1)));
+      await done(b);
+      assert.equal(await log.getByText('Unread 229',{exact:true}).count(),0);
+      assert.equal(marked,0);
+    }
+    assert(outcomes.every(x=>x.advanced&&x.returned));
+    return;
+  }
   if(searchClusters){
     const hits=[];
     for(const [user,kind] of [[b,'group'],[a,'direct']]){

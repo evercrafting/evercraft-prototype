@@ -1,3 +1,7 @@
+## Keep keyboard focus when paging through group history
+
+On work/social-conversation-state (#386), Search and Links lost focus after Newer and again on Current. The shared pager now keeps the active key target during reads, guards repeated activation, supports cancellation and moves focus to a usable control at a page boundary. EVERCRAFT_HISTORY_FOCUS=1 with tests/installed-group-dm.browser.cjs reproduced both failures and verified visible keyboard focus in Chromium and WebKit. The 65-message fixture kept the current timeline and read cursor unchanged. Verify physical keyboard and paired authorization on the existing release route. No service or review change.
+
 ## Preserve the independent status sampler on #474
 
 Repeat cached upgrade, security, status edge and Social checks. Keep the existing review holds and verify the native status edge on the installed iPhone.

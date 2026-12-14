@@ -224,7 +224,7 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
   // Only one authorized page is retained. A change of view aborts its request.
   function historyPager(root){
     const nav=el(root,'div','hub-history');
-    let page,cursor,pending,selecting=false,disposed=false,intent=0;
+    let page,cursor,pending,direction,loading=false,selecting=false,disposed=false,intent=0;
     const active=()=>!disposed&&!signal.aborted&&sheet.open&&nav.isConnected;
     const entries=()=>page?.entries??getRecords();
     const previous=button(nav,'Earlier',()=>read({before:Number(entries().keys().next().value)}),'hub-step','back');
@@ -234,16 +234,31 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
     note.setAttribute('role','status');
     function sync(){
       const range=page??older.bounds();
-      previous.disabled=!!pending||!range.earlier;
-      next.disabled=!!pending||!range.newer;
-      home.disabled=!page&&!pending;
-      nav.hidden=!page&&!pending&&!range.earlier&&!range.newer;
+      const focused=document.activeElement;
+      // A refresh must not disable the control under the keyboard user.
+      // For an explicit read, prevent repeats without blurring the trigger.
+      for(const [step,available] of [[previous,range.earlier],[next,range.newer]]){
+        step.disabled=!available;
+        if(loading&&available)step.setAttribute('aria-disabled','true');
+        else step.removeAttribute('aria-disabled');
+      }
+      home.disabled=!page&&!loading;
+      nav.hidden=!page&&!loading&&!range.earlier&&!range.newer;
+      if(nav.contains(focused)&&focused.disabled&&sheet.open){
+        const target=[home,direction,previous,next].find(step=>step&&!step.disabled);
+        (target||back).focus({preventScroll:true});
+      }
       note.hidden=!note.textContent;
     }
     async function read(target,background=false){
-      if(!active()||background&&(pending||selecting))return;
-      if(!background)intent++;
+      if(!active()||target&&loading)return;
+      if(background&&(pending||selecting))return;
+      if(!background){
+        intent++;
+        if(target)direction=target.before===undefined?next:previous;
+      }
       pending?.abort();pending=null;
+      loading=!!target&&!background;
       if(!target){page=cursor=null;note.textContent='';sheet.scrollTop=0;redraw();return;}
       const request=pending=new AbortController();
       if(!background)note.textContent='Loading messages…';
@@ -261,7 +276,7 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
         if(!active()||pending!==request)return;
         page=cursor=null;note.textContent='Messages unavailable. Returned to the current conversation.';
       }finally{
-        if(active()&&pending===request){pending=null;redraw();}
+        if(active()&&pending===request){pending=null;loading=false;redraw();}
       }
     }
     async function select(id,button){
@@ -270,6 +285,7 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
         const expected=page.entries.get(id);
         if(!expected)return;
         pending?.abort();pending=null;selecting=true;
+        if(loading){loading=false;note.textContent='';sync();}
         const selection=++intent;
         const valid=()=>active()&&selection===intent&&page?.entries.get(id)===expected&&button.isConnected;
         let found=false;
