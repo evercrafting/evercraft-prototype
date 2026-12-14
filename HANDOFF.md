@@ -1,3 +1,7 @@
+## Unify Analysis and Upgrades readiness
+
+On exact #467, the shared graphite readiness surface displays the real current card count, legality requirements, known effective lands and MDFC split. Draft edits and invalid lists link to the same Decklist rather than enabling analysis; pending/retry states use the existing manual analyzer and preserve last good results. Historical runs remain inspectable without resurfacing old swaps as current. Both workspaces use the existing sharp contextual header and dock, with attribution, pricing and browser-storage details in About & Credits. Score art, math, model, legality, swaps and persistence contracts are unchanged. Verify the dedicated virtual Chromium/WebKit readiness fixture, keyboard focus, package pins and same-profile PWA rollback before serialized Pages publication.
+
 ## Start the primary captions only when the visible shell is ready
 
 `work/primary-entry-readiness` preserves the shared [type and motion contract](docs/TYPOGRAPHY-MOTION.md), five source paintings, and signature Explore/Score. Existing auth status no longer changes page geometry. Local font, decoded hero and visible same-origin cover prepare only the visual entrance; the actual application stays interactive. Warm resume and abandoned attempts do not replay. Mobile Chromium/WebKit held-asset, interruption, fallback, reduced-motion, installed offline reopen and same-profile rollback checks are separate from physical-device acceptance.
