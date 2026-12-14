@@ -121,8 +121,12 @@ async function main(){
       latest=null;
       await page.clock.setFixedTime(new Date((await page.evaluate(()=>Date.now()))+7*3600000));
       await page.evaluate(()=>dispatchEvent(new Event("online")));
-      await value.getByText(/estimated or last known/).waitFor();
+      await value.locator('dd[title*="estimated or last known"]').waitFor();
+      assert.equal(await value.getByText(/estimated or last known/).count(),0,"estimated usage isn't a separate Decklist line");
       await expectText(value.locator("dd").first(),"$1,573.70");
+      await go("#/deck/coverlive");
+      await page.locator("#deck-overview-price-note").getByText(/estimated or last known/).waitFor();
+      await go("#/list/coverlive");
       await page.locator("#g-sol-ring button.open").tap();
       await dialog.getByRole("button",{name:/Change printing/}).tap();
       await page.locator('[data-pid="'+alt.id+'"]').tap();

@@ -1,3 +1,15 @@
+## Refine Decklist header statistics and completed Deck Composition
+
+`work/deck-summary-refinement` removes only the Decklist statistics frame and separators, keeps three equal columns, count validation colors, and the existing compact MDFC split. Estimated/last-known details remain available in the established pricing details and accessible price description, rather than as a separate visible Decklist line. The completed Analysis composition preserves the same six measurements and card galleries, with a neutral two-column grid, 1px borders/seams, clear summary labels, probability context and matched expandable controls. No changes to score, analysis, legality, pricing calculations, art, navigation or account data. Verify both phone browser profiles, normal pricing updates, statistics, expansion state, deployed asset versions and worker rollback.
+
+## Avoid a redundant route-entry scroll read
+
+`work/route-scroll-pacing` retains scroll reads for explicit in-place redraw preservation, but does not re-read the outgoing main scroll pane on a real route entry after the router already captured it. Navigation still restores each supported offset and anchors through the established scroll owner. Test repeated primary navigation, preserved Home and deck position, and overlay return rather than using an approximate scroll variable. This is a small measured layout-work reduction, not a claim of sustained native frame rate.
+
+## Stabilize frame work and recover interrupted card artwork
+
+`work/render-pacing-recovery` bounds repeated frame work without changing visual design. The shared scanner observes its existing CSS frame size and no longer reads layout on every decoded camera frame; it retains the current preview crop, buffer budget, source-change guard and track lifecycle. Explore reads geometry before applying changed styles, preserving its approved motion and placement. The enlarged viewer retries a failed speculative neighbor once on a real swipe while retaining the previous exact image until the requested one can be decoded. Validate the original affected entry points, repeated interactions, exact artwork and service-worker offline upgrade/rollback. Keep physical Apple Home Screen blur, native camera behavior and sustained handset frame pacing separate from virtual evidence.
+
 ## Keep the enlarged preview backdrop and primary artwork steady
 
 `work/steady-preview-art` keeps the Directory and New Releases fullscreen matte opaque until the existing decoded-card handoff, and keeps the matte opaque when any card is zoomed. Card movement, focus, printing selection, swipe history, prices and saved data retain their existing contracts. Primary-page idle warmup selects and decodes the same viewport/DPR rendition as the visible banner, one route at a time after the active image, without blocking route rendering. No artwork, shell geometry, status-edge sampler or native blur policy changes.
