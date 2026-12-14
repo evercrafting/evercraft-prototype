@@ -1,3 +1,7 @@
+## Preserve the independent status sampler on #474
+
+Repeat cached upgrade, security, status edge and Social checks. Keep the existing review holds and verify the native status edge on the installed iPhone.
+
 ## Keep the opt-in foreground comparison on #472
 
 Repeat upgrade, shell and phone checks against #472. Prior Social acceptance and release holds still apply.
@@ -183,6 +187,10 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Restore one stable sample for the installed iPhone status edge
+
+The existing status sample could disappear on routes without a primary bar, and its conditional overlay z-order lost to the higher-specificity base selector. The initial HTML now owns a single always-present installed-iPhone sample with no DOM paint, touch handling or safe-area/layout effects. Keep the original stylesheet bytes for old worker cache misses; the additive `status-sampler-v1.css` is integrity-pinned. See [native status edge](docs/UPPER-NAVIGATION.md). This repairs the site-side sampling issue, not Apple's native compositor: physical Home Screen checks are still needed. No viewport/status meta, gesture, design, account or deck changes.
 
 ## Prepare the installed-iPhone foreground comparison only
 

@@ -26,18 +26,24 @@ These tokens name the existing bands rather than renumbering them. They are not 
 | Plane | Existing order | Ownership |
 | --- | ---: | --- |
 | App content and artwork | normal flow | Only the scroll pane; no new stacking context |
-| Navigation material / normal status sampler | 19 | Inert background paint / native status sampling |
+| Navigation material | 19 | Inert app background paint, not the native status edge |
 | Navigation controls | 20 | Sharp foreground; temporary independent keyboard paint only |
 | Dock | 45 | Existing deck/primary dock, no geometry change |
 | Card viewer / Add Cards | 60 / 65 | Existing gesture and history owners |
 | Sheet scrim / sheet | 70 / 71 | Direct-body siblings in that order |
 | Drawer scrim / drawer | 90 / 91 | Existing drawer focus and swipe owner |
 | Scanner | 95 | Existing camera owner |
-| Enlarged viewer / overlay status sampler | 1000 / 1100 | Existing fullscreen gesture plane / inert sampler |
+| Enlarged viewer / native status sampler | 1000 / 1100 | Existing fullscreen gesture plane / permanent installed-iPhone sample, no DOM paint or input |
 | Native modal | browser top layer | User-agent ownership, not numerically reordered |
 
 The foreground row and the dedicated material behind a sheet use local layer tokens, not these global bands. A local negative material index must remain inside its existing fixed/stacking parent; it is not a global portal.
 
+
+## Native installed-iPhone status edge
+
+An independent empty first-body box declares a solid charcoal color for native WebKit status sampling. It is fixed at the top center boundary, full viewport width, 12 CSS px tall, and never visible to pointer hit testing. Clipping its background to empty text means it paints no app pixels. Keep it present from the initial HTML through route/overlay transitions; do not attach it to a frosted header or a portal, add clearance, or turn it into a safe-area owner. Ordinary tabs and Android do not enable it. Native top-layer dialogs remain browser-owned.
+
+WebKit chooses a solid scroll-edge extension only when the installed shell exposes a covered top inset. App CSS cannot force that native setting, nor read whether an existing icon retained a deprecated installation-time setting. Keep `viewport-fit=cover`, the absent default status-style override, and the existing visual viewport/keyboard policy. Actual installed-iPhone validation remains separate from virtual edge-hit and screenshot assertions.
 
 ## Shared dismissible header
 
