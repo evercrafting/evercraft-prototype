@@ -68,6 +68,10 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     await page.getByRole("button",{name:"Continue with Google"}).waitFor();
     await page.getByRole("button",{name:"Continue with Discord"}).waitFor();
     await page.getByRole("button",{name:"Continue as guest"}).waitFor();
+    const brand=page.getByRole("img",{name:"EverCraft",exact:true});
+    await brand.waitFor();
+    await brand.locator("img[src$='evercraft-wordmark-ivory.svg']").evaluate(img=>img.decode());
+    assert.equal(await brand.locator("img[src$='evercraft-icon-small-red.svg']").count(),1);
     assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),null);
    }
    assert.equal(starts,0,"Opening a link must not initiate an OAuth transaction");
