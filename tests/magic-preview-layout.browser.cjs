@@ -32,12 +32,12 @@ async function check(engine,device,width){
     assert.deepEqual(order,[["Nauctis: The Sunken Realm","2027-02-05",1],["Marvel: Darkhold Destiny","2027-04-09",1]]);
     const previewRows=page.locator(".magic-preview-results [data-release-id]");
     assert.equal(await previewRows.count(),8);
+    assert.equal(await page.locator(".magic-section-title").evaluate(el=>getComputedStyle(el).textTransform),"none");
+    const previewTotal=Number(await page.locator(".magic-section-title .n").textContent());
     await page.getByRole("link",{name:"See all revealed cards"}).tap();
     await page.waitForURL("**/previews?all=1");
-    await page.getByRole("button",{name:"Load more",exact:true}).waitFor();
-    assert.equal(await previewRows.count(),18);
-    await page.getByRole("button",{name:"Load more",exact:true}).tap();
-    assert.ok(await previewRows.count()>18);
+    await page.waitForFunction(total=>document.querySelectorAll(".magic-preview-results [data-release-id]").length===Math.min(total,18),previewTotal);
+    assert.equal(await page.getByRole("button",{name:"Load more",exact:true}).count(),previewTotal>18?1:0);
     await page.goBack();
     await page.getByRole("link",{name:"See all revealed cards"}).waitFor();
     assert.equal(await previewRows.count(),8);
@@ -102,6 +102,29 @@ async function check(engine,device,width){
     await page.getByRole("tab",{name:"Commander Precons"}).tap();
     await page.locator(".precon-release").first().waitFor();
     assert.equal(await page.getByRole("button",{name:/Preview (grid|list) view/}).count(),0);
+    // Isolated synthetic editorial feed: all production URLs are still intercepted.
+    const seed=feed.previews.find(row=>row.card.n==="Gargantos, the Endbringer");
+    const extras=Array.from({length:22},(_,i)=>({...seed,id:"qa:pagination:"+i,
+      card:{...seed.card,s:"ecpaginator"+i,n:"QA Pagination "+i,oid:"qa-paginate-"+i,cn:"900"+i,sid:null}}));
+    const synthetic={...feed,previews:[...feed.previews,...extras]};
+    await context.route(url=>url.origin===new URL(base).origin&&url.pathname.endsWith("/feed5.json"),route=>route.fulfill({json:synthetic}));
+    const extraPage=await context.newPage();
+    await extraPage.clock.setFixedTime(new Date("2026-12-13T17:00:00Z"));
+    await extraPage.goto(base+"#/new/previews",{waitUntil:"domcontentloaded"});
+    const all=extraPage.getByRole("link",{name:"See all revealed cards"});
+    await all.waitFor();
+    const fixtureTotal=Number(await extraPage.locator(".magic-section-title .n").textContent());
+    assert.ok(fixtureTotal>36,"the synthetic feed must exercise two page increments");
+    await all.tap();
+    const next=extraPage.getByRole("button",{name:"Load more",exact:true});
+    await next.waitFor();
+    const rendered=extraPage.locator(".magic-preview-results [data-release-id]");
+    assert.equal(await rendered.count(),18);
+    await next.tap();
+    assert.equal(await rendered.count(),36);
+    await next.tap();
+    assert.equal(await rendered.count(),fixtureTotal);
+    assert.equal(await next.count(),0);
     assert.deepEqual(errors,[]);
     console.log(engine.name(),width,"Home menu, expansion chronology/date, true three-column geometry, exact detail/art, reminder persistence, and non-overlay browsing PASS");
   }finally{await browser.close()}
