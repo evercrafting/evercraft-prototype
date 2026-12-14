@@ -1,3 +1,7 @@
+## Prepare the installed-iPhone foreground comparison only
+
+`work/foreground-device-probe` is a reversible, standalone-only A/B/C/D measurement candidate based on exact Pages #470. No default design or data behavior change, no telemetry, and no claim that native iPhone blur is fixed. See [diagnostic capture sequence](docs/FOREGROUND-IPHONE-PROBE.md). Verify actual candidate assets/controlling worker, handset screenshots and one comparable condition before deciding any permanent correction. Keep the Pages release serial and do not clear owner data.
+
 ## Unify Analysis and Upgrades readiness
 
 On the exact overlay integration tree, the shared graphite readiness surface displays the real current card count, legality requirements, known effective lands and MDFC split. Draft edits and invalid lists link to the same Decklist rather than enabling analysis; pending/retry states use the existing manual analyzer and preserve last good results. Historical runs remain inspectable without resurfacing old swaps as current. Both workspaces use the existing sharp contextual header and dock, with attribution, pricing and browser-storage details in About & Credits. Score art, math, model, legality, swaps and persistence contracts are unchanged. Verify the dedicated virtual Chromium/WebKit readiness fixture, keyboard focus, package pins and same-profile PWA rollback before serialized Pages publication.
