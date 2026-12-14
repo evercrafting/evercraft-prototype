@@ -75,6 +75,9 @@
   & .hub-step:nth-child(2){background:#282829}
   & .hub-step:last-child{flex-direction:row-reverse}
   & .hub-step .hub-icon svg{width:16px}
+  & .hub-change-note:empty{margin:0;position:absolute}
+  & .hub-panel button.hub-remove{color:#ff8585;font-weight:600;background:#29292b;border-radius:24px}
+  & .hub-panel button.hub-remove:active{background:#39393b}
   & .hub-excerpt{min-width:0;padding:0 14px;background:#242425;border-radius:16px}
   & .hub-excerpt button.hub-expand{font-weight:600;color:#dedee2}
   & .hub-excerpt .hub-preview{margin:0 0 12px;font-size:15px;line-height:1.4;unicode-bidi:plaintext}

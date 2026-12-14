@@ -718,13 +718,8 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
   function identify(id,key,labels){
     viewer=id;thread=key;names=labels;void refresh();
   }
-  const forward=panel('Forward text');
-  let source;
-  function clearForward(){source?.observer?.disconnect();source=null;forward.replaceChildren();}
-  async function chooseRecipient(id,item){
-    source={item,id};
-    const value=plainBody(item.body);
-    const card=el(forward,'div','hub-excerpt');
+  function messageExcerpt(parent,value,action){
+    const card=el(parent,'div','hub-excerpt');
     const toggle=button(card,'Show full message',()=>{
       const expanded=preview.classList.toggle('is-expanded');
       toggle.setAttribute('aria-expanded',String(expanded));
@@ -736,11 +731,19 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
     const measure=()=>{
       if(!preview.classList.contains('is-expanded'))toggle.hidden=preview.scrollHeight<=preview.clientHeight+1;
     };
+    action.observer=new ResizeObserver(measure);
+    action.observer.observe(preview);
+    return preview;
+  }
+  const forward=panel('Forward text');
+  let source;
+  function clearForward(){source?.observer?.disconnect();source=null;forward.replaceChildren();}
+  async function chooseRecipient(id,item){
+    source={item,id};
+    const value=plainBody(item.body);
+    const preview=messageExcerpt(forward,value,source);
     const status=el(forward,'p','','Loading friends…');status.setAttribute('role','status');
     sheet.showModal();go('Forward text');
-    measure();
-    source.observer=new ResizeObserver(measure);
-    source.observer.observe(preview);
     const valid=()=>!signal.aborted&&sheet.open&&source?.item===item&&forward.contains(preview)&&getRecords().get(id)?.body===item.body;
     try{
       const recipients=await forwarding.friends();
@@ -792,6 +795,7 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
   }
   let revision;
   function clearRevision(){
+    revision?.observer?.disconnect();
     revision?.page.replaceChildren();
     revision=null;
   }
@@ -805,17 +809,21 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
     let field;
     if(remove){
       el(page,'p','','Remove this message for everyone? This cannot be undone.');
-      el(page,'p','hub-preview',value);
+      messageExcerpt(page,value,active);
     }else{
       field=el(page,'textarea','hub-editor');
       field.setAttribute('aria-label','Message text');
       field.rows=4;field.maxLength=2000-prefix.length;field.value=value;
     }
-    const note=el(page,'p','');note.setAttribute('role','status');
+    const note=el(page,'p','hub-change-note');note.setAttribute('role','status');
+    const edited=()=>{
+      const text=field.value.trim();
+      return text.length>0&&text!==value.trim();
+    };
     const submit=button(page,remove?'Remove for everyone':'Save changes',async()=>{
       if(revision!==active||submit.disabled||signal.aborted)return;
       const body=remove?null:prefix+field.value.trim();
-      if(!remove&&(!field.value.trim()||body===item.body)){
+      if(!remove&&!edited()){
         note.textContent='Enter new message text.';return;
       }
       const payload={kind:group?'group':'direct',thread,target:id,expected:item.body};
@@ -832,7 +840,11 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
         submit.disabled=false;
         if(field)field.disabled=false;
       }
-    },'hub-load');
+    },remove?'hub-load hub-remove':'hub-load hub-send');
+    if(field){
+      submit.disabled=!edited();
+      field.oninput=()=>{submit.disabled=!edited();};
+    }
     button(page,'Cancel',()=>sheet.close(),'hub-text');
     sheet.showModal();go(label);field?.focus({preventScroll:true});
   }

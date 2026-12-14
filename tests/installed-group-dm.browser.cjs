@@ -13,6 +13,8 @@ const gif=Buffer.from('R0lGODlhIAAgAPAAAIfO6wAAACH5BAAAAAAALAAAAAAgACAAAAIehI+py
 const earlierGif=Buffer.from(gif);
 earlierGif.set([237,174,103],13);
 const testVotes=process.env.EVERCRAFT_REACTION_FIXTURE==='1';
+const fullMessage='Friday game plan. '+('Bring a deck and a spare playmat. '.repeat(33))+'See you at the table.';
+const revisionPreview=process.env.EVERCRAFT_REVISION_PREVIEW==='1';
 const testText=process.env.EVERCRAFT_TEXT_FIXTURE==='1';
 const testPins=process.env.EVERCRAFT_PINS_FIXTURE==='1';
 const sharedPins=new Map(), deliveryAttempts=new Map();
@@ -227,7 +229,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     case 'group.create':assert.equal(viewer,owner);assert.deepEqual(p.peers,[friend]);assert.equal(p.title,list.title);created=true;data=group;break;
     case 'group.accept':
       assert.equal(viewer,friend);assert.equal(p.invite_id,invite);active=true;data=group;
-      messages=Array.from({length:queuedRead||panCheck?3:24},(_,i)=>({seq:24-i,author:owner,body:searchClusters&&i===2?clusterMessage:rotation?'Round '+(24-i)+' — I can bring the spare commander decks. Is everyone still meeting at the store before the first game?':'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
+      messages=Array.from({length:queuedRead||panCheck?3:24},(_,i)=>({seq:24-i,author:owner,body:revisionPreview&&i===0?fullMessage:searchClusters&&i===2?clusterMessage:rotation?'Round '+(24-i)+' — I can bring the spare commander decks. Is everyone still meeting at the store before the first game?':'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
       if(historyFocus){
         backlog=true;
         messages=Array.from({length:65},(_,i)=>({
@@ -648,7 +650,6 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     messages[1].body='Agenda draft';
   }
   const forwardPreview=process.env.EVERCRAFT_FORWARD_PREVIEW==='1';
-  const fullMessage='Friday game plan. '+('Bring a deck and a spare playmat. '.repeat(33))+'See you at the table.';
   if(forwardPreview)messages[0].body=fullMessage;
   if(liveLinks)messages[0].body=pair;
   if(linkPreviews)messages[0].body=wrapped;
@@ -1284,6 +1285,61 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       results.push(label.includes(end)&&fits&&focus==='Back to details');
     }
     assert(results.every(Boolean),'show the mute date and keep keyboard focus when a mute expires');
+    return;
+  }
+  if(revisionPreview){
+    assert(testText);
+    const results=[];
+    for(const kind of ['group','direct']){
+      if(kind==='direct'){
+        dmRows.unshift({...dmRows.at(-1),sender:owner,id:id(480),body:fullMessage,sent_at:'2026-12-07T04:11:00.000Z'});
+        await a.screen.getByRole('button',{name:'All group chats'}).tap();
+        await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(a.screen);
+      }
+      const target=fullMessage;
+      const source=a.screen.locator(kind==='group'?'.social-group-log [data-actions]':'.social-thread [data-actions]').filter({hasText:target}).last();
+      for(const action of ['Edit','Remove']){
+        await source.waitFor({timeout:4500});
+        await hold(a,source);
+        await a.screen.locator('.chat-actions[open]').getByText(action,{exact:true}).tap({timeout:4000});
+        const sheet=a.screen.locator('.conversation-info[open]');
+        await capture(a,kind+'-'+action);
+        if(action==='Edit'){
+          const field=sheet.getByLabel('Message text',{exact:true});
+          const save=sheet.getByRole('button',{name:'Save changes'});
+          const unchanged=await save.isDisabled();
+          assert.equal(await field.inputValue(),target);
+          await field.fill('   ');
+          const empty=await save.isDisabled();
+          await field.fill('Unsaved text');
+          assert(await save.isEnabled());
+          results.push(unchanged&&empty);
+          console.log(kind,{unchanged,empty});
+          await hub(a,'Done');
+        }else{
+          const remove=sheet.getByRole('button',{name:'Remove for everyone'});
+          const fits=await remove.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight);
+          const expand=sheet.getByRole('button',{name:'Show full message'});
+          const expandable=await expand.isVisible();
+          console.log(kind,{fits,expandable});
+          results.push(fits&&expandable);
+          if(expandable){
+            await expand.tap();
+            const preview=sheet.locator('.hub-preview');
+            assert.equal(await preview.textContent(),target);
+            assert(await preview.evaluate(el=>el.scrollHeight<=el.clientHeight+1));
+            await sheet.getByRole('button',{name:'Show less'}).tap();
+          }
+          await a.p.keyboard.press('Escape');
+        }
+        await sheet.waitFor({state:'hidden',timeout:2500});
+        assert(await source.isVisible());
+        assert.equal((kind==='group'?messages:dmRows).filter(m=>m.body===target).length,1);
+        console.log(kind,action,'returned without mutating source');
+      }
+    }
+    assert(results.every(Boolean));
     return;
   }
   if(forwardPreview){
