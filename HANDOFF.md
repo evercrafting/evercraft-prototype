@@ -1,3 +1,7 @@
+## Keep Directory category navigation open
+
+`work/directory-open-category-rails` removes the surrounding frame, background, shadow and outline from the three existing Directory selectors. The active selection still uses the exact reserved graphite material of New Releases. Retain the original effective padding to keep the header, search, filters and artwork stationary while switching. This is CSS-only; the card-matching count and interaction logic are untouched. Verify both mobile profile rails, real rendered re-entry, integrity, rollback and required Pages review before release.
+
 ## Finish the paired Directory category rails and match count
 
 `work/directory-fit-count` replaces the boxed number beside Fits my decks with a quiet inline count. The accessible name explains that the count is cards, not the separate selection count of decks. Cards and Commanders now share one secondary rail style instead of letting the old Cards-only transparent border and legacy type override compete. Keep the existing layout, artwork, search, grid and query paths. Availability, matching, filter state, browsing categories and deck selection remain unchanged. Verify the real count with a saved analyzed fixture on both mobile browser engines.
