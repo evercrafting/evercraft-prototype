@@ -3574,3 +3574,26 @@ input[type=search]::-webkit-search-decoration{display:none}
 .home-page .home-coming .magic-expansion-hero .release-source{display:inline-flex;align-items:center;min-height:40px}
 .home-page .home-coming .release-product-actions .magic-bell-face{gap:4px;padding-inline:5px}
 .home-page .home-coming .release-product-actions .magic-bell-face small{white-space:nowrap}
+
+/* One browse destination; preserve the shared search paint and header art. */
+.directory-discovery-modes{display:flex;gap:5px;margin:0 0 9px}
+.directory-discovery-modes a{flex:1;min-height:44px;display:grid;place-items:center}
+.commander-toolbar{display:grid;gap:8px;margin-bottom:12px}
+.commander-tabs{display:flex;gap:5px}
+.commander-tabs button{flex:1;min-width:0;min-height:44px}
+.commander-tabs button[aria-pressed=true]{background:var(--raise);color:var(--text)}
+.commander-browse-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 44px;gap:4px}
+.commander-browse-controls select{width:100%;min-width:0;min-height:44px;font-size:11px;padding-inline:5px}
+.commander-browse-controls button{min-height:44px;display:grid;place-items:center}
+.commander-cards .directory-card{width:100%;color:var(--text)}
+.commander-cards small{color:var(--muted);overflow-wrap:anywhere}
+.commander-cards.directory-grid .directory-card{display:flex;flex-direction:column;align-items:stretch}
+.commander-cards.directory-list .directory-card{display:grid;grid-template-columns:50px minmax(0,1fr);gap:2px 9px}
+.commander-cards.directory-list .directory-card-art{grid-row:span 2}
+.commander-rules{font-size:12px;margin:14px 0}
+.home-page .home-commander-grid .commander-build{margin-block-start:auto;min-height:44px;font-size:12px;padding-inline:6px}
+.home-page .dtile.home-resume-tile .dt-txt{padding-block-start:10px}
+.home-page .home-fit-card>span{gap:3px}
+.directory-discovery-modes a[aria-current="page"]{background:var(--raise);color:var(--text);border-radius:9px;font-weight:650}
+.commander-browse-controls select{background:var(--bg2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding-inline:4px}
+.commander-general{margin:4px 0 12px;color:var(--muted);font-size:13px}
