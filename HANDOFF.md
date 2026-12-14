@@ -1,3 +1,7 @@
+## Replace the Tools header with the approved Dwarven Citadel
+
+`work/tools-dwarven-citadel` uses the owner-approved 1674 × 1116 source, SHA-256 `7dce005a8902fc6ed2dffd44262ead56a74a1e45056dea61428ba8ae580fb663`. The full-size WebP retains every decoded RGB pixel; compact 888/1290 renditions only resize the same complete frame. Existing startup preload, responsive artwork, idle navigation warmup and compact offline fallback point to a new Tools-only asset slug. Old artwork remains at its prior URLs for rollback; no styles, typography, motion, title layout, or other banner assets change. Verify exact candidate mobile/desktop rendering and installed offline update/rollback before normal serial Pages release; independently verify the published bytes and route.
+
 ## Finish the paired Directory category rails and match count
 
 `work/directory-fit-count` replaces the boxed number beside Fits my decks with a quiet inline count. The accessible name explains that the count is cards, not the separate selection count of decks. Cards and Commanders now share one secondary rail style instead of letting the old Cards-only transparent border and legacy type override compete. Keep the existing layout, artwork, search, grid and query paths. Availability, matching, filter state, browsing categories and deck selection remain unchanged. Verify the real count with a saved analyzed fixture on both mobile browser engines.
