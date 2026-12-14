@@ -109,6 +109,12 @@ async function verify(base,engine,width){
     const savedBefore=await page.evaluate(()=>Object.keys(JSON.parse(localStorage.ec5).decks).sort());
     await build.tap();
     await page.getByRole("heading",{name:"Build from scratch"}).waitFor();
+    const scratch=page.locator(".scratch-builder");
+    assert.equal(await scratch.locator(".ec-pull-row").count(),0,"Non-swipable deck builder does not inherit dismissible chrome");
+    assert(await scratch.locator(".scratch-head").evaluate(header=>{
+      const title=header.querySelector("h3,h2").getBoundingClientRect(), close=header.querySelector("button").getBoundingClientRect();
+      return close.left>title.left&&close.bottom>title.top&&close.top<title.bottom;
+    }),"Scratch title and close stay on the legacy header row");
     assert.equal(await page.locator(".scratch-builder .ndc b").innerText(),"Test Scout");
     assert.deepEqual(await page.evaluate(()=>Object.keys(JSON.parse(localStorage.ec5).decks).sort()),savedBefore);
     await page.locator(".scratch-builder").getByRole("button",{name:"Close",exact:true}).tap();
@@ -128,7 +134,7 @@ async function verify(base,engine,width){
     const more=page.getByRole("button",{name:"Load more commanders",exact:true});
     const tapMore=async()=>{
       await more.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
-      await more.tap();
+      await more.focus(); await more.press("Enter");
     };
     await tapMore();
     await page.waitForFunction(()=>document.querySelectorAll(".commander-cards li").length===28).catch(async error=>{

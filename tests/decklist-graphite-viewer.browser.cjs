@@ -248,9 +248,9 @@ async function setup(page,base){
   await page.goto(host.base+"#/analysis/graphite100",{waitUntil:"domcontentloaded"});
   const blocked=page.locator(".analysis-screen");
   await blocked.getByText(/Swords to Plowshares has 2 copies/).waitFor();
-  const analyze=blocked.getByRole("button",{name:"Analyze deck",exact:true});
-  assert(await analyze.isDisabled(),"Exactly 100 cards does not override unresolved validation");
-  assert.equal(await analyze.getAttribute("aria-describedby"),"anfix");
+  assert.equal(await blocked.getByRole("button",{name:"Analyze deck",exact:true}).count(),0,"Exactly 100 cards does not override unresolved validation");
+  const correct=blocked.getByRole("link",{name:"Edit Decklist",exact:true});
+  assert.equal(await correct.getAttribute("href"),"#/list/graphite100");
   assert.deepEqual(errors,[]);
   console.log((wk?"WebKit":"Chromium")+" "+width+" Decklist graphite categories, token geometry, warnings, list, Add Cards, exact viewer and unchanged deck PASS");
  }finally{await browser.close();await host.close();}
