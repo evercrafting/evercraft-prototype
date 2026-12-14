@@ -12,7 +12,7 @@ function networkDiagnostic(error){
   if(navigator.onLine===false)return "browser-offline";
   return "request-failed";
 }
-function activeWorkerDiagnostic(){
+function activeWorkerDiagnostic(maxLength=2050){
   const controller=navigator.serviceWorker?.controller;
   if(!controller)return Promise.resolve("uncontrolled");
   return new Promise(resolve=>{
@@ -22,7 +22,7 @@ function activeWorkerDiagnostic(){
     channel.port1.onmessage=event=>{
       if(controller!==navigator.serviceWorker.controller){finish("controller-changed");return}
       const version=event.data;
-      finish(typeof version==="string"&&/^ec[0-9][a-z0-9.-]{0,2047}$/i.test(version)?version:"version-unavailable");
+      finish(typeof version==="string"&&version.length<=maxLength&&/^ec[0-9][a-z0-9.-]*$/i.test(version)?version:"version-unavailable");
     };
     try{controller.postMessage({type:"shell-version"},[channel.port2])}
     catch{channel.port2.close();finish("version-unavailable")}
@@ -1829,21 +1829,232 @@ const deckHeaderRoutes=new Set(["deck","list","analysis","upgrades","play"]);
 const primaryOverlaySurfaces=":is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog))";
 const primaryHeaderCovering="body > "+primaryOverlaySurfaces+",dialog[open]";
 const primaryHeaderPaintCovering="body > "+primaryOverlaySurfaces+":not(#explore-layer),dialog[open]";
+// Deliberately local and ephemeral: the phone owner opts in on Home. Never
+// persist a mode, alter the installed cache, or collect account/deck contents.
+const foregroundProbeBuild="foreground-probe1";
+const foregroundProbeChoices={
+  A:"Current rendering",
+  B:"Background filter off",
+  C:"Independent material plane",
+  D:"Disable safe foreground hints"
+};
+const foregroundProbeState={mode:null,panel:null,plane:null,marks:[],taps:[],owner:null,request:0,refreshFrame:0};
+function foregroundProbeHeader(){return Bt.querySelector(":scope > .bar")||Bt.querySelector(":scope > .decklist-screen .bar,:scope > #listmain .bar");}
+function foregroundProbeMoveMaterial(){
+  const state=foregroundProbeState;
+  if(state.mode==="C"&&primaryHeaderBackdrop?.isConnected){
+    if(!state.plane){
+      const plane=document.createElement("div");
+      plane.className="ec-fg-paint-plane";
+      plane.inert=true;
+      plane.setAttribute("aria-hidden","true");
+      state.plane=plane;
+    }
+    if(!state.plane.isConnected)Bt.prepend(state.plane);
+    if(primaryHeaderBackdrop.parentElement!==state.plane)state.plane.append(primaryHeaderBackdrop);
+  }else if(state.plane){
+    if(primaryHeaderBackdrop?.parentElement===state.plane)Bt.prepend(primaryHeaderBackdrop);
+    state.plane.remove();
+    state.plane=null;
+  }
+}
+function foregroundProbeClearHints(){
+  for(const element of foregroundProbeState.marks){
+    for(const key of ["data-ec-fg-transform","data-ec-fg-will-change","data-ec-fg-backface"])element.removeAttribute(key);
+  }
+  foregroundProbeState.marks=[];
+}
+function foregroundProbeIdentityTransform(transform){
+  if(!transform||transform==="none")return false;
+  try{return new DOMMatrixReadOnly(transform).isIdentity}catch(error){return false}
+}
+function foregroundProbeForeground(){
+  const state=foregroundProbeState,header=foregroundProbeHeader();
+  foregroundProbeClearHints();
+  if(state.mode!=="D"||!header)return "Not selected";
+  const nodes=[header,...header.querySelectorAll(":is(.bar-row,.brand,.brand img,.ib,.ib svg,.notify-bell,.notify-dot,.avbtn,.nav-avatar,.nav-avatar picture,.nav-avatar img,.page-title,.bar-title)")];
+  const counts={transform:0,willChange:0,backface:0,kept:0};
+  for(const node of new Set(nodes)){
+    const style=getComputedStyle(node);
+    const neutral=foregroundProbeIdentityTransform(style.transform);
+    const placement=style.transform!=="none"&&!neutral;
+    const will=(style.willChange||"").split(",").map(value=>value.trim()).filter(Boolean);
+    // Placement transforms, indicated animations and non-compositing sizing hints stay intact.
+    const animate=node.getAnimations?.().some(animation=>animation.playState==="running");
+    if(placement)counts.kept++;
+    if(animate||placement)continue;
+    if(neutral){node.setAttribute("data-ec-fg-transform","");counts.transform++}
+    if(will.length&&will.every(value=>["transform","opacity","filter","backdrop-filter"].includes(value))){
+      node.setAttribute("data-ec-fg-will-change","");counts.willChange++;
+    }
+    if(style.backfaceVisibility==="hidden"){
+      node.setAttribute("data-ec-fg-backface","");counts.backface++;
+    }
+    if(node.hasAttribute("data-ec-fg-transform")||node.hasAttribute("data-ec-fg-will-change")||node.hasAttribute("data-ec-fg-backface"))state.marks.push(node);
+  }
+  return state.marks.length
+    ?counts.transform+" identity transform, "+counts.willChange+" will-change, "+counts.backface+" backface hint disabled; "+counts.kept+" placement transform kept."
+    :"No safely removable foreground hint active ("+counts.kept+" placement transform kept).";
+}
+function foregroundProbeShellCss(){
+  const link=document.querySelector('link[rel="stylesheet"][href^="styles.css?"]');
+  const active=!!link?.sheet&&!link.sheet.disabled;
+  const marker=getComputedStyle(document.documentElement).getPropertyValue("--ec-render-probe-build").trim();
+  const tag=link?.href?new URL(link.href).searchParams.get("v"):null;
+  return {tag:active?tag:null,marker:marker||"missing"};
+}
+function foregroundProbeMeasurements(){
+  const visible=primaryHeaderBackdrop?.isConnected&&primaryHeaderBackdrop.getBoundingClientRect().height>0;
+  const css=visible?getComputedStyle(primaryHeaderBackdrop):null;
+  const clips=[];
+  const header=foregroundProbeHeader();
+  const safeBox=node=>{const {x,y,width,height}=node.getBoundingClientRect();return [x,y,width,height].map(value=>Math.round(value*100)/100).join(",")};
+  if(header)for(const [label,selector] of [["Logo",".brand .i"],["Wordmark",".brand .w"],["Menu",'.ib[data-a="drawer"]'],["Bell",".notify-bell"],["Avatar",".nav-avatar img"],["Context title",".bar-title,.page-title,.bar-row h1,.bar-row h2"]]){
+    const node=header.querySelector(selector);
+    if(!node)continue;
+    const dimensions=node.tagName==="IMG"?" source "+node.naturalWidth+"×"+node.naturalHeight:"";
+    clips.push(label+" rectangle: "+safeBox(node)+dimensions);
+  }
+  if(header){
+    const ancestors=[];
+    for(let node=header.querySelector(".bar-row")||header;node&&node!==document.documentElement;node=node.parentElement){
+      const style=getComputedStyle(node);
+      const name=node.classList.contains("bar-row")?"Foreground row":node===header?"Header":node===Bt?"App host":node===document.body?"Body":"Header ancestor";
+      ancestors.push(name+": filter "+style.filter+", backdrop "+style.backdropFilter+", opacity "+style.opacity+", transform "+style.transform+", will-change "+style.willChange+", isolation "+style.isolation+", contain "+style.contain);
+      if(node===document.body)break;
+    }
+    clips.push(...ancestors);
+  }
+  return {active:!!visible,material:visible?"Primary material active — "+(foregroundProbeState.plane?"isolated sibling":"production sibling")+"; "+safeBox(primaryHeaderBackdrop)+"; filter "+(css.backdropFilter==="none"?"off":css.backdropFilter):"No active primary glass (scroll a primary page).",clips};
+}
+function foregroundProbeShort(value){return value&&value.length>46?"…"+value.slice(-45):value||"unavailable"}
+async function foregroundProbeRead() {
+  const state=foregroundProbeState,panel=state.panel;
+  if(!panel||panel.hidden||!state.mode)return;
+  const request=++state.request,mode=state.mode,html=document.querySelector('meta[name="evercraft-shell-version"]')?.content;
+  const css=foregroundProbeShellCss(),measure=foregroundProbeMeasurements();
+  const hint=mode==="D"?state.hints:"";
+  const summary=panel.querySelector("[data-ec-fg-status]"),report=panel.querySelector("textarea");
+  const dpr=window.devicePixelRatio||1;
+  summary.textContent=mode+" · "+measure.material+(hint?" "+hint:"");
+  const worker=await activeWorkerDiagnostic(8192);
+  if(state.request!==request||state.panel!==panel||panel.hidden)return;
+  const workerStatus=worker===html?"matches HTML":worker==="uncontrolled"?"uncontrolled":worker+" (not the HTML build)";
+  panel.querySelector("[data-ec-fg-build]").textContent="DPR "+dpr+" · HTML "+foregroundProbeShort(html)+" · JS "+foregroundProbeShort(appBuild)+" · CSS "+css.marker+" · worker "+(worker===html?"matches HTML":foregroundProbeShort(worker));
+  report.value=[
+    "EverCraft foreground comparison: "+mode+" — "+foregroundProbeChoices[mode],
+    "Standalone: "+Qo(), "DPR: "+dpr,
+    "Reduced transparency: "+matchMedia("(prefers-reduced-transparency: reduce)").matches,
+    "Visual viewport: "+(window.visualViewport?.width??innerWidth)+"×"+(window.visualViewport?.height??innerHeight)+" @ "+(window.visualViewport?.scale??1),
+    "HTML shell: "+(html||"unavailable"),"Executing app.js: "+(appBuild||"unavailable")+" ("+foregroundProbeBuild+")",
+    "Loaded styles.css: "+(css.tag||"unavailable")+"; computed marker: "+css.marker,
+    "Controlling worker reply: "+worker, "Worker consistency: "+workerStatus, measure.material,
+    ...(hint?[hint]:[]),...measure.clips
+  ].join("\n");
+}
+function foregroundProbeSelect(mode){
+  if(!Object.hasOwn(foregroundProbeChoices,mode))return;
+  const state=foregroundProbeState;
+  state.mode=mode;
+  document.documentElement.dataset.ecFgMode=mode;
+  foregroundProbeMoveMaterial();
+  state.owner=foregroundProbeHeader();
+  state.hints=foregroundProbeForeground();
+  for(const button of state.panel?.querySelectorAll("[data-ec-fg-choice]")||[])button.setAttribute("aria-pressed",String(button.dataset.ecFgChoice===mode));
+  void foregroundProbeRead();
+}
+function foregroundProbeExit(){
+  const state=foregroundProbeState;
+  state.mode=null;
+  state.taps=[];
+  state.owner=null;
+  state.request++;
+  cancelAnimationFrame(state.refreshFrame);
+  state.refreshFrame=0;
+  delete document.documentElement.dataset.ecFgMode;
+  foregroundProbeClearHints();
+  foregroundProbeMoveMaterial();
+  state.panel?.remove();
+  state.panel=null;
+  foregroundProbeHeader()?.querySelector(".brand")?.focus({preventScroll:true});
+}
+function foregroundProbeOpen(){
+  const state=foregroundProbeState;
+  if(!state.panel){
+    const panel=document.createElement("section");
+    panel.className="ec-fg-panel";
+    panel.setAttribute("aria-label","EverCraft foreground comparison");
+    panel.innerHTML='<h2>Foreground comparison</h2><p>Choose a mode, then hide the controls before taking a screenshot. Six taps on the Home brand reopen this panel.</p>'+
+      '<div class="ec-fg-choices">'+Object.entries(foregroundProbeChoices).map(([mode,label])=>'<button type="button" data-ec-fg-choice="'+mode+'" aria-pressed="false">'+mode+' · '+label+'</button>').join("")+'</div>'+
+      '<p data-ec-fg-status aria-live="polite"></p><p data-ec-fg-build></p>'+
+      '<details><summary>Build and rendering details</summary><label><span class="vh">Build and rendering details</span><textarea rows="6" readonly></textarea></label></details>'+
+      '<div class="ec-fg-choices"><button type="button" data-ec-fg-action="sample">Sample again</button><button type="button" data-ec-fg-action="hide">Hide controls</button><button type="button" data-ec-fg-action="exit">Exit comparison</button></div>';
+    panel.addEventListener("click",event=>{
+      const button=event.target.closest("button");
+      if(!button)return;
+      if(button.dataset.ecFgChoice){foregroundProbeSelect(button.dataset.ecFgChoice);return}
+      if(button.dataset.ecFgAction==="sample"){foregroundProbeSelect(state.mode||"A");return}
+      if(button.dataset.ecFgAction==="exit"){foregroundProbeExit();return}
+      if(button.dataset.ecFgAction==="hide"){
+        panel.hidden=true;
+        foregroundProbeHeader()?.querySelector(".brand")?.focus({preventScroll:true});
+      }
+    });
+    state.panel=panel;
+    document.body.append(panel);
+  }
+  state.panel.hidden=false;
+  foregroundProbeSelect(state.mode||"A");
+  state.panel.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+}
+function foregroundProbeTap(event){
+  const brand=event.target.closest?.('#app>.bar a.brand[href="#/home"]');
+  if(!brand||M.base!=="home"||!Qo()||!event.isTrusted)return;
+  const state=foregroundProbeState,now=performance.now();
+  state.taps=state.taps.filter(tap=>now-tap<=5000);
+  state.taps.push(now);
+  if(state.taps.length<6)return;
+  state.taps=[];
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  foregroundProbeOpen();
+}
+function foregroundProbeAfterShell(){
+  const state=foregroundProbeState;
+  if(!state.mode)return;
+  foregroundProbeMoveMaterial();
+  const current=foregroundProbeHeader();
+  if(state.mode==="D"&&current!==state.owner){
+    state.owner=current;
+    state.hints=foregroundProbeForeground();
+  }
+}
+function foregroundProbeRefreshHints(event){
+  const state=foregroundProbeState;
+  if(state.mode!=="D"||state.refreshFrame||state.panel?.contains(event.target)||
+     !event.target.matches?.("input,textarea,select,[contenteditable]"))return;
+  state.refreshFrame=requestAnimationFrame(()=>{
+    state.refreshFrame=0;
+    if(state.mode==="D")state.hints=foregroundProbeForeground();
+  });
+}
 let primaryHeaderBackdrop;
 function retirePrimaryHeaderFrost(){
   primaryHeaderBackdrop?.remove();
   primaryHeaderBackdrop=null;
+  if(foregroundProbeState.plane){foregroundProbeState.plane.remove();foregroundProbeState.plane=null;}
 }
 function syncPrimaryHeaderFrost(){
   const allowed=document.body.classList.contains("chrome")&&
     !!Bt.querySelector(":scope > .bar[data-shell-chrome=primary]:not(.over) + main.screen")&&!document.querySelector(primaryHeaderPaintCovering);
-  if(!allowed){retirePrimaryHeaderFrost();return;}
-  if(primaryHeaderBackdrop?.isConnected)return;
+  if(!allowed){retirePrimaryHeaderFrost();foregroundProbeAfterShell();return;}
+  if(primaryHeaderBackdrop?.isConnected){foregroundProbeAfterShell();return;}
   primaryHeaderBackdrop=document.createElement("div");
   primaryHeaderBackdrop.className="primary-header-frost";
   primaryHeaderBackdrop.inert=true;
   primaryHeaderBackdrop.setAttribute("aria-hidden","true");
   Bt.prepend(primaryHeaderBackdrop);
+  foregroundProbeAfterShell();
 }
 function mountShellOverlay(...surfaces){
   // Do not reparent or reorder: existing CSS, focus locks, and swipe dismissal
@@ -1856,6 +2067,9 @@ function mountShellOverlay(...surfaces){
   document.body.append(...surfaces);
 }
 new MutationObserver(syncPrimaryHeaderFrost).observe(document.body,{childList:true});
+document.addEventListener("click",foregroundProbeTap,true);
+document.addEventListener("focusin",foregroundProbeRefreshHints,true);
+document.addEventListener("focusout",foregroundProbeRefreshHints,true);
 document.addEventListener("toggle",event=>{
   if(event.target.tagName==="DIALOG")syncPrimaryHeaderFrost();
 },true);

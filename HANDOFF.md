@@ -1,6 +1,14 @@
-## Completed Analysis dashboard (local; release held)
+## Completed Analysis dashboard (release candidate)
 
-Deck Insights uses the recorded score-component gaps and actual deck examples. Deck Performance preserves the reported values, related-card disclosure and deductions; Deck Composition shares Analysis roles and opens the existing viewer from exact-printing evidence in the shared browsing layout. The completed view groups bracket, actual Game Changers and supported combo findings without conflating them with the score; prior runs and coverage/source notes remain accessible. The score animation/rendering and internal score-lab modules are unchanged. Do not publish this slice until the foreground/startup stabilization is verified live and the shared readiness predecessor is integrated. Verify real virtual mobile rendering and exact on-disk score/role proof, plus worker rollback, before Pages.
+Deck Insights uses the recorded score-component gaps and actual deck examples. Deck Performance preserves the reported values, related-card disclosure and deductions; Deck Composition shares Analysis roles and opens the existing viewer from exact-printing evidence in the shared browsing layout. The completed view groups bracket, actual Game Changers and supported combo findings without conflating them with the score; prior runs and coverage/source notes remain accessible. The score animation/rendering and internal score-lab modules are unchanged. The shared readiness and foreground/startup changes are already live; this exact reconciliation preserves them. Physical iPhone rendering acceptance is separate from the Pages verification. Verify real virtual mobile rendering and exact on-disk score/role proof, plus worker rollback, before Pages.
+
+## Restore one stable sample for the installed iPhone status edge
+
+The existing status sample could disappear on routes without a primary bar, and its conditional overlay z-order lost to the higher-specificity base selector. The initial HTML now owns a single always-present installed-iPhone sample with no DOM paint, touch handling or safe-area/layout effects. Keep the original stylesheet bytes for old worker cache misses; the additive `status-sampler-v1.css` is integrity-pinned. See [native status edge](docs/UPPER-NAVIGATION.md). This repairs the site-side sampling issue, not Apple's native compositor: physical Home Screen checks are still needed. No viewport/status meta, gesture, design, account or deck changes.
+
+## Prepare the installed-iPhone foreground comparison only
+
+`work/foreground-device-probe` is a reversible, standalone-only A/B/C/D measurement candidate based on exact Pages #470. No default design or data behavior change, no telemetry, and no claim that native iPhone blur is fixed. See [diagnostic capture sequence](docs/FOREGROUND-IPHONE-PROBE.md). Verify actual candidate assets/controlling worker, handset screenshots and one comparable condition before deciding any permanent correction. Keep the Pages release serial and do not clear owner data.
 
 ## Unify Analysis and Upgrades readiness
 

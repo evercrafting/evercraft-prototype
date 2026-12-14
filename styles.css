@@ -3847,6 +3847,7 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 .up-card-pair figcaption small{display:block;margin:3px 0;color:var(--muted);font-size:11px}
 .up-pair-arrow{display:grid;align-self:start;place-items:center;height:100%;max-height:190px;color:var(--muted)}
 .up-pair-arrow svg{width:16px;height:16px;margin-top:12px}
+.up-swaps > .up-swap > .up-card-pair > .up-pair-arrow{visibility:hidden}
 .up-swap-reasons{display:grid;gap:5px;margin:8px 0}
 .up-swap-reasons p{margin:0;line-height:1.45;font-size:13px;color:var(--muted)}
 .up-swap-reasons b{display:inline;color:var(--text);font-weight:620;margin-inline-end:4px}
@@ -4277,6 +4278,52 @@ body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}
 .deck-readiness-details>ul{padding:0 0 8px 16px;list-style:disc}
 .deck-readiness-history .sec{padding:0}
 .deck-analysis-credits{width:min(calc(100% - 28px),27rem);margin:0 auto 8px}
+
+/* Inert opt-in foreground comparison. Nothing here paints until unlocked. */
+:root{--ec-render-probe-build:foreground-probe1}
+html[data-ec-fg-mode="B"] #app>.primary-header-frost{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+#app>.ec-fg-paint-plane{
+  position:absolute;inset:0 0 auto;height:var(--glass-bar-height);
+  z-index:var(--shell-layer-nav-material);isolation:isolate;pointer-events:none;display:none;
+}
+#app:has(>.bar[data-shell-chrome=primary].scrolled)>.ec-fg-paint-plane{display:block}
+#app>.ec-fg-paint-plane>.primary-header-frost{
+  position:absolute;inset:0 0 auto;height:var(--glass-bar-height);
+  z-index:var(--shell-layer-nav-material);pointer-events:none;background:var(--bg);
+}
+@supports ((backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px))){
+  #app>.ec-fg-paint-plane>.primary-header-frost{
+    background:linear-gradient(165deg,#ffffff09,transparent 70%),rgba(var(--shell-crystal-rgb),.82);
+    -webkit-backdrop-filter:var(--shell-crystal-filter)!important;
+    backdrop-filter:var(--shell-crystal-filter)!important;
+  }
+  body.chrome #app:has(>.ec-fg-paint-plane)>.bar[data-shell-chrome=primary].scrolled{background:transparent!important}
+}
+@media(prefers-reduced-transparency:reduce){
+  #app>.ec-fg-paint-plane>.primary-header-frost{
+    background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  }
+}
+body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer),dialog[open])
+  #app>.ec-fg-paint-plane{display:none}
+html[data-ec-fg-mode="D"] [data-ec-fg-transform]{transform:none!important}
+html[data-ec-fg-mode="D"] [data-ec-fg-will-change]{will-change:auto!important}
+html[data-ec-fg-mode="D"] [data-ec-fg-backface]{backface-visibility:visible!important;-webkit-backface-visibility:visible!important}
+.ec-fg-panel{
+  position:fixed;z-index:1200;inset:auto max(10px,env(safe-area-inset-right)) max(10px,var(--sab,0px)) max(10px,env(safe-area-inset-left));
+  width:min(490px,calc(100% - 20px));margin-inline:auto;max-height:55dvh;overflow:auto;overscroll-behavior:contain;
+  padding:12px;border:1px solid var(--line2);border-radius:14px;background:var(--bg2);color:var(--text);font-size:13px
+}
+.ec-fg-panel[hidden]{display:none}
+.ec-fg-panel h2{margin:0;font-size:17px}
+.ec-fg-panel p{margin:5px 0;overflow-wrap:anywhere}
+.ec-fg-choices{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0}
+.ec-fg-choices button{min-height:44px;padding:4px 8px;border:1px solid var(--line2);border-radius:8px;font:inherit}
+.ec-fg-choices button[aria-pressed="true"]{background:var(--raise)}
+.ec-fg-panel summary{min-height:44px;align-content:center}
+.ec-fg-panel textarea{width:100%;font-size:12px}
 
 /* Completed Analysis: let the approved score own the effects and artwork own the evidence. */
 .analysis-screen:has(#analysis-insights,#analysis-scores){padding-bottom:max(128px,calc(108px + env(safe-area-inset-bottom)))}
