@@ -1729,25 +1729,32 @@ function A(message,action,success=false){
 }
 function xn(){var e=document.activeElement;e&&e!==document.body&&e.blur&&e.blur()}function hr(e){return e=e||document.querySelector(".sheet"),e?e.querySelector(".sheet-scroll")||e:null}function ti(e){var t=hr(e);return t?t.scrollTop:0}function vr(e,t){var n=hr(t);n&&e!=null&&(n.scrollTop=e)}const coreModalStates=new WeakMap(),modalBackgroundLocks=new WeakMap();
 let sheetTitleSequence=0;
-// The translucent page header belongs to the five root screens, not to the app
-// window. Its real paint node is retired before an unrelated portal takes focus.
-const primaryHeaderRoutes=new Set(["home","decks","tools","cards","new"]);
-const primaryHeaderCovering="body > :is(.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]),dialog[open]";
+// Body is the established overlay host, independent of the scrolling/keyboard app.
+const primaryHeaderRoutes=new Set(["home","decks","cards","new"]);
+const deckHeaderRoutes=new Set(["deck","list","analysis","upgrades","play"]);
+const primaryHeaderCovering="body > :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)),dialog[open]";
 let primaryHeaderBackdrop;
+function retirePrimaryHeaderFrost(){
+  primaryHeaderBackdrop?.remove();
+  primaryHeaderBackdrop=null;
+}
 function syncPrimaryHeaderFrost(){
-  const allowed=primaryHeaderRoutes.has(M?.base)&&document.body.classList.contains("chrome")&&
-    !!Bt.querySelector(":scope > .bar:not(.over) + main.screen")&&!document.querySelector(primaryHeaderCovering);
-  if(!allowed){
-    primaryHeaderBackdrop?.remove();
-    primaryHeaderBackdrop=null;
-    return;
-  }
+  const allowed=document.body.classList.contains("chrome")&&
+    !!Bt.querySelector(":scope > .bar[data-shell-chrome=primary]:not(.over) + main.screen")&&!document.querySelector(primaryHeaderCovering);
+  if(!allowed){retirePrimaryHeaderFrost();return;}
   if(primaryHeaderBackdrop?.isConnected)return;
   primaryHeaderBackdrop=document.createElement("div");
   primaryHeaderBackdrop.className="primary-header-frost";
   primaryHeaderBackdrop.inert=true;
   primaryHeaderBackdrop.setAttribute("aria-hidden","true");
   Bt.prepend(primaryHeaderBackdrop);
+}
+function mountShellOverlay(...surfaces){
+  // Do not reparent or reorder: existing CSS, focus locks, and swipe dismissal
+  // use direct-body portals and the backdrop immediately before its sheet.
+  retirePrimaryHeaderFrost();
+  for(const surface of surfaces)surface.setAttribute("data-shell-overlay","");
+  document.body.append(...surfaces);
 }
 new MutationObserver(syncPrimaryHeaderFrost).observe(document.body,{childList:true});
 document.addEventListener("toggle",event=>{
@@ -1808,7 +1815,7 @@ function le(content,classes){
   sheet.setAttribute("role","dialog");
   sheet.setAttribute("aria-modal","true");
   sheet.innerHTML='<div class="sheet-chrome"><div class="grab" aria-hidden="true"></div></div><div class="sheet-scroll" tabindex="0">'+content+"</div>";
-  document.body.append(backdrop,sheet);
+  mountShellOverlay(backdrop,sheet);
   const chrome=sheet.querySelector(".sheet-chrome"),scroll=sheet.querySelector(".sheet-scroll");
   const heading=sheet.querySelector("h1,h2,h3");
   if(heading){
@@ -2365,7 +2372,7 @@ function syncSecretLairReminders(){
 }
 window.addEventListener("pageshow",syncSecretLairReminders);
 document.addEventListener("visibilitychange",syncSecretLairReminders);
-function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib" href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();return'<header class="bar'+(e.over?" over":"")+'">'+'<div class="bar-row">'+t+n+a+"</div></header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["tools","Tools",m.tools],["cards","Cards",m.cards]],rc={tools:1,ask:1,stack:1,scan:1},sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.chart],["upgrades","Upgrades",m.swap]],ic="Evercraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. Evercraft isn\u2019t produced by or endorsed by Scryfall.',se='<p class="legal">Decks, edits, printings, notes and covers are kept in this browser only and don\u2019t sync to other devices. Prices from Scryfall ('+N.fetched+"; search and printings load live). "+oc+" "+ic+"</p>",gr=null;function lc(){if(gr)return gr;var e=document.createElement("div");return e.id="dock",e.innerHTML='<div class="ub" id="ub" hidden><div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn sm" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn sm pri" id="ubsave" aria-describedby="ubc" data-a="save" type="button">Save</button></div></div><nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),e}var ri="";function Tn(e){var t=lc(),n=M.base,a=!!et[n],r=!!qu[n],s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+n:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();i.innerHTML='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap"}else if(r){var c=rc[n]?"tools":n;i.innerHTML=ac.map(function(v){var g=c===v[0];return'<a href="#/'+v[0]+'" class="'+(g?"on":"")+'"'+(g?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap tabs"}document.getElementById("capnav").hidden=!(a||r)}var u=a&&E?Dt():0,d=document.getElementById("ub"),show=!!u||M.base==="list"&&b.hist.at(-1)?.t==="remove";if(show){var f=ke();document.getElementById("ubn").textContent=u?u+" unsaved change"+(u>1?"s":""):"No unsaved changes";var y=document.getElementById("ubc");y.textContent=Ut(f),y.className=f===100?"":"neg"}document.getElementById("ubsave").disabled=!u;d.hidden=!show;document.body.classList.toggle("has-ub",show),document.body.classList.toggle("has-dock",a||r);syncFloatingNotice()}var menuPods=D+'<circle cx="12" cy="6" r="2.3"/><circle cx="5.5" cy="16" r="2.3"/><circle cx="18.5" cy="16" r="2.3"/><path d="m8 12 2-3m6 3-2-3m-5 9h6"/></svg>';
+function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib" href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div></header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["tools","Tools",m.tools],["cards","Cards",m.cards]],rc={tools:1,ask:1,stack:1,scan:1},sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.chart],["upgrades","Upgrades",m.swap]],ic="Evercraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. Evercraft isn\u2019t produced by or endorsed by Scryfall.',se='<p class="legal">Decks, edits, printings, notes and covers are kept in this browser only and don\u2019t sync to other devices. Prices from Scryfall ('+N.fetched+"; search and printings load live). "+oc+" "+ic+"</p>",gr=null;function lc(){if(gr)return gr;var e=document.createElement("div");return e.id="dock",e.innerHTML='<div class="ub" id="ub" hidden><div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn sm" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn sm pri" id="ubsave" aria-describedby="ubc" data-a="save" type="button">Save</button></div></div><nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),e}var ri="";function Tn(e){var t=lc(),n=M.base,a=!!et[n],r=!!qu[n],s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+n:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();i.innerHTML='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap"}else if(r){var c=rc[n]?"tools":n;i.innerHTML=ac.map(function(v){var g=c===v[0];return'<a href="#/'+v[0]+'" class="'+(g?"on":"")+'"'+(g?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap tabs"}document.getElementById("capnav").hidden=!(a||r)}var u=a&&E?Dt():0,d=document.getElementById("ub"),show=!!u||M.base==="list"&&b.hist.at(-1)?.t==="remove";if(show){var f=ke();document.getElementById("ubn").textContent=u?u+" unsaved change"+(u>1?"s":""):"No unsaved changes";var y=document.getElementById("ubc");y.textContent=Ut(f),y.className=f===100?"":"neg"}document.getElementById("ubsave").disabled=!u;d.hidden=!show;document.body.classList.toggle("has-ub",show),document.body.classList.toggle("has-dock",a||r);syncFloatingNotice()}var menuPods=D+'<circle cx="12" cy="6" r="2.3"/><circle cx="5.5" cy="16" r="2.3"/><circle cx="18.5" cy="16" r="2.3"/><path d="m8 12 2-3m6 3-2-3m-5 9h6"/></svg>';
 var menuBrackets=D+'<path d="M8 4H5v16h3m8-16h3v16h-3M9 8h6m-6 4h6m-6 4h6"/></svg>';
 // A public app invitation has no account identifiers or private membership.
 const appInviteUrl="https://evercrafting.github.io/evercraft-prototype/join/";
@@ -2395,7 +2402,7 @@ function accountSocialMenu(){
   return '<p class="dr-h">Social</p><a data-staging-social="friends" href="#/account-friends">'+m.people+
     '<span>Social</span>'+m.next+'</a>';
 }
-var cc=[["Quick Actions",[["newdeck","New Deck",m.newd],["import","Import Deck",m.imp]]],["Discover",[["install","Install EverCraft",m.install,"inst"],["share-application","Share EverCraft",m.link]]],["Social",[["./social-preview.html?view=friends","Friends",m.people,"social"],["./social-preview.html?view=pods","Pods",menuPods,"social"]]],["Resources",[["#/tools/ask","Ask a Rules Question",m.book],["#/tools","Tools",m.tools],["#/guide/brackets","Commander Brackets Guide",menuBrackets],["#/guide/score","How EverCraft Score Works",m.gauge]]],["Account",[["#/profile","Profile",m.user],["#/settings","Settings",m.gear],["#/help","Help & Feedback",m.help]]]];function dc(instant=false){if(document.querySelector(".drawer"))return;xn();var e=document.createElement("div");e.className="dr-bg",e.dataset.a="closedrawer";var t=document.createElement("aside");t.className="drawer",t.setAttribute("role","dialog"),t.setAttribute("aria-modal","true"),t.setAttribute("aria-label","Menu"),t.innerHTML='<div class="dr-top"><img src="brand/evercraft-icon-small-red.svg" alt="" width="34" height="34"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft" width="98" height="19"><button class="ib" data-a="closedrawer" aria-label="Close menu">'+m.x+'</button></div><a class="dr-acct" href="#/profile" data-a="closedrawer">'+Gt("lg")+"<div><b>"+o(window.EvercraftAccount?.snapshot().name||lt())+'</b><small>'+o(window.EvercraftAccount?.snapshot().state==="signed-in"?"Signed in":"Decks on this device")+'</small></div></a><nav class="dr-nav"><a href="#/new" data-a="closedrawer">'+m.spark+'<span>New Releases</span>'+m.next+'</a>'+(accountSocialBeta?accountSocialMenu():"")+cc.filter(a=>!accountSocialBeta||a[0]!=="Social").map(function(a){var r=a[1].filter(function(s){return!(s[3]==="inst"&&Qo())&&!(accountSocialBeta&&s[0]==="#/profile")});return r.length?'<p class="dr-h">'+a[0]+"</p>"+r.map(function(s){return s[3]==="social"||s[0][0]==="#"?'<a href="'+s[0]+'" data-a="closedrawer">'+s[2]+"<span>"+s[1]+"</span>"+m.next+"</a>":'<button data-a="'+s[0]+'">'+s[2]+"<span>"+s[1]+"</span>"+m.next+"</button>"}).join(""):""}).join("")+'<button class="out" data-a="signout">'+m.out+"<span>Sign Out</span></button></nav>",document.body.appendChild(e),document.body.appendChild(t);
+var cc=[["Quick Actions",[["newdeck","New Deck",m.newd],["import","Import Deck",m.imp]]],["Discover",[["install","Install EverCraft",m.install,"inst"],["share-application","Share EverCraft",m.link]]],["Social",[["./social-preview.html?view=friends","Friends",m.people,"social"],["./social-preview.html?view=pods","Pods",menuPods,"social"]]],["Resources",[["#/tools/ask","Ask a Rules Question",m.book],["#/tools","Tools",m.tools],["#/guide/brackets","Commander Brackets Guide",menuBrackets],["#/guide/score","How EverCraft Score Works",m.gauge]]],["Account",[["#/profile","Profile",m.user],["#/settings","Settings",m.gear],["#/help","Help & Feedback",m.help]]]];function dc(instant=false){if(document.querySelector(".drawer"))return;xn();var e=document.createElement("div");e.className="dr-bg",e.dataset.a="closedrawer";var t=document.createElement("aside");t.className="drawer",t.setAttribute("role","dialog"),t.setAttribute("aria-modal","true"),t.setAttribute("aria-label","Menu"),t.innerHTML='<div class="dr-top"><img src="brand/evercraft-icon-small-red.svg" alt="" width="34" height="34"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft" width="98" height="19"><button class="ib" data-a="closedrawer" aria-label="Close menu">'+m.x+'</button></div><a class="dr-acct" href="#/profile" data-a="closedrawer">'+Gt("lg")+"<div><b>"+o(window.EvercraftAccount?.snapshot().name||lt())+'</b><small>'+o(window.EvercraftAccount?.snapshot().state==="signed-in"?"Signed in":"Decks on this device")+'</small></div></a><nav class="dr-nav"><a href="#/new" data-a="closedrawer">'+m.spark+'<span>New Releases</span>'+m.next+'</a>'+(accountSocialBeta?accountSocialMenu():"")+cc.filter(a=>!accountSocialBeta||a[0]!=="Social").map(function(a){var r=a[1].filter(function(s){return!(s[3]==="inst"&&Qo())&&!(accountSocialBeta&&s[0]==="#/profile")});return r.length?'<p class="dr-h">'+a[0]+"</p>"+r.map(function(s){return s[3]==="social"||s[0][0]==="#"?'<a href="'+s[0]+'" data-a="closedrawer">'+s[2]+"<span>"+s[1]+"</span>"+m.next+"</a>":'<button data-a="'+s[0]+'">'+s[2]+"<span>"+s[1]+"</span>"+m.next+"</button>"}).join(""):""}).join("")+'<button class="out" data-a="signout">'+m.out+"<span>Sign Out</span></button></nav>",mountShellOverlay(e,t);
   const reveal=()=>{t.classList.add("on");e.classList.add("on");};
   if(instant)reveal();else requestAnimationFrame(reveal);
   t.querySelector("[data-a=closedrawer]")?.focus({preventScroll:true});
@@ -3635,7 +3642,7 @@ function Bc(){
   const viewport=document.createElement("div");
   viewport.className="adder-viewport";
   viewport.appendChild(dialog);
-  document.body.appendChild(viewport);
+  mountShellOverlay(viewport);
   document.documentElement.style.overflow="hidden";
   document.body.classList.add("adding");
   Bt.inert=true;
@@ -3763,8 +3770,8 @@ function Ar(){
   const root=document.documentElement;
   const field=document.activeElement;
   const screen=Bt.querySelector(":scope > .bar:not(.over) + main.screen");
-  const hasPrimarySearch=primaryHeaderRoutes.has(M?.base)&&
-    field?.matches(sheetTextEntry)&&screen?.contains(field)&&primaryHeaderBackdrop?.isConnected;
+  const hasPrimarySearch=screen?.previousElementSibling?.dataset.shellChrome==="primary"&&
+    field?.matches(sheetTextEntry)&&screen.contains(field)&&!document.querySelector(primaryHeaderCovering);
   const keyboardShrunk=Math.abs(viewport.scale-1)<.01&&root.clientHeight-viewport.height>=120;
   root.toggleAttribute("data-ec-keyboard-header",!!(hasPrimarySearch&&keyboardShrunk));
   fitKeyboardSheet(viewport);
@@ -4271,7 +4278,7 @@ I.cdtargets=function(data,button){
       }},true);
   });
   draw();
-  document.body.append(dialog);
+  mountShellOverlay(dialog);
   dialog.showModal();
   dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close()});
   dialog.addEventListener("keydown",event=>{if(event.key==="Escape")event.stopPropagation()});
@@ -4942,7 +4949,7 @@ function openFeedbackReview(category,description){
   dialog.addEventListener("cancel",event=>{if(isSending())event.preventDefault()});
   dialog.addEventListener("keydown",event=>{if(event.key==="Escape")event.stopPropagation()});
   dialog.addEventListener("close",()=>dialog.remove(),{once:true});
-  document.body.append(dialog);
+  mountShellOverlay(dialog);
   dialog.showModal();
 }
 function Jc(){return ae({back:"#/home",backLabel:"Home",title:"Help & Feedback"})+'<main class="screen"><section class="sec"><ul class="faq box">'+[["Where are my decks saved?","In this concept, in this browser only. They don\u2019t sync to your other devices yet; that comes with real accounts."],["Why won\u2019t Analyze run?","Analysis needs a legal Commander deck: exactly 100 cards including the commander, a valid commander, singleton, color identity and every card recognized. The message beside Analyze says exactly what to fix."],["Why does a printing change not move the score?","The score and bracket read which cards are in the list. Art, set and finish don\u2019t change how a deck plays."],["What does Sample mean?","The value comes from a rules-based prototype engine. It is never presented as a final number."]].map(function(e){return"<li><b>"+e[0]+"</b><p>"+e[1]+"</p></li>"}).join("")+'</ul><h2 class="h3" style="margin-top:22px">Feedback</h2>'+installedFeedbackForm()+
@@ -5145,7 +5152,7 @@ function openCaesar(button){
   }};
   caesarChat=chat;
   dialog.addEventListener("cancel",event=>{event.preventDefault();chat.close()});
-  document.body.append(dialog);
+  mountShellOverlay(dialog);
   document.body.classList.add("caesar-open");
   fit();
   viewport?.addEventListener("resize",fit);
@@ -7699,7 +7706,7 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
     if(Math.abs(offset)<=2)Pn(Od(card,offset));
     if(Math.abs(offset)<=1&&(b.qty[card.s]||b.base[card.s])>0)Pn(viewerPanelArtwork(card,ge(card)));
   }
-}function Ji(e,t){const trigger=document.activeElement;if(floatingNotice&&!floatingNotice.spec.persistent)closeFloatingNotice({restore:false});if(L.list=Bd(e),L.i=L.list.findIndex(function(s){return s.s===t}),L.i<0){var a=$(t);if(!a)return;L.list=[a],L.i=0}L.back=!1,L.pend=0,Jt();var r=document.querySelector(".viewer");r||(r=document.createElement("div"),r.className="viewer",r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-label","Card viewer"),r.innerHTML='<div class="scrim" data-a="close"></div><div class="v-content"><div class="v-top">'+cardViewerGrip()+'<button class="ib v-close" data-a="close" aria-label="Close and return">'+m.x+'</button><span class="vh" id="viewer-announcement" role="status"></span><span class="v-count n" id="vcount"></span><span style="width:44px" aria-hidden="true"></span></div><div class="v-body"><div class="car" id="car"><button class="v-arrow l" data-a="prev" aria-label="Previous card">'+m.back+'</button><div class="track" id="track"></div><button class="v-arrow r" data-a="next" aria-label="Next card">'+m.next+'</button></div>'+faceControl('v-face','flip')+'<div id="vinfo"></div></div></div>',document.body.appendChild(r),activateCoreModal(r,trigger,r.querySelector(".v-top button")),document.documentElement.style.overflow="hidden",document.body.classList.add("viewing"),qd(),jd(document.getElementById("car"))),ba(!0),Xt(),Ki(),ka(L.list[L.i]),syncFloatingNotice()}function qd(){var e=document.getElementById("track");L.slots=[],e.innerHTML="";for(var t=-2;t<=2;t++){var n=document.createElement("div");n.className="slot",n.innerHTML='<div class="slide"><img class="cardimg lo" alt="" width="488" height="680" decoding="async"><img class="cardimg hi" alt="" width="672" height="936" decoding="async"></div>',e.appendChild(n),L.slots.push({el:n,k:t,lo:n.querySelector(".lo"),hi:n.querySelector(".hi"),key:null})}}function Dd(e,t){var n=L.list.length,a=$i(e.k);
+}function Ji(e,t){const trigger=document.activeElement;if(floatingNotice&&!floatingNotice.spec.persistent)closeFloatingNotice({restore:false});if(L.list=Bd(e),L.i=L.list.findIndex(function(s){return s.s===t}),L.i<0){var a=$(t);if(!a)return;L.list=[a],L.i=0}L.back=!1,L.pend=0,Jt();var r=document.querySelector(".viewer");r||(r=document.createElement("div"),r.className="viewer",r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-label","Card viewer"),r.innerHTML='<div class="scrim" data-a="close"></div><div class="v-content"><div class="v-top">'+cardViewerGrip()+'<button class="ib v-close" data-a="close" aria-label="Close and return">'+m.x+'</button><span class="vh" id="viewer-announcement" role="status"></span><span class="v-count n" id="vcount"></span><span style="width:44px" aria-hidden="true"></span></div><div class="v-body"><div class="car" id="car"><button class="v-arrow l" data-a="prev" aria-label="Previous card">'+m.back+'</button><div class="track" id="track"></div><button class="v-arrow r" data-a="next" aria-label="Next card">'+m.next+'</button></div>'+faceControl('v-face','flip')+'<div id="vinfo"></div></div></div>',mountShellOverlay(r),activateCoreModal(r,trigger,r.querySelector(".v-top button")),document.documentElement.style.overflow="hidden",document.body.classList.add("viewing"),qd(),jd(document.getElementById("car"))),ba(!0),Xt(),Ki(),ka(L.list[L.i]),syncFloatingNotice()}function qd(){var e=document.getElementById("track");L.slots=[],e.innerHTML="";for(var t=-2;t<=2;t++){var n=document.createElement("div");n.className="slot",n.innerHTML='<div class="slide"><img class="cardimg lo" alt="" width="488" height="680" decoding="async"><img class="cardimg hi" alt="" width="672" height="936" decoding="async"></div>',e.appendChild(n),L.slots.push({el:n,k:t,lo:n.querySelector(".lo"),hi:n.querySelector(".hi"),key:null})}}function Dd(e,t){var n=L.list.length,a=$i(e.k);
   if(a&&L.ctx?.synergy){
     const index=viewerIndex(e.k);
     a=L.list[index]=synergyCard(L.ctx.synergy[index]);
@@ -9611,7 +9618,7 @@ function openDecodedCard(e,r,image,selection){
   C.removeAttribute("aria-hidden");
   if(C.getAttribute("src")!==r)C.src=r;
   placeholder.replaceWith(C);
-  document.body.appendChild(k);var reverse=reverseFaceArtwork(l,p,true),x=Vr(s,!!reverse);updateFaceControl(k.querySelector(".lb-flip"),reverse,i);C.style.cssText="left:"+x.x+"px;top:"+x.y+"px;width:"+x.w+"px;height:"+x.h+"px",W={d:k,img:C,src:f,srcImg:e,y:v,sheetY:g,f:x,s:1,tx:0,ty:0,t0:y,red:w,c:l,back:i,ar:s,opened:0,lo:r};var T=Hd(e,a);W.list=T.list,W.i=T.i,W.fromCD=T.fromCD;
+  mountShellOverlay(k);var reverse=reverseFaceArtwork(l,p,true),x=Vr(s,!!reverse);updateFaceControl(k.querySelector(".lb-flip"),reverse,i);C.style.cssText="left:"+x.x+"px;top:"+x.y+"px;width:"+x.w+"px;height:"+x.h+"px",W={d:k,img:C,src:f,srcImg:e,y:v,sheetY:g,f:x,s:1,tx:0,ty:0,t0:y,red:w,c:l,back:i,ar:s,opened:0,lo:r};var T=Hd(e,a);W.list=T.list,W.i=T.i,W.fromCD=T.fromCD;
   const view=W;
   view.directoryDetail=selection.directoryDetail===true;
   const directorySheet=view.directoryDetail&&e.closest(".cdsheet");
@@ -12600,7 +12607,7 @@ function ds(mode,photo){
   dialog.setAttribute("aria-label","Scan a card");
   dialog.innerHTML='<div class="sc-top"><button class="ib" data-a="scanclose" aria-label="Close scanner">'+m.x+"</button><b>"+(mode==="stack"?"Scan to the stack":mode==="deck"||mode==="adder"?"Scan cards":mode==="commander"?"Scan commander":"Scan a card")+'</b><button class="btn sm" data-a="scanclose">'+(mode==="deck"?"Review deck":"Done")+'</button></div><div class="sc-cam"><video id="scvid" playsinline webkit-playsinline muted autoplay disablepictureinpicture disableremoteplayback aria-hidden="true"></video><canvas class="sc-surface" aria-hidden="true"></canvas><div class="sc-guide" id="scguide"><span class="sc-band"></span></div></div><div class="sc-panel">'+(mode==="deck"?'<div class="deck-scan-progress"><p class="deck-scan-count" id="scan-deck-count">'+ke()+' / 100 cards saved</p><button class="btn sm" type="button" data-a="scan-undo" hidden>Undo last add</button></div>':"")+'<p class="sc-st" id="scst" aria-live="polite">Opening camera\u2026</p><div id="sccand"></div><p class="sc-hint">'+(mode==="stack"?"Scan the oldest object first; each new scan goes on top. The camera stays open.":"Fill the frame with the card and keep its name inside the bar.")+'</p><div class="racts"><button class="btn sm" data-a="scan-torch" aria-pressed="false" hidden>Turn light on</button>'+'<label class="btn sm scan-upload-label sc-native-photo" hidden>Take a photo<input type="file" accept="image/*" capture="environment" data-scan-upload aria-label="Take a card photo"></label><label class="btn sm scan-upload-label">Upload Photo<input type="file" accept="image/*" data-scan-upload aria-label="Upload a card photo"></label>'+'<button class="btn sm" data-a="scansearch">Search by name instead</button></div></div>';
   const session={mode,el:dialog,trigger,deck:mode==="deck"||mode==="adder"?E:null,route:location.hash,overflow:document.documentElement.style.overflow,cropIndex:0};
-  document.body.appendChild(dialog);
+  mountShellOverlay(dialog);
   document.documentElement.style.overflow="hidden";
   j=session;
   activateCoreModal(dialog,trigger,dialog.querySelector(".sc-top button"));

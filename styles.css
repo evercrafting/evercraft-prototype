@@ -443,14 +443,25 @@
 .ios-home-screen body:has(> :is(.adder-viewport,.sheet.notification-sheet,.sheet.scratch-builder,.scanv)) .system-status-fill{
   z-index:1100;
 }
-/* Let the scroll pane pass behind standard app chrome. */
+/* Shell geometry and foreground are independent of the sampled background.
+   Legacy --glass-bar-* aliases keep existing content offsets on this same ruler. */
 body.chrome #app{
-  --glass-bar-top:var(--sat);
-  --glass-bar-height:calc(54px + var(--glass-bar-top) + 1px);
+  --shell-nav-safe:var(--sat);
+  --shell-nav-row:54px;
+  --shell-nav-border:1px;
+  --shell-crystal-rgb:16,18,20;
+  --shell-crystal-filter:blur(16px) saturate(1.08);
+  --glass-bar-top:var(--shell-nav-safe);
+  --glass-bar-height:calc(var(--shell-nav-row) + var(--shell-nav-safe) + var(--shell-nav-border));
 }
-/* Native blur can extend past the status area even with a zero CSS inset. */
 .ios-home-screen body.chrome #app:has(>.bar:not(.over)+main.screen){
-  --glass-bar-top:calc(var(--sat) + 48px);
+  --shell-nav-safe:calc(var(--sat) + 48px);
+}
+.ios-home-screen body.chrome #app:has(>.bar[data-shell-chrome=deck]:not(.over)+main.screen){
+  --shell-nav-safe:var(--sat);
+}
+body.chrome #app:has(.bar[data-shell-chrome=deck]){
+  --shell-nav-row:48px;
 }
 body.chrome #app>.bar:not(.over):has(+main.screen){
   position:absolute;
@@ -458,28 +469,48 @@ body.chrome #app>.bar:not(.over):has(+main.screen){
   padding-top:var(--glass-bar-top);
   contain:none;
 }
-/* Frost the artwork and scrolling content on a layer below the header controls. */
 body.chrome #app>.bar:has(+main.screen){
-  background:rgba(var(--bg-rgb),.46)!important;
+  background:var(--bg)!important;
   border-bottom-color:rgba(255,255,255,.09);
   transition:none;
   filter:none!important;
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
-/* The page frost is a real, removable layer below the header controls.
-   The selector is also a same-paint guard during native dialog mounting. */
+body.chrome #app .bar[data-shell-chrome=deck]>.bar-row{height:var(--shell-nav-row)}
 #app > .primary-header-frost{
+  display:none;
   z-index:19;
   position:absolute;
   inset:0 0 auto;
   height:var(--glass-bar-height);
   pointer-events:none;
-  -webkit-backdrop-filter:blur(10px) saturate(1.16)!important;
-  backdrop-filter:blur(10px) saturate(1.16)!important;
+  background:var(--bg);
 }
-body:has(> :is(.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]),dialog[open])
-  #app > .primary-header-frost{display:none;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#app:has(>.bar[data-shell-chrome=primary].scrolled)>.primary-header-frost{display:block}
+@supports ((backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px))){
+  #app > .primary-header-frost{
+    background:linear-gradient(165deg,#ffffff09,transparent 70%),rgba(var(--shell-crystal-rgb),.82);
+    -webkit-backdrop-filter:var(--shell-crystal-filter)!important;
+    backdrop-filter:var(--shell-crystal-filter)!important;
+  }
+  body.chrome #app:has(>.primary-header-frost)>.bar[data-shell-chrome=primary].scrolled{
+    background:transparent!important;
+  }
+}
+@media(prefers-reduced-transparency:reduce){
+  #app>.primary-header-frost{
+    background:var(--bg)!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+}
+/* CSS guard covers even the first paint of legacy installed/native overlays.
+   The sanctioned body mount path additionally retires the real node in JS. */
+body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)),dialog[open])
+  #app:has(>.bar[data-shell-chrome=primary])>.primary-header-frost{display:none;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)),dialog[open]).chrome
+  #app>.bar[data-shell-chrome=primary].scrolled{background:var(--bg)!important}
 .bar .bar-row{position:relative;z-index:1}
 .bar .brand .w{width:88px;height:auto;aspect-ratio:1203 / 231}
 .bar .avbtn .nav-avatar{width:36px;height:36px;overflow:hidden}
@@ -1594,16 +1625,13 @@ html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
   padding:0;
   border:0;
   border-radius:0;
-  /* Keep WebKit’s backdrop at its final geometry during entry. */
-  animation:notify-arrive 180ms ease-out backwards;
-  background:radial-gradient(ellipse at 50% 0,rgba(var(--chrome-accent-rgb),.13),transparent 440px),var(--bg);
+  animation:none;
 }
-@keyframes notify-arrive{from{opacity:.78}to{opacity:1}}
 .notification-sheet .sheet-chrome{
   display:block;
   padding:var(--sat) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));
   border-bottom:1px solid var(--line2);
-  background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),rgba(var(--bg-rgb),.66);
+  background:transparent;
 }
 .notification-sheet .grab{
   display:grid;
@@ -1620,9 +1648,6 @@ html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
   border-radius:999px;
   background:var(--muted);
 }
-/* The full-screen grip recedes once the rounded moving edge becomes visible. */
-.notification-sheet .grab::before{transition:opacity 160ms ease-out}
-.notification-sheet.sheet-dragging .grab::before{opacity:0}
 .notification-sheet .notify-header{
   width:min(100%,var(--appw));
   margin:auto;
@@ -1675,7 +1700,6 @@ html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
 .notify-hide{flex:0 0 44px;height:44px;display:grid;place-items:center;color:var(--muted)}
 .notify-hide svg{width:14px;height:14px}
 .notify-empty{padding:18px 0}
-@media(prefers-reduced-motion:reduce){.sheet.notification-sheet{animation:none}.notification-sheet .grab::before{transition:none}}
 
 /* Release reminders get their own row underneath the preview details. */
 .fitem-row:has(> .release-reminder) {
@@ -2418,12 +2442,12 @@ body .ec-notice[inert] { pointer-events:none }
   --ec-glass-sheen:linear-gradient(153deg,#ffffff0d 0%,#ffffff05 33%,transparent 70%);
   --ec-glass-edge:rgba(255,255,255,.13);
 }
-:is(.card-detail-panel,.sheet,.drawer,:where(#dock) .cap-in,body .toast.ec-notice,.scan-price-result){
+:is(:where(#dock) .cap-in,body .toast.ec-notice,.scan-price-result){
   background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-opacity,var(--ec-glass-tint)));
   border-color:var(--ec-glass-edge);
 }
 @supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
-  :is(.card-detail-panel,.sheet:not(.notification-sheet),.drawer,:where(#dock) .cap-in,body .toast.ec-notice){
+  :is(:where(#dock) .cap-in,body .toast.ec-notice){
     -webkit-backdrop-filter:blur(var(--ec-glass-blur,var(--ec-glass-diffusion))) saturate(var(--ec-glass-saturation))!important;
     backdrop-filter:blur(var(--ec-glass-blur,var(--ec-glass-diffusion))) saturate(var(--ec-glass-saturation))!important;
   }
@@ -2432,18 +2456,55 @@ body .ec-notice[inert] { pointer-events:none }
   --ec-glass-opacity:.68;
   box-shadow:0 8px 22px var(--ec-glass-depth),inset 0 1px #ffffff0b;
 }
-.sheet{--ec-glass-opacity:.74;--ec-glass-blur:8px}
+.sheet{--ec-glass-opacity:.74}
 .sheet .sheet-chrome{background:transparent}
 .sheet .sheet-foot:not(.pk-foot){background-color:transparent}
-/* Keep a single glass plane behind the notification rows. During a pull the
-   already-translucent tint stays, but the material stops sampling moving pixels. */
-.sheet.notification-sheet{--ec-glass-opacity:.75}
-@supports ((backdrop-filter:blur(8px)) or (-webkit-backdrop-filter:blur(8px))){
-  .sheet.notification-sheet:not(.sheet-dragging):not([data-dismissing]){
-    -webkit-backdrop-filter:blur(8px) saturate(var(--ec-glass-saturation))!important;
-    backdrop-filter:blur(8px) saturate(var(--ec-glass-saturation))!important;
+/* Shared background-only material. Fixed/modal foregrounds and the resize/
+   drag lifecycle remain on their original nodes; pseudo material owns paint. */
+:is(.sheet[data-shell-overlay],.drawer[data-shell-overlay],.card-detail-panel){
+  background:transparent;
+  border-color:var(--ec-glass-edge);
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.card-detail-panel{position:relative;isolation:isolate}
+:is(.sheet[data-shell-overlay],.drawer[data-shell-overlay],.card-detail-panel)::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  border-radius:inherit;
+  pointer-events:none;
+  background:var(--bg2);
+}
+@supports ((backdrop-filter:blur(14px)) or (-webkit-backdrop-filter:blur(14px))){
+  :is(.sheet[data-shell-overlay],.drawer[data-shell-overlay],.card-detail-panel)::before{
+    background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-opacity,var(--ec-glass-tint)));
+    -webkit-backdrop-filter:var(--shell-surface-filter,blur(14px) saturate(1.08));
+    backdrop-filter:var(--shell-surface-filter,blur(14px) saturate(1.08));
   }
 }
+.sheet-bg:has(+.notification-sheet){
+  background:rgba(var(--bg-rgb),.95);
+  animation:none;
+}
+.sheet.notification-sheet{
+  --ec-glass-opacity:.82;
+  opacity:1;
+}
+@media(prefers-reduced-transparency:reduce){
+  :is(.sheet[data-shell-overlay],.drawer[data-shell-overlay],.card-detail-panel)::before{
+    background:var(--bg2)!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+}
+/* During pulls and under another overlay, keep the tint but stop resampling.
+   The relative DOM order is intentional for both native and custom portals. */
+body>[data-shell-overlay]:has(~[data-shell-overlay]:not(dialog),~dialog[open]),
+.sheet:is(.sheet-dragging,[data-dismissing]),
+.viewer:is(.v-dismissing,.is-card-pulling,.lb-source-fading),
+.sheet .card-detail-panel{--shell-surface-filter:none}
 .drawer{box-shadow:12px 0 32px var(--ec-glass-depth)}
 #dock .cap-in{--ec-glass-opacity:.78;--ec-glass-blur:4px}
 body .toast.ec-notice{--ec-glass-opacity:.73;--ec-glass-blur:7px}
@@ -2746,7 +2807,7 @@ body.chrome .magic-screen .cards-surface::before,body.chrome .magic-screen .card
 .primary-five-banner{margin:0;width:100%;aspect-ratio:3 / 2}
 .primary-five-banner>img{width:100%;height:auto;aspect-ratio:3 / 2;object-fit:contain}
 .ios-home-screen body.chrome #app:has(>.bar:not(.over)+main.primary-five){
-  --glass-bar-top:var(--sat);
+  --shell-nav-safe:var(--sat);
 }
 body:not(.chrome) main.primary-five{padding-top:0}
 body.chrome #app>.bar:not(.over)+main.primary-five>.cards-surface{

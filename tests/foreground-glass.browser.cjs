@@ -26,28 +26,30 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   const layers=()=>p.evaluate(()=>{
    const app=document.getElementById("app"),node=app.querySelector(":scope > .primary-header-frost");
    return {count:app.querySelectorAll(".primary-header-frost").length,old:getComputedStyle(app,"::before").content,
-     backdrop:node&&getComputedStyle(node).backdropFilter,height:node&&node.offsetHeight,route:location.hash,css:[...document.styleSheets].map(s=>s.href),display:node&&getComputedStyle(node).display};
+     backdrop:node&&getComputedStyle(node).backdropFilter,height:node&&parseFloat(getComputedStyle(node).height),route:location.hash,css:[...document.styleSheets].map(s=>s.href),display:node&&getComputedStyle(node).display};
   });
   const expectFrost=async expected=>{
-   if(expected)await p.waitForFunction(()=>getComputedStyle(document.querySelector("#app > .primary-header-frost")||document.body).backdropFilter?.includes("blur(10px)"),undefined,{polling:32,timeout:10000}).catch(()=>{});
+   if(expected)await p.waitForFunction(()=>getComputedStyle(document.querySelector("#app > .primary-header-frost")||document.body).backdropFilter?.includes("blur(16px)"),undefined,{polling:32,timeout:10000}).catch(()=>{});
    const x=await layers();
    assert.equal(x.old,"none");
    assert.equal(x.count,expected?1:0,JSON.stringify(x));
-   if(expected){assert.match(x.backdrop,/blur\(10px\) saturate\(1\.16\)/,JSON.stringify(x));assert(x.height>54,JSON.stringify(x));}
+   if(expected){assert.match(x.backdrop,/blur\(16px\) saturate\(1\.08\)/,JSON.stringify(x));assert(x.height>54,JSON.stringify(x));}
   };
   const sharp=async locator=>assert.equal(await locator.evaluate(el=>{
    for(let n=el;n;n=n.parentElement)if(getComputedStyle(n).filter!=="none")return false;
    return true;
   }),true);
   for(const [name,primary] of [
-   ["home",true],["decks",true],["tools",true],["cards",true],["new",true],
+   ["home",true],["decks",true],["tools",false],["cards",true],["new",true],
    ["profile",false],["settings",false],["help",false],["ask",false],["stack",false],["scan",false],
    ["deck/gisa",false],["list/gisa",false],["analysis/gisa",false],["upgrades/gisa",false]]){
    await navigate(name);await expectFrost(primary);
    if(primary){
     await sharp(p.locator("#app>.bar .bar-row"));
-    await p.locator("#app>main.screen").evaluate(el=>el.scrollTop=120);
+    const offset=await p.locator("#app>main.screen").evaluate(el=>{el.scrollTop=120;return el.scrollTop});
     await expectFrost(true);
+    if(offset>4)await p.waitForFunction(()=>getComputedStyle(document.querySelector("#app > .primary-header-frost")).display==="block",undefined,{polling:32});
+    else assert.equal((await layers()).display,"none","Empty/short pages stay charcoal until content scrolls");
    }
   }
   await navigate("home");await expectFrost(true);
@@ -124,6 +126,6 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   await sheet.waitFor({state:"detached"});await expectFrost(true);
   assert.equal(await bell.evaluate(e=>getComputedStyle(e).outlineStyle),"none");
   assert.deepEqual(errors,[]);
-  console.log(wk?"WebKit":"Chromium","PASS: only five primary routes retain page frost, secondary routes and active portals detach it, viewer foreground sharp, swipe/tap bell without outline, accessible blue keyboard focus");
+  console.log(wk?"WebKit":"Chromium","PASS: only four scrolling primary routes retain page frost, secondary routes and active portals detach it, viewer foreground sharp, swipe/tap bell without outline, accessible blue keyboard focus");
  }finally{await browser.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -13,7 +13,7 @@ async function inspect(page,slug,title,width,save){
     return {image:box(image),bar:box(bar),title:box(q(title)),screen:box(screen),scroll:screen.scrollHeight-screen.clientHeight,
       pictures:screen.querySelectorAll('.primary-five-banner img').length,source:image.currentSrc,fit:style.objectFit,fx:style.filter,
       position:style.position,above:image.parentNode.previousElementSibling&&image.parentNode.previousElementSibling.className,
-      glass:getComputedStyle(frost).backdropFilter,sharp:[...bar.querySelectorAll('.brand,.ib,.avbtn')].every(e=>getComputedStyle(e).filter==='none'&&getComputedStyle(e).backdropFilter==='none'),
+      glass:frost?getComputedStyle(frost).backdropFilter:null,glassShown:frost?getComputedStyle(frost).display:null,sharp:[...bar.querySelectorAll('.brand,.ib,.avbtn')].every(e=>getComputedStyle(e).filter==='none'&&getComputedStyle(e).backdropFilter==='none'),
       credits:q('.tools-credits')&&box(q('.tools-credits')),tiles:q('.tools-grid')&&box(q('.tools-grid'))};
   },title);
   assert.equal(b.pictures,1);
@@ -21,7 +21,7 @@ async function inspect(page,slug,title,width,save){
   assert.equal(b.image[2],width); assert(Math.abs(b.image[2]/b.image[3]-1.5)<.002);
   assert(Math.abs(b.image[1]-b.bar[4])<=1,'Artwork starts immediately after safe-area navigation');
   assert(b.title[1]>=b.image[4]-1,'No title obscures artwork');
-  assert(b.fit==='contain'&&b.fx==='none'&&b.position==='static'&&b.sharp&&b.glass.includes('blur(10px)'));
+  assert(b.fit==='contain'&&b.fx==='none'&&b.position==='static'&&b.sharp&&(slug==='eternal-forge'?b.glass===null:b.glass.includes('blur(16px)')&&b.glassShown==='none'));
   assert.match(b.source,new RegExp('/img/primary-3x2/'+slug+'-(888|1290|1674)\\.webp$'));
   if(save){
     const a=PNG.sync.read(await page.screenshot({path:save,scale:'css'}));const sample=[];

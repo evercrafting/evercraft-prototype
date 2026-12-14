@@ -1,3 +1,7 @@
+## Unify upper navigation and background-only glass
+
+The work/upper-navigation-crystal branch starts from #450’s exact artwork tree. Follow [the shared shell and overlay architecture](docs/UPPER-NAVIGATION.md) for ownership and acceptance. The four scrolling primary routes use dark background-only crystal glass when artwork moves beneath the header; rest, Tools and deck context are charcoal. A direct-body mount helper preserves existing overlay order, focus and gesture contracts. Keep the five approved art sources, #449 search, bottom dock and account/Social ownership untouched. The release record must include rendered evidence and exact worker rollout/rollback.
+
 ## Install the approved Final Five as shared 3:2 artwork
 
 `work/final-five-3x2` supersedes the earlier page artwork treatment on Home, New Releases, Card Directory, Library, and Tools. [Final Five artwork acceptance](docs/PRIMARY-ARTWORK-FINAL-FIVE.md) records the exact original compositions, shared in-flow geometry, and responsive/offline delivery. Keep #449 Discover search styling, the existing scroll and foreground chrome, and Tools functionality. Before release, verify both mobile engines with rendered captures and the exact worker update/rollback; confirm served Pages bytes before reporting live.
