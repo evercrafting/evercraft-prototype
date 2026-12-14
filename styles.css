@@ -3808,3 +3808,16 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 @media(prefers-reduced-motion:reduce){
   .explore-layer :is(.explore-material,.explore-choice,.explore-field h2,.explore-exit svg){transition:none}
 }
+
+/* Compact release editorial, without changing the shared artwork/header. */
+.magic-screen .magic-expansion-feature,
+.magic-screen .magic-expansion-feature.has-expansion-art{grid-template-columns:minmax(0,1fr)}
+.magic-screen .magic-expansion-feature.has-expansion-art .magic-feature-copy{padding:11px 12px 12px}
+.magic-screen .magic-feed-controls{display:flex;align-items:center;flex-wrap:wrap;gap:0 5px}
+.magic-screen .magic-see-all,.magic-screen .magic-scope-back a{
+  display:inline-flex;align-items:center;gap:3px;min-block-size:44px;font-size:.78rem;white-space:nowrap
+}
+.magic-screen .magic-see-all svg{width:12px;height:12px}
+.magic-screen .magic-preview-heading{flex-wrap:wrap}
+.magic-screen .magic-feature-product{min-block-size:44px}
+.magic-screen .release-group{text-transform:none;letter-spacing:.02em}
