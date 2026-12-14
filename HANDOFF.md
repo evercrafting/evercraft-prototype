@@ -1,3 +1,9 @@
+## #386 — dismiss group history on a denied read receipt
+
+On 56a4e03, Chromium and WebKit kept the search dialog, thread and composer mounted when the group read cursor was denied during a history lookup. Treat authorization denials like other group access failures. Cancel the active view and forget its private draft, queue and position. Other failures remain retryable. An unavailable cursor can also refer to a blocked message, so the app returns to the fresh group list without assuming why it was denied.
+
+EVERCRAFT_REVOKE_MARK=1 in tests/installed-group-dm.browser.cjs reproduced three retained surfaces before and zero after, with clean re-entry in both mobile engines. Send during search, queued read, 60 regressions, Home Screen security and offline recovery passed. Check frame timing on hardware and repeat removal with protected accounts after paired QA authorization. No service or flag change. Keep the separate intake holds.
+
 ## #386 — keep a group history jump active while a send completes
 
 Chromium on 0b4d347 incorrectly showed “Message changed or unavailable” when a send acknowledgement interrupted navigation to an older search result. Preserve the authorized lookup and clear any transient confirmation covering the selected message. Keep the original access and content checks.

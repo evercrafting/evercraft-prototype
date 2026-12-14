@@ -285,7 +285,11 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       if(!api.mark||at.aborted||doc.visibilityState==='hidden'||marking||position<=marked)return;
       marking=true;
       try{await api.mark(g.id,position,{signal:at});marked=position;}
-      catch{/* The next foreground refresh can retry the cursor. */}
+      catch(error){
+        // Only retry transient cursor failures. A denied mark means we
+        // cannot keep displaying this read window while a lookup completes.
+        if(accessLost(error))await exitMembership();
+      }
       finally{marking=false;}
     }
     const jump=button(root,'New messages ↓',()=>{

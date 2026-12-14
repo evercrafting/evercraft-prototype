@@ -31,6 +31,9 @@ const panCheck=process.env.EVERCRAFT_PAN==='1';
 const queuedRead=process.env.EVERCRAFT_QUEUED_READ==='1';
 const confirmedMarks=[];
 const rotation=process.env.EVERCRAFT_ROTATION==='1'||process.env.EVERCRAFT_RESUME==='1';
+const revokeMark=process.env.EVERCRAFT_REVOKE_MARK==='1';
+let denyMark;
+const markGate=new Promise(resolve=>{denyMark=resolve;});
 const sendJump=process.env.EVERCRAFT_SEND_JUMP==='1';
 let acknowledgeSend,finishJump;
 const sendGate=new Promise(resolve=>{acknowledgeSend=resolve;});
@@ -241,7 +244,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     case 'group.accept':
       assert.equal(viewer,friend);assert.equal(p.invite_id,invite);active=true;data=group;
       messages=Array.from({length:queuedRead||panCheck?3:24},(_,i)=>({seq:24-i,author:owner,body:revisionPreview&&i===0?fullMessage:searchClusters&&i===2?clusterMessage:rotation?'Round '+(24-i)+' — I can bring the spare commander decks. Is everyone still meeting at the store before the first game?':'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
-      if(historyFocus||unreadSend||sendJump){
+      if(historyFocus||unreadSend||sendJump||revokeMark){
         backlog=true;
         messages=Array.from({length:65},(_,i)=>({
           seq:229-i*2,author:owner,body:'Unread '+(229-i*2),sent_at:'2026-12-07T04:00:00.000Z'
@@ -251,11 +254,12 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       break;
     case 'group.members':if(!current)return unavailable();data=[owner,...(active?[friend]:[])].map(user_id=>({user_id,display_name:names[user_id]}));break;
     case 'group.read':if(!current||revokeHistory&&p.before!==undefined)return unavailable();
-      if(sendJump&&p.from===101)await jumpGate;
+      if((sendJump&&p.from===101)||(revokeMark&&p.from===229))await jumpGate;
       if(rejectHistoryTarget&&p.from===229){rejectHistoryTarget=false;data=[];break;}
       data=backlog?messages.filter(row=>(p.from===undefined||row.seq>=p.from)&&(p.before===undefined||row.seq<p.before))
       .slice(p.from===undefined?0:-41,p.from===undefined?41:undefined):messages;break;
     case 'group.mark':
+      if(revokeMark&&viewer===friend){await markGate;return unavailable();}
       if(!current)return unavailable();
       if(queuedRead&&viewer===friend)confirmedMarks.push(p.seq);
       if(backlog)marked=Math.max(marked,p.seq);
@@ -1300,6 +1304,53 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     if(await user.screen.getByRole('button',{name:'Back to details'}).isVisible())await hub(user,'Back to details');
     await hub(user,'Done');
   };
+  if(revokeMark){
+    const {p,screen}=b;
+    const log=screen.locator('.social-group-log');
+    const draft=screen.getByRole('textbox',{name:'Message',exact:true});
+    await log.getByText('Unread 101',{exact:true}).waitFor();
+    await p.evaluate(()=>{
+      const gaps=[];
+      let last,frame;
+      function sample(t){
+        if(last!==undefined)gaps.push(t-last);
+        last=t;frame=requestAnimationFrame(sample);
+      }
+      frame=requestAnimationFrame(sample);
+      window.finishDenialSample=()=>{
+        cancelAnimationFrame(frame);gaps.sort((a,b)=>a-b);
+        return {frames:gaps.length,p95Ms:Math.round(gaps[Math.floor(gaps.length*.95)]),maxMs:Math.round(gaps.at(-1))};
+      };
+    });
+    await draft.fill('Never replay after removal');
+    const action=(req,key)=>req.method()==='POST'&&req.postDataJSON()?.action===key;
+    const mark=p.waitForRequest(req=>action(req,'group.mark'));
+    await log.evaluate(el=>el.dispatchEvent(new Event('wheel')));
+    await mark;
+    await details(b);await hub(b,'Search');
+    await screen.locator('input.hub-search').fill('Unread 229');
+    await hub(b,'Newer');
+    const lookup=p.waitForRequest(req=>action(req,'group.read')&&req.postDataJSON().from===229);
+    await screen.locator('.hub-matches .hub-result').tap();
+    await lookup;
+    await capture(b,'looking');
+    const denied=p.waitForResponse(res=>action(res.request(),'group.mark')&&res.status()===404);
+    active=false;denyMark();await denied;
+    await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    await capture(b,'denied');
+    const retained=await screen.locator('.conversation-info,.social-group-log,.chat-group-compose').count();
+    finishJump();
+    console.log('Retained thread surfaces after denial',retained,await p.evaluate(()=>window.finishDenialSample()));
+    assert.equal(retained,0);
+    await screen.getByText('This group is no longer available.',{exact:true}).waitFor();
+    await screen.getByRole('button',{name:'Accept invitation'}).tap();
+    await screen.getByRole('button',{name:'Friday Pod'}).tap();
+    await draft.waitFor();
+    assert.equal(await draft.inputValue(),'');
+    assert.equal(await log.getByText('Unread 229',{exact:true}).count(),0);
+    await capture(b,'rejoined');
+    return;
+  }
   if(sendJump){
     const {p,screen}=b;
     const log=screen.locator('.social-group-log');
