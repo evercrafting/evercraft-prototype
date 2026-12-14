@@ -1,3 +1,7 @@
+## Finish the sticky Decklist category navigation
+
+`work/decklist-jump-refine` keeps the approved text-only rail, ivory mark, and grouping. It uses the shared graphite surface with one lower separator and no added backdrop. Readable type, stable category widths and a minimum-distance rail-only reveal keep full active labels visible. One deliberate tap owns vertical motion until arrival or manual input; intermediate groups no longer compete with the selected target. Reduced motion stays instant. Verify the real rail (rapid jumps, manual interruptions, last category, regroup, narrow and enlarged display), exact Pages cache assets and same-profile rollback. No deck or account data changes.
+
 ## Align the Card Directory discovery controls with New in Magic
 
 `work/directory-control-parity` applies shared neutral graphite control tokens to the existing Cards/Commanders selector, release and discovery categories, Fit My Decks toolbar and action row. Discovery artwork is no longer surrounded by redundant rectangular grid surfaces. Section headings and See All use the existing type and spacing scale. Scope is Card Directory only; New in Magic remains the visual reference and the shared viewer/Analysis sheet are unchanged. No runtime search, personalization, card classification, header artwork or pricing changes. Verify both mobile browsing modes, exact art, narrow widths, and serialized Pages asset/worker rollback.

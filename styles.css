@@ -3234,7 +3234,8 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 #listmain .trow>.addbtn{margin-inline-start:0;padding-inline:9px}
 #listmain .decklist-jumpbar{
   padding:5px 12px 1px;
-  background:var(--bg);
+  background:var(--ec-card-browse-surface);
+  border-bottom:1px solid var(--ec-glass-edge);
 }
 @media(max-width:700px){
   #listmain .decklist-jumpbar{position:sticky;top:var(--sat);z-index:20}
@@ -3244,19 +3245,21 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
   grid-template-rows:auto 44px;column-gap:5px;
 }
 #listmain .decklist-jump-label{
-  grid-column:1;grid-row:1;color:var(--muted);font-size:11px;font-weight:550;
+  grid-column:1;grid-row:1;padding-inline-start:7px;
+  color:var(--muted);font-size:.8125rem;font-weight:600;line-height:1.2;
 }
 #listmain .decklist-category-tools>.jump{
-  grid-column:1;grid-row:2;min-width:0;margin:0;padding:0 3px;
-  gap:14px;scroll-padding-inline:3px;position:relative;overscroll-behavior-inline:contain;
+  grid-column:1;grid-row:2;min-width:0;margin:0;padding:0 7px;
+  gap:16px;scroll-padding-inline:7px;position:relative;overscroll-behavior-inline:contain;
 }
 #listmain .decklist-category-tools>.jump::after{display:none}
 #listmain .jump button{
   height:44px;position:relative;background:none;border:0;border-radius:0;
-  padding:0;color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap;
+  padding:0;color:var(--muted);font-size:.875rem;font-weight:600;line-height:1.15;
+  max-inline-size:100%;white-space:normal;overflow-wrap:anywhere;text-align:start;
 }
 #listmain .jump button.on{color:var(--text)}
-#listmain .jump button .n{color:var(--muted);font-weight:500}
+#listmain .jump button .n{color:var(--muted);font-size:.8125rem;font-weight:500;font-variant-numeric:tabular-nums}
 #listmain .jump button.on::after{
   content:"";position:absolute;inset:auto 0 4px;height:2px;background:var(--chrome-accent);
 }
@@ -3274,6 +3277,7 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 #listmain .dsec{padding-top:4px}
 #listmain .dsec.tok{margin-top:4px}
 #listmain .dsec-h{min-height:44px;padding-inline:5px;gap:7px;border:0;border-radius:0;border-top:1px solid rgba(255,255,255,.1);background:transparent}
+#listmain .decklist-head-stack + .decklist-browse #decklist-results > .dsec:first-child .dsec-h{border-top-color:transparent}
 #listmain button.dsec-h:active{background:rgba(255,255,255,.05)}
 #listmain .dsec-h h2{margin:0;font-size:15px}
 #listmain .dsec-h svg{width:14px;height:14px;margin-inline-start:auto;flex:none}
