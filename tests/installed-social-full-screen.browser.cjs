@@ -159,7 +159,10 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
     const searchChrome=()=>input.evaluate((field,ownBorder)=>{
       const wrap=ownBorder?field:field.closest(".social-search-field");
       const box=field.getBoundingClientRect(),icon=wrap.querySelector("svg")?.getBoundingClientRect();
+      const painted=getComputedStyle(wrap);
       return {active:field===document.activeElement,font:getComputedStyle(field).fontSize,
+        skin:[painted.backgroundColor,painted.borderColor,painted.borderWidth,painted.borderRadius,
+          getComputedStyle(field,"::placeholder").color],
         outline:getComputedStyle(wrap).outlineStyle,focus:getComputedStyle(wrap).outlineColor,
         innerBorder:getComputedStyle(field).borderTopWidth,innerFill:getComputedStyle(field).backgroundColor,
         innerRing:getComputedStyle(field).outlineStyle,width:box.width,height:box.height,matchedIcon:!icon||Math.abs((box.top+box.height/2)-(icon.top+icon.height/2))<1};
@@ -176,6 +179,8 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
     assert(after.active&&after.matchedIcon,"A tap activates the actual centered Social input");
     assert.equal(after.font,"16px");
     assert.equal(after.outline,"none");
+    assert.deepEqual(after.skin,["rgba(16, 18, 20, 0.76)","rgba(255, 255, 255, 0.13)","1px","14px","rgb(197, 200, 208)"],
+      "Social uses the historical search skin on all existing entry points");
     assert.deepEqual([before.width,before.height],[after.width,after.height]);
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Tab");
