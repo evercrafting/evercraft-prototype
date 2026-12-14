@@ -2210,3 +2210,7 @@ Run `node tests/deck-adder-safety.test.cjs`, `node --test tests/shell-assets.tes
 ## Refine the existing Tools surfaces
 
 Tools keeps the approved Eternal Forge art, fixed artwork dimensions, title behavior and all three existing destinations. The hub and workspaces use the shared graphite surfaces and compact type; the scanner, source attribution, input semantics, rules and stack engines are unchanged. Browsing and two-engine mobile layout were checked on three phone widths. Verify the approved shell, practical tool flows, and same-profile rollback before the serial Pages release.
+
+## Refine the existing Deck Overview
+
+Deck Overview reuses the shared graphite palette without changing the commander-art framing, inline rename, data, or molten score. Named commander controls open the existing exact card viewer instead of repeating full card thumbnails. The overview promotes effective lands and the MDFC split, saved card count and mana value; the chart opens by default when useful. A current score links to Analysis, deck-specific insight keeps its supporting evidence under disclosure, and historical scores remain clearly separate. Role evidence opens in the shared grid/list. Complete virtual mobile ready/invalid/historical coverage and the offline upgrade/rollback before serial publication.
