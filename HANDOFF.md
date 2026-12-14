@@ -1,3 +1,7 @@
+## Start the primary captions only when the visible shell is ready
+
+`work/primary-entry-readiness` preserves the shared [type and motion contract](docs/TYPOGRAPHY-MOTION.md), five source paintings, and signature Explore/Score. Existing auth status no longer changes page geometry. Local font, decoded hero and visible same-origin cover prepare only the visual entrance; the actual application stays interactive. Warm resume and abandoned attempts do not replay. Mobile Chromium/WebKit held-asset, interruption, fallback, reduced-motion, installed offline reopen and same-profile rollback checks are separate from physical-device acceptance.
+
 ## Keep the mobile sidebar’s glass and controls on one plane
 
 `work/sidebar-dock-layer` gives the existing body-hosted menu one stationary glass plane and an inner scrolling list. The close action stays anchored; lower rows and Sign Out scroll above the safe area. Suppress paint of the underlying dock only while the drawer is present, and reuse the shared modal lock/focus trap so the closed drawer restores the same route, dock and focus. Existing menu actions, history and Explore stay unchanged. Verify rendered short/mobile viewports in both engines, exact native upgrade/rollback and public Pages separately.
