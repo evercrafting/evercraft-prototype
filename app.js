@@ -4444,14 +4444,15 @@ function Bc(){
   dialog.setAttribute("role","dialog");
   dialog.setAttribute("aria-modal","true");
   dialog.setAttribute("aria-labelledby","add-title");
-  const cover=deckCoverSource(E);
-  dialog.innerHTML='<header class="ad-chrome">'+(cover?'<div class="ad-cover" aria-hidden="true"><img src="'+o(cover)+'" alt="" fetchpriority="high" decoding="async"'+deckCoverFrameAttributes(E,cover,"decklist")+'></div>':'')+'<div class="ad-top">'+
+  dialog.innerHTML='<header class="ad-chrome"><div class="ad-top">'+
     '<button class="ib ad-back ec-control-glass" type="button" data-a="closeadder" aria-label="Back to decklist">'+m.back+'</button>'+
     '<div class="ad-t"><h2 id="add-title">Add cards</h2><small class="dk">'+o(E.name)+'</small></div>'+
     '<span id="adcount" class="ad-count ec-control-glass"></span></div>'+
     '<div class="ad-controls"><label class="search ad-s ec-control-glass">'+m.search+
     '<span class="vh">Search cards</span><input id="aq" type="search" placeholder="Search by card name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
     '<button class="ib deck-scan-trigger ad-scan ec-control-glass" type="button" data-a="scan" data-m="adder" aria-label="Scan into this deck">'+m.cam+'</button></div></header>'+
+    '<div class="ad-layout" role="group" aria-label="Card result view"><button type="button" data-ad-layout="grid" aria-pressed="false">Grid</button>'+
+    '<button type="button" data-ad-layout="list" aria-pressed="false">List</button></div>'+
     '<div class="ad-res" id="ares"></div><div class="ad-feedback" id="ad-feedback" hidden><span role="status"></span><button type="button" data-a="adderundo" hidden>Undo</button></div>';
   const viewport=document.createElement("div");
   viewport.className="adder-viewport";
@@ -4462,10 +4463,27 @@ function Bc(){
   Bt.inert=true;
   Ar();
   ua();
-  bindCommanderCoverFraming(dialog);
   const input=dialog.querySelector("#aq"),results=dialog.querySelector("#ares");
   bindAdderSwipe(dialog);
-  const empty='<p class="ad-status">Type a card name, or use the camera to scan.</p>';
+  let layout="grid";
+  try{if(localStorage.getItem("evercraft.add-cards.layout")==="list")layout="list"}catch{}
+  const rail=dialog.querySelector(".ad-layout");
+  function setAdderLayout(mode,remember=false){
+    const old=results.scrollTop>0&&[...results.querySelectorAll("[data-adder-row]")].find(row=>
+      row.getBoundingClientRect().bottom>results.getBoundingClientRect().top);
+    const delta=old&&old.getBoundingClientRect().top-results.getBoundingClientRect().top;
+    dialog.dataset.adLayout=mode;
+    for(const control of rail.querySelectorAll("button"))
+      control.setAttribute("aria-pressed",String(control.dataset.adLayout===mode));
+    if(old)results.scrollTop+=old.getBoundingClientRect().top-results.getBoundingClientRect().top-delta;
+    if(remember)try{localStorage.setItem("evercraft.add-cards.layout",mode)}catch{}
+  }
+  setAdderLayout(layout);
+  rail.addEventListener("click",event=>{
+    const control=event.target.closest("[data-ad-layout]");
+    if(control)setAdderLayout(control.dataset.adLayout,true);
+  });
+  const empty='<p class="ad-status">Search by card name.</p>';
   const showStatus=(message)=>{
     results.innerHTML='<p class="ad-status" role="status">'+o(message)+'</p>';
   };
@@ -4513,7 +4531,7 @@ function Bc(){
     if(anchor)results.scrollTop+=anchor.getBoundingClientRect().top-previousTop;
     if(added.length)warmSearchCards(added);
   }
-  let generation=0,timer=0,remoteTimer=0;
+  let generation=0,timer=0,remoteTimer=0,searchRequest=null;
   input.addEventListener("keydown",event=>{
     if(event.key==="Enter"&&!event.isComposing)input.blur();
   });
@@ -4521,6 +4539,7 @@ function Bc(){
     const current=++generation,query=input.value.trim();
     clearTimeout(timer);
     clearTimeout(remoteTimer);
+    searchRequest?.abort();searchRequest=null;
     if(query.length<2){showStart();return}
     timer=setTimeout(()=>{
       if(!input.isConnected)return;
@@ -4534,16 +4553,17 @@ function Bc(){
       else showStatus("Searching cards…");
       remoteTimer=setTimeout(async()=>{
         if(!input.isConnected)return;
+        const controller=new AbortController();searchRequest=controller;
         try{
-          const remote=await vi(query);
+          const remote=await vi(query,"","edhrec",{signal:controller.signal});
           if(!input.isConnected||current!==generation)return;
           const matches=[...local,...remote.filter(card=>!local.some(match=>match.s===card.s))];
           if(matches.length)show(matches);
           else showStatus("No cards match this search.");
         }catch{
-          if(input.isConnected&&current===generation&&!provisional.length)
+          if(!controller.signal.aborted&&input.isConnected&&current===generation&&!provisional.length)
             showStatus("Couldn’t search the full catalog. Check your connection and try again.");
-        }
+        }finally{if(searchRequest===controller)searchRequest=null}
       },110);
     },70);
   });
@@ -4636,20 +4656,28 @@ function undoAdderAddition(){
   if(!undo||undo.deck!==E||b.hist.at(-1)!==undo.change){showAdderFeedback("Use Undo in Decklist to reverse the latest edit.");return}
   Zl(true);delete He.added[undo.slug];He.lastAdd=null;updateAdderRow(undo.slug);showAdderFeedback("Addition undone");
 }
-function applyAdderPrinting(){
-  const {s,sel,fin}=O;
-  const context={printing:sel?.id,finish:fin,deck:E?.id,cards:{...b.qty},pr:{...b.pr}};
-  const confirmed=deckSaveEqual(O.adderApproval,context);
+function applyAdderPrinting(confirmAction=null){
+  const picker=O,{s,sel,fin}=picker,use=document.getElementById("pkuse");
+  if(!use?.isConnected||!picker.adder)return;
+  const context={slug:s,printing:sel?.id,finish:fin,deck:E?.id,cards:{...b.qty},pr:{...b.pr}};
+  const previous=picker.adderApproval;
+  const confirmed=!!confirmAction&&confirmAction===previous&&confirmAction.node.isConnected&&deckSaveEqual(confirmAction.context,context);
+  if(confirmAction&&!confirmed)return;
+  if(confirmed){picker.adderApproval=null;confirmAction.node.disabled=true;}
   const result=Oc(s,sel,fin,confirmed);
   if(result.added){K();return;}
-  const use=document.getElementById("pkuse");
-  if(!use)return;
-  if(!result.draft)use.textContent="Add this printing";
-  let status=use.parentElement.querySelector(".adder-printing-status");
-  if(!status){status=document.createElement("p");status.className="adder-printing-status";status.setAttribute("role","status");use.parentElement.prepend(status)}
-  status.textContent=result.reason;
-  O.adderApproval=result.draft?context:null;
-  if(result.draft)use.textContent="Add to draft";
+  let area=use.parentElement.querySelector(".adder-printing-status");
+  if(!area){area=document.createElement("div");area.className="adder-printing-status";use.parentElement.prepend(area)}
+  let message=area.querySelector("[role=status]");
+  if(!message){message=document.createElement("p");message.setAttribute("role","status");area.prepend(message)}
+  message.textContent=result.reason;
+  if(result.draft&&!confirmed&&previous?.node.isConnected&&deckSaveEqual(previous.context,context))return;
+  area.querySelector("button")?.remove();
+  picker.adderApproval=null;
+  if(!result.draft)return;
+  const node=document.createElement("button");node.type="button";node.className="btn";node.textContent="Add to draft";
+  const approval={context,node};picker.adderApproval=approval;area.append(node);
+  node.addEventListener("click",()=>{if(O===picker)applyAdderPrinting(approval)});
 }
 function Oc(slug,printing,finish,confirmed=false){
   const card=te[slug]||$(slug);
@@ -4665,8 +4693,8 @@ function Oc(slug,printing,finish,confirmed=false){
   const n={...selection.card,s:eligibility.slug};
   if(mr(n,{silent:true,pr:selection.print})!=="added")return {reason:"Already in this deck."};
   He.added[slug]=1;He.lastAdd={deck:E,slug,change:b.hist.at(-1)};
-  updateAdderRow(slug);showAdderFeedback(n.n+" added",true);
-  Ct(n.n+" added. "+ke()+" of 100.");return {added:true};
+  updateAdderRow(slug);showAdderFeedback(n.n+" added to draft",true);
+  Ct(n.n+" added to draft. "+ke()+" of 100.");return {added:true};
 }function Ct(e){var t=document.getElementById("live");t||(t=document.createElement("div"),t.id="live",t.className="vh",t.setAttribute("aria-live","polite"),document.body.appendChild(t)),t.textContent=e}function bindAdderSwipe(results){
   let swipe;
   results.addEventListener("touchstart",event=>{
@@ -10722,6 +10750,7 @@ window.addEventListener("online",()=>{
     if(W!==view||view.phase!=="open"||view.img!==image||view.back||view.faceTurn||view.dragging||view.s!==1||view.requestedIndex!=null)return;
     view.front=view.lo=url;
     image.src=url;
+    setViewerAtmosphere(view.d.querySelector(".lb-bg"),url,readyArtwork.get(url));
   }).catch(()=>{});
 });
 function clearEnlargedDragPreview(view){
@@ -10770,6 +10799,7 @@ function showEnlargedNeighbor(view,index,next,direction,animate=true){
   view.c=next.card;
   view.printing=next.printing;
   view.lo=view.front=next.url;
+  setViewerAtmosphere(view.d.querySelector(".lb-bg"),next.url,image);
   view.preferredFront=next.preferred;
   view.f=frame;
   view.s=1;
@@ -10888,6 +10918,56 @@ I.previewface=data=>{
   const image=document.getElementById(data.preview)?.querySelector("img");
   if(image)Sa(image,true);
 };
+// One bounded raster utility for the shared fullscreen viewer. No reads from
+// cross-origin pixels, network requests, fullscreen filters, or per-frame work.
+const viewerAtmosphereCache=new Map(),viewerAtmosphereLimit=12;
+function viewerAtmosphereBitmap(source,image){
+  if(viewerAtmosphereCache.has(source)){
+    const cached=viewerAtmosphereCache.get(source);
+    viewerAtmosphereCache.delete(source);
+    viewerAtmosphereCache.set(source,cached);
+    return cached;
+  }
+  if(!image||image.naturalWidth<120||image.naturalHeight<120)return null;
+  // Sample the illustration area from the selected decoded printing. Integer
+  // buffers (not viewport-sized canvases) keep each committed frame cheap.
+  const small=document.createElement("canvas"),result=document.createElement("canvas");
+  small.width=12;small.height=10;result.width=36;result.height=48;
+  const sample=small.getContext("2d",{alpha:false}),soft=result.getContext("2d",{alpha:false});
+  if(!sample||!soft)return null;
+  try{
+    const w=image.naturalWidth,h=image.naturalHeight;
+    sample.drawImage(image,w*.10,h*.135,w*.80,h*.37,0,0,12,10);
+    soft.imageSmoothingEnabled=true;
+    soft.drawImage(small,0,0,36,48);
+  }catch{return null;}
+  viewerAtmosphereCache.set(source,result);
+  if(viewerAtmosphereCache.size>viewerAtmosphereLimit)
+    viewerAtmosphereCache.delete(viewerAtmosphereCache.keys().next().value);
+  return result;
+}
+function setViewerAtmosphere(matte,source,image){
+  if(!matte)return;
+  // Hide first: a failed new texture never leaves the previous card’s tint.
+  const layer=matte.querySelector(".lb-atmosphere");
+  if(!layer||layer.__artSource===source)return;
+  layer.__entrance?.cancel();layer.__entrance=null;
+  layer.hidden=true;
+  layer.__artSource=null;
+  const raster=source&&viewerAtmosphereBitmap(source,image);
+  if(!raster)return;
+  try{
+    const context=layer.getContext("2d",{alpha:false});
+    if(!context)return;
+    context.drawImage(raster,0,0);
+    layer.__artSource=source;
+    layer.hidden=false;
+    if(!lightboxReducedMotion.matches&&layer.animate){
+      const opacity=matchMedia("(prefers-reduced-transparency: reduce)").matches ? .15 : .27;
+      layer.__entrance=layer.animate([{opacity:0},{opacity}],{duration:135,easing:"ease-out"});
+    }
+  }catch{}
+}
 const lightboxReducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
 let lightboxHistorySequence=0,sharedViewerPop=null;
 const lightboxHistoryEpoch=Math.random().toString(36).slice(2);
@@ -11169,7 +11249,7 @@ function openDecodedCard(e,r,image,selection){
   var a=l?.s||zd(e),s=image.naturalWidth/image.naturalHeight||488/680,c=l?l.n:e.alt||"Card",
     f=selection.directoryDetail&&q.directoryFullscreenButton?.isConnected?q.directoryFullscreenButton:e.closest("button,a,[tabindex]")||e,y=performance.now(),v=re(),g=typeof ti=="function"?ti():0,
     w=matchMedia("(prefers-reduced-motion: reduce)").matches,k=document.createElement("div");
-  k.className="lb",k.setAttribute("role","dialog"),k.setAttribute("aria-modal","true"),k.setAttribute("aria-label","Enlarged card: "+c),k.innerHTML='<div class="lb-bg"></div>'+cardViewerGrip()+'<div class="lb-stage"><p class="lb-status" role="status" hidden></p><img class="lb-img" alt="'+o(c)+'" draggable="false"></div><button class="lb-x ib" aria-label="Close enlarged card">'+m.x+"</button>"+faceControl('lb-flip');var placeholder=k.querySelector(".lb-img");
+  k.className="lb",k.setAttribute("role","dialog"),k.setAttribute("aria-modal","true"),k.setAttribute("aria-label","Enlarged card: "+c),k.innerHTML='<div class="lb-bg" aria-hidden="true"><canvas class="lb-atmosphere" width="36" height="48" hidden></canvas></div>'+cardViewerGrip()+'<div class="lb-stage"><p class="lb-status" role="status" hidden></p><img class="lb-img" alt="'+o(c)+'" draggable="false"></div><button class="lb-x ib" aria-label="Close enlarged card">'+m.x+"</button>"+faceControl('lb-flip');var placeholder=k.querySelector(".lb-img");
   // Reuse the detached decoded preload, otherwise read the already-decoded
   // resource into the one new authoritative layer without moving another viewer’s element.
   const C=image.isConnected?image.cloneNode(false):image;
@@ -11177,6 +11257,7 @@ function openDecodedCard(e,r,image,selection){
   C.removeAttribute("aria-hidden");
   if(C.getAttribute("src")!==r)C.src=r;
   placeholder.replaceWith(C);
+  setViewerAtmosphere(k.querySelector(".lb-bg"),r,image);
   // Directory details keep live pricing/printing content while underneath this
   // viewer. Do not expose that surface (or its second grip) during card motion.
   if(e.closest(".cdsheet"))k.dataset.steadyMatte="";
@@ -11411,6 +11492,7 @@ async function Gd(){
       view.lo=url;
       view.img.src=url;
       const decoded=readyArtwork.get(url);
+      setViewerAtmosphere(view.d.querySelector(".lb-bg"),url,decoded);
       if(decoded?.naturalWidth&&decoded.naturalHeight){
         view.ar=decoded.naturalWidth/decoded.naturalHeight;
         view.f=Vr(view.ar,true);

@@ -4542,3 +4542,46 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
     outline-offset:-1px;
   }
 }
+
+/* Fullscreen card gallery. The only bitmap here is a small precomputed raster.
+   Keep gradients on this paint-only plane; gestures and sharp foreground stay untouched. */
+.lb .lb-bg{background:#141414;overflow:hidden;pointer-events:none}
+.lb-atmosphere:not([hidden]){
+  display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  image-rendering:auto;pointer-events:none;opacity:.27;
+}
+.lb-bg::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% 39%,#1414141c 0%,#141414a6 80%),
+    linear-gradient(180deg,#141414a3 0%,#14141425 39%,#14141498 74%,#141414e8 100%);
+}
+@media(prefers-reduced-transparency:reduce){.lb-atmosphere:not([hidden]){opacity:.15}}
+
+/* Add Cards uses the neutral Directory palette without a distracting header image. */
+.adder,.adder .ad-chrome,.adder .ad-res{background:#141414;color:var(--text)}
+.adder .ad-chrome,.adder .ad-res{border:0}
+.adder .ad-chrome .ec-control-glass{background:#242424;border-color:#ffffff14}
+.adder .ad-chrome .ec-control-glass::before{background:none;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.adder .ad-chrome .ad-s{border-color:#ffffff1d}
+.adder .ad-layout{display:flex;justify-content:flex-end;gap:4px;padding:0 16px}
+.adder .ad-layout button{
+  appearance:none;border:0;border-radius:9px;background:none;color:#cdcbc6;
+  min-height:44px;min-width:48px;padding:0 8px;font:inherit;font-size:.79rem;
+}
+.adder .ad-layout [aria-pressed=true]{background:#ffffff13;color:#f3efe7}
+.adder :is(.ad-layout button,.ad-result-add,.ad-inspect):focus-visible{outline:2px solid var(--chrome-accent);outline-offset:2px}
+.adder .ad-result-add,.adder .ad-feedback button{border-color:#ffffff14;background:#252525}
+.adder .ad-feedback{background:#1e1e1e}
+.adder[data-ad-layout=grid] .srl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px;margin:0;padding:0}
+.adder[data-ad-layout=grid] .ad-result{display:grid;gap:3px;padding:0;border:0;min-width:0;height:100%;align-content:start}
+.adder[data-ad-layout=grid] .ad-inspect{display:grid;gap:4px;width:100%;align-content:start}
+.adder[data-ad-layout=grid] .ad-inspect img{width:100%;border-radius:8px;background:#1a1a1a}
+.adder[data-ad-layout=grid] .ad-inspect .sr-t{min-width:0}
+.adder[data-ad-layout=grid] .ad-inspect .sr-t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.75rem}
+.adder[data-ad-layout=grid] .ad-inspect .sr-t > small:not(.ad-membership){display:none}
+.adder[data-ad-layout=grid] .ad-inspect .ad-membership,.adder[data-ad-layout=grid] .flags em{font-size:.69rem}
+.adder[data-ad-layout=grid] .ad-result-add{justify-self:end;min-width:44px}
+.picker .adder-printing-status{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.picker .adder-printing-status p{margin:0}
+.picker .adder-printing-status button{min-height:44px;flex:none}

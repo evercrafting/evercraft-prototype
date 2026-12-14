@@ -1,3 +1,7 @@
+## Premium Add Cards and shared card gallery
+
+Resume the existing Add Cards draft flow and the single shared fullscreen lightbox. Grid/List selection and the search context stay independent of the deck. Draft confirmations use a separately hit-tested button and do not save the deck; the established Decklist Save remains authoritative. The same selected decoded card supplies one bounded precomputed artwork raster behind the fullscreen viewer; preserve exact printing, foreground, motion, rollback and offline behavior. Verify draft and save-failure behavior, regular shared viewer across entry points, and physical pacing when available. No new pricing, snapshot or release infrastructure.
+
 ## Finish the paired Directory category rails and match count
 
 `work/directory-fit-count` replaces the boxed number beside Fits my decks with a quiet inline count. The accessible name explains that the count is cards, not the separate selection count of decks. Cards and Commanders now share one secondary rail style instead of letting the old Cards-only transparent border and legacy type override compete. Keep the existing layout, artwork, search, grid and query paths. Availability, matching, filter state, browsing categories and deck selection remain unchanged. Verify the real count with a saved analyzed fixture on both mobile browser engines.
