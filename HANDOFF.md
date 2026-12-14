@@ -1,3 +1,7 @@
+## Public welcome and local guest handoff
+
+The static public entry generator prepares the existing front door with exact approved Mountain Kingdom artwork, guest and sign-in choices, four compact capability descriptions and an installation guide. The installed Pages shell accepts one fixed guest intent and otherwise keeps the approved authentication and local data behavior. See [first-visit verification and release order](docs/FIRST-VISIT.md); install identity, provider settings, public legal bodies and existing invite compatibility do not change.
+
 ## Finish the paired Directory category rails and match count
 
 `work/directory-fit-count` replaces the boxed number beside Fits my decks with a quiet inline count. The accessible name explains that the count is cards, not the separate selection count of decks. Cards and Commanders now share one secondary rail style instead of letting the old Cards-only transparent border and legacy type override compete. Keep the existing layout, artwork, search, grid and query paths. Availability, matching, filter state, browsing categories and deck selection remain unchanged. Verify the real count with a saved analyzed fixture on both mobile browser engines.
