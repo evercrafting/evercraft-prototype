@@ -15,7 +15,8 @@ async function inspect(page,slug,title,width,save){
       pictures:screen.querySelectorAll('.primary-five-banner img').length,source:image.currentSrc,fit:style.objectFit,fx:style.filter,
       position:style.position,above:image.parentNode.previousElementSibling&&image.parentNode.previousElementSibling.className,
       glass:frost?getComputedStyle(frost).backdropFilter:null,glassShown:frost?getComputedStyle(frost).display:null,sharp:[...bar.querySelectorAll('.brand,.ib,.avbtn')].every(e=>getComputedStyle(e).filter==='none'&&getComputedStyle(e).backdropFilter==='none'),
-      credits:q('.tools-credits')&&box(q('.tools-credits')),tiles:q('.tools-grid')&&box(q('.tools-grid'))};
+      credits:q('.tools-credits')&&box(q('.tools-credits')),tiles:q('.tools-grid')&&box(q('.tools-grid')),
+      tools:[...screen.querySelectorAll('.tools-tile')].map(tile=>{const head=getComputedStyle(tile.querySelector('h2')),body=getComputedStyle(tile.querySelector('p'));return [head.fontSize,head.fontWeight,body.fontSize]})};
   },title);
   assert.equal(b.pictures,1);
   assert.equal(b.above,null,'In-flow art is the first ordinary page element');
@@ -35,7 +36,12 @@ async function inspect(page,slug,title,width,save){
   return b;
 }
 (async()=>{
- const server=await serveHomeScreen(()=>process.cwd()); const origin=new URL(server.base).origin;
+ // DNS/TLS warm-up hints bypass Playwright request routing. Strip only
+ // speculative remote connects from synthetic fixture HTML; artwork, CSS,
+ // JS and the rendered content remain the exact candidate bytes.
+ const transform=(name,bytes)=>name==='/index.html'?
+   bytes.toString('utf8').replace(/<link\b(?=[^>]*\brel=["'](?:preconnect|dns-prefetch)["'])(?=[^>]*\bhref=["']https?:\/\/)[^>]*>/gi,''):bytes;
+ const server=await serveHomeScreen(()=>process.cwd(),{transform}); const origin=new URL(server.base).origin;
  const mode=process.env.ENGINE||'chromium';
  const browser=await (mode==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']}));
  const folder=process.env.SHOTS;
@@ -51,9 +57,16 @@ async function inspect(page,slug,title,width,save){
    for(const [route,[slug,title]] of Object.entries(routes)){
      await page.goto(server.base+'#/'+route,{waitUntil:'domcontentloaded'});
      const result=await inspect(page,slug,title,width,folder&&folder+'/'+width+'-'+route+'.png');
+     assert(parseFloat(result.typography[1])>=30&&parseFloat(result.typography[1])<=32,
+       "Primary headings stay in the compact readable size band");
+     assert(Number(result.typography[2])>=650&&Number(result.typography[2])<=700&&/Inter/i.test(result.typography[0]),
+       "Use the shared Inter title weight without changing the wordmark");
      if(sharedTypography)assert.deepEqual(result.typography,sharedTypography,"primary headings share size, family and weight");
      else sharedTypography=result.typography;
      console.log(width,route,JSON.stringify(result));
+     if(route==='tools')assert(result.tools.length===3&&result.tools.every(([name,weight,copy])=>
+       parseFloat(name)>=16&&parseFloat(name)<=17&&Number(weight)===650&&parseFloat(copy)>=13&&parseFloat(copy)<=14),
+       "All Tools tiles share the legible name and supporting copy roles");
      if(route==='tools'&&width>=390){
        assert(result.scroll<=1,'Ordinary Tools fits without a scroll range');
        assert(result.tiles[4]<=result.screen[4]&&result.credits[4]<=result.screen[4]);

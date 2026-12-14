@@ -1,3 +1,7 @@
+## Use one typography and motion standard without moving the five approved images
+
+[The type and motion standard](docs/TYPOGRAPHY-MOTION.md) defines the shared primary/artwork roles, compact supporting text, and interaction durations. The five source images, title inset and exact 3:2 geometry stay unchanged. Home and Library titles are readable without waiting for secondary greeting/name motion; Voyager keeps its approved 340 ms eyebrow. Existing viewer gestures, Crystal isolation, search palette, role navigation and the molten EverCraft Score are unchanged. Reverify rendered 320/390/430, reduced motion, context overlays, and exact same-profile worker rollback.
+
 ## Apply one graphite field to every Decklist category
 
 `work/decklist-graphite-viewer-final` fixes #438's sparse-section gradients
