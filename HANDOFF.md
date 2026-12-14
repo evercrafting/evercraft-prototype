@@ -1,3 +1,7 @@
+## Retain the #480 shell and commander credit layout
+
+Check diagnostic identifier limits before upgrading, repeat saved deck and rollback verification, and preserve the independent Social review holds.
+
 ## Keep bell build identity visible on the #479 shell
 
 The notification candidate inherited an app script version longer than the 2048-character diagnostic limit. The installed upgrade test failed on the exact app build assertion. Replace only the pre-diagnostics label chain in the new bell script URL with its SHA-256 digest. Keep current release markers, integrity pins and diagnostic limits. Verify both phone profiles, additive Social compatibility and separately reviewed recovery. No production or flag change.
@@ -147,6 +151,10 @@ Keep the compact Directory prices and the matching app URL and integrity entries
 ## Notification swipe follow-up on #427
 
 A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
+## Restore the Deck Overview commander-card thumbnail and credit placement
+
+Deck Overview uses the original left-hand tappable commander-card thumbnails at their existing responsive dimensions. The artist credit is plain readable type at the right edge of that artwork row, with no opaque badge. Partner prints, current cover details and the exact shared viewer continue to use existing paths. All other Overview, score and shell behavior is unchanged. Verify mobile Chromium and WebKit, exact shell assets and worker rollback before serialized Pages publication.
 
 ## Deck Overview fire and Browse All Synergies prices
 
