@@ -2214,3 +2214,7 @@ Tools keeps the approved Eternal Forge art, fixed artwork dimensions, title beha
 ## Refine the existing Deck Overview
 
 Deck Overview reuses the shared graphite palette without changing the commander-art framing, inline rename, data, or molten score. Named commander controls open the existing exact card viewer instead of repeating full card thumbnails. The overview promotes effective lands and the MDFC split, saved card count and mana value; the chart opens by default when useful. A current score links to Analysis, deck-specific insight keeps its supporting evidence under disclosure, and historical scores remain clearly separate. Role evidence opens in the shared grid/list. Complete virtual mobile ready/invalid/historical coverage and the offline upgrade/rollback before serial publication.
+
+## Use revision-bound card intelligence
+
+Manual analysis records the existing engine’s reviewed roles and supported card interactions for its exact saved deck and catalog inputs. The card viewer shows current evidence only: a draft, unreconciled prior run or changed catalog cannot present stale roles, and historical runs are kept. Move repeated browse captions into contextual details without introducing a second ranking engine or modifying score weights. Verify no generic empty prompt, trusted exact interaction fixtures using Gisa, Gandalf and Kaalia, stale suppression, reanalysis and shared viewer behavior.
