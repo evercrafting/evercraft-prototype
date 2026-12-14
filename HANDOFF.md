@@ -1,3 +1,7 @@
+## Restore the original smoked sidebar appearance
+
+On exact public #461, keep #465’s bounded backing, modal isolation, and native inner menu scrolling, but restore the pre-#465 smoke tint and dimmer. The existing scroll container no longer paints or reserves a vertical rail. Browser touch, keyboard focus, Back and safe-area clearance remain unchanged. Test dark and short-height renders including long scrolling, compare the unloaded/resting tint with the original #464, and verify same-profile offline rollback before serialized Pages rollout.
+
 ## Keep the mobile sidebar’s glass and controls on one plane
 
 `work/sidebar-dock-layer` gives the existing body-hosted menu one stationary glass plane and an inner scrolling list. The close action stays anchored; lower rows and Sign Out scroll above the safe area. Suppress paint of the underlying dock only while the drawer is present, and reuse the shared modal lock/focus trap so the closed drawer restores the same route, dock and focus. Existing menu actions, history and Explore stay unchanged. Verify rendered short/mobile viewports in both engines, exact native upgrade/rollback and public Pages separately.
