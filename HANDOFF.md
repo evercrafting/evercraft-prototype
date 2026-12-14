@@ -1,3 +1,7 @@
+## Retain the #485 shell, deck navigation and compact save confirmation
+
+Reconciled for Release Desk 7691753245. Keep every published script and stylesheet pin. Verify the shell and additive rollback on both branches. The inherited app identifier exceeds the 2048-character diagnostics limit. Resolve independently before publication. Preserve the restricted App and authorization holds.
+
 ## Keep drafts and sends inside the current membership
 
 On #386, EVERCRAFT_QUEUE_REJOIN=1 in tests/installed-group-dm.browser.cjs reproduced a queued message and draft persisting through lost group access and rejoining. The mobile Chromium and WebKit fixtures now retain them on ordinary back navigation, drop them on access loss and show Waiting for connection offline. Reconnection wakes pending sends in order. Rate-limit waits remain in place. Verify the authorized service and both devices separately. This client does not detect an unseen membership change between successful requests.
@@ -457,6 +461,22 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Clarify Decklist section navigation and keep Saved on one line
+
+`work/decklist-jump-saved` changes only the section navigation and compact printing-save confirmation. “Jump to section” labels the text-only, horizontal rail, and a thin ivory underline marks the currently viewed group. The rail follows the existing scroll owner and keeps the active item visible, including Tokens. Taps retain the existing section expansion and smooth scroll, use instant scrolling when reduced motion is set, and do not interrupt grouping, Decklist options or card filtering. No changes to card counts, pricing, artwork or saved data. The printing-only success copy uses its intrinsic single-line width without changing other notices. Verify full-browser mobile layout/scroll/printing and exact asset versions plus same-profile worker rollback before release.
+
+## Refine Decklist header statistics and completed Deck Composition
+
+`work/deck-summary-refinement` removes only the Decklist statistics frame and separators, keeps three equal columns, count validation colors, and the existing compact MDFC split. Estimated/last-known details remain available in the established pricing details and accessible price description, rather than as a separate visible Decklist line. The completed Analysis composition preserves the same six measurements and card galleries, with a neutral two-column grid, 1px borders/seams, clear summary labels, probability context and matched expandable controls. No changes to score, analysis, legality, pricing calculations, art, navigation or account data. Verify both phone browser profiles, normal pricing updates, statistics, expansion state, deployed asset versions and worker rollback.
+
+## Avoid a redundant route-entry scroll read
+
+`work/route-scroll-pacing` retains scroll reads for explicit in-place redraw preservation, but does not re-read the outgoing main scroll pane on a real route entry after the router already captured it. Navigation still restores each supported offset and anchors through the established scroll owner. Test repeated primary navigation, preserved Home and deck position, and overlay return rather than using an approximate scroll variable. This is a small measured layout-work reduction, not a claim of sustained native frame rate.
+
+## Stabilize frame work and recover interrupted card artwork
+
+`work/render-pacing-recovery` bounds repeated frame work without changing visual design. The shared scanner observes its existing CSS frame size and no longer reads layout on every decoded camera frame; it retains the current preview crop, buffer budget, source-change guard and track lifecycle. Explore reads geometry before applying changed styles, preserving its approved motion and placement. The enlarged viewer retries a failed speculative neighbor once on a real swipe while retaining the previous exact image until the requested one can be decoded. Validate the original affected entry points, repeated interactions, exact artwork and service-worker offline upgrade/rollback. Keep physical Apple Home Screen blur, native camera behavior and sustained handset frame pacing separate from virtual evidence.
 
 ## Keep the enlarged preview backdrop and primary artwork steady
 

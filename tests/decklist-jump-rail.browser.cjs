@@ -1,0 +1,84 @@
+const assert=require("node:assert/strict");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
+(async()=>{
+ const host=await serveHomeScreen(()=>process.cwd());
+ const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+ try{
+  for(const [profile,width,reduce] of wk?[["iPhone 13",320,false],["iPhone 13",390,true]]:[["Pixel 7",360,false],["Pixel 7",430,true],["Desktop Chrome",920,false]]){
+   const ctx=await browser.newContext({...devices[profile],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:reduce?"reduce":"no-preference"});
+   await useLocalLibrary(ctx,"Deck jump QA");
+   await ctx.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
+   await ctx.addInitScript(()=>{
+    const scroll=Element.prototype.scrollTo;
+    window.qaJumps=[];
+    Element.prototype.scrollTo=function(v,...rest){
+     if(this.id==="listmain"&&v&&typeof v==="object")window.qaJumps.push([v.top,v.behavior]);
+     return scroll.call(this,v,...rest);
+    };
+   });
+   const p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));p.setDefaultTimeout(15000);
+   await p.goto(host.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
+   const list=p.locator("#listmain"),rail=p.getByRole("navigation",{name:"Jump to section",exact:true}),bar=p.locator("#decklist-jumpbar");
+   const press=locator=>profile==="Desktop Chrome"?locator.click():locator.tap();
+   const current=()=>rail.locator('button[aria-current="true"]');
+   await current().waitFor();
+   assert.equal(await current().getAttribute("data-jump"),"Commander");
+   assert(await p.getByText("Jump to section",{exact:true}).isVisible());
+   const initial=await current().evaluate(el=>{
+    const css=getComputedStyle(el),mark=getComputedStyle(el,"::after");
+    return [css.backgroundColor,css.borderTopWidth,css.borderRadius,css.height,mark.height,mark.backgroundColor];
+   });
+   assert.equal(initial[0],"rgba(0, 0, 0, 0)");
+   assert.deepEqual(initial.slice(1,5),["0px","0px","44px","2px"]);
+   assert(initial[5]!=="rgba(0, 0, 0, 0)");
+   const groups=await rail.locator("button[data-jump]").evaluateAll(nodes=>nodes.map(n=>n.dataset.jump));
+   const artifact=rail.locator('[data-jump="Artifact"]');await press(artifact);
+   await p.waitForFunction(()=>window.qaJumps.length>0);
+   assert.equal((await p.evaluate(()=>window.qaJumps.at(-1)))[1],reduce?"instant":"smooth");
+   await p.waitForFunction(()=>{
+    const a=document.getElementById("sec-Artifact").getBoundingClientRect(),r=document.getElementById("decklist-jumpbar").getBoundingClientRect();
+    return Math.abs(a.top-r.bottom)<10&&document.querySelector('#jump [aria-current="true"]')?.dataset.jump==="Artifact";
+   });
+   assert.equal(await current().getAttribute("data-jump"),"Artifact");
+   const bounds=await bar.evaluate(node=>{
+    const edge=node.getBoundingClientRect(),outer=node.closest("main").getBoundingClientRect();
+    return [edge.top,edge.bottom,outer.top,outer.bottom];
+   });
+   assert(bounds[0]>=bounds[2]-1&&bounds[1]<bounds[3],"jump bar remains accessible during long scroll");
+   // Exercise genuine scrolling, including interrupting the art/category jump.
+   await list.evaluate(el=>{
+    el.dispatchEvent(new WheelEvent("wheel",{deltaY:500,bubbles:true}));
+    el.scrollTop=el.scrollHeight;
+   });
+   await p.waitForFunction(()=>document.querySelector('#jump [aria-current="true"]')?.dataset.jump==="Tokens");
+   const visible=await current().evaluate(el=>{
+    const r=el.getBoundingClientRect(),c=el.parentElement.getBoundingClientRect();
+    return [r.left>=c.left-1&&r.right<=c.right+1,el.querySelector("[data-cnt]").textContent];
+   });
+   assert(visible[0],"active off-screen category automatically scrolls into view");
+   assert(visible[1].trim().length>0,"count stays present");
+   assert.equal(await rail.locator('[aria-current="true"]').count(),1);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   if(width<=700)assert(await bar.evaluate(node=>{
+    const back=node.querySelector("#decklist-return"), options=node.querySelector(".decklist-options");
+    const box=options.getBoundingClientRect();
+    return !back.hidden&&back.getBoundingClientRect().top>=node.getBoundingClientRect().bottom&&
+      document.elementFromPoint(box.left+box.width/2,box.top+box.height/2)?.closest("button")===options;
+   }),"scroll-to-top must not overlap the existing filter controls");
+   await press(bar.getByRole("button",{name:"Decklist options"}));
+   const dialog=p.getByRole("dialog");await dialog.getByRole("heading",{name:"Decklist options"}).waitFor();
+   await press(dialog.getByRole("group",{name:"Group by"}).getByRole("button",{name:"Mana value",exact:true}));
+   await dialog.waitFor({state:"detached"});
+   const next=await rail.locator("button[data-jump]").evaluateAll(nodes=>nodes.map(n=>n.dataset.jump));
+   assert.notDeepEqual(next,groups,"grouping still updates the very same navigation");
+   await list.evaluate(el=>{el.scrollTop=0});
+   await p.waitForFunction(()=>document.querySelector('#jump [aria-current="true"]')?.dataset.jump==="Commander");
+   assert.equal(await rail.locator('[aria-current="true"]').count(),1);
+   assert.deepEqual(errors,[]);
+   console.log(profile+" "+width+"px: unboxed 44px rail, active underline, "+(reduce?"instant reduced-motion":"smooth")+" jump, upright tracking, horizontal visibility and regrouping PASS");
+   await ctx.close();
+  }
+ }finally{await browser.close();await host.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
