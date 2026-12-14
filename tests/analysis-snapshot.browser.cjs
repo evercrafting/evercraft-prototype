@@ -173,8 +173,8 @@ async function main() {
         assert.equal(await page.locator(".up-synergy-grid li").count(),3);
         const browse=await browseSynergies(page),rows=browse.locator("li");
         assert.equal(await rows.count(),12);
-        await browse.getByRole("button",{name:"Next results",exact:true}).click();
-        assert.equal(await rows.count(),12);
+        await browse.getByRole("button",{name:"Show More",exact:true}).click();
+        assert.equal(await rows.count(),24);
         await browse.getByRole("searchbox").fill("Fateful Absence");
         assert.doesNotMatch((await rows.allTextContents()).join(" "), /doubles the tokens/i);
         await browse.getByRole("button",{name:"Close",exact:true}).click();
