@@ -4232,7 +4232,6 @@ body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}
 .upgrade-review-sheet .up-preview-details{margin-block:9px 3px}
 .upgrade-review-sheet .up-preview-details summary{min-height:44px;align-content:center}
 .upgrade-review-sheet .up-review-save-note{margin-block-start:8px}
-.sheet.scratch-builder .sheet-chrome>.ec-pull-row{display:none}
 
 /* A touch scroll reveals the next chunk; keep a keyboard or explicit fallback. */
 .browse-progressive{min-height:28px;display:grid;place-items:center;margin-block:4px 12px}

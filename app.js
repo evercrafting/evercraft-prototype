@@ -1913,7 +1913,9 @@ function le(content,classes){
   sheet.className="sheet "+(classes||"");
   sheet.setAttribute("role","dialog");
   sheet.setAttribute("aria-modal","true");
-  sheet.innerHTML='<div class="sheet-chrome ec-sheet-chrome">'+sheetGripMarkup()+'</div><div class="sheet-scroll" tabindex="0">'+content+"</div>";
+  // The full-screen scratch builder is deliberately not swipe-to-dismiss.
+  const swipe=!sheet.matches(".scratch-builder");
+  sheet.innerHTML='<div class="sheet-chrome'+(swipe?" ec-sheet-chrome":"")+'">'+(swipe?sheetGripMarkup():"")+'</div><div class="sheet-scroll" tabindex="0">'+content+"</div>";
   mountShellOverlay(backdrop,sheet);
   const chrome=sheet.querySelector(".sheet-chrome"),scroll=sheet.querySelector(".sheet-scroll");
   const heading=sheet.querySelector("h1,h2,h3");
@@ -1930,7 +1932,7 @@ function le(content,classes){
     chrome.appendChild(controls);
   }
   if(footer)sheet.appendChild(footer);
-  if(!sheet.matches(".scratch-builder"))ec(sheet);
+  if(swipe)ec(sheet);
   activateCoreModal(sheet,trigger);
   syncFloatingNotice();
   return sheet;

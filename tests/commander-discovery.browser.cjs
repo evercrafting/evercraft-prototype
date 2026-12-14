@@ -109,6 +109,12 @@ async function verify(base,engine,width){
     const savedBefore=await page.evaluate(()=>Object.keys(JSON.parse(localStorage.ec5).decks).sort());
     await build.tap();
     await page.getByRole("heading",{name:"Build from scratch"}).waitFor();
+    const scratch=page.locator(".scratch-builder");
+    assert.equal(await scratch.locator(".ec-pull-row").count(),0,"Non-swipable deck builder does not inherit dismissible chrome");
+    assert(await scratch.locator(".scratch-head").evaluate(header=>{
+      const title=header.querySelector("h3,h2").getBoundingClientRect(), close=header.querySelector("button").getBoundingClientRect();
+      return close.left>title.left&&close.bottom>title.top&&close.top<title.bottom;
+    }),"Scratch title and close stay on the legacy header row");
     assert.equal(await page.locator(".scratch-builder .ndc b").innerText(),"Test Scout");
     assert.deepEqual(await page.evaluate(()=>Object.keys(JSON.parse(localStorage.ec5).decks).sort()),savedBefore);
     await page.locator(".scratch-builder").getByRole("button",{name:"Close",exact:true}).tap();
