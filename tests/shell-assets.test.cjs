@@ -71,9 +71,9 @@ test("only primary routes own the page backdrop, and overlays synchronously reti
   const model={header:true,chrome:true,covered:false,node:null};
   const env={
     M:{base:"home"},
-    Bt:{querySelector:()=>model.header,prepend(node){assert(!model.node);node.isConnected=true;model.node=node;}},
+    Bt:{querySelector:()=>model.header&&["home","decks","cards","new"].includes(env.M.base),prepend(node){assert(!model.node);node.isConnected=true;model.node=node;}},
     document:{
-      body:{classList:{contains:()=>model.chrome}},
+      body:{classList:{contains:()=>model.chrome},append(...surfaces){assert.equal(model.node,null,"mount retires frost before introducing foreground");model.covered=surfaces.length>0;model.surfaces=surfaces;}},
       querySelector:()=>model.covered,
       createElement:()=>({
         setAttribute(){},
@@ -81,8 +81,8 @@ test("only primary routes own the page backdrop, and overlays synchronously reti
       }),
     },
   };
-  const sync=runInNewContext(source.slice(start,end)+"\nsyncPrimaryHeaderFrost",env);
-  for(const route of ["home","decks","tools","cards","new"]){
+  const {syncPrimaryHeaderFrost:sync,mountShellOverlay:mount}=runInNewContext(source.slice(start,end)+"\n({syncPrimaryHeaderFrost,mountShellOverlay})",env);
+  for(const route of ["home","decks","cards","new"]){
     env.M.base=route;sync();
     const layer=model.node;
     assert.equal(layer.className,"primary-header-frost");
@@ -91,10 +91,15 @@ test("only primary routes own the page backdrop, and overlays synchronously reti
     model.covered=true;sync();assert.equal(model.node,null,"detach the app backdrop, not just its visual tint");
     model.covered=false;sync();assert.notEqual(model.node,layer,"restore a fresh layer after the overlay");
   }
-  for(const route of ["profile","settings","help","ask","stack","scan","deck","list","analysis","upgrades","guide","signin"]){
+  for(const route of ["tools","profile","settings","help","ask","stack","scan","deck","list","analysis","upgrades","play","guide","signin"]){
     env.M.base=route;sync();assert.equal(model.node,null,route+" cannot own page frosting");
   }
-  env.M.base="home";model.chrome=false;sync();assert.equal(model.node,null);
+  env.M.base="home";sync();
+  const mounted=[{setAttribute(k){this.marker=k;}},{setAttribute(k){this.marker=k;}}];
+  mount(...mounted);
+  assert.deepEqual(model.surfaces,mounted,"backdrop and sheet keep their body sibling order");
+  assert(mounted.every(x=>x.marker==="data-shell-overlay"));
+  model.covered=false;model.chrome=false;sync();assert.equal(model.node,null);
 });
 
 test("the bell keeps a blue keyboard indicator and no pointer outline", () => {
