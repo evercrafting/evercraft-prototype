@@ -1,3 +1,7 @@
+## Refine primary entry motion and quiet the Home recommendation shelf
+
+`work/primary-entry-polish` reuses the [shared caption and motion standard](docs/TYPOGRAPHY-MOTION.md). All five exact image assets and the 3:2 hero stay intact. Titles get one readable entrance on real destination visits; browsing changes, overlay returns and resumed reads do not animate. Home renders an existing card row for one match or the artwork grid for several, keeps the honest deck-fit and essential warning, and leaves full evidence in the existing card details. Explore, analysis, validation and storage are unchanged. Verify both mobile engines and exact same-profile worker rollback before Pages.
+
 ## Complete the Upgrades pagination direction cues
 
 The exact #462 follow-up retains the existing Previous 5 and Next 5 labels, 44px targets, range and page transition behavior. Decorative existing chevrons supply direction without duplicating screen-reader names. No analyzer, synergies, pricing, or other layout changes. Verify the focused real Pager interaction on virtual Chromium/WebKit and installed rollback before serialized Pages publication.
