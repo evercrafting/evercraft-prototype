@@ -136,6 +136,17 @@ const shot=process.env.EVERCRAFT_UPGRADES_SHOTS,offlineArt=process.env.EVERCRAFT
     assert(cues.every(c=>c?.inside&&c.width===12));
     assert.notEqual(cues[0].path,cues[1].path,"Distinct backward and forward chevrons");
     assert(cues[0].first&&!cues[1].first,"Previous leads with its cue; Next ends with its cue");
+    const scaled=await pager.getByRole("button").evaluateAll(buttons=>{
+      const root=document.documentElement,old=root.style.fontSize;
+      root.style.fontSize="32px";
+      try{return buttons.map(button=>{
+        const label=button.querySelector(".ec-action-label"), box=button.getBoundingClientRect();
+        const range=document.createRange();range.selectNodeContents(label);
+        const fragments=[...range.getClientRects()];
+        return box.height>=44&&fragments.length>0&&fragments.every(rect=>rect.left>=box.left&&rect.right<=box.right);
+      })}finally{root.style.fontSize=old}
+    });
+    assert(scaled.every(Boolean),"Pager labels and glyphs fit at 200% type size");
     assert.equal((await pager.locator("span").textContent()).trim(),"1–5");
     assert.equal(await pager.getByRole("button",{name:"Previous 5"}).isDisabled(),true);
     const firstPage=await cards.locator(".swap-add b").allTextContents();
