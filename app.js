@@ -1866,7 +1866,7 @@ function dismissSheet(sheet=document.querySelector(".sheet")){
   const inbox=sheet.classList.contains("notification-sheet");
   const timing=inbox
     ?{duration:sheet.classList.contains("sheet-dragging")?320:270,easing:"cubic-bezier(.22,.66,.32,1)",fill:"both"}
-    :{duration:210,easing:"cubic-bezier(.24,.7,.28,1)",fill:"both"};
+    :uiMotion.sheetExit;
   const exit=sheet.animate([{transform:from},{transform:"translateY(100%)"}],timing);
   if(backdrop?.classList.contains("sheet-bg")){
     backdrop.animate([{opacity:getComputedStyle(backdrop).opacity},{opacity:0}],timing);
@@ -2734,7 +2734,17 @@ textMotionPreference.addEventListener("change",event=>{
     if(animation.id==="evercraft-text-reveal")animation.cancel();
   });
 });
-function revealText(element,{from=.15,delay=0,rise=false,offsetX=0,duration=440}={}){
+// Motion primitives for Web Animations; shared interactions retain their
+// tested physics and reduced-motion exit paths.
+const uiMotion=Object.freeze({
+  text:{duration:370,easing:"cubic-bezier(.25,.55,.3,1)"},
+  primary:{duration:280,from:.82},
+  releaseEyebrow:{duration:340,from:.45},
+  homeGreeting:{duration:380,easing:"cubic-bezier(.32,0,.32,1)"},
+  sheetExit:{duration:210,easing:"cubic-bezier(.24,.7,.28,1)",fill:"both"},
+  adderExit:{duration:220,easing:"cubic-bezier(.24,.72,.3,1)",fill:"forwards"}
+});
+function revealText(element,{from=.15,delay=0,rise=false,offsetX=0,duration=uiMotion.text.duration}={}){
   if(!element?.animate||textMotionPreference.matches||document.hidden)return;
   textReveals.get(element)?.cancel();
   const transform=offsetX?"translateX":rise?"translateY":null;
@@ -2742,7 +2752,7 @@ function revealText(element,{from=.15,delay=0,rise=false,offsetX=0,duration=440}
     ?[{opacity:from,transform:transform+"("+(offsetX||5)+"px)"},{opacity:1,transform:transform+"(0)"}]
     :[{opacity:from},{opacity:1}];
   const animation=element.animate(frames,{
-    duration,delay,easing:"cubic-bezier(.25,.55,.3,1)",fill:delay?"backwards":"none"
+    duration,delay,easing:uiMotion.text.easing,fill:delay?"backwards":"none"
   });
   animation.id="evercraft-text-reveal";
   textReveals.set(element,animation);
@@ -2769,16 +2779,15 @@ function replayGreetingOnReturn(greeting,replay){
     }
   },{passive:true});
 }
-function revealHomeCopy(copy,delay=0){
-  revealText(copy.querySelector("#home-title"),{rise:true});
+function revealHomeCopy(copy){
   const greeting=copy.querySelector("#greet");
   if(!greeting?.animate||textMotionPreference.matches||document.hidden)return;
   textReveals.get(greeting)?.cancel();
   const animation=greeting.animate([
-    {opacity:0,transform:"translate(-8px,-4px)"},
-    {opacity:.55,transform:"translate(-1px,-3px)",offset:.57},
+    {opacity:.55,transform:"translate(-4px,-2px)"},
+    {opacity:.84,transform:"translate(-1px,-1px)",offset:.57},
     {opacity:1,transform:"translate(0,0)"}
-  ],{duration:1500,delay,easing:"cubic-bezier(.32,0,.32,1)",fill:"backwards"});
+  ],uiMotion.homeGreeting);
   animation.id="evercraft-text-reveal";
   textReveals.set(greeting,animation);
 }
@@ -2786,8 +2795,8 @@ function playHomeIntro(){
   if(document.hidden)return;
   const copy=Bt.querySelector(".home-masthead .hello[data-home-intro]");
   if(!copy)return;
-  // Let the first visible shell frame settle before the same lift used by section headings.
-  revealHomeCopy(copy,140);
+  // The heading is already readable; only the personalized greeting enters.
+  revealHomeCopy(copy);
   copy.removeAttribute("data-home-intro");
 }
 document.addEventListener("visibilitychange",function(){
@@ -2820,8 +2829,7 @@ function deckLibraryDisplayName(){
   return name ? name+"’s" : "Your";
 }
 function revealLibraryTitle(title){
-  revealText(title?.querySelector(".deck-library-display-name"),{offsetX:-12});
-  revealText(title?.querySelector(".deck-library-label"),{from:0,delay:140});
+  revealText(title?.querySelector(".deck-library-display-name"),{from:.55,offsetX:-8});
 }
 Me.decks=function(){
   const title=Bt.querySelector("#deck-library-title");
@@ -3954,7 +3962,7 @@ function animateAdderReturn(dialog){
   document.body.classList.add("adder-returning");
   const distance=innerWidth-bounds.left;
   const slide=dialog.animate([{transform:"translateX(0)"},{transform:"translateX("+distance+"px)"}],
-    {duration:220,easing:"cubic-bezier(.24,.72,.3,1)",fill:"forwards"});
+    uiMotion.adderExit);
   const finish=()=>{if(dialog.isConnected)Ir()};
   slide.finished.then(finish,finish);
 }
@@ -12187,16 +12195,16 @@ function au(){
 }
 function animateSectionTitle(){
   if(M.base==="new"){
-    revealText(Bt.querySelector(".magic-original-art .magic-kicker"),{from:.45,rise:true,duration:340});
+    revealText(Bt.querySelector(".magic-original-art .magic-kicker"),{...uiMotion.releaseEyebrow,rise:true});
     return;
   }
   if(M.base==="decks"){
     revealLibraryTitle(Bt.querySelector("#deck-library-title"));
-    revealText(Bt.querySelector(".deck-library-count"),{rise:true});
+    revealText(Bt.querySelector(".deck-library-count"),{from:.78,rise:true});
     return;
   }
   const title=Bt.querySelector(".cards-page #cards-title, .tools-hub .tools-hero h1, .bar:has(+ .tool-workspace) .bar-title");
-  revealText(title,{rise:true});
+  revealText(title,{...uiMotion.primary});
 }
 function focusReleaseCard(id){
   if(!id)return;
