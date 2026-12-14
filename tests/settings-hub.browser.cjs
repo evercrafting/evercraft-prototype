@@ -1,13 +1,14 @@
 const assert=require("node:assert/strict");
-const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 (async()=>{
   const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8174/";
-  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
-  try{for(const phone of ["iPhone 13","Pixel 7"]){
+  const wk=process.argv[2]==="webkit";
+  const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+  try{for(const phone of (wk?["iPhone 13"]:["Pixel 7"])){
     const context=await browser.newContext({...devices[phone],serviceWorkers:"block"});
     await context.addInitScript(()=>{window.EvercraftAccount={localAccess:()=>true};if(!localStorage.getItem("ec5"))localStorage.setItem("ec5",JSON.stringify({session:{name:"QA"},profile:{name:"QA"}}));});
     const page=await context.newPage();
-    const ops=[];
+    const ops=[];let stored={friendRequests:true,directMessages:false},rejectAlerts=false;
     await page.route("**/installed-social/auth/bootstrap.mjs?*",route=>route.fulfill({contentType:"text/javascript",body:`
       import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=account-settings-session1';
       const state={state:'signed-in',generation:1};
@@ -21,25 +22,28 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
     `}));
     await page.route("**/fixture/account",route=>{
       const req=JSON.parse(route.request().postData());ops.push(req);
-      const json={"settings.read":{providers:["google","discord"],friendRequests:true,directMessages:false,canRequestDeletion:true},
-        "settings.saveAlerts":{saved:true},"settings.requestDeletion":{requested:true}}[req.action];
+      if(req.action==="settings.saveAlerts"&&!rejectAlerts)stored={...req.params};
+      const json={"settings.read":{providers:["google","discord"],...stored,canRequestDeletion:true},
+        "settings.saveAlerts":{saved:!rejectAlerts},"settings.requestDeletion":{requested:true}}[req.action];
       return route.fulfill({json});
     });
     await page.goto(base+"#/settings",{waitUntil:"domcontentloaded"});
     await page.getByRole("heading",{name:"Deck Preferences",exact:true}).waitFor();
-    const edit=page.getByRole("link",{name:/^Edit Profile/});
+    const edit=page.getByRole("link",{name:/^Your profile/});
     assert.equal(await edit.getAttribute("href"),"#/profile/edit");
     await edit.click();
     await page.getByRole("textbox",{name:/^Display name/}).waitFor();
     await page.goto(base+"#/settings");
-    const budget=page.locator('select[data-pref="budget"]');
-    await budget.selectOption("20");await page.reload({waitUntil:"domcontentloaded"});await budget.waitFor();assert.equal(await budget.inputValue(),"20");
+    await page.getByRole("link",{name:/Deck analysis & recommendations/}).click();
+    const budget=page.getByRole("radio",{name:"$20",exact:true});
+    await budget.check();await page.reload({waitUntil:"domcontentloaded"});await budget.waitFor();assert.equal(await budget.isChecked(),true);
     assert.equal(await page.getByText("Reset sample data",{exact:true}).count(),0);
     assert.equal(await page.locator('[data-a="reset"],[data-a="resetgo"]').count(),0);
+    await page.goto(base+"#/settings/recovery");
     await page.getByRole("button",{name:/Download saved data/}).waitFor();
-    await page.getByRole("heading",{name:"Account Management",exact:true}).waitFor();
+    await page.goto(base+"#/settings/account");
     await page.getByText("Google, Discord",{exact:true}).waitFor();
-    const management=page.getByRole("heading",{name:"Account Management",exact:true});
+    const management=page.getByText("Connected sign-ins",{exact:true});
     const readsBeforeSignOut=ops.filter(x=>x.action==="settings.read").length;
     await page.evaluate(()=>window.setFixtureAccountState({state:"signed-out",generation:2}));
     await management.waitFor({state:"hidden"});
@@ -50,10 +54,20 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
     assert.equal(await page.getByRole("button",{name:"Save notification preferences"}).isVisible(),false);
     await page.evaluate(()=>window.setFixtureAccountState({state:"signed-in",generation:3}));
     await page.getByText("Google, Discord",{exact:true}).waitFor();
-    await page.getByRole("checkbox",{name:/Friend request alerts/}).uncheck();
+    await page.goto(base+"#/settings/notifications");
+    await page.getByText(/Device permission/).waitFor();
+    await page.getByRole("switch",{name:/Friend request alerts/}).uncheck();
     await page.getByRole("button",{name:"Save notification preferences"}).click();
     await page.getByText("Saved notification preferences.").waitFor();
     assert.deepEqual(ops.find(x=>x.action==="settings.saveAlerts").params,{friendRequests:false,directMessages:false});
+    const dm=page.getByRole("switch",{name:/Direct message alerts/});
+    rejectAlerts=true;
+    await dm.check();
+    await page.getByRole("button",{name:"Save notification preferences"}).click();
+    await page.getByText(/Couldn’t confirm your notification preferences/).waitFor();
+    await assert.doesNotReject(async()=>{await page.waitForFunction(()=>!document.querySelector('[data-account-setting="directMessages"]').checked)});
+    rejectAlerts=false;
+    await page.goto(base+"#/settings/account");
     const deleteAccount=page.getByRole("button",{name:/Request account deletion/});
     const saved=await page.evaluate(()=>localStorage.getItem("ec5"));
     await deleteAccount.click();
@@ -67,14 +81,30 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
     await submit.click();
     await page.getByText("Deletion request submitted. No account or device data was erased.").waitFor();
     assert.equal(ops.filter(x=>x.action==="settings.requestDeletion").length,1);
-    assert.equal(new URL(page.url()).hash,"#/settings");
+    assert.equal(new URL(page.url()).hash,"#/settings/account");
     assert.equal(await page.evaluate(()=>localStorage.getItem("ec5")),saved);
-    await page.goto(base+"#/settings");
+    await page.goto(base+"#/settings/deck");
     await budget.waitFor();
-    assert.equal(await budget.inputValue(),"20");
+    assert.equal(await budget.isChecked(),true);
     assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem("ec5"))).profile.name,JSON.parse(saved).profile.name);
+    await page.goto(base+"#/settings/notifications");
     await page.getByRole("button",{name:/Notification Inbox/}).click();
     await page.getByRole("heading",{name:"Notifications",exact:true}).last().waitFor();
+    await page.goto(base+"#/settings/about");
+    const wordmark=page.getByRole("img",{name:"EverCraft",exact:true});
+    assert.equal(await wordmark.getAttribute("src"),"brand/evercraft-wordmark-ivory.svg");
+    assert(await page.getByText("Version 5.0",{exact:true}).isVisible());
+    await page.goto(base+"#/settings/experience");
+    await page.evaluate(async()=>{for(const key of ["ec5-tile-art-v1","ec5-card-art-v1","ec5-launch-art-v1","fixture-keep-shell"])await caches.open(key)});
+    const beforeCache=await page.evaluate(()=>localStorage.getItem("ec5"));
+    await page.getByRole("button",{name:/Clear cached artwork/}).click();
+    await page.getByRole("button",{name:"Cancel",exact:true}).click();
+    assert((await page.evaluate(()=>caches.keys())).includes("ec5-card-art-v1"));
+    await page.getByRole("button",{name:/Clear cached artwork/}).click();
+    await page.getByRole("button",{name:"Clear artwork",exact:true}).click();
+    await page.waitForFunction(async()=>!(await caches.keys()).includes("ec5-card-art-v1"));
+    assert((await page.evaluate(()=>caches.keys())).includes("fixture-keep-shell"));
+    assert.equal(await page.evaluate(()=>localStorage.getItem("ec5")),beforeCache);
     console.log(phone,"Settings PASS");await context.close();
   }}finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

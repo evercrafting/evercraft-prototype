@@ -44,7 +44,7 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    const page=await ctx.newPage();page.setDefaultTimeout(12000);
    await page.goto(app.href+'#/help',{waitUntil:'commit'});
    await page.waitForFunction(()=>window.EvercraftAccount?.snapshot().state==='signed-in');
-   const form=page.locator('[data-installed-feedback]'), send=form.getByRole('button',{name:'Submit',exact:true}), draft=form.locator('textarea');
+   const form=page.locator('[data-installed-feedback]'), send=form.getByRole('button',{name:'Submit feedback',exact:true}), draft=form.locator('.feedback-description');
    await draft.fill('QA: dropped receipt');
    await form.locator('input[type=file]').setInputFiles({name:'qa.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==','base64')});
    await send.tap();
