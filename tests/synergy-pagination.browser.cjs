@@ -30,7 +30,7 @@ const device=process.env.EVERCRAFT_ANALYSIS_DEVICE||"iPhone 13";
     await page.getByRole("link",{name:"Find Upgrades"}).click();
     const section=await browseSynergies(page);
     const rows=section.locator("[data-synergy-name]");
-    const next=section.getByRole("button",{name:"Show More",exact:true});
+    const next=section.getByRole("button",{name:"Load more synergies",exact:true});
     await next.waitFor();
     const total=Number((await section.locator(".up-synergy-total").textContent()).split(" of ").at(-1));
     assert(total>25);
@@ -70,7 +70,7 @@ const device=process.env.EVERCRAFT_ANALYSIS_DEVICE||"iPhone 13";
     assert.equal(await rows.count(),12,"Viewer navigation leaves browse at the same visible prefix");
     while(await next.isVisible()){
       const before=await rows.count(), first=await rows.first().getAttribute("data-synergy-name");
-      await next.click();
+      await next.focus(); await next.press("Enter");
       assert.equal(await rows.count(),Math.min(total,before+12));
       assert.equal(await rows.first().getAttribute("data-synergy-name"),first);
     }

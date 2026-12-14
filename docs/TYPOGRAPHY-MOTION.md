@@ -23,9 +23,9 @@ Use the existing press, surface-feedback, sheet/menu and viewer-fade CSS paths t
 | Card viewer opening | 220–280 ms | Intended settled experience; keep the tested shared artwork, cancellation and existing viewer-specific thresholds |
 | Explore and contextual transitions | 220–300 ms | 260 ms shared Explore token and reversible center geometry; 280 ms contextual Tools caption only |
 | Primary destination title entrance | ~300 ms | 300 ms from 90% opacity, 5 px rise, no delay |
-| Approved supporting captions | 340–380 ms | New Releases WHAT’S NEXT 340 ms, Library possessive 370 ms, Home greeting 380 ms |
+| Approved supporting captions | Preserve each cue | New Releases WHAT’S NEXT 340 ms, Library possessive 370 ms, original Home greeting and username 1500 ms |
 
-The five primary headings share one 300 ms, 5 px rise from 90% opacity on genuine destination entry. The route owner evaluates it after scroll restoration, keyed by normalized primary route: Cards and Commanders are one destination; New Releases categories/See All are one destination. It does not replay on search, filters, updates, restored reading positions, opening or closing Explore, returning from a card or other overlay, or ordinary scrolling. Supporting Home/Library/Voyager cues retain their existing character without hiding or delaying the primary heading. Keep exact fonts, text hierarchy, layout and safe insets.
+The five primary headings share one 300 ms, 5 px rise from 90% opacity on genuine destination entry. The route owner evaluates it after scroll restoration, keyed by normalized primary route: Cards and Commanders are one destination; New Releases categories/See All are one destination. It does not replay on search, filters, updates, restored reading positions, opening or closing Explore, returning from a card or other overlay, or ordinary scrolling. The original Home greeting and username use the exact 1500 ms curve from #450/#453; readiness replaces its old startup timer. Supporting cues never hide or delay the primary heading. Newly mounted animated elements hold their own exact first pose before the readiness gate, then hand off to animation in the same task. This prevents already-painted text from fading backwards. Keep exact fonts, text hierarchy, layout and safe insets.
 
 ### When the primary entrance may start
 
