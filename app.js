@@ -12279,13 +12279,21 @@ function magicPreviewPresentationGroups(cards){
     return group;
   });
 }
+function magicPreviewBalanced(cards){
+  const groups=magicPreviewPresentationGroups(cards);
+  const result=[];
+  const longest=Math.max(0,...groups.map(group=>group.rows.length));
+  for(let offset=0;offset<longest;offset++)
+    for(const group of groups)if(group.rows[offset])result.push(group.rows[offset]);
+  return result;
+}
 function magicPreviewGroups(cards,all=false){
   magicPreviewExactCards.clear();
   const list=h.prefs.magicPreviewLayout==="list";
   const toggle='<div class="directory-layout" role="group" aria-label="Preview card layout">'+
     ["list","grid"].map(layout=>'<button type="button" data-a="magic-preview-layout" data-v="'+layout+
       '" aria-pressed="'+(layout===(list?"list":"grid"))+'" aria-label="Preview '+layout+' view">'+directoryIcon(layout)+'</button>').join("")+'</div>';
-  const page=magicFeedRows(cards,all,8);
+  const page=magicFeedRows(magicPreviewBalanced(cards),all,8);
   const heading='<div class="magic-preview-heading"><h2 class="vh2 magic-section-title">Recently revealed <span class="n">'+cards.length+'</span></h2><div class="magic-feed-controls">'+
     (!all&&page.more?magicFeedMore("previews?all=1","See all revealed cards"):"")+toggle+'</div></div>';
   if(!cards.length)return heading+'<p class="empty">No recent card reveals. Check Commander Precons or Secret Lair for upcoming products.</p>';

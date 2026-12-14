@@ -30,6 +30,18 @@ async function check(engine,device,width){
     await groups.first().waitFor();
     const order=await groups.evaluateAll(rows=>rows.map(row=>[row.querySelector("h3").textContent,row.querySelector("time").dateTime,row.querySelectorAll("time").length]));
     assert.deepEqual(order,[["Nauctis: The Sunken Realm","2027-02-05",1],["Marvel: Darkhold Destiny","2027-04-09",1]]);
+    const previewRows=page.locator(".magic-preview-results [data-release-id]");
+    assert.equal(await previewRows.count(),8);
+    await page.getByRole("link",{name:"See all revealed cards"}).tap();
+    await page.waitForURL("**/previews?all=1");
+    await page.getByRole("button",{name:"Load more",exact:true}).waitFor();
+    assert.equal(await previewRows.count(),18);
+    await page.getByRole("button",{name:"Load more",exact:true}).tap();
+    assert.ok(await previewRows.count()>18);
+    await page.goBack();
+    await page.getByRole("link",{name:"See all revealed cards"}).waitFor();
+    assert.equal(await previewRows.count(),8);
+    assert.equal(await page.getByRole("button",{name:/Enlarge .* artwork/}).count(),0);
     const grid=page.locator(".magic-preview-results.directory-grid");
     assert.equal((await grid.first().evaluate(el=>getComputedStyle(el).gridTemplateColumns)).split(" ").length,3);
     assert.ok(await grid.first().locator(".directory-card-art").first().evaluate(el=>Math.abs(el.offsetWidth/el.offsetHeight-146/204)<.035));
