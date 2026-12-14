@@ -825,6 +825,7 @@ function lr(){
     delete candidate.catalog;
   }
   r.recommendations={catalog:recommendationCatalogRevision||"bundled",releases:sharedReleaseFeed?.asOf||null,fits,checkedReveals};
+  r.evidence.inDeck=recordInDeckIntelligence(e,r,cards);
   analysisSynergyFits(e,r);
   const result=analyzedUpgradeResult(e,r);
   upgradeResultsCache.set(r,{deck:e,source:t.synergyCandidates,evidence:r.evidence,catalog:null,policy:h.prefs.noInfinite,result});
@@ -990,6 +991,72 @@ function recordAnalysisEvidence(deck,result){
     return [candidate.name,card?.tl?upgradeDeckEvidence(card,deck,cards):""];
   }));
   return {version:1,cards:cardsById,candidates:candidateEvidence};
+}
+const inDeckIntelligenceVersion=1;
+function inDeckOracleCard(card){
+  return V.oracle?.[card.n.toLowerCase()]||V.oracle?.[card.n.split(" // ")[0].toLowerCase()]||Vs(card);
+}
+function inDeckSourceStamp(){
+  return {model:currentScoreModel,engine:zt,oracle:jl,inventory:N.fetched||null};
+}
+function recordInDeckIntelligence(deck,run,cards){
+  const source=inDeckSourceStamp();
+  if(run.incomplete||!run.inputsKey||!source.inventory||!run.recommendations?.catalog)return null;
+  const actual=new Map(cards.map(card=>[card.s,card]));
+  const named=new Map(cards.map(card=>[card.n.toLowerCase(),card]));
+  const rolesByName=new Map();
+  for(const [role,names] of Object.entries(run.engine?.roleCardNames||{})){
+    if(!_e[role]||!Array.isArray(names))continue;
+    for(const name of names){
+      const k=name.toLowerCase();
+      if(named.has(k))(rolesByName.get(k)||rolesByName.set(k,[]).get(k)).push(role);
+    }
+  }
+  const relationship=new Map();
+  const set=(left,right,leftText,rightText)=>{
+    relationship.set(left,{text:leftText,with:[right]});
+    relationship.set(right,{text:rightText,with:[left]});
+  };
+  const oracle=slug=>actual.has(slug)?inDeckOracleCard(actual.get(slug)):null;
+  const gisa="ghoulcaller-gisa",ayara="ayara-first-of-locthwain";
+  if(deck.cmd.includes(gisa)&&/sacrifice another creature: create x 2\/2 black zombie creature tokens/i.test(oracle(gisa)?.oracle_text||"")&&
+    /whenever ayara[^\n]*another black creature[^\n]*(?:you gain 1 life)/i.test(oracle(ayara)?.oracle_text||"")){
+    set(gisa,ayara,"With Ayara in play, every black Zombie Gisa makes drains each opponent for 1 and gains you 1 life.",
+      "When Gisa makes black Zombies with Ayara in play, each one triggers Ayara separately.");
+  }
+  const gandalf="gandalf-the-white",ring="sol-ring";
+  if(deck.cmd.includes(gandalf)&&/may cast legendary spells and artifact spells as though they had flash/i.test(oracle(gandalf)?.oracle_text||"")&&
+     /^Artifact\b/.test(oracle(ring)?.type_line||"")){
+    set(gandalf,ring,"Once Gandalf is on the battlefield, you can wait until an end step to cast Sol Ring.",
+      "With Gandalf in play, you can cast Sol Ring as though it had flash. Gandalf doesn’t change its mana ability.");
+  }
+  const items={};
+  for(const card of cards){
+    const roles=rolesByName.get(card.n.toLowerCase())||[];
+    const facts=inDeckOracleCard(card);
+    const pair=relationship.get(card.s);
+    const kaalia=deck.cmd.includes("kaalia-of-the-vast")&&actual.has("kaalia-of-the-vast")&&
+      /whenever kaalia(?: of the vast)? attacks an opponent[^\n]*(angel|demon|dragon)/i.test(oracle("kaalia-of-the-vast")?.oracle_text||"")?
+      kaaliaPayloadEvidence(card,deck,facts?.oracle_text||""):"";
+    const text=pair?.text||kaalia||(deck.cmd.includes(card.s)?"This is one of the commanders used to analyze this list.":
+      bt(card)?"Counts toward the effective lands in this deck.":
+      card.mdfcLand||card.layout==="modal_dfc"&&/\bLand\b/.test(er(card))?
+      "Its land face counts toward this deck’s effective lands. You can choose the spell face instead.":"");
+    if(text||roles.length)items[card.s]={text,roles:roles.slice(0,3),with:pair?.with||(kaalia?["kaalia-of-the-vast"]:[])};
+  }
+  return {v:inDeckIntelligenceVersion,...source,inputs:run.inputsKey,
+    catalog:run.recommendations.catalog,releases:run.recommendations.releases||null,items};
+}
+function currentInDeckIntelligence(deck,card){
+  if(!deck||!card||deck!==E||!["deck","list","analysis","upgrades"].includes(M.base)||b.id!==deck.id||
+    Dt()||ot.running&&ot.deckId===deck.id||Ht(deck)!=="current")return null;
+  const run=ue(deck),s=run?.evidence?.inDeck;
+  if(!s||s.v!==inDeckIntelligenceVersion||!s.catalog||!s.inventory||!run.inputsKey||
+    s.inputs!==run.inputsKey||s.inputs!==analysisInputsKey(deck)||run.incomplete||!run.list?.[card.s]||
+    s.catalog!==run.recommendations?.catalog||s.releases!==(run.recommendations?.releases||null))return null;
+  if(Object.entries(inDeckSourceStamp()).some(([key,value])=>s[key]!==value))return null;
+  const item=s.items?.[card.s];
+  return item&&Array.isArray(item.roles)&&typeof item.text==="string"?item:null;
 }
 function upgradeRoleEvidence(card,roleKeys){
   const roles=(roleKeys??Ce(card)).filter(role=>_e[role]).map(role=>_e[role].toLowerCase());
@@ -4714,7 +4781,7 @@ function directoryPreviewNotice(card,feed){
     '</div>';
 }
 function Br(){return Jd()}
-var q={};function ut(e,t){t=t||{};var n=t.directoryCard||$(e);if(n){var a=Object.keys(h.decks).map(function(l){return h.decks[l]}).filter(function(l){return l.kind!=="showcase"}),r=t.deck||(E&&E.kind!=="showcase"?E.id:Mn());(!h.decks[r]||h.decks[r].kind==="showcase")&&(r=a[0]&&a[0].id),q={s:e,c:n,p:null,commanderDiscover:!!t.commanderDiscover,tileArt:t.tileArt,tileFull:t.tileFull,tileReleaseGroup:t.tileReleaseGroup,directoryFace:t.directoryFace||null,directory:(M.base==="cards"&&!!t.directoryCard)||!!t.directoryCard?.directoryPrintingRow,fin:Ne[t.returnFinish]?t.returnFinish:n.fin&&n.fin[0]||"nonfoil",deck:r,cameraMatch:!!t.cameraMatch,scanReference:t.scanReference||"",scanPrinting:t.scanPrinting||null};var s=t.homeFit?homeDiscoveryMatches(n):De(n,M.base==="cards"?directoryFitDecks():undefined),i=Se[n.s];le('<div class="cd"><button class="ib cdx" data-a="closesheet" aria-label="Close card detail">'+m.x+'</button><div class="cd-head"><div class="cd-img" id="cdimg">'+yi()+'</div><div class="cd-meta card-detail-panel"><h3>'+o(n.n)+'</h3><p class="tl2">'+o(n.tl)+" "+un(n.mc)+'</p><p class="cd-leg" id="cdleg">'+Zs(n)+"</p>"+(isDeckGameChanger(n,E)?'<p><span class="gcword">Game Changer</span></p>':"")+(t.directoryCard?directoryPreviewNotice(n,i):(i&&i.status==="preview"?'<p class="pv"><span class="tag iris">Preview</span> '+o(i.setName||"")+(i.released?" \xB7 releases "+o(Ot(i.released)):"")+(i.source?' \xB7 <a class="link" ' + externalHref(i.source.url) + ' target="_blank" rel="noopener noreferrer">'+o(i.source.label)+"</a>":"")+"</p>":""))+'<div class="cd-price prc"><span class="prc-r"'+(t.cameraMatch?' id="scan-confirmed-price" hidden':"")+'><span id="cdtcgw">'+$a(n,Or(),"cdtcg")+"</span>"+livePriceMarkup(n,null,q.fin,{tag:"b",id:"cdprice",split:true,directoryDetail:q.directory,preorder:n.preview||i&&i.status==="preview"})+'</span><small id="cdfin">'+Ne[q.fin]+' \xB7 <span id="cdset">'+o(n.set+" #"+n.cn)+'</span></small></div>'+(M.base!=="scan"?'<div id="discovery-card-action">'+(t.commanderDiscover?(commanderDetailsAction(n)):discoveryAction(n,i))+'</div>':"")+(M.base!=="scan"?'<div class="directory-detail-actions"><button type="button" class="btn" data-a="directory-detail-enlarge">View full screen</button>'+directoryPrintingActions(n.directoryPrintingRow)+'</div>':"")+'</div></div>'+(t.directoryCard?'<h4 class="h3 directory-printings-heading">Printings</h4>':'<h4 class="h3" style="margin-top:14px">Printings <small class="mut">alt art, promos, Secret Lair, finishes</small></h4>')+'<div class="strip" id="cdstrip"><span class="ph"></span><span class="ph"></span><span class="ph"></span><span class="ph"></span></div>'+(t.directoryCard?'<h4 class="h3 directory-finish-heading">Finish</h4>':'')+'<div class="fin" id="cdfins" role="radiogroup" aria-label="Finish"></div>'+(M.base==="scan"?'<div class="scan-price-actions"><button id="scan-price-save" class="btn pri" data-a="save-price-check" disabled'+(t.cameraMatch?" hidden":"")+'>Save price check</button>'+(t.cameraMatch?'<p class="credit">Select the artwork on your card, then confirm its set, collector number, and finish.</p>'+(t.scanReference?'<div class="scan-print-reference">'+scanReferenceMarkup(t.scanReference)+'<span>Your scan</span></div>':"")+'<button id="scan-confirm-printing" class="btn pri" data-a="confirm-camera-printing" disabled>Confirm printing and view price</button>':"")+'<p id="scan-price-status" class="credit" role="status"></p></div>':"")+cardDeckFitDetails(s,M.base==="scan"?null:n)+'<p class="cd-links"><a class="link" href="#/tools/ask?card='+o(n.s)+'" data-a="askcard" data-s="'+o(n.s)+'">Ask about this card</a> \xB7 <a class="link" id="cd-scryfall" '+(t.priceCheck||t.scanPrinting?'aria-disabled="true"':externalHref(n.uri,scryfallHosts))+' target="_blank" rel="noopener noreferrer">View on Scryfall</a></p></div>',"picker cdsheet"+(t.directoryCard?" directory-card-detail":"")),refreshPreviewFaceControl(document.getElementById("cdimg"),document.querySelector(".cd-meta")),t.sheetY&&requestAnimationFrame(function(){vr(t.sheetY)});
+var q={};function ut(e,t){t=t||{};var n=t.directoryCard||$(e);if(n){var a=Object.keys(h.decks).map(function(l){return h.decks[l]}).filter(function(l){return l.kind!=="showcase"}),r=t.deck||(E&&E.kind!=="showcase"?E.id:Mn());(!h.decks[r]||h.decks[r].kind==="showcase")&&(r=a[0]&&a[0].id),q={s:e,c:n,p:null,commanderDiscover:!!t.commanderDiscover,tileArt:t.tileArt,tileFull:t.tileFull,tileReleaseGroup:t.tileReleaseGroup,directoryFace:t.directoryFace||null,directory:(M.base==="cards"&&!!t.directoryCard)||!!t.directoryCard?.directoryPrintingRow,fin:Ne[t.returnFinish]?t.returnFinish:n.fin&&n.fin[0]||"nonfoil",deck:r,cameraMatch:!!t.cameraMatch,scanReference:t.scanReference||"",scanPrinting:t.scanPrinting||null};var s=t.homeFit?homeDiscoveryMatches(n):De(n,M.base==="cards"?directoryFitDecks():undefined),i=Se[n.s];le('<div class="cd"><button class="ib cdx" data-a="closesheet" aria-label="Close card detail">'+m.x+'</button><div class="cd-head"><div class="cd-img" id="cdimg">'+yi()+'</div><div class="cd-meta card-detail-panel"><h3>'+o(n.n)+'</h3><p class="tl2">'+o(n.tl)+" "+un(n.mc)+'</p><p class="cd-leg" id="cdleg">'+Zs(n)+"</p>"+(isDeckGameChanger(n,E)?'<p><span class="gcword">Game Changer</span></p>':"")+(t.directoryCard?directoryPreviewNotice(n,i):(i&&i.status==="preview"?'<p class="pv"><span class="tag iris">Preview</span> '+o(i.setName||"")+(i.released?" \xB7 releases "+o(Ot(i.released)):"")+(i.source?' \xB7 <a class="link" ' + externalHref(i.source.url) + ' target="_blank" rel="noopener noreferrer">'+o(i.source.label)+"</a>":"")+"</p>":""))+'<div class="cd-price prc"><span class="prc-r"'+(t.cameraMatch?' id="scan-confirmed-price" hidden':"")+'><span id="cdtcgw">'+$a(n,Or(),"cdtcg")+"</span>"+livePriceMarkup(n,null,q.fin,{tag:"b",id:"cdprice",split:true,directoryDetail:q.directory,preorder:n.preview||i&&i.status==="preview"})+'</span><small id="cdfin">'+Ne[q.fin]+' \xB7 <span id="cdset">'+o(n.set+" #"+n.cn)+'</span></small></div>'+(M.base!=="scan"?'<div id="discovery-card-action">'+(t.commanderDiscover?(commanderDetailsAction(n)):discoveryAction(n,i))+'</div>':"")+(M.base!=="scan"?'<div class="directory-detail-actions"><button type="button" class="btn" data-a="directory-detail-enlarge">View full screen</button>'+directoryPrintingActions(n.directoryPrintingRow)+'</div>':"")+'</div></div>'+(t.directoryCard?'<h4 class="h3 directory-printings-heading">Printings</h4>':'<h4 class="h3" style="margin-top:14px">Printings <small class="mut">alt art, promos, Secret Lair, finishes</small></h4>')+'<div class="strip" id="cdstrip"><span class="ph"></span><span class="ph"></span><span class="ph"></span><span class="ph"></span></div>'+(t.directoryCard?'<h4 class="h3 directory-finish-heading">Finish</h4>':'')+'<div class="fin" id="cdfins" role="radiogroup" aria-label="Finish"></div>'+(M.base==="scan"?'<div class="scan-price-actions"><button id="scan-price-save" class="btn pri" data-a="save-price-check" disabled'+(t.cameraMatch?" hidden":"")+'>Save price check</button>'+(t.cameraMatch?'<p class="credit">Select the artwork on your card, then confirm its set, collector number, and finish.</p>'+(t.scanReference?'<div class="scan-print-reference">'+scanReferenceMarkup(t.scanReference)+'<span>Your scan</span></div>':"")+'<button id="scan-confirm-printing" class="btn pri" data-a="confirm-camera-printing" disabled>Confirm printing and view price</button>':"")+'<p id="scan-price-status" class="credit" role="status"></p></div>':"")+cardDeckFitDetails(s,M.base==="scan"?null:n,t.commanderDiscover?"commander":t.homeFit||M.base==="new"?"potential":"general")+'<p class="cd-links"><a class="link" href="#/tools/ask?card='+o(n.s)+'" data-a="askcard" data-s="'+o(n.s)+'">Ask about this card</a> \xB7 <a class="link" id="cd-scryfall" '+(t.priceCheck||t.scanPrinting?'aria-disabled="true"':externalHref(n.uri,scryfallHosts))+' target="_blank" rel="noopener noreferrer">View on Scryfall</a></p></div>',"picker cdsheet"+(t.directoryCard?" directory-card-detail":"")),refreshPreviewFaceControl(document.getElementById("cdimg"),document.querySelector(".cd-meta")),t.sheetY&&requestAnimationFrame(function(){vr(t.sheetY)});
     const action=document.getElementById("discovery-card-action");
     action?.addEventListener("change",event=>{
       const input=event.target;
@@ -9372,10 +9439,16 @@ function Xt(){
     '</span><span><b>Change printing</b><small id="vprint">'+o(printingName+finishLabel)+'</small></span>'+m.next+'</button>'+
     (commander?'<p class="credit card-panel-caption">Saving a new commander printing also updates the deck art'+
       (E.cover?" unless a deck cover is chosen (yours is "+o(E.cover.n)+")":"")+".</p>":""):"");
-  const roles=card.roles?.length?card.roles:Ce(card).map(key=>_e[key]).filter(Boolean);
-  setViewerDetailPart(parts,"role",'<div class="why"><h3>In this deck</h3><p>'+o(Pd(card))+'</p>'+
-    ((roles.length||gameChanger)&&Ht()==="current"?'<div class="tags">'+roles.map(role=>'<span class="tag">'+o(role)+'</span>').join("")+
-      (gameChanger?'<span class="gcword">Game Changer: counts toward the bracket</span>':"")+"</div>":"")+"</div>");
+  const intelligence=currentInDeckIntelligence(E,card);
+  const related=intelligence?.with?.map(slug=>ee(slug)?.n).filter(Boolean)||[];
+  const candidate=!inDeck&&M.base==="upgrades"&&L.ctx?.synergy&&Ht(E)==="current"&&!Dt()?
+    ue()?.evidence?.candidates?.[card.n]:null;
+  setViewerDetailPart(parts,"role",intelligence?'<div class="why"><h3>In This Deck</h3>'+
+    (intelligence.roles.length?'<div class="tags" aria-label="Analyzed roles">'+intelligence.roles.map(role=>
+      '<span class="tag">'+o(_e[role])+'</span>').join("")+'</div>':"")+
+    (intelligence.text?'<p>'+o(intelligence.text)+'</p>':"")+
+    (related.length?'<p class="credit">Key interaction: '+o(ne(related))+'</p>':"")+'</div>':
+    candidate?'<div class="why"><h3>Why It Fits</h3><p>'+o(candidate)+'</p></div>':"");
   const issues=Sn(card);
   setViewerDetailPart(parts,"warning",issues.length?'<p class="warn">'+o(issues.join(". "))+".</p>":"");
   setViewerDetailPart(parts,"actions",!readOnly&&inDeck&&!commander&&count>0?'<button class="printbtn rm" data-a="remove" data-s="'+card.s+'">'+m.trash+
@@ -11510,11 +11583,13 @@ function directoryFitRows(items,card){
     o(card?directoryFitReason(why):why)+'</p>'+
     (src==="new-release"?'<small>New reveal checked against your last completed analysis.</small>':"")+'</div></li>').join("")+'</ul>';
 }
-function cardDeckFitDetails(matches,card=null){
+function cardDeckFitDetails(matches,card=null,context="general"){
   const strategy=card?directoryStrategyMarkup(directoryCardStrategy(card)):"";
   if(!matches.length&&!strategy)return "";
-  const role=strategy? '<details class="directory-card-strategy"><summary>Card Strategy '+m.next+'</summary>'+strategy+'</details>' :"";
-  return role+(matches.length?'<h4 class="h3 card-fit-heading">Fits your decks</h4>'+directoryFitRows(matches.slice(0,3),card)+
+  const roleTitle=context==="commander"?"Build Around This Commander":"Card Strategy";
+  const fitTitle=context==="potential"?"Potential Fit":"Fits your decks";
+  const role=strategy? '<details class="directory-card-strategy"><summary>'+roleTitle+' '+m.next+'</summary>'+strategy+'</details>' :"";
+  return role+(matches.length?'<h4 class="h3 card-fit-heading">'+fitTitle+'</h4>'+directoryFitRows(matches.slice(0,3),card)+
     (matches.length>3?'<details class="card-fit-more"><summary>'+ (matches.length-3)+' more matching decks</summary>'+directoryFitRows(matches.slice(3),card)+'</details>':''):"");
 }
 function io(e){var t=e.map(function(n){return n.deck.name.split(":")[0].split(",")[0]});return t=t.filter(function(n,a){return t.indexOf(n)===a}),t.length>2?t.slice(0,2).join(", ")+" and "+(t.length-2)+" more":t.join(" and ")}const releaseDayMs=86400000;
@@ -12049,11 +12124,12 @@ function bindCommanderBrowse(input,results){
 function homeDiscoverCommanders(){
   const rows=commanderForYouLead();
   if(!rows.length)return "";
-  return '<section class="home-discover" aria-labelledby="home-discover-title"><h2 class="vh2" id="home-discover-title">Discover Commanders</h2>'+
-    '<p class="home-discover-note">Find a new deck idea. <a class="link" href="#/cards/commanders?view=for-you">Explore Commanders '+m.next+'</a></p><ul class="home-commander-grid">'+rows.map(row=>{
-      const card=row.card,key=commanderDetailKey(card),label=commanderSamples.find(([id])=>id===card.s)?.[1]||commanderLabel(row);
+  return '<section class="home-discover" aria-labelledby="home-discover-title"><h2 class="vh2" id="home-discover-title">Discover Commanders '+
+    '<a class="link" href="#/cards/commanders?view=for-you" aria-label="Explore Commanders">Explore '+m.next+'</a></h2>'+
+    '<ul class="home-commander-grid">'+rows.map(({card})=>{
+      const key=commanderDetailKey(card);
       return '<li><button type="button" data-a="commander-discover-detail" data-key="'+o(key)+'">'+be(card,{source:commanderCardArt(card),decorative:true})+
-        '<b>'+o(card.n)+'</b><small>'+o(row.personalized||row.different?commanderLabel(row):label)+'</small></button></li>';
+        '<b>'+o(card.n)+'</b></button></li>';
     }).join("")+'</ul></section>';
 }
 function homeComingSoon(){
@@ -12293,10 +12369,9 @@ function directoryCommanderArtwork(card){
   return commanderBundledArtwork(card)||searchCardThumbnail(card);
 }
 function directoryCommanderNote(row){
-  const label=commanderLabel(row);
-  if(row.eligibility==="preview")return row.roles.slice(0,2).join(" · ");
-  if(row.eligibility==="optional-pair"&&row.roles.length)return row.roles[0]+" · Optional pair";
-  return /^Shared tribe/i.test(label)?row.roles.slice(0,2).join(" · "):label;
+  if(row.eligibility==="preview")return "Preview · not eligible yet";
+  if(row.eligibility==="pair"||row.eligibility==="optional-pair")return commanderLabel(row);
+  return "";
 }
 function directoryCard(card,list,matches=[],index=0,printing=null,recommended=false,options={}){
   const commanderRow=options.commander,synergy=options.synergy;
@@ -12589,13 +12664,10 @@ function Xd(){
     const key=card.sid||card.set+"/"+card.cn+":"+card.s;
     homeExactCards.set(key,card);
     const strategy=directoryCardStrategy(card);
-    const role=strategy.roles[0];
-    const label=role?role[0].toUpperCase()+role.slice(1):"";
     const status=card.preview?"Preview · "+Ot(card.released):"Recently released";
     return '<li><button class="home-fit-card" type="button" data-cxpick="'+o(card.s)+'" data-home-exact="'+o(key)+'">'+
       be(card,{source:feedThumbnail(card),decorative:true})+'<span><b>'+o(card.n)+'</b><small>'+o(status)+'</small>'+
       '<strong>Potential fit for '+o(fit.deck.name)+'</strong>'+
-      (label?'<span>'+o(label)+'</span>':"")+
       (strategy.shortWarning?'<small class="home-fit-warning">'+o(strategy.shortWarning)+'</small>':"")+'</span></button>'+
       (card.preview&&card.feedId?releaseReminder({id:card.feedId,n:card.n},card.released):"")+'</li>';
   }).join("")+'</ul></section>';
