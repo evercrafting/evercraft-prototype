@@ -1,3 +1,7 @@
+## Retain the #486 shell and compact composition details
+
+Reconciled for Release Desk 7691753245. Keep every published script and stylesheet pin. Verify the shell and additive rollback on both branches. The inherited app identifier exceeds the 2048-character diagnostics limit. Resolve independently before publication. Preserve the restricted App and authorization holds.
+
 ## Retain the #485 shell, deck navigation and compact save confirmation
 
 Reconciled for Release Desk 7691753245. Keep every published script and stylesheet pin. Verify the shell and additive rollback on both branches. The inherited app identifier exceeds the 2048-character diagnostics limit. Resolve independently before publication. Preserve the restricted App and authorization holds.
@@ -203,6 +207,10 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Keep Analysis Composition compact while opening role evidence
+
+`work/analysis-composition-breakdown` keeps the fixed six-metric grid and opens the existing smoked-graphite sheet for effective lands, a primary role or additional composition metrics. The sheet preserves saved analyzer counts and classifications, one Grid/List control per evidence view, exact art, and the existing card viewer. The first two card rows warm through the same saved printing resolver without waiting before presenting the sheet. Empty metrics remain compact. Dismissal restores the sheet and Analysis scroll positions where appropriate; touch dismissal and reduced motion use existing semantics. No score, analyze/save, card role definition, route identity or native effect changes. Verify virtual phone layouts, touch dismissal and exact asset URLs plus worker rollback before serial release.
 
 ## Clarify Decklist section navigation and keep Saved on one line
 
