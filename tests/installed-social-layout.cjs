@@ -435,9 +435,11 @@ test('installed local decks do not swallow the explicit Home sign-in route',()=>
   const location={hash:'#/signin?next=friends'};
   let state='signed-out';
   const context={location,window:{EvercraftAccount:{snapshot:()=>({state})}},gs:{home:true,signin:true},et:{},la:()=>true,Du:()=>({})};
-  assert.equal(vm.runInNewContext(route+';ju().base',context),'signin');
+  // Load the route declarations once, just as the installed app does.
+  const resolveRoute=vm.runInNewContext(route+';ju',context);
+  assert.equal(resolveRoute().base,'signin');
   state='signed-in';
-  assert.equal(vm.runInNewContext(route+';ju().base',context),'home');
+  assert.equal(resolveRoute().base,'home');
 });
 
 test('Home warms Friends and Messages and both tabs reuse those reads',async()=>{
