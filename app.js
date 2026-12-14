@@ -7757,9 +7757,11 @@ function updateSynergyBrowse(sheet,state){
   state.page=Math.min(state.page,pages-1);
   const offset=state.page*upgradeSynergyPageSize,slice=resolved.slice(offset,offset+upgradeSynergyPageSize);
   const result=sheet.querySelector(".up-browse-results");
-  result.innerHTML=(slice.length?'<ul class="flist">'+synergyCandidateRows(slice)+'</ul>':
-    '<p class="up-empty">No matching synergies. Try another search or change the filter.</p>')+
-    upgradePagination(state.page,offset,slice.length,pages>state.page+1,"upgrade-synergy-page");
+  // Pagination is a standalone control before the result list: a painted
+  // card or its long copy cannot cover pager buttons at the bottom of a scroll.
+  result.innerHTML=upgradePagination(state.page,offset,slice.length,pages>state.page+1,"upgrade-synergy-page")+
+    (slice.length?'<ul class="flist">'+synergyCandidateRows(slice)+'</ul>':
+    '<p class="up-empty">No matching synergies. Try another search or change the filter.</p>');
   sheet.querySelector(".up-synergy-total").textContent=resolved.length+" match"+(resolved.length===1?"":"es");
   sheet.disposeSynergy?.();
   sheet.disposeSynergy=bindSynergyArt(result,sheet.querySelector(".sheet-scroll"));

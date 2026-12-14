@@ -3908,7 +3908,9 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 .up-browse-controls .search input{font-size:16px;min-width:0}
 .up-browse-controls select{min-width:0;min-height:44px;padding-inline:4px;border:1px solid var(--ec-glass-edge);border-radius:12px;background:var(--bg2);color:var(--text);font-size:13px}
 .up-synergy-total{margin-block:6px;font-size:12px;color:var(--muted)}
-.up-browse-results .frow{display:grid;grid-template-columns:55px minmax(0,1fr) 14px;align-items:center;gap:8px;min-height:82px;padding:6px 0}
+/* Generic flist tiles are fixed-height. Oracle copy varies, so this scoped
+   sheet uses natural row height to keep its text and hit-testing in the row. */
+.up-browse-results>.flist>li>.frow{display:grid;grid-template-columns:55px minmax(0,1fr) 14px;align-items:center;gap:8px;height:auto;min-height:82px;padding:6px 0}
 .up-browse-results .frow .fr-t{min-width:0;overflow-wrap:anywhere}
 .up-browse-results .frow small{display:block}
 .up-browse-results .frow>svg{width:14px;height:14px}
