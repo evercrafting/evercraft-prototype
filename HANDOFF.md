@@ -1,3 +1,7 @@
+## Social compatibility with #453
+
+Preserve all five artwork captions, Library behavior and the new foreground navigation. Continue testing both phone profiles, the exact installed shell and rollback. Existing release holds and service switches remain unchanged.
+
 ## Photo and GIF return motion
 
 The viewer now measures the thumbnail return from resting geometry while continuing from the actual dragged frame. An interrupted gesture no longer closes the reopened app's viewer. Run EVERCRAFT_VIEWER_RETURN=1 with tests/installed-group-dm.browser.cjs. Chromium and WebKit fixtures kept the viewer open after interruption and upward motion, then returned within 0.001 CSS px on downward dismissal. Repeat on physical devices and with authorized accounts. Release holds and service flags are unchanged.
@@ -119,6 +123,18 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Keep Personal Library covers and search stable
+
+Use the exact existing commander cover and provenance; only the Personal Library rows bottom-align text and keep actions at top right. All five original 3:2 page banners share a lower-left artwork caption, clearing space below. Only the New Releases eyebrow moves briefly on true entry. Home uses its own accepted featured cover. The #449 search field is always live at a fixed size beside Sort. Same-result typing retains existing cover nodes, and optional route prewarming waits for idle rather than running on the entry task. First exact covers still load eagerly. [Library input and keyboard acceptance](docs/LIBRARY-ENTRY-ACCEPTANCE.md) includes browser/installed verification and the native accessory boundary.
+
+## Unify upper navigation and background-only glass
+
+The work/upper-navigation-crystal branch starts from #450’s exact artwork tree. Follow [the shared shell and overlay architecture](docs/UPPER-NAVIGATION.md) for ownership and acceptance. The four scrolling primary routes use dark background-only crystal glass when artwork moves beneath the header; rest, Tools and deck context are charcoal. A direct-body mount helper preserves existing overlay order, focus and gesture contracts. Keep the five approved art sources, #449 search, bottom dock and account/Social ownership untouched. The release record must include rendered evidence and exact worker rollout/rollback.
+
+## Install the approved Final Five as shared 3:2 artwork
+
+`work/final-five-3x2` supersedes the earlier page artwork treatment on Home, New Releases, Card Directory, Library, and Tools. [Final Five artwork acceptance](docs/PRIMARY-ARTWORK-FINAL-FIVE.md) records the exact original compositions, shared in-flow geometry, and responsive/offline delivery. Keep #449 Discover search styling, the existing scroll and foreground chrome, and Tools functionality. Before release, verify both mobile engines with rendered captures and the exact worker update/rollback; confirm served Pages bytes before reporting live.
 
 ## Restore the original New Releases search appearance throughout EverCraft
 
