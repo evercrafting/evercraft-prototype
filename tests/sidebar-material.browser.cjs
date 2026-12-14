@@ -44,9 +44,9 @@ const fs=require("node:fs/promises");
     assert.deepEqual(material,{opacity:"",tint:".70",position:"absolute"},"Use the original shared smoked-glass tint");
     const scroller=drawer.locator(".dr-scroll");
     const rail=await scroller.evaluate(el=>({native:getComputedStyle(el).scrollbarWidth||null,
-      webkit:getComputedStyle(el,"::-webkit-scrollbar").display,width:el.clientWidth, box:el.offsetWidth}));
-    assert(rail.native==="none"||rail.webkit==="none","No visible WebKit/Chromium scrollbar");
-    assert.equal(rail.width,rail.box,"The native scrollbar cannot reserve an inset");
+      webkit:getComputedStyle(el,"::-webkit-scrollbar").display}));
+    assert(rail.native===null||rail.native==="auto","The OS controls the scrollbar width");
+    assert.notEqual(rail.webkit,"none","The vendor scrollbar is not suppressed");
     const fullPane=await drawer.evaluate(el=>{
       const a=el.getBoundingClientRect(),b=el.querySelector(".dr-scroll").getBoundingClientRect();
       return [Math.round(b.x-a.x),Math.round(b.y-a.y),Math.round(a.width-b.width),Math.round(a.height-b.height)];
@@ -114,7 +114,7 @@ const fs=require("node:fs/promises");
    await page.getByRole("heading",{name:"New Releases",exact:true}).waitFor();
    await drawer.waitFor({state:"detached"});
    assert.equal(await page.locator("#app").evaluate(el=>el.inert),false,"destination is interactive");
-   console.log(name,width,height,"stationary glass, full-pane scroll with hidden rail, dock suppressed, safe area, focus and Back: PASS");
+   console.log(name,width,height,"stationary glass, full-pane scroll with native edge indicator, dock suppressed, safe area, focus and Back: PASS");
    await context.close();
   }
  }finally{await browser.close();await host.close()}

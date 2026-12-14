@@ -31,7 +31,9 @@ async function instrument(context){
           cover:document.querySelector(".home-resume-tile .bg")?.naturalWidth||0,
           hidden:document.hidden,top:this.getBoundingClientRect().top,
           authPaint:launch&&getComputedStyle(launch).display,
-          duration:options.duration,first:frames[0]
+          duration:options.duration,easing:options.easing,first:frames[0],frames,
+          before:getComputedStyle(this).opacity,
+          matrix:getComputedStyle(this).transform
         };
         window.qaMotion.push(item);
       }
@@ -71,6 +73,11 @@ async function geometryCase(browser,engine,base,width,mode){
     await waitHome(page);
     await page.getByRole("heading",{name:"Readiness fixture",exact:true}).waitFor();
     assert.equal(await revealCount(page),0,"No entrance runs before the visible asset barrier");
+    const prime=await page.evaluate(()=>["#greet","#home-title"].map(selector=>{
+      const el=document.querySelector(selector);
+      return [getComputedStyle(el).opacity,el.hasAttribute("data-primary-entry-pending")];
+    }));
+    assert.deepEqual(prime,[["0",true],["0.9",true]],"First held paint must already use the exact cue starts, not flash full-strength text");
     const first=await stableBoxes(page);
     assert(first[0][1]<30&&first[2][1]<200,"Auth/recovery status must not shove the mounted app down");
     assert.equal(await page.locator("#home-greeting-name").evaluate(e=>e.textContent),"Launch Fixture");
@@ -111,7 +118,36 @@ async function geometryCase(browser,engine,base,width,mode){
     assert(motion.every(e=>e.art>0&&e.cover>0&&e.font&&!e.hidden&&e.top<innerHeightFixture&&e.authPaint==="none"),
       JSON.stringify(motion));
     assert.equal(motion.find(e=>e.id==="home-title").first.transform,"translateY(5px)");
-    assert.equal(motion.find(e=>e.id==="greet").duration,380);
+    const animated=motion.find(e=>e.id==="greet");
+    assert.equal(animated.duration,1500);
+    assert.equal(animated.easing,"cubic-bezier(.32,0,.32,1)");
+    assert.deepEqual(animated.frames,[
+      {opacity:0,transform:"translate(-8px,-4px)"},
+      {opacity:.55,transform:"translate(-1px,-3px)",offset:.57},
+      {opacity:1,transform:"translate(0,0)"}
+    ]);
+    assert.equal(animated.before,"0","Greeting must not be visible just before the zero-opacity first keyframe");
+    assert.equal(motion.find(e=>e.id==="home-title").before,"0.9");
+    assert.equal(await page.locator("[data-primary-entry-pending]").count(),0,"First pose released to the animation in one step");
+    const samples=await page.locator("#greet").evaluate(async node=>{
+      const animation=node.getAnimations().find(a=>a.id==="evercraft-text-reveal");
+      animation.pause();
+      const samples=[];
+      for(const ms of [0,375,855,1125,1499]){
+        animation.currentTime=ms;
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        const style=getComputedStyle(node),transform=new DOMMatrixReadOnly(style.transform);
+        const art=node.closest(".primary-five-banner").querySelector("img").getBoundingClientRect();
+        samples.push({opacity:+style.opacity,x:transform.e,y:transform.f,scale:[transform.a,transform.d],art:[art.x,art.y,art.width,art.height]});
+      }
+      animation.play();
+      return samples;
+    });
+    assert.equal(samples[0].opacity,0);
+    assert.deepEqual([samples[0].x,samples[0].y],[-8,-4]);
+    assert(samples.every((f,i)=>!i||f.opacity>=samples[i-1].opacity));
+    assert(samples.every(f=>f.scale[0]===1&&f.scale[1]===1&&JSON.stringify(f.art)===JSON.stringify(samples[0].art)));
+    assert(samples.at(-1).opacity>.99,"No fade-out or second opacity dip through the final frame");
     assert.deepEqual(await stableBoxes(page),first,"Hero, top bar, dock and deck tile are stationary through readiness");
     const shift=await page.evaluate(()=>window.qaShifts.reduce((total,value)=>total+value,0));
     assert(shift<.04,"Unexpected first-use layout shift "+shift);
