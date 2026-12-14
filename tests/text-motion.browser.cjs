@@ -92,7 +92,7 @@ async function check(base,engine,width){
     const primaries=reveals.filter(r=>r.target==="primary");
     assert.equal(primaries.length,13);
     assert(primaries.every(r=>r.duration===300&&r.delay===0&&r.frames[0].opacity===.9&&r.frames[0].transform==="translateY(5px)"&&r.frames.at(-1).opacity===1));
-    assert.equal(reveals.find(r=>r.target==="greet").duration,380);
+    assert.equal(reveals.find(r=>r.target==="greet").duration,1500);
     assert.equal(reveals.find(r=>r.target==="magic-kicker").duration,340);
     assert.equal(reveals.find(r=>r.target==="deck-library-display-name").duration,370);
     assert.equal(reveals.filter(r=>r.target==="bar-title").length,3);

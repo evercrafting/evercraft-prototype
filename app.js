@@ -2085,7 +2085,14 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
   sheet.addEventListener("pointercancel",event=>{if(event.pointerType!=="touch")end(event,event,true)});
   sheet.addEventListener("lostpointercapture",event=>{if(event.target===sheet&&event.pointerType!=="touch")end(event,event,true)});
 }
-function oa(){var e=re();requestAnimationFrame(function(){ve(e),Tn(!0)}),setTimeout(function(){Tn(!0)},350)}function la(){return !!window.EvercraftAccount?.localAccess()||(!window.EvercraftAccount&&window.__EC5_LOCAL_DECK_MODE===true)}function markLocalShell(){if(la()&&!document.querySelector("#app .signin"))document.documentElement.classList.add("evercraft-shell-ready")}window.addEventListener("evercraft:account-changed",function(){
+function oa(){
+  const position=re(),screen=document.querySelector("#app > main.screen"),route=location.hash;
+  const stillOwnsScroll=()=>route===location.hash&&screen===document.querySelector("#app > main.screen");
+  // A closing overlay may yield to a new route before either deferred tick.
+  // The new route restores its own scroll and dock; never replay the old position into it.
+  requestAnimationFrame(()=>{if(stillOwnsScroll()){ve(position);Tn(!0)}});
+  setTimeout(()=>{if(stillOwnsScroll())Tn(!0)},350);
+}function la(){return !!window.EvercraftAccount?.localAccess()||(!window.EvercraftAccount&&window.__EC5_LOCAL_DECK_MODE===true)}function markLocalShell(){if(la()&&!document.querySelector("#app .signin"))document.documentElement.classList.add("evercraft-shell-ready")}window.addEventListener("evercraft:account-changed",function(){
   ct();Gn();markLocalShell();
   const heading=document.querySelector("#deck-library-title .deck-library-display-name");
   if(heading)heading.textContent=deckLibraryDisplayName();
@@ -3023,34 +3030,61 @@ const uiMotion=Object.freeze({
   contextTitle:{duration:280,from:.82},
   primaryTitle:{duration:300,from:.9,rise:true},
   releaseEyebrow:{duration:340,from:.45},
-  homeGreeting:{duration:380,easing:"cubic-bezier(.32,0,.32,1)"},
+  homeGreeting:{duration:1500,easing:"cubic-bezier(.32,0,.32,1)",fill:"backwards"},
   sheetExit:{duration:210,easing:"cubic-bezier(.24,.7,.28,1)",fill:"both"},
   adderExit:{duration:220,easing:"cubic-bezier(.24,.72,.3,1)",fill:"forwards"}
 });
-function revealText(element,{from=.15,delay=0,rise=false,offsetX=0,duration=uiMotion.text.duration}={}){
-  if(!element?.animate||textMotionPreference.matches||document.hidden)return;
-  textReveals.get(element)?.cancel();
+function textRevealPlan(element,{from=.15,delay=0,rise=false,offsetX=0,duration=uiMotion.text.duration}={}){
   const transform=offsetX?"translateX":rise?"translateY":null;
   const frames=transform
     ?[{opacity:from,transform:transform+"("+(offsetX||5)+"px)"},{opacity:1,transform:transform+"(0)"}]
     :[{opacity:from},{opacity:1}];
-  const animation=element.animate(frames,{
-    duration,delay,easing:uiMotion.text.easing,fill:delay?"backwards":"none"
-  });
+  return {element,frames,timing:{duration,delay,easing:uiMotion.text.easing,fill:delay?"backwards":"none"}};
+}
+function playTextReveal({element,frames,timing}){
+  if(!element?.animate||textMotionPreference.matches||document.hidden)return;
+  textReveals.get(element)?.cancel();
+  const animation=element.animate(frames,timing);
   animation.id="evercraft-text-reveal";
   textReveals.set(element,animation);
 }
-function revealHomeCopy(copy){
-  const greeting=copy.querySelector("#greet");
-  if(!greeting?.animate||textMotionPreference.matches||document.hidden)return;
-  textReveals.get(greeting)?.cancel();
-  const animation=greeting.animate([
-    {opacity:.55,transform:"translate(-4px,-2px)"},
-    {opacity:.84,transform:"translate(-1px,-1px)",offset:.57},
-    {opacity:1,transform:"translate(0,0)"}
-  ],uiMotion.homeGreeting);
-  animation.id="evercraft-text-reveal";
-  textReveals.set(greeting,animation);
+function revealText(element,options){
+  playTextReveal(textRevealPlan(element,options));
+}
+function primaryCaptionPlans(route,caption,heading){
+  const plans=[textRevealPlan(heading,uiMotion.primaryTitle)];
+  if(route==="home"){
+    // Exact approved Home greeting and username keys from the first banner
+    // release. Its clock starts on visible readiness, not the old timer.
+    plans.push({element:caption.querySelector("#greet"),frames:[
+      {opacity:0,transform:"translate(-8px,-4px)"},
+      {opacity:.55,transform:"translate(-1px,-3px)",offset:.57},
+      {opacity:1,transform:"translate(0,0)"}
+    ],timing:{...uiMotion.homeGreeting,delay:0}});
+  }else if(route==="decks"){
+    plans.push(textRevealPlan(caption.querySelector(".deck-library-display-name"),{from:.55,offsetX:-8}));
+  }else if(route==="new"){
+    plans.push(textRevealPlan(caption.querySelector(".magic-kicker"),{...uiMotion.releaseEyebrow,rise:true}));
+  }
+  return plans.filter(plan=>plan.element?.animate).map(plan=>({
+    ...plan,timing:{...plan.timing,fill:"backwards"}
+  }));
+}
+function primePrimaryCaption(plans,signal){
+  // Prime the newly mounted text, not its parent or artwork. Otherwise first
+  // paint uses opacity 1, then readiness restarts at a lower opacity: a flash.
+  for(const {element,frames} of plans){
+    element.style.setProperty("--entry-start-opacity",frames[0].opacity);
+    element.style.setProperty("--entry-start-transform",frames[0].transform||"none");
+    element.setAttribute("data-primary-entry-pending","");
+  }
+  signal.addEventListener("abort",()=>{
+    for(const {element} of plans){
+      element.removeAttribute("data-primary-entry-pending");
+      element.style.removeProperty("--entry-start-opacity");
+      element.style.removeProperty("--entry-start-transform");
+    }
+  },{once:true});
 }
 Me.home=function(){
   scheduleHomeGreeting();
@@ -3135,6 +3169,8 @@ async function revealPrimaryDestination(route,restoredScroll){
   for(const event of ["pointerdown","keydown","wheel","touchmove"])
     document.addEventListener(event,interrupt,{signal,capture:true,passive:true});
   const caption=banner.querySelector(".primary-banner-caption");
+  const plans=primaryCaptionPlans(route,caption,heading);
+  primePrimaryCaption(plans,signal);
   const hero=banner.querySelector("img");
   const cover=route==="home"?Bt.querySelector(".home-resume-tile .deck-tile-art img"):null;
   // Only a locally served visible cover can participate. Remote covers use the
@@ -3151,10 +3187,9 @@ async function revealPrimaryDestination(route,restoredScroll){
     if(M.base!==route||!heading.isConnected||document.hidden||document.querySelector(primaryHeaderCovering)||
       textMotionPreference.matches||heading.getBoundingClientRect().bottom<=0||
       heading.getBoundingClientRect().top>=innerHeight)return;
-    revealText(heading,uiMotion.primaryTitle);
-    if(route==="home")revealHomeCopy(caption);
-    else if(route==="decks")revealText(caption.querySelector(".deck-library-display-name"),{from:.55,offsetX:-8});
-    else if(route==="new")revealText(caption.querySelector(".magic-kicker"),{...uiMotion.releaseEyebrow,rise:true});
+    // Start and clear the prime in this same task so no full-opacity frame
+    // can appear between the held pose and the identical first keyframe.
+    plans.forEach(playTextReveal);
   }finally{
     pending.abort();
     if(primaryEntrance===pending)primaryEntrance=null;

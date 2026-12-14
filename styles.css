@@ -4240,3 +4240,13 @@ body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}
   position:absolute;inline-size:1px;block-size:1px;min-height:0;min-width:0;margin:-1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap
 }
 .directory-price [data-browse-price]{color:var(--muted);font-size:12px}
+
+/* New destination cues hold their own exact first pose, never the painting,
+   header, dock or arbitrary underlying copy. Cleanup releases this override
+   before an overlay, on cancellation, or if reduced motion is selected. */
+@media(prefers-reduced-motion:no-preference){
+  .primary-banner-caption [data-primary-entry-pending]{
+    opacity:var(--entry-start-opacity,1);
+    transform:var(--entry-start-transform,none);
+  }
+}
