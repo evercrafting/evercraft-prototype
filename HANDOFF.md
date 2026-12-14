@@ -1,3 +1,7 @@
+## Retain the #480 shell and commander credit layout
+
+Check diagnostic identifier limits before upgrading, repeat saved deck and rollback verification, and preserve the independent Social review holds.
+
 ## Keep recipients within reach when forwarding long messages
 
 EVERCRAFT_FORWARD_PREVIEW=1 in tests/installed-group-dm.browser.cjs reproduced an offscreen DM destination on Chromium and WebKit. Both now show a three-line expandable preview in direct and group conversations. The intercepted group forward retained the entire text. Device acceptance and authenticated testing remain open. The inherited #479 app build exceeds the diagnostic limit. Keep the exact script URL until the shared shell has a reviewed compact build and rollback path.
@@ -429,6 +433,10 @@ Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains
 Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
 
 For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
+
+## Restore the Deck Overview commander-card thumbnail and credit placement
+
+Deck Overview uses the original left-hand tappable commander-card thumbnails at their existing responsive dimensions. The artist credit is plain readable type at the right edge of that artwork row, with no opaque badge. Partner prints, current cover details and the exact shared viewer continue to use existing paths. All other Overview, score and shell behavior is unchanged. Verify mobile Chromium and WebKit, exact shell assets and worker rollback before serialized Pages publication.
 
 ## Deck Overview fire and Browse All Synergies prices
 
