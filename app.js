@@ -1822,7 +1822,9 @@ let sheetTitleSequence=0;
 // Body is the established overlay host, independent of the scrolling/keyboard app.
 const primaryHeaderRoutes=new Set(["home","decks","cards","new"]);
 const deckHeaderRoutes=new Set(["deck","list","analysis","upgrades","play"]);
-const primaryHeaderCovering="body > :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)),dialog[open]";
+const primaryOverlaySurfaces=":is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog))";
+const primaryHeaderCovering="body > "+primaryOverlaySurfaces+",dialog[open]";
+const primaryHeaderPaintCovering="body > "+primaryOverlaySurfaces+":not(#explore-layer),dialog[open]";
 let primaryHeaderBackdrop;
 function retirePrimaryHeaderFrost(){
   primaryHeaderBackdrop?.remove();
@@ -1830,7 +1832,7 @@ function retirePrimaryHeaderFrost(){
 }
 function syncPrimaryHeaderFrost(){
   const allowed=document.body.classList.contains("chrome")&&
-    !!Bt.querySelector(":scope > .bar[data-shell-chrome=primary]:not(.over) + main.screen")&&!document.querySelector(primaryHeaderCovering);
+    !!Bt.querySelector(":scope > .bar[data-shell-chrome=primary]:not(.over) + main.screen")&&!document.querySelector(primaryHeaderPaintCovering);
   if(!allowed){retirePrimaryHeaderFrost();return;}
   if(primaryHeaderBackdrop?.isConnected)return;
   primaryHeaderBackdrop=document.createElement("div");
@@ -1842,7 +1844,10 @@ function syncPrimaryHeaderFrost(){
 function mountShellOverlay(...surfaces){
   // Do not reparent or reorder: existing CSS, focus locks, and swipe dismissal
   // use direct-body portals and the backdrop immediately before its sheet.
-  retirePrimaryHeaderFrost();
+  // Explore fades over the whole page, including the nav. Retiring its
+  // paint before the scrim becomes visible makes that strip flash solid.
+  // Other surface mounts keep the standard header-paint suppression.
+  if(surfaces.some(surface=>surface.id!=="explore-layer"))retirePrimaryHeaderFrost();
   for(const surface of surfaces)surface.setAttribute("data-shell-overlay","");
   document.body.append(...surfaces);
 }
@@ -2563,6 +2568,10 @@ function exploreReveal(track=true){
   mountShellOverlay(node);
   document.body.classList.add("explore-showing");opener.setAttribute("aria-expanded","true");
   panel.realign=()=>exploreMeasure(panel);
+  // Only larger future menus can scroll. Recalculate their motion origin as
+  // the menu moves; keep two-destination Explore on its existing path.
+  if(exploreDestinations.length>2)node.querySelector(".explore-field")
+    .addEventListener("scroll",panel.realign,{passive:true});
   if(window.ResizeObserver){
     panel.resize=new ResizeObserver(panel.realign);
     panel.resize.observe(node.querySelector(".explore-field"));panel.resize.observe(opener);
