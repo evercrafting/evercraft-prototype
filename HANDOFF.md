@@ -1,3 +1,7 @@
+## Keep conversation search focus through message edits
+
+On work/social-conversation-state (#386), EVERCRAFT_SEARCH_REFRESH=1 reproduced focus loss in direct and group search as results disappeared. Both mobile Chromium and WebKit fixtures now keep the surviving result focused and return to the selected filter on the last removal. Search and gallery use the same keyed ordering. Check authorized cross-device changes and hardware keyboards when paired QA opens. Existing release holds apply.
+
 ## Keep sidebar and Explore overlays on #461
 
 Repeat upgrade, shell and phone checks against #461. Prior Social acceptance and release holds still apply.

@@ -624,6 +624,11 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const linkPreviews=process.env.EVERCRAFT_LINK_PREVIEWS==='1';
   const liveLinks=process.env.EVERCRAFT_LINK_REFRESH==='1';
   const pair=cardURL+' https://example.org/second';
+  const liveSearch=process.env.EVERCRAFT_SEARCH_REFRESH==='1';
+  if(liveSearch){
+    messages[0].body='Agenda change';
+    messages[1].body='Agenda draft';
+  }
   if(liveLinks)messages[0].body=pair;
   if(linkPreviews)messages[0].body=wrapped;
   if(testPins&&process.env.EVERCRAFT_PERSONAL_PINS==='1'){
@@ -1219,6 +1224,39 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       results.push(label.includes(end)&&fits&&focus==='Back to details');
     }
     assert(results.every(Boolean),'show the mute date and keep keyboard focus when a mute expires');
+    return;
+  }
+  if(liveSearch){
+    const outcomes=[];
+    for(const [user,kind,rows] of [[b,'group',messages],[a,'direct',dmRows]]){
+      if(user===a){
+        rows.unshift({...rows[0],id:id(420),body:'Agenda draft',sent_at:'2026-12-07T04:10:00.000Z'});
+        rows.unshift({...rows[0],id:id(421),body:'Agenda change',sent_at:'2026-12-07T04:11:00.000Z'});
+        await a.screen.getByRole('button',{name:'All group chats'}).tap();
+        await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(a.screen);
+      }
+      await user.screen.getByText('Agenda change',{exact:true}).waitFor();
+      await details(user);await hub(user,'Search');
+      const input=user.screen.locator('input.hub-search');
+      await input.fill('Agenda');
+      const results=user.screen.locator('.hub-matches .hub-result');
+      await results.nth(1).focus();
+      const original=await results.nth(1).elementHandle();
+      await capture(user,kind+'-search-two');
+      rows[0].body='Change cancelled';
+      await results.nth(1).waitFor({state:'detached',timeout:18000});
+      const retained=await original.evaluate(node=>node.isConnected&&document.activeElement===node);
+      await capture(user,kind+'-search-one');
+      await results.first().focus();
+      rows[1].body='Draft withdrawn';
+      await results.first().waitFor({state:'detached',timeout:18000});
+      const restored=await user.screen.locator('.hub-tabs').getByRole('button',{name:'All',exact:true}).evaluate(node=>document.activeElement===node);
+      outcomes.push({kind,retained,restored});
+      console.log('Search refresh',outcomes.at(-1));
+      await capture(user,kind+'-search-empty');
+    }
+    assert(outcomes.every(result=>result.retained&&result.restored));
     return;
   }
   if(liveLinks){

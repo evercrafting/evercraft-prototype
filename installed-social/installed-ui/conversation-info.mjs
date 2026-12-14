@@ -290,6 +290,17 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
     if(!record)return;
     jump(id);record.trigger.focus({preventScroll:true});
   }
+  // Remove stale entries before ordering their survivors. Moving a focused
+  // card around a deleted sibling would blur it and restart thumbnail loads.
+  function reconcile(list,nodes,keys){
+    for(const [key,node] of nodes)if(!keys.has(key)){node.remove();nodes.delete(key);}
+    let cursor=list.firstChild;
+    for(const key of keys){
+      const node=nodes.get(key);
+      if(cursor===node)cursor=node.nextSibling;
+      else list.insertBefore(node,cursor);
+    }
+  }
   function searchHistory(){
     const toolbar=el(searchPage,'div','hub-search-tools');
     const field=el(toolbar,'label','search social-search-field');
@@ -327,7 +338,9 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
     }
     redraw=()=>{
       const match=messageMatcher(query.value);
-      let total=0,cursor=list.firstChild;
+      const focused=document.activeElement;
+      const index=list.contains(focused)?Array.prototype.indexOf.call(list.children,focused):-1;
+      let total=0;
       const keep=new Set();
       history?.sync();
       for(const [id,item] of [...(history?.entries()??getRecords())].reverse()){
@@ -346,8 +359,6 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
           },'hub-result');
           el(row,'small','');rows.set(id,row);
         }
-        if(row===cursor)cursor=row.nextSibling;
-        else list.insertBefore(row,cursor);
         const caption=row.firstElementChild;
         const {before,match:hit,after}=snippet;
         if(caption.textContent!==before+hit+after||caption.querySelector('mark')?.textContent!==(hit||undefined)){
@@ -358,10 +369,16 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
         const info=[item.author,date(item.sentAt)].filter(Boolean).join(' · ');
         if(row.lastChild.textContent!==info)row.lastChild.textContent=info;
       }
-      for(const [id,row] of rows)if(!keep.has(id)){row.remove();rows.delete(id);}
+      reconcile(list,rows,keep);
+      more.hidden=total<=limit;
+      if(sheet.open&&((index>=0&&document.activeElement!==focused)||(focused===more&&more.hidden))){
+        // Keep keyboard navigation in the results without reopening the software keyboard.
+        const neighbor=list.children[Math.min(index<0?limit-1:index,keep.size-1)];
+        const target=index>=0&&focused.isConnected?focused:neighbor||tabs.querySelector('[aria-pressed=true]');
+        target.focus({preventScroll:true});
+      }
       const status=(total===0?'No matches':total+' '+(total===1?'match':'matches'))+' in loaded messages';
       if(summary.textContent!==status)summary.textContent=status;
-      more.hidden=total<=limit;
     };
     redraw();
   }
@@ -381,17 +398,6 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
     watchAttachments();
     const list=el(root,'div','hub-results');
     const tiles=new Map(),cards=new Map();
-    // Remove stale entries before ordering their survivors. Moving a focused
-    // card around a deleted sibling would blur it and restart thumbnail loads.
-    function reconcile(nodes,keys){
-      for(const [key,node] of nodes)if(!keys.has(key)){node.remove();nodes.delete(key);}
-      let cursor=list.firstChild;
-      for(const key of keys){
-        const node=nodes.get(key);
-        if(cursor===node)cursor=node.nextSibling;
-        else list.insertBefore(node,cursor);
-      }
-    }
     function linkList(){
       const focused=document.activeElement;
       const row=list.contains(focused)?focused.closest('.hub-source'):null;
@@ -416,7 +422,7 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
           if(label.textContent!==text)label.textContent=text;
         }
       }
-      reconcile(cards,keep);
+      reconcile(list,cards,keep);
       if(index>=0&&sheet.open&&document.activeElement!==focused){
         // Never redirect keyboard activation to an unrelated external URL.
         const adjacent=list.children[Math.min(index,keep.size-1)]?.querySelector('.hub-origin');
@@ -470,7 +476,7 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
           if(!thumb)tile.prepend(next);
         }
       }
-      reconcile(tiles,current);
+      reconcile(list,tiles,current);
       if(!tiles.size&&!list.firstChild)el(list,'p','hub-empty','No '+category.toLowerCase()+' in loaded messages');
       if(tiles.size)list.querySelector('.hub-empty')?.remove();
       if(index>=0&&sheet.open&&(document.activeElement!==focused||focused.disabled)){
