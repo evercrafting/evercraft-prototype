@@ -11149,14 +11149,14 @@ function Ta(card,exactRow){
 function es(card,options){
   options=options||{};
   var matches=options.showFits?options.matches||De(card):[];
-  var date=card.released?Ot(card.released):"";
   var preview=card.status==="preview";
+  var date=Number.isFinite(releaseDay(card.released))&&(!preview||card.relState==="confirmed")?Ot(card.released):"";
   return '<li class="fitem-row"'+(M.base==="new"&&card.feedId?' data-release-id="'+o(card.feedId)+'" tabindex="-1"':"")+'>'+Ta(card)+'<button class="frow" data-cxpick="'+o(card.s)+'">'+
     '<span class="fr-t"><b>'+o(card.n)+'</b><small>'+o(card.setName)+
     (date?' · <span class="fdate">'+(preview?"Releases ":"Released ")+o(date)+'</span>':"")+
     '</small>'+(matches.length?'<span class="card-fit-line"><em class="fits1">Could fit '+o(options.compactFits?matches[0].deck.name.split(/[:,]/)[0]:io(matches))+'</em>'+(options.compactFits&&matches.length>1?'<span class="card-fit-count">+'+(matches.length-1)+' more</span>':'')+'</span>':"")+
     '</span>'+(preview?'<span class="tag iris preview-at-end">Preview</span>':m.next)+'</button>'+
-    (M.base==="new"&&preview&&card.feedId&&card.released?releaseReminder({id:card.feedId,n:card.n},card.released):"")+'</li>';
+    (M.base==="new"&&preview&&card.feedId&&date?releaseReminder({id:card.feedId,n:card.n},card.released):"")+'</li>';
 }
 function Ma(){return xa().filter(function(e){return e.status==="preview"}).sort(function(e,t){return(t.pv&&t.pv.previewed_at||"")<(e.pv&&e.pv.previewed_at||"")?-1:1})}function oo(){const decks=discoveryDecks();return xa().filter(function(e){return e.status==="released"}).map(function(e){return[e,De(e,decks)]}).filter(function(e){return e[1].length}).sort(function(e,t){var n=e[1][0],a=t[1][0];return(a.strength==="strong")-(n.strength==="strong")||a.score-n.score}).map(function(e){return e[0]})}var La={released:"Recently Released",upcoming:"Upcoming Cards",printings:"New Printings"};function lo(){
   return xa().filter(card=>card.status==="released").sort((a,b)=>releaseDay(b.released)-releaseDay(a.released)||a.n.localeCompare(b.n));
@@ -11234,9 +11234,8 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const attr='data-cxpick="'+o(exact.s)+'" '+(magicPreview?'data-magic-preview-exact':magicPrinting?'data-magic-printing-exact':'data-directory-exact')+'="'+o(key)+'"';
   const body='<span class="directory-card-art">'+image+'</span>'+caption+price;
   const action='<button type="button" class="directory-card frow" '+attr+'>'+body+'</button>';
-  const enlarge=magicPreview&&large&&url?'<button type="button" class="directory-enlarge" data-a="directory-enlarge" aria-label="Enlarge '+o(exact.n)+' artwork"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg></button>':"";
-  const reminder=magicPreview&&exact.feedId?releaseReminder({id:exact.feedId,n:exact.n},exact.released):"";
-  return '<li class="fitem-row'+(magicPrinting?" printing-row":"")+'"'+(magicPreview&&exact.feedId?' data-release-id="'+o(exact.feedId)+'" tabindex="-1"':"")+'>'+action+enlarge+reminder+'</li>';
+  const reminder=magicPreview&&exact.feedId&&exact.relState==="confirmed"?releaseReminder({id:exact.feedId,n:exact.n},exact.released):"";
+  return '<li class="fitem-row'+(magicPrinting?" printing-row":"")+'"'+(magicPreview&&exact.feedId?' data-release-id="'+o(exact.feedId)+'" tabindex="-1"':"")+'>'+action+reminder+'</li>';
 }
 function directoryRecommendation(card,key,image,matches){
   const strategy=directoryCardStrategy(card);
@@ -11723,6 +11722,23 @@ function Qd(route){
     '<section class="sec"><p class="legal">'+o(G&&G.notice||"")+" Card facts and images from Scryfall. Product imagery belongs to its respective rights holders. <a class=\"link\" href=\"./privacy.html#artwork-credits\">Legal &amp; artwork credits</a></p></section></main>";
 }
 const magicPrintingExactCards=new Map();
+let magicFeedWindow={key:"",size:18};
+function magicFeedRows(rows,expanded,compact){
+  const key=M.id+"?"+(M.q.all||"");
+  const limit=expanded?(key===magicFeedWindow.key?magicFeedWindow.size:18):compact;
+  return {rows:rows.slice(0,limit),more:rows.length>limit,limit};
+}
+function magicFeedPager(page){
+  return page.more?'<button type="button" class="btn sm magic-feed-pager" data-a="magic-feed-page" data-v="'+page.limit+'">Load more</button>':"";
+}
+I["magic-feed-page"]=function({v},button){
+  if(M.base!=="new"||!magicExpandedRoute(M.id))return;
+  const results=button.closest(".feed");
+  if(!results)return;
+  magicFeedWindow={key:M.id+"?"+(M.q.all||""),size:Number(v)+18};
+  refreshMagicFeed();
+  (results.querySelector(".magic-feed-pager")||results.querySelector(".fitem-row:last-child button"))?.focus({preventScroll:true});
+};
 function magicFeedMore(path,label){
   return '<a class="link magic-see-all" href="#/new/'+path+'" aria-label="'+o(label)+'">See all '+m.next+'</a>';
 }
@@ -11758,28 +11774,30 @@ function magicLowerFeedSection(key,title,rows,empty,more=""){
       '<p class="empty">'+o(empty)+'</p>')+'</section>';
 }
 function eu(route){
-  const previews=Ma();
-  let output=!route||route==="previews"?magicPreviewGroups(previews,route==="previews"): "";
+  let output=!route||route==="previews"?magicPreviewGroups(Ma(),route==="previews"):"";
   if(!route||route==="releases"){
-    const matches=oo();
+    const page=magicFeedRows(oo(),!!route,4);
     output+=magicLowerFeedSection("releases","New releases that fit your decks",
-      (route?matches:matches.slice(0,4)).map(card=>es(card,{showFits:true,compactFits:true})),
+      page.rows.map(card=>es(card,{showFits:true,compactFits:true})),
       route==="releases"?"No recent matches for your analyzed decks.":"",
-      !route&&matches.length>4?magicFeedMore("releases","See all releases that fit your decks"):"");
+      !route&&page.more?magicFeedMore("releases","See all releases that fit your decks"):"");
+    if(route)output+=magicFeedPager(page);
   }
   if(!route||route==="printings"){
-    const printings=Qr();
-    output+=magicPrintings(route?printings:printings.slice(0,6),route==="printings",!route&&printings.length>6);
+    const page=magicFeedRows(Qr(),!!route,6);
+    output+=magicPrintings(page.rows,route==="printings",!route&&page.more);
+    if(route)output+=magicFeedPager(page);
   }
   if(!route||route==="lair"){
-    const lair=Kd();
-    output+=magicLowerFeedSection("lair","New Secret Lair cards",(route?lair:lair.slice(0,4)).map(({k,drop})=>{
+    const page=magicFeedRows(Kd(),!!route,4);
+    output+=magicLowerFeedSection("lair","New Secret Lair cards",page.rows.map(({k,drop})=>{
     const card=po(k,drop),matches=De(card);
     return '<li class="fitem-row">'+Ta(card)+'<button class="frow" data-slcard="'+o(k.s)+'"><span class="fr-t"><b>'+
       o(k.n)+'</b><small>'+o(drop.title)+' · '+Zs(card)+'</small>'+
       (matches.length?'<em class="fits1">Could fit '+o(io(matches))+'</em>':"")+'</span>'+m.next+'</button></li>';
     }),route==="lair"?"No recent Secret Lair cards.":"",
-      !route&&lair.length>4?magicFeedMore("lair","See all new Secret Lair cards"):"");
+      !route&&page.more?magicFeedMore("lair","See all new Secret Lair cards"):"");
+    if(route)output+=magicFeedPager(page);
   }
   return output;
 }function po(e,t){var n=Se[e.s];return n||(n={s:e.s,n:e.n,tl:e.tl||"",mc:"",mv:0,ot:e.ot||"",ci:e.ci||[],kw:[],gc:!1,uri:e.uri,oid:e.oid,set:(e.set||"").toUpperCase(),setName:t.title,cn:e.cn,legal:["legal","banned","restricted","not_legal","pending_release","unknown_until_release"].includes(e.legal)?e.legal:"unverified",faces:[{n:e.n,tl:e.tl||"",mc:"",ot:e.ot||""}],layout:"normal",produced:[],usd:null,fin:(e.finishes||["nonfoil"]).slice(0,1),preview:e.legal!=="legal",status:e.legal==="legal"?"released":"preview",statusLabel:"Secret Lair",source:{url:t.url,label:"Official drop"}},Se[e.s]=n,te[e.s]=n,n),n.remote=revealImage(n),n}var releaseArtwork={
@@ -12267,15 +12285,17 @@ function magicPreviewGroups(cards,all=false){
   const toggle='<div class="directory-layout" role="group" aria-label="Preview card layout">'+
     ["list","grid"].map(layout=>'<button type="button" data-a="magic-preview-layout" data-v="'+layout+
       '" aria-pressed="'+(layout===(list?"list":"grid"))+'" aria-label="Preview '+layout+' view">'+directoryIcon(layout)+'</button>').join("")+'</div>';
+  const page=magicFeedRows(cards,all,8);
   const heading='<div class="magic-preview-heading"><h2 class="vh2 magic-section-title">Recently revealed <span class="n">'+cards.length+'</span></h2><div class="magic-feed-controls">'+
-    (!all&&cards.length>8?magicFeedMore("previews?all=1","See all revealed cards"):"")+toggle+'</div></div>';
+    (!all&&page.more?magicFeedMore("previews?all=1","See all revealed cards"):"")+toggle+'</div></div>';
   if(!cards.length)return heading+'<p class="empty">No recent card reveals. Check Commander Precons or Secret Lair for upcoming products.</p>';
   const decks=directoryFitDecks(discoveryDecks());
   let index=0;
-  return heading+magicPreviewPresentationGroups(all?cards:cards.slice(0,8)).map(({title,rows,release})=>
+  return heading+magicPreviewPresentationGroups(page.rows).map(({title,rows,release})=>
     '<section class="magic-group magic-preview-group"><div class="magic-preview-group-heading"><h3>'+o(title)+'</h3>'+
     magicReleaseDate(release,"Release")+'</div><ul class="directory-results magic-preview-results '+(list?"directory-list":"directory-grid")+'" data-release-group="previews">'+
-    rows.map(card=>directoryCard(card,list,De(card,decks),index++,null,false,{magicPreview:true})).join("")+'</ul></section>').join("");
+    rows.map(card=>directoryCard(card,list,De(card,decks),index++,null,false,{magicPreview:true})).join("")+'</ul></section>').join("")+
+    (all?magicFeedPager(page):"");
 }
 I["magic-preview-layout"]=function({v}){
   if(M.base!=="new"||!["list","grid"].includes(v))return;
