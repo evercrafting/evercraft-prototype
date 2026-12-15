@@ -17,6 +17,10 @@ const fullMessage='Friday game plan. '+('Bring a deck and a spare playmat. '.rep
 const revisionPreview=process.env.EVERCRAFT_REVISION_PREVIEW==='1';
 const testText=process.env.EVERCRAFT_TEXT_FIXTURE==='1';
 const testPins=process.env.EVERCRAFT_PINS_FIXTURE==='1';
+const pinPaging=process.env.EVERCRAFT_PIN_PAGING==='1';
+const pinDrift=process.env.EVERCRAFT_PIN_DRIFT==='1';
+const unstablePins=process.env.EVERCRAFT_PIN_DRIFT==='repeat';
+const shiftedPins=new Set(),unstableReads=new Map();
 const sharedPins=new Map(), deliveryAttempts=new Map();
 const reactionRows=new Map();
 let duplicateNames=false,failDirectory=false;
@@ -209,8 +213,15 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       }else{
         const pinned=rows.filter(r=>sharedPins.has(p.kind+r.target));
         // Newer pins can reference messages outside the loaded timeline.
-        if(process.env.EVERCRAFT_DEEP_PIN==='1')for(let i=0;i<52;i++)
+        if(pinPaging||process.env.EVERCRAFT_DEEP_PIN==='1')for(let i=0;i<(pinPaging?92:52);i++)
           pinned.unshift({target:groupChat?String(800+i):id(800+i),author:owner,body:'Pinned '+i,sent_at:'2026-12-07T04:20:00.000Z'});
+        // Another participant removes the newest pin between the two reads.
+        if(pinDrift&&p.offset===40)shiftedPins.add(p.kind);
+        if(shiftedPins.has(p.kind))pinned.shift();
+        if(unstablePins&&p.offset===40){
+          unstableReads.set(p.kind,(unstableReads.get(p.kind)||0)+1);
+          pinned.shift();
+        }
         data=pinned.slice(p.offset,p.offset+41);
       }
       break;
@@ -948,6 +959,56 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     console.log('Reconnect through both acknowledgements (ms)',Date.now()-start);
     assert.deepEqual(messages.filter(m=>m.author===friend).map(m=>m.body),['New membership two','New membership one']);
     await capture(b,'sent');
+    return;
+  }
+  if(pinPaging){
+    assert(testPins);
+    const results=[];
+    for(const [user,kind] of [[b,'group'],[a,'direct']]){
+      const {screen,p}=user;
+      if(user===a){
+        await screen.getByRole('button',{name:'All group chats'}).tap();
+        await screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(screen);
+      }
+      await screen.locator('.hub-banner').tap();
+      const panel=screen.locator('.hub-shared');
+      const entries=panel.locator('.hub-result');
+      const more=panel.getByRole('button',{name:'More pins'});
+      await more.waitFor();
+      assert.equal(await entries.count(),40);
+      if(unstablePins){
+        await more.tap();
+        await panel.getByRole('button',{name:'Retry shared pins'}).waitFor();
+        assert.equal(await entries.count(),0);
+        assert.equal(unstableReads.get(kind),2);
+        await capture(user,kind+'-unavailable');
+        console.log(kind,'inconsistent history cleared after one retry');
+        continue;
+      }
+      const original=await entries.nth(1).elementHandle();
+      for(const [start,end] of [[40,80],[80,pinDrift?91:92]]){
+        await more.scrollIntoViewIfNeeded();
+        if(start===40)await more.tap();
+        else{await more.focus();await p.keyboard.press('Enter');}
+        await entries.nth(end-1).waitFor();
+        await capture(user,kind+'-'+end);
+        const position=pinDrift&&start===40?39:start;
+        const state=await entries.nth(position).evaluate(el=>{
+          const box=el.getBoundingClientRect();
+          const head=el.closest('dialog').querySelector('.hub-head').getBoundingClientRect();
+          return {focused:document.activeElement===el,visible:box.top>=head.bottom-1&&box.bottom<=innerHeight+1};
+        });
+        console.log(kind,start,state,await entries.first().locator('.hub-label').innerText());
+        const labels=await entries.locator('.hub-label').allTextContents();
+        assert.deepEqual(labels,Array.from({length:end},(_,i)=>'Pinned '+((pinDrift?90:91)-i)));
+        results.push(state);
+        assert.equal(await entries.count(),end);
+        assert(await original.evaluate(el=>el.isConnected));
+      }
+      assert.equal(await more.isVisible(),false);
+    }
+    assert(results.every(r=>r.focused&&r.visible),'More pins should continue at the first newly loaded preview');
     return;
   }
   if(process.env.EVERCRAFT_DEEP_PIN==='1'){

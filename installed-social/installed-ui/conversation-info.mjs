@@ -701,7 +701,13 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
       if(pending)control.setAttribute('aria-disabled','true');
       else control.removeAttribute('aria-disabled');
     }
-    return {render,photos,empty,busy};
+    function focusPreview(id){
+      const preview=rows.get(id)?.firstElementChild;
+      if(!preview)return;
+      preview.focus({preventScroll:true});
+      preview.scrollIntoView({block:'nearest'});
+    }
+    return {render,photos,empty,busy,focusPreview};
   }
   const personalPanel=el(panel('Pinned messages'),'section','hub-personal');
   const local=pinHistory(personalPanel,true,unpin);
@@ -738,12 +744,13 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
       banner.hidden=false;
     }
   }
-  function paint(){
+  function paint(continuation){
     banner.hidden=!shared.length;
     const first=shared[0];
     banner.querySelector('.hub-label').textContent=first?'Pinned · '+description(first):'Pinned messages';
     remote.render(shared);pinMenu?.();
     remote.empty.textContent='No shared pins';
+    if(continuation)remote.focusPreview(continuation);
     if((retry===document.activeElement||(!morePins&&moreButton===document.activeElement))&&sheet.open)
       back.focus({preventScroll:true});
     moreButton.hidden=!morePins;retry.hidden=true;
@@ -813,22 +820,43 @@ export function conversationInfo({unpin,alerts,reload,forwarding,host,sheet,name
       // Keep the existing DOM and focus when polling an unchanged history.
       // A newer poll supersedes the response, but inherits the user's
       // requested page depth. Repeated taps still request just one more page.
-      if(append)pendingLimit=shared.length+40;
+      if(append){
+        pendingLimit=shared.length+40;
+        // A tap on WebKit need not focus a button. Retain the paging
+        // intent only while the reader stays on this control.
+        moreButton.focus({preventScroll:true});
+      }
       const limit=Math.max(40,shared.length,pendingLimit);
       const fresh=[];
-      let more;
+      let more,expected,restarted=false;
       do{
         const data=await readPinPage(fresh.length);
         if(seq!==serial||signal.aborted)return;
+        // Row 41 is also the next page's first row. A concurrent unpin
+        // can otherwise leave a removed preview and skip a surviving pin.
+        if(expected!==undefined&&data[0]?.target!==expected){
+          if(restarted)throw Error();
+          restarted=true;
+          fresh.length=0;expected=undefined;more=true;
+          continue;
+        }
+        expected=data[40]?.target;
         for(const r of data.slice(0,40)){
           fresh.push({target:r.target,attachment:r.attachment===true,author:r.author===viewer?'You':names.get(r.author)||'Member',sentAt:r.sent_at,body:r.body});
         }
         more=data.length>40;
       }while(more&&fresh.length<limit);
       if(new Set(fresh.map(r=>r.target)).size!==fresh.length)throw Error();
+      let continuation;
+      if(pendingLimit&&sheet.open&&current==='Pinned messages'&&document.activeElement===moreButton){
+        const last=shared.at(-1)?.target;
+        const boundary=fresh.findIndex(item=>item.target===last);
+        const next=boundary<0?shared.length:boundary+1;
+        continuation=fresh[Math.min(next,fresh.length-1)]?.target;
+      }
       pendingLimit=0;
       if(loaded&&more===morePins&&JSON.stringify(shared)===JSON.stringify(fresh))return;
-      morePins=more;shared=fresh;loaded=true;paint();
+      morePins=more;shared=fresh;loaded=true;paint(continuation);
     }catch{if(seq===serial)clear();}
     finally{if(seq===serial)sharedPanel.removeAttribute('aria-busy');}
   }

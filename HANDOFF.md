@@ -1,3 +1,9 @@
+## #386 — shared pin history across concurrent unpins
+
+On af95922, More pins lost keyboard position and an unpin across pages left a removed message while skipping a surviving one. Check the extra boundary row, retry the visible prefix once if it moves, and clear the shared history on repeated mismatch. Move focus to the first new preview only while the paging button still has focus. Personal pins are unchanged.
+
+EVERCRAFT_PINS_FIXTURE=1 with EVERCRAFT_PIN_PAGING=1 and EVERCRAFT_PIN_DRIFT unset, 1 or repeat passed for both chats in mobile Chromium and WebKit. Inspected recordings and frames. Four disposable loopback Auth identities with #117 verified 42 unique pins after the creator removed one of 43 between reads, focus, jump to the unloaded original and participant unpin confirmed by the creator. Denial checks, older actions, history focus, 61 regressions, Home Screen security, cache misses and #383 upgrade and rollback passed. Repeat with the protected service and installed devices. Existing intake holds and flags unchanged.
+
 ## #386 — clear old notices and release conversation audio on backgrounding
 
 EVERCRAFT_ALERT_LIFETIME=1 in tests/installed-group-dm.browser.cjs reproduced a stale “New message” on reopening details, an open audio context after hiding the page and no audio unlock on manual unmute in both chats on a5d3ebd. The shared controller now clears the notice at close, releases audio on hide and pagehide, and uses unmute or the next foreground gesture to silently enable sound when selected.
