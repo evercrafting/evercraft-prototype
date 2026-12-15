@@ -1,3 +1,7 @@
+## Keep list-row dividers and padding out of the New Printings grid
+
+Based on exact #523 Pages squash `13be98fccee41506949d256f3659fefe434b2020`. New Releases → New Printings Grid uses only shared gutters, no longer inheriting the generic list row’s 5px padding above/below and its 1px divider. Exact art, printing, price, finish, full title and existing List/Directory controls remain. Virtual mobile fixtures check normal entry, larger text, a partial row and exact viewer behavior. No release implied.
+
 ## Align matched release captions and remove the grouped Preview fill
 
 Local follow-up to #520 based on the exact #522 Pages squash. Matched-release Grid reuses caption tracks and a separate price row. Grouped previews paint on the existing page instead of a separate rectangle behind incomplete rows; wrapping, spacing, artwork, exact pricing/printing and all List layouts remain. Scoped mobile fixtures and same-profile installed rollback are separate release evidence. Do not promote before the prior exact canonical Pages readback.

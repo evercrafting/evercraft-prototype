@@ -3070,6 +3070,10 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 .magic-printings .magic-preview-heading{margin-bottom:8px}
 .magic-printings .directory-layout{flex:none}
 .magic-printing-results .printing-row{min-width:0}
+/* Printing Grid uses the shared tile gutters, not the surrounding list-row chrome. */
+.magic-screen .magic-printing-results.directory-grid>.printing-row{
+  min-block-size:0;border:0;padding:0;
+}
 
 /* Card discovery keeps the card, not its editing controls, in focus. */
 .discovery-add.btn {
