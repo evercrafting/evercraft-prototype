@@ -2546,3 +2546,7 @@ Use the official product publisher for the confirmed calendar date only. Preserv
 ## Date-only reminder receipts (#503)
 
 Show the publisher’s calendar date without changing saved delivery/read state or exact timed releases. Keep timezone, preserved receipt state, and offline rollback coverage.
+
+## Per-tab navigation and scroll visits (#505)
+
+Keep the shared viewer, export modal, native edge behavior and deck session intact. Verify overlay-first Back, bounded visits, exact scroll state and same-profile offline rollback.
