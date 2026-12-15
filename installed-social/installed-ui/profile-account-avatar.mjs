@@ -63,7 +63,9 @@ export function observeAccountProfile({api,snapshot,root=document,app=window,ext
    let handle,privateProfile,accepting;
    target.addEventListener('evercraft:save-profile',event=>{
      const {name,bio}=event.detail;
-     const username=handle?.value.trim().toLowerCase(),discovery=privateProfile? !privateProfile.checked:undefined,requests=accepting?.checked;
+     const username=handle&&handle.value!==handle.defaultValue?handle.value.trim().toLowerCase():undefined;
+     const discovery=privateProfile&&privateProfile.checked!==privateProfile.defaultChecked?!privateProfile.checked:undefined;
+     const requests=accepting&&accepting.checked!==accepting.defaultChecked?accepting.checked:undefined;
      event.detail.save=(async()=>{
        const {data}=await api(selfPath,null,guard.signal);
        if(!live())throw Error('Account changed');
@@ -75,6 +77,21 @@ export function observeAccountProfile({api,snapshot,root=document,app=window,ext
        };
        return commitVerifiedSocialProfile({api,data,settings,live,signal:guard.signal});
      })();
+   },{signal:guard.signal});
+
+   // Mount only in the top avatar dialog, after same-account verification.
+   // Only a new change event from the existing picker can offer friend visibility.
+   if(typeof extend==='function')root.addEventListener('evercraft:profile-avatar-menu',async event=>{
+     const {sheet,signal}=event.detail||{};
+     const host=sheet?.querySelector?.('[data-profile-avatar-sharing]');
+     if(!live()||!host?.isConnected||!sheet.matches('.profile-menu[role="dialog"]')||!signal||signal.aborted)return;
+     const data=await profile;
+     if(!data||!live()||!host.isConnected||signal.aborted||host.childElementCount)return;
+     const lifetime=new AbortController();
+     const abort=()=>lifetime.abort();
+     for(const source of [guard.signal,signal])source.addEventListener('abort',abort,{once:true,signal:lifetime.signal});
+     extend({target:host,data,signal:lifetime.signal,compact:true,picker:root.getElementById('avup'),
+       pickerButton:sheet.querySelector('[data-a="pfmediachoose"]')});
    },{signal:guard.signal});
 
    const data=await profile;
@@ -105,8 +122,7 @@ export function observeAccountProfile({api,snapshot,root=document,app=window,ext
    privateProfile=preference('Private profile',!data.discoverable,'Only friends can view your profile. You’ll stay out of search.');
    privateProfile.setAttribute('data-profile-privacy','discoverable');
    accepting=preference('Allow friend requests',data.accepts_requests,'Let other players send you friend requests.');
-   // Optional account-backed additions (the messaging bundle's Share with friends control), bound to this render.
-   if(typeof extend==='function')extend({target,data,signal:guard.signal});
+   target.dispatchEvent(new Event("evercraft:profile-fields-ready",{bubbles:true}));
  }
  const observer=typeof MutationObserver==='function'?new MutationObserver(()=>void render()):null;
  const shell=root.getElementById?.('app');

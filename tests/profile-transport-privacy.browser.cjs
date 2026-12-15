@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const deny=require('./support/profile-deny-proxy.cjs');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const engine=process.argv[2]==='webkit'?webkit:chromium;
 const addresses=['https://joinevercraft.com/','https://evercrafting.github.io/evercraft-prototype/'];
@@ -10,14 +11,15 @@ const token=['a','b','c'].map(n=>n.repeat(43));
 const root=process.cwd();
 const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};
 (async()=>{
- const browser=await engine.launch(engine===chromium?{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking']}:{});
+ const closed=await deny.localDenyProxy();
+ const browser=await engine.launch({...engine===chromium&&{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking']},proxy:closed.proxy});
  try{for(const base of addresses){
    const u=new URL(base), profile={
      relationship:'self',id:'60000000-0000-4000-8000-000000000001',display_name:'Disposable owner',
      bio:'',theme:'violet',handle:'fixture_owner',discoverable:false,accepts_requests:true
    }, outsider={...profile,id:'60000000-0000-4000-8000-000000000002',handle:'fixture_outsider',display_name:'Disposable outsider'};
    const writes=[], reads=[], denials=[];
-   let rejected=false;
+   let rejected=false,temporarilyFail=false,omitPrivacy=false;
    const session=async i=>{
      const ctx=await browser.newContext({...devices[engine===webkit?'iPhone 13':'Pixel 7'],serviceWorkers:'block',reducedMotion:'reduce'});
      await ctx.addInitScript(({origin,key,value})=>{
@@ -49,10 +51,11 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
            assert.equal(input.handle,row.handle);
            assert.equal(typeof input.discoverable,'boolean');
            assert.equal(typeof input.requests,'boolean');
+           if(temporarilyFail){temporarilyFail=false;return route.fulfill({status:503,headers,json:{error:'fixture busy'}});}
            if(actor===0&&rejected){
              denials.push(actor);return route.fulfill({status:401,headers,json:{error:'expired fixture session'}});
            }
-           row.discoverable=input.discoverable;
+           if(!omitPrivacy)row.discoverable=input.discoverable;
            row.accepts_requests=input.requests;
            writes.push([actor,input.discoverable,input.requests]);
            return route.fulfill({headers,json:{data:[{...row}]}});
@@ -65,6 +68,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
        if(url.origin!==u.origin||!url.pathname.startsWith(u.pathname))return route.abort();
        const file=path.resolve(root,url.pathname.slice(u.pathname.length)||'index.html');
        if(!file.startsWith(root+'/')||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404});
+       if(file.endsWith('/index.html'))return route.fulfill({body:deny.stripNetworkHints(fs.readFileSync(file,'utf8')),contentType:'text/html'});
        return route.fulfill({path:file,contentType:types[path.extname(file)]??'application/octet-stream'});
      });
      const page=await ctx.newPage();page.setDefaultTimeout(10000);
@@ -97,6 +101,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
    try{
      const p=saved.page;
      await open(p);
+     const save=p.locator('header').getByRole('button',{name:'Save',exact:true});
+     assert.equal(await save.isDisabled(),true);
      await p.getByRole('region',{name:'EverCraft address',exact:true}).waitFor();
      for(const row of [[true,false],[false,false],[true,true],[false,true]]){
        await apply(p,...row);
@@ -106,6 +112,44 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
        assert.deepEqual([profile.discoverable,profile.accepts_requests],[!row[0],row[1]]);
      }
      assert.equal(writes.length,4);
+     // The existing persisted state remains unchanged on a temporary failure, while the draft stays intact.
+     temporarilyFail=true;
+     await requests(p).uncheck();
+     assert.equal(await save.isEnabled(),true);
+     await save.tap();
+     await p.getByText('We couldn’t confirm your account settings. Your edits are still here.',{exact:false}).waitFor();
+     assert.equal(await requests(p).isChecked(),false);
+     assert.equal(profile.accepts_requests,true);
+     assert.equal(writes.length,4);
+     assert.equal(await save.isEnabled(),true);
+     // Another signed-in device changed the untouched privacy switch while this editor was open.
+     profile.discoverable=false;
+     await save.tap();
+     await p.getByRole('link',{name:'Edit Profile'}).waitFor();
+     await open(p);
+     assert.deepEqual([profile.discoverable,profile.accepts_requests],[false,false]);
+     assert.deepEqual([await privacy(p).isChecked(),await requests(p).isChecked()],[true,false]);
+     assert.equal(await save.isDisabled(),true);
+     await apply(p,false,true);
+     await p.getByRole('link',{name:'Edit Profile'}).waitFor();
+     await open(p);
+     assert.equal(writes.length,6);
+     // A partial server result cannot mint a success confirmation or reset the draft.
+     omitPrivacy=true;
+     await apply(p,true,false);
+     await p.getByText('We couldn’t confirm your account settings. Your edits are still here.',{exact:false}).waitFor();
+     assert.deepEqual([profile.discoverable,profile.accepts_requests],[true,false]);
+     assert.deepEqual([await privacy(p).isChecked(),await requests(p).isChecked()],[true,false]);
+     assert.equal(await save.isEnabled(),true);
+     omitPrivacy=false;
+     await save.tap();
+     await p.getByRole('link',{name:'Edit Profile'}).waitFor();
+     await open(p);
+     assert.deepEqual([profile.discoverable,profile.accepts_requests],[false,false]);
+     await apply(p,false,true);
+     await p.getByRole('link',{name:'Edit Profile'}).waitFor();
+     await open(p);
+     assert.equal(writes.length,9);
      const peer=await session(2),second=await session(1),guest=await session(3);
      try{
        await open(peer.page);
@@ -122,17 +166,17 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
        assert.equal(await privacy(p).count(),0);
        assert.deepEqual(denials,[0]);
        assert.deepEqual([profile.discoverable,profile.accepts_requests],[true,true]);
-       assert.equal(writes.length,4);
+       assert.equal(writes.length,9);
        assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),null);
        await apply(second.page,true,false);
        await second.page.getByRole('link',{name:'Edit Profile'}).waitFor();
        await second.page.reload({waitUntil:'domcontentloaded'});
        await open(second.page);
        assert.deepEqual([await privacy(second.page).isChecked(),await requests(second.page).isChecked()],[true,false]);
-       assert.equal(writes.length,5);
+       assert.equal(writes.length,10);
        assert.equal(reads.includes(2),true);
        console.log(engine.name(),u.origin,'actual candidate modules and routes, synthetic broker: four persisted combinations, own/guest/outsider separation, expired denial and healthy second session');
      }finally{for(const x of [peer,second,guest])await x.ctx.close();}
    }finally{await saved.ctx.close();}
- }}finally{await browser.close();}
+ }}finally{await browser.close();await closed.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

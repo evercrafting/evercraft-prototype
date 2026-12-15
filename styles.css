@@ -4993,6 +4993,12 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   border:1px solid var(--ec-glass-edge);
   border-radius:var(--ec-control-radius);
 }
+#app .bar-row .ec-profile-save:not(:disabled){
+  background:var(--ec-state-info);
+  color:#101719;
+  border-color:transparent;
+}
+#app .bar-row .ec-profile-save:disabled{opacity:.58}
 .profile-edit-group h2,.profile-privacy-heading,.settings-hub h2.h3{
   margin-block:0 9px;
   font-size:var(--ec-type-section);
@@ -5025,11 +5031,16 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   width:44px;height:26px;margin:0;
 }
 .profile-editor .profile-preference-copy>span{font-weight:600}
-.profile-editor .profile-avatar-share{
+:is(.profile-editor,.profile-menu) .profile-avatar-share{
   margin-block-start:12px;
   border-top:1px solid var(--ec-glass-edge);
   padding-block-start:12px;
 }
+.profile-menu .profile-avatar-share img{
+  width:56px;height:56px;object-fit:cover;border-radius:50%;margin-block:4px 8px;
+}
+.profile-menu .profile-avatar-share .btn{min-height:44px}
+.profile-menu .profile-avatar-share [hidden]{display:none}
 .settings-hub>.box,.settings-hub [data-account-settings-section]>.box{
   border:0;
   background:none;
