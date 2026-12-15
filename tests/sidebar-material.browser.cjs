@@ -3,14 +3,16 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {PNG}=require(process.env.EVERCRAFT_PNGJS||"pngjs");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const fs=require("node:fs/promises");
+const {localDenyProxy,stripNetworkHints}=require("./support/profile-deny-proxy.cjs");
 
 (async()=>{
  const repo=process.env.EVERCRAFT_SIDEBAR_REPO||process.cwd();
  const historical=process.env.EVERCRAFT_SIDEBAR_BASELINE==="1";
  const host=await serveHomeScreen(()=>repo,{transform:(p,b)=>p!=="/index.html"?b:
-  b.toString().replace(/<link\b[^>]*\brel=["'](?:preconnect|dns-prefetch)["'][^>]*>/gi,"")});
+  stripNetworkHints(b.toString())});
  const name=process.env.ENGINE||"chromium",engine=name==="webkit"?webkit:chromium;
- const browser=await engine.launch(engine===chromium?{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}:{});
+ const closed=await localDenyProxy(),proxy={...closed.proxy,bypass:"127.0.0.1,localhost"};
+ const browser=await engine.launch(engine===chromium?{proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-background-networking"]}:{proxy});
  try{
   for (const [width,height,safeTop,safeBottom] of [[320,450,20,22],[390,844,47,34],[430,570,59,34]]){
    const context=await browser.newContext({...devices[engine===chromium?"Pixel 7":"iPhone 13"],
@@ -45,17 +47,26 @@ const fs=require("node:fs/promises");
     const scroller=drawer.locator(".dr-scroll");
     const rail=await scroller.evaluate(el=>({native:getComputedStyle(el).scrollbarWidth||null,
       webkit:getComputedStyle(el,"::-webkit-scrollbar").display}));
-    assert(rail.native===null||rail.native==="auto","The OS controls the scrollbar width");
-    assert.notEqual(rail.webkit,"none","The vendor scrollbar is not suppressed");
-    const fullPane=await drawer.evaluate(el=>{
-      const a=el.getBoundingClientRect(),b=el.querySelector(".dr-scroll").getBoundingClientRect();
-      return [Math.round(b.x-a.x),Math.round(b.y-a.y),Math.round(a.width-b.width),Math.round(a.height-b.height)];
+    assert(rail.native==="none"||rail.webkit==="none","The visual scroll rail is hidden");
+    const parts=await drawer.evaluate(el=>{
+      const pane=el.getBoundingClientRect(),top=el.querySelector(".dr-top").getBoundingClientRect(),
+        scroll=el.querySelector(".dr-scroll").getBoundingClientRect();
+      return [Math.round(top.top-pane.top),Math.round(scroll.top-top.bottom),Math.round(scroll.bottom-pane.bottom)];
     });
-    assert.deepEqual(fullPane,[0,0,1,0],"The entire menu scrolls; the one-pixel shell edge stays fixed");
+    assert.deepEqual(parts,[0,0,0],"Logo and close own the fixed top row above the native scrollport");
+    const sections=await drawer.locator(".dr-h").allTextContents();
+    assert.deepEqual(sections,["Discover","Quick Actions","Resources","Account"]);
+    for(const label of ["Profile","New Releases","Social","New Deck","Import Deck","Ask a Rules Question","Tools",
+      "Commander Brackets Guide","How EverCraft Score Works","Settings","Help & Feedback","Share EverCraft","Sign Out"]){
+      assert.equal(await drawer.getByRole("link",{name:label,exact:true}).count()+
+        await drawer.getByRole("button",{name:label,exact:true}).count(),1,label+" stays a single destination");
+    }
    }
    const scroll=historical?drawer:drawer.locator(".dr-scroll");
    const cap=()=>close.boundingBox();
    const before=await cap();
+   const logo=drawer.getByRole("img",{name:"EverCraft",exact:true});
+   const logoBefore=await logo.boundingBox();
    const shot=async tag=>{
     const bytes=await page.screenshot({scale:"css"});
     if(process.env.SHOTS){
@@ -70,7 +81,7 @@ const fs=require("node:fs/promises");
    const top=await shot("top");
    if(!historical&&await scroll.evaluate(el=>el.scrollHeight>el.clientHeight+90)){
     if(name==="webkit"){
-     await close.focus();
+     await drawer.getByRole("link",{name:"Profile",exact:true}).focus();
      await page.keyboard.press("PageDown");
     }else{
      const r=await scroll.boundingBox();
@@ -78,7 +89,7 @@ const fs=require("node:fs/promises");
      await page.mouse.wheel(0,160);
     }
     await page.waitForFunction(()=>document.querySelector(".dr-scroll").scrollTop>0);
-    assert((await cap()).y<before.y,"The close control scrolls naturally with the menu");
+    assert.equal((await cap()).y,before.y,"Close stays stationary during user scrolling");
    }
    await scroll.evaluate(el=>el.scrollTop=el.scrollHeight);
    const bottom=await shot("bottom");
@@ -89,7 +100,9 @@ const fs=require("node:fs/promises");
     continue;
    }
    const topAfterScroll=await scroll.evaluate(el=>el.scrollTop);
-   assert(Math.abs((await cap()).y-(before.y-topAfterScroll))<=1,"Header and logo follow the original full-pane scrolling");
+   assert(topAfterScroll>0,"Last actions are reached by scrolling the entries");
+   assert.equal((await cap()).y,before.y,"Close stays anchored as the last row clears the safe area");
+   assert.deepEqual(await logo.boundingBox(),logoBefore,"Wordmark geometry stays fixed");
    assert.deepEqual(await background(),["hidden",true,true,0],"the enclosing glass pane never becomes a scroller");
    assert(maxDelta<=1,"painted glass gutter must not disappear on scroll: "+maxDelta);
    assert(final.y+final.height<=height-safeBottom-12,`last action clears the installed safe-area: ${final.y+final.height} <= ${height-safeBottom-12}`);
@@ -110,12 +123,40 @@ const fs=require("node:fs/promises");
     assert.equal(await page.locator("#dock").evaluate(el=>el.inert),false);
    }
    await opener.tap();
+   await page.locator(".drawer.on").waitFor();
+   const simulate=async(dx,dy)=>drawer.evaluate((el,[dx,dy])=>{
+     const point=(clientX,clientY)=>({clientX,clientY,identifier:1});
+     for(const [type,touches,changedTouches] of [
+       ["touchstart",[point(18,140)],[]],["touchmove",[point(18+dx,140+dy)],[]],
+       ["touchend",[],[point(18+dx,140+dy)]]]){
+       const event=new Event(type,{cancelable:true,bubbles:true});
+       Object.defineProperties(event,{touches:{value:touches},changedTouches:{value:changedTouches}});
+       el.querySelector(".dr-scroll").dispatchEvent(event);
+     }
+   },[dx,dy]);
+   await simulate(16,110);
+   assert.equal(await drawer.count(),1,"Vertical browsing never dismisses");
+   await simulate(90,5);
+   await drawer.waitFor({state:"detached"});
+   await opener.tap();
+   await page.locator(".drawer.on").waitFor();
+   const panel=await drawer.boundingBox();
+   const x=Math.round((panel.x+panel.width+width)/2),y=Math.floor(height/2);
+   assert(await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.matches(".dr-bg"),[x,y]),
+     JSON.stringify(await page.evaluate(([x,y])=>{
+       const hit=document.elementFromPoint(x,y),scrim=document.querySelector(".dr-bg");
+       return {hit:hit?.outerHTML.slice(0,200),z:getComputedStyle(scrim).zIndex,inert:scrim.inert,pointer:getComputedStyle(scrim).pointerEvents,
+         history:history.state, width:innerWidth,zoom:visualViewport.scale,rect:scrim.getBoundingClientRect().toJSON(),x,y};
+     },[x,y])));
+   await page.touchscreen.tap(x,y);
+   await drawer.waitFor({state:"detached"});
+   await opener.tap();
    await drawer.getByRole("link",{name:"New Releases",exact:true}).tap();
    await page.getByRole("heading",{name:"New Releases",exact:true}).waitFor();
    await drawer.waitFor({state:"detached"});
    assert.equal(await page.locator("#app").evaluate(el=>el.inert),false,"destination is interactive");
-   console.log(name,width,height,"stationary glass, full-pane scroll with native edge indicator, dock suppressed, safe area, focus and Back: PASS");
+   console.log(name,width,height,"stationary glass and header, rail-free entries, dock suppression, safe areas, focus, swipe, outside tap and Back: PASS");
    await context.close();
   }
- }finally{await browser.close();await host.close()}
+ }finally{await browser.close();await closed.close();await host.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
