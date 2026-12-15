@@ -3,7 +3,7 @@ const fs=require('node:fs/promises');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const {PNG}=require(process.env.EVERCRAFT_PNGJS||'pngjs');
 const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs');
-const routes={home:['mountain-kingdom','#home-title'],new:['voyager','.magic-screen #cards-title'],cards:['forgotten-realm','#cards-title'],decks:['golden-athenaeum','#deck-library-title .deck-library-label'],tools:['eternal-forge','.tools-hero h1']};
+const routes={home:['mountain-kingdom','#home-title'],new:['voyager','.magic-screen #cards-title'],cards:['forgotten-realm','#cards-title'],decks:['golden-athenaeum','#deck-library-title .deck-library-label'],tools:['dwarven-citadel','.tools-hero h1']};
 async function inspect(page,slug,title,width,save){
   await page.locator('.primary-five-banner img').evaluate(im=>im.decode());
   await page.evaluate(async()=>{await document.fonts.ready;await new Promise(requestAnimationFrame)});
@@ -24,7 +24,7 @@ async function inspect(page,slug,title,width,save){
   assert(Math.abs(b.image[1]-b.bar[4])<=1,'Artwork starts immediately after safe-area navigation');
   assert(b.below&&b.below[1]>=b.image[4]-1,'Controls and content begin below the picture');
   assert(b.title[1]>b.image[1]&&b.image[4]-b.title[4]>=12&&b.image[4]-b.title[4]<=18&&Math.abs(b.title[0]-16)<=1,'The route title sits on the shared lower-left artwork baseline');
-  assert(b.fit==='contain'&&b.fx==='none'&&b.position==='static'&&b.sharp&&(slug==='eternal-forge'?b.glass===null:b.glass.includes('blur(16px)')&&b.glassShown==='none'));
+  assert(b.fit==='contain'&&b.fx==='none'&&b.position==='static'&&b.sharp&&(title==='.tools-hero h1'?b.glass===null:b.glass.includes('blur(16px)')&&b.glassShown==='none'));
   assert.match(b.source,new RegExp('/img/primary-3x2/'+slug+'-(888|1290|1674)\\.webp$'));
   if(save){
     const a=PNG.sync.read(await page.screenshot({path:save,scale:'css'}));const sample=[];

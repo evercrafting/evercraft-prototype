@@ -14,6 +14,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "https://magic.wizards.com"
 STORE = "https://secretlair.wizards.com"
+DOOMSDROP_ID = "secret_lair:doomsdrop"
+DOOMSDROP_ARTICLE = ORIGIN + "/en/news/announcements/secret-lair-announces-doomsdrop"
+DOOMSDROP_STORE = STORE + "/us/#doomsdrop"
 INDEXES = [
     "/en/news", "/en/news/archive?category=announcements",
     "/en/news/archive?category=feature", "/en/formats/commander",
@@ -273,13 +276,37 @@ def parse_lairs(body, paragraphs, title, url, known):
     prior = [row for row in known if normalized_url(row.get("source") or "") == url]
     if not store_links and not prior:
         return []
-    date = date_matches(paragraphs, [
+    patterns = [
         r"\b(?:launches?|go(?:es)? on sale|sale begins|sale starts|becomes available) on {date}",
         r"\bOn {date},[^.]{0,140}\b(?:will go on sale|will be available)",
-    ])
+    ]
+    umbrella = url == DOOMSDROP_ARTICLE and key(title) == "secret-lair-announces-doomsdrop"
+    if umbrella:
+        patterns.append(r"\barrives? in the Secret Lair storefront on {date}")
+    date = date_matches(paragraphs, patterns)
     if not date:
         return []
     confirmed_time = sale_time(paragraphs,date)
+    if umbrella:
+        # This publisher page describes several SKUs, but the single stored
+        # announcement is what people followed. Never transfer it to the SKUs.
+        prior_row = next((row for row in reversed(known) if row.get("id") == DOOMSDROP_ID),None)
+        if not store_links or not prior_row or prior_row.get("url") != DOOMSDROP_STORE:
+            return []
+        if re.fullmatch(r"cancell?ed(?:_sale)?|postponed|ended|sale_ended|sold_out",prior_row.get("status") or ""):
+            return []
+        matching = [p for p in paragraphs if date_matches([p], patterns) == date]
+        confirmed_time = sale_time(matching,date)
+        old_start = prior_row.get("start") or ""
+        row = {
+            "id": DOOMSDROP_ID, "title": prior_row["title"],
+            "status": prior_row.get("status") or "announced",
+            "start": confirmed_time or (old_start if old_start[:10] == date else date),
+            "url": DOOMSDROP_STORE, "source": url, "updateSource": url,
+        }
+        if old_start and old_start[:10] != date:
+            row["end"] = None
+        return [row]
     groups = []
     sections = re.split(r"<h2\b[^>]*>(.*?)</h2>", body, flags=re.I | re.S)
     for heading, section in zip(sections[1::2], sections[2::2]):
@@ -345,6 +372,10 @@ def sync(snapshot, fetch=download):
     incremental = {kind: {row["id"]: row for row in snapshot.get(kind, [])} for kind in ("precons", "sl")}
     known = {kind: bundled[kind] + list(incremental[kind].values()) for kind in incremental}
     urls = {}
+    # The existing umbrella's older provenance points to the storefront,
+    # not an article. Keep its exact publisher schedule in the existing scan.
+    if any(row.get("id") == DOOMSDROP_ID and row.get("url") == DOOMSDROP_STORE for row in known["sl"]):
+        urls[DOOMSDROP_ARTICLE] = None
     for index in INDEXES:
         try:
             urls.update(dict.fromkeys(discover(fetch(ORIGIN + index))))

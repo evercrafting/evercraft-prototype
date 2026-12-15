@@ -77,7 +77,9 @@ test('signed-in profile, friends, and empty conversation states stay distinct',a
   assert.equal(s.find(s.content,e=>e.textContent==='Test profile').length,1);
   s.select('friends');await settle();
   assert.equal(s.find(s.content,e=>e.textContent==='Friend test').length,1);
-  assert(!s.calls.includes('own-code'));
+  // Signed-in launch preloads the invite. Only Add a friend may display it.
+  assert.equal(s.calls.filter(view=>view==='own-code').length,1);
+  assert.equal(s.find(s.content,e=>/ABCD[- ]?EF12[- ]?3456/i.test(e.textContent)).length,0);
   assert.equal(s.find(s.content,e=>e.attrs['aria-label']?.startsWith('Accept ')).length,0);
   s.find(s.content,e=>e.textContent==='Requests')[0].handlers.click();await settle();
   assert.equal(s.title.textContent,'Friend Requests');
@@ -433,9 +435,11 @@ test('installed local decks do not swallow the explicit Home sign-in route',()=>
   const location={hash:'#/signin?next=friends'};
   let state='signed-out';
   const context={location,window:{EvercraftAccount:{snapshot:()=>({state})}},gs:{home:true,signin:true},et:{},la:()=>true,Du:()=>({})};
-  assert.equal(vm.runInNewContext(route+';ju().base',context),'signin');
+  // Load the route declarations once, just as the installed app does.
+  const resolveRoute=vm.runInNewContext(route+';ju',context);
+  assert.equal(resolveRoute().base,'signin');
   state='signed-in';
-  assert.equal(vm.runInNewContext(route+';ju().base',context),'home');
+  assert.equal(resolveRoute().base,'home');
 });
 
 test('Home warms Friends and Messages and both tabs reuse those reads',async()=>{
