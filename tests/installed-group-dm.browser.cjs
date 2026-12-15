@@ -305,6 +305,55 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const b=await enter(friend,true,'Pixel 7');
   await b.screen.getByRole('button',{name:'Accept invitation'}).tap();
   await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
+  if(process.env.EVERCRAFT_PICKER_SEARCH==='1'){
+    for(const [user,kind] of [[b,'group'],[a,'direct']]){
+      const {screen}=user;
+      if(user===a){
+        await screen.getByRole('button',{name:'All group chats'}).tap();
+        await screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(screen);
+      }
+      await screen.getByRole('button',{name:'Choose emoji'}).tap();
+      const modal=screen.locator('.emoji-sheet[open]');
+      const search=modal.getByPlaceholder('Search emojis');
+      await modal.locator('.emoji-tabs button').first().waitFor();
+      await search.fill('gri');
+      const grid=modal.locator('.emoji-grid');
+      const grinning=grid.getByRole('button',{name:'grinning face',exact:true});
+      await grinning.evaluate(el=>{el.dataset.probe='first';});
+      const original=await grid.locator('button').allTextContents();
+      const stats=await search.evaluate(el=>{
+        const grid=el.closest('dialog').querySelector('.emoji-grid');
+        const observer=new MutationObserver(()=>{});
+        observer.observe(grid,{childList:true});
+        const start=performance.now();
+        for(const value of ['grin','grinn','grinni','grinnin','grinning','grinning f','grinning face']){
+          el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));
+        }
+        const changes=observer.takeRecords();
+        observer.disconnect();
+        return {insertions:changes.reduce((n,r)=>n+r.addedNodes.length,0),ms:performance.now()-start};
+      });
+      const retained=await grinning.getAttribute('data-probe');
+      console.log(kind,'search',stats,'retained',retained);
+      await capture(user,kind+'-results');
+      await search.fill('gri');
+      assert.deepEqual(await grid.locator('button').allTextContents(),original);
+      assert.equal(await grid.locator('button[tabindex="0"]').count(),1);
+      await search.fill('👍🏾');
+      assert.equal(await grid.locator('button').innerText(),'👍🏾');
+      await search.fill('no-such-glyph');
+      assert.equal(await grid.locator('button').count(),0);
+      await search.fill('grinning');
+      await search.press('ArrowDown');
+      assert.equal(await grid.locator('button:focus').count(),1);
+      await search.fill('');
+      assert.equal(await grid.locator('button[tabindex="0"]').count(),1);
+      assert.equal(retained,'first');
+      assert.equal(stats.insertions,0);
+    }
+    return;
+  }
   if(process.env.EVERCRAFT_EMOJI_KEYS==='1'){
     for(const [user,kind] of [[b,'group'],[a,'direct']]){
       const {screen,p}=user;
