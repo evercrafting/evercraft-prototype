@@ -1,0 +1,19 @@
+name: Release gate trigger
+# Untrusted, read-only signal: runs on every PR event with no token permissions and no code checkout.
+# Its completion starts the trusted Release gate (workflow_run, loaded from main). Editing this file in a
+# PR can only stop the signal; the 5-minute sweep still dispatches the gate.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+    branches: [main]
+permissions: {}
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          PR: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          echo "signal for PR $PR at $HEAD"

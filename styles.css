@@ -382,8 +382,12 @@
 
 .home-masthead .hello{padding:12px 16px 15px}
 .home-masthead .hello .eyebrow{margin-top:0;color:var(--soft);text-shadow:0 1px 6px var(--bg);overflow-wrap:anywhere}
-#home-greeting-time,#home-greeting-name{display:block}
-#home-greeting-name:empty{display:none}
+/* Two fixed one-line slots keep Home and the art anchored, even when the
+   optional name is absent, arrives late, or uses a right-to-left script. */
+#home-greeting-time,#home-greeting-name{
+  display:block;block-size:1.23em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis
+}
+#home-greeting-name:empty{visibility:hidden}
 .home-masthead .hello h1,
 .deck-library-count,
 .cards-page:not(.magic-screen) .cards-masthead h1,
@@ -677,22 +681,18 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
 #dock .cap a.on{background:rgba(var(--chrome-accent-rgb),.16)}
 
 /* One artwork surface keeps the Decklist title and controls visually connected. */
-body.chrome .list-chrome{
-  position:sticky;
-  top:0;
-  z-index:20;
-  background:var(--bg);
-}
+#listmain .decklist-head-stack{position:sticky;top:0;z-index:20}
+body.chrome .list-chrome{position:relative;background:var(--bg)}
 .decklist-return{display:none}
 @media(max-width:700px){
-  body.chrome .list-chrome{position:relative}
+  #listmain .decklist-head-stack{display:contents}
   .decklist-return:not([hidden]){
     display:grid;
     place-items:center;
     position:absolute;
-    top:calc(var(--sat) + 6px);
-    right:6px;
-    z-index:21;
+    top:calc(100% + 4px);
+    inset-inline-end:6px;
+    z-index:1;
     width:44px;
     height:44px;
   }
@@ -784,15 +784,11 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .is-title-editing .decklist-rename-icon:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-4px;border-radius:10px}
 .decklist-stats{
   display:grid;
-  grid-template-columns:minmax(0,.82fr) minmax(0,1fr) minmax(0,1.16fr);
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  column-gap:clamp(8px,2.8vw,14px);
   margin:0;
-  padding:9px 0;
-  border:1px solid var(--line2);
-  border-radius:14px;
-  background:rgba(var(--bg-rgb),.8);
 }
-.decklist-stats>div{min-width:0;padding:0 clamp(7px,2.5vw,13px)}
-.decklist-stats>div+div{border-inline-start:1px solid var(--line2)}
+.decklist-stats>div{min-width:0}
 
 @supports (grid-template-rows:subgrid){
   .decklist-stats>div{
@@ -820,24 +816,6 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
 .list-chrome .trow .search input::placeholder{color:#c5c8d0}
 .list-chrome .trow>.search,.list-chrome .trow>.addbtn{height:44px;border-radius:12px}
 .list-chrome .addbtn{white-space:nowrap;padding-inline:11px}
-.list-chrome .jump{
-  margin:8px -12px 0;
-  padding-inline:12px;
-  scroll-padding-inline:12px 24px;
-  -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 14px),transparent);
-  mask-image:linear-gradient(to right,#000 calc(100% - 14px),transparent);
-}
-.list-chrome .jump button{
-  height:44px;
-  background:rgba(var(--bg-rgb),.55);
-  border-color:rgba(255,255,255,.11);
-}
-.list-chrome .jump button.on{
-  background:linear-gradient(rgba(var(--chrome-accent-rgb),.17),rgba(var(--chrome-accent-rgb),.17)),rgba(var(--bg-rgb),.76);
-  border-color:rgba(var(--chrome-accent-rgb),.48);
-  color:var(--text);
-}
-
 /* Analysis keeps the fire in its own stage and the controls on a quieter surface. */
 .analysis-screen { --analysis-edge: #2c303e; --analysis-surface: #151821; }
 .analysis-screen > .sec {
@@ -1638,7 +1616,7 @@ html:has(.adder){overscroll-behavior-x:none}
 .notify-bell:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
 html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
 
-.notify-dot{position:absolute;right:7px;top:6px;width:8px;height:8px;border-radius:50%;background:#60a5fa;box-shadow:0 0 0 2px var(--bg)}
+.notify-dot{position:absolute;right:7px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--ec-state-info,#80b3e4);box-shadow:0 0 0 2px var(--bg)}
 .sheet.notification-sheet{
   inset:0;
   max-width:none;
@@ -2319,6 +2297,8 @@ body .toast.ec-notice.success-toast { padding:9px 13px; border-radius:999px }
 .success-toast .ec-notice-icon { color:#bbd5c4 }
 .ec-notice-important .ec-notice-icon { color:#e8c88d }
 .ec-notice-copy { min-width:0 }
+/* Keep the compact artwork-save confirmation intact even at fractional widths. */
+.ec-notice-compact-save .ec-notice-copy { flex:none; white-space:nowrap; overflow-wrap:normal }
 .ec-notice-title { font-weight:640 }
 .ec-notice-title b { font-weight:inherit }
 .ec-notice-detail { display:block; margin-top:2px; color:#d0d3d6; font-size:.8125rem }
@@ -2436,6 +2416,11 @@ body .ec-notice[inert] { pointer-events:none }
 .card-viewer-grip{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
 .card-viewer-hint{display:block;color:#dadcdec9;font-size:10px;line-height:12px;pointer-events:none}
 .lb:is(.is-card-pulling,.is-shared-moving) .lb-bg{transition:none}
+/* Only the card should move. Keep a solid matte until the preview handoff,
+   and never expose underlying content during an actual zoom/pan. */
+.lb[data-steady-matte] .lb-bg,
+.lb[data-zoom]:not([data-zoom="1"],[data-zoom="1.00"]) .lb-bg{opacity:1!important}
+
 
 /* Material taken from the existing EverCraft sidebar. The tint, saturation,
    edge and depth are shared; only opacity/blur budgets vary by surface. */
@@ -2609,9 +2594,6 @@ body.chrome .list-chrome .decklist-commander-art:has(> img[data-commander-cinema
 /* Directory controls belong to the scroll content, not the viewport. Only the
    shared app header/dock may cover content as it enters their reserved zones. */
 .directory-toolbar{margin:9px 0 5px;padding:0}
-.directory-toolbar .directory-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;border:0;border-radius:12px;gap:3px;padding:3px;background:#ffffff08}
-.directory-tabs button{color:var(--soft);border-radius:9px;transition:background-color var(--ec-motion-feedback),color var(--ec-motion-feedback)}
-.directory-tabs button.on{background:#ffffff24;color:var(--text);box-shadow:none}
 .directory-tools{display:flex;align-items:center;gap:6px;min-height:46px;margin-top:3px}
 .directory-tools .cxfit{flex:0 1 auto;min-height:44px;margin:0;padding-inline:10px;white-space:nowrap;font-size:13px}
 .directory-tools .cxfit svg{width:14px;height:14px}
@@ -2664,7 +2646,6 @@ body.chrome .list-chrome .decklist-commander-art:has(> img[data-commander-cinema
 .directory-filter-form p,.directory-filter-actions{grid-column:1/-1}
 .directory-filter-form p{font-size:12px;color:var(--soft);margin:2px 0}
 .directory-filter-actions{display:flex;justify-content:flex-end;gap:8px}
-@media(prefers-reduced-motion:reduce){.directory-tabs button{transition:none}}
 @media(min-width:620px){
   .directory-masthead,.directory-toolbar,.directory-section{max-width:690px;margin-inline:auto}
 }
@@ -3153,7 +3134,6 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 #decklist-results .decklist-selected>.open{outline:2px solid var(--chrome-accent);outline-offset:-2px}
 
 /* Directory only: all tile artwork is unobstructed; zoom lives in the detail sheet. */
-.directory-toolbar .directory-tabs button{padding:4px 5px;font-size:clamp(11px,3.2vw,14px);line-height:1.15;text-wrap:balance;white-space:normal}
 .directory-deck-button{display:inline-flex;align-items:center;gap:4px;font-weight:640}
 .directory-deck-button svg{width:13px;height:13px;flex:none}
 .directory-fit-status{margin:3px 2px 0;font-size:12px;line-height:1.35;color:var(--muted)}
@@ -3251,12 +3231,43 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 #listmain .decklist-clear-find svg{width:15px;height:15px}
 #listmain .trow{gap:6px}
 #listmain .trow>.addbtn{margin-inline-start:0;padding-inline:9px}
-#listmain .decklist-category-tools{display:flex;align-items:center;gap:5px;margin-top:3px}
-#listmain .decklist-category-tools>.jump{flex:1;min-width:0;margin:0;padding:0 7px 0 0;scroll-padding-inline:0 7px;position:relative;mask-image:linear-gradient(to right,#000 calc(100% - 7px),transparent)}
+#listmain .decklist-jumpbar{
+  padding:5px 12px 1px;
+  background:var(--ec-card-browse-surface);
+  border-bottom:1px solid var(--ec-glass-edge);
+}
+@media(max-width:700px){
+  #listmain .decklist-jumpbar{position:sticky;top:var(--sat);z-index:20}
+}
+#listmain .decklist-category-tools{
+  display:grid;grid-template-columns:minmax(0,1fr) 44px;
+  grid-template-rows:auto 44px;column-gap:5px;
+}
+#listmain .decklist-jump-label{
+  grid-column:1;grid-row:1;padding-inline-start:7px;
+  color:var(--muted);font-size:.8125rem;font-weight:600;line-height:1.2;
+}
+#listmain .decklist-category-tools>.jump{
+  grid-column:1;grid-row:2;min-width:0;margin:0;padding:0 7px;
+  gap:16px;scroll-padding-inline:7px;position:relative;overscroll-behavior-inline:contain;
+}
 #listmain .decklist-category-tools>.jump::after{display:none}
-#listmain .jump button{height:44px;background:none;border:1px solid transparent;border-radius:9px;padding-inline:8px}
-#listmain .jump button.on{background:rgba(var(--bg-rgb),.66);border-color:rgba(255,255,255,.15)}
-#listmain .decklist-options{display:grid;place-items:center;width:44px;height:44px;flex:none;padding:0;border:0;border-radius:10px;background:rgba(var(--bg-rgb),.62);color:var(--text)}
+#listmain .jump button{
+  height:44px;position:relative;background:none;border:0;border-radius:0;
+  padding:0;color:var(--muted);font-size:.875rem;font-weight:600;line-height:1.15;
+  max-inline-size:100%;white-space:normal;overflow-wrap:anywhere;text-align:start;
+}
+#listmain .jump button.on{color:var(--text)}
+#listmain .jump button .n{color:var(--muted);font-size:.8125rem;font-weight:500;font-variant-numeric:tabular-nums}
+#listmain .jump button.on::after{
+  content:"";position:absolute;inset:auto 0 4px;height:2px;background:var(--chrome-accent);
+}
+#listmain .jump button:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-2px}
+#listmain .decklist-options{
+  grid-column:2;grid-row:1 / span 2;align-self:start;
+  display:grid;place-items:center;width:44px;height:44px;flex:none;padding:0;
+  border:0;border-radius:10px;background:rgba(var(--bg-rgb),.62);color:var(--text);
+}
 #listmain .decklist-options svg{width:19px;height:19px}
 #listmain .decklist-options circle{fill:var(--bg)}
 #listmain .decklist-selection-bar{display:none}
@@ -3265,6 +3276,7 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 #listmain .dsec{padding-top:4px}
 #listmain .dsec.tok{margin-top:4px}
 #listmain .dsec-h{min-height:44px;padding-inline:5px;gap:7px;border:0;border-radius:0;border-top:1px solid rgba(255,255,255,.1);background:transparent}
+#listmain .decklist-head-stack + .decklist-browse #decklist-results > .dsec:first-child .dsec-h{border-top-color:transparent}
 #listmain button.dsec-h:active{background:rgba(255,255,255,.05)}
 #listmain .dsec-h h2{margin:0;font-size:15px}
 #listmain .dsec-h svg{width:14px;height:14px;margin-inline-start:auto;flex:none}
@@ -3364,10 +3376,10 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
   transform:translate3d(0,0,0);
 }
 
-:root :is(.directory-toolbar .directory-tabs,.magic-screen .cards-surface .magic-tabs){
+:root .magic-screen .cards-surface .magic-tabs{
   border:var(--ec-control-stroke) solid transparent;border-radius:var(--ec-control-radius);
 }
-:root :is(.directory-toolbar .directory-tabs button.on,.magic-screen .cards-surface .magic-tabs a.on){
+:root .magic-screen .cards-surface .magic-tabs a.on{
   background:var(--ec-control-selected);box-shadow:none;
 }
 :root :is(#listmain,.adder,.discovery-deck-selector,.tool-workspace,.directory-page) .btn.pri:not(.danger){
@@ -3533,9 +3545,9 @@ input[type=search]::-webkit-search-decoration{display:none}
 .analysis-feedback-sheet .analysis-topic-picker fieldset label:focus-within{outline:1px solid var(--chrome-accent-h);outline-offset:-1px;border-radius:6px}
 
 /* Overview command center; card artwork and molten score remain in their existing planes. */
-.deck-overview .lay-head{display:flex;min-height:0;justify-content:space-between;align-items:end;gap:6px 10px;flex-wrap:wrap;margin-block:7px}
-.deck-overview .overview-commander-links{display:flex;gap:5px 10px;flex-wrap:wrap;min-width:0}
-.deck-overview .overview-commander-link{display:inline-flex;align-items:center;gap:5px;min-height:44px;max-width:100%;padding:5px 10px;background:var(--ec-graphite-action);border:1px solid var(--ec-glass-edge);border-radius:10px;color:var(--text);text-align:left;white-space:normal}
+.deck-overview .lay-head{align-items:end;justify-content:space-between;flex-wrap:wrap}
+.deck-overview .overview-commander-cards{display:flex;flex-wrap:wrap;gap:12px;min-width:0;max-width:100%}
+.deck-overview .overview-art-credit{flex:1 1 48px;min-width:min(48px,100%);max-width:44%;margin-inline-start:auto;margin-block-end:3px;color:var(--text);font-size:12px;font-weight:400;line-height:1.35;text-align:end;overflow-wrap:anywhere;text-shadow:0 1px 4px rgba(var(--shadow-rgb),.95),0 1px 9px rgba(var(--shadow-rgb),.85)}
 .deck-overview .overview-actions .btn,.deck-overview .anbox .btn{background:var(--ec-graphite-action);border-color:var(--ec-glass-edge);color:var(--text)}
 .deck-overview .overview-snapshot,.deck-overview .overview-ratings .glass,.deck-overview .overview-curve-content{background:var(--ec-card-browse-surface);border-color:var(--ec-glass-edge)}
 .deck-overview .overview-snapshot .overview-key-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
@@ -3545,7 +3557,6 @@ input[type=search]::-webkit-search-decoration{display:none}
 .deck-overview .fixmsg{background:var(--ec-card-browse-surface);border-color:var(--ec-glass-edge);color:#f0d6aa}
 .deck-overview .overview-opportunity>details>summary{min-height:44px;cursor:pointer;padding:10px 0}
 
-.deck-overview .lay-head .lay-side{align-self:end}
 .deck-overview .lay-in .decklist-title{margin:0;min-width:0}
 .deck-overview .decklist-rename{display:flex;align-items:center;gap:5px}
 .deck-overview .decklist-title-text{flex:0 1 auto;min-width:0}
@@ -3691,10 +3702,7 @@ input[type=search]::-webkit-search-decoration{display:none}
 .directory-discovery-modes{display:flex;gap:5px;margin:0 0 9px}
 .directory-discovery-modes a{flex:1;min-height:44px;display:grid;place-items:center}
 .commander-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:4px;margin-bottom:12px}
-.commander-tabs{display:flex;min-width:0;gap:3px}
 .commander-toolbar>[data-commander-layout]{min-height:44px;display:grid;place-items:center}
-.commander-tabs button{flex:1;min-width:0;min-height:44px;padding-inline:3px}
-.commander-tabs button[aria-pressed=true]{background:var(--raise);color:var(--text)}
 .commander-cards .directory-card{width:100%;color:var(--text)}
 .commander-cards small{color:var(--muted);overflow-wrap:anywhere}
 .commander-cards.directory-grid .directory-card{display:flex;flex-direction:column;align-items:stretch}
@@ -3942,9 +3950,6 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 }
 .directory-page .directory-discovery-modes{margin-block-end:6px}
 .directory-page :is(.directory-toolbar,.commander-toolbar){margin-block:7px 5px}
-.directory-page :is(.directory-tabs,.commander-tabs) :is(button,a){
-  font-size:var(--ec-type-secondary);font-weight:var(--ec-type-secondary-weight);line-height:1.18;
-}
 .directory-page .directory-heading{
   font-size:min(1.375rem,var(--ec-type-section));font-weight:var(--ec-type-section-weight);
 }
@@ -4349,6 +4354,24 @@ html[data-ec-fg-mode="D"] [data-ec-fg-backface]{backface-visibility:visible!impo
 .analysis-screen .analysis-component>summary{padding-block:8px}
 .analysis-screen .analysis-metric>summary b{font-size:1.5rem}
 .analysis-screen .analysis-extra-metrics{margin-block:8px}
+/* Keep the completed composition grid neutral, with one shared 1px seam. */
+.analysis-screen #analysis-plan{--composition-edge:#383a3c;--composition-cell:#1c1e21;margin-block-end:12px}
+.analysis-screen #analysis-plan+#analysis-synergies{margin-block-start:12px}
+.analysis-screen #analysis-plan .analysis-mana{border-top:0}
+.analysis-screen #analysis-plan .analysis-mana .lands{padding:8px 0 6px}
+.analysis-screen #analysis-plan .analysis-opening{margin-inline:0;padding-block-end:8px;font-size:.8125rem}
+.analysis-screen #analysis-plan .analysis-opening span{display:block;margin-block-start:2px;color:var(--muted)}
+.analysis-screen #analysis-plan .analysis-metrics{gap:1px;border:1px solid var(--composition-edge);background:var(--composition-edge);border-radius:10px;margin-block:8px}
+.analysis-screen #analysis-plan .analysis-metric{margin:0;padding:0 10px;border:0;border-radius:0;background:var(--composition-cell)}
+.analysis-screen #analysis-plan .analysis-metric>summary{position:relative;padding:10px 14px 10px 0;min-height:64px}
+.analysis-screen #analysis-plan .analysis-metric>summary span{color:var(--muted)}
+.analysis-screen #analysis-plan .analysis-disclosure:not(.analysis-metric){margin:0;border:0;border-top:1px solid var(--composition-edge);border-radius:0}
+.analysis-screen #analysis-plan .analysis-disclosure:not(.analysis-metric)>summary{padding:8px 12px 8px 0}
+.analysis-screen #analysis-plan .analysis-disclosure>summary::after{content:"";width:7px;height:7px;flex:none;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-inline-end:3px}
+.analysis-screen #analysis-plan .analysis-disclosure[open]>summary::after{transform:rotate(225deg)}
+.analysis-screen #analysis-plan .analysis-metric>summary::after{position:absolute;inset-inline-end:0;top:calc(50% - 5px)}
+.analysis-screen #analysis-plan .analysis-disclosure>summary:focus-visible{outline-offset:-2px}
+
 :is(.analysis-screen,.deck-overview) .analysis-artwork-group .directory-layout{margin:4px 0 8px auto;width:max-content}
 :is(.analysis-screen,.deck-overview) .analysis-card-gallery{list-style:none;margin:0;padding:0}
 :is(.analysis-screen,.deck-overview) .analysis-card-gallery button{display:grid;align-content:start;gap:4px;width:100%;text-align:start;color:var(--text);font:inherit;font-size:.81rem;line-height:1.3;background:none;border:0;padding:0;white-space:normal}
@@ -4379,3 +4402,473 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .magic-screen .magic-preview-heading:has(.magic-see-all){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
 .magic-screen .magic-see-all{display:inline-flex;min-height:44px;align-items:center;white-space:nowrap}
 .magic-screen .magic-feed-controls:has(.magic-see-all){flex-wrap:wrap;justify-content:flex-end}
+
+/* Deck Composition tiles navigate to evidence instead of growing the grid. */
+.analysis-screen #analysis-plan .analysis-metrics>button.analysis-metric,
+.analysis-composition-sheet .composition-more-grid>button.analysis-metric{
+  text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;
+  gap:2px 6px;min-block-size:65px;padding:9px 10px;background:#1c1e21
+}
+.analysis-metric>span{grid-column:1;color:var(--muted);font-size:.75rem;line-height:1.2}
+.analysis-metric>b{grid-column:1;font-size:1.5rem;line-height:1}
+.analysis-metric>svg{grid-column:2;grid-row:1/span 2;align-self:center;width:16px;height:16px;color:var(--muted)}
+.analysis-metric:focus-visible{outline-offset:-2px}
+.composition-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;border-top:1px solid var(--composition-edge);font-weight:620;text-align:left}
+.composition-nav svg{width:16px;height:16px;color:var(--muted)}
+.analysis-composition-sheet{--ec-glass-opacity:.90}
+.analysis-composition-sheet .sheet-scroll{padding-block-end:max(12px,var(--sab));overflow-anchor:none}
+.analysis-composition-sheet .pk-head h3{font-size:19px;letter-spacing:-.02em}
+.composition-explainer{margin-block:6px 12px}
+.composition-explainer p,.composition-gallery h4 small{color:var(--muted)}
+.composition-gallery .directory-layout{margin:0 0 8px auto;width:max-content}
+.composition-gallery h4{font-size:.85rem;margin:8px 0}
+.composition-gallery .analysis-card-gallery button{display:grid;align-content:start;gap:4px;width:100%;text-align:start;font-size:.81rem;line-height:1.3}
+.composition-gallery .analysis-card-gallery img{width:100%;height:auto;aspect-ratio:5/7;object-fit:contain}
+.composition-gallery .analysis-card-gallery.directory-list button{grid-template-columns:54px 1fr auto;align-items:center;min-block-size:44px;padding-block:6px;border-bottom:1px solid var(--ec-glass-edge)}
+.composition-more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#383a3c;border:1px solid #383a3c;border-radius:10px;overflow:hidden}
+
+.analysis-screen #analysis-plan .composition-lands{border-top:0;text-align:left}
+.analysis-screen #analysis-plan .composition-lands .lands{font-weight:400}
+
+/* Open Directory rails keep New in Magic’s graphite selection, not a surrounding frame. */
+.directory-page :is(.directory-discovery-modes,.directory-category-rail){
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  min-width:0;
+  gap:3px;
+  padding:4px; /* Retain the original 3px inset plus 1px frame geometry. */
+  border:0;
+  border-radius:0;
+  background:none;
+  box-shadow:none;
+}
+.directory-page .directory-category-rail{margin:0}
+.directory-page .directory-surface .directory-discovery-modes{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  margin-block-end:8px;
+}
+.directory-page :is(.directory-discovery-modes,.directory-category-rail)>:is(a,button){
+  display:grid;
+  place-items:center;
+  min-width:0;
+  min-height:44px;
+  height:auto;
+  padding:4px;
+  border-radius:9px;
+  background:transparent;
+  box-shadow:none;
+  color:var(--soft);
+  text-align:center;
+  white-space:normal;
+  text-wrap:balance;
+  font-size:clamp(12px,3.5vw,14px);
+  font-weight:600;
+  line-height:1.16;
+}
+.directory-page :is(.directory-discovery-modes,.directory-category-rail)>
+:is([aria-current="page"],[aria-selected="true"],[aria-pressed="true"]){
+  background:var(--ec-control-selected);
+  color:var(--text);
+}
+.directory-page .directory-search .directory-filter-button{
+  flex:0 0 48px;
+  border-inline-start:1px solid var(--ec-glass-edge);
+}
+.directory-page .directory-filter-count{
+  background:var(--text);
+  color:var(--bg);
+}
+.directory-page .directory-tools{
+  flex-wrap:wrap;
+  gap:3px 5px;
+  margin-top:5px;
+}
+.directory-page .directory-tools :is(.cxfit,.directory-deck-button){
+  min-height:44px;
+  border-radius:9px;
+  font-size:var(--ec-type-secondary);
+}
+.directory-page .directory-tools .cxfit{
+  padding-inline:7px;
+  gap:4px;
+  border-color:transparent;
+  background:transparent;
+}
+.directory-page .directory-tools .cxfit.on{
+  background:var(--ec-control-selected);
+  color:var(--text);
+}
+.directory-page .directory-tools .directory-match-count{
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.directory-page .directory-deck-button{font-weight:600}
+.directory-page .commander-toolbar{
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:6px;
+}
+.directory-page :is(.directory-tools,.commander-toolbar) .directory-layout{
+  flex:none;
+  gap:2px;
+  background:transparent;
+  padding:0;
+}
+.directory-page :is(.directory-tools,.commander-toolbar) .directory-layout button[aria-pressed="true"]{
+  background:var(--ec-control-selected);
+}
+.directory-page :is(.directory-discovery-modes,.directory-tabs,.commander-tabs,.directory-tools,.directory-layout,.directory-search)>
+:is(a,button):focus-visible{
+  outline:2px solid var(--chrome-accent);
+  outline-offset:-2px;
+}
+#app .directory-page #cres .directory-results.directory-grid{
+  background:none;
+}
+.directory-page .directory-heading-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px;
+  margin:10px 0 3px;
+}
+.directory-page .directory-heading{
+  font-size:var(--ec-type-section);
+  line-height:1.2;
+  letter-spacing:-.017em;
+}
+.directory-page .directory-heading-row .directory-heading{margin:0}
+.directory-page .directory-heading-row .link{gap:4px;padding-inline:3px;color:var(--soft)}
+@media(forced-colors:active){
+  .directory-page :is(.directory-discovery-modes,.directory-tabs,.commander-tabs,.directory-layout,.directory-tools)>
+  :is([aria-current="page"],[aria-selected="true"],[aria-pressed="true"]){
+    outline:1px solid Highlight;
+    outline-offset:-1px;
+  }
+}
+
+/* Keep the modal's opaque base present for its whole lifetime. The existing
+   gesture fades can blend the selected card tint into charcoal, not the page.
+   The only bitmap is the small precomputed illustration raster. */
+.lb,.lb.out{background:#111112;isolation:isolate}
+.lb .lb-bg{background:#141414;overflow:hidden;pointer-events:none}
+.lb-atmosphere:not([hidden]){
+  display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  transform:scale(1.22);image-rendering:auto;pointer-events:none;opacity:.27;
+}
+.lb-bg::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 72% calc(48px + var(--sat,0px)) at 50% calc(22px + var(--sat,0px)),#65656829,transparent 100%),
+    linear-gradient(180deg,#141415a3 0%,#14141500 calc(112px + var(--sat,0px)),#14141522 69%,#111112de 100%),
+    radial-gradient(ellipse 57% 66% at 50% 49%,#15151500 16%,#13131481 70%,#101011ed 100%);
+}
+.lb .lb-x,.lb .lb-flip{background:#1a1a1ce8;border-color:#ffffff25;color:#f3efe7}
+@media(prefers-reduced-transparency:reduce){.lb-atmosphere:not([hidden]){opacity:.15}}
+
+/* No filter on the foreground or live page. Haze is painted on the backdrop;
+   side darkening uses gradients rather than extra surfaces. */
+/* Add Cards uses the neutral Directory palette without a distracting header image. */
+.adder,.adder .ad-chrome,.adder .ad-res{background:#141414;color:var(--text)}
+.adder .ad-chrome,.adder .ad-res{border:0}
+.adder .ad-chrome .ec-control-glass{background:#242424;border-color:#ffffff14}
+.adder .ad-chrome .ec-control-glass::before{background:none;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.adder .ad-chrome .ad-s{border-color:#ffffff1d}
+.adder .ad-layout{display:flex;justify-content:flex-end;gap:4px;padding:0 16px}
+.adder .ad-layout button{
+  appearance:none;border:0;border-radius:9px;background:none;color:#cdcbc6;
+  min-height:44px;min-width:48px;padding:0 8px;font:inherit;font-size:.79rem;
+}
+.adder .ad-layout [aria-pressed=true]{background:#ffffff13;color:#f3efe7}
+.adder :is(.ad-layout button,.ad-result-add,.ad-inspect):focus-visible{outline:2px solid var(--chrome-accent);outline-offset:2px}
+.adder .ad-result-add,.adder .ad-feedback button{border-color:#ffffff14;background:#252525}
+.adder .ad-feedback{background:#1e1e1e}
+.adder[data-ad-layout=grid] .srl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px;margin:0;padding:0}
+.adder[data-ad-layout=grid] .ad-result{display:grid;gap:3px;padding:0;border:0;min-width:0;height:100%;align-content:start}
+.adder[data-ad-layout=grid] .ad-inspect{display:grid;gap:4px;width:100%;align-content:start}
+.adder[data-ad-layout=grid] .ad-inspect img{width:100%;border-radius:8px;background:#1a1a1a}
+.adder[data-ad-layout=grid] .ad-inspect .sr-t{min-width:0}
+.adder[data-ad-layout=grid] .ad-inspect .sr-t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.75rem}
+.adder[data-ad-layout=grid] .ad-inspect .sr-t > small:not(.ad-membership){display:none}
+.adder[data-ad-layout=grid] .ad-inspect .ad-membership,.adder[data-ad-layout=grid] .flags em{font-size:.69rem}
+.adder[data-ad-layout=grid] .ad-result-add{justify-self:end;min-width:44px}
+.picker .adder-printing-status{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.picker .adder-printing-status p{margin:0}
+.picker .adder-printing-status button{min-height:44px;flex:none}
+
+/* One set of card facts slots, sized by viewport and type size, never by the
+   current card. The carousel and its artwork still use their original bounds. */
+.viewer .v-content .v-body{overflow-anchor:none}
+.viewer .card-viewer-face-slot{
+  display:grid;place-items:center;block-size:max(50px,3.15rem);
+  padding:2px 12px;box-sizing:border-box;
+}
+.viewer .card-viewer-face-slot .v-face{margin:0;min-height:44px}
+.viewer .v-info.card-detail-panel{
+  --card-facts-inset:max(12px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  --card-facts-print:max(62px,4.25rem);
+  --card-facts-actions:max(44px,3.2rem);
+  display:grid;grid-template-columns:minmax(0,1fr);gap:5px;
+  inline-size:min(calc(100% - 2 * var(--card-facts-inset)),560px);
+  box-sizing:border-box;margin-inline:auto;
+}
+.card-detail-panel .v-h,.card-detail-panel .card-detail-name-row{
+  display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:start;gap:4px;
+}
+.card-detail-panel .card-panel-name{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  block-size:2.3em;line-height:1.15;overflow:hidden;overflow-wrap:anywhere;margin-block:0;
+}
+.card-detail-panel .card-detail-name-row h3{margin-block:0;line-height:1.15}
+.card-detail-panel.card-name-expanded .card-panel-name{display:block;block-size:auto;overflow:visible}
+.card-detail-panel .card-name-more{
+  inline-size:44px;block-size:44px;min-width:44px;min-height:44px;
+  padding:0;color:var(--chrome-accent);font-size:1.24rem;line-height:1;
+}
+.card-name-more:focus-visible,.card-panel-extras:focus-visible{
+  outline:2px solid var(--chrome-accent);outline-offset:-2px;
+}
+.viewer .card-panel-identity .tl2{
+  display:grid;grid-template-columns:minmax(0,1fr) 50%;align-items:center;block-size:1.45rem;gap:5px;overflow:hidden;
+}
+.viewer .card-panel-type{
+  min-inline-size:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
+}
+.viewer .card-panel-mana{
+  display:flex;justify-content:safe flex-end;gap:2px;min-inline-size:0;block-size:1rem;
+  overflow:hidden;white-space:nowrap;
+}
+.viewer .card-panel-mana>*{flex:none}
+.viewer .card-panel-identity .v-leg{
+  block-size:2.68em;overflow:hidden;line-height:1.32;overflow-wrap:anywhere;
+}
+.viewer .v-info.card-detail-panel .card-panel-market{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  align-items:center;block-size:max(66px,4.25rem);box-sizing:border-box;margin-block:0;
+}
+.viewer .card-panel-market .prc{
+  inline-size:100%;align-items:center;margin-inline-start:0;justify-items:end;
+}
+.viewer .card-panel-market .prc-r{max-inline-size:100%;gap:4px}
+.viewer .card-panel-market .prc-r a{flex:none}
+.viewer .card-panel-market #vprice{font-size:clamp(.92rem,5vw,1.45rem);overflow-wrap:anywhere;text-wrap:wrap}
+.viewer .card-panel-market #vprice.unav{font-size:.8125rem}
+.viewer .card-panel-market .prc>small{
+  max-inline-size:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.viewer .card-panel-quantity{min-inline-size:0;justify-self:start}
+.viewer .card-panel-quantity .stepper button{inline-size:44px;block-size:44px}
+.viewer .card-panel-quantity .stepper .n{min-inline-size:23px}
+.viewer .card-panel-printing{block-size:var(--card-facts-print);min-inline-size:0}
+.viewer .card-panel-actions{block-size:var(--card-facts-actions);min-inline-size:0}
+.viewer .card-panel-printing .card-panel-printbtn,.viewer .card-panel-actions .printbtn.rm{
+  inline-size:100%;block-size:100%;box-sizing:border-box;margin-block:0;
+}
+.viewer .card-panel-printing .card-panel-printbtn small{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+  overflow-wrap:anywhere;
+}
+.viewer .card-panel-actions .printbtn.rm>span{min-inline-size:0;overflow-wrap:anywhere}
+.viewer .card-panel-attribution{
+  display:grid;align-items:center;block-size:2.15rem;min-inline-size:0;
+}
+.viewer .card-panel-attribution .credit{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px;margin-block:0;
+}
+.viewer .card-panel-attribution .credit span{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.viewer .card-panel-extras{
+  block-size:clamp(58px,9dvh,90px);overflow:auto;overflow-anchor:none;
+  scrollbar-gutter:stable;
+}
+.viewer .card-panel-extras>.card-panel-role .why{margin-top:0}
+.viewer-readable-sheet .viewer-readable-facts{display:grid;gap:.55rem;overflow-wrap:anywhere}
+.viewer-readable-name{font-size:1.3rem;font-weight:720}
+.card-detail-panel .card-preview-face-slot{display:grid;align-items:center;block-size:max(52px,3.3rem)}
+.card-detail-panel .card-preview-face-slot .preview-face{margin-block:0}
+.lb .lb-flip.card-face-control{top:auto;bottom:calc(12px + var(--sab))}
+.lb .lb-status:not([hidden]){bottom:calc(66px + var(--sab))}
+
+/* Discovery, releases, add/search and scanner use one existing detail sheet.
+   Buying, release notes and variable actions get a separate reading space. */
+.cdsheet #cdimg{aspect-ratio:488 / 680}
+.cdsheet #cdimg:not(:has(img)){display:grid;place-items:center}
+.cdsheet .cd-meta.card-detail-panel .tl2{
+  block-size:2.84em;line-height:1.42;overflow:hidden;overflow-wrap:anywhere;margin-block:0;
+}
+.cdsheet .cd-legal-group{block-size:3.7rem;overflow:hidden}
+.cdsheet .cd-legal-group .cd-leg{line-height:1.32;max-block-size:2.64em;overflow:hidden}
+.cdsheet .cd-legal-group .gcword{margin-inline-start:0}
+.cdsheet .cd-price.prc{
+  display:grid;align-content:center;justify-items:start;box-sizing:border-box;
+  block-size:max(70px,4.6rem);padding-block:5px;overflow:hidden;margin-inline:0;
+}
+.cdsheet .cd-price .prc-r{max-inline-size:100%}
+.cdsheet .cd-price #cdprice{overflow-wrap:anywhere}
+.cdsheet .cd-price #cdfin{white-space:nowrap;max-inline-size:100%;overflow:hidden;text-overflow:ellipsis}
+.cdsheet .cd-detail-extras{
+  block-size:max(76px,5rem);overflow:auto;overflow-anchor:none;scrollbar-gutter:stable;
+}
+
+/* Collection, browse and editing grids share frame geometry. Metadata stays
+   outside the full, unmodified exact-print image where the surface needs it. */
+:root{
+  --ec-card-grid-ratio:146 / 204;
+  --ec-card-grid-gap:clamp(8px,2.25vw,10px);
+  --ec-card-grid-gutter:var(--list-gutter,12px);
+  --ec-card-grid-radius:8px;
+  --ec-card-grid-width:690px;
+  --ec-card-grid-badge-inset:5px;
+}
+:is(.ec-card-grid,#listmain[data-decklist-layout=grid] #decklist-results :is(.grid,.tk-grid),
+    .directory-results.directory-grid,.adder[data-ad-layout=grid] .ad-res .srl){
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:var(--ec-card-grid-gap);
+  inline-size:100%;max-inline-size:var(--ec-card-grid-width);
+  margin-inline:auto;box-sizing:border-box;
+}
+#listmain[data-decklist-layout=grid] .decklist-browse .dsec,
+.adder[data-ad-layout=grid] .ad-res{
+  padding-inline:var(--ec-card-grid-gutter);
+}
+/* Contain the complete scan. The width/ratio are reserved before decoding,
+   and no extra inset stroke makes thin white and black borders look uneven. */
+:is(.ec-card-grid-frame,#listmain[data-decklist-layout=grid] #decklist-results :is(.gc>.open>.cardimg,.tk-img>img),
+    .directory-grid .directory-card-art,.adder[data-ad-layout=grid] .ad-inspect>img){
+  inline-size:100%;block-size:auto;aspect-ratio:var(--ec-card-grid-ratio);
+  border-radius:var(--ec-card-grid-radius);object-fit:contain;box-sizing:border-box;
+}
+:is(.ec-card-grid-frame>img,#listmain[data-decklist-layout=grid] #decklist-results :is(.gc>.open>.cardimg,.tk-img>img),
+    .directory-grid .directory-card-art>img,.adder[data-ad-layout=grid] .ad-inspect>img){
+  object-fit:contain;outline:0;
+}
+.directory-grid .directory-card-art{box-shadow:none}
+#listmain[data-decklist-layout=grid] .decklist-browse .gc>.qb{
+  left:auto;right:auto;inset-block-start:var(--ec-card-grid-badge-inset);inset-inline-end:var(--ec-card-grid-badge-inset);
+}
+#listmain[data-decklist-layout=grid] .decklist-browse .gc>.gcb{
+  top:auto;left:auto;inset-block-end:var(--ec-card-grid-badge-inset);inset-inline-start:var(--ec-card-grid-badge-inset);
+}
+#listmain .grid-finish{display:none}
+#listmain[data-decklist-layout=grid] .decklist-browse .grid-finish:not([hidden]){
+  position:absolute;display:block;pointer-events:none;
+  inset-block-end:var(--ec-card-grid-badge-inset);inset-inline-end:var(--ec-card-grid-badge-inset);
+  border:1px solid var(--ec-glass-edge);border-radius:5px;
+  padding:1px 4px;background:var(--bg);color:var(--text);font-size:.62rem;line-height:1.2;
+}
+.directory-grid .directory-card-name{
+  block-size:2.5em;min-block-size:2.5em;line-height:1.25;overflow:hidden;
+}
+.adder[data-ad-layout=grid] .ad-result .sr-t{min-block-size:3.3em;align-content:start}
+.adder[data-ad-layout=grid] .ad-result-add{align-self:end}
+/* A failed image still occupies the same card slot as a decoded printing. */
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.open{
+  display:block;inline-size:100%;aspect-ratio:var(--ec-card-grid-ratio);
+  border-radius:var(--ec-card-grid-radius);padding:0;
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.open>:is(.cardimg,.img-fallback){
+  display:block;inline-size:100%;block-size:100%;border-radius:inherit;object-fit:contain;
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.open>.img-fallback{
+  display:grid;place-items:center;
+}
+.adder[data-ad-layout=grid] .ad-result{
+  grid-template-rows:minmax(0,1fr) auto;align-content:stretch;
+}
+/* Shared supporting credits. Keep them in the document, never the fixed dock. */
+.screen > .evercraft-footer {
+  width:min(calc(100% - 32px),704px);margin:26px auto 0;
+  padding:8px 0 16px;border-top:1px solid #343637;color:#b9b7b2;
+  font-size:.8125rem;line-height:1.55;overflow-wrap:anywhere;
+}
+.evercraft-footer .evercraft-footer-line{display:flex;align-items:center;justify-content:space-between;gap:4px 16px;flex-wrap:wrap}
+.evercraft-footer-line b,.evercraft-footer a{color:#eee8dd}
+.evercraft-footer-line a{display:inline-flex;align-items:center;min-height:44px}
+.evercraft-footer a{text-decoration:underline;text-underline-offset:.19em}
+.evercraft-footer p{margin-block:4px 0}
+.evercraft-footer a:focus-visible{outline:2px solid #e8e2d7;outline-offset:3px}
+.scanner-source{margin:8px 0 0}
+/* One fixed scrim for the two deck actions. Smoke stays in the material layer;
+   the header, handles and text never sit inside a foreground filter. */
+.sheet-bg:has(+:is(.deck-options-sheet,.deck-export-sheet)){
+  background:#101114cd;
+}
+.sheet:is(.deck-options-sheet,.deck-export-sheet){
+  --ec-glass-opacity:.91;
+  background:linear-gradient(165deg,#262629f5,#18181bf8 65%);
+  border-top-color:#ffffff25;
+  box-shadow:0 -10px 28px #08080b65,inset 0 1px #ffffff0c;
+}
+.deck-export-sheet[data-deck-handoff]{animation:none}
+.sheet:is(.deck-options-sheet,.deck-export-sheet) .pk-head{
+  border-bottom:1px solid #ffffff17;padding-block:1px 8px;
+}
+.sheet:is(.deck-options-sheet,.deck-export-sheet) .pk-head h3{
+  margin:0;color:#f4f0e8;font-size:1.18rem;font-weight:690;line-height:1.2;
+}
+.sheet:is(.deck-options-sheet,.deck-export-sheet) .pk-head small{color:#ccc8c3}
+.sheet:is(.deck-options-sheet,.deck-export-sheet) .pk-head .ib{
+  border-radius:12px;background:#ffffff08;border:1px solid #ffffff18;color:#eeeae4;
+}
+.deck-options-sheet .dmore{display:grid;gap:0;padding:2px 0 3px}
+.deck-options-sheet .printbtn{
+  margin:0;padding:8px 9px;min-height:53px;
+  border:0;border-bottom:1px solid #ffffff10;border-radius:0;background:transparent;
+}
+.deck-options-sheet .printbtn:last-child,.deck-options-sheet .printbtn:has(+ .menu-div){border-bottom:0}
+.deck-options-sheet .printbtn:active,.deck-options-sheet .printbtn:focus-visible{background:#ffffff0c}
+.deck-options-sheet .printbtn small{white-space:normal;color:#c1bfba;line-height:1.25}
+.deck-options-sheet .menu-div{margin:5px 0;border:0;border-top:1px solid #ffffff1b}
+.deck-export-sheet .ptext{
+  min-height:100px;height:clamp(104px,34dvh,280px);margin-top:5px;
+  background:#171719;border-color:#ffffff19;resize:none;
+}
+.deck-export-sheet .credit{margin:5px 0 0;font-size:.75rem;color:#bbb8b4}
+.deck-export-sheet .pk-foot{display:grid;gap:7px;margin-top:3px;background:transparent}
+.sheet .deck-export-status{
+  min-height:1.35em;margin:0;padding-inline:2px;
+  color:#e0d9cc;font-size:.8rem;line-height:1.35;
+}
+.deck-export-actions{display:flex;gap:9px}
+.deck-export-actions .btn{flex:1;min-height:44px;font-weight:650}
+.deck-export-actions .btn:not(.ec-action--primary){background:#252529;border-color:#ffffff20}
+@media(prefers-reduced-transparency:reduce){
+  .sheet:is(.deck-options-sheet,.deck-export-sheet){background:#222225}
+}
+
+/* Core action glyphs share the existing vector canvas. Brand, mana, printed
+   symbols and the staged Social surface are intentionally outside this family. */
+:root{--ec-icon-primary:24px;--ec-icon-secondary:20px;--ec-icon-stroke:1.85;--ec-icon-press:180ms}
+.ec-icon{flex-shrink:0}
+:is(.bar,.drawer) .ib>.ec-icon,
+.dr-nav :is(a,button)>.ec-icon:first-child,
+:is(.deck-create,.pin-tag,.printbtn,.chip,.tools-tile-icon,.explore-destination-icon)>.ec-icon,
+#dock .ec-icon{stroke-width:var(--ec-icon-stroke)}
+:is(.directory-layout button,.directory-filter-button,.settings-row,.notify-bell,.deck-scan-trigger,.tools-tile-icon)>.ec-icon{
+  width:var(--ec-icon-secondary);height:var(--ec-icon-secondary)
+}
+.settings-row:has(>.ec-icon:first-child){justify-content:flex-start;gap:12px;min-height:44px}
+.settings-row>.ec-icon:first-child{color:var(--action-icon)}
+.settings-row:has(>.ec-icon:first-child)>span{flex:1;min-width:0}
+.settings-row>.ec-icon:last-child{width:18px;height:18px;color:var(--nav-icon)}
+#dock .cap.tabs :is(a,button){min-width:44px}
+#dock .cap.tabs a>.ec-icon,.explore-glyph{width:var(--ec-icon-primary);height:var(--ec-icon-primary)}
+#dock .cap.tabs :is(a,button){color:var(--nav-icon)}
+#dock .cap.tabs :is(a,button) .ec-icon{color:var(--nav-icon)}
+#dock .cap.tabs :is(a,button)[aria-current="page"] .ec-icon{color:var(--nav-icon-selected)}
+#dock .cap.tabs :is(a,button)[aria-current="page"]{color:var(--nav-icon-selected)}
+/* Animate only the SVG color/opacity; sizing, bar material and position stay fixed.
+   Don't override Explore's existing two-glyph open/close animation. */
+#dock .cap.tabs :is(a,button) .ec-icon{transition:color var(--ec-icon-press) ease,opacity var(--ec-icon-press) ease}
+#dock .cap.tabs :is(a,button):active .ec-icon{opacity:.78}
+#dock .cap.tabs .explore-toggle .explore-glyph svg+svg{opacity:0}
+@media(prefers-reduced-motion:reduce){
+  #dock .cap.tabs :is(a,button) .ec-icon{transition:none}
+}
+@media(forced-colors:active){
+  #dock .cap.tabs :is(a,button){color:ButtonText}
+  #dock .cap.tabs :is(a,button)[aria-current="page"]{color:Highlight}
+  #dock .cap.tabs :is(a,button) .ec-icon{color:inherit}
+  #dock .cap.tabs :is(a,button)[aria-current="page"] .ec-icon{color:Highlight}
+}

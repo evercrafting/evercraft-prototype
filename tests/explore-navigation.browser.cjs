@@ -60,6 +60,24 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
    });
    assert.deepEqual(beginPaint,underlyingBar,'Outside nav never flashes at Explore entry');
    await modal.waitFor();
+   const bursts=await page.evaluate(()=>{
+     const operations=[],read=Element.prototype.getBoundingClientRect,write=CSSStyleDeclaration.prototype.setProperty;
+     Element.prototype.getBoundingClientRect=function(...args){
+       if(this.matches('.explore-toggle,.explore-toggle .explore-glyph,.explore-choice-origin'))operations.push('read');
+       return read.apply(this,args);
+     };
+     CSSStyleDeclaration.prototype.setProperty=function(key,...args){
+       if(key.startsWith('--explore-'))operations.push('write');
+       return write.call(this,key,...args);
+     };
+     const layer=document.querySelector('#explore-layer');
+     layer.style.removeProperty('--explore-origin-x');
+     layer.querySelectorAll('.explore-choice-origin').forEach(node=>node.style.removeProperty('--explore-dx'));
+     try{visualViewport.dispatchEvent(new Event('resize'))}
+     finally{Element.prototype.getBoundingClientRect=read;CSSStyleDeclaration.prototype.setProperty=write}
+     return operations.join(' ');
+   });
+   assert.match(bursts,/^(?:read )+write(?: write)*$/,'Explore reads all choice geometry before dirtying style: '+bursts);
    const closePaint=await exit.evaluate(close=>{
      close.click();
      const bar=document.querySelector('#app > .bar'),frost=bar.parentElement.querySelector('.primary-header-frost');
@@ -160,10 +178,13 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
      }
      await page.locator('#app>main').evaluate(e=>e.scrollTop=225);
      const newer=await topOf();
+     const tabHistory=await page.evaluate(()=>history.length);
      await dock.getByRole('link',{name:'Cards',exact:true}).tap();
      await page.waitForFunction(()=>location.hash==='#/cards'&&document.querySelector('#app>main.directory-page')&&document.querySelector('#capnav a[href="#/cards"][aria-current="page"]'));
-     await back();await page.waitForFunction(s=>document.querySelector('#app>main.home-page')?.scrollTop===s,newer);
-     await page.waitForTimeout(200);assert.equal(await topOf(),newer,'Native restoration cannot resurrect an older Explore offset');
+     await dock.getByRole('link',{name:'Home',exact:true}).tap();
+     await page.waitForFunction(s=>document.querySelector('#app>main.home-page')?.scrollTop===s,newer);
+     assert.equal(await page.evaluate(()=>history.length),tabHistory,'Ordinary tab returns do not grow native history');
+     await page.waitForTimeout(200);assert.equal(await topOf(),newer,'A tab return cannot resurrect an older Explore offset');
      assert.equal(await page.evaluate(()=>history.state?.ecExploreOrigin),undefined,'Consumed bookmark cannot override later ordinary Back');
      await page.goto(host.base+'#/cards');
      const field=page.locator('#cq');await field.focus();

@@ -89,28 +89,30 @@ const deckId=process.env.EVERCRAFT_ANALYZER_DECK||"gisa";
   await page.keyboard.press("Escape");await page.locator(".viewer").waitFor({state:"hidden"});
   await page.waitForFunction(scroll=>Math.abs(window.scrollY-scroll)<=1,priorWindowScroll);
   const metrics=page.locator(".analysis-metrics");
-  for(const [label,key] of [["Ramp","ramp"],["Card draw","draw"],["Targeted answers","removal"],["Board wipes","wipe"]]){
-   const tile=metrics.locator("details").filter({has:page.getByText(label,{exact:true})});
-   assert.equal(Number(await tile.locator("summary b").innerText()),run.engine.roleCounts[key]);
-   await tile.locator("summary").click();
-   const buttons=tile.locator("button[data-card]");
+  for(const [label,key] of [["Ramp","ramp"],["Card draw","draw"],["Targeted interaction","removal"],["Board wipes","wipe"]]){
+   const tile=metrics.locator(".analysis-metric").filter({has:page.getByText(label,{exact:true})});
+   assert.equal(Number(await tile.locator("b").innerText()),run.engine.roleCounts[key]);
+   await tile.click();
+   const sheet=page.getByRole("dialog",{name:label,exact:true});
+   const buttons=sheet.locator("button[data-card]");
    await buttons.first().waitFor();
-   assert((await buttons.count())>0);
    for(const name of run.engine.roleCardNames[key])
      assert.equal(await buttons.getByText(name,{exact:true}).count(),1);
-   await tile.locator("summary").click();
+   await sheet.getByRole("button",{name:"Close breakdown"}).click();
   }
   await metrics.getByText("Card draw",{exact:true}).click();
-  await metrics.getByText(/Identified repeatable draw/).waitFor();
-  await metrics.getByText(/^Other card flow ·/).waitFor();
-  const drawTile=metrics.locator(".analysis-metric").filter({has:page.locator("summary").getByText("Card draw",{exact:true})});
-  assert.match(await drawTile.getByText("Black Market Connections",{exact:true}).evaluate(label=>label.closest(".analysis-artwork-group").previousElementSibling.textContent),/^Identified repeatable draw ·/);
-  await metrics.locator("template").first().waitFor({state:"attached"});
+  const drawSheet=page.getByRole("dialog",{name:"Card draw",exact:true});
+  await drawSheet.getByText(/Identified repeatable draw/).waitFor();
+  await drawSheet.getByText(/^Other card flow ·/).waitFor();
+  assert.match(await drawSheet.getByText("Black Market Connections",{exact:true}).evaluate(label=>label.closest(".analysis-artwork-group").previousElementSibling.textContent),/^Identified repeatable draw ·/);
+  await drawSheet.getByRole("button",{name:"Close breakdown"}).click();
   await page.locator(".analysis-curve > summary").click();
   assert.equal(await page.locator(".analysis-curve-bars div").count(),8);
-  await page.getByText("See land cards",{exact:true}).click();
-  await page.locator(".analysis-mana button[data-card]").first().waitFor();
-  assert.match(await page.locator("#anlands").innerText(),/lands \+ \d+ land-face MDFC/);
+  await page.getByRole("button",{name:/effective lands.*lands \+/i}).click();
+  const landSheet=page.getByRole("dialog",{name:"Effective lands"});
+  await landSheet.locator("button[data-card]").first().waitFor();
+  await landSheet.getByRole("button",{name:"Close breakdown"}).click();
+  assert.match(await page.locator("#anlands").innerText(),/lands \+ \d+ MDFC/);
   assert.equal(await page.getByRole("navigation",{name:"Analysis sections"}).count(),0);
   assert.equal(await page.locator("#analyzer-beta").count(),0);
   const sections=await page.locator(".analysis-screen > section > h2").allTextContents();
@@ -164,9 +166,9 @@ const deckId=process.env.EVERCRAFT_ANALYZER_DECK||"gisa";
   },deckId);
   await page.reload();
   const legacyTile=page.locator(".analysis-metric").filter({has:page.getByText("Card draw",{exact:true})});
-  await legacyTile.locator("summary").click();
-  assert.equal(Number(await legacyTile.locator("summary b").innerText()),run.engine.roleCounts.draw);
-  await legacyTile.getByText(/earlier run saved the count/).waitFor();
+  assert.equal(Number(await legacyTile.locator("b").innerText()),run.engine.roleCounts.draw);
+  await legacyTile.click();
+  await page.getByRole("dialog",{name:"Card draw",exact:true}).getByText(/earlier run saved the count/).waitFor();
   assert.deepEqual(errors,[]);
   console.log(engine,width,"score/bracket exact, ring preserved, six disclosures, cards/overlay, snapshot, separate bracket, partial combo, feedback privacy, same score after reload");
  }finally{await browser.close();await host.close();}

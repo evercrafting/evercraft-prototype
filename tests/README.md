@@ -9,6 +9,7 @@ node tests/home-screen-qa.cjs creation exact offline
 node tests/home-screen-qa.cjs operations
 node tests/home-screen-qa.cjs diagnostics upgradeSwipeRecovery offline
 node tests/home-screen-qa.cjs firstUse creation importDeck
+node tests/home-screen-qa.cjs iconography
 node tests/home-screen-qa.cjs updateCoherence offline
 node tests/home-screen-qa.cjs provider printings exact network rules releaseWindows
 node tests/home-screen-qa.cjs consistency playtest printings exact recommendations

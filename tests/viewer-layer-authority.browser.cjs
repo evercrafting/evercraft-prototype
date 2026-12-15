@@ -32,7 +32,7 @@ const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs
     if(url.pathname!=='/app.js')return route.continue();
     const response=await route.fetch(),js=await response.text(),mark='Gn(),markLocalShell()';
     assert.equal(js.split(mark).length,2);
-    return route.fulfill({response,body:js.replace(mark,"window.viewerProbe={phase:()=>W?.phase,state:()=>W,flip:Gd,close:en,open:Sa,ready:Ps};"+mark)});
+    return route.fulfill({response,body:js.replace(mark,"window.viewerProbe={phase:()=>W?.phase,state:()=>W,flip:Gd,close:en,open:Sa,ready:Ps,matte:setViewerAtmosphere,cache:viewerAtmosphereCache};"+mark)});
    }
    if(url.hostname==='cards.scryfall.io'){
     if(url.pathname==='/test-reverse.webp'){receive();await reverseGate;return route.fulfill({path:'img/ghoulcaller-gisa.webp',contentType:'image/webp'});}
@@ -53,6 +53,22 @@ const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs
   await display.evaluate(el=>viewerProbe.open(el));
   await p.waitForFunction(()=>viewerProbe.phase()==='open');
   if(process.env.EVERCRAFT_LAYER_TRACE)console.log('enlarged fixture mounted');
+  const matte=p.locator(".lb .lb-bg"),texture=matte.locator("canvas");
+  assert.equal(await texture.count(),1);
+  assert.deepEqual(await texture.evaluate(node=>[node.hidden,node.width,node.height,getComputedStyle(node).filter]),[false,36,48,"none"]);
+  const source=await texture.evaluate(node=>new URL(node.__artSource,location.href).href);
+  assert.equal(source,await p.locator(".lb-img").first().evaluate(img=>img.currentSrc),"raster matches exact committed foreground");
+  assert.equal(await p.locator(".lb-img").first().evaluate(img=>getComputedStyle(img).filter),"none");
+  const declaration=await matte.evaluate(node=>getComputedStyle(node).backgroundColor);
+  assert.equal(declaration,"rgb(20, 20, 20)");
+  await p.evaluate(()=>{
+   const node=document.querySelector(".lb-bg"),image=document.querySelector(".lb-img");
+   for(let i=0;i<24;i++)viewerProbe.matte(node,"synthetic-"+i,image);
+   viewerProbe.matte(node,"missing-card-art",null);
+  });
+  assert.equal(await texture.evaluate(node=>node.hidden),true,"failed new art uses neutral fallback, not previous pixels");
+  assert.equal(await p.evaluate(()=>viewerProbe.cache.size),12);
+  await p.evaluate(()=>viewerProbe.matte(document.querySelector(".lb-bg"),viewerProbe.state().lo,document.querySelector(".lb-img")));
   await p.evaluate(()=>{
    const view=viewerProbe.state();
    view.printing={...(view.printing||{}),layout:'modal_dfc',reverse:{large:'https://cards.scryfall.io/test-reverse.webp'}};
@@ -67,6 +83,8 @@ const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs
   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   assert.equal(await p.evaluate(()=>window.lateLayerTurns||0),0,'decoded DFC reverse must not rotate an image already closing');
   assert.equal(await p.locator('.lb-img').first().evaluate(img=>img.currentSrc),frozen);
+  assert.equal(await texture.evaluate(node=>new URL(node.__artSource,location.href).href),frozen,
+    'a late decode during close cannot paint an obsolete backdrop');
   await shot('shared-return');
   await p.evaluate(()=>{
     window.returningBitmap=document.querySelector('.lb-img');
@@ -96,6 +114,8 @@ const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs
      if(document.querySelectorAll('.viewer').length>1||document.querySelectorAll('.lb').length>1)
       violations.push([generation,step,'duplicate portal']);
      if(light){
+      const canvas=light.querySelectorAll('.lb-bg canvas');
+      if(canvas.length!==1||canvas[0].width!==36||canvas[0].height!==48)violations.push([generation,step,'duplicate or oversized paint layer']);
       const phase=viewerProbe.phase();
       if((phase==='entering'||phase==='closing')&&light.querySelectorAll('.lb-stage img').length!==1)
        violations.push([generation,step,'duplicate transition bitmap']);

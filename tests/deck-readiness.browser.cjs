@@ -57,8 +57,9 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
    assert(Number(await edit.evaluate(el=>el.getBoundingClientRect().height))>=44);
    await ready.getByText("Commander rules & details",{exact:true}).click();
    await ready.getByText(/exactly 100 cards, including the commander/).waitFor();
-   await page.getByText("About & Credits",{exact:true}).click();
-   await page.locator(".deck-analysis-credits").getByText(/Scryfall.*Fan Content Policy/).waitFor();
+   const credits=page.locator(".evercraft-footer");
+   await credits.getByRole("link",{name:"Scryfall",exact:true}).waitFor();
+   await credits.getByRole("link",{name:"Fan Content Policy",exact:true}).waitFor();
    if(process.env.EVERCRAFT_READINESS_SHOTS)await page.screenshot({path:process.env.EVERCRAFT_READINESS_SHOTS+"/"+(wk?"webkit":"chromium")+"-"+area+".png",fullPage:true});
    await go(area,"singleton");await state("invalid");
    await ready.getByText(/Sol Ring has 2 copies/).waitFor();
