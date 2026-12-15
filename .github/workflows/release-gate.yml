@@ -1,0 +1,92 @@
+name: Release gate
+# Shared automated merge gate for every worker (Dot, Codex, Magi, restricted worker App).
+# Trusted logic always comes from main. PR code runs only in the read-only "tests" job.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number to (re)evaluate
+        required: true
+permissions: {}
+concurrency:
+  group: release-gate-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      head: ${{ steps.pr.outputs.head }}
+    steps:
+      - name: Resolve pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number || inputs.pr }}
+        run: |
+          set -euo pipefail
+          case "$PR" in ''|*[!0-9]*) echo "bad PR number"; exit 1;; esac
+          j=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")
+          test "$(jq -r .head.repo.full_name <<<"$j")" = "$GITHUB_REPOSITORY"
+          echo "head=$(jq -r .head.sha <<<"$j")" >>"$GITHUB_OUTPUT"
+          echo "base=$(jq -r .base.sha <<<"$j")" >>"$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: trusted
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.pr.outputs.head }}
+          path: head
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.pr.outputs.base }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Unit suites, no regressions against the PR base
+        run: |
+          set -o pipefail
+          node trusted/.github/release/run-suites.mjs base head | tee "$RUNNER_TEMP/suites.txt"
+      - name: Summary
+        if: always()
+        run: |
+          { echo '## Release gate test suites'; echo '~~~text'; cat "$RUNNER_TEMP/suites.txt" 2>/dev/null || echo 'suites did not run'; echo '~~~'; } >>"$GITHUB_STEP_SUMMARY"
+  release-gate:
+    needs: tests
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+      checks: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: trusted
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Policy, freshness, other checks, then automated approval on the exact head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number || inputs.pr }}
+          TESTS_RESULT: ${{ needs.tests.result }}
+          TESTED_HEAD: ${{ needs.tests.outputs.head }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}
+        run: node trusted/.github/release/gate.mjs
