@@ -5794,7 +5794,7 @@ function profileMedia(profile,editable){
 function $c(){
   var profile=h.profile;
   const cameFrom={"settings-account":"account","settings-privacy":"privacy"}[M.q.from];
-  return ae({back:cameFrom?"#/settings/"+cameFrom:"#/profile",backLabel:cameFrom?"Settings":"Profile",title:"Edit Profile",right:'<button type="button" class="btn ec-action ec-profile-save" data-a="pfsave">Save</button>'})+
+  return ae({back:cameFrom?"#/settings/"+cameFrom:"#/profile",backLabel:cameFrom?"Settings":"Profile",title:"Edit Profile",right:'<button type="button" class="btn ec-action ec-profile-save" data-a="pfsave" disabled>Save</button>'})+
     '<main class="screen profile-editor"><section class="sec"><div id="profile-media" class="profile-edit-preview">'+profileMedia(profile,true)+'</div>'+
     '<input type="file" id="avup" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" aria-label="Choose profile photo" hidden>'+
     '<input type="file" id="bannerup" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" aria-label="Choose profile banner" hidden>'+
@@ -5811,8 +5811,18 @@ function $c(){
     '<p id="profile-save-status" class="credit" role="status"></p>'+
     '</section>'+'</main>';
 }
+function syncProfileSaveControl(){
+  if(M.base!=="profileedit")return;
+  const button=document.querySelector('#app [data-a="pfsave"]');
+  if(!button)return;
+  const editor=document.querySelector(".profile-editor");
+  const ready=window.EvercraftAccount?.snapshot?.().state!=="signed-in"||
+    !!editor?.querySelector('[data-evercraft-profile-account] input[role="switch"]');
+  button.disabled=!ready||!dn||dn.saving||dn.pending.size>0||!profileEditorChanges();
+  button.setAttribute("aria-busy",dn?.saving?"true":"false");
+}
 async function saveEditedProfile(button){
-  if(button.disabled||!dn)return;
+  if(button.disabled||!dn||dn.saving||!profileEditorChanges())return;
   if(dn.pending.size){A("Wait for your image to finish loading.",!1);return}
   const social=document.querySelector("[data-evercraft-profile-account]");
   const signedIn=window.EvercraftAccount?.snapshot?.().state==="signed-in";
@@ -5820,7 +5830,8 @@ async function saveEditedProfile(button){
     A({topic:"profile",title:"Account settings aren’t ready",detail:"Your edits are still here.",persistent:true},false);
     return;
   }
-  if([...document.querySelectorAll("[data-evercraft-profile-username] input, [data-evercraft-profile-account] input")].some(input=>!input.reportValidity()))return;
+  if([...document.querySelectorAll("[data-evercraft-profile-username] input")]
+    .some(input=>input.value!==input.defaultValue&&!input.reportValidity()))return;
   const name=document.getElementById("pfname");
   const bio=document.getElementById("pfbio");
   const previous=h.profile;
@@ -5829,8 +5840,12 @@ async function saveEditedProfile(button){
     bio:bio.value!==bio.defaultValue?bio.value:undefined,
     save:null
   };
-  h.profile={...dn.profile,name:name.value.trim()||previous.name,bio:bio.value};
-  if(!P()){
+  const nextLocal={...dn.profile};
+  if(details.name!==undefined)nextLocal.name=details.name;
+  if(details.bio!==undefined)nextLocal.bio=bio.value;
+  const localChanged=JSON.stringify(nextLocal)!==JSON.stringify(previous);
+  if(localChanged)h.profile=nextLocal;
+  if(localChanged&&!P()){
     h.profile=previous;
     A("Couldn’t save your profile. Try a smaller image.",!1);
     return;
@@ -5839,6 +5854,8 @@ async function saveEditedProfile(button){
   const status=document.getElementById("profile-save-status");
   button.disabled=true;
   const draft=dn;draft.saving=true;
+  syncProfileSaveControl();
+  status.removeAttribute("data-tone");
   const fields=[...document.querySelectorAll(".profile-editor input:not([disabled]),.profile-editor textarea:not([disabled]),.profile-editor .profile-edit-mark:not([disabled])")];
   for(const field of fields)field.disabled=true;
   status.textContent="Saving your profile…";
@@ -5863,18 +5880,19 @@ async function saveEditedProfile(button){
     resolveFloatingNotice("profile");
   confirmSuccess(saved?"Profile saved":"Profile saved on this device");
   }catch(error){
-    if(h.profile===requested){h.profile=previous;P()}
+    if(localChanged&&h.profile===requested){h.profile=previous;P()}
     if(!button.isConnected)return;
-    for(const field of social.querySelectorAll('input[role="switch"]'))field.checked=field.defaultChecked;
+    recordDiagnostic(error?.status===401?"profile.save.expired":error?.status===403?"profile.save.denied":
+      error?.status===409?"profile.save.conflict":"profile.save.not-confirmed");
     status.textContent=error?.status===401
       ?"Your sign-in expired. Sign in again to save your account settings."
       :error?.status===409
         ?"The account couldn’t accept this change. Check your username and try again."
-        :"We couldn’t confirm your account settings. Privacy switches show the last confirmed values. Review them before retrying.";
+        :"We couldn’t confirm your account settings. Your edits are still here. Retry Save or reopen to check what was saved.";
   }finally{
     draft.saving=false;
     for(const field of fields)if(field.isConnected)field.disabled=false;
-    button.disabled=false;
+    syncProfileSaveControl();
   }
 }
 function makeBrowserBackup(state,createdAt){
@@ -18006,6 +18024,7 @@ window.addEventListener("scroll",scheduleHeaderScroll,{passive:true});var dn;
 function showProfileMedia(draft){
   draft.preview.innerHTML=profileMedia(draft.profile,true);
   setProfileCropMode(draft,false,false);
+  syncProfileSaveControl();
 }
 function openProfileMediaMenu(key){
   var banner=key==="banner", label=banner?"banner":"profile photo";
@@ -18321,6 +18340,7 @@ function updateProfileCrop(draft,crop){
   draft.preview.querySelector(".profile-banner").style.cssText=profileCropStyle(draft.profile.bannerCrop);
   var slider=document.getElementById("pf-crop-zoom");
   if(slider.valueAsNumber!==draft.profile.bannerCrop.zoom)slider.value=draft.profile.bannerCrop.zoom;
+  syncProfileSaveControl();
 }
 function setProfileCropMode(draft,active,focus){
   var frame=draft.preview.querySelector(".profile-banner");
@@ -18416,8 +18436,11 @@ function profileEditorLeave(destination){
 function guardProfileEditorUnload(event){
   if(profileEditorChanges()){event.preventDefault();event.returnValue=true}
 }
+document.addEventListener("input",event=>{if(event.target.closest?.(".profile-editor"))syncProfileSaveControl()});
+document.addEventListener("evercraft:profile-fields-ready",syncProfileSaveControl);
 document.addEventListener("change",event=>{
   const field=event.target;
+  if(field.closest?.(".profile-editor"))queueMicrotask(syncProfileSaveControl);
   if(M.base!=="profileedit"||!field.matches?.('[data-profile-privacy="discoverable"]')||field.checked||!field.defaultChecked)return;
   field.checked=true;
   const sheet=le('<div class="pk-head"><h3>Make your profile discoverable?</h3></div>'+
@@ -18425,6 +18448,7 @@ document.addEventListener("change",event=>{
     '<div class="settings-confirm-actions"><button type="button" class="btn" data-a="closesheet">Cancel</button><button type="button" class="btn ec-action" data-profile-public>Continue</button></div>',"profile-exposure-sheet");
   sheet.querySelector('[data-profile-public]').addEventListener("click",()=>{
     if(field.isConnected)field.checked=false;
+    syncProfileSaveControl();
     K();
   });
   sheet.querySelector('[data-a="closesheet"]').focus({preventScroll:true});
@@ -18433,6 +18457,7 @@ function bindProfileMedia(preview){
   window.addEventListener("beforeunload",guardProfileEditorUnload);
   var draft=dn={preview:preview,profile:{...h.profile},pending:new Map(),baseline:JSON.stringify(h.profile),route:location.hash,account:window.EvercraftAccount?.snapshot?.().generation};
   bindProfileCrop(draft);
+  syncProfileSaveControl();
   [["avup","avatar"],["bannerup","banner"]].forEach(function([id,key]){
     var input=document.getElementById(id),banner=key==="banner";
     input.onchange=async function(){
@@ -18441,10 +18466,12 @@ function bindProfileMedia(preview){
       if(!file)return;
       var reader=new FileReader();
       draft.pending.set(key,reader);
+      syncProfileSaveControl();
       function current(){return preview.isConnected&&draft===dn&&draft.pending.get(key)===reader}
       function fail(message){
         if(!current())return;
         draft.pending.delete(key);
+        syncProfileSaveControl();
         A(message||"Couldn’t open that image.",false);
       }
       try{

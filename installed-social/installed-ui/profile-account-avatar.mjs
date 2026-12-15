@@ -63,7 +63,9 @@ export function observeAccountProfile({api,snapshot,root=document,app=window,ext
    let handle,privateProfile,accepting;
    target.addEventListener('evercraft:save-profile',event=>{
      const {name,bio}=event.detail;
-     const username=handle?.value.trim().toLowerCase(),discovery=privateProfile? !privateProfile.checked:undefined,requests=accepting?.checked;
+     const username=handle&&handle.value!==handle.defaultValue?handle.value.trim().toLowerCase():undefined;
+     const discovery=privateProfile&&privateProfile.checked!==privateProfile.defaultChecked?!privateProfile.checked:undefined;
+     const requests=accepting&&accepting.checked!==accepting.defaultChecked?accepting.checked:undefined;
      event.detail.save=(async()=>{
        const {data}=await api(selfPath,null,guard.signal);
        if(!live())throw Error('Account changed');
@@ -107,6 +109,7 @@ export function observeAccountProfile({api,snapshot,root=document,app=window,ext
    accepting=preference('Allow friend requests',data.accepts_requests,'Let other players send you friend requests.');
    // Optional account-backed additions (the messaging bundle's Share with friends control), bound to this render.
    if(typeof extend==='function')extend({target,data,signal:guard.signal});
+   target.dispatchEvent(new Event("evercraft:profile-fields-ready",{bubbles:true}));
  }
  const observer=typeof MutationObserver==='function'?new MutationObserver(()=>void render()):null;
  const shell=root.getElementById?.('app');

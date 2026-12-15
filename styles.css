@@ -4993,6 +4993,12 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   border:1px solid var(--ec-glass-edge);
   border-radius:var(--ec-control-radius);
 }
+#app .bar-row .ec-profile-save:not(:disabled){
+  background:var(--ec-state-info);
+  color:#101719;
+  border-color:transparent;
+}
+#app .bar-row .ec-profile-save:disabled{opacity:.58}
 .profile-edit-group h2,.profile-privacy-heading,.settings-hub h2.h3{
   margin-block:0 9px;
   font-size:var(--ec-type-section);

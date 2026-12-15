@@ -1,10 +1,13 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const {localDenyProxy}=require("./support/profile-deny-proxy.cjs");
 const wk=process.argv[2]==="webkit";
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
- const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+ const closed=await localDenyProxy();
+ const proxy={...closed.proxy,bypass:"127.0.0.1,localhost"};
+ const browser=await(wk?webkit.launch({proxy}):chromium.launch({proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-background-networking"]}));
  try {
   for(const [width,reduced] of wk?[[320,false],[390,true]]:[[360,false],[412,true]]){
    const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width,height:844},
@@ -14,7 +17,7 @@ const wk=process.argv[2]==="webkit";
     await ctx.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
     await ctx.route("**/installed-social/auth/bootstrap.mjs?*",route=>route.fulfill({contentType:"text/javascript",body:`
      // Same active module and version used by friends-conversation.mjs.
-     import {observeAccountProfile} from '../installed-ui/profile-account-avatar.mjs?v=profile-polish1';
+     import {observeAccountProfile} from '../installed-ui/profile-account-avatar.mjs?v=profile-polish1-save-draft1';
      let owner={relationship:'self',id:'45454545-4545-4545-8545-454545454545',display_name:'Test owner',bio:'',handle:'test_owner',discoverable:false,accepts_requests:true};
      window.profileQA={attempts:0,writes:0,reads:0,reject:false,owner};
      const state={state:'signed-in',generation:1,handle:owner.handle,discoverable:false};
@@ -38,7 +41,7 @@ const wk=process.argv[2]==="webkit";
     const requests=page.getByRole("switch",{name:"Allow friend requests",exact:true});
     const save=page.locator("header").getByRole("button",{name:"Save",exact:true});
     await privateSwitch.waitFor();
-    assert(await save.isVisible());
+    assert(await save.isVisible());assert(await save.isDisabled());
     const styles=()=>privateSwitch.evaluate(input=>{
      const row=input.closest("label"),r=row.getBoundingClientRect(),b=input.getBoundingClientRect(),s=getComputedStyle(input);
      return [s.appearance,s.backgroundColor,s.transitionDuration,r.height,b.width,b.height,b.right<=r.right+1,getComputedStyle(input,"::before").backgroundColor,getComputedStyle(input,"::before").boxShadow];
@@ -97,8 +100,8 @@ const wk=process.argv[2]==="webkit";
     await page.evaluate(()=>{window.profileQA.reject=true});
     await page.locator("label").filter({has:requests}).getByText("Allow friend requests",{exact:true}).tap();
     await save.tap();
-    await page.getByRole("status").getByText(/last confirmed values/).waitFor();
-    assert(await requests.isChecked());assert(await privateSwitch.isChecked());
+    await page.getByRole("status").getByText(/Your edits are still here/).waitFor();
+    assert.equal(await requests.isChecked(),false);assert(await privateSwitch.isChecked());assert(await save.isEnabled());
     assert.equal(await page.evaluate(()=>window.profileQA.writes),4);
     // An expired session must not persist edits or display a success toast.
     const beforeExpired=await page.evaluate(()=>JSON.parse(localStorage.ec5).profile);
@@ -117,5 +120,5 @@ const wk=process.argv[2]==="webkit";
     console.log((wk?"iPhone-profile WebKit ":"Android-profile Chromium ")+width+"px: artwork hit target, expanding bio, confirm/cancel, 4 preference combinations, rejected Save rollback, switch geometry and reduced motion PASS");
    }finally{await ctx.close()}
   }
- }finally{await browser.close();await host.close()}
+ }finally{await browser.close();await host.close();await closed.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
