@@ -1,3 +1,9 @@
+## #386 — preserve group read progress when acknowledgements lag
+
+On 39c3d61 a delayed first receipt lost further reading on Continue reading (Chromium plain and WebKit with picker). Group reads now serialize the highest contiguous visible position and defer follow-up while covered, hidden or in pin history. A new page still needs fresh reading intent. EVERCRAFT_SLOW_READ=plain or covered in installed-group-dm.browser.cjs exercises the race. Both modes on virtual Pixel 7 Chromium and iPhone 13 WebKit sent 135 then 179, never 181, with the new page still at the top. Inspected comparison frames. Overlay and access-loss checks passed, as did 60 regressions, Home Screen security and offline rollback drills.
+
+Protected QA still needs paired delayed reads and revocation against the authorized service. Recheck WebKit frame tails and installed hardware. Existing intake and independent authorization holds apply. No service, flag or production change.
+
 ## #386 — defer read receipts while the emoji picker or reaction list covers a conversation
 
 On 030644e, both direct and group chats sent read receipts for arrivals hidden behind either dialog. The shared conversation controller now checks all mounted dialogs before resuming the normal visibility checks. The final change keeps the #383 emoji asset byte-identical for cache recovery.

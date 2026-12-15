@@ -214,6 +214,7 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
         if(row)logViewport.scrollTop+=row.getBoundingClientRect().top-logViewport.getBoundingClientRect().top-returnAnchor.offset;
         else logViewport.scrollTop=returnAnchor?.y??0;
         resume.hidden=true;
+        void acknowledge();
       }catch(e){pinStart=resume.windowStart;if(!at.aborted)report(e);}
     },at);
     resume.className='social-group-latest';resume.hidden=true;
@@ -258,10 +259,12 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
       const row=[...messages.children].find(el=>el.dataset.seq&&el.getBoundingClientRect().bottom>top);
       if(row)positions.set(g.id,{seq:Number(row.dataset.seq),offset:row.getBoundingClientRect().top-top});
     },{once:true});
+    const canMark=()=>!at.aborted&&pinStart===undefined&&doc.visibilityState==='visible'&&!tools.covered();
     function observeVisible(){
-      if(tools.covered()||pinStart!==undefined||!reading||at.aborted||doc.visibilityState==='hidden')return;
-      // No new confirmed rows to inspect. A prior mark may still need retrying.
-      if(seen>=previousNewest){void acknowledge(seen);return;}
+      if(!canMark())return;
+      // A previous page can still have a pending receipt. Never inspect
+      // the new page until it has its own reading gesture.
+      if(!reading||seen>=previousNewest){void acknowledge();return;}
       const box=logViewport.getBoundingClientRect();
       for(const row of messages.children){
         // Optimistic rows have no server sequence. Never let their missing
@@ -274,17 +277,25 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
         if(bounds.bottom>box.bottom+1||bounds.bottom<=box.top)break;
         seen=position;
       }
-      void acknowledge(seen);
+      void acknowledge();
       next.hidden=!(from!==undefined&&more&&seen>=previousNewest);
     }
     const readIntent=()=>{reading=true;observeVisible();};
     for(const event of ['touchstart','wheel','keydown','pointerdown'])
       logViewport.addEventListener(event,readIntent,{signal:at,passive:true});
     logViewport.addEventListener('scroll',observeVisible,{signal:at,passive:true});
-    async function acknowledge(position){
-      if(!api.mark||at.aborted||doc.visibilityState==='hidden'||marking||position<=marked)return;
+    async function acknowledge(){
+      if(!api.mark||marking||seen<=marked)return;
       marking=true;
-      try{await api.mark(g.id,position,{signal:at});marked=position;}
+      try{
+        // Keep one request in flight. If the reader moved on during it,
+        // send only the latest contiguous position they actually saw.
+        while(seen>marked&&canMark()){
+          const position=seen;
+          await api.mark(g.id,position,{signal:at});
+          marked=position;
+        }
+      }
       catch(error){
         // Only retry transient cursor failures. A denied mark means we
         // cannot keep displaying this read window while a lookup completes.

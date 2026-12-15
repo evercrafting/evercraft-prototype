@@ -34,6 +34,9 @@ if(coveredRead){
   reactionRows.set('group',{kind:'group',actor:owner,target:'24',symbol:'🔥'});
   reactionRows.set('direct',{kind:'direct',actor:friend,target:id(55),symbol:'🔥'});
 }
+const slowRead=process.env.EVERCRAFT_SLOW_READ;
+let releaseMark;
+const firstMark=new Promise(resolve=>{releaseMark=resolve;});
 const queuedRead=process.env.EVERCRAFT_QUEUED_READ==='1';
 const confirmedMarks=[];
 const rotation=process.env.EVERCRAFT_ROTATION==='1'||process.env.EVERCRAFT_RESUME==='1';
@@ -256,7 +259,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     case 'group.accept':
       assert.equal(viewer,friend);assert.equal(p.invite_id,invite);active=true;data=group;
       messages=Array.from({length:queuedRead||panCheck||coveredRead?3:24},(_,i)=>({seq:24-i,author:owner,body:revisionPreview&&i===0?fullMessage:searchClusters&&i===2?clusterMessage:rotation?'Round '+(24-i)+' — I can bring the spare commander decks. Is everyone still meeting at the store before the first game?':'Earlier message '+(24-i),sent_at:'2026-12-07T04:00:00.000Z'}));
-      if(historyFocus||unreadSend||sendJump||revokeMark){
+      if(slowRead||historyFocus||unreadSend||sendJump||revokeMark){
         backlog=true;
         messages=Array.from({length:65},(_,i)=>({
           seq:229-i*2,author:owner,body:'Unread '+(229-i*2),sent_at:'2026-12-07T04:00:00.000Z'
@@ -274,7 +277,10 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       if(revokeMark&&viewer===friend){await markGate;return unavailable();}
       if(!current)return unavailable();
       if(coveredRead&&viewer===friend)seenWhileCovered.push(p.seq);
-      if(queuedRead&&viewer===friend)confirmedMarks.push(p.seq);
+      if((queuedRead||slowRead)&&viewer===friend){
+        confirmedMarks.push(p.seq);
+        if(slowRead&&confirmedMarks.length===1)await firstMark;
+      }
       if(backlog)marked=Math.max(marked,p.seq);
       data=null;break;
     case 'group.send':
@@ -1331,6 +1337,44 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       return {frames:gaps.length,p95Ms:Math.round(gaps[Math.floor(gaps.length*.95)]),maxMs:Math.round(gaps.at(-1))};
     };
   });
+  if(slowRead){
+    const {screen,p}=b;
+    const log=screen.locator('.social-group-log');
+    const next=screen.getByRole('button',{name:'Continue reading'});
+    await log.getByText('Unread 101',{exact:true}).waitFor();
+    await sampleFrames(p);
+    const isMark=req=>req.method()==='POST'&&req.postDataJSON()?.action==='group.mark';
+    const initial=p.waitForRequest(isMark);
+    await log.evaluate(el=>el.dispatchEvent(new Event('wheel')));
+    const first=(await initial).postDataJSON().seq;
+    assert(first>=101&&first<179);
+    for(let i=0;i<150&&!await next.isVisible();i++){
+      await log.evaluate(el=>{el.scrollTop+=32;el.dispatchEvent(new Event('wheel'));});
+    }
+    await capture(b,'first-page');
+    await next.tap();
+    await log.getByText('Unread 181',{exact:true}).waitFor();
+    if(slowRead==='covered'){
+      await screen.getByRole('button',{name:'Choose emoji'}).tap();
+      await screen.locator('.emoji-sheet[open]').waitFor();
+    }
+    assert.deepEqual(confirmedMarks,[first]);
+    const settled=p.waitForResponse(res=>isMark(res.request())&&res.request().postDataJSON().seq===first);
+    releaseMark();await settled;
+    if(slowRead==='covered'){
+      await capture(b,'covered');
+      assert.deepEqual(confirmedMarks,[first]);
+      await p.keyboard.press('Escape');
+      await screen.locator('.emoji-sheet[open]').waitFor({state:'detached'});
+    }
+    for(let i=0;i<25&&marked!==179;i++)await p.waitForTimeout(40);
+    await capture(b,'second-page');
+    console.log(slowRead,'read sequence',confirmedMarks,'top',await log.evaluate(el=>el.scrollTop),await p.evaluate(()=>window.finishFrameSample()));
+    assert.deepEqual(confirmedMarks,[first,179]);
+    assert.equal(marked,179);
+    assert.equal(await log.evaluate(el=>el.scrollTop),0);
+    return;
+  }
   if(coveredRead){
     assert(testVotes);
     const results=[];
