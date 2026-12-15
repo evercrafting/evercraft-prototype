@@ -60,6 +60,9 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     await page.waitForFunction(expected=>window.EvercraftAccount?.snapshot().state===expected,mode==="guest"?"signed-out":"signed-in");
     assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),"1");
     assert.equal(await page.evaluate(()=>window.visibleSignIn),false);
+    const expectedName=mode==="guest"?"":"QA existing";
+    await page.waitForFunction(expected=>document.querySelector("#home-greeting-name")?.textContent===expected,expectedName);
+    assert.equal((await page.locator("#home-greeting-time").textContent()).endsWith(","),Boolean(expectedName));
     if(mode==="valid-existing"){
      assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).customSavedMarker),opaqueFixture.customSavedMarker);
      assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).access,sessionKey),"a".repeat(43));

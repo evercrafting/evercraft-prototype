@@ -3354,7 +3354,7 @@ const homeGreetingGroups={
   namedMorning:["Morning,","Good morning,"],
   namedAfternoon:["Afternoon,","Good afternoon,"],
   namedEvening:["Evening,","Good evening,"],
-  namedLate:["Welcome back,","Good to see you,"]
+  namedLate:["Welcome back,","Good to see you,","After hours,"]
 };
 const homeGreetingKey="evercraft:home-greeting:v1";
 const homeGreetingLine=id=>{
@@ -3363,48 +3363,53 @@ const homeGreetingLine=id=>{
   return match&&Object.hasOwn(homeGreetingGroups,match[1])?homeGreetingGroups[match[1]][Number(match[2])]||"":"";
 };
 const homeGreetingBand=hour=>hour>=5&&hour<12?"morning":hour>=12&&hour<17?"afternoon":hour>=17&&hour<22?"evening":"late";
-let homeGreetingSelected="";
-function homeGreetingStoreRead(type){
-  try{return JSON.parse(window[type].getItem(homeGreetingKey))}catch{return null}
+const homeNamedGreetingKey=homeGreetingKey+":signed-in";
+let homeGreetingSelected="",homeNamedGreetingSelected="";
+function homeGreetingStoreRead(type,key=homeGreetingKey){
+  try{return JSON.parse(window[type].getItem(key))}catch{return null}
 }
-function homeGreetingStoreWrite(type,value){
-  try{window[type].setItem(homeGreetingKey,JSON.stringify(value))}catch{}
+function homeGreetingStoreWrite(type,value,key=homeGreetingKey){
+  try{window[type].setItem(key,JSON.stringify(value))}catch{}
 }
 function homeGreetingDisplayName(){
-  // Do not greet with the account placeholder or expose stale profile names
-  // after changing accounts. The existing profile source owns name semantics.
-  const name=ni().replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g," ").trim();
+  // A local profile can still belong to a previous account. Use only the
+  // authenticated profile snapshot, never device-local names or emails.
+  const account=window.EvercraftAccount?.snapshot?.();
+  if(account?.state!=="signed-in"||typeof account.name!=="string")return "";
+  const name=account.name.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g," ").trim();
   return name==="Player"?"":Array.from(name).slice(0,80).join("");
 }
+function chooseHomeGreeting(key,groups){
+  const existing=homeGreetingStoreRead("sessionStorage",key);
+  if(homeGreetingLine(existing))return existing;
+  const stored=homeGreetingStoreRead("localStorage",key);
+  // Store only three copy IDs across sessions, never names or visit counts.
+  const recent=Array.isArray(stored)?stored.filter(homeGreetingLine).slice(0,3):[];
+  const band=homeGreetingBand(new Date().getHours());
+  const options=groups(band,recent);
+  const ids=([group,count])=>homeGreetingGroups[group].slice(0,count).map((_,i)=>group+":"+i);
+  const choices=options.flatMap(ids),fresh=choices.filter(id=>!recent.includes(id));
+  const available=fresh.length?fresh:choices;
+  const id=available[Math.floor(Math.random()*available.length)]||"returning:0";
+  homeGreetingStoreWrite("sessionStorage",id,key);
+  homeGreetingStoreWrite("localStorage",[id,...recent].slice(0,3),key);
+  return id;
+}
 function homeGreetingForSession(){
-  if(!homeGreetingSelected){
-    const existing=homeGreetingStoreRead("sessionStorage");
-    if(homeGreetingLine(existing))homeGreetingSelected=existing;
-    else{
-      const stored=homeGreetingStoreRead("localStorage");
-      // Only the last three copy IDs are retained on this device: no names,
-      // timestamps, visit counts or transmitted activity.
-      const recent=Array.isArray(stored)?stored.filter(homeGreetingLine).slice(0,3):[];
-      const band=homeGreetingBand(new Date().getHours());
-      const hasDeck=Object.values(h.decks).some(deck=>!["sample","test","showcase"].includes(deck.kind));
-      const returning=recent.length>0||hasDeck;
-      const roll=Math.random();
+  const name=homeGreetingDisplayName();
+  if(name){
+    homeNamedGreetingSelected||=chooseHomeGreeting(homeNamedGreetingKey,band=>{
       const named="named"+band[0].toUpperCase()+band.slice(1);
-      const group=!returning?"first"
-        :roll<.18&&homeGreetingDisplayName()?named
-        :roll>=.82?"returning":band;
-      const options=homeGreetingGroups[group].map((_,i)=>group+":"+i).filter(id=>!recent.includes(id));
-      const timeFallback=homeGreetingGroups[band].map((_,i)=>band+":"+i).filter(id=>!recent.includes(id));
-      const available=options.length?options:timeFallback;
-      homeGreetingSelected=available[Math.floor(Math.random()*available.length)]||"returning:0";
-      homeGreetingStoreWrite("sessionStorage",homeGreetingSelected);
-      homeGreetingStoreWrite("localStorage",[homeGreetingSelected,...recent].slice(0,3));
-    }
+      return [[named],["returning",2]];
+    });
+    return {text:homeGreetingLine(homeNamedGreetingSelected).replace(/,?$/,","),name};
   }
-  let text=homeGreetingLine(homeGreetingSelected)||"Welcome to EverCraft";
-  const name=homeGreetingSelected.startsWith("named")?homeGreetingDisplayName():"";
-  if(!name)text=text.replace(/,$/,"");
-  return {text,name};
+  homeGreetingSelected||=chooseHomeGreeting(homeGreetingKey,(band,recent)=>{
+    const hasDeck=Object.values(h.decks).some(deck=>!["sample","test","showcase"].includes(deck.kind));
+    const roll=Math.random();
+    return [[!recent.length&&!hasDeck?"first":roll>=.82?"returning":band]];
+  });
+  return {text:homeGreetingLine(homeGreetingSelected).replace(/,$/,""),name:""};
 }
 function updateHomeGreeting(){
   const greeting=document.getElementById("home-greeting-time");

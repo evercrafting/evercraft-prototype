@@ -15,7 +15,7 @@ const longName="מסע <b>forest</b> "+ "𐐀".repeat(60);
     ...(width<1000?devices[wk?"iPhone 13":"Pixel 7"]:{}),
     viewport:{width,height:850},deviceScaleFactor:1,reducedMotion:"reduce",serviceWorkers:"block"
    });
-   await useLocalLibrary(context,"Greeting QA",{profile:{name:longName}});
+   await useLocalLibrary(context,"Greeting QA",{profile:{name:"Stale local profile"}});
    await context.route("**/*",r=>{
     const url=new URL(r.request().url());
     if(url.origin===origin)return r.continue();
@@ -25,14 +25,17 @@ const longName="מסע <b>forest</b> "+ "𐐀".repeat(60);
     });
     return r.abort();
    });
-   await context.addInitScript(({key})=>{
+   await context.addInitScript(({key,longName})=>{
+    window.qaAccount={state:"signed-in",name:longName};
+    window.EvercraftAccount={localAccess:()=>true,snapshot:()=>window.qaAccount};
     if(!localStorage.getItem("qa-seed")){
-     sessionStorage.setItem(key,JSON.stringify("namedEvening:1"));
+     sessionStorage.setItem(key+":signed-in",JSON.stringify("namedEvening:1"));
+     sessionStorage.setItem(key,JSON.stringify("late:0"));
      localStorage.setItem("qa-seed","done");
     }
     const getHours=Date.prototype.getHours;
     Date.prototype.getHours=function(){return window.qaHour??getHours.call(this)};
-   },{key});
+   },{key,longName});
    const page=await context.newPage(),errors=[];
    page.on("pageerror",e=>errors.push(e.message));
    await page.goto(host.base+"#/home",{waitUntil:"domcontentloaded"});
@@ -58,14 +61,16 @@ const longName="מסע <b>forest</b> "+ "𐐀".repeat(60);
    await page.reload({waitUntil:"domcontentloaded"});
    await glyph.waitFor();
    assert.equal(await text(),"Good evening,");
-   await page.evaluate(key=>{
-    // Synthetic unavailable profile and new tab selection, no auth writes.
-    const local=JSON.parse(localStorage.ec5);
-    local.profile.name="";
-    localStorage.ec5=JSON.stringify(local);
-    sessionStorage.setItem(key,JSON.stringify("late:0"));
-   },key);
-   await page.reload({waitUntil:"domcontentloaded"});
+   async function account(state,name){
+    await page.evaluate(account=>{
+     window.qaAccount=account;
+     window.dispatchEvent(new CustomEvent("evercraft:account-changed",{detail:account}));
+    },{state,name});
+   }
+   await account("signed-in","Second account");
+   assert.equal(await glyph.textContent(),"Second account");
+   assert.equal(await text(),"Good evening,");
+   await account("signed-out",longName);
    await page.locator("#greet").waitFor();
    assert.equal(await text(),"Still at the table");
    assert.equal(await glyph.textContent(),"");
