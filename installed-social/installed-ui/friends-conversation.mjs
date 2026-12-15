@@ -15,8 +15,8 @@ import { bindListAvatars, threadAvatarRevalidator } from './list-avatars.mjs';
 import { mountPeerAvatarShare } from './peer-avatar-share.mjs';
 import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatarReleased, installedSharedWallpaperReleased } from './group-dm-release.mjs?v=messaging2';
 (() => {
-  const appURL = 'https://evercrafting.github.io/evercraft-prototype/';
-  if (location.origin !== 'https://evercrafting.github.io' || location.pathname !== '/evercraft-prototype/') return;
+  const appURL = location.origin === 'https://joinevercraft.com' ? 'https://joinevercraft.com/' : 'https://evercrafting.github.io/evercraft-prototype/';
+  if (location.origin + location.pathname !== appURL) return;
   const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social',enableGroupDm:installedGroupDmReleased,enableDmMedia:installedDmMediaReleased,enablePeerAvatar:installedPeerAvatarReleased,enableSharedWallpaper:installedSharedWallpaperReleased});
   const {api, coverage} = installedSocialTransport({client:broker,coverage:targetCoverage});
   // One realtime wake-up loop per account, shared by every open chat; runs only while a chat is open and visible.

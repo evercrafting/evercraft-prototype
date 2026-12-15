@@ -2,7 +2,7 @@
 <html lang="en" data-evercraft-auth="checking">
 <head>
 <meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'">
-<script>if (location.origin === "https://evercrafting.github.io" && location.pathname === "/evercraft-prototype/index.html") history.replaceState(history.state,"","./"+location.search+location.hash);</script>
+<script>if ((location.origin === "https://evercrafting.github.io" && location.pathname === "/evercraft-prototype/index.html") || (location.origin === "https://joinevercraft.com" && location.pathname === "/index.html")) history.replaceState(history.state,"","./"+location.search+location.hash);</script>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://cards.scryfall.io" crossorigin>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -17,7 +17,7 @@
 <meta property="og:image:alt" content="EverCraft, a Commander deck builder for your playgroup">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://joinevercraft.com/invite/social-v2.jpg">
-<meta name="evercraft-shell-version" content="ec5.0.username2-gridsearch1-gridkeys1-tone1-reactionfocus1-actionkeys1-conversation1-viewer1-regrab1-paint2-field1-touch1-motion1-emoji1-hold1-chat1-historyeb2dae7485130ec6-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-messaging-bundle18-avatar-share1-guest2-history5a07b640768ef929a04a-primary-ready1-overlay-sharp-browse4-primary-stable1-readiness-shell1-foreground-probe1-up-arrow1-status-sampler1-analysis-dashboard2-tools-material1-overview-material1-deck-intelligence1-card-release-viewer1.overview-synergy1.overview-card-credit1-steady-art1-render-pacing1-route-read1-deck-summary-refine1-deck-jump-saved1-composition-breakdown1-directory-control-parity1-decklist-rail2-fit-count1-directory-open1-tools-citadel1-shared-cards1-commander-discovery2-legal-footer1-welcome-brand1-export-sheet2-release-date2-route-visits2-shared-iconography2-adaptive-greeting2-signed-name1-companion-pause1-profile-polish1-semantic-states1">
+<meta name="evercraft-shell-version" content="ec5.0.username2-gridsearch1-gridkeys1-tone1-reactionfocus1-actionkeys1-conversation1-viewer1-regrab1-paint2-field1-touch1-motion1-emoji1-hold1-chat1-historyeb2dae7485130ec6-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-messaging-bundle18-avatar-share1-guest2-history5a07b640768ef929a04a-primary-ready1-overlay-sharp-browse4-primary-stable1-readiness-shell1-foreground-probe1-up-arrow1-status-sampler1-analysis-dashboard2-tools-material1-overview-material1-deck-intelligence1-card-release-viewer1.overview-synergy1.overview-card-credit1-steady-art1-render-pacing1-route-read1-deck-summary-refine1-deck-jump-saved1-composition-breakdown1-directory-control-parity1-decklist-rail2-fit-count1-directory-open1-tools-citadel1-shared-cards1-commander-discovery2-legal-footer1-welcome-brand1-export-sheet2-release-date2-route-visits2-shared-iconography2-adaptive-greeting2-signed-name1-companion-pause1-branded-origin1-profile-polish1-semantic-states1">
 <meta name="theme-color" content="#101214">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -31,8 +31,8 @@
 <script>
 (function(){
   // Local decks do not require an account. This grants no access to Social.
-  var installed=location.origin==="https://evercrafting.github.io" &&
-    location.pathname==="/evercraft-prototype/" &&
+  var installed=((location.origin==="https://evercrafting.github.io" &&
+    location.pathname==="/evercraft-prototype/") || (location.origin==="https://joinevercraft.com" && location.pathname==="/")) &&
     (navigator.standalone===true || matchMedia("(display-mode: standalone)").matches);
   if(!installed)return;
   window.__EC5_INSTALLED_LOCAL_SHELL=true;
@@ -218,8 +218,8 @@ const ec5ClassicScripts = JSON.parse(document.getElementById("ec5-classic-script
 
   // The public welcome page's explicit guest link is local-only. It never
   // consumes tokens, sends an account request, or changes the verified session.
-  if (window.top===window && location.origin==="https://evercrafting.github.io" &&
-      location.pathname==="/evercraft-prototype/" && !location.search && location.hash==="#/signin?guest=1") {
+  if (window.top===window && ((location.origin==="https://evercrafting.github.io" &&
+      location.pathname==="/evercraft-prototype/") || (location.origin==="https://joinevercraft.com" && location.pathname==="/")) && !location.search && location.hash==="#/signin?guest=1") {
     try {
       localStorage.setItem("evercraft:installed-pilot:v1:local-use","1");
       history.replaceState(history.state,"","#/home");
@@ -488,5 +488,5 @@ ec5ClassicScripts.forEach(function (source) {
 <div id="success-announcement" role="status" aria-live="polite" aria-atomic="true"></div>
 <script type="module" src="./installed-social/auth/bootstrap.mjs?v=phone-signin2-profile-polish1-semantic-states1"></script>
 <script type="module" src="./installed-social/installed-ui/friends-conversation.mjs?v=conversation1-profile-polish1"></script>
-</body>
+<script src="move/notice.js?v=1" defer></script></body>
 </html>
