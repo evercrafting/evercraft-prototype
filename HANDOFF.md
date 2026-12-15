@@ -1,3 +1,7 @@
+## Keep the address notice out of modal confirmations
+
+On the real #491 Profile route, a first-run address notice could intercept the discoverability confirmation in iPhone-profile WebKit. The notice now yields visually and for input/focus while an app modal is active, then returns normally. No change to the notice, its storage or URLs, the Profile actions, or account security. The production client modules exercised against an entirely synthetic network boundary pass all four privacy combinations, guest/outsider separation, expired-session rejection and a still-valid second session in Pixel-profile Chromium and iPhone-profile WebKit at both app addresses. This is not the separately required protected signed-in receipt.
+
 ## Profile and Settings reconcile with current Pages
 
 The existing #491 branch includes live #524 (`c0c5e2823dda943de6fd56ec533464820c6a8739`) without changing the New Printings grid, release caption, reminder, or Discovery behavior. Android-profile Chromium and iPhone-profile WebKit passed Profile including all four switch combinations and failed-save rollback; Settings, Guides, Help & Feedback and Legal & Credits passed. A disposable installed Chromium profile preserved decks and preferences through exact offline candidate and rollback transitions. The protected signed-in Profile capability receipt is still required for the exact paired client/service revision. Keep auto-merge off; neither browser fixtures nor lane-smoke runs meet this requirement.

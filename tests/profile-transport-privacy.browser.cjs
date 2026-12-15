@@ -1,0 +1,138 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const engine=process.argv[2]==='webkit'?webkit:chromium;
+const addresses=['https://joinevercraft.com/','https://evercrafting.github.io/evercraft-prototype/'];
+const service='https://evercraft-owner-social.evercraft-app.workers.dev';
+const key='evercraft:installed-pilot:v1:session';
+const token=['a','b','c'].map(n=>n.repeat(43));
+const root=process.cwd();
+const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};
+(async()=>{
+ const browser=await engine.launch(engine===chromium?{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking']}:{});
+ try{for(const base of addresses){
+   const u=new URL(base), profile={
+     relationship:'self',id:'60000000-0000-4000-8000-000000000001',display_name:'Disposable owner',
+     bio:'',theme:'violet',handle:'fixture_owner',discoverable:false,accepts_requests:true
+   }, outsider={...profile,id:'60000000-0000-4000-8000-000000000002',handle:'fixture_outsider',display_name:'Disposable outsider'};
+   const writes=[], reads=[], denials=[];
+   let rejected=false;
+   const session=async i=>{
+     const ctx=await browser.newContext({...devices[engine===webkit?'iPhone 13':'Pixel 7'],serviceWorkers:'block',reducedMotion:'reduce'});
+     await ctx.addInitScript(({origin,key,value})=>{
+       if(location.origin===origin&&!sessionStorage.seed){
+         sessionStorage.seed="1";
+         if(value)localStorage.setItem(key,JSON.stringify({access:value,expires:Date.now()+600000}));
+       }
+     },{origin:u.origin,key,value:token[i]});
+     await ctx.route('**/*',async route=>{
+       const req=route.request(), url=new URL(req.url());
+       if(url.origin===service){
+         const headers={'Access-Control-Allow-Origin':u.origin,'Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Allow-Methods':'GET,POST','Cache-Control':'private, no-store'};
+         if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+         if(url.pathname==='/auth/providers')return route.fulfill({headers,json:{providers:['google','discord']}});
+         if(url.pathname!=='/account/social/action')return route.fulfill({status:404,headers});
+         const actor=token.indexOf(req.headers().authorization?.split(' ')[1]);
+         const input=req.postDataJSON();
+         assert.equal(req.headers().origin,u.origin);
+         assert.equal(req.headers().cookie,undefined);
+         if(actor<0)return route.fulfill({status:401,headers});
+         const row=actor===2?outsider:profile;
+         if(input.action==='profile.read'){
+           assert.deepEqual(Object.keys(input),['action']);
+           reads.push(actor);
+           return route.fulfill({headers,json:{data:[{...row}]}});
+         }
+         if(input.action==='profile.update'){
+           assert.deepEqual(Object.keys(input).sort(),['action','bio','discoverable','handle','name','requests','theme']);
+           assert.equal(input.handle,row.handle);
+           assert.equal(typeof input.discoverable,'boolean');
+           assert.equal(typeof input.requests,'boolean');
+           if(actor===0&&rejected){
+             denials.push(actor);return route.fulfill({status:401,headers,json:{error:'expired fixture session'}});
+           }
+           row.discoverable=input.discoverable;
+           row.accepts_requests=input.requests;
+           writes.push([actor,input.discoverable,input.requests]);
+           return route.fulfill({headers,json:{data:[{...row}]}});
+         }
+         return route.fulfill({headers,json:{data:[]}});
+       }
+       if(u.origin!==new URL(addresses[0]).origin&&url.href===addresses[0]+'manifest.webmanifest'){
+         return route.fulfill({headers:{'Access-Control-Allow-Origin':u.origin},path:path.join(root,'manifest.webmanifest'),contentType:'application/manifest+json'});
+       }
+       if(url.origin!==u.origin||!url.pathname.startsWith(u.pathname))return route.abort();
+       const file=path.resolve(root,url.pathname.slice(u.pathname.length)||'index.html');
+       if(!file.startsWith(root+'/')||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404});
+       return route.fulfill({path:file,contentType:types[path.extname(file)]??'application/octet-stream'});
+     });
+     const page=await ctx.newPage();page.setDefaultTimeout(10000);
+     await page.goto(base+'#/profile/edit',{waitUntil:'domcontentloaded'});
+     return {ctx,page};
+   };
+   const saved=await session(0);
+   const privacy=p=>p.getByRole('switch',{name:'Private profile',exact:true});
+   const requests=p=>p.getByRole('switch',{name:'Allow friend requests',exact:true});
+   const open=async p=>{
+     if(!p.url().endsWith('#/profile/edit'))await p.getByRole('link',{name:'Edit Profile'}).tap();
+     await privacy(p).waitFor();
+   };
+   const apply=async(p,privateValue,requestValue)=>{
+     if(await privacy(p).isChecked()!==privateValue){
+       await privacy(p).tap();
+       if(!privateValue){
+         const confirm=p.getByRole('dialog',{name:'Make your profile discoverable?'});
+         await confirm.waitFor();
+         const notice=p.getByRole('region',{name:'EverCraft address',exact:true,includeHidden:true});
+         await notice.waitFor({state:'attached'});
+         assert.equal(await notice.isVisible(),false,'address notice must not cover a Profile confirmation');
+         await confirm.getByRole('button',{name:'Continue',exact:true}).tap();
+         await notice.waitFor({state:'visible'});
+       }
+     }
+     if(await requests(p).isChecked()!==requestValue)await requests(p).tap();
+     await p.locator('header').getByRole('button',{name:'Save',exact:true}).tap();
+   };
+   try{
+     const p=saved.page;
+     await open(p);
+     await p.getByRole('region',{name:'EverCraft address',exact:true}).waitFor();
+     for(const row of [[true,false],[false,false],[true,true],[false,true]]){
+       await apply(p,...row);
+       await p.getByRole('link',{name:'Edit Profile'}).waitFor();
+       await open(p);
+       assert.deepEqual([await privacy(p).isChecked(),await requests(p).isChecked()],row);
+       assert.deepEqual([profile.discoverable,profile.accepts_requests],[!row[0],row[1]]);
+     }
+     assert.equal(writes.length,4);
+     const peer=await session(2),second=await session(1),guest=await session(3);
+     try{
+       await open(peer.page);
+       assert.equal(await peer.page.getByRole('textbox',{name:/^Display name/}).inputValue(),'Disposable outsider');
+       await open(second.page);
+       assert.equal(await privacy(second.page).isChecked(),false);
+       assert.equal(await requests(second.page).isChecked(),true);
+       await guest.page.locator('main.signin').waitFor();
+       assert.equal(await privacy(guest.page).count(),0);
+       rejected=true;
+       await apply(p,true,false);
+       await p.waitForFunction(k=>!localStorage.getItem(k) && window.EvercraftAccount?.snapshot().state!=='signed-in',key);
+       await p.locator('main.signin').waitFor();
+       assert.equal(await privacy(p).count(),0);
+       assert.deepEqual(denials,[0]);
+       assert.deepEqual([profile.discoverable,profile.accepts_requests],[true,true]);
+       assert.equal(writes.length,4);
+       assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),null);
+       await apply(second.page,true,false);
+       await second.page.getByRole('link',{name:'Edit Profile'}).waitFor();
+       await second.page.reload({waitUntil:'domcontentloaded'});
+       await open(second.page);
+       assert.deepEqual([await privacy(second.page).isChecked(),await requests(second.page).isChecked()],[true,false]);
+       assert.equal(writes.length,5);
+       assert.equal(reads.includes(2),true);
+       console.log(engine.name(),u.origin,'actual candidate modules and routes, synthetic broker: four persisted combinations, own/guest/outsider separation, expired denial and healthy second session');
+     }finally{for(const x of [peer,second,guest])await x.ctx.close();}
+   }finally{await saved.ctx.close();}
+ }}finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});
