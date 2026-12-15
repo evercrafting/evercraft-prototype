@@ -99,6 +99,26 @@ function monitor(row,time,context,stream){
 // Only the current note may play or resume after a scrub. Keep the
 // pending resume in the same ownership check as an audible source.
 let pauseActive;
+// Permission can resolve after a second composer or player has mounted.
+// Share capture ownership within the document and release only the owner.
+let capture;
+const audioControls=new Set();
+function syncAvailability(button){
+  button.disabled=!!capture;
+  button.style.opacity=capture?'.45':'';
+}
+function audioControl(root,label,click,signal){
+  const button=control(root,label,click);
+  audioControls.add(button);
+  signal.addEventListener('abort',()=>audioControls.delete(button),{once:true});
+  syncAvailability(button);
+  return button;
+}
+function releaseCapture(session){
+  if(capture!==session)return;
+  capture=null;
+  audioControls.forEach(syncAvailability);
+}
 // A single audio graph handles recording preview, seek and playback. No blob
 // URL, shared cache, network, or decoder dependency beyond the browser.
 export function voicePlayer(root,context,buffer,signal){
@@ -106,7 +126,7 @@ export function voicePlayer(root,context,buffer,signal){
   const wave=waveform(buffer);
   const track=document.createElement('input'),time=document.createElement('time');
   let source,playing=false,start=0,offset=0,frame,version=0,drag,resumeTimer;
-  const play=control(root,'Play',()=>{cancelDrag();if(playing)pause();else void begin();});
+  const play=audioControl(root,'Play',()=>{cancelDrag();if(playing)pause();else void begin();},signal);
   track.type='range';track.setAttribute('aria-label','Voice message position');
   // A decoder's duration rarely lands exactly on a native range step.
   // Map the last reachable tick to the actual end, including partial frames.
@@ -163,7 +183,7 @@ export function voicePlayer(root,context,buffer,signal){
     labelControl(play,'Play');draw();
   }
   async function begin(){
-    if(signal.aborted||document.hidden)return;
+    if(signal.aborted||document.hidden||capture)return;
     if(pauseActive!==suspend)pauseActive?.();
     pauseActive=suspend;
     const v=++version;
@@ -229,6 +249,7 @@ export function mountVoice(root,{signal,send}){
   row.style.cssText='display:flex;align-items:center;gap:4px;flex:1;min-width:0;flex-wrap:wrap;padding:4px;background:#202022;color:#fafafa;border-radius:26px;font:14px system-ui;font-variant-numeric:tabular-nums';
   root.append(row);
   let session;
+  const microphone=audioControl(row,'Record voice message',record,signal);
   function clear(){
     const s=session;session=null;
     if(!s)return;
@@ -237,18 +258,20 @@ export function mountVoice(root,{signal,send}){
       try{s.recorder.stop();}catch{/* An OS interruption may have already stopped it. */}
     }
     s.stream?.getTracks().forEach(t=>t.stop());
+    releaseCapture(s);
     if(s.context)void s.context.close().catch(()=>{});
     row.replaceChildren();
   }
   function idle(reason=''){
     clear();if(signal.aborted)return;
-    row.replaceChildren();control(row,'Record voice message',record);
+    row.replaceChildren(microphone);
     if(reason){const status=document.createElement('span');status.setAttribute('role','status');status.textContent=reason;row.append(status);}
   }
   async function record(){
-    if(signal.aborted||document.hidden||session)return;
+    if(signal.aborted||document.hidden||session||capture)return;
     pauseActive?.();
     const s=session={controller:new AbortController()};
+    capture=s;audioControls.forEach(syncAvailability);
     row.replaceChildren();control(row,'Cancel',()=>idle());
     const time=document.createElement('time');time.style.flex='1';time.textContent='Waiting for microphone';row.append(time);
     try{
@@ -276,6 +299,7 @@ export function mountVoice(root,{signal,send}){
         clearTimeout(s.finalize);
         s.stopMeter?.();s.stopMeter=null;
         stream.getTracks().forEach(t=>t.stop());clearTimeout(s.limit);clearInterval(s.timer);
+        releaseCapture(s);
         if(!s.stopped)return idle('Recording interrupted');
         const audio=new Blob(parts,{type:r.mimeType||mimeType});
         parts.length=0;
@@ -337,6 +361,7 @@ export function mountVoice(root,{signal,send}){
         s.finalize=setTimeout(()=>{if(session===s)idle('Recording interrupted');},5000);
         try{r.stop();}catch{return idle('Recording interrupted');}
         stream.getTracks().forEach(t=>t.stop());
+        releaseCapture(s);
       });
       r.start(1000);
       try{s.stopMeter=monitor(row,time,s.context,stream);}catch{/* Metering is optional. */}

@@ -1,3 +1,9 @@
+## #386 — isolate voice recording from other notes in the same document
+
+An existing player could restart while another note was recording. The isolated client now reserves the microphone before permission resolves, pauses other playback and disables competing play and record controls until release. Cancel and microphone interruption restore availability without starting audio or sending. Browser recordings showed one competing source before and zero after in Chromium with generated sound. The WebKit build lacks MediaRecorder, so only generated PCM playback and seeking were exercised there. Both engines passed the 320 and 390 px geometry checks, Home Screen security and the regression run passed 61 checks.
+
+No installed import, cached shell change, transport or service activation. Infrastructure still owns protected media authorization and paired QA. Verify interruption, permission and codec behavior on hardware before accepting voice.
+
 ## #386 — public link previews and group URL layout
 
 Only the two exact public Card Directory and Commander Discovery routes get fixed local summaries. No destination requests or account lookups. The group sender rule hid preview titles and WebKit could squeeze bare URLs into one character per line. The preview now owns its title and shares one column with the message. EVERCRAFT_LINK_PREVIEWS=discovery and =1 cover public routes and cached print art in direct and group timelines and galleries.
