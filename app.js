@@ -12711,8 +12711,10 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
     match?'<span class="card-fit-line"><em class="fits1">Could fit '+o(match.deck.name.split(/[:,]/)[0])+'</em>'+(matches.length>1?'<span class="card-fit-count">+'+(matches.length-1)+' more</span>':"")+'</span>':"";
   const printMeta=[(printing||magicPreview||magicMatch||commanderRow)&&set&&collector&&set+" #"+collector,!exact.preview&&finish,language].filter(Boolean).join(" · ");
   const printLabel=printMeta?'<small class="directory-print-id">'+o(printMeta)+'</small>':"";
+  const printDetails=printLabel+(released?'<small class="directory-print-id">Released '+o(released)+'</small>':"");
   const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(directoryLegalityText(exact))+'</small>'+(subtitle?'<small>'+o(subtitle)+'</small>':"")+(synergy?'<small class="up-browse-summary">'+o(synergy.oracle)+'</small>':"")+fit+
-  '</span>':'<span class="directory-card-name">'+title+'</span>'+printLabel+(released?'<small class="directory-print-id">Released '+o(released)+'</small>':"")+fit;
+  '</span>':'<span class="directory-card-name">'+title+'</span>'+
+    (options.alignCaptions&&printDetails?'<span class="directory-card-edition">'+printDetails+'</span>':printDetails)+fit;
   const price=magicPreview?"":'<span class="directory-price">'+(exact.preview||synergy?.preview?'<small class="directory-preview">Preview</small>':
     synergy?synergyBrowsePrice(exact):livePriceMarkup(exact,null,exact.fin?.[0],{directory:true}))+'</span>';
   const attr=synergy?'data-card="'+o(exact.s)+'" data-ctx="synergy" data-synergy-name="'+o(synergy.name)+
@@ -13834,8 +13836,8 @@ function magicPreviewGroups(cards,all=false){
   let index=0;
   return heading+magicPreviewPresentationGroups(page.rows).map(({id,title,rows,release})=>
     '<section class="magic-group magic-preview-group" data-magic-feed-group="'+o(id)+'"><div class="magic-preview-group-heading"><h3>'+o(title)+'</h3>'+
-    magicReleaseDate(release,"Release")+'</div><ul class="directory-results magic-preview-results '+(list?"directory-list":"directory-grid")+'" data-release-group="previews">'+
-    rows.map(card=>directoryCard(card,list,De(card,decks),index++,null,false,{magicPreview:true})).join("")+'</ul></section>').join("")+
+    magicReleaseDate(release,"Release")+'</div><ul class="directory-results magic-preview-results '+(list?"directory-list":"directory-grid directory-caption-grid")+'" data-release-group="previews">'+
+    rows.map(card=>directoryCard(card,list,De(card,decks),index++,null,false,{magicPreview:true,alignCaptions:!list})).join("")+'</ul></section>').join("")+
     (all?magicFeedPager(page):"");
 }
 I["magic-preview-layout"]=function({v}){

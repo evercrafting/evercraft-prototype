@@ -4650,7 +4650,7 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 :is(.ec-card-grid,#listmain[data-decklist-layout=grid] #decklist-results :is(.grid,.tk-grid),
     .directory-results.directory-grid,.adder[data-ad-layout=grid] .ad-res .srl){
   grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:var(--ec-card-grid-gap);
+  gap:var(--ec-card-grid-row-gap,var(--ec-card-grid-gap)) var(--ec-card-grid-gap);
   inline-size:100%;max-inline-size:var(--ec-card-grid-width);
   margin-inline:auto;box-sizing:border-box;
 }
@@ -4797,4 +4797,30 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   #dock .cap.tabs :is(a,button)[aria-current="page"]{color:Highlight}
   #dock .cap.tabs :is(a,button) .ec-icon{color:inherit}
   #dock .cap.tabs :is(a,button)[aria-current="page"] .ec-icon{color:Highlight}
+}
+
+/* Shared Directory tile captions. Only the grouped previews opt into the
+   aligned layout; lists and price-led tiles preserve their own density. */
+.directory-card-edition{display:grid;min-width:0;max-width:100%}
+@supports(grid-template-rows:subgrid){
+  .magic-screen .magic-preview-results.directory-caption-grid{--ec-card-grid-row-gap:0px}
+  .magic-screen .magic-preview-results.directory-caption-grid>.fitem-row{
+    display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span 5;gap:0;
+  }
+  .directory-caption-grid>.fitem-row::after{
+    content:"";grid-column:1;grid-row:5;block-size:var(--ec-card-grid-gap);pointer-events:none;
+  }
+  .magic-screen .magic-preview-results.directory-caption-grid>.fitem-row>.directory-card{
+    display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;
+    grid-row:1 / 5;grid-column:1;gap:0;align-items:start;
+  }
+  .directory-caption-grid .directory-card-art{grid-row:1}
+  .directory-caption-grid .directory-card-name{
+    grid-row:2;margin-block-start:5px;white-space:normal;overflow-wrap:anywhere;
+  }
+  .directory-caption-grid .directory-card-name>b{
+    display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .directory-caption-grid .directory-card-edition{grid-row:3;margin-block-start:3px}
+  .directory-caption-grid .card-fit-line{grid-row:4;margin-block-start:3px}
 }
