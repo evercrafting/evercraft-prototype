@@ -2550,3 +2550,7 @@ Show the publisher’s calendar date without changing saved delivery/read state 
 ## Per-tab navigation and scroll visits (#505)
 
 Keep the shared viewer, export modal, native edge behavior and deck session intact. Verify overlay-first Back, bounded visits, exact scroll state and same-profile offline rollback.
+
+## Shared iconography (#506)
+
+Keep the navigation layout, existing controls, card and Magic symbols, access settings, and familiar semantic colors intact. Verify SVG optical weight, hit sizes, reduced motion and exact worker rollback.

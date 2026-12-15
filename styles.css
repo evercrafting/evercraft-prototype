@@ -1612,7 +1612,7 @@ html:has(.adder){overscroll-behavior-x:none}
 .notify-bell:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
 html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
 
-.notify-dot{position:absolute;right:7px;top:6px;width:8px;height:8px;border-radius:50%;background:#60a5fa;box-shadow:0 0 0 2px var(--bg)}
+.notify-dot{position:absolute;right:7px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--ec-state-info,#80b3e4);box-shadow:0 0 0 2px var(--bg)}
 .sheet.notification-sheet{
   inset:0;
   max-width:none;
@@ -4831,4 +4831,40 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .deck-export-actions .btn:not(.ec-action--primary){background:#252529;border-color:#ffffff20}
 @media(prefers-reduced-transparency:reduce){
   .sheet:is(.deck-options-sheet,.deck-export-sheet){background:#222225}
+}
+
+/* Core action glyphs share the existing vector canvas. Brand, mana, printed
+   symbols and the staged Social surface are intentionally outside this family. */
+:root{--ec-icon-primary:24px;--ec-icon-secondary:20px;--ec-icon-stroke:1.85;--ec-icon-press:180ms}
+.ec-icon{flex-shrink:0}
+:is(.bar,.drawer) .ib>.ec-icon,
+.dr-nav :is(a,button)>.ec-icon:first-child,
+:is(.deck-create,.pin-tag,.printbtn,.chip,.tools-tile-icon,.explore-destination-icon)>.ec-icon,
+#dock .ec-icon{stroke-width:var(--ec-icon-stroke)}
+:is(.directory-layout button,.directory-filter-button,.settings-row,.notify-bell,.deck-scan-trigger,.tools-tile-icon)>.ec-icon{
+  width:var(--ec-icon-secondary);height:var(--ec-icon-secondary)
+}
+.settings-row:has(>.ec-icon:first-child){justify-content:flex-start;gap:12px;min-height:44px}
+.settings-row>.ec-icon:first-child{color:var(--action-icon)}
+.settings-row:has(>.ec-icon:first-child)>span{flex:1;min-width:0}
+.settings-row>.ec-icon:last-child{width:18px;height:18px;color:var(--nav-icon)}
+#dock .cap.tabs :is(a,button){min-width:44px}
+#dock .cap.tabs a>.ec-icon,.explore-glyph{width:var(--ec-icon-primary);height:var(--ec-icon-primary)}
+#dock .cap.tabs :is(a,button){color:var(--nav-icon)}
+#dock .cap.tabs :is(a,button) .ec-icon{color:var(--nav-icon)}
+#dock .cap.tabs :is(a,button)[aria-current="page"] .ec-icon{color:var(--nav-icon-selected)}
+#dock .cap.tabs :is(a,button)[aria-current="page"]{color:var(--nav-icon-selected)}
+/* Animate only the SVG color/opacity; sizing, bar material and position stay fixed.
+   Don't override Explore's existing two-glyph open/close animation. */
+#dock .cap.tabs :is(a,button) .ec-icon{transition:color var(--ec-icon-press) ease,opacity var(--ec-icon-press) ease}
+#dock .cap.tabs :is(a,button):active .ec-icon{opacity:.78}
+#dock .cap.tabs .explore-toggle .explore-glyph svg+svg{opacity:0}
+@media(prefers-reduced-motion:reduce){
+  #dock .cap.tabs :is(a,button) .ec-icon{transition:none}
+}
+@media(forced-colors:active){
+  #dock .cap.tabs :is(a,button){color:ButtonText}
+  #dock .cap.tabs :is(a,button)[aria-current="page"]{color:Highlight}
+  #dock .cap.tabs :is(a,button) .ec-icon{color:inherit}
+  #dock .cap.tabs :is(a,button)[aria-current="page"] .ec-icon{color:Highlight}
 }
