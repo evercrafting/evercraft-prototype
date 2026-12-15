@@ -4318,9 +4318,10 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .cdsheet .card-art-inspect{position:absolute;inset:0;width:100%;border:0;border-radius:inherit;background:none;cursor:zoom-in}
 .cdsheet #cdimg:not(:has(img)) .card-art-inspect{display:none}
 .cdsheet .card-art-inspect:focus-visible{outline:2px solid currentColor;outline-offset:3px}
-.card-release-info.directory-preview-notice{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;margin-block:8px}
-.card-release-info.directory-preview-notice>div{display:grid;gap:2px;flex:1 1 90px;min-width:0}
-.card-release-info .card-release-toggle{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 10px;font-size:13px;white-space:nowrap;background:var(--deck-action-surface,#282c30);border:1px solid #3c4147;border-radius:12px;color:var(--text);font-weight:550}
+.cdsheet #card-release-info:empty{display:none}
+.card-release-info.directory-preview-notice{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 6px;margin-block:4px 0}
+.card-release-info.directory-preview-notice>div{display:grid;gap:2px;flex:1 1 63px;min-width:0;overflow-wrap:anywhere}
+.card-release-info .card-release-toggle{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;max-inline-size:100%;padding:0 6px;font-size:12px;line-height:1.2;text-align:center;background:var(--deck-action-surface,#282c30);border:1px solid #3c4147;border-radius:9px}
 .card-release-info .card-release-toggle span{color:inherit}
 .card-release-info .card-release-toggle svg{width:15px;height:15px}
 .card-release-info .card-release-toggle[aria-pressed="true"]{color:#a8d5c0;background:#25332f;border-color:#425c51}
@@ -4616,8 +4617,8 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .lb .lb-flip.card-face-control{top:auto;bottom:calc(12px + var(--sab))}
 .lb .lb-status:not([hidden]){bottom:calc(66px + var(--sab))}
 
-/* Discovery, releases, add/search and scanner use one existing detail sheet.
-   Buying, release notes and variable actions get a separate reading space. */
+/* Discovery, releases, add/search and scanner share one detail sheet.
+   Pricing is fixed; release reminders sit with their date before pricing. */
 .cdsheet #cdimg{aspect-ratio:488 / 680}
 .cdsheet #cdimg:not(:has(img)){display:grid;place-items:center}
 .cdsheet .cd-meta.card-detail-panel .tl2{

@@ -1,3 +1,7 @@
+## Restore the compact card-detail reminder beside its release date
+
+Local candidate based on exact Pages `c1a0ab06cd7e02f0ba3f79f49fe8628e56f4db1e`. The existing reminder and official release date/source now share a compact row above price rather than inside the scrollable actions area below it. The action retains its 44px minimum, exact preview identity and save confirmation. If exact-print hydration redraws the same reminder, it retains keyboard focus; a different/unsupported printing cannot inherit that focus. No grid bells or fullscreen viewer changes. The release fixture exercises price hydration, exact collector number, failed save, keyboard activation and fullscreen return. No production promotion implied.
+
 ## Commander Discovery: mechanical evidence
 
 High Potential and Hidden Gems use Oracle-supported build-around evidence, not card popularity, price, rarity, or estimated official bracket. Existing builds, mainboard cards and dismissed entries are excluded only from proactive discovery. Direct search, exact printings, New, All, and eligibility remain available. Explicit Home entry clears incompatible temporary Commander-only filters. Popular and Trending remain absent without authorized commander usage data.
