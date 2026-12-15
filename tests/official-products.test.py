@@ -9,6 +9,20 @@ spec.loader.exec_module(products)
 WIZARDS = products.ORIGIN + "/en/news/announcements/"
 EMPTY = {"precons": [], "sl": []}
 
+DOOM = WIZARDS + "secret-lair-announces-doomsdrop"
+DOOM_STORE = "https://secretlair.wizards.com/us/#doomsdrop"
+DOOM_ID = "secret_lair:doomsdrop"
+DOOM_TEASER = {"id": DOOM_ID, "title": "Doomsdrop", "status": "announced",
+               "url": DOOM_STORE, "source": "https://secretlair.wizards.com/us/", "start": None}
+DOOM_MARKUP = """
+<title>Secret Lair Announces: Doomsdrop</title><div id="article-body">
+<p>This group arrives in the Secret Lair storefront on December 16, 2026.</p>
+<p><a href="https://secretlair.wizards.com/us/">Official store</a></p>
+<h2>Secret Lair x Marvel: The Will of Doom</h2><ul><li>1x Command Tower</li></ul>
+<h2>Secret Lair x Marvel: Bound by Fate</h2><ul><li>1x Wrath of God</li></ul>
+<h2>Secret Lair x Marvel: Squirrel Girl</h2><ul><li>1x Sol Ring</li></ul></main>
+"""
+
 
 class OfficialProductTest(unittest.TestCase):
     def test_discovery_requires_an_official_english_article(self):
@@ -47,6 +61,32 @@ class OfficialProductTest(unittest.TestCase):
         self.assertEqual(timed[0]["start"],"2027-02-05T09:00:00-08:00")
         _, pending = products.parse_product_page(markup.replace("2027.","2027 at 9:00 a.m."),url,EMPTY)
         self.assertEqual(pending[0]["start"],"2027-02-05")
+
+    def test_doomsdrop_schedule_updates_the_existing_saved_id_without_splitting_or_guessing(self):
+        known = {"precons": [], "sl": [DOOM_TEASER]}
+        _, lairs = products.parse_product_page(DOOM_MARKUP, DOOM, known)
+        self.assertEqual(lairs, [{"id":DOOM_ID,"title":"Doomsdrop","status":"announced",
+                                 "url":DOOM_STORE,"source":DOOM,"updateSource":DOOM,"start":"2026-12-16"}])
+        amended = DOOM_MARKUP.replace("December 16, 2026.", "December 16, 2026 at 9:00 a.m. PT.")
+        _, later = products.parse_product_page(amended, DOOM, known)
+        self.assertEqual(later[0]["start"], "2026-12-16T09:00:00-08:00")
+        no_zone = amended.replace("a.m. PT.", "a.m.")
+        self.assertEqual(products.parse_product_page(no_zone, DOOM, known)[1][0]["start"], "2026-12-16")
+        contradictory = DOOM_MARKUP.replace('<p><a', '<p>Sale begins on December 17, 2026.</p><p><a')
+        self.assertEqual(products.parse_product_page(contradictory, DOOM, known)[1], [])
+        missing = DOOM_MARKUP.replace("arrives in the Secret Lair storefront on", "is discussed on")
+        self.assertEqual(products.parse_product_page(missing, DOOM, known)[1], [])
+        dropped = {"precons": [], "sl": [{**DOOM_TEASER,"status":"cancelled"}]}
+        self.assertEqual(products.parse_product_page(DOOM_MARKUP, DOOM, dropped)[1], [])
+
+    def test_doomsdrop_known_teaser_rechecks_exact_article_even_if_index_link_missing(self):
+        requests = []
+        def fetch(url):
+            requests.append(url)
+            return DOOM_MARKUP if url == DOOM else ''
+        snapshot = products.sync({}, fetch=fetch)
+        self.assertIn(DOOM, requests)
+        self.assertEqual([r["id"] for r in snapshot["sl"]], [DOOM_ID])
 
     def test_featured_expansion_keeps_box_and_admits_only_verified_collecting_art(self):
         url = "https://magic.wizards.com/en/news/feature/collecting-ivory-harbor"

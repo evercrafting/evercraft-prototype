@@ -1,34 +1,61 @@
-## #386 — restacked on #383 at 43bca85
+## Local #386 frontend reconciliation on exact Profile #491
 
-Shared pin pagination remains at 3b5e2a0. Separate protected QA and authorization still required.
+Based on Pages `afa5a66b5611bc006b507a253a4d22202494c4eb`. The review-only hub reuses the current Friends/Profile import and both exact official Pages origins. Existing precache paths remain available alongside the additive hub entry. Shared pins, text changes, and persistent reactions stay off; the voice module still has no installed entry point. No backend migration, credentials, release rules, or production flag change. Fixture tests are not protected service acceptance. Await approved #117 pairing that includes the intended schema/contracts and exact candidate checks.
+
+## Keep the address notice out of modal confirmations
+
+On the real #491 Profile route, a first-run address notice could intercept the discoverability confirmation in iPhone-profile WebKit. The notice now yields visually and for input/focus while an app modal is active, then returns normally. No change to the notice, its storage or URLs, the Profile actions, or account security. The production client modules exercised against an entirely synthetic network boundary pass all four privacy combinations, guest/outsider separation, expired-session rejection and a still-valid second session in Pixel-profile Chromium and iPhone-profile WebKit at both app addresses. This is not the separately required protected signed-in receipt.
+
+## Profile and Settings reconcile with current Pages
+
+The existing #491 branch includes live #524 (`c0c5e2823dda943de6fd56ec533464820c6a8739`) without changing the New Printings grid, release caption, reminder, or Discovery behavior. Android-profile Chromium and iPhone-profile WebKit passed Profile including all four switch combinations and failed-save rollback; Settings, Guides, Help & Feedback and Legal & Credits passed. A disposable installed Chromium profile preserved decks and preferences through exact offline candidate and rollback transitions. The protected signed-in Profile capability receipt is still required for the exact paired client/service revision. Keep auto-merge off; neither browser fixtures nor lane-smoke runs meet this requirement.
+
+## Keep list-row dividers and padding out of the New Printings grid
+
+Based on exact #523 Pages squash `13be98fccee41506949d256f3659fefe434b2020`. New Releases → New Printings Grid uses only shared gutters, no longer inheriting the generic list row’s 5px padding above/below and its 1px divider. Exact art, printing, price, finish, full title and existing List/Directory controls remain. Virtual mobile fixtures check normal entry, larger text, a partial row and exact viewer behavior. No release implied.
+
+## Align matched release captions and remove the grouped Preview fill
+
+Local follow-up to #520 based on the exact #522 Pages squash. Matched-release Grid reuses caption tracks and a separate price row. Grouped previews paint on the existing page instead of a separate rectangle behind incomplete rows; wrapping, spacing, artwork, exact pricing/printing and all List layouts remain. Scoped mobile fixtures and same-profile installed rollback are separate release evidence. Do not promote before the prior exact canonical Pages readback.
+
+## Restore the compact card-detail reminder beside its release date
+
+Local candidate based on exact Pages `c1a0ab06cd7e02f0ba3f79f49fe8628e56f4db1e`. The existing reminder and official release date/source now share a compact row above price rather than inside the scrollable actions area below it. The action retains its 44px minimum, exact preview identity and save confirmation. If exact-print hydration redraws the same reminder, it retains keyboard focus; a different/unsupported printing cannot inherit that focus. No grid bells or fullscreen viewer changes. The release fixture exercises price hydration, exact collector number, failed save, keyboard activation and fullscreen return. No production promotion implied.
+
+## Commander Discovery: mechanical evidence
+
+High Potential and Hidden Gems use Oracle-supported build-around evidence, not card popularity, price, rarity, or estimated official bracket. Existing builds, mainboard cards and dismissed entries are excluded only from proactive discovery. Direct search, exact printings, New, All, and eligibility remain available. Explicit Home entry clears incompatible temporary Commander-only filters. Popular and Trending remain absent without authorized commander usage data.
+
+Verify both mobile browser engines, exact offline worker update/rollback, and current production independently. Preserve shared Card Previews caption alignment and deck data.
+
+## Align whole card tiles in grouped New Releases previews
+
+Candidate based on `a981e8f0ad421b7e6b7a97c2670f5698e7ba5c0f`. Exact art frames and range stay unchanged. Grouped Grid previews opt into shared caption tracks, so a missing/long printing label can no longer change the starting point of neighboring fit captions. Empty fit tracks collapse per visual row; two-line card names, optional match count, full reader details, existing List and other grid density remain. The browser fixture renders the actual Card Previews route with known prints, a long DFC, mixed fit and edition data, a partial row and larger text. Protect Profile and Social ordering; no production release implied.
+## Keep state colors functional and consistent
+
+Profile and Settings reuse the existing quiet inbox blue (`#80B3E4`) for enabled switches, selected preferences, unread markers and informational indicators. Home’s Last Opened dot is derived from each deck’s artwork; it is not a fixed color donor and its artwork-specific brush remains unchanged. Confirmed outcomes and active release indicators reuse the existing `#4CC99A` release green; errors and pending states never imply success. Graphite inactivity, ivory switch thumbs, dark thumb separation, full-size touch targets, native focus and reduced motion are preserved. No Magic mana, Social presence, brand, score or account permission changes. This continues the existing Profile/Settings refinement. Protected account acceptance is still separate from virtual checks.
+
+## Profile, Settings, Support & Resources polish
+
+`work/profile-settings-polish` is a Pages presentation change against exact #489. Finite acceptance: (1) owner profile identity/artwork, editor and accurate privacy; (2) compact seven-group Settings index and functional subpages; (3) one graphite/ivory preference switch, native labels, 200 ms motion/reduced motion; (4) existing account/delete flow and explicit verified notification saves plus separate browser-reported permission; (5) stored deck budget radios and combo preference; (6) artwork-only cache action, actual device export, honest sync/recovery limits; (7) expandable official bracket reference and six-category guide checked against the active analyzer; (8) searchable support with local screenshot previews, removal, minimized diagnostics and receipt-verified retry; (9) original Terms and Privacy commitments, artist credits and existing EverCraft wordmark in About; (10) virtual phone, security, protected account/privacy, exact shell + worker upgrade/rollback, covered device gaps and live evidence.
+
+Existing Sign In, Social, Analyzer and Recovery ownership is unchanged. The shipped appearance remains dark and respects system motion. No unsupported session/device controls, new Social visibility settings, automatic deck sync/restore, legal text changes, broader access, or new service. The separate dated #237 account capability hold is not superseded. This assignment does not enable unfinished capabilities and no simulated signed-in fixture substitutes for an authorized protected live receipt.
+
+## Polish owner Profile and use one native preference switch
+
+`work/profile-settings-polish` opens up the owner Profile, preserves exact account artwork and crop, and shows privacy only from a verified self response. Edit art uses full-surface native button targets. The editor groups Identity and Privacy, expands the Bio, and protects dirty drafts. The shared graphite/ivory checkbox switch is used for existing Profile and Settings preferences, never for one-time upload, sharing, or deletion actions. Making a verified-private profile discoverable uses an existing shell sheet before Save; cancellation remains private. Server-backed preferences keep their established auth and confirmation paths and read back the saved state. Existing account deletion confirmation is presented in the shared sheet without changing consent or privileges. About & Credits preserves the earlier disclosure content. Verify browser fixtures, exact asset/worker rollback, protected privacy and account acceptance, and branch reviews before release. No schema, Social service code, storage policy or scopes changed.
+
+## Unframe the read-only owner Profile
+
+The local owner Profile presents the existing undimmed banner and overlapping avatar without the old outer card; the compact Edit Profile link sits beside the avatar. Display name, verified username, bio, and an optional Private profile indicator have separate readable roles. The badge reads only the explicit private state from the existing verified same-account response, and clears on unavailable/public/signed-out states. No profile storage, account permissions, public/social routes, media actions, or editor layout change. No new request is issued for the badge. Preserve banner source/crop and reduced-motion media handling, then verify both virtual mobile engines and the exact serialized Pages assets before release.
+
+## Keep Directory category navigation open
+
+`work/directory-open-category-rails` removes the surrounding frame, background, shadow and outline from the three existing Directory selectors. The active selection still uses the exact reserved graphite material of New Releases. Retain the original effective padding to keep the header, search, filters and artwork stationary while switching. This is CSS-only; the card-matching count and interaction logic are untouched. Verify both mobile profile rails, real rendered re-entry, integrity, rollback and required Pages review before release.
 
 ## #383 — Pages baseline after the marker drill
 
 Pages reported 73d33a3dbe84117951b99652d99359adca4be1cb built. The production marker and all 102 prior shell paths checked out. Inherited release tools, workflows and marker unchanged from main. Presentation remains b6df730. Verify the fresh independent review and separate Social intake on #44 before integration. No protected service change or rollout.
-
-## #386 — shared pin history across concurrent unpins
-
-On af95922, More pins lost keyboard position and an unpin across pages left a removed message while skipping a surviving one. Check the extra boundary row, retry the visible prefix once if it moves, and clear the shared history on repeated mismatch. Move focus to the first new preview only while the paging button still has focus. Personal pins are unchanged.
-
-EVERCRAFT_PINS_FIXTURE=1 with EVERCRAFT_PIN_PAGING=1 and EVERCRAFT_PIN_DRIFT unset, 1 or repeat passed for both chats in mobile Chromium and WebKit. Inspected recordings and frames. Four disposable loopback Auth identities with #117 verified 42 unique pins after the creator removed one of 43 between reads, focus, jump to the unloaded original and participant unpin confirmed by the creator. Denial checks, older actions, history focus, 61 regressions, Home Screen security, cache misses and #383 upgrade and rollback passed. Repeat with the protected service and installed devices. Existing intake holds and flags unchanged.
-
-## #386 — clear old notices and release conversation audio on backgrounding
-
-EVERCRAFT_ALERT_LIFETIME=1 in tests/installed-group-dm.browser.cjs reproduced a stale “New message” on reopening details, an open audio context after hiding the page and no audio unlock on manual unmute in both chats on a5d3ebd. The shared controller now clears the notice at close, releases audio on hide and pagehide, and uses unmute or the next foreground gesture to silently enable sound when selected.
-
-Compared recorded frames in mobile Chromium and WebKit. All four cases passed, including one audio context across two return gestures and no additional chime. Visibility and pagehide were simulated. Cross-tab mute, storage denial, mute expiry, 320 px focus, 61 regressions, both Home Screen security runs, cache misses and #383 upgrade and rollback passed. Verify actual audio interruption and app switching on hardware. Preferences remain local. Infrastructure owns protected pairing and independent intake. No service or flag change.
-
-## #386 — isolate voice recording from other notes in the same document
-
-An existing player could restart while another note was recording. The isolated client now reserves the microphone before permission resolves, pauses other playback and disables competing play and record controls until release. Cancel and microphone interruption restore availability without starting audio or sending. Browser recordings showed one competing source before and zero after in Chromium with generated sound. The WebKit build lacks MediaRecorder, so only generated PCM playback and seeking were exercised there. Both engines passed the 320 and 390 px geometry checks, Home Screen security and the regression run passed 61 checks.
-
-No installed import, cached shell change, transport or service activation. Infrastructure still owns protected media authorization and paired QA. Verify interruption, permission and codec behavior on hardware before accepting voice.
-
-## #386 — public link previews and group URL layout
-
-Only the two exact public Card Directory and Commander Discovery routes get fixed local summaries. No destination requests or account lookups. The group sender rule hid preview titles and WebKit could squeeze bare URLs into one character per line. The preview now owns its title and shares one column with the message. EVERCRAFT_LINK_PREVIEWS=discovery and =1 cover public routes and cached print art in direct and group timelines and galleries.
-
-Compared recordings and frames in mobile WebKit and Chromium. The group URL measured 304 × 57 CSS px and the preview stayed below. Both engines passed sender and recipient checks using #117 loopback Auth with four disposable identities, membership denial, 61 regressions overall, Home Screen security and #383 upgrade and rollback. Protected pairing and device checks remain open. No flags changed. Existing independent intake and release holds still apply.
 
 ## #383 and #386 — preserve matching choices while typing in emoji search
 
@@ -36,47 +63,11 @@ EVERCRAFT_PICKER_SEARCH=1 in tests/installed-group-dm.browser.cjs checks both ch
 
 Keep emoji-conversation.mjs identical across both candidates. The rollback guard caught a byte change when only the upper branch had the fix. No service or flag changes. Next verify native keyboard, glyphs and WebKit animation timing on hardware. Existing independent authorization, intake and protected pairing requirements remain open.
 
-## #386 — preserve group read progress when acknowledgements lag
-
-On 39c3d61 a delayed first receipt lost further reading on Continue reading (Chromium plain and WebKit with picker). Group reads now serialize the highest contiguous visible position and defer follow-up while covered, hidden or in pin history. A new page still needs fresh reading intent. EVERCRAFT_SLOW_READ=plain or covered in installed-group-dm.browser.cjs exercises the race. Both modes on virtual Pixel 7 Chromium and iPhone 13 WebKit sent 135 then 179, never 181, with the new page still at the top. Inspected comparison frames. Overlay and access-loss checks passed, as did 60 regressions, Home Screen security and offline rollback drills.
-
-Protected QA still needs paired delayed reads and revocation against the authorized service. Recheck WebKit frame tails and installed hardware. Existing intake and independent authorization holds apply. No service, flag or production change.
-
-## #386 — defer read receipts while the emoji picker or reaction list covers a conversation
-
-On 030644e, both direct and group chats sent read receipts for arrivals hidden behind either dialog. The shared conversation controller now checks all mounted dialogs before resuming the normal visibility checks. The final change keeps the #383 emoji asset byte-identical for cache recovery.
-
-EVERCRAFT_COVERED_READ=1 with EVERCRAFT_REACTION_FIXTURE=1 in tests/installed-group-dm.browser.cjs reproduced all four cases in Chromium and WebKit. Each now sent zero receipts while covered and one after dismissal. Reaction focus, emoji keys, 60 regression checks, Home Screen security, upgrade and rollback passed. Repeat with protected accounts and check WebKit frame tails on hardware. Read receipt preferences and server enforcement remain separate work. No service or flag change.
-
-## #383 and #386 — keyboard access to the emoji grid
+## #383 — keyboard access to the emoji grid
 
 The first 84 choices previously required individual Tab stops, and Down in search did not enter results. One grid Tab stop now follows the focused emoji. Arrow keys navigate adjacent cells and pages, Up returns from the first row to search and Enter uses the same choice as touch. Keyboard focus uses the existing monochrome focus style.
 
-EVERCRAFT_EMOJI_KEYS=1 and EVERCRAFT_TONE_POSITION=1 in tests/installed-group-dm.browser.cjs passed on direct and group chats in mobile Chromium and WebKit. 51 checks on #383, 60 on #386, both Home Screen security runs, upgrade and rollback passed. Verify hardware keyboard, assistive navigation and OS glyph coverage on the installed app. Keep protected settings unchanged and separate intake holds in place.
-
-## #386 — dismiss private previews on direct message access denial
-
-On 9391742 both virtual mobile engines left the search dialog, thread and composer mounted when a read receipt or text send returned 404. Use the existing restricted conversation cleanup on denied receipts and missing text destinations. Keep media errors separate, retry transient reads and ignore responses from closed views.
-
-EVERCRAFT_DENY_DM=1 in tests/installed-group-dm.browser.cjs reproduced three retained surfaces per case before and zero after in Chromium and WebKit. Group denial, the full two-client fixture with reactions, revisions and shared pins, 60 regression checks, Home Screen security, upgrade and rollback passed. Recorded WebKit frame tails remain high. Repeat with protected disposable participants and measure on devices. No service, flag or release changes. Separate intake holds remain.
-
-## #386 — dismiss group history on a denied read receipt
-
-On 56a4e03, Chromium and WebKit kept the search dialog, thread and composer mounted when the group read cursor was denied during a history lookup. Treat authorization denials like other group access failures. Cancel the active view and forget its private draft, queue and position. Other failures remain retryable. An unavailable cursor can also refer to a blocked message, so the app returns to the fresh group list without assuming why it was denied.
-
-EVERCRAFT_REVOKE_MARK=1 in tests/installed-group-dm.browser.cjs reproduced three retained surfaces before and zero after, with clean re-entry in both mobile engines. Send during search, queued read, 60 regressions, Home Screen security and offline recovery passed. Check frame timing on hardware and repeat removal with protected accounts after paired QA authorization. No service or flag change. Keep the separate intake holds.
-
-## #386 — keep a group history jump active while a send completes
-
-Chromium on 0b4d347 incorrectly showed “Message changed or unavailable” when a send acknowledgement interrupted navigation to an older search result. Preserve the authorized lookup and clear any transient confirmation covering the selected message. Keep the original access and content checks.
-
-EVERCRAFT_SEND_JUMP=1 in tests/installed-group-dm.browser.cjs passed in mobile Chromium and WebKit. Message 101 remained visible, and returning restored the conversation with one copy of 230. Repeat with protected accounts and membership changes when paired QA is available. Separate intake still applies to #383 and #386. No service or flag changes.
-
-## #386 — sending while reading earlier group messages
-
-With 65 unread messages, 12 successful sends filled the queue because their server sequences were beyond the first 40 displayed messages. Release confirmed rows beyond a historical window on acknowledgement and briefly confirm delivery. Keep pending and failed rows, the queue limit, server ordering and the reader's position.
-
-Chromium reproduced the blocked 13th send on 1181e91. Chromium and WebKit passed EVERCRAFT_UNREAD_SEND=1 in tests/installed-group-dm.browser.cjs with all 13 replies displayed once after continuing, no scroll drift or automatic read advancement when sending. Rejoin, queued reads, Home Screen security, cache rollback and 60 regression checks passed locally. Repeat with protected accounts after infrastructure clears paired QA. Keep #383 and #386 intake holds and #117 service gates unchanged.
+EVERCRAFT_EMOJI_KEYS=1 and EVERCRAFT_TONE_POSITION=1 in tests/installed-group-dm.browser.cjs passed on direct and group chats in mobile Chromium and WebKit. 51 checks, both Home Screen security runs, upgrade and rollback passed on #383. Verify hardware keyboard, assistive navigation and OS glyph coverage on the installed app. Keep protected settings unchanged and separate intake holds in place.
 
 ## #383 and #386 — retain the emoji grid when changing skin tone
 
@@ -84,51 +75,11 @@ The picker updates tone variants in place, preserving loaded pages, the selected
 
 Chromium reproduced the reset in both chats. Chromium and WebKit passed EVERCRAFT_TONE_POSITION=1 in tests/installed-group-dm.browser.cjs with zero scroll drift in both chats, plus both Home Screen security runs. Check native glyph fallback and touch on hardware. Keep the separate intake and protected service requirements under Release Desk 7694912417.
 
-## #386 — shared device nickname editor and pin action dismissal
-
-The nickname page now opens with the saved value after Back, supports Enter outside text composition, keeps failed edits for retry and offers explicit removal. Other tabs update the chat title without replacing an active draft. A conflicting save warns before replacing the newer value. This is a private device alias, separate from the shared group name. The full journey also exposed an unnecessary Unpin label change in a closing action menu. Only external pin changes now refresh that open action.
-
-Chromium reproduced the canceled draft in both chats on c4cca8e. Both Chromium and WebKit passed EVERCRAFT_NICKNAME=1 and the full installed journey in tests/installed-group-dm.browser.cjs, 60 regression checks passed, and Home Screen security, cache recovery and #383 rollback passed. Recheck real keyboards, device switching, protected pairing and separate intake per Release Desk 7694912417.
-
-## #386 — keep private pins consistent across tabs and failed writes
-
-Previously a failed personal unpin removed the visible item while leaving it saved. Direct and group chats now retain the confirmed list on a failed write, show a retry in message actions or an error in history, and refresh private pins from other tabs. Each edit applies the selected action to the latest stored list. No personal identifiers are sent to the shared pin service.
-
-Chromium reproduced the mismatch on f2c9777. On Chromium and WebKit, tests/installed-group-dm.browser.cjs passed with EVERCRAFT_PERSONAL_PINS=1, EVERCRAFT_PIN_STORAGE=1 and EVERCRAFT_PINS_FIXTURE=1. Both engines passed the separate deep shared pin fixture, 60 regressions passed, and Home Screen security, cache recovery and #383 rollback checks passed. These are local fixtures. Protected pairing, hardware and separate intake remain open per Release Desk 7694912417.
-
-## #386 — preserve chat mutes during storage errors
-
-A failed preference read could silently replace an indefinite mute and saved sound choice with defaults on the next edit. Direct and group settings now reject that edit, preserve the stored values and show the existing error. Muting or switching off sound releases the chat audio context, including when another tab changes the mute. Muted settings taps no longer reopen audio.
-
-Chromium reproduced both failures on 513354c. Chromium and WebKit passed EVERCRAFT_ALERT_STORAGE=1 and EVERCRAFT_MUTE_RESUME=1 in tests/installed-group-dm.browser.cjs, including a real second tab on the intercepted origin. Sixty regressions, both Home Screen security profiles, cache recovery and #383 upgrade and rollback drills passed. These are local preferences only. Protected pairing, system delivery, hardware and separate release intake remain open per Release Desk 7694912417.
-
-## #386 — open dense link galleries in smaller batches
-
-In both direct and group details, the Links gallery initially mounts 30 cards. More links reuses the existing rows and brings the first new View message action into view. It does not focus or fetch the external URL. Switching categories or choosing another group history page resets the batch size.
-
-Chromium and WebKit with EVERCRAFT_LINK_BATCH=1 in tests/installed-group-dm.browser.cjs measured 270 initial gallery descendants instead of 576 for 64 links. Both engines reached all 64 destinations without a preview request and opened the original message. EVERCRAFT_LINK_PREVIEWS=1 passed with cached catalogue artwork. Sixty regressions, both Home Screen security profiles, cache recovery and the #383 upgrade and rollback drills passed. Protected pairing, device checks and separate intake remain open per Release Desk 7694912417.
-
-## #386 — recover a stalled voice preview
-
-In the isolated voice module, a pending decoder previously left the composer on Preparing audio indefinitely. Retry now reuses the in-memory clip after a ten-second timeout without reopening the microphone. Late decoding cannot add a second preview. A playback resume pending for five seconds now requires a fresh tap and cannot start audio later on its own.
-
-The generated-tone Chromium test reproduced the stall and verified recovery. Both Chromium and WebKit passed playback retry, seeking, interruption and sizing in tests/voice-note.browser.cjs. This WebKit build supports PCM playback only in the harness. Sixty regressions and both Home Screen security runs passed. No installed imports, flags or transport changes. Keep device consent, codecs, protected transport and separate intake open per Release Desk 7694912417.
-
-## #386 — resolve older shared pins before offering a change
-
-Previously, a message pinned outside the first 40 items offered Pin for everyone again. In both chats the message menu now checks older pages through the existing authorized read route. It leaves the displayed history and polling depth unchanged. After three extra pages the user can continue the lookup. Closed menus and superseded or denied reads cannot apply a result. Personal pins and release flags are unchanged.
-
-Chromium and WebKit passed EVERCRAFT_PINS_FIXTURE=1 EVERCRAFT_DEEP_PIN=1 with tests/installed-group-dm.browser.cjs, plus tests/shared-pin-refresh.browser.cjs for delayed, denied and multi-page results. Sixty regression checks, both engine security runs and the #383 upgrade and rollback drills passed. A local signed-in Chromium pairing confirmed the 43rd unpin from the sender's account in each chat type. Keep the independent review, #117 protected pairing and hardware checks open per Release Desk 7694912417.
-
 ## #383 and #386 — keep the reaction list stable during synchronization
 
 The shared dialog now keeps each participant's row while their reaction is visible. Remote changes preserve the focused Remove control and use the current symbol. If the current user's reaction disappears, focus returns to Done. Closing or losing access clears the participant rows.
 
 Chromium and WebKit passed both phone journeys with EVERCRAFT_REACTION_FIXTURE=1 EVERCRAFT_REACTION_FOCUS=1 in tests/installed-group-dm.browser.cjs. The isolated tests/reaction-refresh.browser.cjs measured zero dialog mutations during 100 equivalent refreshes per conversation type and engine. Both Home Screen security profiles passed. Repeat on hardware and through authorized paired QA. Preserve the separate intake, service and release holds in Release Desk 7694912417.
-
-## Local voice review on #386 and the #489 rehearsal
-
-The isolated player now stops at the end of a waveform, stops private playback on audio suspension and cancels a pending scrub when switching notes. tests/voice-note.browser.cjs passed Chromium generated MP4 recording and WebKit generated PCM playback at 320 and 390 CSS pixels. No installed import or new service. Keep microphone and transport gates closed pending protected admission, revocation, real iOS codec and paired QA.
 
 ## Local #489 rehearsal and message action shortcuts
 
@@ -142,45 +93,17 @@ Reconciled for Release Desk 7691753245. Keep every published script and styleshe
 
 Reconciled for Release Desk 7691753245. Keep every published script and stylesheet pin. Verify the shell and additive rollback on both branches. The inherited app identifier exceeds the 2048-character diagnostics limit. Resolve independently before publication. Preserve the restricted App and authorization holds.
 
-## Keep drafts and sends inside the current membership
-
-On #386, EVERCRAFT_QUEUE_REJOIN=1 in tests/installed-group-dm.browser.cjs reproduced a queued message and draft persisting through lost group access and rejoining. The mobile Chromium and WebKit fixtures now retain them on ordinary back navigation, drop them on access loss and show Waiting for connection offline. Reconnection wakes pending sends in order. Rate-limit waits remain in place. Verify the authorized service and both devices separately. This client does not detect an unseen membership change between successful requests.
-
-## Preview catalogue artwork without contacting a shared site
-
-On #386, exact trusted card links now reuse a public card tile already cached by the installation. Missing artwork uses local initials in the same space. No URL-derived requests or remote metadata. EVERCRAFT_LINK_PREVIEWS=1 passed both direct and group messages and both Links galleries in mobile Chromium and WebKit, including cache pixels, safe navigation and no card requests. Check low-storage fallback and physical-device appearance after a permitted release. The existing protected route and service holds remain.
-
-## Keep long message actions within reach
-
-On #386 the direct and group removal screen now reuses the expandable forward preview. Empty or unchanged edits cannot be saved. EVERCRAFT_TEXT_FIXTURE=1 EVERCRAFT_REVISION_PREVIEW=1 in tests/installed-group-dm.browser.cjs reproduced offscreen removal and enabled invalid edits and verified the correction and cancellation in Chromium and WebKit. Only local fixtures exercised these gated actions. The older #386 cache labels are folded into a SHA256 prefix to keep the worker ID bounded. Recheck authorized paired clients and device behavior after review. Keep the #481 app key and release holds pending shared shell recovery.
-
-## Recover when voice recording cannot stop
-
-On work/social-conversation-state (#386), tests/voice-note.browser.cjs reproduced an uncaught stop exception in Chromium. Both a thrown stop and a missing final event now release the microphone, discard the recording and return to Record without sending. A generated stream passed both faults, cancellation, interruption, preview, seek and retry. Local WebKit had playback only. Verify on real devices and through protected private transport before enabling voice. No activation, push, migration or service change. Coordinate the restricted route through Release Desk 7691168747. Reconcile with the current Pages shell and verify additive rollback before release.
-
 ## Retain the #481 shell and steady artwork
 
 Check diagnostic identifier limits before upgrading, repeat saved deck and rollback verification, and preserve the independent Social review holds.
-
-## Return from message actions directly to the conversation
-
-On #386, Forward, Edit and Remove originate in the timeline. Closing these actions now skips the unrelated details page. Forwarding shows existing usernames when supplied, disables indistinguishable choices and supports retry after a directory error. EVERCRAFT_FORWARD_PREVIEW=1 reproduced identical names and the wrong back destination in direct and group chats. Chromium and WebKit verified the fix, whole text delivery and stable retry identity on intercepted requests. Repeat with authorized participants after independent review. #480 still exceeds both diagnostic bounds. Preserve the existing release holds.
 
 ## Retain the #480 shell and commander credit layout
 
 Check diagnostic identifier limits before upgrading, repeat saved deck and rollback verification, and preserve the independent Social review holds.
 
-## Keep recipients within reach when forwarding long messages
-
-EVERCRAFT_FORWARD_PREVIEW=1 in tests/installed-group-dm.browser.cjs reproduced an offscreen DM destination on Chromium and WebKit. Both now show a three-line expandable preview in direct and group conversations. The intercepted group forward retained the entire text. Device acceptance and authenticated testing remain open. The inherited #479 app build exceeds the diagnostic limit. Keep the exact script URL until the shared shell has a reviewed compact build and rollback path.
-
 ## Retain the #479 shell and Analysis History entry point
 
 Check diagnostic identifier limits before upgrading, repeat saved deck and rollback verification, and preserve the independent Social review holds.
-
-## Keep keyboard focus when paging through group history
-
-On work/social-conversation-state (#386), Search and Links lost focus after Newer and again on Current. The shared pager now keeps the active key target during reads, guards repeated activation, supports cancellation and moves focus to a usable control at a page boundary. EVERCRAFT_HISTORY_FOCUS=1 with tests/installed-group-dm.browser.cjs reproduced both failures and verified visible keyboard focus in Chromium and WebKit. The 65-message fixture kept the current timeline and read cursor unchanged. Verify physical keyboard and paired authorization on the existing release route. No service or review change.
 
 ## Preserve the independent status sampler on #474
 
@@ -198,10 +121,6 @@ Under the opaque Social dialog, the #468 dock moved its blur to .cap-in::before.
 
 Keep the updated overlay and deck readiness changes. Repeat upgrade, rollback, security and motion checks. Social review holds and protected flags remain unchanged.
 
-## Keep conversation search focus through message edits
-
-On work/social-conversation-state (#386), EVERCRAFT_SEARCH_REFRESH=1 reproduced focus loss in direct and group search as results disappeared. Both mobile Chromium and WebKit fixtures now keep the surviving result focused and return to the selected filter on the last removal. Search and gallery use the same keyed ordering. Check authorized cross-device changes and hardware keyboards when paired QA opens. Existing release holds apply.
-
 ## Keep sidebar and Explore overlays on #461
 
 Repeat upgrade, shell and phone checks against #461. Prior Social acceptance and release holds still apply.
@@ -214,10 +133,6 @@ The new primary caption constant exposed a duplicate module evaluation in the VM
 
 Repeat upgrade, shell and phone checks against #464. Prior Social acceptance and release holds still apply.
 
-## Wait for invitation acceptance before editing the test thread
-
-Under load the tap returned before the fixture had seeded group messages. Wait for the group button. Both engines passed direct and group live-link refresh. The WebKit security harness passed unchanged in isolation after a Scryfall fixture error. Only the fixture and handoff changed. Keep the existing authorization hold and verify on devices.
-
 ## Keep pagination direction cues on #463
 
 Repeat upgrade, shell and phone checks against #463. Prior Social acceptance and release holds still apply.
@@ -225,10 +140,6 @@ Repeat upgrade, shell and phone checks against #463. Prior Social acceptance and
 ## Keep browsing controls on #462
 
 Repeat upgrade, shell and phone checks against #462. Prior Social acceptance and release holds still apply.
-
-## Preserve gallery focus while links change
-
-Run EVERCRAFT_LINK_REFRESH=1 with tests/installed-group-dm.browser.cjs. In both chats a refresh removing the first link blurred the second link's source control, and removing the last one lost keyboard focus. Chromium and WebKit now preserve the surviving control and return focus to Links or Back to details when empty. Media and Files use the same ordering logic. Verify signed-in edits and revocation on paired phones when authorized.
 
 ## Isolated cache-miss replay on #460
 
@@ -240,7 +151,7 @@ Keep Explore, Directory, Upgrades and New Releases intact. Verify older notice s
 
 ## Profile handoff to Library on #455
 
-The installed onboarding check still expected Library to be smaller than the updated account name. Verify the approved 30–32 px Library title at weight 680, 15–16 px account name and stacked geometry. Keep exact profile text, privacy writes and sign-out checks. Both Chromium phone profiles passed on #383 and #386. Recheck CI. No published files changed.
+The installed onboarding check still expected Library to be smaller than the updated account name. Verify the approved 30–32 px Library title at weight 680, 15–16 px account name and stacked geometry. Keep exact profile text, privacy writes and sign-out checks. Both Chromium phone profiles passed on #383. Recheck the stack and CI. No published files changed.
 
 ## Keep typography and motion on #455
 
@@ -266,319 +177,101 @@ Preserve all five artwork captions, Library behavior and the new foreground navi
 
 The viewer now measures the thumbnail return from resting geometry while continuing from the actual dragged frame. An interrupted gesture no longer closes the reopened app's viewer. Run EVERCRAFT_VIEWER_RETURN=1 with tests/installed-group-dm.browser.cjs. Chromium and WebKit fixtures kept the viewer open after interruption and upward motion, then returned within 0.001 CSS px on downward dismissal. Repeat on physical devices and with authorized accounts. Release holds and service flags are unchanged.
 
-## Attachment rows and search on #386
-
-Files and Media share a keyed view. Revoking one of two grants used to discard the surviving row, thumbnail and focus. Both intercepted phone engines now retain all three and move focus to Files after final removal. Run EVERCRAFT_FILE_ROWS=1 and EVERCRAFT_SEARCH_CLUSTERS=1 separately with tests/installed-group-dm.browser.cjs. Search matches the shared #449 surface, including fractional physical pixel snapping on WebKit. Repeat on paired accounts and actual hardware once admitted. Keep the independent authorization hold and existing service switches.
-
-## Social on the original New Releases search standard · #386
+## Social on the original New Releases search standard · #383
 
 Preserve #448 artwork, #449 shared search, keyboard focus and the compact diagnostics identifier. Verify rendered search and offline launch on both profiles before release. Existing holds remain.
 
 Home intentionally hides samples. The install test now opens a saved build cloned from the Gisa sample and also checks the original sample across upgrades. All original offline, active worker and exact byte checks remain. The #383 iPhone-size run from #449 passed. Check both profiles and recovery before publication.
 
-## Directory Search compatibility on #386
+## Directory Search compatibility on #383
 
 Retain #447 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
 
-## Home compatibility on #386
+## Home compatibility on #383
 
 Retain #446 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
 
-## Overview compatibility on #386
+## Overview compatibility on #383
 
 Retain #434 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
 
-## Analyzer compatibility on #386
+## Analyzer compatibility on #383
 
 Retain #436 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
 
-## Card grid compatibility on #386
+## Card grid compatibility on #383
 
 Retain #438 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
 
-## Shared search compatibility on #386
+## Shared search compatibility on #383
 
 Retain #444 and its native search field, keyboard focus and touch dismissal. Keep the compact shell identifier. Verify Social search and installed upgrade on both engines before release. Existing authorization holds remain.
 
-Direct and group conversation search uses the same field. The touch Search key dismisses in place. Hardware keyboard users can tab into the field and press Enter to visit the first match. Check both paths and complete emoji highlighting with EVERCRAFT_SEARCH_CLUSTERS=1, including WebKit at 320px.
-
 Search uses one surface. Check inner borders and fill on Friends and Messages with EVERCRAFT_SOCIAL_SEARCH_ONLY=1. The shared field owns the keyboard ring. Preserve the old chat.css cache entry and existing security holds.
 
-## Add Cards compatibility on #386
+## Add Cards compatibility on #383
 
 Retain #439 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
 
-## Decklist control compatibility on #386
+## Decklist control compatibility on #383
 
 Retain #440 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
 
-## Viewer return compatibility on #386
+## Viewer return compatibility on #383
 
 Retain #442 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
 
-## Conversation search highlights on #386
-
-Keep the full grapheme together when highlighting a match inside a family, flag, keycap or modified emoji. A partial match split the family into four faces in WebKit and produced an invisible mark in Chromium. Querying the trailing surrogate avoids a WebKit boundary error. Counting hits beyond the displayed page now skips snippet work.
-
-Run installed-group-dm.browser.cjs with EVERCRAFT_SEARCH_CLUSTERS=1. Direct and group phone fixtures in Chromium and WPE WebKit showed the full, visible matches at 320 px after the fix. Eight focused text tests passed. Hardware and protected acceptance remain open. No release switches changed.
-
-## Directory title compatibility on #386
+## Directory title compatibility on #383
 
 Retain #441 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
 
-## Personal and shared pin history on #386
-
-Continue on work/social-conversation-state above #383. Both histories use the same stable message rows with separate actions. Only identifiers persist for personal pins. Removing a pin now preserves focus on the adjacent control or returns to Back. Leaving history releases the thumbnail elements without revoking the timeline's URLs. A failed shared write cannot reopen a closed sheet. Retry reads the current authorized pins.
-
-Chromium and WPE WebKit phone fixtures reproduced lost focus in direct and group history and two hidden thumbnails before cleanup. Both passed after the fix, including independent removal of a personal pin with the same shared target. Run installed-group-dm.browser.cjs with EVERCRAFT_PERSONAL_PINS=1 alone and with EVERCRAFT_PINS_FIXTURE=1. Also use EVERCRAFT_PIN_MEDIA=1 with the pins fixture. The shared-pin-refresh browser test covers later denial, duplicate taps and dismissed sheets. The 161 focused checks and both security profiles passed. Foreground glass needed isolated reruns. Keep protected switches off, retain the publication hold and require paired authorization, revocation and phone acceptance.
-
-## Secret Lair feed compatibility on #386
+## Secret Lair feed compatibility on #383
 
 Retain #443 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
 
-## Discovery detail compatibility on #386
+## Discovery detail compatibility on #383
 
 Retain #437 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
 
-## New Releases compatibility on #386
+## New Releases compatibility on #383
 
 Retain #435 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
 
-## Voice preview accessibility on #386
-
-The isolated review player previously advanced 0.01 seconds on an arrow press. On Chromium and WPE WebKit it now advances one second, announces elapsed and total duration, and handles Home and End. At 320 and 390 px controls remained aligned with 44 px targets. Generated audio tests covered cancellation, interruption, touch seeking and retry on Chromium. WPE WebKit exercised decoded PCM playback only. Keep the module out of the installed shell until protected transport, review, revocation, paired testing and device acceptance are complete.
-
-## Directory artwork compatibility on #386
+## Directory artwork compatibility on #383
 
 Retain #433 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
 
-## Shared pin pagination on the conversation stack
-
-With the fixture enabled, interleave a message poll with More pins. The newest authorized response now keeps the requested page count and drops any removed targets. Run tests/shared-pin-refresh.browser.cjs on Chromium and WebKit, then repeat the installed journey with EVERCRAFT_PINS_FIXTURE=1. Keep server flags unchanged. Real paired authorization and revocation tests remain open.
-
-## Decklist compatibility on #386
+## Decklist compatibility on #383
 
 Retain #432 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
 
-## Installed diagnostics and the #431 shell on #386
+## Installed diagnostics and the #431 shell on #383
 
 The accumulating worker identifier exceeded the installed diagnostic limit. A short digest now represents the historical labels between chat1 and diagnostics1 in the worker identifier and matching HTML marker. Retain the full app and stylesheet URLs. Run install-update and verify both build values on the phone. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.
 
-## Preserve the #430 Directory recommendations on #386
+## Preserve the #430 Directory recommendations on #383
 
 Keep the New Releases artwork, Directory prices and the matching app URL and integrity entries. Repeat phone upgrades and notification routing before integration. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.
 
-## Mute expiry on #386
-
-At 320 px on Chromium and Linux WebKit the previous 24-hour mute showed only a time and expiry dropped keyboard focus to the document. The direct and group fixtures now show the date, retain the end time across reopening and restore focus to Back to details. Run EVERCRAFT_MUTE_RESUME=1 and repeat on installed devices. Notice preferences remain on this device. Keep protected settings and all release holds unchanged.
-
-## Preserve the #429 release artwork on #386
+## Preserve the #429 release artwork on #383
 
 Keep the New Releases artwork, Directory prices and the matching app URL and integrity entries. Repeat phone upgrades and notification routing before integration. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.
 
-## Preserve the #428 Directory shell on #386
+## Preserve the #428 Directory shell on #383
 
 Keep the compact Directory prices and the matching app URL and integrity entries. Repeat phone upgrades and notification routing before integration. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.
 
-## Pin jump followed by reply on #386
+## Keyboard movement during reply on #427
 
-The selected bubble still had a brightness animation when its parent started moving. Reply now ends that cue first. The recorded paired pin fixture checked zero remaining filters and zero composer drift in Chromium and Linux WebKit. WebKit still crashed on the eighth forced pause and capture under concurrent load. Keep the crash investigation and physical verification open. Preserve all release holds and service flags.
-
-## Catalogue links in conversations and galleries on #386
-
-On 92bd512 a URL in parentheses opened the wrong path and lost its local preview on both surfaces. EVERCRAFT_LINK_PREVIEWS=1 now verifies direct and group destinations, title visibility, set, number, mana value, fit and referrer protection in Chromium and Linux WebKit. All eight combinations and 143 local tests passed. Metadata stays local. Arbitrary sites still get host and path only. Keep #383 independent and all service switches unchanged. Device and protected testing remain open.
-
-## Reversing a reply dismissal on #386
-
-On 2f6ccf7 the composer flashed when a new reply interrupted the old preview after its fade. EVERCRAFT_PAN=1 now checks the reversal at 69 ms and measures pointer-up handler time separately from frame intervals. Chromium and Linux WebKit recorded both direct and group cases. Opacity now continues from zero, position changes by under 0.02 px, the preview reaches full opacity and the draft survives. The 141 local checks passed. Long WebKit frame intervals still need profiling on hardware. Keep the independent release holds, #383 and service flags unchanged.
-
-## Pin history on #386
-
-With EVERCRAFT_PINS_FIXTURE=1 and EVERCRAFT_PIN_HISTORY=1 the intercepted direct and group histories lost focus on both Chromium and WebKit when another pin appeared or disappeared. The updated history retains the original button, opens its message and removes it on unpin. Keep personal pins private. Run protected paired checks separately before activation. The earlier WebKit reply crash did not recur in 32 paused and 16 running cycles on dc89d7d. Its cause remains open. Retain the independent release holds and all service flags.
-
-## Keyboard movement during reply on #386
-
-The stack now follows the same scroll rule as #383 and realigns the reply arrow with the visible bubble. Use EVERCRAFT_REPLY_RESIZE=1 to exercise both directions and check the keyboard on hardware. Preserve #383 and the existing authorization holds.
-
-## Voice preview on #386
-
-The isolated voice module now shows microphone levels while recording and pauses playback for a continuous seek. On generated audio, one drag created six playback sources before and one on release afterward in Chromium and Linux WebKit. Chromium touch, background interruption, reduced motion, retry and cleanup passed. WebKit here supports playback only. The module stays outside the installed shell. Retain the protected transport hold, verify device codecs and consent, and keep #383 independent.
+A keyboard resize during a cancelled swipe left the thread 222–223 px behind the latest message. Follow the newest message through resizing only when the reader was already there. Run installed-group-dm.browser.cjs with EVERCRAFT_REPLY_RESIZE=1 for short and committed swipes in direct and group chats. Repeat with the hardware keyboard opening and closing. Keep the existing release holds and additive rollback.
 
 ## Interrupted message gestures on #427
-
-Stack #386 uses the same contact tracking as #383. Run installed-group-dm.browser.cjs with EVERCRAFT_SUSPEND_CONTACT=1 and verify on hardware after independent authorization. Keep protected flags unchanged.
 
 On #383 a suspended drag could send a reply into the composer and an interrupted hold could open a menu. Both mobile fixtures also dismissed the keyboard after a pinch. Run installed-group-dm.browser.cjs with EVERCRAFT_SUSPEND_CONTACT=1 and verify on hardware after independent authorization. Keep protected flags unchanged.
 
 ## Message actions on #427
 
 The phone fixture exposed a second failure on #383. Zoom resized the entire chat and dismissed its menu. Reused the conversation hub’s scale guard to preserve layout during zoom. Recheck magnification with the keyboard visible in direct and group chats. Keep all #427 paths available for rollback. Independent release authorization and device acceptance remain open.
-
-## Reply composer on #423
-
-#386 shares a persistent reply source and cancel button between the direct and group composer implementations. Verify that cancel after blur leaves the keyboard dismissed, keyboard users can return to the draft and opening the original leaves the draft intact. Keep #423 assets for additive rollback and respect the existing authorization holds.
-
-## Bell integration on #423
-
-Retain #418 grouping, avatar lifetime, read routing and session checks when changing the conversation entry. Recompute only the local badge when mute settings change. Run notifications-center and installed-group-dm on both engines, plus upgrade and rollback. Keep independent authorization holds.
-
-## Message action rendering and #423 compatibility
-
-The first combined WebKit run caught a shared selector hiding the media background during drag. Keep the action dimmer separate and verify the viewer background is visible and follows the finger without a CSS opacity transition.
-
-#386 preserves the artwork, scanner, viewer, deck title, shared panel and viewer motion changes through #423. A 24-message group previously created 23 opacity transitions when dismissing the actions menu. Keep the selected content in place and use one clipped shade in direct and group conversations. Check both engines, a tall message and return from the menu. Keep the #423 additive rollback reference and all independent authorization and protected service holds. Earlier baselines below are historical.
-
-## Interrupting a returning message
-
-On work/social-conversation-state (#386), use EVERCRAFT_PAN=1 with tests/installed-group-dm.browser.cjs. After a short swipe, pressing the same message again used to snap it back to its starting position. Both mobile engines reproduced the 33.65 px jump on 53a1417 in direct and group chats with the return held at 12 ms. The shared gesture controller now lets the message settle during a tap or vertical scroll. A new horizontal swipe inherits its visible offset. Only fresh finger travel counts toward the reply threshold.
-
-The corrected run retained the full displacement on press, reached 51.63 px after 30 px of new travel and settled without a reply in both engines and chat types. All 130 local checks passed. The regression uses mouse pointers and a controlled animation time in phone profiles. Verify rapid successive swipes, reversing direction and keyboard movement on real devices. Keep the #399 rollback reference, #383 independent review and all release and protected service holds.
-
-## Reply cancellation and scroll position
-
-On work/social-conversation-state (#386), EVERCRAFT_PAN=1 in tests/installed-group-dm.browser.cjs covers both timelines with a draft. A tap on Cancel after a vertical dismissal used to focus the field again. Both mobile engines now preserve dismissal, retain active typing and restore focus for keyboard activation. Verify the actual iOS accessory bar and keyboard separately.
-
-WPE WebKit sampling also caught a 51 px difference between the history and composer immediately after removing the translation, before the resize callback. Commit the bottom scroll position together with the final preview layout only when following the latest message. A CSS measurement uses the existing resize observer so the history animation receives pixel distances even with enlarged text. Pausing and seeking a new animation in the test harness has intermittently crashed WPE. Keep the original checks and record repeats on the PR. No release or capability change. Retain #399 rollback, #383 as the independent first review and all protected checks.
-
-## Stacked baseline refresh
-
-#386 now includes the refreshed #383 base and the #399 production shell. Preserve the #399 recovery behavior and use #399 for additive rollback. Recheck the full stack after any change to #383. Prior baseline notes below are historical. No publication or protected service changes.
-
-## First reply and enlarged text
-
-On work/social-conversation-state (#386), run EVERCRAFT_REPLY_PACING=1 in tests/installed-group-dm.browser.cjs. The earlier 44 px reply source overflowed by 6 px at a 22 px root font. Both mobile engines now fit both lines, with preview and history within 0.04 px of each other at 65 ms and no composer movement. Focus precedes preview mutations, and only interrupted motion reads layout. First group pointerup handler samples fell from 26 to 2 ms in WPE WebKit and 8.3 to 4.1 ms in Chromium. The first WebKit release still had a 57 ms frame interval. Verify first paint, software keyboard transitions and large text on hardware.
-
-All 122 focused checks passed. One concurrent WebKit run crashed after the paused preview measurement. Another reported an artwork access error in security testing. Two unchanged security repeats passed. Keep these observations and follow-up results on #386. Preserve the #399 rollback, existing review holds and protected service settings.
-
-## Reply preview recovery after release
-
-On work/social-conversation-state (#386), EVERCRAFT_RESUME=1 in tests/installed-group-dm.browser.cjs now covers suspension immediately after reply selection or cancellation. On 781a8a7 both chats kept a negative 51 px margin and the cancelled preview remained visible at the suspension boundary. The composer now finishes the selected state and clears its own animations when hidden or when reduced motion takes effect. Both mobile Chromium and WPE WebKit simulations kept drafts and reading positions with zero pending preview effects. All 122 focused checks passed. Check real Home Screen app switching during keyboard movement on hardware. Retain #399 and the author, integration and protected service holds.
-
-## Returning to a conversation after an interrupted swipe
-
-On work/social-conversation-state (#386), run EVERCRAFT_RESUME=1 with tests/installed-group-dm.browser.cjs. The previous build f6a479b retained a 63.7 px message translation at the suspension boundary. Cancel the bubble and arrow animations together on page hide, document hiding or disposal. Visible reversals keep their easing. Repeated simulated interruptions in a 24-message history in both chats on Chromium and WPE WebKit left no running gesture effects or reading offset change. The draft survived each return. All 122 focused checks passed. Verify real device switching, memory and keyboard recovery on hardware. Keep the existing #399 rollback reference, authorized integration route and service holds.
-
-## Group reply timing
-
-On work/social-conversation-state, run EVERCRAFT_REPLY_PACING=1 with tests/installed-group-dm.browser.cjs. Preparing the group list transform at pointerdown moved the WebKit stall into tracking. An observer now hints before the gesture for small lists only and releases the hint on reduced motion, hidden document, large histories or teardown. Four alternating runs without video on a Pixel viewport in WPE WebKit exercised 12 replies per build. The median longest frame during release fell from 78 ms to 32.5 ms, with the single worst interval falling from 122 to 64 ms. Median tracking intervals rose from 16 to 18 ms. Six Chromium replies per build retained 16.7 ms medians. All 122 local checks passed. Verify frame timing, memory and first-open behavior on hardware. Direct message motion is unchanged.
-
-The stack remains held on the original #393 baseline. Preserve #399 (e00daa1) including the cover recovery changes through authorized integration. Keep existing service and independent review requirements.
-
-## Accessible attachment browsing
-
-On work/social-conversation-state, run EVERCRAFT_MEDIA_KEYS=1 with tests/installed-group-dm.browser.cjs. The previous viewer swallowed arrow keys while zoomed. The same bounded pan now works with arrow keys. At normal scale the counter includes Previous and Next actions for multiple authorized attachments only. Zooming hides both controls and moves focus to Close if needed. Both Chromium and WPE WebKit mobile profiles reached 3.375×, moved on both axes, switched between two synthetic GIFs and returned to the original 53 px offset with the draft intact. All 122 local checks passed. Verify assistive input, pinch and dismissal on installed hardware and real participant access loss separately.
-
-The held stack still starts from #393. Retain #398 (a71a368), its inline illustration helper and any subsequent Pages updates through the authorized integration route. No service or flag change.
-
-## Conversation details navigation and safe areas
-
-On work/social-conversation-state, run EVERCRAFT_DETAILS_NAV=1 with tests/installed-group-dm.browser.cjs. Scrolling exposed a settings row above the sticky header on ee83b06. The header now paints the status area and keeps Back and the content clear of landscape cutouts. The dialog name and heading follow the active section. Both mobile Chromium and WPE WebKit returned from Notifications and sounds to the same row, focus and scroll offset in groups and DMs. Measurements inject a 47 px top and 52 px side inset. All 122 local checks passed. Check real insets, VoiceOver and TalkBack separately on hardware.
-
-The search panel and its search field now share the accessible name Search conversation. The full group and DM fixtures must select the searchbox by role. The stack still starts on #393. Preserve #397 (c41ce63), including the inline cover helper, and all later Pages changes during authorized integration. #383 and #386 retain their independent review and release holds.
-
-## Isolated voice preview and recording interruptions
-
-On work/social-conversation-state, the local voice experiment keeps a 44 px play control, scrubber, remaining time and recorder actions aligned at 320 and 390 px. A delayed grant after Cancel closes the track. Mute or track loss discards the interrupted recording. Run tests/voice-note.browser.cjs with an optional EVERCRAFT_VOICE_EVIDENCE directory. Chromium used generated audio through MediaRecorder and WPE WebKit exercised decoded PCM playback only. Neither test accessed a microphone or sent audio over the network. All 122 local checks passed.
-
-Keep this module outside the installed entry point and cache. Private transport, recording consent on hardware, authorization, limits, revocation, deletion and paired QA still require protected work. The latest Pages reference is now #395 (9685d8d). Preserve both cover updates during authorized integration. Keep #383 and #386 under their existing holds.
-
-## Preserve keyboard focus across interrupted gestures
-
-On work/social-conversation-state, run EVERCRAFT_PAN=1 with tests/installed-group-dm.browser.cjs. Both mobile Chromium and WPE WebKit reproduced a false blur on 4f0c539 when lifting one finger and moving the other one pixel. The shared composer now abandons keyboard dismissal on additional contacts, interruption, cancellation and horizontal reply. Both engines kept the focused draft and reply through the injected contact change and dismissed on the next deliberate vertical drag. Short group and long direct offsets stayed at 0 and 1005 px. All 122 local checks passed.
-
-These fixtures inject touch lists after a reply gesture. Verify native keyboard, root pan and accessory row behavior on installed hardware. Preserve the release holds. #386 is still stacked on #383 and must not replace the current Pages shell as-is.
-
-## Conversation details and scoped history
-
-Review branch work/social-conversation-state builds on #383 at e3c37b9, with #393 as the original baseline. Pages has since advanced to #394 (2cf96ae). Preserve its cover changes and refresh integrity pins during authorized integration. Compare friends-hub, group-hub and hub-tools against their conversation equivalents. Immutable physical paths keep older installations recoverable. The details dialog and its nested panels live only as long as the active conversation. Text forwarding uses a selected friend and the existing checked send operation. A recipient receives plain text only. Search and attachment browsing use authorized thread pages. Files currently covers supported image attachments. Both kinds of conversation nickname stay on this device. Details retain the original name.
-
-The member strip, roster and group bubbles share the existing friend-only avatar grants. The Chromium and WebKit mobile fixtures checked grant removal on foreground. Shared pins and text changes are off. Local browser fixtures may inject EVERCRAFT_PINS_FIXTURE=1 and EVERCRAFT_TEXT_FIXTURE=1. Chromium fixtures exercised edits and removal across two simulated accounts in each chat type. Keep all new write controls off pending reviewed service compatibility, stale history checks and paired protected QA. Personal pins are never uploaded. Do not enable pins or reactions before independent service review, in-place deployment and paired protected QA. Hardware acceptance, protected verification of edits and deletion, voice delivery, arbitrary web previews, broader media support, shared customization, cross-device notifications and privacy enforcement are outstanding.
-
-The viewer now uses image-local pinch zoom, bounded panning, keyboard zoom/reset and downward dismissal. A gallery launch animates from the selected thumbnail. The close control stays fixed and the original chat position is preserved. The default-off mobile journeys passed with Chromium two-contact injection and WebKit pointer simulation. Physical zoom and performance acceptance remain open. Keep #383 separate and preserve the existing release hold.
-
-### Scroll measurement and pending group messages
-
-On #386 at 468beed a visible failed send had no server sequence. A tap on confirmed history could replace the last visible sequence with an invalid number. The client now stops at unconfirmed rows and skips the scan when the current page has already been read, keeping existing visibility and retry checks. Run the installed mobile fixture with EVERCRAFT_QUEUED_READ=1. Both mobile Chromium and WebKit previously recorded no acknowledgement. Both now recorded none before interaction and exactly one at the last confirmed sequence after two taps. Check this path with protected accounts in the assigned session. No service contract, receipt policy or switch change.
-
-The shared history anchor tests the previous visible row and its neighbor before searching the list. On identical 90-event WPE WebKit scrolls at 3x, instrumented DM row rectangle reads fell from 514–519 to 131–134. Warm medians were 16–17 ms in both builds. First-pass outliers remain. The 122 local checks passed. Keep the candidate unpublished until the applicable independent authorization and integration requirements pass.
-
-### Reading position through rotation
-
-On #386 at 1bfd604, changing portrait to landscape moved the selected message above the reading area by about 416 CSS px in a group and 333 px in a DM. Aligning a direct message to the start also scrolled the outer dialog by 53 px, hiding its header. Clip the thread shell and anchor reflow to the visible row in the existing composer resize observer. The scroll handler schedules one binary search per frame while reading history. Retain the fraction of a partially visible message rather than accumulating rounding errors. A changed width cancels an armed swipe.
-
-Run tests/installed-group-dm.browser.cjs with EVERCRAFT_ROTATION=1 for the installed flow. Mobile Chromium and WebKit kept both aligned rows within one pixel of the top, preserved partial rows, followed the latest message, retained drafts and kept the header and dock in place. All 122 local checks passed. This unpublished hub1 candidate still requires independent authorization. Check rotation with the native keyboard, orientation lock and device safe areas during the existing hardware session.
-
-### Returning to the group inbox
-
-On #386 at c9f5fc8, moving a group six places down a 37-group list while the thread was open put the selected row over 500 px below its previous position on return. Focus was lost. The group pane now restores the selected row against the newly authorized list and falls back to the creation summary when the group is absent. Invitations precede conversations. Single-line rows use the same initials as the thread header. Counts above 99 display as 99+ and retain the exact accessible name.
-
-Run tests/installed-group-dm.browser.cjs with EVERCRAFT_GROUP_INBOX=1 for the focused case. Mobile Chromium and WebKit recordings showed zero vertical displacement on return, with focus restored. Both tested an omitted group on the second return. The 122 local checks passed. Full journeys at 44f3994 caught a missing empty-state message when the last group was left with an invitation pending. Keep the joined-group count independent of invitations and check both states together. This hub1 candidate is unpublished. Keep current release holds. Verify actual membership loss and the native screen reader on devices in the protected session.
-
-### Covered menu and WebKit pacing
-
-On #386 at 9b0162d the open Home drawer retained a 12px backdrop blur behind opaque Social. Even a moving 24px square slowed down in high-density WPE WebKit. Suspend only that filter while covered. Restore it when the exit slide starts, including after repeated entry. Home launch tests checked computed appearance on both Chromium phone profiles for Back, reentry, the start of the exit slide and the closed state.
-
-In alternating WebKit runs through Home → Social → Messages → DM at 3x, eight pulls per version without video, the median of per-swipe median frame intervals changed from 37 to 16 ms during tracking and 56.5 to 22.5 ms during the first 215 ms after release. Idle was 16 ms. One candidate release still had a 129 ms interval. Check first keyboard focus and reply animation on actual hardware. This is an unpublished hub1 candidate with updated shell integrity. Preserve existing review and integration holds.
-
-### Reopening media during reply dismissal
-
-On #386 at 26c4814 Chromium could hit the history section instead of the visible GIF after a modal reply and quick cancellation. An isolated run failed on cycle six. Keeping the nested list positioned or transformed failed under repetition. Move the entire DM history section within the stationary scrollbox instead. Two local Chromium runs of 24 cycles each reopened the GIF at five different timings. The paired reaction fixture now repeats this flow eight times. Check physical taps and WebKit frame pacing before acceptance. No service change or publication.
-
-### Reply tracking
-
-On #386 at 7a3adad, dragging near the end of a 100-line message left the arrow above the viewport. The shared cue now anchors at the initial contact within the visible bubble, scales with travel, disarms on reversal and retreats on release. The phone Chromium and WebKit captures show the arrow beside the final lines. The installed fixture separates tracking intervals from the first 215 ms of release and checks both drag directions. Early DM probes used the text node for both animation and position. Wait for the parent surface and cue to settle, then measure from the padded bubble edge while still dragging the text.
-
-The hub1 candidate remains unpublished. Local shell integrity and 122 checks passed. Keep the release holds and verify on physical devices, including touch cancellation, rapid re-grab, the keyboard and tall messages with the keyboard visible.
-
-### Reply layout profiling
-
-On 93c619c the Chromium phone fixture reported 14 message viewport sizes during each ordinary group and direct reply, including duplicate rounded values. The new path moves the preview and the list together while following the latest message. It reserves the final grid height once and leaves readers at their earlier offset. The candidate reported two sizes including the initial measurement, with 43 px of list and preview travel at the sampled interruption and no composer drift. Both controls become inert on dismissal. Keep testing attachment taps after rapid cancellation, including the original intercepted-tap failure from the initial experiment. Six repeated generated-media checks passed locally. See #386 for the exact source, WebKit results, recording limitations and outstanding review.
-
-### Reply dismissal and viewport coordination
-
-In the installed journey, canceling a reply on e89a04e cleared its text with 51 px still reserved. The shared preview now becomes inert immediately, keeps its content through collapse and clears it synchronously on revocation or reduced motion. A new reply cancels the previous exit. Normal viewport updates read height and offset together and preserve the last normal geometry during browser magnification. Chromium passed the stepped viewport and focus checks for DMs and groups. See #386 for repeat recordings and WebKit results. The keyboard and zoom steps inject VisualViewport dimensions and cannot establish hardware acceptance. iOS controls its keyboard accessory row. Continue testing tap and vertical-pan dismissal on the installation.
-
-The first WebKit frame review at 35 ms showed partially clipped lettering during collapse. Fade the text before shrinking the slot. The viewer uses a separate background layer for finger-driven downward dismissal, restoring full coverage for short pulls, canceled touches and pinch transitions. Check the pull and closing frames, full-contrast media, source revocation and exact return position in the same installed journey. Do not infer iOS hardware performance from emulated dimensions.
-
-The first Chromium recording exposed a helper argument error that inserted the shade class as text. The corrected viewer verifies an empty full-height background with the expected color before checking opacity during drag. Keep the unmodified access-control checks and run WebKit separately when reproducing the concurrent runner crash. Refer to #386 for the exact tested head.
-
-WebKit sampled the returning shade at 0.999989 opacity after a fixed delay. The browser fixture now waits for both return animations with a bounded timeout and still requires full opacity. Application bytes are unchanged from b5bfd28.
-
-### Delivery and voice playback on #386
-
-Direct and group messages share an inline delivery status. A failed attempt keeps the original key for Retry and holds subsequent messages in that lane. The installed group/DM fixture now rejects one send in each thread, checks the 44 px action and the preserved group quote, then checks order and key reuse. The separate voice experiment preserves playback across successive seek events during AudioContext resume. Generated audio passed in Chromium and WebKit (playback only in this WebKit build). No voice transport or release switch changed. See PR for recorded phone runs and outstanding protected QA.
-
-### Returning to a message
-
-The delivery recordings exposed a full-width flash after jumping from Links. The shared jump now emphasizes only the selected bubble and cancels prior emphasis. Reduced motion uses a stationary tint. Ownership uses the existing row metadata even for a peer named You. Catalogue preview copy is limited to three lines. Check the link-return frame in the installed browser journey and the exact-path catalogue tests.
-
-### Reply interaction on #386
-
-The group and direct composers keep one preview and cancel control mounted for the life of the view. Tap the preview to highlight the original without clearing the draft. Switching targets keeps the dock in place. App interruption, loss of pointer capture, removal or remote edits invalidate an active gesture. Verify a hold interrupted before 380 ms and a swipe interrupted after crossing the reply threshold, then retry normally. The recorded fixture uses synthetic blur events and remote group changes. Check actual iOS interruption and keyboard behavior on hardware. Keep the #383 integration hold and protected feature flags unchanged.
-
-### Conversation search on #386
-
-DMs and groups share literal search over authorized, loaded text. The input receives focus on entry. Filter by sender, use Enter to jump to the newest match, or tap a result. Long messages show the matched passage with the sender and time. Initial results render in batches of 30 and keep matching rows mounted. DMs use the existing earlier paging route. Group search and Links can browse a separate authorized page in either direction even from an unread window. Recheck that page on thread refresh, discard on exit and re-read a historical target before moving the timeline. A denied group or DM history read closes the visible thread and clears its dialogs immediately. DM authorization loss also invalidates the private thread, message overview and inbox preview caches. Network failures still use the existing retry path. Confirm the original sender and text still match. Verify Return to conversation restores the draft, offset and unread cursor after a jump. Search terms stay local. Group attachments are unsupported, so the gallery opens directly to links. Link cards offer a separate jump to the source without visiting the URL. Older private pins use only the saved local identifier to locate an authorized original. No conversion into shared pins. A tap on a reply outside the page resolves its group sequence or asks for one earlier DM page per gesture. Sender-supplied references do not trigger automatic reads. Repeat with protected participants and hardware, including physical keyboard dismissal.
-
-### Horizontal media browsing on #386
-
-In the full-screen viewer a horizontal drag places the next authorized image beside the current one at a 12 px gap. Reversing the gesture, releasing short or reaching either end keeps the original selection. Release uses the tracked position and the viewer drops temporary images on exit, revocation and zoom. No new media requests or stored copies. Mobile Chromium and WPE WebKit exercised drag, reversal, paging and remote removal in the gallery. Verify interrupted gestures on hardware and repeat revocation with protected accounts. The group service supports links only. Keep all protected flags off and the #383 authorization hold intact.
-
-### Gallery follow-up on #386
-
-The Media tab shows a three-column grid with stable thumbnail buttons and local GIF labels. The full-screen viewer follows the order of the surface it opened from. Swipe or use the arrow keys while at normal scale. Files still links to the original message. Neither the gallery nor the viewer owns private bytes. A denied full response discards the cached preview and closes its viewer. Check that historical backfill is silent, that adding or revoking a tile preserves neighboring elements, and that browsing returns to the original offset. Chromium and WebKit mobile fixtures cover the gallery and remote attachment removal. Repeat with protected participants after service admission. No protected switches changed.
-
-### Local preferences and playback review
-
-PR #386 now renders local link cards without prefetching recipient URLs. Only exact links in the loaded card catalogue receive card metadata. Mute expiry, foreground sounds and detail notices are device-local and scoped by account and chat. Muting a DM suppresses its contribution to the Social bell dot. Inbox rows and delivery are unchanged. Read tracking pauses behind message actions, conversation details and the viewer. Shared pin polling rechecks all open history pages. Browser fixtures exercise older navigation through 65 pins, avatar revocation, an older service fallback and per-chat settings. The release switches stay off.
-
-Both composers use native field sizing where supported with one measured fallback on older engines. Verify growth to the cap, internal scrolling and collapse in both conversation types. Refresh stays under More actions to avoid duplicate rows.
-
-The separate voice-note module has no installed import, cache entry or approved upload path. Run tests/voice-note.browser.cjs for local capture with generated audio in Chromium, waveform, playback, seeking, cancellation and retry. The Linux WebKit build lacks MediaRecorder and tests generated PCM playback and control omission only. A reviewed audio envelope, broker authorization, content verification, storage, deletion and cross-platform playback tests are still required before wiring this into the composer. Do not send audio through the image or text endpoints.
-
-## Message actions on #427
-
-Recheck magnification with the keyboard visible in direct and group chats. Keep all #427 paths available for rollback. Independent release authorization and device acceptance remain open.
 
 ## Reply composer on #423
 
@@ -2872,3 +2565,62 @@ Manual analysis records the existing engine’s reviewed roles and supported car
 The release-viewer candidate keeps the existing release subscription IDs and committed storage, product controls, delivery policy and calendar. A preview's toggle is adjacent to its verified release details; failure cannot expose a false saved state. A released alternate printing does not inherit the preview's reminder. Card Previews no longer repeats Secret Lair; the dedicated tab and legacy direct link remain. Expanded results share normal Directory progressive continuation and preserve mounted tiles. The artwork itself is a keyboard/touch-accessible fullscreen target with the same viewer and return workflow. Preserve the standalone status sampler and approved artwork. Test both native-browser engines, in-app due delivery and date changes with synthetic fixtures, exact shell installation/rollback, and existing shared viewer regressions before publishing.
 
 Release calendar and inbox deep links use the stored release ID, not the name-indexed feed or rolling browse window. This preserves the exact printing even when a same-name printing is visible instead or after the reveal ages out. Changing printings cannot transfer another printing’s reminder or preview status.
+
+## Tools header artwork (#494)
+
+Reconciled after the separately released Card Directory. The approved Dwarven Citadel changes only Tools artwork and the matching preload/offline cache. Roll back through the existing protected Pages revert workflow to restore Eternal Forge without affecting saved decks.
+
+## Add Cards and shared Card Viewer (#495)
+
+Locally prepared after Tools: preserve shared grid geometry, exact printings, stable card facts, and one backdrop layer. Repeat mobile and rollback acceptance on the actual prior release before promotion.
+
+## Commander discovery (#496)
+
+Preserve the existing shared card viewer, production Tools artwork, personalization and canonical existing-deck exclusion. Reconcile after the prior protected Pages release.
+
+## Shared footer and Legal & Credits (#497)
+
+Preserve the existing unofficial/attribution policy text and routes. Reconciled after Commander Discovery: independently verify all affected surfaces and the exact Legal & Credits document, including cold offline lookup and rollback.
+
+## First visit and public brand (#498)
+
+Keep the existing install origin, protected authentication and all signed-in decks intact. Public guest entry is local-only; verify actual served public site separately from installed Pages and do not infer provider branding from synthetic OAuth.
+
+## Deck options and Export Decklist (#499)
+
+Preserve exact cmd and deck card printings, finishes and existing share output. Verify shared one-overlay handoff, gestures, exact exports and worker rollback on the preceding product release.
+
+## Official Doomsdrop date (#502)
+
+Use the official product publisher for the confirmed calendar date only. Preserve the existing follow and storefront identity; do not generate a countdown or midnight receipt without a verified opening time.
+
+## Date-only reminder receipts (#503)
+
+Show the publisher’s calendar date without changing saved delivery/read state or exact timed releases. Keep timezone, preserved receipt state, and offline rollback coverage.
+
+## Per-tab navigation and scroll visits (#505)
+
+Keep the shared viewer, export modal, native edge behavior and deck session intact. Verify overlay-first Back, bounded visits, exact scroll state and same-profile offline rollback.
+
+## Shared iconography (#506)
+
+Keep the navigation layout, existing controls, card and Magic symbols, access settings, and familiar semantic colors intact. Verify SVG optical weight, hit sizes, reduced motion and exact worker rollback.
+
+## Adaptive greetings (#202)
+
+Keep existing Home artwork, geometry and entrance animation. Choose local session-stable curated copy without adding a request or retaining personal data. Verify eligible guest and returning fallback paths and exact offline rollback.
+
+## Home greeting: verified display name
+
+`work/home-greeting-signed-display-name` follows shipped #202. Keep the original headline, two-line layout, image and entrance. Use the signed-in account snapshot (not a device-local profile) for every personalized greeting, pick a local-daypart or short welcome once per session, and never store the name in greeting history. Signed-out or unresolved profiles get anonymous copy. Verify late account hydration, switching, sign-out, refresh, no layout shift and exact offline upgrade/rollback before Pages release.
+## Pause the standalone companion for beta
+
+`work/standalone-companion-beta-pause` removes the standalone deck chat, reply/review processing and retired note dictation from the installed Pages app. It unregisters the companion's UI/handlers and removes its script and portrait from startup and the worker shell. Saved game-night notes, prior reviews/replies and all saved deck, playtest and Test Next data remain in place. Previously saved game-night history is available read-only; no empty section appears when there is none. Known historical links resolve to Tools or the deck overview without carrying prompt text along. The pure coach module and original art remain in Git; older component implementation remains at `e6ce4d48`, not a dependency of the instrumented shell. Restoring the companion would require a deliberate, tested product decision, not changing saved data.
+
+This does not switch off the analyzer, card recommendations, synergy/combo detection, Ask a Rules Question, Build the Stack, or ordinary Help & Feedback. Legitimate Magic card names are unchanged. The observed companion implementation used a local coach with existing shared card/rules/recommendation reads; no separate paid model endpoint, job, plan, key, database or subscription change is part of this PR. Keep old #263 companion implementation out of beta; any generic rules improvements can still be developed in the existing Rules workstream without restoring the companion. Run `node tests/home-screen-qa.cjs companionPause rules stack analysis recommendations` and exact installed rollback before the normal protected Pages release.
+
+### Protected Profile & Settings checkpoint after #509
+
+Reconciled the existing #491 branch with verified #509: retain the Home greeting, global navigation and dirty Edit Profile guard, shared Legal & Credits, exact card viewer, and existing single conversation bootstrap. Only that active Social entry imports the refreshed profile adapter. Confirmed both mobile synthetic account journeys exercise saving the two profile switches, readback, rejecting failed saves, accessibility, and an unchanged deck library. This checkpoint does not activate account changes. Retain the feature QA hold until the existing authorized disposable account lane proves both settings, privacy isolation, revoked-session rejection, and clean teardown on the exact paired service and client revisions; an infrastructure-only lane run is not that evidence.
+
+The post-#519 candidate also preserves the existing branded and legacy address support and move notice. Both served release addresses matched the same five shell assets. On the candidate, synthetic installed sign-out, no-name guest, and retained decks passed at both addresses on Pixel and iPhone profiles. The protected write and production holds are unchanged.

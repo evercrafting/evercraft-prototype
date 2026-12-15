@@ -1,7 +1,9 @@
 /* Installed shell journey; all account and Worker requests intercepted. */
+const {localDenyProxy,stripNetworkHints}=require("./support/local-deny-proxy.cjs");
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
-const HOME='https://evercrafting.github.io/evercraft-prototype/';
+const HOME=process.env.EVERCRAFT_FIXTURE_BRANDED==='1'?'https://joinevercraft.com/':'https://evercrafting.github.io/evercraft-prototype/';
+const appLocation=new URL(HOME);
 const BROKER='https://evercraft-owner-social.evercraft-app.workers.dev';
 const key='evercraft:installed-pilot:v1:session',root=process.cwd();
 const id=n=>'40000000-0000-4000-8000-'+String(n).padStart(12,'0');
@@ -66,7 +68,10 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    await user.p.waitForTimeout(260);
    await user.p.screenshot({path:process.env.EVERCRAFT_SOCIAL_EVIDENCE+'-'+name+'.png'});
  };
- const browser=process.env.WEBKIT?await webkit.launch({executablePath:process.env.WEBKIT_BIN}):await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
+ const closed=await localDenyProxy();
+ let browser;
+ try{browser=process.env.WEBKIT?await webkit.launch({proxy:closed.proxy,executablePath:process.env.WEBKIT_BIN}):await chromium.launch({proxy:closed.proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking'],ignoreDefaultArgs:['--disable-dev-shm-usage']});}
+ catch(error){await closed.close();throw error;}
  try{
   async function enter(viewer,enable,device,{assets=root,serverHasBundle=enable}={}){
    const ctx=await browser.newContext({...devices[device],serviceWorkers:'block',
@@ -93,8 +98,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    await ctx.route('**/*',async route=>{
     const req=route.request(),u=new URL(req.url());
     if(u.protocol==='blob:'||u.protocol==='data:')return route.continue();
-    if(u.origin===new URL(HOME).origin&&u.pathname.startsWith('/evercraft-prototype/')){
-     const file=path.resolve(assets,u.pathname.slice('/evercraft-prototype/'.length)||'index.html');
+    if(u.origin===appLocation.origin&&u.pathname.startsWith(appLocation.pathname)){
+     const file=path.resolve(assets,u.pathname.slice(appLocation.pathname.length)||'index.html');
      if(!file.startsWith(assets+path.sep))return route.abort();
      if(detailsNav&&file.endsWith('/hub.css'))
        return route.fulfill({contentType:'text/css',body:(await fs.readFile(file,'utf8')).replaceAll('env(safe-area-inset-top)','var(--test-top,47px)')
@@ -105,7 +110,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
        return route.fulfill({contentType:'application/javascript',body:'export const reactionsReleased=true;'});
      if(!enable&&file.endsWith('/group-dm-release.mjs'))
        return route.fulfill({contentType:'application/javascript',body:(await fs.readFile(file,'utf8')).replace('messagingBundleReleased = true','messagingBundleReleased = false')});
-     try{return route.fulfill({body:await fs.readFile(file),contentType:types[path.extname(file)]||'application/octet-stream'});}
+     try{const bin=await fs.readFile(file);const body=file.endsWith('/index.html')?stripNetworkHints(bin.toString('utf8')):bin;
+      return route.fulfill({body,contentType:types[path.extname(file)]||'application/octet-stream'});}
      catch{return route.fulfill({status:404,body:'Fixture asset missing'});}
     }
     if(u.origin!==BROKER||!u.pathname.startsWith('/account/social/'))return route.abort();
@@ -3530,5 +3536,5 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   assert.equal(await a.screen.getByText('Unread 181',{exact:true}).count(),0);
   await capture(a,'history-denied');
   console.log('Installed Home → Social → Messages: gated fallback; combined iPhone and Pixel fixtures exercised group unread, text DMs, attachment upload/read/delete, peer avatars, and shared wallpaper (1:1 and group).');
- }finally{await Promise.all(browser.contexts().map(ctx=>ctx.close()));await browser.close();}
+ }finally{await Promise.all(browser.contexts().map(ctx=>ctx.close()));await browser.close();await closed.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

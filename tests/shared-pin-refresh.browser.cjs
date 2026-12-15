@@ -1,10 +1,13 @@
 // Keep pin pagination independent of background message refreshes.
+const {localDenyProxy}=require('./support/local-deny-proxy.cjs');
 const assert=require('node:assert/strict');
 const {readFile}=require('node:fs/promises');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const isWebKit=process.env.EVERCRAFT_QA_ENGINE==='webkit';
 (async()=>{
-  const browser=await (isWebKit?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']}));
+  const closed=await localDenyProxy();let browser;
+  try{browser=await (isWebKit?webkit.launch({proxy:closed.proxy}):chromium.launch({proxy:closed.proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking']}));}
+  catch(error){await closed.close();throw error;}
   try{
     const page=await browser.newPage(devices[isWebKit?'iPhone 13':'Pixel 7']);
     await page.route('**/*',async route=>{
@@ -106,5 +109,5 @@ const isWebKit=process.env.EVERCRAFT_QA_ENGINE==='webkit';
       console.log(group?'group':'direct',counts);
       assert.deepEqual(counts,{initial:40,expanded:64,removed:'Pin 1',revoked:0,retried:40,writes:1,reopened:false,cleared:0,exposed:false});
     }
-  }finally{await browser.close();}
+  }finally{await browser.close();await closed.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,4 +1,0 @@
-{
-  "purpose": "release pipeline drill: harmless build marker, rolled back right after verification",
-  "base": "3d6268a0a790d1bf6a71672ce5525a40d5c4d0e2"
-}

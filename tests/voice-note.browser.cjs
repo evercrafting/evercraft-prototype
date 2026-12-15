@@ -1,12 +1,15 @@
 // Real MediaRecorder, decoder, waveform and player with a generated test tone.
 // Neither microphone access nor network transmission is needed.
 const {chromium,webkit}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const {localDenyProxy}=require('./support/local-deny-proxy.cjs');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 (async()=>{
  const evidence=process.env.EVERCRAFT_VOICE_EVIDENCE;
  for(const engine of [chromium,webkit]){
-  const browser=await engine.launch({executablePath:engine===webkit?process.env.WEBKIT_BIN:process.env.EVERCRAFT_QA_CHROMIUM});
+  const closed=await localDenyProxy();let browser;
+  try{browser=await engine.launch({proxy:closed.proxy,executablePath:engine===webkit?process.env.WEBKIT_BIN:process.env.EVERCRAFT_QA_CHROMIUM,...(engine===chromium?{args:['--no-sandbox','--disable-background-networking']}:{} )});}
+  catch(error){await closed.close();throw error;}
   try{
     const viewport={width:390,height:844};
     const page=await browser.newPage({viewport,recordVideo:evidence?{dir:evidence,size:viewport}:undefined});
@@ -347,7 +350,7 @@ const path=require('node:path');
       await context.close();
       if(video)console.log(engine.name(),path.basename(await video.path()));
     }
-    await browser.close();
+    await browser.close();await closed.close();
   }
  }
 })().catch(e=>{console.error(e);process.exitCode=1;});
