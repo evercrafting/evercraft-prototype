@@ -1,3 +1,7 @@
+## Keep navigation visits and scroll positions separate across tabs
+
+`work/route-visits` extends the existing hash router rather than adding another router. Dock choices and workspace/filter views replace their current native entry; meaningful page links still traverse real browser history. Returning to the exact visit restores its scroll; a new detail opens at top. A second main-tab tap scrolls up with reduced-motion support. The app's inboard back gesture stops at its root, dismisses overlays first, and leaves the system edge and browser Back/Forward in place. Navigation state is bounded and session-only, not saved with decks. Run the existing Explore and card-viewer checks plus routeVisits in Chromium and WebKit; separately verify a persistent offline update and rollback. No changes to Social or account data.
+
 ## Finish the paired Directory category rails and match count
 
 `work/directory-fit-count` replaces the boxed number beside Fits my decks with a quiet inline count. The accessible name explains that the count is cards, not the separate selection count of decks. Cards and Commanders now share one secondary rail style instead of letting the old Cards-only transparent border and legacy type override compete. Keep the existing layout, artwork, search, grid and query paths. Availability, matching, filter state, browsing categories and deck selection remain unchanged. Verify the real count with a saved analyzed fixture on both mobile browser engines.

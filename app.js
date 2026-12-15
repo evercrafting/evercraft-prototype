@@ -2771,7 +2771,7 @@ function syncSecretLairReminders(){
 }
 window.addEventListener("pageshow",syncSecretLairReminders);
 document.addEventListener("visibilitychange",syncSecretLairReminders);
-function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib" href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div></header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Tools",m.tools],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.chart],["upgrades","Upgrades",m.swap]],ic="Evercraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. Evercraft isn\u2019t produced by or endorsed by Scryfall.',se='<p class="legal">Decks, edits, printings, notes and covers are kept in this browser only and don\u2019t sync to other devices. Prices from Scryfall ('+N.fetched+"; search and printings load live). "+oc+" "+ic+"</p>",gr=null;function lc(){if(gr)return gr;var e=document.createElement("div");return e.id="dock",e.innerHTML='<div class="ub" id="ub" hidden><div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn sm" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn sm pri" id="ubsave" aria-describedby="ubc" data-a="save" type="button">Save</button></div></div><nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),e}var ri="";function Tn(e){var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();i.innerHTML='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap"}else if(r){i.innerHTML=ac.map(function(v){
+function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div></header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Tools",m.tools],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.chart],["upgrades","Upgrades",m.swap]],ic="Evercraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. Evercraft isn\u2019t produced by or endorsed by Scryfall.',se='<p class="legal">Decks, edits, printings, notes and covers are kept in this browser only and don\u2019t sync to other devices. Prices from Scryfall ('+N.fetched+"; search and printings load live). "+oc+" "+ic+"</p>",gr=null;function lc(){if(gr)return gr;var e=document.createElement("div");return e.id="dock",e.innerHTML='<div class="ub" id="ub" hidden><div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn sm" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn sm pri" id="ubsave" aria-describedby="ubc" data-a="save" type="button">Save</button></div></div><nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),e}var ri="";function Tn(e){var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();i.innerHTML='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap"}else if(r){i.innerHTML=ac.map(function(v){
   var current=c===v[0];
   return v[0]==="explore"?'<button type="button" class="explore-toggle'+(current?' on':'')+'" data-a="explore" aria-label="Explore" aria-haspopup="dialog" aria-expanded="'+(explorePanel?.phase==="open")+'"'+(current?' aria-current="page"':'')+'>'+exploreGlyph()+'<span>Explore</span></button>':
     '<a href="#/'+v[0]+'" class="'+(current?"on":"")+'"'+(current?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>";
@@ -17391,11 +17391,280 @@ function releaseScreenEffects(){
   disconnectSynergyArt=null;
   if(M.base!=="home")clearTimeout(scheduleHomeGreeting.timer);
 }
+// The hash router still owns the URL and the mounted screen. A small in-memory
+// visit record distinguishes a new page from a tab return and a native Back.
+const routeVisitKey="ecRouteVisit";
+const routeVisitEpoch=Date.now().toString(36)+Math.random().toString(36).slice(2);
+const tabVisits=new Map(),routeVisits=new Map(),workspaceViews=new Map();
+let routeVisit,routeSequence=0,routePosition=0,routeArrival=null,routeNativeDismiss=null,routeDismissReturn=null,routeBackPending=false;
+const mainTabs=new Set(["home","decks","tools","cards","commanders","new"]);
+function routeTab(route){
+  if(route.base==="cards"&&route.id==="commanders")return "commanders";
+  return mainTabs.has(route.base)?route.base:null;
+}
+function visitHash(hash=location.hash){return hash||"#/home";}
+function visitState(state=history.state){
+  const pin=state?.[routeVisitKey];
+  return pin?.epoch===routeVisitEpoch?pin:null;
+}
+function pinVisit(entry,previous=null,hash=entry.hash,clean=false){
+  const state=clean?{}:{...history.state};
+  history.replaceState({...state,[routeVisitKey]:{epoch:routeVisitEpoch,id:entry.key,previous,position:routePosition}},"",hash);
+}
+function newRouteVisit(hash,tab,parent=null,top=0){
+  const visit={key:++routeSequence,hash,tab,parent:parent?.key??null,top};
+  routeVisits.set(visit.key,visit);
+  if(routeVisits.size>240)routeVisits.delete(routeVisits.keys().next().value);
+  return visit;
+}
+function workspaceKey(route,hash){
+  if(et[route.base])return "deck:"+route.id+":"+route.base;
+  if(route.base==="new"&&!route.q.release&&!route.q.set&&!route.q.all&&(!route.id||Object.hasOwn(fo,route.id)))
+    return "releases:"+(route.id||"previews");
+  if(route.base==="cards")return "directory:"+(route.id||"cards");
+  return hash;
+}
+function rememberRouteView(route,visit,top){
+  if(!visit||!route.base)return;
+  visit.top=top;
+  const key=workspaceKey(route,visit.hash);
+  workspaceViews.delete(key);
+  workspaceViews.set(key,top);
+  if(workspaceViews.size>120)workspaceViews.delete(workspaceViews.keys().next().value);
+}
+function setRouteVisit(entry,previous,{changeURL=false,clean=false}={}){
+  routeVisit=entry;
+  if(entry.tab)tabVisits.set(entry.tab,entry);
+  const current=visitState();
+  if(!changeURL&&current?.id===entry.key&&current.previous===previous&&current.position===routePosition)return;
+  try{
+    if(changeURL||entry.hash===location.hash)pinVisit(entry,previous,entry.hash,clean);
+    else history.replaceState({...history.state,[routeVisitKey]:{epoch:routeVisitEpoch,id:entry.key,previous,position:routePosition}},"");
+  }catch{}
+}
+function beginRouteVisit(route,hashEvent){
+  let hash=visitHash();
+  if(route.base==="signin"||route.base==="s"||route.card)return;
+  const pin=visitState();
+  if(!routeVisit){
+    setRouteVisit(newRouteVisit(hash,routeTab(route)),pin?.previous);
+    return;
+  }
+  const incoming=routeArrival;
+  routeArrival=null;
+  if(!hashEvent&&!incoming&&routeVisit.hash===hash)return;
+  if(routeVisit.hash===hash&&!incoming&&(!pin||pin.id===routeVisit.key))return;
+  const old=routeVisit;
+  const cached=incoming?.entry||routeVisits.get(pin?.id);
+  const known=cached?.hash===hash;
+  const tab=routeTab(route);
+  const top=re();
+  rememberRouteView(M,old,top);
+  if(known){
+    if(!incoming&&Number.isSafeInteger(pin?.position))routePosition=pin.position;
+    setRouteVisit(cached,incoming?.previous??pin?.previous);
+    return {top:cached.top,outgoing:top};
+  }
+  // Legacy hash callers may switch a deck's workspace view or return to an
+  // already opened primary tab without going through a dock click.
+  const priorWorkspace=et[M.base]&&et[route.base]&&M.id===route.id;
+  const primaryReturn=tab&&routeTab(M)&&routeTab(M)!==tab&&tabVisits.has(tab)&&!route.q.release&&!route.q.view;
+  const isView=incoming?.kind==="view"||priorWorkspace;
+  const saved=isView||primaryReturn?workspaceViews.get(workspaceKey(route,hash)):0;
+  const parent=isView?routeVisits.get(old.parent):old;
+  if(!incoming)routePosition++;
+  const entry=newRouteVisit(hash,tab||old.tab,parent,saved||0);
+  setRouteVisit(entry,isView?incoming?.previous??pin?.previous:old.key);
+  return {top:entry.top,outgoing:top};
+}
+function updateRouteInPlace(hash,arrival){
+  const oldURL=location.href;
+  const previous=visitState()?.previous??null;
+  routeArrival={...arrival,previous};
+  try{
+    if(arrival.entry)pinVisit(arrival.entry,previous,hash,true);
+    else history.replaceState({},"",hash);
+  }catch{}
+  if(location.hash!==hash){
+    // WebKit can limit bursts of History API writes. Native replacement
+    // preserves the no-new-entry rule even at that limit.
+    try{location.replace(hash);return true;}catch{routeArrival=null;return false;}
+  }
+  window.dispatchEvent(new HashChangeEvent("hashchange",{oldURL,newURL:location.href}));
+  return true;
+}
+function openPrimaryTab(tab,hash){
+  if(!routeVisit&&M.base!=="signin")beginRouteVisit(ju(),false);
+  if(routeTab(M)===tab){
+    cancelPrimaryEntrance();
+    ve(0,{behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+    return true;
+  }
+  const entry=tabVisits.get(tab)||newRouteVisit(hash,tab);
+  return updateRouteInPlace(entry.hash,{entry});
+}
+function openRouteView(hash){
+  if(visitHash()===hash)return true;
+  return updateRouteInPlace(hash,{kind:"view"});
+}
+function dismissRouteOverlay(){
+  if(document.querySelector("#staging-friends[open]"))return false;
+  const child=document.querySelector(".discovery-deck-selector[open]");
+  if(child){child.close();return true;}
+  if(W){en();return true;}
+  if(document.querySelector(".sheet")){dismissSheet();return true;}
+  if(document.querySelector(".adder")){dismissAdder();return true;}
+  const viewer=document.querySelector(".viewer");
+  if(viewer){if(viewer.closePresentation)viewer.closePresentation();else navigateCardViewerClose(viewer);return true;}
+  if(explorePanel){exploreDismiss();return true;}
+  if(document.querySelector(".drawer")){closeDrawerFromInput();return true;}
+  if(j){Ba();return true;}
+  if(caesarChat?.dialog?.isConnected){caesarChat.close();return true;}
+  return false;
+}
+function internalRouteBack(){
+  if(routeBackPending||routeNativeDismiss)return true;
+  if(dismissRouteOverlay())return true;
+  const parent=routeVisits.get(routeVisit?.parent);
+  if(!parent)return false;
+  if(visitState()?.previous===parent.key){
+    routeBackPending=true;
+    history.back();
+    setTimeout(()=>{routeBackPending=false;},500);
+    return true;
+  }
+  // A reselected tab may not be physically adjacent to its own parent. The
+  // in-app gesture follows that tab's remembered visit without growing history.
+  return updateRouteInPlace(parent.hash,{entry:parent});
+}
+window.addEventListener("popstate",event=>{
+  routeBackPending=false;
+  const pin=visitState(event.state);
+  if(routeNativeDismiss){
+    if(visitHash()===routeNativeDismiss.returnHash){
+      routeDismissReturn=routeNativeDismiss;
+      routeNativeDismiss=null;
+      const completed=routeDismissReturn;
+      setTimeout(()=>{if(routeDismissReturn===completed)routeDismissReturn=null;},250);
+      event.stopImmediatePropagation();
+    }
+    return;
+  }
+  // Existing tracked overlays keep their own history. For a plain sheet,
+  // consume the first browser traversal within the document and return to the
+  // same entry without pushing a duplicate or repainting the covered screen.
+  if(pin&&pin.position<routePosition&&routeVisit&&visitHash()!==routeVisit.hash&&!W&&!explorePanel&&
+      !document.querySelector(".viewer,.adder,.drawer,#staging-friends[open]")&&
+      document.querySelector(".sheet")){
+    const transaction=routeNativeDismiss={returnHash:routeVisit.hash,targetHash:visitHash()};
+    event.stopImmediatePropagation();
+    K();
+    history.forward();
+    setTimeout(()=>{
+      if(routeNativeDismiss!==transaction)return;
+      routeNativeDismiss=null;
+      if(visitHash()===transaction.targetHash&&routeVisit?.hash===transaction.returnHash)
+        updateRouteInPlace(transaction.returnHash,{entry:routeVisit});
+    },600);
+    return;
+  }
+  if(pin&&routeVisit&&pin.id!==routeVisit.key&&visitHash()===routeVisit.hash&&
+      !W&&!explorePanel&&!document.querySelector(".viewer,.adder,.drawer,#staging-friends[open]")){
+    const arrival=beginRouteVisit(ju(),true);
+    if(arrival)restoreRouteOffset(arrival.top);
+  }
+},true);
+document.addEventListener("click",event=>{
+  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  const link=event.target.closest?.('a[href^="#/"]');
+  if(!link||link.target||link.hasAttribute("download"))return;
+  const hash=link.hash;
+  if(link.closest("#capnav.tabs")){
+    const tab=hash.slice(2);
+    if(mainTabs.has(tab)&&openPrimaryTab(tab,hash))event.preventDefault();
+  }else if(link.matches("[data-ec-context-back]")&&routeVisits.get(routeVisit?.parent)?.hash===hash){
+    if(internalRouteBack())event.preventDefault();
+  }else if((link.closest("#capnav")&&!link.classList.contains("home")&&et[M.base])||
+      link.closest(".directory-discovery-modes")||
+      link.matches("[data-magic-tab]")&&!magicSearch.trim()){
+    if(openRouteView(hash))event.preventDefault();
+  }
+});
+const backSwipeExcluded='input,textarea,select,[contenteditable],.lb-stage,.v-carousel,.adder,.drawer,canvas,#staging-friends,.decklist-jump,.seg,.explore-field,[role="slider"],[data-no-route-swipe]';
+let backSwipe;
+document.addEventListener("touchstart",event=>{
+  backSwipe=null;
+  const touch=event.touches[0];
+  // Stay inside the system edge so Safari/Android own their native gesture.
+  if(event.touches.length!==1||touch.clientX<24||touch.clientX>54||
+      event.target.closest?.(backSwipeExcluded)||window.visualViewport?.scale>1.05||
+      document.querySelector("#staging-friends[open]"))return;
+  const overlay=document.querySelector(".sheet,.viewer,.lb,#explore-layer");
+  if(!overlay&&!routeVisits.has(routeVisit?.parent))return;
+  backSwipe={id:touch.identifier,x:touch.clientX,y:touch.clientY,hash:location.hash,
+    started:performance.now(),claimed:false,source:event.target};
+},{capture:true,passive:true});
+document.addEventListener("touchmove",event=>{
+  const start=backSwipe,touch=event.touches[0];
+  if(!start||event.touches.length!==1||touch.identifier!==start.id||
+     start.hash!==location.hash||!start.source.isConnected){backSwipe=null;return;}
+  const dx=touch.clientX-start.x,dy=Math.abs(touch.clientY-start.y);
+  if(!start.claimed&&Math.max(Math.abs(dx),dy)>14){
+    if(dx<dy*1.75||!event.cancelable){backSwipe=null;return;}
+    start.claimed=true;
+  }
+  if(start.claimed&&event.cancelable)event.preventDefault();
+},{capture:true,passive:false});
+document.addEventListener("touchend",event=>{
+  const start=backSwipe;
+  backSwipe=null;
+  if(!start?.claimed||event.touches.length||start.hash!==location.hash||!start.source.isConnected)return;
+  const touch=[...event.changedTouches].find(item=>item.identifier===start.id);
+  if(!touch)return;
+  const dx=touch.clientX-start.x,dy=Math.abs(touch.clientY-start.y);
+  if(dx<72||dy>dx*.45||performance.now()-start.started>850)return;
+  if(event.cancelable)event.preventDefault();
+  event.stopImmediatePropagation();
+  internalRouteBack();
+},{capture:true,passive:false});
+document.addEventListener("touchcancel",()=>{backSwipe=null;},{capture:true,passive:true});
+function skipsDismissRoute(event){
+  const transaction=routeNativeDismiss||routeDismissReturn;
+  if(!transaction||!event.oldURL||!event.newURL)return false;
+  const from=visitHash(new URL(event.oldURL).hash),to=visitHash(new URL(event.newURL).hash);
+  if(from===transaction.returnHash&&to===transaction.targetHash)return true;
+  if(from===transaction.targetHash&&to===transaction.returnHash){routeDismissReturn=null;return true;}
+  return false;
+}
+function restoreRouteOffset(top){
+  ve(top);
+  const screen=document.querySelector("#app > main.screen");
+  if(!screen||top<=screen.scrollTop+1)return;
+  // Async catalogs can momentarily be shorter than the saved offset. Wait
+  // only while it cannot be applied; a real user gesture always wins.
+  const scope=new AbortController(),route=location.hash;
+  let timeout;
+  const stop=()=>{clearTimeout(timeout);scope.abort();observer.disconnect();};
+  const restore=()=>{
+    if(!screen.isConnected||location.hash!==route){stop();return;}
+    if(screen.scrollHeight-screen.clientHeight>=top-1){stop();ve(top);}
+  };
+  const observer=new MutationObserver(restore);
+  observer.observe(screen,{childList:true,subtree:true});
+  for(const name of ["pointerdown","touchstart","wheel","keydown"])
+    document.addEventListener(name,stop,{capture:true,passive:true,signal:scope.signal});
+  timeout=setTimeout(stop,2500);
+}
 const primaryCaptionRoutes=new Set(["home","decks","tools","cards","new"]);
 // A redraw may preserve an existing scroll position. A route entry already
 // captured the previous screen's offset in Gn and computes its own restore.
-function H(e){var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base]()),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;const primaryEntry=e.base!==M.base&&primaryCaptionRoutes.has(e.base);if(e.base!==M.base)cancelPrimaryEntrance();if(e.base!==M.base||e.id!==M.id)caesarChat?.close();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
+function H(e){var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base]()),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){warmSavedProfileMedia();var e=ju(),t=!1;const visit=beginRouteVisit(e,hashEvent);const primaryEntry=e.base!==M.base&&primaryCaptionRoutes.has(e.base);if(e.base!==M.base)cancelPrimaryEntrance();if(e.base!==M.base||e.id!==M.id)caesarChat?.close();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=visit?.outgoing??re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
   if(e.base==="play"&&E)syncPlaytestDeck();
+  if(visit&&e.base==="new"&&!e.q.release)b.scroll[magicScrollKey(e.id,e.q)]=visit.top;
+  if(visit&&e.base==="cards"){
+    if(e.id==="commanders")commanderBrowse.scroll=visit.top;
+    else Et.scroll=visit.top;
+  }
   H(!1);
   if(et[e.base]){
     if(!(e.base==="analysis"&&ot.entryDeck===e.id)){
@@ -17414,8 +17683,8 @@ function H(e){var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&
     else setTimeout(warm,180);
   }
   Aa();
-  var s=e.base==="list"&&b.scroll["list"+e.id]||e.base==="new"&&!e.q.release&&b.scroll[magicScrollKey(e.id,e.q)]||e.base==="home"&&b.scroll.home||0;ve(s);if(primaryEntry&&!e.anchor&&!e.q.release)revealPrimaryDestination(e.base,s);if(e.anchor){var i=document.getElementById(e.anchor);i&&ve(i.getBoundingClientRect().top+re()-70)}e.base==="upgrades"&&Y.focus&&Pu(Y.focus)  }settleViewerRoute();if(retiringViewer&&location.hash===retiringViewer.from)return;
-  e.card&&($(e.card)||e.base==="upgrades"&&L.ctx?.synergy?.some(name=>synergyCard(name).s===e.card))&&et[e.base]?(document.querySelector(".viewer")||(b.scroll[M.base]=re()),Ji(M.base,e.card),e.q.print&&!document.querySelector(".sheet")&&setTimeout(function(){if(M.base===e.base&&b.id===e.id&&L.list[L.i]?.s===e.card)Qi(e.card,e.q.set&&e.q.cn?{set:e.q.set,cn:e.q.cn,finish:e.q.finish}:null)},60)):document.querySelector(".viewer")&&Rd()}window.addEventListener("hashchange",function(event){if(consumesSharedViewerPop(event))return;pendingCardOpen=null;decklistRemovalClosing=false;Gn();refreshInboxBell()});function Pu(e){var t=pt();if(!(!t||!t.valid)){var n=(t.feed||[]).concat(t.list).filter(function(r){return r.inC.s===e})[0];if(!n){A("That swap isn\u2019t in this deck\u2019s current upgrades.",!1);return}Y.batch=[n.out.s+">"+n.inC.s],H(!0);var a=document.getElementById("batch");a&&setTimeout(function(){ve(a.getBoundingClientRect().top+re()-80)},30)}}var Lt=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault(),Lt=e}),window.addEventListener("appinstalled",function(){Lt=null,confirmSuccess("EverCraft installed")});function Qo(){return window.matchMedia&&matchMedia("(display-mode: standalone)").matches||navigator.standalone===!0}function Ru(){var e=navigator.userAgent;return/iPhone|iPad|iPod/.test(e)||/Macintosh/.test(e)&&navigator.maxTouchPoints>1?"ios":/Android/.test(e)?"android":"desktop"}function Nu(){ct();var e=Ru(),t=e==="ios"&&!/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent),n=e==="ios"?t?["Tap the <b>\u22EF</b> button in Safari\u2019s toolbar, then <b>Share</b>. (On iOS 18 and earlier, tap <b>Share</b> directly.)","Scroll down and tap <b>Add to Home Screen</b>.","Make sure <b>Open as Web App</b> is on.","Tap <b>Add</b>. Evercraft opens full screen from your Home Screen."]:["Open this page in <b>Safari</b>: other iPhone browsers can\u2019t always add a full-screen web app.","In Safari tap <b>\u22EF</b>, then <b>Share</b> \u2192 <b>Add to Home Screen</b>.","Turn on <b>Open as Web App</b>, then tap <b>Add</b>."]:e==="android"?["Tap <b>Install EverCraft</b> below if it appears.","Otherwise open Chrome\u2019s <b>\u22EE</b> menu and tap <b>Add to Home screen</b>, then <b>Install</b>. (Recent Chrome labels it <b>Install and create shortcut</b>.)","Evercraft opens from its own icon, without the browser bar."]:["In Chrome or Edge, use <b>Install EverCraft</b> below or the install icon in the address bar.","In Safari on a Mac, choose <b>File \u2192 Add to Dock</b>.","Firefox on desktop doesn\u2019t install web apps."];le('<div class="pk-head"><div><h3>Install EverCraft</h3><small>'+(e==="ios"?"iPhone":e==="android"?"Android":"Desktop")+' \xB7 free, no app store needed</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><ol class="isteps">'+n.map(function(a){return"<li>"+a+"</li>"}).join("")+"</ol>"+(Lt?'<button class="btn pri" data-a="bip" style="width:100%;margin-top:12px">'+m.install+"Install EverCraft</button>":"")+'<p class="credit" style="margin-top:10px">Your decks stay in this browser. A Home Screen installation may have separate storage. Keep the original app and back up your decks before switching.</p>',"picker")}if("serviceWorker" in navigator&&location.protocol!=="file:"){
+  var s=visit?.top??(e.base==="list"&&b.scroll["list"+e.id]||e.base==="new"&&!e.q.release&&b.scroll[magicScrollKey(e.id,e.q)]||e.base==="home"&&b.scroll.home||0);restoreRouteOffset(s);if(primaryEntry&&!e.anchor&&!e.q.release)revealPrimaryDestination(e.base,s);if(e.anchor){var i=document.getElementById(e.anchor);i&&ve(i.getBoundingClientRect().top+re()-70)}e.base==="upgrades"&&Y.focus&&Pu(Y.focus)  }else if(visit)restoreRouteOffset(visit.top);settleViewerRoute();if(retiringViewer&&location.hash===retiringViewer.from)return;
+  e.card&&($(e.card)||e.base==="upgrades"&&L.ctx?.synergy?.some(name=>synergyCard(name).s===e.card))&&et[e.base]?(document.querySelector(".viewer")||(b.scroll[M.base]=re()),Ji(M.base,e.card),e.q.print&&!document.querySelector(".sheet")&&setTimeout(function(){if(M.base===e.base&&b.id===e.id&&L.list[L.i]?.s===e.card)Qi(e.card,e.q.set&&e.q.cn?{set:e.q.set,cn:e.q.cn,finish:e.q.finish}:null)},60)):document.querySelector(".viewer")&&Rd()}window.addEventListener("hashchange",function(event){if((event.newURL&&event.newURL!==location.href)||skipsDismissRoute(event)||consumesSharedViewerPop(event))return;pendingCardOpen=null;decklistRemovalClosing=false;Gn(true);refreshInboxBell()});function Pu(e){var t=pt();if(!(!t||!t.valid)){var n=(t.feed||[]).concat(t.list).filter(function(r){return r.inC.s===e})[0];if(!n){A("That swap isn\u2019t in this deck\u2019s current upgrades.",!1);return}Y.batch=[n.out.s+">"+n.inC.s],H(!0);var a=document.getElementById("batch");a&&setTimeout(function(){ve(a.getBoundingClientRect().top+re()-80)},30)}}var Lt=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault(),Lt=e}),window.addEventListener("appinstalled",function(){Lt=null,confirmSuccess("EverCraft installed")});function Qo(){return window.matchMedia&&matchMedia("(display-mode: standalone)").matches||navigator.standalone===!0}function Ru(){var e=navigator.userAgent;return/iPhone|iPad|iPod/.test(e)||/Macintosh/.test(e)&&navigator.maxTouchPoints>1?"ios":/Android/.test(e)?"android":"desktop"}function Nu(){ct();var e=Ru(),t=e==="ios"&&!/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent),n=e==="ios"?t?["Tap the <b>\u22EF</b> button in Safari\u2019s toolbar, then <b>Share</b>. (On iOS 18 and earlier, tap <b>Share</b> directly.)","Scroll down and tap <b>Add to Home Screen</b>.","Make sure <b>Open as Web App</b> is on.","Tap <b>Add</b>. Evercraft opens full screen from your Home Screen."]:["Open this page in <b>Safari</b>: other iPhone browsers can\u2019t always add a full-screen web app.","In Safari tap <b>\u22EF</b>, then <b>Share</b> \u2192 <b>Add to Home Screen</b>.","Turn on <b>Open as Web App</b>, then tap <b>Add</b>."]:e==="android"?["Tap <b>Install EverCraft</b> below if it appears.","Otherwise open Chrome\u2019s <b>\u22EE</b> menu and tap <b>Add to Home screen</b>, then <b>Install</b>. (Recent Chrome labels it <b>Install and create shortcut</b>.)","Evercraft opens from its own icon, without the browser bar."]:["In Chrome or Edge, use <b>Install EverCraft</b> below or the install icon in the address bar.","In Safari on a Mac, choose <b>File \u2192 Add to Dock</b>.","Firefox on desktop doesn\u2019t install web apps."];le('<div class="pk-head"><div><h3>Install EverCraft</h3><small>'+(e==="ios"?"iPhone":e==="android"?"Android":"Desktop")+' \xB7 free, no app store needed</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><ol class="isteps">'+n.map(function(a){return"<li>"+a+"</li>"}).join("")+"</ol>"+(Lt?'<button class="btn pri" data-a="bip" style="width:100%;margin-top:12px">'+m.install+"Install EverCraft</button>":"")+'<p class="credit" style="margin-top:10px">Your decks stay in this browser. A Home Screen installation may have separate storage. Keep the original app and back up your decks before switching.</p>',"picker")}if("serviceWorker" in navigator&&location.protocol!=="file:"){
   const registerShell=()=>navigator.serviceWorker.register("sw.js").catch(()=>recordDiagnostic("update.registration-failed"));
   let reconnectCheck;
   window.addEventListener("online",()=>{
