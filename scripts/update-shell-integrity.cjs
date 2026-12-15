@@ -16,7 +16,7 @@ const html = original.replace(marker, '<meta name="evercraft-shell-version" cont
 const assets = runInNewContext(source + "\nArray.from(SHELL)", { self: { addEventListener() {} } });
 const digest = bytes => "sha256-" + createHash("sha256").update(bytes).digest("base64");
 const entries = { "./": digest(html), "index.html": digest(html) };
-for (const pin of assets.filter(asset => /\.(?:m?js|css)(?:\?|$)/.test(asset))) {
+for (const pin of assets.filter(asset => asset === "privacy.html" || /\.(?:m?js|css)(?:\?|$)/.test(asset))) {
   entries[pin] = digest(readFileSync(join(root, pin.split("?")[0])));
 }
 const block = /const SHELL_INTEGRITY = \{[\s\S]*?\};/;
