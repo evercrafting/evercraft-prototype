@@ -17,5 +17,6 @@ const p=await api('repos/'+repo+'/pulls/'+pr);
 if(p.head.repo?.full_name!==repo)throw Error('head must be a branch of this repository');
 if(p.state!=='open'||p.base.ref!=='main'){console.log('PR #'+pr+' is not an open PR to main; nothing to do');out('pr','');process.exit(0);}
 const main=(await api('repos/'+repo+'/git/ref/heads/main')).object.sha;
-out('pr',String(pr));out('head',p.head.sha);out('main',main);
+const behind=(await api('repos/'+repo+'/compare/'+main+'...'+p.head.sha)).behind_by;
+out('pr',String(pr));out('head',p.head.sha);out('main',main);out('behind',String(behind));
 console.log('PR #'+pr+' head '+p.head.sha+' main '+main);

@@ -18,3 +18,7 @@ Explicit owner approval is still required for sensitive or destructive changes: 
 
 ## Failure and recovery
 The gate is GitHub-native, so no worker or droplet service is a single point of failure. If Actions is down or the gate errors, nothing merges: it fails closed. Re-run it once Actions recovers. The droplet reviewer App 6218436 is not in the merge path.
+
+## Required checks and worker-PR rules (v3)
+- **Standard checks run inside the gate.** On every PR head that is up to date, the gate calls the repository's standard test workflows as reusable workflows, loaded from main with read-only permissions. They are rules-interaction-tests, score-calibration, score-contribution-check, score-role-evidence and installed-username-onboarding (mobile iPhone 13 and Pixel 7). All five must succeed on that exact head before the gate approves or merges. A missing, skipped or failed result holds the PR. Zero checks never counts as passing. PR-triggered runs that are waiting for approval (`action_required`) are not counted.
+- **Worker-App PRs.** The gate never auto-readies a worker draft whose title, body or labels say review-only, no deployment, rehearsal, drill, disposable, do-not-merge or QA-only. That includes the worker flow's default "Review only ... No deployment approval" body. The worker, or Dot, marks real assigned work ready for review. A ready worker PR is still held if it says rehearsal, drill, disposable, do-not-merge or QA-only, or if its diff contains only rehearsal or marker files. #504 and `qa/*` are never released.
