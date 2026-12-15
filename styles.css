@@ -4706,3 +4706,69 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .cdsheet .cd-detail-extras{
   block-size:max(76px,5rem);overflow:auto;overflow-anchor:none;scrollbar-gutter:stable;
 }
+
+/* Collection, browse and editing grids share frame geometry. Metadata stays
+   outside the full, unmodified exact-print image where the surface needs it. */
+:root{
+  --ec-card-grid-ratio:146 / 204;
+  --ec-card-grid-gap:clamp(8px,2.25vw,10px);
+  --ec-card-grid-gutter:var(--list-gutter,12px);
+  --ec-card-grid-radius:8px;
+  --ec-card-grid-width:690px;
+  --ec-card-grid-badge-inset:5px;
+}
+:is(.ec-card-grid,#listmain[data-decklist-layout=grid] #decklist-results :is(.grid,.tk-grid),
+    .directory-results.directory-grid,.adder[data-ad-layout=grid] .ad-res .srl){
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:var(--ec-card-grid-gap);
+  inline-size:100%;max-inline-size:var(--ec-card-grid-width);
+  margin-inline:auto;box-sizing:border-box;
+}
+#listmain[data-decklist-layout=grid] .decklist-browse .dsec,
+.adder[data-ad-layout=grid] .ad-res{
+  padding-inline:var(--ec-card-grid-gutter);
+}
+/* Contain the complete scan. The width/ratio are reserved before decoding,
+   and no extra inset stroke makes thin white and black borders look uneven. */
+:is(.ec-card-grid-frame,#listmain[data-decklist-layout=grid] #decklist-results :is(.gc>.open>.cardimg,.tk-img>img),
+    .directory-grid .directory-card-art,.adder[data-ad-layout=grid] .ad-inspect>img){
+  inline-size:100%;block-size:auto;aspect-ratio:var(--ec-card-grid-ratio);
+  border-radius:var(--ec-card-grid-radius);object-fit:contain;box-sizing:border-box;
+}
+:is(.ec-card-grid-frame>img,#listmain[data-decklist-layout=grid] #decklist-results :is(.gc>.open>.cardimg,.tk-img>img),
+    .directory-grid .directory-card-art>img,.adder[data-ad-layout=grid] .ad-inspect>img){
+  object-fit:contain;outline:0;
+}
+.directory-grid .directory-card-art{box-shadow:none}
+#listmain[data-decklist-layout=grid] .decklist-browse .gc>.qb{
+  left:auto;right:auto;inset-block-start:var(--ec-card-grid-badge-inset);inset-inline-end:var(--ec-card-grid-badge-inset);
+}
+#listmain[data-decklist-layout=grid] .decklist-browse .gc>.gcb{
+  top:auto;left:auto;inset-block-end:var(--ec-card-grid-badge-inset);inset-inline-start:var(--ec-card-grid-badge-inset);
+}
+#listmain .grid-finish{display:none}
+#listmain[data-decklist-layout=grid] .decklist-browse .grid-finish:not([hidden]){
+  position:absolute;display:block;pointer-events:none;
+  inset-block-end:var(--ec-card-grid-badge-inset);inset-inline-end:var(--ec-card-grid-badge-inset);
+  border:1px solid var(--ec-glass-edge);border-radius:5px;
+  padding:1px 4px;background:var(--bg);color:var(--text);font-size:.62rem;line-height:1.2;
+}
+.directory-grid .directory-card-name{
+  block-size:2.5em;min-block-size:2.5em;line-height:1.25;overflow:hidden;
+}
+.adder[data-ad-layout=grid] .ad-result .sr-t{min-block-size:3.3em;align-content:start}
+.adder[data-ad-layout=grid] .ad-result-add{align-self:end}
+/* A failed image still occupies the same card slot as a decoded printing. */
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.open{
+  display:block;inline-size:100%;aspect-ratio:var(--ec-card-grid-ratio);
+  border-radius:var(--ec-card-grid-radius);padding:0;
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.open>:is(.cardimg,.img-fallback){
+  display:block;inline-size:100%;block-size:100%;border-radius:inherit;object-fit:contain;
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.open>.img-fallback{
+  display:grid;place-items:center;
+}
+.adder[data-ad-layout=grid] .ad-result{
+  grid-template-rows:minmax(0,1fr) auto;align-content:stretch;
+}
