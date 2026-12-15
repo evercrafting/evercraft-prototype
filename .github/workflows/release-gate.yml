@@ -28,6 +28,7 @@ jobs:
       head: ${{ steps.pr.outputs.head }}
       main: ${{ steps.pr.outputs.main }}
       conflict: ${{ steps.merge.outputs.conflict }}
+      behind: ${{ steps.pr.outputs.behind }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,8 +79,50 @@ jobs:
           set -o pipefail
           node trusted/.github/release/run-suites.mjs base head | tee "$RUNNER_TEMP/suites.txt"
           { echo '## Release gate test suites'; echo '~~~text'; cat "$RUNNER_TEMP/suites.txt"; echo '~~~'; } >>"$GITHUB_STEP_SUMMARY"
-  release-gate:
+  # Standard checks, run by the gate itself on the exact PR head: the same workflows as the PR checks, loaded
+  # from main, read-only. Required for every release; missing or unapproved PR runs never count as passing.
+  std-rules:
     needs: tests
+    if: needs.tests.outputs.pr != '' && needs.tests.outputs.conflict == 'no' && needs.tests.outputs.behind == '0'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/rules-interaction-tests.yml
+    with:
+      ref: ${{ needs.tests.outputs.head }}
+  std-calibration:
+    needs: tests
+    if: needs.tests.outputs.pr != '' && needs.tests.outputs.conflict == 'no' && needs.tests.outputs.behind == '0'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/score-calibration.yml
+    with:
+      ref: ${{ needs.tests.outputs.head }}
+  std-contributions:
+    needs: tests
+    if: needs.tests.outputs.pr != '' && needs.tests.outputs.conflict == 'no' && needs.tests.outputs.behind == '0'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/score-contribution-check.yml
+    with:
+      ref: ${{ needs.tests.outputs.head }}
+  std-role:
+    needs: tests
+    if: needs.tests.outputs.pr != '' && needs.tests.outputs.conflict == 'no' && needs.tests.outputs.behind == '0'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/score-role-evidence.yml
+    with:
+      ref: ${{ needs.tests.outputs.head }}
+  std-mobile:
+    needs: tests
+    if: needs.tests.outputs.pr != '' && needs.tests.outputs.conflict == 'no' && needs.tests.outputs.behind == '0'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/installed-username-onboarding.yml
+    with:
+      ref: ${{ needs.tests.outputs.head }}
+  release-gate:
+    needs: [tests, std-rules, std-calibration, std-contributions, std-role, std-mobile]
     if: always() && needs.tests.outputs.pr != ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -110,6 +153,7 @@ jobs:
           TESTED_HEAD: ${{ needs.tests.outputs.head }}
           TESTED_MAIN: ${{ needs.tests.outputs.main }}
           CONFLICT: ${{ needs.tests.outputs.conflict }}
+          STD_RESULTS: std-rules=${{ needs.std-rules.result }} std-calibration=${{ needs.std-calibration.result }} std-contributions=${{ needs.std-contributions.result }} std-role=${{ needs.std-role.result }} std-mobile=${{ needs.std-mobile.result }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RUN_ID: ${{ github.run_id }}
         run: node trusted/.github/release/gate.mjs

@@ -8,6 +8,15 @@
 //    sweep (next queued PR) are triggered, because merges by GITHUB_TOKEN start no push workflows.
 const repo=process.env.GITHUB_REPOSITORY,token=process.env.GH_TOKEN,pr=Number(process.env.PR);
 const WORKER_BOT=368116457,CONTEXT='evercraft/release-gate';
+// Worker-App PRs that are not release work are never readied, approved or merged:
+// - a worker DRAFT marked review-only / no deployment (the worker flow's default) is never auto-readied; the
+//   worker or Dot marks real assigned work ready for review, which is the author's own release signal;
+// - rehearsal, drill, disposable, do-not-merge or QA-only PRs are held even when ready;
+// - a diff made only of rehearsal or marker files is held.
+const DRAFT_HOLD=/review[ -]only|no[ -]deploy|no deployment|rehears|\bdrill\b|disposable|do not (merge|publish|deploy|release)|never merge|qa[ -]only|not for (merge|release|deploy)/i;
+const ALWAYS_HOLD=/rehears|\bdrill\b|disposable|do not (merge|publish|deploy|release)|never merge|qa[ -]only|not for (merge|release|deploy)/i;
+const MARKER_FILE=/(^|\/)[^\/]*(rehears|drill|marker|placeholder|dummy)[^\/]*$|(^|\/)release-info\.json$/i;
+const STD_REQUIRED=['std-rules','std-calibration','std-contributions','std-role','std-mobile'];
 const SENSITIVE=[/^\.github\//,/^CNAME$/,/^\.nojekyll$/,/^\.well-known\//];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const DRY=process.env.DRY_RUN==='1';
@@ -42,6 +51,12 @@ async function main(){
   for(let page=1;page<=30;page++){const f=await api('repos/'+repo+'/pulls/'+pr+'/files?per_page=100&page='+page);files.push(...f);if(f.length<100)break;}
   const sens=files.flatMap(f=>[f.filename,f.previous_filename]).filter(n=>n&&SENSITIVE.some(r=>r.test(n)));
   if(sens.length)return hold('owner approval required: sensitive path '+sens[0]);
+  if(worker){
+    const text=[p.title,p.body||'',...(p.labels||[]).map(l=>l.name)].join('\n');
+    const m=text.match(p.draft?DRAFT_HOLD:ALWAYS_HOLD);
+    if(m)return hold((p.draft?'worker draft is marked "':'not release work: marked "')+m[0]+'"; the gate never readies or merges it'+(p.draft?' (mark it ready for review to release real work)':''),'pending');
+    if(!files.length||files.every(f=>MARKER_FILE.test(f.filename)))return hold('not release work: the diff is only rehearsal or marker files','pending');
+  }
   if(process.env.CONFLICT==='yes')return hold('conflicts with main: the author must resolve them');
   if(process.env.TESTS_RESULT!=='success')return hold('unit suites failed or regressed on the merge with main (see run)');
   const deadline=Date.now()+30*60000;
@@ -49,7 +64,9 @@ async function main(){
     const runs=(await api('repos/'+repo+'/commits/'+head+'/check-runs?per_page=100')).check_runs
       .filter(c=>!String(c.details_url||'').includes('/runs/'+process.env.RUN_ID+'/'));
     const open=runs.filter(c=>c.status!=='completed');
-    const failed=runs.filter(c=>c.status==='completed'&&!['success','skipped','neutral'].includes(c.conclusion));
+    const unapproved=runs.filter(c=>c.conclusion==='action_required');
+    if(unapproved.length)console.log('PR runs awaiting approval (not counted; the gate runs the standard checks itself): '+unapproved.map(c=>c.name).join(', '));
+    const failed=runs.filter(c=>c.status==='completed'&&!['success','skipped','neutral','action_required'].includes(c.conclusion));
     if(failed.length)return hold('check failed: '+failed.map(c=>c.name).join(', '));
     if(!open.length){console.log('other checks on head: '+runs.length+' complete, none failed');break;}
     if(Date.now()>deadline)return hold('other checks still running after 30 min: '+open.map(c=>c.name).join(', '));
@@ -67,6 +84,10 @@ async function main(){
     await redispatch();return;
   }
   if(mainNow!==process.env.TESTED_MAIN){console.log('main moved during evaluation; re-running');await status('pending','main moved; re-evaluating');await redispatch();return;}
+  const std=Object.fromEntries((process.env.STD_RESULTS||'').split(/\s+/).filter(Boolean).map(x=>x.split('=')));
+  const stdBad=STD_REQUIRED.filter(k=>std[k]!=='success');
+  if(stdBad.length)return hold('standard checks did not pass on this exact head: '+stdBad.map(k=>k+'='+(std[k]||'missing')).join(', '),stdBad.every(k=>std[k]==='skipped'||!std[k])?'pending':'failure');
+  console.log('standard checks passed on '+head+': '+STD_REQUIRED.join(', '));
   p=await api('repos/'+repo+'/pulls/'+pr);
   if(p.head.sha!==head||p.state!=='open')return hold('PR changed during evaluation','pending');
   if(worker&&p.draft){
@@ -77,7 +98,7 @@ async function main(){
   const reviews=await api('repos/'+repo+'/pulls/'+pr+'/reviews?per_page=100');
   if(!reviews.some(r=>r.user?.login==='github-actions[bot]'&&r.state==='APPROVED'&&r.commit_id===head)){
     await api('repos/'+repo+'/pulls/'+pr+'/reviews',{method:'POST',body:JSON.stringify({commit_id:head,event:'APPROVE',
-      body:'Automated release gate passed on '+head+' merged with main '+mainNow+': same-repository head, no sensitive paths, no conflicts, no unit-suite regressions, all other checks green. Run: '+process.env.RUN_URL})});
+      body:'Automated release gate passed on '+head+' merged with main '+mainNow+': same-repository head, no sensitive paths, no conflicts, no unit-suite regressions, standard checks (rules, calibration, contributions, role evidence, mobile iPhone 13 and Pixel 7) passed on this head, no other check failed. Run: '+process.env.RUN_URL})});
     console.log('APPROVED '+head);
   }
   if(!worker&&!rollback){console.log('released by the author through auto-merge');return;}
