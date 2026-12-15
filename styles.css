@@ -4542,3 +4542,51 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
     outline-offset:-1px;
   }
 }
+
+/* One fixed scrim for the two deck actions. Smoke stays in the material layer;
+   the header, handles and text never sit inside a foreground filter. */
+.sheet-bg:has(+:is(.deck-options-sheet,.deck-export-sheet)){
+  background:#101114cd;
+}
+.sheet:is(.deck-options-sheet,.deck-export-sheet){
+  --ec-glass-opacity:.91;
+  background:linear-gradient(165deg,#262629f5,#18181bf8 65%);
+  border-top-color:#ffffff25;
+  box-shadow:0 -10px 28px #08080b65,inset 0 1px #ffffff0c;
+}
+.deck-export-sheet[data-deck-handoff]{animation:none}
+.sheet:is(.deck-options-sheet,.deck-export-sheet) .pk-head{
+  border-bottom:1px solid #ffffff17;padding-block:1px 8px;
+}
+.sheet:is(.deck-options-sheet,.deck-export-sheet) .pk-head h3{
+  margin:0;color:#f4f0e8;font-size:1.18rem;font-weight:690;line-height:1.2;
+}
+.sheet:is(.deck-options-sheet,.deck-export-sheet) .pk-head small{color:#ccc8c3}
+.sheet:is(.deck-options-sheet,.deck-export-sheet) .pk-head .ib{
+  border-radius:12px;background:#ffffff08;border:1px solid #ffffff18;color:#eeeae4;
+}
+.deck-options-sheet .dmore{display:grid;gap:0;padding:2px 0 3px}
+.deck-options-sheet .printbtn{
+  margin:0;padding:8px 9px;min-height:53px;
+  border:0;border-bottom:1px solid #ffffff10;border-radius:0;background:transparent;
+}
+.deck-options-sheet .printbtn:last-child,.deck-options-sheet .printbtn:has(+ .menu-div){border-bottom:0}
+.deck-options-sheet .printbtn:active,.deck-options-sheet .printbtn:focus-visible{background:#ffffff0c}
+.deck-options-sheet .printbtn small{white-space:normal;color:#c1bfba;line-height:1.25}
+.deck-options-sheet .menu-div{margin:5px 0;border:0;border-top:1px solid #ffffff1b}
+.deck-export-sheet .ptext{
+  min-height:100px;height:clamp(104px,34dvh,280px);margin-top:5px;
+  background:#171719;border-color:#ffffff19;resize:none;
+}
+.deck-export-sheet .credit{margin:5px 0 0;font-size:.75rem;color:#bbb8b4}
+.deck-export-sheet .pk-foot{display:grid;gap:7px;margin-top:3px;background:transparent}
+.sheet .deck-export-status{
+  min-height:1.35em;margin:0;padding-inline:2px;
+  color:#e0d9cc;font-size:.8rem;line-height:1.35;
+}
+.deck-export-actions{display:flex;gap:9px}
+.deck-export-actions .btn{flex:1;min-height:44px;font-weight:650}
+.deck-export-actions .btn:not(.ec-action--primary){background:#252529;border-color:#ffffff20}
+@media(prefers-reduced-transparency:reduce){
+  .sheet:is(.deck-options-sheet,.deck-export-sheet){background:#222225}
+}

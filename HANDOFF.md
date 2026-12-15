@@ -1,3 +1,7 @@
+## Deck options and Export Decklist
+
+Home and Library share one deck actions sheet. Moving to Export replaces the panel while retaining the same scrim, original focus target and page lock. The sheet owns its clipboard feedback and suppresses duplicate or late copy/share completions. The plain-text serializer and printing/finish markers are unchanged. Verify real Home and Library entry at narrow mobile widths, rapid dismissal, reduced motion, exact copy/share, and the same-profile worker rollback.
+
 ## Finish the paired Directory category rails and match count
 
 `work/directory-fit-count` replaces the boxed number beside Fits my decks with a quiet inline count. The accessible name explains that the count is cards, not the separate selection count of decks. Cards and Commanders now share one secondary rail style instead of letting the old Cards-only transparent border and legacy type override compete. Keep the existing layout, artwork, search, grid and query paths. Availability, matching, filter state, browsing categories and deck selection remain unchanged. Verify the real count with a saved analyzed fixture on both mobile browser engines.
