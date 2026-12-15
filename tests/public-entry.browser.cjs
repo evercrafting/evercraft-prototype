@@ -55,8 +55,17 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'
   assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller),null);
   assert.equal(await page.evaluate(()=>document.cookie),'');
   assert(await page.locator('.entry-actions').evaluate(el=>el.getBoundingClientRect().bottom<innerHeight));
-  await page.getByText('iPhone and Android instructions',{exact:true}).click();
-  await page.getByText('iPhone:',{exact:true}).waitFor();
+  for(const entry of ['', 'join/']){
+    await page.goto(base+entry);
+    await page.getByText('iPhone and Android instructions',{exact:true}).click();
+    const guide=page.locator('#install details');
+    assert(await guide.evaluate(el=>el.open));
+    const instructions=await guide.innerText();
+    assert.match(instructions,/Open as Web App if shown/);
+    assert.match(instructions,/Install before building your first deck/);
+    assert.match(instructions,/Decks saved in Safari stay in Safari\./);
+    assert.match(instructions,/Android:.*Install or Add to Home Screen/);
+  }
 
   for(const [text,route] of [['Privacy Policy','privacy/'],['Terms of Service','terms/']]){
     assert.equal(await page.getByRole('link',{name:text,exact:true}).first().getAttribute('href'),base+route);
