@@ -6,7 +6,8 @@ const { runInNewContext } = require("node:vm");
 
 const source = readFileSync(join(__dirname, "../sw.js"), "utf8");
 const scope = "https://fixture.invalid/evercraft/";
-const networkHtml = "<body>fresh shell</body>";
+const version = source.match(/var V='([^']+)'/)[1];
+const networkHtml = '<meta name="evercraft-shell-version" content="'+version+'"><body>fresh shell</body>';
 const cachedHtml = "<body>saved shell</body>";
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
@@ -62,7 +63,7 @@ function navigation({ cached = true } = {}) {
     get deliveredAt() { return deliveredAt; },
     get networkCalls() { return networkCalls; },
     get aborted() { return aborted; },
-    deliver(status=200) { assert(request); request.resolve(new Response(networkHtml,{status})); },
+    deliver(status=200, body=networkHtml) { assert(request); request.resolve(new Response(body,{status})); },
     fail() { assert(request); request.reject(new Error("mock offline")); },
     async advanceTo(target) {
       assert(target >= now, "clock must only move forwards");
@@ -91,14 +92,20 @@ test("cached Home wins after 100 ms even while network stalls", async () => {
   assert.equal(await (await boot.response).text(), cachedHtml);
 });
 
-test("fast network can deliver the latest shell", async () => {
+test("a fast response still uses the verified cache for a controlled launch", async () => {
   const boot = navigation();
   await boot.advanceTo(40);
   boot.deliver();
   await flush();
   assert.equal(boot.deliveredAt, 40);
-  assert.equal(boot.aborted, false);
-  assert.equal(await (await boot.response).text(), networkHtml);
+  assert.equal(boot.aborted, true);
+  assert.equal(await (await boot.response).text(), cachedHtml);
+});
+
+test("the current worker rejects a fast shell from a different release", async () => {
+  const boot = navigation();
+  boot.deliver(200, networkHtml.replace(version, version+"-other"));
+  assert.equal(await (await boot.response).text(), cachedHtml);
 });
 
 test("confirmed network failure leaves cached Home and its recovery action", async () => {

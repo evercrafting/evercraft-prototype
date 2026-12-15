@@ -81,9 +81,12 @@ def preview_row(card, today):
     }
 
 
+RECENT_DAYS = 30
+
+
 def card_changes(cards, today):
     previews, printings = {}, {}
-    earliest = today - dt.timedelta(days=45)
+    earliest = today - dt.timedelta(days=RECENT_DAYS - 1)
     for card in cards:
         released = date(card.get("released_at"))
         if (not released or released < earliest or not card.get("oracle_id")
@@ -93,7 +96,8 @@ def card_changes(cards, today):
             if released <= today:
                 key = card["set"], card["collector_number"]
                 printings[key] = [card["name"], card["oracle_id"], *key, card["released_at"],
-                                  card.get("finishes", []), card.get("promo_types", []), card["scryfall_uri"], card["id"]]
+                                  card.get("finishes", []), card.get("promo_types", []), card["scryfall_uri"], card["id"],
+                                  card.get("illustration_id") or (card.get("card_faces") or [{}])[0].get("illustration_id")]
             continue
         if released > today:
             revealed = date((card.get("preview") or {}).get("previewed_at"))
@@ -152,7 +156,7 @@ def main():
     if args.fixture:
         cards = json.loads(args.fixture.read_text())
     else:
-        cards = search(f"game:paper date>={today - dt.timedelta(days=45)}")
+        cards = search(f"game:paper date>={today - dt.timedelta(days=RECENT_DAYS - 1)}")
     feed = card_changes(cards, today)
     if not args.fixture and not feed["previews"] and not feed["prints"]:
         raise ValueError("Empty feed. The published copy was not replaced.")

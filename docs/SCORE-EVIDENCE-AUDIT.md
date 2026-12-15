@@ -1,6 +1,36 @@
 # EverCraft Score audit and calibration plan
 
-## What the current build measures
+## Model 3 review candidate
+
+The score measures how a saved list supports its own game plan. A repeat run of the same list and card data uses a deterministic formula. Commander Bracket remains a separate assessment.
+
+| Component | Points | Changes in the candidate |
+| --- | ---: | --- |
+| Game plan | 30 | 24 for plan support and 6 for identifiable finishers, including scaling combat and qualifying drain. Conditional alternate wins require more board-state evidence. |
+| Card flow | 18 | Land-only searches no longer earn general tutor points. |
+| Mana | 16 | Hybrid checks count each eligible land once. Lands, land-faced MDFCs, ramp and colored-source checks still contribute. |
+| Interaction | 14 | Explicit counters for a target spell or ability qualify as answers. |
+| Timing | 12 | Useful plays by three mana contribute on every plan. Specialized plans split this between early actions and their own timing needs. |
+| Resilience | 10 | Seven points measure protection and recovery. Three measure redundancy in plan pieces. |
+
+Both full analysis and incremental swap projections use the same component calculation. Existing analyses retain their original score in History and require a manual rerun to get the new model. The version check also prevents presenting earlier swap deltas as current.
+
+The frozen comparison used 11 complete lists covering flash tokens, cheat attack, Zombies, Auras, Equipment, landfall and other plans. Every list retained its bracket and opening-land odds. Eleven scores stayed deterministic under list reversal and alternate printing metadata. The Aura precon changed from Politics to Enchantress. The larger changes were +21.5 for Virtue and Valor and +13.5 for Limit Break. These shifts are sensitivity findings. The benchmark has no independent ranking labels or game results. The score is still a deck construction heuristic. The source snapshot and full saved list behind the screenshot are unavailable, so its 53.8 is not a benchmark input.
+
+The model has no exact cast-turn forecast, commander-removal replay, or conditional combo simulation. Keep any claim about cross-archetype superiority or win rates pending blind reviewer judgment and game observations.
+
+Run the public synthetic cases with `node --test tests/score-calibration.test.cjs`. To repeat the frozen comparison, set `EVERCRAFT_SCORE_BASELINE` to the previous engine file and `EVERCRAFT_SCORE_FIXTURES` to the checksum-pinned fixture described below. Set `EVERCRAFT_SCORE_REPORT=1` for per-deck differences.
+
+## Continuous calibration
+
+The candidate schedules the synthetic regression suite daily and on relevant pull requests. Each run records the engine revision and pass/fail results. It uses checked-in synthetic cases and does not require account data or access to player decks. Keep model weights behind regression checks and review so scores stay stable between releases.
+
+A separate opt-in contribution path would ask players what the deck is trying to do, which judgment was off, and whether a suggested swap was helpful. An optional game report could capture a missed early land drop, commander downtime, a failed rebuild or how the game ended. Repeated scans alone would only measure usage. A first collection phase should store the model version, broad plan, component results and the selected feedback, with duplicate submissions collapsed. Keep private decklists and account details out of the audit. Any future request for an exact list should explain the use and ask for separate permission. No player telemetry is collected by this candidate.
+
+Review aggregate feedback by archetype and bracket to make underrepresented decks visible. Turn credible misses into reproducible benchmark cases. Validate candidates on whole commander families held out of tuning, then send a measured change through the same release checks.
+
+## Previous model audit
+### What the previous build measured
 
 The score starts with the saved Commander list, Oracle card data, and a detected or confirmed deck plan. The engine combines weighted card roles, plan-specific targets, and coarse mana and curve checks. It subtracts up to six points for detectable tensions and rounds to one decimal. The production analysis path uses the lean tension model. The score runs independently from recommendation ranking, price filters and the bracket floor. The screenshot alone does not contain the 100-card revision, plan setting or Oracle snapshot required to reproduce its 53.8.
 

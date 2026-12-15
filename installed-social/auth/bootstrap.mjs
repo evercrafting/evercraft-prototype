@@ -1,14 +1,17 @@
-import {createAppAccount,routes} from './app-account.mjs?v=local-launch1';
-import {pagesClient} from '../pages-client.mjs';
+import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=account-settings-session1';
+import {createAppAccount,routes} from './app-account.mjs?v=phone-signin1';
+import {pagesClient} from '../pages-client.mjs?v=social-session-recovery1';
+import {bindInstalledFeedback} from '../feedback-form.mjs?v=installed-feedback3';
 const appURL='https://evercrafting.github.io/evercraft-prototype/';
 const brokerURL='https://evercraft-owner-social.evercraft-app.workers.dev';
 if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL).pathname){
   const deadline=(url,options)=>{
     const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),6500);
+    const timer=setTimeout(()=>controller.abort(),new URL(url).pathname==='/account/feedback/submit'?45000:6500);
     return fetch(url,{...options,signal:controller.signal}).finally(()=>clearTimeout(timer));
   };
   const client=pagesClient({browser:window,appURL,brokerURL,transport:deadline,authorizationURL:brokerURL,authorizationPath:'/auth/pages-social'});
+  bindInstalledFeedback(document,client);
   const root=document.documentElement;
   root.dataset.evercraftAuth='checking';
   const account=createAppAccount({client,storage:localStorage,localByDefault:window.__EC5_INSTALLED_LOCAL_SHELL===true,notify(detail){
@@ -21,18 +24,47 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
     else if(/^#\/account-/.test(hash))window.dispatchEvent(new HashChangeEvent('hashchange'));
   }});
   window.EvercraftAccount=account;
+  addAccountSettingsUI({window,account,settings:createInstalledSettings(client)});
   function status(message){const box=document.querySelector('[data-auth-status]');if(box)box.textContent=message||'';}
-  function unveil(){for(const b of document.querySelectorAll('[data-a="google"][data-verified-auth],[data-evercraft-local]'))b.disabled=false;}
+  let discordEnabled=false;
+  function unveil(){
+    const localMark=document.getElementById('evercraft-signin-mark-template')?.content.firstElementChild;
+    if(localMark){
+      for(const logo of document.querySelectorAll('.signin img.si-logo'))logo.replaceWith(localMark.cloneNode(true));
+    }
+    for(const button of document.querySelectorAll('[data-a="google"][data-verified-auth],[data-evercraft-local]')){
+      const discord=button.dataset.oauthProvider==='discord';
+      if(discord)button.hidden=!discordEnabled;
+      button.disabled=discord&&!discordEnabled;
+    }
+  }
+  new MutationObserver(unveil).observe(document.getElementById('app'),{childList:true,subtree:true});
+  void client.supportedProviders().then(providers=>{
+    discordEnabled=providers.includes('discord');
+    unveil();
+  }).catch(()=>{});
+  function signInReturn(){
+    const [,query]=location.hash.split('?');
+    const view=new URLSearchParams(query).get('next');
+    const route='#/account-'+view;
+    return /^#\/signin(?:\?|$)/.test(location.hash)&&Object.hasOwn(routes,route)?route:'#/home';
+  }
   const refresh=async()=>{
     const current=await account.getStatus({force:true});
     unveil();
-    if(current.state==='signed-in'&&(!location.hash||location.hash==='#/signin'))location.hash='#/home';
+    if(current.state==='signed-in'&&(!location.hash||/^#\/signin(?:\?|$)/.test(location.hash)))location.hash=signInReturn();
     if(current.issue)status(current.issue);
   };
-  async function signIn(route){
+  const accountReturn='evercraft:installed-pilot:v1:account-settings-return';
+  function rememberSettingsReturn(value){
+    try{if(value)sessionStorage.setItem(accountReturn,String(Date.now()+600000));else sessionStorage.removeItem(accountReturn);}catch{}
+  }
+  async function signIn(route,provider='google'){
     status('Checking your account…');
-    const result=await account.signIn(route);
-    if(result.state==='redirecting')status('Continuing to Google…');
+    rememberSettingsReturn(route==='#/profile/account');
+    const result=await account.signIn(route,provider);
+    if(result.state!=='redirecting')rememberSettingsReturn(false);
+    if(result.state==='redirecting')status(provider==='discord'?'Continuing to Discord…':'Continuing to Google…');
     else status(result.issue);
   }
   window.addEventListener('evercraft:app-sign-in-request',event=>{
@@ -49,7 +81,7 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
     if(target.hasAttribute('data-evercraft-local'))account.useLocal();
     else if(target.hasAttribute('data-evercraft-retry')){status('Checking your account…');void refresh();}
     else if(target.dataset.a==='signout')void account.signOut().then(a=>status(a.issue));
-    else void signIn('#/home');
+    else void signIn(signInReturn(),target.dataset.oauthProvider||'google');
   },true);
   window.addEventListener('pageshow',()=>void refresh());
   window.addEventListener('online',()=>void refresh());
@@ -57,7 +89,7 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   window.addEventListener('storage',event=>{
     if(event.key==='evercraft:installed-pilot:v1:session'){account.invalidate({checking:event.newValue!==null});void refresh();}
   });
-  window.addEventListener('evercraft:account-session-cleared',()=>{account.invalidate();void refresh();});
+  window.addEventListener('evercraft:account-session-cleared',event=>{account.invalidate({reason:event.detail?.reason});unveil();});
   unveil();
   void refresh();
 }

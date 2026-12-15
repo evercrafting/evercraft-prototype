@@ -1,0 +1,48 @@
+const assert=require("node:assert/strict");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const gargantos=require("../feed5.json").previews.find(row=>row.card.n==="Gargantos, the Endbringer");
+const items={"secret_lair:doomsdrop":true,[gargantos.id]:true,"precon:nac:blood-in-the-water":true};
+const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
+(async()=>{
+  const server=await serveHomeScreen(()=>process.cwd());
+  const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+  try{
+    const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],reducedMotion:"reduce",timezoneId:"America/Chicago",serviceWorkers:"block"});
+    await useLocalLibrary(ctx,"Reminder QA",{feed:{alerts:items}});
+    await ctx.route(url=>url.origin!==new URL(server.base).origin,r=>r.abort());
+    const page=await ctx.newPage(), errors=[];page.on("pageerror",e=>errors.push(e.message));
+    page.setDefaultTimeout(45000);
+    await page.clock.setFixedTime(new Date("2026-12-13T17:00:00Z"));
+    await page.goto(server.base+"#/new/previews",{waitUntil:"domcontentloaded",timeout:60000});
+    await page.getByRole("heading",{name:"New Releases",exact:true}).waitFor();
+    const manager=page.getByLabel("Release reminders",{exact:true});
+    assert.equal(await manager.locator(".magic-calendar-clock").count(),1);
+    assert.equal(await page.locator(".notify-bell .magic-calendar-clock").count(),0);
+    assert.equal(await page.locator(".magic-feature .release-reminder .magic-calendar-clock").count(),0);
+    await manager.tap();
+    const panel=page.locator(".magic-reminder-panel");
+    await panel.getByRole("heading",{name:"Saved reminders 3"}).waitFor();
+    assert.deepEqual(await panel.locator("li b").allTextContents(),["Blood in the Water","Gargantos, the Endbringer","Doomsdrop"]);
+    assert.equal(await panel.getByRole("heading",{name:"Date to be announced"}).count(),1);
+    assert.deepEqual(await panel.locator("li time").evaluateAll(xs=>xs.map(x=>x.dateTime)),["2027-02-05","2027-04-09"]);
+    assert.match(await panel.innerText(),/Saved in this browser/);
+    const bounds=await panel.boundingBox();assert.ok(bounds.x>=0&&bounds.width<=390&&bounds.height<480);
+    if(process.env.EVERCRAFT_PRODUCT_SHOTS)await panel.screenshot({path:process.env.EVERCRAFT_PRODUCT_SHOTS+"/"+(wk?"webkit":"chromium")+"-reminder.png"});
+    const toggle=panel.getByRole("switch",{name:"Magic release reminders"});
+    await toggle.uncheck();
+    await panel.getByRole("heading",{name:"Saved reminders 3"}).waitFor();
+    await panel.getByRole("button",{name:"Remove reminder for Gargantos, the Endbringer"}).tap();
+    await panel.getByRole("heading",{name:"Saved reminders 2"}).waitFor();
+    assert.equal(await page.getByRole("checkbox",{name:/Remind me at release: Gargantos/}).count(),0);
+    await page.reload({waitUntil:"domcontentloaded"});
+    await manager.tap();
+    assert.equal(await toggle.isChecked(),false);
+    await panel.getByRole("heading",{name:"Saved reminders 2"}).waitFor();
+    await panel.getByRole("link",{name:/Blood in the Water/}).tap();
+    await page.waitForURL(/#\/new\/precons\?release=/);
+    assert.equal(await page.locator("[data-release-id='precon:nac:blood-in-the-water'] input").isChecked(),true);
+    assert.deepEqual(errors,[]);
+    console.log((wk?"WebKit":"Chromium")+": distinct icons, readable manager, dated/undated order, pause, removal, reload and existing destination PASS");
+  }finally{await browser.close();await server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

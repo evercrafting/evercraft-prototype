@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
 const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
+const { useLocalLibrary } = require("./support/local-home-screen.cjs");
 const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8404/";
 
 async function main() {
@@ -10,8 +11,8 @@ async function main() {
       await context.route(url => url.origin !== new URL(base).origin, route =>
         new URL(route.request().url()).hostname==="cards.scryfall.io"?
           route.fulfill({path:"img/sol-ring.webp",contentType:"image/webp"}):route.abort());
+      await useLocalLibrary(context);
       await context.addInitScript(() => {
-        if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
         window.playtestMotion=[];
         const animate = Element.prototype.animate;
         Element.prototype.animate = function (frames, options) {

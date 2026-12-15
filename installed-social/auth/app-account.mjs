@@ -1,5 +1,5 @@
 export const routes=Object.freeze({
-  '#/home':'home','#/account-profile':'profile','#/account-friends':'friends',
+  '#/home':'home','#/account-profile':'profile','#/profile/account':'profile','#/account-friends':'friends',
   '#/account-messages':'messages','#/account-inbox':'inbox',
 });
 const guestKey='evercraft:installed-pilot:v1:local-use';
@@ -11,7 +11,7 @@ export function createAppAccount({client,storage,localByDefault=false,notify=()=
   function set(next,id=null){
     if(viewer!==id){viewer=id;++generation;}
     next={...next,generation};
-    if(state.state===next.state&&state.name===next.name&&state.issue===next.issue&&state.generation===next.generation)return;
+    if(state.state===next.state&&state.name===next.name&&state.handle===next.handle&&state.needsUsername===next.needsUsername&&state.issue===next.issue&&state.reason===next.reason&&state.generation===next.generation)return;
     state=next;
     notify(state);
   }
@@ -25,19 +25,20 @@ export function createAppAccount({client,storage,localByDefault=false,notify=()=
         if(rev!==epoch)return state;
         if(!self){set({state:'unavailable',issue:'Account could not be verified.'});return state;}
         const name=typeof self.display_name==='string'?self.display_name.trim().slice(0,80):'';
-        set({state:'signed-in',name:name&&!name.includes('@')?name:'Player'},self.id);
+        set({state:'signed-in',name:name&&!name.includes('@')?name:'Player',handle:self.handle,
+          needsUsername:self.handle===null||self.handle===''},self.id);
       }catch(error){
         if(rev!==epoch)return state;
         // A transient refresh failure should not close an already rendered session.
         if(error?.status!==401&&state.state==='signed-in')return state;
-        set(error?.status===401?{state:'signed-out'}:{state:'unavailable',issue:'Account verification is unavailable. Your decks are still on this device.'});
+        set(error?.status===401?{state:'signed-out',reason:error?.reason||state.reason}:{state:'unavailable',issue:'Account verification is unavailable. Your decks are still on this device.'});
       }
       return state;
     })();
     checking=p;
     try{return await p;}finally{if(checking===p)checking=undefined;}
   }
-  async function signIn(route='#/home'){
+  async function signIn(route='#/home',provider='google'){
     if(!Object.hasOwn(routes,route))throw Error('Unsupported return screen');
     if(starting)return starting;
     const rev=epoch;
@@ -46,8 +47,8 @@ export function createAppAccount({client,storage,localByDefault=false,notify=()=
       if(rev!==epoch)return state;
       if(status.state==='signed-in'){navigate(route);return status;}
       if(status.state!=='signed-out')return status;
-      try{await client.login(routes[route]);return{state:'redirecting'};}
-      catch{set({state:'unavailable',issue:'Google sign-in could not start.'});return state;}
+      try{await client.login(routes[route],provider);return{state:'redirecting'};}
+      catch{set({state:'unavailable',issue:'EverCraft sign-in could not start.'});return state;}
     })();
     starting=p;
     try{return await p;}finally{if(starting===p)starting=undefined;}
@@ -58,13 +59,16 @@ export function createAppAccount({client,storage,localByDefault=false,notify=()=
     getStatus:({force=false}={})=>force||state.state==='checking'?verify():Promise.resolve(state),
     signIn,
     useLocal(){local=true;try{storage.setItem(guestKey,'1');}catch{}navigate('#/home');notify(state);},
-    invalidate({checking:retry=false}={}){++epoch;checking=undefined;set({state:retry?'checking':'signed-out'});},
+    invalidate({checking:retry=false,reason}={}){++epoch;checking=undefined;set(retry?{state:'checking'}:{state:'signed-out',reason});},
     async signOut(){
       ++epoch;checking=undefined;starting=undefined;local=false;set({state:'signed-out'});
       try{storage.removeItem(guestKey);}catch{}
+      // Explicit sign-out returns to the main sign-in on installed phones too.
+      // Changing the route does not remove local decks or disable offline boot.
+      navigate('#/signin');
       try{await client.logout();set({state:'signed-out'});}
       catch{set({state:'signed-out',issue:'Signed out on this device. The server could not confirm revocation yet.'});}
-      navigate(localByDefault?'#/home':'#/signin');notify(state);return state;
+      notify(state);return state;
     },
   };
 }

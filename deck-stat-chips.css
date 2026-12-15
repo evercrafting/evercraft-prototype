@@ -1,0 +1,11 @@
+/* Match the shared stat-chip height without shrinking the combo button's touch target. */
+.chips .infinite-combo-chip {
+  position: relative;
+  min-height: 0;
+  overflow: visible;
+}
+.chips .infinite-combo-chip::after {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
+}

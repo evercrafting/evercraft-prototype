@@ -13,9 +13,7 @@ async function main() {
         window.homeRolls = [];
         const animate = Element.prototype.animate;
         Element.prototype.animate = function (frames, options) {
-          if(this.matches("[data-greeting-line],[data-greeting-name]")){
-            window.homeRolls.push({part:this.hasAttribute("data-greeting-name")?"name":"line",frames,duration:options.duration,delay:options.delay});
-          }
+          if(this.id==="greet")window.homeRolls.push({frames,duration:options.duration});
           if (this.id==="home-title") {
             window.homeGreetingReveals.push({ heading: this.textContent,
               greeting: this.parentElement.querySelector("#greet")?.textContent, frames, delay: options.delay });
@@ -24,7 +22,7 @@ async function main() {
         };
         // The installed account bootstrap is bound to the live Pages origin.
         window.EvercraftAccount = { localAccess: () => true };
-        if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ profile: { name: "QA" } });
+        if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ profile: { name: "AnExtraLongEverCraftProfileName" } });
         window.launchHidden = location.search.includes("hidden-launch");
         Object.defineProperty(document, "hidden", { get: () => window.launchHidden });
       });
@@ -41,7 +39,14 @@ async function main() {
       assert.equal(await photo.getAttribute("src"), "img/home-citadel.webp");
       assert.equal(await page.locator(".home-masthead video").count(), 0);
       const originalBounds = await photo.boundingBox();
-      await page.locator("#greet").evaluate(el => { el.querySelector("[data-greeting-name]").textContent = "AnExtraLongEverCraftProfileName"; });
+      const greetingStacked = await page.locator("#greet").evaluate(el => {
+        const salutation = el.querySelector("#home-greeting-time");
+        const name = el.querySelector("#home-greeting-name");
+        return /^Good (morning|afternoon|evening)$/.test(salutation.textContent) &&
+          name.textContent === "AnExtraLongEverCraftProfileName" &&
+          name.getBoundingClientRect().top >= salutation.getBoundingClientRect().bottom;
+      });
+      assert.equal(greetingStacked, true, "the full profile name is below the salutation");
       const greetingBounds = await page.locator(".home-masthead .hello").boundingBox();
       assert.ok(greetingBounds.x + greetingBounds.width <= originalBounds.x + originalBounds.width * .69);
       assert.ok(Math.abs(originalBounds.height - originalBounds.width * 941 / 1672) < 1);
@@ -50,7 +55,6 @@ async function main() {
         assert.equal(await scene.isVisible(), false);
         assert.equal(await scene.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
         assert.equal(await page.evaluate(() => window.homeGreetingReveals.length), 0);
-        assert.equal(await page.evaluate(() => window.homeRolls.length), 0);
       } else {
         await scene.waitFor();
         await page.waitForFunction(() => window.homeGreetingReveals.length === 1);
@@ -102,19 +106,12 @@ async function main() {
         await page.waitForFunction(() => window.homeGreetingReveals.length === 6);
         const reveals = await page.evaluate(() => window.homeGreetingReveals);
         assert.ok(reveals.every(reveal => reveal.heading === "Home" && reveal.frames.at(-1).opacity === 1));
-        assert.match(reveals[0].greeting, /, QA$/);
+        assert.match(reveals[0].greeting, /^Good (morning|afternoon|evening) AnExtraLongEverCraftProfileName$/);
         assert.equal(reveals[0].frames[0].opacity, .15);
         assert.equal(reveals[0].delay, 0);
         const rolls=await page.evaluate(()=>window.homeRolls);
-        assert.equal(rolls.length,12);
-        for(let i=0;i<rolls.length;i+=2){
-          const [line,name]=rolls.slice(i,i+2);
-          assert.deepEqual([line.part,name.part],["line","name"]);
-          assert.equal(name.delay-line.delay,320);
-          assert.equal(line.duration,1500);
-          assert.equal(name.duration,1250);
-          assert.deepEqual(line.frames,name.frames);
-        }
+        assert.equal(rolls.length,6);
+        assert.equal(rolls[0].duration,1500);
         assert.deepEqual(rolls[0].frames,[
           {opacity:0,transform:"translate(-8px,-4px)"},
           {opacity:.55,transform:"translate(-1px,-3px)",offset:.57},
@@ -125,7 +122,6 @@ async function main() {
         await page.goto(base + "?hidden-launch#/home");
         await page.locator("#greet").waitFor();
         assert.equal(await page.evaluate(() => window.homeGreetingReveals.length), 0);
-        assert.equal(await page.evaluate(() => window.homeRolls.length), 0);
         await page.evaluate(() => {
           window.launchHidden = false;
           document.dispatchEvent(new Event("visibilitychange"));
@@ -139,7 +135,6 @@ async function main() {
           document.dispatchEvent(new Event("visibilitychange"));
         });
         await page.waitForFunction(() => window.homeGreetingReveals.length === 2);
-        assert.equal(await page.evaluate(() => window.homeRolls.length), 4);
       }
       await context.close();
     }

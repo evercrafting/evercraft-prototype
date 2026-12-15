@@ -8,7 +8,11 @@ async function main(){
   const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
   try{
     const context=await browser.newContext({...devices["iPhone 13"],serviceWorkers:"block",reducedMotion:"reduce"});
-    await context.addInitScript(()=>{if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:"QA"}})});
+    await context.addInitScript(()=>{
+      window.__EC5_LOCAL_DECK_MODE=true;
+      localStorage.setItem("evercraft:installed-pilot:v1:local-use","1");
+      if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:"QA"}});
+    });
     const newPrinting={...solRing,id:"281bf179-4ef2-4baa-80ee-a40b91c04088",set:"qa",set_name:"QA New Edition",collector_number:"101"};
     let searches=0,releaseSearch;
     const delayed=new Promise(resolve=>{releaseSearch=resolve});

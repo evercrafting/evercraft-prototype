@@ -36,6 +36,8 @@ async function main() {
       return route.abort();
     });
     await context.addInitScript(() => {
+      window.__EC5_LOCAL_DECK_MODE = true;
+      localStorage.setItem("evercraft:installed-pilot:v1:local-use", "1");
       if (!localStorage.getItem("ec5")) localStorage.setItem("ec5", JSON.stringify({ session: { name: "QA" } }));
     });
     const page = await context.newPage();
@@ -92,12 +94,15 @@ async function main() {
       const versions = await caches.keys();
       const app = performance.getEntriesByType("resource")
         .map(entry => new URL(entry.name)).find(url => url.pathname.endsWith("/app.js"));
-      const version = app && versions.find(name => name === "ec" + app.searchParams.get("v"));
-      const urls = version ? (await (await caches.open(version)).keys()).map(request => request.url) : [];
-      return { version, urls, app: app?.href };
+      const combo = [...document.scripts].find(script => new URL(script.src || location.href).pathname.endsWith("/combo-snapshot.js"));
+      for (const version of versions) {
+        const urls = (await (await caches.open(version)).keys()).map(request => request.url);
+        if (urls.includes(app?.href) && urls.includes(combo?.src)) return { version, urls, app: app.href };
+      }
+      return {};
     });
     assert(cache.version);
-    assert(cache.urls.some(url => url.endsWith("/combo-snapshot.js?v=2")));
+    assert(cache.urls.some(url => /\/combo-snapshot\.js\?v=/.test(url)));
     assert(cache.urls.includes(cache.app));
     console.log("Service worker took control and cached matching application and combo snapshot assets.");
   } finally { await browser.close(); }

@@ -1,78 +1,107 @@
-// Reuses the installed app's verified account session. No local Profile media,
-// banner crop, saved decks, Giphy IDs, or guest data are read or modified here.
+import {lowercaseUsernameInput} from './username-setup.mjs?v=username-lowercase1';
+// Add account-backed controls to the regular profile editor.
 const path='/api/home-screen/social';
 const selfPath=path+'?view=profile';
 const mountSelector='[data-evercraft-profile-account]';
+
+export async function commitVerifiedSocialProfile({api,data,settings,live,signal}){
+  const profileValues=profile=>({
+    name:profile.display_name?.trim(),
+    bio:(profile.bio||'').trim(),
+    handle:profile.handle||'',
+    discoverable:profile.discoverable,
+    requests:profile.accepts_requests
+  });
+  const previous=profileValues(data);
+  const expected={...settings,name:settings.name.trim(),bio:settings.bio.trim()};
+  const changed=Object.keys(previous).filter(key=>expected[key]!==previous[key]);
+  if(changed.length){
+    await api(path,settings,signal);
+    // The read model can briefly lag the write. Only verify fields this save changed.
+    for(const wait of [0,250,750]){
+      if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
+      if(!live())throw Error('Account changed');
+      const {data:saved}=await api(selfPath,null,signal);
+      if(!live()||saved?.relationship!=='self'||saved.id!==data.id)throw Error('Account changed');
+      const values=profileValues(saved);
+      if(changed.every(key=>values[key]===expected[key]))return true;
+    }
+    throw Error('Social settings were not confirmed');
+  }
+  return true;
+}
+
 export function observeAccountProfile({api,snapshot,root=document,app=window}){
- let mount,active;
+ let mount,active,mountedAccount;
  const make=(parent,type,value,attributes={})=>{
    const node=root.createElement(type);
    if(value)node.textContent=value;
    for(const [key,content] of Object.entries(attributes))node.setAttribute(key,content);
-   parent.append(node);return node;
- };
- const label=(parent,caption,type,attrs,value)=>{
-   const row=make(parent,'label',caption);
-   const input=make(row,type,'',attrs);
-   if(value!==undefined&&value!==null)input.value=value;
-   return input;
+   parent.append(node);
+   return node;
  };
  async function render(force=false){
    const target=root.querySelector(mountSelector);
-   if(!force&&target===mount)return;
+   const usernameField=root.querySelector('[data-evercraft-profile-username]');
+   const state=snapshot();
+   const accountKey=state?.state+":"+state?.generation;
+   if(target===mount&&accountKey===mountedAccount&&(!force||target?.querySelector('.profile-requests')))return;
    active?.abort();
    mount=target;
-   if(!target)return;
+   mountedAccount=accountKey;
+   if(!target||!usernameField)return;
    const guard=active=new AbortController();
-   target.hidden=false;
    target.replaceChildren();
-   make(target,'h2','Evercraft account');
-   make(target,'p','Your original banner, avatar, and Giphy choices stay on this device.');
-   const state=snapshot();
-   const status=make(target,'p','',{role:'status','aria-live':'polite'});
-   if(state?.state!=='signed-in'){
-     status.textContent=state?.state==='checking'?'Checking your account…':'Connect your account for Social profile settings.';
-     if(state?.state==='signed-out'){
-       const connect=make(target,'button','Go to app sign-in',{type:'button',class:'btn'});
-       connect.addEventListener('click',()=>app.dispatchEvent(new CustomEvent('evercraft:app-sign-in-request',{cancelable:true,detail:{returnTo:'#/account-profile'}})));
-     }
+   usernameField.replaceChildren();
+   usernameField.hidden=true;
+   target.hidden=state?.state!=='signed-in';
+   if(target.hidden)return;
+
+   const live=()=>!guard.signal.aborted&&target.isConnected&&snapshot()?.state==='signed-in'&&snapshot()?.generation===state.generation;
+   const status=make(target,'p','Loading Social settings…',{class:'mut',role:'status'});
+   const profile=api(selfPath,null,guard.signal).then(({data})=>data?.relationship==='self'?data:null,()=>null);
+   let handle,privateProfile,accepting;
+   target.addEventListener('evercraft:save-profile',event=>{
+     const {name,bio}=event.detail;
+     const username=handle?.value.trim().toLowerCase(),discovery=privateProfile? !privateProfile.checked:undefined,requests=accepting?.checked;
+     event.detail.save=(async()=>{
+       const {data}=await api(selfPath,null,guard.signal);
+       if(!live())throw Error('Account changed');
+       if(data?.relationship!=='self'||!handle||!privateProfile||!accepting)throw Error('Social profile unavailable');
+       const settings={
+         operation:'profile',name:name??data.display_name,bio:bio??(data.bio||''),
+         handle:username??(data.handle||''),requests:requests??Boolean(data.accepts_requests),
+         theme:data.theme||'violet',discoverable:discovery??Boolean(data.discoverable)
+       };
+       return commitVerifiedSocialProfile({api,data,settings,live,signal:guard.signal});
+     })();
+   },{signal:guard.signal});
+
+   const data=await profile;
+   if(!live())return;
+   if(!data){
+     status.textContent='Social settings couldn’t load. Reopen Edit Profile to try again.';
      return;
    }
-   const live=()=>!guard.signal.aborted&&target.isConnected&&snapshot()?.state==='signed-in'&&snapshot()?.generation===state.generation;
-   try{
-     const data=(await api(selfPath,null,guard.signal)).data;
-     if(!live())return;
-     if(data?.relationship!=='self')throw Error('No verified self profile');
-     status.textContent='Signed in with Google.';
-     const form=make(target,'form','');
-     const name=label(form,'Account display name','input',{required:'',maxlength:'80'},data.display_name);
-     const handle=label(form,'Friend username','input',{autocomplete:'off',autocapitalize:'none',pattern:'[A-Za-z0-9_]{3,24}',maxlength:'24'},data.handle);
-     const bio=label(form,'Account bio','textarea',{maxlength:'280',rows:'3'},data.bio);
-     const accent=label(form,'Social accent','select',{},undefined);
-     for(const color of ['violet','ember','teal'])make(accent,'option',color,{value:color});
-     accent.value=['violet','ember','teal'].includes(data.theme)?data.theme:'violet';
-     const accepting=label(form,'Allow new friend requests','input',{type:'checkbox'},undefined);accepting.checked=Boolean(data.accepts_requests);
-     const save=make(form,'button','Save account settings',{type:'submit',class:'btn pri'});
-     form.addEventListener('submit',async event=>{
-       event.preventDefault();
-       if(save.disabled||!live())return;
-       save.disabled=true;status.textContent='Saving account settings…';
-       try{
-         await api(path,{operation:'profile',name:name.value,handle:handle.value,bio:bio.value,theme:accent.value,
-           discoverable:Boolean(data.discoverable),requests:accepting.checked},guard.signal);
-         if(!live())return;
-         const verified=(await api(selfPath,null,guard.signal)).data;
-         if(!live())return;
-         if(verified?.relationship!=='self')throw Error('Settings could not be verified');
-         status.textContent='Account settings saved.';
-         await app.EvercraftAccount?.getStatus?.({force:true});
-       }catch{
-         if(live())status.textContent='Couldn’t confirm the save. Check the fields and try again.';
-       }finally{save.disabled=false;}
-     });
-   }catch{
-     if(live())status.textContent='Account settings couldn’t load. Local profile and media are still available.';
-   }
+   status.textContent='';
+   usernameField.hidden=false;
+   const username=make(usernameField,'label','',{class:'fld'});
+   make(username,'span','Username');
+   handle=make(username,'input','',{autocomplete:'off',autocapitalize:'none',pattern:'[a-z0-9_]{3,24}',maxlength:'24',required:'','aria-describedby':'profile-username-help'});
+   handle.value=(data.handle||'').toLowerCase();
+   lowercaseUsernameInput(handle);
+   make(usernameField,'p','You can change your username twice every 7 days.',{class:'mut',id:'profile-username-help'});
+   const preference=(caption,checked,hint)=>{
+     const row=make(target,'label','',{class:'profile-requests'});
+     const checkbox=make(row,'input','',{type:'checkbox'});
+     checkbox.checked=Boolean(checked);
+     const copy=make(row,'span','',{class:'profile-preference-copy'});
+     make(copy,'span',caption);
+     if(hint)make(copy,'small',hint,{class:'mut'});
+     return checkbox;
+   };
+   privateProfile=preference('Private profile',!data.discoverable,'Only friends can view your profile. You’ll stay out of search.');
+   accepting=preference('Allow friend requests',data.accepts_requests);
  }
  const observer=typeof MutationObserver==='function'?new MutationObserver(()=>void render()):null;
  const shell=root.getElementById?.('app');

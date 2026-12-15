@@ -5,6 +5,10 @@ on:
     paths:
       - .github/workflows/rules-interaction-tests.yml
       - app.js
+      - index.html
+      - sw.js
+      - tests/shell-assets.test.cjs
+      - tests/sw-security.cjs
       - rules-interactions.js
       - rules5.json
       - tests/rules-interactions.test.cjs
@@ -13,6 +17,10 @@ on:
     paths:
       - .github/workflows/rules-interaction-tests.yml
       - app.js
+      - index.html
+      - sw.js
+      - tests/shell-assets.test.cjs
+      - tests/sw-security.cjs
       - rules-interactions.js
       - rules5.json
       - tests/rules-interactions.test.cjs
@@ -29,4 +37,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/rules-interactions.test.cjs
+      - run: node --test tests/rules-interactions.test.cjs tests/shell-assets.test.cjs tests/sw-security.cjs

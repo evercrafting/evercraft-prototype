@@ -22,6 +22,7 @@ async function main() {
     for (const width of [320, 390]) {
       const context = await browser.newContext({ ...devices["iPhone 13"], viewport: { width, height: 844 }, serviceWorkers: "block" });
       await context.addInitScript(() => {
+        window.EvercraftAccount = { localAccess: () => true };
         if (!localStorage.getItem("ec5")) localStorage.setItem("ec5", JSON.stringify({ session: { name: "QA" } }));
       });
       let offline = true;

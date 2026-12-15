@@ -59,14 +59,15 @@ test("printed Embalm and Eternalize copies replace the placeholder with exact ar
   }
 });
 
-test("Populate, Myriad and Encore share a variable-copy row and use verified art when available", () => {
-  const runtime = tokenRuntime(["Nesting Dovehawk", "Mist Dancer", "Scion of Calamity"]);
-  assert.equal(runtime.ir("Populate.")[0].n, "Token copy");
-  for (const text of ["Myriad", "Encore {5}{U}{U}"]) assert.equal(runtime.ir(text)[0].n, "Token copy");
-  const rows = runtime.on();
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].by.length, 3);
-  assert.equal(rows[0].info.normal, fixtures["Mist Dancer"].tokens[0].image_uris.normal);
+test("Generic copies stay out of the token grid even with catalog art", () => {
+  for (const hydrated of [false, true]) {
+    const runtime = tokenRuntime(["Nesting Dovehawk", "Mist Dancer", "Scion of Calamity"], hydrated);
+    assert.equal(runtime.ir("Populate.")[0].n, "Token copy");
+    for (const text of ["Myriad", "Encore {5}{U}{U}"]) assert.equal(runtime.ir(text)[0].n, "Token copy");
+    assert.equal(runtime.on().length, 0);
+  }
+  const tokens = tokenRuntime([]).ir("Create a 1/1 white Cat creature token. Create a token that's a copy of it.");
+  assert.deepEqual(Array.from(tokens, token => token.n), ["Cat", "Token copy"]);
 });
 
 test("Incubate yields one two-face entry and transform-only text yields none", () => {

@@ -9,7 +9,11 @@ const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8257/";
   try {
     for (const remote of ["valid", "offline", "older"]) {
       const context = await browser.newContext({...devices["iPhone 13"], serviceWorkers:"block"});
-      await context.addInitScript(() => localStorage.ec5 = JSON.stringify({session:{name:"Rules QA"}}));
+      await context.addInitScript(() => {
+        window.__EC5_LOCAL_DECK_MODE=true;
+        localStorage.setItem("evercraft:installed-pilot:v1:local-use","1");
+        if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:"Rules QA"}});
+      });
       let sourceDate="2026-11-06";
       let offlineAfterLoad=false;
       let rulesRequests=0;
@@ -20,10 +24,13 @@ const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8257/";
           if(remote==="offline"||offlineAfterLoad)return route.abort();
           const date = remote === "older" ? "2026-10-01" : sourceDate;
           const effective=sourceDate==="2026-11-06"?bundled.effective:"December 3, 2026";
-          return route.fulfill({json:{...bundled,date,effective}});
+          return route.fulfill({json:{...bundled,date,effective,
+            sha256:sourceDate==="2026-11-06"?bundled.sha256:"a".repeat(64)}});
         }
         if(url.pathname.endsWith("/rules-data/status.json")){
-          return route.fulfill({json:{sha256:bundled.sha256,effective:bundled.effective,checkedAt:"2026-12-03T19:00:00Z"}});
+          if(remote==="offline"||offlineAfterLoad)return route.abort();
+          const sha256=remote==="older"?"b".repeat(64):sourceDate==="2026-11-06"?bundled.sha256:"a".repeat(64);
+          return route.fulfill({json:{sha256,effective:bundled.effective,checkedAt:"2026-12-03T19:00:00Z"}});
         }
         if(url.hostname==="api.scryfall.com"){
           if(url.pathname==="/cards/search")return route.fulfill({json:{data:[card]}});
@@ -48,6 +55,15 @@ const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8257/";
         "Interaction not resolved");
       assert.match(await answer.innerText(), /Related references/i);
 
+      if(remote==="valid"){
+        for(const [question,rule] of [
+          ["Two replacement effects apply to my creature. Who chooses which applies first?","616.1"],
+          ["Does a creature die from zero toughness before the next player can respond?","704.5f"]
+        ]){
+          await ask(question,"Interaction not resolved");
+          assert((await answer.locator(".srcs summary").allTextContents()).some(text=>text.startsWith("CR "+rule+" ·")));
+        }
+      }
       await page.locator("#rq").fill(card.name);
       await page.locator('#rres [data-a="rpick"]').filter({hasText:card.name}).tap();
       await ask("What happens when I sacrifice a creature?","Interaction not resolved");
@@ -57,7 +73,7 @@ const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8257/";
       assert.equal((await answer.innerText()).includes("Saved card text"),remote!=="valid");
       if(remote==="valid"){
         assert.match(await answer.innerText(),/Wizards checked/);
-        assert.equal(rulesRequests,1);
+        assert.equal(rulesRequests,0);
         await page.locator("[data-a=rdel]").tap();
         sourceDate="2026-12-03";
         const now=Date.now();
@@ -70,7 +86,11 @@ const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8257/";
         await ask("CR 704.5f","Official rule 704.5f");
         assert.match(await answer.innerText(),/Effective December 3, 2026/);
         assert.match(await answer.innerText(),/Saved copy used/);
-        assert.equal(rulesRequests,3);
+        assert.equal(rulesRequests,2);
+        await page.reload();
+        await ask("CR 704.5f","Official rule 704.5f");
+        assert.match(await answer.innerText(),/Effective December 3, 2026/);
+        assert.match(await answer.innerText(),/Saved copy used/);
       }
       await context.close();
     }

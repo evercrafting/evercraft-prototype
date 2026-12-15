@@ -71,7 +71,7 @@ async function main() {
         await bar.getByRole("button", { name: /^Notifications/ }).click();
         await page.getByRole("dialog", { name: "Notifications" }).waitFor();
         await page.goto(base + "#/deck/gisa");
-        await bar.getByRole("link", { name: "Decklist" }).waitFor();
+        await bar.getByRole("button", { name: "Choose deck artwork" }).waitFor();
         const buttons = await bar.locator(".ib").evaluateAll(nodes => nodes.map(node => ({
           top: node.querySelector("svg").getBoundingClientRect().top,
           filter: getComputedStyle(node).filter,

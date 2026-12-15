@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { useLocalLibrary } = require("./support/local-home-screen.cjs");
 const path = require("node:path");
 const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
 const cards = require("./fixtures/viewer-printings.json");
@@ -10,9 +11,13 @@ async function main() {
   const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] });
   try {
     const context = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "block", reducedMotion: "reduce" });
-    await context.addInitScript(() => {
-      if (!localStorage.ec5) localStorage.ec5 = JSON.stringify({ session: { name: "QA" } });
-    });
+    await useLocalLibrary(context);
+    // Keep the historical edition and its actual release date independent of the live feed.
+    await context.route("**/feed5.json?*", route => route.fulfill({ json: {
+      previews: [], precons: [], sl: [], fitsG: [], printsG: [],
+      prints: [[signet.name, signet.oracle_id, signet.set, signet.collector_number,
+        signet.released_at, signet.finishes, [], signet.scryfall_uri, signet.id]],
+    } }));
     await context.route(url => url.origin !== new URL(base).origin, route => {
       const url = new URL(route.request().url());
       if (url.hostname === "cards.scryfall.io" || url.searchParams.get("format") === "image") {
@@ -20,6 +25,11 @@ async function main() {
       }
       if (url.hostname !== "api.scryfall.com") return route.abort();
       if (url.pathname.endsWith("autocomplete")) return route.fulfill({ json: { data: ["Sol Ring"] } });
+      if (url.pathname.endsWith("/collection")) {
+        const ids = route.request().postDataJSON().identifiers.map(row => row.id);
+        const data = [solRing, signet].filter(card => ids.includes(card.id));
+        return route.fulfill({json: {data, not_found: ids.filter(id => !data.some(card => card.id === id)).map(id => ({id}))}});
+      }
       if (url.pathname.endsWith("/search")) {
         const card = url.searchParams.get("q")?.includes(signet.oracle_id) ? signet : solRing;
         return route.fulfill({ json: { data: [card] } });
@@ -49,15 +59,19 @@ async function main() {
       assert.equal(await scroll(), before);
     }
 
-    await page.clock.setFixedTime(new Date("2026-12-10T12:00:00Z"));
+    await page.clock.setFixedTime(new Date("2026-09-10T12:00:00Z"));
     for (const route of ["#/cards", "#/new/printings"]) {
       await page.goto(base + route);
-      if (route === "#/cards") await page.getByText("New Printings", { exact: true }).first().click();
-      const printing=page.locator(".printing-row").filter({hasText:"SLZ #94"}).filter({hasText:"Arcane Signet"});
+      if (route === "#/cards") await page.getByRole("tab", { name: "New Printings", exact: true }).click();
+      const printing=page.locator(route === "#/cards" ? ".directory-results > li" : ".printing-row").filter({hasText:"SLZ #94"}).filter({hasText:"Arcane Signet"});
       const action=printing.locator(".frow");
-      const grouped=await action.getAttribute("data-a")==="printing-decks";
       await action.click();
-      if(grouped)await page.locator(".sheet").filter({hasText:"Choose a deck"}).getByRole("link").first().click();
+      const cardDetail=page.locator(".directory-card-detail");
+      const grouped=cardDetail.getByRole("button",{name:"Choose deck for printing"});
+      if(await grouped.count()){
+        await grouped.click();
+        await page.locator(".sheet").filter({hasText:"Choose a deck"}).getByRole("link").first().click();
+      }else await cardDetail.getByRole("link",{name:"View printing in deck"}).click();
       const picker = page.locator("#pkprev");
       await picker.getByText(/SLZ #94/).waitFor();
       assert.match(await picker.innerText(), /Non-foil/i);
@@ -84,7 +98,7 @@ async function main() {
     await detail.locator("#cdstrip button").filter({ hasText: "FIC #359" }).click();
     await detail.getByRole("radio", { name: /^Foil/ }).click();
     assert.match(await detail.innerText(), /Foil · FIC #359/);
-    assert.match(await detail.innerText(), /Price unavailable/);
+    await detail.locator("#cdprice").filter({hasText:/^Price unavailable$/}).waitFor();
     await detail.locator('a[href*="' + solRing.tcgplayer_id + '"][href*="Printing=Foil"]').waitFor();
     assert.match(await detail.locator("#cd-scryfall").getAttribute("href"), /\/card\/fic\/359\//);
     await page.waitForFunction(id => document.querySelector("#cdimg img")?.src.includes(id), solRing.id);

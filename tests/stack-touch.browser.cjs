@@ -5,16 +5,26 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
  try {
   const context=await browser.newContext({...devices["iPhone 13"],reducedMotion:"reduce",viewport:{width:390,height:844},serviceWorkers:"block"});
   await context.addInitScript(()=>{
+   window.EvercraftAccount={localAccess:()=>true};
    localStorage.setItem("ec5",localStorage.getItem("ec5")||JSON.stringify({session:{name:"QA"}}));
    navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException("Permission denied","NotAllowedError"));
   });
   const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/";
-  const cards=require("./fixtures/viewer-printings.json");
-  await context.route("https://api.scryfall.com/cards/**",route=>{const u=new URL(route.request().url());const q=u.searchParams.get("q")||"";return route.fulfill({json:{data:u.pathname.endsWith("/search")?cards.filter(c=>q.startsWith(c.name+" ")):[]}})});
-  const page=await context.newPage();
+  const printings=require("./fixtures/viewer-printings.json");
+  const cards=[...printings,{...printings[0],id:"00000000-0000-4000-8000-000000000001",
+    name:"Swamp",type_line:"Basic Land — Swamp",oracle_text:"({T}: Add {B}.)"}];
+  await context.route(url=>url.origin!==new URL(base).origin&&url.hostname!=="api.scryfall.com",route=>route.abort());
+  await context.route("https://api.scryfall.com/cards/**",route=>{
+   const u=new URL(route.request().url()),q=u.searchParams.get("q")||"";
+   if(u.pathname.endsWith("/search"))return route.fulfill({json:{data:cards.filter(c=>q.startsWith(c.name+" "))}});
+   const exact=cards.find(card=>u.pathname.endsWith("/"+card.id));
+   return exact?route.fulfill({json:{...exact,oracle_text:exact.oracle_text+"\n{2}: Draw a card."}}):route.abort();
+  });
+  let page=await context.newPage();
   page.setDefaultTimeout(6500);
   const errors=[]; page.on("pageerror",e=>errors.push(e.message));
-  await page.goto(base+"#/stack");
+  await page.goto(base+"#/tools");
+  await page.getByRole("link",{name:/Build the Stack/}).tap();
   await page.getByRole("button",{name:"Add by name"}).tap();
   assert.equal(await page.locator("#rq").evaluate(el=>el===document.activeElement),true);
   for(const [query,name] of [["Sol Ring","Sol Ring"],["Arcane Signet","Arcane Signet"]]){
@@ -22,8 +32,13 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
    await page.locator("#rres [data-a=rpick]").filter({hasText:name}).tap();
    await page.locator("ol.stkl").getByText(name,{exact:false}).first().waitFor();
   }
-  const rows=page.locator("ol.stkl > li");
+  let rows=page.locator("ol.stkl > li");
   assert.equal(await rows.count(),2);
+  const sol=rows.filter({hasText:"Sol Ring"});
+  await sol.locator("option").filter({hasText:"{2}: Draw a card."}).waitFor({state:"attached"});
+  const mana=sol.locator("option").filter({hasText:"Mana ability (resolves immediately)"});
+  assert.equal(await mana.evaluate(option=>option.disabled),true);
+  assert.equal(await sol.locator("option[value=spell]").evaluate(option=>option.disabled),false);
   async function order(){return rows.evaluateAll(items=>items.map(row=>row.innerText.includes("Arcane Signet")?"Arcane Signet":"Sol Ring"))}
   assert.deepEqual(await order(),["Arcane Signet","Sol Ring"]);
   const cdp=await context.newCDPSession(page);
@@ -40,9 +55,23 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
   assert.deepEqual(await order(),["Arcane Signet","Sol Ring"]);
   await drag("touchEnd");
   assert.deepEqual(await order(),["Sol Ring","Arcane Signet"]);
-  await page.reload();
+  // Keep the real touch assertion independent of the CDP drag target.
+  // Reloading that target can leave Chromium suppressing its next synthesized click.
+  const stackUrl=page.url();
+  await page.close();
+  page=await context.newPage();
+  page.setDefaultTimeout(6500);
+  page.on("pageerror",e=>errors.push(e.message));
+  rows=page.locator("ol.stkl > li");
+  await page.goto(stackUrl);
   await rows.first().waitFor();
   assert.deepEqual(await order(),["Sol Ring","Arcane Signet"]);
+  await page.locator("#rq").fill("Swamp");
+  await page.locator("#rres [data-a=rpick]").filter({hasText:"Swamp"}).first().tap();
+  await page.getByText(/Playing a land is a special action/).waitFor();
+  assert(await page.locator('[data-a="stkres"]').isDisabled());
+  await rows.first().getByRole("button",{name:"Remove",exact:true}).click();
+  assert.equal(await rows.count(),2);
   await page.evaluate(()=>{
    const saved=JSON.parse(localStorage.ec5);
    const item=(id,n,kind,ctrl,tg)=>({id,n,kind,ctrl,tg,txt:n,det:""});
@@ -55,18 +84,20 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
    localStorage.ec5=JSON.stringify(saved);
   });
   await page.reload();
-  await page.getByRole("button",{name:"Use",exact:true}).tap();
-  assert.deepEqual(await rows.evaluateAll(items=>items.map(row=>row.dataset.sid)),["top","late","early","bottom"]);
-  await page.getByText("Will it pass the target check?",{exact:true}).tap();
+  const applyOrder=page.getByRole("button",{name:"Use",exact:true});
+  await applyOrder.evaluate(button=>button.scrollIntoView({block:"center",behavior:"instant"}));
+  await applyOrder.click();
+  await page.waitForFunction(()=>[...document.querySelectorAll("ol.stkl > li")].map(row=>row.dataset.sid).join(",")==="top,late,early,bottom");
+  await page.getByText("Will it pass the target check?",{exact:true}).click();
   await page.locator("#ri-target-kind").selectOption("instant-sorcery-ability");
   await page.locator("#ri-target-total").fill("2");
   await page.locator("#ri-target-legal").fill("0");
-  await page.getByRole("button",{name:"Check targets"}).tap();
+  await page.getByRole("button",{name:"Check targets"}).click();
   await page.getByText("It does not resolve",{exact:true}).waitFor();
   assert.deepEqual(await rows.evaluateAll(items=>items.map(row=>row.dataset.sid)),["top","late","early","bottom"]);
-  await page.getByRole("button",{name:"Record without resolving"}).tap();
+  await page.getByRole("button",{name:"Record without resolving"}).click();
   assert.deepEqual(await rows.evaluateAll(items=>items.map(row=>row.dataset.sid)),["late","early","bottom"]);
-  await page.getByText("Reconstruct what happened",{exact:false}).tap();
+  await page.getByText("Reconstruct what happened",{exact:false}).click();
   await page.getByText("Recorded removal without resolving: Later response",{exact:false}).waitFor();
   await page.reload();
   const savedAbility=rows.first().locator("[data-stkab]");

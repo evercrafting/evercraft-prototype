@@ -1,7 +1,9 @@
-import { observeAccountProfile } from './profile-account.mjs';
+import { mountDmWallpaper } from './dm-wallpaper.mjs?v=dm-wallpaper1';
+import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=username-lowercase1';
+import { observeAccountProfile, commitVerifiedSocialProfile } from './profile-account.mjs?v=profile-confirm2-request-tabs1';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction.mjs';
-import { pagesClient } from '../pages-client.mjs';
+import { pagesClient } from '../pages-client.mjs?v=social-session-recovery1';
 import { installedSocialTransport, targetCoverage } from './installed-transport.mjs';
 (() => {
   const appURL = 'https://evercrafting.github.io/evercraft-prototype/';
@@ -18,12 +20,17 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     profile:'<circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
     friends:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-2-11a4 4 0 0 1 0 8"/><circle cx="9" cy="8" r="4"/>',
     messages:'<path d="M20 11.5a8 8 0 0 1-8 8H4l1.7-3.4A8 8 0 1 1 20 11.5Z"/>',
+    search:'<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>',
+    scan:'<path d="M9 4H5a1 1 0 0 0-1 1v4m11-5h4a1 1 0 0 1 1 1v4M4 15v4a1 1 0 0 0 1 1h4m11-5v4a1 1 0 0 1-1 1h-4M7 12h10"/>',
+    settings:'<path d="M9.4 3.5 9 6l-2 1.2-2.4-.9L3 9l2 1.7v2.6L3 15l1.6 2.7 2.4-.9L9 18l.4 2.5h3.2L13 18l2-1.2 2.4.9L19 15l-2-1.7v-2.6L19 9l-1.6-2.7-2.4.9L13 6l-.4-2.5z"/><circle cx="11" cy="12" r="2.8"/>',
+    requestCheck:'<path d="m5 12 4 4L19 6"/>',
+    requestClose:'<path d="m6 6 12 12M18 6 6 18"/>',
+    compose:'<path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6m-8 1 1-4 6-6a2 2 0 0 1 3 3l-6 6-4 1Z"/>',
   };
   function sectionIcon(holder, view) {
-    holder.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + sectionArt[view] + '</svg>';
+    holder.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + sectionArt[view] + '</svg>';
     return holder;
   }
-  const resumeKey = 'evercraft:installed-pilot:v1:resume';
   const inviteKey = 'evercraft:installed-pilot:v1:pending-friend';
   function rememberInvite(code) {
     try { sessionStorage.setItem(inviteKey, JSON.stringify({ code, expires: Date.now() + 600000 })); } catch {}
@@ -41,9 +48,8 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   dialog.setAttribute('aria-labelledby', 'staging-friends-title');
   dialog.innerHTML = `<div class="social-shell">
     <header class="social-header"><div class="social-header-inner">
-      <button type="button" class="social-exit btn" data-social-exit aria-label="Back to Evercraft"><span aria-hidden="true">‹</span> <span>Evercraft</span></button>
-      <div class="social-heading"><p class="social-kicker">Evercraft</p><h2 id="staging-friends-title" tabindex="-1">Social</h2></div>
-      <button class="btn social-threads-back" type="button" data-social-threads-back hidden>All messages</button>
+      <button type="button" class="social-exit btn" data-social-exit aria-label="Back to Evercraft"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+      <div class="social-heading"><h2 id="staging-friends-title" tabindex="-1">Social</h2></div>
     </div><nav aria-label="Social sections"></nav></header>
     <div class="social-scrollbox"><main class="social-reading-column">
       <p role="status" class="social-status"></p><div class="account-body"></div>
@@ -56,17 +62,34 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   const content = dialog.querySelector('.account-body');
   const scrollbox = dialog.querySelector('.social-scrollbox');
   const exitButton = dialog.querySelector('[data-social-exit]');
-  const threadsBack = dialog.querySelector('[data-social-threads-back]');
+  const requestSettingsButton=button('',dialog.querySelector('.social-header-inner')||document.createElement('div'),()=>{
+    const returnTab=currentDetail?.requestTab;
+    history.pushState({...history.state,[friendPanelMarker]:'request-settings'},'',hash('friends'));
+    void open('friends',{panel:'request-settings',returnTab,focus:true});
+  });
+  requestSettingsButton.classList.add('social-request-gear');
+  requestSettingsButton.setAttribute('aria-label','Friend Request Settings');
+  requestSettingsButton.hidden=true;
+  sectionIcon(requestSettingsButton,'settings');
   let request, currentView, currentDetail, priorHash, originFocus, writeBusy = false;
-  let preserveRouteOnClose = false;
+  let preserveRouteOnClose = false, returnToDrawer = false, exitMotion;
   let lastEntry = null;
   const entryMarker = 'evercraftSocialEntry';
+  const friendPanelMarker = 'evercraftFriendPanel';
+  const messagePanelMarker = 'evercraftMessagePanel';
+  const messageDrafts = new Map();
+  let linkedMessageTrail=false, messageNextView=null;
+  let friendReturn = null;
+  const panelFor = detail => detail?.fromAlert || detail?.panel==='requests' ? 'requests' :
+    detail?.panel==='request-settings' ? 'request-settings' :
+    detail?.panel==='add' || typeof detail==='string' ? 'add' : null;
   const socialRoute = /^#\/account-(profile|friends|messages|inbox)(?:\/sign-in-failed)?$/;
   const safeRoute = route => /^#\/[\w][^\s]*$/.test(route||'')&&!route.startsWith('#/account-') ? route : '#/home';
-  let conversationScroll = 0, conversationAnchor = null;
+  let conversationScroll = 0, conversationAnchor = null, conversationFilter = '', restoreConversationFocus = false;
   const messageMemory = privateThreadMemory();
   const accountSnapshot = () => window.EvercraftAccount?.snapshot?.();
   observeAccountProfile({api,snapshot:accountSnapshot});
+  const usernameSetup=installUsernameSetup({api,snapshot:accountSnapshot,refresh:()=>window.EvercraftAccount?.getStatus({force:true})});
   let lastAccount = accountSnapshot();
   const syncViewport = () => {
     if (dialog.open && window.visualViewport?.height) dialog.style.setProperty('--social-safe-height', Math.floor(window.visualViewport.height)+'px');
@@ -74,15 +97,25 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   window.visualViewport?.addEventListener('resize',syncViewport);
   window.addEventListener('evercraft:account-changed', () => {
     const next = accountSnapshot();
-    const changed = lastAccount?.state !== next?.state || lastAccount?.generation !== next?.generation;
+    const lastVerifiedState=lastAccount?.state;
+    const changed = lastVerifiedState !== next?.state || lastAccount?.generation !== next?.generation;
     lastAccount = next;
     messageMemory.check(next);
     if (changed) {
+      clearOverview();
+      if(next?.state==='signed-in') warmOverview();
       conversationScroll = 0;
       conversationAnchor = null;
-      if (dialog.open && currentView === 'messages') {
+      conversationFilter = '';
+      friendReturn = null;
+      messageNextView = null;
+      messageDrafts.clear();
+      restoreConversationFocus = false;
+      if(dialog.open && currentView) {
         request?.abort();
-        void open('messages', currentDetail);
+        // Only carry the current route intent through initial verification, not an account switch.
+        const initial=lastVerifiedState==='checking' && next?.state==='signed-in';
+        void open(!initial && currentView==='profile' ? 'friends' : currentView, initial ? currentDetail : undefined);
       }
     }
   });
@@ -105,6 +138,18 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     if (initial != null) input.value = initial;
     return input;
   }
+  function search(parent, label, value = '') {
+    const input = node('input', null, parent, {
+      type:'search', placeholder:label, 'aria-label':label, maxlength:'80', autocomplete:'off',
+      class:'social-search'
+    });
+    input.value = value;
+    return input;
+  }
+  const matchesSearch = (term, ...fields) => {
+    const query = String(term || '').trim().toLocaleLowerCase().replace(/^@/, '');
+    return !query || fields.some(value => String(value || '').toLocaleLowerCase().includes(query));
+  };
   function list(rows, parent, render, empty) {
     if (!rows?.length) { node('p', empty, parent); return; }
     const ul = node('ul', null, parent);
@@ -124,6 +169,67 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     return String(value || '').trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0] || '').join('').toUpperCase() || '◇';
   }
   function hash(view) { return '#/account-' + view; }
+  const overview = new Map();
+  let preparedInviteQr;
+  function clearOverview() {
+    for (const entry of overview.values()) entry.controller.abort();
+    overview.clear();
+    preparedInviteQr=null;
+  }
+  function readOverview(view) {
+    const auth = accountSnapshot();
+    if (auth?.state !== 'signed-in' || !Number.isSafeInteger(auth.generation)) return query(view);
+    const cached = overview.get(view);
+    if (cached?.generation === auth.generation && Date.now() < cached.expires) return cached.promise;
+    const controller = new AbortController();
+    const entry = {generation:auth.generation, controller, expires:Infinity};
+    overview.set(view,entry);
+    entry.promise = Promise.resolve()
+      .then(() => api('/api/home-screen/social?' + new URLSearchParams({view}),null,controller.signal))
+      .then(({data}) => {
+        controller.signal.throwIfAborted();
+        const current = accountSnapshot();
+        if (current?.state !== 'signed-in' || current.generation !== entry.generation)
+          throw new DOMException('Account changed','AbortError');
+        entry.expires = Date.now() + (view==='own-code' ? 60000 : 10000);
+        return data;
+      })
+      .catch(error => {
+        if (overview.get(view) === entry) overview.delete(view);
+        throw error;
+      });
+    return entry.promise;
+  }
+  function warmOverview() {
+    if (accountSnapshot()?.state !== 'signed-in') return;
+    for (const view of ['friends','messages']) void readOverview(view).catch(()=>{});
+  }
+  function prepareInviteQr(link) {
+    if(preparedInviteQr?.link===link)return preparedInviteQr.image;
+    const image=import('../vendor/qrcode.mjs').then(async ({default:createQr})=>{
+      const code=createQr(0,'M');
+      code.addData(link);
+      code.make();
+      const artwork=new Image(200,200);
+      artwork.alt='Your Evercraft friend invite QR code';
+      artwork.src=code.createDataURL(5,20);
+      await artwork.decode();
+      return artwork;
+    }).catch(error=>{
+      if(preparedInviteQr?.image===image)preparedInviteQr=null;
+      throw error;
+    });
+    preparedInviteQr={link,image};
+    return image;
+  }
+  function warmFriendInvite() {
+    if(!coverage.friendCode || accountSnapshot()?.state!=='signed-in')return;
+    void readOverview('own-code').then(value=>{
+      const link=friendInviteLink(value);
+      if(link)return prepareInviteQr(link);
+    }).catch(()=>{});
+    void readOverview('profile').catch(()=>{});
+  }
   async function query(view, params = {}) {
     const signal = request?.signal;
     if (accountSnapshot()?.state === 'signed-out') throw Object.assign(Error('Sign in to Evercraft'), {status:401});
@@ -149,21 +255,25 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   function renderActions(person, parent, options = {}) {
     const ops = { none: ['send'], incoming: ['accept', 'decline'], outgoing: ['cancel'], friend: ['remove'] }[person.relationship] || [];
     const labels = { send: 'Send request', accept: 'Accept', decline: 'Decline', cancel: 'Cancel request', remove: 'Remove friend' };
-    if (person.relationship === 'friend') button('Message', parent, () => void open('messages', person.id));
-    for (const action of ops) {
+    if (person.relationship === 'friend') {
+      const message = button('Message', parent, () => void open('messages', person.id));
+      if(options.labelPeer) message.setAttribute('aria-label','Message '+person.display_name);
+    }
+    for (const action of options.compactRequest && person.relationship === 'incoming' ? ['decline','accept'] : ops) {
       if (action === 'remove' && !options.allowRemove) continue;
-      const progress = node('span', '', parent, { class:'social-action-state', role:'status' });
-      const control = button(labels[action], parent, async () => {
+      const compact = options.compactRequest && ['accept','decline','cancel'].includes(action);
+      const progress = node('span', '', options.statusHost || parent, { class:'social-action-state', role:'status' });
+      const control = button(compact ? '' : labels[action], parent, async () => {
         if (writeBusy || control.disabled) return;
         if (action === 'remove' && !window.confirm('Remove this friend?')) return;
         const started = request;
         writeBusy = true;
         control.disabled = true;
         control.setAttribute('aria-busy','true');
-        control.textContent = action==='send' ? 'Sending…' : 'Working…';
-        progress.textContent = '';
+        if (!compact) control.textContent = action==='send' ? 'Sending…' : 'Working…';
+        progress.textContent = compact ? 'Working…' : '';
         function confirmed(label,message) {
-          control.textContent = label;
+          if (!compact) control.textContent = label;
           progress.textContent = message;
           control.removeAttribute('aria-busy');
         }
@@ -176,7 +286,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
             return;
           }
           confirmed({accept:'Accepted',decline:'Declined',cancel:'Canceled',remove:'Removed'}[action]||'Saved','Friend list updated.');
-          await open(currentView);
+          await open(currentView, currentView==='friends' && panelFor(currentDetail)==='requests' ? {...currentDetail, panel:'requests',peer:undefined} : undefined);
         } catch (error) {
           if (request!==started||started?.signal.aborted) return;
           // A response can be lost after the server creates the request. Verify
@@ -190,7 +300,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
               if(verified?.relationship==='incoming'){confirmed('Review requests','This person has sent you a request.');return;}
             } catch { if (request!==started||started?.signal.aborted) return; }
           }
-          control.textContent = labels[action];
+          if (!compact) control.textContent = labels[action];
           control.removeAttribute('aria-busy');
           control.disabled = false;
           progress.textContent = error.status===401 ? 'Sign back in to resume.'
@@ -198,6 +308,13 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
             : 'Couldn’t confirm this change. Try again.';
         } finally { writeBusy=false; }
       });
+      if(options.labelPeer) control.setAttribute('aria-label',labels[action]+' '+person.display_name);
+      if(compact) {
+        control.classList.add('social-request-icon');
+        control.setAttribute('data-request-action',action);
+        control.setAttribute('title',labels[action]);
+        sectionIcon(control,action==='accept' ? 'requestCheck' : 'requestClose');
+      }
     }
   }
   async function showProfile(peer) {
@@ -213,81 +330,47 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     if (profile.handle) node('p', '@' + profile.handle, identity, { class: 'social-copy' });
     if (profile.bio) node('p', profile.bio, card, { class: 'social-bio' });
     if (profile.relationship !== 'self') { renderActions(profile, card, { allowRemove: true }); return; }
-    const details = node('details', null, card);
-    node('summary', 'Edit profile', details);
-    const form = node('form', null, details);
-    const name = field(form, 'Display name', { maxlength: 80, required: '' }, profile.display_name);
-    const handle = field(form, 'Username', { maxlength: 24, pattern: '[A-Za-z0-9_]{3,24}', autocapitalize: 'none' }, profile.handle || '');
-    const bio = field(form, 'Bio', { maxlength: 280, rows: 3 }, profile.bio, 'textarea');
-    const theme = field(form, 'Accent', {}, null, 'select');
-    for (const option of ['violet', 'ember', 'teal']) node('option', option, theme, { value: option });
-    theme.value = profile.theme;
-    const discoverable = field(form, 'Discoverable by username', { type: 'checkbox' }); discoverable.checked = !!profile.discoverable; discoverable.disabled = true;
-    const accept = field(form, 'Accept new friend requests', { type: 'checkbox' }); accept.checked = !!profile.accepts_requests;
-    node('button', 'Save profile', form, { type: 'submit', class: 'btn pri' });
-    form.addEventListener('submit', event => {
-      event.preventDefault();
-      void write({ operation: 'profile', name: name.value, handle: handle.value, bio: bio.value, theme: theme.value, discoverable: discoverable.checked, requests: accept.checked }, () => open('profile'));
+    button('Edit Profile',card,()=>{
+      closeSocial();
+      location.hash='#/profile/edit';
     });
   }
-  async function showFriends(invite) {
+  function openFriendPanel(panel, filter) {
+    friendReturn = {panel, y:scrollbox.scrollTop, filter:filter?.value || '', generation:accountSnapshot()?.generation};
+    history.pushState({...history.state,[friendPanelMarker]:panel},'',hash('friends'));
+    void open('friends',{panel, focus:true});
+  }
+  async function showAddFriend(invite) {
     const viewing = request;
-    const [people, code] = await Promise.all([query('friends'), coverage.friendCode ? query('own-code') : null]);
-    viewing.signal.throwIfAborted();
-    const alert = invite && typeof invite==='object' && invite.fromAlert===true ? invite : null;
-    const socialInvite = alert ? null : formatFriendCode(invite) || pendingInvite();
-    const ownerCode = formatFriendCode(code);
-    const add = node('details', null, content, { class: 'social-card social-add' });
-    node('summary', 'Add a friend', add);
-    const friendState = node('p', '', add, { class: 'social-copy', role: 'status' });
-    const link = ownerCode ? friendInviteLink(ownerCode) : null;
-    if (link) {
-      node('h3', 'Share my code', add, { class:'social-add-heading' });
-      const own = node('p', 'Your friend code ', add, { class: 'social-copy' });
-      node('code', ownerCode.match(/.{4}/g).join('-'), own);
-      const tools = node('div', null, add, { class: 'social-friend-tools' });
-      const qr = node('section', null, add, { class: 'social-qr', hidden: '' });
-      const qrToggle = button('Show my QR', tools, async () => {
-        if (!qr.hidden) { qr.hidden = true; qrToggle.setAttribute('aria-expanded', 'false'); return; }
-        qr.hidden = false;
-        qrToggle.setAttribute('aria-expanded', 'true');
-        if (qr.firstElementChild) return;
-        try {
-          const { default: createQr } = await import('../vendor/qrcode.mjs');
-          if (viewing.signal.aborted) return;
-          const image = createQr(0, 'M');
-          image.addData(link);
-          image.make();
-          node('img', null, qr, { src: image.createDataURL(5, 20), width: '200', height: '200', alt: 'Your Evercraft friend invite QR code' });
-        } catch {
-          qr.hidden = true;
-          qrToggle.setAttribute('aria-expanded', 'false');
-          friendState.textContent = 'QR unavailable. Share the code or link instead.';
-        }
-      });
-      qrToggle.setAttribute('aria-expanded', 'false');
-      const share = node('input', null, add, { readonly: '', hidden: '', 'aria-label': 'Your friend invite link' });
-      share.value = link;
-      share.addEventListener('focus', () => share.select());
-      function revealLink() { share.hidden = false; share.focus(); share.select(); }
-      button('Copy link', tools, async () => {
-        try { await navigator.clipboard.writeText(link); friendState.textContent = 'Friend invite link copied.'; }
-        catch { revealLink(); friendState.textContent = 'Copy the selected friend invite link.'; }
-      });
-      if (typeof navigator.share === 'function') button('Share invite', tools, async () => {
-        try { await navigator.share({ title: 'Add me on Evercraft', url: link }); }
-        catch (error) { if (error.name !== 'AbortError') revealLink(); }
-      });
-    }
+    const current = () => request===viewing&&!viewing.signal.aborted;
+    const socialInvite = typeof invite==='string' ? formatFriendCode(invite) : pendingInvite();
+    const codeRead = coverage.friendCode ? readOverview('own-code').catch(() => null) : null;
+    const qrProfileRead = codeRead ? readOverview('profile').catch(() => null) : null;
+    let stopConnectCamera=()=>{};
+    const add = node('section', null, content, { class:'social-card social-add social-add-page social-friend-connect' });
+    const head = node('div',null,add,{class:'social-friend-connect-heading'});
+    node('p','Connect with friends by scanning their QR or finding their account.',head,{class:'social-copy'});
+    const requests=button('Requests',head,()=>{
+      history.pushState({...history.state,[friendPanelMarker]:'requests'},'',hash('friends'));
+      void open('friends',{panel:'requests',focus:true});
+    });
+    requests.setAttribute('aria-label','Friend requests');
+    void readOverview('friends').then(people=>{
+      if(!current()||!Array.isArray(people))return;
+      const incoming=people.filter(person=>person.relationship==='incoming').length;
+      if(incoming) {
+        requests.setAttribute('aria-label','Friend requests, '+incoming+' received');
+        node('span',String(incoming),requests,{class:'social-count','aria-hidden':'true'});
+      }
+    }).catch(()=>{});
+    const friendState = node('p', '', add, { class:'social-copy social-connect-status', role:'status' });
     if (coverage.friendLookup) {
-      node('h3', 'Find someone', add, { class:'social-add-heading' });
-      const form = node('form', null, add);
-      const lookup = field(form, 'Friend code, link, or @username', { maxlength: 350, required: '', autocapitalize: 'none', autocomplete: 'off' });
-      node('button', 'Preview profile', form, { type: 'submit', class: 'btn' });
-      const camera = node('section', null, add, { class: 'social-scanner', hidden: '' });
+      const find=node('section',null,add,{class:'social-connect-card','aria-labelledby':'social-connect-find-heading'});
+      node('h3','Find someone',find,{class:'social-add-heading',id:'social-connect-find-heading'});
+      const camera = node('section', null, find, { class:'social-scanner',id:'social-connect-camera',hidden:'' });
       let scan;
       const stopCamera = () => { scan?.abort(); scan = undefined; camera.hidden = true; scanToggle.setAttribute('aria-expanded', 'false'); };
-      const scanToggle = button('Scan friend QR', add, () => {
+      const scanToggle = button('Scan friend QR',find,() => {
         if (scan) { stopCamera(); return; }
         scan = new AbortController();
         camera.hidden = false;
@@ -295,7 +378,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         void scanFriendCamera({ video, signal: scan.signal, found(code) {
           stopCamera();
           lookup.value = code;
-          friendState.textContent = 'Code scanned. Opening profile preview.';
+          friendState.textContent = 'Code scanned. Finding your friend…';
           form.requestSubmit();
         }, failed(message) {
           stopCamera();
@@ -303,59 +386,419 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
           lookup.focus();
         }});
       });
+      scanToggle.classList.add('social-connect-scan');
+      const cameraIcon=sectionIcon(document.createElement('span'),'scan');
+      scanToggle.prepend(cameraIcon);
+      stopConnectCamera=stopCamera;
       scanToggle.setAttribute('aria-expanded', 'false');
-      const video = node('video', null, camera, { autoplay: '', muted: '', playsinline: '', 'aria-label': 'Friend QR camera preview' });
+      scanToggle.setAttribute('aria-controls','social-connect-camera');
+      find.append(camera);
+      const video = node('video', null, camera, { autoplay:'',muted:'',playsinline:'','aria-label':'Friend QR camera preview' });
       video.muted = true;
       button('Close camera', camera, () => { stopCamera(); scanToggle.focus(); });
       viewing.signal.addEventListener('abort', stopCamera, { once:true });
       window.addEventListener('pagehide', stopCamera, { signal:viewing.signal });
       document.addEventListener('visibilitychange', () => { if (document.hidden) stopCamera(); }, { signal:viewing.signal });
-      add.addEventListener('toggle', () => { if (!add.open) stopCamera(); });
-      const match = node('div', null, add, { class: 'social-friend-match', 'aria-live': 'polite' });
+      const form = node('form', null, find,{class:'social-connect-lookup'});
+      const lookup = field(form, 'Friend code, link, or @username', { maxlength:350,required:'',autocapitalize:'none',autocomplete:'off',spellcheck:'false',placeholder:'@username, friend code, or link',enterkeyhint:'search' });
+      node('button', 'Search', form, { type:'submit',class:'btn' });
+      const match = node('div', null, find, { class:'social-friend-match','aria-live':'polite' });
+      let lookupRevision=0;
+      lookup.addEventListener('input',()=>{
+        lookupRevision++;
+        match.replaceChildren();
+      });
       form.addEventListener('submit', async event => {
         event.preventDefault();
+        const revision=++lookupRevision;
         match.replaceChildren();
-        node('p', 'Looking…', match);
         const value = lookup.value.trim();
         const exactCode = parseFriendInvite(value);
-        const term = exactCode || (/^@?[a-z0-9_]{3,24}$/i.test(value) ? value : null);
-        if (!term) { match.replaceChildren(); node('p', 'Enter an Evercraft friend code, link, or username.', match); return; }
+        const handle = usernameHandle(value);
+        const term = exactCode || (handle && "@"+handle);
+        if (!term) { node('p', 'Enter an Evercraft friend code, link, or username.', match); return; }
+        node('p','Looking…',match);
         try {
-          const person = await query('find', { q: term });
-          if (request !== viewing || viewing.signal.aborted || value !== lookup.value.trim()) return;
+          const person = await query('find', { q:term });
+          if (!current() || revision!==lookupRevision || value!==lookup.value.trim()) return;
           match.replaceChildren();
-          node('p', person?.display_name || 'No matching profile.', match);
-          if (person) renderActions(person, match, { code: exactCode || undefined });
+          if (person?.id&&person.display_name) {
+            const card=node('div',null,match,{class:'social-connect-preview'});
+            node('span',initials(person.display_name),card,{class:'social-avatar social-avatar-small','aria-hidden':'true'});
+            const identity=node('div',null,card);
+            node('strong',person.display_name,identity);
+            if(person.handle)node('span','@'+person.handle,identity,{class:'social-copy'});
+            const actions=node('div',null,match,{class:'social-contact-actions'});
+            renderActions(person,actions,{code:exactCode||undefined});
+          } else node('p','No match. Check the username, code, or link and try again.',match);
           if (exactCode && exactCode === pendingInvite()) forgetInvite();
         } catch {
-          if (request === viewing && !viewing.signal.aborted) { match.replaceChildren(); node('p', 'Couldn’t look up this friend. Try again.', match); }
+          if (current() && revision===lookupRevision) { match.replaceChildren(); node('p','Couldn’t look up this friend. Try again.',match); }
         }
       });
-      if (socialInvite) { add.open = true; lookup.value = socialInvite; form.requestSubmit(); }
+      if (socialInvite) { lookup.value = socialInvite; form.requestSubmit(); }
     } else {
-      node('p', 'Friend lookup is not available in this build.', add);
+      node('p','Friend lookup is not available in this build.',add);
     }
-    for (const [state, heading, empty] of [['incoming', 'Incoming requests', 'No incoming requests.'], ['friend', 'Your friends', 'No friends yet.'], ['outgoing', 'Sent requests', 'No pending sent requests.']]) {
+    if (codeRead) {
+      const sharePanel=node('section',null,add,{class:'social-share-panel social-connect-card','aria-labelledby':'social-connect-own-heading'});
+      node('h3','My friend code',sharePanel,{class:'social-add-heading',id:'social-connect-own-heading'});
+      const codeState=node('p','Loading your friend code…',sharePanel,{class:'social-copy',role:'status'});
+      // The profile renderer only uses this device's existing self avatar. Keep
+      // the same image element and selected picture source for the actual sheet.
+      const avatarWarmup=node('div',null,sharePanel,{hidden:'','aria-hidden':'true'});
+      const ownerAvatar=node('span',null,avatarWarmup,{class:'social-connect-qr-avatar','aria-hidden':'true'});
+      let localAvatar;
+      try { localAvatar=window.EvercraftLocalChatAvatar?.(); } catch {}
+      if(localAvatar instanceof Element){
+        ownerAvatar.append(localAvatar);
+        const avatarImage=localAvatar.querySelector('img');
+        if(avatarImage){
+          avatarImage.loading='eager';
+          void avatarImage.decode?.().catch(()=>{});
+        }
+      }else ownerAvatar.textContent=initials(accountSnapshot()?.name||'You');
+      void codeRead.then(code=>{
+        if (!current()) return;
+        const ownerCode=formatFriendCode(code);
+        const link=ownerCode?friendInviteLink(ownerCode):null;
+        if (!link) { avatarWarmup.remove();codeState.textContent='Your friend code couldn’t load. Reopen Add a friend to try again.'; return; }
+        codeState.remove();
+        const own = node('p', null, sharePanel, { class:'social-copy social-connect-code' });
+        node('code',ownerCode.match(/.{4}/g).join('-'),own,{'aria-label':'Your friend code'});
+        const tools = node('div', null, sharePanel, { class:'social-friend-tools' });
+        const qr = node('dialog',null,sharePanel,{class:'social-connect-qr',id:'social-connect-own-qr','aria-labelledby':'social-connect-qr-title'});
+        const shade = node('div',null,qr,{class:'social-connect-qr-shade','aria-hidden':'true'});
+        const card = node('section',null,qr,{class:'social-connect-qr-card'});
+        const identity = node('div',null,card,{class:'social-connect-qr-identity'});
+        identity.append(ownerAvatar);
+        avatarWarmup.remove();
+        const identityName = node('h3','My friend code',identity,{id:'social-connect-qr-title'});
+        const canvas = node('div',null,card,{class:'social-connect-qr-frame'});
+        node('p','Ask your friend to scan this with EverCraft.',card,{class:'social-copy'});
+        void qrProfileRead.then(profile=>{
+          if(!current()||profile?.relationship!=='self')return;
+          const {handle}=profile;
+          if(typeof handle!=='string'||usernameHandle(handle)!==handle)return;
+          identityName.textContent='@'+handle;
+          if(!(localAvatar instanceof Element))ownerAvatar.textContent=initials(handle);
+        });
+        let closeTimer=0,motionVersion=0,backdropPress=false;
+        const closeCode=()=>{
+          if(!qr.open||qr.dataset.motion!=='open')return;
+          const version=++motionVersion;
+          qr.dataset.motion='closed';
+          const finish=()=>{
+            if(version!==motionVersion||!qr.open)return;
+            clearTimeout(closeTimer);
+            closeTimer=0;
+            qr.close();
+          };
+          const duration=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:200;
+          if(duration)closeTimer=setTimeout(finish,duration);
+          else finish();
+        };
+        const closeButton=button('Close QR',card,closeCode);
+        closeButton.autofocus=true;
+        const qrToggle = button('Show my QR',tools,()=>{
+          if(qr.open&&qr.dataset.motion==='open')return;
+          ++motionVersion;
+          clearTimeout(closeTimer);
+          closeTimer=0;
+          stopConnectCamera();
+          if(!qr.open){
+            qr.dataset.motion='closed';
+            qr.showModal();
+            // Commit the closed geometry before requesting the first transition.
+            // The shade and the sheet then share one native top-layer lifecycle.
+            void card.offsetHeight;
+          }
+          qr.dataset.motion='open';
+          qrToggle.setAttribute('aria-expanded','true');
+          closeButton.focus({preventScroll:true});
+        });
+        qrToggle.disabled=true;
+        void prepareInviteQr(link).then(image=>{
+          if(!current())return;
+          canvas.append(image);
+          qrToggle.disabled=false;
+        }).catch(()=>{
+          if(!current())return;
+          qrToggle.remove();
+          node('p','QR unavailable. Copy your code or link instead.',sharePanel,{role:'status'});
+        });
+        viewing.signal.addEventListener('abort',()=>{
+          ++motionVersion;
+          clearTimeout(closeTimer);
+          if(qr.open)qr.close();
+        },{once:true});
+        qr.addEventListener('cancel',event=>{event.preventDefault();event.stopPropagation();closeCode();});
+        qr.addEventListener('pointerdown',event=>{backdropPress=event.target===shade;});
+        qr.addEventListener('click',event=>{if(event.target===shade&&backdropPress)closeCode();backdropPress=false;});
+        qr.addEventListener('close',()=>{
+          // A close event can be delivered after a programmatic reopen.
+          if(qr.open)return;
+          backdropPress=false;
+          qrToggle.setAttribute('aria-expanded','false');
+          if(current()&&qrToggle.isConnected)qrToggle.focus({preventScroll:true});
+        });
+        qrToggle.setAttribute('aria-expanded','false');
+        qrToggle.setAttribute('aria-controls','social-connect-own-qr');
+        qrToggle.setAttribute('aria-haspopup','dialog');
+        const manual=node('input',null,sharePanel,{readonly:'',hidden:'','aria-label':'Copy friend invite'});
+        function reveal(value,label) {
+          if(!current())return;
+          manual.value=value;
+          manual.setAttribute('aria-label',label);
+          manual.hidden=false;manual.focus();manual.select();
+        }
+        const copyPill=node('div',null,sharePanel,{class:'social-connect-copy-pill',role:'status','aria-atomic':'true'});
+        let copyTimer=0,copyVersion=0;
+        viewing.signal.addEventListener('abort',()=>clearTimeout(copyTimer),{once:true});
+        async function copy(value,shortLabel) {
+          const version=++copyVersion;
+          clearTimeout(copyTimer);
+          copyPill.classList.remove('is-visible');
+          copyPill.textContent='';
+          try {
+            await navigator.clipboard.writeText(value);
+            if(!current()||version!==copyVersion)return;
+            manual.hidden=true;
+            friendState.textContent='';
+            copyPill.textContent=shortLabel+' copied';
+            copyPill.classList.add('is-visible');
+            copyTimer=setTimeout(()=>{
+              copyPill.classList.remove('is-visible');
+              copyPill.textContent='';
+            },1900);
+          } catch {
+            if(!current()||version!==copyVersion)return;
+            reveal(value,shortLabel);
+            friendState.textContent='Copy the selected '+shortLabel.toLowerCase()+'.';
+          }
+        }
+        button('Copy code',tools,()=>void copy(ownerCode,'Friend code'));
+        button('Copy link',tools,()=>void copy(link,'Friend invite link'));
+        if(typeof navigator.share==='function')button('Share invite',tools,async()=>{
+          try { await navigator.share({title:'Add me on EverCraft',url:link}); }
+          catch(error) { if(error.name!=='AbortError')reveal(link,'Friend invite link'); }
+        });
+      });
+    }
+  }
+  async function showFriendRequestSettings() {
+    const started=request;
+    const account=accountSnapshot();
+    const live=()=>request===started&&!started.signal.aborted&&account?.state==='signed-in'&&
+      accountSnapshot()?.state==='signed-in'&&accountSnapshot().generation===account.generation;
+    const group=node('section',null,content,{class:'social-request-settings'});
+    node('h3','Who can send you a friend request?',group);
+    const label=node('label',null,group,{class:'social-friend-request-preference'});
+    const copy=node('span',null,label);
+    node('strong','Allow friend requests',copy);
+    node('small','Turn off to stop new requests. Existing friends stay connected.',copy);
+    const toggle=node('input',null,label,{type:'checkbox',role:'switch','aria-label':'Allow friend requests'});
+    toggle.disabled=true;
+    const feedback=node('p','Loading setting…',group,{role:'status',class:'social-copy'});
+    const readSelf=async()=>{
+      const profile=await query('profile');
+      if(!live()||profile?.relationship!=='self'||typeof profile.accepts_requests!=='boolean')throw Error('Social settings unavailable');
+      return profile;
+    };
+    let confirmed;
+    try {
+      confirmed=(await readSelf()).accepts_requests;
+      toggle.checked=confirmed;toggle.disabled=false;feedback.textContent='';
+    } catch(error) {
+      if(!live())return;
+      if(error.status===401||error.status===403)throw error;
+      feedback.textContent='Couldn’t load this setting.';
+      button('Try again',group,()=>void open('friends',currentDetail));
+      return;
+    }
+    toggle.addEventListener('change',async()=>{
+      if(!live())return;
+      const next=toggle.checked;
+      // Keep the displayed setting at its last confirmed value until readback succeeds.
+      toggle.checked=confirmed;toggle.disabled=true;
+      feedback.textContent='Saving…';
+      try {
+        const data=await readSelf();
+        const settings={operation:'profile',name:data.display_name,bio:data.bio||'',handle:data.handle||'',
+          requests:next,theme:data.theme||'violet',discoverable:Boolean(data.discoverable)};
+        await commitVerifiedSocialProfile({api,data,settings,live,signal:started.signal});
+        if(!live())return;
+        confirmed=next;toggle.checked=confirmed;
+        feedback.textContent='Saved.';
+      } catch {
+        if(!live())return;
+        feedback.textContent='Couldn’t confirm the change. Reopen settings to check the saved value.';
+      } finally {
+        if(live())toggle.disabled=false;
+      }
+    });
+  }
+  async function showFriends(detail) {
+    const viewing = request;
+    const panel = panelFor(detail);
+    if(panel==='add')return showAddFriend(detail);
+    if(panel==='request-settings')return showFriendRequestSettings();
+    let friendFilter, addButton, requestsButton;
+    if(!panel){
+      const links=node('div',null,content,{class:'social-friend-destinations'});
+      if(coverage.friendLookup || coverage.friendCode)
+        addButton=button('Add a friend',links,()=>openFriendPanel('add',friendFilter));
+      requestsButton=button('Requests',links,()=>openFriendPanel('requests',friendFilter));
+    }
+    const people = await readOverview('friends');
+    viewing.signal.throwIfAborted();
+    const alert = detail?.fromAlert===true ? detail : null;
+    const contacts=Array.isArray(people)?people:[];
+    const buckets=Object.fromEntries(['friend','incoming','outgoing'].map(state=>[state,contacts.filter(person=>person.relationship===state)]));
+    const groups = panel==='requests'
+      ? [['incoming', 'Incoming requests', 'No incoming requests.'], ['outgoing', 'Sent requests', 'No pending sent requests.']]
+      : [['friend', 'Your friends', 'No friends yet.']];
+    const restored = !panel && friendReturn?.generation===accountSnapshot()?.generation ? friendReturn : null;
+    if(!panel)friendReturn=null;
+    const incoming=buckets.incoming.length;
+    if(requestsButton&&incoming)
+      node('span',String(incoming),requestsButton,{class:'social-count','aria-label':incoming+' incoming requests'});
+    const requestTabs = panel==='requests' ? node('div',null,content,{class:'social-request-tabs',role:'tablist','aria-label':'Friend requests'}) : null;
+    const requestPanels = new Map();
+    const activeRequest = !alert && detail?.requestTab==='outgoing' ? 'outgoing' : 'incoming';
+    function selectRequest(state,moveFocus=false) {
+      for (const [key, view] of requestPanels) {
+        const selected=key===state;
+        view.tab.setAttribute('aria-selected',String(selected));
+        view.tab.setAttribute('tabindex',selected?'0':'-1');
+        view.panel.hidden=!selected;
+      }
+      if (moveFocus) {
+        // Use the same history entry; Back still returns to the main Friends list.
+        currentDetail={...currentDetail,requestTab:state,fromAlert:false,peer:undefined};
+        requestPanels.get(state).tab.focus({preventScroll:true});
+      }
+    }
+    for (const [state, heading, empty] of groups) {
+      const members=buckets[state];
       const group = node('section', null, content, { class: 'social-card social-friend-group' });
-      const members = (people || []).filter(person => person.relationship === state);
+      if(requestTabs){
+        const tabId='social-request-tab-'+state;
+        const panelId='social-request-panel-'+state;
+        const label=state==='incoming'?'Received':'Sent';
+        const tab=button(label,requestTabs,()=>selectRequest(state,true));
+        tab.setAttribute('id',tabId);
+        tab.setAttribute('role','tab');
+        tab.setAttribute('aria-controls',panelId);
+        tab.setAttribute('aria-label',label);
+        node('span',String(members.length),tab,{class:'social-count','aria-hidden':'true'});
+        node('span',members.length+' pending',requestTabs,{class:'social-inbox-sr-only',id:tabId+'-count'});
+        tab.setAttribute('aria-describedby',tabId+'-count');
+        tab.addEventListener('keydown',event=>{
+          if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+          event.preventDefault();
+          selectRequest(event.key==='Home'?'incoming':event.key==='End'?'outgoing':state==='incoming'?'outgoing':'incoming',true);
+        });
+        group.setAttribute('id',panelId);
+        group.setAttribute('role','tabpanel');
+        group.setAttribute('aria-labelledby',tabId);
+        requestPanels.set(state,{tab,panel:group});
+      }
       const groupTitle = node('h3', heading, group, state==='incoming' ? {tabindex:'-1'} : {});
       let focus = groupTitle;
       node('span', String(members.length), groupTitle, { class: 'social-count', 'aria-label': members.length + ' entries' });
-      list(members, group, (person, row) => {
-        node('span', initials(person.display_name), row, { class: 'social-avatar social-avatar-small', 'aria-hidden': 'true' });
-        const profile = button(person.display_name, row, () => void open('profile', person.id));
-        profile.classList.add('social-person');
-        if (state==='incoming' && alert?.peer===person.id) focus=profile;
-        renderActions(person, row);
-      }, empty);
+      const filter = state==='friend' && members.length ? search(group, 'Search friends') : null;
+      if(filter){friendFilter=filter;filter.value=restored?.filter||'';}
+      const entries = node('div', null, group);
+      const renderFriends = () => {
+        entries.replaceChildren();
+        const visible = filter ? members.filter(person=>matchesSearch(filter.value,person.display_name,person.handle)) : members;
+        list(visible, entries, (person, row) => {
+          node('span', initials(person.display_name), row, { class: 'social-avatar social-avatar-small', 'aria-hidden': 'true' });
+          const compactRequest=state==='incoming' || state==='outgoing';
+          if(compactRequest)row.classList.add('social-request-row');
+          const profile = button(compactRequest ? '' : person.display_name, row, () => void open('profile', person.id));
+          profile.classList.add('social-person');
+          if(compactRequest){
+            node('span',person.display_name,profile,{class:'social-request-display-name'});
+            const handle=typeof person.handle==='string' ? person.handle.trim() : '';
+            if(/^[a-z0-9_]{3,24}$/.test(handle))node('span','@'+handle,profile,{class:'social-request-handle'});
+          }
+          if (state==='incoming' && alert?.peer===person.id) focus=profile;
+          const actions = node('div', null, row, {class:'social-contact-actions'});
+          const statusHost=compactRequest ? node('div',null,row,{class:'social-request-action-status'}) : null;
+          renderActions(person, actions, { labelPeer: true, compactRequest, statusHost });
+        }, filter?.value.trim() ? 'No matching friends.' : empty);
+      };
+      filter?.addEventListener('input',renderFriends);
+      renderFriends();
       if (state==='incoming' && alert) requestAnimationFrame(()=>{
         if (viewing.signal.aborted || !focus.isConnected || !dialog.open) return;
         focus.focus({preventScroll:true});
         focus.scrollIntoView({block:'nearest',inline:'nearest'});
       });
     }
+    if(requestTabs){
+      selectRequest(activeRequest);
+      if(detail?.focusGear)requestAnimationFrame(()=>{
+        if(!viewing.signal.aborted&&!requestSettingsButton.hidden)requestSettingsButton.focus({preventScroll:true});
+      });
+    }
+    if(restored){
+      const target=restored.panel==='add' ? addButton : requestsButton;
+      requestAnimationFrame(()=>{
+        if(viewing.signal.aborted || !dialog.open || !target?.isConnected)return;
+        scrollbox.scrollTop=restored.y;
+        target.focus({preventScroll:true});
+      });
+    }
+  }
+  function markMessagePanel(panel, {replace=false}={}) {
+    const next={...history.state,[messagePanelMarker]:panel};
+    if(replace)history.replaceState(next,'',hash('messages'));
+    else history.pushState(next,'',hash('messages'));
+  }
+  async function showNewMessage(){
+    const started=request;
+    const view=node('section',null,content,{class:'social-message-picker','aria-label':'Choose a friend for a new message'});
+    node('h3','Choose a friend',view);
+    const find=search(view,'Find a friend');
+    const results=node('div',null,view);
+    node('p','Loading friends…',results,{role:'status'});
+    try {
+      const people=await query('friends');
+      started.signal.throwIfAborted();
+      const eligible=(people || []).filter(person=>person.relationship==='friend');
+      const render=()=>{
+        results.replaceChildren();
+        list(eligible.filter(person=>matchesSearch(find.value,person.display_name,person.handle)),results,(person,row)=>{
+          const choice=button('',row,()=>{
+            markMessagePanel('thread',{replace:true});
+            void open('messages',person.id);
+          });
+          choice.classList.add('social-picker-person');
+          node('span',initials(person.display_name),choice,{class:'social-avatar social-avatar-small','aria-hidden':'true'});
+          node('span',person.display_name,choice);
+        },eligible.length?'No matching friends.':'Add a friend to start a conversation.');
+        if(!eligible.length)button('Go to Friends',results,()=>{
+          if(history.state?.[messagePanelMarker]){
+            messageNextView='friends';
+            history.back();
+          }else void open('friends');
+        });
+      };
+      find.addEventListener('input',render);
+      render();
+    }catch(error){
+      if(started.signal.aborted)return;
+      if(error.status===401||error.status===403)throw error;
+      results.replaceChildren();
+      node('p','Couldn’t load your friends.',results,{role:'status'});
+      button('Try again',results,()=>void open('messages',{picker:true,focus:true}));
+    }
   }
   async function showMessages(peer) {
+    if(peer?.picker===true)return showNewMessage();
     const started = request;
     const auth = accountSnapshot();
     const validCache = () => {
@@ -364,71 +807,95 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     };
     if (!peer) {
       const view = node('section', null, content, { class: 'social-card social-conversations', 'aria-label': 'Conversations' });
-      const newMessage = button('New message', view, async () => {
-        newMessage.disabled = true;
-        try {
-          const people = await query('friends');
-          started.signal.throwIfAborted();
-          const eligible = people.filter(person => person.relationship === 'friend');
-          picker.replaceChildren();
-          node('h3', 'Choose a friend', picker);
-          list(eligible, picker, (person,row) => {
-            button(person.display_name,row,() => { conversationScroll = scrollbox.scrollTop; conversationAnchor = null; void open('messages',person.id); });
-          }, 'Add a friend to start a conversation.');
-          if (!eligible.length) button('Go to Friends',picker,() => void open('friends'));
-          picker.hidden = false;
-        } catch {
-          if (!started.signal.aborted) status.textContent = 'Couldn’t load your friends.';
-        } finally { newMessage.disabled = false; }
-      });
-      newMessage.classList.add('social-primary');
-      const picker = node('section', null, view, { class: 'social-message-picker', hidden: '' });
+      const heading = node('div',null,view,{class:'social-inbox-heading'});
+      node('h3','Messages',heading);
+      const searchField = node('div',null,view,{class:'social-inbox-search'});
+      sectionIcon(node('span',null,searchField,{class:'social-inbox-search-icon','aria-hidden':'true'}),'search');
+      const filter = search(searchField,'Search conversations',conversationFilter);
       const rows = node('div', null, view);
+      let displayed = [];
+      const startNewMessage=()=>{
+        conversationScroll=scrollbox.scrollTop;
+        conversationAnchor=null;
+        restoreConversationFocus=true;
+        markMessagePanel('picker');
+        void open('messages',{picker:true,focus:true});
+      };
+      const newMessage=button('',heading,startNewMessage);
+      newMessage.classList.add('social-inbox-compose');
+      newMessage.setAttribute('aria-label','New message');
+      sectionIcon(node('span',null,newMessage),'compose');
+      node('span','New message',newMessage,{class:'social-inbox-sr-only'});
       const renderList = data => {
+        displayed = data;
         rows.replaceChildren();
-        if (!data.length) {
-          const panel = node('section', null, rows, { class:'social-intro', 'data-state':'empty' });
-          node('h3', 'No conversations yet.', panel);
-          node('p', 'Start with someone from your Friends list.', panel, { class:'social-copy' });
+        const visible = data.filter(thread=>matchesSearch(filter.value,thread.display_name,thread.body));
+        if (!visible.length) {
+          const filtering=!!filter.value.trim();
+          const panel = node('section', null, rows, { class:'social-inbox-empty', 'data-state':'empty' });
+          sectionIcon(node('span',null,panel,{class:'social-inbox-empty-icon','aria-hidden':'true'}),filtering?'search':'messages');
+          node('h4',filtering ? 'No matching conversations.' : 'No conversations yet.',panel);
+          node('p',filtering ? 'Try another name or phrase.' : 'Start with someone from your Friends list.',panel);
+          if(!filtering)button('Start a conversation',panel,startNewMessage).classList.add('social-inbox-start');
           return;
         }
-        list(data, rows, (thread,row) => {
+        list(visible, rows, (thread,row) => {
           const count = Number(thread.unread_messages) || 0;
           const openThread = button('', row, () => {
             conversationScroll = scrollbox.scrollTop;
+            restoreConversationFocus=true;
             conversationAnchor = { peer:thread.peer, top:openThread.getBoundingClientRect().top-scrollbox.getBoundingClientRect().top };
+            markMessagePanel('thread');
             void open('messages',thread.peer);
           });
           openThread.dataset.socialPeer = thread.peer;
           openThread.classList.add('social-conversation-row');
-          node('span', initials(thread.display_name), openThread, { class:'social-avatar social-avatar-small','aria-hidden':'true' });
+          openThread.dataset.unread=String(count>0);
+          node('span', initials(thread.display_name), openThread, { class:'social-avatar social-inbox-avatar','aria-hidden':'true' });
           const main = node('span', null, openThread, { class:'social-conversation-label' });
           node('strong', thread.display_name, main);
           node('span', conversationPreview(thread), main, { class:'social-snippet' });
           const meta = node('span', null, openThread, { class:'social-conversation-meta' });
           const time = timeLabel(thread.sent_at);
           if (time) node('time',time,meta,{ datetime:thread.sent_at });
-          if (count > 0) node('span',count+' unread',meta,{ class:'social-count' });
+          if (count > 0) {
+            node('span',count+' unread',meta,{class:'social-inbox-sr-only'});
+            node('span',null,meta,{class:'social-inbox-unread-dot','aria-hidden':'true'});
+          }
         }, '');
       };
+      filter.addEventListener('input',()=>{
+        conversationFilter = filter.value;
+        conversationAnchor = null;
+        conversationScroll = scrollbox.scrollTop = 0;
+        renderList(displayed);
+      });
       const restoreList = (fallback, anchor) => {
+        if(rows.hidden) return;
         const row = anchor && [...rows.querySelectorAll('[data-social-peer]')].find(el => el.dataset.socialPeer===anchor.peer);
         scrollbox.scrollTop = row
           ? scrollbox.scrollTop + row.getBoundingClientRect().top - scrollbox.getBoundingClientRect().top - anchor.top
           : fallback;
+        if(restoreConversationFocus && !rows.hidden) {
+          restoreConversationFocus = false;
+          (row || newMessage).focus({preventScroll:true});
+        }
       };
       const cached = messageMemory.list(auth);
       if (cached) { status.textContent = ''; renderList(cached); restoreList(conversationScroll, conversationAnchor); }
       try {
-        const list = await query('messages');
+        const list = await readOverview('messages');
+        started.signal.throwIfAborted();
         if (validCache()) messageMemory.writeList(auth,list);
         const y = cached ? scrollbox.scrollTop : conversationScroll;
         status.textContent = '';
         if(!cached||JSON.stringify(cached)!==JSON.stringify(list)) {
           // A slower refresh must not yank the list back if the viewer already scrolled.
           const parked = !cached || Math.abs(y-conversationScroll)<=2;
+          const focusedPeer=rows.contains(document.activeElement) ? document.activeElement.dataset.socialPeer : null;
           renderList(list);
           restoreList(y, parked ? conversationAnchor : null);
+          if(focusedPeer) [...rows.querySelectorAll('[data-social-peer]')].find(el=>el.dataset.socialPeer===focusedPeer)?.focus({preventScroll:true});
         }
       } catch (error) {
         if (!cached || error.status === 401 || error.status === 403 || !validCache()) throw error;
@@ -440,34 +907,189 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     const cached = messageMemory.get(auth,peer);
     const box = messageMemory.outbox(auth,peer);
     let profile, items=[], more=false, mounted=false, working=false, refreshAfterAck=false, mutationVersion=0;
-    let timeline, older, input, send, localStatus;
-    const renderThread = ({ stickToBottom=false }={}) => {
-      timeline.replaceChildren();
-      const pending = box.visible(items);
-      const rows = [...items,...pending.map(row=>({...row, optimistic:true}))];
-      list(rows,timeline,(item,row)=>{
-        row.dataset.sender = item.sender === peer ? 'friend' : 'self';
-        node('strong', item.sender === peer ? profile.display_name : 'You', row);
-        const time = timeLabel(item.sent_at);
-        if (time) node('time', time, row, { datetime:item.sent_at });
-        node('p', item.body, row);
-        if (item.optimistic) {
-          node('small', item.state==='pending' ? 'Sending…' : item.state==='sent' ? 'Sent' : 'Not sent', row, { class:'social-delivery', role:'status' });
-          if (item.state==='error') button('Retry',row,()=>{const original=pending.find(x=>x.key===item.key);if(!working&&box.pending(original))void sendItem(original);});
-        }
-      },'Start the conversation.');
-      if (stickToBottom) scrollbox.scrollTop = scrollbox.scrollHeight;
+    let timeline, older, input, send, localStatus, latest, refreshTimer;
+    let checking=false, paging=false, refreshFailures=0, unseen=0, jumpFrame=0, composerFrame=0;
+    const readIds=new Set();
+    const atLatest=()=>scrollbox.scrollHeight-scrollbox.clientHeight-scrollbox.scrollTop<=36;
+    const dismissLatest=()=>{
+      unseen=0;
+      if(latest)latest.hidden=true;
     };
+    const markVisibleRead=()=>{
+      if(!validCache()||!atLatest()||document.hidden)return;
+      const unread=items.filter(item=>item.sender===peer&&!item.read_at&&!readIds.has(item.id)).map(item=>item.id);
+      if(!unread.length)return;
+      if(readIds.size>=500)readIds.clear();
+      unread.forEach(id=>readIds.add(id));
+      void api('/api/home-screen/social?view=thread',{operation:'read',peer,ids:unread},started.signal)
+        .catch(()=>unread.forEach(id=>readIds.delete(id)));
+    };
+    const receive=async()=>{
+      if(started.signal.aborted||document.hidden||navigator.onLine===false||!validCache()||working||checking||paging)return;
+      checking=true;
+      try{
+        await refresh({incoming:true});
+        refreshFailures=0;
+      }catch(error){
+        if(started.signal.aborted)return;
+        if(error.status===401||error.status===403){
+          messageMemory.drop(auth,peer); messageDrafts.delete(peer); box.clear();
+          content.replaceChildren();
+          void open('messages',peer);
+        } else refreshFailures++;
+      }finally{checking=false;}
+    };
+    const scheduleRefresh=()=>{
+      clearTimeout(refreshTimer);
+      if(document.hidden||started.signal.aborted)return;
+      refreshTimer=setTimeout(async()=>{
+        await receive();
+        scheduleRefresh();
+      },Math.min(25000,4000*2**Math.min(refreshFailures,3)));
+    };
+    started.signal.addEventListener('abort',()=>{
+      clearTimeout(refreshTimer);cancelAnimationFrame(jumpFrame);cancelAnimationFrame(composerFrame);
+    },{once:true});
+    const selfAvatar=(parent,variant)=>{
+      const avatar=node('span',null,parent,{class:'social-self-avatar '+variant,'aria-hidden':'true'});
+      let image=null;
+      try{image=window.EvercraftLocalChatAvatar?.();}catch{}
+      if(image instanceof Element){avatar.append(image);}
+      else avatar.textContent=initials(auth?.name||'You');
+      return avatar;
+    };
+    const bubbleNodes=new Map(), sentKeys=new Map();
+    let threadRows, emptyThread;
+    const renderThread = ({ stickToBottom=false,animateNew=false }={}) => {
+      if(!threadRows){
+        emptyThread=node('p','Start the conversation.',timeline,{class:'social-thread-empty'});
+        threadRows=node('ul',null,timeline);
+      }
+      const pending=box.visible(items);
+      const rows=[...items,...pending.map(row=>({...row,optimistic:true}))];
+      const active=new Set();
+      emptyThread.hidden=rows.length>0;
+      let previous, cursor=threadRows.firstChild;
+      for(const [index,item] of rows.entries()){
+        const friend=item.sender===peer;
+        const timestamp=new Date(item.sent_at), prior=previous&&new Date(previous.sent_at);
+        const date=Number.isFinite(+timestamp)&&(!prior||timestamp.toDateString()!==prior.toDateString());
+        const gap=prior?+timestamp-Number(prior):Infinity;
+        const grouped=!date&&gap>=0&&gap<=300000&&previous?.sender===item.sender&&!previous?.optimistic&&!item.optimistic;
+        const sendKey=!friend&&(item.key||item.client_id||sentKeys.get(item.id));
+        const key=sendKey?'out:'+sendKey:'server:'+(item.id||index);
+        const stamp=JSON.stringify([friend,date,grouped,item.body,item.sent_at,item.state,item.optimistic,profile.display_name]);
+        let record=bubbleNodes.get(key);
+        if(!record||record.stamp!==stamp){
+          const row=record?.row||document.createElement('li');
+          row.dataset.sender=friend?'friend':'self';
+          row.dataset.grouped=String(grouped);
+          if(item.id)row.dataset.messageId=item.id;
+          row.querySelector(':scope > .social-day')?.remove();
+          if(date){
+            const day=node('time',timestamp.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}),row,{class:'social-day',datetime:item.sent_at});
+            row.prepend(day);
+          }
+          // A server acknowledgement updates the contents of the same animated
+          // line rather than replacing it halfway through its entrance.
+          const line=record?.line||node('div',null,row,{class:'social-message-line'});
+          line.replaceChildren();
+          if(animateNew&&!record&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+            row.dataset.entering='true';
+            line.addEventListener('animationend',()=>{delete row.dataset.entering;},{once:true});
+          }
+
+          if(friend)node('span',initials(profile.display_name),line,{class:'social-bubble-avatar','aria-hidden':'true'});
+          const stack=node('div',null,line,{class:'social-message-stack'});
+          const meta=node('div',null,stack,{class:grouped?'vh':'social-bubble-meta'});
+          node('strong',friend?profile.display_name:'You',meta,{class:friend?'':'vh'});
+          const time=timeLabel(item.sent_at);
+          if(time&&!grouped)node('time',time,meta,{datetime:item.sent_at});
+          const bubble=node('div',null,stack,{class:'social-message-bubble'});
+          node('p',item.body,bubble);
+          if(item.optimistic){
+            node('small',item.state==='pending'?'Sending…':item.state==='sent'?'Sent':'Not sent',bubble,
+              {class:item.state==='error'?'social-delivery':'vh',role:'status'});
+            if(item.state==='error')button('Retry',bubble,()=>{
+              const original=box.visible(items).find(x=>x.key===item.key);
+              if(!working&&box.pending(original))void sendItem(original);
+            });
+          }
+          if(!friend)selfAvatar(line,'social-self-bubble');
+          record={row,line,stamp};
+          bubbleNodes.set(key,record);
+        }
+        active.add(key);
+        if(record.row!==cursor)threadRows.insertBefore(record.row,cursor);
+        cursor=record.row.nextSibling;
+        previous=item;
+      }
+      for(const [key,record] of bubbleNodes)if(!active.has(key)){
+        record.row.remove();
+        bubbleNodes.delete(key);
+      }
+      if(stickToBottom){scrollbox.scrollTop=scrollbox.scrollHeight;dismissLatest();}
+    };
+    async function mountBackground(){
+      try{
+        const owner=await query('profile');
+        if(started.signal.aborted||!validCache()||owner?.relationship!=='self')return;
+        const skin=mountDmWallpaper(scrollbox,{ownerId:owner.id,peerId:peer,signal:started.signal});
+        const hasWall=await skin.ready;
+        if(started.signal.aborted||!validCache())return;
+        const head=title.closest('.social-header-inner');
+        const settings=node('details',null,head,{class:'social-wallpaper-settings'});
+        const toggle=node('summary',null,settings,{'aria-label':'Chat background',title:'Chat background'});
+        node('span',null,toggle,{'aria-hidden':'true'});
+        // A landscape icon identifies the photo control independently of the text label.
+        toggle.firstElementChild.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.3"/><path d="m4 17 4-4 3 3 4-5 5 6"/></svg>';
+        const panel=node('section',null,settings,{class:'social-wallpaper-menu','aria-label':'Chat background options'});
+        node('strong','Chat background',panel);
+        node('p','Only you can see this photo, on this device.',panel);
+        const input=node('input',null,panel,{type:'file',accept:'image/jpeg,image/png,image/webp,image/gif',hidden:''});
+        const pick=button('Choose photo',panel,()=>input.click());
+        const status=node('p','',panel,{role:'status'});
+        const remove=button('Remove background',panel,()=>void update(()=>skin.clear()));
+        remove.disabled=!hasWall;
+        async function update(save){
+          pick.disabled=remove.disabled=true;
+          status.textContent='Updating background…';
+          try{
+            const selected=await save();
+            if(started.signal.aborted)return;
+            remove.disabled=!selected;
+            status.textContent=selected?'Background saved on this device.':'Background removed.';
+            settings.open=false;
+            toggle.focus({preventScroll:true});
+          }catch(error){
+            if(started.signal.aborted)return;
+            remove.disabled=!scrollbox.style.getPropertyValue('--dm-wallpaper');
+            status.textContent=error instanceof TypeError?error.message:'Couldn’t change the background.';
+          }finally{if(!started.signal.aborted)pick.disabled=false;}
+        }
+        input.addEventListener('change',()=>{
+          const photo=input.files?.[0];
+          input.value='';
+          if(photo)void update(()=>skin.choose(photo));
+        },{signal:started.signal});
+        started.signal.addEventListener('abort',()=>settings.remove(),{once:true});
+      }catch{
+        // A missing session, IndexedDB, or image codec must not stop text chat.
+      }
+    }
     const mount = () => {
       if (mounted) return;
       mounted = true;
-      const heading = node('section', null, content, { class: 'social-card social-thread-heading' });
-
-      node('h3', profile.display_name, heading);
+      const name=profile.display_name || 'Conversation';
+      title.replaceChildren();
+      node('span',initials(name),title,{class:'social-header-avatar','aria-hidden':'true'});
+      node('span',name,title,{class:'social-thread-name'});
+      void mountBackground();
       localStatus = node('p', '', content, { role:'status',class:'social-thread-status' });
       older = button('Older messages', content, async () => {
         const first=items[0];
-        if (!first||!more) return;
+        if (!first||!more||paging) return;
+        paging=true;
         const height=scrollbox.scrollHeight,y=scrollbox.scrollTop;
         older.disabled=true;
         try {
@@ -479,48 +1101,136 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
           renderThread();
           scrollbox.scrollTop=y+Math.max(0,scrollbox.scrollHeight-height);
         } catch { if (!started.signal.aborted) localStatus.textContent='Couldn’t load older messages. Try again.'; }
-        finally { older.disabled=false; }
+        finally { paging=false; older.disabled=false; }
       });
-      timeline=node('section',null,content,{class:'social-thread','aria-label':'Message history'});
+      const refreshButton=button('Refresh messages',content,()=>void receive());
+      refreshButton.classList.add('social-quiet-action');
+      refreshButton.classList.add('social-thread-refresh');
+      timeline=node('section',null,content,{class:'social-thread',tabindex:'-1','aria-label':'Message history'});
       const form=node('form',null,content,{class:'social-card social-composer'});
-      input=field(form,'Message',{maxlength:2000,required:'',rows:2},null,'textarea');
-      send=node('button','Send',form,{type:'submit',class:'btn pri'});
+      latest=button('New messages ↓',form,()=>{
+        dismissLatest();timeline.focus({preventScroll:true});
+        cancelAnimationFrame(jumpFrame);
+        const from=scrollbox.scrollTop;
+        if(matchMedia('(prefers-reduced-motion: reduce)').matches)scrollbox.scrollTop=scrollbox.scrollHeight;
+        else{
+          const t0=performance.now();
+          const move=timestamp=>{
+            if(started.signal.aborted)return;
+            const t=Math.min(1,(timestamp-t0)/190);
+            const bottom=scrollbox.scrollHeight-scrollbox.clientHeight;
+            scrollbox.scrollTop=from+(bottom-from)*(1-(1-t)**3);
+            if(t<1)jumpFrame=requestAnimationFrame(move);
+          };
+          jumpFrame=requestAnimationFrame(move);
+        }
+      });
+      latest.classList.add('social-latest');
+      latest.hidden=true;
+      selfAvatar(form,'social-self-composer');
+      input=node('textarea',null,form,{'aria-label':'Message',maxlength:2000,required:'',rows:1,placeholder:'Message '+name,autocapitalize:'sentences'});
+      input.value=validCache()?messageDrafts.get(peer)||'':'';
+      send=node('button',null,form,{type:'submit',class:'btn pri social-send-icon','aria-label':'Send'});
+      send.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3.7 4.2a.7.7 0 0 1 .95-.69l16.56 7.85a.7.7 0 0 1 0 1.28L4.65 20.49a.7.7 0 0 1-.95-.69l.78-6.27L13.2 12l-8.72-1.53-.78-6.27Z"/></svg>';
+      syncSend();
+      const fitInput=()=>{
+        if(composerFrame)return;
+        composerFrame=requestAnimationFrame(()=>{
+          composerFrame=0;
+          if(started.signal.aborted)return;
+          const pinned=atLatest(), prior=input.style.height;
+          input.style.height='auto';
+          const height=Math.max(44,Math.min(input.scrollHeight,112))+'px';
+          input.style.height=height;
+          if(pinned&&prior!==height)scrollbox.scrollTop=scrollbox.scrollHeight;
+        });
+      };
+      fitInput();
+      scrollbox.addEventListener('scroll',()=>{
+        if(atLatest()){dismissLatest();markVisibleRead();}
+      },{passive:true,signal:started.signal});
+      document.addEventListener('visibilitychange',()=>{
+        if(document.hidden)clearTimeout(refreshTimer);
+        else {void receive();scheduleRefresh();}
+      },{signal:started.signal});
+      input.addEventListener('input',()=>{
+        fitInput();
+        syncSend();
+        if(!validCache()||started.signal.aborted)return;
+        messageDrafts.delete(peer);
+        if(input.value){messageDrafts.set(peer,input.value.slice(0,2000));}
+        if(messageDrafts.size>8)messageDrafts.delete(messageDrafts.keys().next().value);
+      });
       form.addEventListener('submit',event=>{
         event.preventDefault();
-        if(working)return;
+        if(working||!input.value.trim())return;
         if(navigator.onLine===false){localStatus.textContent='Offline. Reconnect to send.';return;}
         const optimistic=box.add(input.value);
         if(!optimistic){localStatus.textContent='Resolve pending messages before adding more.';return;}
         input.value='';
+        fitInput();
+        if(validCache())messageDrafts.delete(peer);
+        input.focus({preventScroll:true});
         void sendItem(optimistic);
       });
-      button('Refresh messages',heading,()=>void refresh({stickToBottom:false}).catch(()=>{if(!started.signal.aborted)localStatus.textContent='Couldn’t refresh. Try again.';}));
       window.addEventListener('offline',()=>{localStatus.textContent='Offline. Reconnect to send or refresh.';},{signal:started.signal});
       window.addEventListener('online',()=>{
         localStatus.textContent='Connection restored. Refreshing…';
-        if(!working) void refresh().then(()=>{if(!started.signal.aborted)localStatus.textContent='';}).catch(()=>{if(!started.signal.aborted)localStatus.textContent='Couldn’t refresh. Try again.';});
+        void receive().then(()=>{if(!started.signal.aborted)localStatus.textContent='';});
+        scheduleRefresh();
       },{signal:started.signal});
     };
-    async function refresh({stickToBottom=false}={}){
+    function syncSend(){
+      if(send)send.disabled=working||!input.value.trim();
+    }
+    async function refresh({stickToBottom=false,incoming=false}={}){
+      const beforeWrite=mutationVersion;
       const thread=await threadApi();
       started.signal.throwIfAborted();
+      if(incoming&&(working||paging||beforeWrite!==mutationVersion||!validCache()))return;
       const knownFirst=items.findIndex(item=>item.id===thread.items[0]?.id);
-      items=(knownFirst>0?[...items.slice(0,knownFirst),...thread.items]:thread.items);
+      const next=knownFirst>0?[...items.slice(0,knownFirst),...thread.items]:thread.items;
       if(knownFirst<=0)more=thread.more;
       if (validCache()) messageMemory.put(auth,peer,{profile,thread});
       older.hidden=!more;
-      renderThread({stickToBottom});
+      const follow=stickToBottom||atLatest();
+      const oldY=scrollbox.scrollTop;
+      const viewportTop=scrollbox.getBoundingClientRect().top;
+      const anchor=!follow&&[...timeline.querySelectorAll('[data-message-id]')]
+        .find(row=>row.getBoundingClientRect().bottom>viewportTop);
+      const top=anchor&&anchor.getBoundingClientRect().top;
+      const previous=new Set(items.map(row=>row.id));
+      const additions=incoming?next.filter(row=>row.sender===peer&&!previous.has(row.id)).length:0;
+      const changed=JSON.stringify(next)!==JSON.stringify(items);
+      items=next;
+      if(!incoming||changed) {
+        renderThread({stickToBottom:follow,animateNew:incoming&&follow});
+        if(!follow){
+          const same=anchor&&[...timeline.querySelectorAll('[data-message-id]')]
+            .find(row=>row.dataset.messageId===anchor.dataset.messageId);
+          scrollbox.scrollTop=same?scrollbox.scrollTop+same.getBoundingClientRect().top-top:oldY;
+          if(additions){unseen+=additions;latest.textContent=unseen+(unseen===1?' new message ↓':' new messages ↓');latest.hidden=false;}
+        }
+      }
+      markVisibleRead();
     }
     async function sendItem(item) {
       working = true;
       mutationVersion++;
-      send.disabled = true;
+      syncSend();
       localStatus.textContent = '';
-      renderThread({stickToBottom:true});
+      renderThread({stickToBottom:true,animateNew:true});
       try {
         const result = await api('/api/home-screen/social?view=thread',{operation:'send',peer,body:item.body,id:item.key},started.signal);
+        if(typeof result.data==='string'){
+          sentKeys.set(result.data,item.key);
+          if(sentKeys.size>40)sentKeys.delete(sentKeys.keys().next().value);
+        }
         box.complete(item,result.data);
         if(started.signal.aborted)return;
+        overview.get('messages')?.controller.abort();
+        overview.delete('messages');
+        void readOverview('messages').catch(()=>{});
         renderThread({stickToBottom:true});
         try{await refresh({stickToBottom:true});refreshAfterAck=false;}
         catch {refreshAfterAck=true;if(!started.signal.aborted)localStatus.textContent='Sent. Refresh to update the thread.';}
@@ -529,6 +1239,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         if (started.signal.aborted) return;
         if (error.status===401||error.status===403) {
           messageMemory.clear();
+          if(validCache())messageDrafts.delete(peer);
           box.clear();items=[];
           void open('messages',peer);
           return;
@@ -537,7 +1248,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
         renderThread({stickToBottom:true});
       } finally {
         working=false;
-        send.disabled=false;
+        syncSend();
       }
     }
     if (cached) {
@@ -549,7 +1260,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       const [freshProfile,thread]=await Promise.all([(coverage.peerProfile?query('profile',{peer}):query('friends').then(people=>people.find(person=>person.id===peer))),threadApi()]);
       started.signal.throwIfAborted();
       if(freshProfile?.relationship!=='friend'){
-        messageMemory.drop(auth,peer);box.clear();content.replaceChildren();
+        messageMemory.drop(auth,peer);if(validCache())messageDrafts.delete(peer);box.clear();content.replaceChildren();
         intro('messages','restricted','This conversation isn’t available. You can message people on your Friends list.');return;
       }
       profile=freshProfile;
@@ -558,11 +1269,16 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       if(validCache()&&mutationVersion===0)messageMemory.put(auth,peer,{profile,thread});
       older.hidden=!more;
       renderThread({stickToBottom:!cached||refreshAfterAck});
-      const unread=items.filter(item=>item.sender===peer&&!item.read_at).map(item=>item.id);
-      if(unread.length)void api('/api/home-screen/social?view=thread',{operation:'read',peer,ids:unread},started.signal).catch(()=>{});
+      markVisibleRead();
+      scheduleRefresh();
     } catch(error) {
-      if (!cached || error.status===401||error.status===403||!validCache()){messageMemory.drop(auth,peer);box.clear();throw error;}
+      if (!cached || error.status===401||error.status===403||!validCache()){
+        messageMemory.drop(auth,peer);box.clear();
+        if(validCache()&&(error.status===401||error.status===403))messageDrafts.delete(peer);
+        throw error;
+      }
       localStatus.textContent='Offline or unavailable. Showing recent messages.';
+      scheduleRefresh();
     }
   }
   // Notifications are mounted in the regular app bell. Broker data stays in memory
@@ -688,18 +1404,25 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     if(activity?.generation!==currentSession() || currentSession()===null) clearActivity();
     if(currentSession()!==null) void refreshActivity();
   });
+  window.addEventListener('evercraft:username-created',()=>{
+    if(dialog.open&&currentView)void open(currentView,currentDetail);
+    else followBrowserRoute();
+  });
   window.addEventListener('focus',()=>void refreshActivity());
   window.addEventListener('pageshow',()=>{ if(currentSession()!==null)void refreshActivity(); });
-  window.addEventListener('load',()=>{ if(currentSession()!==null)void refreshActivity(); },{once:true});
-  window.addEventListener('evercraft:social-action-saved',()=>{ if(currentSession()!==null)void refreshActivity(true); });
+  window.addEventListener('load',()=>{ if(currentSession()!==null) { void refreshActivity(); warmOverview(); } },{once:true});
+  window.addEventListener('evercraft:social-action-saved',()=>{ clearOverview(); if(currentSession()!==null)void refreshActivity(true); });
   async function open(view, detail) {
     if (!views.has(view)) return;
+    if(usernameSetup.required()){usernameSetup.show();return;}
     request?.abort();
     const started = new AbortController();
     request = started;
+    if(view==='friends' && detail===undefined && pendingInvite())detail=pendingInvite();
     currentView = view;
     currentDetail = detail;
     if (view === 'friends' && typeof detail==='string' && formatFriendCode(detail)) rememberInvite(detail);
+    const friendPanel=view==='friends' ? panelFor(detail) : null;
     const starting = !dialog.open;
     const failed = location.hash === hash(view) + '/sign-in-failed';
     const to = failed ? hash(view) + '/sign-in-failed' : hash(view);
@@ -708,7 +1431,6 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
       priorHash = safeRoute(marked?.back || location.hash);
       lastEntry = marked || null;
     }
-    try { localStorage.setItem(resumeKey, view); } catch {}
     // One system-history entry on deliberate entry. Internal tabs share it;
     // auth/deep links already own their current history entry.
     if (starting && originFocus && !location.hash.startsWith('#/account-')) {
@@ -717,19 +1439,35 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     } else if (location.hash!==to) {
       history.replaceState(history.state,'',to);
     }
-    title.textContent = view === 'profile' ? 'Profile' : 'Social';
+    const messagePanel=view==='messages' ? (detail?.picker===true ? 'picker' : typeof detail==='string' ? 'thread' : null) : null;
+    linkedMessageTrail=Boolean(messagePanel && history.state?.[messagePanelMarker]);
+    requestSettingsButton.hidden=friendPanel!=='requests';
+    title.textContent = friendPanel==='request-settings' ? 'Friend Request Settings'
+      : friendPanel==='add' ? 'Add a friend' : friendPanel==='requests' ? 'Friend Requests'
+      : messagePanel==='picker' ? 'New message' : messagePanel==='thread' ? 'Conversation' : view==='profile' ? 'Profile' : 'Social';
+    exitButton.setAttribute('aria-label',friendPanel==='request-settings' ? 'Back to Friend Requests' : friendPanel ? 'Back to Friends' : messagePanel ? 'Back to Messages' : 'Back to Evercraft');
     dialog.dataset.view = view;
-    dialog.dataset.thread = String(view==='messages' && Boolean(detail));
-    nav.hidden = view === 'profile' || dialog.dataset.thread==='true';
-    threadsBack.hidden = dialog.dataset.thread!=='true';
+    dialog.dataset.friendPanel = friendPanel || '';
+    dialog.dataset.messagePanel = messagePanel || '';
+    dialog.dataset.thread = String(messagePanel==='thread');
+    nav.hidden = Boolean(friendPanel || messagePanel) || view === 'profile';
     for (const item of nav.querySelectorAll('button')) item.setAttribute('aria-current', String(item.dataset.view === view));
     content.replaceChildren();
     if (!dialog.open) { dialog.showModal(); title.focus({ preventScroll: true }); }
+    else if(detail?.focus || messagePanel==='thread')title.focus({preventScroll:true});
     syncViewport();
     scrollbox.scrollTop = 0;
     content.setAttribute('aria-busy', 'true');
-    status.textContent = 'Loading ' + views.get(view) + '…';
+    status.textContent = detail || view === 'profile' ? 'Loading ' + views.get(view) + '…' : '';
     try {
+      const current=accountSnapshot();
+      const session=current?.state==='signed-in' ? current :
+        (await window.EvercraftAccount?.getStatus?.({force:current?.state!=='checking'}))??current;
+      started.signal.throwIfAborted();
+      if(session?.state==='signed-out')throw Object.assign(Error('No verified account session'),{status:401});
+      if(session?.state!=='signed-in')
+        throw Object.assign(Error('Account check unavailable'),{status:503,accountCheck:true});
+      if(starting){warmOverview();warmFriendInvite();}
       await ({ profile: showProfile, friends: showFriends, messages: showMessages }[view])(detail);
       if (!started.signal.aborted) {
         if (!status.textContent.startsWith('Offline or unavailable')) status.textContent = '';
@@ -738,24 +1476,20 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     } catch (error) {
       if (started.signal.aborted) return;
       content.replaceChildren();
-      if (error.status === 401) {
-        status.textContent = failed ? 'Google sign-in didn’t finish. Please try again.' : '';
-        const panel = intro(view, 'signed-out');
-        const signIn = button('Go to app sign-in', panel, () => {
-          // The app owns the real sign-in. This only supplies the current in-app destination.
-          const handoff = new CustomEvent('evercraft:app-sign-in-request', {
-            cancelable: true, detail: { returnTo: hash(view) },
-          });
-          if (window.dispatchEvent(handoff)) status.textContent = 'App sign-in isn’t available right now. Return to Evercraft and try again.';
-        });
-        signIn.classList.add('social-primary');
+      if (error.status === 401 && accountSnapshot()?.state === 'signed-out') {
+        location.hash = '#/signin?next=' + view;
+        closeSocial();
       } else {
         status.textContent = '';
         const restricted = error.status === 403;
         const panel = intro(view, restricted ? 'restricted' : 'error', restricted
           ? 'Social access is currently restricted. Your decks are still available.'
+          : error.accountCheck ? 'Couldn’t verify your account right now. Your decks are unchanged.'
           : 'Try again when your connection is back. Your decks are unchanged.');
-        button('Try again', panel, () => void open(view, detail));
+        button(error.accountCheck ? 'Retry account check' : 'Try again', panel, async () => {
+          if(error.accountCheck)await window.EvercraftAccount?.getStatus?.({force:true});
+          if(request===started && !started.signal.aborted)void open(view, detail);
+        });
       }
     } finally {
       if (request === started && !started.signal.aborted) content.removeAttribute('aria-busy');
@@ -775,39 +1509,87 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     if (!view || !views.has(view)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if(!dialog.open)originFocus=entry;
-    entry.closest('.drawer')?.querySelector('button[data-a=closedrawer]')?.click();
+    if(!dialog.open){originFocus=entry;returnToDrawer=Boolean(entry.closest('.drawer'));}
     void open(view);
   }, true);
-  function restoreFocus() {
+  function restoreFocus(reopenDrawer) {
     const target=originFocus;
     originFocus=null;
     requestAnimationFrame(()=>{
-      (target?.isConnected ? target : document.querySelector('[data-a=drawer]') || document.querySelector('a[href="#/home"]'))?.focus({preventScroll:true});
+      const menu=document.querySelector('[data-a=drawer]');
+      if(reopenDrawer&&!document.querySelector('.drawer'))menu?.click();
+      const restored=reopenDrawer?document.querySelector('.drawer [data-staging-social]'):null;
+      (restored || (target?.isConnected ? target : menu || document.querySelector('a[href="#/home"]')))?.focus({preventScroll:true});
     });
   }
   const closeSocial = () => { if(dialog.open)dialog.close(); };
-  exitButton.addEventListener('click',closeSocial);
-  threadsBack.addEventListener('click',()=>{ void open('messages'); title.focus({preventScroll:true}); });
-  dialog.addEventListener('cancel',event=>{event.preventDefault();closeSocial();});
+  function slideOutSocial() {
+    if(exitMotion)return;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){closeSocial();return;}
+    dialog.dataset.socialExitMotion='';
+    const motion=dialog.animate([{transform:'translateX(0)'},{transform:'translateX(100%)'}],
+      {duration:185,easing:'cubic-bezier(.25,.75,.35,1)',fill:'forwards'});
+    exitMotion=motion;
+    motion.finished.then(()=>{
+      if(exitMotion===motion)closeSocial();
+    }).catch(()=>{});
+  }
+  function exitCurrent(){
+    if(currentView==='friends' && panelFor(currentDetail)){
+      forgetInvite();
+      if(history.state?.[friendPanelMarker])history.back();
+      else void open('friends',null);
+    }else if(currentView==='messages' && currentDetail){
+      if(history.state?.[messagePanelMarker])history.back();
+      else {title.focus({preventScroll:true});void open('messages');}
+    }else slideOutSocial();
+  }
+  exitButton.addEventListener('click',exitCurrent);
+  let edgeTouch=null;
+  dialog.addEventListener('touchstart',event=>{
+    const touch=event.touches[0];
+    edgeTouch=event.touches.length===1&&touch.clientX<=24&&
+      !event.target.closest('input,textarea,[contenteditable],button,a,select')?
+      {id:touch.identifier,x:touch.clientX,y:touch.clientY}:null;
+  },{passive:true});
+  dialog.addEventListener('touchcancel',()=>{edgeTouch=null},{passive:true});
+  dialog.addEventListener('touchend',event=>{
+    const start=edgeTouch;
+    edgeTouch=null;
+    if(!start||event.touches.length||!dialog.open)return;
+    const touch=Array.from(event.changedTouches).find(touch=>touch.identifier===start.id);
+    if(!touch)return;
+    const dx=touch.clientX-start.x,dy=touch.clientY-start.y;
+    if(dx<72||Math.abs(dy)>dx*.45)return;
+    if(event.cancelable)event.preventDefault();
+    exitCurrent();
+  },{passive:false});
+  dialog.addEventListener('cancel',event=>{event.preventDefault();exitCurrent();});
   dialog.addEventListener('close', () => {
+    exitMotion?.cancel();
+    exitMotion=null;
+    delete dialog.dataset.socialExitMotion;
     request?.abort();
     content.replaceChildren();
-    try { localStorage.removeItem(resumeKey); } catch {}
+    conversationFilter=''; conversationScroll=0; conversationAnchor=null; restoreConversationFocus=false;
+    friendReturn=null;
     forgetInvite();
     const back = priorHash || '#/home';
+    const reopenDrawer=returnToDrawer;
+    returnToDrawer=false;
     const marked = history.state?.[entryMarker];
     const moveBack = !preserveRouteOnClose && marked && lastEntry && location.hash.startsWith('#/account-');
     if (moveBack) {
       // A browser Back also returns to the existing entry, rather than a
       // replacement or another copy of the Home page.
-      window.addEventListener('popstate', restoreFocus, {once:true});
-      history.back();
+      window.addEventListener('popstate',()=>restoreFocus(reopenDrawer&&location.hash===back),{once:true});
+      if(history.state?.[friendPanelMarker] || history.state?.[messagePanelMarker])history.go(-2);
+      else history.back();
     } else {
       if(!preserveRouteOnClose && location.hash.startsWith('#/account-')){
-        const rest={...history.state};delete rest[entryMarker];history.replaceState(rest,'',safeRoute(back));
+        const rest={...history.state};delete rest[entryMarker];delete rest[friendPanelMarker];delete rest[messagePanelMarker];history.replaceState(rest,'',safeRoute(back));
       }
-      restoreFocus();
+      restoreFocus(reopenDrawer&&location.hash===back);
     }
     preserveRouteOnClose=false;
     lastEntry=null;
@@ -827,9 +1609,30 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
     } else if (view==='profile'&&!dialog.open) {
       // Older self-account deep links and the app OAuth return still work,
       // but the destination is the original in-app Profile, not Social.
-      location.hash='#/profile';
+      let accountSettings=false;
+      try {
+        const key='evercraft:installed-pilot:v1:account-settings-return';
+        const until=Number(sessionStorage.getItem(key));
+        sessionStorage.removeItem(key);
+        accountSettings=until>Date.now()&&until<=Date.now()+600000&&location.hash==='#/account-profile';
+      } catch {}
+      location.hash=accountSettings?'#/profile/edit':'#/profile';
     } else if (views.has(view)) {
-      if(!dialog.open||view!==currentView)void open(view);
+      const recorded = view==='friends' && ['add','requests','request-settings'].includes(history.state?.[friendPanelMarker]) ? history.state[friendPanelMarker] : null;
+      if(dialog.open&&view==='friends'&&currentView==='friends'&&panelFor(currentDetail)==='request-settings'&&recorded!=='request-settings')
+        void open('friends',{panel:'requests',requestTab:currentDetail.returnTab,focus:true,focusGear:true});
+      else if(!dialog.open||view!==currentView)void open(view,recorded ? {panel:recorded,focus:true} : undefined);
+      else if(view==='friends' && !currentDetail?.fromAlert && typeof currentDetail!=='string' && recorded!==panelFor(currentDetail))
+        void open(view,recorded ? {panel:recorded,focus:true} : null);
+      else if(view==='messages'){
+        const marker = history.state?.[messagePanelMarker];
+        if(marker==='picker' && currentDetail?.picker!==true)void open(view,{picker:true,focus:true});
+        else if(!marker && currentDetail && linkedMessageTrail){
+          const back=messageNextView || view;
+          messageNextView=null;
+          void open(back);
+        } else if(marker==='thread' && typeof currentDetail!=='string')history.back();
+      }
     } else if(dialog.open) {
       preserveRouteOnClose=true;
       closeSocial();
@@ -837,12 +1640,7 @@ import { installedSocialTransport, targetCoverage } from './installed-transport.
   }
   window.addEventListener('popstate',followBrowserRoute);
   window.addEventListener('hashchange',followBrowserRoute);
-  window.addEventListener('pageshow',()=>{
-    followBrowserRoute();
-    if(!dialog.open&&location.hash==='#/home'){
-      let view;
-      try{view=localStorage.getItem(resumeKey);}catch{}
-      if(views.has(view))void open(view);
-    }
-  });
+  // The manifest launches at Home. Only the current URL can request Social;
+  // an already-open document retains its own dialog when the OS resumes it.
+  window.addEventListener('pageshow',followBrowserRoute);
 })();

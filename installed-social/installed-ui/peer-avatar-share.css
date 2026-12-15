@@ -1,0 +1,8 @@
+/* Edit Profile: "Profile photo for friends" (messaging bundle). New file so served stylesheets keep their bytes. */
+.profile-avatar-share{display:grid;gap:10px;margin:16px 0 4px;padding-top:16px;border-top:1px solid var(--line,#333d47)}
+.profile-avatar-share h3{margin:0;font-size:15px;line-height:1.3}
+.profile-avatar-share p{margin:0;line-height:1.4}
+.profile-avatar-share img{display:block;width:96px;height:96px;border-radius:28px;object-fit:cover;border:1px solid #49535e;background:#151a20}
+.profile-avatar-share img[hidden],.profile-avatar-share button[hidden]{display:none}
+.profile-avatar-share .prow{flex-wrap:wrap}
+.profile-avatar-share [role=status]:empty{display:none}

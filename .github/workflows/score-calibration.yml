@@ -1,0 +1,50 @@
+name: Test EverCraft scoring
+
+on:
+  schedule:
+    - cron: "17 14 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/score-calibration.yml
+      - evercraft-engine.js
+      - tests/score-calibration.test.cjs
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/score-calibration.yml
+      - evercraft-engine.js
+      - tests/score-calibration.test.cjs
+
+permissions:
+  contents: read
+
+jobs:
+  calibration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Replay score expectations
+        run: |
+          set -o pipefail
+          node --test tests/score-calibration.test.cjs | tee "$RUNNER_TEMP/score-calibration.txt"
+      - name: Publish score audit summary
+        if: always()
+        run: |
+          {
+            echo '## EverCraft Score regression audit'
+            echo
+            printf 'Revision: `%s`\n' "$GITHUB_SHA"
+            echo
+            echo '~~~text'
+            if [ -f "$RUNNER_TEMP/score-calibration.txt" ]; then
+              cat "$RUNNER_TEMP/score-calibration.txt"
+            else
+              echo 'The score audit did not reach the test step.'
+            fi
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"

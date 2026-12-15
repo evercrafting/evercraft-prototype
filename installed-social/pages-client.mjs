@@ -1,27 +1,92 @@
+import {deviceRenewal,indexedDeviceKeys} from './device-renewal.mjs';
+
+const renewals=new WeakMap();
+const recoverableReads=new Set(['profile.read','friends.read','messages.list','messages.thread','inbox.read']);
 const scopes=new Set(['home','profile','friends','messages','inbox']);
 const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
 const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 const token=/^[A-Za-z0-9_-]{43}$/;
 const pendingKey='evercraft:installed-pilot:v1:pending', sessionKey='evercraft:installed-pilot:v1:session';
-export function pagesClient({browser, appURL, brokerURL, authorizationURL=brokerURL, authorizationPath='/account/social/authorize', transport=fetch, now=Date.now}){
+export function pagesClient({browser, appURL, brokerURL, authorizationURL=brokerURL, authorizationPath='/account/social/authorize', transport=fetch, now=Date.now, enrollRenewal=false, keys=indexedDeviceKeys(browser)}){
   const app=new URL(appURL), api=new URL(brokerURL), authorization=new URL(authorizationURL), callback=new URL('account-social-callback.html',app);
   const here=new URL(browser.location.href);
   const serviceOriginOK=url=>url.protocol==='https:'&&url.origin!==app.origin&&url.href===url.origin+'/';
   if(app.protocol!=='https:'||!serviceOriginOK(api)||!serviceOriginOK(authorization)||!['/account/social/authorize','/auth/pages-social'].includes(authorizationPath)||app.origin!==here.origin||![app.pathname,callback.pathname].includes(here.pathname)||app.search||app.hash)throw Error('Unexpected app or broker location');
   function read(key){try{return JSON.parse(browser.localStorage.getItem(key));}catch{return null;}}
-  function removeSession(){const had=!!read(sessionKey);browser.localStorage.removeItem(sessionKey);if(had&&typeof browser.dispatchEvent==='function'&&typeof CustomEvent==='function')browser.dispatchEvent(new CustomEvent('evercraft:account-session-cleared'));}
+  function removeSession(reason){
+    const had=!!read(sessionKey);
+    browser.localStorage.removeItem(sessionKey);
+    if(had&&typeof browser.dispatchEvent==='function'&&typeof CustomEvent==='function')
+      browser.dispatchEvent(new CustomEvent('evercraft:account-session-cleared',{detail:{reason}}));
+  }
   async function post(path,payload,bearer){
     return transport(new URL('/account/social/'+path,api),{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
       headers:{'Content-Type':'application/json',...(bearer?{Authorization:'Bearer '+bearer}:{})},body:JSON.stringify(payload)});
   }
+  const renewal=deviceRenewal({keys,origin:app.origin,post,now});
+  function current(session){return read(sessionKey)?.access===session?.access;}
+  async function refreshSession(session, rejectedAccess){
+    if(!session.device||(!rejectedAccess&&session.expires>now()+30000))return session;
+    if(!renewals.has(browser)){
+      const refresh=async()=>{
+        const latest=read(sessionKey);
+        if(!latest||latest.device!==session.device)throw Object.assign(Error('Account changed'),{status:401});
+        if(latest.access!==rejectedAccess&&latest.expires>now()+30000)return latest;
+        const {access,expires}=await renewal.use(latest,'renew');
+        if(!current(latest))throw Object.assign(Error('Account changed'),{status:401});
+        if(!token.test(access||'')||!Number.isFinite(expires)||expires<=now())throw Error('Invalid renewed session');
+        const next={...latest,access,expires};
+        browser.localStorage.setItem(sessionKey,JSON.stringify(next));
+        return next;
+      };
+      const lock=browser.navigator?.locks;
+      const task=lock?lock.request(sessionKey,refresh):refresh();
+      const pending=task.finally(()=>renewals.delete(browser));
+      renewals.set(browser,pending);
+    }
+    const next=await renewals.get(browser);
+    if(next.device!==session.device||!current(next))throw Object.assign(Error('Account changed'),{status:401});
+    return next;
+  }
+  async function verifiedSession(){
+    let active=read(sessionKey);
+    if(!active)throw Object.assign(Error('No verified account session'),{status:401});
+    try{
+      active=await refreshSession(active);
+    }catch(error){
+      if(error.status===401&&current(active)){
+        removeSession('expired');
+        if(active.keyId)await renewal.forget(active.keyId).catch(()=>{});
+      }
+      throw error;
+    }
+    if(!current(active))throw Object.assign(Error('Account changed'),{status:401});
+    if(active.expires<=now()){
+      removeSession('expired');
+      throw Object.assign(Error('Account session expired'),{status:401,reason:'expired'});
+    }
+    return active;
+  }
+  function sameSession(active){
+    const latest=read(sessionKey);
+    return latest&&(active.device?active.device===latest.device:active.access===latest.access);
+  }
   return {
-    async login(view){
-      if(here.pathname!==app.pathname||!scopes.has(view))throw Error('Unexpected sign-in route');
+    async supportedProviders(){
+      const response=await transport(new URL('/auth/providers',api),{
+        credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
+      });
+      if(!response.ok)return ['google'];
+      const {providers}=await response.json();
+      return Array.isArray(providers)&&providers.includes('discord')?['google','discord']:['google'];
+    },
+    async login(view,provider='google'){
+      if(here.pathname!==app.pathname||!scopes.has(view)||!['google','discord'].includes(provider))throw Error('Unexpected sign-in route');
       const verifier=random(), state=random();
       const challenge=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
       browser.localStorage.setItem(pendingKey,JSON.stringify({state,verifier,expires:now()+10*60*1000}));
       const authorize=new URL(authorizationPath,authorization);
-      authorize.search=new URLSearchParams({state,challenge,view});
+      authorize.search=new URLSearchParams({state,challenge,view,...provider!=='google'&&{provider}});
       browser.location.assign(authorize.href);
     },
     async finish(){
@@ -32,29 +97,92 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
       browser.localStorage.removeItem(pendingKey);
       const code=result.get('code'), state=result.get('state');
       if(!pending||pending.expires<=now()||pending.state!==state||!token.test(code||''))throw Error('Sign-in expired');
-      const response=await post('redeem',{code,state,verifier:pending.verifier});
-      if(!response.ok)throw Error('Sign-in unavailable');
-      const {access,expires,next}=await response.json();
-      const safe=new URL(next);
-      const returnView=safe.hash==='#/home'?'home':safe.hash.startsWith('#/account-')?safe.hash.slice(10):'';
-      if(!token.test(access||'')||!Number.isFinite(expires)||expires<=now()||safe.origin!==app.origin||safe.pathname!==app.pathname||safe.search||!scopes.has(returnView))throw Error('Unexpected sign-in response');
-      browser.localStorage.setItem(sessionKey,JSON.stringify({access,expires}));
+      let safe;
+      const keyId=enrollRenewal?state:null;
+      try{
+        const deviceKey=keyId?await renewal.enroll(keyId):null;
+        const response=await post('redeem',{code,state,verifier:pending.verifier,...deviceKey&&{deviceKey}});
+        if(!response.ok)throw Error('Sign-in unavailable');
+        const {access,expires,next,device}=await response.json();
+        safe=new URL(next);
+        const returnView=safe.hash==='#/home'?'home':safe.hash.startsWith('#/account-')?safe.hash.slice(10):'';
+        if(!token.test(access||'')||!Number.isFinite(expires)||expires<=now()||safe.origin!==app.origin||safe.pathname!==app.pathname||safe.search||!scopes.has(returnView))throw Error('Unexpected sign-in response');
+        const enrolled=keyId&&token.test(device||'');
+        if(keyId&&!enrolled)await renewal.forget(keyId).catch(()=>{});
+        browser.localStorage.setItem(sessionKey,JSON.stringify({access,expires,...enrolled&&{device,keyId}}));
+      }catch(error){
+        if(keyId)await renewal.forget(keyId).catch(()=>{});
+        throw error;
+      }
       browser.location.replace(safe.href);
       return safe.href;
     },
     async action(action,params={}){
-      const active=read(sessionKey);
-      if(!active||active.expires<=now()){removeSession();throw Object.assign(Error('Sign in to continue'),{status:401});}
-      const response=await post('action',{...params,action},active.access);
+      let active=await verifiedSession();
+      const send=session=>post('action',{...params,action,...session.device&&{device:session.device}},session.access);
+      let response=await send(active);
+      if(response.status===401&&active.device&&recoverableReads.has(action)&&sameSession(active)){
+        try{
+          active=await refreshSession(active,active.access);
+          response=await send(active);
+        }catch(error){
+          if(error.status!==401||!current(active))throw error;
+          // A rejected renewal falls through to the shared session expiry handling.
+        }
+      }
       if(!response.ok){
-        if(response.status===401&&active.access===read(sessionKey)?.access)removeSession();
+        if(response.status===401&&current(active)){
+          removeSession('expired');
+          if(active.keyId)await renewal.forget(active.keyId).catch(()=>{});
+        }
         throw Object.assign(Error('Social unavailable'),{status:response.status});
       }
-      return (await response.json()).data;
+      const {data}=await response.json();
+      // Ignore a response belonging to a signed-out or switched account.
+      if(!sameSession(active))
+        throw Object.assign(Error('Account changed'),{status:401});
+      return data;
+    },
+    async submitFeedback(form){
+      let active;
+      try{active=await verifiedSession();}
+      catch(error){
+        if(error.status===401)
+          throw Object.assign(Error('Sign in to send feedback. Your draft is still here.'),{status:401});
+        throw Error('Couldn’t reach Evercraft. Your draft is still here.');
+      }
+      let response;
+      try{
+        response=await transport(new URL('/account/feedback/submit',api),{
+          method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
+          referrerPolicy:'no-referrer',
+          headers:{Authorization:'Bearer '+active.access,...active.device&&{'X-EverCraft-Device':active.device}},
+          body:form,
+        });
+      }catch{throw Error('Couldn’t reach Evercraft. Your draft is still here.');}
+      if(response.status===401){
+        if(current(active)){
+          removeSession('expired');
+          if(active.keyId)await renewal.forget(active.keyId).catch(()=>{});
+        }
+        throw Object.assign(Error('Your session expired. Your draft is still here.'),{status:401});
+      }
+      if(response.status===429)throw Error('Too many reports right now. Your draft is still here.');
+      const result=response.ok?await response.json().catch(()=>null):null;
+      if(!sameSession(active)||!result||typeof result.id!=='string'||!(/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(result.id)))
+        throw Error('Evercraft didn’t confirm the report. Your draft is still here.');
+      return result.id;
     },
     async logout(){
-      const bearer=read(sessionKey)?.access;removeSession();
-      if(bearer){const response=await post('revoke',{},bearer);if(!response.ok)throw Error('Device cleared, but server revocation may not have finished');}
+      const session=read(sessionKey);
+      removeSession('signed-out');
+      if(session?.device){
+        try{await renewal.use(session,'revoke');}
+        finally{await renewal.forget(session.keyId);}
+      }else if(session?.access){
+        const response=await post('revoke',{},session.access);
+        if(!response.ok)throw Error('Device cleared, but server revocation may not have finished');
+      }
     },
   };
 }

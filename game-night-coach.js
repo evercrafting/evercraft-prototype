@@ -1,7 +1,7 @@
 (function (root) {
   "use strict";
 
-  const version = 1;
+  const version = 2;
   const topics = [
     ["commander", /(?:commander|general).{0,65}(?:remov|kill|exil|counter|bounc|protect|tax)|(?:protect|target|remov|kill|exil|counter|bounc).{0,65}(?:commander|general)/i],
     ["wipe", /board\s*(?:wipe|clear)|wip(?:e|ed|es)|wrath|damnation|toxic deluge|farewell|rebuild/i],
@@ -112,12 +112,88 @@
           modes.map(({ n, tl, slug })=>({name:n,type:tl,slug})));
       }
     }
-    if (!selected.length) add("Add one detail from the game", "What card or ability resolved, what were you trying to do, and what mana or cards did you have available? That gives the next review a specific play to examine.");
+    if (!selected.length && /\b(?:weakness(?:es)?|weak spots?|improve|upgrade)\b/i.test(note)) {
+      add("Check the deck’s setup", mana.eff+" effective lands in the saved list, including "+mana.mdfc+" land-face MDFCs. Look at the turn you fell behind. Did you miss mana, run out of cards, or lose a key permanent?");
+      add("Check your recovery options", "These spells are a starting point for rebuilding after a creature dies. Read the targeting, timing, and cost on each one.", examples(cards, rebuilds));
+    }
+    const namedModes=cards.flatMap(modesOf).filter(mode=>mode.n.length>=5 && lower.includes(mode.n.toLowerCase())).slice(0,3);
+    if (!selected.length && namedModes.length) {
+      for (const mode of namedModes) add(mode.n, mode.ot, [{name:mode.n,type:mode.tl,slug:mode.slug}]);
+      add("Walk through the play", "What was on the battlefield or stack, and whose turn was it? If you’re checking a combo, include each card and what you expect to repeat.");
+    }
+    if (!advice.length) add("Add one detail from the game", "What card or ability resolved, what were you trying to do, and what mana or cards did you have available? That gives the next review a specific play to examine.");
     else if (selected.includes("commander") && !/exil|destroy|sacrifice|counter|bounc|-\d/i.test(lower))
       add("One detail would narrow this down", "Which card removed your commander? The answer changes if it destroyed, exiled, bounced, or forced a sacrifice.");
     return { version, topics: selected, advice };
   }
 
-  root.EvercraftGameNight = { version, review, protectsTarget, preventsDestroy, answersSpell, deathRecovery, rebuilds, drawSpell, modesOf };
+  function deckIntent(question, context = []) {
+    const query = question.toLowerCase();
+    if (/\b(?:is my deck legal|check (?:my )?deck legality|why (?:isn.t|is not) my deck legal|why can.t i analyze)\b/.test(query)) return "legality";
+    if (/\b(?:cr\s+\d{3}(?:\.\d+[a-z]{0,2})?|rules?\s+(?:for|about|say|question)|what (?:is|does) (?:ward|hexproof|commander tax|commander damage|priority)|how does (?:ward|hexproof|priority|commander tax|commander damage) work)\b/.test(query)) return "rules";
+    if (/\b(?:does|do|what|which|show|find|check)\b.{0,55}\b(?:infinite|combos?|loops?)\b/.test(query) &&
+        !/\b(?:stop|opponent|answer|interact)\b/.test(query)) return "combos";
+    if (/\b(?:upgrade|upgrades|swaps?|replace|replacement|cuts?)\b|\b(?:what|which)\b.{0,35}\b(?:add|remove)\b/.test(query)) return "swaps";
+    if (/\b(?:weakness(?:es)?|weak spots?|deck health|deck check|game plan|improve my deck|what (?:does|should) my deck)\b/.test(query)) return "overview";
+    if (/\b(?:what does|how does|how do i use|what role does)\b.{2,100}\b(?:do|work|fit|play)\b|\b(?:explain|tell me about)\b/.test(query)) return "card";
+    if ((swapBudget(query)!==null||/\b(?:cheaper|instead|any alternatives?|lower mana value)\b/.test(query)) &&
+        context.length&&deckIntent(context.at(-1),context.slice(0,-1))==="swaps") return "swaps";
+    return "play";
+  }
+
+  function normalizedCardName(text) {
+    return String(text||"").toLowerCase().normalize("NFKD").replace(/\p{M}/gu,"").replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  }
+
+  function cardNameMatches(left,right) {
+    return String(left||"").split(" // ").some(part=>String(right||"").split(" // ")
+      .some(other=>normalizedCardName(part)===normalizedCardName(other)));
+  }
+
+  function namedDeckCards(query,cards) {
+    const words=" "+normalizedCardName(query)+" ";
+    return cards.filter(card=>String(card.n||"").split(" // ").some(part=>{
+      const name=normalizedCardName(part);
+      return name.length>=4&&words.includes(" "+name+" ");
+    }));
+  }
+
+  function swapBudget(query) {
+    const amount=/\b(?:under|below|up to|at most|max(?:imum)?|budget(?: of| is)?)[ :]*\$\s*(\d+(?:\.\d{1,2})?)(?!\d|[.,]\d)/i.exec(query);
+    return amount?Number(amount[1]):null;
+  }
+
+  function swapRole(query) {
+    if (/\b(?:draw|card advantage)\b/i.test(query)) return ["card draw"];
+    if (/\b(?:ramp|mana rocks?)\b/i.test(query)) return ["ramp"];
+    if (/\b(?:board wipes?|sweepers?)\b/i.test(query)) return ["board wipe"];
+    if (/\b(?:removal|interaction)\b/i.test(query)) return ["removal","counterspell"];
+    if (/\b(?:protection|protect)\b/i.test(query)) return ["protection"];
+    if (/\b(?:recursion|reanimation)\b/i.test(query)) return ["recursion"];
+    return null;
+  }
+
+  function distinctSwaps(rows, limit) {
+    const adds=new Set(),cuts=new Set(),result=[];
+    for(const row of rows){
+      const add=normalizedCardName(row.add),cut=normalizedCardName(row.cut);
+      if(!add||!cut||adds.has(add)||cuts.has(cut))continue;
+      result.push(row);
+      adds.add(add);
+      cuts.add(cut);
+      if(result.length===limit)break;
+    }
+    return result;
+  }
+
+  function roleGaps(counts={},targets={}) {
+    const labels={ramp:"Ramp",draw:"Card draw",removal:"Removal",wipe:"Board wipes",protection:"Protection",recursion:"Recursion",counter:"Counterspells"};
+    return Object.entries(labels).flatMap(([role,label])=>{
+      const count=counts[role],target=targets[role];
+      return Number.isFinite(count)&&Number.isFinite(target)&&count<target?[{label,count,target}]:[];
+    }).sort((a,b)=>(b.target-b.count)-(a.target-a.count)).slice(0,3);
+  }
+
+  root.EvercraftGameNight = { version, review, deckIntent, namedDeckCards, cardNameMatches, swapBudget, swapRole, distinctSwaps, roleGaps, protectsTarget, preventsDestroy, answersSpell, deathRecovery, rebuilds, drawSpell, modesOf };
   if (typeof module !== "undefined") module.exports = root.EvercraftGameNight;
 })(globalThis);

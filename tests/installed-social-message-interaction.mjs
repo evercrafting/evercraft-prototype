@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {messageOutbox,privateThreadMemory,conversationPreview,timeLabel} from '../installed-social/installed-ui/message-interaction.mjs';
+import {messageOutbox,privateThreadMemory,conversationPreview,timeLabel} from '../installed-social/installed-ui/message-interaction-messaging.mjs';
 test('same retry key until acknowledgement and exact reconciliation omit duplicates',()=>{
   let created=0;
   const box=messageOutbox({newId:()=>String(++created),now:()=>'2026-12-05T10:00:00Z'});

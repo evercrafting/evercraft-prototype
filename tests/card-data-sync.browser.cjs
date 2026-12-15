@@ -11,7 +11,7 @@ async function main() {
   const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] });
   try {
     const context = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "block", reducedMotion: "reduce" });
-    await context.addInitScript(() => { localStorage.ec5 ||= JSON.stringify({ session: { name: "QA" } }); });
+    await context.addInitScript(() => { window.EvercraftAccount={localAccess:()=>true}; localStorage.ec5 ||= JSON.stringify({ session: { name: "QA" } }); });
     const feed = JSON.parse(fs.readFileSync(path.join(snapshot, "releases.json")));
     const row = structuredClone(feed.previews[0]);
     row.card.n = "Evercraft QA Revealed Card";
@@ -36,8 +36,12 @@ async function main() {
     page.setDefaultTimeout(12000);
     page.on("pageerror", error => errors.push(error.message));
     await page.clock.setFixedTime(new Date("2026-12-03T18:00:00Z"));
-    await page.goto(base + "#/new/previews");
+    await page.goto(base + "?test=#/new/previews");
     await page.getByText(row.card.n, { exact: true }).first().waitFor();
+    assert.equal(await page.evaluate(async name=>{
+      await window.__ec.scanNames();
+      return window.__ec.scanMatch(name)[0]?.n;
+    },row.card.n),row.card.n);
     await page.goto(base + "#/analysis/gandalf");
     await page.getByRole("button", { name: "Analyze deck", exact: true }).click();
     await page.getByRole("status").filter({ hasText: "Analysis ready" }).first().waitFor();

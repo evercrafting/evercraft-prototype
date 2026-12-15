@@ -1,0 +1,261 @@
+// A reply transports only a reference. Resolve it against this viewer's current
+// thread, never a copied excerpt that could outlive deletion or a block.
+const reference=/^↪ \[(\d{1,16}|[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})\](?:\n|$)/i;
+export const plainBody=body=>(body||'').replace(reference,'');
+const preview=item=>plainBody(item.body).replace(/\s+/g,' ').slice(0,94)||'Attachment';
+
+function add(parent,tag,text,cls){
+  const el=document.createElement(tag);
+  el.textContent=text;
+  if(cls)el.className=cls;
+  parent.append(el);
+  return el;
+}
+function action(parent,text,click,cls){
+  const b=add(parent,'button',text,cls);
+  b.type='button';
+  b.onclick=click;
+  return b;
+}
+
+async function chatKey(viewer,group,thread){
+  const bytes=new TextEncoder().encode(JSON.stringify([viewer,group,thread]));
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  return 'ec:chat:'+Array.from(new Uint8Array(digest)).join('.');
+}
+
+export async function groupNickname(viewer,thread){
+  try{
+    const key=await chatKey(viewer,true,thread);
+    return localStorage.getItem(key+':nickname')?.slice(0,80);
+  }catch{return null;}
+}
+
+export function chatTools({heading,name,scroll,signal,group=false}){
+  const host=heading.closest('#staging-friends')||heading.parentNode;
+  const sheet=add(host,'dialog','','chat-sheet');
+  sheet.setAttribute('aria-label','Conversation details');
+  const top=add(sheet,'header','');
+  add(top,'strong',name);
+  action(top,'Done',()=>sheet.close());
+  const pins=add(sheet,'section','','chat-pins');
+  const settings=add(sheet,'section','','chat-settings');
+  const menu=add(host,'dialog','','chat-sheet chat-actions');
+  menu.setAttribute('aria-label','Message actions');
+  const open=()=>{drawPins();sheet.showModal();sheet.scrollTop=0;};
+  heading.setAttribute('aria-label',name);
+  const toggle=action(heading,'',open,'chat-title');
+  toggle.setAttribute('aria-label','Conversation details for '+name);
+  while(heading.firstChild!==toggle)toggle.append(heading.firstChild);
+  if(!toggle.childNodes.length)add(toggle,'span',name);
+  const count=action(heading,'',open,'chat-pin-count');
+  count.hidden=true;
+  let records=new Map(),saved=[],key,input,bar,prefix='',target;
+  let dock;
+  const previousThread=host.dataset.thread;
+  if(group)host.dataset.thread='true';
+  function dispose(){
+    dock?.remove();
+    if(group)host.dataset.thread=previousThread;
+    cancel();detach();resizeMenu.disconnect();viewer.remove();
+    menu.remove();sheet.remove();heading.removeAttribute('aria-label');}
+  signal.addEventListener('abort',dispose,{once:true});
+
+  // Personal pins store identifiers only. Namespace them and the optional nickname by account and chat.
+  async function identify(viewer,thread,onName){
+    if(!viewer||!thread||signal.aborted)return;
+    try{
+      const namespace=await chatKey(viewer,group,thread);
+      if(signal.aborted)return;
+      key=namespace;
+      const list=JSON.parse(localStorage.getItem(key)||'[]');
+      if(Array.isArray(list))saved=[...new Set([...saved,...list.filter(id=>typeof id==='string')])].slice(0,30);
+      if(group){
+        const label=add(settings,'label','Group nickname · this device');
+        const field=add(label,'input','');
+        field.maxLength=80;field.placeholder=name;
+        field.value=localStorage.getItem(key+':nickname')||'';
+        onName(field.value||name);
+        action(settings,'Save nickname',()=>{
+          const value=field.value.trim();
+          try{
+            if(value)localStorage.setItem(key+':nickname',value);
+            else localStorage.removeItem(key+':nickname');
+            onName(value||name);sheet.close();
+          }catch{field.setCustomValidity('Device storage unavailable');field.reportValidity();}
+        });
+      }
+    }catch{key=undefined;}
+    drawPins();
+  }
+  function jump(id){
+    if(sheet.open)sheet.close();
+    const el=records.get(id)?.row;
+    if(!el?.isConnected)return;
+    el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      el.animate([{background:'#86c6ff47'},{background:'transparent'}],{duration:1100});
+  }
+  function flip(id){
+    saved=saved.includes(id)?saved.filter(x=>x!==id):[id,...saved].slice(0,30);
+    try{if(key)localStorage.setItem(key,JSON.stringify(saved));}catch{key=undefined;}
+    drawPins();
+  }
+  function drawPins(){
+    count.hidden=!saved.length;
+    count.textContent='◆ '+saved.length;
+    count.setAttribute('aria-label','Pinned messages, '+saved.length);
+    pins.replaceChildren();
+    add(pins,'h3','Pinned messages · '+saved.length);
+    add(pins,'small',key?'Only on this device':'This conversation session only');
+    if(!saved.length)add(pins,'p','Touch and hold a message to reply or pin it here.');
+    for(const id of saved){
+      const item=records.get(id);
+      const line=add(pins,'div','');
+      action(line,item?item.author+' · '+preview(item):'Message not loaded or unavailable',()=>jump(id)).disabled=!item;
+      action(line,'Unpin',()=>flip(id));
+    }
+    for(const [id,item] of records)item.row.classList.toggle('chat-pinned',saved.includes(id));
+  }
+  function reset(){
+    target=null;prefix='';input.maxLength=2000;bar.hidden=true;bar.replaceChildren();
+  }
+  // The viewer borrows the thread's current private blob, including thumbnail upgrades.
+  const viewer=add(host,'dialog','','chat-viewer');
+  viewer.setAttribute('aria-label','Full screen attachment');
+  const image=add(viewer,'img','');
+  image.alt='Full size attachment';
+  const close=action(viewer,'×',()=>viewer.close());
+  close.setAttribute('aria-label','Close attachment');
+  let source;
+  const changes=new MutationObserver(sync);
+  function sync(){
+    if(!source?.isConnected||!scroll.contains(source)||!source.src){viewer.close();return;}
+    if(image.src!==source.src)image.src=source.src;
+  }
+  function detach(){
+    changes.disconnect();source=null;image.removeAttribute('src');
+  }
+  viewer.onclose=()=>{if(!viewer.open)detach();};
+  viewer.onclick=e=>{if(e.target===viewer||e.target===image)viewer.close();};
+  viewer.ontouchstart=e=>e.stopPropagation();
+  function expand(img){
+    if(!img||viewer.open||menu.open||signal.aborted)return;
+    source=img;
+    changes.observe(scroll,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
+    sync();viewer.showModal();
+  }
+  let timer;
+  function cancel(){clearTimeout(timer);}
+  scroll.addEventListener('scroll',cancel,{passive:true,signal});
+  scroll.addEventListener('click',e=>{
+    if(!e.target.closest('button'))expand(e.target.closest('.social-dm-media')?.querySelector('img'));
+  },{signal});
+  menu.onpointerdown=e=>{
+    if(e.target!==menu)return;
+    const r=menu.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close();
+  };
+  function position(){
+    if(!menu.open)return;
+    const box=records.get(menu.dataset.message)?.trigger.getBoundingClientRect();
+    if(!box)return;
+    const v=window.visualViewport;
+    const top=(v?.offsetTop||0)+12,left=(v?.offsetLeft||0)+12;
+    const bottom=top+(v?.height||innerHeight)-24,right=left+(v?.width||innerWidth)-24;
+    const h=menu.offsetHeight,w=menu.offsetWidth;
+    const below=box.bottom+7+h<=bottom||box.top-7-h<top&&box.top-top<bottom-box.bottom;
+    menu.style.top=Math.max(top,Math.min(bottom-h,below?box.bottom+7:box.top-h-7))+'px';
+    menu.style.left=Math.max(left,Math.min(right-w,box.left+box.width/2>innerWidth/2?box.right-w:box.left))+'px';
+    menu.style.transformOrigin=below?'top':'bottom';
+  }
+  const resizeMenu=new ResizeObserver(position);
+  resizeMenu.observe(menu);
+  window.visualViewport?.addEventListener('resize',position,{signal});
+  function gestures(button,id,item){
+    button.dataset.actions='true';button.tabIndex=0;
+    button.setAttribute('aria-label',item.author+' · '+preview(item)+'. Hold for message actions');
+    button.setAttribute('role','button');
+    button.setAttribute('aria-haspopup','dialog');
+    button.onkeydown=e=>{
+      if(e.target!==button||!['Enter',' ','ContextMenu'].includes(e.key))return;
+      e.preventDefault();
+      const img=button.querySelector('.social-dm-media img');
+      if(img&&e.key==='Enter')expand(img);else options(id);
+    };
+    button.oncontextmenu=e=>{
+      if(e.target.closest('button'))return;
+      e.preventDefault();cancel();options(id);
+    };
+    let x,y;
+    button.onpointerdown=e=>{
+      cancel();
+      if(!e.isPrimary||e.button!==0||e.target.closest('button'))return;
+      x=e.clientX;y=e.clientY;
+      e.target.setPointerCapture(e.pointerId);
+      timer=setTimeout(()=>{if(button.isConnected&&!viewer.open)options(id);},450);
+    };
+    button.onpointermove=e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>11)cancel();};
+    button.onpointerup=button.onpointercancel=button.onlostpointercapture=cancel;
+  }
+  function options(id){
+    const item=records.get(id);
+    if(!item||!input||menu.open||signal.aborted)return;
+    menu.replaceChildren();
+
+    action(menu,'Reply',()=>{
+      menu.close();target=id;prefix='↪ ['+id+']\n';
+      input.maxLength=2000-prefix.length;
+      bar.hidden=false;bar.replaceChildren();
+      add(bar,'span','Replying to '+item.author+' · '+preview(item));
+      action(bar,'Cancel',reset);
+      input.focus({preventScroll:true});
+    });
+    action(menu,saved.includes(id)?'Unpin':'Pin for me',()=>{flip(id);menu.close();});
+    if(item.row.moderation)menu.append(item.row.moderation);
+    menu.dataset.message=id;
+    menu.showModal();position();
+  }
+  function update(entries){
+    records=new Map(entries.map(item=>[String(item.id),item]));
+    if(menu.open&&!records.has(menu.dataset.message))menu.close();
+    if(target&&!records.has(target))reset();
+    for(const [id,item] of records){
+      const button=item.trigger;
+      if(!button.dataset.actions)gestures(button,id,item);
+      item.row.classList.toggle('chat-pinned',saved.includes(id));
+    }
+    if(sheet.open)drawPins();
+  }
+  function quote(parent,body,entries){
+    const id=body?.match(reference)?.[1];
+    if(!id)return;
+    const original=entries.find(item=>String(item.id??item.seq)===id);
+    const b=action(parent,original?'↪ '+preview(original):'↪ Earlier message unavailable',()=>jump(id),'chat-quote');
+    b.disabled=!original;
+  }
+  function composer(field,form,send){
+    send.classList.add('social-send-icon');
+    send.setAttribute('aria-label','Send');
+    send.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3.7 4.2a.7.7 0 0 1 .95-.69l16.56 7.85a.7.7 0 0 1 0 1.28L4.65 20.49a.7.7 0 0 1-.95-.69l.78-6.27L13.2 12l-8.72-1.53-.78-6.27Z"/></svg>';
+    input=field;
+    // The keyboard resizes the shell. Only the middle row scrolls.
+    dock=add(host.querySelector('.social-shell'),'div','','chat-dock');
+    dock.append(form);
+    bar=add(form,'div','','chat-reply');bar.hidden=true;
+    send.addEventListener('mousedown',e=>e.preventDefault(),{signal});
+    let y;
+    scroll.addEventListener('touchstart',e=>{y=e.touches[0]?.clientY;},{passive:true,signal});
+    scroll.addEventListener('touchmove',e=>{
+      if(document.activeElement===input&&Math.abs(e.touches[0]?.clientY-y)>12)input.blur();
+    },{passive:true,signal});
+    let bottom=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<36;
+    scroll.addEventListener('scroll',()=>{bottom=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<36;},{passive:true,signal});
+    const resize=new ResizeObserver(()=>{
+      if(bottom&&document.activeElement===input)scroll.scrollTop=scroll.scrollHeight;
+    });
+    resize.observe(scroll);resize.observe(form);
+    signal.addEventListener('abort',()=>resize.disconnect(),{once:true});
+  }
+  return {settings,toggle,dispose,closeMenu:()=>menu.close(),identify,update,quote,composer,reset,encode:value=>prefix+value.trim()};
+}

@@ -1,3 +1,4 @@
+const {chooseUpgradeFilter,browseSynergies}=require("./support/upgrades-ui.cjs");
 const assert = require("node:assert/strict");
 const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
 
@@ -8,8 +9,9 @@ async function main() {
     args: ["--no-sandbox"],
   });
   try {
-    const context = await browser.newContext({ ...devices["iPhone 13"], viewport: { width: 390, height: 844 }, serviceWorkers: "block", reducedMotion: "reduce" });
+    const context = await browser.newContext({ ...devices[process.env.EVERCRAFT_ANALYSIS_DEVICE || "iPhone 13"], viewport: { width: 390, height: 844 }, serviceWorkers: "block", reducedMotion: "reduce" });
     await context.addInitScript(() => {
+      window.EvercraftAccount = {localAccess:()=>true};
       if (!localStorage.getItem("ec5")) localStorage.setItem("ec5", JSON.stringify({ session: { name: "QA" }, profile: { name: "QA" } }));
     });
     let engineMode = "normal";
@@ -44,11 +46,12 @@ async function main() {
       await status("Analysis ready");
       assert.equal(await page.locator(".toast").filter({hasText:"Analysis ready"}).count(),0);
       assert.equal(await page.locator(".analysis-summary #analysis-completion").innerText(),"Analysis ready");
-      if(id==="gisa")assert.match(await page.locator(".analysis-screen .planrow b").innerText(),/Aristocrats/);
-      await page.getByRole("heading", { name: "Deck snapshot" }).waitFor();
-      assert.match(await page.locator("#anlands").innerText(), /lands \+ \d+ land-face MDFC/);
+      if(id==="gisa")assert.match(await page.locator(".analysis-hero-plan strong").innerText(),/Aristocrats/);
+      await page.getByRole("heading", { name: "Deck Composition" }).waitFor();
+      assert.match(await page.locator("#anlands").innerText(), /lands \+ \d+ MDFC/);
       await page.getByRole("button", { name: /Assessed bracket/ }).click();
       assert.equal(await page.locator("#bracket h2").evaluate(heading => document.activeElement === heading), true);
+      await page.getByText("All card roles", {exact:true}).click();
       const resources=page.locator(".analysis-role-group").filter({hasText:"Resources"});
       await resources.locator(":scope > summary").click();
       assert.equal(await resources.getAttribute("open"), "");
@@ -65,23 +68,41 @@ async function main() {
         assert(await synergy.locator("button[data-card]").count()>=2);
       }
       await page.locator(".analysis-history-list").getByText("Latest analysis").waitFor();
-      const credits=page.getByText("Data sources and app information",{exact:true});
+      const prompt=page.getByRole("button",{name:"Dismiss feedback prompt"});
+      if(await prompt.isVisible())await prompt.click();
+      const credits=page.getByText("About & Credits",{exact:true});
       await credits.click();
       await page.locator(".analysis-credits .legal").waitFor();
       await credits.click();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
       const cold = Math.round(performance.now() - start);
       const first = await run(id);
+      assert.equal(first.engine.scoreEvidence.version,"plan-3.0.0");
+      if (id === "gisa") {
+        await page.evaluate(() => {
+          const state = JSON.parse(localStorage.ec5);
+          const deck = state.decks.gisa;
+          const older = structuredClone(deck.runs.at(-1));
+          older.engine.scoreEvidence.version = "plan-2.1.0";
+          older.at -= 2000;
+          deck.runs.push(older);
+          localStorage.ec5 = JSON.stringify(state);
+        });
+        await open("#/analysis/gisa");
+        await page.getByText(/Reanalyze with updated model/).waitFor();
+        assert.equal(await score.count(),0);
+        await page.getByRole("button",{name:"Reanalyze with updated model"}).click();
+        await status("Analysis ready");
+        await page.getByText("Earlier analyses", {exact:true}).click();
+        await page.getByText(/Earlier score model/).waitFor();
+      }
       assert.equal(await score.getAttribute("data-score"), String(first.score));
       const scoreParts = page.locator("#analysis-scores");
       assert.equal(await scoreParts.locator("meter").count(), 6);
-      assert.equal(await page.locator(".analysis-priority h2").count(), 1);
+      assert.equal(await page.locator("#analysis-insights h2").count(), 1);
       assert.match(await page.locator(".analysis-opening").innerText(), /before mulligans/);
-      const nav = page.getByRole("navigation", { name: "Analysis sections" });
-      for (const [label, section] of [["Card roles","analysis-roles"],["Combos","combos"],["Breakdown","analysis-scores"]]) {
-        await nav.getByRole("button", { name: label, exact: true }).click();
-        assert.equal(await page.locator("#"+section+" h2").evaluate(heading => document.activeElement===heading), true);
-      }
+      assert.equal(await page.getByRole("navigation", {name:"Analysis sections"}).count(),0);
+      await page.getByRole("heading", {name:"Bracket & Combo Checks"}).waitFor();
       const method = page.getByRole("button", { name: "How it’s scored" });
       await method.click();
       const breakdown = page.locator(".sheet");
@@ -136,33 +157,31 @@ async function main() {
       await status("Analysis ready");
       const warm = Math.round(performance.now() - repeat);
       const second = await run(id);
-      for (const key of ["key", "inputsKey", "evidence", "engine"]) assert.deepEqual(second[key], first[key]);
+      for (const key of ["key", "inputsKey", "evidence", "engine", "recommendations"]) assert.deepEqual(second[key], first[key]);
       await page.getByRole("link", { name: "Find Upgrades" }).click();
       await page.getByText("Best Synergies", { exact: true }).waitFor();
-      assert.match(await page.locator("main").innerText(), /Suggested swaps|Top [1-5] swaps|No swaps match/i);
+      assert.match(await page.locator("main").innerText(), /Recommended upgrades|No checked swaps|No upgrades passed/i);
       const featuredCuts = await page.locator('main .pair .swap-remove figcaption b').allTextContents();
       assert(featuredCuts.length<=5);
       const featuredAdds=await page.locator('main .pair .swap-add figcaption b').allTextContents();
       assert.equal(featuredAdds.length,new Set(featuredAdds).size);
       assert(first.engine.recommendationCatalogCount>30000);
       assert(first.engine.synergyFits.length>24);
-      if(new Set(featuredCuts).size<featuredCuts.length)await page.getByText(/Pick one per cut/).waitFor();
       if (id === "gandalf") {
-        await page.locator(".synergy-candidates summary").click();
-        const rows=page.locator(".synergy-candidates li");
+        assert.equal(await page.locator(".up-synergy-grid li").count(),3);
+        const browse=await browseSynergies(page),rows=browse.locator("li");
+        assert.equal(await rows.count(),12);
+        await browse.getByRole("button",{name:"Show More",exact:true}).click();
         assert.equal(await rows.count(),24);
-        await page.getByRole("button",{name:/Show more/}).click();
-        assert.equal(await rows.count(),48);
-        const absence = page.locator(".synergy-candidates li").filter({hasText:"Fateful Absence"});
-        assert.doesNotMatch(await absence.allTextContents().then(items=>items.join(" ")), /doubles the tokens/i);
+        await browse.getByRole("searchbox").fill("Fateful Absence");
+        assert.doesNotMatch((await rows.allTextContents()).join(" "), /doubles the tokens/i);
+        await browse.getByRole("button",{name:"Close",exact:true}).click();
         assert(!(await page.locator('main .pair .swap-remove figcaption b').allTextContents()).includes("Galadriel's Dismissal"));
       }
-      const budget = page.locator("#upbudget");
-      const focus = page.locator("#upgoal");
-      await budget.selectOption("5");
-      await focus.selectOption("interact");
-      assert.equal(await budget.inputValue(), "5");
-      assert.equal(await focus.inputValue(), "interact");
+      await chooseUpgradeFilter(page,"budget","5");
+      await chooseUpgradeFilter(page,"focus","interact");
+      assert.equal(await page.locator("#upbudget b").innerText(),"Up to $5");
+      assert.equal(await page.locator("#upgoal b").innerText(),"Stronger Interaction");
       for(const price of await page.locator(".swap-add figcaption").allTextContents()){
         const amount=price.match(/\$([\d.]+)/);
         assert(amount&&Number(amount[1])<=5,price);
@@ -170,8 +189,8 @@ async function main() {
       assert.equal((await run(id)).at, second.at);
       console.log(JSON.stringify({ id, cold, warm, score: first.score, bracket: first.bracket,
         recordedRoles: Object.keys(first.evidence.cards).length, candidateCount: first.engine.synergyCandidates.length }));
-      await budget.selectOption("");
-      await focus.selectOption("all");
+      await chooseUpgradeFilter(page,"budget","");
+      await chooseUpgradeFilter(page,"focus","all");
     }
 
     const before = await run("gandalf");
@@ -234,10 +253,12 @@ async function main() {
     oracleOffline = true;
     await open("#/analysis/gandalf");
     await rerun.click();
+    await status("Card data was incomplete");
+    assert.deepEqual(await run("gandalf"),latest);
+    oracleOffline=false;
+    await rerun.click();
     await status("Analysis ready");
-    assert.equal((await run("gandalf")).incomplete, true);
-    assert.equal(await page.locator(".analysis-priority").count(), 0);
-    await page.getByText("Card data was incomplete for this run.", { exact: true }).waitFor();
+    assert.equal((await run("gandalf")).incomplete,false);
     assert.deepEqual(errors, []);
     console.log("Verified stale result rejection, failed load, repeated click, explicit plan, and partial Oracle results.");
   } finally { await browser.close(); }
