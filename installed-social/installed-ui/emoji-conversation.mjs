@@ -111,6 +111,45 @@ export function emojiPicker(host,signal){
     tint=i;save();syncTone();
     for(const [choice,row] of variants)paint(choice,row);
   }));
+  // Keep the entire library one Tab stop away from the categories.
+  // Native button activation still handles Enter, Space and touch.
+  const arrow=e=>!e.isComposing&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey;
+  search.onkeydown=e=>{
+    if(e.key!=='ArrowDown'||!arrow(e)||!grid.firstElementChild)return;
+    e.preventDefault();grid.firstElementChild.focus();
+  };
+  grid.addEventListener('focusin',e=>{
+    const choice=e.target;
+    if(choice.tagName!=='BUTTON'||choice.tabIndex===0)return;
+    const previous=grid.querySelector('[tabindex="0"]');
+    if(previous)previous.tabIndex=-1;
+    choice.tabIndex=0;
+  },{signal});
+  function move(e,page){
+    if(!arrow(e)||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
+    const start=e.target;
+    if(start.tagName!=='BUTTON')return;
+    e.preventDefault();
+    const forward=e.key==='ArrowRight'||e.key==='ArrowDown';
+    const vertical=e.key==='ArrowDown'||e.key==='ArrowUp';
+    const step=forward?'nextElementSibling':'previousElementSibling';
+    const top=start.offsetTop;
+    if(forward&&grid.lastElementChild.offsetTop<=top+start.offsetHeight)page();
+    // The recent heading spans a row, and fallback names span two cells.
+    // Walk only adjacent rows and use their rendered positions after rotation.
+    const center=el=>el.offsetLeft+el.offsetWidth/2;
+    const x=center(start);
+    let target;
+    for(let cell=start[step];cell;cell=cell[step]){
+      if(cell.tagName!=='BUTTON')continue;
+      if(!vertical){target=cell;break;}
+      if(cell.offsetTop===top)continue;
+      if(target&&cell.offsetTop!==target.offsetTop)break;
+      if(!target||Math.abs(center(cell)-x)<Math.abs(center(target)-x))target=cell;
+    }
+    if(target)target.focus();
+    else if(e.key==='ArrowUp')search.focus();
+  }
   function draw(){
     const {groups,entries,index,terms}=catalog;
     const q=search.value.trim().toLowerCase();
@@ -134,6 +173,7 @@ export function emojiPicker(host,signal){
         if(!choose||choose(symbol)===false){label.textContent='Message is full';return;}
         remember(symbol);sheet.close();
       });
+      choice.tabIndex=-1;
       paint(choice,row);
       if(row[2])variants.set(choice,row);
     }
@@ -143,11 +183,14 @@ export function emojiPicker(host,signal){
     }
     let offset=0;
     function page(){
+      if(offset>=rows.length)return;
       const chunk=document.createDocumentFragment();
       for(const row of rows.slice(offset,offset+84))cell(chunk,row);
       offset+=84;grid.append(chunk);
     }
     page();
+    if(grid.firstElementChild)grid.firstElementChild.tabIndex=0;
+    grid.onkeydown=e=>move(e,page);
     grid.onscroll=()=>{if(offset<rows.length&&grid.scrollHeight-grid.scrollTop-grid.clientHeight<180)page();};
   }
   search.oninput=()=>{if(catalog)draw();};
@@ -173,7 +216,7 @@ export function emojiPicker(host,signal){
   // Do not raise the system keyboard until the user explicitly taps search.
   sheet.autofocus=true;
   sheet.onclick=e=>{if(e.target===sheet&&e.clientY<sheet.getBoundingClientRect().top)sheet.close();};
-  sheet.onclose=()=>{if(!sheet.open){variants.clear();grid.replaceChildren();grid.onscroll=null;search.value='';choose=null;}};
+  sheet.onclose=()=>{if(!sheet.open){variants.clear();grid.replaceChildren();grid.onscroll=grid.onkeydown=null;search.value='';choose=null;}};
   function attach(input,send){
     input.addEventListener('input',e=>{
       if(e.isComposing||!e.data||e.data.length>32||emojiSize(e.data)!=='one')return;

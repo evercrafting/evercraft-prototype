@@ -700,6 +700,65 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     sharedPins.set('direct'+id(55),true);
   }
   await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
+  if(process.env.EVERCRAFT_EMOJI_KEYS==='1'){
+    for(const [user,kind] of [[b,'group'],[a,'direct']]){
+      const {screen,p}=user;
+      if(user===a){
+        await screen.getByRole('button',{name:'All group chats'}).tap();
+        await screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(screen);
+      }
+      await screen.getByRole('button',{name:'Choose emoji'}).tap();
+      const picker=screen.locator('.emoji-sheet[open]');
+      const search=picker.getByPlaceholder('Search emojis');
+      const grid=picker.locator('.emoji-grid');
+      const cells=grid.locator('button');
+      await cells.first().waitFor();
+      await search.focus();
+      await p.keyboard.press('ArrowDown');
+      const state=()=>grid.evaluate(el=>{
+        const buttons=[...el.querySelectorAll('button')];
+        const active=el.ownerDocument.activeElement;
+        return {index:buttons.indexOf(active),stops:buttons.filter(b=>b.tabIndex===0).length,x:active.offsetLeft,y:active.offsetTop};
+      });
+      const first=await state();
+      console.log(kind,'initial keyboard grid',first);
+      await capture(user,kind+'-grid');
+      assert.equal(first.index,0);assert.equal(first.stops,1);
+      assert.equal(await cells.first().evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+      const run=await grid.evaluate(async el=>{
+        const frames=[],step=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+        let last=await step();
+        for(let i=0;i<24;i++){
+          document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));
+          const now=await step();frames.push(now-last);last=now;
+        }
+        const at=[...el.querySelectorAll('button')].indexOf(document.activeElement);
+        frames.sort((a,b)=>a-b);
+        return {at,p95:Math.round(frames[22]),max:Math.round(frames[23])};
+      });
+      console.log(kind,'24 keys',run);
+      assert.equal(run.at,24);
+      await cells.first().focus();
+      await p.keyboard.press('ArrowRight');
+      const next=await state();assert.equal(next.index,1);
+      await p.keyboard.press('ArrowDown');
+      const below=await state();assert.equal(below.x,next.x);assert(below.y>next.y);
+      await p.keyboard.press('ArrowUp');assert.deepEqual(await state(),next);
+      await p.keyboard.press('ArrowLeft');assert.deepEqual(await state(),first);
+      await p.keyboard.press('ArrowUp');assert(await search.evaluate(el=>el===document.activeElement));
+      await cells.nth(83).focus();
+      await p.keyboard.press('ArrowRight');
+      assert.equal((await state()).index,84);
+      await capture(user,kind+'-next');
+      await search.fill('rocket');
+      await p.keyboard.press('ArrowDown');
+      assert.equal((await state()).index,0);
+      await p.keyboard.press('Enter');
+      assert.equal(await screen.locator('.chat-dock textarea').inputValue(),'🚀');
+    }
+    return;
+  }
   if(process.env.EVERCRAFT_TONE_POSITION==='1'){
     const results=[];
     for(const [user,kind] of [[b,'group'],[a,'direct']]){

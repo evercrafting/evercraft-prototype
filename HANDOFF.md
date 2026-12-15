@@ -1,3 +1,9 @@
+## #383 and #386 — keyboard access to the emoji grid
+
+The first 84 choices previously required individual Tab stops, and Down in search did not enter results. One grid Tab stop now follows the focused emoji. Arrow keys navigate adjacent cells and pages, Up returns from the first row to search and Enter uses the same choice as touch. Keyboard focus uses the existing monochrome focus style.
+
+EVERCRAFT_EMOJI_KEYS=1 and EVERCRAFT_TONE_POSITION=1 in tests/installed-group-dm.browser.cjs passed on direct and group chats in mobile Chromium and WebKit. 51 checks on #383, 60 on #386, both Home Screen security runs, upgrade and rollback passed. Verify hardware keyboard, assistive navigation and OS glyph coverage on the installed app. Keep protected settings unchanged and separate intake holds in place.
+
 ## #386 — dismiss private previews on direct message access denial
 
 On 9391742 both virtual mobile engines left the search dialog, thread and composer mounted when a read receipt or text send returned 404. Use the existing restricted conversation cleanup on denied receipts and missing text destinations. Keep media errors separate, retry transient reads and ignore responses from closed views.
