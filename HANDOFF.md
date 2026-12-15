@@ -2518,3 +2518,7 @@ Release calendar and inbox deep links use the stored release ID, not the name-in
 ## Tools header artwork (#494)
 
 Reconciled after the separately released Card Directory. The approved Dwarven Citadel changes only Tools artwork and the matching preload/offline cache. Roll back through the existing protected Pages revert workflow to restore Eternal Forge without affecting saved decks.
+
+## Add Cards and shared Card Viewer (#495)
+
+Locally prepared after Tools: preserve shared grid geometry, exact printings, stable card facts, and one backdrop layer. Repeat mobile and rollback acceptance on the actual prior release before promotion.
