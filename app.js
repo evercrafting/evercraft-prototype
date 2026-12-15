@@ -17855,7 +17855,11 @@ function beginRouteVisit(route,hashEvent){
   const saved=isView||primaryReturn?workspaceViews.get(workspaceKey(route,hash)):0;
   const parent=isView?routeVisits.get(old.parent):old;
   if(!incoming)routePosition++;
-  const entry=newRouteVisit(hash,tab||old.tab,parent,saved||0);
+  // Global account and reference pages retain their Back parent without
+  // becoming the remembered page of whichever primary tab opened them.
+  const workspaceTab=et[route.base]?old.tab:
+    old.tab==="tools"&&["ask","stack","scan","import"].includes(route.base)?"tools":null;
+  const entry=newRouteVisit(hash,tab||workspaceTab,parent,saved||0);
   setRouteVisit(entry,isView?incoming?.previous??pin?.previous:old.key);
   return {top:entry.top,outgoing:top};
 }
