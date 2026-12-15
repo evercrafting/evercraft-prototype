@@ -4426,17 +4426,17 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .analysis-screen #analysis-plan .composition-lands{border-top:0;text-align:left}
 .analysis-screen #analysis-plan .composition-lands .lands{font-weight:400}
 
-/* Card Directory discovery follows New in Magic's shared control material.
-   Keep these roles local to the Directory; other card-grid consumers differ. */
+/* Open Directory rails keep New in Magic’s graphite selection, not a surrounding frame. */
 .directory-page :is(.directory-discovery-modes,.directory-category-rail){
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
   min-width:0;
   gap:3px;
-  padding:3px;
-  border:var(--ec-control-stroke) solid var(--ec-glass-edge);
-  border-radius:var(--ec-control-radius);
-  background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),.76);
+  padding:4px; /* Retain the original 3px inset plus 1px frame geometry. */
+  border:0;
+  border-radius:0;
+  background:none;
+  box-shadow:none;
 }
 .directory-page .directory-category-rail{margin:0}
 .directory-page .directory-surface .directory-discovery-modes{

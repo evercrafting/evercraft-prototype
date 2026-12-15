@@ -107,3 +107,9 @@ test("the bell keeps a blue keyboard indicator and no pointer outline", () => {
   assert.match(css,/\.notify-bell:focus-visible\s*\{outline:2px solid #60a5fa/);
   assert.match(css,/html\[data-notification-pointer\] \.notify-bell:focus-visible\s*\{outline:none/);
 });
+
+test("worker identifier fits installed diagnostics", () => {
+  const version = worker.match(/var V='([^']+)'/)[1];
+  assert.match(version, /^ec[0-9][a-z0-9.-]{0,2047}$/i);
+  assert(html.includes('<meta name="evercraft-shell-version" content="' + version + '">'));
+});
