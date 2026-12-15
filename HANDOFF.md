@@ -1,3 +1,9 @@
+## #383 — keyboard access to the emoji grid
+
+The first 84 choices previously required individual Tab stops, and Down in search did not enter results. One grid Tab stop now follows the focused emoji. Arrow keys navigate adjacent cells and pages, Up returns from the first row to search and Enter uses the same choice as touch. Keyboard focus uses the existing monochrome focus style.
+
+EVERCRAFT_EMOJI_KEYS=1 and EVERCRAFT_TONE_POSITION=1 in tests/installed-group-dm.browser.cjs passed on direct and group chats in mobile Chromium and WebKit. 51 checks, both Home Screen security runs, upgrade and rollback passed on #383. Verify hardware keyboard, assistive navigation and OS glyph coverage on the installed app. Keep protected settings unchanged and separate intake holds in place.
+
 ## #383 and #386 — retain the emoji grid when changing skin tone
 
 The picker updates tone variants in place, preserving loaded pages, the selected category and the current scroll position. Escape dismisses the tone choices before closing the picker. Exact emoji searches retain the specified tone even when a pasted variant lacks a presentation selector. Recents preserve their original tone.
