@@ -1,3 +1,11 @@
+## #386 — restacked on #383 at 43bca85
+
+Shared pin pagination remains at 3b5e2a0. Separate protected QA and authorization still required.
+
+## #383 — Pages baseline after the marker drill
+
+Pages reported 73d33a3dbe84117951b99652d99359adca4be1cb built. The production marker and all 102 prior shell paths checked out. Inherited release tools, workflows and marker unchanged from main. Presentation remains b6df730. Verify the fresh independent review and separate Social intake on #44 before integration. No protected service change or rollout.
+
 ## #386 — shared pin history across concurrent unpins
 
 On af95922, More pins lost keyboard position and an unpin across pages left a removed message while skipping a surviving one. Check the extra boundary row, retry the visible prefix once if it moves, and clear the shared history on repeated mismatch. Move focus to the first new preview only while the paging button still has focus. Personal pins are unchanged.
