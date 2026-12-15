@@ -1,10 +1,12 @@
 name: Release gate
-# Shared automated merge gate for every worker (Dot, Codex, Magi, restricted worker App).
-# Trusted logic always comes from main. PR code runs only in the read-only "tests" job.
+# Shared automated merge gate for every worker (Dot's worker App, Codex workers, Magi). No worker approves another.
+# Trusted logic always comes from main. PR code runs only in the read-only "tests" job, on the merge with current main.
+# Triggers: completion of "Release gate trigger" (pull_request signal), manual/sweep dispatch.
+# (pull_request_target was removed: every run of it ended in startup_failure with no job, 9 of 9.)
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review, edited]
-    branches: [main]
+  workflow_run:
+    workflows: [Release gate trigger]
+    types: [completed]
   workflow_dispatch:
     inputs:
       pr:
@@ -12,7 +14,7 @@ on:
         required: true
 permissions: {}
 concurrency:
-  group: release-gate-${{ github.event.pull_request.number || github.event.inputs.pr }}
+  group: release-gate-${{ github.event.inputs.pr || github.event.workflow_run.head_branch }}
   cancel-in-progress: true
 jobs:
   tests:
@@ -22,56 +24,75 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
+      pr: ${{ steps.pr.outputs.pr }}
       head: ${{ steps.pr.outputs.head }}
+      main: ${{ steps.pr.outputs.main }}
+      conflict: ${{ steps.merge.outputs.conflict }}
     steps:
-      - name: Resolve pull request
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: trusted
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve the PR head and current main
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number || github.event.inputs.pr }}
-        run: |
-          set -euo pipefail
-          case "$PR" in ''|*[!0-9]*) echo "bad PR number"; exit 1;; esac
-          j=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")
-          test "$(jq -r .head.repo.full_name <<<"$j")" = "$GITHUB_REPOSITORY"
-          echo "head=$(jq -r .head.sha <<<"$j")" >>"$GITHUB_OUTPUT"
-          echo "base=$(jq -r .base.sha <<<"$j")" >>"$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+          PR: ${{ github.event.inputs.pr }}
+          WR_SHA: ${{ github.event.workflow_run.head_sha }}
+          WR_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+        run: node trusted/.github/release/resolve.mjs
+      - if: steps.pr.outputs.pr != ''
+        uses: actions/checkout@v4
         with:
-          ref: main
-          path: trusted
+          ref: ${{ steps.pr.outputs.main }}
+          path: base
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - if: steps.pr.outputs.pr != ''
+        uses: actions/checkout@v4
         with:
           ref: ${{ steps.pr.outputs.head }}
           path: head
+          fetch-depth: 0
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ steps.pr.outputs.base }}
-          path: base
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Unit suites, no regressions against the PR base
+      - name: Merge the PR with current main (behind-main branches are tested as they will land)
+        if: steps.pr.outputs.pr != ''
+        id: merge
+        env:
+          MAIN: ${{ steps.pr.outputs.main }}
+        working-directory: head
+        run: |
+          if git -c user.name=release-gate -c user.email=release-gate@users.noreply.github.com merge --no-ff --no-edit "$MAIN"; then
+            echo "conflict=no" >>"$GITHUB_OUTPUT"
+          else
+            git merge --abort || true
+            echo "conflict=yes" >>"$GITHUB_OUTPUT"
+            echo "PR conflicts with current main"
+          fi
+      - name: Unit suites on the merge result, no regressions against current main
+        if: steps.pr.outputs.pr != '' && steps.merge.outputs.conflict == 'no'
         run: |
           set -o pipefail
           node trusted/.github/release/run-suites.mjs base head | tee "$RUNNER_TEMP/suites.txt"
-      - name: Summary
-        if: always()
-        run: |
-          { echo '## Release gate test suites'; echo '~~~text'; cat "$RUNNER_TEMP/suites.txt" 2>/dev/null || echo 'suites did not run'; echo '~~~'; } >>"$GITHUB_STEP_SUMMARY"
+          { echo '## Release gate test suites'; echo '~~~text'; cat "$RUNNER_TEMP/suites.txt"; echo '~~~'; } >>"$GITHUB_STEP_SUMMARY"
   release-gate:
     needs: tests
-    if: always()
+    if: always() && needs.tests.outputs.pr != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
+    concurrency:
+      group: release-merge
+      cancel-in-progress: false
     permissions:
-      contents: read
+      contents: write
       pull-requests: write
       statuses: write
       checks: read
+      actions: write
+      pages: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -81,12 +102,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Policy, freshness, other checks, then automated approval on the exact head
+      - name: Policy, checks, update behind-main branches, automated approval on the exact head, serialized release
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number || github.event.inputs.pr }}
+          PR: ${{ needs.tests.outputs.pr }}
           TESTS_RESULT: ${{ needs.tests.result }}
           TESTED_HEAD: ${{ needs.tests.outputs.head }}
+          TESTED_MAIN: ${{ needs.tests.outputs.main }}
+          CONFLICT: ${{ needs.tests.outputs.conflict }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RUN_ID: ${{ github.run_id }}
         run: node trusted/.github/release/gate.mjs
