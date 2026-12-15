@@ -1,3 +1,7 @@
+## Attach the confirmed Doomsdrop sale date to the existing follow
+
+The official products publisher maps the named Wizards article to the original Doomsdrop teaser ID and storefront link. A verified calendar date displays without inventing an opening hour. The existing follow is neither duplicated across SKUs nor reset. A future explicit, zoned publisher time can use the existing reminder path. Check the exact published product-data row and the old product deep link after the normal reviewed workflow.
+
 ## Finish the paired Directory category rails and match count
 
 `work/directory-fit-count` replaces the boxed number beside Fits my decks with a quiet inline count. The accessible name explains that the count is cards, not the separate selection count of decks. Cards and Commanders now share one secondary rail style instead of letting the old Cards-only transparent border and legacy type override compete. Keep the existing layout, artwork, search, grid and query paths. Availability, matching, filter state, browsing categories and deck selection remain unchanged. Verify the real count with a saved analyzed fixture on both mobile browser engines.
