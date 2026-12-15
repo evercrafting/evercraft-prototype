@@ -17,7 +17,10 @@ async function verify(base,engine,width){
   try{
     const ctx=await b.newContext({...devices[engine===chromium?"Pixel 7":"iPhone 13"],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
     await useLocalLibrary(ctx,"Commander QA",{decks:{testdeck:{id:"testdeck",kind:"built",visibility:"private",status:"draft",name:"Known commander fixture",
-      cmd:["ghoulcaller-gisa"],cards:{"ghoulcaller-gisa":1,swamp:7},pr:{},runs:[],newAt:{},opened:now-1000}}});
+      cmd:["ghoulcaller-gisa"],cards:{"ghoulcaller-gisa":1,swamp:7},pr:{},runs:[],newAt:{},opened:now-1000},
+      kaalia:{id:"kaalia",kind:"sample",visibility:"private",name:"Modified Kaalia starter",cmd:["kaalia-of-the-vast"],
+      cards:{plains:9},pr:{},runs:[],newAt:{},status:"draft"}
+    }});
     const origin=new URL(base).origin;
     let queries=[];
     await ctx.route(url=>url.origin!==origin,r=>{
@@ -47,6 +50,7 @@ async function verify(base,engine,width){
     assert.equal(await home.getByRole("button",{name:/Build a deck with/}).count(),0);
     const homeKeys=await home.locator("[data-key]").evaluateAll(nodes=>nodes.map(node=>node.dataset.key));
     assert.equal(homeKeys.length,3);
+    assert.ok(!homeKeys.includes("e71c8c39-3fbb-4a42-9cf6-b3224f5a56fc"),"Modified legacy Kaalia is not a Home recommendation");
     const first=home.locator("[data-key]").first();
     await first.tap();
     await page.locator(".cdsheet").getByRole("button",{name:/Build a deck with/}).waitFor();
@@ -68,6 +72,20 @@ async function verify(base,engine,width){
     const coldMs=Math.round(performance.now()-coldStart);
     const same=await page.locator(".commander-cards [data-key]").evaluateAll(nodes=>nodes.slice(0,3).map(node=>node.dataset.key));
     assert.deepEqual(same,homeKeys,"Unfiltered For You uses Home's exact lead through catalog hydration");
+    assert.equal(await page.locator(".commander-cards").getByText("Kaalia of the Vast",{exact:true}).count(),0);
+    const hide=page.locator(".commander-cards [data-key]").first();
+    const hiddenKey=await hide.getAttribute("data-key");
+    await hide.tap();
+    const feedback=page.locator(".cdsheet");
+    await feedback.getByRole("button",{name:"Hide from For You",exact:true}).tap();
+    await feedback.getByRole("button",{name:"Show in For You again",exact:true}).waitFor();
+    assert.equal(await page.locator('.commander-cards [data-key="'+hiddenKey+'"]').count(),0);
+    await feedback.getByRole("button",{name:"Show in For You again",exact:true}).tap();
+    await feedback.getByRole("button",{name:"Hide from For You",exact:true}).waitFor();
+    await feedback.getByRole("button",{name:"Close card detail",exact:true}).tap();
+    await feedback.waitFor({state:"detached"});
+    assert.equal(await page.locator('.commander-cards [data-key="'+hiddenKey+'"]').count(),1);
+
     await search.fill("Kaalia of the Vast");
     const kaalia=page.locator('.commander-cards [data-key="e71c8c39-3fbb-4a42-9cf6-b3224f5a56fc"] img');
     await kaalia.waitFor();

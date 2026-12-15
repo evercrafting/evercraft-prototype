@@ -9,7 +9,11 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
  for(const width of [320,390,430]){
   const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
   await useLocalLibrary(ctx,"Tools workspace QA");
-  await ctx.route(u=>u.origin!==new URL(host.base).origin,route=>route.abort());
+  await ctx.route(u=>u.origin!==new URL(host.base).origin,route=>{
+   if(new URL(route.request().url()).hostname==="api.scryfall.com")
+    return route.fulfill({status:404,headers:{"access-control-allow-origin":"*"},json:{object:"error",status:404,details:"Local fixture: no additional printing"}});
+   return route.abort();
+  });
   const p=await ctx.newPage(),errs=[];p.on("pageerror",e=>errs.push(e.message));p.setDefaultTimeout(11500);
   const open=async()=>{await p.goto(host.base+"#/tools");await p.getByRole("heading",{name:"Tools",exact:true}).waitFor()};
   await open();
@@ -23,9 +27,10 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
   assert.equal(numbers.overflow,0);
   assert.ok(numbers.src&&/forge/i.test(numbers.src),JSON.stringify(numbers));
   assert.ok(numbers.colors.every(([gradient,height])=>gradient==="none"&&height>=44));
-  const footer=hub.getByText("About this preview & credits",{exact:true});
-  await footer.tap();assert.ok(await hub.locator(".tools-credits[open]").count());
-  await footer.tap();
+  const footer=hub.locator(".evercraft-footer");
+  assert.equal(await footer.count(),1);
+  assert.equal(await footer.getByRole("link",{name:"Legal & Credits"}).getAttribute("href"),"./privacy.html#artwork-credits");
+  assert.match(await footer.innerText(),/unofficial Fan Content/);
   if(process.env.EVERCRAFT_TOOLS_SHOTS&&width===390)await p.screenshot({path:process.env.EVERCRAFT_TOOLS_SHOTS+"/"+(wk?"webkit":"chromium")+".png"});
   for(const [label,path,selector] of [
    ["Card Price Scanner","scan","#scango"],
@@ -37,6 +42,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    await p.locator(selector).waitFor();
    const focusRow=p.locator(".tool-workspace");
    assert.equal(await focusRow.evaluate(el=>el.scrollWidth-el.clientWidth),0);
+   assert.equal(await focusRow.locator(".evercraft-footer").count(),path==="scan"?0:1);
+   if(path==="scan")await focusRow.locator(".scanner-source").getByRole("link",{name:"Scryfall"}).waitFor();
    await open();
   }
   assert.deepEqual(errs,[]);

@@ -52,6 +52,12 @@ test("the worker precaches the exact shell scripts and stylesheet", () => {
   checkPins(html, workerAssets(worker));
 });
 
+test("only the public legal document is pinned in addition to the app shell", () => {
+  const docs = Array.from(workerAssets(worker).filter(asset => /\.html(?:\?|$)/.test(asset)));
+  assert.deepEqual(docs, ["index.html", "privacy.html"]);
+  assert.match(worker, /"privacy\.html": "sha256-[A-Za-z0-9+/]+=*"/);
+});
+
 test("a stale worker app pin fails the release check", () => {
   const precache = Array.from(workerAssets(worker), asset =>
     asset.startsWith("app.js?") ? "app.js?v=stale-fixture" : asset);
@@ -106,4 +112,10 @@ test("the bell keeps a blue keyboard indicator and no pointer outline", () => {
   const css=fs.readFileSync(path.join(root,"styles.css"),"utf8");
   assert.match(css,/\.notify-bell:focus-visible\s*\{outline:2px solid #60a5fa/);
   assert.match(css,/html\[data-notification-pointer\] \.notify-bell:focus-visible\s*\{outline:none/);
+});
+
+test("worker identifier fits installed diagnostics", () => {
+  const version = worker.match(/var V='([^']+)'/)[1];
+  assert.match(version, /^ec[0-9][a-z0-9.-]{0,2047}$/i);
+  assert(html.includes('<meta name="evercraft-shell-version" content="' + version + '">'));
 });
