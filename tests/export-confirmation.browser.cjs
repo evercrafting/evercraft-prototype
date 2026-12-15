@@ -36,6 +36,16 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
    const options=p.locator(".deck-options-sheet"),exportSheet=p.locator(".deck-export-sheet");
    const live=exportSheet.getByRole("status"),copy=exportSheet.getByRole("button",{name:"Copy",exact:true}),share=exportSheet.getByRole("button",{name:"Share",exact:true});
    async function open(){await trigger.click();await options.waitFor()}
+   async function openWithoutFocus(){
+    await trigger.waitFor();
+    assert(await trigger.evaluate(el=>{
+      document.activeElement?.blur();
+      if(el===document.activeElement)return false;
+      el.click();
+      return true;
+    }));
+    await options.waitFor();
+   }
    async function handoff(){
     await options.evaluate(el=>{
       window.deckScrim=el.previousElementSibling;
@@ -64,7 +74,7 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
     },{dy,cancel});
    }
    await p.goto(host.base+"#/decks",{waitUntil:"domcontentloaded"});
-   await open();await handoff();
+   await openWithoutFocus();await handoff();
    const text=await exportSheet.getByRole("textbox",{name:"Decklist text"}).inputValue();
    assert.equal(text,[
      "Commander",width===390?"1 Gandalf the White (LTR) 442 *F*":"1 Gandalf the White","","Deck",
@@ -109,10 +119,15 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
    }
    await p.goto(host.base+"#/home");
    if(await trigger.count()){
-     await open();await handoff();
+     await openWithoutFocus();
+     await options.getByRole("button",{name:"Close",exact:true}).click();
+     await options.waitFor({state:"detached"});
+     assert(await trigger.evaluate(el=>el===document.activeElement),"closing Options restores the exact unfocused Home opener");
+     await openWithoutFocus();await handoff();
      assert.equal(await exportSheet.locator("#extext").inputValue(),text);
      await exportSheet.getByRole("button",{name:"Close",exact:true}).click();
      await exportSheet.waitFor({state:"detached"});
+     assert(await trigger.evaluate(el=>el===document.activeElement),"closing Export restores the exact unfocused Home opener");
    }else throw Error("Home did not render the shared synthetic deck options trigger");
    assert.deepEqual(errors,[]);
    console.log(wk?"WebKit":"Chromium",width,motion,"Home/Library, same backdrop, rapid dismiss, exact foil/etched clipboard and share PASS");
