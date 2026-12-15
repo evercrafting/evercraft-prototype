@@ -2,6 +2,7 @@ const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
+const [gandalf]=require("./fixtures/commander-export-printings.json");
 const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-the-white"],
   cards:{"sol-ring":1,"arcane-signet":1,plains:5},pr:{"sol-ring":{set:"fic",cn:"44",finish:"foil"},"arcane-signet":{set:"sld",cn:"1492",finish:"etched"}},
   visibility:"private",opened:1797266700000,edited:1797266700000,created:1797266700000,
@@ -13,7 +14,9 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
   browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"],ignoreDefaultArgs:["--disable-dev-shm-usage"]}));
   for(const [width,motion] of [[320,"reduce"],[390,"no-preference"]]){
    const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:motion});
-   await useLocalLibrary(ctx,"Deck export QA",{decks:{fixture}});
+   const deck=structuredClone(fixture);
+   if(width===390)deck.pr["gandalf-the-white"]={id:gandalf.id,set:gandalf.set,cn:gandalf.collector_number,finish:"foil"};
+   await useLocalLibrary(ctx,"Deck export QA",{decks:{fixture:deck}});
    await ctx.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
    await ctx.addInitScript(()=>{
     window.calls={copy:[],share:[]};
@@ -64,7 +67,7 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
    await open();await handoff();
    const text=await exportSheet.getByRole("textbox",{name:"Decklist text"}).inputValue();
    assert.equal(text,[
-     "Commander","1 Gandalf the White","","Deck",
+     "Commander",width===390?"1 Gandalf the White (LTR) 442 *F*":"1 Gandalf the White","","Deck",
      "1 Arcane Signet (SLD) 1492 *E*","5 Plains (MDD) 292","1 Sol Ring (FIC) 44 *F*"
    ].join("\n"));
    assert(await share.evaluate(el=>el.classList.contains("ec-action--primary")&&!el.classList.contains("pri")));

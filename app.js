@@ -5817,7 +5817,12 @@ function Jc(){return ae({back:"#/home",backLabel:"Home",title:"Help & Feedback"}
     '<textarea id="diagnostic-report" class="ptext" aria-label="Diagnostic report" rows="8" readonly hidden></textarea>'+
     '</details></section>'+se+"</main>"}
 I["show-diagnostic-report"]=revealDiagnosticReport;
-function Xc(e){var t=["Commander"];return e.cmd.forEach(function(n){var a=ee(n);a&&t.push("1 "+a.n)}),t.push("","Deck"),Object.keys(e.cards).filter(function(n){return e.cmd.indexOf(n)<0&&e.cards[n]>0}).map(function(n){return ee(n)}).filter(Boolean).sort(function(n,a){return n.n<a.n?-1:1}).forEach(function(n){var a=e.pr[n.s];t.push(e.cards[n.s]+" "+n.n+(a?" ("+a.set.toUpperCase()+") "+a.cn+(a.finish==="foil"?" *F*":a.finish==="etched"?" *E*":""):n.set?" ("+n.set+") "+n.cn:""))}),t.join(`
+function exportCommanderLine(card,selected){
+  if(!selected?.set||selected.cn==null||selected.cn==="")return "1 "+card.n;
+  const finish=selected.finish==="foil"?" *F*":selected.finish==="etched"?" *E*":"";
+  return "1 "+card.n+" ("+String(selected.set).toUpperCase()+") "+selected.cn+finish;
+}
+function Xc(e){var t=["Commander"];return e.cmd.forEach(function(n){var a=ee(n);a&&t.push(exportCommanderLine(a,e.pr?.[n]))}),t.push("","Deck"),Object.keys(e.cards).filter(function(n){return e.cmd.indexOf(n)<0&&e.cards[n]>0}).map(function(n){return ee(n)}).filter(Boolean).sort(function(n,a){return n.n<a.n?-1:1}).forEach(function(n){var a=e.pr[n.s];t.push(e.cards[n.s]+" "+n.n+(a?" ("+a.set.toUpperCase()+") "+a.cn+(a.finish==="foil"?" *F*":a.finish==="etched"?" *E*":""):n.set?" ("+n.set+") "+n.cn:""))}),t.join(`
 `)}function Zc(id){
   const deck=h.decks[id];
   if(!deck)return;

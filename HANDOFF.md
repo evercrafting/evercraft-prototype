@@ -1,6 +1,6 @@
 ## Deck options and Export Decklist
 
-Home and Library share one deck actions sheet. Moving to Export replaces the panel while retaining the same scrim, original focus target and page lock. The sheet owns its clipboard feedback and suppresses duplicate or late copy/share completions. The plain-text serializer and printing/finish markers are unchanged. Verify real Home and Library entry at narrow mobile widths, rapid dismissal, reduced motion, exact copy/share, and the same-profile worker rollback.
+Home and Library share one deck actions sheet. Moving to Export replaces the panel while retaining the same scrim, original focus target and page lock. The sheet owns its clipboard feedback and suppresses duplicate or late copy/share completions. The plain-text grammar and main-deck lines are unchanged. Explicitly selected command-zone printings now keep their set, collector and finish; unselected commanders retain the name-only form. Verify real Home and Library entry at narrow mobile widths, rapid dismissal, reduced motion, exact copy/share, and the same-profile worker rollback.
 
 ## Finish the paired Directory category rails and match count
 
