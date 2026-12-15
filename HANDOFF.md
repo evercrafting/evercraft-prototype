@@ -2530,3 +2530,7 @@ Preserve the existing shared card viewer, production Tools artwork, personalizat
 ## Shared footer and Legal & Credits (#497)
 
 Preserve the existing unofficial/attribution policy text and routes. Reconciled after Commander Discovery: independently verify all affected surfaces and the exact Legal & Credits document, including cold offline lookup and rollback.
+
+## First visit and public brand (#498)
+
+Keep the existing install origin, protected authentication and all signed-in decks intact. Public guest entry is local-only; verify actual served public site separately from installed Pages and do not infer provider branding from synthetic OAuth.
