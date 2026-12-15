@@ -52,6 +52,12 @@ test("the worker precaches the exact shell scripts and stylesheet", () => {
   checkPins(html, workerAssets(worker));
 });
 
+test("only the public legal document is pinned in addition to the app shell", () => {
+  const docs = Array.from(workerAssets(worker).filter(asset => /\.html(?:\?|$)/.test(asset)));
+  assert.deepEqual(docs, ["index.html", "privacy.html"]);
+  assert.match(worker, /"privacy\.html": "sha256-[A-Za-z0-9+/]+=*"/);
+});
+
 test("a stale worker app pin fails the release check", () => {
   const precache = Array.from(workerAssets(worker), asset =>
     asset.startsWith("app.js?") ? "app.js?v=stale-fixture" : asset);

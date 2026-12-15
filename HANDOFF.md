@@ -2526,3 +2526,7 @@ Locally prepared after Tools: preserve shared grid geometry, exact printings, st
 ## Commander discovery (#496)
 
 Preserve the existing shared card viewer, production Tools artwork, personalization and canonical existing-deck exclusion. Reconcile after the prior protected Pages release.
+
+## Shared footer and Legal & Credits (#497)
+
+Preserve the existing unofficial/attribution policy text and routes. Reconciled after Commander Discovery: independently verify all affected surfaces and the exact Legal & Credits document, including cold offline lookup and rollback.

@@ -41,7 +41,7 @@ const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:18577/";
  const namebox=first.locator(".directory-card-name");
  assert.equal(await namebox.evaluate(n=>getComputedStyle(n).webkitLineClamp),"2");
  assert((await namebox.boundingBox()).height>=26);
- assert((await page.locator(".directory-footer").innerText()).includes("don’t sync automatically"));
+ assert.match(await page.locator(".directory-footer").innerText(),/Directory prices use USD/);
  await page.screenshot({path:"/tmp/ec-directory-present-"+engine+".png"});
  await first.tap();
  const sheet=page.locator("body>.directory-card-detail");
