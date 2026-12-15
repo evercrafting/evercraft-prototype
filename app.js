@@ -5947,392 +5947,27 @@ function enginePlanMarkup(report,deck){
   return '<div class="planrow box"><div><small class="mut">Detected archetype</small><b>'+o(name)+'</b>'+
     (detail?'<small class="analysis-plan-evidence">'+o(detail)+'</small>':"")+'</div></div>';
 }
-function Ii(e){var t=E;if(!e)return'<section class="sec flow"><h2 class="h3">What the deck does</h2><p class="prose">'+(de(t.cards).ok?"Analyze the deck to detect its plan.":"Evercraft detects the plan once the list is a legal 100.")+"</p></section>";if(e.engine)return'<section class="sec flow"><h2 class="h3">What the deck does</h2>'+enginePlanMarkup(e,t)+(t.id==="gandalf"?'<p class="prose" style="margin-top:10px">Go wide with tokens, gain life as they enter, and tax the table while <b>Gandalf lets you cast legendary spells and artifacts at instant speed</b>.</p>':"")+"</section>";var n=e.detected,a=t.plan&&t.planOk;return'<section class="sec flow"><h2 class="h3">What the deck does</h2><div class="planrow box"><div><small class="mut">'+(t.plan&&t.plan!==n.id?"Your plan":"Detected plan")+"</small><b>"+o(e.planLabel)+"</b>"+(n.support.length&&!t.plan?'<span class="mut"> with '+o(n.support.join(" and "))+" support</span>":"")+"</div>"+(a?'<span class="tag pos">'+m.check+'Confirmed</span><button class="btn sm" data-a="plan">Change</button>':'<button class="btn sm pri" data-a="planok">Confirm</button><button class="btn sm" data-a="plan">Correct</button>')+"</div>"+(t.id==="gandalf"?'<p class="prose" style="margin-top:10px">Go wide with tokens, gain life as they enter, and tax the table while <b>Gandalf lets you cast legendary spells and artifacts at instant speed</b>.</p>':"")+"</section>"}function nd(e){var t=e.J,n=[["T1\u20132","Bodies hit the table","Soul Warden and Ocelot Pride start the lifegain early.","ocelot-pride"],["T3","The engine comes online","Sol Ring and <em>"+(t.ramp||0)+"</em> ramp pieces put a doubler or Skullclamp out around turn three.","anointed-procession"],["T5","Gandalf, at instant speed","Legendary and artifact spells can be cast on opponents\u2019 turns once he\u2019s out, so you pass with mana up.",Kn],["Late","Lock it, then swing wide","<em>"+(t.stax||0)+"</em> taxes and locks slow the table while <em>"+(t.token||0)+"</em> token makers build the army.","archon-of-emeria"]];return'<section class="sec flow"><h2 class="h3">How a game goes <span>tap a card to read it</span></h2><ol class="tl">'+n.filter(function(a){return F[a[3]]&&(b.base[a[3]]||0)>0}).map(function(a){return'<li><span class="t">'+a[0]+"</span><div><b>"+a[1]+"</b><p>"+a[2]+'</p></div><button data-card="'+a[3]+'" aria-label="Open '+o(F[a[3]].n)+'">'+be(F[a[3]],{saved:a[3]===Kn})+"</button></li>"}).join("")+'</ol><p class="credit">Turns are mana-value estimates, not a simulated game.</p></section>'}var $t={flow:"Mana & Card Flow",plan:"Game Plan",win:"Ways to Win",inter:"Interaction",res:"Resilience"};function rd(){var auto=Object.assign({},E,{cover:null,coverCrop:null,coverPosition:null}),e=Rt(auto),source=deckCoverSource(auto),t=E.cover,n=Pt().filter(function(a){return!/Basic Land/.test(a.tl)&&E.cmd.indexOf(a.s)<0&&b.base[a.s]>0});const sheet=le('<div class="pk-head"><div><h3>Deck cover</h3><small>Artwork on Home, Decks, Overview and Decklist</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><button class="covuse'+(t?"":" on")+'" data-a="covreset">'+(source?'<span class="cover-choice-image"><img src="'+o(source)+'" alt="" width="96" height="70"'+deckCoverFrameAttributes(auto,source,"thumbnail-box")+'></span>':"")+"<span><b>Use commander art</b><small>Follows the commander\u2019s saved printing"+(e.artist?" \xB7 Art by "+o(e.artist):"")+'</small></span>' +(t?"":m.check)+'</button>'+'<p class="h3 cover-art-heading">Artwork from this deck</p><div class="pk-list"><div class="pk-grid cov">'+n.map(function(a){return'<button data-cov="'+a.s+'" class="'+(t&&t.s===a.s?"on":"")+'" aria-pressed="'+!!(t&&t.s===a.s)+'">'+be(a,{saved:!0,decorative:true})+"<b>"+o(a.n)+"</b></button>"}).join("")+"</div></div>","picker cover-art-sheet");bindCommanderCoverFraming(sheet)}function sd(e){var t=F[e],n=E.pr[e],a=E,r=document.querySelector('[data-cov="'+e+'"]');r&&r.classList.add("wait");var s=n&&n.art?Promise.resolve({art:n.art,artist:n.artist}):t.remote&&t.remote.art?Promise.resolve({art:t.remote.art,artist:t.artist}):Ee("https://api.scryfall.com/cards/"+t.set.toLowerCase()+"/"+encodeURIComponent(t.cn)).then(function(i){return{art:Ke(i).art_crop,artist:i.artist}});s.then(function(i){return Pn(i.art).then(function(){return Ds(i.art)}).then(function(l){a.cover={s:e,n:t.n,art:i.art,artist:i.artist,col:l},P(),K(),H(!0),A("Deck cover set to "+o(t.n)+". Choose Use commander art to go back.",!1)})}).catch(function(){r&&r.classList.remove("wait"),A("Scryfall didn\u2019t answer. Try again.",!1)})}let caesarChat = null;
-function caesarAvatar(){
-  return '<img class="caesar-avatar" src="img/ask-caesar.webp" alt="" width="42" height="42">';
-}
-
+function Ii(e){var t=E;if(!e)return'<section class="sec flow"><h2 class="h3">What the deck does</h2><p class="prose">'+(de(t.cards).ok?"Analyze the deck to detect its plan.":"Evercraft detects the plan once the list is a legal 100.")+"</p></section>";if(e.engine)return'<section class="sec flow"><h2 class="h3">What the deck does</h2>'+enginePlanMarkup(e,t)+(t.id==="gandalf"?'<p class="prose" style="margin-top:10px">Go wide with tokens, gain life as they enter, and tax the table while <b>Gandalf lets you cast legendary spells and artifacts at instant speed</b>.</p>':"")+"</section>";var n=e.detected,a=t.plan&&t.planOk;return'<section class="sec flow"><h2 class="h3">What the deck does</h2><div class="planrow box"><div><small class="mut">'+(t.plan&&t.plan!==n.id?"Your plan":"Detected plan")+"</small><b>"+o(e.planLabel)+"</b>"+(n.support.length&&!t.plan?'<span class="mut"> with '+o(n.support.join(" and "))+" support</span>":"")+"</div>"+(a?'<span class="tag pos">'+m.check+'Confirmed</span><button class="btn sm" data-a="plan">Change</button>':'<button class="btn sm pri" data-a="planok">Confirm</button><button class="btn sm" data-a="plan">Correct</button>')+"</div>"+(t.id==="gandalf"?'<p class="prose" style="margin-top:10px">Go wide with tokens, gain life as they enter, and tax the table while <b>Gandalf lets you cast legendary spells and artifacts at instant speed</b>.</p>':"")+"</section>"}function nd(e){var t=e.J,n=[["T1\u20132","Bodies hit the table","Soul Warden and Ocelot Pride start the lifegain early.","ocelot-pride"],["T3","The engine comes online","Sol Ring and <em>"+(t.ramp||0)+"</em> ramp pieces put a doubler or Skullclamp out around turn three.","anointed-procession"],["T5","Gandalf, at instant speed","Legendary and artifact spells can be cast on opponents\u2019 turns once he\u2019s out, so you pass with mana up.",Kn],["Late","Lock it, then swing wide","<em>"+(t.stax||0)+"</em> taxes and locks slow the table while <em>"+(t.token||0)+"</em> token makers build the army.","archon-of-emeria"]];return'<section class="sec flow"><h2 class="h3">How a game goes <span>tap a card to read it</span></h2><ol class="tl">'+n.filter(function(a){return F[a[3]]&&(b.base[a[3]]||0)>0}).map(function(a){return'<li><span class="t">'+a[0]+"</span><div><b>"+a[1]+"</b><p>"+a[2]+'</p></div><button data-card="'+a[3]+'" aria-label="Open '+o(F[a[3]].n)+'">'+be(F[a[3]],{saved:a[3]===Kn})+"</button></li>"}).join("")+'</ol><p class="credit">Turns are mana-value estimates, not a simulated game.</p></section>'}var $t={flow:"Mana & Card Flow",plan:"Game Plan",win:"Ways to Win",inter:"Interaction",res:"Resilience"};function rd(){var auto=Object.assign({},E,{cover:null,coverCrop:null,coverPosition:null}),e=Rt(auto),source=deckCoverSource(auto),t=E.cover,n=Pt().filter(function(a){return!/Basic Land/.test(a.tl)&&E.cmd.indexOf(a.s)<0&&b.base[a.s]>0});const sheet=le('<div class="pk-head"><div><h3>Deck cover</h3><small>Artwork on Home, Decks, Overview and Decklist</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><button class="covuse'+(t?"":" on")+'" data-a="covreset">'+(source?'<span class="cover-choice-image"><img src="'+o(source)+'" alt="" width="96" height="70"'+deckCoverFrameAttributes(auto,source,"thumbnail-box")+'></span>':"")+"<span><b>Use commander art</b><small>Follows the commander\u2019s saved printing"+(e.artist?" \xB7 Art by "+o(e.artist):"")+'</small></span>' +(t?"":m.check)+'</button>'+'<p class="h3 cover-art-heading">Artwork from this deck</p><div class="pk-list"><div class="pk-grid cov">'+n.map(function(a){return'<button data-cov="'+a.s+'" class="'+(t&&t.s===a.s?"on":"")+'" aria-pressed="'+!!(t&&t.s===a.s)+'">'+be(a,{saved:!0,decorative:true})+"<b>"+o(a.n)+"</b></button>"}).join("")+"</div></div>","picker cover-art-sheet");bindCommanderCoverFraming(sheet)}function sd(e){var t=F[e],n=E.pr[e],a=E,r=document.querySelector('[data-cov="'+e+'"]');r&&r.classList.add("wait");var s=n&&n.art?Promise.resolve({art:n.art,artist:n.artist}):t.remote&&t.remote.art?Promise.resolve({art:t.remote.art,artist:t.artist}):Ee("https://api.scryfall.com/cards/"+t.set.toLowerCase()+"/"+encodeURIComponent(t.cn)).then(function(i){return{art:Ke(i).art_crop,artist:i.artist}});s.then(function(i){return Pn(i.art).then(function(){return Ds(i.art)}).then(function(l){a.cover={s:e,n:t.n,art:i.art,artist:i.artist,col:l},P(),K(),H(!0),A("Deck cover set to "+o(t.n)+". Choose Use commander art to go back.",!1)})}).catch(function(){r&&r.classList.remove("wait"),A("Scryfall didn\u2019t answer. Try again.",!1)})}
+// Saved game-night notes are private, read-only snapshots during beta.
 function id(){
-  const notes=E.notes;
-  return '<section class="sec notes caesar" id="notes" aria-label="Ask Caesar">'+
-    '<button type="button" class="caesar-launch" data-a="caesar-open">'+caesarAvatar()+
-    '<span><strong>Ask Caesar</strong><small>Deck advice and game-night reviews</small></span>'+m.next+'</button>'+
-    (notes.length?'<details class="nhist"><summary>Saved game night notes ('+notes.length+')</summary>'+
-      notes.map((note,index)=>({note,index})).reverse().map(({note,index})=>
-        '<details class="note-history-entry"><summary>'+o(Oe(note.at))+' · '+o(note.text.slice(0,65))+'</summary>'+od(note,index)+'</details>').join("")+'</details>':"")+'</section>';
+  const notes=Array.isArray(E.notes)?E.notes.filter(note=>typeof note?.text==="string"):[];
+  return notes.length?'<section class="sec notes" id="notes" aria-label="Saved game night notes">'+
+    '<details class="nhist"><summary>Saved game night notes ('+notes.length+')</summary>'+
+    [...notes].reverse().map(note=>'<details class="note-history-entry"><summary>'+
+      o(Oe(note.at))+' · '+o(note.text.slice(0,65))+'</summary>'+savedGameNightTurn(note)+
+      (Array.isArray(note.replies)?note.replies.filter(reply=>typeof reply?.text==="string").map(savedGameNightTurn).join(""):"")+
+      '</details>').join("")+'</details></section>':"";
 }
-
-function caesarMessageRow(content, outgoing=false){
-  return '<div class="caesar-row'+(outgoing?' caesar-outgoing':'')+'">'+
-    (outgoing?Gt("caesar-profile-avatar"):caesarAvatar())+content+'</div>';
-}
-
-function openCaesar(button){
-  if(caesarChat)return;
-  const dialog=document.createElement("dialog");
-  dialog.className="caesar-dm";
-  dialog.setAttribute("aria-labelledby","caesar-title");
-  dialog.innerHTML='<div class="caesar-layout"><header class="caesar-header">'+
-    '<button class="caesar-icon" type="button" data-a="caesar-close" aria-label="Close chat">'+m.back+'</button>'+
-    caesarAvatar()+'<div><h2 id="caesar-title" tabindex="-1" autofocus>Ask Caesar</h2><p>'+o(E.name)+'</p></div>'+
-    '<button class="caesar-icon caesar-reset" type="button" data-a="caesar-reset" aria-label="Start over" hidden>'+
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2.4 6M4 5v6h6"/></svg></button></header>'+
-    '<div class="caesar-log" aria-label="Conversation with Caesar"><div class="caesar-thread"></div>'+
-    '<div class="caesar-status" role="status"></div></div>'+
-    '<form class="caesar-form" id="caesar-form">'+Gt("caesar-profile-avatar")+'<textarea rows="1" maxlength="4000" enterkeyhint="send" aria-label="Ask Caesar" placeholder="Message Caesar"></textarea>'+
-    '<button class="caesar-icon caesar-send" type="submit" aria-label="Send" disabled>'+
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3.7 4.2a.7.7 0 0 1 .95-.69l16.56 7.85a.7.7 0 0 1 0 1.28L4.65 20.49a.7.7 0 0 1-.95-.69l.78-6.27L13.2 12l-8.72-1.53-.78-6.27Z"/></svg></button></form></div>';
-  const viewport=window.visualViewport;
-  const log=dialog.querySelector(".caesar-log");
-  const fit=()=>{
-    if(!viewport)return;
-    const follow=log.scrollHeight-log.scrollTop-log.clientHeight<80;
-    dialog.style.setProperty("--caesar-height",viewport.height+"px");
-    dialog.style.setProperty("--caesar-top",viewport.offsetTop+"px");
-    if(follow)log.scrollTop=log.scrollHeight;
-  };
-  const chat={dialog,turns:[],pending:false,close(){
-    if(caesarChat!==chat)return;
-    caesarChat=null;
-    viewport?.removeEventListener("resize",fit);
-    viewport?.removeEventListener("scroll",fit);
-    dialog.close();
-    dialog.remove();
-    document.body.classList.remove("caesar-open");
-    if(button.isConnected)button.focus({preventScroll:true});
-  }};
-  caesarChat=chat;
-  dialog.addEventListener("cancel",event=>{event.preventDefault();chat.close()});
-  mountShellOverlay(dialog);
-  document.body.classList.add("caesar-open");
-  fit();
-  viewport?.addEventListener("resize",fit);
-  viewport?.addEventListener("scroll",fit);
-  dialog.showModal();
-  dialog.querySelector("#caesar-title").focus({preventScroll:true});
-  refreshCaesar();
-}
-
-function caesarAnswerMarkup(review){
-  const [first,...rest]=review.advice;
-  const step=item=>'<div class="caesar-step"><h3>'+o(item.title)+'</h3><p>'+o(item.body)+'</p>'+
-    item.evidence.map(card=>{
-      const modes=EvercraftGameNight.modesOf(ee(card.slug)||{});
-      const text=card.oracle||modes.find(mode=>mode.n===card.name)?.ot;
-      return '<details class="caesar-card"><summary>'+o(card.name)+'</summary><p>'+o(card.type)+
-        (text?'\n'+o(text):'')+'</p></details>';
-    }).join("")+'</div>';
-  return step(first)+(rest.length?'<details><summary>More advice ('+rest.length+')</summary>'+rest.map(step).join("")+'</details>':"")+
-    (review.rulesDate?'<p class="caesar-source"><a href="https://magic.wizards.com/en/rules" target="_blank" rel="noopener noreferrer">Wizards Comprehensive Rules</a> · '+o(review.rulesDate)+'</p>':"")+
-    (review.swap?'<div class="caesar-step"><h3>Swap to test</h3><p>'+o(review.swap.cut)+' → '+o(review.swap.add)+'</p><p>'+o(review.swap.reason)+'</p></div>':"");
-}
-
-function caesarFeedbackMarkup(topic){
-  return '<details class="caesar-feedback" data-topic="'+o(topic)+'"><summary>Report an answer</summary>'+
-    '<label>What should Caesar get right?<textarea rows="2" maxlength="1000" placeholder="Write your feedback"></textarea></label>'+
-    '<p>Your report includes your note, the answer category, and the Caesar version.</p>'+
-    '<button type="button" class="btn sm" data-a="caesar-review-feedback">Open feedback form</button>'+
-    '<p role="status"></p></details>';
-}
-
-I["caesar-review-feedback"]=(_data,button)=>{
-  const report=button.closest(".caesar-feedback");
-  const input=report.querySelector("textarea");
-  const note=input.value.trim();
-  const status=report.querySelector("[role=status]");
-  if(!note){
-    status.textContent="Write a note first.";
-    input.focus();
-    return;
-  }
-  status.textContent="";
-  openFeedbackReview("bug","Ask Caesar feedback · version "+EvercraftGameNight.version+
-    "\nAnswer category: "+report.dataset.topic+"\n"+note);
-};
-
-function refreshCaesar(){
-  const chat=caesarChat;
-  if(!chat)return;
-  const thread=chat.dialog.querySelector(".caesar-thread");
-  if(!chat.turns.length&&!thread.firstElementChild){
-    thread.innerHTML=caesarMessageRow('<article class="caesar-answer"><b>Caesar</b><p>Hey, ask me anything about this deck.</p></article>');
-  }
-  const reset=chat.dialog.querySelector(".caesar-reset");
-  reset.hidden=!chat.turns.length;
-  const input=chat.dialog.querySelector(".caesar-form textarea");
-  input.style.height="auto";
-  input.style.height=Math.min(input.scrollHeight,112)+"px";
-  chat.dialog.querySelector(".caesar-send").disabled=chat.pending||!input.value.trim();
-}
-
-function caesarDeckStep(title,body,evidence=[]){
-  return {title,body,evidence};
-}
-
-async function caesarGroundedReview(turn,deck,context){
-  const query=turn.text;
-  const coach=EvercraftGameNight;
-  const intent=coach.deckIntent(query,context);
-  const checkedRun=Ht(deck)==="current"?ue(deck):null;
-  const manualRun=checkedRun?.manual===true&&!checkedRun.incomplete&&!checkedRun.engine?.incomplete?checkedRun:null;
-  const rows=Ve(deck.cards,deck);
-  const cards=rows.map(row=>row.c);
-  const reply=(...advice)=>({advice,swap:null});
-  if(intent==="legality"){
-    const report=de(deck.cards,deck);
-    return report.ok?reply(caesarDeckStep("This deck passes the Commander checks","The saved deck passes EverCraft’s checks for card count, commander, singleton limits, color identity, and currently available card legality.")):
-      reply(caesarDeckStep("What to fix before analyzing",report.fix),...(report.issues||[]).slice(0,4).filter(issue=>issue.detail).map(issue=>caesarDeckStep(issue.msg,issue.detail)));
-  }
-  if(intent==="rules"){
-    const rules=await loadRulesIndex().catch(()=>null);
-    if(!rules)return reply(caesarDeckStep("Official rules are unavailable","I can’t verify this ruling right now. For a card interaction, send the exact card names and describe what is on the stack."));
-    const exact=query.match(/\b(?:[1-9]\d{2})\.\d{1,3}[a-z]{0,2}\b/gi)||[];
-    const references=(exact.length?exact:fu(query.toLowerCase())).filter(id=>rules.by[id]).slice(0,3);
-    const advice=references.map(id=>caesarDeckStep("CR "+id,uu(id)));
-    if(!advice.length)advice.push(caesarDeckStep("Tell me the exact play","Which cards are involved, whose turn is it, and which spell or ability is on the stack? I need those details to check an interaction."));
-    return {...reply(...advice),rulesDate:rules.R.effective||rules.R.date};
-  }
-  if(intent==="combos"){
-    const named=coach.namedDeckCards(query,cards);
-    const matches=deckInfiniteCombos(deck).filter(combo=>
-      !named.length||named.every(card=>combo.cards.some(name=>coach.cardNameMatches(name,card.n))));
-    return matches.length?reply(...matches.slice(0,4).map(combo=>{
-      const guide=EvercraftComboCheck.guides[combo.id];
-      const setup=guide?.setup||combo.prerequisites.join(" ");
-      return caesarDeckStep(combo.cards.join(" + "),[combo.detail,setup,...(guide?.steps||[])].filter(Boolean).join("\n\n"));
-    }),caesarDeckStep("Combo source","Reviewed Commander Spellbook combinations in EverCraft. An unmatched interaction may need a separate rules check.")):
-      reply(caesarDeckStep("No documented match","The reviewed Commander Spellbook snapshot found no matching loop in this saved deck. Share the cards and the steps you expect to repeat, including their starting zones and costs."));
-  }
-  if(intent==="card"){
-    const matches=coach.namedDeckCards(query,cards);
-    if(!matches.length)return reply(caesarDeckStep("Which card in your saved deck?","Send the card’s full name and tell me what you want to understand about it."));
-    return reply(...matches.slice(0,3).map(card=>{
-      const evidence=manualRun?.evidence?.cards?.[card.s];
-      const roles=upgradeRoleEvidence(card,evidence?.roles);
-      const modes=coach.modesOf(card);
-      const count=deck.cards[card.s];
-      const body=[deck.cmd.includes(card.s)?"Your commander.":count+" in your saved deck.",
-        evidence?.evidence,roles.length?"Detected roles: "+ne(roles)+".":""].filter(Boolean).join(" ");
-      return caesarDeckStep(card.n,body,modes.map(mode=>({name:mode.n,type:mode.tl,slug:mode.slug,oracle:mode.ot})));
-    }));
-  }
-  if(intent==="swaps"){
-    const prior=context.at(-1);
-    const earlier=prior&&coach.deckIntent(prior,context.slice(0,-1))==="swaps"?
-      context.slice().reverse().find(message=>coach.deckIntent(message)==="swaps")||"":"";
-    const budget=coach.swapBudget(query)??(earlier?coach.swapBudget(earlier):null);
-    const lowerMana=/\b(?:lower|less) mana(?: value)?\b/i.test(query);
-    if(/\bcheaper\b/i.test(query)&&budget===null&&!lowerMana)return reply(caesarDeckStep("Which cost should come down?","Do you mean lower mana value or a lower purchase price? For price, try “under $5.”"));
-    if(!manualRun)return reply(caesarDeckStep("Analyze the saved deck first","A current analysis is needed to compare adds and cuts against your plan, Commander legality, and bracket. Once it completes, ask again or name a card you’re considering."));
-    const requested=coach.namedDeckCards(query,cards);
-    const named=requested.length?requested:coach.namedDeckCards(earlier,cards);
-    const scope=coach.swapRole(query)||coach.swapRole(earlier);
-    const picks=upgradeEvidenceRows(deck,manualRun).flatMap(row=>{
-      if(!Number.isFinite(row.delta)||row.delta<=0||!Number.isFinite(row.afterBracket)||row.afterBracket>manualRun.bracket)return [];
-      if(named.length&&!named.some(card=>coach.cardNameMatches(row.cut,card.n)))return [];
-      const inC=upgradeEvidenceCard(row.candidate||{name:row.add});
-      const out=cards.find(card=>coach.cardNameMatches(row.cut,card.n));
-      if(!inC||!out||scope&&!upgradeRoleEvidence(inC).some(role=>scope.includes(role)))return [];
-      if(lowerMana&&!(Number.isFinite(inC.mv)&&Number.isFinite(out.mv)&&inC.mv<out.mv))return [];
-      if(budget!==null&&!matchesUpgradeFilters({inC},{goal:"all",budget}))return [];
-      return [{...row,inC,out}];
-    });
-    const unique=coach.distinctSwaps(picks,named.length===1?1:3);
-    if(!unique.length)return reply(caesarDeckStep("No checked swap for that request",
-      budget===null?"I couldn’t find a positive, bracket-safe match in the current analysis. Try a different role or card.":
-        "No checked matches have an estimated purchase price of "+xe(budget)+" or less. Cards with unknown prices are excluded."));
-    return reply(...unique.map(row=>{
-      const modes=[...coach.modesOf(row.inC).slice(0,1),...coach.modesOf(row.out).slice(0,1)];
-      const summary=[row.evidence||row.reason,upgradeSwapTrade(row,manualRun,deck),
-        "Estimated score change: +"+row.delta.toFixed(1)+". Assessed bracket: "+row.afterBracket+".",
-        recommendationQuote(row.inC)?"Estimated purchase price: "+quoteText(recommendationQuote(row.inC))+".":""].filter(Boolean).join(" ");
-      return caesarDeckStep("Add "+row.add+" · Cut "+row.cut,summary,
-        modes.map(mode=>({name:mode.n,type:mode.tl,slug:mode.slug,oracle:mode.ot})));
-    }),caesarDeckStep("Test one at a time","These are individual alternatives from your current analysis. Recheck the full batch in Upgrades before applying multiple swaps."));
-  }
-  if(intent==="overview"){
-    const lands=kn(rows),stats=ar(rows);
-    const advice=[caesarDeckStep("Your mana and early setup",lands.lands+" lands + "+lands.mdfc+" land-face MDFCs = "+lands.eff+" effective lands. Average mana value "+stats.avg.toFixed(2)+". EverCraft detects "+(stats.J.ramp||0)+" ramp sources, "+(stats.J.draw||0)+" draw sources, and "+(stats.J.removal||0)+" removal sources. Check when those cards first become usable in an opening hand.")];
-    if(manualRun?.engine?.plan?.label)advice.push(caesarDeckStep("Your analyzed game plan",manualRun.engine.plan.label+". Keep enough independent ways to advance that plan if your commander is priced out or removed."));
-    const gaps=coach.roleGaps(manualRun?.engine?.roleCounts,manualRun?.engine?.roleTargets);
-    if(gaps.length)advice.push(caesarDeckStep("Roles to review",gaps.map(gap=>gap.label+" · "+gap.count+" detected, "+gap.target+" target").join("\n")+". Prioritize the shortfall that matches how your games are ending."));
-    return reply(...advice);
-  }
-  return reviewGameNightNote(turn,deck,context);
-}
-
-function askCaesar(text){
-  const chat=caesarChat;
-  text=text.trim();
-  if(!chat||chat.pending||!text||M.base!=="deck")return;
-  const deck=E;
-  const input=chat.dialog.querySelector(".caesar-form textarea");
-  const thread=chat.dialog.querySelector(".caesar-thread");
-  const log=chat.dialog.querySelector(".caesar-log");
-  const status=chat.dialog.querySelector(".caesar-status");
-  if(!chat.turns.length)thread.replaceChildren();
-  const turn={text};
-  chat.turns.push(turn);
-  chat.pending=true;
-  input.value="";
-  thread.insertAdjacentHTML("beforeend",caesarMessageRow('<p class="caesar-message"><span class="caesar-sr">You: </span>'+o(text)+'</p>',true));
-  const message=thread.lastElementChild;
-  status.innerHTML='<span class="caesar-sr">Caesar is typing…</span>'+caesarMessageRow('<span class="caesar-typing" aria-hidden="true"><i></i><i></i><i></i></span>');
-  refreshCaesar();
-  log.scrollTop=log.scrollHeight;
-  const started=performance.now();
-  setTimeout(async()=>{
-    if(caesarChat!==chat||!chat.pending||chat.turns.at(-1)!==turn)return;
-    try{
-      const context=chat.turns.slice(-5,-1).map(item=>item.text);
-      const markup=/^(?:hi|hello|hey|hiya|yo)(?:\s+caesar)?[.!?\s]*$/i.test(text)
-        ? '<p>Hey! What are we working on today? Tell me what happened in a game or ask me about your deck.</p>'
-        : caesarAnswerMarkup(await caesarGroundedReview(turn,deck,context));
-      const pause=Math.min(2800,1200+markup.length);
-      const remaining=pause-(performance.now()-started);
-      if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));
-      if(caesarChat!==chat||chat.turns.at(-1)!==turn)return;
-      const follow=log.scrollHeight-log.scrollTop-log.clientHeight<80;
-      const topic=EvercraftGameNight.deckIntent(text,context);
-      thread.insertAdjacentHTML("beforeend",caesarMessageRow('<article class="caesar-answer"><b>Caesar</b>'+markup+
-        (markup.startsWith("<p>Hey!")?"":caesarFeedbackMarkup(topic))+'</article>'));
-      status.innerHTML='<span class="caesar-sr">Caesar replied.</span>';
-      if(follow)log.scrollTo({top:log.scrollHeight,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
-    }catch(error){
-      if(caesarChat!==chat||chat.turns.at(-1)!==turn)return;
-      chat.turns.pop();
-      message.remove();
-      if(!input.value.trim())input.value=text;
-      status.textContent="Couldn’t finish that reply. Try sending it again.";
-    }
-    chat.pending=false;
-    refreshCaesar();
-  },0);
-}
-
-document.addEventListener("input",event=>{
-  if(event.target.matches(".caesar-form textarea"))refreshCaesar();
-});
-document.addEventListener("keydown",event=>{
-  if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing&&event.target.matches(".caesar-form textarea")){
-    event.preventDefault();
-    askCaesar(event.target.value);
-  }
-});
-document.addEventListener("submit",event=>{
-  if(event.target.id!=="caesar-form")return;
-  event.preventDefault();
-  askCaesar(event.target.querySelector("textarea").value);
-});
-function noteReviewMarkup(review,index,replyIndex){
-  const sameList=review.inputsKey===analysisInputsKey(E);
-  const evidence=items=>items.length?'<ul class="note-review-evidence">'+items.map(item=>
-    '<li><button class="link" data-card="'+o(item.slug)+'">'+o(item.name)+'</button><small>'+o(item.type)+'</small></li>').join("")+'</ul>':"";
-  return '<h3>Game night review</h3>'+
-    (sameList?"":'<p class="credit">Reviewed against an earlier version of this deck.</p>')+
-    (review.plan?'<p class="credit">Analyzed plan · '+o(review.plan)+'</p>':"")+
-    review.advice.map(item=>'<div class="note-review-step"><h4>'+o(item.title)+'</h4><p>'+o(item.body)+'</p>'+
-      evidence(item.evidence)+'</div>').join("")+
-    (review.swap?'<div class="note-review-step"><h4>One change to test</h4><p>'+o(review.swap.cut)+' → '+o(review.swap.add)+'</p><p>'+o(review.swap.reason)+'</p>'+
-      (sameList?'<button class="btn sm" data-a="ntest" data-i="'+index+'"'+
-        (Number.isInteger(replyIndex)?' data-r="'+replyIndex+'"':"")+'>'+m.flask+'Test Next</button>':"")+'</div>':"");
-}
-function noteReplyMarkup(reply,index,replyIndex){
-  return '<section class="note-thread-turn" tabindex="-1"><small class="mut">'+o(Oe(reply.at))+'</small>'+
-    '<blockquote class="quote">'+o(reply.text)+'</blockquote>'+noteReviewMarkup(reply.review,index,replyIndex)+'</section>';
-}
-function od(note,index=E.notes.length-1){
-  const recorded=note.review?.version===EvercraftGameNight.version;
-  const sameList=recorded&&note.review.inputsKey===analysisInputsKey(E);
-  return '<article class="sugg note-review"><small class="mut">'+o(Oe(note.at))+'</small>'+
-    '<blockquote class="quote">'+o(note.text)+'</blockquote>'+
-    (recorded?noteReviewMarkup(note.review,index):'<p class="credit">This note predates the current review. Review it against your saved deck.</p>')+
-    (!sameList?'<button class="btn sm" data-a="nretry" data-i="'+index+'">Review with current deck</button>':"")+
-    '<div class="note-thread" id="note-thread-'+index+'">'+(note.replies||[]).map((reply,replyIndex)=>noteReplyMarkup(reply,index,replyIndex)).join("")+'</div>'+
-    '<button class="btn sm" data-a="nreplyopen" aria-controls="note-reply-'+index+'" aria-expanded="false">Reply to review</button>'+
-    '<div class="note-reply-form" id="note-reply-'+index+'" hidden><textarea class="ptext" rows="2" maxlength="4000" aria-label="Follow-up" placeholder="Add a detail or ask a follow-up"></textarea>'+
-    '<button class="btn pri sm" data-a="nreplysend" data-i="'+index+'">Send reply</button></div></article>';
-}
-function openNoteReply(button){
-  const form=document.getElementById(button.getAttribute("aria-controls"));
-  form.hidden=!form.hidden;
-  button.setAttribute("aria-expanded",String(!form.hidden));
-  if(!form.hidden)form.querySelector("textarea").focus();
-}
-function postNoteReply(index){
-  const note=E.notes[index],form=document.getElementById("note-reply-"+index);
-  const input=form?.querySelector("textarea"),text=input?.value.trim();
-  if(!note||!text){A("Add a follow-up first.",false);return}
-  const replies=note.replies||[];
-  const draft={at:X(),text};
-  try{draft.review=reviewGameNightNote(draft,E,[note.text,...replies.slice(-3).map(reply=>reply.text)])}
-  catch(error){A({title:"Couldn’t review the reply",detail:"Your draft is still here.",persistent:true},false);return}
-  note.replies=[...replies,draft];
-  if(!P()){note.replies=replies;A("Couldn’t save the reply in this browser.",false);return}
-  input.value="";
-  input.blur();
-  form.hidden=true;
-  form.previousElementSibling.setAttribute("aria-expanded","false");
-  const thread=document.getElementById("note-thread-"+index);
-  thread.insertAdjacentHTML("beforeend",noteReplyMarkup(draft,index,replies.length));
-  thread.lastElementChild.focus({preventScroll:true});
-  thread.lastElementChild.scrollIntoView({block:"nearest"});
-}
-function noteCheckedSwap(deck,run,topics){
-  if(!run||run.manual!==true||run.incomplete||run.engine?.incomplete)return null;
-  const coach=EvercraftGameNight;
-  const checks=[
-    ["commander",coach.protectsTarget,"Test protection against targeted removal. Check what the spell can protect."],
-    ["wipe",coach.rebuilds,"Test a way to return a creature after a wipe. Check the card’s timing and graveyard target."],
-    ["interaction",coach.answersSpell,"Test an instant that can counter an eligible spell."],
-    ["draw",coach.drawSpell,"Test another draw spell if you regularly run out of cards."],
-  ].filter(([topic])=>topics.includes(topic));
-  if(!checks.length)return null;
-  for(const row of upgradeEvidenceRows(deck,run)){
-    if(!Number.isFinite(row.delta)||row.delta<=0||!Number.isFinite(row.afterBracket)||row.afterBracket>run.bracket)continue;
-    const card=upgradeEvidenceCard(row.candidate||{name:row.add});
-    const match=checks.find(([,check])=>coach.modesOf(card).some(check));
-    if(match)return {cut:row.cut,add:row.add,reason:match[2],runAt:run.at};
-  }
-  return null;
-}
-function reviewGameNightNote(note,deck,context=[]){
-  const rows=Ve(deck.cards,deck);
-  const cards=[...new Map([...rows.map(row=>row.c),...deck.cmd.map(ee).filter(Boolean)].map(card=>[card.s,card])).values()];
-  const run=Ht(deck)==="current"?ue(deck):null;
-  const review=EvercraftGameNight.review(note.text,cards,kn(rows),context);
-  let swap=null;
-  try{swap=noteCheckedSwap(deck,run,review.topics)}catch(error){console.warn("Game night swap check failed",error)}
-  return {...review,inputsKey:analysisInputsKey(deck),plan:run?.engine?.plan?.label||"",swap};
-}
-function Bi(index){
-  const deck=E,note=deck.notes[index];
-  if(!note)return;
-  const oldReview=note.review;
-  try{note.review=reviewGameNightNote(note,deck)}
-  catch(error){
-    A({title:"Couldn’t review the note",detail:"Your note is still here.",persistent:true},false);
-    return;
-  }
-  if(!P()){
-    note.review=oldReview;
-    A("Couldn’t save the note in this browser.",false);
-    return;
-  }
-  H(true);
-}
-function testGameNightSwap(index,replyIndex){
-  const root=E.notes[index],replies=root?.replies||[];
-  const note=Number.isInteger(replyIndex)?replies[replyIndex]:root,review=note?.review,swap=review?.swap;
-  if(!swap)return;
-  const context=Number.isInteger(replyIndex)?[root.text,...replies.slice(Math.max(0,replyIndex-3),replyIndex).map(reply=>reply.text)]:[];
-  const current=reviewGameNightNote(note,E,context).swap;
-  if(review.inputsKey!==analysisInputsKey(E)||current?.cut!==swap.cut||current?.add!==swap.add||current.runAt!==swap.runAt){
-    A("Review this note again to check the swap against your current deck.",false);
-    return;
-  }
-  fa(swap.cut,swap.add,swap.reason,"note");
-  H(true);
+function savedGameNightTurn(note){
+  const review=note.review,steps=Array.isArray(review?.advice)?review.advice.filter(item=>item&&typeof item.body==="string"):[];
+  const evidence=items=>Array.isArray(items)&&items.length?'<ul class="note-review-evidence">'+items.filter(item=>typeof item?.name==="string").map(item=>
+    '<li><span>'+o(item.name)+'</span><small>'+o(item.type||"")+'</small></li>').join("")+'</ul>':"";
+  return '<article class="sugg note-review"><small class="mut">'+o(Oe(note.at))+'</small><blockquote class="quote">'+o(note.text)+'</blockquote>'+
+    (steps.length?'<h3>Saved game night review</h3>'+
+      (review.plan?'<p class="credit">Analyzed plan · '+o(review.plan)+'</p>':"")+
+      steps.map(item=>'<div class="note-review-step"><h4>'+o(item.title||"")+'</h4><p>'+o(item.body)+'</p>'+
+        evidence(item.evidence)+'</div>').join("")+
+      (review.swap?'<p class="credit">Previously suggested swap: '+o(review.swap.cut||"")+' → '+o(review.swap.add||"")+'</p>':""):"")+'</article>';
 }
 function cd(){var e=E.tests||[];return e.length?'<section class="sec" id="tests"><h2 class="h3">Test next</h2><ul class="tests">'+e.map(function(t,n){return'<li class="box'+(t.status!=="testing"?" done":"")+'"><div><b>'+o(t.out?t.out+" \u2192 "+t.inn:t.inn)+"</b><p>"+o(t.why)+'</p><small class="mut">'+(t.status==="testing"?"Saved "+Oe(t.at)+" \xB7 not applied":t.status==="helped"?"Tested \xB7 helped":t.status==="nohelp"?"Tested \xB7 didn\u2019t help":"Dismissed")+"</small></div>"+(t.status==="testing"?'<div class="prow"><button class="btn sm" data-a="trec" data-i="'+n+'" data-v="helped">Helped</button><button class="btn sm" data-a="trec" data-i="'+n+'" data-v="nohelp">Didn\u2019t help</button><button class="btn sm" data-a="trec" data-i="'+n+'" data-v="dismissed">Dismiss</button></div>':"")+"</li>"}).join("")+'</ul><p class="credit">Test Next only records the idea. Apply swaps from Upgrades.</p></section>':""}function testNextHas(deck,out,name,printing){
   const samePrint=row=>!printing||!row.printing||
@@ -17381,7 +17016,14 @@ function Bu(){
   }
   return query;
 }
-function ju(){var e=location.hash.replace(/\?.*$/,"").replace(/^#\/?/,"").split("/"),t=e[0]||"home",n=null,a=null,r=null;return t==="analyze"&&e[1]==="paste"?(t="import",e.splice(1,1)):t==="analyze"?t="tools":t==="paste"?t="import":t==="rules"?t="ask":t==="tools"&&(e[1]==="ask"||e[1]==="stack"||e[1]==="scan")&&(t=e[1]),t==="profile"&&(e[1]==="edit"||e[1]==="account")&&(t="profileedit",e.splice(1,1)),t==="s"&&(n=e[1]||null),(!Object.hasOwn(gs,t)||t==="signin"&&window.EvercraftAccount?.snapshot?.().state==="signed-in")&&(t="home"),et[t]?(n=e[1]&&e[1]!=="c"?e[1]:Mn(),e[1]==="c"&&e.splice(1,0,n),(!Object.hasOwn(h.decks,n)||!h.decks[n]||h.decks[n].kind==="showcase")&&(n=Object.keys(h.decks).filter(function(s){return h.decks[s].kind!=="showcase"})[0]),e[2]==="c"?a=e[3]:e[2]&&(r=e[2])):(t==="guide"||t==="new"||t==="s")&&(n=e[1]||null),t==="cards"&&e[1]==="commanders"&&(n="commanders"),!la()&&t!=="s"&&(t="signin",a=null,r=null,n=null),{base:t,id:n,card:a,anchor:r,q:Du()}}
+function supportedLegacyCompanionRoute(){
+  const pieces=location.hash.replace(/^#\/?/,"").split("?")[0].split("/");
+  const legacy=value=>/^(?:caesar|ask-caesar|game-night-coach)$/i.test(decodeRoutePart(value||"")||"");
+  const next=legacy(pieces[0])?"#/tools":pieces[0]==="tools"&&legacy(pieces[1])?"#/tools":
+    pieces[0]==="deck"&&legacy(pieces[2])?"#/deck/"+pieces[1]:"";
+  if(next)history.replaceState(history.state,"",next);
+}
+function ju(){supportedLegacyCompanionRoute();var e=location.hash.replace(/\?.*$/,"").replace(/^#\/?/,"").split("/"),t=e[0]||"home",n=null,a=null,r=null;return t==="analyze"&&e[1]==="paste"?(t="import",e.splice(1,1)):t==="analyze"?t="tools":t==="paste"?t="import":t==="rules"?t="ask":t==="tools"&&(e[1]==="ask"||e[1]==="stack"||e[1]==="scan")&&(t=e[1]),t==="profile"&&(e[1]==="edit"||e[1]==="account")&&(t="profileedit",e.splice(1,1)),t==="s"&&(n=e[1]||null),(!Object.hasOwn(gs,t)||t==="signin"&&window.EvercraftAccount?.snapshot?.().state==="signed-in")&&(t="home"),et[t]?(n=e[1]&&e[1]!=="c"?e[1]:Mn(),e[1]==="c"&&e.splice(1,0,n),(!Object.hasOwn(h.decks,n)||!h.decks[n]||h.decks[n].kind==="showcase")&&(n=Object.keys(h.decks).filter(function(s){return h.decks[s].kind!=="showcase"})[0]),e[2]==="c"?a=e[3]:e[2]&&(r=e[2])):(t==="guide"||t==="new"||t==="s")&&(n=e[1]||null),t==="cards"&&e[1]==="commanders"&&(n="commanders"),!la()&&t!=="s"&&(t="signin",a=null,r=null,n=null),{base:t,id:n,card:a,anchor:r,q:Du()}}
 function releaseScreenEffects(){
   cancelPlaytestTokenSearch?.();
   cancelPlaytestTokenSearch=null;
@@ -17394,7 +17036,7 @@ function releaseScreenEffects(){
 const primaryCaptionRoutes=new Set(["home","decks","tools","cards","new"]);
 // A redraw may preserve an existing scroll position. A route entry already
 // captured the previous screen's offset in Gn and computes its own restore.
-function H(e){var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base]()),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;const primaryEntry=e.base!==M.base&&primaryCaptionRoutes.has(e.base);if(e.base!==M.base)cancelPrimaryEntrance();if(e.base!==M.base||e.id!==M.id)caesarChat?.close();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
+function H(e){var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base]()),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;const primaryEntry=e.base!==M.base&&primaryCaptionRoutes.has(e.base);if(e.base!==M.base)cancelPrimaryEntrance();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
   if(e.base==="play"&&E)syncPlaytestDeck();
   H(!1);
   if(et[e.base]){
@@ -17923,7 +17565,7 @@ function _u(){var e=document.getElementById("q");if(e)bindDecklistFind(e);var t=
     const synergy=(state?upgradeSynergyResults(state):filteredSynergyCandidates(E)).map(candidate=>candidate.name);
     return {synergy,synergyIndex:new Map(synergy.map((name,index)=>[nt(name),index]))};
   }
-  var n=e.closest("section,.sheet,.pair")||document;if(t==="up"){var a=e.closest(".pair");return a?[].map.call(a.querySelectorAll("[data-card]"),function(r){return r.dataset.card}):[e.dataset.card]}return[].map.call(n.querySelectorAll('[data-card][data-ctx="'+t+'"]'),function(r){return r.dataset.card})}function Uu(){var e=window.SpeechRecognition||window.webkitSpeechRecognition,t=document.getElementById("ntext"),n=document.querySelector("[data-a=dictate]");if(!(!e||!t)){var a=new e;a.lang="en-US",a.interimResults=!0;var r=t.value?t.value.trim()+" ":"";n&&n.classList.add("on"),a.onresult=function(s){for(var i="",l=0;l<s.results.length;l++)i+=s.results[l][0].transcript;t.value=r+i},a.onend=a.onerror=function(){n&&n.classList.remove("on")};try{a.start(),Ct("Listening")}catch(s){}}}document.addEventListener("click",function(e){var t=e.target.closest("[data-card],[data-inc],[data-dec],[data-more],[data-dmore],[data-print],[data-sec],[data-jump],[data-pid],[data-pf],[data-fin],[data-addpick],[data-cxpick],[data-cmdpick],[data-slcard],[data-cov],[data-cdp],[data-cdf],[data-goal],[data-pcmd],[data-precon],[data-precon-f],[data-a]");if(t&&!(t.tagName==="A"&&t.getAttribute("target")==="_blank")){var n=t.dataset;if(n.card){rememberUpgradeOverlay(t);rememberCompositionViewer(t);if(e.preventDefault(),K(),document.querySelector(".viewer")){var a=L.list.findIndex(function(U){return U.s===n.card});if(a>-1){Jt(),L.i=a,zr(),Xt(),ka(L.list[a]);return}}if(!et[M.base]){ut(n.card,{tileArt:displayedCardArt(t)});return}if(decklistRemovalClosing)return;if(retiringViewer){retiringViewer.queued=t;return}rememberViewerTiles(t),L.ctx=n.ctx?Hu(t):null,n.ctx&&M.base==="deck"&&(L.ctx=null),L.fromApp=!0,location.hash="#/"+M.base+"/"+b.id+"/c/"+n.card;return}if(n.inc){e.preventDefault(),Qs(n.inc,1);return}if(n.dec){e.preventDefault(),Qs(n.dec,-1);return}if(n.more){e.preventDefault(),Nd(n.more);return}if(n.dmore){e.preventDefault(),pc(n.dmore);return}if(t.hasAttribute("data-print")){e.preventDefault();var r=n.cur?L.list[L.i].s:n.print;if(!n.cur&&M.base==="list"){var s=document.getElementById("g-"+r)||t;Ca={s:r,y:re(),top:s.getBoundingClientRect().top}}else Ca=null;Qi(r);return}if(n.sec){e.preventDefault(),Ri(n.sec);return}if(n.jump){e.preventDefault(),pd(n.jump);return}if(n.pid){var i=O.list.filter(function(U){return U.id===n.pid})[0];O.sel=i,O.fin=i.finishes.indexOf(O.fin)>-1?O.fin:i.finishes[0],document.querySelectorAll("#pkgrid button").forEach(function(U){var Re=U.dataset.pid===i.id;U.classList.toggle("on",Re),U.setAttribute("aria-pressed",Re)}),wa($(O.s),i);return}if(n.pf){O.f=n.pf,eo(),to();return}if(n.fin){O.fin=n.fin,O.adderApproval=null,wa($(O.s),O.sel);return}if(n.addpick){e.preventDefault();if(document.querySelector(".adder"))Qi(n.addpick,{adder:true});return}if(n.a==="adderinspect"){const card=te[n.s];if(card&&document.querySelector(".adder"))ut(card.s,{directoryCard:card,tileArt:displayedCardArt(t)});return}if(n.a==="adderundo"){undoAdderAddition();return}if(n.cxpick){e.preventDefault(),ut(n.cxpick,{tileArt:displayedCardArt(t),tileFull:t.querySelector("img[data-release-art]")?.dataset.releaseArt,tileReleaseGroup:t.closest('[data-release-group="directory"],[data-release-group="printings"]')?.dataset.releaseGroup,homeFit:M.base==="home"&&!!t.dataset.homeExact,directoryCard:M.base==="home"?homeExactCards.get(t.dataset.homeExact):M.base==="cards"?Et.exactCards?.get(t.dataset.directoryExact):M.base==="new"?(magicPrintingExactCards.get(t.dataset.magicPrintingExact)||magicPreviewExactCards.get(t.dataset.magicPreviewExact)):null});return}if(n.cmdpick){e.preventDefault(),_c(n.cmdpick);return}if(n.slcard){e.preventDefault();var l=null;G.sl.forEach(function(U){U.cards.forEach(function(Re){Re.s===n.slcard&&!l&&(l=po(Re,U))})}),l&&ut(l.s);return}if(n.cov){sd(n.cov);return}if(n.cdp){var c=(q.list||[]).filter(function(U){return U.id===n.cdp})[0];if(c){if(q.p?.id!==c.id){q.confirmedPrinting=null;q.directoryFace=null;}q.cameraPrintingChosen=true;q.p=c;qr()}return}if(n.cdf){if(q.fin!==n.cdf)q.confirmedPrinting=null;q.fin=n.cdf;qr();return}if(n.goal){Y.goal=n.goal,Y.all=!1,H(!0);return}if(n.pcmd){B.cmd=n.pcmd;B.run=null;if(B.openAfterCheck&&canOpenImportedDeck()&&openImportedDeck())return;renderImportReview(false);return}if(n.precon){var d=N.precons[+n.precon];B.text=d.text;var f=document.getElementById("ptext");f&&(f.value=d.text),Bn();return}if(n.preconF!==void 0){var p=G.precons[+n.preconF];if(!visiblePrecons().includes(p))return;B.text=ru(p),B.saved=null;var y=n.go;location.hash="#/import",setTimeout(function(){var U=document.getElementById("ptext");U&&(U.value=B.text),y==="import"?Bn():zu(y)},40);return}var v=n.a;if(v&&I[v]){e.preventDefault(),I[v](n,t,e);return}if(v==="google"||v==="signout")return;if(v==="drawer"){openDrawerFromInput();return}if(v==="closedrawer"){t.matches("a[href]")?ct():closeDrawerFromInput();return}if(v==="newdeck"){ct(),Nc();return}if(v==="ndscratch"){Fc();return}if(v==="ndscan"){Fc(true);return}if(v==="ndcreate"){zc();return}if(v==="ndrm"){Z.cmd.splice(+n.i,1),Z.cmd.length<2&&(Z.pair=null),Si();return}if(v==="import"){ct(),K(),B.saved=null,location.hash="#/import";return}if(v==="install"){Nu();return}if(v==="bip"){Lt&&(Lt.prompt(),Lt.userChoice.then(function(){Lt=null,K()}));return}if(v==="soon"){A("Friends and Pods are coming soon, after the core deck flow.",!1);return}if(v==="other"){A("This showcase tile is here to judge the design with other art. Its list isn\u2019t loaded, so it can\u2019t open.",!1);return}if(v==="analyze"){if(Kl(n.go==="1"||M.base==="deck"||M.base==="upgrades")&&!ot.entryDeck)H(!0);return}if(v==="adder"){Bc();return}if(v==="closeadder"){dismissAdder();return}if(v==="undo"){Zl();return}if(v==="save"){Ql();return}if(v==="tfill"){Hi(+n.n);return}if(v==="prev"){Nn(-1);return}if(v==="next"){Nn(1);return}if(v==="close"){const viewer=t.closest(".viewer");if(viewer?.closePresentation)viewer.closePresentation();else navigateCardViewerClose();return}if(v==="flip"){flipViewerFace();return}if(v==="remove"){if(M.base==="list"){removeDecklistCard(n.s);return}K();var g=n.s;if(F[g]&&b.qty[g]>0&&!E.cmd.includes(g))pr(g,0,o(F[g].n)+" removed from the deck");return}if(v==="useprint"){Fd();return}if(v==="infinite-combos"){showInfiniteCombos(E);return}if(v==="cover"){rd();return}if(v==="covreset"){E.cover?(E.cover=null,P(),K(),H(!0),confirmSuccess("Commander artwork restored")):K();return}if(v==="planok"){var w=ia();E.plan=w?w.detected.id:E.plan,E.planOk=!0,P(),H(!0),confirmSuccess("Plan confirmed");return}if(v==="plan"){var k=ia();le('<h3>What does this deck do?</h3><p class="mut" style="margin-top:4px;font-size:14px">EverCraft Scores the Game Plan section against the plan you pick. Changing it asks for a recalculation.</p><div style="display:grid;gap:8px;margin-top:12px">'+Object.keys(ce).map(function(U){var Re=(E.plan||k&&k.detected.id)===U;return'<button class="printbtn" data-a="setplan" data-v="'+U+'" style="margin:0"><span><b>'+o(ce[U].label)+"</b><small>"+(k&&k.detected.id===U?"Detected":"")+"</small></span>"+(Re?m.check:"")+"</button>"}).join("")+"</div>");return}if(v==="setplan"){E.plan=n.v,E.planOk=!0,jn={},P(),K(),H(!0),A("Plan set to "+o((ce[n.v]?.label||n.v))+". Reanalyze to score it against this plan.",!1);return}if(v==="caesar-open"){openCaesar(t);return}if(v==="caesar-close"){caesarChat?.close();return}if(v==="caesar-reset"){const chat=caesarChat;chat.turns=[];chat.pending=false;chat.dialog.querySelector(".caesar-thread").replaceChildren();chat.dialog.querySelector(".caesar-form textarea").value="";chat.dialog.querySelector(".caesar-status").replaceChildren();refreshCaesar();chat.dialog.querySelector(".caesar-header button").focus();return}if(v==="nretry"){Bi(Number(n.i));return}if(v==="dictate"){Uu();return}if(v==="ntest"){testGameNightSwap(Number(n.i),Number(n.r));return}if(v==="nreplyopen"){openNoteReply(t);return}if(v==="nreplysend"){postNoteReply(Number(n.i));return}if(v==="trec"){var T=E.tests[+n.i];T&&(T.status=n.v,P(),H(!0));return}if(v==="upall"){Y.all=!Y.all,H(!0);return}if(v==="uptest"){var fe=ga(n.p);K(),fe&&fa(fe.out.n,fe.inC.n,Ge(fe).why,"upgrades");return}if(v==="pin"){var Be=n.id,It=h.pins.indexOf(Be);It>-1?h.pins.splice(It,1):h.pins.unshift(Be),P(),K(),H(!0),confirmSuccess(It>-1?"Deck unpinned":"Deck pinned");return}if(v==="deldeck"){var _a=h.decks[n.id];le("<h3>Delete "+o(_a.name)+'?</h3><p class="mut" style="margin-top:6px;font-size:14px">It is removed from this browser, with its notes and analysis history. This can\u2019t be undone.</p><div class="acts"><button class="btn" data-a="closesheet">Cancel</button><button class="btn pri danger" data-a="deldeckgo" data-id="'+o(n.id)+'">Delete</button></div>');return}if(v==="deldeckgo"){delete h.decks[n.id],h.pins=h.pins.filter(function(U){return U!==n.id}),b.id===n.id&&(b.id=null),P(),K(),location.hash="#/decks",H(!0),A("Deck deleted.",!1);return}if(v==="export"){K(),Zc(n.id);return}if(v==="excopy"){var Wn=document.getElementById("extext");Wn&&(navigator.clipboard?navigator.clipboard.writeText(Wn.value):Promise.reject()).then(function(){confirmSuccess("Decklist copied")}).catch(function(){Wn.select();try{document.execCommand("copy"),confirmSuccess("Decklist copied")}catch(U){A("Select the text and copy it.",!1)}});return}if(v==="exshare"){var tl=document.getElementById("extext");tl&&navigator.share&&navigator.share({title:"Decklist",text:tl.value}).catch(function(){});return}if(v==="psample"){B.text=xi;var nl=document.getElementById("ptext");nl&&(nl.value=xi),Bn();return}if(v==="ppreview"){Bn();return}if(v==="panalyze"){var al=Yt();if(!al||!al.ok)return;var rl=Mi(),u=document.getElementById("pprev");u&&(u.innerHTML=ft()),Xn(u||Bt),(!rl||!rl.valid)&&A("Analysis didn\u2019t finish. Check the list and try again.",!1);return}if(v==="psave"){openImportedDeck();return}if(v==="pdiscard"){var Gu=B.saved;B={text:"",rows:null,items:null,missing:[],busy:!1,saved:null,cmd:null,run:null,draft:null},location.hash="#/decks";return}if(v==="pfmedia"){openProfileMediaMenu(n.key);return}
+  var n=e.closest("section,.sheet,.pair")||document;if(t==="up"){var a=e.closest(".pair");return a?[].map.call(a.querySelectorAll("[data-card]"),function(r){return r.dataset.card}):[e.dataset.card]}return[].map.call(n.querySelectorAll('[data-card][data-ctx="'+t+'"]'),function(r){return r.dataset.card})}document.addEventListener("click",function(e){var t=e.target.closest("[data-card],[data-inc],[data-dec],[data-more],[data-dmore],[data-print],[data-sec],[data-jump],[data-pid],[data-pf],[data-fin],[data-addpick],[data-cxpick],[data-cmdpick],[data-slcard],[data-cov],[data-cdp],[data-cdf],[data-goal],[data-pcmd],[data-precon],[data-precon-f],[data-a]");if(t&&!(t.tagName==="A"&&t.getAttribute("target")==="_blank")){var n=t.dataset;if(n.card){rememberUpgradeOverlay(t);rememberCompositionViewer(t);if(e.preventDefault(),K(),document.querySelector(".viewer")){var a=L.list.findIndex(function(U){return U.s===n.card});if(a>-1){Jt(),L.i=a,zr(),Xt(),ka(L.list[a]);return}}if(!et[M.base]){ut(n.card,{tileArt:displayedCardArt(t)});return}if(decklistRemovalClosing)return;if(retiringViewer){retiringViewer.queued=t;return}rememberViewerTiles(t),L.ctx=n.ctx?Hu(t):null,n.ctx&&M.base==="deck"&&(L.ctx=null),L.fromApp=!0,location.hash="#/"+M.base+"/"+b.id+"/c/"+n.card;return}if(n.inc){e.preventDefault(),Qs(n.inc,1);return}if(n.dec){e.preventDefault(),Qs(n.dec,-1);return}if(n.more){e.preventDefault(),Nd(n.more);return}if(n.dmore){e.preventDefault(),pc(n.dmore);return}if(t.hasAttribute("data-print")){e.preventDefault();var r=n.cur?L.list[L.i].s:n.print;if(!n.cur&&M.base==="list"){var s=document.getElementById("g-"+r)||t;Ca={s:r,y:re(),top:s.getBoundingClientRect().top}}else Ca=null;Qi(r);return}if(n.sec){e.preventDefault(),Ri(n.sec);return}if(n.jump){e.preventDefault(),pd(n.jump);return}if(n.pid){var i=O.list.filter(function(U){return U.id===n.pid})[0];O.sel=i,O.fin=i.finishes.indexOf(O.fin)>-1?O.fin:i.finishes[0],document.querySelectorAll("#pkgrid button").forEach(function(U){var Re=U.dataset.pid===i.id;U.classList.toggle("on",Re),U.setAttribute("aria-pressed",Re)}),wa($(O.s),i);return}if(n.pf){O.f=n.pf,eo(),to();return}if(n.fin){O.fin=n.fin,O.adderApproval=null,wa($(O.s),O.sel);return}if(n.addpick){e.preventDefault();if(document.querySelector(".adder"))Qi(n.addpick,{adder:true});return}if(n.a==="adderinspect"){const card=te[n.s];if(card&&document.querySelector(".adder"))ut(card.s,{directoryCard:card,tileArt:displayedCardArt(t)});return}if(n.a==="adderundo"){undoAdderAddition();return}if(n.cxpick){e.preventDefault(),ut(n.cxpick,{tileArt:displayedCardArt(t),tileFull:t.querySelector("img[data-release-art]")?.dataset.releaseArt,tileReleaseGroup:t.closest('[data-release-group="directory"],[data-release-group="printings"]')?.dataset.releaseGroup,homeFit:M.base==="home"&&!!t.dataset.homeExact,directoryCard:M.base==="home"?homeExactCards.get(t.dataset.homeExact):M.base==="cards"?Et.exactCards?.get(t.dataset.directoryExact):M.base==="new"?(magicPrintingExactCards.get(t.dataset.magicPrintingExact)||magicPreviewExactCards.get(t.dataset.magicPreviewExact)):null});return}if(n.cmdpick){e.preventDefault(),_c(n.cmdpick);return}if(n.slcard){e.preventDefault();var l=null;G.sl.forEach(function(U){U.cards.forEach(function(Re){Re.s===n.slcard&&!l&&(l=po(Re,U))})}),l&&ut(l.s);return}if(n.cov){sd(n.cov);return}if(n.cdp){var c=(q.list||[]).filter(function(U){return U.id===n.cdp})[0];if(c){if(q.p?.id!==c.id){q.confirmedPrinting=null;q.directoryFace=null;}q.cameraPrintingChosen=true;q.p=c;qr()}return}if(n.cdf){if(q.fin!==n.cdf)q.confirmedPrinting=null;q.fin=n.cdf;qr();return}if(n.goal){Y.goal=n.goal,Y.all=!1,H(!0);return}if(n.pcmd){B.cmd=n.pcmd;B.run=null;if(B.openAfterCheck&&canOpenImportedDeck()&&openImportedDeck())return;renderImportReview(false);return}if(n.precon){var d=N.precons[+n.precon];B.text=d.text;var f=document.getElementById("ptext");f&&(f.value=d.text),Bn();return}if(n.preconF!==void 0){var p=G.precons[+n.preconF];if(!visiblePrecons().includes(p))return;B.text=ru(p),B.saved=null;var y=n.go;location.hash="#/import",setTimeout(function(){var U=document.getElementById("ptext");U&&(U.value=B.text),y==="import"?Bn():zu(y)},40);return}var v=n.a;if(v&&I[v]){e.preventDefault(),I[v](n,t,e);return}if(v==="google"||v==="signout")return;if(v==="drawer"){openDrawerFromInput();return}if(v==="closedrawer"){t.matches("a[href]")?ct():closeDrawerFromInput();return}if(v==="newdeck"){ct(),Nc();return}if(v==="ndscratch"){Fc();return}if(v==="ndscan"){Fc(true);return}if(v==="ndcreate"){zc();return}if(v==="ndrm"){Z.cmd.splice(+n.i,1),Z.cmd.length<2&&(Z.pair=null),Si();return}if(v==="import"){ct(),K(),B.saved=null,location.hash="#/import";return}if(v==="install"){Nu();return}if(v==="bip"){Lt&&(Lt.prompt(),Lt.userChoice.then(function(){Lt=null,K()}));return}if(v==="soon"){A("Friends and Pods are coming soon, after the core deck flow.",!1);return}if(v==="other"){A("This showcase tile is here to judge the design with other art. Its list isn\u2019t loaded, so it can\u2019t open.",!1);return}if(v==="analyze"){if(Kl(n.go==="1"||M.base==="deck"||M.base==="upgrades")&&!ot.entryDeck)H(!0);return}if(v==="adder"){Bc();return}if(v==="closeadder"){dismissAdder();return}if(v==="undo"){Zl();return}if(v==="save"){Ql();return}if(v==="tfill"){Hi(+n.n);return}if(v==="prev"){Nn(-1);return}if(v==="next"){Nn(1);return}if(v==="close"){const viewer=t.closest(".viewer");if(viewer?.closePresentation)viewer.closePresentation();else navigateCardViewerClose();return}if(v==="flip"){flipViewerFace();return}if(v==="remove"){if(M.base==="list"){removeDecklistCard(n.s);return}K();var g=n.s;if(F[g]&&b.qty[g]>0&&!E.cmd.includes(g))pr(g,0,o(F[g].n)+" removed from the deck");return}if(v==="useprint"){Fd();return}if(v==="infinite-combos"){showInfiniteCombos(E);return}if(v==="cover"){rd();return}if(v==="covreset"){E.cover?(E.cover=null,P(),K(),H(!0),confirmSuccess("Commander artwork restored")):K();return}if(v==="planok"){var w=ia();E.plan=w?w.detected.id:E.plan,E.planOk=!0,P(),H(!0),confirmSuccess("Plan confirmed");return}if(v==="plan"){var k=ia();le('<h3>What does this deck do?</h3><p class="mut" style="margin-top:4px;font-size:14px">EverCraft Scores the Game Plan section against the plan you pick. Changing it asks for a recalculation.</p><div style="display:grid;gap:8px;margin-top:12px">'+Object.keys(ce).map(function(U){var Re=(E.plan||k&&k.detected.id)===U;return'<button class="printbtn" data-a="setplan" data-v="'+U+'" style="margin:0"><span><b>'+o(ce[U].label)+"</b><small>"+(k&&k.detected.id===U?"Detected":"")+"</small></span>"+(Re?m.check:"")+"</button>"}).join("")+"</div>");return}if(v==="setplan"){E.plan=n.v,E.planOk=!0,jn={},P(),K(),H(!0),A("Plan set to "+o((ce[n.v]?.label||n.v))+". Reanalyze to score it against this plan.",!1);return}if(v==="trec"){var T=E.tests[+n.i];T&&(T.status=n.v,P(),H(!0));return}if(v==="upall"){Y.all=!Y.all,H(!0);return}if(v==="uptest"){var fe=ga(n.p);K(),fe&&fa(fe.out.n,fe.inC.n,Ge(fe).why,"upgrades");return}if(v==="pin"){var Be=n.id,It=h.pins.indexOf(Be);It>-1?h.pins.splice(It,1):h.pins.unshift(Be),P(),K(),H(!0),confirmSuccess(It>-1?"Deck unpinned":"Deck pinned");return}if(v==="deldeck"){var _a=h.decks[n.id];le("<h3>Delete "+o(_a.name)+'?</h3><p class="mut" style="margin-top:6px;font-size:14px">It is removed from this browser, with its notes and analysis history. This can\u2019t be undone.</p><div class="acts"><button class="btn" data-a="closesheet">Cancel</button><button class="btn pri danger" data-a="deldeckgo" data-id="'+o(n.id)+'">Delete</button></div>');return}if(v==="deldeckgo"){delete h.decks[n.id],h.pins=h.pins.filter(function(U){return U!==n.id}),b.id===n.id&&(b.id=null),P(),K(),location.hash="#/decks",H(!0),A("Deck deleted.",!1);return}if(v==="export"){K(),Zc(n.id);return}if(v==="excopy"){var Wn=document.getElementById("extext");Wn&&(navigator.clipboard?navigator.clipboard.writeText(Wn.value):Promise.reject()).then(function(){confirmSuccess("Decklist copied")}).catch(function(){Wn.select();try{document.execCommand("copy"),confirmSuccess("Decklist copied")}catch(U){A("Select the text and copy it.",!1)}});return}if(v==="exshare"){var tl=document.getElementById("extext");tl&&navigator.share&&navigator.share({title:"Decklist",text:tl.value}).catch(function(){});return}if(v==="psample"){B.text=xi;var nl=document.getElementById("ptext");nl&&(nl.value=xi),Bn();return}if(v==="ppreview"){Bn();return}if(v==="panalyze"){var al=Yt();if(!al||!al.ok)return;var rl=Mi(),u=document.getElementById("pprev");u&&(u.innerHTML=ft()),Xn(u||Bt),(!rl||!rl.valid)&&A("Analysis didn\u2019t finish. Check the list and try again.",!1);return}if(v==="psave"){openImportedDeck();return}if(v==="pdiscard"){var Gu=B.saved;B={text:"",rows:null,items:null,missing:[],busy:!1,saved:null,cmd:null,run:null,draft:null},location.hash="#/decks";return}if(v==="pfmedia"){openProfileMediaMenu(n.key);return}
 if(v==="pfmediachoose"){
   K();
   document.getElementById(n.key==="banner"?"bannerup":"avup")?.click();
