@@ -79,6 +79,21 @@ export function observeAccountProfile({api,snapshot,root=document,app=window,ext
      })();
    },{signal:guard.signal});
 
+   // Mount only in the top avatar dialog, after same-account verification.
+   // Only a new change event from the existing picker can offer friend visibility.
+   if(typeof extend==='function')root.addEventListener('evercraft:profile-avatar-menu',async event=>{
+     const {sheet,signal}=event.detail||{};
+     const host=sheet?.querySelector?.('[data-profile-avatar-sharing]');
+     if(!live()||!host?.isConnected||!sheet.matches('.profile-menu[role="dialog"]')||!signal||signal.aborted)return;
+     const data=await profile;
+     if(!data||!live()||!host.isConnected||signal.aborted||host.childElementCount)return;
+     const lifetime=new AbortController();
+     const abort=()=>lifetime.abort();
+     for(const source of [guard.signal,signal])source.addEventListener('abort',abort,{once:true,signal:lifetime.signal});
+     extend({target:host,data,signal:lifetime.signal,compact:true,picker:root.getElementById('avup'),
+       pickerButton:sheet.querySelector('[data-a="pfmediachoose"]')});
+   },{signal:guard.signal});
+
    const data=await profile;
    if(!live())return;
    if(!data){
@@ -107,8 +122,6 @@ export function observeAccountProfile({api,snapshot,root=document,app=window,ext
    privateProfile=preference('Private profile',!data.discoverable,'Only friends can view your profile. You’ll stay out of search.');
    privateProfile.setAttribute('data-profile-privacy','discoverable');
    accepting=preference('Allow friend requests',data.accepts_requests,'Let other players send you friend requests.');
-   // Optional account-backed additions (the messaging bundle's Share with friends control), bound to this render.
-   if(typeof extend==='function')extend({target,data,signal:guard.signal});
    target.dispatchEvent(new Event("evercraft:profile-fields-ready",{bubbles:true}));
  }
  const observer=typeof MutationObserver==='function'?new MutationObserver(()=>void render()):null;

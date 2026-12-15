@@ -16,7 +16,7 @@ const avatars={}, writes=[], renditions=[];
 let serial=0, revoked=false, stillJpeg;
 const localAvatar='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
+ const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND','--disable-background-networking']});
  try{
   stillJpeg=Buffer.from(await (await browser.newPage()).evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=64;
     const g=c.getContext('2d');g.fillStyle='#c33';g.fillRect(0,0,64,64);return c.toDataURL('image/jpeg').split(',')[1];}),'base64');
@@ -32,7 +32,7 @@ const localAvatar='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP////
     if(u.origin===new URL(HOME).origin&&u.pathname.startsWith('/evercraft-prototype/')){
      const file=path.resolve(root,u.pathname.slice('/evercraft-prototype/'.length)||'index.html');
      if(!file.startsWith(root+path.sep))return route.abort();
-     try{return route.fulfill({body:await fs.readFile(file),contentType:types[path.extname(file)]||'application/octet-stream'});}
+     try{return route.fulfill({body:path.extname(file)==='.html'?(await fs.readFile(file,'utf8')).replace(/<link[^>]+rel="(?:preconnect|dns-prefetch)"[^>]*>/gi,''):await fs.readFile(file),contentType:types[path.extname(file)]||'application/octet-stream'});}
      catch{return route.fulfill({status:404,body:'Fixture asset missing'});}
     }
     if(u.origin!==BROKER||!u.pathname.startsWith('/account/social/'))return route.abort();
@@ -108,16 +108,22 @@ const localAvatar='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP////
   // 1. Rowan picks an animated GIF in Edit Profile: an animated preview, nothing sent until "Share with friends".
   const rowan=await enter(friend,'Pixel 7');
   await rowan.p.goto(HOME+'#/profile/edit');
-  const share=rowan.p.locator('[data-evercraft-profile-account]');
-  await share.getByText('Allow friend requests',{exact:true}).waitFor();
+  await rowan.p.getByRole('switch',{name:'Allow friend requests',exact:true}).waitFor();
+  assert.equal(await rowan.p.getByText('Profile photo for friends',{exact:true}).count(),0);
+  assert.equal(await rowan.p.getByRole('button',{name:'Share with friends',exact:true}).count(),0);
+  await rowan.p.getByRole('button',{name:'Edit profile photo',exact:true}).tap();
+  const share=rowan.p.getByRole('dialog',{name:'Profile photo',exact:true}).getByRole('region',{name:'Friend visibility'});
   await share.getByText('Not shared. Friends see your initials.',{exact:true}).waitFor();
+  assert.equal(await share.locator('input[type=file]').count(),0,'friend visibility never creates a second picker');
+  assert.equal(await rowan.p.locator('#avup').count(),1,'the existing top editor owns the single avatar input');
+  assert.equal(await share.getByRole('button',{name:'Share with friends',exact:true}).count(),0,'saved or provider photos are not offered retrospectively');
   const preview=share.getByRole('img',{name:'Profile photo preview'});
   // Control: a one-frame GIF on the same surface measures exactly one frame, so a count above one means real animation.
-  await share.locator('input[type=file]').setInputFiles({name:'flat.gif',mimeType:'image/gif',buffer:blinking({edge:96,frames:1})});
+  await rowan.p.locator('#avup').setInputFiles({name:'flat.gif',mimeType:'image/gif',buffer:blinking({edge:96,frames:1})});
   await preview.waitFor();
   assert.equal(await frames(preview),1,'control: a static GIF does not register as animated');
   const anim=blinking({edge:96});
-  await share.locator('input[type=file]').setInputFiles({name:'rowan.gif',mimeType:'image/gif',buffer:anim});
+  await rowan.p.locator('#avup').setInputFiles({name:'rowan.gif',mimeType:'image/gif',buffer:anim});
   await preview.waitFor();
   assert.ok(await frames(preview)>1,'the GIF preview animates');
   assert.equal(writes.length,0,'choosing and previewing send nothing');
@@ -151,7 +157,7 @@ const localAvatar='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP////
   // 4. Stale-avatar refresh: Rowan replaces the GIF while Mira's thread stays open; the new asset replaces the old.
   const before=avatars[friend].asset;
   const second=blinking({edge:96,delay:30});
-  await share.locator('input[type=file]').setInputFiles({name:'rowan-2.gif',mimeType:'image/gif',buffer:second});
+  await rowan.p.locator('#avup').setInputFiles({name:'rowan-2.gif',mimeType:'image/gif',buffer:second});
   await share.getByRole('button',{name:'Share with friends',exact:true}).tap();
   await share.getByText('Shared with friends. Only your friends can see it.',{exact:true}).waitFor();
   const after=avatars[friend].asset;
@@ -169,7 +175,7 @@ const localAvatar='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP////
   await noImage(t.screen.locator('.social-header-avatar'),'stopped sharing: the open thread header returns to initials');
   await noImage(t.screen.locator('.social-bubble-avatar').first(),'stopped sharing: the incoming bubble returns to initials');
   // 6. Revocation: shared again, then the friendship ends while the thread is open.
-  await share.locator('input[type=file]').setInputFiles({name:'rowan.gif',mimeType:'image/gif',buffer:anim});
+  await rowan.p.locator('#avup').setInputFiles({name:'rowan.gif',mimeType:'image/gif',buffer:anim});
   await share.getByRole('button',{name:'Share with friends',exact:true}).tap();
   await share.getByText('Shared with friends. Only your friends can see it.',{exact:true}).waitFor();
   t=await openThread(mira);
@@ -178,7 +184,7 @@ const localAvatar='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP////
   await noImage(t.screen.locator('.social-bubble-avatar').first(),'revoked: the incoming bubble returns to initials');
   // Control for the header and bubble: a one-frame GIF shared and seen in the open thread measures exactly one frame.
   revoked=false;
-  await share.locator('input[type=file]').setInputFiles({name:'flat.gif',mimeType:'image/gif',buffer:blinking({edge:96,frames:1})});
+  await rowan.p.locator('#avup').setInputFiles({name:'flat.gif',mimeType:'image/gif',buffer:blinking({edge:96,frames:1})});
   await share.getByRole('button',{name:'Share with friends',exact:true}).tap();
   await share.getByText('Shared with friends. Only your friends can see it.',{exact:true}).waitFor();
   t=await openThread(mira);

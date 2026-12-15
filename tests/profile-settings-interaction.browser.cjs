@@ -17,7 +17,7 @@ const wk=process.argv[2]==="webkit";
     await ctx.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
     await ctx.route("**/installed-social/auth/bootstrap.mjs?*",route=>route.fulfill({contentType:"text/javascript",body:`
      // Same active module and version used by friends-conversation.mjs.
-     import {observeAccountProfile} from '../installed-ui/profile-account-avatar.mjs?v=profile-polish1-save-draft1';
+     import {observeAccountProfile} from '../installed-ui/profile-account-avatar.mjs?v=profile-polish1-save-draft1-photo-editor2';
      let owner={relationship:'self',id:'45454545-4545-4545-8545-454545454545',display_name:'Test owner',bio:'',handle:'test_owner',discoverable:false,accepts_requests:true};
      window.profileQA={attempts:0,writes:0,reads:0,reject:false,owner};
      const state={state:'signed-in',generation:1,handle:owner.handle,discoverable:false};
