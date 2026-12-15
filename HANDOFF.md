@@ -1,3 +1,7 @@
+## Align matched release captions and remove the grouped Preview fill
+
+Local follow-up to #520 based on the exact #522 Pages squash. Matched-release Grid reuses caption tracks and a separate price row. Grouped previews paint on the existing page instead of a separate rectangle behind incomplete rows; wrapping, spacing, artwork, exact pricing/printing and all List layouts remain. Scoped mobile fixtures and same-profile installed rollback are separate release evidence. Do not promote before the prior exact canonical Pages readback.
+
 ## Restore the compact card-detail reminder beside its release date
 
 Local candidate based on exact Pages `c1a0ab06cd7e02f0ba3f79f49fe8628e56f4db1e`. The existing reminder and official release date/source now share a compact row above price rather than inside the scrollable actions area below it. The action retains its 44px minimum, exact preview identity and save confirmation. If exact-print hydration redraws the same reminder, it retains keyboard focus; a different/unsupported printing cannot inherit that focus. No grid bells or fullscreen viewer changes. The release fixture exercises price hydration, exact collector number, failed save, keyboard activation and fullscreen return. No production promotion implied.

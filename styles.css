@@ -3348,7 +3348,7 @@ input[type=search]::-webkit-search-decoration{display:none}
     .directory-results.directory-grid,
     .sheet.picker .pk-grid,
     .swap-card .duel){
-  background-color:var(--ec-card-browse-surface);
+  background-color:var(--ec-card-grid-fill,var(--ec-card-browse-surface));
   column-gap:var(--ec-card-browse-gap-inline);
   row-gap:var(--ec-card-browse-gap-block);
 }
@@ -4800,20 +4800,25 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   #dock .cap.tabs :is(a,button)[aria-current="page"] .ec-icon{color:Highlight}
 }
 
-/* Shared Directory tile captions. Only the grouped previews opt into the
-   aligned layout; lists and price-led tiles preserve their own density. */
+/* Grouped previews and matched-release grids share aligned caption tracks.
+   Other Directory grids and list layouts keep their existing density. */
 .directory-card-edition{display:grid;min-width:0;max-width:100%}
+/* The expansion heading already separates groups. Unfilled columns in a
+   partial reveal row stay on the underlying feed, not a solid rectangle. */
+.magic-preview-group>.directory-grid[data-release-group=previews]{
+  --ec-card-grid-fill:transparent;
+}
 @supports(grid-template-rows:subgrid){
   .magic-screen .magic-preview-results.directory-caption-grid{--ec-card-grid-row-gap:0px}
   .magic-screen .magic-preview-results.directory-caption-grid>.fitem-row{
-    display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span 5;gap:0;
+    display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span var(--ec-caption-last-track,5);gap:0;
   }
   .directory-caption-grid>.fitem-row::after{
-    content:"";grid-column:1;grid-row:5;block-size:var(--ec-card-grid-gap);pointer-events:none;
+    content:"";grid-column:1;grid-row:var(--ec-caption-last-track,5);block-size:var(--ec-card-grid-gap);pointer-events:none;
   }
   .magic-screen .magic-preview-results.directory-caption-grid>.fitem-row>.directory-card{
     display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;
-    grid-row:1 / 5;grid-column:1;gap:0;align-items:start;
+    grid-row:1 / var(--ec-caption-last-track,5);grid-column:1;gap:0;align-items:start;
   }
   .directory-caption-grid .directory-card-art{grid-row:1}
   .directory-caption-grid .directory-card-name{
@@ -4824,6 +4829,8 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   }
   .directory-caption-grid .directory-card-edition{grid-row:3;margin-block-start:3px}
   .directory-caption-grid .card-fit-line{grid-row:4;margin-block-start:3px}
+  .directory-priced-caption-grid{--ec-caption-last-track:6}
+  .directory-priced-caption-grid .directory-price{grid-row:5;margin-block-start:3px}
 }
 
 /* Keep the existing open category rail and 44px actions as categories grow. */

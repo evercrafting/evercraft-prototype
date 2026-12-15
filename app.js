@@ -13331,8 +13331,8 @@ function eu(route){
       const more=!route&&page.more?magicFeedMore("releases","See all releases that fit your decks"):"";
       output+='<section class="magic-lower-feed magic-fit-releases"><div class="magic-preview-heading"><h2 class="vh2">New Cards for Your Decks</h2>'+
         more+(route?magicReleaseLayoutSwitch(list,"Matched card"):"")+'</div>'+
-        (page.rows.length?'<ul class="directory-results magic-preview-results '+(list?"directory-list":"directory-grid")+'" data-release-group="releases">'+
-          page.rows.map((card,index)=>directoryCard(card,list,De(card,decks),index,null,false,{magicMatch:true})).join("")+'</ul>':
+        (page.rows.length?'<ul class="directory-results magic-preview-results '+(list?"directory-list":"directory-grid directory-caption-grid directory-priced-caption-grid")+'" data-release-group="releases">'+
+          page.rows.map((card,index)=>directoryCard(card,list,De(card,decks),index,null,false,{magicMatch:true,alignCaptions:!list})).join("")+'</ul>':
           '<p class="empty">No recent matches for your analyzed decks.</p>')+'</section>';
     }
     if(route)output+=magicFeedPager(page);
