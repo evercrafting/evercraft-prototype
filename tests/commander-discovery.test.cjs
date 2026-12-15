@@ -8,7 +8,7 @@ const env={Fs:c=>c.pairing||null,releaseDay:v=>Date.parse(v),todayReleaseDay:()=
 vm.createContext(env);
 const before=(start,end)=>js.slice(js.indexOf(start),js.indexOf(end,js.indexOf(start)));
 vm.runInContext(before("function we(e)", "function er(e)")+before("function yt(e)", "function ea(e)")+block,env);
-const basic={n:"Commander Example",s:"commander-example",oid:"oracle-example",legal:"legal",tl:"Legendary Creature — Human",ot:"Whenever it attacks, draw a card."};
+const basic={n:"Commander Example",s:"commander-example",oid:"oracle-example",legal:"legal",tl:"Legendary Creature — Human",mv:3,ot:"Whenever this creature attacks, draw a card. Ward {2}."};
 const context={used:new Set(),mainboard:new Set(),themes:new Set(["Combat"])};
 test("affirmative format legality is required but does not itself grant commander eligibility",()=>{
   assert.equal(env.commanderEligibility(basic),"solo");
@@ -47,11 +47,10 @@ test("A generic shared creature type or removal target isn't commander affinity"
   const ctx={...context,colors:new Set(["B"]),tribes:new Set(["Zombie","Human"])};
   assert.deepEqual(Array.from(env.commanderTags(subtype)),[]);
   assert.deepEqual(Array.from(env.commanderTribeTerms(subtype)),[]);
-  const ranked=env.commanderBrowseRows([subtype,maker],{context:ctx});
-  assert.equal(ranked[0].card.n,maker.n);
-  assert.equal(ranked[0].tribe,"Zombie");
-  assert.equal(ranked[1].personalized,false);
-  assert.equal(ranked[0].playedColors,true);
+  assert.equal(env.commanderPotential(subtype).evidence.length,0);
+  assert.equal(env.commanderPotential(maker).high,false);
+  assert.equal(env.commanderPotential(maker).hidden,false);
+
 });
 test("Use legal saved commanders and current manual plans, not stale or mere Human clusters",()=>{
   Object.assign(local,{alpha:{...basic,s:"alpha",n:"Alpha",oid:"oa",ci:["B"],ot:"{T}, Sacrifice another creature: Create a 2/2 black Zombie creature token."}});
@@ -65,16 +64,15 @@ test("Use legal saved commanders and current manual plans, not stale or mere Hum
   assert(env.commanderDeckContext().themes.has("Artifacts"));
   env.h.decks={};for(const key of Object.keys(local))delete local[key];
 });
-test("One stable proactive lead can surface a genuinely different evidenced plan",()=>{
-  for(const [card,ot] of [["a","Create a Treasure token."],["b","Create two Zombie creature tokens."],["c","Create a Food token."],["d","Whenever you cast an artifact spell, draw a card."]]){
-    local[card]={...basic,n:card,s:card,oid:card,ci:card==="d"?["U"]:["B"],ot};
+test("High Potential has stable Oracle-ranked Home leads independent of deck similarity",()=>{
+  for(const card of ["a","b","c","d"]){
+    local[card]={...basic,n:card,s:card,oid:card,ci:card==="d"?["U"]:["B"]};
   }
-  const ctx={used:new Set(),mainboard:new Set(),themes:new Set(["Tokens"]),colors:new Set(["B"]),tribes:new Set()};
-  const lead=env.commanderForYouLead(ctx);
-  assert.deepEqual(Array.from(lead,r=>r.card.n),["a","b","d"]);
+  const lead=env.commanderForYouLead(context);
+  assert.deepEqual(Array.from(lead,r=>r.card.n),["a","b","c"]);
   const remote={...local.a,n:"Alternate printing",sid:"remote"};
-  const merged=env.commanderForYouBrowse(env.commanderBrowseRows([remote,local.c],{context:ctx}),ctx);
-  assert.deepEqual(Array.from(merged,r=>r.card.n),["a","b","d","c"]);
+  const merged=env.commanderForYouBrowse(env.commanderBrowseRows([remote,local.d],{context}),context);
+  assert.deepEqual(Array.from(merged,r=>r.card.n),["a","b","c","d"]);
   for(const key of Object.keys(local))delete local[key];
 });
 
@@ -95,20 +93,15 @@ test("A played legacy Kaalia starter is adopted even if its kind never changed",
   assert.equal(env.commanderBrowseRows([alternate],{context:env.commanderDeckContext()}).length,0);
   delete env.N.lists;delete local[kaalia.s];env.h.decks={};
 });
-test("Separate saved profiles cannot combine unrelated interests into a fake strong match",()=>{
-  const ctx={used:new Set(),mainboard:new Set(),themes:new Set(["Tokens","Sacrifice","Artifacts"]),
-    colors:new Set(["B"]), tribes:new Set(),profiles:[
-    {themes:new Set(["Tokens","Artifacts"]),tribes:new Set(),colors:"B"},
-    {themes:new Set(["Sacrifice"]),tribes:new Set(),colors:"W"}
-  ]};
-  const cards=[
-    {...basic,s:"color",n:"Color Match",oid:"oracle-color",ci:["B"],ot:"Flying"},
-    {...basic,s:"mix",n:"Cross-deck Mix",oid:"oracle-mix",ci:["B"],ot:"Sacrifice another creature: Create a 1/1 token."},
-    {...basic,s:"coherent",n:"Coherent Strategy",oid:"oracle-coherent",ci:["B"],ot:"Whenever you cast an artifact, create a 1/1 token."}
-  ];
-  const rows=env.commanderBrowseRows(cards,{context:ctx});
-  assert.deepEqual(Array.from(rows,r=>r.card.s),["coherent","mix","color"]);
-  assert.equal(rows[2].personalized,false);
+test("Hidden Gems uses supported narrow mechanics, not rarity, lower cost or arbitrary similarity",()=>{
+  const niche={...basic,n:"Niche",s:"niche",oid:"niche",mv:6,rarity:"mythic",ot:"Whenever you sacrifice a creature, add {B}. Flying."};
+  const tourist={...basic,n:"Tourist",s:"tourist",oid:"tourist",rarity:"uncommon",ot:"Each opponent draws a card. Flying."};
+  const preview={...niche,n:"Niche preview",s:"g-preview",oid:"g-preview",preview:true,relState:"confirmed",released:"2027-04-09"};
+  assert.equal(env.commanderPotential(niche).hidden,true);
+  assert.equal(env.commanderPotential(tourist).evidence.length,0);
+  assert.deepEqual(Array.from(env.commanderBrowseRows([basic,niche,tourist,preview],{context,sort:"hidden-gems"}),r=>r.card.n),["Niche"]);
+  assert.deepEqual(Array.from(env.commanderBrowseRows([basic,niche,tourist,preview],{context}),r=>r.card.n),[basic.n]);
+  assert.equal(env.commanderBrowseRows([tourist],{context,sort:"all",excludeUsed:false}).length,1);
 });
 test("Explicit dismissal is Oracle scoped and never changes direct lookup",()=>{
   env.h.prefs={commanderDismissals:["oracle:"+basic.oid]};

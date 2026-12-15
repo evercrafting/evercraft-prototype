@@ -6,6 +6,7 @@ const make=(name,type,legal,oracle,id,oracle_text="")=>({name,id,oracle_id:oracl
   legalities:{commander:legal},set:"clb",collector_number:"1",released_at:"2025-01-01",finishes:["nonfoil"],prices:{usd:"2.00"},lang:"en",rarity:"rare",
   scryfall_uri:"https://scryfall.com/card/clb/1/"+name.toLowerCase().replace(/[^a-z]+/g,"-")});
 const draws=[
+  make("Fixture Relickeeper","Legendary Creature — Human Scout","legal","77777777-7777-4777-8777-777777777771","77777777-7777-4777-8777-777777777772","Whenever you sacrifice a creature, add {W}. Flying."),
   make("Test Scout","Legendary Creature — Human Scout","legal","11111111-1111-4111-8111-111111111111","11111111-1111-4111-8111-111111111112","Whenever this creature attacks, draw a card."),
   make("Test Scout Alternate","Legendary Creature — Human Scout","legal","11111111-1111-4111-8111-111111111111","11111111-1111-4111-8111-111111111113"),
   make("Test Background","Legendary Enchantment — Background","legal","22222222-2222-4222-8222-222222222221","22222222-2222-4222-8222-222222222222"),
@@ -66,6 +67,9 @@ async function verify(base,engine,width){
     const coldStart=performance.now();
     await home.getByRole("link",{name:"Explore Commanders",exact:false}).tap();
     await page.waitForURL(url=>url.hash==="#/cards/commanders?view=for-you");
+    assert.equal(await page.getByRole("button",{name:"Popular",exact:true}).count(),0);
+    assert.equal(await page.getByRole("button",{name:"Trending",exact:true}).count(),0);
+    await page.getByRole("button",{name:"Hidden Gems",exact:true}).waitFor();
     const search=page.getByRole("searchbox",{name:"Find a commander"});
     await search.waitFor();
     await page.locator(".commander-cards [data-key]").first().waitFor();
@@ -77,15 +81,21 @@ async function verify(base,engine,width){
     const hiddenKey=await hide.getAttribute("data-key");
     await hide.tap();
     const feedback=page.locator(".cdsheet");
-    await feedback.getByRole("button",{name:"Hide from For You",exact:true}).tap();
-    await feedback.getByRole("button",{name:"Show in For You again",exact:true}).waitFor();
+    await feedback.getByRole("button",{name:"Hide from discovery",exact:true}).tap();
+    await feedback.getByRole("button",{name:"Show in discovery again",exact:true}).waitFor();
     assert.equal(await page.locator('.commander-cards [data-key="'+hiddenKey+'"]').count(),0);
-    await feedback.getByRole("button",{name:"Show in For You again",exact:true}).tap();
-    await feedback.getByRole("button",{name:"Hide from For You",exact:true}).waitFor();
+    await feedback.getByRole("button",{name:"Show in discovery again",exact:true}).tap();
+    await feedback.getByRole("button",{name:"Hide from discovery",exact:true}).waitFor();
     await feedback.getByRole("button",{name:"Close card detail",exact:true}).tap();
     await feedback.waitFor({state:"detached"});
     assert.equal(await page.locator('.commander-cards [data-key="'+hiddenKey+'"]').count(),1);
 
+    await page.getByRole("button",{name:"Hidden Gems",exact:true}).tap();
+    await page.locator(".commander-results").getByRole("heading",{name:"Hidden Gems",exact:true}).waitFor();
+    await page.locator(".commander-cards").getByText("Fixture Relickeeper",{exact:true}).waitFor();
+    assert.equal(await page.locator(".commander-cards").getByText("Kaalia of the Vast",{exact:true}).count(),0);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+    await page.getByRole("button",{name:"High Potential",exact:true}).tap();
     await search.fill("Kaalia of the Vast");
     const kaalia=page.locator('.commander-cards [data-key="e71c8c39-3fbb-4a42-9cf6-b3224f5a56fc"] img');
     await kaalia.waitFor();
@@ -140,9 +150,10 @@ async function verify(base,engine,width){
     if(process.env.EVERCRAFT_COMMANDER_SHOTS)await page.screenshot({path:process.env.EVERCRAFT_COMMANDER_SHOTS+"/"+engine.name()+"-"+width+".png"});
     await page.getByRole("navigation",{name:"Discovery mode"}).getByRole("link",{name:"Cards",exact:true}).tap();
     await page.getByRole("searchbox",{name:"Find your next card"}).waitFor();
-    await page.goBack();
+    await page.getByRole("navigation",{name:"Discovery mode"}).getByRole("link",{name:"Commanders",exact:true}).tap();
     await search.waitFor();
-    assert.equal(await search.inputValue(),"Test");
+    // A discovery mode switch is ephemeral; restore meaningful routes in the route-visits suite.
+    await search.fill("Test");
     await search.fill("Ghoulcaller Gisa");
     await page.locator(".commander-cards .directory-card").getByText("Ghoulcaller Gisa",{exact:true}).waitFor();
     await search.fill("Page");
@@ -184,6 +195,7 @@ async function verify(base,engine,width){
     const warmStart=performance.now();
     await home.getByRole("link",{name:"Explore Commanders",exact:false}).tap();
     await page.locator(".commander-cards [data-key]").first().waitFor();
+    assert.equal(await page.getByRole("button",{name:"Advanced filters, 1 active",exact:true}).count(),0,"Home discovery clears a stale Preview-only commander filter");
     const warmMs=Math.round(performance.now()-warmStart);
     console.log(engine.name(),width,"Home→first rendered Commander tile:",coldMs+"ms cold / "+warmMs+"ms warm on local controlled fixture");
     assert.deepEqual(errors,[]);
