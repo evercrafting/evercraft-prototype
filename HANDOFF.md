@@ -1,3 +1,7 @@
+## Use the requested exact Lucide navigation and guide icons
+
+Local candidate based on exact Pages #524. Home uses Castle; Commander Brackets Guide uses Chart No Axes Column Increasing; How EverCraft Score Works uses Gauge. Use exact upstream paths inside the shared 24-unit outline registry. Literal Layers elsewhere, all other icons, color/selection and hit areas remain intact. No production promotion implied.
+
 ## Keep list-row dividers and padding out of the New Printings grid
 
 Based on exact #523 Pages squash `13be98fccee41506949d256f3659fefe434b2020`. New Releases → New Printings Grid uses only shared gutters, no longer inheriting the generic list row’s 5px padding above/below and its 1px divider. Exact art, printing, price, finish, full title and existing List/Directory controls remain. Virtual mobile fixtures check normal entry, larger text, a partial row and exact viewer behavior. No release implied.
