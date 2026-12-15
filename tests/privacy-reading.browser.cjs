@@ -9,7 +9,7 @@ const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8936/";
         const page = await browser.newPage({ viewport: { width, height: 800 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, serviceWorkers: "block" });
         await page.route(url => url.origin !== new URL(base).origin, route => route.abort());
         await page.goto(base + "privacy.html#artwork-credits");
-        await page.getByRole("heading", { name: "Legal & artwork credits", exact: true }).waitFor();
+        await page.getByRole("heading", { name: "Legal & Credits", exact: true }).waitFor();
         assert.equal(await page.getByRole("link", { name: "Fan Content Policy" }).getAttribute("href"), "https://company.wizards.com/en/legal/fancontentpolicy");
         assert.equal(await page.getByRole("link", { name: /^Privacy for your EverCraft account/ }).getAttribute("href"), "https://evercraft.evercraft-app.workers.dev/privacy");
         const back = page.getByRole("link", { name: "Back to Settings" });

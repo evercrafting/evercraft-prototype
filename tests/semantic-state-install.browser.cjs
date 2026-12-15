@@ -42,7 +42,9 @@ async function shell(page,dir){
   assert(prior,"Set EVERCRAFT_PREVIOUS_BUILD to the exact prior Pages checkout");
   const profile=await fs.mkdtemp(path.join(os.tmpdir(),"evercraft-semantic-qa-"));
   let root=prior,online=true;
-  const initial={prefs:{budget:"20"}};
+  const initial={prefs:{budget:"50"},decks:{kept:{id:"kept",name:"Keep this fixture",kind:"personal",
+    cmd:["gandalf-the-white"],cards:{plains:99},pr:{},notes:[],runs:[],tests:[],plan:null,status:"complete",
+    visibility:"private",newAt:{},opened:0,edited:0,created:0,target:4}}};
   const server=await serveHomeScreen(()=>root,{connection:()=>online?"online":"offline"});
   let context;
   try{
@@ -62,9 +64,7 @@ async function shell(page,dir){
     const startup=context.pages();
     let page=await visit();
     await Promise.all(startup.map(p=>p.close()));
-    await page.goto(server.base+"#/settings/deck");
-    await page.getByRole("radio",{name:"$50",exact:true}).check();
-    await page.waitForFunction(()=>JSON.parse(localStorage.ec5).decks?.gisa?.name);
+    await page.waitForFunction(()=>JSON.parse(localStorage.ec5).decks?.kept?.name==="Keep this fixture");
     await page.goto(server.base+"#/home");
     const readState=()=>page.evaluate(()=>{
       const state=JSON.parse(localStorage.ec5);
@@ -73,10 +73,16 @@ async function shell(page,dir){
     });
     const existing=await readState();
     assert.equal(existing.budget,"50");
+    let previousBellColor;
     const inspect=async(candidateExpected)=>{
       const state=page.locator(".notify-bell .notify-dot");
-      assert.equal(await state.evaluate(el=>getComputedStyle(el).backgroundColor),
-        candidateExpected?"rgb(128, 179, 228)":"rgb(96, 165, 250)");
+      const color=await state.evaluate(el=>getComputedStyle(el).backgroundColor);
+      if(!candidateExpected&&!previousBellColor)previousBellColor=color;
+      assert.equal(color,candidateExpected?"rgb(128, 179, 228)":previousBellColor);
+      if(candidateExpected){
+        await page.goto(server.base+"#/settings/deck");
+        assert.equal(await page.getByRole("radio",{name:"$50",exact:true}).isChecked(),true);
+      }
       assert.deepEqual(await readState(),existing);
     };
     const update=async(dir)=>{

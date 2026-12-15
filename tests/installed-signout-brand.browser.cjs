@@ -18,7 +18,7 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
     function watch(){
       const form=document.querySelector('.signin'),button=form?.querySelector('[data-verified-auth]');
       if(form?.getClientRects().length&&button?.getClientRects().length&&
-         !form.querySelector('svg.si-logo use[href="#evercraft-signin-art"]'))window.visibleSignInMissingMark.push(location.hash);
+         !form.querySelector('.ec-signin-brand[aria-label="EverCraft"] img[src$="evercraft-wordmark-ivory.svg"]'))window.visibleSignInMissingMark.push(location.hash);
       requestAnimationFrame(watch);
     }
     requestAnimationFrame(watch);
@@ -58,6 +58,7 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    const page=await context.newPage();page.setDefaultTimeout(16000);
    await page.goto(pageURL+'#/home',{waitUntil:'commit'});
    await page.waitForFunction(()=>window.EvercraftAccount?.snapshot().state==='signed-in');
+   await page.waitForFunction(()=>document.querySelector('#home-greeting-name')?.textContent==='Test player');
    const saved=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gandalf);
    await page.locator('[data-a=drawer]').first().click();
    await page.getByRole('button',{name:/^sign out$/i}).click();
@@ -69,7 +70,15 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    assert.match(await google.evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/data:image\/png;base64,/);
    assert.equal(await discord.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(88, 101, 242)');
    assert.match(await discord.evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/data:image\/svg\+xml;base64,/);
-   await page.waitForFunction(()=>document.querySelector('.signin svg.si-logo use')?.getAttribute('href')==='#evercraft-signin-art');
+   const mark=page.locator('.signin .ec-signin-brand[role="img"][aria-label="EverCraft"]');
+   const artwork=mark.locator('img');
+   assert.equal(await artwork.count(),2);
+   for(const [i,filename] of ['evercraft-icon-small-red.svg','evercraft-wordmark-ivory.svg'].entries()){
+    assert.equal(await artwork.nth(i).evaluate(async img=>{
+     await img.decode();
+     return img.naturalWidth>0?new URL(img.currentSrc).pathname.split('/').at(-1):'';
+    }),filename);
+   }
    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gandalf),saved);
    assert.deepEqual(await page.evaluate(()=>window.visibleSignInMissingMark),[]);
@@ -92,6 +101,7 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    assert.deepEqual(await page.evaluate(()=>window.visibleSignInMissingMark),[]);
    await page.locator('.home-masthead').waitFor();
    assert.equal(await page.evaluate(()=>window.EvercraftAccount.snapshot().state),'signed-out');
+   assert.equal(await page.locator('#home-greeting-name').textContent(),'');
    const library=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).decks);
    const before=await library();
    // Simulate a successful provider return. No provider credentials or real account.

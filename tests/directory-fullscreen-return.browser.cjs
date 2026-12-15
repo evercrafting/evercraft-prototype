@@ -44,6 +44,12 @@ const cards=[
   await tile.tap();
   await detail.getByRole("heading",{name:cards[0][0],exact:true}).waitFor();
   assert.match(await detail.locator("#cdset").innerText(),/399/);
+  const factsLayout=()=>detail.locator(".cd-meta").evaluate(panel=>{
+    const base=panel.getBoundingClientRect();
+    return [base.width,base.height,...[".card-detail-name-row",".cd-legal-group",".cd-price",
+     ".cd-detail-extras",".card-preview-face-slot"].map(s=>panel.querySelector(s).getBoundingClientRect().top-base.top)].map(Math.round);
+  });
+  const initialLayout=await factsLayout();
   async function open(){await detail.getByRole("button",{name:"View full screen"}).tap();await dialog.waitFor();await page.waitForFunction(()=>document.querySelector(".lb.in:not(.is-shared-moving) .lb-img")?.naturalWidth>0);}
   async function select(index,back=false){
     await page.keyboard.press(back?"ArrowLeft":"ArrowRight");
@@ -53,6 +59,7 @@ const cards=[
   async function checkCard(index,back=false){
     await dialog.waitFor({state:"detached"});
     const name=await detail.locator(".cd-meta h3").innerText();
+    assert.deepEqual(await factsLayout(),initialLayout,"fixed summary lanes even when pricing or Flip changes");
     assert.equal(name,cards[index][0],"Minimize must return to the last eligible exact fullscreen card");
     assert.match(await detail.locator("#cdset").innerText(),new RegExp(cards[index][1]+" #"+cards[index][2]));
     assert.match(await detail.locator("#cdimg img").getAttribute("src"),new RegExp(cards[index][3]));

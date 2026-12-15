@@ -164,11 +164,18 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
         skin:[painted.backgroundColor,painted.borderColor,painted.borderWidth,painted.borderRadius,
           getComputedStyle(field,"::placeholder").color],
         outline:getComputedStyle(wrap).outlineStyle,focus:getComputedStyle(wrap).outlineColor,
-        width:box.width,height:box.height,matchedIcon:!icon||Math.abs((box.top+box.height/2)-(icon.top+icon.height/2))<1};
+        innerBorder:getComputedStyle(field).borderTopWidth,innerFill:getComputedStyle(field).backgroundColor,
+        innerRing:getComputedStyle(field).outlineStyle,width:box.width,height:box.height,matchedIcon:!icon||Math.abs((box.top+box.height/2)-(icon.top+icon.height/2))<1};
     },ownBorder);
+    function checkSurface(style){
+      if(!ownBorder)assert.deepEqual([style.innerBorder,style.innerFill,style.innerRing],
+        ['0px','rgba(0, 0, 0, 0)','none'],'Only the wrapper should paint search chrome');
+    }
     const before=await searchChrome();
+    checkSurface(before);
     await input.tap();
     const after=await searchChrome();
+    checkSurface(after);
     assert(after.active&&after.matchedIcon,"A tap activates the actual centered Social input");
     assert.equal(after.font,"16px");
     assert.equal(after.outline,"none");
@@ -178,6 +185,7 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Tab");
     const keyboard=await searchChrome();
+    checkSurface(keyboard);
     assert(keyboard.active&&keyboard.outline==="solid"&&keyboard.focus==="rgb(142, 194, 230)","Social keeps the shared keyboard navigation ring: "+JSON.stringify(keyboard));
   }
   await screen.getByRole('heading',{name:/Your friends/}).waitFor();
@@ -208,6 +216,10 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
     const filter=screen.getByRole('searchbox',{name:'Search conversations'});
     await assertSearchField(filter);
     await filter.fill('friend 24');
+    await filter.tap();
+    await page.keyboard.press('Enter');
+    assert.equal(await filter.inputValue(),'friend 24');
+    assert(await filter.evaluate(field=>field!==document.activeElement));
     assert.equal(await screen.locator('[data-social-peer]').count(),1);
     assert.equal(calls.filter(x=>x.action==='friends.change'||x.action==='messages.send').length,0);
     assert.equal(await stored(),deck);
@@ -359,8 +371,8 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
     assert.equal(dims.listColor,'rgb(41, 42, 50)');
     assert.equal(dims.clip,false);
   }
-  await checkRequestDensity('accept','rgb(0, 131, 67)');
-  await checkRequestDensity('decline','rgb(65, 67, 75)');
+  await checkRequestDensity('accept','rgb(239, 239, 241)');
+  await checkRequestDensity('decline','rgb(65, 65, 67)');
 
   assert.equal(await screen.getByRole('heading',{name:/Your friends/}).count(),0);
   const receivedTab=screen.getByRole('tab',{name:'Received',exact:true});
@@ -371,7 +383,7 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   await sentTab.click();
   await screen.getByRole('button',{name:'Fixture sent friend',exact:true}).waitFor();
   assert.equal(await screen.getByRole('button',{name:'Accept Fixture incoming friend',exact:true}).count(),0);
-  await checkRequestDensity('cancel','rgb(65, 67, 75)');
+  await checkRequestDensity('cancel','rgb(65, 65, 67)');
   await screen.getByRole('button',{name:'Cancel request Fixture sent friend',exact:true}).click();
   await screen.getByText('No pending sent requests.',{exact:true}).waitFor();
   assert.equal(await sentTab.getAttribute('aria-selected'),'true');
@@ -458,6 +470,9 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   assert.equal(await send.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
   assert.equal(await send.evaluate(el=>el.matches(':focus-visible')),true);
   assert.equal(await send.evaluate(el=>getComputedStyle(el.closest('.social-composer')).borderTopWidth),'0px');
+  await send.press('x');
+  assert.equal(await send.evaluate(el=>getComputedStyle(el.closest('.social-composer')).outlineStyle),'none');
+  await send.press('Backspace');
   await page.keyboard.press('ArrowLeft');
   assert.equal(await send.evaluate(el=>getComputedStyle(el.closest('.social-composer')).outlineStyle),'solid');
   await page.goBack();
@@ -528,7 +543,8 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   const originalBubble=await committed.elementHandle();
   assert.equal(await screen.locator('.social-header-avatar').textContent(),'FF');
   assert((await screen.locator('.social-header-inner').boundingBox()).height<=57);
-  assert.equal(await screen.locator('.social-thread li[data-sender=self] .social-self-bubble img').count(),1);
+  assert.equal(await screen.locator('.social-thread li[data-sender=self] .social-self-bubble img').count(),0);
+  assert.equal(await screen.locator('.chat-settings .chat-owner img').count(),1);
   assert(await screen.locator('.social-thread li[data-sender=self] .social-message-bubble').last().evaluate(bubble=>{
    const edge=bubble.closest('.social-thread').getBoundingClientRect().right;
    return edge-bubble.getBoundingClientRect().right<4;
@@ -545,13 +561,19 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   await send.focus();
   const dock=screen.locator('.chat-dock');
   const bottom=await dock.boundingBox();
+  // A touch release can keep coasting beyond a fixed delay on a slow runner.
+  // Finish the kinetic scroll before testing the separate stationary reader.
+  await box.evaluate(el=>{
+    window.historyDragFinished=false;
+    el.addEventListener('scrollend',()=>{window.historyDragFinished=true;},{once:true});
+  });
   const drag=await ctx.newCDPSession(page);
   await drag.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:150,y:210}]});
   for(let y=232;y<330;y+=22)await drag.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:150,y}]});
   await drag.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await drag.detach();
   await page.waitForFunction(()=>document.activeElement.tagName!=='TEXTAREA');
-  await page.waitForTimeout(550);
+  await page.waitForFunction(()=>window.historyDragFinished,null,{timeout:5000});
   assert.equal((await dock.boundingBox()).y,bottom.y);
   assert.equal(await screen.locator('.chat-actions[open]').count(),0);
   const reading=await box.evaluate(e=>{e.scrollTop=Math.round((e.scrollHeight-e.clientHeight)*.26);return e.scrollTop});
@@ -559,7 +581,8 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   arriving.push({id:id(932),sender:peers[23].id,body:'Reply while reading history',sent_at:new Date(time+180000).toISOString()});
   const jump=screen.getByRole('button',{name:'1 new message ↓'});
   await jump.waitFor({timeout:12000});
-  assert(Math.abs(await box.evaluate(e=>e.scrollTop)-reading)<=3);
+  const afterArrival=await box.evaluate(e=>e.scrollTop);
+  assert(Math.abs(afterArrival-reading)<=3,'incoming reply moved reading position from '+reading+' to '+afterArrival);
   await jump.click();
   await jump.waitFor({state:'hidden'});
   assert.equal(await send.inputValue(),'I am still typing this');
@@ -573,7 +596,15 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
    const box=document.querySelector('#staging-friends .social-scrollbox');
    const target=[...box.querySelectorAll('[data-social-peer]')].find(e=>e.querySelector('strong')?.textContent==='Fixture friend 24');
    return target && !box.querySelector('.account-body[aria-busy]') && Math.abs(box.scrollTop-y)<=2 && Math.abs(target.getBoundingClientRect().top-box.getBoundingClientRect().top-rowOffset)<=2;
-  },{y,rowOffset});
+  },{y,rowOffset}).catch(async error=>{
+    const current=await target.evaluate(e=>{
+      const box=e.closest('.social-scrollbox');
+      return {scroll:box.scrollTop,offset:e.getBoundingClientRect().top-box.getBoundingClientRect().top,
+        busy:!!box.querySelector('.account-body[aria-busy]'),height:box.clientHeight};
+    });
+    console.error('Inbox restoration',{y,rowOffset,current});
+    throw error;
+  });
   assert.equal(await target.evaluate(el=>el===document.activeElement),true);
   assert.deepEqual(await tabs.getByRole('button').allTextContents(),['Friends','Messages']);
   await exit.click();
@@ -664,16 +695,20 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   await page.locator('.profile-handle').getByText('@updated_profile',{exact:true}).waitFor();
   assert(calls.some(packet=>packet.action==='profile.update'&&packet.name==='Updated profile'&&packet.handle==='updated_profile'&&packet.requests===true&&packet.discoverable===false));
   await page.goto(home+'#/decks');
-  const library=page.getByRole('heading',{name:'Updated profile’s Library'});
+  const library=page.getByRole('heading',{name:'Updated profile’s Library',exact:true});
   await library.waitFor();
   assert.equal(await library.locator('.deck-library-display-name').textContent(),'Updated profile’s');
-  // The approved library header makes Library dominant, above neither the
-  // smaller possessive label nor the artwork. Wait for its existing entrance.
-  await page.waitForFunction(()=>{
-   const name=document.querySelector('.deck-library-display-name'), label=document.querySelector('.deck-library-label');
-   return name&&label&&label.getBoundingClientRect().top>=name.getBoundingClientRect().bottom-.5&&
-     parseFloat(getComputedStyle(label).fontSize)>parseFloat(getComputedStyle(name).fontSize);
+  const layout=await library.evaluate(el=>{
+   const name=el.querySelector('.deck-library-display-name'), label=el.querySelector('.deck-library-label');
+   const size=node=>parseFloat(getComputedStyle(node).fontSize);
+   return {stacked:label.getBoundingClientRect().top>=name.getBoundingClientRect().bottom,
+     title:size(label),possessive:size(name),weight:Number(getComputedStyle(label).fontWeight)};
   });
+  // #455 makes Library the primary caption and the account name its eyebrow.
+  assert.equal(layout.stacked,true);
+  assert(layout.title>=30&&layout.title<=32,JSON.stringify(layout));
+  assert(layout.possessive>=15&&layout.possessive<=16,JSON.stringify(layout));
+  assert.equal(layout.weight,680);
   await page.goto(home+'#/profile');
   await page.getByRole('link',{name:'Edit Profile'}).click();
   await username.waitFor();
