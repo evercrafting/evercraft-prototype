@@ -150,6 +150,20 @@ export function emojiPicker(host,signal){
     if(target)target.focus();
     else if(e.key==='ArrowUp')search.focus();
   }
+  const choices=new WeakMap();
+  let searching=false;
+  function cell(parent,row){
+    const choice=button(parent,'',row[1],()=>{
+      const symbol=toned(row);
+      if(!choose||choose(symbol)===false){label.textContent='Message is full';return;}
+      remember(symbol);sheet.close();
+    });
+    choice.tabIndex=-1;
+    choices.set(choice,row);
+    paint(choice,row);
+    if(row[2])variants.set(choice,row);
+    return choice;
+  }
   function draw(){
     const {groups,entries,index,terms}=catalog;
     const q=search.value.trim().toLowerCase();
@@ -162,33 +176,48 @@ export function emojiPicker(host,signal){
       selected?groups[names[selected]]:entries;
     // Recents occupy the first few cells. Keep the complete library in the same scroll surface.
     const home=!selected&&!q;
-    syncTone();variants.clear();
-    label.textContent=q?(rows.length?'Search results':'No emojis found'):names[selected];
-    if(home)label.textContent=recent.length?'Recent':'All emojis';
-    for(const [i,tab] of [...tabs.children].entries())tab.setAttribute('aria-pressed',String(!q&&i===selected));
-    grid.replaceChildren();grid.scrollTop=0;
-    function cell(parent,row){
-      const choice=button(parent,'',row[1],()=>{
-        const symbol=toned(row);
-        if(!choose||choose(symbol)===false){label.textContent='Message is full';return;}
-        remember(symbol);sheet.close();
-      });
-      choice.tabIndex=-1;
-      paint(choice,row);
-      if(row[2])variants.set(choice,row);
-    }
+    if(!searching||!q)syncTone();
+    variants.clear();
+    const title=q?(rows.length?'Search results':'No emojis found'):
+      home&&!recent.length?'All emojis':names[selected];
+    if(label.textContent!==title)label.textContent=title;
+    if(!searching||!q)for(const [i,tab] of [...tabs.children].entries())tab.setAttribute('aria-pressed',String(!q&&i===selected));
+    // Search results keep catalog order. Retain matching buttons when
+    // refining or broadening a query, including the exact pasted tone.
+    const pageSize=84;
+    let offset=0;
+    if(q&&searching){
+      const first=rows.slice(0,pageSize);
+      const keep=new Set(first);
+      for(const choice of [...grid.children]){
+        const row=choices.get(choice);
+        if(!keep.has(row))choice.remove();
+        else{
+          if(row[2])variants.set(choice,row);
+          if(choice.tabIndex===0)choice.tabIndex=-1;
+        }
+      }
+      const fragment=document.createDocumentFragment();
+      let next=grid.firstElementChild;
+      for(const row of first){
+        if(next&&choices.get(next)===row)next=next.nextElementSibling;
+        else grid.insertBefore(cell(fragment,row),next);
+      }
+      offset=first.length;
+    }else grid.replaceChildren();
+    searching=!!q;
     if(home&&recent.length){
       for(const row of recent)cell(grid,row);
       add(grid,'strong','emoji-all','All emojis');
     }
-    let offset=0;
     function page(){
       if(offset>=rows.length)return;
       const chunk=document.createDocumentFragment();
-      for(const row of rows.slice(offset,offset+84))cell(chunk,row);
-      offset+=84;grid.append(chunk);
+      for(const row of rows.slice(offset,offset+pageSize))cell(chunk,row);
+      offset+=pageSize;grid.append(chunk);
     }
-    page();
+    if(!offset)page();
+    grid.scrollTop=0;
     if(grid.firstElementChild)grid.firstElementChild.tabIndex=0;
     grid.onkeydown=e=>move(e,page);
     grid.onscroll=()=>{if(offset<rows.length&&grid.scrollHeight-grid.scrollTop-grid.clientHeight<180)page();};
@@ -198,7 +227,7 @@ export function emojiPicker(host,signal){
   search.spellcheck=false;
   async function open(fn){
     const token=++rev;
-    choose=fn;search.value='';showTones(false);
+    searching=false;choose=fn;search.value='';showTones(false);
     selected=0;
     sheet.showModal();
     label.textContent='Loading emojis…';

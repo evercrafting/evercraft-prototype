@@ -1,3 +1,9 @@
+## #383 and #386 — preserve matching choices while typing in emoji search
+
+EVERCRAFT_PICKER_SEARCH=1 in tests/installed-group-dm.browser.cjs checks both chats. Refining “gri” to “grinning face” in seven input events replaced the matching button and inserted 45 buttons on the old stack in both engines. The shared catalog now keeps matching buttons in order and discards results outside the new first page. No new button insertions in that sequence. Checked backspacing, empty results, exact tone, keyboard focus and clearing search on virtual Pixel 7 Chromium and iPhone 13 WebKit. Tone and keyboard checks also passed on the stack.
+
+Keep emoji-conversation.mjs identical across both candidates. The rollback guard caught a byte change when only the upper branch had the fix. No service or flag changes. Next verify native keyboard, glyphs and WebKit animation timing on hardware. Existing independent authorization, intake and protected pairing requirements remain open.
+
 ## #386 — preserve group read progress when acknowledgements lag
 
 On 39c3d61 a delayed first receipt lost further reading on Continue reading (Chromium plain and WebKit with picker). Group reads now serialize the highest contiguous visible position and defer follow-up while covered, hidden or in pin history. A new page still needs fresh reading intent. EVERCRAFT_SLOW_READ=plain or covered in installed-group-dm.browser.cjs exercises the race. Both modes on virtual Pixel 7 Chromium and iPhone 13 WebKit sent 135 then 179, never 181, with the new page still at the top. Inspected comparison frames. Overlay and access-loss checks passed, as did 60 regressions, Home Screen security and offline rollback drills.
