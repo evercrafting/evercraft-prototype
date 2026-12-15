@@ -35,8 +35,8 @@ jobs:
             if [ "$st" = none ]; then
               echo "dispatching gate for #$n at $sha (no result)"
               gh workflow run release-gate.yml -R "$R" --ref main -f pr="$n"
-            elif [ "$opted" = true ] && [ "$st" = success ] && [ "$(gh api "repos/$R/compare/$main...$sha" --jq .behind_by)" != 0 ]; then
-              echo "dispatching gate for #$n at $sha (opted in, behind main)"
+            elif [ "$opted" = true ] && [ "$st" != pending ] && [ "$(gh api "repos/$R/compare/$main...$sha" --jq .behind_by)" != 0 ]; then
+              echo "dispatching gate for #$n at $sha (opted in, behind main, prior result $st)"
               gh workflow run release-gate.yml -R "$R" --ref main -f pr="$n"
             else
               echo "#$n at $sha gate state $st"
