@@ -1616,7 +1616,7 @@ html:has(.adder){overscroll-behavior-x:none}
 .notify-bell:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
 html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
 
-.notify-dot{position:absolute;right:7px;top:6px;width:8px;height:8px;border-radius:50%;background:#60a5fa;box-shadow:0 0 0 2px var(--bg)}
+.notify-dot{position:absolute;right:7px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--ec-state-info,#80b3e4);box-shadow:0 0 0 2px var(--bg)}
 .sheet.notification-sheet{
   inset:0;
   max-width:none;
@@ -4430,17 +4430,17 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .analysis-screen #analysis-plan .composition-lands{border-top:0;text-align:left}
 .analysis-screen #analysis-plan .composition-lands .lands{font-weight:400}
 
-/* Card Directory discovery follows New in Magic's shared control material.
-   Keep these roles local to the Directory; other card-grid consumers differ. */
+/* Open Directory rails keep New in Magic’s graphite selection, not a surrounding frame. */
 .directory-page :is(.directory-discovery-modes,.directory-category-rail){
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
   min-width:0;
   gap:3px;
-  padding:3px;
-  border:var(--ec-control-stroke) solid var(--ec-glass-edge);
-  border-radius:var(--ec-control-radius);
-  background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),.76);
+  padding:4px; /* Retain the original 3px inset plus 1px frame geometry. */
+  border:0;
+  border-radius:0;
+  background:none;
+  box-shadow:none;
 }
 .directory-page .directory-category-rail{margin:0}
 .directory-page .directory-surface .directory-discovery-modes{
@@ -4545,4 +4545,330 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
     outline:1px solid Highlight;
     outline-offset:-1px;
   }
+}
+
+/* Keep the modal's opaque base present for its whole lifetime. The existing
+   gesture fades can blend the selected card tint into charcoal, not the page.
+   The only bitmap is the small precomputed illustration raster. */
+.lb,.lb.out{background:#111112;isolation:isolate}
+.lb .lb-bg{background:#141414;overflow:hidden;pointer-events:none}
+.lb-atmosphere:not([hidden]){
+  display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  transform:scale(1.22);image-rendering:auto;pointer-events:none;opacity:.27;
+}
+.lb-bg::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 72% calc(48px + var(--sat,0px)) at 50% calc(22px + var(--sat,0px)),#65656829,transparent 100%),
+    linear-gradient(180deg,#141415a3 0%,#14141500 calc(112px + var(--sat,0px)),#14141522 69%,#111112de 100%),
+    radial-gradient(ellipse 57% 66% at 50% 49%,#15151500 16%,#13131481 70%,#101011ed 100%);
+}
+.lb .lb-x,.lb .lb-flip{background:#1a1a1ce8;border-color:#ffffff25;color:#f3efe7}
+@media(prefers-reduced-transparency:reduce){.lb-atmosphere:not([hidden]){opacity:.15}}
+
+/* No filter on the foreground or live page. Haze is painted on the backdrop;
+   side darkening uses gradients rather than extra surfaces. */
+/* Add Cards uses the neutral Directory palette without a distracting header image. */
+.adder,.adder .ad-chrome,.adder .ad-res{background:#141414;color:var(--text)}
+.adder .ad-chrome,.adder .ad-res{border:0}
+.adder .ad-chrome .ec-control-glass{background:#242424;border-color:#ffffff14}
+.adder .ad-chrome .ec-control-glass::before{background:none;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.adder .ad-chrome .ad-s{border-color:#ffffff1d}
+.adder .ad-layout{display:flex;justify-content:flex-end;gap:4px;padding:0 16px}
+.adder .ad-layout button{
+  appearance:none;border:0;border-radius:9px;background:none;color:#cdcbc6;
+  min-height:44px;min-width:48px;padding:0 8px;font:inherit;font-size:.79rem;
+}
+.adder .ad-layout [aria-pressed=true]{background:#ffffff13;color:#f3efe7}
+.adder :is(.ad-layout button,.ad-result-add,.ad-inspect):focus-visible{outline:2px solid var(--chrome-accent);outline-offset:2px}
+.adder .ad-result-add,.adder .ad-feedback button{border-color:#ffffff14;background:#252525}
+.adder .ad-feedback{background:#1e1e1e}
+.adder[data-ad-layout=grid] .srl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px;margin:0;padding:0}
+.adder[data-ad-layout=grid] .ad-result{display:grid;gap:3px;padding:0;border:0;min-width:0;height:100%;align-content:start}
+.adder[data-ad-layout=grid] .ad-inspect{display:grid;gap:4px;width:100%;align-content:start}
+.adder[data-ad-layout=grid] .ad-inspect img{width:100%;border-radius:8px;background:#1a1a1a}
+.adder[data-ad-layout=grid] .ad-inspect .sr-t{min-width:0}
+.adder[data-ad-layout=grid] .ad-inspect .sr-t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.75rem}
+.adder[data-ad-layout=grid] .ad-inspect .sr-t > small:not(.ad-membership){display:none}
+.adder[data-ad-layout=grid] .ad-inspect .ad-membership,.adder[data-ad-layout=grid] .flags em{font-size:.69rem}
+.adder[data-ad-layout=grid] .ad-result-add{justify-self:end;min-width:44px}
+.picker .adder-printing-status{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.picker .adder-printing-status p{margin:0}
+.picker .adder-printing-status button{min-height:44px;flex:none}
+
+/* One set of card facts slots, sized by viewport and type size, never by the
+   current card. The carousel and its artwork still use their original bounds. */
+.viewer .v-content .v-body{overflow-anchor:none}
+.viewer .card-viewer-face-slot{
+  display:grid;place-items:center;block-size:max(50px,3.15rem);
+  padding:2px 12px;box-sizing:border-box;
+}
+.viewer .card-viewer-face-slot .v-face{margin:0;min-height:44px}
+.viewer .v-info.card-detail-panel{
+  --card-facts-inset:max(12px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  --card-facts-print:max(62px,4.25rem);
+  --card-facts-actions:max(44px,3.2rem);
+  display:grid;grid-template-columns:minmax(0,1fr);gap:5px;
+  inline-size:min(calc(100% - 2 * var(--card-facts-inset)),560px);
+  box-sizing:border-box;margin-inline:auto;
+}
+.card-detail-panel .v-h,.card-detail-panel .card-detail-name-row{
+  display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:start;gap:4px;
+}
+.card-detail-panel .card-panel-name{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  block-size:2.3em;line-height:1.15;overflow:hidden;overflow-wrap:anywhere;margin-block:0;
+}
+.card-detail-panel .card-detail-name-row h3{margin-block:0;line-height:1.15}
+.card-detail-panel.card-name-expanded .card-panel-name{display:block;block-size:auto;overflow:visible}
+.card-detail-panel .card-name-more{
+  inline-size:44px;block-size:44px;min-width:44px;min-height:44px;
+  padding:0;color:var(--chrome-accent);font-size:1.24rem;line-height:1;
+}
+.card-name-more:focus-visible,.card-panel-extras:focus-visible{
+  outline:2px solid var(--chrome-accent);outline-offset:-2px;
+}
+.viewer .card-panel-identity .tl2{
+  display:grid;grid-template-columns:minmax(0,1fr) 50%;align-items:center;block-size:1.45rem;gap:5px;overflow:hidden;
+}
+.viewer .card-panel-type{
+  min-inline-size:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
+}
+.viewer .card-panel-mana{
+  display:flex;justify-content:safe flex-end;gap:2px;min-inline-size:0;block-size:1rem;
+  overflow:hidden;white-space:nowrap;
+}
+.viewer .card-panel-mana>*{flex:none}
+.viewer .card-panel-identity .v-leg{
+  block-size:2.68em;overflow:hidden;line-height:1.32;overflow-wrap:anywhere;
+}
+.viewer .v-info.card-detail-panel .card-panel-market{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  align-items:center;block-size:max(66px,4.25rem);box-sizing:border-box;margin-block:0;
+}
+.viewer .card-panel-market .prc{
+  inline-size:100%;align-items:center;margin-inline-start:0;justify-items:end;
+}
+.viewer .card-panel-market .prc-r{max-inline-size:100%;gap:4px}
+.viewer .card-panel-market .prc-r a{flex:none}
+.viewer .card-panel-market #vprice{font-size:clamp(.92rem,5vw,1.45rem);overflow-wrap:anywhere;text-wrap:wrap}
+.viewer .card-panel-market #vprice.unav{font-size:.8125rem}
+.viewer .card-panel-market .prc>small{
+  max-inline-size:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.viewer .card-panel-quantity{min-inline-size:0;justify-self:start}
+.viewer .card-panel-quantity .stepper button{inline-size:44px;block-size:44px}
+.viewer .card-panel-quantity .stepper .n{min-inline-size:23px}
+.viewer .card-panel-printing{block-size:var(--card-facts-print);min-inline-size:0}
+.viewer .card-panel-actions{block-size:var(--card-facts-actions);min-inline-size:0}
+.viewer .card-panel-printing .card-panel-printbtn,.viewer .card-panel-actions .printbtn.rm{
+  inline-size:100%;block-size:100%;box-sizing:border-box;margin-block:0;
+}
+.viewer .card-panel-printing .card-panel-printbtn small{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+  overflow-wrap:anywhere;
+}
+.viewer .card-panel-actions .printbtn.rm>span{min-inline-size:0;overflow-wrap:anywhere}
+.viewer .card-panel-attribution{
+  display:grid;align-items:center;block-size:2.15rem;min-inline-size:0;
+}
+.viewer .card-panel-attribution .credit{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px;margin-block:0;
+}
+.viewer .card-panel-attribution .credit span{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.viewer .card-panel-extras{
+  block-size:clamp(58px,9dvh,90px);overflow:auto;overflow-anchor:none;
+  scrollbar-gutter:stable;
+}
+.viewer .card-panel-extras>.card-panel-role .why{margin-top:0}
+.viewer-readable-sheet .viewer-readable-facts{display:grid;gap:.55rem;overflow-wrap:anywhere}
+.viewer-readable-name{font-size:1.3rem;font-weight:720}
+.card-detail-panel .card-preview-face-slot{display:grid;align-items:center;block-size:max(52px,3.3rem)}
+.card-detail-panel .card-preview-face-slot .preview-face{margin-block:0}
+.lb .lb-flip.card-face-control{top:auto;bottom:calc(12px + var(--sab))}
+.lb .lb-status:not([hidden]){bottom:calc(66px + var(--sab))}
+
+/* Discovery, releases, add/search and scanner use one existing detail sheet.
+   Buying, release notes and variable actions get a separate reading space. */
+.cdsheet #cdimg{aspect-ratio:488 / 680}
+.cdsheet #cdimg:not(:has(img)){display:grid;place-items:center}
+.cdsheet .cd-meta.card-detail-panel .tl2{
+  block-size:2.84em;line-height:1.42;overflow:hidden;overflow-wrap:anywhere;margin-block:0;
+}
+.cdsheet .cd-legal-group{block-size:3.7rem;overflow:hidden}
+.cdsheet .cd-legal-group .cd-leg{line-height:1.32;max-block-size:2.64em;overflow:hidden}
+.cdsheet .cd-legal-group .gcword{margin-inline-start:0}
+.cdsheet .cd-price.prc{
+  display:grid;align-content:center;justify-items:start;box-sizing:border-box;
+  block-size:max(70px,4.6rem);padding-block:5px;overflow:hidden;margin-inline:0;
+}
+.cdsheet .cd-price .prc-r{max-inline-size:100%}
+.cdsheet .cd-price #cdprice{overflow-wrap:anywhere}
+.cdsheet .cd-price #cdfin{white-space:nowrap;max-inline-size:100%;overflow:hidden;text-overflow:ellipsis}
+.cdsheet .cd-detail-extras{
+  block-size:max(76px,5rem);overflow:auto;overflow-anchor:none;scrollbar-gutter:stable;
+}
+
+/* Collection, browse and editing grids share frame geometry. Metadata stays
+   outside the full, unmodified exact-print image where the surface needs it. */
+:root{
+  --ec-card-grid-ratio:146 / 204;
+  --ec-card-grid-gap:clamp(8px,2.25vw,10px);
+  --ec-card-grid-gutter:var(--list-gutter,12px);
+  --ec-card-grid-radius:8px;
+  --ec-card-grid-width:690px;
+  --ec-card-grid-badge-inset:5px;
+}
+:is(.ec-card-grid,#listmain[data-decklist-layout=grid] #decklist-results :is(.grid,.tk-grid),
+    .directory-results.directory-grid,.adder[data-ad-layout=grid] .ad-res .srl){
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:var(--ec-card-grid-gap);
+  inline-size:100%;max-inline-size:var(--ec-card-grid-width);
+  margin-inline:auto;box-sizing:border-box;
+}
+#listmain[data-decklist-layout=grid] .decklist-browse .dsec,
+.adder[data-ad-layout=grid] .ad-res{
+  padding-inline:var(--ec-card-grid-gutter);
+}
+/* Contain the complete scan. The width/ratio are reserved before decoding,
+   and no extra inset stroke makes thin white and black borders look uneven. */
+:is(.ec-card-grid-frame,#listmain[data-decklist-layout=grid] #decklist-results :is(.gc>.open>.cardimg,.tk-img>img),
+    .directory-grid .directory-card-art,.adder[data-ad-layout=grid] .ad-inspect>img){
+  inline-size:100%;block-size:auto;aspect-ratio:var(--ec-card-grid-ratio);
+  border-radius:var(--ec-card-grid-radius);object-fit:contain;box-sizing:border-box;
+}
+:is(.ec-card-grid-frame>img,#listmain[data-decklist-layout=grid] #decklist-results :is(.gc>.open>.cardimg,.tk-img>img),
+    .directory-grid .directory-card-art>img,.adder[data-ad-layout=grid] .ad-inspect>img){
+  object-fit:contain;outline:0;
+}
+.directory-grid .directory-card-art{box-shadow:none}
+#listmain[data-decklist-layout=grid] .decklist-browse .gc>.qb{
+  left:auto;right:auto;inset-block-start:var(--ec-card-grid-badge-inset);inset-inline-end:var(--ec-card-grid-badge-inset);
+}
+#listmain[data-decklist-layout=grid] .decklist-browse .gc>.gcb{
+  top:auto;left:auto;inset-block-end:var(--ec-card-grid-badge-inset);inset-inline-start:var(--ec-card-grid-badge-inset);
+}
+#listmain .grid-finish{display:none}
+#listmain[data-decklist-layout=grid] .decklist-browse .grid-finish:not([hidden]){
+  position:absolute;display:block;pointer-events:none;
+  inset-block-end:var(--ec-card-grid-badge-inset);inset-inline-end:var(--ec-card-grid-badge-inset);
+  border:1px solid var(--ec-glass-edge);border-radius:5px;
+  padding:1px 4px;background:var(--bg);color:var(--text);font-size:.62rem;line-height:1.2;
+}
+.directory-grid .directory-card-name{
+  block-size:2.5em;min-block-size:2.5em;line-height:1.25;overflow:hidden;
+}
+.adder[data-ad-layout=grid] .ad-result .sr-t{min-block-size:3.3em;align-content:start}
+.adder[data-ad-layout=grid] .ad-result-add{align-self:end}
+/* A failed image still occupies the same card slot as a decoded printing. */
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.open{
+  display:block;inline-size:100%;aspect-ratio:var(--ec-card-grid-ratio);
+  border-radius:var(--ec-card-grid-radius);padding:0;
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.open>:is(.cardimg,.img-fallback){
+  display:block;inline-size:100%;block-size:100%;border-radius:inherit;object-fit:contain;
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.open>.img-fallback{
+  display:grid;place-items:center;
+}
+.adder[data-ad-layout=grid] .ad-result{
+  grid-template-rows:minmax(0,1fr) auto;align-content:stretch;
+}
+/* Shared supporting credits. Keep them in the document, never the fixed dock. */
+.screen > .evercraft-footer {
+  width:min(calc(100% - 32px),704px);margin:26px auto 0;
+  padding:8px 0 16px;border-top:1px solid #343637;color:#b9b7b2;
+  font-size:.8125rem;line-height:1.55;overflow-wrap:anywhere;
+}
+.evercraft-footer .evercraft-footer-line{display:flex;align-items:center;justify-content:space-between;gap:4px 16px;flex-wrap:wrap}
+.evercraft-footer-line b,.evercraft-footer a{color:#eee8dd}
+.evercraft-footer-line a{display:inline-flex;align-items:center;min-height:44px}
+.evercraft-footer a{text-decoration:underline;text-underline-offset:.19em}
+.evercraft-footer p{margin-block:4px 0}
+.evercraft-footer a:focus-visible{outline:2px solid #e8e2d7;outline-offset:3px}
+.scanner-source{margin:8px 0 0}
+/* One fixed scrim for the two deck actions. Smoke stays in the material layer;
+   the header, handles and text never sit inside a foreground filter. */
+.sheet-bg:has(+:is(.deck-options-sheet,.deck-export-sheet)){
+  background:#101114cd;
+}
+.sheet:is(.deck-options-sheet,.deck-export-sheet){
+  --ec-glass-opacity:.91;
+  background:linear-gradient(165deg,#262629f5,#18181bf8 65%);
+  border-top-color:#ffffff25;
+  box-shadow:0 -10px 28px #08080b65,inset 0 1px #ffffff0c;
+}
+.deck-export-sheet[data-deck-handoff]{animation:none}
+.sheet:is(.deck-options-sheet,.deck-export-sheet) .pk-head{
+  border-bottom:1px solid #ffffff17;padding-block:1px 8px;
+}
+.sheet:is(.deck-options-sheet,.deck-export-sheet) .pk-head h3{
+  margin:0;color:#f4f0e8;font-size:1.18rem;font-weight:690;line-height:1.2;
+}
+.sheet:is(.deck-options-sheet,.deck-export-sheet) .pk-head small{color:#ccc8c3}
+.sheet:is(.deck-options-sheet,.deck-export-sheet) .pk-head .ib{
+  border-radius:12px;background:#ffffff08;border:1px solid #ffffff18;color:#eeeae4;
+}
+.deck-options-sheet .dmore{display:grid;gap:0;padding:2px 0 3px}
+.deck-options-sheet .printbtn{
+  margin:0;padding:8px 9px;min-height:53px;
+  border:0;border-bottom:1px solid #ffffff10;border-radius:0;background:transparent;
+}
+.deck-options-sheet .printbtn:last-child,.deck-options-sheet .printbtn:has(+ .menu-div){border-bottom:0}
+.deck-options-sheet .printbtn:active,.deck-options-sheet .printbtn:focus-visible{background:#ffffff0c}
+.deck-options-sheet .printbtn small{white-space:normal;color:#c1bfba;line-height:1.25}
+.deck-options-sheet .menu-div{margin:5px 0;border:0;border-top:1px solid #ffffff1b}
+.deck-export-sheet .ptext{
+  min-height:100px;height:clamp(104px,34dvh,280px);margin-top:5px;
+  background:#171719;border-color:#ffffff19;resize:none;
+}
+.deck-export-sheet .credit{margin:5px 0 0;font-size:.75rem;color:#bbb8b4}
+.deck-export-sheet .pk-foot{display:grid;gap:7px;margin-top:3px;background:transparent}
+.sheet .deck-export-status{
+  min-height:1.35em;margin:0;padding-inline:2px;
+  color:#e0d9cc;font-size:.8rem;line-height:1.35;
+}
+.deck-export-actions{display:flex;gap:9px}
+.deck-export-actions .btn{flex:1;min-height:44px;font-weight:650}
+.deck-export-actions .btn:not(.ec-action--primary){background:#252529;border-color:#ffffff20}
+@media(prefers-reduced-transparency:reduce){
+  .sheet:is(.deck-options-sheet,.deck-export-sheet){background:#222225}
+}
+
+/* Core action glyphs share the existing vector canvas. Brand, mana, printed
+   symbols and the staged Social surface are intentionally outside this family. */
+:root{--ec-icon-primary:24px;--ec-icon-secondary:20px;--ec-icon-stroke:1.85;--ec-icon-press:180ms}
+.ec-icon{flex-shrink:0}
+:is(.bar,.drawer) .ib>.ec-icon,
+.dr-nav :is(a,button)>.ec-icon:first-child,
+:is(.deck-create,.pin-tag,.printbtn,.chip,.tools-tile-icon,.explore-destination-icon)>.ec-icon,
+#dock .ec-icon{stroke-width:var(--ec-icon-stroke)}
+:is(.directory-layout button,.directory-filter-button,.settings-row,.notify-bell,.deck-scan-trigger,.tools-tile-icon)>.ec-icon{
+  width:var(--ec-icon-secondary);height:var(--ec-icon-secondary)
+}
+.settings-row:has(>.ec-icon:first-child){justify-content:flex-start;gap:12px;min-height:44px}
+.settings-row>.ec-icon:first-child{color:var(--action-icon)}
+.settings-row:has(>.ec-icon:first-child)>span{flex:1;min-width:0}
+.settings-row>.ec-icon:last-child{width:18px;height:18px;color:var(--nav-icon)}
+#dock .cap.tabs :is(a,button){min-width:44px}
+#dock .cap.tabs a>.ec-icon,.explore-glyph{width:var(--ec-icon-primary);height:var(--ec-icon-primary)}
+#dock .cap.tabs :is(a,button){color:var(--nav-icon)}
+#dock .cap.tabs :is(a,button) .ec-icon{color:var(--nav-icon)}
+#dock .cap.tabs :is(a,button)[aria-current="page"] .ec-icon{color:var(--nav-icon-selected)}
+#dock .cap.tabs :is(a,button)[aria-current="page"]{color:var(--nav-icon-selected)}
+/* Animate only the SVG color/opacity; sizing, bar material and position stay fixed.
+   Don't override Explore's existing two-glyph open/close animation. */
+#dock .cap.tabs :is(a,button) .ec-icon{transition:color var(--ec-icon-press) ease,opacity var(--ec-icon-press) ease}
+#dock .cap.tabs :is(a,button):active .ec-icon{opacity:.78}
+#dock .cap.tabs .explore-toggle .explore-glyph svg+svg{opacity:0}
+@media(prefers-reduced-motion:reduce){
+  #dock .cap.tabs :is(a,button) .ec-icon{transition:none}
+}
+@media(forced-colors:active){
+  #dock .cap.tabs :is(a,button){color:ButtonText}
+  #dock .cap.tabs :is(a,button)[aria-current="page"]{color:Highlight}
+  #dock .cap.tabs :is(a,button) .ec-icon{color:inherit}
+  #dock .cap.tabs :is(a,button)[aria-current="page"] .ec-icon{color:Highlight}
 }

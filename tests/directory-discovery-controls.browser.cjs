@@ -21,15 +21,21 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         await page.clock.setFixedTime(new Date("2026-12-13T12:00:00Z"));
         const read=selector=>page.locator(selector).first().evaluate(el=>{
           const style=getComputedStyle(el),{width,height,right}=el.getBoundingClientRect();
-          return {background:style.backgroundColor,sheen:style.backgroundImage,radius:style.borderRadius,width,height,right};
+          return {background:style.backgroundColor,sheen:style.backgroundImage,border:style.borderTopWidth,shadow:style.boxShadow,radius:style.borderRadius,width,height,right};
         });
-        await page.goto(server.base+"#/new/previews",{waitUntil:"domcontentloaded"});
-        const benchmark=await read(".magic-tabs"), selected=await read(".magic-tabs [aria-selected=true]");
+        await page.goto(server.base+"#/new/previews",{waitUntil:"commit"});
+        const selected=await read(".magic-tabs [aria-selected=true]");
+        await page.locator('.magic-screen [data-release-group="previews"]').first().waitFor();
+        const noPaint=async selector=>{
+          const {background,sheen,border,shadow}=await read(selector);
+          assert.deepEqual([background,sheen,border,shadow],["rgba(0, 0, 0, 0)","none","0px","none"],selector+" is open");
+        };
         await page.evaluate(()=>{location.hash="/home"});
         await page.locator('a[href="#/cards"]').first().tap();
-        for(const selector of [".directory-discovery-modes",".directory-tabs"]){
-          const actual=await read(selector);
-          for(const prop of ["background","sheen","radius"]) assert.equal(actual[prop],benchmark[prop],selector+" "+prop);
+        for(const selector of [".directory-discovery-modes",".directory-tabs",
+          ".directory-discovery-modes a:not([aria-current])",
+          ".directory-tabs [aria-selected=false]"]){
+          await noPaint(selector);
         }
         for(const selector of [".directory-tabs [aria-selected=true]",".directory-discovery-modes [aria-current=page]"]){
           const actual=await read(selector);
@@ -83,9 +89,10 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         await page.locator(".commander-tabs").waitFor({state:"visible"});
         const modes=await page.locator(".directory-discovery-modes").evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" "));
         assert.equal(modes.length,2,"two discovery mode columns");
-        const commanderTabs=await read(".commander-tabs");
-        for(const prop of ["background","sheen","radius"]) assert.equal(commanderTabs[prop],benchmark[prop],prop);
-        assert.deepEqual(await railSurface(".commander-tabs"),cardRail,"both secondary rails share frame, type, state and height");
+        await noPaint(".commander-tabs");
+        await noPaint(".commander-tabs [aria-pressed=false]");
+        assert.equal((await read(".commander-tabs [aria-pressed=true]")).background,selected.background);
+        assert.deepEqual(await railSurface(".commander-tabs"),cardRail,"both secondary rails share spacing, type, state and height");
         const commanderBanner=await banner.boundingBox();
         const commanderHero=await artwork.elementHandle();
         await commanderHero.evaluate(img=>img.decode());
