@@ -11,7 +11,7 @@ const unit = ["batch2-lands.test.cjs", "commander-legality.test.cjs", "mechanic-
 const checks = {
   consistency: "cross-system-integrity", provider: "provider-resilience", updateCoherence: "update-coherence", firstUse: "home-screen-first-use", diagnostics: "home-screen-diagnostics", operations: "recommendation-cache-operations", capacity: "deck-library-capacity", creation: "build-from-scratch", storage: "local-library-persistence", newBadge: "deck-new-badge", removal: "decklist-removal", landHeadings: "decklist-land-token-headings", printings: "card-data-integrity",
   exact: "exact-printing", printingHold: "printing-hold", exportConfirmation: "export-confirmation", artwork: "decklist-printing-warm", navigation: "card-directory-interruptions",
-  gestures: "sheet-swipe", analysis: "analysis-snapshot", recommendations: "upgrade-filters",
+  livingDirectory: "living-directory", gestures: "sheet-swipe", analysis: "analysis-snapshot", recommendations: "upgrade-filters",
   scanner: "scanner-confidence", scanDeck: "scan-new-deck", rules: "rules-sources", stack: "stack-touch",
   accessibility: "home-screen-accessibility", offline: "install-update", viewport: "mobile-viewport",
   polish: "local-visual-polish", performance: "home-screen-performance", reliability: "home-screen-reliability",

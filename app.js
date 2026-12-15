@@ -3771,6 +3771,141 @@ function primaryArtwork(route,style,caption=""){
   return '<div class="primary-five-banner '+style+'"'+(caption?"":' aria-hidden="true"')+'>'+
     '<img class="primary-artwork-image discovery-banner-image" src="'+src+'" srcset="'+primaryBannerSrcset(route)+'" sizes="'+primaryBannerSizes+'" width="1674" height="1116" alt="" decoding="sync" fetchpriority="high">'+caption+'</div>';
 }
+// Opt-in visual rehearsal for this exact 3:2 painting. Masks are in artwork
+// coordinates (750 × 500), separate from the untouched responsive originals.
+// Borrow existing pixels only. No full-frame effect or animated image asset.
+const livingDirectoryKey="evercraft:directory-environment:v1";
+const livingDirectoryMotion=matchMedia("(prefers-reduced-motion: reduce)");
+const livingDirectoryMasks=[
+  ["upper-falls",558,225,45,58,"water",.58,5],
+  ["arch-falls",556,327,29,44,"water",.49,5],
+  ["lower-falls",451,372,49,49,"water",.54,6],
+  ["ravine-mist",601,258,70,52,"air",.36,2.2],
+  ["canopy-light",506,25,54,111,"light",.42,2.4],
+  ["canopy-leaves",454,61,58,34,"air",.48,1.7]
+];
+let livingDirectory=null;
+function livingDirectoryEnabled(){
+  try{return localStorage.getItem(livingDirectoryKey)==="1"}catch{return false}
+}
+function mountLivingDirectory(banner,painting){
+  const layer=document.createElement("div");
+  layer.className="directory-environment";layer.setAttribute("aria-hidden","true");
+  const lifecycle=new AbortController(), options={signal:lifecycle.signal};
+  let visible=false,activePage=true,ready=false,failed=false,paintSource="",loadingSource="",paintId=0;
+  let timer=0,lastTime=0,playTime=0,patches=[];
+  const canvasContext=canvas=>canvas.getContext("2d",{alpha:true});
+  const source=(ctx,x,y,w,h,dx=0,dy=0)=>{
+    const sx=painting.naturalWidth/750,sy=painting.naturalHeight/500;
+    ctx.drawImage(painting,(x-dx)*sx,(y-dy)*sy,w*sx,h*sy,0,0,w,h);
+  };
+  const isAllowed=()=>visible&&activePage&&!document.hidden&&!Bt.inert&&
+    painting.isConnected&&livingDirectoryEnabled()&&!livingDirectoryMotion.matches&&!navigator.connection?.saveData;
+  function releasePatches(){
+    clearTimeout(timer);timer=0;lastTime=0;
+    for(const {canvas,mask,scratch} of patches)for(const part of [canvas,mask,scratch])part.width=part.height=0;
+    patches=[];layer.replaceChildren();layer.remove();
+  }
+  function makePatch([id,x,y,w,h,kind,strength,travel]){
+    const canvas=document.createElement("canvas"),mask=document.createElement("canvas"),scratch=document.createElement("canvas");
+    for(const item of [canvas,mask,scratch]){item.width=w;item.height=h;}
+    const ctx=canvasContext(canvas),m=canvasContext(mask),s=canvasContext(scratch);
+    if(!ctx||!m||!s)throw Error("Transparent ambient drawing unavailable");
+    canvas.dataset.environmentPatch=id;
+    Object.assign(canvas.style,{left:(x/7.5)+"%",top:(y/5)+"%",width:(w/7.5)+"%",height:(h/5)+"%"});
+    // Feather within a hand-selected existing feature. Never sample the
+    // world/camera as a whole, neighboring buildings or foreground statues.
+    m.scale(w,h);
+    const gradient=m.createRadialGradient(.5,.5,.045,.5,.5,.5);
+    gradient.addColorStop(0,"rgba(255,255,255,"+strength+")");
+    gradient.addColorStop(.57,"rgba(255,255,255,"+(strength*.78)+")");
+    gradient.addColorStop(1,"transparent");
+    m.fillStyle=gradient;m.fillRect(0,0,1,1);
+    layer.append(canvas);
+    return {canvas,mask,scratch,ctx,s,x,y,w,h,kind,travel};
+  }
+  function paint(){
+    if(!ready||!isAllowed()||painting.currentSrc!==paintSource){refresh();return;}
+    try{
+      const now=performance.now();
+      if(lastTime)playTime+=Math.min(now-lastTime,150);
+      lastTime=now;
+      for(const {ctx,s,scratch,mask,x,y,w,h,kind,travel} of patches){
+        s.globalCompositeOperation="source-over";s.globalAlpha=1;s.clearRect(0,0,w,h);
+        if(kind==="water"){
+          // Two phase-shifted downward passes hide each sample reset.
+          const phase=(playTime/(1460+x))%1;
+          const follow=(phase+.5)%1;
+          source(s,x,y,w,h,0,phase*travel);
+          s.globalAlpha=.5+.5*Math.cos(phase*2*Math.PI);
+          source(s,x,y,w,h,0,follow*travel);
+        }else{
+          const phase=playTime/(12000+x*5)*2*Math.PI;
+          source(s,x,y,w,h,Math.sin(phase)*travel,Math.sin(phase+.7)*.9);
+        }
+        s.globalAlpha=1;s.globalCompositeOperation="destination-in";s.drawImage(mask,0,0);
+        ctx.clearRect(0,0,w,h);
+        ctx.globalAlpha=kind==="light"?(.80+.20*Math.sin(playTime/2200)):1;
+        ctx.drawImage(scratch,0,0);
+      }
+      timer=setTimeout(paint,84);
+    }catch{failed=true;releasePatches();}
+  }
+  function refresh(){
+    if(lifecycle.signal.aborted||failed||!isAllowed()){releasePatches();return;}
+    const current=painting.currentSrc;
+    if(!current||!painting.complete||!painting.naturalWidth||
+       !/\/img\/primary-3x2\/forgotten-realm-(888|1290|1674)\.webp$/.test(current)){
+      releasePatches();return;
+    }
+    if(paintSource!==current||!ready){
+      if(loadingSource===current)return;
+      releasePatches();ready=false;loadingSource=current;
+      const attempt=++paintId;
+      Promise.resolve(painting.decode?.()).then(()=>{
+        if(lifecycle.signal.aborted||attempt!==paintId)return;
+        loadingSource="";
+        if(painting.currentSrc!==current||!isAllowed())return;
+        paintSource=current;ready=true;refresh();
+      }).catch(()=>{if(attempt===paintId){failed=true;releasePatches();}});
+      return;
+    }
+    if(!patches.length){
+      try{patches=livingDirectoryMasks.map(makePatch);banner.append(layer);paint();}
+      catch{failed=true;releasePatches();}
+    }
+  }
+  const observer=new IntersectionObserver(entries=>{
+    visible=entries.some(entry=>entry.target===banner&&entry.intersectionRatio>=.12);
+    refresh();
+  },{threshold:[0,.12]});
+  const inertObserver=new MutationObserver(refresh);
+  observer.observe(banner);
+  inertObserver.observe(Bt,{attributes:true,attributeFilter:["inert"]});
+  document.addEventListener("visibilitychange",refresh,options);
+  window.addEventListener("pagehide",()=>{activePage=false;refresh();},options);
+  window.addEventListener("pageshow",()=>{activePage=true;refresh();},options);
+  livingDirectoryMotion.addEventListener("change",refresh,options);
+  navigator.connection?.addEventListener?.("change",refresh,options);
+  painting.addEventListener("load",refresh,options);
+  painting.addEventListener("error",refresh,options);
+  return {banner,stop(){lifecycle.abort();observer.disconnect();inertObserver.disconnect();releasePatches();}};
+}
+function syncLivingDirectory(){
+  const banner=M.base==="cards"&&livingDirectoryEnabled()&&window.IntersectionObserver
+    ?Bt.querySelector(".directory-page>.directory-hero"):null;
+  if(livingDirectory?.banner===banner)return;
+  livingDirectory?.stop();livingDirectory=null;
+  const painting=banner?.querySelector("img.primary-artwork-image");
+  if(painting)livingDirectory=mountLivingDirectory(banner,painting);
+}
+document.addEventListener("change",event=>{
+  const input=event.target;
+  if(!input.matches?.("[data-directory-environment]"))return;
+  try{localStorage.setItem(livingDirectoryKey,input.checked?"1":"0");}
+  catch{input.checked=livingDirectoryEnabled();A("Couldn’t save the artwork setting on this device.",false);}
+  syncLivingDirectory();
+});
 // The responsive rendition may be unavailable on a first offline visit; the
 // compact exact-composition rendition is already in the installed shell.
 document.addEventListener("error",event=>{
@@ -5742,6 +5877,8 @@ function Kc(){
       settingsRow("Notification Inbox","See release reminders and recent alerts","open-inbox",true)+
       '<label class="tog"><span><b>Magic release reminders</b><small>In-app inbox only on this device. Turning this off pauses new reminders without removing your saved choices or past alerts.</small></span><input type="checkbox" aria-label="Magic release reminders" data-release-reminders-setting'+(h.feed.releaseRemindersPaused!==true?' checked':'')+'><i></i></label>'+
       '</div>'+
+      '<h2 class="h3">Appearance</h2><div class="box">'+
+      '<label class="tog"><span><b>Environmental animation</b><small>Try subtle motion in the Card Directory artwork on this device. Reduce Motion takes precedence.</small></span><input type="checkbox" data-directory-environment'+(livingDirectoryEnabled()?' checked':'')+'><i></i></label></div>'+
       '<h2 class="h3">Deck Preferences</h2><div class="box">'+
       '<label class="tog"><span><b>No infinite combos</b><small>Exclude known infinite combos from verified recommendations</small></span><input type="checkbox" data-pref="noInfinite"'+(prefs.noInfinite?' checked':'')+'><i></i></label>'+
       '<label class="tog"><span><b>Upgrade budget</b><small>Maximum price per suggested card</small></span><select data-pref="budget">'+
@@ -17394,7 +17531,7 @@ function releaseScreenEffects(){
 const primaryCaptionRoutes=new Set(["home","decks","tools","cards","new"]);
 // A redraw may preserve an existing scroll position. A route entry already
 // captured the previous screen's offset in Gn and computes its own restore.
-function H(e){var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base]()),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;const primaryEntry=e.base!==M.base&&primaryCaptionRoutes.has(e.base);if(e.base!==M.base)cancelPrimaryEntrance();if(e.base!==M.base||e.id!==M.id)caesarChat?.close();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
+function H(e){var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base]()),e&&ve(t),syncPrimaryHeaderFrost(),syncLivingDirectory(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(){warmSavedProfileMedia();var e=ju(),t=!1;const primaryEntry=e.base!==M.base&&primaryCaptionRoutes.has(e.base);if(e.base!==M.base)cancelPrimaryEntrance();if(e.base!==M.base||e.id!==M.id)caesarChat?.close();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
   if(e.base==="play"&&E)syncPlaytestDeck();
   H(!1);
   if(et[e.base]){
