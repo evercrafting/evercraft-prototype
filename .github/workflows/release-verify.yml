@@ -1,0 +1,39 @@
+name: Release production verification
+# After every change to main: wait for the GitHub Pages build of that exact commit, then confirm the
+# live site serves the merged bytes. Records evercraft/production-verify on the commit and opens a
+# rollback issue on failure. Rollback = revert PR through the same release gate.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: main commit to verify
+        required: true
+permissions: {}
+concurrency:
+  group: release-verify-${{ inputs.sha || github.sha }}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pages: read
+      statuses: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: trusted
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify the live build serves this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ inputs.sha || github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node trusted/.github/release/verify.mjs | tee -a "$GITHUB_STEP_SUMMARY"
