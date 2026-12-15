@@ -6,13 +6,23 @@ const gargantos=require("../feed5.json").previews.find(row=>row.card.n==="Gargan
 
 (async()=>{
  const server=await serveHomeScreen(()=>process.cwd());
- const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+ const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"],ignoreDefaultArgs:["--disable-dev-shm-usage"]}));
  try{
   for(const width of [320,390,430]){
    const ctx=await browser.newContext({...devices["iPhone 13"],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
    await useLocalLibrary(ctx,"Release viewer QA",{feed:{alerts:{"secret_lair:doomsdrop":true}}});
    await ctx.route(url=>url.origin!==new URL(server.base).origin,r=>{
      const url=new URL(r.request().url());
+     if(url.hostname==="api.scryfall.com"){
+       const c=gargantos.card;
+       const mock={object:"card",id:c.sid,oracle_id:c.oid,name:c.n,type_line:c.tl,oracle_text:c.ot,mana_cost:c.mc,cmc:c.mv,
+         color_identity:c.ci,lang:"en",games:["paper"],finishes:["nonfoil"],set:gargantos.set.code,set_name:gargantos.set.name,
+         collector_number:c.cn,released_at:gargantos.released,legalities:{commander:"not_legal"},prices:{usd:"12.34"},
+         image_uris:{normal:"https://cards.scryfall.io/normal/front/6/0/"+c.sid+".jpg"},scryfall_uri:c.uri};
+       if(url.pathname==="/cards/"+c.sid||url.pathname==="/cards/"+mock.set+"/"+mock.collector_number)return r.fulfill({json:mock});
+       if(url.pathname==="/cards/search"&&url.searchParams.get("q")?.includes(c.oid))return r.fulfill({json:{object:"list",data:[mock],has_more:false}});
+       if(url.pathname==="/cards/collection"&&r.request().postData()?.includes(c.sid))return r.fulfill({json:{object:"list",data:[mock],not_found:[]}});
+     }
      if(url.hostname==="cards.scryfall.io"&&url.pathname.includes(gargantos.card.sid))
        return r.fulfill({path:"img/upcoming/"+gargantos.card.sid+".webp",contentType:"image/webp"});
      return r.abort();
@@ -30,12 +40,25 @@ const gargantos=require("../feed5.json").previews.find(row=>row.card.n==="Gargan
    const details=page.locator(".cdsheet");
    const toggle=details.getByRole("button",{name:"Remind Me",exact:true});
    await toggle.waitFor();
+   await details.locator("#cdprice",{hasText:"$12.34"}).waitFor();
    const geometry=await toggle.evaluate(btn=>{
     const rect=btn.getBoundingClientRect();
     const price=btn.closest(".cdsheet").querySelector(".cd-price").getBoundingClientRect();
-    return {height:rect.height,bottom:rect.bottom,priceTop:price.top};
+    const date=btn.parentElement.querySelector("div");
+    const info=btn.closest("#card-release-info");
+    const dateBox=date.getBoundingClientRect();
+    return {height:rect.height,width:rect.width,bottom:rect.bottom,priceTop:price.top,
+      dateLeft:dateBox.left,dateRight:dateBox.right,dateTop:dateBox.top,dateBottom:dateBox.bottom,
+      buttonLeft:rect.left,buttonTop:rect.top,dateText:date.textContent,
+      dateAndButtonShareRow:rect.top<dateBox.bottom&&rect.bottom>dateBox.top,
+      beforePrice:!!(info.compareDocumentPosition(btn.closest(".cdsheet").querySelector(".cd-price"))&Node.DOCUMENT_POSITION_FOLLOWING)};
    });
-   assert.ok(geometry.height>=44&&geometry.bottom<=geometry.priceTop+1,JSON.stringify(geometry));
+   assert.ok(geometry.height>=44&&geometry.width>=44&&geometry.bottom<=geometry.priceTop+1&&geometry.beforePrice,JSON.stringify(geometry));
+   assert.ok(geometry.dateAndButtonShareRow&&geometry.dateRight<=geometry.buttonLeft+1,JSON.stringify(geometry));
+   assert.match(geometry.dateText,/Upcoming release/);
+   const exactPrint=await details.locator("#cdset").textContent();
+   assert.match(exactPrint,new RegExp("^"+gargantos.set.code.toUpperCase()+" #"+gargantos.card.cn+"(?:$| · )"));
+   const exactPrice=await details.locator("#cdprice").textContent();
    assert.equal(await toggle.getAttribute("aria-pressed"),"false");
    if(process.env.EC_RELEASE_VIEWER_SHOTS&&width===390)await details.screenshot({path:process.env.EC_RELEASE_VIEWER_SHOTS+"/"+(wk?"webkit":"chromium")+"-card.png"});
    // Persistence failure must leave the button inactive before a successful retry.
@@ -44,9 +67,13 @@ const gargantos=require("../feed5.json").previews.find(row=>row.card.n==="Gargan
    assert.equal(await toggle.getAttribute("aria-pressed"),"false");
 
    await page.evaluate(()=>window.restoreReminderStorage());
-   await toggle.tap();
+   await toggle.focus();
+   await toggle.press("Enter");
    const active=details.getByRole("button",{name:"Reminder Set",exact:true});
    assert.equal(await active.getAttribute("aria-pressed"),"true");
+   assert.equal(await active.evaluate(el=>document.activeElement===el),true);
+   assert.equal((await details.locator("#cdset").textContent()).split(" · ")[0],exactPrint.split(" · ")[0]);
+   assert.equal(await details.locator("#cdprice").textContent(),exactPrice);
    assert.equal(await details.locator("#card-release-info input").count(),0);
    const inspect=details.getByRole("button",{name:"View full screen",exact:true});
    assert.equal(await inspect.count(),1);
