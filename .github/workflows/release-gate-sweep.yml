@@ -1,0 +1,38 @@
+name: Release gate sweep
+# Backstop trigger for the release gate: every few minutes, and whenever main moves, dispatch the gate
+# (trusted, from main) for each open non-draft same-repository PR to main whose head has no gate result yet.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: release-gate-sweep
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      pull-requests: read
+      statuses: read
+    steps:
+      - name: Dispatch the gate where a head has no result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$R/pulls?state=open&base=main&per_page=100" \
+            --jq '.[] | select(.draft == false and .head.repo.full_name == env.R and .number != 504 and (.head.ref | startswith("qa/") | not)) | "\(.number) \(.head.sha)"' |
+          while read -r n sha; do
+            st=$(gh api "repos/$R/commits/$sha/status" --jq '[.statuses[] | select(.context == "evercraft/release-gate")][0].state // "none"')
+            if [ "$st" = none ]; then
+              echo "dispatching gate for #$n at $sha"
+              gh workflow run release-gate.yml -R "$R" --ref main -f pr="$n"
+            else
+              echo "#$n at $sha already has gate state $st"
+            fi
+          done

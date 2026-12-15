@@ -1,6 +1,248 @@
-## Replace the Tools header with the approved Dwarven Citadel
+## Keep Directory category navigation open
 
-`work/tools-dwarven-citadel` uses the owner-approved 1674 × 1116 source, SHA-256 `7dce005a8902fc6ed2dffd44262ead56a74a1e45056dea61428ba8ae580fb663`. The full-size WebP retains every decoded RGB pixel; compact 888/1290 renditions only resize the same complete frame. Existing startup preload, responsive artwork, idle navigation warmup and compact offline fallback point to a new Tools-only asset slug. Old artwork remains at its prior URLs for rollback; no styles, typography, motion, title layout, or other banner assets change. Verify exact candidate mobile/desktop rendering and installed offline update/rollback before normal serial Pages release; independently verify the published bytes and route.
+`work/directory-open-category-rails` removes the surrounding frame, background, shadow and outline from the three existing Directory selectors. The active selection still uses the exact reserved graphite material of New Releases. Retain the original effective padding to keep the header, search, filters and artwork stationary while switching. This is CSS-only; the card-matching count and interaction logic are untouched. Verify both mobile profile rails, real rendered re-entry, integrity, rollback and required Pages review before release.
+
+## #383 — Pages baseline after the marker drill
+
+Pages reported 73d33a3dbe84117951b99652d99359adca4be1cb built. The production marker and all 102 prior shell paths checked out. Inherited release tools, workflows and marker unchanged from main. Presentation remains b6df730. Verify the fresh independent review and separate Social intake on #44 before integration. No protected service change or rollout.
+
+## #383 and #386 — preserve matching choices while typing in emoji search
+
+EVERCRAFT_PICKER_SEARCH=1 in tests/installed-group-dm.browser.cjs checks both chats. Refining “gri” to “grinning face” in seven input events replaced the matching button and inserted 45 buttons on the old stack in both engines. The shared catalog now keeps matching buttons in order and discards results outside the new first page. No new button insertions in that sequence. Checked backspacing, empty results, exact tone, keyboard focus and clearing search on virtual Pixel 7 Chromium and iPhone 13 WebKit. Tone and keyboard checks also passed on the stack.
+
+Keep emoji-conversation.mjs identical across both candidates. The rollback guard caught a byte change when only the upper branch had the fix. No service or flag changes. Next verify native keyboard, glyphs and WebKit animation timing on hardware. Existing independent authorization, intake and protected pairing requirements remain open.
+
+## #383 — keyboard access to the emoji grid
+
+The first 84 choices previously required individual Tab stops, and Down in search did not enter results. One grid Tab stop now follows the focused emoji. Arrow keys navigate adjacent cells and pages, Up returns from the first row to search and Enter uses the same choice as touch. Keyboard focus uses the existing monochrome focus style.
+
+EVERCRAFT_EMOJI_KEYS=1 and EVERCRAFT_TONE_POSITION=1 in tests/installed-group-dm.browser.cjs passed on direct and group chats in mobile Chromium and WebKit. 51 checks, both Home Screen security runs, upgrade and rollback passed on #383. Verify hardware keyboard, assistive navigation and OS glyph coverage on the installed app. Keep protected settings unchanged and separate intake holds in place.
+
+## #383 and #386 — retain the emoji grid when changing skin tone
+
+The picker updates tone variants in place, preserving loaded pages, the selected category and the current scroll position. Escape dismisses the tone choices before closing the picker. Exact emoji searches retain the specified tone even when a pasted variant lacks a presentation selector. Recents preserve their original tone.
+
+Chromium reproduced the reset in both chats. Chromium and WebKit passed EVERCRAFT_TONE_POSITION=1 in tests/installed-group-dm.browser.cjs with zero scroll drift in both chats, plus both Home Screen security runs. Check native glyph fallback and touch on hardware. Keep the separate intake and protected service requirements under Release Desk 7694912417.
+
+## #383 and #386 — keep the reaction list stable during synchronization
+
+The shared dialog now keeps each participant's row while their reaction is visible. Remote changes preserve the focused Remove control and use the current symbol. If the current user's reaction disappears, focus returns to Done. Closing or losing access clears the participant rows.
+
+Chromium and WebKit passed both phone journeys with EVERCRAFT_REACTION_FIXTURE=1 EVERCRAFT_REACTION_FOCUS=1 in tests/installed-group-dm.browser.cjs. The isolated tests/reaction-refresh.browser.cjs measured zero dialog mutations during 100 equivalent refreshes per conversation type and engine. Both Home Screen security profiles passed. Repeat on hardware and through authorized paired QA. Preserve the separate intake, service and release holds in Release Desk 7694912417.
+
+## Local #489 rehearsal and message action shortcuts
+
+Shift+F10 opens the same actions as long press on a focused message. Escape returns focus. Test both timelines with EVERCRAFT_ACTION_KEYS=1. Folded historical worker labels into a digest to fit the version limit. Kept the exact #489 app and styles references. The inherited app diagnostic limit and restricted publication holds remain.
+
+## Retain the #486 shell and compact composition details
+
+Reconciled for Release Desk 7691753245. Keep every published script and stylesheet pin. Verify the shell and additive rollback on both branches. The inherited app identifier exceeds the 2048-character diagnostics limit. Resolve independently before publication. Preserve the restricted App and authorization holds.
+
+## Retain the #485 shell, deck navigation and compact save confirmation
+
+Reconciled for Release Desk 7691753245. Keep every published script and stylesheet pin. Verify the shell and additive rollback on both branches. The inherited app identifier exceeds the 2048-character diagnostics limit. Resolve independently before publication. Preserve the restricted App and authorization holds.
+
+## Retain the #481 shell and steady artwork
+
+Check diagnostic identifier limits before upgrading, repeat saved deck and rollback verification, and preserve the independent Social review holds.
+
+## Retain the #480 shell and commander credit layout
+
+Check diagnostic identifier limits before upgrading, repeat saved deck and rollback verification, and preserve the independent Social review holds.
+
+## Retain the #479 shell and Analysis History entry point
+
+Check diagnostic identifier limits before upgrading, repeat saved deck and rollback verification, and preserve the independent Social review holds.
+
+## Preserve the independent status sampler on #474
+
+Repeat cached upgrade, security, status edge and Social checks. Keep the existing review holds and verify the native status edge on the installed iPhone.
+
+## Keep the opt-in foreground comparison on #472
+
+Repeat upgrade, shell and phone checks against #472. Prior Social acceptance and release holds still apply.
+
+## Follow the dock material into its background plane
+
+Under the opaque Social dialog, the #468 dock moved its blur to .cap-in::before. The old suspension rule still addressed the unfiltered control. EVERCRAFT_REGRAB=1 on #383 now checks drawer, control and material during coverage, exit and reentry. Both engines reproduced the hidden 3 px blur. Suspend it only while covered. Preserve the shared shell, visible glass and exit timing. Check on the installed devices and keep the existing release holds.
+
+## Preserve installed startup and cache isolation on #470
+
+Keep the updated overlay and deck readiness changes. Repeat upgrade, rollback, security and motion checks. Social review holds and protected flags remain unchanged.
+
+## Keep sidebar and Explore overlays on #461
+
+Repeat upgrade, shell and phone checks against #461. Prior Social acceptance and release holds still apply.
+
+## Installed sign-in route fixture on #464
+
+The new primary caption constant exposed a duplicate module evaluation in the VM test. Load the declarations once and exercise the same resolver before and after sign-in. Both route checks pass. No runtime change. Keep existing release holds.
+
+## Keep primary entry motion on #464
+
+Repeat upgrade, shell and phone checks against #464. Prior Social acceptance and release holds still apply.
+
+## Keep pagination direction cues on #463
+
+Repeat upgrade, shell and phone checks against #463. Prior Social acceptance and release holds still apply.
+
+## Keep browsing controls on #462
+
+Repeat upgrade, shell and phone checks against #462. Prior Social acceptance and release holds still apply.
+
+## Isolated cache-miss replay on #460
+
+Two Scryfall image requests were aborted in the local Home fixture. The service worker fetches the same artwork as a CORS fetch. Serve the bundled image only for matching front-art paths on that origin. Keep the failure listener, module hashes and deck checks intact. The #460 to #383 additive rollback now passes. Verify compact identity recovery separately. Release holds and service flags remain unchanged.
+
+## Social compatibility with New Releases on #460
+
+Keep Explore, Directory, Upgrades and New Releases intact. Verify older notice state, both phone profiles and rollback. Release holds and flags remain unchanged.
+
+## Profile handoff to Library on #455
+
+The installed onboarding check still expected Library to be smaller than the updated account name. Verify the approved 30–32 px Library title at weight 680, 15–16 px account name and stacked geometry. Keep exact profile text, privacy writes and sign-out checks. Both Chromium phone profiles passed on #383. Recheck the stack and CI. No published files changed.
+
+## Keep typography and motion on #455
+
+Repeat upgrade, shell and phone checks against #455. Prior Social acceptance and release holds still apply.
+
+## Stop background sampling under Social on #454
+
+The shared glass moved to the drawer pseudo-element. WebKit showed active 14px drawer and 3px dock filters behind opaque Social. Use the shell's material variable and stop dock sampling while covered. EVERCRAFT_REGRAB=1 in tests/installed-group-dm.browser.cjs confirmed both filters off while covered and restored for exit in Chromium and WebKit, with direct and group re-grabs intact. Check device pacing and native transitions after independent authorization. Flags and release holds unchanged.
+
+## Keep Commander Discovery and Decklist on #454
+
+Repeat upgrade, shell and phone checks against #454. Prior Social acceptance and release holds still apply.
+
+## Repeated reply swipes on #453
+
+Run EVERCRAFT_REGRAB=1 with tests/installed-group-dm.browser.cjs. Pressing a returning bubble in #383 snapped 33.65 px to rest in Chromium and WebKit. Both conversation types now preserve that frame. A fresh 30 px swipe carries the bubble to 51.63 px and settles to zero without triggering a reply. The shared helper counts only fresh travel and skips duplicate writes. Check rapid reversals on hardware, performance and authorized pairing before acceptance. Existing holds remain.
+
+## Social compatibility with #453
+
+Preserve all five artwork captions, Library behavior and the new foreground navigation. Continue testing both phone profiles, the exact installed shell and rollback. Existing release holds and service switches remain unchanged.
+
+## Photo and GIF return motion
+
+The viewer now measures the thumbnail return from resting geometry while continuing from the actual dragged frame. An interrupted gesture no longer closes the reopened app's viewer. Run EVERCRAFT_VIEWER_RETURN=1 with tests/installed-group-dm.browser.cjs. Chromium and WebKit fixtures kept the viewer open after interruption and upward motion, then returned within 0.001 CSS px on downward dismissal. Repeat on physical devices and with authorized accounts. Release holds and service flags are unchanged.
+
+## Social on the original New Releases search standard · #383
+
+Preserve #448 artwork, #449 shared search, keyboard focus and the compact diagnostics identifier. Verify rendered search and offline launch on both profiles before release. Existing holds remain.
+
+Home intentionally hides samples. The install test now opens a saved build cloned from the Gisa sample and also checks the original sample across upgrades. All original offline, active worker and exact byte checks remain. The #383 iPhone-size run from #449 passed. Check both profiles and recovery before publication.
+
+## Directory Search compatibility on #383
+
+Retain #447 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Home compatibility on #383
+
+Retain #446 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Overview compatibility on #383
+
+Retain #434 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Analyzer compatibility on #383
+
+Retain #436 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Card grid compatibility on #383
+
+Retain #438 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Shared search compatibility on #383
+
+Retain #444 and its native search field, keyboard focus and touch dismissal. Keep the compact shell identifier. Verify Social search and installed upgrade on both engines before release. Existing authorization holds remain.
+
+Search uses one surface. Check inner borders and fill on Friends and Messages with EVERCRAFT_SOCIAL_SEARCH_ONLY=1. The shared field owns the keyboard ring. Preserve the old chat.css cache entry and existing security holds.
+
+## Add Cards compatibility on #383
+
+Retain #439 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Decklist control compatibility on #383
+
+Retain #440 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Viewer return compatibility on #383
+
+Retain #442 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Directory title compatibility on #383
+
+Retain #441 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Secret Lair feed compatibility on #383
+
+Retain #443 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Discovery detail compatibility on #383
+
+Retain #437 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## New Releases compatibility on #383
+
+Retain #435 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Directory artwork compatibility on #383
+
+Retain #433 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Decklist compatibility on #383
+
+Retain #432 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Installed diagnostics and the #431 shell on #383
+
+The accumulating worker identifier exceeded the installed diagnostic limit. A short digest now represents the historical labels between chat1 and diagnostics1 in the worker identifier and matching HTML marker. Retain the full app and stylesheet URLs. Run install-update and verify both build values on the phone. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.
+
+## Preserve the #430 Directory recommendations on #383
+
+Keep the New Releases artwork, Directory prices and the matching app URL and integrity entries. Repeat phone upgrades and notification routing before integration. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.
+
+## Preserve the #429 release artwork on #383
+
+Keep the New Releases artwork, Directory prices and the matching app URL and integrity entries. Repeat phone upgrades and notification routing before integration. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.
+
+## Preserve the #428 Directory shell on #383
+
+Keep the compact Directory prices and the matching app URL and integrity entries. Repeat phone upgrades and notification routing before integration. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.
+
+## Keyboard movement during reply on #427
+
+A keyboard resize during a cancelled swipe left the thread 222–223 px behind the latest message. Follow the newest message through resizing only when the reader was already there. Run installed-group-dm.browser.cjs with EVERCRAFT_REPLY_RESIZE=1 for short and committed swipes in direct and group chats. Repeat with the hardware keyboard opening and closing. Keep the existing release holds and additive rollback.
+
+## Interrupted message gestures on #427
+
+On #383 a suspended drag could send a reply into the composer and an interrupted hold could open a menu. Both mobile fixtures also dismissed the keyboard after a pinch. Run installed-group-dm.browser.cjs with EVERCRAFT_SUSPEND_CONTACT=1 and verify on hardware after independent authorization. Keep protected flags unchanged.
+
+## Message actions on #427
+
+The phone fixture exposed a second failure on #383. Zoom resized the entire chat and dismissed its menu. Reused the conversation hub’s scale guard to preserve layout during zoom. Recheck magnification with the keyboard visible in direct and group chats. Keep all #427 paths available for rollback. Independent release authorization and device acceptance remain open.
+
+## Reply composer on #423
+
+#383 shares a persistent reply source and cancel button between the direct and group composer implementations. Verify that cancel after blur leaves the keyboard dismissed, keyboard users can return to the draft and opening the original leaves the draft intact. Keep #423 assets for additive rollback and respect the existing authorization holds.
+
+## Bell integration on #423
+
+Retain #418 grouping, avatar lifetime, read routing and session checks when changing the conversation entry. Run notifications-center and installed-group-dm on both engines, plus upgrade and rollback. Keep independent authorization holds.
+
+## Message action rendering and #423 compatibility
+
+#383 preserves the artwork, scanner, viewer, deck title, shared panel and viewer motion changes through #423. A 24-message group previously created 23 opacity transitions when dismissing the actions menu. Keep the selected content in place and use one clipped shade in direct and group conversations. Check both engines, a tall message and return from the menu. Keep the #423 additive rollback reference and all independent authorization and protected service holds. Earlier baselines below are historical.
+
+## Installed conversation gestures and layout
+
+#383 tracks the fixed swipe sample separately from settled reply geometry. After the overloaded WebKit failure on #389, keep reporting extra settle time and verify both chat types, reduced motion and hardware keyboard transitions. The additional wait is bounded and does not certify motion performance.
+
+Codex owns `work/social-gesture-refinement` on #423 (`1cdb441`). PR #383 retains #384 guest styling and #385 notification CSS. Retain the #387 stats stylesheet. Keep the #388 library heading and app pin. Preserve the #389 pricing resolver and cache pins. Keep #390 artwork and cache pins. Preserve #391 market covers. Retain #392 stable prices and #393 Commander framing. Preserve #399 source recovery, cover editing and privacy updates. Retain #400 through #404 Decklist save, NEW badge, removal and heading changes. Keep #405 floating confirmations and persistent actionable warnings. Retain the shared card panel and use #423 for additive rollback, keeping new paths available. See the PR for exact mobile and cache verification. Independent review and production verification remain open. Compare the conversation modules to friends-touch, group-touch, touch-tools and emoji-touch. The active stylesheet replaces motion.css and touch.css. All previous resources remain available for cache misses and additive rollback. No storage, session, service, presence or reaction flag changes.
+
+Both timelines delegate gestures to one controller per conversation and share a composer, reply animation and viewport anchor. Long presses offer Copy and authorized actions. Drag vertically or tap history to dismiss the native keyboard. The iOS Home Screen web runtime exposes the visual viewport and focus controls. It provides no web API for setting UIKit inputAccessoryView or removing the system previous/next and Done controls. inputmode and enterkeyhint are hints for the keyboard layout and return key. Keep the native multiline field, selection in editable controls, paste, dictation and IME support. WebKit decides when it reports viewport changes. An installed iPhone check remains necessary for the accessory row, long-press callout and keyboard timing.
+
+For synthetic evidence run tests/installed-group-dm.browser.cjs with EVERCRAFT_MOTION_VIDEO and EVERCRAFT_SOCIAL_EVIDENCE, then without capture for timing. WEBKIT=1 selects WebKit. EVERCRAFT_REACTION_FIXTURE=1 exercises the gated client. The PR tracks browser results, release evidence and outstanding physical verification. Keep persistent reactions off pending verified service authorization.
 
 ## Finish the paired Directory category rails and match count
 
@@ -2272,3 +2514,7 @@ Manual analysis records the existing engine’s reviewed roles and supported car
 The release-viewer candidate keeps the existing release subscription IDs and committed storage, product controls, delivery policy and calendar. A preview's toggle is adjacent to its verified release details; failure cannot expose a false saved state. A released alternate printing does not inherit the preview's reminder. Card Previews no longer repeats Secret Lair; the dedicated tab and legacy direct link remain. Expanded results share normal Directory progressive continuation and preserve mounted tiles. The artwork itself is a keyboard/touch-accessible fullscreen target with the same viewer and return workflow. Preserve the standalone status sampler and approved artwork. Test both native-browser engines, in-app due delivery and date changes with synthetic fixtures, exact shell installation/rollback, and existing shared viewer regressions before publishing.
 
 Release calendar and inbox deep links use the stored release ID, not the name-indexed feed or rolling browse window. This preserves the exact printing even when a same-name printing is visible instead or after the reveal ages out. Changing printings cannot transfer another printing’s reminder or preview status.
+
+## Tools header artwork (#494)
+
+Reconciled after the separately released Card Directory. The approved Dwarven Citadel changes only Tools artwork and the matching preload/offline cache. Roll back through the existing protected Pages revert workflow to restore Eternal Forge without affecting saved decks.
