@@ -3057,6 +3057,10 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 .magic-printings .magic-preview-heading{margin-bottom:8px}
 .magic-printings .directory-layout{flex:none}
 .magic-printing-results .printing-row{min-width:0}
+/* Printing Grid uses the shared tile gutters, not the surrounding list-row chrome. */
+.magic-screen .magic-printing-results.directory-grid>.printing-row{
+  min-block-size:0;border:0;padding:0;
+}
 
 /* Card discovery keeps the card, not its editing controls, in focus. */
 .discovery-add.btn {
@@ -3340,7 +3344,7 @@ input[type=search]::-webkit-search-decoration{display:none}
     .directory-results.directory-grid,
     .sheet.picker .pk-grid,
     .swap-card .duel){
-  background-color:var(--ec-card-browse-surface);
+  background-color:var(--ec-card-grid-fill,var(--ec-card-browse-surface));
   column-gap:var(--ec-card-browse-gap-inline);
   row-gap:var(--ec-card-browse-gap-block);
 }
@@ -4310,9 +4314,10 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .cdsheet .card-art-inspect{position:absolute;inset:0;width:100%;border:0;border-radius:inherit;background:none;cursor:zoom-in}
 .cdsheet #cdimg:not(:has(img)) .card-art-inspect{display:none}
 .cdsheet .card-art-inspect:focus-visible{outline:2px solid currentColor;outline-offset:3px}
-.card-release-info.directory-preview-notice{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;margin-block:8px}
-.card-release-info.directory-preview-notice>div{display:grid;gap:2px;flex:1 1 90px;min-width:0}
-.card-release-info .card-release-toggle{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 10px;font-size:13px;white-space:nowrap;background:var(--deck-action-surface,#282c30);border:1px solid #3c4147;border-radius:12px;color:var(--text);font-weight:550}
+.cdsheet #card-release-info:empty{display:none}
+.card-release-info.directory-preview-notice{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 6px;margin-block:4px 0}
+.card-release-info.directory-preview-notice>div{display:grid;gap:2px;flex:1 1 63px;min-width:0;overflow-wrap:anywhere}
+.card-release-info .card-release-toggle{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;max-inline-size:100%;padding:0 6px;font-size:12px;line-height:1.2;text-align:center;background:var(--deck-action-surface,#282c30);border:1px solid #3c4147;border-radius:9px}
 .card-release-info .card-release-toggle span{color:inherit}
 .card-release-info .card-release-toggle svg{width:15px;height:15px}
 .card-release-info .card-release-toggle[aria-pressed="true"]{color:var(--ec-state-success);background:#25332f;border-color:#425c51}
@@ -4608,8 +4613,8 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .lb .lb-flip.card-face-control{top:auto;bottom:calc(12px + var(--sab))}
 .lb .lb-status:not([hidden]){bottom:calc(66px + var(--sab))}
 
-/* Discovery, releases, add/search and scanner use one existing detail sheet.
-   Buying, release notes and variable actions get a separate reading space. */
+/* Discovery, releases, add/search and scanner share one detail sheet.
+   Pricing is fixed; release reminders sit with their date before pricing. */
 .cdsheet #cdimg{aspect-ratio:488 / 680}
 .cdsheet #cdimg:not(:has(img)){display:grid;place-items:center}
 .cdsheet .cd-meta.card-detail-panel .tl2{
@@ -4791,20 +4796,25 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   #dock .cap.tabs :is(a,button)[aria-current="page"] .ec-icon{color:Highlight}
 }
 
-/* Shared Directory tile captions. Only the grouped previews opt into the
-   aligned layout; lists and price-led tiles preserve their own density. */
+/* Grouped previews and matched-release grids share aligned caption tracks.
+   Other Directory grids and list layouts keep their existing density. */
 .directory-card-edition{display:grid;min-width:0;max-width:100%}
+/* The expansion heading already separates groups. Unfilled columns in a
+   partial reveal row stay on the underlying feed, not a solid rectangle. */
+.magic-preview-group>.directory-grid[data-release-group=previews]{
+  --ec-card-grid-fill:transparent;
+}
 @supports(grid-template-rows:subgrid){
   .magic-screen .magic-preview-results.directory-caption-grid{--ec-card-grid-row-gap:0px}
   .magic-screen .magic-preview-results.directory-caption-grid>.fitem-row{
-    display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span 5;gap:0;
+    display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span var(--ec-caption-last-track,5);gap:0;
   }
   .directory-caption-grid>.fitem-row::after{
-    content:"";grid-column:1;grid-row:5;block-size:var(--ec-card-grid-gap);pointer-events:none;
+    content:"";grid-column:1;grid-row:var(--ec-caption-last-track,5);block-size:var(--ec-card-grid-gap);pointer-events:none;
   }
   .magic-screen .magic-preview-results.directory-caption-grid>.fitem-row>.directory-card{
     display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;
-    grid-row:1 / 5;grid-column:1;gap:0;align-items:start;
+    grid-row:1 / var(--ec-caption-last-track,5);grid-column:1;gap:0;align-items:start;
   }
   .directory-caption-grid .directory-card-art{grid-row:1}
   .directory-caption-grid .directory-card-name{
@@ -4815,6 +4825,8 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   }
   .directory-caption-grid .directory-card-edition{grid-row:3;margin-block-start:3px}
   .directory-caption-grid .card-fit-line{grid-row:4;margin-block-start:3px}
+  .directory-priced-caption-grid{--ec-caption-last-track:6}
+  .directory-priced-caption-grid .directory-price{grid-row:5;margin-block-start:3px}
 }
 
 /* Keep the existing open category rail and 44px actions as categories grow. */
