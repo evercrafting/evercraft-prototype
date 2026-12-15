@@ -4904,6 +4904,8 @@ function qc(){
   const commanders=M.id==="commanders",placeholder=commanders?"Find a commander":"Find your next card";
   if(commanders&&M.q.view==="for-you"&&!history.state?.commanderForYouEntry){
     commanderBrowse.tab="for-you";commanderBrowse.query="";commanderBrowse.scroll=0;
+    // This explicit Home entry opens released leads, not stale Preview/Pair filters.
+    commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";
     history.replaceState({...history.state,commanderForYouEntry:true},"");
   }
   return ae({})+'<main class="screen cards-page directory-page primary-five">'+primaryArtwork("cards","directory-hero",'<div class="primary-banner-caption"><h1 id="cards-title">Card Directory</h1></div>')+
@@ -12154,46 +12156,61 @@ function commanderDismissals(){
   const list=h.prefs?.commanderDismissals;
   return Array.isArray(list)?list.filter(x=>typeof x==="string"&&x.length<=110).slice(0,128):[];
 }
+// Conservative front-face Oracle signals: this is a deckbuilding read, not
+// player usage, win rate, card rarity, or a prediction of deck power.
+const commanderPotentialRules=[
+  ["engine","Repeatable card advantage",/^(?:at the beginning of your (?:upkeep|end step)|whenever (?:you|this creature|one or more [^.]{1,48} you control|an? [^.]{1,42} you control))[^.]{0,145}\b(?:you (?:may )?draw|draw (?:a|one|two|three|that many|x) cards?)\b/i],
+  ["engine","Repeatable mana generation",/^(?:\{T\}[^.\n]{0,32}:|whenever (?:you|this creature|an? [^.]{1,42} you control)[^.]{0,90},)[^.]{0,95}\b(?:add (?:\{[WUBRGC]\}|one mana|two mana|an amount of mana)|create (?:a|one|two|three|that many) treasure tokens?)(?=[,.;\s]|$)/i],
+  ["engine","Repeatable token production",/^whenever (?:you attack|this creature attacks|you cast [^,]+)[^.]{0,95}\bcreate (?:a|one|two|three|x|that many) [^.]{0,65}\btokens?\b/i],
+  ["efficiency","Discounts your spells",/\b(?:spells you cast (?:cost|have)|you may cast [^.]{0,90} without paying)\b[^.]{0,54}\b(?:cost|less|their mana costs?)\b/i],
+  ["efficiency","Lets you play spells at flash speed",/^you may cast [^.]{1,92} as though they had flash\b/i],
+  ["protect","Has built-in protection",/^(?:ward\b|hexproof\b|indestructible\b|shroud\b|protection from\b)/i],
+  ["protect","Limits interaction on your turn",/^during your turn, your opponents can['’]t cast spells/i],
+  ["protect","Can become indestructible",/\bput an indestructible counter on [^.]+$/i],
+  ["scale","Payoff scales with board or resources",/\b(?:for each [^.]{0,75} you control|equal to the (?:number|total power) of [^.]{0,75} you control|(?:twice|three times) that many [^.]{0,32}tokens|ability triggers an additional time)\b/i],
+  ["rebuild","Recovers your resources",/\b(?:return [^.]{0,70} from your graveyard to (?:your hand|the battlefield)|you may (?:cast|play) [^.]{0,70} from your graveyard)\b/i],
+  ["rebuild","Can return when it dies",/^when [^,]{1,80} dies, return (?:it|this permanent) to the battlefield/i],
+  ["niche","Builds around a defined resource",/\b(?:whenever you sacrifice (?:an? |one or more )?(?:artifact|creature|food|treasure|clue)|whenever you (?:investigate|proliferate|cycle|discard|exile (?:one or more )?cards? from your graveyard)|whenever (?:one or more )?(?:\+1\/\+1 counters?|lore counters?|artifacts?|enchantments?)[^.]{0,55}(?:enter|die|are put|is put))\b/i]
+];
+function commanderPotential(card){
+  const clauses=commanderOracleText(card).split(/[.\n]+/).map(x=>x.trim()).filter(Boolean);
+  const evidence=[];
+  for(const [axis,label,pattern] of commanderPotentialRules){
+    const clause=clauses.find(text=>!/(?:an opponent|each opponent|that player|its controller) (?:may )?(?:draws?|adds?|creates?|returns?)/i.test(text)&&pattern.test(text));
+    if(clause&&!evidence.some(row=>row.axis===axis))evidence.push({axis,label,clause});
+  }
+  const axes=new Set(evidence.map(row=>row.axis));
+  const intrinsic=axes.has("engine")||axes.has("efficiency")||axes.has("rebuild")||axes.has("scale");
+  const cmc=card?.mv??card?.cmc;
+  const lowCost=typeof cmc==="number"&&Number.isFinite(cmc)&&cmc>=0&&cmc<=3;
+  const strengthCount=axes.size-Number(axes.has("niche"));
+  const high=intrinsic&&(strengthCount>=2);
+  const narrow=axes.has("niche")||commanderTribeTerms(card).some(tribe=>tribe!=="Human");
+  const hidden=!high&&intrinsic&&axes.size>=1&&narrow;
+  return {high,hidden,evidence,score:strengthCount*2+(lowCost?1:0)};
+}
 function commanderBrowseRows(cards,{context=commanderDeckContext(),excludeUsed=true,sort="for-you"}={}){
   const seen=new Set(),rows=[];
+  const curated=sort==="for-you"||sort==="hidden-gems";
   for(const card of cards){
     const eligibility=commanderEligibility(card),keys=commanderIdentityKeys(card);
-    const adopted=keys.some(x=>context.used.has(x)||context.mainboard.has(x)||context.dismissed?.has(x));
+    const adopted=keys.some(x=>context.used.has(x)||context.mainboard?.has(x)||context.dismissed?.has(x));
     if(!eligibility||!keys.length||keys.some(x=>seen.has(x))||excludeUsed&&adopted)continue;
+    const potential=commanderPotential(card);
+    if(curated&&excludeUsed&&(!["solo","optional-pair"].includes(eligibility)||(sort==="for-you"?!potential.high:!potential.hidden)))continue;
     keys.forEach(x=>seen.add(x));
-    const roles=commanderTags(card), candidateTribes=commanderTribeTerms(card);
-    const colors=Array.isArray(card.ci)?card.ci.slice().sort().join(""):null;
-    const playedColors=colors!==null&&!!context.colors?.has(colors);
-    // Match one coherent saved strategy. Do not add tokens from one deck to
-    // sacrifice from an unrelated deck to manufacture a strong combination.
-    let best={mechanical:0,score:0};
-    const profiles=context.profiles||[{themes:context.themes,tribes:context.tribes,colors:playedColors?colors:null}];
-    for(const profile of profiles){
-      const matches=roles.filter(tag=>profile.themes.has(tag));
-      const tribe=candidateTribes.find(x=>profile.tribes?.has(x));
-      const mechanical=(tribe?5:0)+matches.slice(0,3).reduce((sum,tag)=>sum+(tag==="Card draw"?1:4),0);
-      const score=mechanical+(colors!==null&&profile.colors===colors?0.5:0);
-      if(score>best.score)best={mechanical,score,similar:matches.find(tag=>tag!=="Card draw"),tribe};
-    }
-    const {score,similar,tribe}=best;
-    rows.push({card,eligibility,roles,similar,tribe,playedColors,personalized:best.mechanical>=4,
-      different:!!([...context.themes].some(tag=>tag!=="Card draw")&&roles.some(tag=>tag!=="Card draw")&&!similar&&!tribe),score});
+    rows.push({card,eligibility,roles:commanderTags(card),potential});
   }
   if(sort==="new")rows.sort((a,b)=>(releaseDay(b.card.released)||0)-(releaseDay(a.card.released)||0)||a.card.n.localeCompare(b.card.n));
-  if(sort==="for-you")rows.sort((a,b)=>Number(a.eligibility==="preview"||a.eligibility==="pair")-Number(b.eligibility==="preview"||b.eligibility==="pair")||
-    b.score-a.score||a.card.n.localeCompare(b.card.n)||String(a.card.sid||a.card.s).localeCompare(String(b.card.sid||b.card.s)));
+  if(curated&&excludeUsed)rows.sort((a,b)=>b.potential.score-a.potential.score||a.card.n.localeCompare(b.card.n)||
+    String(a.card.sid||a.card.s).localeCompare(String(b.card.sid||b.card.s)));
   return rows;
 }
 function commanderStarterPool(){return commanderSamples.map(([key])=>ee(key)).filter(Boolean)}
 function commanderForYouLead(context=commanderDeckContext()){
   const pool=[...commanderStarterPool(),...Object.values(N.cards)];
   const rows=commanderBrowseRows(pool,{context}).filter(row=>row.eligibility==="solo"||row.eligibility==="optional-pair");
-  const lead=rows.slice(0,3);
-  if(lead.length===3&&lead.every(row=>!row.different)&&lead.slice(0,2).every(row=>row.personalized)){
-    const different=rows.slice(3).find(row=>row.different&&!row.playedColors);
-    if(different)lead[2]=different;
-  }
-  return lead;
+  return rows.slice(0,3);
 }
 // Prime the unfiltered For You list from the identical local shelf before
 // catalog hydration. New catalog results may extend, not reshuffle, its lead.
@@ -12209,8 +12226,7 @@ function commanderLabel(row){
   if(row.eligibility==="preview")return "Preview · not eligible yet";
   if(row.eligibility==="pair")return "Background · requires a commander with Choose a Background";
   if(row.eligibility==="optional-pair")return "Commander · pairing optional";
-  return row.tribe?row.tribe+" support":row.similar?"Similar strategy · "+row.similar:
-    row.different?"Different strategy · "+row.roles[0]:row.playedColors?"Colors you play":row.roles[0]||"General discovery";
+  return row.potential?.evidence[0]?.label||row.roles[0]||"Commander";
 }
 function commanderBrowseLinks(){
   const mode=M.id==="commanders";
@@ -12254,10 +12270,11 @@ function commanderDetailsAction(card){
   const [row]=commanderBrowseRows([card],{excludeUsed:false});
   const keys=commanderFeedbackKeys(card);
   const hidden=keys.some(key=>commanderDismissals().includes(key));
-  const reason=row?.personalized?(row.tribe?"Supports "+row.tribe+" strategies you play.":"Fits a strategy you play: "+row.similar+"."):
-    row?.roles?.length?"Built around "+row.roles[0].toLowerCase()+".":"General discovery.";
+  const evidence=row?.potential.evidence||[];
+  const reason=evidence.length?evidence.map(({label,clause})=>label+": "+clause).join(". "):
+    "Not enough supported Oracle evidence for a discovery category.";
   return '<p class="credit">'+o(reason)+'</p>'+button+
-    (keys.length?'<button type="button" class="link" data-a="commander-discovery-feedback">'+(hidden?"Show in For You again":"Hide from For You")+'</button>':"");
+    (keys.length?'<button type="button" class="link" data-a="commander-discovery-feedback">'+(hidden?"Show in discovery again":"Hide from discovery")+'</button>':"");
 }
 function commanderFeedbackKeys(card){
   return [...new Set([...commanderIdentityKeys(card),...commanderIdentityKeys(q?.c)])].filter(k=>!k.startsWith("print:"));
@@ -12283,7 +12300,7 @@ I["commander-discovery-feedback"]=function(){
   if(focused)document.querySelector('.cdsheet [data-a="commander-discovery-feedback"]')?.focus({preventScroll:true});
   const home=document.querySelector(".home-discover");
   if(home){const next=homeDiscoverCommanders();if(next){home.outerHTML=next;Qa(document.querySelector(".home-discover"));}else home.remove();}
-  confirmSuccess(wasHidden?"Back in For You":"Hidden from For You");
+  confirmSuccess(wasHidden?"Back in discovery":"Hidden from discovery");
 };
 I["commander-build"]=function(data){
   let card=commanderBrowse.exact.get(data.key);
@@ -12316,7 +12333,7 @@ function bindCommanderBrowse(input,results){
   const screen=results.closest(".directory-page");
   if(commanderBrowse.scroll)requestAnimationFrame(()=>screen.isConnected&&(screen.scrollTop=commanderBrowse.scroll));
   screen.addEventListener("scroll",()=>{if(screen.isConnected)commanderBrowse.scroll=screen.scrollTop},{passive:true});
-  const tabs={"for-you":"For You",new:"New",all:"All"};
+  const tabs={"for-you":"High Potential","hidden-gems":"Hidden Gems",new:"New",all:"All"};
   const toolbar=()=>'<div class="commander-toolbar"><div class="seg commander-tabs directory-category-rail" role="group" aria-label="Commander browsing">'+
     Object.entries(tabs).map(([value,label])=>'<button type="button" data-commander-tab="'+value+'" aria-pressed="'+(commanderBrowse.tab===value)+'">'+label+'</button>').join("")+
     '</div>'+
@@ -12325,6 +12342,7 @@ function bindCommanderBrowse(input,results){
   let lastWarm="";
   const render=(pool,missing=false)=>{
     lastPool=pool;lastMissing=missing;
+    const railScroll=results.querySelector(".commander-tabs")?.scrollLeft||0;
     const previous=results.contains(document.activeElement)?document.activeElement:null;
     const focusSelector=previous?.dataset.commanderTab?'[data-commander-tab="'+previous.dataset.commanderTab+'"]':
       previous?.dataset.commanderLayout?'[data-commander-layout="'+previous.dataset.commanderLayout+'"]':
@@ -12332,7 +12350,7 @@ function bindCommanderBrowse(input,results){
     const query=input.value.trim().toLowerCase(),filters=cleanDirectoryFilters(h.prefs.cxFilters);
     const candidates=pool.filter(card=>(!query||String(card.n).toLowerCase().includes(query))&&commanderMatchesFilters(card,filters));
     const context=commanderDeckContext();
-    let available=commanderBrowseRows(candidates,{context,sort:commanderBrowse.tab,excludeUsed:!query&&commanderBrowse.tab==="for-you"}).filter(({card,eligibility,roles})=>{
+    let available=commanderBrowseRows(candidates,{context,sort:commanderBrowse.tab,excludeUsed:!query&&["for-you","hidden-gems"].includes(commanderBrowse.tab)}).filter(({card,eligibility,roles})=>{
       if(commanderBrowse.role&&!roles.includes(commanderBrowse.role))return false;
       if(commanderBrowse.eligibility==="Preview"&&eligibility!=="preview"||
         commanderBrowse.eligibility==="Pair only"&&eligibility!=="pair"||
@@ -12359,14 +12377,17 @@ function bindCommanderBrowse(input,results){
       directoryEmpty("No commanders match","Try another name or clear a filter.");
     const stateText=missing?"Catalog unavailable. Showing matches already on this device.":"";
     directoryReplaceResults(results,toolbar()+'<section class="directory-section commander-results"><h2 class="directory-heading">'+
-      o(query?"Commander search":{new:"New Commanders",all:"All Commanders","for-you":"Commanders for You"}[commanderBrowse.tab])+'</h2>'+
+      o(query?"Commander search":{new:"New Commanders",all:"All Commanders","for-you":"High Potential","hidden-gems":"Hidden Gems"}[commanderBrowse.tab])+'</h2>'+
       (stateText?'<p class="credit" role="status">'+stateText+'</p>':"")+
-      (!query&&commanderBrowse.tab==="for-you"&&!rows.some(row=>row.personalized)?'<p class="commander-general">General discovery. Analyze a saved deck for strategy suggestions.</p>':"")+
+      (!query&&["for-you","hidden-gems"].includes(commanderBrowse.tab)?'<p class="commander-general">'+
+        (commanderBrowse.tab==="for-you"?"Commanders with multiple strengths in the catalog results loaded so far.":"Focused build-around options from loaded catalog results, not a measure of popularity.")+'</p>':"")+
       listings+
       (busy?catalogStatus("Loading commanders…",true):lastMissing?progressiveBrowseMarkup("commander-read-more","Retry commanders",true):
         limit<120&&(available.length>limit||more)?progressiveBrowseMarkup("commander-read-more","Load more commanders"):
         rows.length?'<p class="commander-end credit">Showing '+rows.length+' '+(missing?"local ":"")+'result'+(rows.length===1?"":"s")+'.'+(capped||available.length>limit?" Refine your search to see other commanders.":"")+'</p>':"")+
       '<p class="commander-rules">'+commanderRules+'</p></section>');
+    const rail=results.querySelector(".commander-tabs");
+    if(rail)rail.scrollLeft=railScroll;
     if(focusSelector)results.querySelector(focusSelector)?.focus({preventScroll:true});
   };
   const local=()=>[...(commanderBrowse.tab==="for-you"&&!input.value.trim()?commanderStarterPool():commanderLocalPool()),
@@ -12385,7 +12406,7 @@ function bindCommanderBrowse(input,results){
     busy=true;render(merged());
     const load=()=>{
       request=new AbortController();
-      return vi(query,terms,recency||commanderBrowse.tab==="for-you"&&!query?"released":"name",{page,full:true,signal:request.signal}).then(cards=>{
+      return vi(query,terms,recency?"released":"name",{page,full:true,signal:request.signal}).then(cards=>{
       if(!results.isConnected||mine!==revision)return;
       cache=cache.concat(cards.map(card=>({...card,legal:card.directoryLegality||"unverified"})));
       more=cards.catalogMore&&page<5;capped=cards.catalogMore&&page>=5;
@@ -12672,7 +12693,7 @@ function directoryCommanderArtwork(card){
 function directoryCommanderNote(row){
   if(row.eligibility==="preview")return "Preview · not eligible yet";
   if(row.eligibility==="pair"||row.eligibility==="optional-pair")return commanderLabel(row);
-  return "";
+  return row.potential?.evidence[0]?.label||"";
 }
 function directoryCard(card,list,matches=[],index=0,printing=null,recommended=false,options={}){
   const commanderRow=options.commander,synergy=options.synergy;

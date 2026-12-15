@@ -4824,3 +4824,7 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   .directory-caption-grid .directory-card-edition{grid-row:3;margin-block-start:3px}
   .directory-caption-grid .card-fit-line{grid-row:4;margin-block-start:3px}
 }
+
+/* Keep the existing open category rail and 44px actions as categories grow. */
+.directory-page .commander-tabs.directory-category-rail{display:flex;min-width:0;overflow-x:auto;scrollbar-width:none}
+.directory-page .commander-tabs.directory-category-rail>button{flex:1 0 auto;white-space:nowrap}
