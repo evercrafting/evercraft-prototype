@@ -12266,8 +12266,9 @@ const commanderThemes={
 const commanderRules='<a class="link" href="https://magic.wizards.com/en/rules" target="_blank" rel="noopener noreferrer">Official Commander rules ↗</a>';
 function commanderNameKey(card){return String(card?.n||card?.s||"").split(/\s+\/\/\s+/)[0].trim().toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
 function commanderIdentityKeys(card){
-  const name=commanderNameKey(card),slug=commanderNameKey({s:card?.s});
-  return [...new Set([card?.oid&&"oracle:"+card.oid,name&&"name:"+name,slug&&"name:"+slug].filter(Boolean))];
+  const name=commanderNameKey(card), slug=commanderNameKey({s:card?.s});
+  const oracle=card?.oid||card?.oracle_id, print=card?.sid||card?.id;
+  return [...new Set([typeof oracle==="string"&&oracle&&"oracle:"+oracle.toLowerCase(),typeof print==="string"&&print&&"print:"+print.toLowerCase(),name&&"name:"+name,slug&&"name:"+slug].filter(Boolean))];
 }
 function commanderEligibility(card){
   const type=String(card?.faces?.[0]?.tl||card?.tl||"").split("//")[0];
@@ -12304,49 +12305,99 @@ const commanderPlanEvidence={
   Graveyard:/\b(?:graveyard|reanimator|reanimation)\b/i,Spells:/\b(?:spellslinger|spellslinging|instant and sorcery)\b/i,
   Combat:/\b(?:combat|voltron)\b/i,"Card draw":/\bcard draw\b/i
 };
+function commanderAdoptedDeck(deck,analysis){
+  if(!deck||["showcase","test"].includes(deck.kind))return false;
+  if(deck.kind!=="sample")return true;
+  if(analysis?.manual===true)return true;
+  const seed=deck.id==="gandalf"?N.sample:N.lists?.[deck.id]?.cards;
+  if(!seed)return false;
+  // Historically promoted showcases retained kind=sample even when the owner
+  // rebuilt their deck. Opening the untouched starter is not adoption.
+  const saved=deck.cards||{};
+  return Object.keys({...seed,...saved}).some(key=>(Number(seed[key])||0)!==(Number(saved[key])||0));
+}
 function commanderDeckContext(){
-  const used=new Set(),mainboard=new Set(),themes=new Set(),colors=new Set(),tribes=new Set();
-  for(const deck of Object.values(h.decks).filter(d=>!["sample","showcase","test"].includes(d.kind))){
-    const commands=(deck.cmd||[]).map(ee);
+  const used=new Set(),mainboard=new Set(),themes=new Set(),colors=new Set(),tribes=new Set(),profiles=[];
+  let byPrint;
+  const lookupPrint=id=>{
+    if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))return null;
+    byPrint??=new Map([...Object.values(N.cards),...Object.values(h.cardDB||{})]
+      .filter(c=>typeof c?.sid==="string").map(c=>[c.sid.toLowerCase(),c]));
+    return byPrint.get(id)||null;
+  };
+  const resolve=(key,deck)=>{
+    if(key&&typeof key==="object"){
+      const card=ee(key.s)||lookupPrint(String(key.sid||key.id||"").toLowerCase());
+      return card?{...key,...card}:key;
+    }
+    const print=deck.pr?.[key], id=String(print?.id||key||"").toLowerCase();
+    return ee(key)||lookupPrint(id)||{s:key,sid:print?.id||(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)?id:null)};
+  };
+  for(const deck of Object.values(h.decks)){
+    const analysis=ue(deck);
+    if(!commanderAdoptedDeck(deck,analysis))continue;
+    const profile={themes:new Set(),tribes:new Set(),colors:null};
+    const commands=(deck.cmd||[]).map(key=>resolve(key,deck));
     const valid=commands.length&&commands.length<=2&&commands.every(card=>card?.legal==="legal"&&Array.isArray(card.ci))&&
       (commands.length===1?["solo","optional-pair"].includes(commanderEligibility(commands[0])):nr(...commands).ok);
     if(valid){
-      colors.add(Ft(commands).slice().sort().join(""));
+      profile.colors=Ft(commands).slice().sort().join("");
+      colors.add(profile.colors);
       for(const card of commands){
-        commanderTags(card).forEach(tag=>themes.add(tag));
-        commanderTribeTerms(card).forEach(tribe=>tribes.add(tribe));
+        commanderTags(card).forEach(tag=>profile.themes.add(tag));
+        commanderTribeTerms(card).forEach(tribe=>profile.tribes.add(tribe));
       }
     }
-    for(const key of deck.cmd||[])commanderIdentityKeys(ee(key)||{s:key}).forEach(x=>used.add(x));
-    const analysis=ue(deck);
-    if(analysis?.manual&&Ht(deck)==="current"){
-      const label=[analysis.engine?.plan?.label,typeof analysis.plan==="string"?analysis.plan:""].filter(Boolean).join(" ");
-      for(const [theme,positive] of Object.entries(commanderPlanEvidence))if(positive.test(label))themes.add(theme);
-    }
+    for(const card of commands)commanderIdentityKeys(card).forEach(x=>used.add(x));
+    if(commands.length===1&&!commands[0]?.oid&&typeof deck.cmdName==="string")
+      commanderIdentityKeys({n:deck.cmdName}).forEach(x=>used.add(x));
+    const chosen=deck.planOk===true&&typeof deck.plan==="string"?
+      (typeof ce!=="undefined"?ce[deck.plan]?.label||deck.plan:deck.plan):"";
+    const current=analysis?.manual&&Ht(deck)==="current";
+    const label=chosen||(current?[analysis.engine?.plan?.label,typeof analysis.plan==="string"?analysis.plan:""].filter(Boolean).join(" "):"");
+    for(const [theme,positive] of Object.entries(commanderPlanEvidence))if(positive.test(label))profile.themes.add(theme);
     const tribeCounts=new Map();
     for(const [key,qty] of Object.entries(deck.cards||{}))if(qty>0){
-      const card=ee(key)||{s:key};
+      const card=resolve(key,deck);
       commanderIdentityKeys(card).forEach(x=>mainboard.add(x));
       const types=String(card.tl||"").split("—")[1]?.toLowerCase().split(/\s+/)||[];
       if(/\bCreature\b/.test(card.tl||""))for(const tribe of commanderTribes)
         if(types.includes(tribe.toLowerCase()))tribeCounts.set(tribe,(tribeCounts.get(tribe)||0)+1);
     }
-    for(const [tribe,count] of tribeCounts)if(count>=5&&tribe!=="Human")tribes.add(tribe);
+    for(const [tribe,count] of tribeCounts)if(count>=5&&tribe!=="Human")profile.tribes.add(tribe);
+    profile.themes.forEach(tag=>themes.add(tag));
+    profile.tribes.forEach(tribe=>tribes.add(tribe));
+    profiles.push(profile);
   }
-  return {used,mainboard,themes,colors,tribes};
+  return {used,mainboard,themes,colors,tribes,profiles,dismissed:new Set(commanderDismissals())};
+}
+function commanderDismissals(){
+  const list=h.prefs?.commanderDismissals;
+  return Array.isArray(list)?list.filter(x=>typeof x==="string"&&x.length<=110).slice(0,128):[];
 }
 function commanderBrowseRows(cards,{context=commanderDeckContext(),excludeUsed=true,sort="for-you"}={}){
   const seen=new Set(),rows=[];
   for(const card of cards){
     const eligibility=commanderEligibility(card),keys=commanderIdentityKeys(card);
-    const adopted=keys.some(x=>context.used.has(x)||context.mainboard.has(x));
+    const adopted=keys.some(x=>context.used.has(x)||context.mainboard.has(x)||context.dismissed?.has(x));
     if(!eligibility||!keys.length||keys.some(x=>seen.has(x))||excludeUsed&&adopted)continue;
     keys.forEach(x=>seen.add(x));
-    const roles=commanderTags(card),matches=roles.filter(tag=>context.themes.has(tag)),similar=matches[0];
-    const tribe=commanderTribeTerms(card).find(x=>context.tribes?.has(x));
-    const playedColors=Array.isArray(card.ci)&&!!context.colors?.has(card.ci.slice().sort().join(""));
-    const score=(tribe?5:0)+matches.slice(0,2).reduce((sum,tag)=>sum+(tag==="Card draw"?1:3),0)+Number(playedColors);
-    rows.push({card,eligibility,roles,similar,tribe,playedColors,personalized:score>0,
+    const roles=commanderTags(card), candidateTribes=commanderTribeTerms(card);
+    const colors=Array.isArray(card.ci)?card.ci.slice().sort().join(""):null;
+    const playedColors=colors!==null&&!!context.colors?.has(colors);
+    // Match one coherent saved strategy. Do not add tokens from one deck to
+    // sacrifice from an unrelated deck to manufacture a strong combination.
+    let best={mechanical:0,score:0};
+    const profiles=context.profiles||[{themes:context.themes,tribes:context.tribes,colors:playedColors?colors:null}];
+    for(const profile of profiles){
+      const matches=roles.filter(tag=>profile.themes.has(tag));
+      const tribe=candidateTribes.find(x=>profile.tribes?.has(x));
+      const mechanical=(tribe?5:0)+matches.slice(0,3).reduce((sum,tag)=>sum+(tag==="Card draw"?1:4),0);
+      const score=mechanical+(colors!==null&&profile.colors===colors?0.5:0);
+      if(score>best.score)best={mechanical,score,similar:matches.find(tag=>tag!=="Card draw"),tribe};
+    }
+    const {score,similar,tribe}=best;
+    rows.push({card,eligibility,roles,similar,tribe,playedColors,personalized:best.mechanical>=4,
       different:!!([...context.themes].some(tag=>tag!=="Card draw")&&roles.some(tag=>tag!=="Card draw")&&!similar&&!tribe),score});
   }
   if(sort==="new")rows.sort((a,b)=>(releaseDay(b.card.released)||0)-(releaseDay(a.card.released)||0)||a.card.n.localeCompare(b.card.n));
@@ -12419,9 +12470,42 @@ function commanderDetailsAction(card){
   if(q?.commanderDiscover&&q.c===card&&q.p)card=discoverySelection(q)?.card||{...card,legal:"unverified"};
   const mode=commanderEligibility(card);
   if(!mode)return '<p class="credit">Commander eligibility not verified for this printing. · '+commanderRules+'</p>';
-  return commanderBuildButton(card,commanderDetailKey(q?.commanderDiscover&&q.c?q.c:card))||
-    '<p class="credit">'+o(commanderLabel({card,eligibility:mode,roles:[]}))+' · '+commanderRules+'</p>';
+  const button=commanderBuildButton(card,commanderDetailKey(q?.commanderDiscover&&q.c?q.c:card));
+  if(!button)return '<p class="credit">'+o(commanderLabel({card,eligibility:mode,roles:[]}))+' · '+commanderRules+'</p>';
+  const [row]=commanderBrowseRows([card],{excludeUsed:false});
+  const keys=commanderFeedbackKeys(card);
+  const hidden=keys.some(key=>commanderDismissals().includes(key));
+  const reason=row?.personalized?(row.tribe?"Supports "+row.tribe+" strategies you play.":"Fits a strategy you play: "+row.similar+"."):
+    row?.roles?.length?"Built around "+row.roles[0].toLowerCase()+".":"General discovery.";
+  return '<p class="credit">'+o(reason)+'</p>'+button+
+    (keys.length?'<button type="button" class="link" data-a="commander-discovery-feedback">'+(hidden?"Show in For You again":"Hide from For You")+'</button>':"");
 }
+function commanderFeedbackKeys(card){
+  return [...new Set([...commanderIdentityKeys(card),...commanderIdentityKeys(q?.c)])].filter(k=>!k.startsWith("print:"));
+}
+I["commander-discovery-feedback"]=function(){
+  if(!q?.commanderDiscover||!document.querySelector(".cdsheet"))return;
+  const exact=q.p?discoverySelection(q)?.card:q.c;
+  if(!exact)return;
+  const keys=commanderFeedbackKeys(exact);
+  if(!keys.length)return;
+  const previous=h.prefs.commanderDismissals, current=commanderDismissals();
+  const wasHidden=keys.some(x=>current.includes(x));
+  const others=current.filter(x=>!keys.includes(x));
+  h.prefs.commanderDismissals=(wasHidden?others:[...keys,...others]).slice(0,128);
+  if(!P()){
+    if(previous===undefined)delete h.prefs.commanderDismissals;else h.prefs.commanderDismissals=previous;
+    A("Preference couldn’t be saved. Try again.",!1);return;
+  }
+  document.getElementById("cres")?.dispatchEvent(new Event("commander-preferences-change"));
+  const focused=document.activeElement?.matches('[data-a="commander-discovery-feedback"]');
+  const primary=document.getElementById("discovery-card-action");
+  if(primary){primary.commanderMarkup=commanderDetailsAction(q.c);primary.innerHTML=primary.commanderMarkup;}
+  if(focused)document.querySelector('.cdsheet [data-a="commander-discovery-feedback"]')?.focus({preventScroll:true});
+  const home=document.querySelector(".home-discover");
+  if(home){const next=homeDiscoverCommanders();if(next){home.outerHTML=next;Qa(document.querySelector(".home-discover"));}else home.remove();}
+  confirmSuccess(wasHidden?"Back in For You":"Hidden from For You");
+};
 I["commander-build"]=function(data){
   let card=commanderBrowse.exact.get(data.key);
   if(!card)return;
@@ -12475,7 +12559,7 @@ function bindCommanderBrowse(input,results){
         commanderBrowse.eligibility==="Pair only"&&eligibility!=="pair"||
         commanderBrowse.eligibility==="Solo / optional pair"&&!["solo","optional-pair"].includes(eligibility))return false;
       if(commanderBrowse.age==="Upcoming")return eligibility==="preview";
-      if(commanderBrowse.tab==="new"||commanderBrowse.age==="Last 90 days")return eligibility==="preview"||recentlyReleased(card.released,90);
+      if(commanderBrowse.tab==="new"||commanderBrowse.age==="Last 90 days")return eligibility==="preview"?commanderBrowse.eligibility==="Preview":recentlyReleased(card.released,90);
       return true;
     });
     if(!query&&commanderBrowse.tab==="for-you"&&!commanderBrowse.role&&!commanderBrowse.age&&!commanderBrowse.eligibility&&
@@ -12522,7 +12606,7 @@ function bindCommanderBrowse(input,results){
     busy=true;render(merged());
     const load=()=>{
       request=new AbortController();
-      return vi(query,terms,recency?"released":"edhrec",{page,full:true,signal:request.signal}).then(cards=>{
+      return vi(query,terms,recency||commanderBrowse.tab==="for-you"&&!query?"released":"name",{page,full:true,signal:request.signal}).then(cards=>{
       if(!results.isConnected||mine!==revision)return;
       cache=cache.concat(cards.map(card=>({...card,legal:card.directoryLegality||"unverified"})));
       more=cards.catalogMore&&page<5;capped=cards.catalogMore&&page>=5;
@@ -12543,6 +12627,7 @@ function bindCommanderBrowse(input,results){
     else if(lastPool){render(lastPool,lastMissing);remember();}
   },()=>{clearTimeout(timer);request?.abort()});
   Et.refresh=update;
+  results.addEventListener("commander-preferences-change",()=>{if(lastPool){render(lastPool,lastMissing);remember();}});
   input.addEventListener("input",()=>{commanderBrowse.query=input.value;commanderBrowse.scroll=0;screen.scrollTop=0;update(130)});
   results.addEventListener("click",event=>{
     const tab=event.target.closest("[data-commander-tab]"),layout=event.target.closest("[data-commander-layout]");

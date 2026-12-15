@@ -2522,3 +2522,7 @@ Reconciled after the separately released Card Directory. The approved Dwarven Ci
 ## Add Cards and shared Card Viewer (#495)
 
 Locally prepared after Tools: preserve shared grid geometry, exact printings, stable card facts, and one backdrop layer. Repeat mobile and rollback acceptance on the actual prior release before promotion.
+
+## Commander discovery (#496)
+
+Preserve the existing shared card viewer, production Tools artwork, personalization and canonical existing-deck exclusion. Reconcile after the prior protected Pages release.
