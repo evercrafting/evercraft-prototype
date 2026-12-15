@@ -2558,3 +2558,9 @@ Keep the navigation layout, existing controls, card and Magic symbols, access se
 ## Adaptive greetings (#202)
 
 Keep existing Home artwork, geometry and entrance animation. Choose local session-stable curated copy without adding a request or retaining personal data. Verify eligible guest and returning fallback paths and exact offline rollback.
+
+## Home greeting: verified display name
+
+`work/home-greeting-signed-display-name` follows shipped #202. Keep the original headline, two-line layout, image and entrance. Use the signed-in account snapshot (not a device-local profile) for every personalized greeting, pick a local-daypart or short welcome once per session, and never store the name in greeting history. Signed-out or unresolved profiles get anonymous copy. Verify late account hydration, switching, sign-out, refresh, no layout shift and exact offline upgrade/rollback before Pages release.
+
+The required installed mobile gate exposed a pre-existing #505 issue on the current live base, reproduced before and after greeting changes: opening the global Profile editor while in Decks replaced the remembered Decks tab with that editor. Global pages retain their Back parent but no longer replace a tab's remembered workspace; deck and Tools workspaces still do. Route regression now verifies that Home → Decks returns to the Decks viewport after visiting Edit Profile. The existing signed-in mobile gate remains unchanged.

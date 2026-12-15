@@ -141,6 +141,15 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     await swipe();
     assert.equal(await hash(),"#/decks");
     assert.equal(await historySize(),full,"Back never pushes another page");
+    // A global editor visited from Decks must not replace the Decks tab's
+    // remembered workspace. This used to replay Edit Profile from Home.
+    await page.evaluate(()=>{location.hash="#/profile/edit";});
+    await expectHash("#/profile/edit");
+    await page.evaluate(()=>{location.hash="#/home";});
+    await expectHash("#/home");
+    await dock("decks");
+    assert.equal(await top(),parentOffset);
+
     assert.deepEqual(errors,[]);
     console.log((wk?"WebKit iPhone":"Chromium Pixel")+": 36 tab swaps, 5 immediate swaps, 32 meaningful visits, exact scroll and overlay-first gestures PASS");
   }finally{await browser.close();await host.close();}
