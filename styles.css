@@ -4542,3 +4542,10 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
     outline-offset:-1px;
   }
 }
+
+/* The experiment never owns the header dimensions, foreground or input. */
+.primary-five-banner.directory-hero>.directory-environment{
+  position:absolute;inset:0;pointer-events:none;overflow:hidden
+}
+.directory-environment>canvas{position:absolute;display:block;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.directory-environment{display:none!important}}
