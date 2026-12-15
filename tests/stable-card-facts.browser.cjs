@@ -68,6 +68,12 @@ const cases=ios?[{width:320,height:600},{width:390,height:844,text:24}]:
       }
     }
     assert(names.has(longName)&&visitedDFC&&names.size>=5);
+    const stacked=await next.evaluate(button=>{
+      button.click();
+      button.click();
+      return document.querySelector(".card-panel-identity").getAnimations().length;
+    });
+    assert.equal(stacked,0,"a swipe burst must leave the shared carousel as the only motion owner");
     const trace=await next.evaluate(button=>new Promise(resolve=>{
       const gaps=[];let last=performance.now(),i=0;
       const step=t=>{

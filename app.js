@@ -9710,7 +9710,8 @@ function Xt(){
     const extra=document.createElement("section");
     extra.className="card-panel-extras";
     extra.setAttribute("aria-label","Deck-specific card details");
-    parts={extra};
+    parts={extra,extraScrolled:false,lastCardAt:0};
+    extra.addEventListener("scroll",()=>{parts.extraScrolled=extra.scrollTop>0},{passive:true});
     for(const [name,className] of Object.entries({identity:"card-panel-identity",market:"v-row card-panel-market",
       printing:"card-panel-printing",actions:"card-panel-actions",credit:"card-panel-attribution",
       duplicate:"card-panel-duplicate",role:"card-panel-role",warning:"card-panel-warning"})){
@@ -9777,12 +9778,24 @@ function Xt(){
   const source=selected?.scryfall_uri||selected?.uri||card.uri;
   setViewerDetailPart(parts,"credit",'<p class="credit"><span title="'+o(artist||"")+'">'+(artist?'Illustrated by '+o(artist):"")+
     '</span><a class="link" '+externalHref(source,scryfallHosts)+' target="_blank" rel="noopener noreferrer">Scryfall</a></p>');
-  if(parts.duplicate.markup||parts.role.markup||parts.warning.markup)parts.extra.tabIndex=0;
-  else parts.extra.removeAttribute("tabindex");
+  const hasExtra=Boolean(parts.duplicate.markup||parts.role.markup||parts.warning.markup);
+  if(hasExtra!==parts.hasExtra){
+    parts.hasExtra=hasExtra;
+    if(hasExtra)parts.extra.tabIndex=0;
+    else parts.extra.removeAttribute("tabindex");
+  }
   if(changedCard){
-    parts.extra.scrollTop=0;
+    if(parts.extraScrolled){
+      parts.extraScrolled=false;
+      parts.extra.scrollTop=0;
+    }
     parts.transition?.cancel();
-    if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&parts.identity.node.animate)
+    parts.transition=null;
+    const at=performance.now(),rapid=at-parts.lastCardAt<150;
+    parts.lastCardAt=at;
+    // During a swipe burst the existing slide owns motion. Don't start a
+    // competing content animation or reset an untouched scroll container.
+    if(!rapid&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&parts.identity.node.animate)
       parts.transition=parts.identity.node.animate([{opacity:.84},{opacity:1}],{duration:120,easing:"ease-out"});
   }
 }
