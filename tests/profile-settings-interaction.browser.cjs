@@ -13,7 +13,8 @@ const wk=process.argv[2]==="webkit";
     await useLocalLibrary(ctx,"Test owner",{profile:{name:"Test owner",banner:"./img/profile/night.webp",avatar:"./img/profile/ember.webp"}});
     await ctx.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
     await ctx.route("**/installed-social/auth/bootstrap.mjs?*",route=>route.fulfill({contentType:"text/javascript",body:`
-     import {observeAccountProfile} from '../installed-ui/profile-account.mjs';
+     // Same active module and version used by friends-conversation.mjs.
+     import {observeAccountProfile} from '../installed-ui/profile-account-avatar.mjs?v=profile-polish1';
      let owner={relationship:'self',id:'45454545-4545-4545-8545-454545454545',display_name:'Test owner',bio:'',handle:'test_owner',discoverable:false,accepts_requests:true};
      window.profileQA={attempts:0,writes:0,reads:0,reject:false,owner};
      const state={state:'signed-in',generation:1,handle:owner.handle,discoverable:false};
@@ -22,7 +23,7 @@ const wk=process.argv[2]==="webkit";
        if(data){
         window.profileQA.attempts++;
         await new Promise(r=>setTimeout(r,80));
-        if(window.profileQA.reject)throw Error('Fixture rejected');
+        if(window.profileQA.reject)throw Object.assign(Error('Fixture rejected'),{status:window.profileQA.reject});
         window.profileQA.writes++;
         owner.discoverable=data.discoverable;owner.accepts_requests=data.requests;owner.display_name=data.name;owner.bio=data.bio;
        }else window.profileQA.reads++;
@@ -99,6 +100,18 @@ const wk=process.argv[2]==="webkit";
     await page.getByRole("status").getByText(/last confirmed values/).waitFor();
     assert(await requests.isChecked());assert(await privateSwitch.isChecked());
     assert.equal(await page.evaluate(()=>window.profileQA.writes),4);
+    // An expired session must not persist edits or display a success toast.
+    const beforeExpired=await page.evaluate(()=>JSON.parse(localStorage.ec5).profile);
+    await page.evaluate(()=>{window.profileQA.reject=401;});
+    await bio.fill("This draft must not persist after the server rejects the save.");
+    await page.locator("label").filter({has:requests}).getByText("Allow friend requests",{exact:true}).tap();
+    await save.tap();
+    await page.getByRole("status").getByText(/sign-in expired/).waitFor();
+    assert(await requests.isChecked());
+    assert(await privateSwitch.isChecked());
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ec5).profile),beforeExpired);
+    assert.equal(await page.evaluate(()=>window.profileQA.writes),4);
+    assert.equal(await page.getByText("Profile saved",{exact:true}).count(),0);
     assert.deepEqual(errors,[]);
     if(process.env.EVERCRAFT_QA_PROFILE_SHOTS)await page.screenshot({path:"/tmp/ec-profile-editor-"+(wk?"wk":"ch")+"-"+width+".png"});
     console.log((wk?"iPhone-profile WebKit ":"Android-profile Chromium ")+width+"px: artwork hit target, expanding bio, confirm/cancel, 4 preference combinations, rejected Save rollback, switch geometry and reduced motion PASS");
