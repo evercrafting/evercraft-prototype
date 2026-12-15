@@ -2534,3 +2534,7 @@ Preserve the existing unofficial/attribution policy text and routes. Reconciled 
 ## First visit and public brand (#498)
 
 Keep the existing install origin, protected authentication and all signed-in decks intact. Public guest entry is local-only; verify actual served public site separately from installed Pages and do not infer provider branding from synthetic OAuth.
+
+## Deck options and Export Decklist (#499)
+
+Preserve exact cmd and deck card printings, finishes and existing share output. Verify shared one-overlay handoff, gestures, exact exports and worker rollback on the preceding product release.
