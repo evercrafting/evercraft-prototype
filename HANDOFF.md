@@ -1,3 +1,9 @@
+## #386 — public link previews and group URL layout
+
+Only the two exact public Card Directory and Commander Discovery routes get fixed local summaries. No destination requests or account lookups. The group sender rule hid preview titles and WebKit could squeeze bare URLs into one character per line. The preview now owns its title and shares one column with the message. EVERCRAFT_LINK_PREVIEWS=discovery and =1 cover public routes and cached print art in direct and group timelines and galleries.
+
+Compared recordings and frames in mobile WebKit and Chromium. The group URL measured 304 × 57 CSS px and the preview stayed below. Both engines passed sender and recipient checks using #117 loopback Auth with four disposable identities, membership denial, 61 regressions overall, Home Screen security and #383 upgrade and rollback. Protected pairing and device checks remain open. No flags changed. Existing independent intake and release holds still apply.
+
 ## #383 and #386 — preserve matching choices while typing in emoji search
 
 EVERCRAFT_PICKER_SEARCH=1 in tests/installed-group-dm.browser.cjs checks both chats. Refining “gri” to “grinning face” in seven input events replaced the matching button and inserted 45 buttons on the old stack in both engines. The shared catalog now keeps matching buttons in order and discards results outside the new first page. No new button insertions in that sequence. Checked backspacing, empty results, exact tone, keyboard focus and clearing search on virtual Pixel 7 Chromium and iPhone 13 WebKit. Tone and keyboard checks also passed on the stack.

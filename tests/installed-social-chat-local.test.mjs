@@ -70,3 +70,20 @@ test('only exact public catalogue entries can select a local preview tile',()=>{
   for(const s of ['../private','foo?token=secret','//host/path','abc%2fdef'])
     assert.equal(linkSummary(uri,{g:{...cards.g,s}}).tile,undefined);
 });
+test('only public directory destinations receive fixed EverCraft summaries',()=>{
+  const root='https://evercrafting.github.io/evercraft-prototype/';
+  const directory=root+'#/cards';
+  const commanders=directory+'/commanders';
+  const privateData=new Proxy({},{ownKeys(){throw new Error('Unexpected catalogue lookup');}});
+  assert.equal(linkSummary(directory,privateData).title,'Card Directory');
+  const page=linkSummary(commanders,privateData);
+  assert.equal(page.title,'Commander Discovery');
+  assert.equal(page.context,'EverCraft');
+  assert.ok(page.detail);
+  for(const other of [commanders.replace('https:','http:'),commanders.replace('//','//user@'),
+    commanders.replace('.io/','.io.example.org/'),commanders.replace('.io/','.io:444/'),
+    commanders+'?view=for-you',root+'?session=private#/cards',root+'#/decks/123',
+    root+'#/cards%2fcommanders',directory+'/commanders/edit']){
+    assert.equal(linkSummary(other,privateData).context,undefined);
+  }
+});

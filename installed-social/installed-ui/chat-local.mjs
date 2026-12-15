@@ -28,9 +28,18 @@ export function chatLinks(value){
   }
   return [...results];
 }
+// Public destinations only. Never resolve a shared route against the
+// recipient's account, saved decks, invitations or browsing history.
+const directory='https://evercrafting.github.io/evercraft-prototype/#/cards';
+const publicPages=new Map([
+  [directory,{title:'Card Directory',detail:'Browse Magic cards and explore their printings.'}],
+  [directory+'/commanders',{title:'Commander Discovery',detail:'Explore legendary creatures and find a commander for your next deck.'}]
+]);
 let catalog,index;
 export function linkSummary(href,cards){
   const url=new URL(href);
+  const page=publicPages.get(url.href);
+  if(page)return {host:url.host,context:'EverCraft',...page};
   if(!url.username&&!url.password&&url.origin==='https://scryfall.com'&&url.pathname.startsWith('/card/')&&cards){
     if(catalog!==cards){
       catalog=cards;
@@ -73,9 +82,13 @@ export function addLinkCard(parent,href){
   const a=document.createElement('a');
   a.className='chat-link-card';
   a.href=href;a.target='_blank';a.rel='noopener noreferrer nofollow';a.referrerPolicy='no-referrer';
-  for(const [tag,value] of [['small',summary.host],['strong',summary.title],['b',summary.context],['span',summary.detail]]){
+  for(const [tag,value,cls] of [['small',summary.host],['span',summary.title,'chat-link-title'],['b',summary.context],['span',summary.detail,'chat-link-detail']]){
     if(!value)continue;
-    const part=document.createElement(tag);part.dir='ltr';part.textContent=value;a.append(part);
+    // Grouped messages hide sender <strong> elements. Preview titles
+    // have their own role and must remain visible on every message.
+    const part=document.createElement(tag);
+    if(cls)part.className=cls;
+    part.dir='ltr';part.textContent=value;a.append(part);
   }
   parent.append(a);
   if(summary.tile){

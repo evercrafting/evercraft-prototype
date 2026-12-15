@@ -678,9 +678,10 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   }
   // A tap can resolve before the invitation response has seeded the thread.
   await b.screen.getByRole('button',{name:'Friday Pod'}).waitFor();
-  const cardURL='https://scryfall.com/card/ltr/19/gandalf-the-white';
-  const wrapped='Try this one ('+cardURL+').';
-  const linkPreviews=process.env.EVERCRAFT_LINK_PREVIEWS==='1';
+  const discovery=process.env.EVERCRAFT_LINK_PREVIEWS==='discovery';
+  const cardURL=discovery?HOME+'#/cards/commanders':'https://scryfall.com/card/ltr/19/gandalf-the-white';
+  const wrapped=discovery?cardURL:'Try this one ('+cardURL+').';
+  const linkPreviews=discovery||process.env.EVERCRAFT_LINK_PREVIEWS==='1';
   const liveLinks=process.env.EVERCRAFT_LINK_REFRESH==='1';
   const pair=cardURL+' https://example.org/second';
   const liveSearch=process.env.EVERCRAFT_SEARCH_REFRESH==='1';
@@ -697,10 +698,12 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const previewRequests=[];
   if(linkPreviews){
     messages[0].body=wrapped;
+    if(!discovery)messages[0].author=friend;
     for(const user of [a,b]){
       user.p.on('request',request=>{
-        if(/scryfall\.com\/card|gandalf-the-white\.webp/.test(request.url()))previewRequests.push(request.url());
+        if(request.url().split(/[?#]/)[0]===HOME||/scryfall\.com\/card|gandalf-the-white\.webp/.test(request.url()))previewRequests.push(request.url());
       });
+      if(discovery)continue;
       await user.p.evaluate(async data=>{
         const cache=await caches.open('ec5-tile-art-v1');
         await cache.put(new URL('img/gandalf-the-white.webp',location.href),
@@ -2293,13 +2296,24 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   if(linkPreviews){
     const inspect=async(user,kind,card)=>{
       await card.waitFor();
-      await card.locator('.chat-card-tile.has-art canvas').waitFor();
-      assert(await card.locator('canvas').evaluate(c=>c.getContext('2d').getImageData(60,84,1,1).data[3]===255));
+      if(!discovery){
+        await card.locator('.chat-card-tile.has-art canvas').waitFor();
+        assert(await card.locator('canvas').evaluate(c=>c.getContext('2d').getImageData(60,84,1,1).data[3]===255));
+      }
       await capture(user,kind);
+      if(kind==='group'){
+        const layout=await card.evaluate(a=>{
+          const bubble=a.closest('li').querySelector('p').getBoundingClientRect();
+          const preview=a.getBoundingClientRect();
+          return {width:bubble.width,height:bubble.height,below:preview.top>=bubble.bottom-1};
+        });
+        console.log('Group link layout',layout);
+        assert(layout.width>140&&layout.height<150&&layout.below);
+      }
       const result=await card.evaluate(node=>({
-        href:node.href,title:node.querySelector('strong').textContent,
+        href:node.href,title:node.querySelector('.chat-link-title').textContent,
         print:node.querySelector('b')?.textContent,safe:node.referrerPolicy==='no-referrer'&&node.relList.contains('noopener')&&node.relList.contains('noreferrer'),
-        fits:node.scrollWidth<=node.clientWidth+1&&node.querySelector('strong').getBoundingClientRect().height>=16
+        fits:node.scrollWidth<=node.clientWidth+1&&node.querySelector('.chat-link-title').getBoundingClientRect().height>=16
       }));
       console.log(kind,result.href,result.title);
       return result;
@@ -2319,6 +2333,11 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
       results.push(await inspect(user,kind+'-gallery',user.screen.locator('.hub-source a.chat-link-card')));
     }
     assert.deepEqual(previewRequests,[]);
+    if(discovery){
+      console.log('Public route previews',results.map(r=>r.title));
+      for(const result of results)assert.deepEqual(result,{href:cardURL,title:'Commander Discovery',print:'EverCraft',safe:true,fits:true});
+      return;
+    }
     for(const result of results)assert.deepEqual(result,{href:cardURL,title:'Gandalf the White',print:'LTR #19 · Mana value 5',safe:true,fits:true});
     return;
   }
