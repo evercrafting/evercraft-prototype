@@ -1,3 +1,9 @@
+## #386 — defer read receipts while the emoji picker or reaction list covers a conversation
+
+On 030644e, both direct and group chats sent read receipts for arrivals hidden behind either dialog. The shared conversation controller now checks all mounted dialogs before resuming the normal visibility checks. The final change keeps the #383 emoji asset byte-identical for cache recovery.
+
+EVERCRAFT_COVERED_READ=1 with EVERCRAFT_REACTION_FIXTURE=1 in tests/installed-group-dm.browser.cjs reproduced all four cases in Chromium and WebKit. Each now sent zero receipts while covered and one after dismissal. Reaction focus, emoji keys, 60 regression checks, Home Screen security, upgrade and rollback passed. Repeat with protected accounts and check WebKit frame tails on hardware. Read receipt preferences and server enforcement remain separate work. No service or flag change.
+
 ## #383 and #386 — keyboard access to the emoji grid
 
 The first 84 choices previously required individual Tab stops, and Down in search did not enter results. One grid Tab stop now follows the focused emoji. Arrow keys navigate adjacent cells and pages, Up returns from the first row to search and Enter uses the same choice as touch. Keyboard focus uses the existing monochrome focus style.

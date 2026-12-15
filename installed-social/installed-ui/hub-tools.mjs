@@ -255,11 +255,15 @@ export function chatTools({onUncover,reload,forwarding,heading,name,scroll,signa
   }
   // The viewer borrows the thread's current private blob, including thumbnail upgrades.
   const viewer=add(host,'dialog','','chat-viewer');
-  const covered=()=>sheet.open||viewer.open||menu.open;
+  // A modal can hide arrivals even while the timeline follows the latest
+  // message. Capture the mounted dialogs once, including the emoji picker
+  // and reaction list. Closing one may immediately open another.
+  const overlays=[...host.children].filter(child=>child.localName==='dialog');
+  const covered=()=>overlays.some(dialog=>dialog.open);
   const resume=()=>{
     if(!disposed&&!signal.aborted&&!document.hidden&&!covered())onUncover?.();
   };
-  for(const overlay of [sheet,menu,viewer])overlay.addEventListener('close',resume,{signal});
+  for(const overlay of overlays)overlay.addEventListener('close',resume,{signal});
   document.addEventListener('visibilitychange',resume,{signal});
   viewer.setAttribute('aria-label','Full screen attachment');
   const shade=add(viewer,'div','','chat-shade');
