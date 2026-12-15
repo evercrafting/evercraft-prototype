@@ -2962,7 +2962,7 @@ document.addEventListener("keydown",event=>{
 },true);
 var menuBrackets=D+'<path d="M8 4H5v16h3m8-16h3v16h-3M9 8h6m-6 4h6m-6 4h6"/></svg>';
 // A public app invitation has no account identifiers or private membership.
-const appInviteUrl="https://evercrafting.github.io/evercraft-prototype/join/";
+const appInviteUrl="https://joinevercraft.com/join/";
 I["share-application"]=async function(){
   if(typeof navigator.share==="function"){
     try{
