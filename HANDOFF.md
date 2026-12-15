@@ -1,3 +1,173 @@
+## #422 on #489 — preserve the swipe during pointer capture transfer
+
+A real Chromium touch sequence lost the notification drag when implicit capture moved from the button to the list. Ignore that transfer while the list owns capture and use the release coordinate to decide dismissal. The Pixel 7 profile followed 75 CSS pixels of travel. Short, cancelled and reversed contacts retained the row. WebKit iPhone 13 and Chromium Pixel 7 passed the notification fixtures and Home Screen security. Native touch transfer still needs an installed iPhone check. Keep the independent review and release hold, separate from #383 and #386. Recheck the exact published base and rollback at integration.
+
+## Retain the #486 shell and compact composition details
+
+On #422 preserve the separate app.js pin for the bell change, the #486 composition sheet and the existing release holds. Recheck both mobile profiles and the rollback before any authorized integration.
+
+## Retain the #485 shell, deck navigation and compact save confirmation
+
+On #422 the bell handler changes app.js and retains its independent compact script pin. The #485 identifier exceeds the diagnostics limit. Test bell contacts and saved-deck recovery separately from the additive Social release. Keep the independent authorization and rollback holds.
+
+## Retain the #481 shell and steady artwork
+
+Check diagnostic identifier limits before upgrading, repeat saved deck and rollback verification, and preserve the independent Social review holds.
+
+## Retain the #480 shell and commander credit layout
+
+Check diagnostic identifier limits before upgrading, repeat saved deck and rollback verification, and preserve the independent Social review holds.
+
+## Keep bell build identity visible on the #479 shell
+
+The notification candidate inherited an app script version longer than the 2048-character diagnostic limit. The installed upgrade test failed on the exact app build assertion. Replace only the pre-diagnostics label chain in the new bell script URL with its SHA-256 digest. Keep current release markers, integrity pins and diagnostic limits. Verify both phone profiles, additive Social compatibility and separately reviewed recovery. No production or flag change.
+
+## Retain the #479 shell and Analysis History entry point
+
+Check diagnostic identifier limits before upgrading, repeat saved deck and rollback verification, and preserve the independent Social review holds.
+
+## Preserve the independent status sampler on #474
+
+Repeat cached upgrade, security, status edge and Social checks. Keep the existing review holds and verify the native status edge on the installed iPhone.
+
+## Keep the opt-in foreground comparison on #472
+
+Repeat upgrade, shell and phone checks against #472. Prior Social acceptance and release holds still apply.
+
+## Preserve installed startup and cache isolation on #470
+
+Keep the updated overlay and deck readiness changes. Repeat upgrade, rollback, security and motion checks. Social review holds and protected flags remain unchanged.
+
+## Keep sidebar and Explore overlays on #461
+
+Repeat upgrade, shell and phone checks against #461. Prior Social acceptance and release holds still apply.
+
+## Keep primary entry motion on #464
+
+Repeat upgrade, shell and phone checks against #464. Prior Social acceptance and release holds still apply.
+
+## Resolve notification grouping against the live row
+
+The earlier check read a detached row during a refresh. Use the live ancestor locator and keep exact today and earlier values. Both phone profiles passed including animated avatars. Only the fixture and handoff changed. Keep the existing authorization hold and verify on devices.
+
+## Keep pagination direction cues on #463
+
+Repeat upgrade, shell and phone checks against #463. Prior Social acceptance and release holds still apply.
+
+## Keep browsing controls on #462
+
+Repeat upgrade, shell and phone checks against #462. Prior Social acceptance and release holds still apply.
+
+## Social compatibility with New Releases on #460
+
+Keep Explore, Directory, Upgrades and New Releases intact. Verify older notice state, both phone profiles and rollback. Release holds and flags remain unchanged.
+
+## Keep typography and motion on #455
+
+Repeat upgrade, shell and phone checks against #455. Prior Social acceptance and release holds still apply.
+
+## Keep Commander Discovery and Decklist on #454
+
+Repeat upgrade, shell and phone checks against #454. Prior Social acceptance and release holds still apply.
+
+## Social compatibility with #453
+
+Preserve all five artwork captions, Library behavior and the new foreground navigation. Continue testing both phone profiles, the exact installed shell and rollback. Existing release holds and service switches remain unchanged.
+
+## Social on the original New Releases search standard · #422
+
+Preserve #448 artwork, #449 shared search, keyboard focus and the compact diagnostics identifier. Verify rendered search and offline launch on both profiles before release. Existing holds remain.
+
+Home intentionally hides samples. The install test now opens a saved build cloned from the Gisa sample and also checks the original sample across upgrades. All original offline, active worker and exact byte checks remain. The #383 iPhone-size run from #449 passed. Check both profiles and recovery before publication.
+
+## Directory Search compatibility on #422
+
+Retain #447 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Notification compatibility after Home #446
+
+The Home release preview also reads reminders on initial load. Fill missing feed maps independently for saved inboxes. Preserve existing reminders and inbox entries. Keep the partial fixture and page error assertion in both profiles.
+
+## Home compatibility on #422
+
+Retain #446 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Overview compatibility on #422
+
+Retain #434 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Analyzer compatibility on #422
+
+Retain #436 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Card grid compatibility on #422
+
+Retain #438 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Shared search compatibility on #422
+
+Retain #444 and its native search field, keyboard focus and touch dismissal. Keep the compact shell identifier. Verify Social search and installed upgrade on both engines before release. Existing authorization holds remain.
+
+## Add Cards compatibility on #422
+
+Retain #439 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Decklist control compatibility on #422
+
+Retain #440 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Animated notification avatar evidence on #422
+
+Fixed-cadence screenshots sometimes caught just one GIF color in WebKit, including the local #442 combination with #383. The notification test now varies capture times and requires both actual fixture colors at the rendered image center. Chromium and WPE WebKit passed. A disposable single-frame control failed as expected on Chromium. This changes only test coverage. Keep the notification handler behind the existing review and rollback holds.
+
+## Viewer return compatibility on #422
+
+Retain #442 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Directory title compatibility on #422
+
+Retain #441 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Secret Lair feed compatibility on #422
+
+Retain #443 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Discovery detail compatibility on #422
+
+Retain #437 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## New Releases compatibility on #422
+
+Retain #435 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Directory artwork compatibility on #422
+
+Retain #433 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Decklist compatibility on #422
+
+Retain #432 and the compact worker identifier. Test upgrading on both phone profiles and verify installed diagnostics. Release holds remain in place.
+
+## Installed diagnostics and the #431 shell on #422
+
+The accumulating worker identifier exceeded the installed diagnostic limit. A short digest now represents the historical labels between chat1 and diagnostics1 in the worker identifier and matching HTML marker. Retain the full app and stylesheet URLs. Run install-update and verify both build values on the phone. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.
+
+## Preserve the #430 Directory recommendations on #422
+
+Keep the New Releases artwork, Directory prices and the matching app URL and integrity entries. Repeat phone upgrades and notification routing before integration. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.
+
+## Preserve the #429 release artwork on #422
+
+Keep the New Releases artwork, Directory prices and the matching app URL and integrity entries. Repeat phone upgrades and notification routing before integration. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.
+
+## Preserve the #428 Directory shell on #422
+
+Keep the compact Directory prices and the matching app URL and integrity entries. Repeat phone upgrades and notification routing before integration. Retain the prior verified public build for rollback. Existing release holds and protected QA remain open.
+
+## Notification swipe follow-up on #427
+
+A swipe could consume a new tap for 300 ms. Check the compatibility click and a fresh contact separately in notifications-center on both engines. Preserve the entire previous shell and app.js for restoration. This changes app.js in place and requires independent integration review of old-client compatibility, upgrades and rollback. No conversation branch or service flag is included.
+
 ## Finish the paired Directory category rails and match count
 
 `work/directory-fit-count` replaces the boxed number beside Fits my decks with a quiet inline count. The accessible name explains that the count is cards, not the separate selection count of decks. Cards and Commanders now share one secondary rail style instead of letting the old Cards-only transparent border and legacy type override compete. Keep the existing layout, artwork, search, grid and query paths. Availability, matching, filter state, browsing categories and deck selection remain unchanged. Verify the real count with a saved analyzed fixture on both mobile browser engines.
