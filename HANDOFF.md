@@ -1,3 +1,9 @@
+## #386 — clear old notices and release conversation audio on backgrounding
+
+EVERCRAFT_ALERT_LIFETIME=1 in tests/installed-group-dm.browser.cjs reproduced a stale “New message” on reopening details, an open audio context after hiding the page and no audio unlock on manual unmute in both chats on a5d3ebd. The shared controller now clears the notice at close, releases audio on hide and pagehide, and uses unmute or the next foreground gesture to silently enable sound when selected.
+
+Compared recorded frames in mobile Chromium and WebKit. All four cases passed, including one audio context across two return gestures and no additional chime. Visibility and pagehide were simulated. Cross-tab mute, storage denial, mute expiry, 320 px focus, 61 regressions, both Home Screen security runs, cache misses and #383 upgrade and rollback passed. Verify actual audio interruption and app switching on hardware. Preferences remain local. Infrastructure owns protected pairing and independent intake. No service or flag change.
+
 ## #386 — isolate voice recording from other notes in the same document
 
 An existing player could restart while another note was recording. The isolated client now reserves the microphone before permission resolves, pauses other playback and disables competing play and record controls until release. Cancel and microphone interruption restore availability without starting audio or sending. Browser recordings showed one competing source before and zero after in Chromium with generated sound. The WebKit build lacks MediaRecorder, so only generated PCM playback and seeking were exercised there. Both engines passed the 320 and 390 px geometry checks, Home Screen security and the regression run passed 61 checks.

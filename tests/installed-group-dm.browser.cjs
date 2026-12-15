@@ -1912,6 +1912,64 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
     assert.deepEqual(outcomes,['Friday crew','Friday crew']);
     return;
   }
+  if(process.env.EVERCRAFT_ALERT_LIFETIME==='1'){
+    const outcomes=[];
+    for(const [user,kind] of [[b,'group'],[a,'direct']]){
+      const {screen,p}=user;
+      if(user===a){
+        await screen.getByRole('button',{name:'All group chats'}).tap();
+        await screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(screen);
+      }
+      await p.evaluate(()=>{
+        window.contexts=[];window.pings=0;
+        window.AudioContext=new Proxy(window.AudioContext,{construct(target,args){
+          const ctx=new target(...args);
+          const create=ctx.createOscillator.bind(ctx);
+          ctx.createOscillator=()=>{window.pings++;return create();};
+          contexts.push(ctx);return ctx;
+        }});
+      });
+      await details(user);await hub(user,'Notifications and sounds');
+      await screen.getByRole('switch',{name:'Message sound'}).tap();
+      await hub(user,'Back to details');await hub(user,'Mute chat');
+      await hub(user,'Until I turn it back on');
+      await p.waitForFunction(()=>contexts.length===1&&contexts[0].state==='closed');
+      const initial=await p.evaluate(()=>pings);
+      await screen.getByRole('button',{name:/^Mute chat Muted/}).tap();
+      await hub(user,'Unmute');
+      const armed=await p.evaluate(n=>contexts.length===2&&contexts[1].state!=='closed'&&pings===n,initial);
+      const body='Foreground '+kind,sent_at='2026-12-07T04:15:00.000Z';
+      if(user===b)messages.unshift({seq:25,author:owner,body,sent_at});
+      else dmRows.unshift({id:id(487),sender:friend,body,sent_at});
+      await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+      const notice=screen.locator('.chat-arrival');
+      await notice.waitFor({timeout:16000});
+      await capture(user,kind+'-arrival');
+      await done(user);
+      await details(user);
+      const stale=await notice.isVisible();
+      await capture(user,kind+'-reopened');
+      const released=await p.evaluate(async()=>{
+        Object.defineProperty(document,'hidden',{configurable:true,value:true});
+        document.dispatchEvent(new Event('visibilitychange'));
+        await new Promise(r=>setTimeout(r,100));
+        delete document.hidden;
+        document.dispatchEvent(new Event('visibilitychange'));
+        return contexts.every(ctx=>ctx.state==='closed');
+      });
+      const prior=await p.evaluate(()=>[contexts.length,pings]);
+      await p.keyboard.press('Tab');
+      await p.keyboard.press('Tab');
+      assert.deepEqual(await p.evaluate(()=>[contexts.length,pings]),[prior[0]+1,prior[1]]);
+      await p.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
+      await p.waitForFunction(()=>contexts.every(ctx=>ctx.state==='closed'));
+      console.log(kind,{armed,stale,released});
+      outcomes.push(armed&&!stale&&released);
+    }
+    assert(outcomes.every(Boolean),'silently arm sound on unmute and discard notices and audio when leaving');
+    return;
+  }
   if(process.env.EVERCRAFT_ALERT_STORAGE==='1'){
     const outcomes=[];
     for(const [user,kind] of [[b,'group'],[a,'direct']]){

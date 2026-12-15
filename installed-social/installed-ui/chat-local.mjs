@@ -160,6 +160,25 @@ export function localAlerts(host,signal){
     }catch{releaseAudio();}
   };
   host.addEventListener('pointerdown',unlock,{passive:true,signal});
+  host.addEventListener('close',hide,{signal});
+  function background(){
+    hide();
+    releaseAudio();
+  }
+  // A suspended Web Audio graph can play the tail of an old chime on
+  // return. Drop it and let the next gesture unlock a fresh graph.
+  const surface=host.parentElement||host;
+  const rearm=()=>{
+    surface.removeEventListener('pointerup',rearm);
+    surface.removeEventListener('keydown',rearm);
+    unlock();
+  };
+  function foreground(){
+    if(disposed||document.hidden)return;
+    refresh();
+    surface.addEventListener('pointerup',rearm,{signal,passive:true});
+    surface.addEventListener('keydown',rearm,{signal});
+  }
   function refresh(){
     if(!key||disposed)return;
     try{
@@ -169,7 +188,9 @@ export function localAlerts(host,signal){
       listener?.(prefs);
     }catch{hide();releaseAudio();}
   }
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();},{signal});
+  document.addEventListener('visibilitychange',()=>document.hidden?background():foreground(),{signal});
+  window.addEventListener('pagehide',background,{signal});
+  window.addEventListener('pageshow',event=>{if(event.persisted)foreground();},{signal});
   window.addEventListener('storage',e=>{if(!e.key||e.key===key)refresh();},{signal});
   function dispose(){
     if(disposed)return;
@@ -191,7 +212,9 @@ export function localAlerts(host,signal){
         localStorage.setItem(key,JSON.stringify(value));
         refresh();
         window.dispatchEvent(new Event('evercraft:chat-alert-change'));
-        if(patch.sound&&!value.until)try{ping();}catch{}
+        // Use the unmute gesture itself, without playing a sample.
+        if(patch.until===0&&value.sound)unlock();
+        if(patch.sound&&!value.until&&!document.hidden)try{ping();}catch{}
         return true;
       }catch{return false;}
     },
