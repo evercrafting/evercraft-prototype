@@ -12,4 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - run: echo "PR #${{ github.event.pull_request.number }} head ${{ github.event.pull_request.head.sha }}"
+      - env:
+          PR: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          echo "signal for PR $PR at $HEAD"
