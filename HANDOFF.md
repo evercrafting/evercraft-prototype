@@ -1,3 +1,7 @@
+## Preserve official release dates in Notifications
+
+`work/release-reminder-calendar-day` fixes a date-only reminder appearing a day early or with an invented opening time. Keep the same saved receipt IDs and local delivery rule; render official dates as calendar days. A legacy row is corrected in view only if the exact available release record still confirms the date. Exact timed drops and Social timestamps keep their existing behavior; untimed Secret Lair notices still do not deliver. This is separate from the Doomsdrop feed update. Verify virtual mobile calendars, preserved read state, and exact offline shell rollback before serialized Pages release.
+
 ## Finish the paired Directory category rails and match count
 
 `work/directory-fit-count` replaces the boxed number beside Fits my decks with a quiet inline count. The accessible name explains that the count is cards, not the separate selection count of decks. Cards and Commanders now share one secondary rail style instead of letting the old Cards-only transparent border and legacy type override compete. Keep the existing layout, artwork, search, grid and query paths. Availability, matching, filter state, browsing categories and deck selection remain unchanged. Verify the real count with a saved analyzed fixture on both mobile browser engines.
