@@ -1,3 +1,12 @@
+## Commander Discovery: mechanical evidence
+
+High Potential and Hidden Gems use Oracle-supported build-around evidence, not card popularity, price, rarity, or estimated official bracket. Existing builds, mainboard cards and dismissed entries are excluded only from proactive discovery. Direct search, exact printings, New, All, and eligibility remain available. Explicit Home entry clears incompatible temporary Commander-only filters. Popular and Trending remain absent without authorized commander usage data.
+
+Verify both mobile browser engines, exact offline worker update/rollback, and current production independently. Preserve shared Card Previews caption alignment and deck data.
+
+## Align whole card tiles in grouped New Releases previews
+
+Candidate based on `a981e8f0ad421b7e6b7a97c2670f5698e7ba5c0f`. Exact art frames and range stay unchanged. Grouped Grid previews opt into shared caption tracks, so a missing/long printing label can no longer change the starting point of neighboring fit captions. Empty fit tracks collapse per visual row; two-line card names, optional match count, full reader details, existing List and other grid density remain. The browser fixture renders the actual Card Previews route with known prints, a long DFC, mixed fit and edition data, a partial row and larger text. Protect Profile and Social ordering; no production release implied.
 ## Keep state colors functional and consistent
 
 Profile and Settings reuse the existing quiet inbox blue (`#80B3E4`) for enabled switches, selected preferences, unread markers and informational indicators. Home’s Last Opened dot is derived from each deck’s artwork; it is not a fixed color donor and its artwork-specific brush remains unchanged. Confirmed outcomes and active release indicators reuse the existing `#4CC99A` release green; errors and pending states never imply success. Graphite inactivity, ivory switch thumbs, dark thumb separation, full-size touch targets, native focus and reduced motion are preserved. No Magic mana, Social presence, brand, score or account permission changes. This continues the existing Profile/Settings refinement. Protected account acceptance is still separate from virtual checks.
