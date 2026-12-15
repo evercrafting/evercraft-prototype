@@ -13834,9 +13834,9 @@ const releaseCalendarClock='<svg class="magic-calendar-clock" viewBox="0 0 24 24
 function magicReminderManager(){
   return '<details class="magic-reminder-manager"'+(M.q["notification-test"]==="opened"?" open":"")+'><summary aria-label="Release reminders">'+releaseCalendarClock+'</summary>'+
     '<div class="magic-reminder-panel"><h2>Release reminders</h2>'+
-    '<label class="magic-reminder-setting"><span><b>In-app reminders</b><small>Saved in this browser. Pausing keeps your reminders.</small></span>'+
-    '<span class="magic-switch"><input type="checkbox" role="switch" aria-label="Magic release reminders" data-release-reminders-setting'+
-      (h.feed.releaseRemindersPaused!==true?' checked':'')+'><span aria-hidden="true"></span></span></label>'+
+    '<label class="magic-reminder-setting ec-switch-row"><span><b>In-app reminders</b><small>Saved in this browser. Pausing keeps your reminders.</small></span>'+
+    '<input type="checkbox" role="switch" aria-label="Magic release reminders" data-release-reminders-setting'+
+      (h.feed.releaseRemindersPaused!==true?' checked':'')+'></label>'+
     '<div data-magic-saved>'+magicSavedReminders()+'</div>'+phoneNotificationTest()+'</div></details>';
 }
 function refreshMagicReminderList(){

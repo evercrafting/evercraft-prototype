@@ -10,7 +10,7 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
     const page=await context.newPage();
     const ops=[];let stored={friendRequests:true,directMessages:false},rejectAlerts=false;
     await page.route("**/installed-social/auth/bootstrap.mjs?*",route=>route.fulfill({contentType:"text/javascript",body:`
-      import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=account-settings-session1';
+      import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=account-settings-session1-profile-polish1-semantic-states1';
       const state={state:'signed-in',generation:1};
       const account={snapshot:()=>state};
       window.setFixtureAccountState=next=>{
@@ -37,6 +37,7 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
     await page.getByRole("link",{name:/Deck analysis & recommendations/}).click();
     const budget=page.getByRole("radio",{name:"$20",exact:true});
     await budget.check();await page.reload({waitUntil:"domcontentloaded"});await budget.waitFor();assert.equal(await budget.isChecked(),true);
+    assert.equal(await budget.evaluate(el=>getComputedStyle(el.nextElementSibling).color),"rgb(128, 179, 228)");
     assert.equal(await page.getByText("Reset sample data",{exact:true}).count(),0);
     assert.equal(await page.locator('[data-a="reset"],[data-a="resetgo"]').count(),0);
     await page.goto(base+"#/settings/recovery");
@@ -58,13 +59,18 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
     await page.getByText(/Device permission/).waitFor();
     await page.getByRole("switch",{name:/Friend request alerts/}).uncheck();
     await page.getByRole("button",{name:"Save notification preferences"}).click();
-    await page.getByText("Saved notification preferences.").waitFor();
+    const confirmed=page.getByText("Saved notification preferences.",{exact:true});
+    await confirmed.waitFor();
+    assert.equal(await confirmed.evaluate(el=>[el.dataset.tone,getComputedStyle(el).color].join("|")),"confirmed|rgb(76, 201, 154)");
     assert.deepEqual(ops.find(x=>x.action==="settings.saveAlerts").params,{friendRequests:false,directMessages:false});
     const dm=page.getByRole("switch",{name:/Direct message alerts/});
     rejectAlerts=true;
     await dm.check();
     await page.getByRole("button",{name:"Save notification preferences"}).click();
-    await page.getByText(/Couldn’t confirm your notification preferences/).waitFor();
+    const rejected=page.getByText(/Couldn’t confirm your notification preferences/);
+    await rejected.waitFor();
+    assert.equal(await rejected.evaluate(el=>el.hasAttribute("data-tone")),false);
+    assert.notEqual(await rejected.evaluate(el=>getComputedStyle(el).color),"rgb(76, 201, 154)");
     await assert.doesNotReject(async()=>{await page.waitForFunction(()=>!document.querySelector('[data-account-setting="directMessages"]').checked)});
     rejectAlerts=false;
     await page.goto(base+"#/settings/account");

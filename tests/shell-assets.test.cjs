@@ -104,6 +104,6 @@ test("only primary routes own the page backdrop, and overlays synchronously reti
 
 test("the bell keeps a blue keyboard indicator and no pointer outline", () => {
   const css=fs.readFileSync(path.join(root,"styles.css"),"utf8");
-  assert.match(css,/\.notify-bell:focus-visible\s*\{outline:2px solid #60a5fa/);
+  assert.match(css,/\.notify-bell:focus-visible\s*\{outline:2px solid var\(--ec-state-info\)/);
   assert.match(css,/html\[data-notification-pointer\] \.notify-bell:focus-visible\s*\{outline:none/);
 });

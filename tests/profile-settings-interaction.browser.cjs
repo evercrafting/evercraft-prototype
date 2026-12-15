@@ -40,9 +40,9 @@ const wk=process.argv[2]==="webkit";
     assert(await save.isVisible());
     const styles=()=>privateSwitch.evaluate(input=>{
      const row=input.closest("label"),r=row.getBoundingClientRect(),b=input.getBoundingClientRect(),s=getComputedStyle(input);
-     return [s.appearance,s.backgroundColor,s.transitionDuration,r.height,b.width,b.height,b.right<=r.right+1];
+     return [s.appearance,s.backgroundColor,s.transitionDuration,r.height,b.width,b.height,b.right<=r.right+1,getComputedStyle(input,"::before").backgroundColor,getComputedStyle(input,"::before").boxShadow];
     });
-    const on=await styles();assert.deepEqual(on.slice(4),[44,26,true]);assert(on[3]>=48);assert.equal(on[0],"none");assert.equal(on[2].split(",")[0],reduced?"0s":"0.2s");
+    const on=await styles();assert.deepEqual(on.slice(4,7),[44,26,true]);assert.equal(on[1],"rgb(128, 179, 228)");assert.equal(on[7],"rgb(248, 244, 235)");assert.match(on[8],/rgb\(16, 18, 20\)/);assert(on[3]>=48);assert.equal(on[0],"none");assert.equal(on[2].split(",")[0],reduced?"0s":"0.2s");
     const media=page.getByRole("button",{name:"Edit banner",exact:true});
     const dims=await media.boundingBox(),art=await page.locator(".profile-editor .profile-banner").boundingBox();
     assert(dims.width>=art.width-2&&dims.height>=art.height-2);
@@ -68,6 +68,11 @@ const wk=process.argv[2]==="webkit";
     // Rapid draft edits do not generate competing writes.
     for(let j=0;j<4;j++)await page.locator("label").filter({has:requests}).tap();
     assert(await requests.isChecked());
+    await page.locator("label").filter({has:requests}).tap();
+    await page.waitForTimeout(230);
+    assert.equal(await requests.evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(58, 62, 66)");
+    assert.equal(await requests.evaluate(el=>getComputedStyle(el,"::before").backgroundColor),"rgb(248, 244, 235)");
+    await page.locator("label").filter({has:requests}).tap();
     assert.equal(await page.evaluate(()=>window.profileQA.attempts),0);
     // Exercise all four separate preference combinations through the real
     // editor handler, intercepted auth write and authoritative readback.

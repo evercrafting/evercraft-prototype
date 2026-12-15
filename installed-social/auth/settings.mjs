@@ -33,7 +33,12 @@ export function addAccountSettingsUI({window,account,settings}){
     const alive=()=>active&&el.isConnected&&account.snapshot().generation===s.generation;
     const pick=k=>el.querySelector('[data-account-setting="'+k+'"]');
     const status=pick('status'), controls=pick('controls'), deletion=pick('deletion'), confirmation=pick('confirmation');
-    const tell=t=>{if(alive())status.textContent=t};
+    const tell=(text,tone="")=>{
+      if(!alive())return;
+      status.textContent=text;
+      if(tone)status.dataset.tone=tone;
+      else delete status.dataset.tone;
+    };
     const section=el.closest('[data-account-settings-section]');
     section.hidden=s.state!=='signed-in'&&s.state!=='unavailable';
     controls.hidden=true;
@@ -78,7 +83,7 @@ export function addAccountSettingsUI({window,account,settings}){
           if(!alive())throw Error('Account changed');
           verifiedAlerts=persisted;
           if(keys.some(key=>persisted[key]!==desired[key]))throw Error('Settings could not be confirmed');
-        },()=>tell('Saved notification preferences.'),'Couldn’t confirm your notification preferences. Check the switches before retrying.');
+        },()=>tell('Saved notification preferences.','confirmed'),'Couldn’t confirm your notification preferences. Check the switches before retrying.');
         if(alive())paintAlerts(verifiedAlerts);
       }finally{
         if(alive())for(const key of keys)alerts[key].disabled=false;
@@ -105,7 +110,7 @@ export function addAccountSettingsUI({window,account,settings}){
       ()=>{
         closeConfirmation?.();deletion.hidden=true;
         status.scrollIntoView({block:'nearest'});
-        tell('Deletion request submitted. No account or device data was erased.');
+        tell('Deletion request submitted. No account or device data was erased.','confirmed');
       },
       'Couldn’t verify submission. Check back before submitting another request.');
     void read();
