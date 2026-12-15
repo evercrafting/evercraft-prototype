@@ -10,7 +10,7 @@ const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 const classicOrder = [
   "data5.js", "owner5.js", "upgrade-thumbnails.js",
-  "combo-snapshot.js", "rules-interactions.js", "game-night-coach.js",
+  "combo-snapshot.js", "rules-interactions.js",
   "vendor/lz-string-1.5.0.min.js", "commander-framing.js", "app.js",
 ];
 
@@ -49,7 +49,15 @@ test("classic startup preserves dependency order and pins each script once", () 
 });
 
 test("the worker precaches the exact shell scripts and stylesheet", () => {
-  checkPins(html, workerAssets(worker));
+  const assets=workerAssets(worker);
+  checkPins(html, assets);
+  assert(!assets.some(asset=>/game-night-coach|ask-caesar/.test(asset)), "Dormant companion assets must not be cached");
+});
+
+test("only the public legal document is pinned in addition to the app shell", () => {
+  const docs = Array.from(workerAssets(worker).filter(asset => /\.html(?:\?|$)/.test(asset)));
+  assert.deepEqual(docs, ["index.html", "privacy.html"]);
+  assert.match(worker, /"privacy\.html": "sha256-[A-Za-z0-9+/]+=*"/);
 });
 
 test("a stale worker app pin fails the release check", () => {
@@ -104,7 +112,7 @@ test("only primary routes own the page backdrop, and overlays synchronously reti
 
 test("the bell keeps a blue keyboard indicator and no pointer outline", () => {
   const css=fs.readFileSync(path.join(root,"styles.css"),"utf8");
-  assert.match(css,/\.notify-bell:focus-visible\s*\{outline:2px solid #60a5fa/);
+  assert.match(css,/\.notify-bell:focus-visible\s*\{outline:2px solid var\(--ec-state-info\)/);
   assert.match(css,/html\[data-notification-pointer\] \.notify-bell:focus-visible\s*\{outline:none/);
 });
 

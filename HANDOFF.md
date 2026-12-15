@@ -1,3 +1,58 @@
+## Local #386 frontend reconciliation on exact Profile #491
+
+Based on Pages `afa5a66b5611bc006b507a253a4d22202494c4eb`. The review-only hub reuses the current Friends/Profile import and both exact official Pages origins. Existing precache paths remain available alongside the additive hub entry. Shared pins, text changes, and persistent reactions stay off; the voice module still has no installed entry point. No backend migration, credentials, release rules, or production flag change. Fixture tests are not protected service acceptance. Await approved #117 pairing that includes the intended schema/contracts and exact candidate checks.
+
+## Keep the address notice out of modal confirmations
+
+On the real #491 Profile route, a first-run address notice could intercept the discoverability confirmation in iPhone-profile WebKit. The notice now yields visually and for input/focus while an app modal is active, then returns normally. No change to the notice, its storage or URLs, the Profile actions, or account security. The production client modules exercised against an entirely synthetic network boundary pass all four privacy combinations, guest/outsider separation, expired-session rejection and a still-valid second session in Pixel-profile Chromium and iPhone-profile WebKit at both app addresses. This is not the separately required protected signed-in receipt.
+
+## Profile and Settings reconcile with current Pages
+
+The existing #491 branch includes live #524 (`c0c5e2823dda943de6fd56ec533464820c6a8739`) without changing the New Printings grid, release caption, reminder, or Discovery behavior. Android-profile Chromium and iPhone-profile WebKit passed Profile including all four switch combinations and failed-save rollback; Settings, Guides, Help & Feedback and Legal & Credits passed. A disposable installed Chromium profile preserved decks and preferences through exact offline candidate and rollback transitions. The protected signed-in Profile capability receipt is still required for the exact paired client/service revision. Keep auto-merge off; neither browser fixtures nor lane-smoke runs meet this requirement.
+
+## Keep list-row dividers and padding out of the New Printings grid
+
+Based on exact #523 Pages squash `13be98fccee41506949d256f3659fefe434b2020`. New Releases → New Printings Grid uses only shared gutters, no longer inheriting the generic list row’s 5px padding above/below and its 1px divider. Exact art, printing, price, finish, full title and existing List/Directory controls remain. Virtual mobile fixtures check normal entry, larger text, a partial row and exact viewer behavior. No release implied.
+
+## Align matched release captions and remove the grouped Preview fill
+
+Local follow-up to #520 based on the exact #522 Pages squash. Matched-release Grid reuses caption tracks and a separate price row. Grouped previews paint on the existing page instead of a separate rectangle behind incomplete rows; wrapping, spacing, artwork, exact pricing/printing and all List layouts remain. Scoped mobile fixtures and same-profile installed rollback are separate release evidence. Do not promote before the prior exact canonical Pages readback.
+
+## Restore the compact card-detail reminder beside its release date
+
+Local candidate based on exact Pages `c1a0ab06cd7e02f0ba3f79f49fe8628e56f4db1e`. The existing reminder and official release date/source now share a compact row above price rather than inside the scrollable actions area below it. The action retains its 44px minimum, exact preview identity and save confirmation. If exact-print hydration redraws the same reminder, it retains keyboard focus; a different/unsupported printing cannot inherit that focus. No grid bells or fullscreen viewer changes. The release fixture exercises price hydration, exact collector number, failed save, keyboard activation and fullscreen return. No production promotion implied.
+
+## Commander Discovery: mechanical evidence
+
+High Potential and Hidden Gems use Oracle-supported build-around evidence, not card popularity, price, rarity, or estimated official bracket. Existing builds, mainboard cards and dismissed entries are excluded only from proactive discovery. Direct search, exact printings, New, All, and eligibility remain available. Explicit Home entry clears incompatible temporary Commander-only filters. Popular and Trending remain absent without authorized commander usage data.
+
+Verify both mobile browser engines, exact offline worker update/rollback, and current production independently. Preserve shared Card Previews caption alignment and deck data.
+
+## Align whole card tiles in grouped New Releases previews
+
+Candidate based on `a981e8f0ad421b7e6b7a97c2670f5698e7ba5c0f`. Exact art frames and range stay unchanged. Grouped Grid previews opt into shared caption tracks, so a missing/long printing label can no longer change the starting point of neighboring fit captions. Empty fit tracks collapse per visual row; two-line card names, optional match count, full reader details, existing List and other grid density remain. The browser fixture renders the actual Card Previews route with known prints, a long DFC, mixed fit and edition data, a partial row and larger text. Protect Profile and Social ordering; no production release implied.
+## Keep state colors functional and consistent
+
+Profile and Settings reuse the existing quiet inbox blue (`#80B3E4`) for enabled switches, selected preferences, unread markers and informational indicators. Home’s Last Opened dot is derived from each deck’s artwork; it is not a fixed color donor and its artwork-specific brush remains unchanged. Confirmed outcomes and active release indicators reuse the existing `#4CC99A` release green; errors and pending states never imply success. Graphite inactivity, ivory switch thumbs, dark thumb separation, full-size touch targets, native focus and reduced motion are preserved. No Magic mana, Social presence, brand, score or account permission changes. This continues the existing Profile/Settings refinement. Protected account acceptance is still separate from virtual checks.
+
+## Profile, Settings, Support & Resources polish
+
+`work/profile-settings-polish` is a Pages presentation change against exact #489. Finite acceptance: (1) owner profile identity/artwork, editor and accurate privacy; (2) compact seven-group Settings index and functional subpages; (3) one graphite/ivory preference switch, native labels, 200 ms motion/reduced motion; (4) existing account/delete flow and explicit verified notification saves plus separate browser-reported permission; (5) stored deck budget radios and combo preference; (6) artwork-only cache action, actual device export, honest sync/recovery limits; (7) expandable official bracket reference and six-category guide checked against the active analyzer; (8) searchable support with local screenshot previews, removal, minimized diagnostics and receipt-verified retry; (9) original Terms and Privacy commitments, artist credits and existing EverCraft wordmark in About; (10) virtual phone, security, protected account/privacy, exact shell + worker upgrade/rollback, covered device gaps and live evidence.
+
+Existing Sign In, Social, Analyzer and Recovery ownership is unchanged. The shipped appearance remains dark and respects system motion. No unsupported session/device controls, new Social visibility settings, automatic deck sync/restore, legal text changes, broader access, or new service. The separate dated #237 account capability hold is not superseded. This assignment does not enable unfinished capabilities and no simulated signed-in fixture substitutes for an authorized protected live receipt.
+
+## Polish owner Profile and use one native preference switch
+
+`work/profile-settings-polish` opens up the owner Profile, preserves exact account artwork and crop, and shows privacy only from a verified self response. Edit art uses full-surface native button targets. The editor groups Identity and Privacy, expands the Bio, and protects dirty drafts. The shared graphite/ivory checkbox switch is used for existing Profile and Settings preferences, never for one-time upload, sharing, or deletion actions. Making a verified-private profile discoverable uses an existing shell sheet before Save; cancellation remains private. Server-backed preferences keep their established auth and confirmation paths and read back the saved state. Existing account deletion confirmation is presented in the shared sheet without changing consent or privileges. About & Credits preserves the earlier disclosure content. Verify browser fixtures, exact asset/worker rollback, protected privacy and account acceptance, and branch reviews before release. No schema, Social service code, storage policy or scopes changed.
+
+## Unframe the read-only owner Profile
+
+The local owner Profile presents the existing undimmed banner and overlapping avatar without the old outer card; the compact Edit Profile link sits beside the avatar. Display name, verified username, bio, and an optional Private profile indicator have separate readable roles. The badge reads only the explicit private state from the existing verified same-account response, and clears on unavailable/public/signed-out states. No profile storage, account permissions, public/social routes, media actions, or editor layout change. No new request is issued for the badge. Preserve banner source/crop and reduced-motion media handling, then verify both virtual mobile engines and the exact serialized Pages assets before release.
+
+## Keep Directory category navigation open
+
+`work/directory-open-category-rails` removes the surrounding frame, background, shadow and outline from the three existing Directory selectors. The active selection still uses the exact reserved graphite material of New Releases. Retain the original effective padding to keep the header, search, filters and artwork stationary while switching. This is CSS-only; the card-matching count and interaction logic are untouched. Verify both mobile profile rails, real rendered re-entry, integrity, rollback and required Pages review before release.
+
 ## #383 — Pages baseline after the marker drill
 
 Pages reported 73d33a3dbe84117951b99652d99359adca4be1cb built. The production marker and all 102 prior shell paths checked out. Inherited release tools, workflows and marker unchanged from main. Presentation remains b6df730. Verify the fresh independent review and separate Social intake on #44 before integration. No protected service change or rollout.
@@ -2510,3 +2565,62 @@ Manual analysis records the existing engine’s reviewed roles and supported car
 The release-viewer candidate keeps the existing release subscription IDs and committed storage, product controls, delivery policy and calendar. A preview's toggle is adjacent to its verified release details; failure cannot expose a false saved state. A released alternate printing does not inherit the preview's reminder. Card Previews no longer repeats Secret Lair; the dedicated tab and legacy direct link remain. Expanded results share normal Directory progressive continuation and preserve mounted tiles. The artwork itself is a keyboard/touch-accessible fullscreen target with the same viewer and return workflow. Preserve the standalone status sampler and approved artwork. Test both native-browser engines, in-app due delivery and date changes with synthetic fixtures, exact shell installation/rollback, and existing shared viewer regressions before publishing.
 
 Release calendar and inbox deep links use the stored release ID, not the name-indexed feed or rolling browse window. This preserves the exact printing even when a same-name printing is visible instead or after the reveal ages out. Changing printings cannot transfer another printing’s reminder or preview status.
+
+## Tools header artwork (#494)
+
+Reconciled after the separately released Card Directory. The approved Dwarven Citadel changes only Tools artwork and the matching preload/offline cache. Roll back through the existing protected Pages revert workflow to restore Eternal Forge without affecting saved decks.
+
+## Add Cards and shared Card Viewer (#495)
+
+Locally prepared after Tools: preserve shared grid geometry, exact printings, stable card facts, and one backdrop layer. Repeat mobile and rollback acceptance on the actual prior release before promotion.
+
+## Commander discovery (#496)
+
+Preserve the existing shared card viewer, production Tools artwork, personalization and canonical existing-deck exclusion. Reconcile after the prior protected Pages release.
+
+## Shared footer and Legal & Credits (#497)
+
+Preserve the existing unofficial/attribution policy text and routes. Reconciled after Commander Discovery: independently verify all affected surfaces and the exact Legal & Credits document, including cold offline lookup and rollback.
+
+## First visit and public brand (#498)
+
+Keep the existing install origin, protected authentication and all signed-in decks intact. Public guest entry is local-only; verify actual served public site separately from installed Pages and do not infer provider branding from synthetic OAuth.
+
+## Deck options and Export Decklist (#499)
+
+Preserve exact cmd and deck card printings, finishes and existing share output. Verify shared one-overlay handoff, gestures, exact exports and worker rollback on the preceding product release.
+
+## Official Doomsdrop date (#502)
+
+Use the official product publisher for the confirmed calendar date only. Preserve the existing follow and storefront identity; do not generate a countdown or midnight receipt without a verified opening time.
+
+## Date-only reminder receipts (#503)
+
+Show the publisher’s calendar date without changing saved delivery/read state or exact timed releases. Keep timezone, preserved receipt state, and offline rollback coverage.
+
+## Per-tab navigation and scroll visits (#505)
+
+Keep the shared viewer, export modal, native edge behavior and deck session intact. Verify overlay-first Back, bounded visits, exact scroll state and same-profile offline rollback.
+
+## Shared iconography (#506)
+
+Keep the navigation layout, existing controls, card and Magic symbols, access settings, and familiar semantic colors intact. Verify SVG optical weight, hit sizes, reduced motion and exact worker rollback.
+
+## Adaptive greetings (#202)
+
+Keep existing Home artwork, geometry and entrance animation. Choose local session-stable curated copy without adding a request or retaining personal data. Verify eligible guest and returning fallback paths and exact offline rollback.
+
+## Home greeting: verified display name
+
+`work/home-greeting-signed-display-name` follows shipped #202. Keep the original headline, two-line layout, image and entrance. Use the signed-in account snapshot (not a device-local profile) for every personalized greeting, pick a local-daypart or short welcome once per session, and never store the name in greeting history. Signed-out or unresolved profiles get anonymous copy. Verify late account hydration, switching, sign-out, refresh, no layout shift and exact offline upgrade/rollback before Pages release.
+## Pause the standalone companion for beta
+
+`work/standalone-companion-beta-pause` removes the standalone deck chat, reply/review processing and retired note dictation from the installed Pages app. It unregisters the companion's UI/handlers and removes its script and portrait from startup and the worker shell. Saved game-night notes, prior reviews/replies and all saved deck, playtest and Test Next data remain in place. Previously saved game-night history is available read-only; no empty section appears when there is none. Known historical links resolve to Tools or the deck overview without carrying prompt text along. The pure coach module and original art remain in Git; older component implementation remains at `e6ce4d48`, not a dependency of the instrumented shell. Restoring the companion would require a deliberate, tested product decision, not changing saved data.
+
+This does not switch off the analyzer, card recommendations, synergy/combo detection, Ask a Rules Question, Build the Stack, or ordinary Help & Feedback. Legitimate Magic card names are unchanged. The observed companion implementation used a local coach with existing shared card/rules/recommendation reads; no separate paid model endpoint, job, plan, key, database or subscription change is part of this PR. Keep old #263 companion implementation out of beta; any generic rules improvements can still be developed in the existing Rules workstream without restoring the companion. Run `node tests/home-screen-qa.cjs companionPause rules stack analysis recommendations` and exact installed rollback before the normal protected Pages release.
+
+### Protected Profile & Settings checkpoint after #509
+
+Reconciled the existing #491 branch with verified #509: retain the Home greeting, global navigation and dirty Edit Profile guard, shared Legal & Credits, exact card viewer, and existing single conversation bootstrap. Only that active Social entry imports the refreshed profile adapter. Confirmed both mobile synthetic account journeys exercise saving the two profile switches, readback, rejecting failed saves, accessibility, and an unchanged deck library. This checkpoint does not activate account changes. Retain the feature QA hold until the existing authorized disposable account lane proves both settings, privacy isolation, revoked-session rejection, and clean teardown on the exact paired service and client revisions; an infrastructure-only lane run is not that evidence.
+
+The post-#519 candidate also preserves the existing branded and legacy address support and move notice. Both served release addresses matched the same five shell assets. On the candidate, synthetic installed sign-out, no-name guest, and retained decks passed at both addresses on Pixel and iPhone profiles. The protected write and production holds are unchanged.

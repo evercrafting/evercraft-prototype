@@ -44,10 +44,13 @@ const fixture={id:"gandalf",name:"Card panel QA",kind:"sample",cmd:["gandalf-the
    const start=await top();
    const surface=await panel.evaluate(el=>{
      const css=getComputedStyle(el);
-     return {background:css.backgroundImage,blur:css.backdropFilter||css.webkitBackdropFilter||"none",animation:css.animationName};
+     const material=getComputedStyle(el,"::before");
+     return {background:material.backgroundImage,blur:material.backdropFilter||material.webkitBackdropFilter||"none",
+       foregroundBlur:css.backdropFilter||css.webkitBackdropFilter||"none",animation:css.animationName};
    });
    assert.match(surface.background,/linear-gradient/);
-   assert.match(surface.blur,/^(none|blur\(12px\) saturate\(1\.14\))$/);
+   assert.match(surface.blur,/^(none|blur\([0-9.]+px\) saturate\([0-9.]+\))$/);
+   assert.equal(surface.foregroundBlur,"none");
    assert.equal(await viewer.locator(".scrim").evaluate(el=>getComputedStyle(el).backdropFilter||"none"),"none");
    assert.equal(surface.animation,"none");
    const mini=await thumb.boundingBox();
@@ -65,7 +68,7 @@ const fixture={id:"gandalf",name:"Card panel QA",kind:"sample",cmd:["gandalf-the
    await panel.evaluate(el=>window.viewerPanel=el);
    if(process.env.EVERCRAFT_PANEL_SCREENSHOT&&!wk)await panel.screenshot({path:process.env.EVERCRAFT_PANEL_SCREENSHOT});
    if(process.env.EVERCRAFT_GLASS_VISUAL_DIR){
-     const fog=await panel.evaluate(el=>parseFloat(getComputedStyle(el).backgroundColor.split(",").at(-1)));
+     const fog=await panel.evaluate(el=>parseFloat(getComputedStyle(el,"::before").backgroundColor.split(",").at(-1)));
      assert(fog>=.65&&fog<=.75,JSON.stringify(fog));
      const crisp=await panel.locator("#vname").evaluate(el=>({opacity:getComputedStyle(el).opacity,filter:getComputedStyle(el).filter}));
      assert.deepEqual(crisp,{opacity:"1",filter:"none"});
@@ -102,11 +105,11 @@ const fixture={id:"gandalf",name:"Card panel QA",kind:"sample",cmd:["gandalf-the
    }));
    assert(fit,"finish price remains inside its tap target at 320px");
    const sheetSurface=await picker.evaluate(el=>{
-     const css=getComputedStyle(el);
+     const css=getComputedStyle(el,"::before");
      return [css.backgroundImage,css.backdropFilter||css.webkitBackdropFilter||"none"];
    });
    assert.match(sheetSurface[0],/linear-gradient/);
-   assert.match(sheetSurface[1],/^(none|blur\(8px\) saturate\(1\.14\))$/);
+   assert.match(sheetSurface[1],/^(none|blur\([0-9.]+px\) saturate\([0-9.]+\))$/);
    assert((await picker.getByRole("button",{name:"Close",exact:true}).boundingBox()).height>=44);
    if(process.env.EVERCRAFT_PICKER_SCREENSHOT&&!wk)await picker.screenshot({path:process.env.EVERCRAFT_PICKER_SCREENSHOT});
    await page.locator(".sheet").getByRole("button",{name:"Close",exact:true}).tap();

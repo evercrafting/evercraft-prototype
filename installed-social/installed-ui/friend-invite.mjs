@@ -1,4 +1,5 @@
-const entry=new URL('https://evercrafting.github.io/evercraft-prototype/');
+const entries=[new URL('https://evercrafting.github.io/evercraft-prototype/'),new URL('https://joinevercraft.com/')];
+const entry=globalThis.location?.origin==='https://joinevercraft.com'?entries[1]:entries[0];
 const legacy=new URL('https://evercraft.evercraft-app.workers.dev/friends/add');
 const inviteRoot='/account-friends';
 export function formatFriendCode(value){
@@ -23,7 +24,7 @@ export function parseFriendInvite(value){
   try{
     const url=new URL(value.trim());
     if(url.username||url.password||url.protocol!=='https:')return null;
-    if(url.origin===entry.origin&&url.pathname===entry.pathname&&!url.search&&url.hash.startsWith('#'+inviteRoot+'?')){
+    if(entries.some(e=>url.origin===e.origin&&url.pathname===e.pathname)&&!url.search&&url.hash.startsWith('#'+inviteRoot+'?')){
       return onlyCode(new URLSearchParams(url.hash.slice(inviteRoot.length+2)));
     }
     if(url.origin===legacy.origin&&url.pathname===legacy.pathname&&!url.hash)return onlyCode(url.searchParams);
