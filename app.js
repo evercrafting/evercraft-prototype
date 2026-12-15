@@ -2254,9 +2254,15 @@ function le(content,classes,{fromDeckOptions=false,returnFocus=null}={}){
   syncFloatingNotice();
   return sheet;
 }
+var settingsDeletionSheet;
 function K(restore=true,sync=true){
   const sheet=document.querySelector(".sheet");
   if(!sheet)return;
+  if(settingsDeletionSheet?.sheet===sheet){
+    const owned=settingsDeletionSheet;
+    settingsDeletionSheet=null;
+    owned.restore();
+  }
   const child=document.querySelector(".discovery-deck-selector");
   if(child?.open)child.close();
   const inbox=sheet.classList.contains("notification-sheet");
@@ -2424,6 +2430,8 @@ function oa(){
     handle.textContent=value;
     handle.hidden=!value;
   }
+  const privacy=document.querySelector(".owner-profile-private");
+  if(privacy)privacy.hidden=!ownerProfileIsPrivate();
   updateHomeGreeting();
 });window.addEventListener("evercraft:local-decks-ready",function(){Gn();markLocalShell()});function ni(){
   const local=String(h.profile.name??"").trim();
@@ -5726,18 +5734,56 @@ function Wc(){
   }
   return {name:result.cmds.map(card=>card.n.split(",")[0]).join(" & ")+" (imported)",kind:"import",cmd:result.cmds.map(card=>card.s),cards,pr,cover:null,runs:[],plan:null,status:result.ok?"complete":"draft",target:h.prefs.target};
 }
-function Mi(){var e=Wc();if(!e)return null;var t=$e(e.cards,e);return B.draft=e,B.run=t,t}function af(e){var t=Ht(e),n=ue(e);return e.kind==="showcase"?["none","Showcase tile \xB7 list not loaded"]:t==="invalid"?["invalid",de(e.cards,e).fix]:t==="none"?["none","No analysis yet"]:t==="stale"?["stale","Deck changed \xB7 Reanalyze"]:["current","Sample score "+n.score.toFixed(1)+" \xB7 Bracket "+n.bracket]}function Yc(e){var t=e==="brackets",n=t?'<section class="sec guide bracket-guide"><h1>Commander Brackets Guide</h1><p class="prose">Commander Brackets are Wizards of the Coast\u2019s optional guide for the conversation before a game. There are five. Each bracket describes an intent; the Game Changers count is the one hard card rule.</p>'+[["1","Exhibition","Theme over power. No Game Changers, no intentional two-card infinite combos, no mass land denial, no extra-turn cards. Expect at least nine turns."],["2","Core","Unoptimized and straightforward. No Game Changers, no intentional two-card infinite combos, no mass land denial. Extra turns only in low numbers, never chained. Expect at least eight turns."],["3","Upgraded","Strong synergy and card quality. Up to three Game Changers. No mass land denial, no chained extra turns, and no two-card infinite combos that tend to end games early. Expect at least six turns."],["4","Optimized","Lethal, consistent and fast. Any number of Game Changers; only the banned list applies. Expect at least four turns."],["5","cEDH","Built for the competitive metagame. Any number of Game Changers. Games can end on any turn."]].map(function(a){return'<div class="gb"><span class="num n">'+a[0]+"</span><div><b>"+a[1]+"</b><p>"+a[2]+"</p></div></div>"}).join("")+'<h2 class="h3" style="margin-top:22px">How Evercraft assesses a bracket</h2><p class="prose">Evercraft assigns an <b>assessed bracket</b> after you analyze the deck and lists the factors that affect it. Four or more Game Changers, mass land denial or chained extra turns put a deck at Bracket 4. One to three Game Changers allow Bracket 3. Two-card combos come from Commander Spellbook; when they haven\u2019t been checked for a list, the result says <b>Incomplete</b>. Evercraft never assigns Bracket 1 or 5 on its own: those describe intent and the competitive metagame.</p><p class="credit" style="margin-top:14px">Sources: <a class="link" href="https://magic.wizards.com/en/formats/commander" target="_blank" rel="noopener noreferrer">Commander format page</a>, <a class="link" href="https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-october-21-2025" target="_blank" rel="noopener noreferrer">October 21, 2025 update</a>, <a class="link" href="https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-february-9-2026" target="_blank" rel="noopener noreferrer">February 9, 2026 update</a>. Brackets are still in beta.</p></section>':'<section class="sec guide"><p class="prose"><b>EverCraft Score</b> (0\u2013100) measures how well a list does the jobs its own game plan needs. It is separate from the bracket: a tight Bracket 3 deck can outscore a loose Bracket 4 deck.</p><ul class="rows box pad" style="margin-top:14px">'+[["Mana & Card Flow","Effective lands (lands plus MDFCs with a land face) against the curve, ramp, card draw and tutors. Enters-tapped lands cost a little."],["Game Plan","The detected plan\u2019s own jobs, such as token makers, doublers and payoffs for go-wide, plus any support themes."],["Ways to Win","Finishers, anthems, drain and alternate wins, and how many different routes the deck has."],["Interaction","Targeted answers (weighted for instant speed), wipes read against your own board, and taxes or locks."],["Resilience","Protection, recursion and instant-speed rebuilding after a wipe."]].map(function(a){return"<li><span>"+a[0]+"</span><b>up to 20</b><small>"+a[1]+"</small></li>"}).join("")+'</ul><p class="prose" style="margin-top:14px">Each job has diminishing returns: the tenth ramp spell is worth less than the third. The score is deterministic and cached by the list, the plan and the scoring version, so reordering cards or changing a printing never moves it. A saved edit triggers one recalculation, and the previous result stays in history. Large swings name the cards that caused them.</p><p class="prose" style="margin-top:10px">Analysis only runs on a legal list: exactly 100 cards including the commander (CR 903.5a), a valid commander or partner pair (CR 903.3, 702.124), singleton (903.5b), color identity (903.5c) and Commander legality, with every card identified on Scryfall.</p><p class="callout" style="margin:14px 0 0">In this concept every score is a <b>sample</b> from rules-based engine '+gt+". Roles are read from Scryfall oracle text; the Gandalf list\u2019s roles were checked by hand.</p></section>";return ae({back:"#/home",backLabel:"Home",title:t?"":"How EverCraft Score Works"})+'<main class="screen">'+n+"</main>"}function profileUsername(){
+function Mi(){var e=Wc();if(!e)return null;var t=$e(e.cards,e);return B.draft=e,B.run=t,t}function af(e){var t=Ht(e),n=ue(e);return e.kind==="showcase"?["none","Showcase tile \xB7 list not loaded"]:t==="invalid"?["invalid",de(e.cards,e).fix]:t==="none"?["none","No analysis yet"]:t==="stale"?["stale","Deck changed \xB7 Reanalyze"]:["current","Sample score "+n.score.toFixed(1)+" \xB7 Bracket "+n.bracket]}const referenceBrackets=[
+  ["Exhibition","Theme and expression come first.","No Game Changers, intentional two-card infinite combos, mass land denial, or extra turns. Expect at least nine turns before a win or loss. Unusual cards or commanders are a conversation for the table."],
+  ["Core","Straightforward, low-pressure Commander.","No Game Changers, intentional two-card infinite combos, or mass land denial. Keep extra turns rare and don’t chain them. Expect at least eight turns before a win or loss. A precon doesn’t automatically define this bracket."],
+  ["Upgraded","Stronger synergy with room to respond.","Up to three Game Changers. No mass land denial or chaining extra turns. Avoid two-card infinite combos that routinely end games early. Expect at least six turns before a win or loss."],
+  ["Optimized","Fast, consistent play outside the competitive metagame.","No Game Changer cap or additional bracket-specific combo, extra-turn, or land-denial restrictions. Commander legality still applies. Expect at least four turns before a win or loss."],
+  ["cEDH","Decks and decisions are built for the competitive metagame.","No Game Changer cap or additional bracket-specific combo, extra-turn, or land-denial restrictions. Commander legality still applies. Games can end on any turn. The competitive intent matters, not just card choices."]
+];
+// Reference copy matches the deployed plan-3.0.0 score evidence. No scoring here.
+const referenceScoreParts=[
+  ["plan","Plan",30,"How well your cards support the strategy and help close out a game."],
+  ["flow","Card flow",18,"Draw and tutors that help you find and keep the resources your plan needs."],
+  ["interaction","Interaction",14,"How well your answers address threats, including their timing and fit with your own board."],
+  ["mana","Mana",16,"Effective lands and ramp compared with what your curve needs. Playable land faces on MDFCs count."],
+  ["timing","Timing",12,"Whether the deck can make useful plays early and act when its strategy calls for it."],
+  ["resilience","Resilience",10,"Protection, recovery, and redundant ways to keep the plan working after disruption."]
+];
+function Yc(which){
+  const brackets=which==="brackets",title=brackets?"Commander Brackets Guide":"How EverCraft Score Works";
+  const tools=brackets
+    ?'<p class="reference-intro">Five optional starting points for your pregame conversation. Choose the experience your table wants, not the largest number your deck can fit.</p>'+
+      '<div class="reference-brackets">'+referenceBrackets.map(([name,summary,detail],index)=>
+        '<details class="reference-bracket"><summary><span class="reference-badge n">'+(index+1)+'</span><span><strong>'+o(name)+'</strong><small>'+o(summary)+'</small></span><span class="reference-chevron" aria-hidden="true"></span></summary><p>'+o(detail)+'</p></details>').join("")+'</div>'+
+      '<section class="reference-note"><h2>How EverCraft assesses a deck</h2><p>The automated assessment estimates a bracket floor from detected deck features. One to three Game Changers imply at least Bracket 3; four or more, detected mass land denial, or likely extra-turn chaining imply at least Bracket 4.</p><p>Known two-card combos can also raise the floor. EverCraft uses available Commander Spellbook data; its mana-cost heuristic is not an official turn rule, and incomplete combo coverage is not a clean bill of health. Only your table can judge intent and fit.</p></section>'+
+      '<section class="reference-note"><h2>Official Wizards references</h2><ul class="reference-sources"><li><a class="link" href="https://magic.wizards.com/en/formats/commander" target="_blank" rel="noopener noreferrer">Commander format and Game Changers list</a></li><li><a class="link" href="https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-october-21-2025" target="_blank" rel="noopener noreferrer">October 2025 bracket and play expectations</a></li><li><a class="link" href="https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-february-9-2026" target="_blank" rel="noopener noreferrer">February 2026 bracket update</a></li></ul></section>'
+    :'<p class="reference-intro">EverCraft Score measures how well a saved list supports its own game plan, not how often it will win.</p>'+
+      '<div class="reference-total"><div><strong class="n">100</strong> possible points</div><div class="reference-weight-bar" aria-hidden="true">'+
+        referenceScoreParts.map(([, ,weight])=>'<i style="--reference-weight:'+weight+'"></i>').join("")+'</div></div>'+
+      '<ol class="reference-score-list" aria-label="Scoring categories">'+referenceScoreParts.map(([id,name,weight,detail])=>
+        '<li data-score-part="'+id+'"><div><strong>'+o(name)+'</strong><span class="n"><b>'+weight+'</b> pts max</span></div><p>'+o(detail)+'</p></li>').join("")+'</ol>'+
+      '<section class="reference-note"><h2>Score, bracket, and deck completeness</h2><dl><dt>Score</dt><dd>Six categories total 100 possible points. Conflicting deck choices may deduct points. Component scores are rounded for display.</dd><dt>Bracket</dt><dd>A separate estimate for finding the right table. A well-built Bracket 3 deck can score higher than a less focused Bracket 4 deck.</dd><dt>Completeness</dt><dd>Whether the deck is ready for analysis, not part of the score. Analysis checks 100 cards including your commander or commanders, singleton rules, color identity and Commander legality.</dd></dl><p class="reference-version">Current score model: <span class="n">plan-3.0.0</span>. A saved change can leave an earlier analysis out of date. Run Analyze deck again to update it; past results remain in History.</p></section>';
+  return ae({back:resourceParent(brackets?"#/guide/brackets":"#/guide/score"),backLabel:"Back",title:""})+'<main class="screen"><section class="sec reference-guide"><h1>'+title+'</h1>'+tools+'</section>'+'</main>';
+}
+function profileUsername(){
   const account=window.EvercraftAccount?.snapshot?.();
   return account?.state==="signed-in"&&account.handle?"@"+account.handle:"";
 }
+function ownerProfileIsPrivate(){
+  const account=window.EvercraftAccount?.snapshot?.();
+  return account?.state==="signed-in"&&account.discoverable===false;
+}
 function Vc(){
   const profile=h.profile,username=profileUsername();
+  const edit='<a class="btn profile-edit-link" href="#/profile/edit">'+m.pencil+'Edit Profile</a>';
+  const lock=D+'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   return ae({back:"#/home",backLabel:"Home",title:"Profile"})+
-    '<main class="screen"><section class="sec"><div class="profile-card box">'+profileMedia(profile)+
-    '<div class="profile-copy"><b class="pn">'+o(lt())+'</b>'+
+    '<main class="screen owner-profile"><section class="sec owner-profile-content" aria-labelledby="owner-profile-name"><div class="owner-profile-media">'+profileMedia(profile)+edit+'</div>'+
+    '<div class="profile-copy"><h1 class="pn" id="owner-profile-name">'+o(lt())+'</h1>'+
     '<p class="profile-handle"'+(username?'':' hidden')+'>'+o(username)+'</p>'+
-    (profile.bio?'<p class="bio">'+o(profile.bio)+'</p>':'')+'</div></div>'+
-    '<a class="btn profile-edit-link" href="#/profile/edit">'+m.pencil+'Edit Profile</a></section>'+'</main>';
+    '<span class="owner-profile-private"'+(ownerProfileIsPrivate()?'':' hidden')+'>'+lock+'Private profile</span>'+
+    (profile.bio?'<p class="bio">'+o(profile.bio)+'</p>':'')+'</div></section>'+'</main>';
 }
 var profileEditIcon=D+'<path d="m15 5 4 4M4 20l1-5L16 4a2.8 2.8 0 0 1 4 4L9 19l-5 1Z"/></svg>';
 
@@ -5764,8 +5810,9 @@ function profileMedia(profile,editable){
 }
 function $c(){
   var profile=h.profile;
-  return ae({back:"#/profile",backLabel:"Profile",title:"Edit Profile"})+
-    '<main class="screen"><section class="sec"><div id="profile-media" class="profile-card box profile-edit-preview">'+profileMedia(profile,true)+'</div>'+
+  const cameFrom={"settings-account":"account","settings-privacy":"privacy"}[M.q.from];
+  return ae({back:cameFrom?"#/settings/"+cameFrom:"#/profile",backLabel:cameFrom?"Settings":"Profile",title:"Edit Profile",right:'<button type="button" class="btn ec-action ec-profile-save" data-a="pfsave">Save</button>'})+
+    '<main class="screen profile-editor"><section class="sec"><div id="profile-media" class="profile-edit-preview">'+profileMedia(profile,true)+'</div>'+
     '<input type="file" id="avup" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" aria-label="Choose profile photo" hidden>'+
     '<input type="file" id="bannerup" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" aria-label="Choose profile banner" hidden>'+
     '<div class="profile-crop-controls" id="pf-crop-controls" hidden>'+
@@ -5773,17 +5820,16 @@ function $c(){
        '<label><span>Zoom</span><input id="pf-crop-zoom" type="range" min="1" max="2.5" step=".01"></label>'+
        '<div class="prow"><button class="btn sm grow" data-a="pfcropreset">Reset crop</button><button class="btn pri sm grow" data-a="pfcropdone">Done</button></div>'+
     '</div>'+
-    '<label class="fld"><span>Display name <small class="mut">optional</small></span><input id="pfname" type="text" maxlength="80" value="'+o(ni())+'"></label>'+
+    '<section class="profile-edit-group" aria-labelledby="profile-identity-heading"><h2 id="profile-identity-heading">Identity</h2><label class="fld"><span>Display name <small class="mut">optional</small></span><input id="pfname" type="text" maxlength="80" value="'+o(ni())+'"></label>'+
     '<div class="profile-username-field" data-evercraft-profile-username hidden></div>'+
-    '<label class="fld"><span>Bio <small class="mut" id="biocnt">'+(profile.bio||"").length+'/280</small></span>'+
-    '<textarea id="pfbio" class="ptext" rows="3" maxlength="280" placeholder="What do you like to build?">'+String.fromCharCode(10)+o(profile.bio||"")+'</textarea></label>'+
-    '<section class="profile-social-fields" data-evercraft-profile-account aria-label="Social settings" hidden></section>'+
-    '<div class="prow"><a class="btn grow" href="#/profile">Cancel</a><button class="btn pri grow" data-a="pfsave">Save</button></div>'+
+    '<label class="fld profile-bio-field"><span>Bio <small class="mut" id="biocnt">'+(profile.bio||"").length+'/280</small></span>'+
+    '<textarea id="pfbio" class="ptext" rows="2" maxlength="280" placeholder="What do you like to build?">'+String.fromCharCode(10)+o(profile.bio||"")+'</textarea></label>'+
+    '<section class="profile-social-fields" data-evercraft-profile-account aria-label="Privacy" hidden></section>'+
     '<p id="profile-save-status" class="credit" role="status"></p>'+
     '</section>'+'</main>';
 }
 async function saveEditedProfile(button){
-  if(button.disabled)return;
+  if(button.disabled||!dn)return;
   if(dn.pending.size){A("Wait for your image to finish loading.",!1);return}
   const social=document.querySelector("[data-evercraft-profile-account]");
   const signedIn=window.EvercraftAccount?.snapshot?.().state==="signed-in";
@@ -5806,36 +5852,45 @@ async function saveEditedProfile(button){
     A("Couldn’t save your profile. Try a smaller image.",!1);
     return;
   }
-  for(const key of ["avatar","banner"]){
-    const id=h.profile[key+"GiphyId"];
-    if(giphyPosters[key]?.id!==id){
-      delete giphyPosters[key];
-      try{localStorage.removeItem(giphyPosterKeys[key])}catch{}
-    }
-    const media=activeGiphyMedia[key].get(id);
-    if(media)persistProfileGiphy(key,id,media);
-    else if(!id)try{localStorage.removeItem("evercraft.giphy-rendition."+key)}catch{}
-  }
+  const requested=h.profile;
   const status=document.getElementById("profile-save-status");
   button.disabled=true;
+  const draft=dn;draft.saving=true;
+  const fields=[...document.querySelectorAll(".profile-editor input:not([disabled]),.profile-editor textarea:not([disabled]),.profile-editor .profile-edit-mark:not([disabled])")];
+  for(const field of fields)field.disabled=true;
   status.textContent="Saving your profile…";
   try{
     social.dispatchEvent(new CustomEvent("evercraft:save-profile",{detail:details}));
     if(signedIn&&!details.save)throw Error("Social profile unavailable");
     const saved=await details.save;
     if(!button.isConnected)return;
+    for(const key of ["avatar","banner"]){
+      const id=h.profile[key+"GiphyId"];
+      if(giphyPosters[key]?.id!==id){
+        delete giphyPosters[key];
+        try{localStorage.removeItem(giphyPosterKeys[key])}catch{}
+      }
+      const media=activeGiphyMedia[key].get(id);
+      if(media)persistProfileGiphy(key,id,media);
+      else if(!id)try{localStorage.removeItem("evercraft.giphy-rendition."+key)}catch{}
+    }
+    dn.leave=true;
     location.hash="#/profile";
     if(saved)void window.EvercraftAccount?.getStatus?.({force:true});
     resolveFloatingNotice("profile");
   confirmSuccess(saved?"Profile saved":"Profile saved on this device");
   }catch(error){
+    if(h.profile===requested){h.profile=previous;P()}
     if(!button.isConnected)return;
+    for(const field of social.querySelectorAll('input[role="switch"]'))field.checked=field.defaultChecked;
     status.textContent=error?.status===401
       ?"Your sign-in expired. Sign in again to save your account settings."
       :error?.status===409
         ?"The account couldn’t accept this change. Check your username and try again."
-        :"We couldn’t confirm your account settings. Your choices are still here. Tap Save to retry.";
+        :"We couldn’t confirm your account settings. Privacy switches show the last confirmed values. Review them before retrying.";
   }finally{
+    draft.saving=false;
+    for(const field of fields)if(field.isConnected)field.disabled=false;
     button.disabled=false;
   }
 }
@@ -5875,50 +5930,188 @@ I["download-browser-backup"]=function(){
     A({title:"Couldn’t download the backup",detail:"Your saved decks are still in this browser.",persistent:true},false);
   }
 };
-function settingsRow(label,detail,target,action,icon=""){
+const settingsTitles={account:"Account & Security",privacy:"Privacy & Social",notifications:"Notifications",deck:"Deck Preferences",
+  experience:"App Experience",recovery:"Data & Recovery",resources:"Guides & resources",about:"About EverCraft"};
+const resourceReturn=new Map();
+function resourceParent(key,fallback="#/home"){return resourceReturn.get(key)||fallback}
+document.addEventListener("click",event=>{
+  const link=event.target.closest?.('a[href="#/settings"],a[href="#/help"],a[href="#/guide/brackets"],a[href="#/guide/score"]');
+  if(!link)return;
+  const destination=link.getAttribute("href");
+  const origin=location.hash;
+  if(origin&&origin!==destination&&!origin.startsWith(destination+"/"))resourceReturn.set(destination,origin);
+},true);
+function settingsIcon(kind){
+  const icons={profile:m.people,account:m.lock||m.shield||m.over,privacy:m.over,notifications:m.bell,deck:m.grid,experience:m.tools,
+    recovery:m.imp,support:m.link,book:m.list||m.over,info:m.info||m.over,brackets:m.brackets,score:m.gauge};
+  return icons[kind]||"";
+}
+function settingsGroup(label,content){
+  return '<section class="settings-group"><h2 class="settings-group-label">'+label+'</h2>'+content+'</section>';
+}
+function settingsRow(label,detail,target,action,icon="",featured=false){
   const tag=action?"button":"a";
-  return '<'+tag+' class="tog settings-row" '+(action?'type="button" data-a="'+target+'"':'href="'+target+'"')+'>'+icon+'<span><b>'+label+'</b><small>'+detail+'</small></span>'+m.next+'</'+tag+'>';
+  return '<'+tag+' class="settings-row'+(featured?" settings-profile-entry":"")+'" '+(action?'type="button" data-a="'+target+'"':'href="'+target+'"')+'>'+
+    (icon?'<span class="settings-row-icon" aria-hidden="true">'+settingsIcon(icon)+'</span>':"")+
+    '<span class="settings-row-copy"><b>'+label+'</b>'+(detail?'<small>'+detail+'</small>':"")+'</span>'+
+    '<span class="settings-row-next" aria-hidden="true">'+m.next+'</span></'+tag+'>';
+}
+function showSettingsDeletionSheet(panel,restore){
+  const parent=panel.parentElement,previous=panel.nextSibling;
+  const sheet=le('<div class="pk-head"><h3>Request account deletion</h3></div>',"settings-deletion-sheet");
+  settingsDeletionSheet={sheet,restore(){
+    if(parent.isConnected)parent.insertBefore(panel,previous?.parentNode===parent?previous:null);
+    restore();
+  }};
+  sheet.querySelector(".sheet-scroll").append(panel);
+  return ()=>{if(settingsDeletionSheet?.sheet===sheet)K()};
+}
+function settingSwitch(label,detail,attributes,checked=false){
+  return '<label class="ec-switch-row"><span><b>'+label+'</b><small>'+detail+'</small></span>'+
+    '<input type="checkbox" role="switch" aria-label="'+o(label)+'" '+attributes+(checked?" checked":"")+ '></label>';
+}
+function settingsAccountPanel(mode){
+  const alerts=mode==="notifications";
+  return '<section data-account-settings-section hidden class="settings-group"><div id="installed-account-settings" data-settings-mode="'+mode+'">'+
+    '<div data-account-setting="controls" hidden>'+
+    (alerts?
+      settingSwitch("Friend request alerts","Receive device alerts for new friend requests.",'data-account-setting="friendRequests"')+
+      settingSwitch("Direct message alerts","Receive device alerts for new direct messages.",'data-account-setting="directMessages"')+
+      '<p class="settings-note">These preferences do not turn on notifications in your device settings.</p>'+
+      '<button class="btn ec-action settings-save-alerts" type="button" data-account-setting="save">Save notification preferences</button>':
+      '<div class="settings-account-value"><b>Connected sign-ins</b><small data-account-setting="providers"></small></div>')+
+    '</div>'+
+    (!alerts?'<div data-account-setting="deletion" hidden>'+
+      '<button class="settings-row settings-danger-action" type="button" data-account-setting="openDeletion"><span class="settings-row-copy"><b>Request account deletion</b><small>Review the request before submitting.</small></span>'+m.next+'</button>'+
+      '<div class="settings-deletion-confirm" data-account-setting="confirmation" hidden><p>This requests deletion of your account and server data. It does not erase anything now or clear decks saved on this device.</p>'+
+      '<label><input type="checkbox" data-account-setting="confirm"> I want to request deletion of my account and data.</label>'+
+      '<div class="settings-deletion-actions"><button type="button" class="btn" data-account-setting="cancel">Cancel</button>'+
+      '<button type="button" class="btn neg" data-account-setting="submit" disabled>Submit deletion request</button></div></div></div>':"")+
+    '<p class="settings-account-status" data-account-setting="status" role="status"></p></div></section>';
+}
+function settingsPermission(){
+  let permission;
+  try{permission=globalThis.Notification?.permission}catch{}
+  return permission==="denied"?"Blocked by this browser or device."
+    :permission==="granted"?"Allowed for this installation. Delivery also depends on device settings and supported alerts."
+    :permission==="default"?"Not yet granted for this installation."
+    :"Notification permission isn’t reported in this browser.";
+}
+function refreshSettingsPermission(){
+  const label=document.querySelector("[data-settings-permission]");
+  if(label&&!document.hidden)label.textContent=settingsPermission();
+}
+window.addEventListener("pageshow",refreshSettingsPermission);
+document.addEventListener("visibilitychange",refreshSettingsPermission);
+function settingsDeckPreferences(){
+  const prefs=h.prefs;
+  return '<section class="settings-group">'+
+    settingSwitch("Exclude infinite combos","Exclude verified infinite combos from recommendations.",'data-pref="noInfinite"',prefs.noInfinite)+
+    '<fieldset class="settings-budget"><legend>Upgrade budget</legend><p id="settings-budget-detail">Maximum price per recommended card.</p>'+
+    '<div class="settings-budget-options">'+[["5","$5"],["20","$20"],["50","$50"],["","Any"]].map(([value,label])=>
+      '<label><input type="radio" name="settings-budget" data-pref="budget" value="'+value+'"'+
+      (String(prefs.budget||"")===value?' checked':'')+' aria-describedby="settings-budget-detail"><span>'+label+'</span></label>').join("")+
+    '</div></fieldset></section>';
+}
+function settingsHome(){
+  const row=settingsRow;
+  return row("Your profile","Manage your EverCraft identity","#/profile/edit",false,"profile",true)+
+    settingsGroup("Account &amp; Security",row("Account information","Connected sign-ins and account actions","#/settings/account",false,"account"))+
+    settingsGroup("Privacy &amp; Social",row("Privacy &amp; visibility","Profile visibility, requests and sharing","#/settings/privacy",false,"privacy"))+
+    settingsGroup("Notifications",row("Notification preferences","Inbox, release reminders and account alerts","#/settings/notifications",false,"notifications"))+
+    settingsGroup("Deck Preferences",row("Deck analysis &amp; recommendations","Infinite combos and per-card upgrade budget","#/settings/deck",false,"deck"))+
+    settingsGroup("App Experience",row("Accessibility, storage &amp; offline","Motion and cached artwork","#/settings/experience",false,"experience"))+
+    settingsGroup("Data &amp; Recovery",row("Backup &amp; export","Save a device-local copy","#/settings/recovery",false,"recovery"))+
+    settingsGroup("Support &amp; Information",row("Help &amp; Feedback","","#/help",false,"support")+
+      row("Guides &amp; resources","","#/settings/resources",false,"book")+
+      row("Privacy policy","","privacy.html",false,"privacy")+
+      row("Terms of Use","","https://evercraft.evercraft-app.workers.dev/terms",false,"account")+
+      row("About EverCraft &amp; credits","","#/settings/about",false,"info"));
+}
+function settingsDetail(id){
+  const row=settingsRow;
+  if(id==="account"){
+    const active=window.EvercraftAccount?.snapshot?.().state==="signed-in";
+    return settingsGroup("Your account",row("Edit Profile","Manage display name, username and biography","#/profile/edit?from=settings-account",false,"profile")+
+      (!active?'<p class="settings-note">Connect an account to see linked sign-ins and account controls. You can still manage saved decks on this device.</p>':""))+
+      settingsAccountPanel("account")+(active?'<button type="button" class="btn ec-action settings-signout" data-a="signout">Sign out</button>':"");
+  }
+  if(id==="privacy")return settingsGroup("Your profile",
+    row("Edit privacy &amp; sharing","Manage visibility and friend requests, and review available photo-sharing controls","#/profile/edit?from=settings-privacy",false,"privacy")+
+    row("Privacy policy","Learn how EverCraft handles data","privacy.html",false,"book"))+
+    '<p class="settings-note">Decks saved here are local to this installation. A deck shared through a link has its own access controls.</p>';
+  if(id==="notifications")return settingsGroup("Inbox &amp; reminders",
+    row("Notification Inbox","See release reminders and recent alerts","open-inbox",true,"notifications")+
+    settingSwitch("Magic release reminders","In-app reminders on this device. Turning this off keeps saved reminders and past alerts.","data-release-reminders-setting",h.feed.releaseRemindersPaused!==true))+
+    settingsGroup("Device permission",'<p class="settings-note" data-settings-permission>'+settingsPermission()+'</p>')+settingsAccountPanel("notifications");
+  if(id==="deck")return settingsDeckPreferences();
+  if(id==="experience")return settingsGroup("Appearance &amp; accessibility",'<p class="settings-note">EverCraft uses its dark appearance and respects your device’s reduced-motion setting.</p>')+
+    settingsGroup("Storage &amp; offline",'<p class="settings-note">This installation keeps a copy of some app files and artwork for faster loading. Features that need current card data or your account may require a connection.</p>'+
+      (typeof globalThis.caches?.delete==="function"?row("Clear cached artwork","Images will reload when you’re online. Saved decks, sign-in, and messages are not removed.","settings-clear-art",true,"recovery"):""));
+  if(id==="recovery")return settingsGroup("Device data",'<p class="settings-note">Saved decks, deck notes, and device preferences live in this browser or Home Screen installation. Signing in does not automatically sync them between devices.</p>'+
+    row("Download saved data","Save a private JSON copy of your decks and other device data.","download-browser-backup",true,"recovery")+
+    '<p class="settings-note">Keep the file somewhere safe. Do not delete browser data expecting the app to restore it automatically.</p>');
+  if(id==="resources")return settingsGroup("Commander references",
+    row("Commander Brackets Guide","Official play expectations and how EverCraft assesses your deck","#/guide/brackets",false,"brackets")+
+    row("How EverCraft Score Works","Understand the scoring categories","#/guide/score",false,"score"));
+  if(id==="about"){
+    const version=document.querySelector('meta[name="evercraft-shell-version"]')?.content||"";
+    const appVersion=version.match(/^ec(\d+\.\d+)/)?.[1]||"";
+    return '<div class="settings-about"><img class="settings-brand" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft"><p class="settings-note">Independent Commander companion</p>'+
+      (appVersion?'<p class="settings-note">Version '+o(appVersion)+'</p>':"")+
+      (version?'<details class="analysis-credits"><summary>Build information</summary><code>'+o(version)+'</code></details>':"")+'</div>'+
+      settingsGroup("Support &amp; legal",row("Help &amp; Feedback","","#/help",false,"support")+
+      row("Privacy policy and artwork credits","","privacy.html",false,"privacy")+
+      row("Terms of Use","","https://evercraft.evercraft-app.workers.dev/terms",false,"account"));
+  }
+  return settingsHome();
 }
 function Kc(){
-  const prefs=h.prefs;
-  return ae({back:"#/home",backLabel:"Home",title:"Settings"})+
-    '<main class="screen"><section class="sec settings-hub">'+
-      '<h2 class="h3">Account</h2><div class="box">'+
-      settingsRow("Edit Profile","Update your profile and privacy preferences","#/profile/edit")+
-      '</div>'+
-      '<h2 class="h3">Notifications</h2><div class="box">'+
-      settingsRow("Notification Inbox","See release reminders and recent alerts","open-inbox",true,m.bell)+
-      '<label class="tog"><span><b>Magic release reminders</b><small>In-app inbox only on this device. Turning this off pauses new reminders without removing your saved choices or past alerts.</small></span><input type="checkbox" aria-label="Magic release reminders" data-release-reminders-setting'+(h.feed.releaseRemindersPaused!==true?' checked':'')+'><i></i></label>'+
-      '</div>'+
-      '<h2 class="h3">Deck Preferences</h2><div class="box">'+
-      '<label class="tog"><span><b>No infinite combos</b><small>Exclude known infinite combos from verified recommendations</small></span><input type="checkbox" data-pref="noInfinite"'+(prefs.noInfinite?' checked':'')+'><i></i></label>'+
-      '<label class="tog"><span><b>Upgrade budget</b><small>Maximum price per suggested card</small></span><select data-pref="budget">'+
-      [["","Any"],["5","$5"],["20","$20"],["50","$50"]].map(([value,label])=>'<option value="'+value+'"'+(String(prefs.budget||"")===value?' selected':'')+'>'+label+'</option>').join("")+
-      '</select></label></div>'+
-      '<h2 class="h3">Data on This Device</h2><div class="box">'+
-      settingsRow("Download saved data","Save a private JSON copy of your decks, notes, profile and price checks","download-browser-backup",true)+
-      '</div>'+
-      '<div data-account-settings-section hidden><h2 class="h3">Account Management</h2><div id="installed-account-settings" class="box settings-account-management">'+
-      '<div data-account-setting="controls" hidden>'+
-      '<div class="tog"><span><b>Connected sign-ins</b><small data-account-setting="providers"></small></span></div>'+
-      '<label class="tog"><span><b>Friend request alerts</b><small>For devices with phone alerts enabled.</small></span><input type="checkbox" data-account-setting="friendRequests"><i></i></label>'+
-      '<label class="tog"><span><b>Direct message alerts</b><small>For devices with phone alerts enabled.</small></span><input type="checkbox" data-account-setting="directMessages"><i></i></label>'+
-      '<button class="tog settings-row" type="button" data-account-setting="save"><b>Save notification preferences</b></button></div>'+
-      '<div data-account-setting="deletion" hidden>'+
-      '<button class="tog settings-row" type="button" data-account-setting="openDeletion"><span><b>Request account deletion</b><small>Review what happens before submitting.</small></span>'+m.next+'</button>'+
-      '<div class="settings-deletion-confirm" data-account-setting="confirmation" hidden><p>This sends a request to delete your account and server data. It does not erase anything now or clear decks saved on this device.</p>'+
-      '<label><input type="checkbox" data-account-setting="confirm"> I want to request deletion of my account and data.</label>'+
-      '<div class="settings-deletion-actions"><button type="button" class="btn" data-account-setting="cancel">Cancel</button><button type="button" class="btn" data-account-setting="submit" disabled>Submit deletion request</button></div></div></div>'+
-      '<p class="settings-account-status" data-account-setting="status" role="status"></p></div></div>'+
-      '<h2 class="h3">Support</h2><div class="box">'+
-      settingsRow("Help &amp; Feedback","Get help or report a problem","#/help",false,m.help)+
-      settingsRow("Privacy","How EverCraft handles data","privacy.html")+
-      settingsRow("Legal & Credits","Fan content, attribution and data sources","privacy.html#artwork-credits")+
-      settingsRow("Terms of use","EverCraft terms","https://evercraft.evercraft-app.workers.dev/terms")+
-      '</div></section>'+'</main>';
+  const id=Object.hasOwn(settingsTitles,M.id)?M.id:null;
+  const back=id?"#/settings":resourceParent("#/settings");
+  return ae({back,backLabel:id?"Settings":"Back",title:id?settingsTitles[id]:"Settings"})+
+    '<main class="screen"><div class="sec settings-hub'+(id?" settings-subpage":"")+'">'+
+    (id?settingsDetail(id):settingsHome())+'</div></main>';
 }
-function installedFeedbackForm(){
-  return '<form data-installed-feedback><label for="feedback-category">Category</label><select id="feedback-category" class="ptext"><option value="bug">Bug</option><option value="idea">Idea</option><option value="data">Wrong data or score</option><option value="price">Price</option><option value="other">Other</option></select><label for="fb">What should change?</label><textarea class="ptext" required maxlength="4000" rows="4" id="fb"></textarea><label for="feedback-shots">Screenshots (optional)</label><input class="ptext" id="feedback-shots" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple><div class="prow"><button type="submit" class="btn sm pri feedback-submit">Submit</button></div><p class="credit feedback-status" role="status" aria-live="polite"></p></form>';
+window.EvercraftAccountSheets=Object.freeze({showDeletion:showSettingsDeletionSheet});
+I["settings-clear-art"]=function(){
+  const sheet=le('<div class="pk-head"><h3>Clear cached artwork?</h3></div>'+
+    '<p class="prose">This clears only downloaded images. It won’t remove saved decks, accounts, messages, or offline app files.</p>'+
+    '<div class="settings-confirm-actions"><button type="button" class="btn" data-a="closesheet">Cancel</button>'+
+    '<button type="button" class="btn ec-action" data-clear-artwork>Clear artwork</button></div>',"settings-cache-sheet");
+  sheet.querySelector("[data-clear-artwork]").onclick=async event=>{
+    const button=event.currentTarget;
+    if(button.disabled)return;
+    button.disabled=true;
+    try{
+      // These three named caches contain artwork only. Do not enumerate or
+      // clear other caches, CacheStorage itself, the worker, or user storage.
+      await Promise.all(["ec5-tile-art-v1","ec5-card-art-v1","ec5-launch-art-v1"].map(name=>caches.delete(name)));
+      if(sheet.isConnected)K();
+      confirmSuccess("Cached artwork cleared");
+    }catch{
+      if(sheet.isConnected)button.disabled=false;
+      A("Couldn’t clear cached artwork.",false);
+    }
+  };
+};
+function installedFeedbackForm(onPage=false){
+  const diagnostics=onPage?'<details class="feedback-disclosure"><summary>Technical diagnostics'+m.next+'</summary>'+
+    '<p>Normal submissions include a Help &amp; Feedback page label and viewport size. The optional report shows build versions and counts for this session, not your decks, sign-in details, or messages. It stays on this device unless you copy it into your feedback.</p>'+
+    '<button type="button" class="btn feedback-local-report" data-a="show-diagnostic-report">Show diagnostic report</button>'+
+    '<textarea id="diagnostic-report" class="ptext" aria-label="Diagnostic report" rows="6" readonly hidden></textarea></details>':
+    '<p class="feedback-sharing-note">This sends the text and screenshots you choose, along with the Help &amp; Feedback page label and viewport size.</p>';
+  return '<form class="feedback-form" data-installed-feedback><div class="feedback-field"><label for="feedback-category">Category</label>'+
+    '<select id="feedback-category" class="ptext"><option value="bug">Bug report</option><option value="idea">Feature idea</option><option value="data">Wrong data or score</option><option value="price">Pricing issue</option><option value="other">Other</option></select></div>'+
+    '<div class="feedback-field"><label for="fb">What should change?</label>'+
+    '<textarea class="ptext feedback-description" required maxlength="4000" rows="3" id="fb" placeholder="Tell us what happened or what you’d improve."></textarea></div>'+
+    '<div class="feedback-attachments"><label class="feedback-picker" for="feedback-shots">'+m.image+'<span><b>Attach screenshots</b><small>Optional</small></span><span class="feedback-add" aria-hidden="true">+</span></label>'+
+    '<input id="feedback-shots" class="vh" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple aria-describedby="feedback-attachment-limits">'+
+    '<p id="feedback-attachment-limits">Up to five screenshots, 4 MB each. Only attach images you want to share.</p>'+
+    '<ul class="feedback-previews" aria-label="Attached screenshots" hidden></ul>'+
+    '<p class="feedback-attachment-status" role="status"></p></div>'+diagnostics+
+    '<p class="feedback-status" data-feedback-submit-status role="status"></p>'+
+    '<button type="submit" class="btn feedback-submit">'+(onPage?'Submit feedback':'Submit')+'</button></form>';
 }
 function openFeedbackReview(category,description){
   if(document.querySelector(".feedback-review"))return;
@@ -5938,13 +6131,24 @@ function openFeedbackReview(category,description){
   dialog.addEventListener("close",()=>dialog.remove(),{once:true});
   mountShellOverlay(dialog);
   dialog.showModal();
+  dialog.querySelector(".feedback-description").dispatchEvent(new Event("input",{bubbles:true}));
 }
-function Jc(){return ae({back:"#/home",backLabel:"Home",title:"Help & Feedback"})+'<main class="screen"><section class="sec"><ul class="faq box">'+[["Where are my decks saved?","In this concept, in this browser only. They don\u2019t sync to your other devices yet; that comes with real accounts."],["Why won\u2019t Analyze run?","Analysis needs a legal Commander deck: exactly 100 cards including the commander, a valid commander, singleton, color identity and every card recognized. The message beside Analyze says exactly what to fix."],["Why does a printing change not move the score?","The score and bracket read which cards are in the list. Art, set and finish don\u2019t change how a deck plays."],["What does Sample mean?","The value comes from a rules-based prototype engine. It is never presented as a final number."]].map(function(e){return"<li><b>"+e[0]+"</b><p>"+e[1]+"</p></li>"}).join("")+'</ul><h2 class="h3" style="margin-top:22px">Feedback</h2>'+installedFeedbackForm()+
-    '<details class="box" style="margin-top:22px;padding:12px"><summary>Technical diagnostics</summary>'+
-    '<p class="credit">Review a local report of build versions and diagnostic counts. You can copy it into your feedback.</p>'+
-    '<button type="button" class="btn" data-a="show-diagnostic-report">Show diagnostic report</button>'+
-    '<textarea id="diagnostic-report" class="ptext" aria-label="Diagnostic report" rows="8" readonly hidden></textarea>'+
-    '</details></section>'+"</main>"}
+function Jc(){
+  const topics=[
+    ["Where are my decks saved?","Decks you create or edit here stay in this browser. They don’t automatically sync to other devices."],
+    ["Why won’t Analyze run?","Analysis needs a legal Commander deck: exactly 100 cards including the commander, a valid commander, singleton, color identity and every card recognized. The message beside Analyze tells you what to fix."],
+    ["Why does a printing change not move the score?","Score and bracket use the cards in your deck. Changing its printing, artwork or finish doesn’t change how a card plays."],
+    ["What does Sample mean?","The value comes from a rules-based prototype engine. It is never presented as a final number."]
+  ];
+  return ae({back:resourceParent("#/help"),backLabel:"Back",title:"Help & Feedback"})+
+    '<main class="screen help-feedback"><section class="sec"><section class="feedback-help" aria-labelledby="feedback-help-title">'+
+    '<h1 id="feedback-help-title">Help topics</h1><label class="search big feedback-search">'+m.search+
+    '<span class="vh">Search help topics</span><input type="search" placeholder="Search help topics" data-feedback-search aria-controls="feedback-topics" enterkeyhint="search"></label>'+
+    '<div class="feedback-topics" id="feedback-topics">'+topics.map(([title,text])=>'<details><summary>'+o(title)+m.next+
+    '</summary><p>'+o(text)+'</p></details>').join("")+'</div><p class="feedback-no-results" role="status" hidden>No matching topics. Try a different word, or send us feedback below.</p></section>'+
+    '<section class="feedback-send" aria-labelledby="feedback-send-title"><h2 id="feedback-send-title">Send feedback</h2>'+installedFeedbackForm(true)+'</section>'+
+    '</section>'+'</main>';
+}
 I["show-diagnostic-report"]=revealDiagnosticReport;
 function exportCommanderLine(card,selected){
   if(!selected?.set||selected.cn==null||selected.cn==="")return "1 "+card.n;
@@ -13694,9 +13898,9 @@ const releaseCalendarClock='<svg class="magic-calendar-clock" viewBox="0 0 24 24
 function magicReminderManager(){
   return '<details class="magic-reminder-manager"'+(M.q["notification-test"]==="opened"?" open":"")+'><summary aria-label="Release reminders">'+releaseCalendarClock+'</summary>'+
     '<div class="magic-reminder-panel"><h2>Release reminders</h2>'+
-    '<label class="magic-reminder-setting"><span><b>In-app reminders</b><small>Saved in this browser. Pausing keeps your reminders.</small></span>'+
-    '<span class="magic-switch"><input type="checkbox" role="switch" aria-label="Magic release reminders" data-release-reminders-setting'+
-      (h.feed.releaseRemindersPaused!==true?' checked':'')+'><span aria-hidden="true"></span></span></label>'+
+    '<label class="magic-reminder-setting ec-switch-row"><span><b>In-app reminders</b><small>Saved in this browser. Pausing keeps your reminders.</small></span>'+
+    '<input type="checkbox" role="switch" aria-label="Magic release reminders" data-release-reminders-setting'+
+      (h.feed.releaseRemindersPaused!==true?' checked':'')+'></label>'+
     '<div data-magic-saved>'+magicSavedReminders()+'</div>'+phoneNotificationTest()+'</div></details>';
 }
 function refreshMagicReminderList(){
@@ -17452,7 +17656,7 @@ function supportedLegacyCompanionRoute(){
     pieces[0]==="deck"&&legacy(pieces[2])?"#/deck/"+pieces[1]:"";
   if(next)history.replaceState(history.state,"",next);
 }
-function ju(){supportedLegacyCompanionRoute();var e=location.hash.replace(/\?.*$/,"").replace(/^#\/?/,"").split("/"),t=e[0]||"home",n=null,a=null,r=null;return t==="analyze"&&e[1]==="paste"?(t="import",e.splice(1,1)):t==="analyze"?t="tools":t==="paste"?t="import":t==="rules"?t="ask":t==="tools"&&(e[1]==="ask"||e[1]==="stack"||e[1]==="scan")&&(t=e[1]),t==="profile"&&(e[1]==="edit"||e[1]==="account")&&(t="profileedit",e.splice(1,1)),t==="s"&&(n=e[1]||null),(!Object.hasOwn(gs,t)||t==="signin"&&window.EvercraftAccount?.snapshot?.().state==="signed-in")&&(t="home"),et[t]?(n=e[1]&&e[1]!=="c"?e[1]:Mn(),e[1]==="c"&&e.splice(1,0,n),(!Object.hasOwn(h.decks,n)||!h.decks[n]||h.decks[n].kind==="showcase")&&(n=Object.keys(h.decks).filter(function(s){return h.decks[s].kind!=="showcase"})[0]),e[2]==="c"?a=e[3]:e[2]&&(r=e[2])):(t==="guide"||t==="new"||t==="s")&&(n=e[1]||null),t==="cards"&&e[1]==="commanders"&&(n="commanders"),!la()&&t!=="s"&&(t="signin",a=null,r=null,n=null),{base:t,id:n,card:a,anchor:r,q:Du()}}
+function ju(){supportedLegacyCompanionRoute();var e=location.hash.replace(/\?.*$/,"").replace(/^#\/?/,"").split("/"),t=e[0]||"home",n=null,a=null,r=null;return t==="analyze"&&e[1]==="paste"?(t="import",e.splice(1,1)):t==="analyze"?t="tools":t==="paste"?t="import":t==="rules"?t="ask":t==="tools"&&(e[1]==="ask"||e[1]==="stack"||e[1]==="scan")&&(t=e[1]),t==="profile"&&(e[1]==="edit"||e[1]==="account")&&(t="profileedit",e.splice(1,1)),t==="s"&&(n=e[1]||null),(!Object.hasOwn(gs,t)||t==="signin"&&window.EvercraftAccount?.snapshot?.().state==="signed-in")&&(t="home"),et[t]?(n=e[1]&&e[1]!=="c"?e[1]:Mn(),e[1]==="c"&&e.splice(1,0,n),(!Object.hasOwn(h.decks,n)||!h.decks[n]||h.decks[n].kind==="showcase")&&(n=Object.keys(h.decks).filter(function(s){return h.decks[s].kind!=="showcase"})[0]),e[2]==="c"?a=e[3]:e[2]&&(r=e[2])):(t==="guide"||t==="new"||t==="s"||t==="settings")&&(n=e[1]||null),t==="cards"&&e[1]==="commanders"&&(n="commanders"),!la()&&t!=="s"&&(t="signin",a=null,r=null,n=null),{base:t,id:n,card:a,anchor:r,q:Du()}}
 function releaseScreenEffects(){
   cancelPlaytestTokenSearch?.();
   cancelPlaytestTokenSearch=null;
@@ -17749,7 +17953,7 @@ function appendEverCraftFooter(root,route){
 }
 // A redraw may preserve an existing scroll position. A route entry already
 // captured the previous screen's offset in Gn and computes its own restore.
-function H(e){var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base](),appendEverCraftFooter(Bt,M.base)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){warmSavedProfileMedia();var e=ju(),t=!1;const visit=beginRouteVisit(e,hashEvent);const primaryEntry=e.base!==M.base&&primaryCaptionRoutes.has(e.base);if(e.base!==M.base)cancelPrimaryEntrance();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=visit?.outgoing??re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
+function H(e){var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base](),appendEverCraftFooter(Bt,M.base)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){warmSavedProfileMedia();var e=ju(),t=!1;if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const visit=beginRouteVisit(e,hashEvent);const primaryEntry=e.base!==M.base&&primaryCaptionRoutes.has(e.base);if(e.base!==M.base)cancelPrimaryEntrance();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=visit?.outgoing??re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
   if(e.base==="play"&&E)syncPlaytestDeck();
   if(visit&&e.base==="new"&&!e.q.release)b.scroll[magicScrollKey(e.id,e.q)]=visit.top;
   if(visit&&e.base==="cards"){
@@ -17775,7 +17979,15 @@ function H(e){var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&
   }
   Aa();
   var s=visit?.top??(e.base==="list"&&b.scroll["list"+e.id]||e.base==="new"&&!e.q.release&&b.scroll[magicScrollKey(e.id,e.q)]||e.base==="home"&&b.scroll.home||0);restoreRouteOffset(s);if(primaryEntry&&!e.anchor&&!e.q.release)revealPrimaryDestination(e.base,s);if(e.anchor){var i=document.getElementById(e.anchor);i&&ve(i.getBoundingClientRect().top+re()-70)}e.base==="upgrades"&&Y.focus&&Pu(Y.focus)  }else if(visit)restoreRouteOffset(visit.top);settleViewerRoute();if(retiringViewer&&location.hash===retiringViewer.from)return;
-  e.card&&($(e.card)||e.base==="upgrades"&&L.ctx?.synergy?.some(name=>synergyCard(name).s===e.card))&&et[e.base]?(document.querySelector(".viewer")||(b.scroll[M.base]=re()),Ji(M.base,e.card),e.q.print&&!document.querySelector(".sheet")&&setTimeout(function(){if(M.base===e.base&&b.id===e.id&&L.list[L.i]?.s===e.card)Qi(e.card,e.q.set&&e.q.cn?{set:e.q.set,cn:e.q.cn,finish:e.q.finish}:null)},60)):document.querySelector(".viewer")&&Rd()}window.addEventListener("hashchange",function(event){if((event.newURL&&event.newURL!==location.href)||skipsDismissRoute(event)||consumesSharedViewerPop(event))return;pendingCardOpen=null;decklistRemovalClosing=false;Gn(true);refreshInboxBell()});function Pu(e){var t=pt();if(!(!t||!t.valid)){var n=(t.feed||[]).concat(t.list).filter(function(r){return r.inC.s===e})[0];if(!n){A("That swap isn\u2019t in this deck\u2019s current upgrades.",!1);return}Y.batch=[n.out.s+">"+n.inC.s],H(!0);var a=document.getElementById("batch");a&&setTimeout(function(){ve(a.getBoundingClientRect().top+re()-80)},30)}}var Lt=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault(),Lt=e}),window.addEventListener("appinstalled",function(){Lt=null,confirmSuccess("EverCraft installed")});function Qo(){return window.matchMedia&&matchMedia("(display-mode: standalone)").matches||navigator.standalone===!0}function Ru(){var e=navigator.userAgent;return/iPhone|iPad|iPod/.test(e)||/Macintosh/.test(e)&&navigator.maxTouchPoints>1?"ios":/Android/.test(e)?"android":"desktop"}function Nu(){ct();var e=Ru(),t=e==="ios"&&!/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent),n=e==="ios"?t?["Tap the <b>\u22EF</b> button in Safari\u2019s toolbar, then <b>Share</b>. (On iOS 18 and earlier, tap <b>Share</b> directly.)","Scroll down and tap <b>Add to Home Screen</b>.","Make sure <b>Open as Web App</b> is on.","Tap <b>Add</b>. Evercraft opens full screen from your Home Screen."]:["Open this page in <b>Safari</b>: other iPhone browsers can\u2019t always add a full-screen web app.","In Safari tap <b>\u22EF</b>, then <b>Share</b> \u2192 <b>Add to Home Screen</b>.","Turn on <b>Open as Web App</b>, then tap <b>Add</b>."]:e==="android"?["Tap <b>Install EverCraft</b> below if it appears.","Otherwise open Chrome\u2019s <b>\u22EE</b> menu and tap <b>Add to Home screen</b>, then <b>Install</b>. (Recent Chrome labels it <b>Install and create shortcut</b>.)","Evercraft opens from its own icon, without the browser bar."]:["In Chrome or Edge, use <b>Install EverCraft</b> below or the install icon in the address bar.","In Safari on a Mac, choose <b>File \u2192 Add to Dock</b>.","Firefox on desktop doesn\u2019t install web apps."];le('<div class="pk-head"><div><h3>Install EverCraft</h3><small>'+(e==="ios"?"iPhone":e==="android"?"Android":"Desktop")+' \xB7 free, no app store needed</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><ol class="isteps">'+n.map(function(a){return"<li>"+a+"</li>"}).join("")+"</ol>"+(Lt?'<button class="btn pri" data-a="bip" style="width:100%;margin-top:12px">'+m.install+"Install EverCraft</button>":"")+'<p class="credit" style="margin-top:10px">Your decks stay in this browser. A Home Screen installation may have separate storage. Keep the original app and back up your decks before switching.</p>',"picker")}if("serviceWorker" in navigator&&location.protocol!=="file:"){
+  e.card&&($(e.card)||e.base==="upgrades"&&L.ctx?.synergy?.some(name=>synergyCard(name).s===e.card))&&et[e.base]?(document.querySelector(".viewer")||(b.scroll[M.base]=re()),Ji(M.base,e.card),e.q.print&&!document.querySelector(".sheet")&&setTimeout(function(){if(M.base===e.base&&b.id===e.id&&L.list[L.i]?.s===e.card)Qi(e.card,e.q.set&&e.q.cn?{set:e.q.set,cn:e.q.cn,finish:e.q.finish}:null)},60)):document.querySelector(".viewer")&&Rd()}window.addEventListener("hashchange",function(event){if((event.newURL&&event.newURL!==location.href)||skipsDismissRoute(event)||consumesSharedViewerPop(event))return;  if(M.base==="profileedit"&&ju().base!=="profileedit"&&profileEditorChanges()){
+    const destination=location.hash||"#/home";
+    routeArrival=null;
+    history.replaceState(history.state,"",dn.route);
+    if(dn.saving){A("Wait for your profile to finish saving.",false);return}
+    profileEditorLeave(destination);
+    return;
+  }
+  pendingCardOpen=null;decklistRemovalClosing=false;Gn(true);refreshInboxBell()});function Pu(e){var t=pt();if(!(!t||!t.valid)){var n=(t.feed||[]).concat(t.list).filter(function(r){return r.inC.s===e})[0];if(!n){A("That swap isn\u2019t in this deck\u2019s current upgrades.",!1);return}Y.batch=[n.out.s+">"+n.inC.s],H(!0);var a=document.getElementById("batch");a&&setTimeout(function(){ve(a.getBoundingClientRect().top+re()-80)},30)}}var Lt=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault(),Lt=e}),window.addEventListener("appinstalled",function(){Lt=null,confirmSuccess("EverCraft installed")});function Qo(){return window.matchMedia&&matchMedia("(display-mode: standalone)").matches||navigator.standalone===!0}function Ru(){var e=navigator.userAgent;return/iPhone|iPad|iPod/.test(e)||/Macintosh/.test(e)&&navigator.maxTouchPoints>1?"ios":/Android/.test(e)?"android":"desktop"}function Nu(){ct();var e=Ru(),t=e==="ios"&&!/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent),n=e==="ios"?t?["Tap the <b>\u22EF</b> button in Safari\u2019s toolbar, then <b>Share</b>. (On iOS 18 and earlier, tap <b>Share</b> directly.)","Scroll down and tap <b>Add to Home Screen</b>.","Make sure <b>Open as Web App</b> is on.","Tap <b>Add</b>. Evercraft opens full screen from your Home Screen."]:["Open this page in <b>Safari</b>: other iPhone browsers can\u2019t always add a full-screen web app.","In Safari tap <b>\u22EF</b>, then <b>Share</b> \u2192 <b>Add to Home Screen</b>.","Turn on <b>Open as Web App</b>, then tap <b>Add</b>."]:e==="android"?["Tap <b>Install EverCraft</b> below if it appears.","Otherwise open Chrome\u2019s <b>\u22EE</b> menu and tap <b>Add to Home screen</b>, then <b>Install</b>. (Recent Chrome labels it <b>Install and create shortcut</b>.)","Evercraft opens from its own icon, without the browser bar."]:["In Chrome or Edge, use <b>Install EverCraft</b> below or the install icon in the address bar.","In Safari on a Mac, choose <b>File \u2192 Add to Dock</b>.","Firefox on desktop doesn\u2019t install web apps."];le('<div class="pk-head"><div><h3>Install EverCraft</h3><small>'+(e==="ios"?"iPhone":e==="android"?"Android":"Desktop")+' \xB7 free, no app store needed</small></div><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><ol class="isteps">'+n.map(function(a){return"<li>"+a+"</li>"}).join("")+"</ol>"+(Lt?'<button class="btn pri" data-a="bip" style="width:100%;margin-top:12px">'+m.install+"Install EverCraft</button>":"")+'<p class="credit" style="margin-top:10px">Your decks stay in this browser. A Home Screen installation may have separate storage. Keep the original app and back up your decks before switching.</p>',"picker")}if("serviceWorker" in navigator&&location.protocol!=="file:"){
   const registerShell=()=>navigator.serviceWorker.register("sw.js").catch(()=>recordDiagnostic("update.registration-failed"));
   let reconnectCheck;
   window.addEventListener("online",()=>{
@@ -18198,8 +18410,45 @@ function profileStill(image,banner){
   }
   return canvas.toDataURL("image/jpeg",.86);
 }
+function profileEditorChanges(){
+  if(M.base!=="profileedit"||!dn?.preview.isConnected||dn.leave)return false;
+  const current=window.EvercraftAccount?.snapshot?.();
+  if(dn.account!==undefined&&dn.account!==current?.generation)return false;
+  if(dn.saving||dn.pending.size||JSON.stringify(dn.profile)!==dn.baseline)return true;
+  return [...document.querySelectorAll(".profile-editor #pfname,.profile-editor #pfbio,.profile-editor [data-evercraft-profile-username] input,.profile-editor [data-evercraft-profile-account] input[role=switch]")]
+    .some(input=>input.type==="checkbox"?input.checked!==input.defaultChecked:input.value!==input.defaultValue);
+}
+function profileEditorLeave(destination){
+  if(!profileEditorChanges())return false;
+  if(document.querySelector(".profile-discard-sheet"))return true;
+  const sheet=le('<div class="pk-head"><h3>Discard profile edits?</h3></div><p class="prose">Your unsaved changes won’t be applied.</p>'+
+    '<div class="settings-confirm-actions"><button type="button" class="btn" data-a="closesheet">Keep editing</button>'+
+    '<button type="button" class="btn neg" data-profile-discard>Discard changes</button></div>',"profile-discard-sheet");
+  sheet.querySelector('[data-profile-discard]').addEventListener("click",()=>{
+    dn.leave=true;K(false);location.hash=destination;
+  });
+  sheet.querySelector('[data-a="closesheet"]').focus({preventScroll:true});
+  return true;
+}
+function guardProfileEditorUnload(event){
+  if(profileEditorChanges()){event.preventDefault();event.returnValue=true}
+}
+document.addEventListener("change",event=>{
+  const field=event.target;
+  if(M.base!=="profileedit"||!field.matches?.('[data-profile-privacy="discoverable"]')||field.checked||!field.defaultChecked)return;
+  field.checked=true;
+  const sheet=le('<div class="pk-head"><h3>Make your profile discoverable?</h3></div>'+
+    '<p class="prose">Once you save, people outside your friends list may find your profile. This doesn’t change your friend request or artwork sharing settings.</p>'+
+    '<div class="settings-confirm-actions"><button type="button" class="btn" data-a="closesheet">Cancel</button><button type="button" class="btn ec-action" data-profile-public>Continue</button></div>',"profile-exposure-sheet");
+  sheet.querySelector('[data-profile-public]').addEventListener("click",()=>{
+    if(field.isConnected)field.checked=false;
+    K();
+  });
+  sheet.querySelector('[data-a="closesheet"]').focus({preventScroll:true});
+});
 function bindProfileMedia(preview){
-  var draft=dn={preview:preview,profile:{...h.profile},pending:new Map()};
+  window.addEventListener("beforeunload",guardProfileEditorUnload);
+  var draft=dn={preview:preview,profile:{...h.profile},pending:new Map(),baseline:JSON.stringify(h.profile),route:location.hash,account:window.EvercraftAccount?.snapshot?.().generation};
   bindProfileCrop(draft);
   [["avup","avatar"],["bannerup","banner"]].forEach(function([id,key]){
     var input=document.getElementById(id),banner=key==="banner";
@@ -18277,7 +18526,16 @@ function _u(){var e=document.getElementById("q");if(e)bindDecklistFind(e);var t=
     if(M.id==="commanders")bindCommanderBrowse(a,results);
     else{a.addEventListener("input",function(){Et.q=a.value});bindDirectorySearch(a,results)}
   }
-}var r=document.getElementById("ptext");r&&r.addEventListener("input",function(){resetImportReview(r.value);renderImportReview(false)});var c=document.getElementById("pfbio");c&&c.addEventListener("input",function(){var d=document.getElementById("biocnt");d&&(d.textContent=c.value.length+"/280")});var media=document.getElementById("profile-media");if(media)bindProfileMedia(media);document.querySelectorAll("[data-pref]").forEach(function(d){d.addEventListener("change",function(){var f=d.dataset.pref;h.prefs[f]=d.type==="checkbox"?d.checked:f==="budget"?d.value?parseFloat(d.value):null:parseInt(d.value,10);if(f==="budget")Y.budget=h.prefs.budget;jn={};P()?confirmSuccess("Preference saved on this device"):A("Couldn’t save this preference.",false)})})}function zu(e){B.after=e,Bn();var t=0,n=setInterval(function(){if(t++,!(B.busy&&t<200)&&(clearInterval(n),!!B.items)){var a=Yt();if(!a||!a.ok){A("The list didn\u2019t validate: "+o(a?a.fix:"lookup failed")+". Review it on this screen.",!1);return}if(e==="analyze"||e==="upgrades"){Mi();var r=document.getElementById("pprev");r&&(r.innerHTML=ft()),Xn(r||Bt),A(e==="upgrades"?"Analyze this list, then Save to Decks to look for upgrades.":"Score and bracket are ready. Save to Decks to keep this list, or Discard to leave no trace.",!1);return}var s=document.getElementById("pprev");s&&(s.innerHTML=ft())}},100)}function Hu(e){var t=e.dataset.ctx;
+}var r=document.getElementById("ptext");r&&r.addEventListener("input",function(){resetImportReview(r.value);renderImportReview(false)});var c=document.getElementById("pfbio");if(c){
+  const fitBio=()=>{
+    c.style.height="auto";
+    c.style.height=Math.min(168,Math.max(64,c.scrollHeight+2))+"px";
+    const count=document.getElementById("biocnt");
+    if(count)count.textContent=c.value.length+"/280";
+  };
+  c.addEventListener("input",fitBio);
+  fitBio();
+}var media=document.getElementById("profile-media");if(media)bindProfileMedia(media);document.querySelectorAll("[data-pref]").forEach(function(d){d.addEventListener("change",function(){var f=d.dataset.pref,previous=h.prefs[f];h.prefs[f]=d.type==="checkbox"?d.checked:f==="budget"?d.value?parseFloat(d.value):null:parseInt(d.value,10);if(!P()){h.prefs[f]=previous;if(d.type==="checkbox")d.checked=Boolean(previous);else if(d.type==="radio"){for(const option of d.closest("fieldset").querySelectorAll("input[type=radio]"))option.checked=String(previous||"")===option.value}else d.value=previous??"";A("Couldn’t save this preference.",false);return}if(f==="budget")Y.budget=h.prefs.budget;jn={};confirmSuccess("Preference saved on this device")})})}function zu(e){B.after=e,Bn();var t=0,n=setInterval(function(){if(t++,!(B.busy&&t<200)&&(clearInterval(n),!!B.items)){var a=Yt();if(!a||!a.ok){A("The list didn\u2019t validate: "+o(a?a.fix:"lookup failed")+". Review it on this screen.",!1);return}if(e==="analyze"||e==="upgrades"){Mi();var r=document.getElementById("pprev");r&&(r.innerHTML=ft()),Xn(r||Bt),A(e==="upgrades"?"Analyze this list, then Save to Decks to look for upgrades.":"Score and bracket are ready. Save to Decks to keep this list, or Discard to leave no trace.",!1);return}var s=document.getElementById("pprev");s&&(s.innerHTML=ft())}},100)}function Hu(e){var t=e.dataset.ctx;
   if(t==="synergy"){
     const state=upgradeOverlayReturn?.mode==="synergy"?upgradeSynergyState():null;
     const synergy=(state?upgradeSynergyResults(state):filteredSynergyCandidates(E)).map(candidate=>candidate.name);

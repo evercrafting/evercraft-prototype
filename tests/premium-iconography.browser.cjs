@@ -105,15 +105,27 @@ const gauge=["m12 14 4-4","M3.34 19a10 10 0 1 1 17.32 0"];
         assert((await item.boundingBox()).height>=44);
         await item.click();
         await page.waitForURL(url=>url.hash==="#/guide/"+key);
-        assert.equal(await page.locator(key==="brackets"?"main .bracket-guide h1":".bar-title b").first().innerText(),label);
+        await page.locator("main").getByRole("heading",{name:label,exact:true,level:1}).waitFor();
         // Start a fresh Home document: this avoids the drawer being history-restored on browser Back.
         await page.goto(host.base+"?icon-guide="+key+"#/home",{waitUntil:"domcontentloaded"});
         await menu.click();
       }
       await drawer.getByText("Settings",{exact:true}).click();
+      const resourceLink=()=>page.getByRole("link",{name:"Guides & resources",exact:true});
+      await resourceLink().click();
+      for(const [label,key,expected] of [["Commander Brackets Guide","brackets",brackets],["How EverCraft Score Works","score",gauge]]){
+        const item=page.getByRole("link",{name:new RegExp(label)});
+        assert.deepEqual(await pathData(item.locator(".settings-row-icon svg")),expected);
+        await item.click();
+        await page.waitForURL(url=>url.hash==="#/guide/"+key);
+        await page.locator("main").getByRole("heading",{name:label,exact:true,level:1}).waitFor();
+        await page.getByRole("link",{name:"Back",exact:true}).click();
+        await page.waitForURL(url=>url.hash==="#/settings/resources");
+      }
+      await page.goto(host.base+"?icon-settings=alerts#/settings",{waitUntil:"domcontentloaded"});
+      await page.getByRole("link",{name:/Notification preferences/}).click();
       const inbox=page.getByRole("button",{name:/Notification Inbox/});
       assert.equal(await shapes(inbox.locator(".ec-icon").first()),bellSVG);
-      assert.equal(await page.getByRole("link",{name:/Help & Feedback/}).locator(".ec-icon").first().locator("circle").count(),1);
       assert.deepEqual(errors,[]);
       await context.close();
       console.log(engine,width,"PASS vector geometry, dock, controls and shared actions");

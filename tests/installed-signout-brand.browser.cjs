@@ -2,7 +2,10 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
-const pageURL='https://evercrafting.github.io/evercraft-prototype/',broker='https://evercraft-owner-social.evercraft-app.workers.dev';
+const byAddress={legacy:'https://evercrafting.github.io/evercraft-prototype/',branded:'https://joinevercraft.com/'};
+const pageURL=byAddress[process.env.EVERCRAFT_SIGNIN_ADDRESS||'legacy'];
+assert(pageURL,'Use legacy or branded test address');
+const broker='https://evercraft-owner-social.evercraft-app.workers.dev';
 const app=new URL(pageURL), root=process.cwd(), key='evercraft:installed-pilot:v1:session';
 const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
 (async()=>{
@@ -12,8 +15,8 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    const context=await browser.newContext({...devices[device],serviceWorkers:'block',reducedMotion:'reduce'});
    const calls=[];
    let brandedImageRequests=0, callbackScriptRequests=0;
-   await context.addInitScript(({device,key})=>{
-    if(location.origin!=='https://evercrafting.github.io')return;
+   await context.addInitScript(({device,key,origin})=>{
+    if(location.origin!==origin)return;
     window.visibleSignInMissingMark=[];
     function watch(){
       const form=document.querySelector('.signin'),button=form?.querySelector('[data-verified-auth]');
@@ -32,7 +35,7 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
       localStorage.ec5=JSON.stringify({decks:{gandalf:{id:'gandalf',name:'Sign-out keeps this fixture',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:99},pr:{},cover:null,runs:[],plan:null,status:'complete',newAt:{},opened:0,created:0,edited:0,notes:[],tests:[],target:4}}});
       localStorage.setItem(key,JSON.stringify({access:'a'.repeat(43),expires:Date.now()+120000}));
     }
-   },{device,key});
+   },{device,key,origin:app.origin});
    await context.route('**/*',async route=>{
     const request=route.request(),u=new URL(request.url());
     if(u.origin===broker){
