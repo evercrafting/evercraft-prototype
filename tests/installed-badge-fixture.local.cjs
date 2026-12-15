@@ -1,9 +1,10 @@
-/* Mobile Chromium fixture; all network intercepted. No real accounts or messages. */
+/* Mobile flags-off fixture. Browser requests use local responses or a loopback deny proxy; no real accounts. */
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const fs=require('node:fs/promises');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
-const home='https://evercrafting.github.io/evercraft-prototype/';
+const home=process.env.EVERCRAFT_SIGNIN_ADDRESS==='branded'?'https://joinevercraft.com/':'https://evercrafting.github.io/evercraft-prototype/';
+const homePath=new URL(home).pathname;
 const owner='https://evercraft-owner-social.evercraft-app.workers.dev';
 const key='evercraft:installed-pilot:v1:session';
 const id=n=>'40000000-0000-4000-8000-'+String(n).padStart(12,'0');
@@ -23,9 +24,14 @@ const root=process.cwd();
 const folder=process.env.EVERCRAFT_SOCIAL_SCREENS;
 const results=[];
 (async()=>{
- const browser=await (process.env.EVERCRAFT_QA_ENGINE==='webkit'?webkit.launch():
-  chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']}));
- try{
+ const http=require('node:http');
+ const closed=http.createServer((_request,response)=>{response.writeHead(403);response.end('Local test denies network access');});
+ closed.on('connect',(_request,socket)=>{socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');});
+ await new Promise((resolve,reject)=>{closed.once('error',reject);closed.listen(0,'127.0.0.1',resolve);});
+ const proxy={server:'http://127.0.0.1:'+closed.address().port};
+ let browser;
+ try{browser=await (process.env.EVERCRAFT_QA_ENGINE==='webkit'?webkit.launch({proxy}):
+  chromium.launch({proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking']}));
   const device=process.env.EVERCRAFT_SOCIAL_DEVICE||'iPhone 13';
   const size=devices[device].viewport;
   const ctx=await browser.newContext({...devices[device],serviceWorkers:'block'});
@@ -58,13 +64,14 @@ const results=[];
   let ownPresence='online', peerPresence='online';
   await ctx.route('**/*',async route=>{
    const req=route.request(),u=new URL(req.url());
-   if(u.origin===new URL(home).origin&&u.pathname.startsWith('/evercraft-prototype/')){
-    const target=path.resolve(root,u.pathname.slice('/evercraft-prototype/'.length)||'index.html');
+   if(u.origin===new URL(home).origin&&u.pathname.startsWith(homePath)){
+    const target=path.resolve(root,u.pathname.slice(homePath.length)||'index.html');
     if(!target.startsWith(root+path.sep))return route.abort();
     if(qrMotionTest&&u.pathname.endsWith('/vendor/qrcode.mjs'))await qrReady;
     try{
      let body=await fs.readFile(target);
-     if(useBroker&&!defaultOff&&target.endsWith('/friends-notifications.mjs')){
+     if(target.endsWith('/index.html'))body=body.toString('utf8').replace(/<link\b[^>]*\brel=["'](?:preconnect|dns-prefetch|prefetch|prerender)["'][^>]*>/gi,'');
+     if(useBroker&&!defaultOff&&target.endsWith('/friends-conversation.mjs')){
       const source=body.toString('utf8');
       assert(source.includes('const installedPresenceReleased = false;'));
       body=source.replace('const installedPresenceReleased = false;', 'const installedPresenceReleased = true;');
@@ -179,7 +186,7 @@ const results=[];
     await screen.getByRole('button',{name:'Fixture friend 1',exact:true}).waitFor();
     assert.equal(await screen.locator('.ec-presence-badge').count(),0);
     await page.goto(home+'#/profile/edit');
-    await page.getByLabel('Social settings').getByText('Private profile',{exact:true}).waitFor();
+    await page.getByRole('switch',{name:'Private profile',exact:true}).waitFor();
     assert.equal(await page.getByLabel('Change status').count(),0);
     assert(!calls.some(call=>call.action.startsWith('presence.')));
     console.log(device+': flags-off avatar client made no presence requests.');
@@ -231,5 +238,5 @@ const results=[];
   assert.equal(await picker.inputValue(),'invisible');
   assert.equal(await stored(),deck);
   console.log(device+': real Pages controls exercised in Friends, profile, inbox, DM header, and Edit Profile with entirely synthetic data.');
- }finally{await browser.close();}
+ }finally{await browser.close();closed.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

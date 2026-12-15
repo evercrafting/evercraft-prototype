@@ -85,24 +85,27 @@ export function observeAccountProfile({api,snapshot,root=document,app=window,ext
      return;
    }
    status.textContent='';
+   make(target,'h2','Privacy',{class:'profile-privacy-heading'});
+   make(target,'p','Privacy changes are applied when you tap Save.',{class:'mut profile-privacy-hint'});
    usernameField.hidden=false;
    const username=make(usernameField,'label','',{class:'fld'});
    make(username,'span','Username');
    handle=make(username,'input','',{autocomplete:'off',autocapitalize:'none',pattern:'[a-z0-9_]{3,24}',maxlength:'24',required:'','aria-describedby':'profile-username-help'});
-   handle.value=(data.handle||'').toLowerCase();
+   handle.value=handle.defaultValue=(data.handle||'').toLowerCase();
    lowercaseUsernameInput(handle);
    make(usernameField,'p','You can change your username twice every 7 days.',{class:'mut',id:'profile-username-help'});
    const preference=(caption,checked,hint)=>{
-     const row=make(target,'label','',{class:'profile-requests'});
-     const checkbox=make(row,'input','',{type:'checkbox'});
-     checkbox.checked=Boolean(checked);
+     const row=make(target,'label','',{class:'ec-switch-row profile-requests'});
+     const checkbox=make(row,'input','',{type:'checkbox',role:'switch','aria-label':caption});
+     checkbox.checked=checkbox.defaultChecked=Boolean(checked);
      const copy=make(row,'span','',{class:'profile-preference-copy'});
      make(copy,'span',caption);
      if(hint)make(copy,'small',hint,{class:'mut'});
      return checkbox;
    };
    privateProfile=preference('Private profile',!data.discoverable,'Only friends can view your profile. You’ll stay out of search.');
-   accepting=preference('Allow friend requests',data.accepts_requests);
+   privateProfile.setAttribute('data-profile-privacy','discoverable');
+   accepting=preference('Allow friend requests',data.accepts_requests,'Let other players send you friend requests.');
    if(presenceSource)void presenceSource().then(source=>{
      if(source)void mountPresencePicker({host:target,session:{signal:guard.signal,isCurrent:live},source});
    });
