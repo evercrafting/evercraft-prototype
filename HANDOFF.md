@@ -2554,3 +2554,7 @@ Keep the shared viewer, export modal, native edge behavior and deck session inta
 ## Shared iconography (#506)
 
 Keep the navigation layout, existing controls, card and Magic symbols, access settings, and familiar semantic colors intact. Verify SVG optical weight, hit sizes, reduced motion and exact worker rollback.
+
+## Adaptive greetings (#202)
+
+Keep existing Home artwork, geometry and entrance animation. Choose local session-stable curated copy without adding a request or retaining personal data. Verify eligible guest and returning fallback paths and exact offline rollback.

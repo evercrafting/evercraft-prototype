@@ -3341,28 +3341,78 @@ function Mn(){
     if(latest===undefined||(h.decks[id].opened||0)>(h.decks[latest].opened||0))latest=id;
   }
   return latest;
-}function ca(e,t){t=t||{};var n=Rt(e),cover=deckTileCoverSource(e,n.art),priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=Ht(e),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,p=r&&s!=="invalid"?r.bracket:"\u2014",y=r&&s!=="invalid"?r.score.toFixed(1):"\u2014",v=r&&r.from==="sample"||!r&&e.kind!=="showcase",g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":(s==="current"&&r?'<span class="chip"><b class="n">'+p+'</b> Bracket</span><span class="chip"><b class="n">'+y+'</b> EverCraft Score</span>':"")+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+(cover?'<div class="deck-tile-art" aria-hidden="true"><img class="bg" src="'+o(cover)+'" alt="" width="626" height="457"'+deckCoverFrameAttributes(e,cover)+(t.library?' decoding="async"':"")+(priority?' loading="eager" fetchpriority="'+priority+'"':' loading="lazy"')+"></div>":"")+'<div class="sh"></div>'+((t.resume||t.library)?"":'<div class="dt-card">'+(fc(e,priority)||(cover?'<img class="cardimg" src="'+o(cover)+'" alt="'+o(u.join(" + "))+'" width="488" height="680" loading="'+(t.lead?"eager":"lazy")+'">':""))+'</div>')+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(n.artist||n.cover?'<p class="dt-cr">'+(n.artist?"Art by "+o(n.artist):"")+(n.cover?(n.artist?" \xB7 deck cover":"Deck cover"):"")+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}function pc(e,opener){var t=h.decks[e],n=h.pins.indexOf(e)>-1,a=t.kind!=="showcase";le('<div class="pk-head"><div><h3>'+o(t.name)+'</h3><small>Deck options</small></div><button type="button" class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="dmore"><button class="printbtn" data-a="pin" data-id="'+o(e)+'">'+m.pin+"<span><b>"+(n?"Unpin":"Pin to top")+"</b><small>"+(n?"Returns to its sorted place":"Keeps it at the top of Decks")+"</small></span></button>"+(a?'<a class="printbtn" href="#/deck/'+o(e)+'">'+m.over+"<span><b>Open deck</b><small>Overview</small></span>"+m.next+'</a><button class="printbtn" data-a="export" data-id="'+o(e)+'">'+m.share+'<span><b>Export decklist</b><small>Export as plain text</small></span></button><button class="printbtn" data-a="rename" data-id="'+o(e)+'">'+m.pencil+'<span><b>Rename deck</b><small>Updates the name everywhere this deck appears</small></span></button><button class="printbtn" data-a="sharedeck" data-id="'+o(e)+'">'+m.link+'<span><b>Share deck</b><small>Create a read-only link</small></span></button><button class="printbtn" data-a="vis" data-id="'+o(e)+'">'+m.eye+"<span><b>Visibility</b><small>"+o(kc(t))+'</small></span></button><div class="menu-div" role="separator"></div><button class="printbtn danger" data-a="deldeck" data-id="'+o(e)+'">'+m.trash+"<span><b>Delete deck</b><small>Removes it everywhere and revokes its links</small></span></button>":"")+"</div>","deck-options-sheet",{returnFocus:opener})}function mc(){var e=new Date().getHours();return e>=5&&e<12?"Good morning":e>=12&&e<17?"Good afternoon":"Good evening"}function updateHomeGreeting(){
+}function ca(e,t){t=t||{};var n=Rt(e),cover=deckTileCoverSource(e,n.art),priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=Ht(e),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,p=r&&s!=="invalid"?r.bracket:"\u2014",y=r&&s!=="invalid"?r.score.toFixed(1):"\u2014",v=r&&r.from==="sample"||!r&&e.kind!=="showcase",g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":(s==="current"&&r?'<span class="chip"><b class="n">'+p+'</b> Bracket</span><span class="chip"><b class="n">'+y+'</b> EverCraft Score</span>':"")+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+(cover?'<div class="deck-tile-art" aria-hidden="true"><img class="bg" src="'+o(cover)+'" alt="" width="626" height="457"'+deckCoverFrameAttributes(e,cover)+(t.library?' decoding="async"':"")+(priority?' loading="eager" fetchpriority="'+priority+'"':' loading="lazy"')+"></div>":"")+'<div class="sh"></div>'+((t.resume||t.library)?"":'<div class="dt-card">'+(fc(e,priority)||(cover?'<img class="cardimg" src="'+o(cover)+'" alt="'+o(u.join(" + "))+'" width="488" height="680" loading="'+(t.lead?"eager":"lazy")+'">':""))+'</div>')+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(n.artist||n.cover?'<p class="dt-cr">'+(n.artist?"Art by "+o(n.artist):"")+(n.cover?(n.artist?" \xB7 deck cover":"Deck cover"):"")+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}function pc(e,opener){var t=h.decks[e],n=h.pins.indexOf(e)>-1,a=t.kind!=="showcase";le('<div class="pk-head"><div><h3>'+o(t.name)+'</h3><small>Deck options</small></div><button type="button" class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="dmore"><button class="printbtn" data-a="pin" data-id="'+o(e)+'">'+m.pin+"<span><b>"+(n?"Unpin":"Pin to top")+"</b><small>"+(n?"Returns to its sorted place":"Keeps it at the top of Decks")+"</small></span></button>"+(a?'<a class="printbtn" href="#/deck/'+o(e)+'">'+m.over+"<span><b>Open deck</b><small>Overview</small></span>"+m.next+'</a><button class="printbtn" data-a="export" data-id="'+o(e)+'">'+m.share+'<span><b>Export decklist</b><small>Export as plain text</small></span></button><button class="printbtn" data-a="rename" data-id="'+o(e)+'">'+m.pencil+'<span><b>Rename deck</b><small>Updates the name everywhere this deck appears</small></span></button><button class="printbtn" data-a="sharedeck" data-id="'+o(e)+'">'+m.link+'<span><b>Share deck</b><small>Create a read-only link</small></span></button><button class="printbtn" data-a="vis" data-id="'+o(e)+'">'+m.eye+"<span><b>Visibility</b><small>"+o(kc(t))+'</small></span></button><div class="menu-div" role="separator"></div><button class="printbtn danger" data-a="deldeck" data-id="'+o(e)+'">'+m.trash+"<span><b>Delete deck</b><small>Removes it everywhere and revokes its links</small></span></button>":"")+"</div>","deck-options-sheet",{returnFocus:opener})}
+/* Home greeting copy is local and deliberately short. Keep IDs append-only
+   within each group so a stored selection remains valid after an update. */
+const homeGreetingGroups={
+  morning:["Good morning","Morning at the table","A quiet start","A fresh page","The day is yours","An opening hand","Early at the table","A new draw"],
+  afternoon:["Good afternoon","A little time to brew","Back at the table","Room for a new idea","Between rounds","An open afternoon","Time to tinker","A moment for a deck"],
+  evening:["Good evening","The table is open","An evening to brew","Room for one more game","The night is yours","Back for another round","A quiet evening","The next hand awaits"],
+  late:["Still at the table","After hours","A late-night brew","A quiet turn","One last look","The midnight table","A quiet hour","Late at the table"],
+  first:["Welcome to EverCraft","The table is yours","Make yourself at home","A place to build","Every deck starts here","Your seat is ready"],
+  returning:["Welcome back","Good to see you","Pick up where you left","Back for another game","Your next turn","A familiar table","Ready when you are","Your decks await"],
+  namedMorning:["Morning,","Good morning,"],
+  namedAfternoon:["Afternoon,","Good afternoon,"],
+  namedEvening:["Evening,","Good evening,"],
+  namedLate:["Welcome back,","Good to see you,"]
+};
+const homeGreetingKey="evercraft:home-greeting:v1";
+const homeGreetingLine=id=>{
+  if(typeof id!=="string"||id.length>40)return "";
+  const match=/^([a-zA-Z]+):(\d{1,2})$/.exec(id);
+  return match&&Object.hasOwn(homeGreetingGroups,match[1])?homeGreetingGroups[match[1]][Number(match[2])]||"":"";
+};
+const homeGreetingBand=hour=>hour>=5&&hour<12?"morning":hour>=12&&hour<17?"afternoon":hour>=17&&hour<22?"evening":"late";
+let homeGreetingSelected="";
+function homeGreetingStoreRead(type){
+  try{return JSON.parse(window[type].getItem(homeGreetingKey))}catch{return null}
+}
+function homeGreetingStoreWrite(type,value){
+  try{window[type].setItem(homeGreetingKey,JSON.stringify(value))}catch{}
+}
+function homeGreetingDisplayName(){
+  // Do not greet with the account placeholder or expose stale profile names
+  // after changing accounts. The existing profile source owns name semantics.
+  const name=ni().replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g," ").trim();
+  return name==="Player"?"":Array.from(name).slice(0,80).join("");
+}
+function homeGreetingForSession(){
+  if(!homeGreetingSelected){
+    const existing=homeGreetingStoreRead("sessionStorage");
+    if(homeGreetingLine(existing))homeGreetingSelected=existing;
+    else{
+      const stored=homeGreetingStoreRead("localStorage");
+      // Only the last three copy IDs are retained on this device: no names,
+      // timestamps, visit counts or transmitted activity.
+      const recent=Array.isArray(stored)?stored.filter(homeGreetingLine).slice(0,3):[];
+      const band=homeGreetingBand(new Date().getHours());
+      const hasDeck=Object.values(h.decks).some(deck=>!["sample","test","showcase"].includes(deck.kind));
+      const returning=recent.length>0||hasDeck;
+      const roll=Math.random();
+      const named="named"+band[0].toUpperCase()+band.slice(1);
+      const group=!returning?"first"
+        :roll<.18&&homeGreetingDisplayName()?named
+        :roll>=.82?"returning":band;
+      const options=homeGreetingGroups[group].map((_,i)=>group+":"+i).filter(id=>!recent.includes(id));
+      const timeFallback=homeGreetingGroups[band].map((_,i)=>band+":"+i).filter(id=>!recent.includes(id));
+      const available=options.length?options:timeFallback;
+      homeGreetingSelected=available[Math.floor(Math.random()*available.length)]||"returning:0";
+      homeGreetingStoreWrite("sessionStorage",homeGreetingSelected);
+      homeGreetingStoreWrite("localStorage",[homeGreetingSelected,...recent].slice(0,3));
+    }
+  }
+  let text=homeGreetingLine(homeGreetingSelected)||"Welcome to EverCraft";
+  const name=homeGreetingSelected.startsWith("named")?homeGreetingDisplayName():"";
+  if(!name)text=text.replace(/,$/,"");
+  return {text,name};
+}
+function updateHomeGreeting(){
   const greeting=document.getElementById("home-greeting-time");
-  const name=document.getElementById("home-greeting-name");
-  const salutation=mc(),displayName=ni();
-  if(greeting&&greeting.textContent!==salutation)greeting.textContent=salutation;
-  if(name&&name.textContent!==displayName)name.textContent=displayName;
+  if(!greeting)return;
+  const name=document.getElementById("home-greeting-name"),entry=homeGreetingForSession();
+  if(greeting.textContent!==entry.text)greeting.textContent=entry.text;
+  if(name&&name.textContent!==entry.name)name.textContent=entry.name;
 }
-function scheduleHomeGreeting(){
-  clearTimeout(scheduleHomeGreeting.timer);
-  if(M.base!=="home"||document.hidden)return;
-  const next=new Date(),hour=next.getHours();
-  next.setHours(hour<5?5:hour<12?12:hour<17?17:29,0,0,0);
-  scheduleHomeGreeting.timer=setTimeout(()=>{
-    updateHomeGreeting();
-    scheduleHomeGreeting();
-  },Math.max(1000,next-Date.now()));
-}
-document.addEventListener("visibilitychange",()=>{
-  if(M.base!=="home")return;
-  if(!document.hidden)updateHomeGreeting();
-  scheduleHomeGreeting();
-});
 const textMotionPreference=matchMedia("(prefers-reduced-motion: reduce)");
 const textReveals=new WeakMap();
 textMotionPreference.addEventListener("change",event=>{
@@ -3434,7 +3484,6 @@ function primePrimaryCaption(plans,signal){
   },{once:true});
 }
 Me.home=function(){
-  scheduleHomeGreeting();
   updateHomeCardFeed();
   refreshHomeReleases();
 };
@@ -3570,7 +3619,8 @@ function vc(){
   const decks=Object.values(h.decks).filter(deck=>!["sample","test","showcase"].includes(deck.kind));
   const recent=decks.filter(deck=>Number.isFinite(deck.opened)&&deck.opened>0).sort((a,b)=>b.opened-a.opened||a.id.localeCompare(b.id));
   const featured=recent.shift();
-  const caption='<div class="hello primary-banner-caption"><p class="eyebrow" id="greet"><span id="home-greeting-time">'+o(mc())+'</span> <span id="home-greeting-name">'+o(ni())+'</span></p><h1 id="home-title">Home</h1></div>';
+  const welcome=homeGreetingForSession();
+  const caption='<div class="hello primary-banner-caption"><p class="eyebrow" id="greet"><span id="home-greeting-time">'+o(welcome.text)+'</span> <bdi id="home-greeting-name">'+o(welcome.name)+'</bdi></p><h1 id="home-title">Home</h1></div>';
   return ae({})+'<main class="screen home-page primary-five">'+primaryArtwork("home","home-original-art home-masthead",caption)+
     (!decks.length?'<section class="home-onboarding" aria-label="Get started"><button class="btn pri" data-a="newdeck">'+m.newd+'Create a deck</button><button class="btn" data-a="import">'+m.imp+'Import a deck</button></section>':"")+
     (featured?'<section aria-label="Last Opened"><p class="resume-l"><i style="background:'+qs(featured)+'"></i>Last Opened</p>'+ca(featured,{lead:true,resume:true})+'</section>':"")+
@@ -17717,7 +17767,6 @@ function releaseScreenEffects(){
   disposeScoreDial=null;
   disconnectSynergyArt?.();
   disconnectSynergyArt=null;
-  if(M.base!=="home")clearTimeout(scheduleHomeGreeting.timer);
 }
 // The hash router still owns the URL and the mounted screen. A small in-memory
 // visit record distinguishes a new page from a tab return and a native Back.

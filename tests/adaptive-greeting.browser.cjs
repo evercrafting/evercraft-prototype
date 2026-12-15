@@ -1,0 +1,79 @@
+const assert=require("node:assert/strict");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const wk=(process.env.EVERCRAFT_QA_ENGINE||process.env.ENGINE)==="webkit";
+const widths=wk?[320,390,1024]:[320,412,1280];
+const key="evercraft:home-greeting:v1";
+const longName="מסע <b>forest</b> "+ "𐐀".repeat(60);
+(async()=>{
+ const host=await serveHomeScreen(()=>process.cwd());
+ const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+ const origin=new URL(host.base).origin;
+ try {
+  for(const width of widths){
+   const context=await browser.newContext({
+    ...(width<1000?devices[wk?"iPhone 13":"Pixel 7"]:{}),
+    viewport:{width,height:850},deviceScaleFactor:1,reducedMotion:"reduce",serviceWorkers:"block"
+   });
+   await useLocalLibrary(context,"Greeting QA",{profile:{name:longName}});
+   await context.route("**/*",r=>{
+    const url=new URL(r.request().url());
+    if(url.origin===origin)return r.continue();
+    if(url.hostname==="api.scryfall.com")return r.fulfill({
+     status:404,contentType:"application/json",headers:{"access-control-allow-origin":"*"},
+     body:JSON.stringify({object:"error",code:"not_found",details:"Not in the local greeting fixture"})
+    });
+    return r.abort();
+   });
+   await context.addInitScript(({key})=>{
+    if(!localStorage.getItem("qa-seed")){
+     sessionStorage.setItem(key,JSON.stringify("namedEvening:1"));
+     localStorage.setItem("qa-seed","done");
+    }
+    const getHours=Date.prototype.getHours;
+    Date.prototype.getHours=function(){return window.qaHour??getHours.call(this)};
+   },{key});
+   const page=await context.newPage(),errors=[];
+   page.on("pageerror",e=>errors.push(e.message));
+   await page.goto(host.base+"#/home",{waitUntil:"domcontentloaded"});
+   const glyph=page.locator("#home-greeting-name");
+   const text=()=>page.locator("#home-greeting-time").textContent();
+   await glyph.waitFor();
+   const geometry=()=>page.evaluate(()=>[".home-original-art","#home-title","#greet","#home-greeting-name",
+     ".home-onboarding"].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height]}));
+   const art=await page.locator(".home-original-art img").getAttribute("src");
+   const greeting=await geometry();
+   assert.equal(await text(),"Good evening,");
+   assert.equal(await glyph.textContent(),longName);
+   assert.equal(await glyph.locator("b").count(),0);
+   assert(await glyph.evaluate(n=>n.scrollWidth>n.clientWidth&&getComputedStyle(n).textOverflow==="ellipsis"));
+   assert(await page.locator("#greet").evaluate(n=>n.getAnimations().length===0));
+   await page.evaluate(()=>{window.qaHour=8;document.dispatchEvent(new Event("visibilitychange"))});
+   assert.equal(await text(),"Good evening,");
+   await page.locator("#capnav").getByRole("link",{name:"Decks",exact:true}).click();
+   await page.waitForURL("**/#/decks");
+   await page.locator("#capnav").getByRole("link",{name:"Home",exact:true}).click();
+   await page.waitForURL("**/#/home");
+   assert.equal(await text(),"Good evening,");
+   await page.reload({waitUntil:"domcontentloaded"});
+   await glyph.waitFor();
+   assert.equal(await text(),"Good evening,");
+   await page.evaluate(key=>{
+    // Synthetic unavailable profile and new tab selection, no auth writes.
+    const local=JSON.parse(localStorage.ec5);
+    local.profile.name="";
+    localStorage.ec5=JSON.stringify(local);
+    sessionStorage.setItem(key,JSON.stringify("late:0"));
+   },key);
+   await page.reload({waitUntil:"domcontentloaded"});
+   await page.locator("#greet").waitFor();
+   assert.equal(await text(),"Still at the table");
+   assert.equal(await glyph.textContent(),"");
+   assert.deepEqual(await geometry(),greeting);
+   assert.equal(await page.locator(".home-original-art img").getAttribute("src"),art);
+   assert.deepEqual(errors,[]);
+   await context.close();
+   console.log(wk?"webkit":"chromium",width,"stable greeting, isolated text and fixed art/title geometry PASS");
+  }
+ }finally{await browser.close();await host.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
