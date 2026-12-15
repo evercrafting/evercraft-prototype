@@ -27,7 +27,7 @@ const endpoint="https://test.supabase.co/functions/v1/analysis-contributions";
       });
       const page=await context.newPage();
       await page.goto(base+"#/settings");
-      const privacy=page.getByRole("link",{name:/Privacy.*How EverCraft handles data/});
+      const privacy=page.getByRole("link",{name:"Privacy policy",exact:true});
       assert.equal(await privacy.getAttribute("href"),"privacy.html");
       await privacy.click();
       await page.getByRole("heading",{name:"What Analyze shares",exact:true}).waitFor();

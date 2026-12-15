@@ -1,7 +1,7 @@
 import {chatTools,plainBody,waitForRetry} from './conversation-tools.mjs';
 import { mountDmWallpaper } from './dm-wallpaper-messaging.mjs';
 import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=username-lowercase1';
-import { observeAccountProfile, commitVerifiedSocialProfile } from './profile-account-avatar.mjs';
+import { observeAccountProfile, commitVerifiedSocialProfile } from './profile-account-avatar.mjs?v=profile-polish1';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction-messaging.mjs';
 import { pagesClient } from '../pages-client-avatar.mjs';
@@ -15,8 +15,8 @@ import { bindListAvatars, threadAvatarRevalidator } from './list-avatars.mjs';
 import { mountPeerAvatarShare } from './peer-avatar-share.mjs';
 import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatarReleased, installedSharedWallpaperReleased } from './group-dm-release.mjs?v=messaging2';
 (() => {
-  const appURL = 'https://evercrafting.github.io/evercraft-prototype/';
-  if (location.origin !== 'https://evercrafting.github.io' || location.pathname !== '/evercraft-prototype/') return;
+  const appURL = location.origin === 'https://joinevercraft.com' ? 'https://joinevercraft.com/' : 'https://evercrafting.github.io/evercraft-prototype/';
+  if (location.origin + location.pathname !== appURL) return;
   const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social',enableGroupDm:installedGroupDmReleased,enableDmMedia:installedDmMediaReleased,enablePeerAvatar:installedPeerAvatarReleased,enableSharedWallpaper:installedSharedWallpaperReleased});
   const {api, coverage} = installedSocialTransport({client:broker,coverage:targetCoverage});
   // One realtime wake-up loop per account, shared by every open chat; runs only while a chat is open and visible.

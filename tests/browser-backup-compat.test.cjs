@@ -268,7 +268,11 @@ test('restore identity follows the backed-up deck and its verified finish across
 });
 
 test('restore writes the copy and its verified missing cards together, and retries without a duplicate',async()=>{
- const code=source.slice(source.indexOf('async function restoredDeckFingerprint('),source.indexOf('function settingsRow('));
+ const start=source.indexOf('async function restoredDeckFingerprint(');
+ const action=source.indexOf('I["restore-backup-deck"]=',start);
+ const end=source.indexOf('\n};',action);
+ assert(action>start&&end>action);
+ const code=source.slice(start,end+3);
  const archive=input(), nudge={key:"front:"+card.id,x:1,y:0};
  archive.data.decks.old.commanderArtNudge=nudge;
  const {parse,prepare}=harness([{...card,art:artUrl(card.id)}]);
