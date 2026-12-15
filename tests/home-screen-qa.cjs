@@ -15,7 +15,7 @@ const checks = {
   scanner: "scanner-confidence", scanDeck: "scan-new-deck", rules: "rules-sources", stack: "stack-touch",
   accessibility: "home-screen-accessibility", offline: "install-update", viewport: "mobile-viewport",
   polish: "local-visual-polish", performance: "home-screen-performance", reliability: "home-screen-reliability",
-  network: "home-screen-network", resources: "home-screen-resources", inbox: "release-reminder-preference",
+  network: "home-screen-network", resources: "home-screen-resources", inbox: "release-reminder-preference", inboxCalendar: "release-reminder-calendar",
   artworkRelaunch: "home-art-relaunch", artworkRecovery: "upgrade-art-recovery", upgradeSwipeRecovery: "upgrade-swipe-recovery", enlargedSwipe: "enlarged-card-swipe",
   security: "home-screen-security", importDeck: "deck-import", motion: "text-motion", tokenSearch: "playtest-token-search", playtest: "playtest-workspace", releaseWindows: "release-windows", interactions: "mobile-interactions", synergies: "synergy-viewer", cardFacts: "stable-card-facts", sharedCardGrid: "shared-card-grid",
 };

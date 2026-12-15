@@ -2515,6 +2515,9 @@ function setMagicReleaseReminder(id,enabled,isLair){
   confirmSuccess(enabled?"Release reminder saved":"Release reminder off");
   return true;
 }
+function inboxCalendarDate(value){
+  return typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(releaseDay(value))?value:"";
+}
 function inboxItems(){
   const entries=[{id:"news:inbox",type:"News",title:"Notification center is here",detail:"Find release reminders and social updates in one place.",date:Date.UTC(2026,11,3)}];
   const seen=h.feed.inboxRead||{};
@@ -2522,17 +2525,35 @@ function inboxItems(){
   const previous=h.feed.inboxReleases||{};
   let saved={...previous};
   let changed=false;
-  if(h.feed.releaseRemindersPaused!==true&&G&&!G.error){
+  const legacyDates=new Map();
+  const deliveryEnabled=h.feed.releaseRemindersPaused!==true;
+  const needsLegacyDates=Object.values(previous).some(row=>row?.type==="Release"&&!row.calendarDate);
+  if((deliveryEnabled||needsLegacyDates)&&G&&!G.error){
     for(const [group,list] of magicReminderSources()){
       for(const item of list||[]){
         const lair=group==="sl";
         const date=lair?item.start:item.released;
-        const due=lair?secretLairReminderAt(item):Date.parse(date);
-        if(!alerts[item.id]||saved[item.id]||!Number.isFinite(due)||(lair?due>Date.now():!releaseDatePassed(date)))continue;
+        const existing=saved[item.id];
         if(group==="previews"&&item.rel_state!=="confirmed")continue;
+        if(existing){
+          // Repair presentation only when the exact current record proves
+          // this was a calendar date. Keep saved receipts and read state intact.
+          if(!lair&&existing.type==="Release"&&!existing.calendarDate&&
+             existing.id==="release:"+item.id&&existing.href===magicReminderHref(group,item)&&
+             existing.date===Date.parse(date)){
+            const day=inboxCalendarDate(date);
+            const prior=legacyDates.get(existing.id);
+            legacyDates.set(existing.id,prior!==undefined&&prior!==day?"":day);
+          }
+          continue;
+        }
+        if(!deliveryEnabled||!alerts[item.id])continue;
+        const due=lair?secretLairReminderAt(item):Date.parse(date);
+        if(!Number.isFinite(due)||(lair?due>Date.now():!releaseDatePassed(date)))continue;
+        const calendarDate=lair?"":inboxCalendarDate(date);
         saved[item.id]={id:"release:"+item.id,type:"Release",title:item.deck||item.title||item.card?.n,
           detail:lair?"Check the official drop page for availability.":"Scheduled release day is here.",
-          href:magicReminderHref(group,item),date:due};
+          href:magicReminderHref(group,item),date:due,...(calendarDate?{calendarDate}:{})};
         changed=true;
       }
     }
@@ -2541,7 +2562,10 @@ function inboxItems(){
     h.feed.inboxReleases=saved;
     if(!P())h.feed.inboxReleases=saved=previous;
   }
-  entries.push(...Object.values(saved));
+  entries.push(...Object.values(saved).map(item=>{
+    const day=legacyDates.get(item.id);
+    return day?{...item,calendarDate:day}:item;
+  }));
   return entries.sort((a,b)=>b.date-a.date).map(item=>({...item,unread:!seen[item.id]}));
 }
 // Opt in per browser. This setting is separate from the prototype's saved data.
@@ -2571,6 +2595,7 @@ function refreshInboxBell(items){
   bell.setAttribute("aria-label",unread?"Notifications, "+unread+" unread"+(socialBellUnread?", plus new Social activity":""):socialBellUnread?"Notifications, new Social activity":"Notifications");
 }
 const inboxDate=new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric"});
+const inboxCalendarLabel=new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric",timeZone:"UTC"});
 const inboxClock=new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"});
 const inboxPanels=new WeakMap();
 function localReleaseRoute(value){
@@ -2596,15 +2621,21 @@ function renderInboxLayout(sheet=document.querySelector(".notification-sheet")){
   const state=sheet&&inboxPanels.get(sheet);
   if(!state)return;
   const today=new Date();today.setHours(0,0,0,0);
+  const calendarToday=todayReleaseDay();
   const groups=[[],[]];
   const rows=[...state.local.values(),...state.social].sort((a,b)=>+b.dataset.noteDate-+a.dataset.noteDate);
   for(const row of rows){
     if(state.hidden.has(row.dataset.noteKey)||(state.filter==="unread"&&!row.classList.contains("unread")))continue;
-    const date=Number(row.dataset.noteDate),index=date>=+today?0:1;
+    const date=Number(row.dataset.noteDate),calendarDate=row.dataset.noteCalendarDate;
+    const calendarDay=calendarDate?releaseDay(calendarDate):NaN;
+    const dateOnly=Number.isFinite(calendarDay);
+    const index=(dateOnly?calendarDay>=calendarToday:date>=+today)?0:1;
     const time=row.querySelector("time");
     if(time){
-      time.textContent=inboxTimestamp(date,!index);
-      if(date>0&&Number.isFinite(date))time.dateTime=new Date(date).toISOString();
+      time.textContent=dateOnly?inboxCalendarLabel.format(calendarDay):inboxTimestamp(date,!index);
+      if(dateOnly)time.dateTime=calendarDate;
+      else if(date>0&&Number.isFinite(date))time.dateTime=new Date(date).toISOString();
+      else time.removeAttribute("datetime");
     }
     if(!row.querySelector(".notify-hide")){
       const hide=document.createElement("button");
@@ -2688,6 +2719,9 @@ function setLocalInbox(sheet,items){
   for(const item of items){
     let row=state.local.get(item.id);
     if(!row){const tmp=document.createElement("template");tmp.innerHTML=inboxItemRow(item);row=tmp.content.firstElementChild;}
+    const calendarDate=item.type==="Release"?inboxCalendarDate(item.calendarDate):"";
+    if(calendarDate)row.dataset.noteCalendarDate=calendarDate;
+    else if(row.hasAttribute("data-note-calendar-date"))row.removeAttribute("data-note-calendar-date");
     row.classList.toggle("unread",item.unread);
     row.querySelector(".notify-unread-label").classList.toggle("is-read",!item.unread);
     next.set(item.id,row);

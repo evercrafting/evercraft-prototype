@@ -2542,3 +2542,7 @@ Preserve exact cmd and deck card printings, finishes and existing share output. 
 ## Official Doomsdrop date (#502)
 
 Use the official product publisher for the confirmed calendar date only. Preserve the existing follow and storefront identity; do not generate a countdown or midnight receipt without a verified opening time.
+
+## Date-only reminder receipts (#503)
+
+Show the publisher’s calendar date without changing saved delivery/read state or exact timed releases. Keep timezone, preserved receipt state, and offline rollback coverage.
