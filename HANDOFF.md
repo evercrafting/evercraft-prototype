@@ -2538,3 +2538,7 @@ Keep the existing install origin, protected authentication and all signed-in dec
 ## Deck options and Export Decklist (#499)
 
 Preserve exact cmd and deck card printings, finishes and existing share output. Verify shared one-overlay handoff, gestures, exact exports and worker rollback on the preceding product release.
+
+## Official Doomsdrop date (#502)
+
+Use the official product publisher for the confirmed calendar date only. Preserve the existing follow and storefront identity; do not generate a countdown or midnight receipt without a verified opening time.
