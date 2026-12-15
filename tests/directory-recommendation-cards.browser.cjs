@@ -60,7 +60,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
     assert.deepEqual((await saved()).tests,before.tests);
     if(process.env.EVERCRAFT_DIRECTORY_SHOTS)await page.screenshot({path:path.join(process.env.EVERCRAFT_DIRECTORY_SHOTS,engine+"-recommendation-targets.png")});
     const footer=page.locator(".directory-footer");
-    assert.match(await footer.innerText(),/stay in this browser.*don’t sync automatically/);
+    assert.match(await footer.innerText(),/Last verified prices and estimates are labeled/);
     assert.match(await footer.innerText(),/Scryfall/);
     assert.match(await footer.innerText(),/Fan Content Policy/);
     assert.deepEqual(errors,[]);
