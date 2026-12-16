@@ -1,3 +1,7 @@
+## Keep previous score comparisons in Analysis History
+
+A presentation-only #129 slice: keep latest score visible, show neutral prior scores only inside Earlier analyses, and distinguish empty combo results from reviewed or flagged results. Existing limits, calculations and storage are unchanged.
+
 ## Forge identity
 
 Rename the Tools-facing labels to Forge and use the approved asymmetric anvil. Preserve the five tabs, legacy Tools routes, utilities and Dwarven Citadel art. No Collections or service change.
