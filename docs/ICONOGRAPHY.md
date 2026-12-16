@@ -4,7 +4,7 @@ Use the existing `m` registry in the Pages shell, not copied SVG strings or a ne
 
 | Meaning | Registry key |
 | --- | --- |
-| Home / Decks / Explore / Tools / Cards | `home` / `decks` / `compass` / `tools` / `cards` |
+| Home / Decks / Explore / Forge / Cards | `home` / `decks` / `compass` / `forge` / `cards` |
 | New Releases / Social / Collections | `spark` / `people` / `collection` |
 | New Deck / Import Deck / Share EverCraft | `newd` / `imp` / `share` |
 | Rules / Commander Brackets / EverCraft Score | `book` / `brackets` / `gauge` |
@@ -14,6 +14,8 @@ Use the existing `m` registry in the Pages shell, not copied SVG strings or a ne
 | Grid / List / Purchase / Sign Out | `grid` / `list` / `tcg` / `out` |
 
 Decks depicts two portrait backs with a centered motif; Cards depicts a single face with a picture and text lines. Keep Layers for literal layers, including Stack and printing actions, and use the scanning frame for scanning instead of replacing standalone capture/photo actions. Collections uses the library glyph when the existing private feature is adopted; an icon must not expose it or introduce a route.
+
+Forge uses the approved asymmetric anvil on its 64-unit canvas at stroke 4.5. The Settings wrench is unchanged.
 
 Use the 24-unit round-outline canvas (1.85-unit nominal stroke), 24 CSS px in primary navigation and 18–20 px for compact secondary actions. These are glyph sizes, not hit areas; interactive chrome needs a minimum 44×44 CSS px target. Unsupported action/state must not be communicated by a glyph alone. Decorative SVG is hidden from accessibility and nonfocusable; the labeled enclosing link or button owns focus and selection state.
 

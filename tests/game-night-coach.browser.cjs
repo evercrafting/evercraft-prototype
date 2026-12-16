@@ -50,14 +50,14 @@ const fixture={id:"fixture",name:"Private deck fixture",kind:"personal",cmd:["ga
    });
    await noCompanion();
    for(const [legacy,expected,headline] of [
-    ["#/caesar?prompt=old","#/tools","Tools"],
-    ["#/ask-caesar","#/tools","Tools"],
-    ["#/tools/CAESAR","#/tools","Tools"],
+    ["#/caesar?prompt=old","#/tools","Forge"],
+    ["#/ask-caesar","#/tools","Forge"],
+    ["#/tools/CAESAR","#/tools","Forge"],
     ["#/deck/fixture/caesar","#/deck/fixture","Private deck fixture"]
    ]){
     await go(legacy);
     await page.waitForURL("**/"+expected);
-    if(headline==="Tools")await page.getByRole("heading",{name:headline,exact:true}).waitFor();
+    if(headline==="Forge")await page.getByRole("heading",{name:headline,exact:true}).waitFor();
     else await page.locator(".deck-overview .decklist-title-text").filter({hasText:headline}).waitFor();
     await noCompanion();
    }

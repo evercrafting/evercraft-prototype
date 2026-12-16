@@ -6,6 +6,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||process.env.ENGINE||"chromium";
 const profiles=engine==="webkit"?[[320,660],[390,844],[1024,850]]:[[320,660],[412,915],[1280,900]];
 const shapes=locator=>locator.evaluate(e=>e.innerHTML);
 const pathData=svg=>svg.evaluate(el=>[...el.querySelectorAll("path")].map(path=>path.getAttribute("d")));
+const forgePath="M3 17H23V12H59V23H51L43 31V42L51 49V53H19V49L27 42V32C17 30 7 23 3 17Z";
 const castle=["M10 5V3","M14 5V3","M15 21v-3a3 3 0 0 0-6 0v3","M18 3v8","M18 5H6","M22 11H2","M22 9v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9","M6 3v8"];
 const brackets=["M5 21v-6","M12 21V9","M19 21V3"];
 const gauge=["m12 14 4-4","M3.34 19a10 10 0 1 1 17.32 0"];
@@ -33,7 +34,7 @@ const gauge=["m12 14 4-4","M3.34 19a10 10 0 1 1 17.32 0"];
       await page.goto(host.base+"#/home",{waitUntil:"domcontentloaded"});
       const dock=page.locator("#capnav");
       const nav=(name,role="link")=>dock.getByRole(role,{name,exact:true});
-      const nodes=["Home","Decks","Explore","Tools","Cards"].map(n=>nav(n,n==="Explore"?"button":"link"));
+      const nodes=["Home","Decks","Explore","Forge","Cards"].map(n=>nav(n,n==="Explore"?"button":"link"));
       const arts=[];
       const range=(v,min,max)=>v>=min&&v<=max;
       for(const node of nodes){
@@ -45,10 +46,16 @@ const gauge=["m12 14 4-4","M3.34 19a10 10 0 1 1 17.32 0"];
           return [b.width,b.height,css.strokeWidth,css.strokeLinecap,css.strokeLinejoin,css.color,css.transitionDuration,
             el.getAttribute("viewBox"),el.getAttribute("aria-hidden")];
         });
-        assert.deepEqual(values,[24,24,"1.85px","round","round",
-          arts.length?"rgb(157, 169, 181)":"rgb(248, 244, 235)","0s","0 0 24 24","true"]);
+        const forge=arts.length===3;
+        assert.deepEqual(values,[24,24,forge?"4.5px":"1.85px","round","round",
+          arts.length?"rgb(157, 169, 181)":"rgb(248, 244, 235)","0s",forge?"0 0 64 64":"0 0 24 24","true"]);
+        if(forge){
+          assert.equal(await glyph.locator("path").getAttribute("d"),forgePath);
+          assert.equal(await glyph.getAttribute("fill"),"none");
+          assert.equal(await glyph.getAttribute("stroke"),"currentColor");
+        }
         const vb=await glyph.evaluate(svg=>{const b=svg.getBBox();return [b.x,b.y,b.x+b.width,b.y+b.height]});
-        assert(vb.every(v=>range(v,2,22)),"icon art must not clip");
+        assert(vb.every(v=>range(v,forge?3:2,forge?61:22)),"icon art must not clip");
         arts.push(await shapes(glyph));
       }
       assert.equal(new Set(arts).size,5);
@@ -85,13 +92,15 @@ const gauge=["m12 14 4-4","M3.34 19a10 10 0 1 1 17.32 0"];
       assert.equal(await list.getAttribute("aria-pressed"),"true");
       await grid.click();
       assert.equal(await grid.getAttribute("aria-pressed"),"true");
-      await nav("Tools").click();
+      await nav("Forge").click();
+      await page.getByRole("heading",{name:"Forge",exact:true}).waitFor();
+      assert.equal(await page.title(),"Forge · EverCraft");
       const scan=page.getByRole("link",{name:"Card Price Scanner"});
       const scanSVG=await shapes(scan.locator(".tools-tile-icon svg"));
       await scan.click();
       await page.waitForURL("**/#/tools/scan");
       assert.equal(await shapes(page.getByRole("button",{name:"Open camera"}).locator(".ec-icon")),scanSVG);
-      await page.getByRole("link",{name:"Tools",exact:true}).click();
+      await page.getByRole("link",{name:"Forge",exact:true}).click();
       await nav("Home").click();
       await page.getByRole("button",{name:"Open menu"}).click();
       const drawer=page.locator(".drawer");
