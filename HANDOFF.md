@@ -1,3 +1,31 @@
+## Separate the legal notice into readable groups
+
+Presentation-only follow-up to the shared footer on #531. Group the unchanged fan-policy and non-endorsement wording, Wizards materials ownership and copyright, and Scryfall credit and non-endorsement for natural wrapping. Match the duplicate passages in the local Legal & Credits section; preserve its remaining policy and contextual copy, all destinations, the shared footer’s brand/copyright/divider and existing surface exclusions. The shared external service policy pages are unchanged.
+
+## Tighten Edit Profile hierarchy
+
+Remove the redundant Identity heading, reserve 22px after the avatar area, and use a 21px semibold Privacy heading. Preserve the existing labels, username limits, artwork, sharing and manual Save behavior.
+
+## Float manual Profile saves beside the viewport bottom
+
+The stationary Edit Profile header owns only Back, title, and Menu. Manual edits from Profile and its Settings links reveal one shared Save bar; verified changes dismiss it and announce one nonblocking bottom success message, while recoverable failure retains the draft. The existing keyboard viewport scheduler moves the fixed control above the keyboard without taking scroll ownership. The layout reserves clearance before edits, and normal autosaves and backend behavior remain unchanged.
+
+## Give Privacy labels the full shared switch row
+
+Isolated on exact #529 `31fe833265c714af137c76683412b05ae055aed7`. Exclude shared switches from the older Profile checkbox grid whose 20px first column squeezed the labels. Keep a flexible text column, fixed-size tracks, a 56px row minimum, and natural wrapping with enlarged text. Remove only the three requested visible hints from the active Privacy editor; keep confirmation, help, account transport and persistence unchanged. No Save placement or header changes in this checkpoint. Verify actual Profile, Settings and notification switches on both mobile engines and desktop before integration.
+
+## Restore the native vertical scroll indicator to the sidebar
+
+Decklist, the regular scrollable page shell, and the sidebar keep native browser scroll ownership. The drawer no longer suppresses the platform indicator; no second scrollbar, synthetic thumb, timer, or gesture handler is added. Overlay platforms keep their current proportional thumb and momentum/fade, and desktop retains its system scrollbar preferences. Preserve intentionally hidden horizontal tab rails. The unopened Collections/binder surfaces use the same standard when mounted; do not ship those surfaces with this fix.
+
+## Keep Edit Profile saves in place
+
+Profile and Settings' shared editor keeps the existing stationary Back / Edit Profile / Save / Menu bar. Only a verified persistence result advances the draft baseline and shows three seconds of success; repeated submissions, unconfirmed writes and the avatar/failure paths keep their prior boundaries. The same release updates the shared labeled switches and replaces the duplicated footer chrome without removing mandatory notices from Magic content. Verify normal rendered routes, account fixtures, and exact Home Screen upgrade and rollback before rollout.
+
+## Minimal EverCraft footer
+
+Isolated candidate on exact #527 `ad781ada1b0ed639c7468bfac4f4fd126d7744ec`, continuing #497. The footer contains only the EverCraft™ wordmark text, the existing Legal & Credits link, and smaller Silver Gray © 2026 EverCraft. A one-pixel graphite divider and existing insets keep it in document flow. Full Wizards notices and relevant Scryfall, pricing, local storage and product-image attribution remain visible on applicable content routes, separately above it. Settings and Profile carry no repeated legal paragraphs. Editor, scanner and modal exclusions remain. The Legal & Credits page retains existing source, privacy and terms links and clarifies the limited scope of the copyright notice. No licensing status, app data, interaction, authentication or privacy behavior changes. This is not a deployment.
+
 ## Keep the address notice out of modal confirmations
 
 On the real #491 Profile route, a first-run address notice could intercept the discoverability confirmation in iPhone-profile WebKit. The notice now yields visually and for input/focus while an app modal is active, then returns normally. No change to the notice, its storage or URLs, the Profile actions, or account security. The production client modules exercised against an entirely synthetic network boundary pass all four privacy combinations, guest/outsider separation, expired-session rejection and a still-valid second session in Pixel-profile Chromium and iPhone-profile WebKit at both app addresses. This is not the separately required protected signed-in receipt.
@@ -1231,6 +1259,8 @@ Private media requires the Worker to return `has_attachment: true` on authorized
 - Reconciled #301 with the live Deck Options and Export Decklist sheet from #499 and the current Pages shell through #517. Home, Library and Deck Overview share the updated export sheet. The Overview action restores focus on dismissal, and restored decks continue to show historical analysis and playtests. Use the disposable restore fixture on the authorized isolated HTTPS preview. Keep #301 in draft until the three native restore checks are verified.
 
 - Reconciled #301 after #491. The Settings → Backup &amp; restore subpage keeps its device-data guidance and exposes full backup, one-deck download, and native private-copy restore. Restored game-night notes follow the live read-only presentation. The draft still requires the dedicated HTTPS preview and physical-device acceptance.
+
+- Reconciled draft #301 with published Pages through #532, resolving the shell and worker version conflicts and regenerating the integrity map. The recovery flow remains in Settings → Backup &amp; restore. Keep the draft held until the dedicated HTTPS preview serves this candidate and iPhone Safari, iPhone Home Screen, and Android Chrome each pass native restore with the disposable fixture.
 
 ## Profile save confirmation
 

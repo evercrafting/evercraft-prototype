@@ -667,7 +667,7 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
 #dock .cap.tabs>.cap-in>a{width:100%}
 
 /* Smoked glass for the slide-out menu, with a dark fallback. */
-.dr-bg{background:rgba(var(--bg-rgb),.38)}
+.dr-bg{background:rgba(var(--bg-rgb),.38);cursor:pointer}
 .drawer{
   background:rgba(var(--bg-rgb),.94);
   border-right-color:rgba(255,255,255,.13);
@@ -2074,8 +2074,8 @@ html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
 .profile-username-field .fld{margin-bottom:4px}
 .profile-username-field input{display:block;width:100%}
 .profile-username-field p{margin:0 0 12px;font-size:12px;line-height:1.4}
-.profile-social-fields .profile-requests{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:12px;min-height:44px;padding:8px 0}
-.profile-social-fields .profile-requests input{margin:1px 0 0;width:20px;height:20px;accent-color:var(--accent,#a39afa)}
+.profile-social-fields .profile-requests:not(.ec-switch-row){display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:12px;min-height:44px;padding:8px 0}
+.profile-social-fields .profile-requests:not(.ec-switch-row) input{margin:1px 0 0;width:20px;height:20px;accent-color:var(--accent,#a39afa)}
 .profile-preference-copy{display:grid;gap:4px;line-height:1.3}
 .profile-preference-copy small{font-size:12px;line-height:1.4}
 
@@ -2433,7 +2433,8 @@ body .toast.ec-notice{isolation:isolate;background:none}
 }
 /* The address move notice sits on the body outside the app focus lock. It must
    never cover an active confirmation or remain reachable inside a modal. */
-body:has(> .sheet[aria-modal="true"], > dialog[open]) > #ec-move-notice{visibility:hidden}
+body:has(> .sheet[aria-modal="true"], > dialog[open],
+  > #app > .ec-context-save :is(.ec-context-save-bar[data-open],.ec-context-save-status[data-tone=success])) > #ec-move-notice{visibility:hidden}
 /* During pulls and under another overlay, keep the tint but stop resampling.
    The relative DOM order is intentional for both native and custom portals. */
 body>[data-shell-overlay]:has(~[data-shell-overlay]:not(dialog),~dialog[open]),
@@ -2607,7 +2608,7 @@ body.chrome .list-chrome .decklist-commander-art:has(> img[data-commander-cinema
 .magic-screen .magic-reminder-panel h2{font-size:17px;letter-spacing:-.015em}
 .magic-screen .magic-reminder-setting{
   column-gap:10px;
-  min-height:52px;padding:7px 0 9px;border-bottom:1px solid var(--line);cursor:pointer
+  padding:7px 0 9px;border-bottom:1px solid var(--line);cursor:pointer
 }
 .magic-screen .magic-reminder-setting b,.magic-screen .magic-reminder-setting small{display:block}
 .magic-screen .magic-reminder-setting b{font-size:13px}
@@ -4076,12 +4077,18 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 }
 .primary-five.home-page :is(.home-recent,.home-discover,.home-coming,.home-fits)>.vh2>.link:focus-visible{color:var(--text)}
 
-/* The stationary glass never scrolls. The full-pane contents keep the
-   original header, menu, and safe-area padding in their natural flow. */
+/* Keep the approved smoked backing and the wordmark on one stationary plane.
+   The entries, including the Profile strip, belong to one native scrollport. */
 .drawer[data-shell-overlay]{
   overflow:hidden;
   isolation:isolate;
   padding:0;
+  --drawer-pad-left:max(12px,env(safe-area-inset-left,0px));
+}
+.drawer>.dr-top{
+  flex:none;
+  height:calc(54px + var(--sat) + 8px);
+  padding:calc(var(--sat) + 8px) 12px 0 calc(var(--drawer-pad-left) + 6px);
 }
 .drawer>.dr-scroll{
   flex:1 1 auto;
@@ -4090,10 +4097,12 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
   min-block-size:0;
   overflow:auto;
   overscroll-behavior-y:contain;
-  padding:calc(var(--sat) + 8px) 12px calc(var(--sab) + 16px) max(12px,env(safe-area-inset-left,0px));
-  /* Leave the indicator native: the scrollport already meets the panel's
-     outer edge, while content padding stays inside the scrollport. */
+  padding:0 12px calc(var(--sab) + 16px) var(--drawer-pad-left);
 }
+/* The drawer and Social group history use the same native indicator as the
+   main Decklist pane. The native scroller owns momentum, sizing and fade. */
+#staging-friends .social-group-pane .social-group-log{scrollbar-width:auto}
+.drawer>.dr-scroll>:is(.dr-acct,.dr-nav){flex:none}
 body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}
 
 /* One centered, independent pull row for body sheets and top-layer sheets.
@@ -4702,18 +4711,22 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .adder[data-ad-layout=grid] .ad-result{
   grid-template-rows:minmax(0,1fr) auto;align-content:stretch;
 }
-/* Shared supporting credits. Keep them in the document, never the fixed dock. */
-.screen > .evercraft-footer {
+/* Shared branding in document flow. Applicable source notices remain separate. */
+.screen > :is(.evercraft-footer,.evercraft-page-notices){
   width:min(calc(100% - 32px),704px);margin:26px auto 0;
-  padding:8px 0 16px;border-top:1px solid #343637;color:#b9b7b2;
-  font-size:.8125rem;line-height:1.55;overflow-wrap:anywhere;
+  color:var(--nav-icon,#9da9b5);font-size:.8125rem;line-height:1.55;overflow-wrap:anywhere;
 }
-.evercraft-footer .evercraft-footer-line{display:flex;align-items:center;justify-content:space-between;gap:4px 16px;flex-wrap:wrap}
-.evercraft-footer-line b,.evercraft-footer a{color:#eee8dd}
-.evercraft-footer-line a{display:inline-flex;align-items:center;min-height:44px}
-.evercraft-footer a{text-decoration:underline;text-underline-offset:.19em}
-.evercraft-footer p{margin-block:4px 0}
-.evercraft-footer a:focus-visible{outline:2px solid #e8e2d7;outline-offset:3px}
+.screen > .evercraft-footer{padding:2px 0 16px;border-top:1px solid var(--line,#343637)}
+.screen > .evercraft-page-notices + .evercraft-footer{margin-top:16px}
+.evercraft-footer-line{display:flex;align-items:center;gap:0 16px;flex-wrap:wrap}
+.evercraft-footer-line b{color:var(--text,#f3efe7);font-size:.875rem;font-weight:680}
+.evercraft-footer-line a{display:inline-flex;align-items:center;min-height:44px;margin-inline-start:auto;text-align:end}
+:is(.evercraft-footer,.evercraft-page-notices) a{color:var(--text,#f3efe7);text-decoration:underline;text-underline-offset:.19em}
+:is(.evercraft-footer,.evercraft-page-notices) a:focus-visible{outline:2px solid #e8e2d7;outline-offset:3px}
+.evercraft-footer .evercraft-footer-copyright{margin:0;font-size:.75rem}
+.evercraft-page-notices,.evercraft-legal-groups{display:grid;gap:.5rem}
+.screen > .evercraft-page-notices{line-height:1.5;text-align:left}
+.evercraft-page-notices p{margin:0}
 .scanner-source{margin:8px 0 0}
 /* One fixed scrim for the two deck actions. Smoke stays in the material layer;
    the header, handles and text never sit inside a foreground filter. */
@@ -4903,18 +4916,27 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   line-height:1.45;
 }
 
-/* EverCraft preference controls: real checkboxes with native keyboard, label
-   activation and accessibility. Only the track colors and the thumb move. */
+/* Real switches keep native label activation. The full preference row is
+   the touch target; only the graphite/glacier track and solid ivory thumb draw. */
+:is(.ec-switch-row,.tog){
+  --ec-switch-duration:180ms;
+  --ec-switch-width:48px;
+  --ec-switch-height:28px;
+  --ec-switch-thumb:22px;
+  --ec-switch-inset:3px;
+  --ec-switch-travel:calc(var(--ec-switch-width) - var(--ec-switch-thumb) - 2 * var(--ec-switch-inset));
+}
 .ec-switch-row{
-  --ec-switch-duration:200ms;
   display:grid;
-  grid-template-columns:minmax(0,1fr) 44px;
+  grid-template-columns:minmax(0,1fr) var(--ec-switch-width);
   align-items:center;
   column-gap:14px;
-  min-block-size:48px;
+  box-sizing:border-box;
+  inline-size:100%;
+  min-block-size:56px;
   cursor:pointer;
 }
-.ec-switch-row>input[type=checkbox]{
+:is(.ec-switch-row,.tog)>input[type=checkbox][role=switch]{
   -webkit-appearance:none;
   appearance:none;
   box-sizing:border-box;
@@ -4922,46 +4944,50 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   grid-row:1;
   place-self:center end;
   position:relative;
-  inline-size:44px;
-  block-size:26px;
-  min-inline-size:44px;
+  inline-size:var(--ec-switch-width);
+  block-size:var(--ec-switch-height);
+  min-inline-size:var(--ec-switch-width);
   margin:0;
   padding:0;
-  border:1px solid var(--ec-glass-edge);
+  border:0;
   border-radius:999px;
   background:var(--ec-state-neutral);
   cursor:pointer;
-  transition:background-color var(--ec-switch-duration) ease,border-color var(--ec-switch-duration) ease;
+  transition:background-color var(--ec-switch-duration) ease;
 }
-.ec-switch-row>input::before{
+:is(.ec-switch-row,.tog)>input[type=checkbox][role=switch]::before{
   content:"";
   position:absolute;
-  inset-block-start:3px;
-  inset-inline-start:3px;
-  inline-size:18px;
-  block-size:18px;
+  inset-block-start:var(--ec-switch-inset);
+  inset-inline-start:var(--ec-switch-inset);
+  inline-size:var(--ec-switch-thumb);
+  block-size:var(--ec-switch-thumb);
   border-radius:50%;
   background:var(--ec-state-thumb);
-  transition:transform var(--ec-switch-duration) cubic-bezier(.2,.65,.3,1),box-shadow var(--ec-switch-duration) ease;
+  transition:transform var(--ec-switch-duration) cubic-bezier(.2,.65,.3,1);
 }
-.ec-switch-row>input:checked{background:var(--ec-state-info);border-color:var(--ec-state-info)}
-/* The dark boundary, not a second thumb color, separates light thumb from blue. */
-.ec-switch-row>input:checked::before{transform:translateX(18px);box-shadow:0 0 0 1.5px var(--bg)}
-.ec-switch-row:dir(rtl)>input:checked::before{transform:translateX(-18px)}
-.ec-switch-row>input:focus-visible{outline:2px solid var(--chrome-accent-h);outline-offset:4px}
-.ec-switch-row>input:disabled{opacity:.58;cursor:default}
-.ec-switch-row:active:not(:has(input:disabled))>input:not(:checked)::before{transform:scale(.93)}
-.ec-switch-row:active:not(:has(input:disabled))>input:checked::before{transform:translateX(18px) scale(.93)}
-.ec-switch-row:dir(rtl):active:not(:has(input:disabled))>input:checked::before{transform:translateX(-18px) scale(.93)}
-.ec-switch-row>span{grid-column:1;grid-row:1;min-inline-size:0}
+:is(.ec-switch-row,.tog)>input[type=checkbox][role=switch]:checked{background:var(--ec-state-info)}
+:is(.ec-switch-row,.tog)>input[type=checkbox][role=switch]:checked::before{transform:translateX(var(--ec-switch-travel))}
+:is(.ec-switch-row,.tog)>input[type=checkbox][role=switch]:dir(rtl):checked::before{transform:translateX(calc(-1 * var(--ec-switch-travel)))}
+:is(.ec-switch-row,.tog)>input[type=checkbox][role=switch]:focus-visible{outline:2px solid var(--chrome-accent-h);outline-offset:4px}
+:is(.ec-switch-row,.tog)>input[type=checkbox][role=switch]:disabled{opacity:.58;cursor:default}
+.ec-switch-row>span{grid-column:1;grid-row:1}
+.ec-switch-row>span,label.tog:has(>input[role=switch])>span{
+  min-inline-size:0;
+  max-inline-size:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+label.tog:has(>input[role=switch])>span{flex:1}
 .ec-switch-row>i{display:none}
-@media(prefers-reduced-motion:reduce){.ec-switch-row{--ec-switch-duration:0ms}}
+@media(prefers-reduced-motion:reduce){:is(.ec-switch-row,.tog){--ec-switch-duration:0ms}}
 @media(forced-colors:active){
-  .ec-switch-row>input[type=checkbox]{appearance:auto;inline-size:22px;min-inline-size:22px;block-size:22px}
-  .ec-switch-row>input::before{content:none}
+  :is(.ec-switch-row,.tog)>input[type=checkbox][role=switch]{appearance:auto;inline-size:22px;min-inline-size:22px;block-size:22px}
+  :is(.ec-switch-row,.tog)>input[type=checkbox][role=switch]::before{content:none}
 }
 
-.profile-editor .profile-edit-preview{margin-block-end:18px}
+.profile-editor .profile-edit-preview{display:flow-root;margin-block-end:22px}
+.profile-editor .profile-edit-preview .profile-portrait{margin-block-end:0}
 .profile-editor .profile-banner{border-radius:var(--ec-control-radius-wide);background:var(--ec-card-browse-surface)}
 .profile-editor .profile-edit-mark{
   inset:0;
@@ -4984,21 +5010,94 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   border:1px solid var(--ec-glass-edge);
 }
 .profile-editor .profile-edit-mark:focus-visible{outline:2px solid var(--chrome-accent-h);outline-offset:-3px}
-#app .bar-row .ec-profile-save{
-  flex:none;
-  font-size:.875rem;
-  min-block-size:44px;
-  padding-inline:15px;
-  background:var(--ec-graphite-action);
-  border:1px solid var(--ec-glass-edge);
-  border-radius:var(--ec-control-radius);
+/* The manual Save surface is anchored outside the editing scroll pane.
+   Permanently reserve its space so showing and hiding it cannot reflow fields. */
+body.chrome #app>main.profile-editor{
+  padding-block-end:calc(112px + var(--sab,0px));
+  scroll-padding-block-end:calc(112px + var(--sab,0px));
 }
-.profile-edit-group h2,.profile-privacy-heading,.settings-hub h2.h3{
+.ec-context-save{
+  --context-dock-height:0px;
+  --context-edge:max(16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  --context-save-motion:200ms;
+  position:fixed;
+  z-index:var(--shell-layer-nav-controls,25);
+  inset:auto var(--context-edge) calc(14px + max(var(--sab,0px),var(--context-dock-height),var(--context-viewport-bottom,0px)));
+  max-inline-size:calc(var(--appw,480px) - 32px);
+  margin-inline:auto;
+  pointer-events:none;
+}
+body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
+.ec-context-save-bar{
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:10px;
+  border:1px solid var(--ec-control-border);
+  border-radius:var(--ec-control-radius-wide);
+  background:var(--ec-card-browse-surface,var(--bg2));
+  color:var(--text);
+  visibility:hidden;
+  opacity:0;
+  transform:translateY(8px);
+  transition:opacity var(--context-save-motion) ease,transform var(--context-save-motion) ease,visibility 0s var(--context-save-motion);
+}
+@supports((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .ec-context-save-bar::before{
+    content:"";
+    position:absolute;
+    z-index:-1;
+    inset:0;
+    pointer-events:none;
+    border-radius:inherit;
+    background:rgba(var(--shell-crystal-rgb,35,42,49),.78);
+    -webkit-backdrop-filter:var(--shell-crystal-filter,blur(16px));
+    backdrop-filter:var(--shell-crystal-filter,blur(16px));
+  }
+  .ec-context-save-bar{background:transparent;isolation:isolate}
+}
+@media(prefers-reduced-transparency:reduce){
+  .ec-context-save-bar{background:var(--ec-card-browse-surface,var(--bg2))}
+  .ec-context-save-bar::before{display:none}
+}
+.ec-context-save-bar[data-open]{
+  visibility:visible;opacity:1;transform:none;pointer-events:auto;transition-delay:0s;
+}
+.ec-context-save-copy{min-inline-size:0;padding-inline-start:3px;font-size:.875rem;overflow-wrap:anywhere}
+#app .ec-context-save-button{
+  display:inline-flex;justify-content:center;align-items:center;
+  flex:0 0 auto;min-block-size:44px;min-inline-size:7em;
+  max-inline-size:60%;white-space:normal;
+  font-size:.875rem;line-height:1.2;padding:6px 10px;
+  border-color:transparent;border-radius:var(--ec-control-radius);
+  background:var(--ec-state-info);color:var(--bg);text-align:center;
+}
+#app .ec-context-save-button[data-save-state=saving]{box-shadow:inset 0 -2px var(--bg);opacity:.76}
+.ec-context-save-status{
+  position:absolute;inset:auto 0 0;margin-inline:auto;
+  inline-size:max-content;max-inline-size:100%;box-sizing:border-box;
+  border-radius:var(--ec-control-radius);border:1px solid var(--ec-control-border);
+  background:var(--ec-graphite-action);color:var(--text);
+  padding:8px 12px;font-size:.875rem;line-height:1.4;overflow-wrap:anywhere;
+  opacity:0;transform:translateY(5px);
+  transition:opacity var(--context-save-motion) ease,transform var(--context-save-motion) ease;
+}
+.ec-context-save-status[data-tone]{opacity:1;transform:none}
+.ec-context-save-status[data-tone=success]{
+  color:var(--ec-state-success);transition-delay:var(--context-save-motion);
+}
+.ec-context-save-status[data-tone=success]::before{content:"✓";margin-inline-end:.45em}
+.ec-context-save-status[data-tone=error]{inset-block-end:calc(100% + 6px)}
+@media(prefers-reduced-motion:reduce){.ec-context-save{--context-save-motion:0ms}}
+.profile-privacy-heading,.settings-hub h2.h3{
   margin-block:0 9px;
   font-size:var(--ec-type-section);
   color:var(--text);
   font-weight:640;
 }
+.profile-editor .profile-privacy-heading{font-size:1.3125rem;font-weight:600}
 .profile-editor .profile-edit-group .fld{margin-block-end:12px}
 .profile-editor .fld :is(input,textarea){
   border:1px solid var(--ec-glass-edge);
@@ -5014,28 +5113,27 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   max-height:168px;
   resize:none;
 }
-.profile-privacy-hint{font-size:.8125rem;margin-block-end:8px}
 .profile-editor .profile-social-fields .ec-switch-row{
-  grid-template-columns:minmax(0,1fr) 44px;
-  align-items:center;
-  padding:12px 1px;
-  border-top:1px solid var(--ec-glass-edge);
-}
-.profile-editor .profile-social-fields .ec-switch-row input{
-  width:44px;height:26px;margin:0;
+  padding:8px 1px;
+  border-block-start:1px solid var(--line);
 }
 .profile-editor .profile-preference-copy>span{font-weight:600}
-.profile-editor .profile-avatar-share{
+:is(.profile-editor,.profile-menu) .profile-avatar-share{
   margin-block-start:12px;
   border-top:1px solid var(--ec-glass-edge);
   padding-block-start:12px;
 }
+.profile-menu .profile-avatar-share img{
+  width:56px;height:56px;object-fit:cover;border-radius:50%;margin-block:4px 8px;
+}
+.profile-menu .profile-avatar-share .btn{min-height:44px}
+.profile-menu .profile-avatar-share [hidden]{display:none}
 .settings-hub>.box,.settings-hub [data-account-settings-section]>.box{
   border:0;
   background:none;
   padding:0;
 }
-.settings-hub :is(.tog,.ec-switch-row){
+.settings-hub .tog{
   border-color:var(--ec-glass-edge);
   min-height:52px;
 }
@@ -5067,7 +5165,6 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .settings-subpage .settings-group-label{font-size:.9375rem;color:var(--text)}
 .settings-hub .settings-row,.settings-hub .ec-switch-row,.settings-account-value{
   inline-size:100%;
-  min-block-size:51px;
   padding:10px 2px;
   border:0;
   border-radius:0;
@@ -5075,6 +5172,7 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   background:transparent;
   text-align:start;
 }
+.settings-hub .settings-row,.settings-account-value{min-block-size:51px}
 .settings-hub .settings-row{
   display:flex;
   align-items:center;
