@@ -1,0 +1,320 @@
+{
+  "date": "2026-12-16",
+  "source": "https://www.magic.wizards.com/en/news/announcements/secret-lair-announces-doomsdrop",
+  "groups": {
+    "The Will of Doom": [
+      "Praetor's Grasp",
+      "Court of Ambition",
+      "Infernal Grasp",
+      "Necropotence",
+      "Command Tower"
+    ],
+    "Bound by Fate": [
+      "Wrath of God",
+      "Bolt Bend",
+      "Whir of Invention",
+      "Decree of Pain",
+      "Red Elemental Blast",
+      "Blue Elemental Blast"
+    ],
+    "Squirrel Girl": [
+      "Druid's Call",
+      "Honored Dreyleader",
+      "Scurry of Squirrels",
+      "Squirrel Nest",
+      "Sol Ring",
+      "Swarmyard"
+    ]
+  },
+  "prints": [
+    [
+      "Druid's Call",
+      "e71f4fe8-2ecd-450b-8c41-5e38d749f59d",
+      "sld",
+      "2583",
+      "2026-12-16",
+      [
+        "nonfoil",
+        "foil"
+      ],
+      [
+        "universesbeyond"
+      ],
+      "https://scryfall.com/card/sld/2583/druids-call?utm_source=api",
+      "d9e74d56-a285-42d0-9c56-b136ad28a3bb",
+      "8ab98ceb-2ad0-42e8-9f68-88a13e7d8dc3"
+    ],
+    [
+      "Honored Dreyleader",
+      "44bffa3e-4d31-4f9b-829c-e2066ab2f641",
+      "sld",
+      "2584",
+      "2026-12-16",
+      [
+        "nonfoil",
+        "foil"
+      ],
+      [
+        "universesbeyond"
+      ],
+      "https://scryfall.com/card/sld/2584/honored-dreyleader?utm_source=api",
+      "4603aa75-3055-4e62-b205-a0ecf8461196",
+      "4d111be6-6573-414f-94a4-8aac47a5de47"
+    ],
+    [
+      "Scurry of Squirrels",
+      "3beed054-a099-4887-b1bd-39cf9e514e94",
+      "sld",
+      "2585",
+      "2026-12-16",
+      [
+        "nonfoil",
+        "foil"
+      ],
+      [
+        "universesbeyond"
+      ],
+      "https://scryfall.com/card/sld/2585/scurry-of-squirrels?utm_source=api",
+      "19cd0c16-ade9-4d13-be15-678d24ee45c0",
+      "ddb7d71a-1887-4bfc-9b8d-ecb3eff17f9b"
+    ],
+    [
+      "Squirrel Nest",
+      "2d584333-b25e-4291-a2c9-80c6d9f8732a",
+      "sld",
+      "2586",
+      "2026-12-16",
+      [
+        "nonfoil",
+        "foil"
+      ],
+      [
+        "universesbeyond"
+      ],
+      "https://scryfall.com/card/sld/2586/squirrel-nest?utm_source=api",
+      "2199881a-e3b2-4a98-8ef0-749d9ce8204e",
+      "731a3099-73a1-4447-bceb-074ff8f013ee"
+    ],
+    [
+      "Sol Ring",
+      "6ad8011d-3471-4369-9d68-b264cc027487",
+      "sld",
+      "2587",
+      "2026-12-16",
+      [
+        "nonfoil",
+        "foil"
+      ],
+      [
+        "universesbeyond"
+      ],
+      "https://scryfall.com/card/sld/2587/sol-ring?utm_source=api",
+      "a582a225-07f9-4770-885b-bfa99290c049",
+      "a20c6c49-e82d-4311-a234-420565a13a14"
+    ],
+    [
+      "Swarmyard",
+      "4b508087-99da-4eb1-8b12-29162f2ec85d",
+      "sld",
+      "2588",
+      "2026-12-16",
+      [
+        "nonfoil",
+        "foil"
+      ],
+      [
+        "universesbeyond"
+      ],
+      "https://scryfall.com/card/sld/2588/swarmyard?utm_source=api",
+      "ac677309-846e-4bd8-8263-5d5bcf130083",
+      "6d4795c8-1e58-464c-a226-d37f2861079f"
+    ],
+    [
+      "Wrath of God",
+      "34515b16-c9a4-4f98-8c77-416a7a523407",
+      "sld",
+      "2600",
+      "2026-12-16",
+      [
+        "nonfoil",
+        "foil"
+      ],
+      [
+        "universesbeyond"
+      ],
+      "https://scryfall.com/card/sld/2600/wrath-of-god?utm_source=api",
+      "5658704b-0155-4058-83e7-73d77dc245fa",
+      "0cf26d01-e48e-407e-8523-9ec7915fa98d"
+    ],
+    [
+      "Bolt Bend",
+      "c20a96f7-aa5a-4c15-b8b1-806685c99b27",
+      "sld",
+      "2601",
+      "2026-12-16",
+      [
+        "nonfoil",
+        "foil"
+      ],
+      [
+        "universesbeyond"
+      ],
+      "https://scryfall.com/card/sld/2601/bolt-bend?utm_source=api",
+      "aa9e7450-d3ca-4289-ad5f-857e74acc0d5",
+      "88204c52-b1e1-4697-a830-c3153d729c78"
+    ],
+    [
+      "Whir of Invention",
+      "152b91c9-cc07-4ca8-944f-9bc2242a2283",
+      "sld",
+      "2602",
+      "2026-12-16",
+      [
+        "nonfoil",
+        "foil"
+      ],
+      [
+        "universesbeyond"
+      ],
+      "https://scryfall.com/card/sld/2602/whir-of-invention?utm_source=api",
+      "83cb66df-44c8-4d4d-9625-d958811412d1",
+      "70459c52-5954-4fea-887e-351acfd47147"
+    ],
+    [
+      "Decree of Pain",
+      "932668fa-d6e3-41c0-ad0c-8e0a00e68d11",
+      "sld",
+      "2603",
+      "2026-12-16",
+      [
+        "nonfoil",
+        "foil"
+      ],
+      [
+        "universesbeyond"
+      ],
+      "https://scryfall.com/card/sld/2603/decree-of-pain?utm_source=api",
+      "8e652422-c97f-4b5d-95cc-b84c330da09e",
+      "59a32b2f-de91-4612-b53a-4cb6666ed7b0"
+    ],
+    [
+      "Red Elemental Blast",
+      "bb329a5c-b9f9-4973-a53f-090024146325",
+      "sld",
+      "2604",
+      "2026-12-16",
+      [
+        "nonfoil",
+        "foil"
+      ],
+      [
+        "universesbeyond"
+      ],
+      "https://scryfall.com/card/sld/2604/red-elemental-blast?utm_source=api",
+      "caf0ac88-425b-4a3a-ab7e-13394345005a",
+      "cc12cbac-5f4b-478a-b038-3924d276d336"
+    ],
+    [
+      "Blue Elemental Blast",
+      "65e1558c-6b09-4ddc-b520-f19f4fb972af",
+      "sld",
+      "2605",
+      "2026-12-16",
+      [
+        "nonfoil",
+        "foil"
+      ],
+      [
+        "universesbeyond"
+      ],
+      "https://scryfall.com/card/sld/2605/blue-elemental-blast?utm_source=api",
+      "0f9fef7d-7e55-4f94-a5e0-6707ab26835e",
+      "99065bf0-6537-4987-8e14-7d9da26b5514"
+    ],
+    [
+      "Praetor's Grasp",
+      "6d56aeb1-0a50-46b6-abdb-cd6575a98dc3",
+      "sld",
+      "2606",
+      "2026-12-16",
+      [
+        "nonfoil",
+        "foil"
+      ],
+      [
+        "universesbeyond"
+      ],
+      "https://scryfall.com/card/sld/2606/praetors-grasp?utm_source=api",
+      "c89ac5e4-8b53-45f3-9b2d-9a3751e07e48",
+      "be7ffd03-0fb3-4f4f-b0f2-2bd4b5b190ea"
+    ],
+    [
+      "Court of Ambition",
+      "652e71a9-e46f-41b3-8695-76b3606b1955",
+      "sld",
+      "2607",
+      "2026-12-16",
+      [
+        "nonfoil",
+        "foil"
+      ],
+      [
+        "universesbeyond"
+      ],
+      "https://scryfall.com/card/sld/2607/court-of-ambition?utm_source=api",
+      "dc4b4ac5-aad4-488e-b5e1-7ccc52a936c9",
+      "a71e4fee-a85c-4fa7-ab6c-9c0dcb98fe91"
+    ],
+    [
+      "Infernal Grasp",
+      "94f0a572-e91c-4b56-a5d1-6cbbeabd210d",
+      "sld",
+      "2608",
+      "2026-12-16",
+      [
+        "nonfoil",
+        "foil"
+      ],
+      [
+        "universesbeyond"
+      ],
+      "https://scryfall.com/card/sld/2608/infernal-grasp?utm_source=api",
+      "7fd28504-916f-4b9e-8f44-124e3579ee68",
+      "885d59e0-8b3e-4d36-abe5-d6b687069aae"
+    ],
+    [
+      "Necropotence",
+      "94a844d2-0574-45a7-b347-e0e329767c42",
+      "sld",
+      "2609",
+      "2026-12-16",
+      [
+        "nonfoil",
+        "foil"
+      ],
+      [
+        "universesbeyond"
+      ],
+      "https://scryfall.com/card/sld/2609/necropotence?utm_source=api",
+      "d50d9897-b741-4ac9-ad87-1777ec194260",
+      "780eb6ac-4ecb-4e9b-bf3f-e024247d6cba"
+    ],
+    [
+      "Command Tower",
+      "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "sld",
+      "2610",
+      "2026-12-16",
+      [
+        "nonfoil",
+        "foil"
+      ],
+      [
+        "universesbeyond"
+      ],
+      "https://scryfall.com/card/sld/2610/command-tower?utm_source=api",
+      "c83d68e4-0437-4708-af34-cac961e8266d",
+      "b205af58-15fd-458f-881e-3a5f4b4cc152"
+    ]
+  ]
+}

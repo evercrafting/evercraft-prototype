@@ -11831,7 +11831,46 @@ function validSharedReleaseFeed(feed){
     Array.isArray(row.card.faces)&&row.card.faces.every(face=>names([face?.n])))&&
     feed.prints.every(row=>Array.isArray(row)&&
       names([row[0],row[2],row[3],row[7]])&&exactArtworkPrinting(row[1])&&exactArtworkPrinting(row[8])&&
-      Number.isFinite(releaseDay(row[4]))&&Array.isArray(row[5])&&Array.isArray(row[6]));
+      Number.isFinite(releaseDay(row[4]))&&Array.isArray(row[5])&&Array.isArray(row[6])&&(row[10]===undefined||/^[a-z]{2,3}$/i.test(row[10])))&&
+    new Set(feed.prints.map(row=>row[8])).size===feed.prints.length;
+}
+const sharedPrintingsCache="ec5-shared-printings-v1";
+let sharedReleaseRetry,sharedReleaseRetryAttempt=0,sharedReleaseStale=false;
+async function restoreSharedPrintings(){
+  try{
+    const cache=await caches.open(sharedPrintingsCache);
+    const cached=await cache.match(sharedCardData+"releases.json");
+    if(!cached)return;
+    const feed=await cached.json();
+    if(!sharedReleaseFeed&&validSharedReleaseFeed(feed)&&feed.printingCoverageDays===releaseWindows.printings&&
+       recentlyReleased(feed.asOf,releaseWindows.printings)){
+      sharedReleaseFeed=feed;sharedReleaseSignature=JSON.stringify([feed.previews,feed.prints]);
+      sharedReleaseStale=true;
+      applyReleaseFeed(mergedReleaseFeed(),true);
+    }
+  }catch{}
+}
+function storeSharedPrintings(feed){
+  if(feed.printingCoverageDays!==releaseWindows.printings)return;
+  const payload=JSON.stringify(feed);
+  if(payload.length>1024*1024)return;
+  void Promise.resolve().then(()=>caches.open(sharedPrintingsCache)).then(cache=>
+    cache.put(sharedCardData+"releases.json",new Response(payload,{headers:{"Content-Type":"application/json"}}))).catch(()=>{});
+}
+function retrySharedPrintings(){
+  const delay=[20000,90000][sharedReleaseRetryAttempt];
+  if(!delay||sharedReleaseRetry||document.hidden||!releaseFeedActive())return;
+  sharedReleaseRetryAttempt++;
+  sharedReleaseRetry=setTimeout(()=>{
+    sharedReleaseRetry=null;
+    if(!document.hidden&&releaseFeedActive())refreshSharedReleases(false,true);
+  },delay);
+}
+function coversRetainedPrintings(next,previous){
+  if(!previous)return true;
+  const printIds=new Set(next.prints.map(row=>row[8]));
+  const lower=releaseDay(next.asOf)-(releaseWindows.printings-1)*releaseDayMs;
+  return previous.prints.every(row=>releaseDay(row[4])<lower||printIds.has(row[8]));
 }
 function mergedReleaseFeed(){
   const products={precons:combineOfficialProducts("precons"),sl:combineOfficialProducts("sl")};
@@ -11846,7 +11885,7 @@ function mergedReleaseFeed(){
   }
   const prints=new Map();
   for(const row of [...bundledReleaseFeed.prints,...sharedReleaseFeed.prints]){
-    const key=row[2].toLowerCase()+"/"+row[3];
+    const key=exactArtworkPrinting(row[8])?row[8]:row[2].toLowerCase()+"/"+row[3]+"/"+(row[10]||"en");
     prints.set(key,row);
   }
   return {...bundledReleaseFeed,...products,error:0,previews:[...previews.values()],prints:[...prints.values()]};
@@ -11885,15 +11924,26 @@ async function readSharedReleases(checkBundled,onlyBundled=false){
     ]);
     let changed=saveOfficialProducts(products.value);
     const next=live.value;
-    if(validSharedReleaseFeed(next)&&
+    const current=validSharedReleaseFeed(next)&&recentlyReleased(next.asOf,2);
+    if(current&&coversRetainedPrintings(next,sharedReleaseFeed)&&
        (!sharedReleaseFeed||releaseDay(next.asOf)>=releaseDay(sharedReleaseFeed.asOf))){
+      if(sharedReleaseStale)changed=true;
+      sharedReleaseStale=false;sharedReleaseRetryAttempt=0;
+      clearTimeout(sharedReleaseRetry);sharedReleaseRetry=null;
       const signature=JSON.stringify([next.previews,next.prints]);
       sharedReleaseFeed=next;
       if(signature!==sharedReleaseSignature){
         sharedReleaseSignature=signature;
+        storeSharedPrintings(next);
         if(mt)appendScanNames(mt,liveScanNames());
         changed=true;
       }
+    }
+    if(!onlyBundled&&(!current||!coversRetainedPrintings(next,sharedReleaseFeed)||
+       (sharedReleaseFeed&&releaseDay(next?.asOf)<releaseDay(sharedReleaseFeed.asOf)))){
+      if(!sharedReleaseStale)changed=true;
+      sharedReleaseStale=true;
+      retrySharedPrintings();
     }
     const productFeed=bundled.value;
     if(validBundledReleases(productFeed)&&!productFeed.error)lastBundledReleaseCheck=Date.now();
@@ -11920,6 +11970,7 @@ function Xr(){
     if(!bundledReleaseFeed.error)lastBundledReleaseCheck=Date.now();
     try{saveOfficialProducts(JSON.parse(localStorage.getItem(officialProductKey)))}catch{}
     applyReleaseFeed(mergedReleaseFeed());
+    void restoreSharedPrintings();
     // A successful partial feed is not proof that no announcements exist.
     // Retry the bundled source immediately instead of waiting 30 minutes.
     refreshSharedReleases(!!bundledReleaseFeed.error,!!bundledReleaseFeed.error);
@@ -12173,55 +12224,44 @@ function newPrintingOrder(a,b){
     Number(b.finishes.includes("nonfoil"))-Number(a.finishes.includes("nonfoil"))||
     a.set.localeCompare(b.set)||String(a.cn).localeCompare(String(b.cn),undefined,{numeric:true});
 }
-function Qr(){
+function Qr({forDecks=false}={}){
   if(!G?.prints)return [];
-  const rows=new Map();
   const drops=new Map();
-  for(const drop of G.sl){
+  for(const drop of G.sl||[]){
     for(const print of drop.cards||[])drops.set(print.set.toLowerCase()+"/"+print.cn,{drop,print});
   }
+  const deckCards=new Map();
   for(const deck of Object.values(h.decks)){
-    if(deck.kind==="showcase"||deck.kind==="test")continue;
-    const cards=new Map();
+    if(["showcase","test","sample"].includes(deck.kind))continue;
     for(const slug of new Set([...(deck.cmd||[]),...Object.keys(deck.cards||{}).filter(slug=>deck.cards[slug]>0)])){
       const card=ee(slug);
-      if(card?.oid&&!pl(card))cards.set(card.oid,card);
-    }
-    function add(oid,set,cn,released,finishes,promo,uri,sl,sid,illustration){
-      const card=cards.get(oid);
-      if(!card||!set||!cn||!recentlyReleased(released,releaseWindows.printings))return;
-      const current=deck.pr?.[card.s]||card;
-      const currentNumber=current.cn??current.collector_number;
-      const key=set.toLowerCase()+"/"+cn;
-      if(String(current.set).toLowerCase()+"/"+currentNumber===key)return;
-      let row=rows.get(key);
-      if(!row){
-        row={deck,card,set,cn,released,finishes:finishes||[],promo:promo||[],uri,sl,sid,illustration:illustration||printingArt[key],targets:new Map()};
-        rows.set(key,row);
-      }
-      row.targets.set(deck.id,{deck,card});
-    }
-    for(const [,oid,set,cn,released,finishes,promo,uri,sid,illustration] of G.prints){
-      if(!set||!cn)continue;
-      const linked=drops.get(set.toLowerCase()+"/"+cn);
-      if(linked?.print.new)continue;
-      // A sale can repeat; only the printing feed establishes a printing's release date.
-      // Drop-only cards remain in the product list until a dated printing is available.
-      add(oid,set,cn,released,finishes,promo,uri,linked?.drop,sid,illustration);
+      if(!card?.oid||pl(card))continue;
+      if(!deckCards.has(card.oid))deckCards.set(card.oid,new Map());
+      deckCards.get(card.oid).set(deck.id,{deck,card});
     }
   }
-  const byArt=new Map();
-  for(const row of [...rows.values()].sort(newPrintingOrder)){
-    const key=row.illustration?row.card.oid+"/"+row.illustration:row.set+"/"+row.cn;
-    const group=byArt.get(key);
-    if(!group){
-      byArt.set(key,row);
-      continue;
+  const rows=new Map();
+  for(const [name,oid,set,cn,released,finishes,promo,uri,sid,illustration,language] of G.prints){
+    if(!set||!cn||!(sid||name)||!recentlyReleased(released,releaseWindows.printings))continue;
+    const lang=language||"en", printKey=set.toLowerCase()+"/"+cn, identity=sid||printKey+"/"+lang;
+    if(rows.has(identity))continue;
+    const linked=drops.get(printKey);
+    if(linked?.print.new)continue;
+    const targets=new Map();
+    const matches=deckCards.get(oid);
+    for(const [id,target] of matches||[]){
+      const {deck,card}=target, current=deck.pr?.[card.s]||card;
+      const sameId=exactArtworkPrinting(current.sid)&&exactArtworkPrinting(sid)&&current.sid===sid;
+      const sameEdition=String(current.set).toLowerCase()+"/"+(current.cn??current.collector_number)===printKey&&(current.lang||"en")===lang;
+      if(!sameId&&!sameEdition)targets.set(id,target);
     }
-    for(const [id,target] of row.targets)if(!group.targets.has(id))group.targets.set(id,{...target,printing:row});
+    if(forDecks&&!targets.size)continue;
+    // Catalog metadata is optional, never eligibility or a substitute art/price.
+    const card=matches?.values().next().value?.card||{s:sid||identity,n:name,oid,set,cn,sid,lang,fin:finishes||[],usd:null};
+    rows.set(identity,{card,set,cn,released,finishes:finishes||[],promo:promo||[],uri,sl:linked?.drop,sid,illustration,lang,identity,targets});
   }
-  return [...byArt.values()].sort((a,b)=>releaseDay(b.released)-releaseDay(a.released)||
-    a.card.n.localeCompare(b.card.n)||newPrintingOrder(a,b));
+  return [...rows.values()].sort((a,b)=>releaseDay(b.released)-releaseDay(a.released)||
+    a.card.n.localeCompare(b.card.n)||newPrintingOrder(a,b)||a.identity.localeCompare(b.identity));
 }
 function Kd(){
   return G?visibleSecretDrops().flatMap(drop=>(drop.cards||[]).filter(card=>card.new).map(k=>({drop,k}))):[];
@@ -12894,13 +12934,13 @@ function releaseViewerEntries(list){
   const group=list?.dataset.releaseGroup;
   const feedCard=card=>releaseViewerEntry(card,releaseViewerArt(card),card.sid,releaseViewerKey(card));
   const printing=row=>releaseViewerEntry(directoryPrintingCard(row),directoryPrintingArtwork(row),
-    row.sid,String(row.set).toLowerCase()+"/"+row.cn);
+    row.sid,row.identity||String(row.set).toLowerCase()+"/"+row.cn);
   if(group==="directory")return (Et.releaseViewer||[]).map(row=>row.targets?
-    releaseViewerEntry(directoryPrintingCard(row),directoryPrintingArtwork(row),row.sid,String(row.set).toLowerCase()+"/"+row.cn):
+    releaseViewerEntry(directoryPrintingCard(row),directoryPrintingArtwork(row),row.sid,row.identity||String(row.set).toLowerCase()+"/"+row.cn):
     feedCard(row)).filter(row=>row.printing.large);
   if(group==="previews")return magicPreviewPresentationGroups(Ma()).flatMap(group=>group.rows).map(feedCard).filter(row=>row.printing.large);
   if(group==="releases")return oo().map(feedCard).filter(row=>row.printing.large);
-  if(group==="printings")return Qr().map(printing);
+  if(group==="printings")return Qr({forDecks:!!h.prefs.printingsFits}).map(printing);
   if(group==="lair")return Kd().map(({k,drop})=>feedCard(po(k,drop))).filter(row=>row.printing.large);
   return [...(list?.querySelectorAll("img[data-release-art]")||[])].map(enlargedSelection).filter(item=>item?.release);
 }
@@ -12915,7 +12955,7 @@ function Ta(card,exactRow){
   }
   return '<button type="button" class="fr-th" aria-label="Enlarge '+o(card.n)+'">'+
     '<img data-lb data-exact-feed-art data-lbs="'+o(card.s)+'" src="'+o(url)+'"'+
-    (fullArt?' data-print-art="'+o(fullArt)+'" data-release-art="'+o(fullArt)+'" data-release-sid="'+o(card.sid||"")+'" data-release-key="'+o(releaseViewerKey(card))+'"':"")+
+    (fullArt?' data-print-art="'+o(fullArt)+'" data-release-art="'+o(fullArt)+'" data-release-sid="'+o(card.sid||"")+'" data-release-key="'+o(exactRow?.identity||releaseViewerKey(card))+'"':"")+
     (alternate&&alternate!==url?' data-feed-fallback="'+o(alternate)+'"':"")+
     ' alt="" width="146" height="204" loading="'+
     (feedEagerRemaining-->0||Ps(url)?"eager":"lazy")+'" decoding="async"></button>';
@@ -12938,13 +12978,13 @@ function directoryEmpty(title,detail,actions=""){
   return '<div class="directory-empty" role="status"><b>'+o(title)+'</b><p>'+o(detail)+'</p>'+(actions?'<div>'+actions+'</div>':"")+'</div>';
 }
 function directoryToolbar(view,allDecks,decks,count=null,status=""){
-  const list=h.prefs.cxLayout==="list",fits=!!h.prefs.cxFits;
+  const list=h.prefs.cxLayout==="list",fits=view==="printings"?!!h.prefs.printingsFits:!!h.prefs.cxFits;
   const hasCount=Number.isInteger(count)&&decks.length>0;
   const fitLabel="Fits my decks"+(hasCount?", "+count+" matching "+(count===1?"card":"cards"):"");
   return '<div class="directory-toolbar"><div class="seg directory-tabs directory-category-rail" role="tablist" aria-label="Discover">'+
     Object.keys(La).map(key=>'<button role="tab" id="directory-tab-'+key+'" aria-controls="directory-panel" tabindex="'+((key===view||view==="search"&&key===(h.prefs.cxView||"released"))?"0":"-1")+
       '" aria-selected="'+(key===view)+'" class="'+(key===view?"on":"")+'" data-a="cxv" data-v="'+key+'">'+La[key]+'</button>').join("")+
-    '</div><div class="directory-tools">'+(view==="printings"?'<span class="directory-tools-note">Printings for your decks</span>':
+    '</div><div class="directory-tools">'+(view==="printings"?printingFitButton():
       '<button class="chip cxfit'+(fits?" on":"")+'" data-a="cxfits" aria-pressed="'+fits+'" aria-label="'+o(fitLabel)+'">'+(fits?m.check:"")+
       'Fits my decks'+(hasCount?'<span class="directory-match-count" aria-hidden="true">('+count+')</span>':"")+'</button>'+
       '<button type="button" class="directory-deck-button" data-a="cxfitmanage" aria-haspopup="dialog" aria-label="Choose analyzed decks, '+decks.length+' selected">'+
@@ -13001,7 +13041,7 @@ function directoryTileFinish(card,exactPrinting=false){
 function directoryPrintingActions(row){
   if(!row?.targets?.size)return "";
   if(row.targets.size===1)return '<a class="btn directory-printing-target" href="'+o(newPrintingDeckLink(row,row.targets.values().next().value))+'">View printing in deck '+m.next+'</a>';
-  return '<button type="button" class="btn directory-printing-target" data-a="printing-decks" data-set="'+o(row.set)+'" data-cn="'+o(row.cn)+'">Choose deck for printing '+m.next+'</button>';
+  return '<button type="button" class="btn directory-printing-target" data-a="printing-decks" data-print="'+o(row.identity||row.sid||"")+'" data-set="'+o(row.set)+'" data-cn="'+o(row.cn)+'">Choose deck for printing '+m.next+'</button>';
 }
 function directoryCommanderArtwork(card){
   return commanderBundledArtwork(card)||searchCardThumbnail(card);
@@ -13029,7 +13069,7 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const image=synergy?'<img class="synergy-row-art" alt="" width="488" height="680" decoding="async" hidden>'+
     '<span class="magic-preview-art-placeholder" aria-hidden="true">'+m.image+'<span>Art unavailable</span></span>':
     url?'<img data-exact-feed-art src="'+o(url)+'"'+(magicPreview?' data-magic-preview-thumb':"")+(fallback&&fallback!==url?' data-feed-fallback="'+o(fallback)+'"':"")+
-    (large?' data-directory-art="'+o(key)+'" data-lbs="'+o(exact.s)+'" data-release-key="'+o(printing?String(printing.set).toLowerCase()+"/"+printing.cn:releaseViewerKey(exact))+'" data-release-art="'+o(large)+'" data-release-sid="'+o(exact.sid||"")+'"':"")+
+    (large?' data-directory-art="'+o(key)+'" data-lbs="'+o(exact.s)+'" data-release-key="'+o(printing?(printing.identity||String(printing.set).toLowerCase()+"/"+printing.cn):releaseViewerKey(exact))+'" data-release-art="'+o(large)+'" data-release-sid="'+o(exact.sid||"")+'"':"")+
     ' alt="" width="146" height="204" loading="'+(eager?"eager":"lazy")+'" decoding="async"'+(index<3&&eager?' fetchpriority="high"':"")+'>'+placeholder:placeholder;
   if(recommended)return directoryRecommendation(exact,key,image,matches);
   const title='<b>'+o(exact.n)+'</b>';
@@ -13106,7 +13146,7 @@ function Jd(){
   const decks=directoryFitDecks(allDecks);
   if(!G){Xr();return directoryToolbar(view,allDecks,decks,null)+catalogStatus('Loading new releases…',true)}
   if(G.error)return directoryToolbar(view,allDecks,decks,null)+directoryEmpty("What’s new didn’t load","You can still search the full card catalog.");
-  const cards=view==="printings"?Qr().map(printing=>({card:printing.card,printing,matches:[]})):
+  const cards=view==="printings"?Qr({forDecks:!!h.prefs.printingsFits}).map(printing=>({card:printing.card,printing,matches:[]})):
     (view==="upcoming"?Ma():lo()).map(card=>({card,matches:De(card,decks)}));
   const matched=cards.filter(row=>row.matches.length);
   const visible=fits&&view!=="printings"?matched:cards;
@@ -13119,10 +13159,10 @@ function Jd(){
     directoryEmpty(decks.length?"No checked fits in this tab":allDecks.length?"No decks selected":"Analyze a saved deck first",
       decks.length?"Browse all cards or choose more analyzed decks.":"Fits my decks uses analysis for your current saved list.",
       '<button class="btn sm" data-a="cxshowall">Show all cards</button>'+(allDecks.length?'<button class="btn sm" data-a="cxfitmanage">Choose decks</button>':'<a class="btn sm" href="#/decks">Open Decks</a>')):
-    directoryEmpty("Nothing here yet",view==="printings"?"New art and treatments for cards in your decks will appear here.":"Try another tab or search the full card catalog.",
+    directoryEmpty("Nothing here yet",view==="printings"?"Newly released printings will appear here. You can turn off Fits my decks to see every printing.":"Try another tab or search the full card catalog.",
       '<button class="btn sm" data-a="cxsearchfocus">Search cards</button>');
   const recommended=!fits&&view!=="printings"?matched.slice().sort((a,b)=>(b.matches[0].strength==="strong")-(a.matches[0].strength==="strong")||b.matches[0].score-a.matches[0].score).slice(0,3):[];
-  return directoryToolbar(view,allDecks,decks,matched.length,!fits&&view!=="printings"&&!decks.length?(allDecks.length?"Choose analyzed decks to check for fits.":"Analyze a saved deck to check for fits."):"")+'<section class="directory-section" id="directory-panel" role="tabpanel" aria-labelledby="directory-tab-'+view+'">'+
+  return directoryToolbar(view,allDecks,decks,matched.length,view==="printings"&&sharedReleaseStale?"Showing available printings. Checking for updates.":!fits&&view!=="printings"&&!decks.length?(allDecks.length?"Choose analyzed decks to check for fits.":"Analyze a saved deck to check for fits."):"")+'<section class="directory-section" id="directory-panel" role="tabpanel" aria-labelledby="directory-tab-'+view+'">'+
     '<div class="directory-heading-row"><h2 class="directory-heading" tabindex="-1">'+(upcomingFallback.length?La.upcoming:La[view])+'</h2>'+
     (view==="printings"?(size>limit?'<button type="button" class="link" data-a="cxallprint" aria-controls="directory-panel">See all '+m.next+'</button>':""):
       upcomingFallback.length?'<button class="link" data-a="cxv" data-v="upcoming">See all '+m.next+'</button>':'<a class="link" href="'+link+'">See all '+m.next+'</a>')+'</div>'+
@@ -13165,7 +13205,7 @@ function newPrintingDeckLink(row,{deck,card,printing=row}){
   return "#/list/"+encodeURIComponent(deck.id)+"/c/"+encodeURIComponent(card.s)+"?"+params.toString();
 }
 I["printing-decks"]=function(data){
-  const row=Qr().find(print=>print.set===data.set&&String(print.cn)===data.cn);
+  const row=Qr().find(print=>data.print?print.identity===data.print:print.set===data.set&&String(print.cn)===data.cn);
   if(!row)return;
   le('<div class="pk-head"><div><h3>Choose a deck</h3><small>'+
     o(row.card.n+" · "+row.set.toUpperCase()+" #"+row.cn)+'</small></div>'+
@@ -13619,6 +13659,19 @@ function advanceMagicFeed(results,tail,manual){
 function magicFeedMore(path,label){
   return '<a class="link magic-see-all" href="#/new/'+path+'" aria-label="'+o(label)+'">See all '+m.next+'</a>';
 }
+function printingFitButton(){
+  const fits=!!h.prefs.printingsFits;
+  return '<button type="button" class="chip cxfit'+(fits?' on':'')+'" data-a="printing-fits" aria-pressed="'+fits+'">'+(fits?m.check:"")+'Fits my decks</button>';
+}
+I["printing-fits"]=function(){
+  h.prefs.printingsFits=!h.prefs.printingsFits;
+  Et.lim=12;Et.printingsAll=false;magicFeedWindow={key:"",size:18};
+  P();
+  if(M.base==="new"){
+    refreshMagicFeed();
+    Bt.querySelector('[data-a="printing-fits"]')?.focus({preventScroll:true});
+  }else ts();
+};
 function magicPrintings(rows,showEmpty=false,hasMore=false){
   magicPrintingExactCards.clear();
   if(!rows.length&&!showEmpty)return "";
@@ -13627,10 +13680,10 @@ function magicPrintings(rows,showEmpty=false,hasMore=false){
     ["list","grid"].map(layout=>'<button type="button" class="ec-action ec-action--icon" data-a="magic-printing-layout" data-v="'+layout+
       '" aria-pressed="'+(layout===(list?"list":"grid"))+'" aria-label="Printing '+layout+' view">'+directoryIcon(layout)+'</button>').join("")+'</div>';
   return '<section class="magic-lower-feed magic-printings"><div class="magic-preview-heading">'+
-    '<h2 class="vh2">New Printings for Your Decks</h2><div class="magic-feed-controls">'+(hasMore?magicFeedMore("printings","See all new printings for your decks"):"")+toggle+'</div></div>'+
+    '<h2 class="vh2">New Printings</h2><div class="magic-feed-controls">'+(hasMore?magicFeedMore("printings","See all new printings"):"")+(showEmpty?printingFitButton():"")+toggle+'</div></div>'+
     (rows.length?'<ul class="directory-results magic-printing-results '+(list?"directory-list":"directory-grid")+'" data-release-group="printings">'+
       rows.map((row,index)=>directoryCard(row.card,list,[],index,row,false,{magicPrinting:true})).join("")+'</ul>':
-      '<p class="empty">No recent printings for cards in your decks.</p>')+'</section>';
+      '<p class="empty">No matching new printings.</p>')+'</section>';
 }
 I["magic-printing-layout"]=function({v}){
   if(M.base!=="new"||!["list","grid"].includes(v))return;
@@ -13666,7 +13719,7 @@ function eu(route){
     if(route)output+=magicFeedPager(page);
   }
   if(!route||route==="printings"){
-    const page=magicFeedRows(Qr(),!!route,6);
+    const page=magicFeedRows(Qr({forDecks:!!route&&!!h.prefs.printingsFits}),!!route,6);
     output+=magicPrintings(page.rows,route==="printings",!route&&page.more);
     if(route)output+=magicFeedPager(page);
   }
@@ -14312,7 +14365,7 @@ function secretLairOfficialLink(item){
   return releaseSource(source,"Official drop page");
 }
 function au(){
-  const matches=Qr();
+  const matches=Qr({forDecks:true});
   const groups=secretLairBrowseGroups(visibleSecretDrops());
   function render(item,index){
     var list=item.cards?.length?item.cards:item.listedCards||[], match=matches.find(row=>row.sl===item);
