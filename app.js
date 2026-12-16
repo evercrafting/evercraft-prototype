@@ -7352,14 +7352,17 @@ function deckSynergyEvidence(run,deck){
           '<p class="analysis-section-note">This earlier run saved the count, not its card list. Run again to refresh the evidence.</p>':
           cardList(roles[role],"role-"+role))+'</details>').join("")+'</div></details>';
   }).join("");
+  const synergyArticle=(title,description,left,right,conditional=false)=>
+    '<article class="analysis-group analysis-synergy"><h3>'+o(title)+'</h3>'+
+    '<div class="analysis-synergy-pair">'+analysisArtworkGroup([left],"analysis-synergy",false)+
+    '<span class="analysis-synergy-plus" aria-hidden="true">+</span>'+analysisArtworkGroup([right],"analysis-synergy",false)+'</div>'+
+    '<p class="analysis-synergy-reason">'+(conditional?'<strong>Conditional pairing.</strong> ':'')+o(description)+'</p></article>';
   const combos=pairings.length||exactPairings.length?'<section class="sec" id="analysis-synergies"><h2 class="h3" tabindex="-1">Key Synergies</h2>'+
     '<div class="analysis-synergy-list">'+exactPairings.map(([title,description,left,right])=>
-      '<article class="analysis-group analysis-synergy"><small class="analysis-eyebrow">Direct synergy</small><h3>'+o(title)+'</h3><p>'+o(description)+'</p>'+
-      '<div class="analysis-synergy-pair">'+cardList([left],"synergy")+cardList([right],"synergy")+'</div></article>').join("")+pairings.slice(0,Math.max(0,3-exactPairings.length)).map(([title,left,right,description])=>{
+      synergyArticle(title,description,left,right)).join("")+pairings.slice(0,Math.max(0,3-exactPairings.length)).map(([title,left,right,description])=>{
       const first=synergyRoles[left].find(row=>synergyRoles[right].some(other=>other.c.s!==row.c.s));
       const second=synergyRoles[right].find(row=>row.c.s!==first.c.s);
-      return '<article class="analysis-group analysis-synergy"><small class="analysis-eyebrow">Conditional pairing</small><h3>'+o(title)+'</h3><p>'+o(description)+'</p>'+
-        '<div class="analysis-synergy-pair">'+[first,second].map(row=>cardList([row],"synergy")).join("")+'</div></article>';
+      return synergyArticle(title,description,first,second,true);
     }).join("")+'</div></section>':"";
   return {synergies:combos,roles:roleGroups?'<details class="analysis-disclosure" id="analysis-roles"><summary>All card roles</summary>'+roleGroups+'</details>':""};
 }

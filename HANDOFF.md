@@ -1,3 +1,7 @@
+## Refine the Analysis Key Synergies presentation
+
+Keep existing evidence unchanged. Render equal full card artwork, readable names, and explanatory copy under the pair. Open cards in the Analysis viewer pool, not Upgrades.
+
 ## Keep previous score comparisons in Analysis History
 
 A presentation-only #129 slice: keep latest score visible, show neutral prior scores only inside Earlier analyses, and distinguish empty combo results from reviewed or flagged results. Existing limits, calculations and storage are unchanged.
