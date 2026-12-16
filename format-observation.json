@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-16T03:07:06+00:00",
+  "sources": {
+    "announcements": {
+      "url": "https://magic.wizards.com/en/news/announcements",
+      "sha256": "7d1ddcc504392950ebb12e0d87b38b53256c509dda30431a2a9e76e3babba0fb",
+      "links": [
+        "https://magic.wizards.com/en/news/announcements/banned-and-restricted-november-30-2026",
+        "https://magic.wizards.com/en/news/announcements/commander-banned-and-restricted-december-14-2026",
+        "https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026",
+        "https://magic.wizards.com/en/news/announcements/love-your-local-game-store-returns-with-a-new-sol-ring-promo",
+        "https://magic.wizards.com/en/news/announcements/magic-the-gathering-and-star-wars-unite-two-legendary-fandoms",
+        "https://magic.wizards.com/en/news/announcements/magiccon-tokyo-where-titans-gather",
+        "https://magic.wizards.com/en/news/announcements/secret-lair-announces-doomsdrop",
+        "https://magic.wizards.com/en/news/announcements/the-2026-magic-the-gathering-holiday-promo-card"
+      ],
+      "lastVerifiedAt": "2026-12-16T03:07:06+00:00"
+    },
+    "commander": {
+      "url": "https://magic.wizards.com/en/formats/commander",
+      "sha256": "b8e3858177051f7eb3bca8a34d9a1e57416da1b0ca8168061ce7feda9857cae0",
+      "lastVerifiedAt": "2026-12-16T03:07:06+00:00"
+    },
+    "bannedRestricted": {
+      "url": "https://magic.wizards.com/en/banned-restricted-list",
+      "sha256": "b101891ab5e8f6b0b31f0de54f2a2cc9cbec93b2adf2910392efa5ff5861708b",
+      "lastVerifiedAt": "2026-12-16T03:07:06+00:00"
+    },
+    "rulesIndex": {
+      "url": "https://magic.wizards.com/en/rules",
+      "sha256": "ad86322de937dd9bb8682a8189ad8809b862efc2d50856daefa3dca61fa3d4c5",
+      "lastVerifiedAt": "2026-12-16T03:07:06+00:00"
+    }
+  },
+  "changedSources": [
+    "commander",
+    "bannedRestricted"
+  ],
+  "newAnnouncementUrls": [
+    "https://magic.wizards.com/en/news/announcements/commander-banned-and-restricted-december-14-2026",
+    "https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026",
+    "https://magic.wizards.com/en/news/announcements/secret-lair-announces-doomsdrop",
+    "https://magic.wizards.com/en/news/announcements/the-2026-magic-the-gathering-holiday-promo-card"
+  ],
+  "failedSources": [],
+  "pendingAnnouncements": [
+    {
+      "url": "https://magic.wizards.com/en/news/announcements/commander-banned-and-restricted-december-14-2026",
+      "observedAt": "2026-12-16T03:07:06+00:00",
+      "listingSha256": "7d1ddcc504392950ebb12e0d87b38b53256c509dda30431a2a9e76e3babba0fb",
+      "receiptSha256": "4d5125919b3d9f0c00b42ab1f2528bd1cd1512df11d49c1c75048e0bbc228f09"
+    },
+    {
+      "url": "https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026",
+      "observedAt": "2026-12-16T03:07:06+00:00",
+      "listingSha256": "7d1ddcc504392950ebb12e0d87b38b53256c509dda30431a2a9e76e3babba0fb",
+      "receiptSha256": "3d88fe9a2df35c4ed72de26325048268ac6557c8d71deb3e447e3067356cb39c"
+    },
+    {
+      "url": "https://magic.wizards.com/en/news/announcements/secret-lair-announces-doomsdrop",
+      "observedAt": "2026-12-16T03:07:06+00:00",
+      "listingSha256": "7d1ddcc504392950ebb12e0d87b38b53256c509dda30431a2a9e76e3babba0fb",
+      "receiptSha256": "b378e7e0247b8a19ded9bd6aa75072a2eb860cbf012a9048c0f2e732dfe157e3"
+    },
+    {
+      "url": "https://magic.wizards.com/en/news/announcements/the-2026-magic-the-gathering-holiday-promo-card",
+      "observedAt": "2026-12-16T03:07:06+00:00",
+      "listingSha256": "7d1ddcc504392950ebb12e0d87b38b53256c509dda30431a2a9e76e3babba0fb",
+      "receiptSha256": "1cc298dd69e99f4232f1849a14f757bbb3cab09f0c4959ad8757fd1d56da66cb"
+    }
+  ]
+}
