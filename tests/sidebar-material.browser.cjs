@@ -14,7 +14,7 @@ const {localDenyProxy,stripNetworkHints}=require("./support/profile-deny-proxy.c
  const closed=await localDenyProxy(),proxy={...closed.proxy,bypass:"127.0.0.1,localhost"};
  const browser=await engine.launch(engine===chromium?{proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-background-networking"]}:{proxy});
  try{
-  for (const [width,height,safeTop,safeBottom] of [[320,450,20,22],[390,844,47,34],[430,570,59,34]]){
+  for (const [width,height,safeTop,safeBottom] of [[320,450,20,22],[390,844,47,34],[430,570,59,34],[1280,570,0,0]]){
    const context=await browser.newContext({...devices[engine===chromium?"Pixel 7":"iPhone 13"],
       viewport:{width,height},screen:{width,height},deviceScaleFactor:1,serviceWorkers:"block",reducedMotion:"reduce"});
    await useLocalLibrary(context,"Sidebar fixture");
@@ -47,7 +47,7 @@ const {localDenyProxy,stripNetworkHints}=require("./support/profile-deny-proxy.c
     const scroller=drawer.locator(".dr-scroll");
     const rail=await scroller.evaluate(el=>({native:getComputedStyle(el).scrollbarWidth||null,
       webkit:getComputedStyle(el,"::-webkit-scrollbar").display}));
-    assert(rail.native==="none"||rail.webkit==="none","The visual scroll rail is hidden");
+    assert(rail.native!=="none"&&rail.webkit!=="none","Use the same native vertical indicator as the Decklist");
     const parts=await drawer.evaluate(el=>{
       const pane=el.getBoundingClientRect(),top=el.querySelector(".dr-top").getBoundingClientRect(),
         scroll=el.querySelector(".dr-scroll").getBoundingClientRect();
@@ -155,7 +155,7 @@ const {localDenyProxy,stripNetworkHints}=require("./support/profile-deny-proxy.c
    await page.getByRole("heading",{name:"New Releases",exact:true}).waitFor();
    await drawer.waitFor({state:"detached"});
    assert.equal(await page.locator("#app").evaluate(el=>el.inert),false,"destination is interactive");
-   console.log(name,width,height,"stationary glass and header, rail-free entries, dock suppression, safe areas, focus, swipe, outside tap and Back: PASS");
+   console.log(name,width,height,"stationary glass and header, native scroll indicator, dock suppression, safe areas, focus, swipe, outside tap and Back: PASS");
    await context.close();
   }
  }finally{await browser.close();await closed.close();await host.close()}

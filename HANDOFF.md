@@ -1,3 +1,7 @@
+## Restore the native vertical scroll indicator to the sidebar
+
+Decklist, the regular scrollable page shell, and the sidebar keep native browser scroll ownership. The drawer no longer suppresses the platform indicator; no second scrollbar, synthetic thumb, timer, or gesture handler is added. Overlay platforms keep their current proportional thumb and momentum/fade, and desktop retains its system scrollbar preferences. Preserve intentionally hidden horizontal tab rails. The unopened Collections/binder surfaces use the same standard when mounted; do not ship those surfaces with this fix.
+
 ## Keep Edit Profile saves in place
 
 Profile and Settings' shared editor keeps the existing stationary Back / Edit Profile / Save / Menu bar. Only a verified persistence result advances the draft baseline and shows three seconds of success; repeated submissions, unconfirmed writes and the avatar/failure paths keep their prior boundaries. The same release updates the shared labeled switches and replaces the duplicated footer chrome without removing mandatory notices from Magic content. Verify normal rendered routes, account fixtures, and exact Home Screen upgrade and rollback before rollout.
