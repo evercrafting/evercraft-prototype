@@ -9,7 +9,7 @@ const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
 const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 const token=/^[A-Za-z0-9_-]{43}$/;
 const pendingKey='evercraft:installed-pilot:v1:pending', sessionKey='evercraft:installed-pilot:v1:session';
-export function pagesClient({browser, appURL, brokerURL, authorizationURL=brokerURL, authorizationPath='/account/social/authorize', transport=fetch, now=Date.now, enrollRenewal=false, enableGroupDm=false, enableDmMedia=false, enableSharedWallpaper=false, enablePeerAvatar=false, keys=indexedDeviceKeys(browser)}){
+export function pagesClient({browser, appURL, brokerURL, authorizationURL=brokerURL, authorizationPath='/account/social/authorize', transport=fetch, now=Date.now, enrollRenewal=false, enableGroupDm=false, enableDmMedia=false, enableSharedWallpaper=false, enablePeerAvatar=false, enablePresence=false, keys=indexedDeviceKeys(browser)}){
   const app=new URL(appURL), api=new URL(brokerURL), authorization=new URL(authorizationURL), callback=new URL('account-social-callback.html',app);
   const here=new URL(browser.location.href);
   const serviceOriginOK=url=>url.protocol==='https:'&&url.origin!==app.origin&&url.href===url.origin+'/';
@@ -183,6 +183,15 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
     }));
     return new Response(stream,{status:response.status,headers:response.headers});
   }
+  async function signedPresence(path,payload={},signal) {
+    const active=await verifiedSession();
+    if(!token.test(active.device||'')||!sameSession(active)||signal?.aborted)throw Error('No current presence device');
+    const result=await post('presence/'+path,{device:active.device,...payload},active.access,signal);
+    if(!result.ok||!sameSession(active)||signal?.aborted)throw Error('Presence unavailable');
+    const value=await result.json();
+    if(!sameSession(active)||signal?.aborted)throw Error('Presence session changed');
+    return value;
+  }
   return {
     ...(enableDmMedia===true&&{mediaRequest}),
     ...(enableGroupDm===true&&{eventsRequest}),
@@ -233,6 +242,17 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
       browser.location.replace(safe.href);
       return safe.href;
     },
+    ...(enablePresence===true&&{presence:{
+      ticket:async signal=>(await signedPresence('ticket',{},signal))?.ticket,
+      readPeers:signal=>signedPresence('peers',{},signal),
+      readSelf:async signal=>(await signedPresence('state',{},signal))?.state,
+      setSelf:async (state,signal)=>(await signedPresence('state',{state},signal))?.confirmed===true,
+      openSocket(protocol){
+        const url=new URL('/account/social/presence',api);
+        url.protocol='wss:';
+        return new browser.WebSocket(url.href,protocol);
+      }
+    }}),
     action: (action,params={}) => {
       if(typeof action==='string'&&action.startsWith('group.'))
         throw Object.assign(Error('Group chat is unavailable'),{status:404});

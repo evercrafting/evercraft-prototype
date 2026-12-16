@@ -2726,3 +2726,7 @@ Focused tests: `node --test tests/doomsdrop-coverage.test.cjs`, `python3 tests/n
 ## Use the verified official Doomsdrop collection
 
 The existing Doomsdrop promo image, heading and credited source link open the official US collection, verified by the store's own “View all Doomsdrop” navigation. It lists Bound by Fate, Squirrel Girl and The Will of Doom in both finishes. Retain the sale announcement link, existing incoming notification deep link, reminder ID and delivery behavior. No stock, pricing, checkout or provider publication change. Mobile Chromium and WebKit confirmed all three destinations, preserved reminder selection and no midnight alert with an untimed fixture; exact shell integrity passed. Verify the public Pages build and actual reminder after the usual protected release.
+
+## Existing Status Indicators client, gated
+
+Keep this feature disabled until the protected server deployment and authenticated QA are verified. The existing own-avatar status badge opens the standard four-choice sheet without changing photo editing. The candidate uses the existing installed-device session and one-use socket admission, never periodic presence reads. A healthy socket does not extend an expired friendship projection unless the authoritative invalidation contract is explicitly verified. Preserve the current Profile privacy and photo-sharing behavior.
