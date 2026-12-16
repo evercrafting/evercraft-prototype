@@ -53,15 +53,28 @@ jobs:
           python3 scripts/refresh-rules.py "$snapshot" --previous "$baseline"
           status="$RUNNER_TEMP/rules-status.json"
           python3 scripts/rules-sync-status.py "$snapshot" "$status" rules-interactions.js
+          observer_input="$previous_format"
           if [ ! -f "$previous_format" ]; then
-            cp docs/format-observation-baseline.json "$previous_format"
+            observer_input=docs/format-observation-baseline.json
           fi
           format="$RUNNER_TEMP/format-observation.json"
-          python3 scripts/observe-format-sources.py "$format" --previous "$previous_format"
-          format_blob="$(git hash-object -w "$format")"
+          if ! timeout 110s python3 scripts/observe-format-sources.py "$format" --previous "$observer_input" || [ ! -s "$format" ]; then
+            echo '::warning::Format observation did not complete; not refreshing that receipt. Comprehensive Rules publication continues.'
+            rm -f "$format"
+            if [ -f "$previous_format" ]; then
+              cp "$previous_format" "$format"
+            fi
+          fi
           blob="$(git hash-object -w "$snapshot")"
           status_blob="$(git hash-object -w "$status")"
-          tree="$(printf '100644 blob %s\tformat-observation.json\n100644 blob %s\trules.json\n100644 blob %s\tstatus.json\n' "$format_blob" "$blob" "$status_blob" | git mktree)"
+          tree="$(
+            {
+              if [ -f "$format" ]; then
+                printf '100644 blob %s\tformat-observation.json\n' "$(git hash-object -w "$format")"
+              fi
+              printf '100644 blob %s\trules.json\n100644 blob %s\tstatus.json\n' "$blob" "$status_blob"
+            } | git mktree
+          )"
           git config user.name 'evercraft-rules-sync[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           commit="$(git commit-tree "$tree" "${parents[@]}" -m 'Refresh official Magic rules')"

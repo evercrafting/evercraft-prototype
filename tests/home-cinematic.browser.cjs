@@ -143,8 +143,8 @@ async function run(base,engine,width,decks){
     assert.deepEqual(errors,[]);
     if(decks?.feature){
       const before=await page.locator("main.screen").evaluate(el=>{el.scrollTo(0,160);return el.scrollTop});
-      await page.getByRole("navigation",{name:"Navigation"}).getByRole("link",{name:"Tools",exact:true}).tap();
-      await page.getByRole("heading",{name:"Tools",exact:true}).waitFor();
+      await page.getByRole("navigation",{name:"Navigation"}).getByRole("link",{name:"Forge",exact:true}).tap();
+      await page.getByRole("heading",{name:"Forge",exact:true}).waitFor();
       await page.getByRole("navigation",{name:"Navigation"}).getByRole("link",{name:"Home",exact:true}).tap();
       await page.waitForFunction(value=>Math.abs(document.querySelector("main.screen").scrollTop-value)<=2,before);
       // The deterministic run is from an actual Chromium Analyze of this

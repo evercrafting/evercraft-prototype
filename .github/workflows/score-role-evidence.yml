@@ -1,5 +1,12 @@
 name: Test score role evidence
 on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to test (called by the release gate on the exact PR head)
+        type: string
+        required: false
+        default: ''
   pull_request:
     paths: ['app.js', 'index.html', 'sw.js', 'score-role-stage-config.json', 'tests/score-role-install.browser.cjs', 'tests/analysis-storage-quota.browser.cjs', 'score-lab/**', 'tests/score-role-evidence.test.mjs', '.github/workflows/score-role-evidence.yml', 'supabase/functions/score-role-stage/**', 'tests/score-role-staging.test.mjs']
 permissions:
@@ -9,6 +16,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

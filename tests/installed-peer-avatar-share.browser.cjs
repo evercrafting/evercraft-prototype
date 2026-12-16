@@ -15,7 +15,7 @@ let serial=0, revoked=false;
 // 1x1 red JPEG: the device-local profile photo.
 const localAvatar='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
+ const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND','--disable-background-networking']});
  try{
   async function enter(viewer,device){
    const ctx=await browser.newContext({...devices[device],serviceWorkers:'block'});
@@ -30,7 +30,7 @@ const localAvatar='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP////
     if(u.origin===new URL(HOME).origin&&u.pathname.startsWith('/evercraft-prototype/')){
      const file=path.resolve(root,u.pathname.slice('/evercraft-prototype/'.length)||'index.html');
      if(!file.startsWith(root+path.sep))return route.abort();
-     try{return route.fulfill({body:await fs.readFile(file),contentType:types[path.extname(file)]||'application/octet-stream'});}
+     try{return route.fulfill({body:path.extname(file)==='.html'?(await fs.readFile(file,'utf8')).replace(/<link[^>]+rel="(?:preconnect|dns-prefetch)"[^>]*>/gi,''):await fs.readFile(file),contentType:types[path.extname(file)]||'application/octet-stream'});}
      catch{return route.fulfill({status:404,body:'Fixture asset missing'});}
     }
     if(u.origin!==BROKER||!u.pathname.startsWith('/account/social/'))return route.abort();
@@ -94,15 +94,20 @@ const localAvatar='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP////
   // 1. Rowan shares a photo from Edit Profile: preview first, nothing sent until "Share with friends".
   const rowan=await enter(friend,'Pixel 7');
   await rowan.p.goto(HOME+'#/profile/edit');
-  const share=rowan.p.locator('[data-evercraft-profile-account]');
-  await share.getByText('Allow friend requests',{exact:true}).waitFor(); // the signed-in Social settings loaded
+  await rowan.p.getByRole('switch',{name:'Allow friend requests',exact:true}).waitFor();
   assert.equal(await rowan.p.locator('#profile-media .profile-portrait img').getAttribute('src'),localAvatar,'precondition: a device-local profile photo exists');
-  await share.getByText('Profile photo for friends',{exact:true}).waitFor();
+  assert.equal(await rowan.p.getByText('Profile photo for friends',{exact:true}).count(),0);
+  assert.equal(await rowan.p.getByRole('button',{name:'Share with friends',exact:true}).count(),0);
+  await rowan.p.getByRole('button',{name:'Edit profile photo',exact:true}).tap();
+  const share=rowan.p.getByRole('dialog',{name:'Profile photo',exact:true}).getByRole('region',{name:'Friend visibility'});
   await share.getByText('Not shared. Friends see your initials.',{exact:true}).waitFor();
+  assert.equal(await share.locator('input[type=file]').count(),0,'friend visibility never creates a second picker');
+  assert.equal(await rowan.p.locator('#avup').count(),1,'the existing top editor owns the single avatar input');
+  assert.equal(await share.getByRole('button',{name:'Share with friends',exact:true}).count(),0,'saved or provider photos are not offered retrospectively');
   assert.equal(await share.getByRole('button',{name:'Use my profile photo'}).count(),0,'the device-local photo is never offered for sharing');
   const png=Buffer.from(await rowan.p.evaluate(()=>{const c=document.createElement('canvas');c.width=900;c.height=1200;
     const g=c.getContext('2d');g.fillStyle='#2a7';g.fillRect(0,0,900,1200);return c.toDataURL('image/png').split(',')[1];}),'base64');
-  await share.locator('input[type=file]').setInputFiles({name:'rowan.png',mimeType:'image/png',buffer:png});
+  await rowan.p.locator('#avup').setInputFiles({name:'rowan.png',mimeType:'image/png',buffer:png});
   await share.getByRole('img',{name:'Profile photo preview'}).waitFor();
   assert.equal(writes.length,0,'choosing and previewing send nothing');
   await share.getByRole('img',{name:'Profile photo preview'}).scrollIntoViewIfNeeded();await shot(rowan.p,'1-preview');
@@ -141,7 +146,7 @@ const localAvatar='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP////
   assert.equal(await screen.locator('[data-friend-avatar-peer="'+friend+'"]').first().textContent(),'R');
   // 4. Cross-account revalidation (Dot #44 7610206417): the viewer stays put while access changes underneath.
   const reshare=async()=>{
-   await share.locator('input[type=file]').setInputFiles({name:'rowan.png',mimeType:'image/png',buffer:png});
+   await rowan.p.locator('#avup').setInputFiles({name:'rowan.png',mimeType:'image/png',buffer:png});
    await share.getByRole('button',{name:'Share with friends',exact:true}).tap();
    await share.getByText('Shared with friends. Only your friends can see it.',{exact:true}).waitFor();
   };

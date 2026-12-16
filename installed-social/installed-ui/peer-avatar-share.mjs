@@ -173,7 +173,7 @@ async function stillPreview(blob,env){
 // readOwn({signal}) -> the caller's own grant ({kind,asset_ref}) or null;
 // ownPhoto(asset,{signal,still}) -> Blob (still: the server's JPEG still of an animated picture).
 // Only a photo the owner picks here can be shared: the device-local profile photo is never read or sent.
-export function mountPeerAvatarShare({container,request,readOwn,ownPhoto,signal,enabled=false}={}){
+export function mountPeerAvatarShare({container,request,readOwn,ownPhoto,signal,enabled=false,compact=false,picker,pickerButton}={}){
   if(enabled!==true||!container||signal?.aborted)return null;
   const doc=container.ownerDocument, env=doc.defaultView, life=new AbortController(), at=life.signal;
   const session=peerAvatarShareSession({enabled,request,signal:at});
@@ -182,41 +182,41 @@ export function mountPeerAvatarShare({container,request,readOwn,ownPhoto,signal,
   const drop=u=>{if(u&&urls.delete(u))env.URL.revokeObjectURL(u);};
   const node=(tag,parent,text,attributes={})=>{const e=doc.createElement(tag);if(text)e.textContent=text;
     for(const [k,v] of Object.entries(attributes))e.setAttribute(k,v);parent.append(e);return e;};
-  const section=node('section',container,'',{class:'profile-avatar-share','aria-labelledby':'profile-avatar-share-title'});
-  node('h3',section,'Profile photo for friends',{id:'profile-avatar-share-title'});
+  const section=node('section',container,'',{class:'profile-avatar-share',...(compact?{'aria-label':'Friend visibility'}:{'aria-labelledby':'profile-avatar-share-title'})});
+  if(!compact)node('h3',section,'Profile photo for friends',{id:'profile-avatar-share-title'});
   const sharedState=node('p',section,'Checking what friends see…',{class:'mut'});
   const current=node('img',section,'',{alt:'Photo your friends see',class:'profile-avatar-share-current',hidden:''});
   const preview=node('img',section,'',{alt:'Profile photo preview',class:'profile-avatar-share-preview',hidden:''});
   const tools=node('div',section,'',{class:'prow'});
   const button=(label,cls)=>{const b=node('button',tools,label,{type:'button',class:'btn sm '+cls});return b;};
-  const choose=button('Choose photo or GIF','grow');
-  const input=node('input',section,'',{type:'file',accept:'image/jpeg,image/png,image/webp,image/gif',hidden:'','aria-label':'Choose a photo or GIF to share with friends'});
+  const choose=compact?pickerButton:button('Choose photo or GIF','grow');
+  const input=compact?picker:node('input',section,'',{type:'file',accept:'image/jpeg,image/png,image/webp,image/gif',hidden:'','aria-label':'Choose a photo or GIF to share with friends'});
   const confirm=button('Share with friends','pri grow');confirm.disabled=true;
   const stop=button('Stop sharing','grow');stop.hidden=true;
   const status=node('p',section,'',{role:'status',class:'mut'});
-  let selection=null, generation=0, busy=false, shared=false;
+  let selection=null, generation=0, readGeneration=0, busy=false, shared=false;
   const setControls=()=>{
-    choose.disabled=busy;
-    confirm.disabled=busy||!selection;stop.disabled=busy;stop.hidden=!shared;
+    if(choose)choose.disabled=busy;
+    confirm.disabled=busy||!selection;confirm.hidden=compact&&!selection;stop.disabled=busy;stop.hidden=!shared;
   };
   const clearPreview=()=>{selection=null;drop(preview.getAttribute('src'));preview.removeAttribute('src');preview.hidden=true;setControls();};
   const showShared=async()=>{
-    const seq=++generation;
+    const seq=++readGeneration;
     try{
       const grant=typeof readOwn==='function'?await readOwn({signal:at}):null;
-      if(at.aborted||seq!==generation)return;
+      if(at.aborted||seq!==readGeneration)return;
       shared=(grant?.kind==='photo'||grant?.kind==='uploaded_gif')&&ref.test(grant.asset_ref||'');
       drop(current.getAttribute('src'));current.removeAttribute('src');current.hidden=true;
       sharedState.textContent=shared?'Shared with friends.':'Not shared. Friends see your initials.';
       if(shared&&typeof ownPhoto==='function'){
         const animated=grant.kind==='uploaded_gif',still=animated&&motionReduced(env);
         const blob=await ownPhoto(grant.asset_ref,{signal:at,still});
-        if(at.aborted||seq!==generation)return;
+        if(at.aborted||seq!==readGeneration)return;
         const type=animated&&!still?'image/gif':'image/jpeg',limit=still?128*1024:maxBytes;
         if(blob instanceof env.Blob&&blob.type===type&&blob.size>0&&blob.size<=limit){current.src=url(blob);current.hidden=false;}
       }
     }catch{
-      if(!at.aborted&&seq===generation)sharedState.textContent='Couldn’t check what friends see.';
+      if(!at.aborted&&seq===readGeneration)sharedState.textContent='Couldn’t check what friends see.';
     }finally{if(!at.aborted)setControls();}
   };
   const select=async source=>{
@@ -230,7 +230,7 @@ export function mountPeerAvatarShare({container,request,readOwn,ownPhoto,signal,
       if(at.aborted||seq!==generation)return;
       if(!(shown instanceof env.Blob))throw TypeError('This GIF could not be read.');
       selection=blob;preview.src=url(shown);preview.hidden=false;
-      status.textContent='Only you see this preview until you share it with friends.';
+      status.textContent=compact&&blob.type==='image/gif'?'This uploaded GIF can be shared with friends. It won’t replace your photo on this device.':'Only you see this preview until you share it with friends.';
     }catch(error){
       if(!at.aborted&&seq===generation)status.textContent=error instanceof TypeError?error.message:'This photo could not be prepared. Try another one.';
     }finally{if(!at.aborted)setControls();}
@@ -244,11 +244,21 @@ export function mountPeerAvatarShare({container,request,readOwn,ownPhoto,signal,
         :error.status===401?'Sign in again to change your shared photo.':'Couldn’t change your shared photo. Try again.';
     }finally{if(!at.aborted){busy=false;setControls();}}
   };
-  choose.addEventListener('click',()=>input.click(),{signal:at});
-  input.addEventListener('change',()=>{const f=input.files?.[0];input.value='';if(f)void select(async()=>f);},{signal:at});
-  confirm.addEventListener('click',()=>{const blob=selection;if(blob)void run(()=>session.share(blob,{confirmed:true}),'Shared with friends. Only your friends can see it.');},{signal:at});
-  stop.addEventListener('click',()=>void run(()=>session.stop({confirmed:true}),'Stopped sharing. Friends see your initials.'),{signal:at});
-  const close=()=>{life.abort();generation++;for(const u of [...urls])drop(u);section.remove();signal?.removeEventListener('abort',close);};
+  if(!compact)choose.addEventListener('click',()=>input.click(),{signal:at});
+  const accept=input?.getAttribute('accept');
+  if(compact&&input)input.accept=[accept,'image/gif'].filter(Boolean).join(',');
+  input?.addEventListener('change',event=>{
+    const f=input.files?.[0];
+    if(!compact)input.value='';
+    if(f&&!busy){
+      if(compact)event.evercraftFriendAvatarPreview=true;
+      void select(async()=>f);
+    }
+  },{signal:at,capture:compact});
+  confirm.addEventListener('click',()=>{const blob=selection;if(blob&&!busy)void run(()=>session.share(blob,{confirmed:true}),'Shared with friends. Only your friends can see it.');},{signal:at});
+  stop.addEventListener('click',()=>{if(!busy)void run(()=>session.stop({confirmed:true}),'Stopped sharing. Friends see your initials.');},{signal:at});
+  const close=()=>{life.abort();generation++;
+    if(compact&&input){if(accept===null)input.removeAttribute('accept');else input.setAttribute('accept',accept);}for(const u of [...urls])drop(u);section.remove();signal?.removeEventListener('abort',close);};
   signal?.addEventListener('abort',close,{once:true});
   setControls();void showShared();
   return {refresh:showShared,close};

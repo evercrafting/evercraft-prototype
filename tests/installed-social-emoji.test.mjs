@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import groups from '../installed-social/installed-ui/emoji-data.mjs';
-import {emojiSize} from '../installed-social/installed-ui/emoji.mjs';
+import {emojiSize} from '../installed-social/installed-ui/emoji-conversation.mjs';
 
 test('Unicode 18 catalog preserves all fully qualified sequences including mixed tones',()=>{
   const unique=new Set();
@@ -15,6 +15,8 @@ test('Unicode 18 catalog preserves all fully qualified sequences including mixed
     }
   }
   assert.equal(unique.size,3963);
+  const unqualified=new Set([...unique].map(symbol=>symbol.replaceAll('\uFE0F','')));
+  assert.equal(unqualified.size,unique.size,'queries without presentation selectors must resolve unambiguously');
   for(const v of ['❤️','🧑🏽‍🤝‍🧑🏿','👩🏾‍💻','🇨🇦','1️⃣'])assert(unique.has(v));
 });
 test('scale complete graphemes only, never mixed text or extended spam',()=>{

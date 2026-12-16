@@ -66,7 +66,7 @@ async function check(base,engine,width){
     await explore.tap();
     await destination("cards/commanders",headings.cards,1,()=>exploreDialog.getByRole("link",{name:"Commander Discovery"}).tap());
     await exploreDialog.waitFor({state:"detached"});
-    await destination("tools",headings.tools,1,()=>page.getByRole("link",{name:"Tools",exact:true}).tap());
+    await destination("tools",headings.tools,1,()=>page.getByRole("link",{name:"Forge",exact:true}).tap());
     for(const tool of ["scan","ask","stack"])await destination("tools/"+tool,".tool-workspace-"+tool,1);
     await destination("tools",headings.tools,1);
     for(let i=0;i<2;i++){

@@ -1,12 +1,14 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const {localDenyProxy}=require("./support/profile-deny-proxy.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
- const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+ const deny=await localDenyProxy(),proxy={...deny.proxy,bypass:"127.0.0.1,localhost"};
+ const browser=await(wk?webkit.launch({proxy,executablePath:process.env.WEBKIT_BIN}):chromium.launch({proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-dev-shm-usage","--renderer-process-limit=1","--js-flags=--max-old-space-size=384"]}));
  try{
-  for(const [profile,width,reduce] of wk?[["iPhone 13",320,false],["iPhone 13",390,true]]:[["Pixel 7",360,false],["Pixel 7",430,true],["Desktop Chrome",920,false]]){
+  for(const [profile,width,reduce] of (wk?[["iPhone 13",320,false],["iPhone 13",390,true]]:[["Pixel 7",320,false],["Pixel 7",430,true],["Desktop Chrome",920,false]]).filter(([,width])=>!process.env.QA_WIDTH||width===Number(process.env.QA_WIDTH))){
    const ctx=await browser.newContext({...devices[profile],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:reduce?"reduce":"no-preference"});
    await useLocalLibrary(ctx,"Deck jump QA");
    await ctx.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
@@ -28,6 +30,29 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    await current().waitFor();
    assert.equal(await current().getAttribute("data-jump"),"Commander");
    assert(await p.getByText("Jump to section",{exact:true}).isVisible());
+   const measurements=()=>bar.evaluate(node=>{
+    const rail=node.querySelector(".jump"),button=node.querySelector(".decklist-options");
+    const r=rail.getBoundingClientRect(),b=button.getBoundingClientRect();
+    return {delta:b.top+b.height/2-r.top-r.height/2,gap:b.left-r.right,width:b.width,height:b.height,scrollWidth:rail.scrollWidth,clientWidth:rail.clientWidth};
+   });
+   const geom=await measurements();
+   if(process.env.EVERCRAFT_QA_SHOTS)await bar.screenshot({path:process.env.EVERCRAFT_QA_SHOTS+"/"+(wk?"webkit":"chromium")+"-rail-"+width+".png"});
+   console.log(profile,width,JSON.stringify(geom));
+   if(process.env.EVERCRAFT_QA_BASELINE){await ctx.close();continue;}
+   assert(Math.abs(geom.delta)<=0.5,"filter optically centered on category row");
+   assert(geom.gap>=4,"scrolling rail is separate from options");
+   assert(geom.width>=44&&geom.height>=44,"preserve options touch target");
+   if(width<=430){
+    await rail.evaluate(node=>{node.style.fontSize="150%";for(const button of node.querySelectorAll("button"))button.style.fontSize="1em";node.scrollLeft=node.scrollWidth;});
+    const enlarged=await measurements();
+    assert(Math.abs(enlarged.delta)<=0.5&&enlarged.gap>=4&&enlarged.scrollWidth>enlarged.clientWidth);
+    await bar.evaluate(node=>{
+     const rail=node.querySelector(".jump"),button=node.querySelector(".decklist-options");
+     rail.style.removeProperty("font-size");for(const tab of rail.querySelectorAll("button"))tab.style.removeProperty("font-size");rail.scrollLeft=0;
+     const b=button.getBoundingClientRect();
+     if(document.elementFromPoint(b.left+4,b.top+b.height/2)?.closest("button")!==button)throw Error("category rail overlays filter");
+    });
+   }
    const initial=await current().evaluate(el=>{
     const css=getComputedStyle(el),mark=getComputedStyle(el,"::after");
     return [css.backgroundColor,css.borderTopWidth,css.borderRadius,css.height,mark.height,mark.backgroundColor];
@@ -114,5 +139,5 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    console.log(profile+" "+width+"px: unboxed 44px rail, active underline, "+(reduce?"instant reduced-motion":"smooth")+" jump, upright tracking, horizontal visibility and regrouping PASS");
    await ctx.close();
   }
- }finally{await browser.close();await host.close();}
+ }finally{await browser.close();await host.close();await deny.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

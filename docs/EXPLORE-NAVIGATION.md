@@ -1,6 +1,6 @@
 # Explore on the installed Pages shell
 
-The normal top-level dock now has Home, Decks, Explore, Tools and Cards. Explore is a same-screen navigation layer, not an app route or a second dashboard. Its two current destinations are the existing New Releases and Commander Discovery. Ordinary Cards and Commander Discovery have different selected dock states. No new backend, feed, permission, data storage, third-party artwork, sound or fake badge is part of Explore. Keep Social, Inbox, Pods and other restricted surfaces independent until verified for this entry point.
+The normal top-level dock now has Home, Decks, Explore, Forge and Cards. Explore is a same-screen navigation layer, not an app route or a second dashboard. Its two current destinations are the existing New Releases and Commander Discovery. Ordinary Cards and Commander Discovery have different selected dock states. No new backend, feed, permission, data storage, third-party artwork, sound or fake badge is part of Explore. Keep Social, Inbox, Pods and other restricted surfaces independent until verified for this entry point.
 
 ## Layout and lifecycle
 

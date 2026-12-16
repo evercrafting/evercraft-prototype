@@ -1,0 +1,41 @@
+const assert=require('node:assert/strict');
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs');
+const {localDenyProxy,stripNetworkHints}=require('./support/profile-deny-proxy.cjs');
+(async()=>{
+ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',old=process.env.BASELINE;
+ const host=await serveHomeScreen(()=>old||process.cwd(),{transform:(n,b)=>n==='/index.html'?stripNetworkHints(b.toString()):b});
+ const deny=await localDenyProxy(),proxy={...deny.proxy,bypass:'127.0.0.1,localhost'};
+ let browser;
+ try{
+ const launch=wk?{proxy,executablePath:process.env.WEBKIT_BIN}:{proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']};
+ browser=await(wk?webkit:chromium).launch(launch);
+ const context=await browser.newContext({...devices[wk?'iPhone 13':'Pixel 7'],viewport:{width:wk?390:412,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+ await useLocalLibrary(context,'Analysis compact QA');
+ await context.route(url=>url.origin!==new URL(host.base).origin,r=>r.abort());
+ const page=await context.newPage();await page.goto(host.base+'#/analysis/gisa');
+ await page.getByRole('button',{name:'Analyze deck',exact:true}).click();
+ const panel=page.locator('#bracket'); await panel.waitFor();
+ const cards=panel.locator('[data-ctx="analysis-game-changers"]');
+ await page.getByRole('button',{name:/Assessed bracket/}).click();
+ assert.match(await panel.locator('.analysis-bracket-overview').innerText(),/Bracket \d · 2 Game Changers/);
+ assert.equal(await cards.count(),2);
+ assert.equal(await cards.first().isVisible(),!!old);
+ const collapsed=(await panel.boundingBox()).height;
+ const summary=panel.getByText('Why this bracket?',{exact:true});
+ await summary.focus(); await page.keyboard.press('Space');
+ await cards.first().waitFor();
+ assert.match(await panel.innerText(),/separate assessment/);
+ assert.equal(await panel.getByRole('link',{name:'Commander Brackets Guide'}).isVisible(),true);
+ assert.match(await page.locator('#combos').innerText(),/Coverage is partial.*not proof/s);
+ assert.equal(await page.locator('#analysis-history').count(),1);
+ assert.equal(await page.getByRole('button',{name:'Give analysis feedback'}).count()>=1,true);
+ const saved=await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.ec5).decks.gisa.runs));
+ assert.equal(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+ await page.keyboard.press('Space');
+ assert.equal(await cards.first().isVisible(),!!old);
+ assert.equal(await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.ec5).decks.gisa.runs)),saved);
+ if(process.env.SHOTS) await panel.screenshot({path:process.env.SHOTS+'/'+(wk?'webkit':'chromium')+(old?'-baseline':'-compact')+'.png'});
+ console.log((wk?'WebKit':'Chromium')+' '+(old?'baseline':'candidate')+' '+collapsed+'px collapsed: count, evidence, guide, combo coverage, history and feedback preserved');
+ }finally{await browser?.close();await host.close();await deny.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});

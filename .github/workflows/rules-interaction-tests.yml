@@ -1,6 +1,13 @@
 name: Test Rules interaction checks
 
 on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to test (called by the release gate on the exact PR head)
+        type: string
+        required: false
+        default: ''
   pull_request:
     paths:
       - .github/workflows/rules-interaction-tests.yml
@@ -42,6 +49,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
