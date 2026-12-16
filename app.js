@@ -2834,7 +2834,7 @@ function syncSecretLairReminders(){
 }
 window.addEventListener("pageshow",syncSecretLairReminders);
 document.addEventListener("visibilitychange",syncSecretLairReminders);
-function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings","profileedit"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+(e.profileSave?" profile-edit-bar":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div>"+(e.profileSave?'<div id="profile-save-status" class="profile-save-status" role="status" aria-live="polite" aria-atomic="true"></div>':"")+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Tools",m.tools],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.bars],["upgrades","Upgrades",m.chart]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr)return gr;var e=document.createElement("div");return e.id="dock",e.innerHTML='<div class="ub" id="ub" hidden><div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn sm" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn sm pri" id="ubsave" aria-describedby="ubc" data-a="save" type="button">Save</button></div></div><nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),e}var ri="";function Tn(e){var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();i.innerHTML='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap"}else if(r){i.innerHTML=ac.map(function(v){
+function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings","profileedit"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Tools",m.tools],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.bars],["upgrades","Upgrades",m.chart]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr)return gr;var e=document.createElement("div");return e.id="dock",e.innerHTML='<div class="ub" id="ub" hidden><div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn sm" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn sm pri" id="ubsave" aria-describedby="ubc" data-a="save" type="button">Save</button></div></div><nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),e}var ri="";function Tn(e){var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();i.innerHTML='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap"}else if(r){i.innerHTML=ac.map(function(v){
   var current=c===v[0];
   return v[0]==="explore"?'<button type="button" class="explore-toggle'+(current?' on':'')+'" data-a="explore" aria-label="Explore" aria-haspopup="dialog" aria-expanded="'+(explorePanel?.phase==="open")+'"'+(current?' aria-current="page"':'')+'>'+exploreGlyph()+'<span>Explore</span></button>':
     '<a href="#/'+v[0]+'" class="'+(current?"on":"")+'"'+(current?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>";
@@ -4713,6 +4713,7 @@ function fitKeyboardSheet(viewport){
 }
 function Ar(){
   const viewport=window.visualViewport;
+  fitContextualSave(viewport);
   if(!viewport)return;
   const root=document.documentElement;
   const field=document.activeElement;
@@ -5800,7 +5801,7 @@ function profileMedia(profile,editable){
 function $c(){
   var profile=h.profile;
   const cameFrom={"settings-account":"account","settings-privacy":"privacy"}[M.q.from];
-  return ae({back:cameFrom?"#/settings/"+cameFrom:"#/profile",backLabel:cameFrom?"Settings":"Profile",title:"Edit Profile",profileSave:true,right:'<button type="button" class="btn ec-action ec-profile-save" data-a="pfsave" disabled>Save</button>'})+
+  return ae({back:cameFrom?"#/settings/"+cameFrom:"#/profile",backLabel:cameFrom?"Settings":"Profile",title:"Edit Profile"})+
     '<main class="screen profile-editor"><section class="sec"><div id="profile-media" class="profile-edit-preview">'+profileMedia(profile,true)+'</div>'+
     '<input type="file" id="avup" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" aria-label="Choose profile photo" hidden>'+
     '<input type="file" id="bannerup" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" aria-label="Choose profile banner" hidden>'+
@@ -5814,7 +5815,21 @@ function $c(){
     '<label class="fld profile-bio-field"><span>Bio <small class="mut" id="biocnt">'+(profile.bio||"").length+'/280</small></span>'+
     '<textarea id="pfbio" class="ptext" rows="2" maxlength="280" placeholder="What do you like to build?">'+String.fromCharCode(10)+o(profile.bio||"")+'</textarea></label>'+
     '<section class="profile-social-fields" data-evercraft-profile-account aria-label="Privacy" hidden></section>'+
-    '</section>'+'</main>';
+    '</section>'+'</main>'+contextualSaveControls("pfsave","profile-save-status");
+}
+function contextualSaveControls(action,statusId){
+  return '<div class="ec-context-save" data-context-save>'+
+    '<div class="ec-context-save-bar" inert><span class="ec-context-save-copy">Unsaved changes</span>'+
+    '<button type="button" class="btn ec-action ec-context-save-button" data-a="'+o(action)+'" disabled>Save changes</button></div>'+
+    '<div id="'+o(statusId)+'" class="ec-context-save-status" role="status" aria-live="polite" aria-atomic="true"></div></div>';
+}
+function fitContextualSave(viewport){
+  const surface=Bt.querySelector(":scope > [data-context-save]");
+  if(!surface)return;
+  const bottom=viewport&&Math.abs(viewport.scale-1)<.01
+    ?Math.max(0,Math.round(document.documentElement.clientHeight-viewport.offsetTop-viewport.height)):0;
+  const value=bottom+"px";
+  if(surface.style.getPropertyValue("--context-viewport-bottom")!==value)surface.style.setProperty("--context-viewport-bottom",value);
 }
 function syncProfileSaveControl(){
   if(M.base!=="profileedit")return;
@@ -5826,13 +5841,17 @@ function syncProfileSaveControl(){
   const dirty=profileEditorChanges();
   if(dirty&&!dn?.saving&&dn?.savedUntil)clearProfileSaveSuccess(dn);
   const saving=Boolean(dn?.saving);
-  const saved=!saving&&!dirty&&dn?.savedUntil>Date.now();
+  const bar=button.closest(".ec-context-save-bar");
+  const open=saving||dirty;
+  bar.toggleAttribute("data-open",open);
+  bar.inert=!open;
+  if(!open&&document.getElementById("profile-save-status")?.dataset.tone==="error")setProfileSaveStatus("");
   button.disabled=!ready||!dn||saving||dn.pending.size>0||!dirty;
   button.setAttribute("aria-busy",String(saving));
-  const state=saving?"saving":saved?"saved":button.disabled?"idle":"ready";
+  const state=saving?"saving":button.disabled?"idle":"ready";
   if(button.dataset.saveState!==state){
     button.dataset.saveState=state;
-    button.textContent=saving?"Saving…":saved?"✓ Saved":"Save";
+    button.textContent=saving?"Saving…":"Save changes";
   }
 }
 function setProfileSaveStatus(text,tone){
@@ -6083,6 +6102,8 @@ function settingsDetail(id){
   if(id==="privacy")return settingsGroup("Your profile",
     row("Edit privacy &amp; sharing","Manage visibility and friend requests, and review available photo-sharing controls","#/profile/edit?from=settings-privacy",false,"privacy")+
     row("Privacy policy","Learn how EverCraft handles data","privacy.html",false,"book"))+
+    '<details class="settings-note"><summary>How profile privacy works</summary>'+
+    '<p>With Private profile on, only friends can view your profile and it won’t appear in Find People. Turn off Allow friend requests if you don’t want new friend requests. Save changes in Edit Profile to apply either choice.</p></details>'+
     '<p class="settings-note">Decks saved here are local to this installation. A deck shared through a link has its own access controls.</p>';
   if(id==="notifications")return settingsGroup("Inbox &amp; reminders",
     row("Notification Inbox","See release reminders and recent alerts","open-inbox",true,"notifications")+

@@ -80,34 +80,38 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
    const privacy=p=>p.getByRole('switch',{name:'Private profile',exact:true});
    const requests=p=>p.getByRole('switch',{name:'Allow friend requests',exact:true});
    const open=async p=>{
-     if(!p.url().endsWith('#/profile/edit'))await p.getByRole('link',{name:'Edit Profile'}).tap();
+     if(!p.url().endsWith('#/profile/edit'))await p.getByRole('link',{name:'Edit Profile'}).click();
      await privacy(p).waitFor();
    };
    const apply=async(p,privateValue,requestValue)=>{
+     // This protocol test exercises real controls with Click. The separate
+     // mobile rendering regression exercises touch input and viewport geometry.
      if(await privacy(p).isChecked()!==privateValue){
-       await privacy(p).tap();
+       await privacy(p).click();
        if(!privateValue){
          const confirm=p.getByRole('dialog',{name:'Make your profile discoverable?'});
          await confirm.waitFor();
          const notice=p.getByRole('region',{name:'EverCraft address',exact:true,includeHidden:true});
          await notice.waitFor({state:'attached'});
          assert.equal(await notice.isVisible(),false,'address notice must not cover a Profile confirmation');
-         await confirm.getByRole('button',{name:'Continue',exact:true}).tap();
-         await notice.waitFor({state:'visible'});
+         await confirm.getByRole('button',{name:'Continue',exact:true}).click();
+         // A dirty contextual Save bar owns this bottom area until editing ends.
+         assert.equal(await notice.isVisible(),false);
        }
      }
-     if(await requests(p).isChecked()!==requestValue)await requests(p).tap();
-     await p.locator('header').getByRole('button',{name:'Save',exact:true}).tap();
+     if(await requests(p).isChecked()!==requestValue)await requests(p).click();
+     await p.getByRole('button',{name:'Save changes',exact:true}).click();
    };
    try{
      const p=saved.page;
      await open(p);
-     const save=p.locator('header [data-a="pfsave"]');
+     const save=p.locator('[data-a="pfsave"]');
      const success=async page=>{
        await page.locator('#profile-save-status[data-tone=success]').getByText('All changes saved.').waitFor();
        assert.match(page.url(),/#\/profile\/edit$/);
      };
      assert.equal(await save.isDisabled(),true);
+     assert.equal(await save.isVisible(),false);
      await p.getByRole('region',{name:'EverCraft address',exact:true}).waitFor();
      // The first save has a controlled server delay to prove no early success,
      // repeated clicks cannot write twice, and a saved confirmation expires in place.
@@ -115,7 +119,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
      let release;
      pause=new Promise(resolve=>release=resolve);
      try{
-       await save.tap();
+       await save.click();
        await save.getByText('Saving…').waitFor();
        assert.equal(await save.isDisabled(),true);
        assert.equal(await p.locator('#profile-save-status').textContent(),'');
@@ -123,12 +127,14 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
        assert.equal(writes.length,0);
      }finally{release();pause=null}
      await success(p);
-     assert.equal(await save.textContent(),'✓ Saved');
+     assert.equal(await save.textContent(),'Save changes');
+     await save.waitFor({state:'hidden'});
      assert.equal(writes.length,1);
      assert.equal(await requests(p).isChecked(),false);
-     await save.getByText('Save',{exact:true}).waitFor({timeout:4500});
+     await p.locator('#profile-save-status[data-tone=success]').waitFor({state:'detached',timeout:4500});
      assert.equal(await p.locator('#profile-save-status').textContent(),'');
      assert.equal(await save.isDisabled(),true);
+     await p.getByRole('region',{name:'EverCraft address',exact:true}).waitFor({state:'visible'});
      for(const row of [[false,false],[true,true],[false,true]]){
        await apply(p,...row);
        await success(p);
@@ -140,7 +146,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
      temporarilyFail=true;
      await requests(p).uncheck();
      assert.equal(await save.isEnabled(),true);
-     await save.tap();
+     await save.click();
      await p.getByText('We couldn’t confirm your account settings. Your edits are still here.',{exact:false}).waitFor();
      assert.equal(await requests(p).isChecked(),false);
      assert.equal(profile.accepts_requests,true);
@@ -148,12 +154,12 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
      assert.equal(await save.isEnabled(),true);
      // Another signed-in device changed the untouched privacy switch while this editor was open.
      profile.discoverable=false;
-     await save.tap();
+     await save.click();
      await success(p);
      assert.deepEqual([profile.discoverable,profile.accepts_requests],[false,false]);
      assert.deepEqual([await privacy(p).isChecked(),await requests(p).isChecked()],[false,false],'the in-place editor keeps the unchanged draft choice');
      assert.equal(await save.isDisabled(),true);
-     await p.getByRole('link',{name:'Profile',exact:true}).tap();
+     await p.getByRole('link',{name:'Profile',exact:true}).click();
      await open(p);
      assert.deepEqual([await privacy(p).isChecked(),await requests(p).isChecked()],[true,false],'a new editor reflects the other session');
      await apply(p,false,true);
@@ -167,7 +173,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
      assert.deepEqual([await privacy(p).isChecked(),await requests(p).isChecked()],[true,false]);
      assert.equal(await save.isEnabled(),true);
      omitPrivacy=false;
-     await save.tap();
+     await save.click();
      await success(p);
      assert.deepEqual([profile.discoverable,profile.accepts_requests],[false,false]);
      await apply(p,false,true);
