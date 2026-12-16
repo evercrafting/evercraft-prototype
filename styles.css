@@ -4312,8 +4312,14 @@ html[data-ec-fg-mode="D"] [data-ec-fg-backface]{backface-visibility:visible!impo
 :is(.analysis-screen,.deck-overview) .analysis-card-gallery button>span{overflow-wrap:anywhere}
 :is(.analysis-screen,.deck-overview) .analysis-card-gallery img,:is(.analysis-screen,.deck-overview) .analysis-card-gallery .cardimg{width:100%;height:auto;aspect-ratio:5/7;object-fit:contain}
 :is(.analysis-screen,.deck-overview) .analysis-card-gallery.directory-list button{grid-template-columns:54px 1fr auto;align-items:center;min-block-size:var(--ec-control-touch,44px);padding-block:6px;border-bottom:1px solid var(--ec-glass-edge)}
-.analysis-screen .analysis-synergy-pair .analysis-card-gallery{grid-template-columns:minmax(0,1fr)}
-.analysis-screen .analysis-synergy-pair{max-inline-size:280px;gap:12px}
+.analysis-screen .analysis-synergy-pair .analysis-card-gallery{display:block}
+.analysis-screen .analysis-synergy-pair .analysis-card-gallery>li{inline-size:100%}
+.analysis-screen .analysis-synergy-pair{--synergy-gap:clamp(6px,2vw,12px);--synergy-plus:1.25rem;container-type:inline-size;grid-template-columns:minmax(0,1fr) var(--synergy-plus) minmax(0,1fr);max-inline-size:360px;margin-inline:auto;gap:var(--synergy-gap);align-items:start}
+.analysis-screen .analysis-synergy-pair .analysis-synergy-plus{align-self:start;display:grid;place-items:center;block-size:var(--synergy-plus);margin-block-start:calc((100cqi - var(--synergy-plus) - 2 * var(--synergy-gap)) * .35 - var(--synergy-plus) / 2);color:var(--muted);font-size:1.15rem;line-height:1}
+.analysis-screen .analysis-synergy-pair .analysis-card-gallery button{font-size:.875rem;min-block-size:44px}
+.analysis-screen .analysis-synergy-pair .analysis-card-gallery button>span{overflow-wrap:break-word}
+.analysis-screen .analysis-synergy .analysis-synergy-reason{margin-block:10px 0}
+.analysis-screen .analysis-synergy .analysis-synergy-reason strong{font-weight:600;color:var(--text)}
 .analysis-screen .analysis-synergy-list article+article{padding-top:14px;border-top:1px solid var(--ec-glass-edge)}
 .analysis-bracket-overview p{margin:0 0 10px}
 .analysis-combo-inline{margin-top:12px;padding-top:10px;border-top:1px solid var(--ec-glass-edge)}

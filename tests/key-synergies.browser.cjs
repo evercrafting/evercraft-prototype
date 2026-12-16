@@ -1,0 +1,54 @@
+const assert=require('node:assert/strict');
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs');
+const {localDenyProxy,stripNetworkHints}=require('./support/profile-deny-proxy.cjs');
+(async()=>{
+ const solRing=require('./fixtures/viewer-printings.json').find(card=>card.set==='fic');
+ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
+ const host=await serveHomeScreen(()=>process.cwd(),{transform:(n,b)=>n==='/index.html'?stripNetworkHints(b.toString()):b});
+ const deny=await localDenyProxy(),proxy={...deny.proxy,bypass:'127.0.0.1,localhost'};
+ let browser;
+ try {
+  browser=await(wk?webkit.launch({proxy,executablePath:process.env.WEBKIT_BIN}):chromium.launch({proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage','--renderer-process-limit=1']}));
+  const ctx=await browser.newContext({...((Number(process.env.QA_WIDTH)||0)>=900?{}:devices[wk?'iPhone 13':'Pixel 7']),viewport:{width:Number(process.env.QA_WIDTH)||(wk?390:412),height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+  await useLocalLibrary(ctx,'Analysis history QA');
+  await ctx.route(url=>url.origin!==new URL(host.base).origin,r=>{const u=new URL(r.request().url());if(u.hostname==='cards.scryfall.io'&&u.pathname.includes(solRing.id))return r.fulfill({path:process.cwd()+'/img/sol-ring.webp',contentType:'image/webp'});return r.abort();});
+  const page=await ctx.newPage();page.setDefaultTimeout(15000);
+  await page.goto(host.base+'#/analysis/gandalf');
+  await page.evaluate(card=>{
+    const state=JSON.parse(localStorage.ec5);
+    state.decks.gandalf.pr['sol-ring']={id:card.id,set:card.set,set_name:card.set_name,cn:card.collector_number,finish:'foil',normal:card.image_uris.normal,large:card.image_uris.large,tcg:card.tcgplayer_id};
+    localStorage.ec5=JSON.stringify(state);
+  },solRing);
+  await page.reload();
+  await page.getByRole('button',{name:'Analyze deck',exact:true}).click();
+  await page.locator('#analysis-history').waitFor();
+  const pair=page.locator('#analysis-synergies article').filter({hasText:'Keep artifact mana open'});
+  await pair.scrollIntoViewIfNeeded();
+  assert.match(await pair.innerText(),/Gandalf lets you cast artifact spells/);
+  const buttons=pair.locator('.analysis-card-gallery button');
+  assert.deepEqual(await buttons.evaluateAll(nodes=>nodes.map(el=>el.dataset.card)),['gandalf-the-white','sol-ring']);
+  const geometry=await buttons.evaluateAll(nodes=>nodes.map(el=>{const img=el.querySelector('img,.cardimg'),r=img.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}));
+  assert(geometry[0][0]<geometry[1][0]);
+  assert.equal(geometry[0][1],geometry[1][1]);
+  assert(Math.abs(geometry[0][2]-geometry[1][2])<1 && geometry[0][2]>85);
+  assert(Math.abs(geometry[0][2]/geometry[0][3]-5/7)<.03);
+  const plus=pair.locator('.analysis-synergy-plus');
+  assert.equal(await plus.innerText(),'+');
+  const y=await plus.evaluate(el=>{const r=el.getBoundingClientRect();return r.y+r.height/2;});
+  const offsets=geometry.map(([,top,,height])=>y-(top+height/2));
+  assert(offsets.every(x=>Math.abs(x)<2),'plus must center on both artwork boxes: '+offsets);
+  console.log('artwork center offsets',offsets);
+  if(process.env.SHOTS)await pair.screenshot({path:process.env.SHOTS+'/'+(wk?'webkit':'chromium')+'-'+(process.env.QA_WIDTH||'mobile')+'.png'});
+  assert.equal(await pair.getByText('Conditional pairing.',{exact:true}).count(),0);
+  const conditional=page.locator('#analysis-synergies article').filter({hasText:'Conditional pairing.'});
+  assert(await conditional.count()>0);
+  await buttons.nth(1).focus();await page.keyboard.press('Enter');
+  await page.getByRole('dialog',{name:'Card viewer'}).waitFor();
+  assert.match(await page.locator('#vprint').innerText(),/Final Fantasy Commander · #359 · Foil/i);
+  await page.waitForFunction(id=>document.querySelector('.viewer .slot:not(.side) .hi')?.currentSrc.includes(id),solRing.id);
+  const previous=page.getByRole('button',{name:'Previous card'});
+  await previous.click();await page.waitForURL('**/c/gandalf-the-white');
+  console.log((wk?'WebKit':'Chromium')+' real Analysis synergy pair PASS',geometry);
+ }finally{await browser?.close();await host.close();await deny.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
