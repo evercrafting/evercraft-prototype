@@ -1,3 +1,7 @@
+## Keep keyboard focus on selected New Releases tabs
+
+Keyboard Arrow/Home/End and Space activate through the existing tab handlers and keep focus on the selected tab after the synchronous route redraw. Native hash and inline-search transitions keep their existing navigation behavior. Only keyboard selection reveals the chosen segment horizontally as needed; this does not change page scrolling, touch navigation, or styles.
+
 ## Keep browse tabs centered at larger reading sizes
 
 Card Directory, Commander browse categories, and New Releases share a minimum 44px, wrapping option rule. At expanded text sizes, the row scrolls horizontally only when needed to keep words intact. New Releases no longer caps the touch target height when labels need another line. No tab, data, or keyboard behavior changes. Directory focus is retained on ArrowRight; existing New Releases ArrowRight selects the destination but loses tab focus, tracked separately from this presentation change.
