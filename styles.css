@@ -4097,9 +4097,10 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
   overflow:auto;
   overscroll-behavior-y:contain;
   padding:0 12px calc(var(--sab) + 16px) var(--drawer-pad-left);
-  scrollbar-width:none;
 }
-.drawer>.dr-scroll::-webkit-scrollbar{display:none}
+/* The drawer and Social group history use the same native indicator as the
+   main Decklist pane. The native scroller owns momentum, sizing and fade. */
+#staging-friends .social-group-pane .social-group-log{scrollbar-width:auto}
 .drawer>.dr-scroll>:is(.dr-acct,.dr-nav){flex:none}
 body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}
 
