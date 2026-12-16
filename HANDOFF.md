@@ -1,3 +1,7 @@
+## Open the featured expansion from Home artwork and title
+
+The Home upcoming expansion hero and heading open the matching Card Previews expansion via the existing release ID. The title is the keyboard link; the art shares the destination for touch. Preserve the separate Remind me toggle, art credit, and individual precon link. No feed, reminder, notification or Secret Lair changes.
+
 ## Keep the dock Home destination canonical
 
 Opening an account deep link can render Home under the modal without reaching the Home URL. The dock no longer remembers that fallback URL as Home or reopens its overlay on a later tap. Genuine Home still restores its saved scroll when returning from another tab and scrolls to the top on reselect. Account links, native Back, editor guard, existing overlays and dock layout remain unchanged.
