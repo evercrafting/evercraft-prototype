@@ -36,13 +36,13 @@ jobs:
         with:
           node-version: '22'
       - name: Install Playwright package
-        run: npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.56.1
+        run: npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.65.1
       - name: Cache Playwright browsers
         id: pw-cache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: pw-browsers-1.56.1-${{ runner.os }}-chromium-webkit
+          key: pw-browsers-1.65.1-${{ runner.os }}-chromium-webkit
       - name: Install Playwright browsers (Chromium + WebKit)
         run: cd "$RUNNER_TEMP/pw" && npx playwright install --with-deps chromium webkit
       - name: Synthetic smoke and visual pass
