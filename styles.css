@@ -4592,8 +4592,10 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   block-size:2.68em;overflow:hidden;line-height:1.32;overflow-wrap:anywhere;
 }
 .viewer .v-info.card-detail-panel .card-panel-market{
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  align-items:center;block-size:max(66px,4.25rem);box-sizing:border-box;margin-block:0;
+  /* Keep the 44px cart and quantity controls clear of multi-line price
+     provenance, including at enlarged text sizes. */
+  display:grid;grid-template-columns:minmax(116px,.8fr) minmax(0,1.2fr);
+  align-items:center;block-size:max(66px,calc(6.5rem - 30px));box-sizing:border-box;margin-block:0;
 }
 .viewer .card-panel-market .prc{
   inline-size:100%;align-items:center;margin-inline-start:0;justify-items:end;
@@ -4601,6 +4603,7 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .viewer .card-panel-market .prc-r{max-inline-size:100%;gap:4px}
 .viewer .card-panel-market .prc-r a{flex:none}
 .viewer .card-panel-market #vprice{font-size:clamp(.92rem,5vw,1.45rem);overflow-wrap:anywhere;text-wrap:wrap}
+.viewer .card-panel-market .card-panel-price-status{overflow-wrap:normal}
 .viewer .card-panel-market #vprice.unav{font-size:.8125rem}
 .viewer .card-panel-market .prc>small{
   max-inline-size:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;

@@ -1,3 +1,7 @@
+## Keep price details clear of Change printing
+
+The shared full-card price row now keeps its source and estimate clear of Change printing at enlarged text sizes. The full source and selected finish remain available to accessibility tools, and the existing printing control remains reachable. Pricing, artwork, card proportions, saved choices, viewer gestures and the shared shell structure are unchanged.
+
 ## Compact the Analysis bracket summary
 
 Keep current bracket and Game Changer count visible; put the Game Changer card list in the existing bracket detail alongside evidence and the guide. Combo warnings, coverage, score, prior results, feedback and saved analysis are unchanged.
