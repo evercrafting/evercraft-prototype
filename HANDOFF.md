@@ -1,3 +1,7 @@
+## Use the approved Lucide icons in navigation and guides
+
+Home uses Castle; Commander Brackets Guide uses Chart No Axes Column Increasing; EverCraft Score Guide uses Gauge. The drawer and Settings guide links share the same glyphs. This is icon-only: no CSS, label, layout, destination or account behavior changes. The candidate follows the last production legal footer update. See the existing #525 acceptance and rollout record.
+
 ## Separate the legal notice into readable groups
 
 Presentation-only follow-up to the shared footer on #531. Group the unchanged fan-policy and non-endorsement wording, Wizards materials ownership and copyright, and Scryfall credit and non-endorsement for natural wrapping. Match the duplicate passages in the local Legal & Credits section; preserve its remaining policy and contextual copy, all destinations, the shared footer’s brand/copyright/divider and existing surface exclusions. The shared external service policy pages are unchanged.
