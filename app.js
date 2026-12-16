@@ -5810,12 +5810,12 @@ function $c(){
        '<label><span>Zoom</span><input id="pf-crop-zoom" type="range" min="1" max="2.5" step=".01"></label>'+
        '<div class="prow"><button class="btn sm grow" data-a="pfcropreset">Reset crop</button><button class="btn pri sm grow" data-a="pfcropdone">Done</button></div>'+
     '</div>'+
-    '<section class="profile-edit-group" aria-labelledby="profile-identity-heading"><h2 id="profile-identity-heading">Identity</h2><label class="fld"><span>Display name <small class="mut">optional</small></span><input id="pfname" type="text" maxlength="80" value="'+o(ni())+'"></label>'+
+    '<div class="profile-edit-group"><label class="fld"><span>Display name <small class="mut">optional</small></span><input id="pfname" type="text" maxlength="80" value="'+o(ni())+'"></label>'+
     '<div class="profile-username-field" data-evercraft-profile-username hidden></div>'+
     '<label class="fld profile-bio-field"><span>Bio <small class="mut" id="biocnt">'+(profile.bio||"").length+'/280</small></span>'+
     '<textarea id="pfbio" class="ptext" rows="2" maxlength="280" placeholder="What do you like to build?">'+String.fromCharCode(10)+o(profile.bio||"")+'</textarea></label>'+
     '<section class="profile-social-fields" data-evercraft-profile-account aria-label="Privacy" hidden></section>'+
-    '</section>'+'</main>'+contextualSaveControls("pfsave","profile-save-status");
+    '</div></section></main>'+contextualSaveControls("pfsave","profile-save-status");
 }
 function contextualSaveControls(action,statusId){
   return '<div class="ec-context-save" data-context-save>'+

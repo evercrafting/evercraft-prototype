@@ -1,3 +1,7 @@
+## Tighten Edit Profile hierarchy
+
+Remove the redundant Identity heading, reserve 22px after the avatar area, and use a 21px semibold Privacy heading. Preserve the existing labels, username limits, artwork, sharing and manual Save behavior.
+
 ## Float manual Profile saves beside the viewport bottom
 
 The stationary Edit Profile header owns only Back, title, and Menu. Manual edits from Profile and its Settings links reveal one shared Save bar; verified changes dismiss it and announce one nonblocking bottom success message, while recoverable failure retains the draft. The existing keyboard viewport scheduler moves the fixed control above the keyboard without taking scroll ownership. The layout reserves clearance before edits, and normal autosaves and backend behavior remain unchanged.

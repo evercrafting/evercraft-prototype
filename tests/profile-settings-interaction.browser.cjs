@@ -41,6 +41,18 @@ const wk=process.argv[2]==="webkit";
     const requests=page.getByRole("switch",{name:"Allow friend requests",exact:true});
     const save=page.locator("[data-a=pfsave]");
     await privateSwitch.waitFor();
+    assert.equal(await page.getByRole("heading",{name:"Identity",exact:true}).count(),0);
+    assert.equal(await page.getByText("You can change your username twice every 7 days.",{exact:true}).count(),1);
+    for(const label of [/^Display name/,"Username",/^Bio/])assert.equal(await page.getByRole("textbox",{name:label}).count(),1);
+    const hierarchy=await page.locator("main.profile-editor").evaluate(editor=>{
+      const portrait=editor.querySelector(".profile-portrait").getBoundingClientRect();
+      const field=editor.querySelector("#pfname").closest("label").getBoundingClientRect();
+      const privacy=getComputedStyle(editor.querySelector(".profile-privacy-heading"));
+      return {gap:field.top-portrait.bottom,privacySize:parseFloat(privacy.fontSize),privacyWeight:parseInt(privacy.fontWeight,10)};
+    });
+    assert(hierarchy.gap>=20&&hierarchy.gap<=24,JSON.stringify(hierarchy));
+    assert(hierarchy.privacySize>=20&&hierarchy.privacySize<=22,JSON.stringify(hierarchy));
+    assert.equal(hierarchy.privacyWeight,600);
     assert(!await save.isVisible());assert(await save.isDisabled());
     assert.equal(await page.locator("header [data-a=pfsave]").count(),0);
     const styles=()=>privateSwitch.evaluate(input=>{
