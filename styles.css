@@ -4724,7 +4724,9 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 :is(.evercraft-footer,.evercraft-page-notices) a{color:var(--text,#f3efe7);text-decoration:underline;text-underline-offset:.19em}
 :is(.evercraft-footer,.evercraft-page-notices) a:focus-visible{outline:2px solid #e8e2d7;outline-offset:3px}
 .evercraft-footer .evercraft-footer-copyright{margin:0;font-size:.75rem}
-.evercraft-page-notices p{margin-block:4px 0}
+.evercraft-page-notices,.evercraft-legal-groups{display:grid;gap:.5rem}
+.screen > .evercraft-page-notices{line-height:1.5;text-align:left}
+.evercraft-page-notices p{margin:0}
 .scanner-source{margin:8px 0 0}
 /* One fixed scrim for the two deck actions. Smoke stays in the material layer;
    the header, handles and text never sit inside a foreground filter. */
