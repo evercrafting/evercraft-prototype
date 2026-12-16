@@ -108,7 +108,7 @@ function realArt(url){
     }
     await shot(route.replace("/", "-"));
   }
-  await check("Tools","tools",true);
+  await check("Forge","tools",true);
   await go("settings"); await p.waitForFunction(()=>!document.querySelector(".primary-header-frost"),undefined,{polling:32});
   await go("home"); await p.getByRole("heading",{name:"Home",exact:true}).waitFor();
   assert.deepEqual(await saved(),before);

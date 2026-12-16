@@ -1,3 +1,7 @@
+## Forge identity
+
+Rename the Tools-facing labels to Forge and use the approved asymmetric anvil. Preserve the five tabs, legacy Tools routes, utilities and Dwarven Citadel art. No Collections or service change.
+
 ## Align the Decklist options button with the category rail
 
 The existing dedicated 44px options column now aligns with the scrolling category row instead of the label row. The rail keeps its 5px gap, sticky behavior, section jumps, grouping and reduced-motion handling. Browser regression covers the horizontal overflow and enlarged label case.

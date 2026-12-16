@@ -4784,6 +4784,8 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .dr-nav :is(a,button)>.ec-icon:first-child,
 :is(.deck-create,.pin-tag,.printbtn,.chip,.tools-tile-icon,.explore-destination-icon)>.ec-icon,
 #dock .ec-icon{stroke-width:var(--ec-icon-stroke)}
+/* The approved Forge silhouette keeps its original 64-unit canvas. */
+#dock .ec-icon.ec-icon-forge,.dr-nav :is(a,button)>.ec-icon.ec-icon-forge{stroke-width:4.5}
 :is(.directory-layout button,.directory-filter-button,.settings-row,.notify-bell,.deck-scan-trigger,.tools-tile-icon)>.ec-icon{
   width:var(--ec-icon-secondary);height:var(--ec-icon-secondary)
 }
