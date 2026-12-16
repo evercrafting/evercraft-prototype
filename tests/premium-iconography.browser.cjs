@@ -1,6 +1,7 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const {localDenyProxy,stripNetworkHints}=require("./support/profile-deny-proxy.cjs");
 const engine=process.env.EVERCRAFT_QA_ENGINE||process.env.ENGINE||"chromium";
 const profiles=engine==="webkit"?[[320,660],[390,844],[1024,850]]:[[320,660],[412,915],[1280,900]];
 const shapes=locator=>locator.evaluate(e=>e.innerHTML);
@@ -10,8 +11,9 @@ const brackets=["M5 21v-6","M12 21V9","M19 21V3"];
 const gauge=["m12 14 4-4","M3.34 19a10 10 0 1 1 17.32 0"];
 
 (async()=>{
-  const host=await serveHomeScreen(()=>process.cwd());
-  const browser=await (engine==="webkit"?webkit.launch():chromium.launch({
+  const host=await serveHomeScreen(()=>process.cwd(),{transform:(n,b)=>n==="/index.html"?stripNetworkHints(b.toString()):b});
+  const deny=await localDenyProxy(),proxy={...deny.proxy,bypass:"127.0.0.1,localhost"};
+  const browser=await (engine==="webkit"?webkit.launch({proxy,executablePath:process.env.WEBKIT_BIN}):chromium.launch({proxy,
     executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"],ignoreDefaultArgs:["--disable-dev-shm-usage"]
   }));
   try{

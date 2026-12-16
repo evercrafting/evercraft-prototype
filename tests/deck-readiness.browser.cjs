@@ -57,7 +57,7 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
    assert(Number(await edit.evaluate(el=>el.getBoundingClientRect().height))>=44);
    await ready.getByText("Commander rules & details",{exact:true}).click();
    await ready.getByText(/exactly 100 cards, including the commander/).waitFor();
-   const credits=page.locator(".evercraft-footer");
+   const credits=page.locator(".evercraft-page-notices");
    await credits.getByRole("link",{name:"Scryfall",exact:true}).waitFor();
    await credits.getByRole("link",{name:"Fan Content Policy",exact:true}).waitFor();
    if(process.env.EVERCRAFT_READINESS_SHOTS)await page.screenshot({path:process.env.EVERCRAFT_READINESS_SHOTS+"/"+(wk?"webkit":"chromium")+"-"+area+".png",fullPage:true});
