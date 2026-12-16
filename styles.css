@@ -2207,6 +2207,7 @@ body .toast.ec-notice,.ec-notice {
   touch-action:pan-x; animation:notice-appear .23s cubic-bezier(.2,.72,.23,1) both;
 }
 body.has-dock .toast.ec-notice:not(.hi) { bottom:calc(var(--dockh,72px) + 14px) }
+body.has-dock > #ec-move-notice { --move-notice-bottom:calc(var(--dockh,80px) + 12px + var(--sab,0px)) }
 body .toast.ec-notice.hi.inv { top:calc(max(var(--sat,0px),env(safe-area-inset-top,0px)) + 54px); bottom:auto }
 body .toast.ec-notice.ec-notice-controls { padding-block:5px; padding-inline-end:5px }
 body .toast.ec-notice.ec-notice-important { border-color:#e9c68450 }
