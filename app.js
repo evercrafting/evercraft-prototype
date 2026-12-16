@@ -11835,13 +11835,41 @@ function validSharedReleaseFeed(feed){
     new Set(feed.prints.map(row=>row[8])).size===feed.prints.length;
 }
 const sharedPrintingsCache="ec5-shared-printings-v1";
-let sharedReleaseRetry,sharedReleaseRetryAttempt=0,sharedReleaseStale=false;
+let sharedReleaseRetry,sharedReleaseRetryAttempt=0,sharedReleaseStale=false,sharedReleaseRestore;
+// An isolated public-feed record; no deck record or account data.
+function sharedPrintingsRecord(payload){
+  return new Promise(resolve=>{
+    let finished=false;
+    const finish=value=>{if(finished)return;finished=true;clearTimeout(timer);resolve(value)};
+    const timer=setTimeout(()=>finish(null),1000);
+    try{
+      const open=indexedDB.open(sharedPrintingsCache,1);
+      open.onupgradeneeded=()=>open.result.createObjectStore("snapshots");
+      open.onerror=open.onblocked=()=>finish(null);
+      open.onsuccess=()=>{
+        const db=open.result;
+        if(finished){db.close();return;}
+        let tx;
+        try{
+          tx=db.transaction("snapshots",payload===undefined?"readonly":"readwrite");
+          const store=tx.objectStore("snapshots");
+          const req=payload===undefined?store.get("latest"):store.put(payload,"latest");
+          tx.oncomplete=()=>{db.close();finish(payload===undefined?req.result??null:true)};
+          tx.onabort=tx.onerror=()=>{db.close();finish(null)};
+        }catch{db.close();finish(null);}
+      };
+    }catch{finish(null);}
+  });
+}
 async function restoreSharedPrintings(){
   try{
-    const cache=await caches.open(sharedPrintingsCache);
-    const cached=await cache.match(sharedCardData+"releases.json");
-    if(!cached)return;
-    const feed=await cached.json();
+    let feed=await sharedPrintingsRecord();
+    if(!feed){
+      const cache=await caches.open(sharedPrintingsCache);
+      const cached=await cache.match(sharedCardData+"releases.json");
+      if(!cached)return;
+      feed=await cached.json();
+    }
     if(!sharedReleaseFeed&&validSharedReleaseFeed(feed)&&feed.printingCoverageDays===releaseWindows.printings&&
        recentlyReleased(feed.asOf,releaseWindows.printings)){
       sharedReleaseFeed=feed;sharedReleaseSignature=JSON.stringify([feed.previews,feed.prints]);
@@ -11854,8 +11882,8 @@ function storeSharedPrintings(feed){
   if(feed.printingCoverageDays!==releaseWindows.printings)return;
   const payload=JSON.stringify(feed);
   if(payload.length>1024*1024)return;
-  void Promise.resolve().then(()=>caches.open(sharedPrintingsCache)).then(cache=>
-    cache.put(sharedCardData+"releases.json",new Response(payload,{headers:{"Content-Type":"application/json"}}))).catch(()=>{});
+  void sharedPrintingsRecord(feed).then(saved=>saved||caches.open(sharedPrintingsCache).then(cache=>
+    cache.put(sharedCardData+"releases.json",new Response(payload,{headers:{"Content-Type":"application/json"}})))).catch(()=>{});
 }
 function retrySharedPrintings(){
   const delay=[20000,90000][sharedReleaseRetryAttempt];
@@ -11922,6 +11950,9 @@ async function readSharedReleases(checkBundled,onlyBundled=false){
       checkBundled?fetchCurrentJson(bundledReleaseUrl,controller.signal):null,
       onlyBundled?null:fetchCurrentJson(officialProductUrl,controller.signal)
     ]);
+    // Compare any incoming feed with the persisted snapshot before adopting it.
+    // The network and local restore still start in parallel.
+    await sharedReleaseRestore;
     let changed=saveOfficialProducts(products.value);
     const next=live.value;
     const current=validSharedReleaseFeed(next)&&recentlyReleased(next.asOf,2);
@@ -11969,8 +12000,8 @@ function Xr(){
     bundledReleaseFeed=validBundledReleases(feed)&&!feed.error?feed:{error:1,previews:[],precons:[],sl:[],prints:[],fitsG:[],printsG:[]};
     if(!bundledReleaseFeed.error)lastBundledReleaseCheck=Date.now();
     try{saveOfficialProducts(JSON.parse(localStorage.getItem(officialProductKey)))}catch{}
+    sharedReleaseRestore=restoreSharedPrintings();
     applyReleaseFeed(mergedReleaseFeed());
-    void restoreSharedPrintings();
     // A successful partial feed is not proof that no announcements exist.
     // Retry the bundled source immediately instead of waiting 30 minutes.
     refreshSharedReleases(!!bundledReleaseFeed.error,!!bundledReleaseFeed.error);
@@ -12925,7 +12956,7 @@ function releaseViewerEntry(card,large,id,key){
   return {card,printing:{large,id,layout,reverse},key,release:true};
 }
 function releaseViewerKey(card){
-  return revealPrintKey(card)||card.s;
+  return card.directoryPrintingRow?.identity||revealPrintKey(card)||card.s;
 }
 function releaseViewerArt(card){
   return visibleCardArt(card,"large")||no(searchCardThumbnail(card));
