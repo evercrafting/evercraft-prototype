@@ -11,7 +11,7 @@ const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05
 (async()=>{
   assert(contrast(blue,"rgb(35, 42, 49)")>=4.5,"blue selected label contrast");
   assert(contrast(green,"rgb(37, 51, 47)")>=4.5,"active reminder text contrast");
-  assert(contrast(blue,charcoal)>=3&&contrast(ivory,charcoal)>=3,"dark boundary separates the checked thumb");
+  assert(contrast(blue,charcoal)>=3&&contrast(blue,graphite)>=3,"enabled track is distinct from both the surface and inactive track");
   assert(contrast(ivory,graphite)>=3,"inactive thumb is distinguishable");
   const host=await serveHomeScreen(()=>process.cwd());
   const browser=await(ios?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));

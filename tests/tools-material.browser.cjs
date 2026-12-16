@@ -30,7 +30,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
   const footer=hub.locator(".evercraft-footer");
   assert.equal(await footer.count(),1);
   assert.equal(await footer.getByRole("link",{name:"Legal & Credits"}).getAttribute("href"),"./privacy.html#artwork-credits");
-  assert.match(await footer.innerText(),/unofficial Fan Content/);
+  assert.match(await hub.locator(".evercraft-page-notices").innerText(),/unofficial Fan Content/);
   if(process.env.EVERCRAFT_TOOLS_SHOTS&&width===390)await p.screenshot({path:process.env.EVERCRAFT_TOOLS_SHOTS+"/"+(wk?"webkit":"chromium")+".png"});
   for(const [label,path,selector] of [
    ["Card Price Scanner","scan","#scango"],

@@ -9,8 +9,8 @@ const wk=process.argv[2]==="webkit";
  const proxy={...closed.proxy,bypass:"127.0.0.1,localhost"};
  const browser=await(wk?webkit.launch({proxy}):chromium.launch({proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-background-networking"]}));
  try {
-  for(const [width,reduced] of wk?[[320,false],[390,true]]:[[360,false],[412,true]]){
-   const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width,height:844},
+  for(const [width,reduced] of wk?[[320,false],[390,true],[1200,false]]:[[360,false],[412,true],[1280,false]]){
+   const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width,height:width>=1000?700:690},
     reducedMotion:reduced?"reduce":"no-preference",serviceWorkers:"block"});
    try{
     await useLocalLibrary(ctx,"Test owner",{profile:{name:"Test owner",banner:"./img/profile/night.webp",avatar:"./img/profile/ember.webp"}});
@@ -39,14 +39,14 @@ const wk=process.argv[2]==="webkit";
     await page.getByRole("link",{name:"Edit Profile"}).tap();
     const privateSwitch=page.getByRole("switch",{name:"Private profile",exact:true});
     const requests=page.getByRole("switch",{name:"Allow friend requests",exact:true});
-    const save=page.locator("header").getByRole("button",{name:"Save",exact:true});
+    const save=page.locator("header [data-a=pfsave]");
     await privateSwitch.waitFor();
     assert(await save.isVisible());assert(await save.isDisabled());
     const styles=()=>privateSwitch.evaluate(input=>{
      const row=input.closest("label"),r=row.getBoundingClientRect(),b=input.getBoundingClientRect(),s=getComputedStyle(input);
      return [s.appearance,s.backgroundColor,s.transitionDuration,r.height,b.width,b.height,b.right<=r.right+1,getComputedStyle(input,"::before").backgroundColor,getComputedStyle(input,"::before").boxShadow];
     });
-    const on=await styles();assert.deepEqual(on.slice(4,7),[44,26,true]);assert.equal(on[1],"rgb(128, 179, 228)");assert.equal(on[7],"rgb(248, 244, 235)");assert.match(on[8],/rgb\(16, 18, 20\)/);assert(on[3]>=48);assert.equal(on[0],"none");assert.equal(on[2].split(",")[0],reduced?"0s":"0.2s");
+    const on=await styles();assert.deepEqual(on.slice(4,7),[48,28,true]);assert.equal(on[1],"rgb(128, 179, 228)");assert.equal(on[7],"rgb(248, 244, 235)");assert.equal(on[8],"none");assert(on[3]>=48);assert.equal(on[0],"none");assert.equal(on[2].split(",")[0],reduced?"0s":"0.18s");
     const media=page.getByRole("button",{name:"Edit banner",exact:true});
     const dims=await media.boundingBox(),art=await page.locator(".profile-editor .profile-banner").boundingBox();
     assert(dims.width>=art.width-2&&dims.height>=art.height-2);
@@ -80,23 +80,40 @@ const wk=process.argv[2]==="webkit";
     assert.equal(await page.evaluate(()=>window.profileQA.attempts),0);
     // Exercise all four separate preference combinations through the real
     // editor handler, intercepted auth write and authoritative readback.
-    async function enter(){await page.getByRole("link",{name:"Edit Profile"}).tap();await privateSwitch.waitFor()}
+    const headerGeom=()=>page.locator('.profile-edit-bar').evaluate(header=>{
+      const r=el=>el.getBoundingClientRect();
+      const back=r(header.querySelector('[data-ec-context-back]')), title=r(header.querySelector('.bar-title')),
+        save=r(header.querySelector('[data-a=pfsave]')), menu=r(header.querySelector('[data-a=drawer]'));
+      return {stationary:r(header).top,back:back.right,title:title.left,titleRight:title.right,
+        save:save.left,menu:menu.left,gap:Math.round(menu.left-save.right),
+        saveWidth:save.width,saveHeight:save.height,cy:save.y+save.height/2,menuCy:menu.y+menu.height/2};
+    });
+    const scroll=()=>page.evaluate(()=>[window.scrollY,document.querySelector('main.profile-editor').scrollTop,document.getElementById('app').scrollTop]);
+    const geometry=await headerGeom();
+    assert(geometry.back<=geometry.title&&geometry.titleRight<=geometry.save&&geometry.save<geometry.menu);
+    assert.equal(geometry.gap,12);assert(geometry.saveHeight>=44&&geometry.saveWidth>=44);
+    assert.equal(geometry.cy,geometry.menuCy);
     async function chooseTest(privateValue,requestValue){
       if(await privateSwitch.isChecked()!==privateValue){
        await privateRow.getByText("Private profile",{exact:true}).tap();
        if(!privateValue)await page.getByRole("button",{name:"Continue",exact:true}).tap();
       }
       if(await requests.isChecked()!==requestValue)await page.locator("label").filter({has:requests}).getByText("Allow friend requests",{exact:true}).tap();
+      const beforeScroll=await scroll();
       await save.tap();
-      await page.getByRole("link",{name:"Edit Profile"}).waitFor();
+      await page.locator('#profile-save-status[data-tone=success]').getByText('All changes saved.').waitFor();
+      assert.match(page.url(),/#\/profile\/edit$/);
+      assert.deepEqual(await scroll(),beforeScroll);
+      assert.deepEqual(await headerGeom(),geometry);
+      assert.equal(await save.textContent(),'✓ Saved');
+      assert(await save.isDisabled());
       const persisted=await page.evaluate(()=>[window.profileQA.owner.discoverable,window.profileQA.owner.accepts_requests]);
       assert.deepEqual(persisted,[!privateValue,requestValue]);
     }
     await chooseTest(true,false);
-    await enter();await chooseTest(false,false);
-    await enter();await chooseTest(false,true);
-    await enter();await chooseTest(true,true);
-    await enter();
+    await chooseTest(false,false);
+    await chooseTest(false,true);
+    await chooseTest(true,true);
     await page.evaluate(()=>{window.profileQA.reject=true});
     await page.locator("label").filter({has:requests}).getByText("Allow friend requests",{exact:true}).tap();
     await save.tap();
@@ -114,7 +131,7 @@ const wk=process.argv[2]==="webkit";
     assert(await privateSwitch.isChecked());
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ec5).profile),beforeExpired);
     assert.equal(await page.evaluate(()=>window.profileQA.writes),4);
-    assert.equal(await page.getByText("Profile saved",{exact:true}).count(),0);
+    assert.equal(await page.getByText("All changes saved.",{exact:true}).count(),0);
     assert.deepEqual(errors,[]);
     if(process.env.EVERCRAFT_QA_PROFILE_SHOTS)await page.screenshot({path:"/tmp/ec-profile-editor-"+(wk?"wk":"ch")+"-"+width+".png"});
     console.log((wk?"iPhone-profile WebKit ":"Android-profile Chromium ")+width+"px: artwork hit target, expanding bio, confirm/cancel, 4 preference combinations, rejected Save rollback, switch geometry and reduced motion PASS");

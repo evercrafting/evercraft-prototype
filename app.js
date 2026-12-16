@@ -2834,7 +2834,7 @@ function syncSecretLairReminders(){
 }
 window.addEventListener("pageshow",syncSecretLairReminders);
 document.addEventListener("visibilitychange",syncSecretLairReminders);
-function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div></header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Tools",m.tools],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.bars],["upgrades","Upgrades",m.chart]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr)return gr;var e=document.createElement("div");return e.id="dock",e.innerHTML='<div class="ub" id="ub" hidden><div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn sm" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn sm pri" id="ubsave" aria-describedby="ubc" data-a="save" type="button">Save</button></div></div><nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),e}var ri="";function Tn(e){var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();i.innerHTML='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap"}else if(r){i.innerHTML=ac.map(function(v){
+function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings","profileedit"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+(e.profileSave?" profile-edit-bar":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div>"+(e.profileSave?'<div id="profile-save-status" class="profile-save-status" role="status" aria-live="polite" aria-atomic="true"></div>':"")+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Tools",m.tools],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.bars],["upgrades","Upgrades",m.chart]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr)return gr;var e=document.createElement("div");return e.id="dock",e.innerHTML='<div class="ub" id="ub" hidden><div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn sm" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn sm pri" id="ubsave" aria-describedby="ubc" data-a="save" type="button">Save</button></div></div><nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),e}var ri="";function Tn(e){var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();i.innerHTML='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap"}else if(r){i.innerHTML=ac.map(function(v){
   var current=c===v[0];
   return v[0]==="explore"?'<button type="button" class="explore-toggle'+(current?' on':'')+'" data-a="explore" aria-label="Explore" aria-haspopup="dialog" aria-expanded="'+(explorePanel?.phase==="open")+'"'+(current?' aria-current="page"':'')+'>'+exploreGlyph()+'<span>Explore</span></button>':
     '<a href="#/'+v[0]+'" class="'+(current?"on":"")+'"'+(current?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>";
@@ -5800,7 +5800,7 @@ function profileMedia(profile,editable){
 function $c(){
   var profile=h.profile;
   const cameFrom={"settings-account":"account","settings-privacy":"privacy"}[M.q.from];
-  return ae({back:cameFrom?"#/settings/"+cameFrom:"#/profile",backLabel:cameFrom?"Settings":"Profile",title:"Edit Profile",right:'<button type="button" class="btn ec-action ec-profile-save" data-a="pfsave" disabled>Save</button>'})+
+  return ae({back:cameFrom?"#/settings/"+cameFrom:"#/profile",backLabel:cameFrom?"Settings":"Profile",title:"Edit Profile",profileSave:true,right:'<button type="button" class="btn ec-action ec-profile-save" data-a="pfsave" disabled>Save</button>'})+
     '<main class="screen profile-editor"><section class="sec"><div id="profile-media" class="profile-edit-preview">'+profileMedia(profile,true)+'</div>'+
     '<input type="file" id="avup" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" aria-label="Choose profile photo" hidden>'+
     '<input type="file" id="bannerup" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" aria-label="Choose profile banner" hidden>'+
@@ -5814,7 +5814,6 @@ function $c(){
     '<label class="fld profile-bio-field"><span>Bio <small class="mut" id="biocnt">'+(profile.bio||"").length+'/280</small></span>'+
     '<textarea id="pfbio" class="ptext" rows="2" maxlength="280" placeholder="What do you like to build?">'+String.fromCharCode(10)+o(profile.bio||"")+'</textarea></label>'+
     '<section class="profile-social-fields" data-evercraft-profile-account aria-label="Privacy" hidden></section>'+
-    '<p id="profile-save-status" class="credit" role="status"></p>'+
     '</section>'+'</main>';
 }
 function syncProfileSaveControl(){
@@ -5824,8 +5823,46 @@ function syncProfileSaveControl(){
   const editor=document.querySelector(".profile-editor");
   const ready=window.EvercraftAccount?.snapshot?.().state!=="signed-in"||
     !!editor?.querySelector('[data-evercraft-profile-account] input[role="switch"]');
-  button.disabled=!ready||!dn||dn.saving||dn.pending.size>0||!profileEditorChanges();
-  button.setAttribute("aria-busy",dn?.saving?"true":"false");
+  const dirty=profileEditorChanges();
+  if(dirty&&!dn?.saving&&dn?.savedUntil)clearProfileSaveSuccess(dn);
+  const saving=Boolean(dn?.saving);
+  const saved=!saving&&!dirty&&dn?.savedUntil>Date.now();
+  button.disabled=!ready||!dn||saving||dn.pending.size>0||!dirty;
+  button.setAttribute("aria-busy",String(saving));
+  const state=saving?"saving":saved?"saved":button.disabled?"idle":"ready";
+  if(button.dataset.saveState!==state){
+    button.dataset.saveState=state;
+    button.textContent=saving?"Saving…":saved?"✓ Saved":"Save";
+  }
+}
+function setProfileSaveStatus(text,tone){
+  const status=document.getElementById("profile-save-status");
+  if(!status)return;
+  if(tone)status.dataset.tone=tone;
+  else delete status.dataset.tone;
+  status.textContent=text;
+}
+function clearProfileSaveSuccess(draft){
+  clearTimeout(draft.saveTimer);
+  draft.savedUntil=0;
+  if(dn===draft&&document.getElementById("profile-save-status")?.dataset.tone==="success")setProfileSaveStatus("");
+}
+function finishProfileSave(draft,fields){
+  // Keep the mounted editor and its native scroll container. Only advance the
+  // baseline for inputs that were locked during this verified save.
+  for(const field of fields)if(field.isConnected){
+    if(field.type==="checkbox")field.defaultChecked=field.checked;
+    else if(field.id==="pfname"||field.id==="pfbio"||field.closest("[data-evercraft-profile-username]"))field.defaultValue=field.value;
+  }
+  draft.profile={...h.profile};
+  draft.baseline=JSON.stringify(draft.profile);
+  clearProfileSaveSuccess(draft);
+  draft.savedUntil=Date.now()+3000;
+  setProfileSaveStatus("All changes saved.","success");
+  draft.saveTimer=setTimeout(()=>{
+    if(dn!==draft||!draft.preview.isConnected)return;
+    clearProfileSaveSuccess(draft);syncProfileSaveControl();
+  },3000);
 }
 async function saveEditedProfile(button){
   if(button.disabled||!dn||dn.saving||!profileEditorChanges())return;
@@ -5833,7 +5870,7 @@ async function saveEditedProfile(button){
   const social=document.querySelector("[data-evercraft-profile-account]");
   const signedIn=window.EvercraftAccount?.snapshot?.().state==="signed-in";
   if(signedIn&&!social.querySelector("input")){
-    A({topic:"profile",title:"Account settings aren’t ready",detail:"Your edits are still here.",persistent:true},false);
+    setProfileSaveStatus("Account settings aren’t ready. Your edits are still here.","error");
     return;
   }
   if([...document.querySelectorAll("[data-evercraft-profile-username] input")]
@@ -5853,23 +5890,23 @@ async function saveEditedProfile(button){
   if(localChanged)h.profile=nextLocal;
   if(localChanged&&!P()){
     h.profile=previous;
-    A("Couldn’t save your profile. Try a smaller image.",!1);
+    setProfileSaveStatus("Couldn’t save your profile. Your edits are still here. Try a smaller image.","error");
     return;
   }
   const requested=h.profile;
-  const status=document.getElementById("profile-save-status");
   button.disabled=true;
   const draft=dn;draft.saving=true;
   syncProfileSaveControl();
-  status.removeAttribute("data-tone");
+  setProfileSaveStatus("");
   const fields=[...document.querySelectorAll(".profile-editor input:not([disabled]),.profile-editor textarea:not([disabled]),.profile-editor .profile-edit-mark:not([disabled])")];
   for(const field of fields)field.disabled=true;
-  status.textContent="Saving your profile…";
+
   try{
     social.dispatchEvent(new CustomEvent("evercraft:save-profile",{detail:details}));
     if(signedIn&&!details.save)throw Error("Social profile unavailable");
     const saved=await details.save;
-    if(!button.isConnected)return;
+    if(signedIn&&saved!==true)throw Error("Social profile unavailable");
+    if(!button.isConnected||draft!==dn)return;
     for(const key of ["avatar","banner"]){
       const id=h.profile[key+"GiphyId"];
       if(giphyPosters[key]?.id!==id){
@@ -5880,21 +5917,21 @@ async function saveEditedProfile(button){
       if(media)persistProfileGiphy(key,id,media);
       else if(!id)try{localStorage.removeItem("evercraft.giphy-rendition."+key)}catch{}
     }
-    dn.leave=true;
-    location.hash="#/profile";
+    finishProfileSave(draft,fields);
+    // Update the shared name/handle snapshot without routing away or resetting
+    // the mounted editor; the account observer retains this same generation.
     if(saved)void window.EvercraftAccount?.getStatus?.({force:true});
     resolveFloatingNotice("profile");
-  confirmSuccess(saved?"Profile saved":"Profile saved on this device");
   }catch(error){
     if(localChanged&&h.profile===requested){h.profile=previous;P()}
     if(!button.isConnected)return;
     recordDiagnostic(error?.status===401?"profile.save.expired":error?.status===403?"profile.save.denied":
       error?.status===409?"profile.save.conflict":"profile.save.not-confirmed");
-    status.textContent=error?.status===401
+    setProfileSaveStatus(error?.status===401
       ?"Your sign-in expired. Sign in again to save your account settings."
       :error?.status===409
         ?"The account couldn’t accept this change. Check your username and try again."
-        :"We couldn’t confirm your account settings. Your edits are still here. Retry Save or reopen to check what was saved.";
+        :"We couldn’t confirm your account settings. Your edits are still here. Retry Save or reopen to check what was saved.","error");
   }finally{
     draft.saving=false;
     for(const field of fields)if(field.isConnected)field.disabled=false;
@@ -17941,7 +17978,8 @@ function restoreRouteOffset(top){
 }
 const primaryCaptionRoutes=new Set(["home","decks","tools","cards","new"]);
 const footerArtRoutes=new Set(["home","decks","cards","new","deck","list","analysis","upgrades","s","play"]);
-const footerRoutes=new Set([...footerArtRoutes,"paste","import","guide","tools","ask","rules","stack","help","settings","profile"]);
+const footerNoticeRoutes=new Set([...footerArtRoutes,"guide","tools","ask","rules","stack"]);
+const footerRoutes=new Set([...footerNoticeRoutes,"paste","import","help","settings","profile"]);
 const footerLocalRoutes=new Set(["decks","deck","list","paste","import"]);
 function appendEverCraftFooter(root,route){
   const screen=root.querySelector(":scope > main.screen");
@@ -17951,12 +17989,14 @@ function appendEverCraftFooter(root,route){
     "";
   const local=footerLocalRoutes.has(route)?"Deck changes in this installed app are saved in this browser and don’t sync automatically.":"";
   const release=route==="new"?"Product imagery belongs to its respective rights holders.":"";
-  const wizard=ic.replace("Fan Content Policy",'<a href="https://company.wizards.com/en/legal/fancontentpolicy">Fan Content Policy</a>');
+  const wizard=footerNoticeRoutes.has(route)?'<p class="evercraft-footer-notice">'+
+    ic.replace("Fan Content Policy",'<a href="https://company.wizards.com/en/legal/fancontentpolicy">Fan Content Policy</a>')+'</p>':"";
   const source=footerArtRoutes.has(route)?'<p class="evercraft-footer-source">'+oc+'</p>':"";
   const side=[pricing,local,release].filter(Boolean).map(v=>'<p>'+v+'</p>').join("");
-  screen.insertAdjacentHTML("beforeend",'<footer class="evercraft-footer'+(directory?' directory-footer':'')+'" aria-label="EverCraft credits">'+
-    '<div class="evercraft-footer-line"><b>EverCraft</b><a href="./privacy.html#artwork-credits">Legal &amp; Credits</a></div>'+
-    '<p class="evercraft-footer-notice">'+wizard+'</p>'+source+side+'</footer>');
+  const notices=wizard+source+side;
+  screen.insertAdjacentHTML("beforeend",(notices?'<aside class="evercraft-page-notices" aria-label="Source and usage notices">'+notices+'</aside>':"")+
+    '<footer class="evercraft-footer" aria-label="EverCraft credits"><div class="evercraft-footer-line"><b>EverCraft™</b>'+
+    '<a href="./privacy.html#artwork-credits">Legal &amp; Credits</a></div><p class="evercraft-footer-copyright">© 2026 EverCraft</p></footer>');
 }
 // A redraw may preserve an existing scroll position. A route entry already
 // captured the previous screen's offset in Gn and computes its own restore.
