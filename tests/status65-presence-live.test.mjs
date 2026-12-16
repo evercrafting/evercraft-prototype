@@ -13,6 +13,8 @@ test('admission, invalidation and liveness use push, not polling; sign out fence
  const seen=[];
  const source=mountPresenceLifecycle({client:{presence:{ticket:async()=>'a'.repeat(43),openSocket:()=>ws,readPeers:async()=>{reads++;return await data;},readSelf:async()=>'invisible',setSelf:async()=>true}},
   session:{signal:ac.signal,isCurrent:()=>!ac.signal.aborted},document,window,now:()=>now});
+ const availability=[];
+ source.subscribeAvailability(on=>availability.push(on));
  source.subscribe(id,v=>seen.push(v?.status??null));
  await flush();assert.equal(reads,0);
  ws.dispatchEvent(new Event('open'));assert.deepEqual(sent[0],{t:'admit',ticket:'a'.repeat(43)});
@@ -27,4 +29,5 @@ test('admission, invalidation and liveness use push, not polling; sign out fence
  let resolve;
  data=new Promise(r=>{resolve=r;});frame('changed',2);await flush();
  ac.abort();resolve([{peer:id,state:'dnd'}]);await flush();assert.equal(seen.at(-1),null);assert.equal(ws.readyState,3);
+ assert.deepEqual(availability,[false,true,false]);
 });

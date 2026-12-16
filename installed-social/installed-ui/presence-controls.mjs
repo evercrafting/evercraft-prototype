@@ -31,23 +31,37 @@ export function mountOwnPresence({document:doc,statusSource}){
   const host=doc.querySelector('.profile-portrait');
   const own=host?statusSource():null;
   if(mounted?.host===host&&mounted.own===own)return;
-  mounted?.button.remove();mounted=null;
+  mounted?.detach?.();mounted?.button.remove();mounted=null;
   if(!own?.source||own.session.signal.aborted)return;
   const {session,source}=own;
   const button=el(doc,'button','○',host,{type:'button',class:'ec-own-presence',
     'data-ec-presence-trigger':'','aria-label':'Set your status','aria-haspopup':'dialog'});
   const active=()=>button.isConnected&&!session.signal.aborted&&session.isCurrent();
   mounted={host,own,button};
-  session.signal.addEventListener('abort',()=>button.remove(),{once:true});
+  let available=false, generation=0, openSheet;
+  mounted.detach=source.subscribeAvailability(on=>{
+    available=on;
+    const exact=++generation;
+    button.textContent='○';delete button.dataset.state;button.disabled=!on;
+    if(!on){
+      if(openSheet?.isConnected)openSheet.querySelector('[data-a="closesheet"]')?.click();
+      return;
+    }
+    void source.readSelf().then(value=>{
+      if(exact===generation&&active()&&available&&mode(value)){button.textContent=marks[value];button.dataset.state=value;}
+    });
+  });
+  session.signal.addEventListener('abort',()=>{mounted?.button===button&&mounted.detach?.();button.remove();},{once:true});
   button.addEventListener('click',async()=>{
-    if(!active())return;
+    if(!active()||!available)return;
     const detail={anchor:button};
     doc.dispatchEvent(new CustomEvent('evercraft:open-own-status',{detail}));
     const sheet=detail.sheet;
     if(!sheet?.isConnected)return;
+    openSheet=sheet;
     const options=sheet.querySelector('[data-status-options]');
     const issue=sheet.querySelector('[data-status-issue]');
-    const live=()=>active()&&sheet.isConnected;
+    const live=()=>active()&&available&&sheet.isConnected;
     const close=()=>sheet.querySelector('[data-a="closesheet"]')?.click();
     session.signal.addEventListener('abort',()=>{if(sheet.isConnected)close();},{once:true});
     issue.textContent='Loading status…';
@@ -73,7 +87,6 @@ export function mountOwnPresence({document:doc,statusSource}){
     }
     (rows.find(row=>row.getAttribute('aria-pressed')==='true')||rows[0])?.focus();
   },{signal:session.signal});
-  void source.readSelf().then(value=>{if(active()&&mode(value)){button.textContent=marks[value];button.dataset.state=value;}});
  }
  const observer=new MutationObserver(refresh);
  observer.observe(doc.body,{childList:true,subtree:true});

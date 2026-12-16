@@ -8,7 +8,7 @@ const protocol = 'evercraft-presence.v1';
 export function mountPresenceLifecycle({client,session,document,window,now=Date.now}) {
   const api=client?.presence;
   if(!api || session.signal.aborted)return null;
-  const listeners=new Map();
+  const listeners=new Map(), availability=new Set();
   let connection,retry,attempt=0;
   const visible=()=>!session.signal.aborted&&session.isCurrent()&&!document.hidden&&window.navigator.onLine!==false;
   const valid=c=>connection===c&&visible();
@@ -27,6 +27,7 @@ export function mountPresenceLifecycle({client,session,document,window,now=Date.
       c.abort.abort();c.finish(false);c.ws?.close();
     }
     publish(null);
+    for(const notify of availability)notify(false);
   }
   function lost(c){
     if(connection!==c)return;
@@ -90,6 +91,7 @@ export function mountPresenceLifecycle({client,session,document,window,now=Date.
         if(!p||!Number.isSafeInteger(p.revision)||p.revision<0||Object.keys(p).length!==2)return lost(c);
         if(p.kind==='ready'&&!c.ready&&p.revision===0){
           c.ready=true;c.revision=0;attempt=0;c.finish(true);
+          for(const notify of availability)notify(true);
           window.clearTimeout(c.timer);heartbeat(c);idle(c);void project(c);
         }else if(p.kind==='changed'&&c.ready&&p.revision>c.revision){
           c.revision=p.revision;void project(c);
@@ -105,7 +107,7 @@ export function mountPresenceLifecycle({client,session,document,window,now=Date.
   window.addEventListener('offline',clear,options);
   window.addEventListener('online',wake,options);
   for(const name of ['pointerdown','keydown','touchstart','scroll'])document.addEventListener(name,activity,{...options,passive:true,capture:true});
-  session.signal.addEventListener('abort',()=>{clear();listeners.clear();},{once:true});
+  session.signal.addEventListener('abort',()=>{clear();listeners.clear();availability.clear();},{once:true});
   void open();
   async function own(read,state){
     const c=connection;
@@ -117,6 +119,11 @@ export function mountPresenceLifecycle({client,session,document,window,now=Date.
     }catch{return null;}
   }
   return {
+    subscribeAvailability(notify){
+      if(session.signal.aborted)return ()=>{};
+      availability.add(notify);notify(!!connection?.ready&&visible());
+      return ()=>availability.delete(notify);
+    },
     subscribe(peer,notify){
       if(session.signal.aborted||!session.isCurrent())return ()=>{};
       if(!listeners.has(peer))listeners.set(peer,new Set());
