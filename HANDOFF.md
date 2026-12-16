@@ -1,3 +1,11 @@
+## Keep Edit Profile saves in place
+
+Profile and Settings' shared editor keeps the existing stationary Back / Edit Profile / Save / Menu bar. Only a verified persistence result advances the draft baseline and shows three seconds of success; repeated submissions, unconfirmed writes and the avatar/failure paths keep their prior boundaries. The same release updates the shared labeled switches and replaces the duplicated footer chrome without removing mandatory notices from Magic content. Verify normal rendered routes, account fixtures, and exact Home Screen upgrade and rollback before rollout.
+
+## Minimal EverCraft footer
+
+Isolated candidate on exact #527 `ad781ada1b0ed639c7468bfac4f4fd126d7744ec`, continuing #497. The footer contains only the EverCraft™ wordmark text, the existing Legal & Credits link, and smaller Silver Gray © 2026 EverCraft. A one-pixel graphite divider and existing insets keep it in document flow. Full Wizards notices and relevant Scryfall, pricing, local storage and product-image attribution remain visible on applicable content routes, separately above it. Settings and Profile carry no repeated legal paragraphs. Editor, scanner and modal exclusions remain. The Legal & Credits page retains existing source, privacy and terms links and clarifies the limited scope of the copyright notice. No licensing status, app data, interaction, authentication or privacy behavior changes. This is not a deployment.
+
 ## Keep the address notice out of modal confirmations
 
 On the real #491 Profile route, a first-run address notice could intercept the discoverability confirmation in iPhone-profile WebKit. The notice now yields visually and for input/focus while an app modal is active, then returns normally. No change to the notice, its storage or URLs, the Profile actions, or account security. The production client modules exercised against an entirely synthetic network boundary pass all four privacy combinations, guest/outsider separation, expired-session rejection and a still-valid second session in Pixel-profile Chromium and iPhone-profile WebKit at both app addresses. This is not the separately required protected signed-in receipt.

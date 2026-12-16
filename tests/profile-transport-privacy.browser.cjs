@@ -19,7 +19,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
      bio:'',theme:'violet',handle:'fixture_owner',discoverable:false,accepts_requests:true
    }, outsider={...profile,id:'60000000-0000-4000-8000-000000000002',handle:'fixture_outsider',display_name:'Disposable outsider'};
    const writes=[], reads=[], denials=[];
-   let rejected=false,temporarilyFail=false,omitPrivacy=false;
+   let rejected=false,temporarilyFail=false,omitPrivacy=false,pause=null;
    const session=async i=>{
      const ctx=await browser.newContext({...devices[engine===webkit?'iPhone 13':'Pixel 7'],serviceWorkers:'block',reducedMotion:'reduce'});
      await ctx.addInitScript(({origin,key,value})=>{
@@ -55,6 +55,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
            if(actor===0&&rejected){
              denials.push(actor);return route.fulfill({status:401,headers,json:{error:'expired fixture session'}});
            }
+           if(pause)await pause;
            if(!omitPrivacy)row.discoverable=input.discoverable;
            row.accepts_requests=input.requests;
            writes.push([actor,input.discoverable,input.requests]);
@@ -101,13 +102,36 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
    try{
      const p=saved.page;
      await open(p);
-     const save=p.locator('header').getByRole('button',{name:'Save',exact:true});
+     const save=p.locator('header [data-a="pfsave"]');
+     const success=async page=>{
+       await page.locator('#profile-save-status[data-tone=success]').getByText('All changes saved.').waitFor();
+       assert.match(page.url(),/#\/profile\/edit$/);
+     };
      assert.equal(await save.isDisabled(),true);
      await p.getByRole('region',{name:'EverCraft address',exact:true}).waitFor();
-     for(const row of [[true,false],[false,false],[true,true],[false,true]]){
+     // The first save has a controlled server delay to prove no early success,
+     // repeated clicks cannot write twice, and a saved confirmation expires in place.
+     await requests(p).uncheck();
+     let release;
+     pause=new Promise(resolve=>release=resolve);
+     try{
+       await save.tap();
+       await save.getByText('Saving…').waitFor();
+       assert.equal(await save.isDisabled(),true);
+       assert.equal(await p.locator('#profile-save-status').textContent(),'');
+       await save.evaluate(node=>{node.click();node.click();});
+       assert.equal(writes.length,0);
+     }finally{release();pause=null}
+     await success(p);
+     assert.equal(await save.textContent(),'✓ Saved');
+     assert.equal(writes.length,1);
+     assert.equal(await requests(p).isChecked(),false);
+     await save.getByText('Save',{exact:true}).waitFor({timeout:4500});
+     assert.equal(await p.locator('#profile-save-status').textContent(),'');
+     assert.equal(await save.isDisabled(),true);
+     for(const row of [[false,false],[true,true],[false,true]]){
        await apply(p,...row);
-       await p.getByRole('link',{name:'Edit Profile'}).waitFor();
-       await open(p);
+       await success(p);
        assert.deepEqual([await privacy(p).isChecked(),await requests(p).isChecked()],row);
        assert.deepEqual([profile.discoverable,profile.accepts_requests],[!row[0],row[1]]);
      }
@@ -125,14 +149,15 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
      // Another signed-in device changed the untouched privacy switch while this editor was open.
      profile.discoverable=false;
      await save.tap();
-     await p.getByRole('link',{name:'Edit Profile'}).waitFor();
-     await open(p);
+     await success(p);
      assert.deepEqual([profile.discoverable,profile.accepts_requests],[false,false]);
-     assert.deepEqual([await privacy(p).isChecked(),await requests(p).isChecked()],[true,false]);
+     assert.deepEqual([await privacy(p).isChecked(),await requests(p).isChecked()],[false,false],'the in-place editor keeps the unchanged draft choice');
      assert.equal(await save.isDisabled(),true);
-     await apply(p,false,true);
-     await p.getByRole('link',{name:'Edit Profile'}).waitFor();
+     await p.getByRole('link',{name:'Profile',exact:true}).tap();
      await open(p);
+     assert.deepEqual([await privacy(p).isChecked(),await requests(p).isChecked()],[true,false],'a new editor reflects the other session');
+     await apply(p,false,true);
+     await success(p);
      assert.equal(writes.length,6);
      // A partial server result cannot mint a success confirmation or reset the draft.
      omitPrivacy=true;
@@ -143,12 +168,10 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
      assert.equal(await save.isEnabled(),true);
      omitPrivacy=false;
      await save.tap();
-     await p.getByRole('link',{name:'Edit Profile'}).waitFor();
-     await open(p);
+     await success(p);
      assert.deepEqual([profile.discoverable,profile.accepts_requests],[false,false]);
      await apply(p,false,true);
-     await p.getByRole('link',{name:'Edit Profile'}).waitFor();
-     await open(p);
+     await success(p);
      assert.equal(writes.length,9);
      const peer=await session(2),second=await session(1),guest=await session(3);
      try{
@@ -169,7 +192,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
        assert.equal(writes.length,9);
        assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),null);
        await apply(second.page,true,false);
-       await second.page.getByRole('link',{name:'Edit Profile'}).waitFor();
+       await success(second.page);
        await second.page.reload({waitUntil:'domcontentloaded'});
        await open(second.page);
        assert.deepEqual([await privacy(second.page).isChecked(),await requests(second.page).isChecked()],[true,false]);

@@ -4709,18 +4709,20 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .adder[data-ad-layout=grid] .ad-result{
   grid-template-rows:minmax(0,1fr) auto;align-content:stretch;
 }
-/* Shared supporting credits. Keep them in the document, never the fixed dock. */
-.screen > .evercraft-footer {
+/* Shared branding in document flow. Applicable source notices remain separate. */
+.screen > :is(.evercraft-footer,.evercraft-page-notices){
   width:min(calc(100% - 32px),704px);margin:26px auto 0;
-  padding:8px 0 16px;border-top:1px solid #343637;color:#b9b7b2;
-  font-size:.8125rem;line-height:1.55;overflow-wrap:anywhere;
+  color:var(--nav-icon,#9da9b5);font-size:.8125rem;line-height:1.55;overflow-wrap:anywhere;
 }
-.evercraft-footer .evercraft-footer-line{display:flex;align-items:center;justify-content:space-between;gap:4px 16px;flex-wrap:wrap}
-.evercraft-footer-line b,.evercraft-footer a{color:#eee8dd}
-.evercraft-footer-line a{display:inline-flex;align-items:center;min-height:44px}
-.evercraft-footer a{text-decoration:underline;text-underline-offset:.19em}
-.evercraft-footer p{margin-block:4px 0}
-.evercraft-footer a:focus-visible{outline:2px solid #e8e2d7;outline-offset:3px}
+.screen > .evercraft-footer{padding:2px 0 16px;border-top:1px solid var(--line,#343637)}
+.screen > .evercraft-page-notices + .evercraft-footer{margin-top:16px}
+.evercraft-footer-line{display:flex;align-items:center;gap:0 16px;flex-wrap:wrap}
+.evercraft-footer-line b{color:var(--text,#f3efe7);font-size:.875rem;font-weight:680}
+.evercraft-footer-line a{display:inline-flex;align-items:center;min-height:44px;margin-inline-start:auto;text-align:end}
+:is(.evercraft-footer,.evercraft-page-notices) a{color:var(--text,#f3efe7);text-decoration:underline;text-underline-offset:.19em}
+:is(.evercraft-footer,.evercraft-page-notices) a:focus-visible{outline:2px solid #e8e2d7;outline-offset:3px}
+.evercraft-footer .evercraft-footer-copyright{margin:0;font-size:.75rem}
+.evercraft-page-notices p{margin-block:4px 0}
 .scanner-source{margin:8px 0 0}
 /* One fixed scrim for the two deck actions. Smoke stays in the material layer;
    the header, handles and text never sit inside a foreground filter. */
@@ -4910,18 +4912,25 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   line-height:1.45;
 }
 
-/* EverCraft preference controls: real checkboxes with native keyboard, label
-   activation and accessibility. Only the track colors and the thumb move. */
+/* Real switches keep native label activation. The full preference row is
+   the touch target; only the graphite/glacier track and solid ivory thumb draw. */
+:is(.ec-switch-row,.tog){
+  --ec-switch-duration:180ms;
+  --ec-switch-width:48px;
+  --ec-switch-height:28px;
+  --ec-switch-thumb:22px;
+  --ec-switch-inset:3px;
+  --ec-switch-travel:calc(var(--ec-switch-width) - var(--ec-switch-thumb) - 2 * var(--ec-switch-inset));
+}
 .ec-switch-row{
-  --ec-switch-duration:200ms;
   display:grid;
-  grid-template-columns:minmax(0,1fr) 44px;
+  grid-template-columns:minmax(0,1fr) var(--ec-switch-width);
   align-items:center;
   column-gap:14px;
   min-block-size:48px;
   cursor:pointer;
 }
-.ec-switch-row>input[type=checkbox]{
+:is(.ec-switch-row,.tog)>input[type=checkbox][role=switch]{
   -webkit-appearance:none;
   appearance:none;
   box-sizing:border-box;
@@ -4929,43 +4938,39 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   grid-row:1;
   place-self:center end;
   position:relative;
-  inline-size:44px;
-  block-size:26px;
-  min-inline-size:44px;
+  inline-size:var(--ec-switch-width);
+  block-size:var(--ec-switch-height);
+  min-inline-size:var(--ec-switch-width);
   margin:0;
   padding:0;
-  border:1px solid var(--ec-glass-edge);
+  border:0;
   border-radius:999px;
   background:var(--ec-state-neutral);
   cursor:pointer;
-  transition:background-color var(--ec-switch-duration) ease,border-color var(--ec-switch-duration) ease;
+  transition:background-color var(--ec-switch-duration) ease;
 }
-.ec-switch-row>input::before{
+:is(.ec-switch-row,.tog)>input[type=checkbox][role=switch]::before{
   content:"";
   position:absolute;
-  inset-block-start:3px;
-  inset-inline-start:3px;
-  inline-size:18px;
-  block-size:18px;
+  inset-block-start:var(--ec-switch-inset);
+  inset-inline-start:var(--ec-switch-inset);
+  inline-size:var(--ec-switch-thumb);
+  block-size:var(--ec-switch-thumb);
   border-radius:50%;
   background:var(--ec-state-thumb);
-  transition:transform var(--ec-switch-duration) cubic-bezier(.2,.65,.3,1),box-shadow var(--ec-switch-duration) ease;
+  transition:transform var(--ec-switch-duration) cubic-bezier(.2,.65,.3,1);
 }
-.ec-switch-row>input:checked{background:var(--ec-state-info);border-color:var(--ec-state-info)}
-/* The dark boundary, not a second thumb color, separates light thumb from blue. */
-.ec-switch-row>input:checked::before{transform:translateX(18px);box-shadow:0 0 0 1.5px var(--bg)}
-.ec-switch-row:dir(rtl)>input:checked::before{transform:translateX(-18px)}
-.ec-switch-row>input:focus-visible{outline:2px solid var(--chrome-accent-h);outline-offset:4px}
-.ec-switch-row>input:disabled{opacity:.58;cursor:default}
-.ec-switch-row:active:not(:has(input:disabled))>input:not(:checked)::before{transform:scale(.93)}
-.ec-switch-row:active:not(:has(input:disabled))>input:checked::before{transform:translateX(18px) scale(.93)}
-.ec-switch-row:dir(rtl):active:not(:has(input:disabled))>input:checked::before{transform:translateX(-18px) scale(.93)}
+:is(.ec-switch-row,.tog)>input[type=checkbox][role=switch]:checked{background:var(--ec-state-info)}
+:is(.ec-switch-row,.tog)>input[type=checkbox][role=switch]:checked::before{transform:translateX(var(--ec-switch-travel))}
+:is(.ec-switch-row,.tog)>input[type=checkbox][role=switch]:dir(rtl):checked::before{transform:translateX(calc(-1 * var(--ec-switch-travel)))}
+:is(.ec-switch-row,.tog)>input[type=checkbox][role=switch]:focus-visible{outline:2px solid var(--chrome-accent-h);outline-offset:4px}
+:is(.ec-switch-row,.tog)>input[type=checkbox][role=switch]:disabled{opacity:.58;cursor:default}
 .ec-switch-row>span{grid-column:1;grid-row:1;min-inline-size:0}
 .ec-switch-row>i{display:none}
-@media(prefers-reduced-motion:reduce){.ec-switch-row{--ec-switch-duration:0ms}}
+@media(prefers-reduced-motion:reduce){:is(.ec-switch-row,.tog){--ec-switch-duration:0ms}}
 @media(forced-colors:active){
-  .ec-switch-row>input[type=checkbox]{appearance:auto;inline-size:22px;min-inline-size:22px;block-size:22px}
-  .ec-switch-row>input::before{content:none}
+  :is(.ec-switch-row,.tog)>input[type=checkbox][role=switch]{appearance:auto;inline-size:22px;min-inline-size:22px;block-size:22px}
+  :is(.ec-switch-row,.tog)>input[type=checkbox][role=switch]::before{content:none}
 }
 
 .profile-editor .profile-edit-preview{margin-block-end:18px}
@@ -4991,21 +4996,58 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   border:1px solid var(--ec-glass-edge);
 }
 .profile-editor .profile-edit-mark:focus-visible{outline:2px solid var(--chrome-accent-h);outline-offset:-3px}
-#app .bar-row .ec-profile-save{
+#app>.profile-edit-bar .bar-row>.bar-title{min-inline-size:0}
+#app>.profile-edit-bar .bar-row>.ib{flex:none;min-inline-size:44px;min-block-size:44px}
+#app>.profile-edit-bar .bar-row .ec-profile-save{
   flex:none;
-  font-size:.875rem;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  box-sizing:border-box;
+  min-inline-size:44px;
+  inline-size:6.8em;
   min-block-size:44px;
-  padding-inline:15px;
-  background:var(--ec-graphite-action);
-  border:1px solid var(--ec-glass-edge);
+  padding:0 .68em;
+  margin-inline-end:max(0px,calc(12px - var(--ec-profile-header-gap,8px)));
+  font-size:.875rem;
+  white-space:nowrap;
+  background:var(--ec-state-neutral);
+  color:var(--muted);
+  border:1px solid transparent;
   border-radius:var(--ec-control-radius);
+  opacity:1;
 }
-#app .bar-row .ec-profile-save:not(:disabled){
+#app>.profile-edit-bar .bar-row{--ec-profile-header-gap:8px;gap:var(--ec-profile-header-gap)}
+#app>.profile-edit-bar .ec-profile-save[data-save-state=ready]{
   background:var(--ec-state-info);
-  color:#101719;
-  border-color:transparent;
+  color:var(--bg);
 }
-#app .bar-row .ec-profile-save:disabled{opacity:.58}
+#app>.profile-edit-bar .ec-profile-save[data-save-state=saving]{box-shadow:inset 0 -2px var(--ec-state-info)}
+#app>.profile-edit-bar .ec-profile-save[data-save-state=saved]{
+  color:var(--ec-state-success);
+  background:color-mix(in srgb,var(--ec-state-success) 12%,var(--bg));
+}
+#app>.profile-edit-bar{overflow:visible}
+#app>.profile-edit-bar .profile-save-status{
+  position:absolute;
+  inset-block-start:100%;
+  inset-inline-end:max(12px,var(--safe-r,0px));
+  max-inline-size:min(28rem,calc(100% - 24px));
+  box-sizing:border-box;
+  pointer-events:none;
+  background:var(--bg);
+  border:1px solid var(--ec-control-border);
+  border-radius:var(--ec-control-radius);
+  padding:6px 10px;
+  margin-block-start:4px;
+  font-size:.8125rem;
+  line-height:1.4;
+  color:var(--text);
+  overflow-wrap:anywhere;
+}
+#app>.profile-edit-bar .profile-save-status:empty{padding:0;border:0}
+#app>.profile-edit-bar .profile-save-status[data-tone=success]{color:var(--ec-state-success)}
+#app>.profile-edit-bar .profile-save-status[data-tone=success]::before{content:"✓";margin-inline-end:.45em}
 .profile-edit-group h2,.profile-privacy-heading,.settings-hub h2.h3{
   margin-block:0 9px;
   font-size:var(--ec-type-section);
@@ -5029,13 +5071,8 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 }
 .profile-privacy-hint{font-size:.8125rem;margin-block-end:8px}
 .profile-editor .profile-social-fields .ec-switch-row{
-  grid-template-columns:minmax(0,1fr) 44px;
-  align-items:center;
   padding:12px 1px;
   border-top:1px solid var(--ec-glass-edge);
-}
-.profile-editor .profile-social-fields .ec-switch-row input{
-  width:44px;height:26px;margin:0;
 }
 .profile-editor .profile-preference-copy>span{font-weight:600}
 :is(.profile-editor,.profile-menu) .profile-avatar-share{
