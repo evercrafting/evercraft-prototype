@@ -17862,7 +17862,9 @@ function rememberRouteView(route,visit,top){
 }
 function setRouteVisit(entry,previous,{changeURL=false,clean=false}={}){
   routeVisit=entry;
-  if(entry.tab)tabVisits.set(entry.tab,entry);
+  // The shell can display Home beneath account links or as a fallback
+  // for old URLs. Those routes are not a destination for the Home button.
+  if(entry.tab&&(entry.tab!=="home"||entry.hash==="#/home"))tabVisits.set(entry.tab,entry);
   const current=visitState();
   if(!changeURL&&current?.id===entry.key&&current.previous===previous&&current.position===routePosition)return;
   try{
@@ -17927,12 +17929,13 @@ function updateRouteInPlace(hash,arrival){
 }
 function openPrimaryTab(tab,hash){
   if(!routeVisit&&M.base!=="signin")beginRouteVisit(ju(),false);
-  if(routeTab(M)===tab){
+  const reselect=routeTab(M)===tab;
+  if(reselect&&(tab!=="home"||visitHash()===hash)){
     cancelPrimaryEntrance();
     ve(0,{behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
     return true;
   }
-  const entry=tabVisits.get(tab)||newRouteVisit(hash,tab);
+  const entry=(!reselect&&tabVisits.get(tab))||newRouteVisit(hash,tab);
   return updateRouteInPlace(entry.hash,{entry});
 }
 function openRouteView(hash){
