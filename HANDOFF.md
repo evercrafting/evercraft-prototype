@@ -1,3 +1,7 @@
+## Align Deck Performance and Mana Curve with the shared palette
+
+Use Emerald for six contribution fills with graphite tracks and ivory labels, and Glacier for the mana curve on Overview and Analysis. No scoring or ring changes.
+
 ## Refine the Analysis Key Synergies presentation
 
 Keep existing evidence unchanged. Render equal full card artwork, readable names, and explanatory copy under the pair. Open cards in the Analysis viewer pool, not Upgrades.
