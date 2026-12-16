@@ -1,3 +1,7 @@
+## Align the Decklist options button with the category rail
+
+The existing dedicated 44px options column now aligns with the scrolling category row instead of the label row. The rail keeps its 5px gap, sticky behavior, section jumps, grouping and reduced-motion handling. Browser regression covers the horizontal overflow and enlarged label case.
+
 ## Use the approved Lucide icons in navigation and guides
 
 Home uses Castle; Commander Brackets Guide uses Chart No Axes Column Increasing; EverCraft Score Guide uses Gauge. The drawer and Settings guide links share the same glyphs. This is icon-only: no CSS, label, layout, destination or account behavior changes. The candidate follows the last production legal footer update. See the existing #525 acceptance and rollout record.
