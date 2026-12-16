@@ -13512,10 +13512,26 @@ Bt.addEventListener("keydown",event=>{
   if(!next)return;
   event.preventDefault();
   const hash=location.hash;
+  const magic=next.closest(".magic-tabs");
   next.click();
-  const focus=()=>document.getElementById(next.id)?.focus({preventScroll:true});
-  if(hash!==location.hash)window.addEventListener("hashchange",focus,{once:true});
-  else focus();
+  const focus=()=>{
+    const selected=document.getElementById(next.id);
+    if(!magic){selected?.focus({preventScroll:true});return;}
+    if(selected?.getAttribute("aria-selected")!=="true")return;
+    const active=document.activeElement;
+    if(active!==document.body&&active!==tab&&active!==selected)return;
+    selected.focus({preventScroll:true});
+    const rail=selected.closest(".magic-tabs");
+    const area=rail.getBoundingClientRect(),item=selected.getBoundingClientRect();
+    if(item.left<area.left)rail.scrollLeft+=Math.floor(item.left-area.left);
+    else if(item.right>area.right)rail.scrollLeft+=Math.ceil(item.right-area.right);
+  };
+  // The view router dispatches hashchange synchronously and replaces the tab
+  // DOM during click(). Only native hash navigation needs a future event.
+  if(hash!==location.hash&&(!magic||next.isConnected)){
+    const destination=location.hash;
+    window.addEventListener("hashchange",()=>{if(location.hash===destination)focus();},{once:true});
+  }else focus();
 });
 I["magic-clear-search"]=function(){
   const input=Bt.querySelector(".magic-screen #cq");
