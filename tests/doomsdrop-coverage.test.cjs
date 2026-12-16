@@ -9,13 +9,13 @@ const src=app.slice(app.indexOf('function newPrintingOrder('),app.indexOf('funct
 const clone=x=>JSON.parse(JSON.stringify(x));
 const exactArtworkPrinting=value=>typeof value==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
 const oldest='2026-11-02', outside='2026-11-01';
-const mock=(prints,decks={})=>{
+const mock=(prints,decks={},bundle={prints:[],previews:[],sl:[],precons:[]})=>{
  const releaseDay=s=>Date.parse(s), releaseDayMs=86400000;
  const catalog=new Map(prints.map(row=>[row[1],{oid:row[1],s:row[1],n:row[0],set:'old',cn:'1'}]));
  return vm.runInNewContext(src+';({Qr,validSharedReleaseFeed,mergedReleaseFeed,coversRetainedPrintings})',{
-  G:{prints,sl:[]},h:{decks},ee:k=>catalog.get(k),pl:()=>false,nt:x=>x,exactArtworkPrinting,
+  G:{prints:[...bundle.prints,...prints],sl:[]},h:{decks},ee:k=>catalog.get(k),pl:()=>false,nt:x=>x,exactArtworkPrinting,
   releaseWindows:{printings:45},releaseDay,releaseDayMs,recentlyReleased:(x,n)=>{const age=releaseDay(date)-releaseDay(x);return age>=0&&age<n*releaseDayMs;},
-  bundledReleaseFeed:{prints:[],previews:[],sl:[],precons:[]}, sharedReleaseFeed:{prints,previews:[]}, combineOfficialProducts:()=>[]
+  bundledReleaseFeed:bundle, sharedReleaseFeed:{prints,previews:[]}, combineOfficialProducts:()=>[]
  });
 };
 const altered=(r,fields)=>Object.assign(r.slice(),fields);
@@ -54,4 +54,20 @@ test('shared reader keeps exact IDs distinct and refuses to replace a feed with 
  assert.equal(ui.validSharedReleaseFeed({...full,prints:[...doom,doom[0]]}),false);
  assert.equal(ui.coversRetainedPrintings({...full,prints:doom.slice(1)},full),false);
  assert.equal(ui.coversRetainedPrintings(full,full),true);
+});
+
+test('legacy edition aliases resolve to complete live rows without losing alternate editions',()=>{
+ const uuid2='194ca9a5-9831-4026-8550-7b8806bfcd91';
+ const exact=doom[0];
+ const legacy=altered(exact,{2:exact[2].toUpperCase(),5:['nonfoil'],8:null,10:'EN'});
+ const unmatched=altered(doom[1],{8:null});
+ const otherLanguage=altered(exact,{8:uuid2,10:'ja'});
+ const bundle={prints:[unmatched,legacy],previews:[],sl:[],precons:[]};
+ const vm=mock([exact,otherLanguage],{},bundle);
+ for(const matching of [vm.mergedReleaseFeed().prints,vm.Qr()])assert.equal(matching.length,3);
+ assert.deepEqual(clone(vm.mergedReleaseFeed().prints.find(r=>r[8]===exact[8])),exact);
+ const conflict=altered(exact,{8:uuid2});
+ const ambiguous=mock([exact,conflict],{},bundle);
+ assert.equal(ambiguous.Qr().length,3);
+ assert.equal(ambiguous.Qr().filter(r=>r.sid).length,2);
 });

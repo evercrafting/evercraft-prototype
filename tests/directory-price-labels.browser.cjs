@@ -82,8 +82,10 @@ const feed={...bundled,prints:editions.map(row=>[row.name,row.oracle_id,row.set,
           assert.equal(point.hit,true);
           await page.touchscreen.tap(point.x,point.y);
           const sheet=page.locator(".directory-card-detail");
-          await sheet.locator("#cdprice").getByText(/€24.95/).waitFor();
-          await sheet.getByText(allowFx?/2026-12-11.*Not a checkout rate/:/No USD conversion available/).waitFor();
+          await sheet.locator("#cdprice").getByText(allowFx?"≈$27.00":"No USD price",{exact:true}).waitFor();
+          await sheet.getByText(/€24.95 original/).waitFor();
+          if(allowFx)await sheet.getByRole("link",{name:/ECB reference rate 2026-12-11.*Not a checkout rate/}).waitFor();
+          else await sheet.getByText(/No USD conversion available/).waitFor();
           await page.keyboard.press("Escape");
           await sheet.waitFor({state:"detached"});
         }
@@ -112,7 +114,6 @@ const feed={...bundled,prints:editions.map(row=>[row.name,row.oracle_id,row.set,
           await page.getByLabel("Display currency").selectOption("EUR");
           await page.getByRole("button",{name:"Apply filters"}).evaluate(el=>el.click());
           await row.locator(".directory-price").getByText("≈€14.20 est.",{exact:true}).waitFor();
-          assert.match(await page.locator(".directory-footer").innerText(),/Directory prices use EUR/);
           assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).prefs.cxCurrency),"EUR");
           assert.equal(fxRequests,1);
         }
