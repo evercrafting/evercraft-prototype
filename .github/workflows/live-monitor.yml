@@ -1,0 +1,97 @@
+name: Live monitor (production smoke + client error digest)
+# Daily read-only check of the live EverCraft app (https://joinevercraft.com) on iPhone WebKit and
+# Android Chromium profiles, signed-out/guest only. Failures open or update one deduplicated issue each in
+# this repository: app bugs get "bug" + "live-monitor" (Dot); domain/Worker/TLS/DNS/broker-health failures
+# get "infra" + "live-monitor" (Magi). Also pulls the daily digest of anonymous client error reports from the
+# front-door Worker using GitHub Actions OIDC. Runs in this PUBLIC repository on standard runners, so it uses
+# no paid Actions minutes. No stored secrets. See MONITORING.md.
+on:
+  schedule:
+    - cron: "41 11 * * *" # daily 11:41 UTC (05:41 CT)
+  workflow_dispatch:
+    inputs:
+      rehearsal:
+        description: Rehearse issue routing against a local, deliberately broken non-production page
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: live-monitor
+  cancel-in-progress: false
+jobs:
+  monitor:
+    if: github.repository == 'evercrafting/evercraft-prototype'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+      id-token: write # OIDC for the client error digest; no stored credential
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright package
+        run: npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.56.1
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-browsers-1.56.1-${{ runner.os }}-chromium-webkit
+      - name: Install Playwright browsers (Chromium + WebKit)
+        run: cd "$RUNNER_TEMP/pw" && npx playwright install --with-deps chromium webkit
+      - name: Synthetic smoke and visual pass
+        id: smoke
+        continue-on-error: true
+        env:
+          EVERCRAFT_PLAYWRIGHT: ${{ runner.temp }}/pw/node_modules/playwright
+          MONITOR_OUT: ${{ runner.temp }}/monitor-out
+          MONITOR_REHEARSAL: ${{ inputs.rehearsal == true && '1' || '0' }}
+          MONITOR_BROKER: ${{ inputs.rehearsal == true && 'skip' || 'https://evercraft-owner-social.evercraft-app.workers.dev' }}
+          MONITOR_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/live-monitor/smoke.mjs
+      - name: Client error digest (last 24 h)
+        if: inputs.rehearsal != true
+        continue-on-error: true
+        env:
+          MONITOR_OUT: ${{ runner.temp }}/monitor-out
+        run: node scripts/live-monitor/digest.mjs
+      - name: Route findings to issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MONITOR_OUT: ${{ runner.temp }}/monitor-out
+          MONITOR_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          MONITOR_ARTIFACT_NOTE: artifact live-monitor-${{ github.run_id }}
+        run: node scripts/live-monitor/route.mjs
+      - name: Upload screenshots and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-monitor-${{ github.run_id }}
+          path: ${{ runner.temp }}/monitor-out
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Summary
+        if: always()
+        env:
+          MONITOR_OUT: ${{ runner.temp }}/monitor-out
+        run: |
+          {
+            echo "## Live monitor"
+            if [ -f "$MONITOR_OUT/report.json" ]; then
+              node -e 'const r=require(process.env.MONITOR_OUT+"/report.json");console.log(`Target: ${r.target}${r.rehearsal?" (rehearsal)":""}`);console.log("");console.log("| Result | Kind | Check | Profile | Detail |");console.log("|---|---|---|---|---|");for(const c of r.results)console.log(`| ${c.ok?"pass":"FAIL"} | ${c.kind} | ${c.id} | ${c.profile||""} | ${String(c.detail||"").replace(/\|/g,"/")} |`);if(r.warnings.length){console.log("");console.log(`Warnings (not failures): ${r.warnings.length}`);for(const w of r.warnings)console.log(`- ${w.profile} ${w.screen}: ${w.detail}`);}'
+            fi
+            echo ""
+            echo "### Routing"
+            echo '```'
+            cat "$MONITOR_OUT/routing-summary.txt" 2>/dev/null || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Fail the run when the smoke found problems
+        if: steps.smoke.outcome != 'success'
+        run: exit 1
