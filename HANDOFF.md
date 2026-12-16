@@ -1,3 +1,7 @@
+## Keep browse tabs centered at larger reading sizes
+
+Card Directory, Commander browse categories, and New Releases share a minimum 44px, wrapping option rule. At expanded text sizes, the row scrolls horizontally only when needed to keep words intact. New Releases no longer caps the touch target height when labels need another line. No tab, data, or keyboard behavior changes. Directory focus is retained on ArrowRight; existing New Releases ArrowRight selects the destination but loses tab focus, tracked separately from this presentation change.
+
 ## Make Recommended for You easier to scan
 
 The shared upcoming-card recommendation card gives the exact Magic art more prominence, aligns identity and release metadata, and shows the first matched deck and brief evidence without repeating the full detail. Why it fits expands additional matched decks and any preserved trade-off. Conditional fits remain distinct from verified upgrades. The existing viewer, selected printing, legality, pricing state and preference/analysis data are unchanged.

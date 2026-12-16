@@ -613,14 +613,7 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
 }
 .cards-surface .seg :is(button,a){min-width:0;height:44px;padding:0 4px;white-space:nowrap;font-size:clamp(12px,3.5vw,14px)}
 .cards-surface .magic-tabs a{
-  display:grid;
-  place-items:center;
-  text-align:center;
-  border-radius:9px;
   color:var(--soft);
-  font-weight:600;
-  line-height:1.15;
-  white-space:normal;
 }
 .cards-surface .magic-tabs a.on{
   background:var(--panel);
@@ -2686,7 +2679,7 @@ body.chrome .list-chrome .decklist-commander-art:has(> img[data-commander-cinema
 .magic-screen .release-heading .release-group{display:none}
 .magic-screen .release-card>.release-source{margin-inline:14px}
 .magic-screen [data-release-id]{scroll-margin-top:calc(var(--glass-bar-height) + 8px)}
-@media(max-width:375px){.magic-screen .magic-tabs a{font-size:11px}.magic-screen .magic-feature{gap:10px}}
+@media(max-width:375px){.magic-screen .magic-feature{gap:10px}}
 @media(min-width:600px){.magic-screen .magic-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .magic-screen .fitem-row.magic-result{grid-template-columns:minmax(0,1fr)}
 body.chrome .magic-screen .cards-surface::before{background-position:86% top}
@@ -4001,8 +3994,6 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 .magic-screen .magic-lair-series>h3,.magic-screen .magic-preview-group-heading>h3{letter-spacing:-.017em;text-transform:none}
 .magic-screen :is(.release-heading h3,.magic-feature-copy h3){font-size:clamp(19px,5.25vw,22px);line-height:1.15}
 .magic-screen :is(.magic-feature-date,.magic-product-meta){font-size:13px}
-.magic-screen .magic-tabs a{min-height:44px;line-height:1.16;white-space:normal;text-align:center}
-@media(max-width:345px){.magic-screen .magic-tabs a{padding-inline:5px}}
 .magic-screen .magic-preview-heading>.magic-section-title,
 .magic-screen .magic-lower-feed .magic-preview-heading>.vh2{letter-spacing:-.017em;text-transform:none}
 .magic-screen .magic-feed-pager{display:flex;width:fit-content;margin:12px auto 0}
@@ -4382,7 +4373,6 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
   min-width:0;
-  gap:3px;
   padding:4px; /* Retain the original 3px inset plus 1px frame geometry. */
   border:0;
   border-radius:0;
@@ -4391,26 +4381,38 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 }
 .directory-page .directory-category-rail{margin:0}
 .directory-page .directory-surface .directory-discovery-modes{
-  grid-template-columns:repeat(2,minmax(0,1fr));
+  --ec-browse-choice-columns:2;
   margin-block-end:8px;
 }
-.directory-page :is(.directory-discovery-modes,.directory-category-rail)>:is(a,button){
+/* Shared browse choices use one fluid touch-area and text alignment rule.
+   Equal tracks remain the default; native horizontal scrolling keeps whole words visible at large text sizes. */
+:is(.cards-surface .cxbar .magic-tabs,.directory-page :is(.directory-discovery-modes,.directory-category-rail)){
+  --ec-browse-choice-gap:calc(var(--ec-control-gap) / 2);
+  gap:var(--ec-browse-choice-gap);
+  grid-template-columns:repeat(var(--ec-browse-choice-columns, 3), minmax(min-content, 1fr));
+  overflow-x:auto;
+}
+:is(.cards-surface .magic-tabs,.directory-page :is(.directory-discovery-modes,.directory-category-rail))>:is(a,button){
   display:grid;
+  grid-template-columns:minmax(min-content,1fr);
   place-items:center;
-  min-width:0;
-  min-height:44px;
-  height:auto;
-  padding:4px;
+  min-inline-size:min-content;
+  min-block-size:var(--ec-control-touch);
+  block-size:auto;
+  padding:var(--ec-browse-choice-gap);
   border-radius:9px;
+  text-align:center;
+  white-space:normal;
+  overflow-wrap:normal;
+  text-wrap:balance;
+  font-size:clamp(.75rem,3.5vw,.875rem);
+  font-weight:600;
+  line-height:1.16;
+}
+.directory-page :is(.directory-discovery-modes,.directory-category-rail)>:is(a,button){
   background:transparent;
   box-shadow:none;
   color:var(--soft);
-  text-align:center;
-  white-space:normal;
-  text-wrap:balance;
-  font-size:clamp(12px,3.5vw,14px);
-  font-weight:600;
-  line-height:1.16;
 }
 .directory-page :is(.directory-discovery-modes,.directory-category-rail)>
 :is([aria-current="page"],[aria-selected="true"],[aria-pressed="true"]){
