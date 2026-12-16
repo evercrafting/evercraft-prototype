@@ -1,3 +1,7 @@
+## Keep the address notice clear of bottom navigation
+
+Where the app dock is visible, position the existing address notice above the measured dock and safe area. On other screens retain the current safe-area offset. No change to the notice text, transfer URL, dismissal, data, or sign-in.
+
 ## Open the featured expansion from Home artwork and title
 
 The Home upcoming expansion hero and heading open the matching Card Previews expansion via the existing release ID. The title is the keyboard link; the art shares the destination for touch. Preserve the separate Remind me toggle, art credit, and individual precon link. No feed, reminder, notification or Secret Lair changes.
