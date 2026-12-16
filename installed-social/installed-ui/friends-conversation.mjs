@@ -19,7 +19,8 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
 (() => {
   const appURL = location.origin === 'https://joinevercraft.com' ? 'https://joinevercraft.com/' : 'https://evercrafting.github.io/evercraft-prototype/';
   if (location.origin + location.pathname !== appURL) return;
-  const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social',enableGroupDm:installedGroupDmReleased,enableDmMedia:installedDmMediaReleased,enablePeerAvatar:installedPeerAvatarReleased,enableSharedWallpaper:installedSharedWallpaperReleased});
+  const installedPresenceReleased = false;
+  const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social',enablePresence:installedPresenceReleased,enableGroupDm:installedGroupDmReleased,enableDmMedia:installedDmMediaReleased,enablePeerAvatar:installedPeerAvatarReleased,enableSharedWallpaper:installedSharedWallpaperReleased});
   const {api, coverage} = installedSocialTransport({client:broker,coverage:targetCoverage});
   // One realtime wake-up loop per account, shared by every open chat; runs only while a chat is open and visible.
   let sharedFeed;
@@ -123,7 +124,6 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         readOwn:({signal})=>fetchPeerAvatar(data.id,undefined,undefined,{signal}),
         ownPhoto:(asset,{signal,still})=>fetchPeerAvatar(data.id,asset,still?'still':'original',{signal})})
     : undefined;
-  const installedPresenceReleased = false;
   let presenceAccount;
   function accountPresence() {
     const account=accountSnapshot();
@@ -136,11 +136,10 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       isCurrent:()=>accountSnapshot()?.state==='signed-in' && accountSnapshot()?.generation===account.generation,
     };
     const source=Promise.resolve().then(async()=>{
-      if (await broker.action('presence.capability')!==true || !session.isCurrent() || session.signal.aborted) return null;
+      if (!broker.presence || !session.isCurrent() || session.signal.aborted) return null;
       return mountPresenceLifecycle({client:broker,session,document,window});
     }).catch(()=>{
-      // A rejected capability request can be retried at the next presence
-      // surface. Leave explicit capability denial cached for this account.
+      // Do not retain an invalid account lifecycle.
       if(presenceAccount?.controller===controller)presenceAccount=null;
       controller.abort();
       return null;
