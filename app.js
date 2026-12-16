@@ -374,7 +374,7 @@ function $a(card,printing,id){
   const label=exact?"View this printing on TCGplayer":"Search TCGplayer for "+name;
   return '<a class="tcgi" '+(id?'id="'+id+'" ':"")+'href="'+o(url)+'" target="_blank" rel="noopener noreferrer" data-tcg="'+o(exact?.id||"")+'" title="'+o(label)+'" aria-label="'+o(label)+'">'+m.tcg+"</a>";
 }
-function vl(e,t,n,a,r,s){return'<div class="prc"><span class="prc-r">'+$a(e,t,r)+(n===false?Ss(null,!1,a):livePriceMarkup(e,t||ge(e),null,{tag:"b",id:a,split:a==="vprice"}))+"</span>"+(s?"<small>"+s+"</small>":"")+"</div>"}function Rt(e){if(e=e||E,!e)return{art:"",artist:"",col:ye};if(e.kind==="showcase")return{art:e.art,artist:e.artist,col:e.col};var t=e.cover;if(t)return{art:t.art,artist:t.artist,col:t.col,cover:!0,label:t.n};var n=e.cmd[0],a=e.pr[n];if(a){var r=(N.cmdPrints||{})[a.id];return{art:a.art||r&&r.art,artist:a.artist,col:r&&r.col||a.col||e.col||N.colors[n]||ye}}if(n==="gandalf-the-white")return{art:"img/gandalf-the-white-art.webp",artist:N.gcArtist,col:N.colors[n]||e.col||ye};if(n==="kaalia-of-the-vast")return{art:e.art||"img/kaalia-of-the-vast-art.webp",artist:e.artist||(N.other["Kaalia of the Vast"]||{}).artist,col:e.col||N.colors[n]||ye};if(n==="ghoulcaller-gisa")return{art:e.art||"img/ghoulcaller-gisa-art.webp",artist:e.artist||(N.other["Ghoulcaller Gisa"]||{}).artist,col:e.col||N.colors[n]||ye};if(e.art)return{art:e.art,artist:e.artist,col:e.col||N.colors[n]||ye};var s=ee(n);return{art:s&&s.remote?s.remote.art:"",artist:s?s.artist:"",col:e.col||N.colors[n]||ye}}function Ka(){var e=Rt(E);return{art:e.art,artist:e.artist,col:e.col||ye,cover:e.cover,label:e.label}}function qs(e){var t=Rt(e);return(!t.col||t.col===ye)&&t.art&&!e._colReq&&e.kind!=="showcase"&&(e._colReq=1,Ds(deckTileImage(t.art,true,e.cmd?.[0])).then(function(n){if(h.decks[e.id]!==e||Rt(e).art!==t.art){delete e._colReq;return}e.col=n;P();var tile=document.getElementById("dt-"+e.id);if(tile)tile.style.cssText=Ja({col:n});var dot=M.base==="home"&&e.id===Mn()&&document.querySelector(".resume-l i");if(dot)dot.style.background=n})),t.col||ye}function gl(e){return[1,3,5].map(function(t){return parseInt(e.substr(t,2),16)}).join(",")}function bl(e){return"#"+[1,3,5].map(function(t){var n=parseInt(e.substr(t,2),16);return n=Math.round(n+(255-n)*.5),("0"+n.toString(16)).slice(-2)}).join("")}function Ja(e){return"--deck:"+e.col+";--deck-rgb:"+gl(e.col)+";--deck-ink:"+bl(e.col)}function Jn(e,t,n,a){e=Math.max(0,Math.min(100,Number(e)||0));var r=t/2,s=(t-n)/2,i=n,l='<svg class="ring-svg" width="'+t+'" height="'+t+'" viewBox="0 0 '+t+" "+t+'" aria-hidden="true"><circle cx="'+r+'" cy="'+r+'" r="'+s+'" fill="none" stroke="#333d47" stroke-width="'+i+'"/>';function c(oe){return[parseInt(oe.slice(1,3),16),parseInt(oe.slice(3,5),16),parseInt(oe.slice(5,7),16)]}function u(oe,Be,It){return It=Math.max(0,Math.min(1,It)),"rgb("+oe.map(function(_a,Wn){return Math.round(_a+(Be[Wn]-_a)*It)}).join(",")+")"}var d=c("#B81A79"),f=c("#F452A2"),p=c("#FF9BC7");function y(oe){return oe<=.58?u(d,f,oe/.58):u(f,p,(oe-.58)/.42)}function v(oe){var Be=oe*2*Math.PI;return[r+s*Math.sin(Be),r-s*Math.cos(Be)]}var g="";if(e>0)for(var w=Math.max(8,Math.round(e*.72)),k=.55/w*(e/100),C=0;C<w;C++){var x=C/w,T=(C+1)/w,z=Math.max(0,x*e/100-(C>0?k:0)),J=Math.min(e/100,T*e/100+(C<w-1?k:0)),fe=v(z),pe=v(J),Pe=J-z>.5?1:0,ht=C===0||C===w-1?"round":"butt";g+='<path d="M '+fe[0].toFixed(3)+" "+fe[1].toFixed(3)+" A "+s+" "+s+" 0 "+Pe+" 1 "+pe[0].toFixed(3)+" "+pe[1].toFixed(3)+'" fill="none" stroke="'+y((x+T)/2)+'" stroke-width="'+i+'" stroke-linecap="'+ht+'"/>'}return'<span class="ring'+(e<=0?" empty":"")+'" style="--sz:'+t+"px;--sw:"+i+"px;width:"+t+"px;height:"+t+'px" aria-hidden="true">'+l+g+"</svg></span>"}function yl(e,t,n){e/=255,t/=255,n/=255;var a=Math.max(e,t,n),r=Math.min(e,t,n),s=(a+r)/2,i=0,l=0;if(a!==r){var c=a-r;l=s>.5?c/(2-a-r):c/(a+r),i=a===e?(t-n)/c+(t<n?6:0):a===t?(n-e)/c+2:(e-t)/c+4,i/=6}return[i,s,l]}function kl(e,t,n){function a(i,l,c){return c<0&&(c+=1),c>1&&(c-=1),c<1/6?i+(l-i)*6*c:c<.5?l:c<2/3?i+(l-i)*(2/3-c)*6:i}var r=t<.5?t*(1+n):t+n-t*n,s=2*t-r;return"#"+[a(s,r,e+1/3),a(s,r,e),a(s,r,e-1/3)].map(function(i){return("0"+Math.round(i*255).toString(16)).slice(-2)}).join("").toUpperCase()}function Ds(e){return new Promise(function(t){var n=new Image;n.crossOrigin="anonymous",n.onload=function(){try{var a=60,r=44,s=document.createElement("canvas");s.width=a,s.height=r;var i=s.getContext("2d");i.drawImage(n,0,0,a,r);for(var l=i.getImageData(0,0,a,r).data,c={},u=0;u<l.length;u+=4){var d=(l[u]>>5)+"-"+(l[u+1]>>5)+"-"+(l[u+2]>>5),f=c[d]||(c[d]=[0,0,0,0]);f[0]+=l[u],f[1]+=l[u+1],f[2]+=l[u+2],f[3]++}var p=null,y=a*r;for(var v in c){var g=c[v];if(!(g[3]/y<.02)){var w=yl(g[0]/g[3],g[1]/g[3],g[2]/g[3]),k=Math.sqrt(g[3]/y)*w[2]*w[2]*(w[1]>.15&&w[1]<.85?1:.2);(!p||k>p[0])&&(p=[k,w])}}t(p?kl(p[1][0],.62,Math.min(Math.max(p[1][2],.45),.72)):ye)}catch(C){t(ye)}},n.onerror=function(){t(ye)},n.src=e})}function Xn(e){[].forEach.call((e||document).querySelectorAll(".fit[data-fit]"),function(t){t.style.fontSize="";for(var n=+t.dataset.fit,a=parseFloat(getComputedStyle(t).fontSize),r=0;t.getBoundingClientRect().width>n&&a>9&&r++<40;)a-=.5,t.style.fontSize=a+"px"})}document.fonts&&document.fonts.ready&&document.fonts.ready.then(function(){Xn()});var I={},st={},Me={},Ye={},Xa=[],vn=0,js=4,gn=null;var readyArtwork=new Map();
+function vl(e,t,n,a,r,s){return'<div class="prc"><span class="prc-r">'+$a(e,t,r)+(n===false?Ss(null,!1,a):livePriceMarkup(e,t||ge(e),a==="vprice"?hn(e):null,{tag:"b",id:a,split:a==="vprice"}))+"</span>"+(s?"<small>"+s+"</small>":"")+"</div>"}function Rt(e){if(e=e||E,!e)return{art:"",artist:"",col:ye};if(e.kind==="showcase")return{art:e.art,artist:e.artist,col:e.col};var t=e.cover;if(t)return{art:t.art,artist:t.artist,col:t.col,cover:!0,label:t.n};var n=e.cmd[0],a=e.pr[n];if(a){var r=(N.cmdPrints||{})[a.id];return{art:a.art||r&&r.art,artist:a.artist,col:r&&r.col||a.col||e.col||N.colors[n]||ye}}if(n==="gandalf-the-white")return{art:"img/gandalf-the-white-art.webp",artist:N.gcArtist,col:N.colors[n]||e.col||ye};if(n==="kaalia-of-the-vast")return{art:e.art||"img/kaalia-of-the-vast-art.webp",artist:e.artist||(N.other["Kaalia of the Vast"]||{}).artist,col:e.col||N.colors[n]||ye};if(n==="ghoulcaller-gisa")return{art:e.art||"img/ghoulcaller-gisa-art.webp",artist:e.artist||(N.other["Ghoulcaller Gisa"]||{}).artist,col:e.col||N.colors[n]||ye};if(e.art)return{art:e.art,artist:e.artist,col:e.col||N.colors[n]||ye};var s=ee(n);return{art:s&&s.remote?s.remote.art:"",artist:s?s.artist:"",col:e.col||N.colors[n]||ye}}function Ka(){var e=Rt(E);return{art:e.art,artist:e.artist,col:e.col||ye,cover:e.cover,label:e.label}}function qs(e){var t=Rt(e);return(!t.col||t.col===ye)&&t.art&&!e._colReq&&e.kind!=="showcase"&&(e._colReq=1,Ds(deckTileImage(t.art,true,e.cmd?.[0])).then(function(n){if(h.decks[e.id]!==e||Rt(e).art!==t.art){delete e._colReq;return}e.col=n;P();var tile=document.getElementById("dt-"+e.id);if(tile)tile.style.cssText=Ja({col:n});var dot=M.base==="home"&&e.id===Mn()&&document.querySelector(".resume-l i");if(dot)dot.style.background=n})),t.col||ye}function gl(e){return[1,3,5].map(function(t){return parseInt(e.substr(t,2),16)}).join(",")}function bl(e){return"#"+[1,3,5].map(function(t){var n=parseInt(e.substr(t,2),16);return n=Math.round(n+(255-n)*.5),("0"+n.toString(16)).slice(-2)}).join("")}function Ja(e){return"--deck:"+e.col+";--deck-rgb:"+gl(e.col)+";--deck-ink:"+bl(e.col)}function Jn(e,t,n,a){e=Math.max(0,Math.min(100,Number(e)||0));var r=t/2,s=(t-n)/2,i=n,l='<svg class="ring-svg" width="'+t+'" height="'+t+'" viewBox="0 0 '+t+" "+t+'" aria-hidden="true"><circle cx="'+r+'" cy="'+r+'" r="'+s+'" fill="none" stroke="#333d47" stroke-width="'+i+'"/>';function c(oe){return[parseInt(oe.slice(1,3),16),parseInt(oe.slice(3,5),16),parseInt(oe.slice(5,7),16)]}function u(oe,Be,It){return It=Math.max(0,Math.min(1,It)),"rgb("+oe.map(function(_a,Wn){return Math.round(_a+(Be[Wn]-_a)*It)}).join(",")+")"}var d=c("#B81A79"),f=c("#F452A2"),p=c("#FF9BC7");function y(oe){return oe<=.58?u(d,f,oe/.58):u(f,p,(oe-.58)/.42)}function v(oe){var Be=oe*2*Math.PI;return[r+s*Math.sin(Be),r-s*Math.cos(Be)]}var g="";if(e>0)for(var w=Math.max(8,Math.round(e*.72)),k=.55/w*(e/100),C=0;C<w;C++){var x=C/w,T=(C+1)/w,z=Math.max(0,x*e/100-(C>0?k:0)),J=Math.min(e/100,T*e/100+(C<w-1?k:0)),fe=v(z),pe=v(J),Pe=J-z>.5?1:0,ht=C===0||C===w-1?"round":"butt";g+='<path d="M '+fe[0].toFixed(3)+" "+fe[1].toFixed(3)+" A "+s+" "+s+" 0 "+Pe+" 1 "+pe[0].toFixed(3)+" "+pe[1].toFixed(3)+'" fill="none" stroke="'+y((x+T)/2)+'" stroke-width="'+i+'" stroke-linecap="'+ht+'"/>'}return'<span class="ring'+(e<=0?" empty":"")+'" style="--sz:'+t+"px;--sw:"+i+"px;width:"+t+"px;height:"+t+'px" aria-hidden="true">'+l+g+"</svg></span>"}function yl(e,t,n){e/=255,t/=255,n/=255;var a=Math.max(e,t,n),r=Math.min(e,t,n),s=(a+r)/2,i=0,l=0;if(a!==r){var c=a-r;l=s>.5?c/(2-a-r):c/(a+r),i=a===e?(t-n)/c+(t<n?6:0):a===t?(n-e)/c+2:(e-t)/c+4,i/=6}return[i,s,l]}function kl(e,t,n){function a(i,l,c){return c<0&&(c+=1),c>1&&(c-=1),c<1/6?i+(l-i)*6*c:c<.5?l:c<2/3?i+(l-i)*(2/3-c)*6:i}var r=t<.5?t*(1+n):t+n-t*n,s=2*t-r;return"#"+[a(s,r,e+1/3),a(s,r,e),a(s,r,e-1/3)].map(function(i){return("0"+Math.round(i*255).toString(16)).slice(-2)}).join("").toUpperCase()}function Ds(e){return new Promise(function(t){var n=new Image;n.crossOrigin="anonymous",n.onload=function(){try{var a=60,r=44,s=document.createElement("canvas");s.width=a,s.height=r;var i=s.getContext("2d");i.drawImage(n,0,0,a,r);for(var l=i.getImageData(0,0,a,r).data,c={},u=0;u<l.length;u+=4){var d=(l[u]>>5)+"-"+(l[u+1]>>5)+"-"+(l[u+2]>>5),f=c[d]||(c[d]=[0,0,0,0]);f[0]+=l[u],f[1]+=l[u+1],f[2]+=l[u+2],f[3]++}var p=null,y=a*r;for(var v in c){var g=c[v];if(!(g[3]/y<.02)){var w=yl(g[0]/g[3],g[1]/g[3],g[2]/g[3]),k=Math.sqrt(g[3]/y)*w[2]*w[2]*(w[1]>.15&&w[1]<.85?1:.2);(!p||k>p[0])&&(p=[k,w])}}t(p?kl(p[1][0],.62,Math.min(Math.max(p[1][2],.45),.72)):ye)}catch(C){t(ye)}},n.onerror=function(){t(ye)},n.src=e})}function Xn(e){[].forEach.call((e||document).querySelectorAll(".fit[data-fit]"),function(t){t.style.fontSize="";for(var n=+t.dataset.fit,a=parseFloat(getComputedStyle(t).fontSize),r=0;t.getBoundingClientRect().width>n&&a>9&&r++<40;)a-=.5,t.style.fontSize=a+"px"})}document.fonts&&document.fonts.ready&&document.fonts.ready.then(function(){Xn()});var I={},st={},Me={},Ye={},Xa=[],vn=0,js=4,gn=null;var readyArtwork=new Map();
 const recoveredPrintingArt=new Map(),printingArtRecovery=new Map();
 // Select by actual physical pixel demand. Small sources are only suitable
 // for compact controls, never as the default for a larger card surface.
@@ -10113,7 +10113,7 @@ function parseDirectoryFX(csv,now){
   return freshDirectoryFX(result,now)?result:null;
 }
 function requestDirectoryFX(){
-  if(!["cards","new"].includes(M.base)||document.hidden||navigator.onLine===false||directoryFXPending||Date.now()<directoryFXNext)return;
+  if(document.hidden||navigator.onLine===false||directoryFXPending||Date.now()<directoryFXNext)return;
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),4500);
   // Fixed public reference series: no user/card/deck identifiers, referrer, credentials, or redirect.
@@ -10126,7 +10126,7 @@ function requestDirectoryFX(){
     }).catch(()=>{}).finally(()=>{
       clearTimeout(timeout);
       directoryFXPending=null;
-      if(["cards","new"].includes(M.base))quoteUI();
+      quoteUI();
     });
 }
 function directoryNumericQuote(quote){
@@ -10148,14 +10148,21 @@ function directoryQuoteDisplay(quote,subject,preorder=false){
     quote.kind==="last"||quote.kind==="alternative"&&typeof quote.label==="string"&&quote.label.startsWith("Last verified")?" last":"";
   return {label:(same?"":"≈")+amount+tag,converted:!same,rate};
 }
+function surfaceCurrencyLabel(quote,subject,preorder,detail){
+  const {label}=directoryQuoteDisplay(quote,subject,preorder);
+  const descriptor=quote?.kind==="estimate"&&quote.label?.startsWith("Estimate · ")?quote.label.slice(11):"";
+  return detail&&descriptor&&label.endsWith(" est.")?label.slice(0,-5)+" · "+descriptor:label;
+}
 function directoryFXMarkup(quote,subject,preorder){
   if(!directoryNumericQuote(quote)||quote.currency===directoryCurrency())return "";
   const result=directoryQuoteDisplay(quote,subject,preorder);
-  if(!result.converted)return '<span>Original quote in '+o(quote.currency)+'. No '+directoryCurrency()+' conversion available.</span>';
+  const original=quote.currency==="EUR"?euroQuote.format(quote.amount):xe(quote.amount,false);
+  const merchant=/Cardmarket/i.test(quote.label||"")?" (Cardmarket)":"";
+  if(!result.converted)return '<span>'+o(original)+' original'+merchant+' · No '+directoryCurrency()+' conversion available</span>';
   const rate=result.rate;
-  return '<span>Original quote in '+o(quote.currency)+'. '+o(result.label)+' in '+directoryCurrency()+
-    ' using the <a class="link" '+externalHref(directoryFXSource)+' target="_blank" rel="noopener noreferrer">ECB reference rate</a>'+
-    ' ('+o(rate.day)+', €1 = US$'+o(String(rate.usd))+'). Not a checkout rate.</span>';
+  const label='ECB reference rate '+rate.day+' (€1 = US$'+rate.usd+'). Not a checkout rate.';
+  return '<span>'+o(original)+' original'+merchant+' · <a class="link" '+externalHref(directoryFXSource)+
+    ' target="_blank" rel="noopener noreferrer" title="'+o(label)+'" aria-label="'+o(label)+'">ECB '+o(rate.day)+'</a></span>';
 }
 function quoteUSD(quote){return quote?.currency==="USD"?quote.amount:null}
 function cardPanelPriceParts(text){
@@ -10193,17 +10200,19 @@ function livePriceMarkup(card,printing,finish,options={}){
   }
   const tag=options.tag||"span";
   const quote=options.recommendation?recommendationQuote(card,true):resolvePrice(subject);
+  const displayCurrency=options.directory||options.directoryDetail||options.id==="cdprice"||options.id==="vprice";
+  const discloseFX=options.directoryDetail||options.id==="cdprice"||options.id==="vprice";
   const text=options.browsePrice?synergyBrowsePriceLabel(quote,subject,artwork?.key):
-    options.directory?directoryQuoteDisplay(quote,subject,options.preorder).label:
+    displayCurrency?surfaceCurrencyLabel(quote,subject,options.preorder,discloseFX):
     options.compactUpgrade?upgradePriceShort(quote,subject):quoteText(quote,options.preorder,subject);
   return "<"+tag+(options.id?' id="'+options.id+'"':"")+(stamp?' data-card-price="'+o(stamp)+'"':"")+
-    (options.directory?' data-directory-price':"")+
+    (displayCurrency?' data-directory-price':"")+
     (options.browsePrice?' data-browse-price title="'+o(quote?quoteText(quote,false,subject):text)+'" aria-label="'+o(quote?quoteText(quote,false,subject):text)+'"':"")+
     (options.compactUpgrade?' data-upgrade-compact-price title="'+o(quoteText(quote,false,subject))+'"':"")+
-    (options.directoryDetail?' data-directory-price-origin':"")+
+    (discloseFX?' data-directory-price-origin':"")+
     (options.split?' data-price-split data-price-copy="'+o(text)+'"':"")+
     ' class="n">'+(options.split?cardPanelPriceHTML(text):o(text))+"</"+tag+">"+
-    (options.directoryDetail?'<small class="directory-fx-detail" data-directory-fx-detail>'+directoryFXMarkup(quote,subject,options.preorder)+'</small>':"");
+    (discloseFX?'<small class="directory-fx-detail" data-directory-fx-detail>'+directoryFXMarkup(quote,subject,options.preorder)+'</small>':"");
 }
 function quoteUI(){
   clearTimeout(priceViewTimer);
@@ -10218,7 +10227,7 @@ function quoteUI(){
       const browseLabel=browsePrice?synergyBrowsePriceLabel(quote,subject,item.artwork?.key):null;
       if(browsePrice){const full=quote?quoteText(quote,false,subject):browseLabel;element.title=full;element.setAttribute("aria-label",full)}
       const label=browsePrice?browseLabel:
-        element.hasAttribute("data-directory-price")?directoryQuoteDisplay(quote,item.subject,item.preorder).label:
+        element.hasAttribute("data-directory-price")?surfaceCurrencyLabel(quote,subject,item.preorder,element.hasAttribute("data-directory-price-origin")):
         shortUpgrade?upgradePriceShort(quote,item.subject):quoteText(quote,item.preorder,item.subject);
       if(shortUpgrade)element.title=quoteText(quote,false,item.subject);
       if(element.hasAttribute("data-price-split")){
@@ -11900,9 +11909,35 @@ function coversRetainedPrintings(next,previous){
   const lower=releaseDay(next.asOf)-(releaseWindows.printings-1)*releaseDayMs;
   return previous.prints.every(row=>releaseDay(row[4])<lower||printIds.has(row[8]));
 }
+// Scryfall print IDs are authoritative. The old bundle sometimes only has the
+// edition coordinates; promote those aliases only when they identify one ID.
+function releasePrintingAlias(row){
+  return JSON.stringify([String(row[2]||"").trim().toLowerCase(),String(row[3]??"").trim().toLowerCase(),String(row[10]||"en").trim().toLowerCase()]);
+}
+function releasePrintingId(row){
+  return exactArtworkPrinting(row[8])?row[8].toLowerCase():"";
+}
+function canonicalReleasePrintings(...sources){
+  const idsByEdition=new Map(), result=new Map();
+  for(const rows of sources)for(const row of rows){
+    const id=releasePrintingId(row);
+    if(!id)continue;
+    const alias=releasePrintingAlias(row);
+    if(!idsByEdition.has(alias))idsByEdition.set(alias,id);
+    else if(idsByEdition.get(alias)!==id)idsByEdition.set(alias,null);
+  }
+  // Verified rows replace their legacy alias; later sources win only within
+  // that exact ID. Never collapse two real IDs, languages or collector variants.
+  for(const rows of sources)for(const row of rows){
+    const alias=releasePrintingAlias(row), id=releasePrintingId(row);
+    if(!id&&idsByEdition.has(alias))continue;
+    result.set(id||alias,row);
+  }
+  return [...result.values()];
+}
 function mergedReleaseFeed(){
   const products={precons:combineOfficialProducts("precons"),sl:combineOfficialProducts("sl")};
-  if(!sharedReleaseFeed)return {...bundledReleaseFeed,...products};
+  if(!sharedReleaseFeed)return {...bundledReleaseFeed,...products,prints:canonicalReleasePrintings(bundledReleaseFeed.prints)};
   const previews=new Map(bundledReleaseFeed.previews.map(row=>[row.card.oid,row]));
   for(const row of sharedReleaseFeed.previews){
     const curated=previews.get(row.card.oid);
@@ -11911,12 +11946,8 @@ function mergedReleaseFeed(){
       released:row.set.code===curated.set.code?row.released:curated.released,
       card:{...card,s:curated.card.s,sid:curated.card.sid,cn:curated.card.cn,uri:curated.card.uri}}:{...row,card});
   }
-  const prints=new Map();
-  for(const row of [...bundledReleaseFeed.prints,...sharedReleaseFeed.prints]){
-    const key=exactArtworkPrinting(row[8])?row[8]:row[2].toLowerCase()+"/"+row[3]+"/"+(row[10]||"en");
-    prints.set(key,row);
-  }
-  return {...bundledReleaseFeed,...products,error:0,previews:[...previews.values()],prints:[...prints.values()]};
+  const prints=canonicalReleasePrintings(bundledReleaseFeed.prints,sharedReleaseFeed.prints);
+  return {...bundledReleaseFeed,...products,error:0,previews:[...previews.values()],prints};
 }
 let releaseRefreshRequest;
 async function refreshAnalysisReleases(){
@@ -12272,9 +12303,11 @@ function Qr({forDecks=false}={}){
     }
   }
   const rows=new Map();
-  for(const [name,oid,set,cn,released,finishes,promo,uri,sid,illustration,language] of G.prints){
+  for(const row of canonicalReleasePrintings(G.prints)){
+    const [name,oid,set,cn,released,finishes,promo,uri,rawSid,illustration,language]=row;
+    const sid=releasePrintingId(row);
     if(!set||!cn||!(sid||name)||!recentlyReleased(released,releaseWindows.printings))continue;
-    const lang=language||"en", printKey=set.toLowerCase()+"/"+cn, identity=sid||printKey+"/"+lang;
+    const lang=String(language||"en").trim().toLowerCase(), printKey=set.toLowerCase()+"/"+cn, identity=sid||printKey+"/"+lang;
     if(rows.has(identity))continue;
     const linked=drops.get(printKey);
     if(linked?.print.new)continue;
