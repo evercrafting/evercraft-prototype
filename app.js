@@ -7211,9 +7211,9 @@ function md(report){
   return '<section class="sec analysis-bracket-checks" id="bracket"><h2 class="h3" tabindex="-1">Bracket &amp; Combo Checks</h2>'+
     '<div class="analysis-bracket-overview"><p><strong>Bracket '+report.bracket+'</strong> · '+names.length+
     (names.length===1?' Game Changer':' Game Changers')+'</p></div>'+
+    '<details class="analysis-disclosure analysis-bracket-details"><summary>Why this bracket?</summary>'+
     (rows.length?analysisArtworkGroup(rows,"analysis-game-changers",false):"")+
     (names.length>rows.length?'<p class="analysis-section-note">'+o(ne(names.filter(name=>!rows.some(({c})=>c.n===name))))+'</p>':"")+
-    '<details class="analysis-disclosure analysis-bracket-details"><summary>Why this bracket?</summary>'+
     '<p>Bracket is a separate assessment to discuss with your table. It doesn’t come from your EverCraft Score or predict wins.</p><ul class="analysis-reasons">'+evidence+'</ul>'+
     '<div class="analysis-source">'+(source?'<small>'+o(source)+'</small>':"")+
     '<a class="link" href="#/guide/brackets">Commander Brackets Guide</a></div></details>'+

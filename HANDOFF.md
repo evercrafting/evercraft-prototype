@@ -1,3 +1,7 @@
+## Compact the Analysis bracket summary
+
+Keep current bracket and Game Changer count visible; put the Game Changer card list in the existing bracket detail alongside evidence and the guide. Combo warnings, coverage, score, prior results, feedback and saved analysis are unchanged.
+
 ## Keep keyboard focus on selected New Releases tabs
 
 Keyboard Arrow/Home/End and Space activate through the existing tab handlers and keep focus on the selected tab after the synchronous route redraw. Native hash and inline-search transitions keep their existing navigation behavior. Only keyboard selection reveals the chosen segment horizontally as needed; this does not change page scrolling, touch navigation, or styles.
