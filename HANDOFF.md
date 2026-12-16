@@ -1,3 +1,7 @@
+## Make Recommended for You easier to scan
+
+The shared upcoming-card recommendation card gives the exact Magic art more prominence, aligns identity and release metadata, and shows the first matched deck and brief evidence without repeating the full detail. Why it fits expands additional matched decks and any preserved trade-off. Conditional fits remain distinct from verified upgrades. The existing viewer, selected printing, legality, pricing state and preference/analysis data are unchanged.
+
 ## Align Deck Performance and Mana Curve with the shared palette
 
 Use Emerald for six contribution fills with graphite tracks and ivory labels, and Glacier for the mana curve on Overview and Analysis. No scoring or ring changes.
