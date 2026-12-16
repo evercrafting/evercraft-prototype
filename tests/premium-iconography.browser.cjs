@@ -132,5 +132,5 @@ const gauge=["m12 14 4-4","M3.34 19a10 10 0 1 1 17.32 0"];
       await context.close();
       console.log(engine,width,"PASS vector geometry, dock, controls and shared actions");
     }
-  }finally{await browser.close();await host.close()}
+  }finally{await browser.close();await host.close();await deny.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
