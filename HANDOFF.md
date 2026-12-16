@@ -1,3 +1,7 @@
+## Separate the legal notice into readable groups
+
+Presentation-only follow-up to the shared footer on #531. Group the unchanged fan-policy and non-endorsement wording, Wizards materials ownership and copyright, and Scryfall credit and non-endorsement for natural wrapping. Match the duplicate passages in the local Legal & Credits section; preserve its remaining policy and contextual copy, all destinations, the shared footer’s brand/copyright/divider and existing surface exclusions. The shared external service policy pages are unchanged.
+
 ## Tighten Edit Profile hierarchy
 
 Remove the redundant Identity heading, reserve 22px after the avatar area, and use a 21px semibold Privacy heading. Preserve the existing labels, username limits, artwork, sharing and manual Save behavior.

@@ -18002,6 +18002,10 @@ const footerArtRoutes=new Set(["home","decks","cards","new","deck","list","analy
 const footerNoticeRoutes=new Set([...footerArtRoutes,"guide","tools","ask","rules","stack"]);
 const footerRoutes=new Set([...footerNoticeRoutes,"paste","import","help","settings","profile"]);
 const footerLocalRoutes=new Set(["decks","deck","list","paste","import"]);
+function footerDisclaimerGroups(html,separator,kind){
+  return '<div class="evercraft-legal-groups '+kind+'">'+
+    html.split(separator).map(part=>'<p>'+part+'</p>').join(" ")+'</div>';
+}
 function appendEverCraftFooter(root,route){
   const screen=root.querySelector(":scope > main.screen");
   if(!screen||!footerRoutes.has(route)||screen.querySelector(":scope > .evercraft-footer"))return;
@@ -18010,11 +18014,13 @@ function appendEverCraftFooter(root,route){
     "";
   const local=footerLocalRoutes.has(route)?"Deck changes in this installed app are saved in this browser and don’t sync automatically.":"";
   const release=route==="new"?"Product imagery belongs to its respective rights holders.":"";
-  const wizard=footerNoticeRoutes.has(route)?'<p class="evercraft-footer-notice">'+
-    ic.replace("Fan Content Policy",'<a href="https://company.wizards.com/en/legal/fancontentpolicy">Fan Content Policy</a>')+'</p>':"";
-  const source=footerArtRoutes.has(route)?'<p class="evercraft-footer-source">'+oc+'</p>':"";
+  const wizard=footerNoticeRoutes.has(route)?footerDisclaimerGroups(
+    ic.replace("Fan Content Policy",'<a href="https://company.wizards.com/en/legal/fancontentpolicy">Fan Content Policy</a>'),
+    / (?=Portions of the materials used |©Wizards of the Coast LLC\.)/,"evercraft-footer-notice"):"";
+  const source=footerArtRoutes.has(route)?footerDisclaimerGroups(
+    oc,/ (?=EverCraft isn’t produced by or endorsed by Scryfall\.)/,"evercraft-footer-source"):"";
   const side=[pricing,local,release].filter(Boolean).map(v=>'<p>'+v+'</p>').join("");
-  const notices=wizard+source+side;
+  const notices=[wizard,source,side].filter(Boolean).join(" ");
   screen.insertAdjacentHTML("beforeend",(notices?'<aside class="evercraft-page-notices" aria-label="Source and usage notices">'+notices+'</aside>':"")+
     '<footer class="evercraft-footer" aria-label="EverCraft credits"><div class="evercraft-footer-line"><b>EverCraft™</b>'+
     '<a href="./privacy.html#artwork-credits">Legal &amp; Credits</a></div><p class="evercraft-footer-copyright">© 2026 EverCraft</p></footer>');
