@@ -12104,9 +12104,16 @@ function directoryFitReason(why){
   const text=String(why||"").replace(/ Preview\. Recheck at release\.$/,"").trim();
   return text&&!/[.!?]$/.test(text)?text+".":text;
 }
-function directoryFitRows(items,card){
-  return  '<ul class="fits">'+items.map(({deck,why,src})=>'<li>'+discoveryDeckCommanderArt(deck)+'<div><b>'+o(deck.name)+'</b><p>'+
-    o(card?directoryFitReason(why):why)+'</p>'+
+function directoryFitDetail(why,shownReason,index){
+  const sentence=directoryFitReason(why);
+  if(index!==0)return sentence;
+  const fold=value=>value.replace(/^a /i,"").replace(/[.!?]$/,"").trim().toLowerCase();
+  const end=sentence.indexOf(". ");
+  return end>=0&&fold(sentence.slice(0,end))===fold(shownReason)?sentence.slice(end+2):sentence;
+}
+function directoryFitRows(items,card,shownReason=""){
+  return  '<ul class="fits">'+items.map(({deck,why,src},i)=>'<li>'+discoveryDeckCommanderArt(deck)+'<div><b>'+o(deck.name)+'</b>'+
+    (!i&&shownReason&&directoryFitReason(why)===shownReason?"":'<p>'+o(shownReason?directoryFitDetail(why,shownReason,i):card?directoryFitReason(why):why)+'</p>')+
     (src==="new-release"?'<small>New reveal checked against your last completed analysis.</small>':"")+'</div></li>').join("")+'</ul>';
 }
 function cardDeckFitDetails(matches,card=null,context="general"){
@@ -13068,15 +13075,17 @@ function directoryRecommendation(card,key,image,matches){
     '<small>'+o([preview?"Preview":"",date,printing,finish].filter(Boolean).join(" · "))+'</small>'+
     '<span class="cmdleg '+legality.k+'">Commander · '+o(legalText)+'</span>'+
     (preview?"":'<span class="directory-rec-price">'+livePriceMarkup(card,null,card.fin?.[0],{directory:true})+'</span>')+'</span></button>';
-  const names=matches.map(({deck})=>deck.name).join(" · ");
+  const lead=matches[0].deck.name;
+  const extra=matches.length-1;
   const summary=strategy.summary||directoryFitReason(matches[0].why);
-  const drawback=strategy.limit;
-  return '<li class="directory-rec">'+details+'<div class="directory-rec-fit"><b>Potential fit for '+matches.length+
-    (matches.length===1?" deck":" decks")+'</b><p class="directory-rec-decks">'+o(names)+'</p><p>'+o(summary)+'</p>'+
-    (drawback?'<p class="directory-rec-tradeoff"><b>Trade-off:</b> '+o(drawback)+'</p>':"")+
+  const alreadyExplained=strategy.shortWarning==="Life loss scales with hand size"&&
+    matches.some(({why})=>/lose 1 life for (?:each|every) card in (?:your )?hand/i.test(why));
+  const drawback=alreadyExplained?"":strategy.limit;
+  return '<li class="directory-rec">'+details+'<div class="directory-rec-fit"><p class="directory-rec-decks">'+
+    'Worth testing in <b>'+o(lead)+'</b>'+(extra?' · +'+extra+' more':'')+'</p><p>'+o(summary)+'</p>'+
     '<small class="directory-rec-note">A fit to test, not a verified upgrade.</small></div><details class="directory-rec-why"><summary>Why it fits '+m.next+
-    '</summary>'+
-    directoryFitRows(matches,card)+'</details></li>';
+    '</summary>'+(drawback?'<p class="directory-rec-tradeoff"><b>Trade-off:</b> '+o(drawback)+'</p>':"")+
+    directoryFitRows(matches,card,summary)+'</details></li>';
 }
 I["directory-detail-enlarge"]=function(data,button){
   const image=button.closest(".cdsheet")?.querySelector("#cdimg img");

@@ -2947,15 +2947,15 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 /* Personalized Directory cards reuse the exact-print artwork and price/detail route. */
 .directory-results.directory-recommendations{display:grid;gap:12px}
 .directory-recommendations>.directory-rec{padding:13px;border:1px solid var(--ec-glass-edge);border-radius:16px;background:#ffffff07}
-.directory-rec-card{display:grid;grid-template-columns:clamp(90px,30%,128px) minmax(0,1fr);align-items:center;text-align:left;
+.directory-rec-card{display:grid;grid-template-columns:clamp(104px,42%,160px) minmax(0,1fr);align-items:start;text-align:left;
   gap:13px;width:100%;padding:0;border:0;background:none;color:var(--text);border-radius:8px}
-.directory-rec-meta{display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}
-.directory-rec-name{font-size:19px;line-height:1.18}
+.directory-rec-meta{display:grid;gap:8px;min-width:0;overflow-wrap:break-word}
+.directory-rec-name{font-size:clamp(16px,4.2vw,19px);line-height:1.18}
 .directory-rec-meta small,.directory-rec-decks,.directory-rec-note{font-size:13px;line-height:1.4;color:var(--muted)}
 .directory-rec-meta .cmdleg{width:fit-content;max-width:100%;white-space:normal;font-size:13px;line-height:1.38}
-.directory-rec-fit{margin-top:13px;display:grid;gap:5px;line-height:1.45;font-size:14px;overflow-wrap:anywhere}
+.directory-rec-fit{margin-top:12px;display:grid;gap:4px;line-height:1.45;font-size:14px;overflow-wrap:anywhere}
 .directory-rec-fit p,.directory-rec-note{margin:0}
-.directory-rec-fit>b{color:var(--soft)}
+.directory-rec-decks>b{color:var(--soft)}
 .directory-rec-tradeoff{color:var(--muted)}
 .directory-rec-why{border-top:1px solid var(--ec-glass-edge);margin-top:12px}
 .directory-rec-why summary,.directory-rec-choose summary{display:flex;align-items:center;justify-content:space-between;
