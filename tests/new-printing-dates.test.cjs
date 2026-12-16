@@ -12,7 +12,8 @@ function rows(day,feed){
   };
   const context={
     Date:FixedDate,G:feed,h:{decks:{a:{id:'a',kind:'built',cards:{[old.s]:1},pr:{}}}},
-    ee:()=>card,pl:()=>false,printingArt:{}
+    ee:()=>card,pl:()=>false,printingArt:{},
+    exactArtworkPrinting:id=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id||"")
   };
   return vm.runInNewContext(selector+'\nQr()',context);
 }
