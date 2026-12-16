@@ -1,4 +1,9 @@
 const assert = require("node:assert/strict");
+const {createHash}=require("node:crypto");
+const bundledBytes=require("node:fs").readFileSync(require.resolve("../rules5.json"));
+const bundledDigest=createHash("sha256").update(bundledBytes).digest("hex");
+const syntheticNewer=JSON.stringify({...JSON.parse(bundledBytes),date:"2026-12-03",effective:"December 3, 2026",sha256:"a".repeat(64)});
+const newerDigest=createHash("sha256").update(syntheticNewer).digest("hex");
 const {chromium, devices} = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
 const bundled = require("../rules5.json");
 const card = require("./fixtures/viewer-printings.json")[0];
@@ -8,7 +13,7 @@ const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8257/";
   const browser = await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
   try {
     for (const remote of ["valid", "offline", "older"]) {
-      const context = await browser.newContext({...devices["iPhone 13"], serviceWorkers:"block"});
+      const context = await browser.newContext({...devices["iPhone 13"], timezoneId:"America/Chicago", serviceWorkers:"block"});
       await context.addInitScript(() => {
         window.__EC5_LOCAL_DECK_MODE=true;
         localStorage.setItem("evercraft:installed-pilot:v1:local-use","1");
@@ -22,6 +27,7 @@ const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8257/";
         if (url.pathname.endsWith("/rules-data/rules.json")) {
           rulesRequests++;
           if(remote==="offline"||offlineAfterLoad)return route.abort();
+          if(remote==="valid"&&sourceDate==="2026-12-03")return route.fulfill({body:syntheticNewer,contentType:"application/json"});
           const date = remote === "older" ? "2026-10-01" : sourceDate;
           const effective=sourceDate==="2026-11-06"?bundled.effective:"December 3, 2026";
           return route.fulfill({json:{...bundled,date,effective,
@@ -30,7 +36,9 @@ const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8257/";
         if(url.pathname.endsWith("/rules-data/status.json")){
           if(remote==="offline"||offlineAfterLoad)return route.abort();
           const sha256=remote==="older"?"b".repeat(64):sourceDate==="2026-11-06"?bundled.sha256:"a".repeat(64);
-          return route.fulfill({json:{sha256,effective:bundled.effective,checkedAt:"2026-12-03T19:00:00Z"}});
+          return route.fulfill({json:{sha256,effective:sourceDate==="2026-12-03"?"December 3, 2026":bundled.effective,
+            checkedAt:new Date().toISOString(),
+            ...(remote==="valid"?{artifactSha256:sourceDate==="2026-12-03"?newerDigest:bundledDigest}:{})}});
         }
         if(url.hostname==="api.scryfall.com"){
           if(url.pathname==="/cards/search")return route.fulfill({json:{data:[card]}});
@@ -80,7 +88,7 @@ const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8257/";
         await page.clock.setFixedTime(new Date(now+16*60*1000));
         await ask("CR 704.5f","Official rule 704.5f");
         assert.match(await answer.innerText(),/Effective December 3, 2026/);
-        assert.doesNotMatch(await answer.innerText(),/Wizards checked/);
+        assert.match(await answer.innerText(),/Wizards checked/);
         offlineAfterLoad=true;
         await page.clock.setFixedTime(new Date(now+32*60*1000));
         await ask("CR 704.5f","Official rule 704.5f");

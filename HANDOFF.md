@@ -1,3 +1,11 @@
+## Pages #493 — exact Comprehensive Rules artifact
+
+Reconciles #493 on the latest protected Pages shell, preserving the exact #542 monitor and the #492 detect-only observer. The raw Wizards TXT hash proves the edition, not the generated JSON. Only matching exact artifact and source digests plus a fresh receipt mark the displayed index as checked. The complete already-published CR artifact is restored to the bundle without mandatory precache. Legacy receipts remain unverified and cannot replace a verified cached copy.
+
+Both mobile browser engines passed artifact and fallback cases. Exact prior/candidate worker and cached shell bytes, 704.5aa offline, rollback, and unchanged saved deck passed installed iPhone 13 and Pixel 7 Chromium replays.
+
+Hold for the ordinary protected release and a real successful scheduled Rules publication on the changed default branch; a GITHUB_TOKEN-produced merge does not start the separate push-triggered publisher. Verify that the public receipt digest matches the actual served rules artifact before claiming live source verification. Do not push the generated ref directly. This is not the December 14 Commander policy activation.
+
 ## Detect official format changes without activating policy
 
 Existing #492 adds a separate detect-only receipt to the existing official rules-data job. It keeps first-listing evidence pending, including through failed reads and listing rollover. A listing observation is not article verification, identified effective policy or authority to update game or deck behavior. The existing Comprehensive Rules payload and status, cron schedule, exact-head test gate and default branch guards are unchanged. If the format observer errors or exhausts its budget, retain an existing receipt unchanged without updating its freshness, or omit it on the first run; continue existing Comprehensive Rules publication. On the normal registered release path, verify exact-head evidence, automated invocation, the new receipt on the existing generated ref, and unchanged Pages app assets. This is not the completed automatic format acceptance.
