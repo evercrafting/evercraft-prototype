@@ -7235,7 +7235,7 @@ function hd(e){var t=typeof Cn=="function"?Cn(e):null;return'<figure class="comb
     (flag.cards||[]).map((card,index)=>(index?'<span class="combo-plus" aria-hidden="true">+</span>':"")+hd(card)).join("")+
     '</div><p class="combo-detail">'+o(gd(flag))+'</p></div>').join("");
   const status=flags.length?flags.length+(flags.length===1?" potential combo flagged":" potential combos flagged"):
-    matches.length?"Known setups to review":"No combo flags found";
+    matches.length?"Known setups to review":"No known combos detected";
   return '<section class="'+(embedded?'analysis-combo-inline':'sec')+'" id="combos">'+(embedded?'':'<h2 class="h3" tabindex="-1">Combo checks</h2>')+'<div class="analysis-group">'+
     '<div class="analysis-combo-summary"><span class="analysis-combo-indicator" aria-hidden="true">'+m.grid+'</span><div><h3>'+status+'</h3>'+
     (complete?"":'<p>Coverage is partial. No match is not proof that the deck has no infinite combos.</p>')+'</div></div>'+active+
@@ -7998,17 +7998,15 @@ function analysisHistory(deck,historical=false){
   const past=runs.slice(1);
   return '<section class="sec" id="analysis-history"><h2 class="h3" tabindex="-1">'+(historical?"Earlier results":"Analysis History")+'</h2>'+
     (historical?'<p class="analysis-section-note">These saved results are historical. They aren’t current analysis.</p>':"")+'<div class="analysis-group">'+
-    '<ol class="analysis-history-list">'+entry(runs[0],true,runs[1])+'</ol>'+
+    '<ol class="analysis-history-list">'+entry(runs[0],true)+'</ol>'+
     (past.length?'<details class="analysis-disclosure analysis-past-runs"><summary><span>Earlier analyses</span><span class="analysis-count">'+past.length+
-      '</span></summary><ol class="analysis-history-list">'+past.map((run,index)=>entry(run,false,past[index+1])).join("")+'</ol></details>':"")+'</div></section>';
+      '</span></summary>'+analysisHistoryChange(runs[0],past[0],true)+'<ol class="analysis-history-list">'+past.map((run,index)=>entry(run,false,past[index+1])).join("")+'</ol></details>':"")+'</div></section>';
 }
-function analysisHistoryChange(run,previous){
+function analysisHistoryChange(run,previous,latest=false){
   const model=run.engine?.scoreEvidence?.version;
   if(!previous||!model||model!==previous.engine?.scoreEvidence?.version||run.incomplete||previous.incomplete||
     run.count!==previous.count||!Number.isFinite(previous.score))return "";
-  const difference=run.score-previous.score;
-  const status=Math.abs(difference)<.05?"No score change":(difference>0?"+":"−")+Math.abs(difference).toFixed(1)+" points";
-  return '<small class="analysis-history-change">'+o(status)+' vs. prior analysis</small>';
+  return '<small class="analysis-history-change">'+(latest?"Latest: "+run.score.toFixed(1)+" · ":"")+'Prior score: '+previous.score.toFixed(1)+'</small>';
 }
 const analysisSnapshotMetrics=[
   ["Ramp","ramp"],["Card draw","draw"],["Targeted interaction","removal"],["Board wipes","wipe"],
@@ -8301,8 +8299,7 @@ function yd(){
     '<span>'+(ot.running?"Analyzing…":"Reanalyze")+'</span></button></div>'+
     '<div class="analysis-meta"><p class="evald">'+run.count+' cards analyzed <span aria-hidden="true">·</span> <span class="when">'+o(Oe(run.at))+'</span></p>'+
     '<div class="analysis-completion" id="analysis-completion" role="status">'+completion+'</div></div>'+
-    (a.incomplete?'<p class="analysis-coverage">Card data was incomplete for this run.</p>':"")+
-    (run.swing?'<p class="swing">'+m.warn+o(run.swing.msg)+'</p>':"")+'</section>';
+    (a.incomplete?'<p class="analysis-coverage">Card data was incomplete for this run.</p>':"")+'</section>';
   return header+'<main class="screen analysis-screen">'+hero+
     (a.engine?analysisInsights(run,a)+analysisSnapshot(a,run,deck,strategy.roles):Ii(a))+strategy.synergies+
     (a.engine?md(a):'<section class="sec"><h2 class="h3">Five parts of the score</h2>'+aa.map(function(l){var c=a.sections[l[0]];return'<div class="psec box"><div class="ph"><b>'+l[1]+'</b><span class="n">'+c.v.toFixed(1)+'<small>/20</small></span></div><div class="pbar"><i style="width:'+c.v*5+'%"></i></div><p>'+o(c.finding)+"</p><details><summary>Evidence</summary>"+wd(a,l[0])+"</details></div>"}).join("")+'</section><section class="sec"><h2 class="h3">Mana</h2>'+jr(a.lands,"anlands")+'<p class="credit">About '+a.rec+" effective lands suits an average mana value of "+a.avg.toFixed(2)+'.</p></section><section class="sec" id="bracket"><h2 class="h3" tabindex="-1">Why Bracket '+a.bracket+'?</h2><ul class="why2">'+a.bwhy.map(function(l){return"<li>"+o(l)+"</li>"}).join("")+a.missing.map(function(l){return'<li class="warn">'+o(l)+" The bracket is marked Incomplete.</li>"}).join("")+"</ul>"+(a.gc.length?'<div class="gcrow">'+a.gc.map(function(l){var c=rt.filter(function(u){return u.n===l})[0];return c?'<button data-card="'+c.s+'" data-ctx="gc" aria-label="Open '+o(l)+'">'+be(c)+'<span class="gccap">GC \xB7 '+o(l.split(",")[0])+"</span></button>":""}).join("")+"</div>":"")+'<p class="credit"><a class="link bracket-guide-link" href="#/guide/brackets">Commander Brackets Guide</a> \xB7 combos from Commander Spellbook, checked '+o(N.combosChecked)+" for the bundled cards.</p></section>")+analysisHistory(deck)+(a.engine?.scoreEvidence?.parts?.length?'<div class="analysis-feedback-slot"><button type="button" class="link analysis-feedback-entry" data-a="analysisfeedback"'+(ot.running||analysisReveal?.id===deck.id?' disabled':"")+'>Give analysis feedback</button></div>':"")+'</main>';
