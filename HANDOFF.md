@@ -1,3 +1,11 @@
+## Float manual Profile saves beside the viewport bottom
+
+The stationary Edit Profile header owns only Back, title, and Menu. Manual edits from Profile and its Settings links reveal one shared Save bar; verified changes dismiss it and announce one nonblocking bottom success message, while recoverable failure retains the draft. The existing keyboard viewport scheduler moves the fixed control above the keyboard without taking scroll ownership. The layout reserves clearance before edits, and normal autosaves and backend behavior remain unchanged.
+
+## Give Privacy labels the full shared switch row
+
+Isolated on exact #529 `31fe833265c714af137c76683412b05ae055aed7`. Exclude shared switches from the older Profile checkbox grid whose 20px first column squeezed the labels. Keep a flexible text column, fixed-size tracks, a 56px row minimum, and natural wrapping with enlarged text. Remove only the three requested visible hints from the active Privacy editor; keep confirmation, help, account transport and persistence unchanged. No Save placement or header changes in this checkpoint. Verify actual Profile, Settings and notification switches on both mobile engines and desktop before integration.
+
 ## Restore the native vertical scroll indicator to the sidebar
 
 Decklist, the regular scrollable page shell, and the sidebar keep native browser scroll ownership. The drawer no longer suppresses the platform indicator; no second scrollbar, synthetic thumb, timer, or gesture handler is added. Overlay platforms keep their current proportional thumb and momentum/fade, and desktop retains its system scrollbar preferences. Preserve intentionally hidden horizontal tab rails. The unopened Collections/binder surfaces use the same standard when mounted; do not ship those surfaces with this fix.

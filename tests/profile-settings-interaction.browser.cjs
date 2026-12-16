@@ -17,7 +17,7 @@ const wk=process.argv[2]==="webkit";
     await ctx.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
     await ctx.route("**/installed-social/auth/bootstrap.mjs?*",route=>route.fulfill({contentType:"text/javascript",body:`
      // Same active module and version used by friends-conversation.mjs.
-     import {observeAccountProfile} from '../installed-ui/profile-account-avatar.mjs?v=profile-polish1-save-draft1-photo-editor2';
+     import {observeAccountProfile} from '../installed-ui/profile-account-avatar.mjs?v=profile-polish1-save-draft1-photo-editor2-privacy-rows1';
      let owner={relationship:'self',id:'45454545-4545-4545-8545-454545454545',display_name:'Test owner',bio:'',handle:'test_owner',discoverable:false,accepts_requests:true};
      window.profileQA={attempts:0,writes:0,reads:0,reject:false,owner};
      const state={state:'signed-in',generation:1,handle:owner.handle,discoverable:false};
@@ -39,9 +39,10 @@ const wk=process.argv[2]==="webkit";
     await page.getByRole("link",{name:"Edit Profile"}).tap();
     const privateSwitch=page.getByRole("switch",{name:"Private profile",exact:true});
     const requests=page.getByRole("switch",{name:"Allow friend requests",exact:true});
-    const save=page.locator("header [data-a=pfsave]");
+    const save=page.locator("[data-a=pfsave]");
     await privateSwitch.waitFor();
-    assert(await save.isVisible());assert(await save.isDisabled());
+    assert(!await save.isVisible());assert(await save.isDisabled());
+    assert.equal(await page.locator("header [data-a=pfsave]").count(),0);
     const styles=()=>privateSwitch.evaluate(input=>{
      const row=input.closest("label"),r=row.getBoundingClientRect(),b=input.getBoundingClientRect(),s=getComputedStyle(input);
      return [s.appearance,s.backgroundColor,s.transitionDuration,r.height,b.width,b.height,b.right<=r.right+1,getComputedStyle(input,"::before").backgroundColor,getComputedStyle(input,"::before").boxShadow];
@@ -80,32 +81,67 @@ const wk=process.argv[2]==="webkit";
     assert.equal(await page.evaluate(()=>window.profileQA.attempts),0);
     // Exercise all four separate preference combinations through the real
     // editor handler, intercepted auth write and authoritative readback.
-    const headerGeom=()=>page.locator('.profile-edit-bar').evaluate(header=>{
-      const r=el=>el.getBoundingClientRect();
-      const back=r(header.querySelector('[data-ec-context-back]')), title=r(header.querySelector('.bar-title')),
-        save=r(header.querySelector('[data-a=pfsave]')), menu=r(header.querySelector('[data-a=drawer]'));
-      return {stationary:r(header).top,back:back.right,title:title.left,titleRight:title.right,
-        save:save.left,menu:menu.left,gap:Math.round(menu.left-save.right),
-        saveWidth:save.width,saveHeight:save.height,cy:save.y+save.height/2,menuCy:menu.y+menu.height/2};
+    const headerGeom=()=>page.locator('header.bar').evaluate(header=>{
+      const rect=el=>el.getBoundingClientRect();
+      const back=rect(header.querySelector('[data-ec-context-back]')),title=rect(header.querySelector('.bar-title')),menu=rect(header.querySelector('[data-a=drawer]'));
+      return {y:rect(header).top,back:back.right,label:title.left,labelRight:title.right,menu:menu.left};
     });
     const scroll=()=>page.evaluate(()=>[window.scrollY,document.querySelector('main.profile-editor').scrollTop,document.getElementById('app').scrollTop]);
     const geometry=await headerGeom();
-    assert(geometry.back<=geometry.title&&geometry.titleRight<=geometry.save&&geometry.save<geometry.menu);
-    assert.equal(geometry.gap,12);assert(geometry.saveHeight>=44&&geometry.saveWidth>=44);
-    assert.equal(geometry.cy,geometry.menuCy);
+    assert(geometry.back<=geometry.label&&geometry.labelRight<=geometry.menu);
+    const bar=page.locator('.ec-context-save-bar');
+    const status=page.locator('#profile-save-status');
+    await bio.fill("A new draft");
+    await bar.waitFor();
+    await save.waitFor();
+    assert.equal(await save.textContent(),'Save changes');
+    assert.equal(await bar.getByText('Unsaved changes').count(),1);
+    assert.equal(await bar.evaluate(el=>el.inert),false);
+    const box=await bar.boundingBox(),buttonBox=await save.boundingBox();
+    assert(buttonBox.height>=44&&box.x>=15&&box.x+box.width<=width-15);
+    assert(box.y+box.height<=(await page.evaluate(()=>document.documentElement.clientHeight))-12,JSON.stringify(box));
+    // Emulate the same visual-viewport resize a software keyboard dispatches.
+    // No navigation or input replacement while the Save surface moves up.
+    await page.evaluate(()=>{
+      const v=window.visualViewport;
+      const layout=document.documentElement.clientHeight;
+      Object.defineProperty(v,'height',{configurable:true,value:layout-280});
+      Object.defineProperty(v,'offsetTop',{configurable:true,value:20});
+      Object.defineProperty(v,'scale',{configurable:true,value:1});
+      v.dispatchEvent(new Event('resize'));
+    });
+    await page.waitForFunction(()=>document.querySelector('[data-context-save]').style.getPropertyValue('--context-viewport-bottom')==='260px');
+    const withKeyboard=await bar.boundingBox();
+    assert(Math.abs(box.y-withKeyboard.y-260)<=2,'bar stays above keyboard without altering main scroll geometry');
+    assert.deepEqual(await headerGeom(),geometry);
+    assert.equal(await bio.inputValue(),"A new draft");
+    await page.evaluate(()=>{
+      const v=window.visualViewport;
+      for(const p of ['height','offsetTop','scale'])delete v[p];
+      v.dispatchEvent(new Event('resize'));
+    });
+    await page.waitForFunction(()=>document.querySelector('[data-context-save]').style.getPropertyValue('--context-viewport-bottom')==='0px');
+    await bio.fill("");
+    await bar.waitFor({state:'hidden'});
+    assert.equal(await bar.evaluate(el=>el.inert),true);
+    assert.deepEqual(await headerGeom(),geometry);
     async function chooseTest(privateValue,requestValue){
       if(await privateSwitch.isChecked()!==privateValue){
        await privateRow.getByText("Private profile",{exact:true}).tap();
        if(!privateValue)await page.getByRole("button",{name:"Continue",exact:true}).tap();
       }
       if(await requests.isChecked()!==requestValue)await page.locator("label").filter({has:requests}).getByText("Allow friend requests",{exact:true}).tap();
-      const beforeScroll=await scroll();
+      await bar.waitFor();
+      await page.evaluate(()=>{document.querySelector('main.profile-editor').scrollTop+=20;});
+      assert.deepEqual(await headerGeom(),geometry);
+      const submitScroll=await scroll();
       await save.tap();
       await page.locator('#profile-save-status[data-tone=success]').getByText('All changes saved.').waitFor();
       assert.match(page.url(),/#\/profile\/edit$/);
-      assert.deepEqual(await scroll(),beforeScroll);
+      assert.deepEqual(await scroll(),submitScroll);
       assert.deepEqual(await headerGeom(),geometry);
-      assert.equal(await save.textContent(),'✓ Saved');
+      await bar.waitFor({state:'hidden'});
+      assert.equal(await save.textContent(),'Save changes');
       assert(await save.isDisabled());
       const persisted=await page.evaluate(()=>[window.profileQA.owner.discoverable,window.profileQA.owner.accepts_requests]);
       assert.deepEqual(persisted,[!privateValue,requestValue]);

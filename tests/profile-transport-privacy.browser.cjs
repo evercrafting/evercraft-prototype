@@ -93,21 +93,23 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
          await notice.waitFor({state:'attached'});
          assert.equal(await notice.isVisible(),false,'address notice must not cover a Profile confirmation');
          await confirm.getByRole('button',{name:'Continue',exact:true}).tap();
-         await notice.waitFor({state:'visible'});
+         // A dirty contextual Save bar owns this bottom area until editing ends.
+         assert.equal(await notice.isVisible(),false);
        }
      }
      if(await requests(p).isChecked()!==requestValue)await requests(p).tap();
-     await p.locator('header').getByRole('button',{name:'Save',exact:true}).tap();
+     await p.getByRole('button',{name:'Save changes',exact:true}).tap();
    };
    try{
      const p=saved.page;
      await open(p);
-     const save=p.locator('header [data-a="pfsave"]');
+     const save=p.locator('[data-a="pfsave"]');
      const success=async page=>{
        await page.locator('#profile-save-status[data-tone=success]').getByText('All changes saved.').waitFor();
        assert.match(page.url(),/#\/profile\/edit$/);
      };
      assert.equal(await save.isDisabled(),true);
+     assert.equal(await save.isVisible(),false);
      await p.getByRole('region',{name:'EverCraft address',exact:true}).waitFor();
      // The first save has a controlled server delay to prove no early success,
      // repeated clicks cannot write twice, and a saved confirmation expires in place.
@@ -123,12 +125,14 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
        assert.equal(writes.length,0);
      }finally{release();pause=null}
      await success(p);
-     assert.equal(await save.textContent(),'✓ Saved');
+     assert.equal(await save.textContent(),'Save changes');
+     await save.waitFor({state:'hidden'});
      assert.equal(writes.length,1);
      assert.equal(await requests(p).isChecked(),false);
-     await save.getByText('Save',{exact:true}).waitFor({timeout:4500});
+     await p.locator('#profile-save-status[data-tone=success]').waitFor({state:'detached',timeout:4500});
      assert.equal(await p.locator('#profile-save-status').textContent(),'');
      assert.equal(await save.isDisabled(),true);
+     await p.getByRole('region',{name:'EverCraft address',exact:true}).waitFor({state:'visible'});
      for(const row of [[false,false],[true,true],[false,true]]){
        await apply(p,...row);
        await success(p);

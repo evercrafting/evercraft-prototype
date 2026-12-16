@@ -102,7 +102,6 @@ export function observeAccountProfile({api,snapshot,root=document,app=window,ext
    }
    status.textContent='';
    make(target,'h2','Privacy',{class:'profile-privacy-heading'});
-   make(target,'p','Privacy changes are applied when you tap Save.',{class:'mut profile-privacy-hint'});
    usernameField.hidden=false;
    const username=make(usernameField,'label','',{class:'fld'});
    make(username,'span','Username');
@@ -110,18 +109,17 @@ export function observeAccountProfile({api,snapshot,root=document,app=window,ext
    handle.value=handle.defaultValue=(data.handle||'').toLowerCase();
    lowercaseUsernameInput(handle);
    make(usernameField,'p','You can change your username twice every 7 days.',{class:'mut',id:'profile-username-help'});
-   const preference=(caption,checked,hint)=>{
+   const preference=(caption,checked)=>{
      const row=make(target,'label','',{class:'ec-switch-row profile-requests'});
      const checkbox=make(row,'input','',{type:'checkbox',role:'switch','aria-label':caption});
      checkbox.checked=checkbox.defaultChecked=Boolean(checked);
      const copy=make(row,'span','',{class:'profile-preference-copy'});
      make(copy,'span',caption);
-     if(hint)make(copy,'small',hint,{class:'mut'});
      return checkbox;
    };
-   privateProfile=preference('Private profile',!data.discoverable,'Only friends can view your profile. You’ll stay out of search.');
+   privateProfile=preference('Private profile',!data.discoverable);
    privateProfile.setAttribute('data-profile-privacy','discoverable');
-   accepting=preference('Allow friend requests',data.accepts_requests,'Let other players send you friend requests.');
+   accepting=preference('Allow friend requests',data.accepts_requests);
    target.dispatchEvent(new Event("evercraft:profile-fields-ready",{bubbles:true}));
  }
  const observer=typeof MutationObserver==='function'?new MutationObserver(()=>void render()):null;
