@@ -141,7 +141,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
      await p.goto(base+"#/settings/deck");
      geometry(await inspect(byName("Exclude infinite combos")));
      await p.goto(base+"#/new/previews");
-     await p.locator("details").filter({has:p.getByText("Release reminders",{exact:true})}).locator("summary").click();
+     await p.locator('summary[aria-label="Release reminders"]').click();
      geometry(await inspect(byName("Magic release reminders")));
      assert.deepEqual(writes,[]);
      assert.ok(reads.includes(0));
