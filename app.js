@@ -13922,13 +13922,15 @@ function useReleaseArtworkSourceFallback(source){
   source.replaceChildren(link);
   source.classList.add("release-drop-link-only");
 }
-function releaseArt(item,index,featured=false){
+function releaseArt(item,index,featured=false,officialDrop=""){
   const art=productArtworkRecord(item);
   if(!art)return "";
-  return '<div class="release-art'+(art.kind==="drop"?" release-drop-promo":"")+'"><img src="'+o(art.path)+
+  const tag=officialDrop?"a":"div";
+  const link=officialDrop?' href="'+o(officialDrop)+'" target="_blank" rel="noopener noreferrer" aria-label="View '+o(item.title)+' on the official Secret Lair store"':"";
+  return '<'+tag+' class="release-art'+(art.kind==="drop"?" release-drop-promo":"")+'"'+link+'><img src="'+o(art.path)+
     '" alt="'+o(art.alt)+'" loading="'+(featured||index===0?"eager":"lazy")+'"'+
     (featured?' fetchpriority="high"':"")+(art.fallback?' data-release-art-fallback="'+o(art.fallback)+'"':"")+
-    (art.width?' width="'+art.width+'" height="'+art.height+'"':"")+' decoding="async"></div>';
+    (art.width?' width="'+art.width+'" height="'+art.height+'"':"")+' decoding="async"></'+tag+'>';
 }
 Bt.addEventListener("error",event=>{
   const image=event.target;
@@ -14307,15 +14309,24 @@ function releaseDetails(item,label,body,openOnLink=true){
 function releaseMoney(amount){
   return Number.isFinite(amount)&&amount>=0?"$"+amount.toFixed(2):"";
 }
+// The official US storefront's “View all Doomsdrop” opened this collection,
+// with all three drops in foil and nonfoil. This is not a stock claim.
+const verifiedDoomsdropCollection="https://secretlair.wizards.com/us/doomsdrop";
+function doomsdropCollection(item){
+  return item.id==="secret_lair:doomsdrop"&&
+    !/^(?:cancell?ed|postponed)/i.test(item.status||"")?verifiedDoomsdropCollection:"";
+}
 function releaseCard(item,index,tab,title,group,meta,status,body){
-  var art=releaseArt(item,index);
+  const officialDrop=tab==="sl"?doomsdropCollection(item):"";
+  const heading=officialDrop?'<h3><a href="'+o(officialDrop)+'" target="_blank" rel="noopener noreferrer">'+o(title)+'</a></h3>':releaseLink(item,tab,title);
+  var art=releaseArt(item,index,false,officialDrop);
   const promotion=tab==="sl"?dropPromotionFor(item):null;
   const credit=promotion?'<div class="release-drop-attribution">'+(promotion.credit?o(promotion.credit)+" · ":"")+
-    releaseSource(promotion.source,promotion.label||"Official drop artwork")+'</div>':"";
+    releaseSource(officialDrop||promotion.source,officialDrop?"Official drop page":promotion.label||"Official drop artwork")+'</div>':"";
   const individualPrecon=tab==="precons"&&!!item.deck;
   return '<article class="fitem box release-card'+(individualPrecon?" precon-release":tab==="sl"?" lair-release":"")+'" data-release-id="'+o(item.id)+'" tabindex="-1">'+
     '<div class="release-top'+(art?" has-art":"")+'">'+art+credit+'<div class="release-heading">'+
-    '<p class="release-group">'+o(group||"")+'</p>'+releaseLink(item,tab,title)+
+    '<p class="release-group">'+o(group||"")+'</p>'+heading+
     (meta?'<div class="release-meta magic-product-meta">'+meta+'</div>':"")+
     '<p class="release-status">'+o(status)+'</p></div></div>'+body+'</article>';
 }
@@ -14383,6 +14394,7 @@ function secretLairBrowseDate(item,now=Date.now()){
   return "";
 }
 function secretLairOfficialLink(item){
+  if(doomsdropCollection(item))return ""; // The artwork/title/credit already lead there.
   const source=publicHttpsUrl(item.url||item.source);
   const promo=publicHttpsUrl(dropPromotionFor(item)?.source);
   // An exact product/teaser link already next to the art is a better destination
