@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-14T09:22:32+00:00",
+  "sources": {
+    "announcements": {
+      "url": "https://magic.wizards.com/en/news/announcements",
+      "sha256": "4a7266faab1938d4549a596970f41c3ceac38c12d2a2697db59ef55a3766ec0b",
+      "links": [
+        "https://magic.wizards.com/en/news/announcements/artist-credit-update",
+        "https://magic.wizards.com/en/news/announcements/banned-and-restricted-november-30-2026",
+        "https://magic.wizards.com/en/news/announcements/everything-new-for-competitive-play-in-2027",
+        "https://magic.wizards.com/en/news/announcements/love-your-local-game-store-returns-with-a-new-sol-ring-promo",
+        "https://magic.wizards.com/en/news/announcements/magic-the-gathering-and-star-wars-unite-two-legendary-fandoms",
+        "https://magic.wizards.com/en/news/announcements/magiccon-tokyo-where-titans-gather",
+        "https://magic.wizards.com/en/news/announcements/netflix-reveals-magic-the-gathering-animated-series-planeswalker",
+        "https://magic.wizards.com/en/news/announcements/secret-lair-my-arrakis-my-superdrop"
+      ],
+      "lastVerifiedAt": "2026-12-14T09:22:32+00:00"
+    },
+    "commander": {
+      "url": "https://magic.wizards.com/en/formats/commander",
+      "sha256": "e22ae84d9fbcd48fa73f0ecd0819eba543260336965b2d2fc11799b9bf1a71b1",
+      "lastVerifiedAt": "2026-12-14T09:22:32+00:00"
+    },
+    "bannedRestricted": {
+      "url": "https://magic.wizards.com/en/banned-restricted-list",
+      "sha256": "582e942a2334d191e7648e1c7ed9d31077ac325a5d8f86a9a70367d13c6b343f",
+      "lastVerifiedAt": "2026-12-14T09:22:32+00:00"
+    },
+    "rulesIndex": {
+      "url": "https://magic.wizards.com/en/rules",
+      "sha256": "ad86322de937dd9bb8682a8189ad8809b862efc2d50856daefa3dca61fa3d4c5",
+      "lastVerifiedAt": "2026-12-14T09:22:32+00:00"
+    }
+  },
+  "changedSources": [],
+  "newAnnouncementUrls": [],
+  "failedSources": []
+}

@@ -213,6 +213,20 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    assert.equal(await screen.locator('[data-swipe],.chat-actions[open],.chat-viewer[open]').count(),0);
    await p.waitForTimeout(320);
    console.log('Swipe sample',idle,await p.evaluate(()=>window.endSample()));
+   // Keep the timing sample fixed. Check final geometry only once the actual
+   // reveal finishes, including on a suspended or overloaded WebKit renderer.
+   const slot=screen.locator('.reply-slot');
+   const settled=await slot.evaluate(async el=>{
+     const active=el.getAnimations();
+     const start=performance.now();
+     if(active.length)await Promise.race([
+       Promise.all(active.map(animation=>animation.finished)),
+       new Promise((_,reject)=>setTimeout(()=>reject(Error('Reply animation stalled')),1000))
+     ]);
+     return {extraMs:Math.round(performance.now()-start),height:el.offsetHeight,preview:el.firstChild.offsetHeight};
+   });
+   console.log('Reply layout',settled);
+   assert(settled.height>0&&settled.height===settled.preview);
   }
   async function hold({p,screen,ctx},el,drag=false){
    await el.scrollIntoViewIfNeeded();
@@ -234,6 +248,18 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
    if(drag){assert.equal(await menu.count(),0);return;}
    await menu.waitFor();
    assert.equal(await screen.locator(".chat-selected").count(),1);
+   const spotlight=await menu.evaluate(actions=>{
+     const mask=actions.previousElementSibling;
+     const target=actions.parentElement.querySelector('.chat-selected');
+     const bubble=target.getBoundingClientRect();
+     const hole=mask.firstElementChild.getBoundingClientRect();
+     return {
+       isolated:mask.matches('.chat-action-shade[aria-hidden="true"]')&&getComputedStyle(mask).pointerEvents==='none',
+       aligned:Math.abs(hole.left+hole.width/2-bubble.left-bubble.width/2)<3&&hole.top<bubble.bottom&&hole.bottom>bubble.top,
+       fading:actions.parentElement.getAnimations({subtree:true}).filter(a=>a.transitionProperty==='opacity'&&a.effect.target.matches('li')).length
+     };
+   });
+   assert.deepEqual(spotlight,{isolated:true,aligned:true,fading:0});
    if(process.env.EVERCRAFT_GROUP_WALL_SHOT)await p.screenshot({path:process.env.EVERCRAFT_GROUP_WALL_SHOT+'.menu.png'});
    const box=await menu.boundingBox();
    assert(box.y>=0&&box.y+box.height<=p.viewportSize().height+1);
@@ -241,7 +267,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   }
   const openDm=async screen=>{
    await screen.locator('[data-social-peer]').first().tap();
-   await screen.getByText('Existing private DM',{exact:true}).waitFor();
+   await screen.locator('.social-message-bubble').getByText('Existing private DM',{exact:true}).waitFor();
   };
   const verifyGatedDm=async({assets,serverHasBundle,device,label})=>{
    const off=await enter(owner,false,device,{assets,serverHasBundle});
@@ -279,6 +305,391 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const b=await enter(friend,true,'Pixel 7');
   await b.screen.getByRole('button',{name:'Accept invitation'}).tap();
   await b.screen.getByRole('button',{name:'Friday Pod'}).tap();
+  if(process.env.EVERCRAFT_PICKER_SEARCH==='1'){
+    for(const [user,kind] of [[b,'group'],[a,'direct']]){
+      const {screen}=user;
+      if(user===a){
+        await screen.getByRole('button',{name:'All group chats'}).tap();
+        await screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(screen);
+      }
+      await screen.getByRole('button',{name:'Choose emoji'}).tap();
+      const modal=screen.locator('.emoji-sheet[open]');
+      const search=modal.getByPlaceholder('Search emojis');
+      await modal.locator('.emoji-tabs button').first().waitFor();
+      await search.fill('gri');
+      const grid=modal.locator('.emoji-grid');
+      const grinning=grid.getByRole('button',{name:'grinning face',exact:true});
+      await grinning.evaluate(el=>{el.dataset.probe='first';});
+      const original=await grid.locator('button').allTextContents();
+      const stats=await search.evaluate(el=>{
+        const grid=el.closest('dialog').querySelector('.emoji-grid');
+        const observer=new MutationObserver(()=>{});
+        observer.observe(grid,{childList:true});
+        const start=performance.now();
+        for(const value of ['grin','grinn','grinni','grinnin','grinning','grinning f','grinning face']){
+          el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));
+        }
+        const changes=observer.takeRecords();
+        observer.disconnect();
+        return {insertions:changes.reduce((n,r)=>n+r.addedNodes.length,0),ms:performance.now()-start};
+      });
+      const retained=await grinning.getAttribute('data-probe');
+      console.log(kind,'search',stats,'retained',retained);
+      await capture(user,kind+'-results');
+      await search.fill('gri');
+      assert.deepEqual(await grid.locator('button').allTextContents(),original);
+      assert.equal(await grid.locator('button[tabindex="0"]').count(),1);
+      await search.fill('👍🏾');
+      assert.equal(await grid.locator('button').innerText(),'👍🏾');
+      await search.fill('no-such-glyph');
+      assert.equal(await grid.locator('button').count(),0);
+      await search.fill('grinning');
+      await search.press('ArrowDown');
+      assert.equal(await grid.locator('button:focus').count(),1);
+      await search.fill('');
+      assert.equal(await grid.locator('button[tabindex="0"]').count(),1);
+      assert.equal(retained,'first');
+      assert.equal(stats.insertions,0);
+    }
+    return;
+  }
+  if(process.env.EVERCRAFT_EMOJI_KEYS==='1'){
+    for(const [user,kind] of [[b,'group'],[a,'direct']]){
+      const {screen,p}=user;
+      if(user===a){
+        await screen.getByRole('button',{name:'All group chats'}).tap();
+        await screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(screen);
+      }
+      await screen.getByRole('button',{name:'Choose emoji'}).tap();
+      const picker=screen.locator('.emoji-sheet[open]');
+      const search=picker.getByPlaceholder('Search emojis');
+      const grid=picker.locator('.emoji-grid');
+      const cells=grid.locator('button');
+      await cells.first().waitFor();
+      await search.focus();
+      await p.keyboard.press('ArrowDown');
+      const state=()=>grid.evaluate(el=>{
+        const buttons=[...el.querySelectorAll('button')];
+        const active=el.ownerDocument.activeElement;
+        return {index:buttons.indexOf(active),stops:buttons.filter(b=>b.tabIndex===0).length,x:active.offsetLeft,y:active.offsetTop};
+      });
+      const first=await state();
+      console.log(kind,'initial keyboard grid',first);
+      await capture(user,kind+'-grid');
+      assert.equal(first.index,0);assert.equal(first.stops,1);
+      assert.equal(await cells.first().evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+      const run=await grid.evaluate(async el=>{
+        const frames=[],step=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+        let last=await step();
+        for(let i=0;i<24;i++){
+          document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));
+          const now=await step();frames.push(now-last);last=now;
+        }
+        const at=[...el.querySelectorAll('button')].indexOf(document.activeElement);
+        frames.sort((a,b)=>a-b);
+        return {at,p95:Math.round(frames[22]),max:Math.round(frames[23])};
+      });
+      console.log(kind,'24 keys',run);
+      assert.equal(run.at,24);
+      await cells.first().focus();
+      await p.keyboard.press('ArrowRight');
+      const next=await state();assert.equal(next.index,1);
+      await p.keyboard.press('ArrowDown');
+      const below=await state();assert.equal(below.x,next.x);assert(below.y>next.y);
+      await p.keyboard.press('ArrowUp');assert.deepEqual(await state(),next);
+      await p.keyboard.press('ArrowLeft');assert.deepEqual(await state(),first);
+      await p.keyboard.press('ArrowUp');assert(await search.evaluate(el=>el===document.activeElement));
+      await cells.nth(83).focus();
+      await p.keyboard.press('ArrowRight');
+      assert.equal((await state()).index,84);
+      await capture(user,kind+'-next');
+      await search.fill('rocket');
+      await p.keyboard.press('ArrowDown');
+      assert.equal((await state()).index,0);
+      await p.keyboard.press('Enter');
+      assert.equal(await screen.locator('.chat-dock textarea').inputValue(),'🚀');
+    }
+    return;
+  }
+  if(process.env.EVERCRAFT_TONE_POSITION==='1'){
+    const results=[];
+    for(const [user,kind] of [[b,'group'],[a,'direct']]){
+      const {screen,p}=user;
+      if(user===a){
+        await screen.getByRole('button',{name:'All group chats'}).tap();
+        await screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(screen);
+      }
+      await screen.getByRole('button',{name:'Choose emoji'}).tap();
+      const picker=screen.locator('.emoji-sheet[open]');
+      await picker.getByRole('button',{name:'People & Body',exact:true}).tap();
+      const grid=picker.locator('.emoji-grid');
+      await grid.evaluate(el=>el.scrollTop=el.scrollHeight);
+      await grid.locator('button').nth(120).waitFor();
+      const cell=grid.getByRole('button',{name:'old woman',exact:true});
+      await cell.evaluate(el=>el.scrollIntoView({block:'center'}));
+      const original=await cell.elementHandle();
+      const before=await grid.evaluate(el=>el.scrollTop);
+      assert(before>0);
+      await capture(user,kind+'-before');
+      const tone=picker.getByRole('button',{name:'Skin tone',exact:true});
+      await tone.tap();
+      await picker.getByRole('button',{name:'Medium dark skin tone',exact:true}).tap();
+      await p.waitForTimeout(150);
+      const after=await grid.evaluate(el=>el.scrollTop);
+      const retained=await original.evaluate(el=>el.isConnected&&el.textContent==='👵🏾');
+      console.log(kind,{before,after,retained});
+      await capture(user,kind+'-after');
+      results.push(retained&&Math.abs(after-before)<1);
+      if(!retained)continue;
+      assert.equal(await tone.getAttribute('aria-expanded'),'false');
+      await tone.tap();
+      assert.equal(await tone.getAttribute('aria-expanded'),'true');
+      await p.keyboard.press('Escape');
+      await picker.locator('.emoji-tones').waitFor({state:'hidden'});
+      assert(await tone.evaluate(el=>document.activeElement===el));
+      await cell.tap();
+      const draft=screen.locator('.chat-dock textarea');
+      assert.equal(await draft.inputValue(),'👵🏾');
+      await screen.getByRole('button',{name:'Choose emoji'}).tap();
+      await picker.locator('.emoji-all').waitFor();
+      await tone.tap();
+      await picker.getByRole('button',{name:'Default skin tone',exact:true}).tap();
+      assert.equal(await grid.locator('button').first().textContent(),'👵🏾');
+      await picker.getByPlaceholder('Search emojis').fill('🧔🏻‍♂');
+      await grid.locator('button').tap();
+      assert.equal(await draft.inputValue(),'👵🏾🧔🏻‍♂️');
+      console.log(kind,'recent kept its tone and pasted variant inserted fully qualified');
+    }
+    assert(results.every(Boolean),'Changing skin tone must keep the current page and scroll position');
+    return;
+  }
+  if(process.env.EVERCRAFT_REGRAB==='1'){
+    const layers=await b.screen.evaluate(screen=>{
+      const drawer=document.querySelector('.drawer[data-shell-overlay]');
+      const dock=document.querySelector('#dock .cap-in');
+      const filters=()=>[getComputedStyle(drawer,'::before'),getComputedStyle(dock),getComputedStyle(dock,'::before')].map(style=>
+        style.backdropFilter||style.webkitBackdropFilter||'none');
+      const covered=filters();
+      screen.dataset.socialExitMotion='';
+      const exiting=filters();
+      delete screen.dataset.socialExitMotion;
+      return {covered,exiting,resumed:filters()};
+    });
+    console.log('Background filters',layers);
+    assert.deepEqual(layers.covered,['none','none','none']);
+    assert.deepEqual(layers.resumed,layers.covered);
+    async function regrab(user,groupChat){
+      const {screen}=user;
+      const source=screen.getByText(groupChat?'Earlier message 24':'Round 22 — Still meeting before the first game?',{exact:true});
+      await source.scrollIntoViewIfNeeded();
+      await user.p.waitForTimeout(350);
+      // Repeat a partial swipe before its return settles. Hold the first
+      // animation at a known frame so both engines see the same interruption.
+      const {mouse}=user.p;
+      const box=await source.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+      const displacement=()=>source.evaluate(el=>new DOMMatrix(getComputedStyle(el.closest('[data-actions]')).transform).e);
+      await source.evaluate(el=>{
+        const button=el.closest('[data-actions]');
+        window.addEventListener('pointerup',()=>{
+          const [motion]=button.getAnimations();
+          motion.pause();
+          motion.currentTime=12;
+        },{once:true});
+      });
+      await mouse.move(x,y);
+      await mouse.down();
+      await mouse.move(x+45,y);
+      await mouse.up();
+      const returning=await displacement();
+      await mouse.move(x+returning,y);
+      await mouse.down();
+      const pressed=await displacement();
+      await mouse.move(x+returning+30,y);
+      const grabbed=await displacement();
+      await capture(user,groupChat?'group-regrab':'direct-regrab');
+      await mouse.up();
+      await user.p.waitForFunction(()=>!document.querySelector('[data-swipe]')&&
+        [...document.querySelectorAll('[data-actions]')].every(node=>!node.getAnimations().length),null,{timeout:2000});
+      const resting=await displacement();
+      assert.equal(await screen.locator('.chat-reply').isVisible(),false,'two short drags cannot send a reply to the composer');
+      const repeat={returning,pressed,grabbed,resting};
+      console.log('Interrupted return',groupChat?'group':'direct',repeat);
+      assert(repeat.returning>15&&Math.abs(repeat.pressed-repeat.returning)<1,'pressing a returning bubble must not snap it to rest');
+      assert(repeat.grabbed>repeat.pressed&&repeat.grabbed<=repeat.pressed+31);
+      assert.equal(repeat.resting,0);
+    }
+    await regrab(b,true);
+    for(let i=0;i<23;i++)dmRows.unshift({...dmRows.at(-1),id:id(600+i),sent_at:new Date(Date.parse(dmRows[0].sent_at)+10000).toISOString(),body:'Round '+i+' — Still meeting before the first game?'});
+    await a.screen.getByRole('button',{name:'All group chats'}).tap();
+    await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+    await openDm(a.screen);
+    await regrab(a,false);
+    return;
+  }
+  if(process.env.EVERCRAFT_VIEWER_RETURN==='1'){
+    dmRows.unshift({id:id(57),sender:friend,body:'Fixture GIF',has_attachment:true,sent_at:'2026-12-07T04:00:57.000Z'});
+    const {p,screen}=a;
+    await screen.getByRole('button',{name:'All group chats'}).tap();
+    await screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+    await openDm(screen);
+    const media=screen.getByAltText('Message attachment');
+    const full=screen.locator('.chat-viewer[open] img:not(.chat-adjacent)');
+    const settle=()=>full.evaluate(el=>Promise.allSettled(el.closest('dialog').getAnimations({subtree:true}).map(a=>a.finished)));
+    const open=async()=>{await media.tap();await full.waitFor();await settle();};
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    await open();
+    const drag=async dy=>{
+      const rect=await full.boundingBox(),x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+      await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x,y+dy,{steps:5});
+    };
+    await drag(115);
+    await capture(a,'tracking');
+    const suspended=await full.evaluate(el=>{
+      window.dispatchEvent(new Event('pagehide'));
+      return getComputedStyle(el).transform;
+    });
+    await capture(a,'suspended');
+    await p.mouse.up();await p.waitForTimeout(300);
+    const remained=await full.isVisible();
+    if(!remained)await open();
+    await drag(-115);await p.mouse.up();await p.waitForTimeout(300);
+    const upward=await full.isVisible();
+    if(!upward)await open();
+    const target=await media.boundingBox();
+    await drag(115);
+    await full.evaluate(el=>el.addEventListener('pointerup',()=>{
+      const exit=el.getAnimations().find(a=>a.effect.getTiming().fill==='forwards');
+      if(!exit)return;
+      const last=exit.effect.getKeyframes().at(-1);
+      const m=new DOMMatrix(last.transform);
+      window.returnPoint=[innerWidth/2+m.e,innerHeight/2+m.f];
+    },{once:true}));
+    await p.mouse.up();await full.waitFor({state:'hidden'});
+    const point=await p.evaluate(()=>window.returnPoint);
+    const drift=point&&Math.hypot(point[0]-target.x-target.width/2,point[1]-target.y-target.height/2);
+    console.log('Viewer return',{suspended,remained,upward,drift});
+    assert.equal(suspended,'none');
+    assert(remained&&upward);
+    assert(drift<2);
+    return;
+  }
+  if(process.env.EVERCRAFT_REPLY_RESIZE==='1'){
+    async function keyboardDuringSwipe(user,group){
+      const {p,screen}=user,mouse=p.mouse;
+      const view=screen.locator(group?'.social-group-log':'.social-scrollbox');
+      const draft=screen.locator('.chat-dock textarea');
+      const source=screen.getByText(group?'Earlier message 24':'Round 22 — Still meeting before the first game?',{exact:true});
+      await source.waitFor();
+      const gap=()=>view.evaluate(log=>Math.round(log.scrollHeight-log.clientHeight-log.scrollTop));
+      const resize=async delta=>p.evaluate(async delta=>{
+        const v=visualViewport;
+        if(delta)Object.defineProperty(v,'height',{configurable:true,value:innerHeight-delta});
+        else delete v.height;
+        v.dispatchEvent(new Event('resize'));
+        await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+      },delta);
+      await draft.fill('Keyboard draft');
+      await view.evaluate(log=>log.scrollTop=log.scrollHeight);
+      await p.waitForTimeout(400);
+      for(const opening of [true,false])for(const distance of [33,68]){
+        const label=(group?'group':'direct')+(opening?'-open':'-close');
+        if(!opening)await resize(226);
+        const before=await gap();
+        const box=await source.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+        await mouse.move(x,y);await mouse.down();await mouse.move(x+distance,y,{steps:3});
+        await resize(108);await resize(opening?226:0);
+        const during=await gap();
+        const active=await screen.locator('[data-swipe],[data-reply-drag]').count();
+        await capture(user,label+'-drag-'+distance);
+        await mouse.up();
+        await p.waitForTimeout(360);
+        await capture(user,label+'-release-'+distance);
+        const after=await gap();
+        console.log(label,'keyboard drag',JSON.stringify({distance,before,during,after,active}));
+        assert.equal(await draft.inputValue(),'Keyboard draft');
+        assert.equal(await screen.locator('.chat-actions[open]').count(),0);
+        assert.equal(await screen.locator('.chat-reply:visible').count(),distance>52?1:0);
+        await resize(0);
+        assert.equal(active,1);
+        assert([before,during,after].every(n=>Math.abs(n)<=1),'changing keyboard retains the latest message');
+        if(distance>52)await screen.getByRole('button',{name:'Cancel reply',exact:true}).tap();
+        await p.waitForTimeout(300);
+      }
+    }
+    await keyboardDuringSwipe(b,true);
+    for(let i=0;i<23;i++)dmRows.unshift({...dmRows.at(-1),id:id(600+i),sent_at:new Date(Date.parse(dmRows[0].sent_at)+10000).toISOString(),body:'Round '+i+' — Still meeting before the first game?'});
+    await a.screen.getByRole('button',{name:'All group chats'}).tap();
+    await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+    await openDm(a.screen);
+    await keyboardDuringSwipe(a,false);
+    return;
+  }
+  if(process.env.EVERCRAFT_ACTION_KEYS==='1'){
+    async function shortcuts({p,screen},label){
+      const bubble=screen.locator('[data-actions="true"]').last();
+      const dialog=screen.locator('.chat-actions[open]');
+      assert.equal(await bubble.getAttribute('aria-keyshortcuts'),'Shift+F10');
+      await bubble.focus();
+      await p.waitForTimeout(300);
+      for(const key of ['Shift+F10','Space','Enter']){
+        await p.keyboard.press(key);
+        await dialog.waitFor({timeout:1800});
+        await dialog.getByRole('button',{name:'Reply',exact:true}).waitFor();
+        if(key==='Shift+F10')await capture({p,screen},label+'-keyboard-actions');
+        await p.keyboard.press('Escape');
+        await dialog.waitFor({state:'hidden'});
+        assert(await bubble.evaluate(el=>el===document.activeElement),label+' restore focus');
+      }
+      console.log(label+' action shortcuts and focus restored');
+    }
+    await shortcuts(b,'group');
+    await a.screen.getByRole('button',{name:'All group chats'}).tap();
+    await a.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+    await openDm(a.screen);
+    await shortcuts(a,'direct');
+    return;
+  }
+  if(process.env.EVERCRAFT_REACTION_FOCUS==='1'){
+    assert(testVotes);
+    for(const kind of ['group','direct']){
+      if(kind==='direct')for(const user of [a,b]){
+        await user.screen.getByRole('button',{name:'All group chats'}).tap();
+        await user.screen.getByRole('button',{name:'Back to Messages',exact:true}).tap();
+        await openDm(user.screen);
+      }
+      const text=kind==='group'?'Earlier message 24':'Existing private DM';
+      const source=b.screen.getByText(text,{exact:true}).first();
+      await hold(b,source);
+      await b.screen.getByRole('button',{name:'React 🔥',exact:true}).tap();
+      await checkReactionFocus(a,b,kind);
+    }
+    return;
+  }
+  async function checkReactionFocus(peer,user,kind){
+    const action=(who,name)=>who.screen.getByRole('button',{name,exact:true});
+    await action(peer,'React with 🔥, 1').waitFor({timeout:16000});
+    await action(user,'View reactions').tap();
+    const dialog=user.screen.locator('.reaction-list[open]');
+    const remove=action(user,'Remove reaction');
+    await remove.focus();
+    const original=await remove.elementHandle();
+    const check=async count=>{
+      await dialog.getByText('Reactions · '+count,{exact:true}).waitFor({timeout:16000});
+      await capture(user,kind+'-actors-'+count);
+      const retained=await original.evaluate(el=>el.isConnected&&el===document.activeElement);
+      console.log(kind,'reaction people',count,'retained focused control',retained);
+      assert(retained,'reaction refresh replaced the active control');
+    };
+    await action(peer,'React with 🔥, 1').tap();
+    await check(2);
+    await action(peer,'Remove 🔥, 2').tap();
+    await check(1);
+    await user.p.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden'});
+  }
   const details=user=>user.screen.locator('.chat-title').tap();
   const done=user=>user.screen.locator('.chat-sheet[open]').getByRole('button',{name:'Done'}).tap();
   await details(a);
@@ -298,7 +709,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   const first=a.screen.getByText('Earlier message 1',{exact:true});
   await first.evaluate(el=>{el.dataset.stabilityFixture='same-node';});
   await a.screen.getByRole('textbox',{name:'Message',exact:true}).evaluate(el=>{el.value='Still composing';});
-  const source=b.screen.locator('.social-group-log').getByText('Earlier message 24',{exact:true});
+  const source=b.screen.locator('.social-group-log p[data-actions]').filter({hasText:/^Earlier message 24$/});
   const choose=async user=>user.screen.getByRole('button',{name:'Choose emoji'}).tap();
   const picker=user=>user.screen.locator('.emoji-sheet[open]');
   const groupDraft=b.screen.locator('.chat-dock textarea');
@@ -306,6 +717,18 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   assert((await groupDraft.boundingBox()).width>200);
   await picker(b).locator('.emoji-tabs button').first().waitFor();
   await capture(b,'picker');
+  const search=picker(b).getByPlaceholder('Search emojis');
+  await search.fill('👍🏾');
+  assert.equal(await picker(b).locator('.emoji-grid button').innerText(),'👍🏾');
+  await search.fill('cracking face');
+  const newer=picker(b).getByRole('button',{name:'cracking face',exact:true});
+  assert(await newer.isVisible());
+  await capture(b,'unicode');
+  await newer.tap();
+  assert.equal(await groupDraft.inputValue(),'🫫');
+  await groupDraft.fill('');
+  await choose(b);
+  await picker(b).locator('.emoji-tabs button').first().waitFor();
   const tabs=picker(b).locator('.emoji-tabs button');
   assert.equal(await tabs.count(),10);
   for(let i=0;i<10;i++){
@@ -327,9 +750,81 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await groupDraft.fill('');
   await source.tap();
   assert.equal(await b.screen.locator('.chat-actions[open]').count(),0);
+  if(process.env.EVERCRAFT_SUSPEND_CONTACT==='1'){
+    const draft=b.screen.locator('.chat-dock textarea');
+    await draft.fill('Draft stays here');
+    const focus=await draft.evaluate(input=>{
+      const log=document.querySelector('.social-group-log');
+      const touch=(type,...touches)=>log.dispatchEvent(Object.assign(new Event('touch'+type,{bubbles:true}),{touches}));
+      const first={identifier:1,clientX:110,clientY:140},second={identifier:2,clientX:110,clientY:250};
+      touch('start',first);touch('start',first,second);touch('end',second);
+      touch('move',second);touch('end');
+      const pinch=document.activeElement===input;
+      input.focus({preventScroll:true});
+      touch('start',first);window.dispatchEvent(new Event('blur'));
+      touch('move',{...first,clientY:168});touch('end');
+      const interrupted=document.activeElement===input;
+      input.focus({preventScroll:true});
+      touch('start',first);touch('move',{...first,clientY:168});touch('end');
+      return {pinch,interrupted,dismissed:document.activeElement!==input};
+    });
+    const box=await source.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+    const {mouse}=b.p;
+    await mouse.move(x,y);await mouse.down();
+    await mouse.move(x+65,y,{steps:5});
+    await capture(b,'armed');
+    const release=await source.evaluate(el=>{
+      const offset=()=>new DOMMatrix(getComputedStyle(el).transform).e;
+      const before=offset();
+      window.dispatchEvent(new Event('pagehide'));
+      return {before,after:offset()};
+    });
+    await mouse.up();
+    await capture(b,'resume');
+    const reply=await b.screen.locator('.chat-reply:visible').count();
+    if(reply)await b.screen.getByRole('button',{name:'Cancel reply'}).tap();
+    await b.p.waitForTimeout(300);
+    await mouse.move(x,y);await mouse.down();
+    await b.p.evaluate(()=>window.dispatchEvent(new Event('blur')));
+    await b.p.waitForTimeout(460);
+    await mouse.up();
+    await capture(b,'hold-resume');
+    const menu=await b.screen.locator('.chat-actions[open]').count();
+    console.log('Suspended contacts',JSON.stringify({focus,release,reply,menu}));
+    assert.deepEqual(focus,{pinch:true,interrupted:true,dismissed:true});
+    assert(release.before>50&&Math.abs(release.after)<1);
+    assert.equal(reply+menu,0);
+    assert.equal(await draft.inputValue(),'Draft stays here');
+    return;
+  }
   await hold(b,source,true);
   await hold(b,source);
   await capture(b,'hold');
+  // Emulate a panned, magnified visual viewport above a software keyboard.
+  assert(await b.screen.locator('.chat-actions[open]').evaluate(async menu=>{
+    const v=visualViewport,r=document.querySelector('.chat-selected').getBoundingClientRect();
+    const size={width:innerWidth/2,height:innerHeight/5,offsetLeft:Math.max(0,r.left-18),
+      offsetTop:Math.max(0,r.bottom-innerHeight/5+8),scale:2};
+    const resize=async()=>{
+      v.dispatchEvent(new Event('resize'));
+      v.dispatchEvent(new Event('scroll'));
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    };
+    const original=menu.offsetWidth;
+    let fits;
+    try{
+      for(const [key,value] of Object.entries(size))Object.defineProperty(v,key,{configurable:true,value});
+      await resize();
+      const m=menu.getBoundingClientRect();
+      fits=menu.open&&m.left>=v.offsetLeft+11&&m.top>=v.offsetTop+11&&
+        m.right<=v.offsetLeft+v.width-11&&m.bottom<=v.offsetTop+v.height-11&&menu.scrollWidth<=menu.clientWidth+1;
+    }finally{
+      for(const key of Object.keys(size))delete v[key];
+      await resize();
+    }
+    return fits&&menu.offsetWidth===original;
+  }),'message actions fit the visible viewport and recover their width');
+  assert(await b.screen.locator('.chat-actions[open] time').isVisible());
   const selected=b.screen.locator('.chat-selected');
   assert.equal(await selected.evaluate(el=>getComputedStyle(el).userSelect||getComputedStyle(el).webkitUserSelect),'none');
   assert.equal(await selected.evaluate(el=>el.dispatchEvent(new Event('selectstart',{bubbles:true,cancelable:true}))),false);
@@ -433,7 +928,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await a.screen.locator('.social-header-avatar img').waitFor();
   await a.screen.locator('.social-bubble-avatar img').first().waitFor();
   const draft=a.screen.getByRole('textbox',{name:'Message',exact:true});
-  const original=a.screen.locator('.social-thread').getByText('Existing private DM',{exact:true});
+  const original=a.screen.locator('.social-thread .social-message-bubble').getByText('Existing private DM',{exact:true});
   await draft.fill('ab');
   await draft.evaluate(e=>e.setSelectionRange(1,1));
   await choose(a);
@@ -476,19 +971,26 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await done(a);
   await hold(a,original);
   await a.screen.getByText('Reply',{exact:true}).tap();
-  await a.screen.locator('.chat-reply button').tap();
+  const firstCancel=await a.screen.getByRole('button',{name:'Cancel reply',exact:true}).elementHandle();
+  await draft.evaluate(el=>el.blur());
+  await a.screen.getByRole('button',{name:'Cancel reply',exact:true}).tap();
+  assert(await draft.evaluate(el=>document.activeElement!==el),'touch cancel must not reopen the keyboard');
   assert.equal(await a.screen.locator('.chat-reply').isVisible(),false);
   await swipe(a,original);
   await capture(a,'reply');
+  assert(await a.screen.locator('.reply-slot').evaluate(el=>el.offsetHeight===el.firstChild.offsetHeight));
   assert.equal(await a.screen.locator('.chat-reply').evaluate(el=>getComputedStyle(el).borderBottomWidth),'0px');
+  assert(await firstCancel.evaluate(el=>el.isConnected));
   await draft.fill('Reply test');
+  await a.screen.getByRole('button',{name:/Existing private DM.*Show original message/}).tap();
+  assert.equal(await draft.inputValue(),'Reply test');
   await a.screen.getByRole('button',{name:'Send',exact:true}).tap();
   await a.screen.locator('[data-message-id] .chat-quote').first().waitFor();
   assert.match(await a.screen.locator('.chat-quote').first().innerText(),/Existing private DM/);
   if(process.env.EVERCRAFT_GROUP_WALL_SHOT)await a.p.screenshot({path:process.env.EVERCRAFT_GROUP_WALL_SHOT+'.dm.png'});
   await a.p.emulateMedia({reducedMotion:'reduce'});
   await swipe(a,a.screen.getByText('Reply test',{exact:true}).last(),-1);
-  await a.screen.locator('.chat-reply button').tap();
+  await a.screen.getByRole('button',{name:'Cancel reply',exact:true}).tap();
   await a.p.emulateMedia({reducedMotion:'no-preference'});
   await draft.focus();
   const viewport=a.p.viewportSize();
@@ -513,10 +1015,20 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   await full.waitFor();
   assert.equal(await full.getAttribute('src'),await media.getAttribute('src'));
   assert.equal(await a.screen.locator('.chat-actions[open]').count(),0);
+  await capture(a,'viewer');
+  const rect=await full.boundingBox(),cx=rect.x+rect.width/2,cy=rect.y+rect.height/2;
+  const pull=async dy=>{
+    await a.p.mouse.move(cx,cy);await a.p.mouse.down();
+    await a.p.mouse.move(cx,cy+dy,{steps:6});await a.p.mouse.up();
+  };
+  await pull(35);await a.p.waitForTimeout(260);
+  assert(await full.isVisible());
+  await pull(118);await full.waitFor({state:'hidden',timeout:2000});
+  await media.tap();await full.waitFor();
   await a.screen.getByRole('button',{name:'Close attachment'}).tap();
   await hold(a,media);
   await a.screen.getByText('Reply',{exact:true}).tap();
-  await a.screen.locator('.chat-reply button').tap();
+  await a.screen.getByRole('button',{name:'Cancel reply',exact:true}).tap();
   await media.tap();await full.waitFor();await full.tap();
   await full.waitFor({state:'hidden'});
   assert.equal(await a.screen.getByRole('button',{name:'Delete attachment'}).count(),0);

@@ -39,14 +39,14 @@ const target="704.5aa";
   name==="/rules5.json"?bundled:name==="/app.js"&&shell!==candidate?fs.readFile(path.join(candidate,"app.js")):original
  });
  const engine=process.argv[2]==="webkit"?webkit:chromium;
- const browser=engine===chromium?await engine.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}):null;
+ const browser=engine===chromium?await engine.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-dev-shm-usage","--renderer-process-limit=1"]}):null;
  try{
   for(const [name,bundle,status,remote,requests,label] of scenarios){
    bundled=bundle;
    const options={...devices[engine===webkit?"iPhone 13":"Pixel 7"],timezoneId:"America/Chicago",serviceWorkers:"block"};
    // WPE's ephemeral test context drops CacheStorage on a top-level reload.
    const profile=engine===webkit?await fs.mkdtemp(path.join(tmpdir(),"ec-rules-wpe-")):null;
-   const ctx=profile?await engine.launchPersistentContext(profile,options):await browser.newContext(options);
+   const ctx=profile?await engine.launchPersistentContext(profile,{...options,executablePath:process.env.WEBKIT_BIN}):await browser.newContext(options);
    let downloads=0,metadata=status,artifact=remote;
    try{
     await useLocalLibrary(ctx,"Rules QA");
