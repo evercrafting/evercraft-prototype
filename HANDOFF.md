@@ -1,3 +1,7 @@
+## Detect official format changes without activating policy
+
+Existing #492 adds a separate detect-only receipt to the existing official rules-data job. It keeps first-listing evidence pending, including through failed reads and listing rollover. A listing observation is not article verification, identified effective policy or authority to update game or deck behavior. The existing Comprehensive Rules payload and status, cron schedule, exact-head test gate and default branch guards are unchanged. If the format observer errors or exhausts its budget, retain an existing receipt unchanged without updating its freshness, or omit it on the first run; continue existing Comprehensive Rules publication. On the normal registered release path, verify exact-head evidence, automated invocation, the new receipt on the existing generated ref, and unchanged Pages app assets. This is not the completed automatic format acceptance.
+
 ## Keep price details clear of Change printing
 
 The shared full-card price row now keeps its source and estimate clear of Change printing at enlarged text sizes. The full source and selected finish remain available to accessibility tools, and the existing printing control remains reachable. Pricing, artwork, card proportions, saved choices, viewer gestures and the shared shell structure are unchanged.
