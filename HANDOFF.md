@@ -1,3 +1,7 @@
+## Keep the dock Home destination canonical
+
+Opening an account deep link can render Home under the modal without reaching the Home URL. The dock no longer remembers that fallback URL as Home or reopens its overlay on a later tap. Genuine Home still restores its saved scroll when returning from another tab and scrolls to the top on reselect. Account links, native Back, editor guard, existing overlays and dock layout remain unchanged.
+
 ## Pages #493 — exact Comprehensive Rules artifact
 
 Reconciles #493 on the latest protected Pages shell, preserving the exact #542 monitor and the #492 detect-only observer. The raw Wizards TXT hash proves the edition, not the generated JSON. Only matching exact artifact and source digests plus a fresh receipt mark the displayed index as checked. The complete already-published CR artifact is restored to the bundle without mandatory precache. Legacy receipts remain unverified and cannot replace a verified cached copy.
