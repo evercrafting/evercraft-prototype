@@ -148,9 +148,11 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
    if(motion!=="reduce")assert.equal(integration.animation,"notice-appear");
    // A second completed Copy refreshes one notice and its announcement, never
    // stacks or steals focus. The native/share controls still receive exact bytes.
-   await toast.evaluate(el=>{window.originalExportNotice=el});
-   await copy.click();
-   await p.evaluate(()=>finishCopy());
+   await toast.evaluate(el=>{
+     window.originalExportNotice=el;
+     document.querySelector(".deck-export-sheet [data-a=excopy]").click();
+     window.finishCopy();
+   });
    await p.waitForFunction(()=>document.querySelector("[data-export-copy-announcement]").textContent==="Decklist copied");
    assert.equal(await toast.count(),1);
    assert(await toast.evaluate(el=>el===window.originalExportNotice));
