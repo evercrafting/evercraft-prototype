@@ -1,0 +1,116 @@
+"""Replay the rules-sync publishing shell against a temporary Git remote, with no network."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import textwrap
+import unittest
+
+
+WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/rules-sync.yml"
+STUB = """#!/usr/bin/env bash
+set -eu
+case "$1" in
+  */observe-format-sources.py)
+   printf '%s' 'fresh-format' > "$2"
+   [ "$FORMAT_FAIL" != 1 ];;
+  */refresh-rules.py)
+   printf '%s' 'fresh-rules' > "$2"
+   [ "$CR_FAIL" != 1 ];;
+  */rules-sync-status.py)
+   printf '%s' 'fresh-status' > "$3"
+   [ "$STATUS_FAIL" != 1 ];;
+  *) exec "$REAL_PYTHON" "$@";;
+esac
+"""
+
+
+OLD_RULES = json.dumps({"sha256": "a" * 64, "effective": "November 6, 2026"})
+OLD_STATUS = json.dumps({"sha256": "a" * 64, "effective": "November 6, 2026",
+                         "artifactSha256": hashlib.sha256(OLD_RULES.encode()).hexdigest(),
+                         "checkedAt": "2026-12-17T06:12:47+00:00"})
+
+
+class RulesSyncPublicationTests(unittest.TestCase):
+    def exercise(self, *, cr=0, fmt=0, status=0, previous=True, corrupt=False):
+        shell = textwrap.dedent(WORKFLOW.read_text().rsplit("        run: |\n", 1)[1])
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            checkout, remote, mocks, runner = [root / name for name in ("repo", "remote", "bin", "runner")]
+            mocks.mkdir()
+            runner.mkdir()
+            stub = mocks / "python3"
+            stub.write_text(STUB)
+            stub.chmod(0o755)
+            subprocess.run(["git", "init", "--quiet", "--bare", remote], check=True)
+            subprocess.run(["git", "init", "--quiet", "--initial-branch=main", checkout], check=True)
+
+            def git(*args):
+                return subprocess.check_output(["git", *args], cwd=checkout, stderr=subprocess.PIPE).decode().strip()
+
+            git("config", "user.name", "Fixture")
+            git("config", "user.email", "fixture@example.invalid")
+            git("remote", "add", "origin", str(remote))
+            old = {"rules.json": OLD_RULES, "status.json": OLD_STATUS, "format-observation.json": "old-format"}
+            if corrupt:
+                old["status.json"] = "{}"
+            for name, value in old.items():
+                (checkout / name).write_text(value)
+            (checkout / "rules5.json").write_text('{"effective":"November 6, 2026"}')
+            git("add", ".")
+            git("commit", "--quiet", "-m", "Prior rules")
+            before = git("rev-parse", "HEAD")
+            if previous:
+                git("push", "origin", f"{before}:refs/heads/rules-data")
+
+            import sys
+            env = dict(os.environ, PATH=f"{mocks}{os.pathsep}{os.environ['PATH']}", RUNNER_TEMP=str(runner),
+                       REAL_PYTHON=sys.executable, CR_FAIL=str(cr), FORMAT_FAIL=str(fmt), STATUS_FAIL=str(status))
+            run = subprocess.run(["bash", "-c", shell], cwd=checkout, env=env, capture_output=True, text=True)
+            ref = git("ls-remote", "origin", "refs/heads/rules-data")
+            after = ref.split()[0] if ref else None
+            actual = {name: git("show", f"{after}:{name}") for name in old} if after else None
+            return run, before, after, actual
+
+    def test_success_updates_all_artifacts(self):
+        run, before, after, actual = self.exercise()
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertNotEqual(before, after)
+        self.assertEqual(actual, {"rules.json": "fresh-rules", "status.json": "fresh-status", "format-observation.json": "fresh-format"})
+
+    def test_rules_failure_retains_exact_previous_pair_and_observes(self):
+        for fault in ({"cr": 1}, {"status": 1}):
+            with self.subTest(fault=fault):
+                run, before, after, actual = self.exercise(**fault)
+                self.assertEqual(run.returncode, 1, run.stderr)
+                self.assertNotEqual(before, after)
+                self.assertEqual(actual, {"rules.json": OLD_RULES, "status.json": OLD_STATUS, "format-observation.json": "fresh-format"})
+
+    def test_observer_failure_retains_old_observation(self):
+        run, before, after, actual = self.exercise(fmt=1)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertNotEqual(before, after)
+        self.assertEqual(actual, {"rules.json": "fresh-rules", "status.json": "fresh-status", "format-observation.json": "old-format"})
+
+    def test_both_fail_or_no_prior_pair_leaves_remote_untouched(self):
+        run, before, after, actual = self.exercise(cr=1, fmt=1)
+        self.assertEqual(run.returncode, 1, run.stderr)
+        self.assertEqual(before, after)
+        self.assertEqual(actual, {"rules.json": OLD_RULES, "status.json": OLD_STATUS, "format-observation.json": "old-format"})
+        run, _, after, actual = self.exercise(cr=1, previous=False)
+        self.assertEqual(run.returncode, 1, run.stderr)
+        self.assertIsNone(after)
+        self.assertIsNone(actual)
+
+    def test_unpaired_or_corrupt_prior_cannot_be_reemitted(self):
+        run, before, after, actual = self.exercise(cr=1, corrupt=True)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("Refusing to re-emit", run.stderr)
+        self.assertEqual(before, after)
+        self.assertEqual(actual, {"rules.json": OLD_RULES, "status.json": "{}", "format-observation.json": "old-format"})
+
+
+if __name__ == "__main__":
+    unittest.main()

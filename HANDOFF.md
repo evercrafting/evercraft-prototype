@@ -24,6 +24,8 @@ Hold for the ordinary protected release and a real successful scheduled Rules pu
 
 ## Detect official format changes without activating policy
 
+Observer reliability follow-up: if Comprehensive Rules retrieval fails, keep only the independently hash-verified prior rules and status, and publish fresh source observations separately without passing the adoption gate. The pre-merge publication test checks corrupt prior data and dual failure. Fourteen local observation/publication checks passed. Continue with the next real verified schedule; no formats or policies are activated.
+
 Existing #492 adds a separate detect-only receipt to the existing official rules-data job. It keeps first-listing evidence pending, including through failed reads and listing rollover. A listing observation is not article verification, identified effective policy or authority to update game or deck behavior. The existing Comprehensive Rules payload and status, cron schedule, exact-head test gate and default branch guards are unchanged. If the format observer errors or exhausts its budget, retain an existing receipt unchanged without updating its freshness, or omit it on the first run; continue existing Comprehensive Rules publication. On the normal registered release path, verify exact-head evidence, automated invocation, the new receipt on the existing generated ref, and unchanged Pages app assets. This is not the completed automatic format acceptance.
 
 ## Keep price details clear of Change printing
