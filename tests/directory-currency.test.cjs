@@ -62,3 +62,31 @@ test("Directory never coerces malformed amounts or unknown currency; a literal z
  api.h.prefs.cxCurrency="EUR";
  assert.equal(api.directoryQuoteDisplay({amount:12,currency:"EUR",kind:"alternative"}).label,"€12.00");
 });
+
+test("same exact foil quote and display currency apply to tile, details and fullscreen, including hydration",async()=>{
+ let now=0, price={amount:3.31,currency:"EUR",kind:"alternative",label:"Cardmarket"};
+ const marks=new Map([["data-directory-price",true],["data-directory-price-origin",true]]);
+ const hint={hasAttribute:()=>true,innerHTML:""};
+ const el={dataset:{},hasAttribute:k=>marks.has(k),nextElementSibling:hint,textContent:""};
+ const context={h:{prefs:{}},M:{base:"list"},document:{hidden:false,querySelectorAll:s=>s==="[data-card-price]"?[el]:[],getElementById:()=>null},navigator:{onLine:false},
+  Date:class extends Date{static now(){return Date.parse("2026-12-13T18:00:00Z")}},
+  xe:n=>"$"+n.toFixed(2),euroQuote:new Intl.NumberFormat("en-US",{style:"currency",currency:"EUR"}),priceStillChecking:()=>false,
+  o:s=>String(s),externalHref:s=>'href="'+s+'"',nt:s=>s,j:null,priceViews:new Map(),exactPriceKey:()=> "exact",priceSubject:(c,p,finish)=>({finish}),
+  resolvePrice:s=>s.finish==="foil"?price:null,priceViewTimer:null,
+  setTimeout(fn){now++;fn()},clearTimeout(){}};
+ const real=app.slice(app.indexOf("function quoteUSD("),app.indexOf("function queueExactPrice("));
+ const api=runInNewContext(block+real+"\n({livePriceMarkup,quoteUI,set:r=>directoryFX=r,h})",context);
+ const c={n:"Exact foil"};
+ for(const opts of [{directory:true},{id:"cdprice"},{id:"vprice"}]){
+  assert.match(api.livePriceMarkup(c,null,"foil",opts),/>No USD price</);
+  assert.match(api.livePriceMarkup(c,null,"nonfoil",opts),/>No price</);
+ }
+ assert.doesNotMatch(api.livePriceMarkup(c,null,"foil",{id:"vprice"}),/>€3\.31</);
+ api.set({usd:1.07,day:"2026-12-11"});
+ for(const opts of [{directory:true},{id:"cdprice"},{id:"vprice"}]) assert.match(api.livePriceMarkup(c,null,"foil",opts),/>≈\$3\.54</);
+ el.dataset.cardPrice="price:exact|foil|r";
+ api.quoteUI(); assert.equal(el.textContent,"≈$3.54");assert.match(hint.innerHTML,/€3\.31 original.*ECB 2026-12-11/);
+ api.h.prefs.cxCurrency="EUR";api.quoteUI();assert.equal(el.textContent,"€3.31");assert.equal(hint.innerHTML,"");
+ price={amount:4,currency:"USD",kind:"estimate",label:"Estimate · other printing, same finish"};
+ api.h.prefs.cxCurrency="USD";api.quoteUI();assert.equal(el.textContent,"$4.00 · other printing, same finish");
+});

@@ -4598,18 +4598,18 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   /* Keep the 44px cart and quantity controls clear of multi-line price
      provenance, including at enlarged text sizes. */
   display:grid;grid-template-columns:minmax(116px,.8fr) minmax(0,1.2fr);
-  align-items:center;block-size:max(66px,calc(6.5rem - 30px));box-sizing:border-box;margin-block:0;
+  align-items:center;min-block-size:max(58px,calc(5.5rem - 24px));box-sizing:border-box;margin-block:0;
 }
 .viewer .card-panel-market .prc{
   inline-size:100%;align-items:center;margin-inline-start:0;justify-items:end;
 }
 .viewer .card-panel-market .prc-r{max-inline-size:100%;gap:4px}
 .viewer .card-panel-market .prc-r a{flex:none}
-.viewer .card-panel-market #vprice{font-size:clamp(.92rem,5vw,1.45rem);overflow-wrap:anywhere;text-wrap:wrap}
+.viewer .card-panel-market #vprice{font-size:clamp(.92rem,5vw,1.45rem);white-space:nowrap;overflow-wrap:normal;text-wrap:nowrap}
 .viewer .card-panel-market .card-panel-price-status{overflow-wrap:normal}
-.viewer .card-panel-market #vprice.unav{font-size:.8125rem}
+.viewer .card-panel-market #vprice.unav{font-size:.8125rem;white-space:normal;text-wrap:wrap}
 .viewer .card-panel-market .prc>small{
-  max-inline-size:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  max-inline-size:100%;white-space:normal;overflow-wrap:anywhere;
 }
 .viewer .card-panel-quantity{min-inline-size:0;justify-self:start}
 .viewer .card-panel-quantity .stepper button{inline-size:44px;block-size:44px}
@@ -4634,8 +4634,7 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .viewer .card-panel-extras{
-  block-size:clamp(58px,9dvh,90px);overflow:auto;overflow-anchor:none;
-  scrollbar-gutter:stable;
+  min-inline-size:0;overflow-wrap:anywhere;
 }
 .viewer .card-panel-extras>.card-panel-role .why{margin-top:0}
 .viewer-readable-sheet .viewer-readable-facts{display:grid;gap:.55rem;overflow-wrap:anywhere}
@@ -4646,24 +4645,46 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .lb .lb-status:not([hidden]){bottom:calc(66px + var(--sab))}
 
 /* Discovery, releases, add/search and scanner share one detail sheet.
-   Pricing is fixed; release reminders sit with their date before pricing. */
+   Facts and controls flow within the sheet’s single scroller. */
 .cdsheet #cdimg{aspect-ratio:488 / 680}
 .cdsheet #cdimg:not(:has(img)){display:grid;place-items:center}
 .cdsheet .cd-meta.card-detail-panel .tl2{
-  block-size:2.84em;line-height:1.42;overflow:hidden;overflow-wrap:anywhere;margin-block:0;
+  line-height:1.42;overflow-wrap:anywhere;margin-block:0;
 }
-.cdsheet .cd-legal-group{block-size:3.7rem;overflow:hidden}
-.cdsheet .cd-legal-group .cd-leg{line-height:1.32;max-block-size:2.64em;overflow:hidden}
+.cdsheet .cd-legal-group{min-inline-size:0}
+.cdsheet .cd-legal-group .cd-leg{line-height:1.32;overflow-wrap:anywhere}
 .cdsheet .cd-legal-group .gcword{margin-inline-start:0}
 .cdsheet .cd-price.prc{
   display:grid;align-content:center;justify-items:start;box-sizing:border-box;
-  block-size:max(70px,4.6rem);padding-block:5px;overflow:hidden;margin-inline:0;
+  padding-block:5px;min-inline-size:0;margin-inline:0;
 }
-.cdsheet .cd-price .prc-r{max-inline-size:100%}
-.cdsheet .cd-price #cdprice{overflow-wrap:anywhere}
-.cdsheet .cd-price #cdfin{white-space:nowrap;max-inline-size:100%;overflow:hidden;text-overflow:ellipsis}
-.cdsheet .cd-detail-extras{
-  block-size:max(76px,5rem);overflow:auto;overflow-anchor:none;scrollbar-gutter:stable;
+.cdsheet .cd-price .prc-r,.viewer .card-panel-market .prc-r{
+  max-inline-size:100%;min-inline-size:0;flex-wrap:wrap;column-gap:8px;row-gap:3px;
+}
+.cdsheet .cd-price .prc-r{inline-size:100%}
+.cdsheet .cd-price #cdprice{white-space:nowrap;overflow-wrap:normal;text-wrap:nowrap}
+.cdsheet .cd-price #cdprice.unav{white-space:normal;text-wrap:wrap}
+:is(.cdsheet,.viewer) .prc-r :is(#cdprice,#vprice){max-inline-size:100%}
+:is(.cdsheet,.viewer) .prc-r .card-panel-price-status{
+  display:block;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere;
+}
+:is(.cdsheet,.viewer) .prc-r :is(.directory-fx-detail,[data-directory-fx-detail]){
+  flex:1 0 100%;min-inline-size:0;max-inline-size:100%;
+  white-space:normal;overflow-wrap:anywhere;
+}
+:is(.cdsheet,.viewer) .prc-r [data-directory-fx-detail]:empty{display:none}
+.cdsheet .cd-price #cdfin{max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
+.cdsheet .cd-detail-extras{min-inline-size:0}
+.cdsheet .cd-detail-extras:has(.directory-detail-actions:empty):has(#discovery-card-action:empty){display:none}
+.cdsheet .cd-detail-extras .btn{min-block-size:44px;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:370px){
+  .viewer .v-info.card-detail-panel .card-panel-market{
+    grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);
+  }
+}
+@media(max-width:430px){
+  .viewer .card-panel-market .stepper button{inline-size:44px;min-inline-size:44px}
+  .viewer .card-panel-market:has(.card-panel-quantity) .prc-r{justify-content:flex-end}
 }
 
 /* Collection, browse and editing grids share frame geometry. Metadata stays
