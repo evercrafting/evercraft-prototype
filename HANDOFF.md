@@ -1,3 +1,11 @@
+## Pages: Shared success notifications
+
+Standard top-level successes (including Export, Profile and verified Account Settings saves) use the content-fitting emerald smoked-glass notice with zero border; expected long or large-font messages can wrap. Local link copying confirms only a successful actual write. Modal placement, safe areas, error/retry notices, saved data, and protected Social behavior are unchanged.
+
+## Unify ordinary copy and save confirmations
+
+Short success messages share a content-fit emerald pill, subtle glass edge and the same dismissal timing. Export retains the top safe-area placement; other ordinary confirmations keep the measured dock or sheet placement. The profile continues to announce verified saves and show failures inline. The local deck-share copy action confirms only an accepted clipboard write; a denied clipboard leaves the link selected for manual copying. Actionable notices and errors retain their existing controls and styles. Verify both mobile engines and exact warm-shell upgrade before the protected Pages release.
+
 ## Restore green Export Decklist copy feedback
 
 After a successful clipboard write, the Export sheet uses the shared emerald notice at the top of the visual safe area, above the sheet and backdrop, without changing focus, scroll or Share. It refreshes the existing success timing on repeated Copy and announces within the active export dialog. Failure retains the existing selectable text and inline guidance.

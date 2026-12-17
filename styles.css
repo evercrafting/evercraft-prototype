@@ -2217,6 +2217,12 @@ body .ec-notice.ec-notice-controls { padding-block:5px; padding-inline-end:5px; 
 .ec-notice-controls .ec-notice-copy { flex:1 1 105px }
 body .ec-notice.ec-notice-important { border-color:#e9c68450 }
 body .ec-notice.success-toast { padding:9px 13px; border-radius:999px }
+body .ec-notice.ec-notice-compact-success {
+  inline-size:max-content; max-inline-size:min(430px,calc(100% - var(--notice-start) - var(--notice-end)));
+  gap:8px; padding:8px 12px; color:var(--ec-state-success);
+  --ec-glass-opacity:.87; --ec-glass-edge:transparent;
+  border:0; outline:0; border-radius:1.35em; box-shadow:0 5px 18px #0004;
+}
 body .ec-notice-top { z-index:1300; margin-block:0; pointer-events:none }
 body .ec-notice-top.success-toast { color:var(--ec-state-success) }
 .ec-notice-icon { flex:0 0 19px; display:grid; place-items:center; color:var(--ec-state-info) }
@@ -2224,8 +2230,9 @@ body .ec-notice-top.success-toast { color:var(--ec-state-success) }
 .ec-notice-icon svg,.ec-notice-close svg { width:17px; height:17px }
 .ec-notice-important .ec-notice-icon { color:#e8c88d }
 .ec-notice-copy { min-width:0 }
-/* Keep the compact artwork-save confirmation intact even at fractional widths. */
-.ec-notice-compact-save .ec-notice-copy { flex:none; white-space:nowrap; overflow-wrap:normal }
+/* Keep short labels at intrinsic width while letting enlarged/long text wrap. */
+.ec-notice-compact-success .ec-notice-copy { flex:0 1 auto; min-inline-size:0; white-space:normal; overflow-wrap:anywhere }
+.ec-notice-compact-success .ec-notice-icon { flex-basis:17px }
 .ec-notice-title { font-weight:640 }
 .ec-notice-title b { font-weight:inherit }
 .ec-notice-detail { display:block; margin-top:2px; color:#d0d3d6; font-size:.8125rem }
@@ -5181,10 +5188,11 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
   transition:opacity var(--context-save-motion) ease,transform var(--context-save-motion) ease;
 }
 .ec-context-save-status[data-tone]{opacity:1;transform:none}
+/* The shared toast paints the confirmation; this is the profile live region. */
 .ec-context-save-status[data-tone=success]{
-  color:var(--ec-state-success);transition-delay:var(--context-save-motion);
+  inline-size:1px;block-size:1px;padding:0;border:0;clip-path:inset(50%);
+  overflow:hidden;white-space:nowrap;pointer-events:none;
 }
-.ec-context-save-status[data-tone=success]::before{content:"✓";margin-inline-end:.45em}
 .ec-context-save-status[data-tone=error]{inset-block-end:calc(100% + 6px)}
 @media(prefers-reduced-motion:reduce){.ec-context-save{--context-save-motion:0ms}}
 .profile-privacy-heading,.settings-hub h2.h3{
@@ -5339,6 +5347,7 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
 .settings-budget-options input:checked+span{background:var(--ec-control-selected);color:var(--ec-state-info);box-shadow:inset 0 0 0 1px var(--ec-state-info);font-weight:650}
 .settings-budget-options input:focus-visible+span{outline:2px solid var(--chrome-accent-h);outline-offset:-2px}
 .settings-hub [data-account-setting="status"][data-tone="confirmed"]{color:var(--ec-state-success)}
+.settings-hub [data-account-setting="status"][data-tone="shared-success"]{position:absolute;inline-size:1px;block-size:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .settings-about{text-align:center;padding-block:10px 16px}
 .settings-brand{display:block;width:min(46vw,155px);height:auto;margin:6px auto 12px}
 .settings-about details{text-align:start}

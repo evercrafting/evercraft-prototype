@@ -26,7 +26,9 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
    const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width,height:844},serviceWorkers:installed?"allow":"block",ignoreHTTPSErrors:!!liveBase,reducedMotion:motion});
    const deck=structuredClone(fixture);
    if(width===390)deck.pr["gandalf-the-white"]={id:gandalf.id,set:gandalf.set,cn:gandalf.collector_number,finish:"foil"};
-   await useLocalLibrary(ctx,"Deck export QA",{decks:{fixture:deck}});
+   await useLocalLibrary(ctx,"Deck export QA",{decks:{fixture:deck},...(!liveBase&&{
+     shares:{fixture:{token:"local-test-link",deckId:"fixture",revoked:false}}
+   })});
    await ctx.route("**/*",route=>{const req=route.request();return req.method()==="GET"&&new URL(req.url()).origin===new URL(host.base).origin&&new URL(req.url()).pathname.startsWith(new URL(host.base).pathname)?route.continue():route.abort()});
    await ctx.addInitScript(installed=>{
     if(installed){Object.defineProperty(navigator,"standalone",{value:true});document.documentElement?.style.setProperty("--sat","28px");}
@@ -121,6 +123,13 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
    await toast.waitFor();
    await p.waitForFunction(()=>document.querySelector("[data-export-copy-announcement]").textContent==="Decklist copied");
    assert.equal(await toast.textContent(),"Decklist copied");
+   assert.equal(await toast.evaluate(node=>{
+     const title=node.querySelector(".ec-notice-title");
+     const range=document.createRange();range.selectNodeContents(title);
+     const style=getComputedStyle(node);
+     return node.classList.contains("ec-notice-compact-success")&&range.getClientRects().length===1&&
+       style.borderTopWidth==="0px"&&style.outlineStyle==="none";
+   }),true,"normal-sized short labels use one line and no outline");
    assert.equal(await live.textContent(),"");
    await p.waitForFunction(()=>Number(getComputedStyle(document.querySelector(".ec-notice-top")).opacity)===1);
    const integration=await toast.evaluate(node=>{
@@ -145,6 +154,19 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
    assert.equal(integration.action,focusBefore);
    assert.equal(integration.scroll,scrollBefore);
    assert.equal(integration.reduced,motion==="reduce");
+   if(width===320&&!liveBase){
+     await toast.evaluate(node=>{
+       document.documentElement.style.fontSize="350%";
+     });
+     assert(await toast.evaluate(node=>{
+       const title=node.querySelector(".ec-notice-title"),range=document.createRange();
+       range.selectNodeContents(title);
+       const b=node.getBoundingClientRect();
+       return range.getClientRects().length>1&&b.left>=11&&b.right<=visualViewport.width-11&&
+         node.scrollWidth<=node.clientWidth+1;
+     }),"accessibility-enlarged text wraps without horizontal overflow");
+     await toast.evaluate(()=>document.documentElement.style.removeProperty("font-size"));
+   }
    if(motion!=="reduce")assert.equal(integration.animation,"notice-appear");
    // A second completed Copy refreshes one notice and its announcement, never
    // stacks or steals focus. The native/share controls still receive exact bytes.
@@ -194,6 +216,23 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
      await exportSheet.waitFor({state:"detached"});
      assert(await trigger.evaluate(el=>el===document.activeElement),"closing Export restores the exact unfocused Home opener");
    }else throw Error("Home did not render the shared synthetic deck options trigger");
+   if(!liveBase){
+     await open();
+     await options.getByRole("button",{name:/^Share deck/}).click();
+     const shared=p.locator("input#shareurl"),copyLink=p.getByRole("button",{name:"Copy link",exact:true});
+     await copyLink.waitFor();
+     const link=await shared.inputValue();
+     assert.equal(link,host.base+"#/s/local-test-link");
+     await copyLink.click();
+     await p.evaluate(()=>failCopy());
+     await p.locator(".toast").getByText("Select the text and copy it.",{exact:true}).waitFor();
+     assert.equal(await p.locator(".toast.success-toast").count(),0);
+     assert(await shared.evaluate(field=>field.selectionEnd-field.selectionStart===field.value.length));
+     await copyLink.click();
+     await p.evaluate(()=>finishCopy());
+     await p.locator(".toast.ec-notice-compact-success").getByText("Link copied.",{exact:true}).waitFor();
+     assert.equal((await p.evaluate(()=>calls.copy)).at(-1),link);
+   }
    // WPE reports service-worker-initiated external fetch refusals as page
    // errors on this deny-by-default harness. Ignore only these known feeds.
    const meaningful=errors.filter(e=>!installed||!wk||
