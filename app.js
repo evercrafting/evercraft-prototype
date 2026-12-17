@@ -2928,6 +2928,20 @@ function exploreRetreat(restore=true){
   const milliseconds=parseFloat(duration)*(duration.endsWith("ms")?1:1000);
   clearTimeout(panel.timer);panel.timer=setTimeout(()=>exploreRemove(panel,restore),Number.isFinite(milliseconds)?milliseconds:260);
 }
+// Only the title replays when a closing chooser is reopened; its shell
+// and destinations keep the original transition and remain interactive.
+function exploreEnter(panel){
+  const opening=!panel.node.classList.contains("explore-open");
+  panel.node.classList.add("explore-open");
+  if(!opening)return;
+  panel.titleEntrance?.cancel();
+  const title=panel.node.querySelector("#explore-title");
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches||typeof title?.animate!=="function")return;
+  panel.titleEntrance=title.animate(
+    [{opacity:0,transform:"translateY(7px)"},{opacity:1,transform:"translateY(0)"}],
+    {duration:600,easing:"cubic-bezier(.2,.65,.28,1)"}
+  );
+}
 function exploreReveal(track=true){
   if(!exploreCanOpen())return;
   exploreIntent++;
@@ -2940,7 +2954,7 @@ function exploreReveal(track=true){
   }
   if(explorePanel){
     clearTimeout(explorePanel.timer);explorePanel.phase="open";
-    explorePanel.node.classList.add("explore-open");
+    exploreEnter(explorePanel);
     explorePanel.node.querySelector(".explore-exit").setAttribute("aria-label","Close Explore");
     exploreOpener()?.setAttribute("aria-expanded","true");
     return;
@@ -2977,7 +2991,7 @@ function exploreReveal(track=true){
   window.visualViewport?.addEventListener("scroll",panel.realign);
   exploreMeasure(panel);activateCoreModal(node,opener,exit);
   // Commit the origin once before entering; no timer delays real controls.
-  node.getBoundingClientRect();node.classList.add("explore-open");
+  node.getBoundingClientRect();exploreEnter(panel);
   node.addEventListener("click",event=>{
     const link=event.target.closest(".explore-choice");
     if(link&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){
@@ -2996,7 +3010,7 @@ function exploreReveal(track=true){
       // reinstates exactly one history entry after this visual interruption.
       if(exploreBackPending){
         exploreIntent++;exploreQueued="open";clearTimeout(panel.timer);panel.phase="open";
-        node.classList.add("explore-open");exit.setAttribute("aria-label","Close Explore");
+        exploreEnter(panel);exit.setAttribute("aria-label","Close Explore");
         exploreOpener()?.setAttribute("aria-expanded","true");
       }else exploreReveal();
     }else if(event.target.closest(".explore-exit")||!event.target.closest(".explore-choice"))exploreDismiss();

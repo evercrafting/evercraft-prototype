@@ -2733,3 +2733,6 @@ The existing Doomsdrop promo image, heading and credited source link open the of
 
 ## Put Uncharted Seas on the Explore chooser
 The approved ship and kraken appear when the existing Explore button opens the navigation chooser, not on the New Releases destination. New Releases uses all three exact original Voyager renditions. No routes, account behavior, destinations, or other artwork change. The shared shell precaches a compact responsive rendition and keeps both asset families in its current versioned cache so installs cannot keep the swapped hero. Browser and cache tests cover both destinations, both entry points, keyboard dismissal, normal and virtual-installed layouts, and exact bytes. Verify the two production origins after protected Pages publication.
+
+## Animate only the Explore chooser title
+Keep the approved header, chooser geometry and menu interactions unchanged. The title fades in and travels up 7px over 600ms on each opening, including reversal of a dismissal. Reduced-motion uses the normal static title. Verify touch, keyboard, warm installs, the original New Releases art, and both production addresses after the protected Pages release.
