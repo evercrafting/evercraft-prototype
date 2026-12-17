@@ -78,7 +78,9 @@ async function shell(page,dir){
       await footer.waitFor();
       const text=await footer.innerText();
       const notice=page.locator("#app > main .evercraft-page-notices");
-      assert.equal(await page.locator("#app > main > .evercraft-footer-panel").count(),Number(candidateExpected));
+      const legalPanel=page.locator("#app > main > .evercraft-footer-panel");
+      assert.equal(await legalPanel.count(),1);
+      assert.equal(await legalPanel.evaluate(el=>getComputedStyle(el).borderTopWidth),candidateExpected?"0px":"1px");
       assert.match(await notice.innerText(),/Not approved\/endorsed by Wizards/);
       if(candidateExpected){
         assert.equal(await footer.locator(".evercraft-footer-copyright").innerText(),"© 2026 EverCraft");

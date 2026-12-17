@@ -3156,15 +3156,16 @@ I["share-application"]=async function(){
     '<div class="acts"><button class="btn" data-a="closesheet">Done</button></div>');
   document.getElementById("evercraft-invite-url")?.select();
 };
+const homeLegalCreditsHref="./privacy.html#artwork-credits";
 function accountSocialMenu(){
   return '<a data-staging-social="friends" href="#/account-friends">'+m.people+
     '<span>Social</span>'+m.next+'</a>';
 }
-var cc=[["Quick Actions",[["newdeck","New Deck",m.newd],["import","Import Deck",m.imp]]],["Resources",[["#/tools/ask","Ask a Rules Question",m.book],["#/tools","Forge",m.forge],["#/guide/brackets","Commander Brackets Guide",menuBrackets],["#/guide/score","How EverCraft Score Works",m.gauge]]],["Account",[["#/settings","Settings",m.gear],["#/help","Help & Feedback",m.help],["share-application","Share EverCraft",m.share]]]];function dc(instant=false){if(document.querySelector(".drawer"))return;const trigger=document.querySelector('.bar [data-a="drawer"]');xn();var e=document.createElement("div");e.className="dr-bg";e.setAttribute("aria-hidden","true");e.addEventListener("click",closeDrawerFromInput);var t=document.createElement("aside");t.className="drawer",t.setAttribute("role","dialog"),t.setAttribute("aria-modal","true"),t.setAttribute("aria-label","Menu"),t.innerHTML='<div class="dr-top"><img src="brand/evercraft-icon-small-red.svg" alt="" width="34" height="34"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft" width="98" height="19"><button class="ib" data-a="closedrawer" aria-label="Close menu">'+m.x+'</button></div><div class="dr-scroll"><a class="dr-acct" aria-label="Profile" href="#/profile" data-a="closedrawer">'+Gt("lg")+"<div><b>"+o(window.EvercraftAccount?.snapshot().name||lt())+'</b><small>'+o(window.EvercraftAccount?.snapshot().state==="signed-in"?"Signed in":"Decks on this device")+'</small></div></a><nav class="dr-nav" aria-label="Menu links"><p class="dr-h">Discover</p><a href="#/new" data-a="closedrawer">'+m.spark+'<span>New Releases</span>'+m.next+'</a>'+(accountSocialBeta?accountSocialMenu():
+var cc=[["Quick Actions",[["newdeck","New Deck",m.newd],["import","Import Deck",m.imp]]],["Resources",[["#/tools/ask","Ask a Rules Question",m.book],["#/tools","Forge",m.forge],["#/guide/brackets","Commander Brackets Guide",menuBrackets],["#/guide/score","How EverCraft Score Works",m.gauge],[homeLegalCreditsHref,"Legal & Credits",m.book]]],["Account",[["#/settings","Settings",m.gear],["#/help","Help & Feedback",m.help],["share-application","Share EverCraft",m.share]]]];function dc(instant=false){if(document.querySelector(".drawer"))return;const trigger=document.querySelector('.bar [data-a="drawer"]');xn();var e=document.createElement("div");e.className="dr-bg";e.setAttribute("aria-hidden","true");e.addEventListener("click",closeDrawerFromInput);var t=document.createElement("aside");t.className="drawer",t.setAttribute("role","dialog"),t.setAttribute("aria-modal","true"),t.setAttribute("aria-label","Menu"),t.innerHTML='<div class="dr-top"><img src="brand/evercraft-icon-small-red.svg" alt="" width="34" height="34"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft" width="98" height="19"><button class="ib" data-a="closedrawer" aria-label="Close menu">'+m.x+'</button></div><div class="dr-scroll"><a class="dr-acct" aria-label="Profile" href="#/profile" data-a="closedrawer">'+Gt("lg")+"<div><b>"+o(window.EvercraftAccount?.snapshot().name||lt())+'</b><small>'+o(window.EvercraftAccount?.snapshot().state==="signed-in"?"Signed in":"Decks on this device")+'</small></div></a><nav class="dr-nav" aria-label="Menu links"><p class="dr-h">Discover</p><a href="#/new" data-a="closedrawer">'+m.spark+'<span>New Releases</span>'+m.next+'</a>'+(accountSocialBeta?accountSocialMenu():
     '<a href="./social-preview.html?view=friends" data-a="closedrawer">'+m.people+'<span>Friends</span>'+m.next+'</a>'+
     '<a href="./social-preview.html?view=pods" data-a="closedrawer">'+menuPods+'<span>Pods</span>'+m.next+'</a>')+
     (Qo()?"":'<button data-a="install">'+m.install+'<span>Install EverCraft</span>'+m.next+'</button>')+
-    cc.map(function(a){var r=a[1];return r.length?'<p class="dr-h">'+a[0]+"</p>"+r.map(function(s){return s[0][0]==="#"?'<a href="'+s[0]+'" data-a="closedrawer">'+s[2]+"<span>"+s[1]+"</span>"+m.next+"</a>":'<button data-a="'+s[0]+'">'+s[2]+"<span>"+s[1]+"</span>"+m.next+"</button>"}).join(""):""}).join("")+'<button class="out" data-a="signout">'+m.out+"<span>Sign Out</span></button></nav></div>",mountShellOverlay(e,t);
+    cc.map(function(a){var r=a[1];return r.length?'<p class="dr-h">'+a[0]+"</p>"+r.map(function(s){return (s[0][0]==="#"||s[0]===homeLegalCreditsHref)?'<a href="'+s[0]+'" data-a="closedrawer">'+s[2]+"<span>"+s[1]+"</span>"+m.next+"</a>":'<button data-a="'+s[0]+'">'+s[2]+"<span>"+s[1]+"</span>"+m.next+"</button>"}).join(""):""}).join("")+'<button class="out" data-a="signout">'+m.out+"<span>Sign Out</span></button></nav></div>",mountShellOverlay(e,t);
   const reveal=()=>{t.classList.add("on");e.classList.add("on");};
   if(instant)reveal();else requestAnimationFrame(reveal);
   activateCoreModal(t,trigger,t.querySelector("[data-a=closedrawer]"));
@@ -4473,8 +4474,6 @@ I.cxfilter=function(){
     h.prefs.cxFilters=cleanDirectoryFilters(values);
     if(commander)for(const [key,options] of Object.entries(commanderFilters))commanderBrowse[key]=options.slice(1).includes(values[key])?values[key]:"";
     h.prefs.cxCurrency=values.currency==="EUR"?"EUR":"USD";
-    const currency=document.querySelector("[data-directory-currency]");
-    if(currency)currency.textContent=directoryCurrency();
     P();
     K();
     directorySyncFilterButton();
@@ -18316,28 +18315,16 @@ function restoreRouteOffset(top){
 }
 const standardDocumentTitle=document.title;
 const forgeDocumentTitle="Forge · EverCraft";
-const footerArtRoutes=new Set(["home","decks","cards","new","deck","list","analysis","upgrades","s","play"]);
-const footerNoticeRoutes=new Set([...footerArtRoutes,"guide","tools","ask","rules","stack"]);
-const footerRoutes=new Set([...footerNoticeRoutes,"paste","import","help","settings","profile"]);
-const footerLocalRoutes=new Set(["decks","deck","list","paste","import"]);
 function appendEverCraftFooter(root,route){
+  if(route!=="home")return;
   const screen=root.querySelector(":scope > main.screen");
-  if(!screen||!footerRoutes.has(route)||screen.querySelector(":scope > .evercraft-footer-panel"))return;
-  const directory=route==="cards", pricing=directory?
-    'Directory prices use <span data-directory-currency>'+directoryCurrency()+'</span>. Approximate conversions (≈) use dated ECB rates. Last verified prices and estimates are labeled.':
-    "";
-  const local=footerLocalRoutes.has(route)?"Deck changes in this installed app are saved in this browser and don’t sync automatically.":"";
-  const release=route==="new"?"Product imagery belongs to its respective rights holders.":"";
-  const wizard=footerNoticeRoutes.has(route)?
-    '<p class="evercraft-footer-notice">'+ic.replace("the Fan Content Policy",'the Wizards of the Coast <a href="https://company.wizards.com/en/legal/fancontentpolicy">Fan Content Policy</a>').replace(" ©Wizards","<br>© Wizards")+'</p>':"";
-  const source=footerArtRoutes.has(route)?
-    '<p class="evercraft-footer-source">'+oc.replace("isn’t","is not")+' Prices are subject to change.</p>':"";
-  const side=[pricing,local,release].filter(Boolean).map(v=>'<p>'+v+'</p>').join("");
-  const notices=wizard+source+side;
+  if(!screen||screen.querySelector(":scope > .evercraft-footer-panel"))return;
+  const wizard='<p class="evercraft-footer-notice">'+ic.replace("the Fan Content Policy",'the Wizards of the Coast <a href="https://company.wizards.com/en/legal/fancontentpolicy">Fan Content Policy</a>').replace(" ©Wizards","<br>© Wizards")+'</p>';
+  const source='<p class="evercraft-footer-source">'+oc.replace("isn’t","is not")+' Prices are subject to change.</p>';
   screen.insertAdjacentHTML("beforeend",'<div class="evercraft-footer-panel">'+
-    (notices?'<aside class="evercraft-page-notices" aria-label="Source and usage notices">'+notices+'</aside>':"")+
+    '<aside class="evercraft-page-notices" aria-label="Source and usage notices">'+wizard+source+'</aside>'+
     '<footer class="evercraft-footer" aria-label="EverCraft credits"><div class="evercraft-footer-line"><b>EverCraft™</b>'+
-    '<a href="./privacy.html#artwork-credits">Legal &amp; Credits</a></div><p class="evercraft-footer-copyright">© 2026 EverCraft</p></footer></div>');
+    '<a href="'+homeLegalCreditsHref+'">Legal &amp; Credits</a></div><p class="evercraft-footer-copyright">© 2026 EverCraft</p></footer></div>');
 }
 // A redraw may preserve an existing scroll position. A route entry already
 // captured the previous screen's offset in Gn and computes its own restore.

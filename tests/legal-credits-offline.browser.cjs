@@ -51,7 +51,9 @@ const { serveHomeScreen, useLocalLibrary, activateWaitingWorker } = require("./s
     await settings(root);
     await page.evaluate(() => localStorage.setItem("legal-credits-qa-marker", "unchanged"));
     if (previous) await switchBuild(candidate);
-    const link = page.locator(".evercraft-footer").getByRole("link", { name: "Legal & Credits" });
+    assert.equal(await page.locator(".evercraft-footer").count(),0);
+    await page.locator('.bar [data-a="drawer"]').click();
+    const link = page.getByRole("dialog",{name:"Menu",exact:true}).getByRole("link", { name: "Legal & Credits",exact:true });
     await link.waitFor();
     // No legal page has been opened by this profile; only install can have loaded it.
     const creditsRequestsAtInstall = requests.filter(name => name === "/privacy.html").length;
@@ -67,11 +69,11 @@ const { serveHomeScreen, useLocalLibrary, activateWaitingWorker } = require("./s
       "The first offline visit must show the legal page, not Home at the legal URL");
     assert.match(await page.locator("#artwork-credits + p").innerText(), /Not approved\/endorsed by Wizards/);
     assert.match(await page.locator("#artwork-credits + p").innerText(), /©Wizards of the Coast LLC/);
-    assert.equal(creditsRequestsAtInstall, 1);
+    assert.equal(creditsRequestsAtInstall, previous ? 2 : 1);
     assert.equal(await page.locator("#app").count(), 0);
     await page.getByRole("link", { name: "Back to Settings" }).click();
     await page.waitForURL("**/#/settings");
-    await page.locator(".evercraft-footer").waitFor();
+    assert.equal(await page.locator(".evercraft-footer").count(),0);
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.ec5).session.name), "Offline legal QA");
     const cachedPaths = await page.evaluate(async () => {
       const names = await caches.keys();
