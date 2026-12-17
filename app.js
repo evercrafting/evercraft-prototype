@@ -3519,6 +3519,12 @@ function chooseHomeGreeting(key,groups){
   homeGreetingStoreWrite("localStorage",[id,...recent].slice(0,3),key);
   return id;
 }
+function homeOwnedDeck(deck){
+  // Opening or analyzing an unchanged starter doesn't make it a saved deck.
+  // Reuse the existing saved-list comparison, without an analysis override.
+  if(deck?.kind==="sample"&&!deckSaveRecord(deck.cards))return false;
+  return commanderAdoptedDeck(deck);
+}
 function homeGreetingForSession(){
   const name=homeGreetingDisplayName();
   if(name){
@@ -3529,7 +3535,7 @@ function homeGreetingForSession(){
     return {text:homeGreetingLine(homeNamedGreetingSelected).replace(/,?$/,","),name};
   }
   homeGreetingSelected||=chooseHomeGreeting(homeGreetingKey,(band,recent)=>{
-    const hasDeck=Object.values(h.decks).some(deck=>!["sample","test","showcase"].includes(deck.kind));
+    const hasDeck=Object.values(h.decks).some(homeOwnedDeck);
     const roll=Math.random();
     return [[!recent.length&&!hasDeck?"first":roll>=.82?"returning":band]];
   });
@@ -3758,7 +3764,7 @@ function homeDeckEmptyState(){
     emptyStateAction("import",m.imp,"Import a deck","Paste an existing decklist")+'</div></section>';
 }
 function vc(){
-  const decks=Object.values(h.decks).filter(deck=>!["sample","test","showcase"].includes(deck.kind));
+  const decks=Object.values(h.decks).filter(homeOwnedDeck);
   const recent=decks.filter(deck=>Number.isFinite(deck.opened)&&deck.opened>0).sort((a,b)=>b.opened-a.opened||a.id.localeCompare(b.id));
   const featured=recent.shift();
   const welcome=homeGreetingForSession();
