@@ -74,17 +74,18 @@ async function shell(page,dir){
     const existing=await readState();
     assert.equal(existing.budget,"20");
     const inspect=async(candidateExpected)=>{
-      const footer=page.locator("#app > main > .evercraft-footer");
+      const footer=page.locator("#app > main .evercraft-footer");
       await footer.waitFor();
       const text=await footer.innerText();
-      const notice=candidateExpected?page.locator("#app > main > .evercraft-page-notices"):footer;
+      const notice=page.locator("#app > main .evercraft-page-notices");
+      assert.equal(await page.locator("#app > main > .evercraft-footer-panel").count(),Number(candidateExpected));
       assert.match(await notice.innerText(),/Not approved\/endorsed by Wizards/);
       if(candidateExpected){
         assert.equal(await footer.locator(".evercraft-footer-copyright").innerText(),"© 2026 EverCraft");
         assert.doesNotMatch(text,/Wizards|The Art of Deckbuilding/);
       }
-      assert.equal(text.includes("EverCraft™"),candidateExpected);
-      assert.equal(text.includes("© 2026 EverCraft"),candidateExpected);
+      assert.equal(text.includes("EverCraft™"),true);
+      assert.equal(text.includes("© 2026 EverCraft"),true);
       const link=footer.getByRole("link",{name:"Legal & Credits",exact:true});
       if(!online){
         // The shared offline banner is out of scope; keyboard navigation must still
@@ -97,7 +98,7 @@ async function shell(page,dir){
       await page.getByRole("heading",{name:"Legal & Credits",exact:true}).waitFor();
       assert.match(await page.locator("#artwork-credits + p").innerText(),/Not approved\/endorsed by Wizards/);
       const credits=page.getByRole("region",{name:"Legal & Credits"});
-      assert.equal((await credits.innerText()).includes("original software, branding, and other owned content"),candidateExpected);
+      assert.equal((await credits.innerText()).includes("original software, branding, and other owned content"),true);
       await page.goto(server.base+"#/home");
       await footer.waitFor();
       assert.deepEqual(await readState(),existing);
