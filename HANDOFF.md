@@ -1,3 +1,7 @@
+## Explore: The Uncharted Seas artwork
+
+The approved pirate ship and kraken replace only the three existing Explore WebP renditions. The exact approved composition is resized without cropping. Header layout, typography, controls, route, preload selection, and other primary artwork are unchanged. The compact Explore asset remains installed-shell precache; larger sizes cache on demand in the versioned shell, not the shared art cache. Verify the branded Pages and legacy Home Screen origins, the exact worker and responsive rendering before calling this live. The previous Pages revision and saved data remain the rollback reference.
+
 ## Keep the address notice clear of bottom navigation
 
 Where the app dock is visible, position the existing address notice above the measured dock and safe area. On other screens retain the current safe-area offset. No change to the notice text, transfer URL, dismissal, data, or sign-in.
