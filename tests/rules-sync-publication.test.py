@@ -14,7 +14,11 @@ STUB = """#!/usr/bin/env bash
 set -eu
 case "$1" in
   */observe-format-sources.py)
-   printf '%s' 'fresh-format' > "$2"
+   case "$FORMAT_FAIL" in
+     2) printf '%s' '{"schemaVersion":1,"failedSources":["commander"]}' > "$2";;
+     3) printf '%s' '{"schemaVersion":1,"failedSources":"commander"}' > "$2";;
+     *) printf '%s' '{"schemaVersion":1,"failedSources":[]}' > "$2";;
+   esac
    [ "$FORMAT_FAIL" != 1 ];;
   */refresh-rules.py)
    printf '%s' 'fresh-rules' > "$2"
@@ -27,6 +31,8 @@ esac
 """
 
 
+FRESH_FORMAT = '{"schemaVersion":1,"failedSources":[]}'
+PARTIAL_FORMAT = '{"schemaVersion":1,"failedSources":["commander"]}'
 OLD_RULES = json.dumps({"sha256": "a" * 64, "effective": "November 6, 2026"})
 OLD_STATUS = json.dumps({"sha256": "a" * 64, "effective": "November 6, 2026",
                          "artifactSha256": hashlib.sha256(OLD_RULES.encode()).hexdigest(),
@@ -78,7 +84,7 @@ class RulesSyncPublicationTests(unittest.TestCase):
         run, before, after, actual = self.exercise()
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertNotEqual(before, after)
-        self.assertEqual(actual, {"rules.json": "fresh-rules", "status.json": "fresh-status", "format-observation.json": "fresh-format"})
+        self.assertEqual(actual, {"rules.json": "fresh-rules", "status.json": "fresh-status", "format-observation.json": FRESH_FORMAT})
 
     def test_rules_failure_retains_exact_previous_pair_and_observes(self):
         for fault in ({"cr": 1}, {"status": 1}):
@@ -86,13 +92,25 @@ class RulesSyncPublicationTests(unittest.TestCase):
                 run, before, after, actual = self.exercise(**fault)
                 self.assertEqual(run.returncode, 1, run.stderr)
                 self.assertNotEqual(before, after)
-                self.assertEqual(actual, {"rules.json": OLD_RULES, "status.json": OLD_STATUS, "format-observation.json": "fresh-format"})
+                self.assertEqual(actual, {"rules.json": OLD_RULES, "status.json": OLD_STATUS, "format-observation.json": FRESH_FORMAT})
 
-    def test_observer_failure_retains_old_observation(self):
-        run, before, after, actual = self.exercise(fmt=1)
-        self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertNotEqual(before, after)
-        self.assertEqual(actual, {"rules.json": "fresh-rules", "status.json": "fresh-status", "format-observation.json": "old-format"})
+    def test_observer_failure_retains_old_observation_but_alerts(self):
+        for fault in (1, 3):
+            with self.subTest(fault=fault):
+                run, before, after, actual = self.exercise(fmt=fault)
+                self.assertEqual(run.returncode, 1, run.stderr)
+                self.assertIn("Official format source verification incomplete", run.stdout)
+                self.assertNotEqual(before, after)
+                self.assertEqual(actual, {"rules.json": "fresh-rules", "status.json": "fresh-status", "format-observation.json": "old-format"})
+
+    def test_partial_format_receipt_is_preserved_but_run_alerts(self):
+        for cr, rules, status in ((0, "fresh-rules", "fresh-status"), (1, OLD_RULES, OLD_STATUS)):
+            with self.subTest(cr=cr):
+                run, before, after, actual = self.exercise(fmt=2, cr=cr)
+                self.assertEqual(run.returncode, 1, run.stderr)
+                self.assertIn("Official format source verification incomplete", run.stdout)
+                self.assertNotEqual(before, after)
+                self.assertEqual(actual, {"rules.json": rules, "status.json": status, "format-observation.json": PARTIAL_FORMAT})
 
     def test_both_fail_or_no_prior_pair_leaves_remote_untouched(self):
         run, before, after, actual = self.exercise(cr=1, fmt=1)

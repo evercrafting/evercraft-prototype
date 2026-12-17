@@ -59,8 +59,24 @@ jobs:
           fi
           format="$RUNNER_TEMP/format-observation.json"
           observation_written=0
-          if timeout 110s python3 scripts/observe-format-sources.py "$format" --previous "$observer_input" && [ -s "$format" ]; then
+          observation_verified=0
+          validate_observation() {
+            python3 - "$format" <<'PY_VALIDATE_OBSERVATION'
+          import json, sys
+          from pathlib import Path
+          payload = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          failed = payload.get("failedSources")
+          if payload.get("schemaVersion") != 1 or not isinstance(failed, list) or not all(isinstance(x, str) for x in failed):
+              raise SystemExit("Unrecognized format observation receipt")
+          print("degraded" if failed else "verified")
+          PY_VALIDATE_OBSERVATION
+          }
+          if timeout 110s python3 scripts/observe-format-sources.py "$format" --previous "$observer_input" &&
+              observation_health="$(validate_observation)"; then
             observation_written=1
+            if [ "$observation_health" = verified ]; then
+              observation_verified=1
+            fi
           else
             echo '::warning::Format observation did not complete; not refreshing that receipt. Comprehensive Rules publication continues.'
             rm -f "$format"
@@ -108,5 +124,8 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           commit="$(git commit-tree "$tree" "${parents[@]}" -m 'Refresh official Magic rules')"
           git push origin "$commit:$ref"
-          # An observer-only update is not a successful verification/adoption run.
-          [ "$cr_verified" -eq 1 ]
+          # Preserve independently useful results, but never mark a partial check green.
+          if [ "$observation_verified" -ne 1 ]; then
+            echo "::error::Official format source verification incomplete; see observer warnings and retained receipts."
+          fi
+          [ "$cr_verified" -eq 1 ] && [ "$observation_verified" -eq 1 ]
