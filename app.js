@@ -3746,6 +3746,17 @@ function renderRecentDeck(deck) {
     (when?'<time class="when" datetime="'+o(new Date(deck.opened).toISOString())+'">'+o(when)+'</time>':"")+'</div><span class="recent-deck-next" aria-hidden="true">'+m.next+'</span>'+
     (showcase ? '</button>' : '</a>');
 }
+function emptyStateAction(action,icon,label,detail){
+  return '<button type="button" class="ec-empty-action" data-a="'+o(action)+'"><span class="ec-empty-icon" aria-hidden="true">'+icon+'</span>'+
+    '<span class="ec-empty-label"><strong>'+o(label)+'</strong><small>'+o(detail)+'</small></span>'+
+    '<span class="ec-empty-next" aria-hidden="true">'+m.next+'</span></button>';
+}
+function homeDeckEmptyState(){
+  return '<section class="home-onboarding ec-empty-state" aria-labelledby="home-empty-title">'+
+    '<h2 id="home-empty-title">Start your first deck</h2><p>Build a Commander deck or bring in a decklist you already have.</p>'+
+    '<div class="ec-empty-actions">'+emptyStateAction("newdeck",m.newd,"Create a deck","Start fresh with a commander")+
+    emptyStateAction("import",m.imp,"Import a deck","Paste an existing decklist")+'</div></section>';
+}
 function vc(){
   const decks=Object.values(h.decks).filter(deck=>!["sample","test","showcase"].includes(deck.kind));
   const recent=decks.filter(deck=>Number.isFinite(deck.opened)&&deck.opened>0).sort((a,b)=>b.opened-a.opened||a.id.localeCompare(b.id));
@@ -3753,7 +3764,7 @@ function vc(){
   const welcome=homeGreetingForSession();
   const caption='<div class="hello primary-banner-caption"><p class="eyebrow" id="greet" data-illustrated-subtitle><span id="home-greeting-time">'+o(welcome.text)+'</span> <bdi id="home-greeting-name">'+o(welcome.name)+'</bdi></p><h1 id="home-title">Home</h1></div>';
   return ae({})+'<main class="screen home-page primary-five">'+primaryArtwork("home","home-original-art home-masthead",caption)+
-    (!decks.length?'<section class="home-onboarding" aria-label="Get started"><button class="btn pri" data-a="newdeck">'+m.newd+'Create a deck</button><button class="btn" data-a="import">'+m.imp+'Import a deck</button></section>':"")+
+    (!decks.length?homeDeckEmptyState():"")+
     (featured?'<section aria-label="Last Opened"><p class="resume-l"><i style="background:'+qs(featured)+'"></i>Last Opened</p>'+ca(featured,{lead:true,resume:true})+'</section>':"")+
     (recent.length?'<section class="home-recent" aria-labelledby="home-recent-title"><h2 id="home-recent-title" class="vh2">Recent Decks <a class="link" href="#/decks">All decks '+m.next+"</a></h2>"+
       recent.slice(0,4).map(renderRecentDeck).join("")+'</section>':decks.length?'<a class="link home-all-decks" href="#/decks">All decks '+m.next+"</a>":"")+'<div id="home-new-cards"></div>'+homeDiscoverCommanders()+'<div id="home-coming-soon"></div>'+(Qo()?"":'<p class="instlink"><button class="link" data-a="install">'+m.install+"Install EverCraft on this phone</button></p>")+"</main>";
@@ -3779,7 +3790,7 @@ function deckLibraryRows(){
   return {decks:[...pinned,...remaining.values()],pinned:pinned.length,latest:Mn()};
 }
 function kr(rows=deckLibraryRows(),start=0){
-  if(!rows.decks.length)return '<p class="empty">No deck matches “'+o(wt.q)+'”.</p>';
+  if(!rows.decks.length)return '<p class="ec-empty-state ec-empty-state--message">No deck matches “'+o(wt.q)+'”.</p>';
   return rows.decks.slice(start,wt.limit).map((deck,offset)=>{
     const index=start+offset;
     const divider=rows.pinned&&index===rows.pinned?'<h2 class="vh2">All decks</h2>':"";
