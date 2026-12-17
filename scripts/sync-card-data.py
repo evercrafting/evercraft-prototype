@@ -2,6 +2,7 @@
 import argparse
 import datetime as dt
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -17,11 +18,12 @@ HEADERS = {"User-Agent": "EvercraftCardSync/1.0 (evercrafting.github.io)", "Acce
 EXCLUDED_LAYOUTS = {"art_series", "token", "double_faced_token", "emblem", "planar", "scheme"}
 
 
-def request(url):
+def request(url, *, body=None):
     target = urllib.parse.urlsplit(url)
     if target.scheme != "https" or target.hostname not in {"api.scryfall.com", "data.scryfall.io"}:
         raise ValueError("Unexpected Scryfall response URL")
-    return urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=45)
+    headers = HEADERS if body is None else {**HEADERS, "Content-Type": "application/json"}
+    return urllib.request.urlopen(urllib.request.Request(url, data=body, headers=headers), timeout=45)
 
 
 def get_json(url):
@@ -102,6 +104,10 @@ PREVIEW_DAYS = 30
 PRINTING_DAYS = 45
 
 
+def printing_order(row):
+    return (-date(row[4]).toordinal(), row[2], row[3], row[10], row[8])
+
+
 def card_changes(cards, today):
     previews, printings = {}, {}
     earliest = today - dt.timedelta(days=PRINTING_DAYS - 1)
@@ -136,8 +142,79 @@ def card_changes(cards, today):
     return {
         "schema": 1, "asOf": today.isoformat(), "printingCoverageDays": PRINTING_DAYS,
         "previews": sorted(previews.values(), key=lambda row: row["id"]),
-        "prints": sorted(printings.values(), key=lambda row: (-date(row[4]).toordinal(), row[2], row[3], row[10], row[8])),
+        "prints": sorted(printings.values(), key=printing_order),
     }
+
+
+# Reviewed publisher checklists are an independent bound: a complete
+# search response and last-good retention cannot detect a never-seen omission.
+CHECKLIST = ROOT / "data/printing-release-checklist.json"
+UUID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")
+MAX_EXACT_RECOVERY = 75  # Scryfall Cards Collection API limit
+
+
+def expected_printings(today):
+    data = json.loads(CHECKLIST.read_text(encoding="utf-8"))
+    if data.get("schema") != 1:
+        raise ValueError("Unrecognized printing-release checklist")
+    floor = today - dt.timedelta(days=PRINTING_DAYS - 1)
+    expected = {}
+    for release in data["releases"]:
+        source = urllib.parse.urlsplit(release["source"])
+        released = date(release["date"])
+        if (not released or source.scheme != "https" or source.netloc != "magic.wizards.com"
+                or not source.path.startswith("/en/news/") or not release["printings"]):
+            raise ValueError("Invalid printing-release checklist provenance")
+        for printing in release["printings"]:
+            exact, set_code, number, language, art, finishes = printing
+            if (not UUID.fullmatch(exact) or not UUID.fullmatch(art) or not set_code
+                    or not number or not language or not isinstance(finishes, list)
+                    or not finishes or len(set(finishes)) != len(finishes)
+                    or not set(finishes) <= {"foil", "nonfoil", "etched"}):
+                raise ValueError("Invalid exact printing-release checklist identity")
+            if not floor <= released <= today:
+                continue
+            if exact in expected:
+                raise ValueError("Duplicate checked exact printing ID")
+            expected[exact] = (set_code, number, language, art, set(finishes), released.isoformat())
+    return expected
+
+
+def matches_expected_printing(row, expected):
+    set_code, number, language, art, finishes, released = expected
+    return ((row[2], row[3], row[10], row[9], row[4]) == (set_code, number, language, art, released)
+            and isinstance(row[5], list) and finishes <= set(row[5]))
+
+
+def reconcile_printing_checklist(feed, today):
+    expected = expected_printings(today)
+    if not expected:
+        return
+    current = {row[8]: row for row in feed["prints"]}
+    missing = sorted(exact for exact, key in expected.items()
+                     if exact not in current or not matches_expected_printing(current[exact], key))
+    if not missing:
+        return
+    if len(missing) > MAX_EXACT_RECOVERY:
+        raise ValueError("Printing checklist exceeds bounded exact recovery; retained prior feed")
+    # Read-only exact retrieval; never guess an edition from card name or date.
+    time.sleep(0.15)
+    body = json.dumps({"identifiers": [{"id": exact} for exact in missing]}).encode()
+    with request(API + "/cards/collection", body=body) as response:
+        result = json.load(response)
+    cards = result.get("data") if isinstance(result, dict) else None
+    if (not isinstance(cards, list) or result.get("object") != "list"
+            or result.get("not_found") != [] or result.get("has_more", False) is not False
+            or any(not isinstance(card, dict) for card in cards)
+            or sorted(str(card.get("id", "")) for card in cards) != missing):
+        raise ValueError("Incomplete exact printing recovery; retained prior feed")
+    recovered = {row[8]: row for row in card_changes(cards, today)["prints"]}
+    if any(exact not in recovered or not matches_expected_printing(recovered[exact], expected[exact])
+           for exact in missing):
+        raise ValueError("Recovered printing failed exact release checks; retained prior feed")
+    current.update(recovered)
+    feed["prints"] = sorted(current.values(), key=printing_order)
+    print(f"Recovered {len(recovered)} checked printing(s) by exact Scryfall ID")
 
 
 def validate_retained_printings(feed, previous, today):
@@ -196,6 +273,8 @@ def main():
     else:
         cards = search(f"game:paper date>={today - dt.timedelta(days=PRINTING_DAYS - 1)}")
     feed = card_changes(cards, today)
+    if not args.fixture:
+        reconcile_printing_checklist(feed, today)
     if not args.fixture and not feed["previews"] and not feed["prints"]:
         raise ValueError("Empty feed. The published copy was not replaced.")
     previous = args.output / "releases.json"

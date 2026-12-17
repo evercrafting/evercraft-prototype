@@ -2723,6 +2723,8 @@ The post-#519 candidate also preserves the existing branded and legacy address s
 
 ## Complete New Printings coverage
 
+Publisher hardening follow-up: a reviewed Doomsdrop printing checklist now catches first-time omissions and fetches missing exact Scryfall IDs in one bounded batch. A still-incomplete result keeps the last good publication. Nine publisher regressions passed locally. Review and normal 45-day scheduled publishing checks remain; each future checklist requires verified exact printing identity.
+
 Default Cards → New Printings and expanded New Releases show released exact paper printings from the full 45-day window. Fits my decks is optional and excludes editions already selected by that deck. Exact Scryfall IDs and languages survive the publisher, client merge, and viewer. The publisher verifies pagination and won't replace a complete feed with a partial scan; the client keeps the last verified snapshot and retries a stale refresh without affecting saved decks. Doomsdrop's 17 official printings reconciled against Scryfall, with both finishes retained. No estimated price is filled in for an unavailable market price.
 
 Focused tests: `node --test tests/doomsdrop-coverage.test.cjs`, `python3 tests/new-printings-publisher.test.py` and `node tests/doomsdrop-coverage.browser.cjs` in both engines. Verify publisher run, exact asset/worker and consumer readback in production; don't call the release complete from fixtures alone.
