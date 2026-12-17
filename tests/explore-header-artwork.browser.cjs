@@ -51,15 +51,21 @@ const widths=[
    const banner=page.locator('.primary-five-banner img');
    await artwork(banner,'voyager');
    const open=page.getByRole('button',{name:'Explore',exact:true}), dialog=page.getByRole('dialog',{name:'Explore',exact:true});
-   if(base) {
-     const move=page.getByRole('button',{name:/Not now/i});
-     if(await move.count()&&await move.isVisible())await move.click();
-   }
+   if(!base)await page.evaluate(()=>{
+     const node=document.createElement('aside');node.id='ec-move-notice';node.textContent='Existing address notice';
+     Object.assign(node.style,{position:'fixed',bottom:'92px',left:'12px',right:'12px',height:'124px',zIndex:'2147483000'});
+     document.body.append(node);
+   });
+   const notice=page.locator('#ec-move-notice');
+   const expectNotice=!base||root.hostname==='joinevercraft.com';
+   if(expectNotice)await notice.waitFor({state:'visible'});
    await open.click();
    await artwork(dialog.locator('.explore-art'),'uncharted-seas',100);
+   if(expectNotice)assert(!(await notice.isVisible()),'only the active chooser must hide the notice');
    await page.keyboard.press('Escape');
    await dialog.waitFor({state:'detached'});
    assert(await open.evaluate(el=>document.activeElement===el));
+   if(expectNotice)await notice.waitFor({state:'visible'});
    await page.goto(site.base+'#/home');
    await page.locator('#home-title').waitFor();
    await artwork(banner,'mountain-kingdom');
