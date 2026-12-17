@@ -2933,14 +2933,7 @@ function exploreRetreat(restore=true){
 function exploreEnter(panel){
   const opening=!panel.node.classList.contains("explore-open");
   panel.node.classList.add("explore-open");
-  if(!opening)return;
-  panel.titleEntrance?.cancel();
-  const title=panel.node.querySelector("#explore-title");
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches||typeof title?.animate!=="function")return;
-  panel.titleEntrance=title.animate(
-    [{opacity:0,transform:"translateY(7px)"},{opacity:1,transform:"translateY(0)"}],
-    {delay:90,duration:600,easing:"cubic-bezier(.2,.65,.28,1)",fill:"backwards"}
-  );
+  if(opening)playTextReveal(illustratedTitlePlan(panel.node.querySelector("#explore-title")));
 }
 function exploreReveal(track=true){
   if(!exploreCanOpen())return;
@@ -3479,9 +3472,7 @@ textMotionPreference.addEventListener("change",event=>{
 const uiMotion=Object.freeze({
   text:{duration:370,easing:"cubic-bezier(.25,.55,.3,1)"},
   contextTitle:{duration:280,from:.82},
-  primaryTitle:{duration:300,from:.9,rise:true},
-  releaseEyebrow:{duration:340,from:.45},
-  homeGreeting:{duration:1500,easing:"cubic-bezier(.32,0,.32,1)",fill:"backwards"},
+  illustratedSubtitle:{duration:1500,easing:"cubic-bezier(.32,0,.32,1)",fill:"backwards"},
   sheetExit:{duration:210,easing:"cubic-bezier(.24,.7,.28,1)",fill:"both"},
   adderExit:{duration:220,easing:"cubic-bezier(.24,.72,.3,1)",fill:"forwards"}
 });
@@ -3502,24 +3493,22 @@ function playTextReveal({element,frames,timing}){
 function revealText(element,options){
   playTextReveal(textRevealPlan(element,options));
 }
-function primaryCaptionPlans(route,caption,heading){
-  const plans=[textRevealPlan(heading,uiMotion.primaryTitle)];
-  if(route==="home"){
-    // Exact approved Home greeting and username keys from the first banner
-    // release. Its clock starts on visible readiness, not the old timer.
-    plans.push({element:caption.querySelector("#greet"),frames:[
-      {opacity:0,transform:"translate(-8px,-4px)"},
-      {opacity:.55,transform:"translate(-1px,-3px)",offset:.57},
-      {opacity:1,transform:"translate(0,0)"}
-    ],timing:{...uiMotion.homeGreeting,delay:0}});
-  }else if(route==="decks"){
-    plans.push(textRevealPlan(caption.querySelector(".deck-library-display-name"),{from:.55,offsetX:-8}));
-  }else if(route==="new"){
-    plans.push(textRevealPlan(caption.querySelector(".magic-kicker"),{...uiMotion.releaseEyebrow,rise:true}));
-  }
-  return plans.filter(plan=>plan.element?.animate).map(plan=>({
-    ...plan,timing:{...plan.timing,fill:"backwards"}
-  }));
+function illustratedTitlePlan(element){
+  return {element,frames:[{opacity:0,transform:"translateY(7px)"},{opacity:1,transform:"translateY(0)"}],
+    timing:{delay:90,duration:600,easing:"cubic-bezier(.2,.65,.28,1)",fill:"backwards"}};
+}
+function illustratedSubtitlePlan(element){
+  // The approved Home welcome animation is the standard for an existing
+  // illustrated subtitle, not for arbitrary copy in a hero.
+  return {element,frames:[
+    {opacity:0,transform:"translate(-8px,-4px)"},
+    {opacity:.55,transform:"translate(-1px,-3px)",offset:.57},
+    {opacity:1,transform:"translate(0,0)"}
+  ],timing:{...uiMotion.illustratedSubtitle,delay:0}};
+}
+function primaryCaptionPlans(caption,heading){
+  return [illustratedTitlePlan(heading),illustratedSubtitlePlan(caption.querySelector("[data-illustrated-subtitle]"))]
+    .filter(plan=>plan.element?.animate);
 }
 function primePrimaryCaption(plans,signal){
   // Prime the newly mounted text, not its parent or artwork. Otherwise first
@@ -3605,10 +3594,12 @@ function primaryPaint(signal){
     check();
   });
 }
-async function revealPrimaryDestination(route,restoredScroll){
+const illustratedDestination=route=>route.base==="cards"&&route.id==="commanders"?"commanders":route.base;
+async function revealPrimaryDestination(entry,restoredScroll){
   if(restoredScroll>1||textMotionPreference.matches)return;
+  const route=entry.base,destination=illustratedDestination(entry);
   const banner=Bt.querySelector("main.primary-five > .primary-five-banner");
-  const heading=banner?.querySelector(route==="decks"?".deck-library-label":".primary-banner-caption h1");
+  const heading=banner?.querySelector("[data-illustrated-title],.primary-banner-caption h1");
   if(!heading)return;
   cancelPrimaryEntrance();
   const pending=new AbortController(),signal=pending.signal;
@@ -3616,10 +3607,13 @@ async function revealPrimaryDestination(route,restoredScroll){
   // Input wins over decorative motion on a slow first load. Never play a
   // catch-up animation after a tap, keyboard action or gesture has begun.
   const interrupt=()=>{if(primaryEntrance===pending)cancelPrimaryEntrance()};
+  // A stranded decode, font request or visibility wait must never hold a
+  // normal heading transparent. Release the prime without a late entrance.
+  const readinessDeadline=setTimeout(interrupt,3000);
   for(const event of ["pointerdown","keydown","wheel","touchmove"])
     document.addEventListener(event,interrupt,{signal,capture:true,passive:true});
   const caption=banner.querySelector(".primary-banner-caption");
-  const plans=primaryCaptionPlans(route,caption,heading);
+  const plans=primaryCaptionPlans(caption,heading);
   primePrimaryCaption(plans,signal);
   const hero=banner.querySelector("img");
   const cover=route==="home"?Bt.querySelector(".home-resume-tile .deck-tile-art img"):null;
@@ -3634,13 +3628,14 @@ async function revealPrimaryDestination(route,restoredScroll){
       settlePrimaryImage(hero,signal),inter,settlePrimaryImage(localCover,signal)
     ])]);
     if(!decoded||signal.aborted||!await primaryPaint(signal)||signal.aborted)return;
-    if(M.base!==route||!heading.isConnected||document.hidden||document.querySelector(primaryHeaderCovering)||
+    if(illustratedDestination(M)!==destination||!heading.isConnected||document.hidden||document.querySelector(primaryHeaderCovering)||
       textMotionPreference.matches||heading.getBoundingClientRect().bottom<=0||
       heading.getBoundingClientRect().top>=innerHeight)return;
     // Start and clear the prime in this same task so no full-opacity frame
     // can appear between the held pose and the identical first keyframe.
     plans.forEach(playTextReveal);
   }finally{
+    clearTimeout(readinessDeadline);
     pending.abort();
     if(primaryEntrance===pending)primaryEntrance=null;
   }
@@ -3674,7 +3669,7 @@ function vc(){
   const recent=decks.filter(deck=>Number.isFinite(deck.opened)&&deck.opened>0).sort((a,b)=>b.opened-a.opened||a.id.localeCompare(b.id));
   const featured=recent.shift();
   const welcome=homeGreetingForSession();
-  const caption='<div class="hello primary-banner-caption"><p class="eyebrow" id="greet"><span id="home-greeting-time">'+o(welcome.text)+'</span> <bdi id="home-greeting-name">'+o(welcome.name)+'</bdi></p><h1 id="home-title">Home</h1></div>';
+  const caption='<div class="hello primary-banner-caption"><p class="eyebrow" id="greet" data-illustrated-subtitle><span id="home-greeting-time">'+o(welcome.text)+'</span> <bdi id="home-greeting-name">'+o(welcome.name)+'</bdi></p><h1 id="home-title">Home</h1></div>';
   return ae({})+'<main class="screen home-page primary-five">'+primaryArtwork("home","home-original-art home-masthead",caption)+
     (!decks.length?'<section class="home-onboarding" aria-label="Get started"><button class="btn pri" data-a="newdeck">'+m.newd+'Create a deck</button><button class="btn" data-a="import">'+m.imp+'Import a deck</button></section>':"")+
     (featured?'<section aria-label="Last Opened"><p class="resume-l"><i style="background:'+qs(featured)+'"></i>Last Opened</p>'+ca(featured,{lead:true,resume:true})+'</section>':"")+
@@ -3936,7 +3931,7 @@ document.addEventListener("error",event=>{
 function bc(){
   const rows=deckLibraryRows();
   var options=[["opened","Last opened"],["name","Name"],["price","Price"],["bracket","Bracket"]];
-  const title='<h1 id="deck-library-title" class="deck-library-name primary-banner-caption"><span class="deck-library-display-name">'+o(deckLibraryDisplayName())+'</span> <span class="deck-library-label">Library</span></h1>';
+  const title='<h1 id="deck-library-title" class="deck-library-name primary-banner-caption"><span class="deck-library-display-name" data-illustrated-subtitle>'+o(deckLibraryDisplayName())+'</span> <span class="deck-library-label" data-illustrated-title>Library</span></h1>';
   return ae({})+'<main class="screen decks-screen primary-five">'+primaryArtwork("decks","library-original-art",title)+'<section class="deck-masthead" aria-labelledby="deck-library-title">'+
     '<div class="deck-masthead-row"><div class="deck-library-count">Decks <span class="n cnt">'+Object.keys(h.decks).length+'</span></div>'+
     '<button class="btn deck-create" data-a="newdeck">'+m.newd+'<span>New Deck</span></button></div>'+
@@ -13685,7 +13680,7 @@ function Qd(route){
   lastMagicRoute=location.hash;
   var tab=Object.hasOwn(fo,route)?route:"previews";
   var detail=magicExpandedRoute(route);
-  const caption='<div class="primary-banner-caption"><p class="magic-kicker">WHAT’S NEXT</p><h1 id="cards-title">New Releases</h1></div>'+magicReminderManager();
+  const caption='<div class="primary-banner-caption"><p class="magic-kicker" data-illustrated-subtitle>WHAT’S NEXT</p><h1 id="cards-title">New Releases</h1></div>'+magicReminderManager();
   return ae({})+'<main class="screen cards-page magic-screen primary-five">'+primaryArtwork("new","magic-original-art",caption)+'<div class="sec cards-surface">'+
     '<section class="cards-masthead magic-masthead" aria-labelledby="cards-title">'+
     '<label class="search big">'+m.search+'<span class="vh">Search new releases</span>'+
@@ -18240,7 +18235,6 @@ function restoreRouteOffset(top){
 }
 const standardDocumentTitle=document.title;
 const forgeDocumentTitle="Forge · EverCraft";
-const primaryCaptionRoutes=new Set(["home","decks","tools","cards","new"]);
 const footerArtRoutes=new Set(["home","decks","cards","new","deck","list","analysis","upgrades","s","play"]);
 const footerNoticeRoutes=new Set([...footerArtRoutes,"guide","tools","ask","rules","stack"]);
 const footerRoutes=new Set([...footerNoticeRoutes,"paste","import","help","settings","profile"]);
@@ -18270,7 +18264,7 @@ function appendEverCraftFooter(root,route){
 }
 // A redraw may preserve an existing scroll position. A route entry already
 // captured the previous screen's offset in Gn and computes its own restore.
-function H(e){if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base](),appendEverCraftFooter(Bt,M.base)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){warmSavedProfileMedia();var e=ju(),t=!1;if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const visit=beginRouteVisit(e,hashEvent);const primaryEntry=e.base!==M.base&&primaryCaptionRoutes.has(e.base);if(e.base!==M.base)cancelPrimaryEntrance();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=visit?.outgoing??re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
+function H(e){if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base](),appendEverCraftFooter(Bt,M.base)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){warmSavedProfileMedia();var e=ju(),t=!1;if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const visit=beginRouteVisit(e,hashEvent);const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const illustratedReload=!M.base&&performance.getEntriesByType?.("navigation")[0]?.type==="reload";if(primaryEntry)cancelPrimaryEntrance();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=visit?.outgoing??re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
   if(e.base==="play"&&E)syncPlaytestDeck();
   if(visit&&e.base==="new"&&!e.q.release)b.scroll[magicScrollKey(e.id,e.q)]=visit.top;
   if(visit&&e.base==="cards"){
@@ -18295,7 +18289,7 @@ function H(e){if(M.base==="tools")document.title=forgeDocumentTitle;else if(docu
     else setTimeout(warm,180);
   }
   Aa();
-  var s=visit?.top??(e.base==="list"&&b.scroll["list"+e.id]||e.base==="new"&&!e.q.release&&b.scroll[magicScrollKey(e.id,e.q)]||e.base==="home"&&b.scroll.home||0);restoreRouteOffset(s);if(primaryEntry&&!e.anchor&&!e.q.release)revealPrimaryDestination(e.base,s);if(e.anchor){var i=document.getElementById(e.anchor);i&&ve(i.getBoundingClientRect().top+re()-70)}e.base==="upgrades"&&Y.focus&&Pu(Y.focus)  }else if(visit)restoreRouteOffset(visit.top);settleViewerRoute();if(retiringViewer&&location.hash===retiringViewer.from)return;
+  var s=visit?.top??(e.base==="list"&&b.scroll["list"+e.id]||e.base==="new"&&!e.q.release&&b.scroll[magicScrollKey(e.id,e.q)]||e.base==="home"&&b.scroll.home||0);restoreRouteOffset(s);if(primaryEntry&&!illustratedReload&&!e.anchor&&!e.q.release)revealPrimaryDestination(e,s);if(e.anchor){var i=document.getElementById(e.anchor);i&&ve(i.getBoundingClientRect().top+re()-70)}e.base==="upgrades"&&Y.focus&&Pu(Y.focus)  }else if(visit)restoreRouteOffset(visit.top);settleViewerRoute();if(retiringViewer&&location.hash===retiringViewer.from)return;
   e.card&&($(e.card)||e.base==="upgrades"&&L.ctx?.synergy?.some(name=>synergyCard(name).s===e.card))&&et[e.base]?(document.querySelector(".viewer")||(b.scroll[M.base]=re()),Ji(M.base,e.card),e.q.print&&!document.querySelector(".sheet")&&setTimeout(function(){if(M.base===e.base&&b.id===e.id&&L.list[L.i]?.s===e.card)Qi(e.card,e.q.set&&e.q.cn?{set:e.q.set,cn:e.q.cn,finish:e.q.finish}:null)},60)):document.querySelector(".viewer")&&Rd()}window.addEventListener("hashchange",function(event){if((event.newURL&&event.newURL!==location.href)||skipsDismissRoute(event)||consumesSharedViewerPop(event))return;  if(M.base==="profileedit"&&ju().base!=="profileedit"&&profileEditorChanges()){
     const destination=location.hash||"#/home";
     routeArrival=null;

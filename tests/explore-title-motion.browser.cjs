@@ -25,7 +25,7 @@ const engine=process.env.ENGINE||'chromium',base=process.env.EVERCRAFT_ART_BASE,
    await ctx.route('**/*',r=>new URL(r.request().url()).origin!==new URL(site.base).origin||!['GET','HEAD','OPTIONS'].includes(r.request().method())?r.abort():r.continue());
    const p=await ctx.newPage();
    await p.goto(site.base+'#/home',{waitUntil:'domcontentloaded'});
-   if(remote)assert((await p.locator('meta[name="evercraft-shell-version"]').getAttribute('content')).endsWith('-explore-title1-title-delay1'));
+   if(remote)assert((await p.locator('meta[name="evercraft-shell-version"]').getAttribute('content')).endsWith('-explore-title1-title-delay1-illustrated1'));
    if(!remote)await p.evaluate(()=>{
     const n=document.createElement('aside');n.id='ec-move-notice';n.textContent='Existing move notice';document.body.append(n);
    });

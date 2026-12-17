@@ -6,6 +6,8 @@ const {runInNewContext}=require('node:vm');
 const {join}=require('node:path');
 
 const source=readFileSync(join(__dirname,'../sw.js'),'utf8');
+const shellVersion=source.match(/^var V='([^']+)';/m)?.[1];
+assert(shellVersion,'versioned shell identifier');
 const checks={
   888:'0c14ca84bd3adf252c565d24262deaa3188f118d35f4bdda9df0fe666126fb92',
   1290:'57a708f1b26629414d96f1777e61659b8aa9d543fc9222c5a55ff28a7b3108fc',
@@ -33,7 +35,7 @@ test('a newly installed Explore never uses larger stale launch-art or persistent
         const map=stores.get(name);
         return {
           async match(request){return map.get(request.url)?.clone()||
-            (!name.endsWith('-explore-chooser2-explore-title1-title-delay1')?new Response('stale prior artwork'):undefined);},
+            (!name.endsWith('-explore-chooser2-explore-title1-title-delay1-illustrated1')?new Response('stale prior artwork'):undefined);},
           async put(request,response){map.set(request.url,response);}
         };
       }},
@@ -54,7 +56,7 @@ test('a newly installed Explore never uses larger stale launch-art or persistent
     assert.equal(await request(1674),'approved artwork');
     assert.equal(await request(1290,'uncharted-seas'),'approved artwork');
     assert.equal(requests,3);
-    assert(cachesRead.every(name=>name.endsWith('-explore-chooser2-explore-title1-title-delay1')));
+    assert(cachesRead.every(name=>name.endsWith('-explore-chooser2-explore-title1-title-delay1-illustrated1')));
   }
 });
 
