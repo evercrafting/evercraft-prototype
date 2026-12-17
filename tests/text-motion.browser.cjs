@@ -1,19 +1,23 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
-const {serveHomeScreen}=require("./support/local-home-screen.cjs");
+const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 
 const headings={
   home:"#home-title",decks:".deck-library-label",tools:".tools-hero h1",
   cards:".directory-hero h1",new:".magic-original-art h1"
 };
 async function check(base,engine,width){
-  const browser=await engine.launch(engine===chromium?{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}:{});
+  const remote=Boolean(process.env.EVERCRAFT_TEST_URL);
+  const proxy=remote&&process.env.HTTPS_PROXY?{proxy:{server:process.env.HTTPS_PROXY}}:{};
+  const browser=await engine.launch(engine===chromium?{...proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}:proxy);
   try{
-    const context=await browser.newContext({...devices[engine===chromium?"Pixel 7":"iPhone 13"],
-      viewport:{width,height:844},screen:{width,height:844},serviceWorkers:"block"});
-    await context.route(url=>url.origin!==new URL(base).origin,route=>route.abort());
+    const context=await browser.newContext({...(width<1000?devices[engine===chromium?"Pixel 7":"iPhone 13"]:{hasTouch:true}),
+      viewport:{width,height:844},screen:{width,height:844},serviceWorkers:"block",ignoreHTTPSErrors:remote});
+    await context.route('**/*',route=>new URL(route.request().url()).origin!==new URL(base).origin||!['GET','HEAD','OPTIONS'].includes(route.request().method())?route.abort():route.continue());
+    await useLocalLibrary(context,'Motion QA');
     await context.addInitScript(()=>{
       window.EvercraftAccount={localAccess:()=>true};
+      localStorage.setItem("evercraft:move:v1:notice-dismissed",String(Date.now()));
       if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:"QA"},decks:{}});
       window.textReveals=[];
       const animate=Element.prototype.animate;
@@ -36,13 +40,15 @@ async function check(base,engine,width){
       assert.equal(await count(),before+expected,route);
     };
     await page.goto(base+"#/home");
+    if(remote)assert((await page.locator('meta[name="evercraft-shell-version"]').getAttribute("content")).endsWith("-illustrated1"));
     await page.waitForFunction(()=>window.textReveals.length===2);
     await destination("decks",headings.decks,2,()=>page.getByRole("link",{name:"Decks",exact:true}).tap());
     const beforeDeckSearch=await count();
     await page.locator("#dq").fill("Gisa");
     assert.equal(await page.locator("#dq").inputValue(),"Gisa");
     await page.locator("#dq").clear();
-    assert.equal(await count(),beforeDeckSearch);
+    await page.locator("#dsort").selectOption("name");
+    assert.equal(await count(),beforeDeckSearch,"A fast Library redraw must not replay the title");
     await destination("cards",headings.cards,1,()=>page.getByRole("link",{name:"Cards",exact:true}).tap());
     const beforeSearch=await count();
     await page.locator("#cq").fill("Sol Ring");
@@ -54,9 +60,13 @@ async function check(base,engine,width){
     const filters=page.getByRole("dialog",{name:"Advanced filters"});
     await filters.getByRole("button",{name:"Close",exact:true}).tap();
     await filters.waitFor({state:"detached"});
-    await destination("cards/commanders",headings.cards,0);
-    await destination("cards",headings.cards,0);
-    assert.equal(await count(),beforeSearch,"No title replay on search, filtering, switching Cards/Commanders or dismissed filter");
+    assert.equal(await count(),beforeSearch,"No title replay on search, filtering or dismissed filter");
+    await destination("cards/commanders",headings.cards,1);
+    assert.equal(await page.locator("#cq").getAttribute("placeholder"),"Find a commander");
+    await page.locator("#cq").fill("Gandalf");
+    await page.locator("#cq").clear();
+    assert.equal(await count(),beforeSearch+1,"Commander search is not a new page");
+    await destination("cards",headings.cards,1);
     const explore=page.getByRole("button",{name:"Explore",exact:true});
     const exploreDialog=page.getByRole("dialog",{name:"Explore",exact:true});
     await explore.tap();
@@ -86,23 +96,41 @@ async function check(base,engine,width){
     await destination("home",headings.home,0);
     assert.equal(await page.locator("main.home-page").evaluate(el=>el.scrollTop),restored);
     const reveals=await page.evaluate(()=>window.textReveals.map(({target,frames,options,animation})=>({
-      target:target.matches("h1,.deck-library-label")?"primary":target.id||target.className,
-      frames,duration:options.duration,delay:options.delay,id:animation.id
+      target:target.matches("h1,.deck-library-label")?"primary":target.id||target.className,secondary:target.hasAttribute("data-illustrated-subtitle"),
+      frames,duration:options.duration,delay:options.delay,fill:options.fill,easing:options.easing,id:animation.id
     })));
     const primaries=reveals.filter(r=>r.target==="primary");
-    assert.equal(primaries.length,13);
-    assert(primaries.every(r=>r.duration===300&&r.delay===0&&r.frames[0].opacity===.9&&r.frames[0].transform==="translateY(5px)"&&r.frames.at(-1).opacity===1));
-    assert.equal(reveals.find(r=>r.target==="greet").duration,1500);
-    assert.equal(reveals.find(r=>r.target==="magic-kicker").duration,340);
-    assert.equal(reveals.find(r=>r.target==="deck-library-display-name").duration,370);
+    assert.equal(primaries.length,15);
+    assert(primaries.every(r=>r.duration===600&&r.delay===90&&r.fill==="backwards"&&r.easing==="cubic-bezier(.2,.65,.28,1)"&&r.frames[0].opacity===0&&r.frames[0].transform==="translateY(7px)"&&r.frames.at(-1).opacity===1));
+    const secondaries=reveals.filter(r=>r.secondary);
+    assert.deepEqual([...new Set(secondaries.map(r=>r.target))].sort(),["deck-library-display-name","greet","magic-kicker"]);
+    assert(secondaries.every(r=>r.duration===1500&&r.delay===0&&r.fill==="backwards"&&r.easing==="cubic-bezier(.32,0,.32,1)"));
+    for(const cue of secondaries)assert.deepEqual(cue.frames,[
+      {opacity:0,transform:"translate(-8px,-4px)"},
+      {opacity:.55,transform:"translate(-1px,-3px)",offset:.57},
+      {opacity:1,transform:"translate(0,0)"}
+    ]);
     assert.equal(reveals.filter(r=>r.target==="bar-title").length,3);
     assert(reveals.every(r=>r.id==="evercraft-text-reveal"));
+    await destination("tools",headings.tools,1);
+    await destination("cards",headings.cards,1);
+    const beforeBack=await count();
+    await page.goBack();
+    await page.locator(headings.tools).waitFor();
+    await page.waitForFunction(n=>window.textReveals.length===n,beforeBack+1);
+    await destination("new",headings.new,2);
+    await page.reload({waitUntil:"load"});
+    await page.locator(headings.new).waitFor();
+    await page.locator(".primary-five-banner img").evaluate(img=>img.decode());
+    await page.waitForTimeout(750);
+    assert.equal(await count(),0,"Browser refresh is not a title entrance");
     await page.emulateMedia({reducedMotion:"reduce"});
     await page.waitForFunction(()=>matchMedia("(prefers-reduced-motion: reduce)").matches&&
       document.getAnimations().every(a=>a.id!=="evercraft-text-reveal"));
     await destination("home",headings.home,0);
     await destination("decks",headings.decks,0);
-    assert.equal(await page.locator(headings.decks).evaluate(el=>Number(getComputedStyle(el).opacity)),1);
+    for(const route of ["tools","cards","cards/commanders","new"])await destination(route,headings[route.split("/")[0]],0);
+    assert.equal(await page.locator(headings.new).evaluate(el=>Number(getComputedStyle(el).opacity)),1);
     console.log(engine.name(),width,": one readable normalized entry; real dock, filter, Explore, search and reduced-motion pass.");
   }finally{await browser.close()}
 }
