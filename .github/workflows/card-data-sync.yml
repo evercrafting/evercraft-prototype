@@ -27,9 +27,11 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        id: checkout
       - name: Check exact-printing publisher safeguards
         run: python3 tests/new-printings-publisher.test.py
       - name: Refresh and publish the public data branch
+        id: publisher
         env:
           SCHEDULE: ${{ github.event.schedule }}
           EVENT: ${{ github.event_name }}
@@ -39,6 +41,9 @@ jobs:
           trap 'rm -rf "$publish"' EXIT
           ref=refs/heads/card-data
           previous="$(git ls-remote origin "$ref" | cut -f1)"
+          if [[ "$previous" =~ ^[0-9a-f]{40}$ ]]; then
+            printf 'previous=%s\n' "$previous" >> "$GITHUB_OUTPUT"
+          fi
           if [ -n "$previous" ]; then
             git fetch --depth=1 origin "$previous"
             git archive "$previous" | tar -x -C "$publish"
@@ -65,34 +70,63 @@ jobs:
             exit 1
           }
       - name: Observe independently announced drops without changing published data
-        if: success() && (github.event_name == 'workflow_dispatch' || github.event.schedule == '51 12 * * *')
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '51 12 * * *') }}
+        env:
+          PUBLISH_OUTCOME: ${{ steps.publisher.outcome }}
+          PREVIOUS_CARD_REVISION: ${{ steps.publisher.outputs.previous }}
         run: |
           set -euo pipefail
           audit="$(mktemp -d)"
           trap 'rm -rf "$audit"' EXIT
-          for lane in product-data card-data; do
-            revision="$(git ls-remote origin "refs/heads/$lane" | cut -f1)"
+          card_revision=""
+          product_revision=""
+          unavailable=""
+          for lane in card-data product-data; do
+            if ! revision="$(git ls-remote origin "refs/heads/$lane" | cut -f1)"; then
+              unavailable="$lane ref lookup failed"
+              break
+            fi
             if [[ ! "$revision" =~ ^[0-9a-f]{40}$ ]]; then
-              echo "::warning::Printing coverage audit unavailable: an input data branch is missing"
-              exit 0
+              unavailable="$lane ref missing"
+              break
+            fi
+            if [[ "$lane" == card-data ]]; then
+              card_revision="$revision"
+              artifact=releases.json
+            else
+              product_revision="$revision"
+              artifact=products.json
             fi
             if ! git fetch --depth=1 origin "$revision" >/dev/null; then
-              echo "::warning::Printing coverage audit unavailable: an input revision could not be retrieved"
-              exit 0
+              unavailable="$lane revision unavailable"
+              break
             fi
-            if [[ "$lane" == product-data ]]; then artifact=products.json; else artifact=releases.json; fi
             if ! git show "$revision:$artifact" > "$audit/$artifact"; then
-              echo "::warning::Printing coverage audit unavailable: an input snapshot could not be retrieved"
-              exit 0
+              unavailable="$lane snapshot unavailable"
+              break
             fi
-            printf '%s %s\n' "$lane" "$revision"
           done
-          python3 scripts/sync-card-data.py "$audit" --audit-official-products "$audit/products.json" > "$audit/report.json"
-          cat "$audit/report.json"
-          python3 - "$audit/report.json" >> "$GITHUB_STEP_SUMMARY" <<'PY'
-          import json, sys
-          report = json.load(open(sys.argv[1], encoding="utf-8"))
-          counts = {status: sum(row["status"] == status for row in report["products"]) for status in (
-              "checked-exacts-complete", "checked-exacts-missing", "contents-known-exacts-unverified")}
-          print("Printing coverage (read-only): " + ", ".join(f"{count} {status}" for status, count in counts.items()) + ".")
+          if [[ -z "$unavailable" ]] && ! python3 scripts/sync-card-data.py "$audit" --audit-official-products "$audit/products.json" > "$audit/report.json"; then
+            unavailable="source snapshots failed validation"
+          fi
+          python3 - "$audit/report.json" "$card_revision" "$product_revision" "$unavailable" <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          path, card_ref, product_ref, unavailable = sys.argv[1:]
+          publish = os.environ["PUBLISH_OUTCOME"]
+          previous = os.environ.get("PREVIOUS_CARD_REVISION", "")
+          coverage_state = ("unavailable" if unavailable else
+              "publisher-succeeded" if publish == "success" else
+              "retained-last-good" if publish == "failure" and previous and card_ref == previous else
+              "public-ref-not-confirmed-for-this-run")
+          report = json.loads(Path(path).read_text(encoding="utf-8")) if not unavailable else {}
+          report.update({"auditState": coverage_state, "publicationOutcome": publish,
+                         "cardDataRevision": card_ref or None, "productDataRevision": product_ref or None,
+                         "priorCardDataRevision": previous or None, "unavailableReason": unavailable or None})
+          print(json.dumps(report, ensure_ascii=False))
+          detail = unavailable or ", ".join(f"{sum(row['status'] == status for row in report['products'])} {status}" for status in (
+              "checked-exacts-complete", "checked-exacts-missing", "contents-known-exacts-unverified"))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              print(f"Printing coverage (read-only): {coverage_state}; publisher {publish}. {detail}", file=summary)
+              print(f"Input refs: card-data {card_ref or 'unavailable'}; product-data {product_ref or 'unavailable'}.", file=summary)
           PY

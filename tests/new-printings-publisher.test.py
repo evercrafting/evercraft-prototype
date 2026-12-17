@@ -3,6 +3,10 @@ import datetime as dt
 import importlib.util
 import json
 import io
+import os
+import shutil
+import subprocess
+import textwrap
 import sys
 import tempfile
 import unittest
@@ -179,6 +183,86 @@ class OfficialCoverageAudit(unittest.TestCase):
                 sync.main()
             self.assertEqual({p.name:p.read_bytes() for p in root.iterdir()},before)
             self.assertEqual(len(json.loads(out.getvalue())["products"]),2)
+
+
+@unittest.skipUnless(shutil.which("git") and shutil.which("bash"), "workflow replay needs git and Bash")
+class FailedPublicationAudit(unittest.TestCase):
+    def test_failed_publication_reports_retained_snapshot_or_exact_unavailable_reason(self):
+        workflow = Path(".github/workflows/card-data-sync.yml").read_text()
+        step = workflow.split("      - name: Observe independently announced drops", 1)[1]
+        self.assertIn("!cancelled() && steps.checkout.outcome == 'success'", step)
+        self.assertNotIn("if: success()", step)
+        self.assertNotIn("continue-on-error", workflow)
+        observe = textwrap.dedent(step.split("        run: |\n", 1)[1])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            remote = root / "remote"
+            client = root / "client"
+            tmpdir = root / "runner"
+            tmpdir.mkdir()
+            def git(path, *args, source=None):
+                return subprocess.check_output(["git", "-C", str(path), *args], input=source,
+                                               text=True, stderr=subprocess.DEVNULL).strip()
+
+            remote.mkdir()
+            client.mkdir()
+            git(remote, "init", "--bare")
+            git(client, "init")
+            git(client, "remote", "add", "origin", str(remote))
+            git(client, "config", "user.name", "EverCraft QA")
+            git(client, "config", "user.email", "qa@example.invalid")
+
+            def publish_fixture(branch, name, payload):
+                (client / name).write_text(json.dumps(payload), encoding="utf-8")
+                git(client, "add", name)
+                git(client, "commit", "-m", "disposable " + name)
+                (client / name).unlink()
+                revision = git(client, "rev-parse", "HEAD")
+                git(client, "push", "origin", f"{revision}:refs/heads/{branch}")
+                return revision
+
+            now = dt.date.today()
+            # Five exact canonical prints; one literal title and an ineligible
+            # token do not certify a six-name marketing list.
+            retained = sync.card_changes([
+                dict(c, name=name, collector_number=str(2926+i), released_at=now.isoformat())
+                for i, (c, name) in enumerate(zip(provider, ("Mythos of Snapdax", "Halo Fountain",
+                    "Sol Ring", "Perch Protection", "Tireless Provisioner")))
+            ], now)
+            old = publish_fixture("card-data", "releases.json", retained)
+            confirmed = {"id":"spice-controlled","start":now.isoformat(),
+                         "source":"https://magic.wizards.com/en/news/announcements/secret-lair-my-arrakis-my-superdrop",
+                         "listedCards":[{"n":name} for name in ("Spice named one", "Halo Fountain as Water of Life",
+                            "Spice named three", "Spice named four", "Tireless Provisioner", "Spice Token")]}
+            pr = publish_fixture("product-data", "products.json", {"schema":1,"sl":[confirmed]})
+            for name in ("scripts", "data"):
+                (client / name).mkdir()
+            shutil.copyfile("scripts/sync-card-data.py", client / "scripts/sync-card-data.py")
+            shutil.copyfile("data/printing-release-checklist.json", client / "data/printing-release-checklist.json")
+            summary = root / "summary"
+            env = dict(os.environ, PUBLISH_OUTCOME="failure", PREVIOUS_CARD_REVISION=old,
+                       GITHUB_STEP_SUMMARY=str(summary), TMPDIR=str(tmpdir))
+            refs = git(remote, "show-ref")
+            def audit(overrides=None):
+                return json.loads(subprocess.check_output(["bash", "-c", observe], cwd=client,
+                    env={**env, **(overrides or {})}, text=True, stderr=subprocess.DEVNULL))
+            report = audit()
+            self.assertEqual((report["auditState"], report["publicationOutcome"],
+                report["cardDataRevision"], report["productDataRevision"]), ("retained-last-good", "failure", old, pr))
+            spice = report["products"][0]
+            self.assertEqual((spice["literalNamesMatchedOnReleaseDate"], spice["listedNames"]), (1, 6))
+            self.assertEqual(spice["status"], "contents-known-exacts-unverified")
+            self.assertIsNone(spice["missingCheckedPrintings"])
+            self.assertEqual(audit({"PREVIOUS_CARD_REVISION":"f"*40})["auditState"],
+                             "public-ref-not-confirmed-for-this-run")
+            self.assertEqual(git(remote, "show-ref"), refs)
+            git(remote, "update-ref", "-d", "refs/heads/product-data")
+            unavailable = audit()
+            self.assertEqual((unavailable["auditState"], unavailable["publicationOutcome"],
+                unavailable["cardDataRevision"], unavailable["productDataRevision"],
+                unavailable["unavailableReason"]), ("unavailable", "failure", old, None, "product-data ref missing"))
+            self.assertIn("retained-last-good; publisher failure", summary.read_text())
+            self.assertIn("unavailable; publisher failure", summary.read_text())
 
 
 if __name__=="__main__":

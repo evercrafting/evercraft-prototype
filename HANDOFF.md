@@ -2,6 +2,10 @@
 
 Use opt-in shared graphite empty-state styles for Home’s guest and authenticated zero-deck view and the Library no-match message. Home keeps its existing Create and Import actions and saved-deck condition. The source audit covered Library and deck search, Card Directory and printing errors, New Releases, recommendations/Upgrades/Synergies, reminders and notifications, commander picker, and Playtest. Leave inline loading/errors, live-region reminders, modal guidance, and specialized game-zone placeholders on their purpose-built styles; do not recolor global buttons. See `docs/EMPTY-STATES.md` for the reuse contract and acceptance matrix. Verify exact Pages assets and service worker, then the real guest and disposable signed-in Home (web and installed app), before calling it live.
 
+### Keep a saved starter on Home
+
+Home and its guest greeting use the existing saved-list comparison for legacy starter decks. Changed saved card quantities count; opening or analyzing an unchanged sample does not. Test and showcase decks remain excluded. No data migration, tag change, account change or layout change.
+
 ## Explore: The Uncharted Seas artwork
 
 The approved pirate ship and kraken replace only the three existing Explore WebP renditions. The exact approved composition is resized without cropping. Header layout, typography, controls, route, preload selection, and other primary artwork are unchanged. The compact Explore asset remains installed-shell precache; larger sizes cache on demand in the versioned shell, not the shared art cache. Verify the branded Pages and legacy Home Screen origins, the exact worker and responsive rendering before calling this live. The previous Pages revision and saved data remain the rollback reference.
@@ -2727,7 +2731,7 @@ The post-#519 candidate also preserves the existing branded and legacy address s
 
 ## Complete New Printings coverage
 
-Publisher hardening follow-up: a reviewed Doomsdrop printing checklist now catches first-time omissions and fetches missing exact Scryfall IDs in one bounded batch. A still-incomplete result keeps the last good publication. Review and normal 45-day scheduled publishing checks remain; each future checklist requires verified exact printing identity. The read-only diagnostic `python3 scripts/sync-card-data.py <card-data-directory> --audit-official-products <existing-products-snapshot>` reports independently announced drops in the current printing window, including products absent from the card feed. Literal name matches are never certification, and this mode neither publishes data nor fetches cards. Thirteen publisher tests and the official-product parser suite pass.
+Publisher hardening follow-up: a reviewed Doomsdrop printing checklist catches first-time omissions and fetches missing exact Scryfall IDs in one bounded batch. A still-incomplete result keeps the last good publication. The independent coverage report runs after a failed daily/manual publish if checkout succeeds and the job was not canceled; it records the publisher outcome, exact read-only input refs and unavailable reasons. Literal name matches are never certification of exact printings, alias equivalence, or token eligibility. Verify both successful and retained/unavailable report states during the genuine scheduled release before calling this live.
 
 Default Cards → New Printings and expanded New Releases show released exact paper printings from the full 45-day window. Fits my decks is optional and excludes editions already selected by that deck. Exact Scryfall IDs and languages survive the publisher, client merge, and viewer. The publisher verifies pagination and won't replace a complete feed with a partial scan; the client keeps the last verified snapshot and retries a stale refresh without affecting saved decks. Doomsdrop's 17 official printings reconciled against Scryfall, with both finishes retained. No estimated price is filled in for an unavailable market price.
 
