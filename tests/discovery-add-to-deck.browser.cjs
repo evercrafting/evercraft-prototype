@@ -148,6 +148,16 @@ function deck(id,cmd,cards){return {id,name:"Twin Deck",cmd:[cmd],cards:{[cmd]:1
   assert.equal(after.full.status,"draft");
   assert.deepEqual(after.full.tests,before.full.tests);
   assert.deepEqual(after.room,before.room);
+  const confirmation=detail.locator(".toast.ec-notice");
+  await confirmation.waitFor();
+  const contained=await confirmation.evaluate(el=>{
+    const r=el.getBoundingClientRect(),host=el.parentElement.getBoundingClientRect();
+    const undo=el.querySelector("button"),a=undo.getBoundingClientRect(),link=el.querySelector("a"),b=link.getBoundingClientRect();
+    const hits=[document.elementFromPoint(a.x+a.width/2,a.y+a.height/2),document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)];
+    return {inBounds:r.top>=Math.max(0,host.top)-1&&r.bottom<=Math.min(visualViewport.height,host.bottom)+1,
+      reachable:undo.contains(hits[0])&&link.contains(hits[1])};
+  });
+  assert.deepEqual(contained,{inBounds:true,reachable:true});
   await page.getByRole("button",{name:"Undo",exact:true}).tap();
   assert.deepEqual(await stash(),before);
   await launch.tap();

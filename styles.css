@@ -2196,22 +2196,27 @@ img[data-commander-illustration-window]:not([data-commander-painted]){visibility
 .land-mdfc-summary{font-size:.8rem;font-style:italic;color:var(--mut);white-space:nowrap}
 
 /* One viewport-anchored surface for app feedback; it never changes page layout. */
-body .toast.ec-notice,.ec-notice {
+body .ec-notice,.ec-notice {
   --notice-edge: max(12px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
-  position:fixed; z-index:1050; inset:auto var(--notice-edge) calc(max(var(--sab,0px),env(safe-area-inset-bottom,0px)) + 14px);
-  width:max-content; max-width:min(430px,calc(100% - 2 * var(--notice-edge))); min-height:0; margin-inline:auto;
-  display:flex; align-items:center; gap:10px; padding:10px 13px; box-sizing:border-box;
+  --notice-start:max(var(--notice-edge),var(--notice-viewport-left,0px));
+  --notice-end:max(var(--notice-edge),var(--notice-viewport-right,0px));
+  position:fixed; z-index:1050; inset:var(--notice-y,0px) var(--notice-end) auto var(--notice-start);
+  width:max-content; max-width:min(430px,calc(100% - var(--notice-start) - var(--notice-end))); min-height:0; margin-inline:auto;
+  display:flex; align-items:center; align-items:safe center; gap:10px; padding:10px 13px; box-sizing:border-box;
+  max-block-size:var(--notice-room,100dvh); overflow:auto; overscroll-behavior:contain;
   color:#f6f5f2; background:#24272b; border:1px solid #ffffff25; border-radius:18px;
   box-shadow:0 7px 26px #0005,inset 0 1px #ffffff08;
   font-size:.875rem; line-height:1.35; overflow-wrap:anywhere;
   touch-action:pan-x; animation:notice-appear .23s cubic-bezier(.2,.72,.23,1) both;
 }
-body.has-dock .toast.ec-notice:not(.hi) { bottom:calc(var(--dockh,72px) + 14px) }
+body .ec-notice-contained { position:absolute }
+body .ec-notice:not([data-notice-positioned]) { visibility:hidden }
+body .ec-notice[data-notice-scrollable] { touch-action:pan-y }
 body.has-dock > #ec-move-notice { --move-notice-bottom:calc(var(--dockh,80px) + 12px + var(--sab,0px)) }
-body .toast.ec-notice.hi.inv { top:calc(max(var(--sat,0px),env(safe-area-inset-top,0px)) + 54px); bottom:auto }
-body .toast.ec-notice.ec-notice-controls { padding-block:5px; padding-inline-end:5px }
-body .toast.ec-notice.ec-notice-important { border-color:#e9c68450 }
-body .toast.ec-notice.success-toast { padding:9px 13px; border-radius:999px }
+body .ec-notice.ec-notice-controls { padding-block:5px; padding-inline-end:5px; flex-wrap:wrap; row-gap:2px }
+.ec-notice-controls .ec-notice-copy { flex:1 1 105px }
+body .ec-notice.ec-notice-important { border-color:#e9c68450 }
+body .ec-notice.success-toast { padding:9px 13px; border-radius:999px }
 .ec-notice-icon { flex:0 0 19px; display:grid; place-items:center; color:var(--ec-state-info) }
 .success-toast .ec-notice-icon { color:var(--ec-state-success) }
 .ec-notice-icon svg,.ec-notice-close svg { width:17px; height:17px }
@@ -2227,7 +2232,7 @@ body .toast.ec-notice.success-toast { padding:9px 13px; border-radius:999px }
 .ec-notice-actions .ec-notice-close { width:44px; color:#d9dbdd }
 body .ec-notice[inert] { pointer-events:none }
 @keyframes notice-appear { from { opacity:0;transform:translateY(9px) } to { opacity:1;transform:none } }
-@media(prefers-reduced-motion:reduce){body .toast.ec-notice,.ec-notice{animation:none}}
+@media(prefers-reduced-motion:reduce){body .ec-notice,.ec-notice{animation:none}}
 
 /* Shared card detail surface, kept static while the existing carousel animates. */
 :is(.card-detail-panel,.sheet.picker:has(#pkprev),.scan-price-result) {
@@ -2353,27 +2358,27 @@ body .ec-notice[inert] { pointer-events:none }
   --ec-glass-sheen:linear-gradient(153deg,#ffffff0d 0%,#ffffff05 33%,transparent 70%);
   --ec-glass-edge:rgba(255,255,255,.13);
 }
-:is(:where(#dock) .cap-in,body .toast.ec-notice,.scan-price-result){
+:is(:where(#dock) .cap-in,body .ec-notice,.scan-price-result){
   background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-opacity,var(--ec-glass-tint)));
   border-color:var(--ec-glass-edge);
 }
 /* The shared primary and contextual dock controls never own a filter.
    Keep the same glass tint, radius and blur budget on a paint-only plane. */
 #dock .cap-in{position:relative;isolation:isolate;background:none}
-body .toast.ec-notice{isolation:isolate;background:none}
-:is(#dock .cap-in,body .toast.ec-notice)::before{
+body .ec-notice{isolation:isolate;background:none}
+:is(#dock .cap-in,body .ec-notice)::before{
   content:"";position:absolute;inset:0;z-index:var(--shell-local-material);
   border-radius:inherit;pointer-events:none;
   background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-opacity,var(--ec-glass-tint)));
 }
 @supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
-  :is(#dock .cap-in,body .toast.ec-notice)::before{
+  :is(#dock .cap-in,body .ec-notice)::before{
     -webkit-backdrop-filter:blur(var(--ec-glass-blur,var(--ec-glass-diffusion))) saturate(var(--ec-glass-saturation))!important;
     backdrop-filter:blur(var(--ec-glass-blur,var(--ec-glass-diffusion))) saturate(var(--ec-glass-saturation))!important;
   }
 }
 @media (prefers-reduced-transparency:reduce){
-  :is(#dock .cap-in,body .toast.ec-notice)::before{
+  :is(#dock .cap-in,body .ec-notice)::before{
     background:var(--bg2);
     -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   }
@@ -2438,8 +2443,8 @@ body>[data-shell-overlay]:has(~[data-shell-overlay]:not(dialog),~dialog[open]),
 .sheet .card-detail-panel{--shell-surface-filter:none}
 .drawer{box-shadow:12px 0 32px var(--ec-glass-depth)}
 #dock .cap-in{--ec-glass-opacity:.78;--ec-glass-blur:4px}
-body .toast.ec-notice{--ec-glass-opacity:.73;--ec-glass-blur:7px}
-body .toast.ec-notice.ec-notice-important{--ec-glass-edge:#e9c68450}
+body .ec-notice{--ec-glass-opacity:.73;--ec-glass-blur:7px}
+body .ec-notice.ec-notice-important{--ec-glass-edge:#e9c68450}
 .scan-price-result{--ec-glass-opacity:.70}
 .sc-panel:has(.scan-price-result){background:rgba(var(--bg-rgb),.46)}
 /* Smaller radius over scrolling content; never filter the active camera. */
@@ -3132,10 +3137,6 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 .discovery-selector-frame footer p { margin:0; color:var(--muted); font-size:.78rem; line-height:1.35 }
 .discovery-selector-frame footer p:empty { display:none }
 .discovery-selector-frame footer button { min-height:44px; white-space:nowrap }
-.sheet > .toast.discovery-add-notice {
-  position:absolute; bottom:max(calc(var(--safe-b,0px) + 90px),calc(env(safe-area-inset-bottom) + 90px));
-  gap:7px; max-width:min(calc(100vw - 24px),420px); border-radius:17px;
-}
 .discovery-add-notice .ec-notice-actions { gap:6px; align-items:center }
 .discovery-add-notice .ec-notice-open-deck { font-size:.75rem; max-width:6rem; line-height:1.2 }
 @media (max-width:355px) {

@@ -1760,11 +1760,92 @@ const floatingNotices=new Map();
 let floatingNotice=null;
 function confirmSuccess(message){A(message,false,true)}
 function noticeScope(){return (M.base||"")+"|"+(M.id||"")}
+const noticeGap=14;
+function floatingNoticePlacement({top,bottom,height,obstacles=[],modalTop=null,chromeBottom=null}){
+  const start=top+noticeGap,end=Math.min(bottom,...obstacles)-noticeGap;
+  const aboveEnd=modalTop==null?end:Math.min(end,modalTop-noticeGap);
+  if(modalTop==null||aboveEnd-start>=height)
+    return {y:Math.max(start,aboveEnd-height),room:Math.max(0,aboveEnd-start)};
+  // Full-height sheets have no room above them. Leave their pinned heading
+  // clear and bound the content against the actual available space.
+  const y=Math.max(start,Math.min(Math.max(top,chromeBottom??top)+noticeGap,end-44));
+  return {y,room:Math.max(0,end-y)};
+}
+function visibleNoticeBox(node){
+  if(!node||!node.getClientRects().length)return null;
+  const style=getComputedStyle(node),box=node.getBoundingClientRect();
+  return box.width&&box.height&&style.visibility==="visible"&&Number(style.opacity)>0?box:null;
+}
+function placeFloatingNotice(current){
+  const {node,host}=current,root=document.documentElement,viewport=window.visualViewport;
+  if(!node.isConnected)return;
+  const safe=name=>parseFloat(getComputedStyle(root).getPropertyValue(name))||0;
+  const viewportTop=viewport?.offsetTop||0,viewportBottom=viewportTop+(viewport?.height||innerHeight);
+  const hostBox=host===document.body?null:host.getBoundingClientRect();
+  const top=Math.max(viewportTop+safe("--sat"),hostBox?.top??0);
+  const bottom=Math.min(viewportBottom-safe("--sab"),hostBox?.bottom??Infinity);
+  if(!hostBox&&viewport){
+    node.style.setProperty("--notice-viewport-left",Math.max(0,viewport.offsetLeft)+"px");
+    node.style.setProperty("--notice-viewport-right",Math.max(0,innerWidth-viewport.offsetLeft-viewport.width)+"px");
+  }
+  const obstacles=[];
+  const collect=item=>{
+    const box=visibleNoticeBox(item);
+    if(box&&box.top>top&&box.top<bottom&&box.bottom>top)obstacles.push(box.top);
+  };
+  const surfaces="body > :is(.sheet,.viewer,.lb,.adder-viewport,dialog[open],#explore-layer)";
+  const surface=hostBox?host:[...document.querySelectorAll(surfaces)].reverse().find(visibleNoticeBox);
+  const surfaceBox=visibleNoticeBox(surface);
+  const chrome=surface?.querySelector(":scope > :is(header,.sheet-chrome,.pk-head,.ad-chrome), .v-top, .explore-header");
+  const chromeBottom=visibleNoticeBox(chrome)?.bottom??(surfaceBox?Math.max(top+44,surfaceBox.top):null);
+  if(hostBox){
+    let fixedFooter=false;
+    for(const item of host.querySelectorAll("footer,.sheet-footer,.ad-feedback,.cd-detail-extras,.v-info")){
+      const box=visibleNoticeBox(item);
+      if(box&&box.bottom>bottom-100){collect(item);fixedFooter=true;}
+    }
+    if(!fixedFooter&&bottom-top>170)obstacles.push(bottom-52);
+  }else if(!surfaceBox){
+    // Use the real painted position. In an installed app the dock and the
+    // fixed viewport can have different origins after the browser resizes.
+    for(const item of document.querySelectorAll("#dock .cap-in,#ub:not([hidden]),.ec-context-save-bar[data-open],.ec-context-save-status[data-tone],#ec-move-notice"))collect(item);
+  }
+  const {y,room}=floatingNoticePlacement({top,bottom,height:node.scrollHeight+node.offsetHeight-node.clientHeight,obstacles,
+    modalTop:hostBox?null:surfaceBox?.top,chromeBottom});
+  node.style.setProperty("--notice-room",Math.floor(room)+"px");
+  node.toggleAttribute("data-notice-scrollable",node.scrollHeight>node.clientHeight+1);
+  node.style.setProperty("--notice-y",Math.round(y-(hostBox?.top??0)-(hostBox?host.clientTop:0))+"px");
+  node.setAttribute("data-notice-positioned","");
+  return surface;
+}
+function trackFloatingNotice(current){
+  const events=new AbortController();
+  const {signal}=events,viewport=window.visualViewport;
+  let frame=0;
+  const tick=()=>{
+    frame=0;
+    if(signal.aborted)return;
+    const modal=placeFloatingNotice(current);
+    if(modal?.getAnimations?.().some(a=>a.playState==="running"&&a.effect?.target===modal&&Number.isFinite(a.effect?.getComputedTiming().endTime)))current.position();
+  };
+  current.position=()=>{if(!frame&&!signal.aborted)frame=requestAnimationFrame(tick)};
+  const observer=window.ResizeObserver?new ResizeObserver(current.position):null;
+  for(const node of [current.node,current.host,document.getElementById("dock"),document.querySelector(".ec-context-save")])
+    if(node)observer?.observe(node);
+  const mountObserver=new MutationObserver(current.position);
+  mountObserver.observe(document.body,{childList:true,attributes:true,attributeFilter:["class"]});
+  for(const event of ["resize","orientationchange"])window.addEventListener(event,current.position,{signal,passive:true});
+  for(const event of ["resize","scroll"])viewport?.addEventListener(event,current.position,{signal,passive:true});
+  for(const event of ["transitionend","animationend"])document.addEventListener(event,current.position,{signal,capture:true});
+  current.stopPosition=()=>{events.abort();cancelAnimationFrame(frame);observer?.disconnect();mountObserver.disconnect()};
+  tick();
+}
 function closeFloatingNotice({acknowledge=false,animate=false,restore=true}={}){
   const current=floatingNotice;
   if(!current)return;
   floatingNotice=null;
   clearTimeout(current.timer);
+  current.stopPosition?.();
   if(acknowledge&&current.spec.persistent)removeFloatingNotice(current.spec);
   const {node}=current,announcement=document.getElementById("success-announcement");
   if(announcement)announcement.textContent="";
@@ -1796,15 +1877,13 @@ function syncFloatingNotice(){
     closeFloatingNotice({restore:false});
   }
   if(!floatingNotice&&!modal&&floatingNotices.has(scope))renderFloatingNotice(floatingNotices.get(scope)[0]);
+  floatingNotice?.position?.();
 }
 function renderFloatingNotice(spec){
-  const node=document.createElement("div"),overlay=document.querySelector(".viewer,.sheet,.lb");
+  const node=document.createElement("div");
   const {success,action,message,title,detail,persistent,retry}=spec;
-  const adder=document.querySelector(".adder");
-  const adding=!!(adder&&adder.offsetParent&&adder.offsetHeight>0&&getComputedStyle(adder).visibility!=="hidden");
   const compactSave=success&&message==="Saved"&&!title&&!detail&&!action&&!persistent;
   node.className="toast ec-notice"+(success?" success-toast":"")+(compactSave?" ec-notice-compact-save":"")+
-    (!success&&!retry?(overlay?" hi inv":adding?" hi":""):"")+
     (persistent?" ec-notice-important":"")+(action||persistent?" ec-notice-controls":"");
   const content=document.createElement("div");
   content.className="ec-notice-copy";
@@ -1854,10 +1933,12 @@ function renderFloatingNotice(spec){
     }
     node.append(controls);
   }
-  const host=spec.container?.isConnected?spec.container:document.body;
+  const host=spec.container?.isConnected?spec.container:[...document.querySelectorAll("dialog[open]")].at(-1)||document.body;
+  if(host!==document.body)node.classList.add("ec-notice-contained");
   host.append(node);
   if(spec.container)heading.setAttribute("role","status");
-  const current=floatingNotice={spec,node,timer:0,previousFocus:document.activeElement};
+  const current=floatingNotice={spec,node,host,timer:0,previousFocus:document.activeElement};
+  trackFloatingNotice(current);
   const announcement=document.getElementById("success-announcement");
   if(announcement){
     announcement.textContent="";
@@ -1874,7 +1955,7 @@ function renderFloatingNotice(spec){
   }
   let start=null;
   node.addEventListener("pointerdown",event=>{
-    if(!event.isPrimary||event.button!==0||event.target.closest("button,a"))return;
+    if(!event.isPrimary||event.button!==0||node.hasAttribute("data-notice-scrollable")||event.target.closest("button,a"))return;
     start={id:event.pointerId,x:event.clientX,y:event.clientY};
     if(event.isTrusted)node.setPointerCapture(event.pointerId);
     clearTimeout(current.timer);
@@ -4931,7 +5012,7 @@ function Ir(){
   Bt.inert=He.inert;
   restoreAdderPosition();
   He.trigger?.focus({preventScroll:true});
-  document.querySelector(".toast.hi")?.classList.remove("hi");
+  floatingNotice?.position?.();
   const closedEntry=He.historyEntry, route=He.route;
   const cancel=new AbortController();
   const stop=()=>{He.restorationCancelled=true;cancel.abort()};
