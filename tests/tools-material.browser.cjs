@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
-const {localDenyProxy,stripNetworkHints}=require("./support/local-deny-proxy.cjs");
+const {localDenyProxy,stripNetworkHints}=require("./support/profile-deny-proxy.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>name==="/index.html"?stripNetworkHints(bytes.toString()):bytes});
