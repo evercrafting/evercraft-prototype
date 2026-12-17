@@ -1,3 +1,7 @@
+## Restore green Export Decklist copy feedback
+
+After a successful clipboard write, the Export sheet uses the shared emerald notice at the top of the visual safe area, above the sheet and backdrop, without changing focus, scroll or Share. It refreshes the existing success timing on repeated Copy and announces within the active export dialog. Failure retains the existing selectable text and inline guidance.
+
 ## Polish the first-deck Home state
 
 Use opt-in shared graphite empty-state styles for Home’s guest and authenticated zero-deck view and the Library no-match message. Home keeps its existing Create and Import actions and saved-deck condition. The source audit covered Library and deck search, Card Directory and printing errors, New Releases, recommendations/Upgrades/Synergies, reminders and notifications, commander picker, and Playtest. Leave inline loading/errors, live-region reminders, modal guidance, and specialized game-zone placeholders on their purpose-built styles; do not recolor global buttons. See `docs/EMPTY-STATES.md` for the reuse contract and acceptance matrix. Verify exact Pages assets and service worker, then the real guest and disposable signed-in Home (web and installed app), before calling it live.
