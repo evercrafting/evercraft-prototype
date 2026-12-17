@@ -33,7 +33,7 @@ test('a newly installed Explore never uses larger stale launch-art or persistent
         const map=stores.get(name);
         return {
           async match(request){return map.get(request.url)?.clone()||
-            (!name.endsWith('-explore-chooser2-explore-title1')?new Response('stale prior artwork'):undefined);},
+            (!name.endsWith('-explore-chooser2-explore-title1-title-delay1')?new Response('stale prior artwork'):undefined);},
           async put(request,response){map.set(request.url,response);}
         };
       }},
@@ -54,7 +54,7 @@ test('a newly installed Explore never uses larger stale launch-art or persistent
     assert.equal(await request(1674),'approved artwork');
     assert.equal(await request(1290,'uncharted-seas'),'approved artwork');
     assert.equal(requests,3);
-    assert(cachesRead.every(name=>name.endsWith('-explore-chooser2-explore-title1')));
+    assert(cachesRead.every(name=>name.endsWith('-explore-chooser2-explore-title1-title-delay1')));
   }
 });
 
