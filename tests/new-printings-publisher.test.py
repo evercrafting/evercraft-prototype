@@ -255,6 +255,11 @@ class FailedPublicationAudit(unittest.TestCase):
             self.assertIsNone(spice["missingCheckedPrintings"])
             self.assertEqual(audit({"PREVIOUS_CARD_REVISION":"f"*40})["auditState"],
                              "public-ref-not-confirmed-for-this-run")
+            exact = audit({"PUBLISH_OUTCOME":"success", "VERIFIED_CARD_REVISION":old})
+            self.assertEqual((exact["auditState"], exact["verifiedCardDataRevision"]), ("publisher-succeeded", old))
+            swapped = audit({"PUBLISH_OUTCOME":"success", "VERIFIED_CARD_REVISION":pr})
+            self.assertEqual((swapped["auditState"], swapped["verifiedCardDataRevision"],
+                swapped["cardDataRevision"]), ("public-ref-not-confirmed-for-this-run", pr, old))
             self.assertEqual(git(remote, "show-ref"), refs)
             git(remote, "update-ref", "-d", "refs/heads/product-data")
             unavailable = audit()
@@ -263,6 +268,7 @@ class FailedPublicationAudit(unittest.TestCase):
                 unavailable["unavailableReason"]), ("unavailable", "failure", old, None, "product-data ref missing"))
             self.assertIn("retained-last-good; publisher failure", summary.read_text())
             self.assertIn("unavailable; publisher failure", summary.read_text())
+            self.assertIn("::warning::Printing coverage audit unavailable", observe)
 
 
 if __name__=="__main__":

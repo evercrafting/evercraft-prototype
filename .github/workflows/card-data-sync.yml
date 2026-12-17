@@ -57,6 +57,11 @@ jobs:
           git -C "$publish" --git-dir="$GITHUB_WORKSPACE/.git" --work-tree="$publish" add -A -- releases.json catalog.json catalog
           tree="$(git write-tree)"
           if [ -n "$previous" ] && [ "$tree" = "$(git rev-parse "$previous^{tree}")" ]; then
+            [[ "$(git ls-remote origin "$ref" | cut -f1)" == "$previous" ]] || {
+              echo "::error::Unchanged card-data ref no longer matches the verified commit"
+              exit 1
+            }
+            printf 'verified=%s\n' "$previous" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name 'evercraft-card-sync[bot]'
@@ -69,11 +74,13 @@ jobs:
             echo "::error::Published card-data ref did not read back at the exact verified commit"
             exit 1
           }
+          printf 'verified=%s\n' "$commit" >> "$GITHUB_OUTPUT"
       - name: Observe independently announced drops without changing published data
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '51 12 * * *') }}
         env:
           PUBLISH_OUTCOME: ${{ steps.publisher.outcome }}
           PREVIOUS_CARD_REVISION: ${{ steps.publisher.outputs.previous }}
+          VERIFIED_CARD_REVISION: ${{ steps.publisher.outputs.verified }}
         run: |
           set -euo pipefail
           audit="$(mktemp -d)"
@@ -109,20 +116,25 @@ jobs:
           if [[ -z "$unavailable" ]] && ! python3 scripts/sync-card-data.py "$audit" --audit-official-products "$audit/products.json" > "$audit/report.json"; then
             unavailable="source snapshots failed validation"
           fi
+          if [[ -n "$unavailable" ]]; then
+            echo "::warning::Printing coverage audit unavailable; see the run summary" >&2
+          fi
           python3 - "$audit/report.json" "$card_revision" "$product_revision" "$unavailable" <<'PY'
           import json, os, sys
           from pathlib import Path
           path, card_ref, product_ref, unavailable = sys.argv[1:]
           publish = os.environ["PUBLISH_OUTCOME"]
           previous = os.environ.get("PREVIOUS_CARD_REVISION", "")
+          verified = os.environ.get("VERIFIED_CARD_REVISION", "")
           coverage_state = ("unavailable" if unavailable else
-              "publisher-succeeded" if publish == "success" else
+              "publisher-succeeded" if publish == "success" and verified and card_ref == verified else
               "retained-last-good" if publish == "failure" and previous and card_ref == previous else
               "public-ref-not-confirmed-for-this-run")
           report = json.loads(Path(path).read_text(encoding="utf-8")) if not unavailable else {}
           report.update({"auditState": coverage_state, "publicationOutcome": publish,
                          "cardDataRevision": card_ref or None, "productDataRevision": product_ref or None,
-                         "priorCardDataRevision": previous or None, "unavailableReason": unavailable or None})
+                         "priorCardDataRevision": previous or None, "verifiedCardDataRevision": verified or None,
+                         "unavailableReason": unavailable or None})
           print(json.dumps(report, ensure_ascii=False))
           detail = unavailable or ", ".join(f"{sum(row['status'] == status for row in report['products'])} {status}" for status in (
               "checked-exacts-complete", "checked-exacts-missing", "contents-known-exacts-unverified"))
