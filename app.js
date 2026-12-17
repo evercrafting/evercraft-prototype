@@ -2939,7 +2939,7 @@ function exploreEnter(panel){
   if(matchMedia("(prefers-reduced-motion: reduce)").matches||typeof title?.animate!=="function")return;
   panel.titleEntrance=title.animate(
     [{opacity:0,transform:"translateY(7px)"},{opacity:1,transform:"translateY(0)"}],
-    {duration:600,easing:"cubic-bezier(.2,.65,.28,1)"}
+    {delay:90,duration:600,easing:"cubic-bezier(.2,.65,.28,1)",fill:"backwards"}
   );
 }
 function exploreReveal(track=true){
