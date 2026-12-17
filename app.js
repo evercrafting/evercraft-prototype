@@ -1758,7 +1758,7 @@ function Ql(){
 }
 const floatingNotices=new Map();
 let floatingNotice=null;
-function confirmSuccess(message){A(message,false,true)}
+function confirmSuccess(message,options){A(options?{...options,message}:message,false,true)}
 function noticeScope(){return (M.base||"")+"|"+(M.id||"")}
 const noticeGap=14;
 function floatingNoticePlacement({top,bottom,height,obstacles=[],modalTop=null,chromeBottom=null}){
@@ -1810,8 +1810,10 @@ function placeFloatingNotice(current){
     // fixed viewport can have different origins after the browser resizes.
     for(const item of document.querySelectorAll("#dock .cap-in,#ub:not([hidden]),.ec-context-save-bar[data-open],.ec-context-save-status[data-tone],#ec-move-notice"))collect(item);
   }
-  const {y,room}=floatingNoticePlacement({top,bottom,height:node.scrollHeight+node.offsetHeight-node.clientHeight,obstacles,
-    modalTop:hostBox?null:surfaceBox?.top,chromeBottom});
+  const {y,room}=current.spec.placement==="top"
+    ?{y:top+noticeGap,room:Math.max(0,bottom-top-2*noticeGap)}
+    :floatingNoticePlacement({top,bottom,height:node.scrollHeight+node.offsetHeight-node.clientHeight,obstacles,
+      modalTop:hostBox?null:surfaceBox?.top,chromeBottom});
   node.style.setProperty("--notice-room",Math.floor(room)+"px");
   node.toggleAttribute("data-notice-scrollable",node.scrollHeight>node.clientHeight+1);
   node.style.setProperty("--notice-y",Math.round(y-(hostBox?.top??0)-(hostBox?host.clientTop:0))+"px");
@@ -1825,6 +1827,10 @@ function trackFloatingNotice(current){
   const tick=()=>{
     frame=0;
     if(signal.aborted)return;
+    if(current.spec.announcer&&!current.spec.announcer.isConnected&&floatingNotice===current){
+      closeFloatingNotice({restore:true});
+      return;
+    }
     const modal=placeFloatingNotice(current);
     if(modal?.getAnimations?.().some(a=>a.playState==="running"&&a.effect?.target===modal&&Number.isFinite(a.effect?.getComputedTiming().endTime)))current.position();
   };
@@ -1847,7 +1853,7 @@ function closeFloatingNotice({acknowledge=false,animate=false,restore=true}={}){
   clearTimeout(current.timer);
   current.stopPosition?.();
   if(acknowledge&&current.spec.persistent)removeFloatingNotice(current.spec);
-  const {node}=current,announcement=document.getElementById("success-announcement");
+  const {node,announcement}=current;
   if(announcement)announcement.textContent="";
   node.removeAttribute("role");
   if(node.contains(document.activeElement)&&current.previousFocus?.isConnected&&!current.previousFocus.closest("[inert]")){
@@ -1884,7 +1890,7 @@ function renderFloatingNotice(spec){
   const {success,action,message,title,detail,persistent,retry}=spec;
   const compactSave=success&&message==="Saved"&&!title&&!detail&&!action&&!persistent;
   node.className="toast ec-notice"+(success?" success-toast":"")+(compactSave?" ec-notice-compact-save":"")+
-    (persistent?" ec-notice-important":"")+(action||persistent?" ec-notice-controls":"");
+    (persistent?" ec-notice-important":"")+(action||persistent?" ec-notice-controls":"")+(spec.placement==="top"?" ec-notice-top":"");
   const content=document.createElement("div");
   content.className="ec-notice-copy";
   const heading=document.createElement("strong");
@@ -1933,17 +1939,26 @@ function renderFloatingNotice(spec){
     }
     node.append(controls);
   }
-  const host=spec.container?.isConnected?spec.container:[...document.querySelectorAll("dialog[open]")].at(-1)||document.body;
+  const topLayer=spec.placement==="top"&&typeof node.showPopover==="function";
+  const host=topLayer?document.body:(spec.container?.isConnected?spec.container:[...document.querySelectorAll("dialog[open]")].at(-1)||document.body);
   if(host!==document.body)node.classList.add("ec-notice-contained");
+  if(topLayer)node.setAttribute("popover","manual");
   host.append(node);
+  if(topLayer){
+    // Reuse the notice in the browser top layer without moving focus or closing menus.
+    try{node.showPopover()}catch{node.removeAttribute("popover")}
+  }
   if(spec.container)heading.setAttribute("role","status");
-  const current=floatingNotice={spec,node,host,timer:0,previousFocus:document.activeElement};
+  if(spec.announcer)node.setAttribute("aria-hidden","true");
+  const announcement=spec.announcer||document.getElementById("success-announcement");
+  const current=floatingNotice={spec,node,host,announcement,timer:0,previousFocus:document.activeElement};
   trackFloatingNotice(current);
-  const announcement=document.getElementById("success-announcement");
-  if(announcement){
+  const announce=()=>{
+    if(!announcement)return;
     announcement.textContent="";
     requestAnimationFrame(()=>{if(floatingNotice===current)announcement.textContent=content.textContent});
-  }
+  };
+  announce();
   const duration=success?2100:action?6500:Math.min(6500,Math.max(3400,2400+content.textContent.length*28));
   function schedule(){
     clearTimeout(current.timer);
@@ -1968,6 +1983,7 @@ function renderFloatingNotice(spec){
     if(rise>=36&&rise>side*1.3)closeFloatingNotice({acknowledge:true,animate:true});
     else schedule();
   });
+  current.refresh=()=>{announce();schedule()};
   schedule();
 }
 function A(message,action,success=false){
@@ -1975,9 +1991,12 @@ function A(message,action,success=false){
   const spec={...data,action,success,retry,scope:noticeScope()};
   spec.persistent=retry||data.persistent===true;
   const queue=floatingNotices.get(spec.scope)||[];
-  if(queue.length&&!spec.persistent)return;
-  const key=JSON.stringify([spec.scope,spec.message,spec.title,spec.detail,action,success]);
-  if(floatingNotice?.spec.key===key)return;
+  if(queue.length&&!spec.persistent&&spec.placement!=="top")return;
+  const key=JSON.stringify([spec.scope,spec.message,spec.title,spec.detail,action,success,spec.placement]);
+  if(floatingNotice?.spec.key===key&&floatingNotice.spec.announcer===spec.announcer){
+    if(spec.placement==="top")floatingNotice.refresh();
+    return;
+  }
   spec.key=key;
   if(spec.persistent){
     if(queue.some(item=>item.key===key))return;
@@ -6354,7 +6373,7 @@ function Xc(e){var t=["Commander"];return e.cmd.forEach(function(n){var a=ee(n);
   le('<div class="pk-head"><div><h3>Export decklist</h3><small>Export as plain text</small></div><button type="button" class="ib" data-a="closesheet" aria-label="Close">'+m.x+
     '</button></div><textarea class="ptext" id="extext" aria-label="Decklist text" rows="12" readonly>'+o(Xc(deck))+
     '</textarea><p class="credit">Includes set and collector number.</p><div class="pk-foot"><p class="deck-export-status" role="status" aria-atomic="true"></p>'+
-    '<div class="deck-export-actions"><button type="button" class="btn" data-a="excopy">Copy</button>'+
+    '<p class="vh" data-export-copy-announcement role="status" aria-atomic="true"></p><div class="deck-export-actions"><button type="button" class="btn" data-a="excopy">Copy</button>'+
     (navigator.share?'<button type="button" class="btn ec-action--primary" data-a="exshare">Share</button>':'')+
     '</div></div>',"picker deck-export-sheet",{fromDeckOptions:true});
 }
@@ -6390,7 +6409,12 @@ async function runDeckExportAction(button,share){
       try{copied=!!document.execCommand("copy");}catch{}
       if(copied)button.focus({preventScroll:true});
     }
-    setDeckExportFeedback(sheet,copied?"Decklist copied":"Select the text and copy it.");
+    const announcer=sheet.querySelector("[data-export-copy-announcement]");
+    if(copied)confirmSuccess("Decklist copied",{placement:"top",announcer});
+    else{
+      if(floatingNotice?.spec.announcer===announcer)closeFloatingNotice({restore:false});
+      setDeckExportFeedback(sheet,"Select the text and copy it.");
+    }
   }catch(error){
     if(error?.name!=="AbortError")setDeckExportFeedback(sheet,"Sharing couldn’t open. You can still copy the decklist.");
   }finally{deckExportBusy.delete(sheet);}

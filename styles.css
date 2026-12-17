@@ -2217,6 +2217,8 @@ body .ec-notice.ec-notice-controls { padding-block:5px; padding-inline-end:5px; 
 .ec-notice-controls .ec-notice-copy { flex:1 1 105px }
 body .ec-notice.ec-notice-important { border-color:#e9c68450 }
 body .ec-notice.success-toast { padding:9px 13px; border-radius:999px }
+body .ec-notice-top { z-index:1300; margin-block:0; pointer-events:none }
+body .ec-notice-top.success-toast { color:var(--ec-state-success) }
 .ec-notice-icon { flex:0 0 19px; display:grid; place-items:center; color:var(--ec-state-info) }
 .success-toast .ec-notice-icon { color:var(--ec-state-success) }
 .ec-notice-icon svg,.ec-notice-close svg { width:17px; height:17px }

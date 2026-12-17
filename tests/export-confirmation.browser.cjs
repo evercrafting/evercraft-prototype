@@ -1,4 +1,6 @@
 const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const {stripNetworkHints,localDenyProxy}=require("./support/profile-deny-proxy.cjs");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
@@ -8,17 +10,26 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
   visibility:"private",opened:1797266700000,edited:1797266700000,created:1797266700000,
   status:"complete",runs:[],notes:[],newAt:{}};
 (async()=>{
- const host=await serveHomeScreen(()=>process.cwd());
+ const liveBase=process.env.EVERCRAFT_EXPORT_LIVE;
+ const installed=process.env.EVERCRAFT_EXPORT_INSTALLED==="1";
+ const allowed=["https://joinevercraft.com/","https://evercrafting.github.io/evercraft-prototype/"];
+ if(liveBase)assert(allowed.includes(liveBase),"release evidence is restricted to the two approved public Pages addresses");
+ const host=liveBase?{base:liveBase,close:async()=>{}}:await serveHomeScreen(()=>process.cwd(),{
+   transform:(name,bytes)=>!installed&&name==="/index.html"?stripNetworkHints(bytes.toString()):bytes
+ });
+ const deny=liveBase?null:await localDenyProxy();
+ const proxy=deny?{...deny.proxy,bypass:"127.0.0.1,localhost"}:!wk&&process.env.HTTPS_PROXY?{server:process.env.HTTPS_PROXY}:undefined;
  let browser;
  try{
-  browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"],ignoreDefaultArgs:["--disable-dev-shm-usage"]}));
+  browser=await(wk?webkit.launch({executablePath:process.env.WEBKIT_BIN,proxy}):chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,proxy,args:["--no-sandbox"],ignoreDefaultArgs:["--disable-dev-shm-usage"]}));
   for(const [width,motion] of [[320,"reduce"],[390,"no-preference"]]){
-   const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:motion});
+   const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width,height:844},serviceWorkers:installed?"allow":"block",ignoreHTTPSErrors:!!liveBase,reducedMotion:motion});
    const deck=structuredClone(fixture);
    if(width===390)deck.pr["gandalf-the-white"]={id:gandalf.id,set:gandalf.set,cn:gandalf.collector_number,finish:"foil"};
    await useLocalLibrary(ctx,"Deck export QA",{decks:{fixture:deck}});
-   await ctx.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
-   await ctx.addInitScript(()=>{
+   await ctx.route("**/*",route=>{const req=route.request();return req.method()==="GET"&&new URL(req.url()).origin===new URL(host.base).origin&&new URL(req.url()).pathname.startsWith(new URL(host.base).pathname)?route.continue():route.abort()});
+   await ctx.addInitScript(installed=>{
+    if(installed){Object.defineProperty(navigator,"standalone",{value:true});document.documentElement?.style.setProperty("--sat","28px");}
     window.calls={copy:[],share:[]};
     Object.defineProperty(navigator,"clipboard",{value:{writeText:text=>{
       calls.copy.push(text);
@@ -29,12 +40,12 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
       return new Promise((resolve,reject)=>{window.finishShare=resolve;window.cancelShare=()=>reject(new DOMException("Canceled","AbortError"));});
     }});
     document.execCommand=()=>false;
-   });
+   },installed);
    const p=await ctx.newPage();p.setDefaultTimeout(12000);
    const errors=[];p.on("pageerror",e=>errors.push(e.message));
    const trigger=p.locator('[data-dmore="fixture"]').first();
    const options=p.locator(".deck-options-sheet"),exportSheet=p.locator(".deck-export-sheet");
-   const live=exportSheet.getByRole("status"),copy=exportSheet.getByRole("button",{name:"Copy",exact:true}),share=exportSheet.getByRole("button",{name:"Share",exact:true});
+   const live=exportSheet.locator(".deck-export-status"),copy=exportSheet.getByRole("button",{name:"Copy",exact:true}),share=exportSheet.getByRole("button",{name:"Share",exact:true});
    async function open(){await trigger.click();await options.waitFor()}
    async function openWithoutFocus(){
     await trigger.waitFor();
@@ -74,6 +85,19 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
     },{dy,cancel});
    }
    await p.goto(host.base+"#/decks",{waitUntil:"domcontentloaded"});
+   if(installed){
+     await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+     if(!await p.evaluate(()=>navigator.serviceWorker.controller!==null))await p.reload({waitUntil:"domcontentloaded"});
+     await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+     const expected=fs.readFileSync("sw.js","utf8").match(/var V='([^']+)'/)[1];
+     const actual=await p.evaluate(()=>new Promise((resolve,reject)=>{
+       const channel=new MessageChannel(),timer=setTimeout(()=>reject(new Error("no worker version")),7000);
+       channel.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data)};
+       navigator.serviceWorker.controller.postMessage({type:"shell-version"},[channel.port2]);
+     }));
+     assert.equal(actual,expected,"installed worker must be the exact released build");
+     await p.evaluate(()=>document.documentElement.style.setProperty("--sat","28px"));
+   }
    await openWithoutFocus();await handoff();
    const text=await exportSheet.getByRole("textbox",{name:"Decklist text"}).inputValue();
    assert.equal(text,[
@@ -88,12 +112,51 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
    await copy.focus();
    await copy.evaluate(el=>{el.click();el.click()});
    assert.deepEqual(await p.evaluate(()=>calls.copy),[text]);
+   assert.equal(await p.locator(".toast.success-toast").count(),0,"no confirmation before clipboard succeeds");
+   const [focusBefore,scrollBefore]=await exportSheet.evaluate(sheet=>[
+     document.activeElement.dataset.a,sheet.querySelector(".sheet-scroll").scrollTop]);
    await p.evaluate(()=>finishCopy());
-   await p.waitForFunction(()=>document.querySelector(".deck-export-status").textContent==="Decklist copied");
-   assert.equal(await p.locator(".toast.success-toast").count(),0);
-   const [statusBox,copyBox]=await Promise.all([live.boundingBox(),copy.boundingBox()]);
-   assert(statusBox.y+statusBox.height<=copyBox.y,"inline confirmation must not cover actions");
-   assert(await copy.evaluate(el=>el===document.activeElement));
+   const toast=p.locator("body > .toast.success-toast.ec-notice-top");
+   const spoken=exportSheet.locator("[data-export-copy-announcement]");
+   await toast.waitFor();
+   await p.waitForFunction(()=>document.querySelector("[data-export-copy-announcement]").textContent==="Decklist copied");
+   assert.equal(await toast.textContent(),"Decklist copied");
+   assert.equal(await live.textContent(),"");
+   await p.waitForFunction(()=>Number(getComputedStyle(document.querySelector(".ec-notice-top")).opacity)===1);
+   const integration=await toast.evaluate(node=>{
+     const b=node.getBoundingClientRect(),sheet=document.querySelector(".deck-export-sheet");
+     const prior=node.style.pointerEvents;
+     node.style.pointerEvents="auto";
+     const hit=node.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+     node.style.pointerEvents=prior;
+     const style=getComputedStyle(node),root=getComputedStyle(document.documentElement);
+     const safeTop=parseFloat(root.getPropertyValue("--sat"))||0;
+     return {top:b.y,safeTop,viewportTop:visualViewport.offsetTop,hit,ink:style.color,
+       icon:getComputedStyle(node.querySelector(".ec-notice-icon")).color,
+       action:document.activeElement.dataset.a,scroll:sheet.querySelector(".sheet-scroll").scrollTop,
+       reduced:style.animationName==="none",animation:style.animationName,pointer:style.pointerEvents,
+       visible:node.offsetWidth>0&&b.bottom<=visualViewport.offsetTop+visualViewport.height};
+   });
+   assert(integration.hit&&integration.visible,JSON.stringify(integration));
+   assert(Math.abs(integration.top-integration.viewportTop-integration.safeTop-14)<=2,JSON.stringify(integration));
+   assert.equal(integration.ink,integration.icon);
+   assert.notEqual(integration.ink,"rgb(246, 245, 242)");
+   assert.equal(integration.pointer,"none");
+   assert.equal(integration.action,focusBefore);
+   assert.equal(integration.scroll,scrollBefore);
+   assert.equal(integration.reduced,motion==="reduce");
+   if(motion!=="reduce")assert.equal(integration.animation,"notice-appear");
+   // A second completed Copy refreshes one notice and its announcement, never
+   // stacks or steals focus. The native/share controls still receive exact bytes.
+   await toast.evaluate(el=>{window.originalExportNotice=el});
+   await copy.click();
+   await p.evaluate(()=>finishCopy());
+   await p.waitForFunction(()=>document.querySelector("[data-export-copy-announcement]").textContent==="Decklist copied");
+   assert.equal(await toast.count(),1);
+   assert(await toast.evaluate(el=>el===window.originalExportNotice));
+   assert.deepEqual(await p.evaluate(()=>calls.copy),[text,text]);
+   await toast.waitFor({state:"detached",timeout:3600});
+   assert.equal(await spoken.textContent(),"");
    await copy.click();
    await p.evaluate(()=>failCopy());
    await p.waitForFunction(()=>document.querySelector(".deck-export-status").textContent==="Select the text and copy it.");
@@ -129,9 +192,13 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
      await exportSheet.waitFor({state:"detached"});
      assert(await trigger.evaluate(el=>el===document.activeElement),"closing Export restores the exact unfocused Home opener");
    }else throw Error("Home did not render the shared synthetic deck options trigger");
-   assert.deepEqual(errors,[]);
-   console.log(wk?"WebKit":"Chromium",width,motion,"Home/Library, same backdrop, rapid dismiss, exact foil/etched clipboard and share PASS");
+   // WPE reports service-worker-initiated external fetch refusals as page
+   // errors on this deny-by-default harness. Ignore only these known feeds.
+   const meaningful=errors.filter(e=>!installed||!wk||
+     !/^\/?(?:https:\/\/)?(?:api\.scryfall\.com\/cards\/|raw\.githubusercontent\.com\/evercrafting\/evercraft-prototype\/(?:card|product)-data\/).* due to access control checks\.$/.test(e));
+   assert.deepEqual(meaningful,[]);
+   console.log(wk?"WebKit":"Chromium",width,motion,installed?"worker-controlled installed":"browser tab",host.base,"Home/Library, same backdrop, rapid dismiss, exact foil/etched clipboard and share PASS");
    await ctx.close();
   }
- }finally{if(browser)await browser.close();await host.close()}
+ }finally{if(browser)await browser.close();await host.close();await deny?.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
