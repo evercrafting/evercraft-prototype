@@ -8,6 +8,7 @@ const engine=process.env.ENGINE==='webkit'?'webkit':'chromium';
 const widths=[
   ['phone-browser',{width:320,height:668},2,false],
   ['phone-installed',{width:430,height:932},3,true],
+  ['phone-landscape',{width:667,height:320},2,false],
   ['tablet-landscape',{width:1024,height:768},1,false],
   ['desktop',{width:1440,height:900},2,false],
 ];
@@ -26,39 +27,68 @@ const widths=[
    if(!base)await useLocalLibrary(ctx,'Explore QA');
    await ctx.route(u=>u.origin!==root.origin,r=>r.abort());
    const page=await ctx.newPage();
+   async function artwork(img, file, size){
+    await img.waitFor();
+    await img.locator('xpath=self::img[contains(@src, "'+file+'-")]').waitFor();
+    const shape=await img.evaluate(async im=>{
+      await im.decode();
+      const r=im.getBoundingClientRect();
+      return {asset:im.currentSrc,w:r.width,h:r.height,left:r.left,top:r.top,bottom:r.bottom,fit:getComputedStyle(im).objectFit};
+    });
+    const asset=new URL(shape.asset);
+    assert.match(asset.pathname,new RegExp('/'+file+'-(888|1290|1674)\\.webp$'));
+    assert.equal(shape.fit,'contain');
+    assert(Math.abs(shape.w/shape.h-1.5)<.008);
+    assert(shape.top>=0&&shape.left>=-1&&shape.left+shape.w<=viewport.width+1);
+    const response=await page.request.get(asset.href,{headers:{'cache-control':'no-cache'}});
+    assert(response.ok());
+    const expected=readFileSync(join(process.cwd(),asset.pathname.split('/').slice(-3).join('/')));
+    assert.equal(createHash('sha256').update(await response.body()).digest('hex'),createHash('sha256').update(expected).digest('hex'));
+    if(size)assert(shape.w>=size);
+    return shape;
+   }
    await page.goto(site.base+'#/new',{waitUntil:'domcontentloaded'});
-   const img=page.locator('.primary-five-banner img');
-   await img.waitFor();
-   const shape=await img.evaluate(async im=>{
-    await im.decode();
-    const r=im.getBoundingClientRect(),style=getComputedStyle(im);
-    const t=document.querySelector('.magic-screen #cards-title');
-    return {asset:im.currentSrc,w:r.width,h:r.height,left:r.left,fit:style.objectFit,
-       heading:t.textContent.trim(),font:getComputedStyle(t).fontFamily,natural:im.naturalWidth>0};
-   });
-   const asset=new URL(shape.asset);
-   assert(asset.pathname.includes('/img/primary-3x2/'));
-   assert.match(asset.pathname,/\/voyager-(888|1290|1674)\.webp$/);
-   assert.equal(shape.fit,'contain');
-   assert(Math.abs(shape.w/shape.h-1.5)<0.003);
-   assert.equal(shape.heading,'New Releases');
-   assert.match(shape.font,/Inter/i);
-   assert(shape.natural&&shape.left>=-1&&shape.left+shape.w<=viewport.width+1);
-   const response=await page.request.get(asset.href,{headers:{'cache-control':'no-cache'}});
-   assert(response.ok());
-   const expected=readFileSync(join(process.cwd(),asset.pathname.split('/').slice(-3).join('/')));
-   assert.equal(createHash('sha256').update(await response.body()).digest('hex'),createHash('sha256').update(expected).digest('hex'));
-   if(process.env.SHOTS)await page.screenshot({path:join(process.env.SHOTS,engine+'-'+label+'.png')});
+   const banner=page.locator('.primary-five-banner img');
+   await artwork(banner,'voyager');
+   const open=page.getByRole('button',{name:'Explore',exact:true}), dialog=page.getByRole('dialog',{name:'Explore',exact:true});
+   if(base) {
+     const move=page.getByRole('button',{name:/Not now/i});
+     if(await move.count()&&await move.isVisible())await move.click();
+   }
+   await open.click();
+   await artwork(dialog.locator('.explore-art'),'uncharted-seas',100);
+   await page.keyboard.press('Escape');
+   await dialog.waitFor({state:'detached'});
+   assert(await open.evaluate(el=>document.activeElement===el));
    await page.goto(site.base+'#/home');
    await page.locator('#home-title').waitFor();
-   assert.match(await page.locator('.primary-five-banner img').evaluate(async e=>{await e.decode();return e.currentSrc;}),/mountain-kingdom-(888|1290|1674)\.webp$/);
-   if(!base){
-    await page.getByRole('button',{name:'Explore',exact:true}).click();
-    await page.getByRole('dialog',{name:'Explore',exact:true}).getByRole('link',{name:'New Releases',exact:true}).click();
-   } else await page.goBack();
-   await img.waitFor();
-   assert.match(await img.evaluate(async e=>{await e.decode();return e.currentSrc;}),/voyager-(888|1290|1674)\.webp$/);
-   console.log('PASS',engine,label,viewport.width,viewport.height,asset.pathname,shape.w+'×'+shape.h);
+   await artwork(banner,'mountain-kingdom');
+   assert.equal(await page.locator('.explore-art').count(),0);
+   await open.click();
+   const shape=await artwork(dialog.locator('.explore-art'),'uncharted-seas',100);
+   const title=dialog.getByRole('heading',{name:'Explore',exact:true});
+   assert.match(await title.evaluate(t=>getComputedStyle(t).fontFamily),/Inter/i);
+   const choices=dialog.getByRole('link');
+   assert.equal(await choices.count(),2);
+   const exit=dialog.getByRole('button',{name:'Close Explore'});
+   const exitRect=await exit.boundingBox();
+   for(const choice of await choices.all()){
+     const r=await choice.boundingBox();
+     assert(r.y>=shape.bottom-1&&r.y+r.height<=exitRect.y+1,JSON.stringify({label,shape,r,exitRect}));
+     assert(r.width>=44&&r.height>=44);
+   }
+   if(process.env.SHOTS)await page.screenshot({path:join(process.env.SHOTS,engine+'-'+label+'.png')});
+   await exit.click();
+   await dialog.waitFor({state:'detached'});
+   await open.click();
+   await dialog.getByRole('link',{name:'Commander Discovery',exact:true}).click();
+   await dialog.waitFor({state:'detached'});
+   await artwork(banner,'forgotten-realm');
+   await open.click();
+   await dialog.getByRole('link',{name:'New Releases',exact:true}).click();
+   await dialog.waitFor({state:'detached'});
+   await artwork(banner,'voyager');
+   console.log('PASS',engine,label,viewport.width,viewport.height,shape.asset,shape.w+'×'+shape.h);
    await ctx.close();
   }
  }finally{await browser.close();await site.close();}

@@ -13,9 +13,9 @@ const checks={
 };
 test('only the compact Explore variant is precached; all three reflect the approved export',()=>{
   const assets=runInNewContext(source+'\nArray.from(SHELL)',{self:{addEventListener(){}}});
-  assert.deepEqual(Array.from(assets.filter(x=>x.includes('/voyager-'))),['img/primary-3x2/voyager-888.webp']);
+  assert.deepEqual(Array.from(assets.filter(x=>x.includes('/uncharted-seas-'))),['img/primary-3x2/uncharted-seas-888.webp']);
   for(const [width,digest] of Object.entries(checks)){
-    const name=join(__dirname,'../img/primary-3x2/voyager-'+width+'.webp');
+    const name=join(__dirname,'../img/primary-3x2/uncharted-seas-'+width+'.webp');
     assert.equal(createHash('sha256').update(readFileSync(name)).digest('hex'),digest);
   }
 });
@@ -33,17 +33,17 @@ test('a newly installed Explore never uses larger stale launch-art or persistent
         const map=stores.get(name);
         return {
           async match(request){return map.get(request.url)?.clone()||
-            (!name.endsWith('-explore-seas1')?new Response('stale prior artwork'):undefined);},
+            (!name.endsWith('-explore-chooser1')?new Response('stale prior artwork'):undefined);},
           async put(request,response){map.set(request.url,response);}
         };
       }},
       async fetch(req,opts){requests++;assert.equal(opts.cache,'reload');return new Response('approved artwork',{headers:{'cache-control':'public, max-age=600'}});}
     };
     runInNewContext(source,ctx);
-    async function request(w){
+    async function request(w,name="voyager"){
       let body;const pending=[];
       handlers.get('fetch')({
-        request:new Request(scope+'img/primary-3x2/voyager-'+w+'.webp'),
+        request:new Request(scope+'img/primary-3x2/'+name+'-'+w+'.webp'),
         respondWith:r=>body=r,waitUntil:p=>pending.push(p)
       });
       await Promise.all(pending);
@@ -52,7 +52,13 @@ test('a newly installed Explore never uses larger stale launch-art or persistent
     assert.equal(await request(1290),'approved artwork');
     assert.equal(await request(1290),'approved artwork');
     assert.equal(await request(1674),'approved artwork');
-    assert.equal(requests,2);
-    assert(cachesRead.every(name=>name.endsWith('-explore-seas1')));
+    assert.equal(await request(1290,'uncharted-seas'),'approved artwork');
+    assert.equal(requests,3);
+    assert(cachesRead.every(name=>name.endsWith('-explore-chooser1')));
   }
+});
+
+test('New Releases restores each exact pre-Explore Voyager rendition',()=>{
+ const originals={888:'425f4b23f480d48786884f9fe3d24bfa845d31b06cffcbd000a51aaaf8f0a255',1290:'58bc2a70ccf03b3a66481460a5121ebc67616650d9f42b08fb1c9cb2b770943a',1674:'ebebb7618e831b457476c66837d5406ba3d3818de33411535bc4ebd55867e91e'};
+ for(const [w,d] of Object.entries(originals))assert.equal(createHash('sha256').update(readFileSync(join(__dirname,'../img/primary-3x2/voyager-'+w+'.webp'))).digest('hex'),d);
 });
