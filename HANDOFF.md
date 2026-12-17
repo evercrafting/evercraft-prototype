@@ -2745,3 +2745,6 @@ A single toast renderer measures the visible dock, context controls or sheet aga
 
 ## Match the approved shared Legal & Credits card
 The existing app footers use one rounded graphite panel, two compact attribution paragraphs where applicable, a divider, the left EverCraft wordmark, right Legal & Credits link, and smaller copyright. Pricing, local storage, and product notices remain scoped to their existing routes. The scanner attribution, Legal & Credits destination, mobile dock, and saved data are unchanged. Verify the shared footer on both engines and the exact prior-to-candidate cached-shell upgrade and rollback before publishing.
+
+## Keep the full in-app disclaimer on Home
+Blend the approved text and attribution into Home, drop the duplicate footers elsewhere and keep Legal & Credits in the main menu and at the existing URL, including offline. Preserve individual artwork, artist/copyright and Scryfall scanner credit; existing price context remains on the card interfaces and Legal page. No other UI surface, data, or hosted terms change.

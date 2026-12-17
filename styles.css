@@ -4764,11 +4764,10 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .adder[data-ad-layout=grid] .ad-result{
   grid-template-rows:minmax(0,1fr) auto;align-content:stretch;
 }
-/* Shared legal card in normal document flow, clear of the floating dock. */
+/* Home attribution in normal document flow, clear of the floating dock. */
 .screen > .evercraft-footer-panel{
   --ec-footer-panel-ink:#adadad;
   box-sizing:border-box;width:min(calc(100% - 32px),704px);margin:26px auto 16px;
-  padding:16px;border:1px solid #343434;border-radius:16px;background:#1b1b1b;
   color:var(--ec-footer-panel-ink);font-size:.875rem;line-height:1.36;
   text-align:start;overflow-wrap:anywhere;
 }

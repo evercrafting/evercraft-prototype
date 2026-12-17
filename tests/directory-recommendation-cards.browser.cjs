@@ -64,10 +64,8 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
     assert.equal(await darkhold.getByRole("button",{name:/Test Next/}).count(),0);
     assert.deepEqual((await saved()).tests,before.tests);
     if(process.env.EVERCRAFT_DIRECTORY_SHOTS)await darkhold.screenshot({path:path.join(process.env.EVERCRAFT_DIRECTORY_SHOTS,engine+"-recommendation-targets.png")});
-    const footer=page.locator(".evercraft-page-notices");
-    assert.match(await footer.innerText(),/Scryfall/);
-    assert.match(await footer.innerText(),/Fan Content Policy/);
+    assert.equal(await page.locator(".evercraft-page-notices").count(),0);
     assert.deepEqual(errors,[]);
-    console.log(engine+": existing analysis, exact preview, full risk explanation, no clipping, no discovery write actions, unchanged deck and legal footer PASS");
+    console.log(engine+": existing analysis, exact preview, full risk explanation, no clipping, no discovery write actions, unchanged deck and no duplicate legal footer PASS");
   }finally{await browser.close();await server.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});
