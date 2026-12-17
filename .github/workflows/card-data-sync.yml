@@ -64,3 +64,35 @@ jobs:
             echo "::error::Published card-data ref did not read back at the exact verified commit"
             exit 1
           }
+      - name: Observe independently announced drops without changing published data
+        if: success() && (github.event_name == 'workflow_dispatch' || github.event.schedule == '51 12 * * *')
+        run: |
+          set -euo pipefail
+          audit="$(mktemp -d)"
+          trap 'rm -rf "$audit"' EXIT
+          for lane in product-data card-data; do
+            revision="$(git ls-remote origin "refs/heads/$lane" | cut -f1)"
+            if [[ ! "$revision" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::warning::Printing coverage audit unavailable: an input data branch is missing"
+              exit 0
+            fi
+            if ! git fetch --depth=1 origin "$revision" >/dev/null; then
+              echo "::warning::Printing coverage audit unavailable: an input revision could not be retrieved"
+              exit 0
+            fi
+            if [[ "$lane" == product-data ]]; then artifact=products.json; else artifact=releases.json; fi
+            if ! git show "$revision:$artifact" > "$audit/$artifact"; then
+              echo "::warning::Printing coverage audit unavailable: an input snapshot could not be retrieved"
+              exit 0
+            fi
+            printf '%s %s\n' "$lane" "$revision"
+          done
+          python3 scripts/sync-card-data.py "$audit" --audit-official-products "$audit/products.json" > "$audit/report.json"
+          cat "$audit/report.json"
+          python3 - "$audit/report.json" >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, sys
+          report = json.load(open(sys.argv[1], encoding="utf-8"))
+          counts = {status: sum(row["status"] == status for row in report["products"]) for status in (
+              "checked-exacts-complete", "checked-exacts-missing", "contents-known-exacts-unverified")}
+          print("Printing coverage (read-only): " + ", ".join(f"{count} {status}" for status, count in counts.items()) + ".")
+          PY

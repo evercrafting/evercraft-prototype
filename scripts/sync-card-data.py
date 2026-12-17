@@ -153,12 +153,12 @@ UUID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")
 MAX_EXACT_RECOVERY = 75  # Scryfall Cards Collection API limit
 
 
-def expected_printings(today):
+def expected_printings(today, *, by_release=False):
     data = json.loads(CHECKLIST.read_text(encoding="utf-8"))
     if data.get("schema") != 1:
         raise ValueError("Unrecognized printing-release checklist")
     floor = today - dt.timedelta(days=PRINTING_DAYS - 1)
-    expected = {}
+    expected, releases = {}, {}
     for release in data["releases"]:
         source = urllib.parse.urlsplit(release["source"])
         released = date(release["date"])
@@ -177,13 +177,65 @@ def expected_printings(today):
             if exact in expected:
                 raise ValueError("Duplicate checked exact printing ID")
             expected[exact] = (set_code, number, language, art, set(finishes), released.isoformat())
-    return expected
+            key = (release["id"], source.path, released)
+            releases.setdefault(key, {})[exact] = expected[exact]
+    return releases if by_release else expected
 
 
 def matches_expected_printing(row, expected):
     set_code, number, language, art, finishes, released = expected
     return ((row[2], row[3], row[10], row[9], row[4]) == (set_code, number, language, art, released)
             and isinstance(row[5], list) and finishes <= set(row[5]))
+
+
+def audit_official_printing_coverage(official, feed, today):
+    """Read existing source snapshots. Names diagnose gaps; only checked IDs verify."""
+    if official.get("schema") != 1 or not isinstance(official.get("sl"), list):
+        raise ValueError("Unrecognized official-product snapshot")
+    if (feed.get("schema") != 1 or not isinstance(feed.get("prints"), list)
+            or not date(feed.get("asOf")) or date(feed["asOf"]) > today):
+        raise ValueError("Unrecognized or future-dated printing snapshot")
+    floor = today - dt.timedelta(days=PRINTING_DAYS - 1)
+    checked = expected_printings(today, by_release=True)
+    rows = feed["prints"]
+    if any(not isinstance(row, list) or len(row) < 10 or not isinstance(row[8], str) for row in rows):
+        raise ValueError("Invalid exact row in printing snapshot")
+    exact = {row[8]: row for row in rows}
+    if len(exact) != len(rows):
+        raise ValueError("Duplicate exact printing ID in snapshot")
+    # Literal names are deliberately only a diagnostic. A renamed card, token,
+    # different edition or shared release date cannot certify exact recovery.
+    literal_names = {(row[4], str(row[0]).strip().casefold()) for row in rows if row[2] == "sld"}
+    report = []
+    for product in official["sl"]:
+        if not isinstance(product, dict) or not isinstance(product.get("id"), str):
+            continue
+        released = date(str(product.get("start") or "")[:10])
+        source = urllib.parse.urlsplit(str(product.get("source") or ""))
+        if (not released or not floor <= released <= today
+                or source.scheme != "https" or source.netloc not in {"magic.wizards.com", "www.magic.wizards.com"}
+                or not source.path.startswith("/en/news/")):
+            continue
+        expected = checked.get((product["id"], source.path, released), {})
+        listed = product.get("listedCards")
+        names = {c["n"].strip() for c in listed if isinstance(c, dict)
+                 and isinstance(c.get("n"), str) and c["n"].strip()} if isinstance(listed, list) else set()
+        if not names and not expected:
+            continue
+        if expected:
+            missing = sum(k not in exact or len(exact[k]) < 11 or not matches_expected_printing(exact[k], v)
+                          for k, v in expected.items())
+            status = "checked-exacts-missing" if missing else "checked-exacts-complete"
+        else:
+            missing = None
+            status = "contents-known-exacts-unverified"
+        report.append({
+            "id": product["id"], "released": released.isoformat(),
+            "source": f"https://magic.wizards.com{source.path}", "status": status,
+            "listedNames": len(names), "checkedPrintings": len(expected), "missingCheckedPrintings": missing,
+            "literalNamesMatchedOnReleaseDate": sum((released.isoformat(), name.casefold()) in literal_names for name in names),
+        })
+    return {"schema": 1, "printingAsOf": feed["asOf"], "products": sorted(report, key=lambda p: (p["released"], p["id"]))}
 
 
 def reconcile_printing_checklist(feed, today):
@@ -266,8 +318,16 @@ def main():
     parser.add_argument("--daily", action="store_true")
     parser.add_argument("--fixture", type=Path)
     parser.add_argument("--date", type=dt.date.fromisoformat)
+    parser.add_argument("--audit-official-products", type=Path, help="Read-only comparison of an existing official products snapshot with output/releases.json")
     args = parser.parse_args()
     today = args.date or dt.datetime.now(ZoneInfo("America/Chicago")).date()
+    if args.audit_official_products:
+        if args.daily or args.fixture:
+            parser.error("Audit mode cannot refresh data or use a provider fixture")
+        official = json.loads(args.audit_official_products.read_text(encoding="utf-8"))
+        feed = json.loads((args.output / "releases.json").read_text(encoding="utf-8"))
+        print(json.dumps(audit_official_printing_coverage(official, feed, today), separators=(",", ":")))
+        return
     if args.fixture:
         cards = json.loads(args.fixture.read_text())
     else:

@@ -4,6 +4,7 @@ import importlib.util
 import json
 import io
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 spec=importlib.util.spec_from_file_location("sync",Path('scripts/sync-card-data.py'))
@@ -109,6 +110,75 @@ class Coverage(unittest.TestCase):
         }))), patch.object(sync.time, "sleep"):
             sync.reconcile_printing_checklist(result, today)
         self.assertEqual(result, sync.card_changes([older, alternate, *provider], today))
+
+
+class OfficialCoverageAudit(unittest.TestCase):
+    def setUp(self):
+        pspec = importlib.util.spec_from_file_location("official_products",Path("scripts/sync-official-products.py"))
+        products = importlib.util.module_from_spec(pspec)
+        pspec.loader.exec_module(products)
+        _, drops = products.parse_product_page(
+            "<title>Secret Lair Example</title><div id='article-body'>"
+            "<p>This Superdrop launches on December 16, 2026.</p>"
+            "<a href='https://secretlair.wizards.com/us/en/example'>Store</a>"
+            "<h2>Secret Lair: Test Drop</h2><ul><li>1x Renamed Card (Exact Art)</li>"
+            "<li>1x Test Token</li><li>Foil: $39.99 USD</li></ul></main>",
+            "https://magic.wizards.com/en/news/announcements/secret-lair-example",
+            {"precons": [], "sl": []})
+        self.assertEqual(len(drops), 1)
+        self.drop = drops[0]
+        self.doom = {**read("data/printing-release-checklist.json")["releases"][0], "start": today.isoformat()}
+        self.doom.pop("printings")
+        self.official = {"schema": 1, "sl": [self.drop, self.doom]}
+
+    def test_wholly_missing_product_surfaces_without_promoting_names(self):
+        feed = sync.card_changes(provider, today)
+        reports = {p["id"]: p for p in sync.audit_official_printing_coverage(self.official, feed, today)["products"]}
+        self.assertEqual(reports[self.doom["id"]]["status"], "checked-exacts-complete")
+        missing = reports[self.drop["id"]]
+        self.assertEqual(missing["status"], "contents-known-exacts-unverified")
+        self.assertEqual((missing["listedNames"], missing["literalNamesMatchedOnReleaseDate"]), (2,0))
+        with_name = dict(provider[0], name="Renamed Card (Exact Art)")
+        diagnostic = sync.audit_official_printing_coverage(
+            {"schema":1,"sl":[self.drop]}, sync.card_changes([with_name],today),today)["products"][0]
+        self.assertEqual(diagnostic["literalNamesMatchedOnReleaseDate"],1)
+        self.assertEqual(diagnostic["status"],"contents-known-exacts-unverified")
+        self.assertIsNone(diagnostic["missingCheckedPrintings"])
+
+    def test_wrong_finish_and_art_are_missing_exact_coverage(self):
+        wrong = [{**provider[0],"finishes":["foil"]}, {**provider[1],"illustration_id":provider[0]["illustration_id"]}, *provider[2:]]
+        product = sync.audit_official_printing_coverage(
+            {"schema":1,"sl":[self.doom]},sync.card_changes(wrong,today),today)["products"][0]
+        self.assertEqual(product["status"],"checked-exacts-missing")
+        self.assertEqual(product["missingCheckedPrintings"],2)
+        legacy = sync.card_changes(provider,today)
+        legacy["prints"][0] = legacy["prints"][0][:10]
+        report = sync.audit_official_printing_coverage({"schema":1,"sl":[self.doom]},legacy,today)["products"][0]
+        self.assertEqual(report["missingCheckedPrintings"],1)
+
+    def test_feed_guards_and_noneligible_sources(self):
+        feed = sync.card_changes(provider,today)
+        invalid = {"schema":1,"sl":[
+            {**self.drop,"source":"https://lookalike.invalid/en/news/example"},
+            {**self.drop,"start":(today + dt.timedelta(days=1)).isoformat()},
+            {**self.drop,"start":(today - dt.timedelta(days=45)).isoformat()}]}
+        self.assertEqual(sync.audit_official_printing_coverage(invalid,feed,today)["products"],[])
+        for bad in ({**feed,"asOf":"invalid"}, {**feed,"prints":[feed["prints"][0]]*2}):
+            with self.assertRaises(ValueError):
+                sync.audit_official_printing_coverage(self.official,bad,today)
+
+    def test_cli_reads_only_even_if_new_drop_absent(self):
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            official, releases = root/"official.json", root/"releases.json"
+            official.write_text(json.dumps(self.official))
+            releases.write_text(json.dumps(sync.card_changes([],today)))
+            before={p.name:p.read_bytes() for p in root.iterdir()}
+            with patch.object(sys, "argv", ["audit", str(root), "--audit-official-products", str(official), "--date", today.isoformat()]), patch("sys.stdout", out), patch.object(sync, "request", side_effect=AssertionError("audit made a request")):
+                sync.main()
+            self.assertEqual({p.name:p.read_bytes() for p in root.iterdir()},before)
+            self.assertEqual(len(json.loads(out.getvalue())["products"]),2)
 
 
 if __name__=="__main__":
