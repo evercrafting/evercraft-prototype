@@ -4764,22 +4764,27 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .adder[data-ad-layout=grid] .ad-result{
   grid-template-rows:minmax(0,1fr) auto;align-content:stretch;
 }
-/* Shared branding in document flow. Applicable source notices remain separate. */
-.screen > :is(.evercraft-footer,.evercraft-page-notices){
-  width:min(calc(100% - 32px),704px);margin:26px auto 0;
-  color:var(--nav-icon,#9da9b5);font-size:.8125rem;line-height:1.55;overflow-wrap:anywhere;
+/* Shared legal card in normal document flow, clear of the floating dock. */
+.screen > .evercraft-footer-panel{
+  --ec-footer-panel-ink:#adadad;
+  box-sizing:border-box;width:min(calc(100% - 32px),704px);margin:26px auto 16px;
+  padding:16px;border:1px solid #343434;border-radius:16px;background:#1b1b1b;
+  color:var(--ec-footer-panel-ink);font-size:.875rem;line-height:1.36;
+  text-align:start;overflow-wrap:anywhere;
 }
-.screen > .evercraft-footer{padding:2px 0 16px;border-top:1px solid var(--line,#343637)}
-.screen > .evercraft-page-notices + .evercraft-footer{margin-top:16px}
-.evercraft-footer-line{display:flex;align-items:center;gap:0 16px;flex-wrap:wrap}
-.evercraft-footer-line b{color:var(--text,#f3efe7);font-size:.875rem;font-weight:680}
-.evercraft-footer-line a{display:inline-flex;align-items:center;min-height:44px;margin-inline-start:auto;text-align:end}
-:is(.evercraft-footer,.evercraft-page-notices) a{color:var(--text,#f3efe7);text-decoration:underline;text-underline-offset:.19em}
-:is(.evercraft-footer,.evercraft-page-notices) a:focus-visible{outline:2px solid #e8e2d7;outline-offset:3px}
-.evercraft-footer .evercraft-footer-copyright{margin:0;font-size:.75rem}
-.evercraft-page-notices,.evercraft-legal-groups{display:grid;gap:.5rem}
-.screen > .evercraft-page-notices{line-height:1.5;text-align:left}
+.evercraft-page-notices{display:grid;gap:.875rem}
 .evercraft-page-notices p{margin:0}
+.evercraft-page-notices + .evercraft-footer{
+  margin-top:22px;padding-top:10px;border-top:1px solid #3a3a3a;
+}
+.evercraft-footer-line{display:flex;align-items:center;gap:0 12px;flex-wrap:wrap}
+.evercraft-footer-line b{color:var(--text,#f3efe7);font-size:1rem;font-weight:680}
+.evercraft-footer-line a{display:inline-flex;align-items:center;min-height:44px;margin-inline-start:auto;text-align:end}
+.evercraft-footer-panel a{text-decoration:underline;text-underline-offset:.14em}
+.evercraft-footer-panel .evercraft-page-notices a{color:inherit;font-weight:inherit}
+.evercraft-footer-panel .evercraft-footer-line a{color:var(--text,#f3efe7)}
+.evercraft-footer-panel a:focus-visible{outline:2px solid #e8e2d7;outline-offset:3px}
+.evercraft-footer .evercraft-footer-copyright{margin:2px 0 0;font-size:.8125rem}
 .scanner-source{margin:8px 0 0}
 /* One fixed scrim for the two deck actions. Smoke stays in the material layer;
    the header, handles and text never sit inside a foreground filter. */

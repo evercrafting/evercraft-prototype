@@ -67,8 +67,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
    const saved=await session(0);
    try{
      const p=saved.page;
-     const footer=p.locator("#app > main > .evercraft-footer");
-     const notice=p.locator("#app > main > .evercraft-page-notices");
+     const footer=p.locator("#app > main .evercraft-footer");
+     const notice=p.locator("#app > main .evercraft-page-notices");
      const editors=p.getByRole("switch",{name:"Private profile",exact:true});
      await editors.waitFor();
      assert.equal(await editors.isChecked(),true);

@@ -2742,3 +2742,6 @@ Explore and every illustrated primary header use one reduced-motion-aware title 
 
 ## Anchor app toasts to real interactive surfaces
 A single toast renderer measures the visible dock, context controls or sheet against the current viewport. Keep a 14 px clearance, preserve the existing glass and gestures, and let long messages scroll without covering controls. Actual release reminder, save/Retry, card detail and Discovery Undo flows are in the browser regression suite. The pure geometry cases run in the existing protected release comparator.
+
+## Match the approved shared Legal & Credits card
+The existing app footers use one rounded graphite panel, two compact attribution paragraphs where applicable, a divider, the left EverCraft wordmark, right Legal & Credits link, and smaller copyright. Pricing, local storage, and product notices remain scoped to their existing routes. The scanner attribution, Legal & Credits destination, mobile dock, and saved data are unchanged. Verify the shared footer on both engines and the exact prior-to-candidate cached-shell upgrade and rollback before publishing.
