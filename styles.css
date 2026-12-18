@@ -5501,3 +5501,47 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
   }
   .discovery-selector-frame footer p { min-width:0;overflow-wrap:anywhere }
 }
+
+/* Choose a Printing uses the same graphite action and selected tokens as the Directory. */
+.sheet.exact-printing-picker:has(#pkprev) {
+  box-shadow:none;padding-block-end:max(6px,var(--sab,0px));
+}
+.sheet.exact-printing-picker:has(#pkprev) #pkprev {
+  padding:6px 0;margin-block-start:3px;border-color:transparent;background:transparent;box-shadow:none;
+}
+.sheet.exact-printing-picker:has(#pkprev) :is(.pk-filter > button,#pkprev .fin > button) {
+  border-color:var(--ec-glass-edge);background:var(--ec-graphite-action);color:var(--text);
+}
+.sheet.exact-printing-picker:has(#pkprev) :is(.pk-filter > button[aria-pressed="true"],#pkprev .fin > button[aria-checked="true"]) {
+  border-color:transparent;background:var(--ec-control-selected);
+}
+.sheet.exact-printing-picker:has(#pkprev) #pkgrid > button {
+  border-width:1px;border-color:transparent;background:transparent;
+}
+.sheet.exact-printing-picker:has(#pkprev) #pkgrid > button[aria-pressed="true"] {
+  border-color:var(--ec-glass-edge);background:var(--ec-control-selected);
+}
+.sheet.exact-printing-picker:has(#pkprev) > .pk-foot {padding-block-start:5px;border:0;background:transparent}
+.exact-printing-picker :is(.pk-current,#pkuse)[hidden] {display:none}
+.exact-printing-picker .pk-current {
+  min-block-size:var(--ec-control-touch,44px);display:grid;place-items:center;text-align:center;
+  color:var(--text);font-size:.875rem;font-weight:650;min-inline-size:0;overflow-wrap:anywhere;
+}
+.exact-printing-picker .pk-fin-readout {display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--text);min-height:28px}
+.sheet.exact-printing-picker .pk-head > .ec-sheet-close {
+  background:transparent;border-color:transparent;box-shadow:none;color:var(--text);
+}
+.sheet.exact-printing-picker .pk-head > .ec-sheet-close > svg {width:17px;height:17px}
+.exact-printing-picker :is(.ec-sheet-close,.pk-filter > button,#pkprev .fin > button,#pkgrid > button):focus-visible {
+  outline:2px solid var(--chrome-accent);outline-offset:-2px;
+}
+.sheet.exact-printing-picker[data-shell-overlay] {
+  --ec-glass-opacity:1;
+  --shell-surface-filter:none;
+}
+.sheet.exact-printing-picker #pkprev .tcgi {
+  color:var(--text);border-color:var(--ec-glass-edge);background:var(--ec-graphite-action);
+}
+.sheet.exact-printing-picker #pkprev .tcgi:focus-visible {
+  outline:2px solid var(--chrome-accent);outline-offset:-2px;
+}
