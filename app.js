@@ -6131,7 +6131,7 @@ function $c(){
     '<div class="profile-crop-controls" id="pf-crop-controls" hidden>'+
        '<p id="pf-crop-help">Drag the image to position it. Use arrow keys when the banner is focused.</p>'+
        '<label><span>Zoom</span><input id="pf-crop-zoom" type="range" min="1" max="2.5" step=".01"></label>'+
-       '<div class="prow"><button class="btn sm grow" data-a="pfcropreset">Reset crop</button><button class="btn pri sm grow" data-a="pfcropdone">Done</button></div>'+
+       '<div class="prow"><button class="btn ec-action ec-action--secondary grow" data-a="pfcropreset">Reset crop</button><button class="btn ec-action ec-action--primary grow" data-a="pfcropdone">Done</button></div>'+
     '</div>'+
     '<div class="profile-edit-group"><label class="fld"><span>Display name <small class="mut">optional</small></span><input id="pfname" type="text" maxlength="80" value="'+o(ni())+'"></label>'+
     '<div class="profile-username-field" data-evercraft-profile-username hidden></div>'+
