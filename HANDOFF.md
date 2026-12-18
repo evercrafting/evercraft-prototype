@@ -1,3 +1,7 @@
+## Verify scrolling content below the installed dock (#558)
+
+The Home Screen defect remains open: the scroll surface can visibly end below the floating dock even when every tab is visible and tappable. The installed-window browser suite now samples screenshot pixels while content moves through the real Home scroll surface, and rejects an opaque strip even when geometry and hit tests still pass. This does not model native iPhone composition or change runtime layout. Capture app build, active worker and the last measured Home viewport through local Help diagnostics before changing the shell. Keep physical iPhone confirmation separate from virtual testing.
+
 ## Remove the legacy white Add to Deck actions (#558)
 
 The Universal Card Viewer detail and its destination sheet use the existing Graphite/Ivory primary action, not the legacy white button class. The same shared action is used from Cards and New Releases. Keep the current eligibility, exact printing/finish confirmation, selected deck, disabled state, swipe and Undo logic intact.
