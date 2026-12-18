@@ -7,14 +7,22 @@ const { runInNewContext } = require("node:vm");
 const root = join(__dirname, "..");
 const page = join(root, "index.html");
 const worker = join(root, "sw.js");
-const source = readFileSync(worker, "utf8");
+const originalWorker = readFileSync(worker, "utf8");
 const original = readFileSync(page, "utf8");
+const digest = bytes => "sha256-" + createHash("sha256").update(bytes).digest("base64");
+const compactPin = /app\.js\?v=5\.0\.release-[a-f0-9]{64}-diagnostics1(?:-[a-z0-9.-]+)?/g;
+const compactAppPin = () => "app.js?v=5.0.release-" +
+  createHash("sha256").update(readFileSync(join(root, "app.js"))).digest("hex") + "-diagnostics1";
+const pinApp = text => text.replace(compactPin, match => {
+  const suffix = match.split("-diagnostics1")[1];
+  return compactAppPin() + suffix;
+});
+const source = pinApp(originalWorker);
 const version = source.match(/var V='([^']+)'/)[1];
 const marker = /<meta name="evercraft-shell-version" content="[^"]+">/;
 assert.match(original, marker);
-const html = original.replace(marker, '<meta name="evercraft-shell-version" content="' + version + '">');
+const html = pinApp(original).replace(marker, '<meta name="evercraft-shell-version" content="' + version + '">');
 const assets = runInNewContext(source + "\nArray.from(SHELL)", { self: { addEventListener() {} } });
-const digest = bytes => "sha256-" + createHash("sha256").update(bytes).digest("base64");
 const entries = { "./": digest(html), "index.html": digest(html) };
 for (const pin of assets.filter(asset => asset === "privacy.html" || /\.(?:m?js|css)(?:\?|$)/.test(asset))) {
   entries[pin] = digest(readFileSync(join(root, pin.split("?")[0])));
@@ -23,9 +31,9 @@ const block = /const SHELL_INTEGRITY = \{[\s\S]*?\};/;
 assert.match(source, block);
 const updated = source.replace(block, "const SHELL_INTEGRITY = " + JSON.stringify(entries, null, 2) + ";");
 if (process.argv.includes("--check")) {
-  assert.equal(original, html, "The shell version marker must match the worker");
-  assert.equal(source, updated, "Update shell integrity pins with node scripts/update-shell-integrity.cjs");
+  assert.equal(original, html, "The shell version marker and compact app pin must match the release bytes");
+  assert.equal(originalWorker, updated, "Update shell integrity pins with node scripts/update-shell-integrity.cjs");
 } else {
   if (original !== html) writeFileSync(page, html);
-  if (source !== updated) writeFileSync(worker, updated);
+  if (originalWorker !== updated) writeFileSync(worker, updated);
 }
