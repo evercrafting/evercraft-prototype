@@ -1,3 +1,9 @@
+## Remove the legacy white Add to Deck actions (#558)
+
+The Universal Card Viewer detail and its destination sheet use the existing Graphite/Ivory primary action, not the legacy white button class. The same shared action is used from Cards and New Releases. Keep the current eligibility, exact printing/finish confirmation, selected deck, disabled state, swipe and Undo logic intact.
+
+The permanent destination regression now enters the Viewer from Add Cards → Inspect, selects a verified printing, compares the actual computed action styles before and after opening the destination sheet, and checks close/focus and unchanged deck contents. It still covers the Card Directory entry, exact foil and draft/Undo, short installed landscape and desktop. This is an independent clean-up slice, not completion of the platform audit.
+
 ## Reuse Notifications motion for the New Deck sheets (#558)
 
 Build from scratch, Scan a deck setup and Import Deck use the same full-screen presentation preset as Notifications: the pane and immediate scrim open without an extra delayed animation; finger movement rounds the top corners, reveals the page, and fades the scrim. Partial pulls rebound with the same curve, and an X or a committed swipe animates out through the same implementation. Use this preset for applicable full-screen application sheets in the future rather than copying animation values into feature code.
