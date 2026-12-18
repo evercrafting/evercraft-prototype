@@ -1,3 +1,7 @@
+## Preserve the retailer SKU without a conflicting language filter (#558)
+
+Exact localized printings no longer inherit an English query filter. Keep the selected finish, validated SKU and verified source URL; preserve appropriate existing retailer parameters. Unknown missing retailer records still use the existing safe fallback, not a different language’s exact product. The Japanese Counterspell STA #78 etched case uses the public exact Scryfall record and retailer SKU 235164. Browser proof verifies the actual outgoing URL; retailer inventory and search rendering are separate, not claimed.
+
 ## Use shared confirmation for a manual Forge Stack add (#558)
 
 After its normal local write succeeds, a manual Add by name emits the compact shared “Added to stack” confirmation. If the write fails, the item remains visible for the current session and a distinct error explains it was not saved. Guided mode and scanner feedback stay separate; no change to resolution, Oracle, privacy or deck behavior.

@@ -359,8 +359,13 @@ var Ne={nonfoil:"Non-foil",foil:"Foil",etched:"Etched"};function Va(e){var t=ge(
   if(!product&&!fallback)return null;
   const fin=finish==="foil"||finish==="etched"?"Foil":"Normal";
   const url=new URL(product?"https://www.tcgplayer.com/product/"+product:fallback);
+  const lang=String(card.lang||(!printing?e.lang:"")||"").toLowerCase();
+  const localized=!!lang&&lang!=="en";
+  // The exact retailer SKU already identifies this localized printing.
+  // Do not force its listing results through a conflicting English filter.
+  if(localized&&/^english$/i.test(url.searchParams.get("Language")||""))url.searchParams.delete("Language");
   if(!url.searchParams.has("Printing")){
-    url.searchParams.set("Language","English");
+    if(!localized&&!url.searchParams.has("Language"))url.searchParams.set("Language","English");
     url.searchParams.set("Printing",fin);
   }
   return{url:url.href,id:product,label:(card.set||"").toUpperCase()+" #"+card.cn,fin};
