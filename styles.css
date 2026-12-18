@@ -5456,3 +5456,36 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
 }
 .feedback-form .feedback-submit:active{background:var(--ec-control-selected)}
 .feedback-review .feedback-form input[type=file].vh{min-height:0}
+
+/* The exact-printing picker reuses shared actions; its scroll never owns the action bar. */
+.sheet.exact-printing-picker:has(#pkprev){
+  padding:7px max(12px,env(safe-area-inset-right,0px)) calc(8px + var(--sab,0px)) max(12px,env(safe-area-inset-left,0px));
+}
+.exact-printing-picker .sheet-scroll{
+  display:flex;flex-direction:column;min-width:0;overflow:hidden;padding-top:4px;
+}
+.exact-printing-picker .pk-list{
+  flex:1 1 auto;min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;margin:8px 0 0;padding:0 0 8px;
+}
+.exact-printing-picker .pk-filter{margin:8px 0 0;padding-inline:0}
+.sheet.exact-printing-picker:has(#pkprev) .pk-foot{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:8px;
+  margin:0;padding:8px 0 0;border:0;background:none;
+}
+.exact-printing-picker .pk-foot .btn{
+  min-width:0;min-height:var(--ec-control-touch,44px);padding:3px 6px;font-size:.875rem;line-height:1.2;white-space:normal;
+}
+.exact-printing-picker .pk-foot .adder-printing-status{
+  grid-column:1/-1;min-width:0;overflow-wrap:anywhere;
+}
+@media(max-width:680px),(max-width:1024px) and (max-height:500px){
+  .sheet.exact-printing-picker:has(#pkprev){
+    height:100dvh;max-height:100dvh;max-width:none;border:0;border-radius:0;padding-top:max(7px,var(--sat,0px));
+  }
+  .exact-printing-picker .sheet-chrome{min-width:0}
+}
+/* Keep all preview, finish, and filtering controls reachable on short screens. */
+@media(max-height:560px){
+  .exact-printing-picker .sheet-scroll{display:block;overflow-y:auto;overflow-x:hidden}
+  .exact-printing-picker .pk-list{overflow:visible}
+}
