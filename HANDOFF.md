@@ -1,3 +1,7 @@
+## Keep the older address notice out of Decklist editing (#558)
+
+The global migration notice covered the last token even at maximum scroll on both the previous scroll fix and new toolbar. Extend existing route-scoped CSS visibility to the Decklist: never dismiss or change migration state, and keep the same Home notice and action. Verify all nine sample points on the last token, including with an unsaved draft, before and after navigating Home.
+
 ## Restore the Decklist effective land breakdown (#558)
 
 Show the live physical land + land-faced MDFC count on the Decklist metric, Land heading and section jump. Existing Overview, Analysis, and Playtest paths reuse one classification. A front-face land counts once as a physical land; an MDFC spell with a land back contributes one optional land; a nonmodal transformed land back does not. Use live quantities on the draft without changing deck size, saves or the scoring engine.

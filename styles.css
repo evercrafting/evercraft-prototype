@@ -2450,9 +2450,9 @@ body .ec-notice{isolation:isolate;background:none}
   }
 }
 /* The address move notice is outside the app. Suspend it while a modal,
-   confirmation, or Help form needs the same space; do not dismiss it. */
+   Help form, or Decklist needs the same space; do not dismiss it. */
 body:has(> .sheet[aria-modal="true"], > dialog[open], > #explore-layer[aria-modal="true"],
-  > #app > main:is(.help-feedback,.feedback-review),
+  > #app > main:is(.help-feedback,.feedback-review,#listmain),
   > #app > .ec-context-save :is(.ec-context-save-bar[data-open],.ec-context-save-status[data-tone=success])) > #ec-move-notice{visibility:hidden}
 /* Short landscape Settings leaves the form controls clear, like other focused surfaces. */
 @media (orientation:landscape) and (max-height:500px){
