@@ -1,5 +1,8 @@
 ## Change commander from the current commander's own Card Actions (#558)
 
+## Commander artwork and rights evidence · December 18
+The shared cover/framing path permits the exact Ghoulcaller Gisa Commander 2014 #23 front illustration (Karla Ortiz; source and rights review in mirror #109), preserves adjacent credits and the complete original Card Viewer, and falls back to neutral presentation on missing, unverified or crossover art without changing saved print or custom cover. Remove unaudited launch preloads, not user data. No rights expansion or reconstructed card scans. Conservative presentation is not a universal clearance or a change to the card data/provider route. [Policy evidence](https://github.com/evercrafting/evercraft-mirror/issues/109#issuecomment-7856397425).
+
 The current commander's More menu now opens the existing Card Actions sheet with eligible replacements already in the draft. A paired deck keeps the other commander and only offers replacements compatible with that specific slot. The existing review warns about off-color cards and blocks unverified color identity; no cards are discarded. Exact printings and finish are unchanged, and Undo reverses the draft-only change. If no replacement is eligible, the sheet points to the existing Add Cards path.
 
 ## Use card actions to make or change commanders (#558)

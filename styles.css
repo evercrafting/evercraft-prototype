@@ -5795,3 +5795,16 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
 }
 .deck-card-actions .ec-card-quick-message{color:var(--neg)}
 .deck-card-actions .ec-card-quick-facts{border-block-start:1px solid var(--ec-glass-edge);padding-top:5px}
+
+/* Reviewed Commander illustrations are decorative; the native card viewer
+   remains the intact exact-printing surface. Never reuse a card scan here. */
+.commander-rights-credit{display:block;color:var(--muted);font-size:.6875rem;line-height:1.35;overflow-wrap:anywhere}
+.commander-art-tile{display:grid;width:100%;aspect-ratio:488/680;overflow:hidden;border-radius:inherit;background:var(--panel)}
+.commander-art-tile>img{display:block;width:100%;height:100%;object-fit:cover}
+.commander-art-placeholder{display:grid;align-content:center;justify-items:center;gap:4px;padding:8px;text-align:center;overflow-wrap:anywhere;color:var(--text)}
+.commander-art-placeholder>small{font-size:.7rem;color:var(--muted)}
+.overview-commander-art-entry{min-width:0}
+#decklist-cover-rights:empty{display:none}
+.commander-art-placeholder[hidden]{display:none}
+
+.decklist-command-zone-credit{margin-block:4px 2px}
