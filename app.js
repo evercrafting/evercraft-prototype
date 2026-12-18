@@ -17567,10 +17567,13 @@ function fs(card,options={}){
     landSource:singleFaceLand(card),spellText:stackSpellText(card),ctrl:stack.ap,det:"",tg:null,at:Date.now()};
   stack.items.push(item);
   stack.log.push({at:Date.now(),t:"Put on the stack: "+item.n+" (spell, "+item.ctrl+")"});
-  P();
+  const saved=P();
   Qe();
   updateStackOracle(stack,item,card);
-  if(!options.quiet)A("Added "+o(card.n)+" to the top of the stack. Change it to a specific ability below if needed.",false);
+  if(!options.quiet){
+    if(saved)confirmSuccess("Added to stack");
+    else A({message:"Added for this session only. Couldn’t save the stack.",tone:"error"},false);
+  }
 }
 function stackOracleChecks(item){
   return Cu(item).map(text=>'<p class="warn sm2">Pause: '+o(text)+"</p>").join("");

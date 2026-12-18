@@ -1,3 +1,7 @@
+## Use shared confirmation for a manual Forge Stack add (#558)
+
+After its normal local write succeeds, a manual Add by name emits the compact shared “Added to stack” confirmation. If the write fails, the item remains visible for the current session and a distinct error explains it was not saved. Guided mode and scanner feedback stay separate; no change to resolution, Oracle, privacy or deck behavior.
+
 ## Standardize floating dismiss and directional controls (#558)
 
 Current Pages overlays, notices, drawers, Add Cards, lightbox, card navigation and contextual Back share the floating icon control. Installed Social attachment, emoji, reply cancel and back adopt the same paint using existing selectors, with no account or gesture code changes. Audited standalone pages and archived/noindex v2/v3/v4; archives, inline row links, remove/clear controls and text actions stay unchanged. See `AGENTS.md` for the permanent rule and the close control regression for geometry and behavior.
