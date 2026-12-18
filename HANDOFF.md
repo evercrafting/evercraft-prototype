@@ -1,3 +1,7 @@
+## Distinguish incomplete saved role evidence from an empty role (#129)
+
+Keep each saved role total and every exact card the report can still match. If a saved card cannot be matched, Composition, All card roles and Deck Overview explain that the saved evidence is incomplete and suggest reanalysis; they do not call a positive role empty. No score, bracket, catalog, saved analysis or deck changes. The disposable browser fixture checks partial and wholly unavailable evidence, an unaffected complete role, and exact saved-deck readback.
+
 ## Restore the original card focus after changing protection (#558)
 
 Protect/Unprotect in the existing Decklist quick sheet closes through the same trigger-restoring path as Escape and Close, without refreshing the Decklist. A failed protection write still rolls back and leaves the sheet and focused action open. Remove still focuses the existing Undo control.
